@@ -1,5 +1,7 @@
 {
   "name": "lapstream-electron",
+  "description": "Timing, formats and broadcast graphics for drone-racing events.",
+  "author": "Karl Payne and contributors",
   "license": "AGPL-3.0-or-later",
   "main": "main.js",
   "engines": {
