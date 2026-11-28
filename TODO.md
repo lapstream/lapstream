@@ -193,23 +193,22 @@ Follow-ups to the pre-alpha release on GitHub.
     ([`docs/design/timing-paths.md`](docs/design/timing-paths.md)); what changes is that their
     clocks, delays and receiver slots differ, and each pilot's channel has to be found on each
     timer.
-- **P3** — **False-start detection from the launch pads.** A switch under each launch pad, read
-  by a small board (an ESP32 or a Raspberry Pi, say) that tells the server when a drone leaves its
-  pad. A drone leaving its pad while the race is armed, before the start tone, is a false start.
-  The same shape as the flag buttons ([`docs/design/logins.md`](docs/design/logins.md), "Flag
-  buttons"): outside hardware signing in and calling an API route, each pad bound to a channel
-  (the pilot's seat) by its frequency in MHz. With direct timing only, since race control knows
-  when the tone sounded; under delegated timing the other race system owns the start. Open
-  questions:
-  - What a detected false start does: show the race director the pilot and how early, who then
-    ends the race as now (`armed` → End Race, [`docs/design/race-control.md`](docs/design/race-control.md)),
+- **P3** — **False-start detection from the launch stands.** Each launch stand has sensors that
+  agree whether a drone is resting on it: a switch the drone sits on, and others such as a weight
+  scale or a proximity sensor. A small single-board computer (an ESP32 or a Raspberry Pi, say)
+  reads them, decides when a drone has left its stand early, and calls an API route to report the
+  false start. It needn't be precise: a round trip of a second or two is fine. The same shape as
+  the flag buttons ([`docs/design/logins.md`](docs/design/logins.md), "Flag buttons"): outside
+  hardware signing in and calling a route, each stand bound to a channel (the pilot's seat) by
+  its frequency in MHz. With direct timing, where race control knows when a race is armed and
+  started; under delegated timing the other race system owns the start. Open questions:
+  - How the board knows the race is armed and when it started, so it can tell a false start
+    from a launch.
+  - What a reported false start does: show the race director the pilot, who then ends the race
+    as now (`armed` → End Race, [`docs/design/race-control.md`](docs/design/race-control.md)),
     or race control ending it by itself. What a false start costs is the rule book's call.
-  - The timing it needs: the lift-off's time against the tone's, so the board's clock and the
-    network's delay matter, as does the PC's audio delay on the tone (`docs/ideas/timing-system.md`,
-    "The start sequence"). A pad switch bouncing, or a drone nudged on its pad, shouldn't read as a
-    lift-off.
   - The route's access level ([AGENTS.md](AGENTS.md) rule 10), the board's firmware (outside this
-    repo, as the flag buttons' is), and a check-in so the race director sees every pad is online
+    repo, as the flag buttons' is), and a check-in so the race director sees every stand is online
     before arming.
 - **P3** — **Deleting a heat leaves its `heat_versions` row.** `deleteHeat`
   (`server/services/raceStore/heats.js`) clears every table that names the heat except

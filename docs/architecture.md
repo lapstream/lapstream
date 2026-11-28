@@ -164,3 +164,53 @@ a state every listener has seen.
   `VITE_SERVER_PORT`, default 3001) and `server/staticServer.js` when packaged (target
   `WS_PORT`). The API sends no CORS headers, so no other site's page can use it. Media
   (`serverOrigin()`) and the WebSocket go to 3001 directly.
+
+## Why Node, and where that could change
+
+The server is Node because most of its work is JSON: race frames in, the normalized feed and
+derived figures out, an HTTP API and a WebSocket. One language runs from the timer's driver to
+the overlay, and Electron, which packages the app, runs on Node anyway. People ask whether it
+should be Rust or similar, more so with several timers on one course (sector splits, speed
+traps, pit stops; see [`../TODO.md`](../TODO.md)). The short answer is not yet, and here is why:
+
+- **A lap's time doesn't depend on the server's speed.** Each timer stamps a crossing on its
+  own clock, and the driver converts it to ours ([`design/timing-paths.md`](design/timing-paths.md),
+  "The driver converts clocks"). A pause in Node delays when a lap is shown, not what it
+  measured.
+- **The load is small.** A LapRF sends its status every 50 ms, one record covering all eight
+  receivers, plus a handful of passings a second. Four timers are under a hundred records a
+  second. The Race control page follows a race live at 15 times real time
+  ([`design/race-control.md`](design/race-control.md), "Drawing speed").
+- **The tight spot is the hardware.** A LapRF V1 hangs when sent records too quickly; the
+  server waits on the timer, not the other way round.
+
+What more timers do raise is the cost of one part failing, not of it being slow. One timer
+dropping, a driver crashing or a slow database write must not hold up the rest. The answer to
+that is the planned step of running race control and its drivers in a process of their own,
+with recovery after a crash ([`../TODO.md`](../TODO.md), "Running our own timing"); race
+recording once made the main process unreliable at an event, which was this problem, not a
+language one.
+Synchronising several timers' clocks is sensitive to delay on our side, as every reply's
+arrival time feeds the estimate, and the usual cure (many samples, trusting the fastest round
+trips) works the same in any language.
+
+If something is ever moved out of Node, it should be a driver. The driver interface is a
+narrow boundary (crossings, signal and health up; frequencies, thresholds, start and stop
+down), so once drivers run in their own process, one could be a small program in another
+language without the rest noticing. The format engine, the API and the overlays would gain
+nothing. Measure before deciding: the event loop's delay under a several-timer load
+(`perf_hooks.monitorEventLoopDelay`), with the made-up timer standing in for the hardware.
+
+**macOS and Linux.** The server runs on Node anywhere, and `npm run dev` should too, but the
+installer is Windows-only, so on another system you set it up from source. A rewrite wouldn't
+change that: any language needs a build per system. The gap is packaging, and Electron's builder
+already makes macOS and Linux packages; what's missing is:
+
+- a build per system, on that system, since better-sqlite3's add-on is compiled for each
+  (GitHub Actions has macOS and Linux runners);
+- signing: a Mac app that isn't signed and notarised through Apple's paid developer programme
+  is blocked by Gatekeeper, as an unsigned Windows installer is warned about by SmartScreen;
+- the Windows-only parts, such as race recording capturing through DirectShow (`dshow`),
+  where macOS has AVFoundation and Linux V4L2;
+- someone to test it on each system, which is the real cost. Checking development there comes
+  first ([`../TODO.md`](../TODO.md), "Development on macOS and Linux").
