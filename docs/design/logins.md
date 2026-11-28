@@ -1,6 +1,6 @@
 # Logins
 
-Agreed and built on 12 Oct 2026, the flag buttons' route included. What waits for
+Agreed and built, the flag buttons' route included. What waits for
 button hardware is in [`TODO.md`](../../TODO.md) under Judging ("Flag buttons: the hardware
 and what's left"). Working with logins day to day is in [`dev-notes.md`](../dev-notes.md),
 "Signing in".
@@ -73,7 +73,7 @@ the event's Wi-Fi. If the server is ever reachable from the internet, the overla
 ## Reaching the API from the pages
 
 The admin pages are served on port 3000 and the API on 3001, which the browser treats as
-different origins. That is why Basic Auth failed on 7 Oct: the browser never sent the login to
+different origins. That is why Basic Auth failed when it was tried: the browser never sent the login to
 3001. So the UI server passes `/api` through to the API, and the pages only ever talk to their
 own origin. That happens in two places: Vite's `server.proxy` in development, and
 `server/staticServer.js` in the packaged app. `frontend/lib/api.js` calls `/api` on the page's

@@ -121,7 +121,7 @@ progress ([`judging-penalties.md`](judging-penalties.md)).
 Step 4 is for pilots level on everything we store, typically two with no laps. The timing system
 has seen who crossed the start line and we haven't; its order is the published one (British
 Championships 2026 D1). Heads-up feeds carry no crossing time, so the position is the only
-trace of it (checked against the 30 Aug 2026 DrOx captures).
+trace of it (checked against the Dr Ox captures).
 
 Before this, pilots short of the window fell straight through to a name comparison, so a
 2-lap pilot could rank below a 0-lap one alphabetically. Non-achievers show `+N Laps`.

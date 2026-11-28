@@ -2,7 +2,7 @@
 
 What a race director deals with, how established timing software handles each, and what race
 control should do.
-A list begun 16 Nov. Each situation is a made-up race in the server tests
+A list still growing. Each situation is a made-up race in the server tests
 ([`race-log.md`](race-log.md), "Made-up races") and a test of race control's rules
 (`server/tests/raceSituations.test.js`).
 

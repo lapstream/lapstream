@@ -1,6 +1,6 @@
 # Direct and delegated timing
 
-How a race reaches the app, agreed on 15 Nov 2026 and built with race control. Why the
+How a race reaches the app, agreed and built with race control. Why the
 app runs its own timing at all, and what is still to come, is in
 [`../ideas/timing-system.md`](../ideas/timing-system.md).
 
@@ -121,10 +121,10 @@ state, the sounds, and the race director's changes.
 - **The driver converts clocks.** Each timer stamps crossings on its own clock. The driver
   measures the offset, and keeps measuring it as the clocks drift, and gives each crossing our
   time beside the timer's own, so each timer's clock is dealt with in one place. It reads a
-  timer's clock and never sets it: setting a LapRF's hung it (15 Nov).
+  timer's clock and never sets it: setting a LapRF's hung it.
 - **The driver reports health,** connection included. The LapRF serves only its newest
   connection and never closes the old one, and a hung one went quiet 21 seconds before the
-  connection dropped (15 Nov), so a regular record that stops arriving is the sign a timer has
+  connection dropped, so a regular record that stops arriving is the sign a timer has
   gone.
 - **Pilots never come from the timer.** It knows receivers and frequencies; race control knows who
   it put on which.
@@ -143,5 +143,5 @@ The two devices in view already line up with it:
 | Frequencies and levels | RF setup: frequency, threshold and gain | `/api/rh/node`: frequency, enter and exit levels |
 | What the device is | Descriptor: firmware and protocol versions | `/api/rh/info`: receivers, levels, firmware, API version |
 
-The LapRF side was settled from the home captures (15 Nov) and checked on a V1 (22 Nov).
+The LapRF side was settled from the home captures and checked on a V1.
 FPVGate's waits for its developer's answers.

@@ -1,8 +1,8 @@
 # RotorHazard
 
-Research only, 19 Oct 2026. Nothing for RotorHazard is built:
+Research only. Nothing for RotorHazard is built:
 `server/services/adapters/rotorhazardAdapter.js` is still the stub. The race frame it proposed
-was built on 14 Nov (below). Read against RotorHazard's development branch (4.5.0-beta.2 plus 79
+has been built (below). Read against RotorHazard's development branch (4.5.0-beta.2 plus 79
 commits); the last stable release is 4.4.0, so check which version an event's timer runs.
 The source is [github.com/RotorHazard/RotorHazard](https://github.com/RotorHazard/RotorHazard);
 clone it beside this repo to follow the file references below.
@@ -126,7 +126,7 @@ the adapter, and the mock was a second pipeline that worked out every figure its
 RotorHazard adapter would have had to fake that system's JSON, throwing away crossing times, or
 be a third pipeline. So this note proposed a source-neutral race frame as the seam.
 
-**The seam is built** (14 Nov 2026). Every feed and the mock produce race frames, and pilot matching, recording and the figures read nothing else.
+**The seam is built**. Every feed and the mock produce race frames, and pilot matching, recording and the figures read nothing else.
 The frame is defined in [`normalized-schema.md`](../normalized-schema.md), "Sources and the race
 frame". A RotorHazard adapter is one more producer, which makes RotorHazard a race system for what
 [`timing-system.md`](timing-system.md) calls delegated timing; its receivers could serve our own

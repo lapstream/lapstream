@@ -17,7 +17,7 @@
 > | **No event-average fallback**; fixed 40s/lap minimum | Cascade: the pilot's own laps, then the field's from pilots who have already flown, then a race director's estimate entered per event. |
 > | **Freeze** the marker when the feed is stale | Ghost it past 1.5x the estimate. A motionless marker is indistinguishable from a crashed pilot. |
 > | Tracks are **reusable across events**, in a table events reference by `trackId` | One track per event: the `event_tracks` table, keyed by event (migration 51). |
-> | Sector positions are a **normalized distance** along the path | Placed on the Track map page as spots on the layout, drawn where they land on the line, so editing the trace leaves them in place (18 Oct 2026). |
+> | Sector positions are a **normalized distance** along the path | Placed on the Track map page as spots on the layout, drawn where they land on the line, so editing the trace leaves them in place. |
 > | The path is drawn in **Inkscape or Illustrator** and imported, with a CW/CCW toggle | Traced in the admin over the event's layout image: points clicked in race order from the start/finish line, a smooth loop through them. The click order sets the start and direction, so there is no toggle. |
 >
 > Also note the normalized fields listed in the action items below were **not** built as
@@ -33,7 +33,7 @@ This document outlines the goals, requirements, and a proposed technical approac
 
 The core concept is to use **SVG as the canonical track format**, enabling easy visual editing, deterministic geometry, and broadcast-friendly overlays.
 
-**Decisions (2025-12-13)**
+**Decisions**
 - Progress source: derive per-pilot lap progress/sector index in ingest from the feed's or the mock's sector data; expose normalized fields (e.g., `lap`, `lapProgress01`, `lastSectorIdx`, `lastSectorTimeMs`) so overlays don’t re-derive.
 - Pre-first-sector speed: use pilot’s best lap as the baseline; fallback to a fixed 40s/lap minimum (no event-average fallback).
 - Storage: add a DB table keyed by `trackId` storing sectors JSON; events reference `trackId` (no versioning; track map optional on events).

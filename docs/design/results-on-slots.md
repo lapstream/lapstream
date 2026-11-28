@@ -1,7 +1,6 @@
 # Results on slots
 
-How a race's result is stored, and which result counts. Decided on 7 Nov 2026 and built
-9 Nov. The tables and views are in [`../normalized-schema.md`](../normalized-schema.md).
+How a race's result is stored, and which result counts, as decided and built. The tables and views are in [`../normalized-schema.md`](../normalized-schema.md).
 
 ## The model
 

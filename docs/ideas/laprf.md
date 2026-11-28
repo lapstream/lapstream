@@ -1,6 +1,6 @@
 # ImmersionRC LapRF
 
-Research, 20 Oct 2026, checked against a V1 at home from 15 to 22 Nov (the "What ...
+Research, checked against a V1 at home over a week of sessions (the "What ...
 showed" sections below, one per session). Race control runs races on it through the LapRF driver
 ([`../design/race-log.md`](../design/race-log.md)); this is what is known about the timer, and
 the evidence behind the driver's choices. The club's timers are **LapRF 8-Ways**, mostly V1 with
@@ -41,7 +41,7 @@ the CRC below. The code shows how the protocol is used:
 
 **Code from either GPL source may now be used.** While the app was under its own evaluation
 licence, GPL code was incompatible with it, so the driver was written from the published protocol
-with these only read. Since 24 Nov the app is under AGPL-3.0-or-later (`NOTICE.md`), and GPL-3.0 code
+with these only read. Now the app is under AGPL-3.0-or-later (`NOTICE.md`), and GPL-3.0 code
 may be combined with it (section 13 of each licence): copying from them, or depending on
 `@fpvcult/laprf`, is allowed, with their copyright notices kept. Nothing in the driver needs
 changing for it.
@@ -85,15 +85,15 @@ Sizes are in bytes; "u" is unsigned, little-endian.
 | Type | Name | Fields (signature: meaning, size) |
 |---|---|---|
 | Any | Common | `0x01` slot, 1; `0x02` time in microseconds, 8; `0x03` status flags, 2 |
-| `0xDA09` | Passing (essential) | Slot, time; `0x20` decoder id, 4 (not the slot); `0x21` passing number, 4, counting every passing; `0x22` peak height, 2, the signal's highest reading in the status record's units; `0x23` flags, 2 ("resent": 255 on a passing sent again, 0 otherwise, 15 Nov) |
+| `0xDA09` | Passing (essential) | Slot, time; `0x20` decoder id, 4 (not the slot); `0x21` passing number, 4, counting every passing; `0x22` peak height, 2, the signal's highest reading in the status record's units; `0x23` flags, 2 ("resent": 255 on a passing sent again, 0 otherwise) |
 | `0xDA02` | RF setup (essential) | Slot; `0x20` enabled, 2; `0x21` channel and `0x22` band, 2 each, kept for the client and unused by the timer; `0x23` threshold, a 4-byte float in ADC codes (typically 1000, at most about 3000); `0x24` gain, 2 (0 is the lowest, 31.5 dB of attenuation; 63 the highest); `0x25` frequency in MHz, 2 |
 | `0xDA0A` | Status (essential) | Slot, time; `0x21` input voltage in mV, 2; `0x22` instantaneous RSSI, a float in ADC codes (about 950 with no signal, about 3500 at most); `0x23` gate state, 1; `0x24` detection count, 4, "to detect a communications lapse". One record carries every slot, as slot and RSSI pairs |
 | `0xDA07` | Settings (essential) | `0x20` name, 10; `0x22` status interval in ms, 2; `0x25` save the settings to the timer's memory, 1; `0x26` minimum lap time in ms, 4, in firmware after Aug 2017; `0x27` modules on or off, 1, in development |
 | `0xDA08` | Descriptor (essential) | Sent "on empty message": `0x20` firmware version, 4 bytes read as `a.b.c.d`; `0x21` protocol version, 1 |
-| `0xDA0C` | Time | `0x02`, 8: sent with size 0 it asks for the timer's clock; with a value it sets it. Microseconds since 1 Jan 1970 here, by the sheet; an unset timer answers with its time since power-on, and adds a `0x20` of the same. Setting a V1's clock to 0 hung it (15 Nov) |
+| `0xDA0C` | Time | `0x02`, 8: sent with size 0 it asks for the timer's clock; with a value it sets it. Microseconds since 1 Jan 1970 here, by the sheet; an unset timer answers with its time since power-on, and adds a `0x20` of the same. Setting a V1's clock to 0 hung it |
 | `0xDA0B` | Detection count | `0x20` the current count, `0x21` from and `0x22` until, 4 each: ask for passings by number, which is how missed ones are sent again |
 | `0xDA0D` | Network | `0x20` ping, 4: the timer sends the number straight back |
-| `0xDA01` | RSSI statistics | "For debug": `0x24` on or off, 1; `0x25` interval in ms, 4; `0x20` min, `0x21` max, `0x22` mean and `0x26` standard deviation, floats; `0x23` sample count, 4. One record per slot; its numbers made no sense after the first (15 Nov) |
+| `0xDA01` | RSSI statistics | "For debug": `0x24` on or off, 1; `0x25` interval in ms, 4; `0x20` min, `0x21` max, `0x22` mean and `0x26` standard deviation, floats; `0x23` sample count, 4. One record per slot; its numbers made no sense after the first |
 | `0xDA04` | State control | `0x20` race: 1 start, 0 stop, 0xFE reset, **0xFF shut down**; `0x21` dynamic calibration; `0x22` data dump; `0x23` static calibration. The sheet says start and stop "currently do nothing, handle on client side" |
 | `0xDA05`, `0xDA06` | Data dump, calibration logs | Unused, and calibration's peak heights and baseline |
 | `0xFFFF` | Error | Named by the demo; not on the sheet |
@@ -110,21 +110,21 @@ reset and shut down, nor sets the clock, which hung the timer ("What block 2b sh
 
 | Request | Record | Fields |
 |---|---|---|
-| The firmware and protocol versions | Descriptor (`0xDA08`) | None: an empty descriptor record, which the timer answers (15 Nov) |
+| The firmware and protocol versions | Descriptor (`0xDA08`) | None: an empty descriptor record, which the timer answers |
 | The timer's clock | Time (`0xDA0C`) | `0x02` with size 0 |
 | A round trip | Network (`0xDA0D`) | `0x20` ping (u32) |
 | Every slot's setup | RF setup (`0xDA02`) | `0x01` slot (u8), once for each of slots 1-8; the sheet's own example asks for slot 1 alone |
 | A slot's frequency (a write) | RF setup | `0x01` slot (u8), `0x20` enabled (u16, 1), `0x25` frequency in MHz (u16), as the demo writes it |
-| A slot's threshold (a write) | RF setup | `0x01` slot (u8), `0x23` threshold (f32). The timer answers with the slot's new setup (15 Nov) |
-| A slot's gain (a write) | RF setup | `0x01` slot (u8), `0x24` gain (u16, 0 to 63). The timer answers with the slot's new setup (20 Nov) |
-| A slot switched off (a write) | RF setup | `0x01` slot (u8), `0x20` enabled (u16, 0), and `0x25` frequency (u16) if given, as the demo sends it switching on. The slot alone is enough: the timer answers with enabled 0, and the slot's signal then reads 0 (20 Nov) |
-| Status every N ms | Settings (`0xDA07`) | `0x22` interval (u16). Down to 50 ms works (15 Nov) |
-| The settings | Settings | `0x20`, `0x22` and `0x26` with size 0, as the time is asked for. Only the name comes back; `0x26` alone gets no answer (15 Nov) |
-| The minimum lap time (a write) | Settings | `0x26` in ms (u32). A write gets no answer; 0 gets the current value back instead of setting it. A V1 keeps any value from 1 ms up (15 and 20 Nov) |
-| Passings again, by number | Detection count (`0xDA0B`) | `0x21` from and `0x22` until (u32). They come back at once, flagged (15 Nov) |
+| A slot's threshold (a write) | RF setup | `0x01` slot (u8), `0x23` threshold (f32). The timer answers with the slot's new setup |
+| A slot's gain (a write) | RF setup | `0x01` slot (u8), `0x24` gain (u16, 0 to 63). The timer answers with the slot's new setup |
+| A slot switched off (a write) | RF setup | `0x01` slot (u8), `0x20` enabled (u16, 0), and `0x25` frequency (u16) if given, as the demo sends it switching on. The slot alone is enough: the timer answers with enabled 0, and the slot's signal then reads 0 |
+| Status every N ms | Settings (`0xDA07`) | `0x22` interval (u16). Down to 50 ms works |
+| The settings | Settings | `0x20`, `0x22` and `0x26` with size 0, as the time is asked for. Only the name comes back; `0x26` alone gets no answer |
+| The minimum lap time (a write) | Settings | `0x26` in ms (u32). A write gets no answer; 0 gets the current value back instead of setting it. A V1 keeps any value from 1 ms up |
+| Passings again, by number | Detection count (`0xDA0B`) | `0x21` from and `0x22` until (u32). They come back at once, flagged |
 | RSSI statistics every N ms, or off | RSSI (`0xDA01`) | `0x24` on (u8, 1 or 0), `0x25` interval (u32; the demo sends 1000 when off) |
 
-## What the first capture showed (15 Nov)
+## What the first capture showed
 
 A session at home, block 2 of the session plan: a V1 at 192.168.1.10, one drone's video
 transmitter on R1 (5658 MHz) carried past by hand. Both drones used in these blocks have an
@@ -173,7 +173,7 @@ HDZero Race transmitter, which is digital, and the same antennas. Two recordings
   program would cut it off without a word ("Listening beside another timing program", below), and a driver can't wait for the
   connection to close: a status record that doesn't arrive is the sign it has lost the timer.
 
-## What block 2b showed (15 Nov)
+## What block 2b showed
 
 The same timer two hours later, with two drones: one on R1 and one on R4 (5769 MHz). One
 recording, `laprf-direct-2026-11-15T12-37-08`. Steps 2b.1 to 2b.5 ran; then setting the clock
@@ -219,7 +219,7 @@ stopped the timer, so the minimum lap time and the power cycle moved to block 2c
 - **Otherwise as block 2:** passings reported 0.05 to 1.3 seconds after their peak, the closest
   two on one slot 1.52 seconds apart, and walking past often giving two.
 
-## What block 2c showed (15 Nov)
+## What block 2c showed
 
 Straight after 2b, with the same two drones. One recording, `laprf-direct-2026-11-15T13-13-40`;
 every step ran, and the timer never went quiet.
@@ -246,8 +246,8 @@ every step ran, and the timer never went quiet.
   answer. So 0 seems to read the value rather than set it, and the timer was probably still at
   5000 when the session ended; switching it off and on puts its own value back, as with the
   status interval. That value is probably 1500 ms: a short recording straight after switching it
-  off and on (`laprf-direct-2026-11-15T13-29-19`, with nothing counted yet) read it with `minlap 0`
-  (found 18 Nov). Block 2d confirmed it.
+  off and on (`laprf-direct-2026-11-15T13-29-19`, with nothing counted yet) read it with `minlap 0`.
+  Block 2d confirmed it.
 - **It isn't one transmitter that sets off slot 6.** The other drone, set to R1, set off slot 6
   on all five walks, at peaks of 2150 to 2255 (the first drone's 1816 to 2031). The first drone
   did so on every walk here, as in block 2: both times soon after the timer was switched on,
@@ -255,14 +255,14 @@ every step ran, and the timer never went quiet.
   practice a little emission on other channels is extremely common, so calibration has to allow for it
   whatever the cause, and finding the cause isn't worth it.
 
-## What block 2d showed (20 Nov)
+## What block 2d showed
 
 Two recordings: `laprf-direct-2026-11-20T21-09-51` (2d.1 to 2d.6's first drone) and
 `laprf-direct-2026-11-20T21-31-58` (the rest of 2d.6). 2d.7 wasn't run; it became block D of
 a shorter script, with the tests these results called for (its stages are now
 [`../timing-hardware-testing.md`](../timing-hardware-testing.md)).
 
-- **The timer's own minimum lap is 1500 ms,** read straight after switching it on, as on 15 Nov.
+- **The timer's own minimum lap is 1500 ms,** read straight after switching it on, as in the first capture.
   It kept every value written, down to 1 ms, each read back with `minlap 0`. At 1 ms, four of
   five walks gave slot 1 two or three passings, 0.65 to 1.44 seconds apart, while slot 6 gave one
   a walk. So race control's own minimum lap does that filtering, as planned. Firmware 6.0.0.1,
@@ -309,7 +309,7 @@ a shorter script, with the tests these results called for (its stages are now
   stopped and then arrived all together, once 149 of them after 7.6 seconds. That was the console
   window pausing the tool (QuickEdit), not the timer.
 
-## What blocks A and B showed (21 Nov)
+## What blocks A and B showed
 
 Blocks A and B of the home session script, in one recording,
 `laprf-direct-2026-11-21T09-44-12`. A6's put-back went in a different order (one `freq` was
@@ -358,7 +358,7 @@ circuit switching off would hand to the next pilot up. The full reasoning is in
 **Seen on the pads becomes an opt-in on the event's setup, off by default**, for
 the reasons above; see the same doc, "Whether each pilot is seen on their channel".
 
-## What block D showed (21 Nov)
+## What block D showed
 
 Block D of the home session script, recording
 `laprf-direct-2026-11-21T18-19-45`: an analogue whoop on R1 (5658 MHz) flown from one room, down
@@ -393,7 +393,7 @@ an open hall wouldn't give.
 - **One near-double:** straight after the pass at 18:22:29, a second rise reached 1649, 19 over
   the trigger level, with no second passing. Too close to the line to read anything into.
 
-## What block E showed (22 Nov)
+## What block E showed
 
 Steps E1 to E4 of the home session script (stage 5 of
 [`../timing-hardware-testing.md`](../timing-hardware-testing.md)), the driver on the
@@ -504,7 +504,7 @@ now. Nothing records which preset was used, so the numbers on the panel are the 
 - **Detection settings never belong to a pilot.** Nearly every pilot brings several drones to an
   event, so a threshold can't follow a pilot from race to race; settings belong to receivers.
   Whether a race director's change during a race can be kept as its receiver's starting value is
-  open. Today it lasts that race only (15 Nov).
+  open. Today it lasts that race only.
 
 ## Still to find out
 
@@ -535,7 +535,7 @@ faster source by itself; measure the real delay, then review the track map's tim
 
 ## Listening beside another timing program
 
-The timer serves only its newest connection (15 Nov), so a second client beside another timing
+The timer serves only its newest connection, so a second client beside another timing
 program would take the timer from it. Listening needs a copy of that program's conversation
 instead. This is
 possible because **nothing is encrypted**: the records are plain binary over ordinary TCP, with
@@ -583,7 +583,7 @@ We control neither the network nor the timing PC.
 
 ## The capture tool
 
-`node server/bin/laprfCapture.js` (built 14 Nov) connects to TCP 5403, writes every byte received
+`node server/bin/laprfCapture.js` connects to TCP 5403, writes every byte received
 to an NDJSON file with our clock's receive time, and sends requests as they are typed. It decodes
 as it runs, so a fault shows while the timer is to hand. Its relay mode is the relay above. The
 recordings are kept outside the repo; those the tests read are in `server/tests/fixtures/laprf/`.

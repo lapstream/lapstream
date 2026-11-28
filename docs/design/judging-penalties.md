@@ -1,6 +1,6 @@
 # Judging: modes and penalties
 
-What the head judge's decision does to a race, agreed on 10 Oct 2026. Flagging, the
+What the head judge's decision does to a race, as agreed. Flagging, the
 head judge's queue, relay stints and race recording are in
 [`judging-system.md`](judging-system.md). Open items are in [`TODO.md`](../../TODO.md) under
 Judging.

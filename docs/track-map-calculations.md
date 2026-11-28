@@ -102,7 +102,7 @@ server reconciliation in netcode. The interesting design work is all in the
 
 ### Following the pilot, a little behind at the line  **[CURRENT]**
 
-Built 19 Oct 2026, after real heats were replayed in a side-by-side trial and it was
+Built after real heats were replayed in a side-by-side trial and it was
 chosen. It replaced a curve that ran straight to 85% of a deliberately slow lap
 estimate, then crept toward the line, with a 90 ms ease that jumped the marker
 forward when the crossing landed. A pilot slower than their estimate slowed down
@@ -174,7 +174,7 @@ captures; the fast source's 0.2–0.8 s is an assumption.
 
 ### The trail, measured  **[CURRENT]**
 
-Built 25 Oct 2026. The trail is how far behind its pilot a marker runs, so that
+The trail is how far behind its pilot a marker runs, so that
 the timing has almost always reported a crossing before the marker reaches it. It is
 measured from the crossings as they arrive (`services/markerTrail.js`), not set per
 source:
@@ -249,7 +249,7 @@ on server time (`lib/serverClock.js`; `serverNow` from `useRaceData`).
 
 ### Sector timers  **[CURRENT]**
 
-Built 25 Oct 2026. Where the event's track map has a sector timer placed for
+Where the event's track map has a sector timer placed for
 each of the timing system's, markers move **sector by sector**: each sector is a
 stretch of its own, corrected at every sector timer, and the marker only guesses as
 far as the next one. The rules above hold per sector rather than per lap.
@@ -312,7 +312,7 @@ Why each part, checked against BC 2026's laps:
 
 | Prediction, laps 2 and up | Typical miss | Runs slow by (median) |
 | --- | --- | --- |
-| All laps so far, plus 5% (until 19 Oct 2026) | 3.6 s | 3.1 s |
+| All laps so far, plus 5% (the earlier estimate) | 3.6 s | 3.1 s |
 | All laps so far | 2.5 s | 1.8 s |
 | Recent heats count more | 1.8 s | 0.6 s |
 | **Recent heats count more, half last lap** | **1.4 s** | **0.6 s** |
@@ -505,7 +505,7 @@ already gives the seconds, and the gap graph how they changed lap by lap.
 
 ### Grouping close markers on the track bar  **[REJECTED]**
 
-Built and tried on 18 Oct 2026: markers that closed up travelled as one box, their badges
+Built and tried: markers that closed up travelled as one box, their badges
 side by side at the group's average position, joining and leaving with hysteresis. It
 grouped far too much. On lap 1, on the pilot grid's short rail or with full names, the whole
 field became one box standing where nobody was, and the bar lost the one thing it is for:
@@ -540,7 +540,7 @@ pilot is. That's handled by ghosting the marker instead.
 
 ### Biasing the estimate slow  **[REJECTED]**
 
-Until 19 Oct 2026 the estimate was padded 5% slow, on the argument that a slow
+The estimate used to be padded 5% slow, on the argument that a slow
 estimate surges the marker forward on the crossing ("looks like a good lap") while
 a fast one leaves it creeping at the line ("looks like a crash"). Measured, the
 surge was the worse of the two: up to 30× lap pace on every lap. With a trail at
@@ -567,14 +567,14 @@ The rawest version: one lap at the predicted pace from the last confirmed
 crossing, then stop on the line until the next is confirmed and jump to where that
 puts the pilot. It reaches the line soonest (1.7 s after the drone with the outside system)
 but stops on it on 71% of laps and jumps on almost all of them. The trailing
-marker was preferred after replaying both (19 Oct 2026).
+marker was preferred after replaying both.
 
 ### Polling an outside system faster  **[REJECTED]**
 
 That system's API refreshed once a second, so polling faster saves between nothing and
 three-quarters of a second depending on how our poll lines up with its refresh,
 and that alignment holds for a whole session. Not worth building around. Timing one
-request a second to land just after the update was replayed on 25 Oct 2026 and saves
+request a second to land just after the update was replayed and saves
 0.2–0.3 s: not worth the complexity either.
 
 ### Per-pilot historical data at this track  **[REJECTED]**
@@ -616,7 +616,7 @@ lapped pilots is a likely interim solution** and is cheap enough to try early.
 A pilot's marker must not move before they start their timed run. Anchoring motion to the
 race start otherwise runs every marker ahead of its pilot, and a pilot who never leaves the
 grid has an elapsed clock that runs all race — the prediction saturates in the net and
-their marker parks on the lap 1 line, looking about to score. On 29 Aug two of five heats
+their marker parks on the lap 1 line, looking about to score. In one day's captures two of five heats
 had such a pilot, so this is normal.
 
 Where lap 1 starts depends on the format:

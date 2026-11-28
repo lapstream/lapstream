@@ -1,7 +1,7 @@
 # The Dashboard and the navigation
 
-Agreed on 23 Nov 2026, for the release item "The Dashboard page and the navigation" in
-`TODO.md`, and built the same day (steps 1 to 6 below); merged to master on 24 Nov. The Program fold into Format
+Agreed for the release item "The Dashboard page and the navigation" in
+`TODO.md`, and built (steps 1 to 6 below). The Program fold into Format
 ([`../ideas/program-into-format.md`](../ideas/program-into-format.md)) is not part of this
 plan; Program keeps its tab until that lands.
 
@@ -95,9 +95,9 @@ Dashboard · Events · Pilots ▾ · Format · Program · Timing · Race control
 - **Events** gets Edit and Track map on its active-event card, so the track map has a way in
   besides each event's card.
 
-Later, not in this piece of work: one health pill in place of the top bar's readings (built 24 Nov,
-below); About and licence in the account menu (built 24 Nov), and Report a problem (after the
-release); the Guide link (built 24 Nov, with the guide shipped in the app,
+Later, not in this piece of work: one health pill in place of the top bar's readings (built,
+below); About and licence in the account menu, and Report a problem (after the
+release); the Guide link (built with the guide shipped in the app,
 [`../ideas/user-guide.md`](../ideas/user-guide.md)).
 
 ## Order of work
@@ -119,7 +119,7 @@ design docs that send readers to the Dashboard or the event dialog, and the user
 
 ## The Dashboard, second version
 
-The first version's two lists worked but looked plain. Three concepts were drawn on 23 Nov
+The first version's two lists worked but looked plain. Three concepts were drawn
 (a cockpit of tiles, a setup path, a race-day view). The setup path was chosen
 before the first race and the race-day view once racing starts. The cockpit's track map and LapRF
 receiver pictures were the most striking, but depend on how an event is set up, so they appear
@@ -184,7 +184,7 @@ and `/format` opens the one used last. Program is its own page (`/format/program
 ends a dry run or editing; accepted, as it lasts only until the fold. The fold itself, removing
 Program, moved after the release.
 
-**The health pill** (24 Nov). The top bar's readings (Source, WS, Updates, Error, Judging,
+**The health pill**. The top bar's readings (Source, WS, Updates, Error, Judging,
 Recording) became one pill, `components/HealthPill.jsx`, worked out in `lib/health.js`. It shows
 only while something is on: the timing source, this page's link to the server (also once it
 drops), judging at a judged event, recording while it is on. It takes the colour of the worst

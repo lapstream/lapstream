@@ -1,9 +1,9 @@
 # Program folds into Format
 
-Ideas for review, 5 Nov 2026, from the maintainer noting friction between three admin pages:
-Events, Program and Format. Two parts are built: results hang off the format's slot (9 Nov,
-[`../design/results-on-slots.md`](../design/results-on-slots.md)), and the navigation (23-24 Nov,
-[`../plans/dashboard-and-navigation.md`](../plans/dashboard-and-navigation.md)), where Program is
+Ideas for review, from the maintainer noting friction between three admin pages:
+Events, Program and Format. Two parts are built: results hang off the format's slot
+([`../design/results-on-slots.md`](../design/results-on-slots.md)), and the navigation
+([`../plans/dashboard-and-navigation.md`](../plans/dashboard-and-navigation.md)), where Program is
 for now the third of Format's tabs, beside Sessions and Canvas. The rest is below. The parts kept
 after review become a plan.
 
@@ -15,7 +15,7 @@ after review become a plan.
 |---|---|---|
 | Add a session | Yes | Yes |
 | Rename it | Yes | Yes, while editing |
-| Its place in the order | Order number field | Earlier/later arrows, which since 4 Nov set the order sessions run in |
+| Its place in the order | Order number field | Earlier/later arrows, which set the order sessions run in |
 | Set active | Yes | Yes |
 | Remove it | Delete, with its races | Take it out of the format |
 | Race type (individual or team relay) | Yes | No |
@@ -141,7 +141,7 @@ another as a re-run, since a mistake there decides the event.
 
 ## The mock-up
 
-A clickable mock-up on a made-up event, built 6 Nov and not kept in the repo. What its review
+A clickable mock-up on a made-up event, built and not kept in the repo. What its review
 settled:
 
 - **Moving a race starts from its panel.** Move… picks up the race, a bar names what is held ("the

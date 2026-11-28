@@ -1,6 +1,6 @@
 # Format graph: race formats as a node graph
 
-Design record, built 28 Sep to 2 Oct 2026: the engine, storage, API, races filling slots,
+Design record: the engine, storage, API, races filling slots,
 boards, and the Format page. `server/services/formatEngine/` evaluates a
 graph, orders the races, runs the checks, applies structural edits and dry-runs the format;
 `server/services/raceStore/formats.js` feeds it the race record and fills a slot at each
@@ -13,9 +13,9 @@ event without one has no boards. The Format page (`frontend/src/pages/format.jsx
 `frontend/components/format/`) builds a format from a template and runs it, as a session list
 or a canvas. With Edit on, the canvas and side panel change its structure and settings; a dry
 run plays it forward with made-up results.
-Settled on 27-28 Sep 2026 after two rounds of interactive mock-up, in place of a form-based
+Settled after two rounds of interactive mock-up, in place of a form-based
 session builder. The ranking rules in [`ranking-groups.md`](ranking-groups.md) hold underneath it,
-and so does this shape (settled with the race director, 23 Sep):
+and so does this shape (settled with the race director):
 
 ```
 Event
@@ -61,7 +61,7 @@ hardest part of running an event: they wander off, take breaks, repair quads, an
 changing video channel hard. Fixed heats keep everyone on one channel and tell them roughly
 when they fly next. Line-ups change **between sessions**, where a wire carries a ranking into
 the next session's Draw. Re-seeding every round inside a group (by ranking, snaked
-or rotated) was built on 2 Oct and taken out on 14 Oct for this reason.
+or rotated) was built and then taken out for this reason.
 
 Later, as they are needed: combined points across events, and team relays (below).
 
@@ -86,7 +86,7 @@ Later, as they are needed: combined points across events, and team relays (below
   (a qualifying draw and its qualifying) adds and removes that group's line-ups with its own,
   wired, and its seats carry on into every line-up one of its outputs fills alone (finals
   seeding into each final). Not the other way: an edit on the group stays on the group. So a
-  fixed graph is a few edits from any field size (24 Oct 2026).
+  fixed graph is a few edits from any field size.
 - **Repeats belong to the Ranking Group.** How many rounds a group runs is set on it, and it can't be
   set below a round that has raced: the ranking counts every race in a group's slots, and the running
   order only shows those up to Repeats, so the race would go on scoring out of sight.
@@ -160,7 +160,7 @@ Later, as they are needed: combined points across events, and team relays (below
   set on group nodes; the event default scoring window stays, and a race outside the format
   is scored on the defaults.
 
-## Decided (28 Sep 2026)
+## Decided
 
 - **One graph per event.** A day that runs two classes in one running order gets a frame per
   class.
@@ -182,14 +182,14 @@ Later, as they are needed: combined points across events, and team relays (below
 - **With no board named, a leaderboard shows what's racing now.** The event result was the
   plan, but during qualifying it is only placeholders ("A · 1st"), so existing scenes would
   have gone blank for the whole of qualifying.
-- **Races outside a designed format rank nothing** (29 Sep, replacing "convert every event").
+- **Races outside a designed format rank nothing** (replacing "convert every event").
   There are no automatic groups: a new event has no boards until its format is built, and a
   session the format doesn't run, such as practice, has no live board. Groups made up "as
   flown" were considered and rejected. Of the events already in the database only British
   Championships 2026 is rebuilt, as its championship format with its races in their slots;
-  the other three stay without one. Rebuilt 30 Sep: the finals seeded from its qualifying
+  the other three stay without one. Rebuilt, the finals seeded from its qualifying
   ranking are the finals the race director drew, pilot for pilot, with no hand edits.
-- **Knockout places follow the rule books** (1 Oct, replacing what was remembered on 27 Sep,
+- **Knockout places follow the rule books** (replacing what had been remembered,
   which had them the other way round). FAI ranks the 3rds and 4ths of every race in a stage
   together, "according to provisional ranking after qualifying stage", and only uses race
   position where the stage is one race (Sporting Code Section 4, Volume F9, Annexes A.4, B.4
@@ -199,7 +199,7 @@ Later, as they are needed: combined points across events, and team relays (below
   qualifying ranking, or by race position then qualifying ranking; pilots level on everything
   there is share a place. Each organisation's bracket lays out its standings tiers as its
   rule book's classification table does.
-- **Single elimination is a setting of the bracket** (25 Oct). FAI publishes each
+- **Single elimination is a setting of the bracket**. FAI publishes each
   scenario (64, 32 or 16 pilots) with and without its "double elimination optional sequence"
   (Annexes A.2, B.2, C.2 against A.3, B.3, C.3), so the node group, now called Bracket, keeps
   the chart as `bracket` and says which with `doubleElimination`. Without it, a race's 3rds
@@ -210,12 +210,12 @@ Later, as they are needed: combined points across events, and team relays (below
   final; without it the semi-finals' 3rds and 4ths share places 5-8 by the knockout places rule,
   which FAI leaves unsaid. Heads-up brackets offer it too, the small final then a race for
   3rd. MultiGP's 2026 rule book has no single elimination, so its bracket doesn't offer it.
-- **Moving a node isn't a version** (1 Oct). Tidying the canvas would otherwise fill the
+- **Moving a node isn't a version**. Tidying the canvas would otherwise fill the
   history, so a move can't be undone, and going back to a version leaves nodes where they are.
-- **The canvas is view-only until Edit is switched on** (1 Oct), so a stray drag on race day
+- **The canvas is view-only until Edit is switched on**, so a stray drag on race day
   can't rewire anything. The switch isn't remembered: the page always opens view-only.
-- **The mock adapter follows the event** (29 Sep). Its race counts towards the active event's
-  format as a real feed's would. Since 4 Oct it races the format itself: the next race in the
+- **The mock adapter follows the event**. Its race counts towards the active event's
+  format as a real feed's would. It races the format itself: the next race in the
   active session's running order, with that race's line-up, recorded in a heat and counted
   in its slot at the flag, then the next race 15 seconds later. With no race to run it won't
   start.
@@ -234,8 +234,8 @@ Later, as they are needed: combined points across events, and team relays (below
   draws (a hand draw becomes a random one), hand edits and sessions, which a frame keeps by name.
   The built-in formats are templates of the same shape kept as files (below).
 - **A whole bracket doesn't read once streamed:** names truncate, and a 64 doesn't fit even one
-  side. So the bracket overlay has a follow view, a camera over the bracket drawn large (17 Oct,
-  `?view=follow`, [`../overlays.md`](../overlays.md)).
+  side. So the bracket overlay has a follow view, a camera over the bracket drawn large
+  (`?view=follow`, [`../overlays.md`](../overlays.md)).
 - **A team scores either way, as a setting**: the lowest sum of its best pilots'
   places, or points per place on a scale. Team membership is the pilot's team (`pilots.teamId`),
   read when the format is evaluated, never copied into the graph. Team standings publish
@@ -271,7 +271,7 @@ final is a group, its seeding line-up, a result tier and two wires.
 | `class-split` | One qualifying, then Spec and Open A and B finals each; boards for the whole result and each class | |
 | `practice` | One line-up of up to 8, seat n on Raceband n, run until the session is stopped; each race runs until End Race | For testing race control, and club practice |
 
-Things to know before running one (24 Oct 2026):
+Things to know before running one:
 
 - **FAI: qualifying on option 1, and three rounds.** For option 2, the average of the 3
   fastest laps from any round, set the qualifying group's "Scored on" to "Average of fastest

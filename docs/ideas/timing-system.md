@@ -1,9 +1,9 @@
 # Running our own timing
 
-Written 7 Nov 2026 and reviewed on 15 Nov. It answers how close the
+It answers how close the
 app is to being a full timing system, and the higher-level questions that raises: whether to
 change direction, how to structure it, whether RotorHazard is still needed, and how hard it is to
-work with every source. On 14 Nov our own timing became the focus for the near future. Steps 1 to
+work with every source. Our own timing is now the focus for the near future. Steps 1 to
 4 of the suggested order are built: race control runs races on the club's LapRF
 ([`../design/race-control.md`](../design/race-control.md)), on the structure in
 [`../design/timing-paths.md`](../design/timing-paths.md). This doc keeps the reasoning and what
@@ -24,7 +24,7 @@ section below.
   frames. At events the club
   runs, the app could also be the timing system. One doesn't replace the other.
 - **The first step is the same whichever way it goes:** the race frame from
-  [`rotorhazard.md`](rotorhazard.md). Built 14 Nov: every feed and the mock hand over the same race
+  [`rotorhazard.md`](rotorhazard.md). Built: every feed and the mock hand over the same race
   frame, where one outside system's shape used to be the app's internal format, so a new source is
   an adapter rather than a shim or a third pipeline.
 - **Two paths, named for who runs the race.** In **delegated timing** another race system runs it
@@ -68,7 +68,7 @@ club's hardware is in hand.
 
 ## How to structure it
 
-Agreed on 15 Nov and built: delegated timing, where another race system runs the race
+Agreed and built: delegated timing, where another race system runs the race
 and we follow, and direct timing, where our own race control runs it from timing hardware. How
 it works is in [`../design/timing-paths.md`](../design/timing-paths.md).
 
@@ -100,8 +100,8 @@ FPVGate ([github.com/LouisHitchcock/FPVGate](https://github.com/LouisHitchcock/F
 home-built lap timer: an ESP32-S3 with an RX5808 receiver, or an ESP32-C5 receiver timing up to
 eight pilots at about 1000 readings a second each. It detects a crossing when a channel's signal
 rises above an enter level and falls back below an exit level, and times it at the peak. Its
-developer approached the project in November 2026. Read from its README and its RotorHazard plugin
-([fpvgate-rh-plugin](https://github.com/LouisHitchcock/fpvgate-rh-plugin)) on 15 Nov; nothing
+developer approached the project. Read from its README and its RotorHazard plugin
+([fpvgate-rh-plugin](https://github.com/LouisHitchcock/fpvgate-rh-plugin)); nothing
 tried on a device.
 
 Like RotorHazard it is both timing hardware and race software, so it could serve either path, one
@@ -135,7 +135,7 @@ Questions for its developer:
 
 ## How hard is it to work with every source?
 
-With the race frame (14 Nov) and race control (17 Nov) built:
+With the race frame and race control built:
 
 | Source | Path | What it takes | Size |
 |---|---|---|---|
@@ -143,7 +143,7 @@ With the race frame (14 Nov) and race control (17 Nov) built:
 | Mock | Delegated | On the frame; a simulated timing system, no longer a second pipeline | Done |
 | RotorHazard races | Delegated | An adapter; the research is done | Medium |
 | FPVGate races | Delegated | An adapter; little of its race data is offered to other software yet | Unknown |
-| LapRF | Direct | Built and checked on a V1 (22 Nov); the separate process (step 5) is not | Done, but for step 5 |
+| LapRF | Direct | Built and checked on a V1; the separate process (step 5) is not | Done, but for step 5 |
 | FPVGate | Direct | A driver for the interface it already has | Small |
 | RotorHazard receivers | Direct | A plugin forwarding crossings | Small |
 | Made-up timer and playback | Direct | A LapRF with no hardware behind it, and captures and race logs played back | Done |
@@ -218,19 +218,19 @@ camera switching, a backup computer, and passing history with both clocks.
 
 ## The race timeline
 
-The design (15 Nov) for seeing and correcting a race's laps, built as the Race control page:
+The design for seeing and correcting a race's laps, built as the Race control page:
 [`../design/race-control.md`](../design/race-control.md), "The race timeline".
 
 ## Suggested order
 
-1. **The race frame.** Done 14 Nov
+1. **The race frame.** Done
    ([`../normalized-schema.md`](../normalized-schema.md), "Sources and the race frame").
-2. **The capture sessions with a club timer** ([`laprf.md`](laprf.md)): done 15 to 22 Nov at
+2. **The capture sessions with a club timer** ([`laprf.md`](laprf.md)): done at
    home. Another timing program driving the timer, and a V2, wait.
-3. **Race control against played-back crossings.** Done 15-17 Nov
+3. **Race control against played-back crossings.** Done
    ([`../design/race-control.md`](../design/race-control.md),
    [`../design/race-log.md`](../design/race-log.md)).
-4. **The LapRF driver** and the timer's setup on the Timing page. Done 18-22 Nov and checked on the
+4. **The LapRF driver** and the timer's setup on the Timing page. Done and checked on the
    V1. FPVGate's driver waits for its developer's answers ("FPVGate", above). A new timer is
    brought up with [`../timing-hardware-testing.md`](../timing-hardware-testing.md).
 5. **The separate process and recovery**, before any live use.

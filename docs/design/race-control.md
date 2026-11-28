@@ -75,7 +75,7 @@ distance, and race control's own settings: `channelsMhz`, a channel for each sea
 and `countdown`. A new group has the standard channels for its seats (Raceband 1, 3, 6 and 8 for
 four or fewer, IMD6 for five or six, the whole of Raceband for more), no time limit, a 30-second
 window, a 3-second minimum lap and the random countdown; a bracket's races take the bracket's. The
-presets' qualifying groups have a 2-minute time limit (28 Nov): scored on consecutive laps, they
+presets' qualifying groups have a 2-minute time limit: scored on consecutive laps, they
 have no race distance, so without one their races ran until End Race. Only the Practice preset's
 still do, as its description says. A group with more seats than channels is one of the format's
 checks. They are used only when our
@@ -146,8 +146,8 @@ settings save that changes nothing about the source leaves it running (`adapterM
   yet run**: every save through those routes asks race control (`databaseChanged`). A race the
   running order no longer runs next (its session stopped, another made active, a race moved up)
   comes down, its log ending on an `idle` state line (`unstage`, not a race director's command),
-  and the next is staged in its place, or the race bar says why none can be: before 28 Nov a
-  stopped session's race stayed up, ready to start. A race still next is staged again if it would
+  and the next is staged in its place, or the race bar says why none can be (a stopped session's
+  race used to stay up, ready to start). A race still next is staged again if it would
   now be staged differently (its rules, countdown, line-up, channels or pads check), with a log of
   its own, and left alone otherwise. A time limit set after staging had left the race running
   without one, with no way to stage it again. With nothing staged because nothing could be, a
@@ -173,7 +173,7 @@ settings save that changes nothing about the source leaves it running (`adapterM
     it stays on the faulty receiver, with nobody on it.
   - *No setting,* as switching off is never better: a parked receiver is ignored just as one
     switched off would be.
-- **Swapping a receiver** (built 22 Nov), for one that reads wrongly
+- **Swapping a receiver**, for one that reads wrongly
   for pilot after pilot, two ways for two moments:
   - *Between races,* untick its In use on the Timing page's timer setup. Seats skip it for the rest
     of the day. A setup that leaves the staged race a seat with no receiver in use is refused,
@@ -213,7 +213,7 @@ settings save that changes nothing about the source leaves it running (`adapterM
   its address. Race control's own tests run the made-up LapRF in process instead
   (`madeUpInProcess`), on their manual clock.
 - **The timer's setup** (`timing/timerSetup.js`), on the Timing page under the source while race
-  control is the source (`frontend/components/timing/TimerSetupPanel.jsx`; built 21-22 Nov):
+  control is the source (`frontend/components/timing/TimerSetupPanel.jsx`):
   each receiver in use or not, its gain (blank leaves
   the timer's own), the threshold every race starts it at, and its background with when it was
   measured. At least one receiver has to be in use.
@@ -454,7 +454,7 @@ timing feed (race frames, the mock) is the source.
   the window closes is timed to their last lap, as "The clock runs out mid-lap" says
   ([`race-situations.md`](race-situations.md)), and so is everyone in a race with neither.
 - **Drawing speed,** measured at 1280 × 720 with eight pilots 50 minutes into a race
-  (`e2e/raceControlSpeed.spec.js`, 17 Nov): following it live while the signal comes in at 15
+  (`e2e/raceControlSpeed.spec.js`): following it live while the signal comes in at 15
   times real time, 60 frames a second, none more than 33 ms apart, and no task over 50 ms;
   zooming in from the whole 50 minutes, 55 to 76 ms a step at the widest, then nothing over
   50 ms; moving along, nothing over 50 ms. The test fails past 200 ms (250 for zooming).
@@ -476,7 +476,7 @@ What it is fed (`timing/racePage.js` builds one shape, live or from a log):
 
 ## The race timeline
 
-The design (15 Nov) for seeing and correcting a race's laps, used both during the race and
+The design for seeing and correcting a race's laps, used both during the race and
 after it, which the Race control page is built from. A clickable mock-up came first, with the table layout,
 thresholds in the lanes and the race bar. It fits what a timer sends: signal strength for each channel, up to 20 times a second
 on the LapRF and on FPVGate, and detections, each with the timer's exact peak time and height.

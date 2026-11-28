@@ -2,7 +2,7 @@
 
 How to take a timer the app hasn't used before (a LapRF V2, FPVGate, RotorHazard's receivers, or
 anything else) from first contact to timing races under race control. It is drawn from bringing up
-the club's LapRF 8-Way, a V1, at home from 15 to 22 Nov 2026; what that timer did at each stage is
+the club's LapRF 8-Way, a V1, at home over a week; what that timer did at each stage is
 in [`ideas/laprf.md`](ideas/laprf.md), and is quoted below as a warning of what to look for.
 
 The stages run in order, and each can be on a different day:

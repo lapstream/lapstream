@@ -1,7 +1,6 @@
 # Race commentary
 
-Idea from 25 Oct 2026; the first decisions were taken on 26 Oct (see "Decisions" below). Built
-26-29 Oct and merged to master on 29 Oct, in two parts: the log, its phrase library, the
+The first decisions are under "Decisions" below. Built in two parts: the log, its phrase library, the
 corrections, the Commentary panel on the Overlays page and the ticker ([`race-commentary-log.md`](race-commentary-log.md));
 and the words for the ear, the speech feed and the voice program
 ([`speech-feed.md`](speech-feed.md)). What is not built yet is in [`TODO.md`](../../TODO.md),
@@ -15,7 +14,7 @@ and a text-to-speech program reads it out over the stream as a virtual commentat
 The log is worth having on its own, before any voice exists: a stream ticker, a race summary
 after each heat, a post for the club's Discord.
 
-## Decisions (26 Oct)
+## Decisions
 
 - **The log is kept** with the event, not just shown live. It can become a race report or a
   Discord post. A penalty can then be told as a correction to a line that was already said.
@@ -54,7 +53,7 @@ after each heat, a post for the club's Discord.
   not the commentator's.
 - **Say it as.** Pilots get a new field with a phonetic spelling. The event name, location
   and organiser have the same, read out in the welcome to the event: at the first staging of
-  the day, and very occasionally after that (built 31 Oct).
+  the day, and very occasionally after that.
 - **Default lines.** Generic lines in the style of race commentary are good enough to start
   with. They get refined over time.
 - **Not for the first version:**
@@ -111,7 +110,7 @@ Detecting moments is straightforward. Choosing which ones to speak is the real d
 A sensible split: the server writes every moment to the log; whatever speaks it ranks the
 lines, takes the top one still valid and skips the rest. The priority and expiry are worked
 out from each line's kind and values when it is spoken, not stored with it, so retuning them
-applies to old logs too (27 Oct). Built that way: the speech feed
+applies to old logs too. Built that way: the speech feed
 ([`speech-feed.md`](speech-feed.md)).
 
 ## Timing and sync with the video
@@ -191,7 +190,7 @@ What the app must still do, because an outside tool cannot:
 - **Be easy to pick up.** An open read route for the current line, and probably a plain text
   file the app keeps updated, since many streaming tools can watch a file for changes.
 
-**As built (29 Oct):** the app still does no audio. Beside it, never packaged with it, is a
+**As built:** the app still does no audio. Beside it, never packaged with it, is a
 voice program of its own (`voice/`, Python), so any model can be used and swapped as new ones
 appear: it reads the speech feed, speaks each line with a local model on the CPU (Kyutai's
 Pocket TTS by default, Kokoro beside it, one adapter per engine), and plays it to a sound

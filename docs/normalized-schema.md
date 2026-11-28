@@ -926,7 +926,7 @@
   theirs, the leader is at least one fewer ahead, since the pilot is less than a lap on. A
   pilot a lap short is not lapped until the timing shows the leader has caught them.
   This is emphatically **not a ranking**. In a lap-only heat pilots launch when they
-  choose — up to ~9 seconds apart in the 2026-08-29 captures — so being ahead on track can
+  choose — up to ~9 seconds apart in the Dr Ox captures — so being ahead on track can
   simply mean having started earlier. Who is *winning* is a different question, answered by
   the delta rows and by `standings`.
   Do **not** use the feed's `PositionOverall` (`totalsByPilot[].position`) for a track

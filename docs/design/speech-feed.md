@@ -1,6 +1,6 @@
 # Speech feed and the voice
 
-Built 29 Oct 2026: the voice of [`race-commentary.md`](race-commentary.md) ("The voice"), on top
+Built: the voice of [`race-commentary.md`](race-commentary.md) ("The voice"), on top
 of the commentary log, its panel on the Overlays page, the phrase library and the ticker
 ([`race-commentary-log.md`](race-commentary-log.md)). Setting the voice up is
 [`../../voice/README.md`](../../voice/README.md).
@@ -23,8 +23,8 @@ feed; this repo ships one voice program of its own, in `voice/`.
 
 ## Decisions so far
 
-- **Text out, voice separate** (28 Oct). The app does no audio.
-- **The first voice is Kyutai's Pocket TTS, voice "alba" or "anna"** (29 Oct). The
+- **Text out, voice separate**. The app does no audio.
+- **The first voice is Kyutai's Pocket TTS, voice "alba" or "anna"**. The
   ranking after listening to two replayed Dr Ox races: Pocket TTS (100M) first, its 18M
   model second, Kokoro's British "Emma" third, Pocket's 7M last. Chatterbox Turbo sounded
   little better than Pocket and is too slow on CPU. The samples
@@ -33,12 +33,12 @@ feed; this repo ships one voice program of its own, in `voice/`.
   video clips; it has an RTX 5050, which some models' pinned PyTorch is too old for. The
   OBS PC's hardware varies. Pocket TTS (100M) spoke at 2.1x real time on two threads of a
   2015 i5, about a quarter of one core averaged over a race.
-- **Both ways of pacing** (29 Oct): a voice that says when it has finished a line gets the
+- **Both ways of pacing**: a voice that says when it has finished a line gets the
   next straight away; one that can't (a streaming tool watching a file) gets it after an
   estimated speaking time.
 - **The voice program lives in this repo**, in its own folder with its own Python setup,
-  outside the app's install (29 Oct).
-- **Into the stream through a browser source** (29 Oct): the voice program serves a page
+  outside the app's install.
+- **Into the stream through a browser source**: the voice program serves a page
   that plays each line; OBS adds it like an overlay and mixes its audio. The same laptop's
   audio out can feed a sound desk where the venue has one. One person runs a small event,
   so the default setup is one machine.
@@ -72,7 +72,7 @@ English spoken formats, a first set to tune by listening (built, `phrases.js`):
 - `time`: "1 minute 30.4" for "1:30.4"; "28 seconds" for "28.0 seconds" (no trailing zeros,
   to as many places as the written line).
 - `race`: after the written format's "Heat 3/6" to "Heat 3", no brackets ("Bracket
-  Winners 1-3"). Heard on 29 Oct, it sounds fine as it is, "1-3"
+  Winners 1-3"). Heard aloud, it sounds fine as it is, "1-3"
   and all.
 - `name`: the pilot's "say it as" spelling where one is set (step 5); otherwise the name with
   underscores and brackets as spaces ("Moxie_FPV" as "Moxie FPV"). `text` (a ranking's
@@ -83,7 +83,7 @@ English spoken formats, a first set to tune by listening (built, `phrases.js`):
 To hear before settling (step 4): "1 minute 2.9" may sound like two numbers; names such as
 "ZO - ZO" and "SuPeRNoVa" are for "say it as".
 
-First heard on 29 Oct: the Dr Ox Sunday brackets replayed live, Pocket TTS "alba" on
+First heard on the Dr Ox Sunday brackets replayed live, Pocket TTS "alba" on
 the dev PC, about 0.6 s from a line arriving to its sound. "Sounds good enough for now." Seen
 then and in the replays, for step 4:
 
@@ -164,7 +164,7 @@ that way.
   watcher into Speaker.bot, OBS plugins). Its path is on the Overlays page's Commentary panel, to copy. These tools
   can't say "done", so they get the estimate.
 
-**On the Overlays page** (step 6; on the Dashboard until 23 Nov), the Commentary panel says whether a voice is listening and
+**On the Overlays page** (step 6; it was on the Dashboard before), the Commentary panel says whether a voice is listening and
 where the speech file is (with a Copy button), and under each recent line what the voice did:
 "said 0.4s after", "not said: too old by its turn", "not said: a newer call replaced it",
 "not said: a new event" or "waiting to be said". Older lines, from the whole log, have no note.
@@ -197,7 +197,7 @@ base64, over Server-Sent Events), schedules the chunks back to back with Web Aud
 `/ended/<n>` when the line's last chunk has played; the voice then says "done" to the app. It
 waits for the page at most the line's length and 3 seconds, and with no page open, the line's
 length. The page shows nothing; in an ordinary browser, which holds sound until a click, it
-shows a button. Checked 29 Oct with headless Chromium on the Dr Ox replay: each line done
+shows a button. Checked with headless Chromium on the Dr Ox replay: each line done
 0.4-0.9 s after its length.
 
 ## Developing against real races

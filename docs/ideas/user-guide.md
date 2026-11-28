@@ -1,14 +1,14 @@
 # User guide and in-app help
 
-Plan from 30 Oct 2026. The first work goes on its own `user-guide` branch, as the commentary did on
+The first work goes on its own `user-guide` branch, as the commentary did on
 `race-commentary`.
 
-**Status, 31 Oct:** the VitePress site exists in `guide/` (VitePress 1.6.4), with a home page and
+**Status:** the VitePress site exists in `guide/` (VitePress 1.6.4), with a home page and
 a stub page for each part. Run it with `npm --prefix guide run dev` (port 3200; 3100 is the full
 e2e run's). It builds into `frontend/dist/guide`, and the app's static server serves it at
 `/guide/`. Links end in `.html` (`cleanUrls: false`) so plain `express.static` can serve them.
 
-**Phase 1 done, 24 Nov** (the guide ships inside the app rather than hosted: venues
+**Phase 1 done** (the guide ships inside the app rather than hosted: venues
 often have no internet, and it matches the installed version). The top bar's Guide link opens it
 in a new tab; `npm run build` (and so `npm run dist`) builds it after the frontend; a missing
 guide page gets the guide's own 404; `npm run dev` starts its dev server and Vite passes `/guide`
@@ -21,7 +21,7 @@ fails on Windows from a folder whose drive letter is lower case.
 
 ## Why
 
-Since the format editor arrived, the app does more than its labels can explain. Testing it on 30 Oct
+Since the format editor arrived, the app does more than its labels can explain. Testing it
 showed that even its maintainer didn't know parts of it well enough. Three causes: too little time
 using it, some odd terminology, and concepts too complex for the space beside a setting.
 
@@ -76,7 +76,7 @@ Each layer handles what the one before cannot:
 ## How the guide is written
 
 The guide is a document to read, not a set of notes. A review of the first draft of the Format
-reference (1 Nov) found it too terse to follow, so these apply to every page:
+reference found it too terse to follow, so these apply to every page:
 
 - **Say why, with an example.** Explain what a setting is for and when you would use it, using a
   concrete case such as Pro and Sport classes. Stating only what it does assumes the reader already
@@ -101,23 +101,23 @@ Phases 4 onwards are mostly writing, and can land in small pieces without a long
 
 ## Phase 1: the site, shipped in the app
 
-Done 24 Nov; what was built is in the status note at the top.
+Done; what was built is in the status note at the top.
 
 ## Phase 2: the Format page in depth
 
 The Format page is the most complex part of the app and the one that prompted this, so it comes
 first. Writing it also tests whether the approach works.
 
-1. **Name review.** Done 1 Nov, and the changes it agreed made that day. "Rounds" and
-   "Repeats" were settled on 24 Oct, so the guide explains them as they are.
-2. **Glossary.** Done 1 Nov: `guide/reference/glossary.md`. One agreed word per concept, matching
+1. **Name review.** Done, and the changes it agreed made. "Rounds" and
+   "Repeats" were settled before it, so the guide explains them as they are.
+2. **Glossary.** Done: `guide/reference/glossary.md`. One agreed word per concept, matching
    the labels in the app exactly.
-3. **Reference.** Written 1 Nov: `guide/reference/format.md`, its mid-event effects tried on real
+3. **Reference.** Written: `guide/reference/format.md`, its mid-event effects tried on real
    races over the API. Every node type and each of its settings: what it does, what its options mean,
    and what happens to races already run if it is changed mid-event. Give each setting a fixed
    anchor (`## Knockout places {#knockout-places}`), so a heading can be reworded without
    breaking links into it.
-4. **Explanation, the essentials only.** Written 1 Nov: `guide/explanation/how-a-format-works.md`.
+4. **Explanation, the essentials only.** Written: `guide/explanation/how-a-format-works.md`.
    How pilots move through a graph, and how a round, a
    repeat, a line-up, a race and a session relate. Just enough to make the reference readable.
 
@@ -165,7 +165,7 @@ Short pages for one job each, for someone who already knows what they want to do
 
 ## Phase 6: the tutorial
 
-Written 28 Nov, ahead of phases 3 to 5, as the getting-started guide the release needed, and
+Written ahead of phases 3 to 5, as the getting-started guide the release needed, and
 each step checked on a scratch database. The Dashboard's "Try the demo" is the one-click event
 this phase wanted, so the tutorial starts from it rather than from Mock Race:
 `guide/tutorial/index.md` races a heat of the demo under race control, fixes a missed lap, looks

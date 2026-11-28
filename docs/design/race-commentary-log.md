@@ -1,6 +1,6 @@
 # Race commentary: the log, the library and the ticker
 
-Built 27-28 Oct 2026. The idea, the reasoning and the decisions are in
+The idea, the reasoning and the decisions are in
 [`race-commentary.md`](race-commentary.md); this says what the log is and where it is in the
 code. The voice that speaks the log is [`speech-feed.md`](speech-feed.md).
 
@@ -27,7 +27,7 @@ sentences come from a phrase library file shipped with the app.
 
 **In:**
 
-- The moments decided on 26 Oct (listed under "The moments" below).
+- The moments decided (listed under "The moments" below).
 - The log stored with the event.
 - An admin route that returns an event's log.
 - A live log panel on the Overlays page.
@@ -200,7 +200,7 @@ Notes on the table:
   when it ended a round → the run-down, when it completed a ranking → the next round, when
   the next race starts one → up next. At the checkered `lastRace`, `nextHeat`, the boards, the brackets and the
   seeding arrive in one update with the finished frame, as they already did from the mock;
-  the polled feed's path sent the result first, on its own, until 27 Oct. So each line has its own
+  the polled feed's path used to send the result first, on its own. So each line has its own
   trigger, and the order is the order detection checks the kinds in.
 - **The board is in the result, not lines of its own**. A qualifying result is
   read pilot by pilot, each with where the heat leaves them on the board. Standings lines of
@@ -267,7 +267,7 @@ figures, not inside the commentary service.
    `judging`, and the pilots with a flag waiting (`derived.underReview`, which at the
    checkered covers the race just finished). Not `session.judging`: that is the race on the
    feed, which differs once the next race is on it or when a result is typed in or imported
-   (found by a service test on 27 Oct, after an earlier revision of this plan had dropped
+   (found by a service test, after an earlier revision of this plan had dropped
    `lastRace.judging` as a duplicate of it).
 
    Every change that can move the status must republish `lastRace`, and two don't today:
@@ -296,7 +296,7 @@ figures, not inside the commentary service.
      or `prov`), and it is what makes a bracket seat provisional.
    - **The races it seeds.** A bracket race by its id in `derived.brackets`, whose seats say
      who is in it. Any other race, such as an A final, with its pilots in seat order, since
-     nothing publishes a final's line-up until it is the next heat. Checked on 27 Oct: no
+     nothing publishes a final's line-up until it is the next heat. Checked: no
      board lists a final's pilots before it runs, the stacked event result included.
    - **The pilots it seeds nowhere**, whose event ends there, with their place in the
      ranking. On the seeding value itself: the published boards don't say which ranking
@@ -315,7 +315,7 @@ figures, not inside the commentary service.
    16th". The format engine already has the answer. Each bracket carries its rule book's
    classification table (`formatEngine/brackets.js`, `places`), where everyone knocked out
    at the same stage shares a row. How a row is put in order is the group's rule, which
-   follows the rule book (checked 1 Oct: FAI by qualifying ranking, MultiGP thirds above
+   follows the rule book (checked: FAI by qualifying ranking, MultiGP thirds above
    fourths, then seed). Add `finishes: { from, to }` to an `out` entry in `stakes` and to a
    seat whose outcome is `out`, both from one helper reading that table. Once the row's
    order is known, the exact place can be said instead of the range.
@@ -424,8 +424,8 @@ sequence becomes one update:
 
 The order rule in `adapterManager` stays: the database's state is in place before `start()`
 spawns the adapter, whose first tick can fire synchronously and reads
-`event.judgingEnabled`. This path has failed before (a recording missed its first race on
-11 Sep, and flags vanished from the judging queue on 12 Sep), so it is tested through the
+`event.judgingEnabled`. This path has failed before (a recording missed its first race
+at an event, and flags vanished from the judging queue the next day), so it is tested through the
 real sequence.
 
 ### The store delivers changes in order
@@ -519,7 +519,7 @@ there is one path for all corrections, not two.
 
 Each heat's order is read by `raceStore.heatOrders`, the ranking core of `getHeatResults`
 without the heat's statistics and result history, which cost most of its time. Measured on
-British Championships 2026 (61 heats, 27 Oct): about 190 ms for the whole event, against
+British Championships 2026 (61 heats): about 190 ms for the whole event, against
 860 ms through `getHeatResults`. It runs a few times a race (the checkered, the next green,
 each flag decided), so watch it on a long event.
 
@@ -561,7 +561,7 @@ Being admin-only, it needs no line in `server/routes/access.js`. It goes in
 
 A Commentary panel on the Overlays page, under the overlay list. It was first on the Dashboard,
 beside the current race, as live status; it moved when the Dashboard became an overview of
-whether the event is ready (23 Nov, [`../plans/dashboard-and-navigation.md`](../plans/dashboard-and-navigation.md)),
+whether the event is ready ([`../plans/dashboard-and-navigation.md`](../plans/dashboard-and-navigation.md)),
 because the commentary is something the event puts out to its audience, as the overlays are.
 The panel:
 
@@ -584,7 +584,7 @@ A `commentary-ticker` overlay, shown in `docs/overlays.md`'s list and the overla
 - It shows the newest line from `derived.commentary.lines`, swaps when a new one arrives, and
   clears after a set time with nothing new. Lines that arrive together wait their turn, each
   up long enough to read, so the result at the checkered is not replaced by "up next" in the
-  same second (built 28 Oct; [`../overlays.md`](../overlays.md) has the numbers).
+  same second ([`../overlays.md`](../overlays.md) has the numbers).
 - How long the band stays up with nothing new, and one line or the last three, are URL
   options. They are set in a configurator in `frontend/components/overlays/configurators/`,
   built from `OverlayControls.jsx` like the others.
@@ -613,7 +613,7 @@ The log is judged by reading it, so it has to run on real races before any event
   real event database into the scratch folder and replays into its active event instead.
   The captured heats must match that event's rounds, since a heat is identified by round and
   heat number, and must not have run in it yet. It copies the file and never opens it.
-  No database in hand matches the Dr Ox captures (27 Oct), and there are no captures of
+  No database in hand matches the Dr Ox captures, and there are no captures of
   British Championships 2026, so these moments are not yet read on real races.
 - **`mock`** reads them on a format's real flow with made-up timing: it races a whole event of
   a built-in format (or a copied database's event) with the mock source, session by session,
@@ -636,7 +636,7 @@ The log is judged by reading it, so it has to run on real races before any event
   repeats the last template, the same seed picks the same template, and list joining.
 - **The database republish**: a source starting or stopping, and an event switch, each send
   subscribers exactly one change, with the database's state already in it. The adapter
-  manager's `onReset` tests, written after the 11 and 12 Sep failures, check the old shape
+  manager's `onReset` tests, written after those two failures at an event, check the old shape
   (the hook sees the wiped state). They are rewritten for the new one. The database's state
   is in place before the adapter's first tick, and pausing still resets nothing.
 - **The store's rounds**: an update made by a listener reaches every listener after the

@@ -29,62 +29,14 @@ are taking, so two people don't build the same thing.
 
 ---
 
-## Open-source release
-
-The app goes on GitHub as a pre-alpha. This line splits what has to be done before that from what
-can follow it. The aim: it looks decent and does its basic jobs well enough, without putting off
-anyone who might contribute.
-
-### Before release
-- **Licence: AGPL-3.0-or-later**, in place of the evaluation licence, with
-  the installer and the licence notices brought in line. Why: open source that carries
-  attribution forward. Commercial use stays allowed, since a non-commercial licence isn't open
-  source and would shut out event companies such as the one that tested the app. The GPL was
-  nearly enough, as race-day timing can't be hosted far from the timer, but the app could be
-  split into a local part and a hosted half (results, spectator pages, league tables, remote
-  overlays); the GPL would let a modified hosted half stay closed, the AGPL doesn't.
-  Decided 24 Nov:
-  - **Or-later**, so the project can take up a later AGPL without asking every contributor, which
-    matters with a sign-off (DCO) rather than a contributor agreement.
-  - **The copyright holder:** "Karl Payne and contributors", from 2025.
-  - **A credit line under 7(b), on the app's own screens only**: in the control window and on the
-    About page (off the top bar since 28 Nov, where it crowded the navigation), never on the
-    overlays (requiring it on stream goes beyond 7(b), so it could be removed as a further
-    restriction). Its wording waits
-    for the name (Branding). Beside it a Source link, which must be a setting, since a modified
-    version has to link its own source (section 13).
-  - **7(c) and 7(e):** a modified version must be marked as changed, and the project's name and
-    logo may not be used for it.
-  - **Contributions by sign-off (DCO)**: `Signed-off-by` on each commit, checked by a bot; each
-    contributor keeps the copyright on their changes. Not a contributor agreement (CLA), whose
-    one gain, selling exceptions to the AGPL, isn't wanted, and which puts some contributors off.
-    Review load is handled by co-maintainers, required checks and CODEOWNERS, not by either.
-  - **The docs by audience:** the user guide (`guide/`) under CC BY 4.0, so clubs can copy and
-    adapt it with credit (the AGPL's copyleft would reach into their handbooks); its code
-    snippets CC0; the developer docs (`docs/`) under the AGPL with the code they describe.
-
-  Built 24 Nov: `LICENSE` (the AGPL) and `guide/LICENSE` (CC BY 4.0); `NOTICE.md` with the
-  copyright, the grant and the additional terms, shipped beside the licence and shown by About in
-  the account menu; each package's licence field; the sign-off check
-  (`.github/workflows/dco.yml`) and `CONTRIBUTING.md`; and `npm run dist` refusing a dependency
-  licence the AGPL can't include. Still to do:
-  - **On GitHub, after the first push:** make the Sign-off check required on master (a branch
-    ruleset, with repository admins able to bypass it). GitHub only offers a check once it has
-    run, and it runs on pull requests, so open a small test pull request first.
-  - **On GitHub, after the first push:** the website (`https://lapstream.org`) and topics in the
-    repository's About box, which an empty repository doesn't show.
-
-### After release
-- **A professional opinion on the trademark** before ever registering Lapstream as a mark, since an
-  application may draw an opposition. The UK, EU and US registers had no exact match (25 Nov); the
-  nearest is Amazon's AppStream (classes 9, 35 and 42), judged not a blocker. The name, the
-  `lapstream.org` domain, the GitHub and npm organisations and the logo
-  ([`brand/`](brand/README.md)) are all in place.
-- **A CONTRIBUTING guide, shortly after:** setting up, running the tests, and the conventions,
-  which today live in AGENTS.md for coding agents.
+## After the open-source release
+Follow-ups to the pre-alpha release on GitHub.
+- **A fuller CONTRIBUTING guide, shortly:** `CONTRIBUTING.md` covers only the sign-off. Still to
+  write: setting up, running the tests, and the conventions, which today live in AGENTS.md for
+  coding agents.
 - **A GitHub Actions check** running lint and the unit tests on each pull request.
 - **A code-signing certificate** for the Windows installer, so SmartScreen stops warning.
-- **Report a problem, shortly after** (moved here 24 Nov): where the logs are, and a way in the
+- **Report a problem, shortly after:** where the logs are, and a way in the
   account menu to copy the version and recent logs into a GitHub issue.
 - **A code of conduct and issue templates, shortly after:** GitHub's community files, for how to
   report a bug or suggest a feature.
@@ -100,11 +52,8 @@ anyone who might contribute.
 - **Program folding into Format:** sessions edited only on Format, a race's results and the races
   that count nowhere opened from Format, race type in Format's session settings, then Program
   gone (steps 3 and 4 of
-  [`docs/ideas/program-into-format.md`](docs/ideas/program-into-format.md)). Moved after
-  the release on 24 Nov: until then Program is the third of Format's tabs, beside Sessions and
-  Canvas.
-
-Everything else in this file comes after release unless it is moved up here.
+  [`docs/ideas/program-into-format.md`](docs/ideas/program-into-format.md)). Until then
+  Program is the third of Format's tabs, beside Sessions and Canvas.
 
 ---
 
@@ -115,7 +64,7 @@ Everything else in this file comes after release unless it is moved up here.
   pilot keeps one channel through a group's rounds (the line-ups are fixed), but when the next
   session's Draw re-seats them, their channel follows the new seat. The rule books have rules about
   this that the format doesn't know yet, especially at the move from qualifying to finals. The Format page picks a group's channels as toggles and keeps them lowest first, so seat
-  1 always takes the lowest (21 Nov); a rule needing another order changes that too. **Needs a
+  1 always takes the lowest; a rule needing another order changes that too. **Needs a
   decision:** the rules to be set out, then check the Draw, the seat channels and race control
   against them.
 - **P3** — **Team relays in the format graph: needed before the next relay event.** Every race
@@ -131,14 +80,14 @@ Everything else in this file comes after release unless it is moved up here.
   that wire only when its rule uses qualifying (not Tie) and at least one tier is Knocked out together
   (`standings` in `evaluate.js`). Otherwise the wire changes nothing, but it is drawn like one that
   matters, and its socket vanishes once it is cut, so wiring it straight back lands on the tier row
-  beside it. That happened on 4 Nov: the 2026 Northern European Regional Finals' Pro and Sport Class
-  Results both had such a wire (probably left by 582d69e's migration, which wired a Standings node's
+  beside it. That happened with the 2026 Northern European Regional Finals: its Pro and Sport
+  Class Results both had such a wire (probably left by an earlier migration, which wired a Standings node's
   qualifying ranking whether or not anything read it), and rewiring Sport's dropped all 30 qualifiers
   into its Not in the bracket tier, so 60 of 30 entrants reached the event result. A check should say
   the wire is unused, and why.
 - **P3** — **Idea: reorder a bracket's races.** Organisers sometimes change a bracket's race order at the
   last minute. For now a bracket's races run in its chart's order and move as one block in a session's
-  running order; the server refuses anything else (`misorderedBracket`, 4 Nov). The hard
+  running order; the server refuses anything else (`misorderedBracket`). The hard
   part is codifying which orders are safe. A swap that keeps each race after its feeders works, but
   moving, say, Losers round 1 ahead of Winners round 1 leaves it waiting for pilots who can't be known:
   the running order stops there and nothing after it runs, with no check to say why. Allowing it needs
@@ -169,7 +118,7 @@ Everything else in this file comes after release unless it is moved up here.
   a feed's round numbers still match, since heat identity is round + heat number.
 
 ## Overlays
-- **P3** — **Race commentary: what is left.** Built and merged 29 Oct
+- **P3** — **Race commentary: what is left.** Built
   ([`docs/design/race-commentary.md`](docs/design/race-commentary.md)). Not yet:
   - The phrase library edited from the app, per-event overrides, and a second language. Fine
     for now.
@@ -194,22 +143,22 @@ Everything else in this file comes after release unless it is moved up here.
   first. A review of the stylesheet, so an organiser with moderate CSS can find and change
   what they need; and research into design styles different enough to show the sheet carries
   wildly different brands. The alternate sheets follow from that research. The review is a
-  few hours' read of the current CSS, waiting for the time to do it (25 Oct). He expects
+  few hours' read of the current CSS, waiting for the time to do it. He expects
   it to need changing: he is after a specific balance of complexity, flexibility and ease
   of editing, so don't reshape the sheet before that review.
 
 ## Data model & ingest
-- **P3** — **Fitting a feed's races to slots, and a final's runs** (decided 7 Nov,
+- **P3** — **Fitting a feed's races to slots, and a final's runs** (decided,
   [`docs/ideas/program-into-format.md`](docs/ideas/program-into-format.md), steps 1 and 2): the
   check on a final's re-runs, then one rule fitting another timing system's races to slots, pilots
   first. Results already hang off the slot
   ([`docs/design/results-on-slots.md`](docs/design/results-on-slots.md)).
-- **P2** — **Next** — **Running our own timing** (the focus since 14 Nov;
+- **P2** — **Next** — **Running our own timing** (the current focus;
   [`docs/ideas/timing-system.md`](docs/ideas/timing-system.md)). The app as the timing system at
   club events, and race frames from another system for events others run. Step 1, the race frame, is built and
   merged. Step 3, race control ([`docs/design/race-control.md`](docs/design/race-control.md)),
   and step 4, the LapRF driver ([`docs/design/race-log.md`](docs/design/race-log.md)), are built
-  and merged (24 Nov); the driver was checked on a V1 on 22 Nov
+  and merged; the driver has been checked on a V1
   (`docs/ideas/laprf.md`, "What block E showed"). A new timer is brought up by
   [`docs/timing-hardware-testing.md`](docs/timing-hardware-testing.md). Still to build, in the
   doc's order:
@@ -227,21 +176,56 @@ Everything else in this file comes after release unless it is moved up here.
     after the race uses the rules it was run with.
 
   Ask a maintainer about any other screens and tools before proposing them.
+- **P3** — **More than one timer in a race, for split timing, speed traps and pit stops.**
+  Race control drives one timer today, the timing line. The race frame and the overlays already
+  carry sectors, speed traps and pit stops from another timing system
+  ([`docs/normalized-schema.md`](docs/normalized-schema.md)); with direct timing, each needs
+  timers of its own placed on the course: a gate per sector split, two gates a known distance
+  apart for a speed trap, and gates at the pit lane's entry and exit for a pit stop. Race
+  control would merge every timer's crossings into one race log, on one clock, with each timer
+  given its role and place in the lap. Listed in
+  [`docs/ideas/timing-system.md`](docs/ideas/timing-system.md) as "More than one timer"; wants
+  designing there first. Open questions: synchronising the timers' clocks and measuring each
+  one's delay, a timer that drops out mid-race, and how a course's timers are set up and saved
+  on the Timing page.
+  - **Then timers of different types in one race**, such as a LapRF on the timing line and
+    FPVGate gates for the sectors. Each type keeps its own driver behind the driver interface
+    ([`docs/design/timing-paths.md`](docs/design/timing-paths.md)); what changes is that their
+    clocks, delays and receiver slots differ, and each pilot's channel has to be found on each
+    timer.
+- **P3** — **False-start detection from the launch pads.** A switch under each launch pad, read
+  by a small board (an ESP32 or a Raspberry Pi, say) that tells the server when a drone leaves its
+  pad. A drone leaving its pad while the race is armed, before the start tone, is a false start.
+  The same shape as the flag buttons ([`docs/design/logins.md`](docs/design/logins.md), "Flag
+  buttons"): outside hardware signing in and calling an API route, each pad bound to a channel
+  (the pilot's seat) by its frequency in MHz. With direct timing only, since race control knows
+  when the tone sounded; under delegated timing the other race system owns the start. Open
+  questions:
+  - What a detected false start does: show the race director the pilot and how early, who then
+    ends the race as now (`armed` → End Race, [`docs/design/race-control.md`](docs/design/race-control.md)),
+    or race control ending it by itself. What a false start costs is the rule book's call.
+  - The timing it needs: the lift-off's time against the tone's, so the board's clock and the
+    network's delay matter, as does the PC's audio delay on the tone (`docs/ideas/timing-system.md`,
+    "The start sequence"). A pad switch bouncing, or a drone nudged on its pad, shouldn't read as a
+    lift-off.
+  - The route's access level ([AGENTS.md](AGENTS.md) rule 10), the board's firmware (outside this
+    repo, as the flag buttons' is), and a check-in so the race director sees every pad is online
+    before arming.
 - **P3** — **Deleting a heat leaves its `heat_versions` row.** `deleteHeat`
   (`server/services/raceStore/heats.js`) clears every table that names the heat except
   `heat_versions` (migration 37, no foreign key), so each deleted heat leaves a row behind.
-  Harmless (heat ids are never reused) but junk; found deleting a 40-heat event, 29 Oct.
+  Harmless (heat ids are never reused) but junk; found deleting a 40-heat event.
 - **P3** — **A pilot's own finish in a timed race isn't read.** The race frame has no pilot's
   finish yet, though a timing system may know it: a pilot counts
   as finished only on reaching the format's lap count. In a heads-up race on an open distance
   (a time cap alone), every pilot who lands after the time is up goes on as if still flying:
   their marker greys and the commentary calls them off the pace, three lines each. Found
-  replaying the Dr Ox brackets with no lap count (28 Oct); with the 3 laps they ran it doesn't
+  replaying the Dr Ox brackets with no lap count; with the 3 laps they ran it doesn't
   arise. An ingest change: check it with `replay:ingest` record and diff.
 
 ## Judging (deprioritized)
-Design: [`docs/design/judging-penalties.md`](docs/design/judging-penalties.md) (modes and penalties,
-agreed 10 Oct) and [`docs/design/judging-system.md`](docs/design/judging-system.md) (flagging,
+Design: [`docs/design/judging-penalties.md`](docs/design/judging-penalties.md) (modes and penalties)
+and [`docs/design/judging-system.md`](docs/design/judging-system.md) (flagging,
 recording, relay stints); who may judge is [`docs/design/logins.md`](docs/design/logins.md).
 - **P1 (needs hardware)** — Race recording not yet run end to end against the real NDI capture
   (NDI → webcam bridge → ffmpeg dshow). Confirm a full race records, a hard `kill()` leaves a
@@ -250,7 +234,7 @@ recording, relay stints); who may judge is [`docs/design/logins.md`](docs/design
   process unreliable at an event, and its future is undecided.
 - **P3 (needs hardware)** — **Flag buttons: the hardware and what's left.** A one-button
   device per spotter (battery, LED), or Stream Deck keys for a commentator, race director or
-  judge whose screens are full. The route is built (12 Oct, before any hardware):
+  judge whose screens are full. The route is built, ahead of any hardware:
   `POST /api/judging/button-press` flags whoever is on the button's channel, counted when it
   was pressed, safe to retry, with a code for the LED. Its contract is in
   [`docs/design/logins.md`](docs/design/logins.md), "Flag buttons". Still to do:
@@ -295,23 +279,23 @@ recording, relay stints); who may judge is [`docs/design/logins.md`](docs/design
   "spawn ffmpeg ENOENT", where the API answers `BAD_REQUEST` with words a person can act on
   ("ffmpeg wasn't found; set its path in Judging setup or put it on PATH").
   `server/tests/http.ffmpegDevices.test.js` expects `BAD_REQUEST`, so it fails on any machine
-  without ffmpeg (found 25 Nov, after the folder rename took ffmpeg off PATH).
+  without ffmpeg on PATH.
 
 ## Live track map
 Design: [`docs/track-map-calculations.md`](docs/track-map-calculations.md) (authoritative),
 [`docs/plans/live-track-map.md`](docs/plans/live-track-map.md) (SVG and editor only).
-- **P3** — **Review the marker motion some time.** Done 19 Oct (a reasonable
+- **P3** — **Review the marker motion some time.** Reviewed once (a reasonable
   improvement, limited by one timing point per lap). Markers still slow, greyed, into the line
   on most laps; see the calculations doc's figures. Revisit with a faster source; sector timers
   are used where placed, and the trail is measured (calculations doc, "Why the trail is
   measured": through an outside system's API the map ran 2.5-4 s behind).
 
 ## Code structure
-Found by the code-health review (2 Oct 2026). `eslint-suppressions.json` lists every function
+Found by a code-health review. `eslint-suppressions.json` lists every function
 still over a size or complexity limit and `jscpd` lists every known copy; these are the ones
 worth planning. See [`docs/dev-notes.md`](docs/dev-notes.md), "Code health".
 - **P3** — **The Judging page is one big component** (178 lines, from 535; ESLint's count of
-  the page component, 17 Oct), so any change means reading all of it. What's left in it is the
+  the page component), so any change means reading all of it. What's left in it is the
   flag queue and the recording player, most of it the player. Split it as the other admin
   pages are (`components/events/`, `pilots/`, `program/`, `format/`; each checked by recording
   every API call while driving the page, before and after). **On hold** with recording
@@ -337,23 +321,23 @@ worth planning. See [`docs/dev-notes.md`](docs/dev-notes.md), "Code health".
   person running an event, and the Format page's concepts don't fit in its hints. A VitePress
   guide shipped inside the app, with help bubbles that link into it, building in phases towards
   all four parts of Diátaxis. Plan: [`docs/ideas/user-guide.md`](docs/ideas/user-guide.md).
-  Phase 1 is done (24 Nov): the guide ships inside the app at `/guide/`, opened from the top bar's
-  Guide link, with its CC BY 4.0 licence under every page. The tutorial is written (28 Nov), ahead
-  of its phase. An online copy can follow with the website (after release).
+  Phase 1 is done: the guide ships inside the app at `/guide/`, opened from the top bar's
+  Guide link, with its CC BY 4.0 licence under every page. The tutorial is written, ahead
+  of its phase. An online copy can follow with the website.
 
 ## Build, packaging & tests
 - **P3** — **The penalty-chip tests on the 4- and 6-pilot grids failed once in a full run**
-  (24 Nov, `e2e/penaltyGraphics.spec.js`, "penalty chips sit beside the lap counter"), then passed
+  (`e2e/penaltyGraphics.spec.js`, "penalty chips sit beside the lap counter"), then passed
   when the spec ran alone. Nothing in that change touched the overlays, so most likely timing
   under the full run's load. If it happens again, keep the trace (`.playwright/`, cleared by the
   next run) and look at what the geometry check measured.
 - **P2** — RotorHazard adapter is a deliberate stub (a reminder to stay source-agnostic).
   Research, the recommended route and open questions are in
-  [`docs/ideas/rotorhazard.md`](docs/ideas/rotorhazard.md). The race frame it needed is built
-  (14 Nov), so for delegated timing it is one more frame producer; that doc maps RotorHazard onto
+  [`docs/ideas/rotorhazard.md`](docs/ideas/rotorhazard.md). The race frame it needed is built,
+  so for delegated timing it is one more frame producer; that doc maps RotorHazard onto
   the frame ("What it means for the app's structure"). Listing its deleted laps as not counting
   would first need the figures to read a lap's `counts`, which nothing does yet.
-- **P2** — **FPVGate**, a home-built timer whose developer approached the project (Nov). For direct
+- **P2** — **FPVGate**, a home-built timer whose developer approached the project. For direct
   timing it needs only a driver for the interface it already serves; questions for its developer
   are in [`docs/ideas/timing-system.md`](docs/ideas/timing-system.md), "FPVGate". Waits for its
   developer's answers; then bring it up with

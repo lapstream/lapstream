@@ -13,10 +13,6 @@ made on the server's first start, and the Dashboard's "Try the demo" fills it fr
 across with the server stopped, after `npm run db:prep`. `server/config.json` is likewise
 each machine's own settings; without it the server runs on the defaults.
 
-- **`data/` stopped being tracked on 27 Nov, and `server/config.json` on 23 Nov.** A clone
-  from before then loses its copies on the first pull after that (git deletes a tracked file
-  the pull removes): copy them aside before pulling, then put them back. From then on git
-  leaves them alone.
 - **Run the server tests against scratch copies**, from `server/`:
   `DB_PATH=<scratch>/db.sqlite SETTINGS_PATH=<scratch>/config.json node --test`, so they
   touch neither the database nor this machine's settings.
@@ -70,7 +66,7 @@ Everything but the overlays' reads needs a sign-in ([`design/logins.md`](design/
   that channel (`--name`, `--server` too) and presses on each Enter, printing what the LED
   would show. A press needs a judged race running: the mock races the active session's running
   order, so give a test event a format (the "Qualifying into tiered finals" built-in), set `judging` on its
-  qualifying group, make it active, and start the mock. Checked that way on 12 Oct: logged,
+  qualifying group, make it active, and start the mock. Checked that way: logged,
   repeats, `NO_PILOT_ON_CHANNEL`, and `NO_RACE` 12 seconds after the checkered.
 
 ## Heat identity is round + heat number
@@ -78,7 +74,7 @@ Everything but the overlays' reads needs a sign-in ([`design/logins.md`](design/
 Since migration 31 a heat is keyed by session + `roundNumber` + `heatInRound` + `runNumber`,
 with a unique index. The live feed (`RoundOrderNumber` / `OrderNumber`), race control and the
 Program page all find heats by that key. Before it, matching on label text ("Heat 2/5" repeats
-every round) let a live race take over heats created by hand at the 12 Sep event, and every
+every round) let a live race take over heats created by hand at an event, and every
 checkered flag left an empty duplicate.
 
 - `heats.source` (`feed` / `manual`) stops the feed's one fallback (a race with no round or
@@ -259,7 +255,7 @@ republishes the database's state as it would live.
 
 Run them as above, never their inner `--log-one`, `--mock-one` or `--record-one`: those race
 into the database `DB_PATH` names, and refuse to run without one, since the default is the
-working `data/db.sqlite` (one run by hand raced a mock event into it, 29 Oct 2026).
+working `data/db.sqlite` (one run by hand once raced a mock event into it).
 
 ## Pit stops in the commentary: possible follow-ups
 
@@ -315,9 +311,8 @@ in `styles/overlays/` and none of this applies to them.
   format canvas's connection dots, where it replaces React Flow's own.
 - **The overlays' stylesheet never loads on an admin page.** `src/OverlayRoutes.jsx` imports
   `styles/overlays.css`, and `App.jsx` loads that module lazily, so the overlays' element
-  defaults (`styles/overlays/base.css`) cannot override the admin's Tailwind classes. Until
-  17 Oct they did: its `* { border-width: 0 }` is why the admin has drawn no borders since
-  3 Sep. Importing overlay CSS from an admin module would put it back in the main bundle.
+  defaults (`styles/overlays/base.css`) cannot override the admin's Tailwind classes. They
+  used to: its `* { border-width: 0 }` is why the admin draws no borders. Importing overlay CSS from an admin module would put it back in the main bundle.
 - **Build from `frontend/components/ui/`:** `Button` (tones primary, plain, danger, quiet;
   sizes sm, md, lg), `Dialog`, `Eyebrow` for section labels, `Card`, and `inputClass` /
   `textareaClass` / `fileClass` for form controls. Primary marks the action that matters on
