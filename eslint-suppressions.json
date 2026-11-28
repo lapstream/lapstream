@@ -1,0 +1,647 @@
+{
+  "e2e/fixtures/raceControlPage.js": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "electron/main.js": {
+    "no-unused-vars": {
+      "count": 1
+    }
+  },
+  "frontend/components/HeaderBar.jsx": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "frontend/components/HeatResultsPanel.jsx": {
+    "complexity": {
+      "count": 2
+    },
+    "max-lines": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 2
+    }
+  },
+  "frontend/components/ImageCropperModal.jsx": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "frontend/components/TimingTower.jsx": {
+    "complexity": {
+      "count": 3
+    },
+    "max-lines-per-function": {
+      "count": 2
+    }
+  },
+  "frontend/components/events/EditEventDialog.jsx": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "frontend/components/format/FormatCanvas.jsx": {
+    "complexity": {
+      "count": 2
+    },
+    "max-lines": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 2
+    },
+    "max-params": {
+      "count": 1
+    }
+  },
+  "frontend/components/format/LineupsBlock.jsx": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "frontend/components/format/NodePanel.jsx": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "frontend/components/format/NodeSettings.jsx": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "frontend/components/format/RacePanel.jsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "frontend/components/judging/RecordingPanel.jsx": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "frontend/components/overlays/BracketWidget.jsx": {
+    "complexity": {
+      "count": 2
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "frontend/components/overlays/CommentaryPanel.jsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "frontend/components/overlays/FormChartWidget.jsx": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "frontend/components/overlays/GapGraphWidget.jsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "frontend/components/overlays/LeaderboardWidget.jsx": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 2
+    }
+  },
+  "frontend/components/overlays/NextHeatLineupWidget.jsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "frontend/components/overlays/OverlayCanvas.jsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "frontend/components/overlays/PaceCardsWidget.jsx": {
+    "complexity": {
+      "count": 3
+    },
+    "max-lines-per-function": {
+      "count": 2
+    }
+  },
+  "frontend/components/overlays/PaceSpreadWidget.jsx": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "frontend/components/overlays/PilotGridWidget.jsx": {
+    "complexity": {
+      "count": 6
+    },
+    "max-lines": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 3
+    }
+  },
+  "frontend/components/overlays/RaceRecapWidget.jsx": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "frontend/components/overlays/TimingTowerWidget.jsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "frontend/components/overlays/TrackBarWidget.jsx": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "frontend/components/overlays/TrackMapWidget.jsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "frontend/components/overlays/eventBoardData.js": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "frontend/components/overlays/lineupBoard.jsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "frontend/components/pilots/AliasesPanel.jsx": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "frontend/components/pilots/PilotDialog.jsx": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "frontend/components/program/HeatForm.jsx": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "frontend/components/program/HeatRow.jsx": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "frontend/components/program/SessionBlock.jsx": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "frontend/components/raceControl/RaceTable.jsx": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "frontend/components/raceControl/Timeline.jsx": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "frontend/components/timing/TimerSetupPanel.jsx": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "frontend/lib/raceTable.js": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "frontend/lib/trackMotion.js": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "frontend/src/pages/format.jsx": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "frontend/src/pages/judge-panel.jsx": {
+    "complexity": {
+      "count": 3
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "frontend/src/pages/judging.jsx": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "frontend/src/pages/pilot-aliases.jsx": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "frontend/src/pages/pilots.jsx": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "frontend/src/pages/program.jsx": {
+    "complexity": {
+      "count": 2
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "frontend/src/pages/teams.jsx": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "frontend/tests/formatCanvas.test.js": {
+    "max-params": {
+      "count": 1
+    }
+  },
+  "server/bin/replayIngest.js": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "server/db/db.js": {
+    "max-lines": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 3
+    }
+  },
+  "server/index.js": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "server/routes/branding.js": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "server/routes/events.js": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "server/routes/formats.js": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "server/routes/judging.js": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "server/routes/settings.js": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 2
+    }
+  },
+  "server/services/adapterManager.js": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "server/services/adapters/adapterUtils.js": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "server/services/adapters/calloutTracker.js": {
+    "complexity": {
+      "count": 3
+    },
+    "max-lines-per-function": {
+      "count": 2
+    }
+  },
+  "server/services/adapters/mockAdapter.js": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "server/services/boards.js": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "server/services/bracketBoards.js": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "server/services/commentary/moments.js": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "server/services/formatEngine/checks.js": {
+    "complexity": {
+      "count": 2
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "server/services/formatEngine/deal.js": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "server/services/formatEngine/dryRun.js": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "server/services/formatEngine/edits.js": {
+    "complexity": {
+      "count": 2
+    }
+  },
+  "server/services/formatEngine/evaluate.js": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "server/services/formatEngine/nodeGroups.js": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "server/services/formatEngine/rank.js": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "server/services/formatEngine/schedule.js": {
+    "complexity": {
+      "count": 1
+    },
+    "max-params": {
+      "count": 1
+    }
+  },
+  "server/services/formatEngine/serialize.js": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "server/services/formatEngine/validate.js": {
+    "complexity": {
+      "count": 3
+    }
+  },
+  "server/services/formatService.js": {
+    "complexity": {
+      "count": 3
+    },
+    "max-lines": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "server/services/judgingService.js": {
+    "complexity": {
+      "count": 2
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "server/services/laprf/driver.js": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "server/services/normalizeRace.js": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "server/services/raceAnchor.js": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "server/services/raceDeltas.js": {
+    "complexity": {
+      "count": 6
+    },
+    "max-lines": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 2
+    }
+  },
+  "server/services/raceIngest.js": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "server/services/raceRanking.js": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "server/services/raceRecording.js": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "server/services/raceStore/branding.js": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "server/services/raceStore/events.js": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "server/services/raceStore/formats.js": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "server/services/raceStore/heats.js": {
+    "complexity": {
+      "count": 2
+    },
+    "max-lines": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 2
+    }
+  },
+  "server/services/raceStore/history.js": {
+    "complexity": {
+      "count": 3
+    },
+    "max-lines-per-function": {
+      "count": 2
+    }
+  },
+  "server/services/raceStore/judging.js": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 2
+    }
+  },
+  "server/services/raceStore/official.js": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "server/services/raceStore/penalties.js": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "server/services/raceStore/pilots.js": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 2
+    }
+  },
+  "server/services/raceStore/recordings.js": {
+    "complexity": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "server/services/raceStore/sessions.js": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "server/services/raceStore/standings.js": {
+    "max-lines-per-function": {
+      "count": 2
+    }
+  },
+  "server/services/raceStore/teams.js": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "server/services/timing/madeUpLaprf.js": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "server/services/timing/raceControl.js": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "server/tests/eventProgress.test.js": {
+    "max-params": {
+      "count": 1
+    }
+  },
+  "server/tests/formatFixture.js": {
+    "complexity": {
+      "count": 1
+    }
+  },
+  "server/tests/mockAdapter.test.js": {
+    "complexity": {
+      "count": 1
+    }
+  }
+}

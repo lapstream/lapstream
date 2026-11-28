@@ -1,0 +1,162 @@
+"use strict";
+
+const express = require("express");
+const { ok, fail } = require("./shared");
+const { SOURCES, RACE_CONTROL_TIMERS } = require("../services/settings");
+
+// /api/settings, /api/overlay-order — ported from legacyRoutes.js (Phase 1.2).
+module.exports = function createSettingsRouter(deps) {
+  const {
+    settingsBox,
+    writeSettings,
+    normalizeFrequencyOrder,
+    normalizeVideoSlots,
+    frequencyOrderFromSlots,
+    applySettings,
+  } = deps;
+  const router = express.Router();
+  // Scoped to these two exact paths — router.use() with no path would run for every
+  // request passing through this router (including ones it doesn't handle), consuming
+  // the body stream before the still-not-yet-ported legacy handler gets a chance to read
+  // it itself. See app.js for the same hazard at the whole-app level.
+  router.use(["/api/settings", "/api/overlay-order"], express.json({ limit: "20mb" }));
+
+  router
+    .route("/api/settings")
+    .get((req, res) => {
+      ok(res, settingsBox.current);
+    })
+    .post((req, res) => {
+      (async () => {
+        try {
+          const payload = req.body || {};
+          const source = payload.source || settingsBox.current.source;
+          const textOr = (key) => (typeof payload[key] === "string" ? payload[key].trim() : settingsBox.current[key]);
+          const numberOr = (key) =>
+            payload[key] !== undefined && !Number.isNaN(Number(payload[key])) ? Number(payload[key]) : settingsBox.current[key];
+          const nextRaceFramePath = textOr("raceFramePath");
+          const nextRaceFrameUrl = textOr("raceFrameUrl");
+          const nextReplayPath = textOr("replayPath");
+          const nextMockUpdateMs =
+            payload.mockUpdateMs !== undefined && !Number.isNaN(Number(payload.mockUpdateMs))
+              ? Number(payload.mockUpdateMs)
+              : settingsBox.current.mockUpdateMs;
+          const nextMockSplitCount =
+            payload.mockSplitCount !== undefined && !Number.isNaN(Number(payload.mockSplitCount))
+              ? Number(payload.mockSplitCount)
+              : settingsBox.current.mockSplitCount;
+          const nextMockRaceLaps =
+            payload.mockRaceLaps !== undefined && !Number.isNaN(Number(payload.mockRaceLaps))
+              ? Number(payload.mockRaceLaps)
+              : settingsBox.current.mockRaceLaps;
+          const nextSourcePaused =
+            payload.sourcePaused === undefined ? settingsBox.current.sourcePaused : Boolean(payload.sourcePaused);
+          const rawSeed = payload.mockSeed;
+          const nextMockSeed =
+            rawSeed === undefined
+              ? settingsBox.current.mockSeed
+              : rawSeed === ""
+              ? "random"
+              : isNaN(Number(rawSeed))
+              ? rawSeed
+              : Number(rawSeed);
+          const nextSourceEnabled =
+            payload.sourceEnabled === undefined ? settingsBox.current.sourceEnabled : Boolean(payload.sourceEnabled);
+          const normalizedSourcePaused = nextSourceEnabled ? nextSourcePaused : false;
+          const nextRecordingEnabled =
+            payload.recordingEnabled === undefined
+              ? settingsBox.current.recordingEnabled
+              : Boolean(payload.recordingEnabled);
+          const nextRecordingFfmpegPath = payload.recordingFfmpegPath ?? settingsBox.current.recordingFfmpegPath;
+          const nextRecordingInputArgs = payload.recordingInputArgs ?? settingsBox.current.recordingInputArgs;
+          const nextRecordingPostRollSeconds =
+            payload.recordingPostRollSeconds !== undefined && !Number.isNaN(Number(payload.recordingPostRollSeconds))
+              ? Number(payload.recordingPostRollSeconds)
+              : settingsBox.current.recordingPostRollSeconds;
+          const nextRecordingEncoder = payload.recordingEncoder ?? settingsBox.current.recordingEncoder;
+          const nextOverlayFrequencyOrder = normalizeFrequencyOrder(
+            payload.overlayFrequencyOrder ?? settingsBox.current.overlayFrequencyOrder
+          );
+
+          if (!SOURCES.includes(source)) {
+            throw new Error("Invalid source");
+          }
+          const nextRaceControlTimer = payload.raceControlTimer ?? settingsBox.current.raceControlTimer;
+          if (!RACE_CONTROL_TIMERS.includes(nextRaceControlTimer)) throw new Error("Invalid race control timer");
+          const nextLaprfAddress = typeof payload.laprfAddress === "string" ? payload.laprfAddress.trim() : settingsBox.current.laprfAddress;
+          if (source === "race-control" && nextSourceEnabled && nextRaceControlTimer === "laprf" && !nextLaprfAddress) {
+            throw new Error("Give the LapRF's address before starting race control on it");
+          }
+          if (nextSourceEnabled && source === "race-frame-file" && !nextRaceFramePath) throw new Error("Give the race frame file's path before starting it");
+          if (nextSourceEnabled && source === "race-frame-url" && !nextRaceFrameUrl) throw new Error("Give the race frame's URL before starting it");
+          if (nextSourceEnabled && source === "race-frame-replay" && !nextReplayPath) throw new Error("Give the replay file's path before starting it");
+
+          const next = {
+            sourceEnabled: nextSourceEnabled,
+            sourcePaused: normalizedSourcePaused,
+            source,
+            raceFramePath: nextRaceFramePath,
+            raceFramePollMs: numberOr("raceFramePollMs"),
+            raceFrameUrl: nextRaceFrameUrl,
+            raceFrameUrlPollMs: numberOr("raceFrameUrlPollMs"),
+            replayPath: nextReplayPath,
+            replayPollMs: numberOr("replayPollMs"),
+            mockUpdateMs: nextMockUpdateMs,
+            mockSplitCount: nextMockSplitCount,
+            mockRaceLaps: nextMockRaceLaps,
+            mockSeed: nextMockSeed,
+            raceControlTimer: nextRaceControlTimer,
+            laprfAddress: nextLaprfAddress,
+            recordingEnabled: nextRecordingEnabled,
+            recordingFfmpegPath: nextRecordingFfmpegPath,
+            recordingInputArgs: nextRecordingInputArgs,
+            recordingEncoder: nextRecordingEncoder,
+            recordingPostRollSeconds: nextRecordingPostRollSeconds,
+            overlayFrequencyOrder: nextOverlayFrequencyOrder,
+            // Not settable here, so carried through untouched: writeSettings merges `next`
+            // over DEFAULTS, so a field left out would be reset on disk by every save.
+            overlayVideoSlots: settingsBox.current.overlayVideoSlots,
+            raceControlTimerSetups: settingsBox.current.raceControlTimerSetups,
+          };
+
+          writeSettings(next);
+          await applySettings(next);
+
+          ok(res, settingsBox.current);
+        } catch (error) {
+          fail(res, error);
+        }
+      })();
+    });
+
+  router
+    .route("/api/overlay-order")
+    .get((req, res) => {
+      ok(res, {
+        overlayFrequencyOrder: settingsBox.current.overlayFrequencyOrder || [],
+        overlayVideoSlots: normalizeVideoSlots(settingsBox.current.overlayVideoSlots),
+      });
+    })
+    .post((req, res) => {
+      try {
+        const payload = req.body || {};
+        // Slots are the editor's input now and the order is derived from them. An
+        // order-only payload is still accepted, and leaves the slots as they were.
+        const overlayVideoSlots =
+          payload.overlayVideoSlots !== undefined
+            ? normalizeVideoSlots(payload.overlayVideoSlots)
+            : normalizeVideoSlots(settingsBox.current.overlayVideoSlots);
+        const overlayFrequencyOrder =
+          payload.overlayVideoSlots !== undefined
+            ? frequencyOrderFromSlots(overlayVideoSlots)
+            : normalizeFrequencyOrder(payload.overlayFrequencyOrder);
+        settingsBox.current = { ...settingsBox.current, overlayFrequencyOrder, overlayVideoSlots };
+        writeSettings(settingsBox.current);
+        ok(res, { overlayFrequencyOrder, overlayVideoSlots });
+      } catch (error) {
+        fail(res, error);
+      }
+    });
+
+  return router;
+};

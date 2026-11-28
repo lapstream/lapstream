@@ -1,0 +1,248 @@
+const { newRaceRules } = require("../services/formatEngine/raceRules");
+
+// A format of one ranking group, run by one session: the least a race needs to count towards
+// a board and be scored on rules of its own. `rules` override the group's, a qualifying
+// window on the event's scoring laps by default. No entrants: the group ranks whoever flies.
+function oneGroupFormat(sessionId, rules = {}) {
+  return {
+    version: 1,
+    nodes: {
+      group: {
+        id: "group",
+        type: "rankingGroup",
+        ...newRaceRules(8),
+        title: "Race",
+        code: "R",
+        x: 0,
+        y: 0,
+        rankingMode: "consecutive",
+        scoringLaps: null,
+        raceDistance: null,
+        repeats: "open",
+        combine: "best",
+        points: [],
+        lineups: [{ label: "Race", code: "R", seats: 8 }],
+        outs: [{ key: "rank", label: "Ranking", role: "flow", from: 0, to: null }],
+        ins: {},
+        ...rules,
+      },
+      board: { id: "board", type: "board", title: "Board", name: "race", x: 300, y: 0, ins: { in: [{ node: "group", out: "rank" }] } },
+    },
+    frames: [{ id: "session", sessionId, nodes: ["group"], running: { order: "linear", sequence: ["group"] } }],
+  };
+}
+
+// Gives the session a one-group format and puts the heats in its slots, a run each, in order.
+// Heats added by SQL never reach the checkered that fills a slot, so tests place them by hand.
+function formatWithRaces(raceStore, eventId, sessionId, heatIds = [], rules = {}) {
+  raceStore.saveFormatVersion(eventId, oneGroupFormat(sessionId, rules));
+  heatIds.forEach((heatId, i) => raceStore.fillSlot(eventId, `group:${i + 1}:0`, heatId));
+}
+
+const ref = (node, out) => ({ node, out });
+
+// One open group, run by one session, whose line-ups are drawn by hand: `lineups` lists each
+// line-up's pilot ids. A finished race whose pilots are a line-up fills that line-up's next
+// slot, so the replay harness's captures count as they did at their event. `rules` override
+// the group's, qualifying on the event's scoring laps by default.
+function handDrawnFormat(sessionId, lineups, rules = {}) {
+  const keys = lineups.map((pilots, i) => `L${i + 1}`);
+  const seated = (key, i) => ({ label: `Line-up ${i + 1}`, seats: lineups[i].length });
+  return {
+    version: 1,
+    nodes: {
+      entrants: { id: "entrants", type: "entrants", title: "Entrants", x: 0, y: 0, pilots: [...new Set(lineups.flat())], ins: {} },
+      draw: {
+        id: "draw",
+        type: "draw",
+        title: "Draw",
+        x: 220,
+        y: 0,
+        seeding: "hand",
+        lineups: keys.map((key, i) => ({ key, ...seated(key, i) })),
+        hand: Object.fromEntries(keys.map((key, i) => [key, lineups[i]])),
+        pins: {},
+        withdrawn: [],
+        ins: { in: [ref("entrants", "out")] },
+      },
+      group: {
+        ...oneGroupFormat(sessionId, rules).nodes.group,
+        lineups: keys.map((key, i) => ({ code: key, ...seated(key, i) })),
+        ins: Object.fromEntries(keys.map((key, i) => [`lu${i}`, [ref("draw", key)]])),
+      },
+      board: { id: "board", type: "board", title: "Board", name: "race", x: 700, y: 0, ins: { in: [ref("group", "rank")] } },
+    },
+    frames: [{ id: "session", sessionId, nodes: ["draw", "group"], running: { order: "linear", sequence: ["group"] } }],
+  };
+}
+
+
+// The British Championships shape: a qualifying draw into one open qualifying group, then a
+// finals seeding into tiered finals scored on points, stacked into the event result.
+// `hand` pre-fills the qualifying heats ({ H1: [pilotIds] }); leave it out for a random draw.
+// Finals race smallest first (D C B A) unless `sequence` says otherwise.
+function championship({
+  entrants = [],
+  qualifyingSessionId,
+  finalsSessionId,
+  heats = 5,
+  seatsPerHeat = 6,
+  hand = null,
+  qualifying = {},
+  finals = {},
+} = {}) {
+  const names = finals.names || ["A", "B", "C", "D"];
+  const finalSeats = finals.seats || 6;
+  const nodes = {};
+  const add = (n) => {
+    nodes[n.id] = { ins: {}, ...n };
+  };
+  const heatKeys = [...Array(heats).keys()].map((i) => `H${i + 1}`);
+  const finalIds = names.map((name) => `final-${name}`);
+
+  add({ id: "entrants", type: "entrants", title: "Entrants", x: 0, y: 110, pilots: [...entrants] });
+  add({
+    id: "qualifying-draw",
+    type: "draw",
+    title: "Qualifying draw",
+    x: 220,
+    y: 40,
+    seeding: hand ? "hand" : "random",
+    lineups: heatKeys.map((key, i) => ({ key, label: `Heat ${i + 1}`, seats: seatsPerHeat })),
+    hand: hand || {},
+    pins: {},
+    withdrawn: [],
+    ins: { in: [ref("entrants", "out")] },
+  });
+  add({
+    id: "qualifying",
+    type: "rankingGroup",
+    ...newRaceRules(8),
+    title: "Qualifying",
+    code: "Q",
+    x: 470,
+    y: 0,
+    rankingMode: qualifying.rankingMode || "consecutive",
+    raceDistance: qualifying.raceDistance ?? null,
+    scoringLaps: qualifying.scoringLaps ?? null,
+    repeats: "open",
+    combine: "best",
+    points: [],
+    lineups: heatKeys.map((key, i) => ({ label: `Heat ${i + 1}`, code: key, seats: seatsPerHeat })),
+    outs: [{ key: "rank", label: "Ranking", role: "flow", from: 0, to: null }],
+    ins: Object.fromEntries(heatKeys.map((key, i) => [`lu${i}`, [ref("qualifying-draw", key)]])),
+  });
+  add({ id: "qualifying-board", type: "board", title: "Qualifying board", name: "qualifying", x: 790, y: 470, ins: { in: [ref("qualifying", "rank")] } });
+  add({
+    id: "finals-seeding",
+    type: "draw",
+    title: "Finals seeding",
+    x: 790,
+    y: 50,
+    seeding: "inorder",
+    lineups: names.map((name) => ({ key: name, label: `${name} Final`, seats: finalSeats })),
+    hand: {},
+    pins: {},
+    withdrawn: [],
+    ins: { in: [ref("qualifying", "rank")] },
+  });
+  names.forEach((name, i) =>
+    add({
+      id: `final-${name}`,
+      type: "rankingGroup",
+      ...newRaceRules(8),
+      title: `${name} Final`,
+      code: name,
+      x: 1070,
+      y: i * 214,
+      rankingMode: finals.rankingMode || "race_result",
+      raceDistance: finals.raceDistance ?? 3,
+      scoringLaps: null,
+      repeats: finals.repeats || 3,
+      combine: "points",
+      points: finals.points || [10, 7, 5, 3, 1, 0],
+      lineups: [{ label: `${name} Final`, code: name, seats: finalSeats }],
+      outs: [{ key: "rank", label: "Ranking", role: "flow", from: 0, to: null }],
+      ins: { lu0: [ref("finals-seeding", name)] },
+    })
+  );
+  // Withdrawn pilots leave the seeding by "rest"; the last tier places them below every final.
+  add({
+    id: "event-result",
+    type: "standings",
+    title: "Event result",
+    x: 1370,
+    y: 250,
+    rule: "tie",
+    tiers: names.map((name) => ({ label: `${name} Final`, elim: false })).concat([{ label: "Not in a final", elim: false }]),
+    ins: Object.assign(
+      Object.fromEntries(finalIds.map((id, i) => [`t${i}`, [ref(id, "rank")]])),
+      { [`t${names.length}`]: [ref("finals-seeding", "rest")] }
+    ),
+  });
+  add({ id: "event-result-board", type: "board", title: "Event result board", name: "event-result", x: 1630, y: 250, ins: { in: [ref("event-result", "out")] } });
+
+  return {
+    version: 1,
+    nodes,
+    sink: "event-result",
+    frames: [
+      { id: "qualifying", sessionId: qualifyingSessionId ?? null, nodes: ["qualifying-draw", "qualifying"], running: { order: "linear", sequence: ["qualifying"] } },
+      {
+        id: "finals",
+        sessionId: finalsSessionId ?? null,
+        nodes: finalIds,
+        running: { order: "interleave", sequence: (finals.sequence || [...names].reverse()).map((name) => `final-${name}`) },
+      },
+    ],
+  };
+}
+
+// Twenty-three entrants hand-drawn into the championship's five qualifying heats, so tests
+// know who races whom.
+const DRAWN_ENTRANTS = [...Array(23).keys()].map((i) => i + 1);
+const DRAWN_HEATS = { H1: [1, 2, 3, 4, 5], H2: [6, 7, 8, 9, 10], H3: [11, 12, 13, 14, 15], H4: [16, 17, 18, 19], H5: [20, 21, 22, 23] };
+
+// Round one of the championship's qualifying, as `state.runs`: the drawn heats, lower ids faster.
+function drawnRoundOne() {
+  const runs = {};
+  Object.values(DRAWN_HEATS).forEach((pilots, li) => {
+    runs[`qualifying:1:${li}`] = {
+      seq: li + 1,
+      entries: pilots.map((id, i) => ({ pilotId: id, position: i + 1, laps: 3, bestConsecMs: 100000 + id * 100, bestLapMs: 33000 + id * 30, totalTimeMs: 100000 + id * 100 })),
+    };
+  });
+  return runs;
+}
+
+// A race-result run from a finishing order, a second apart.
+const raceRun = (order, seq) => ({
+  seq,
+  entries: order.map((id, i) => ({ pilotId: id, position: i + 1, laps: 3, totalTimeMs: 150000 + i * 1000, bestLapMs: 45000 })),
+});
+
+// The championship as `eventId`'s format, in sessions named Qualifying (the event's own first
+// session, renamed) and Finals, for a test to save through the format's save route.
+function championshipFor(raceStore, eventId, params = {}) {
+  const [first] = raceStore.listSessions(eventId);
+  const qualifyingSessionId = first ? raceStore.updateSession(first.id, { name: "Qualifying" }).id : raceStore.createSession(eventId, { name: "Qualifying" }).id;
+  const finalsSessionId = raceStore.createSession(eventId, { name: "Finals" }).id;
+  return championship({ ...params, qualifyingSessionId, finalsSessionId });
+}
+
+// A format of one bracket node group in one session, built by the engine's own edits: `pilotIds`
+// are its entrants and `settings` the group's (bracket, final, reset...).
+function bracketGraph(pilotIds, settings, sessionId = 1) {
+  const { applyEdit } = require("../services/formatEngine/edits");
+  const empty = {
+    nodes: { entrants: { id: "entrants", type: "entrants", title: "Entrants", pilots: pilotIds, ins: {}, x: 0, y: 0 } },
+    frames: [{ id: "bracket", sessionId, nodes: [], running: { order: "linear", sequence: [] } }],
+  };
+  return [
+    { op: "addNode", type: "nodeGroup", session: "bracket" },
+    { op: "updateNode", node: "bracket", set: settings },
+    { op: "connect", from: { node: "entrants", out: "out" }, to: { node: "bracket", in: "in" } },
+  ].reduce((g, edit) => applyEdit(g, edit).graph, empty);
+}
+
+module.exports = { bracketGraph, oneGroupFormat, handDrawnFormat, formatWithRaces, championship, championshipFor, DRAWN_ENTRANTS, DRAWN_HEATS, drawnRoundOne, raceRun };

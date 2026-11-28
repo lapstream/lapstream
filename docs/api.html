@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Lapstream API</title>
+    <style>
+      body {
+        margin: 0;
+        padding: 0;
+      }
+      .loading {
+        padding: 24px;
+        font-size: 14px;
+        color: #6b7280;
+        font-family: Arial, Helvetica, sans-serif;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="loading">Loading API documentation...</div>
+    <script src="https://cdn.jsdelivr.net/npm/redoc@2.1.3/bundles/redoc.standalone.min.js"></script>
+    <script>
+      Redoc.init("openapi.yaml", {}, document.body);
+    </script>
+  </body>
+</html>

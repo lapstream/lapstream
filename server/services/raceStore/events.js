@@ -1,0 +1,266 @@
+// The race director's estimated lap time, coerced to whole milliseconds or null.
+//
+// Anything unparseable, zero or negative becomes null rather than throwing: it is an
+// optional convenience field, and a bad value should leave the pace cascade with no
+// seed rather than stop the event being saved. Values are sanity-capped at ten
+// minutes, which is far beyond any real FPV lap and catches a seconds/milliseconds
+// mix-up entered by hand.
+const MAX_ESTIMATED_LAP_MS = 10 * 60 * 1000;
+
+function normalizeEstimatedLapTimeMs(value) {
+  if (value === null || value === undefined || value === "") return null;
+  const n = Number(value);
+  if (!Number.isFinite(n) || n <= 0 || n > MAX_ESTIMATED_LAP_MS) return null;
+  return Math.round(n);
+}
+
+// The event-wide default for "best N consecutive laps". N is the club's yardstick and
+// the key a pilot's personal best is compared at, so it barely changes within an event
+// and is set here once; a session may still override it. Falls back to 3 -- the near
+// universal club standard -- rather than null, so the resolution chain always ends in a
+// usable number. See docs/design/ranking-modes.md.
+const DEFAULT_SCORING_LAPS = 3;
+
+function normalizeScoringLaps(value) {
+  if (value === null || value === undefined || value === "") return DEFAULT_SCORING_LAPS;
+  const n = Number(value);
+  return Number.isInteger(n) && n > 0 ? n : DEFAULT_SCORING_LAPS;
+}
+
+module.exports = (ctx) => {
+  const { transaction, run, get, query } = ctx.db;
+
+  function resolveEventId(preferredId = null) {
+    if (preferredId) return Number(preferredId);
+    const active = get(
+      `
+        SELECT id, name, isActive
+        FROM events
+        WHERE isActive = 1
+        LIMIT 1
+      `
+    );
+    return active?.id || null;
+  }
+
+  function getEvent(id) {
+    if (!id) return null;
+    return get(
+      `
+        SELECT id, name, spokenName, organiser, spokenOrganiser, location, spokenLocation, estimatedLapTimeMs, scoringLaps, isActive, checkPads, createdAt
+        FROM events
+        WHERE id = @id
+      `,
+      { id }
+    );
+  }
+
+  // Every event, the active one first, each saying whether any of its races is judged (its
+  // format's groups decide; see eventUsesJudging) and how many points its track map has.
+  function listEvents() {
+    return query(
+      `
+        SELECT id, name, spokenName, organiser, spokenOrganiser, location, spokenLocation, estimatedLapTimeMs, scoringLaps, isActive, checkPads, createdAt,
+          COALESCE((SELECT json_array_length(pointsJson) FROM event_tracks WHERE eventId = events.id), 0) AS trackPoints
+        FROM events
+        ORDER BY isActive DESC, createdAt DESC
+      `
+    ).map((event) => ({ ...event, judgingEnabled: ctx.store.eventUsesJudging(event.id) }));
+  }
+
+  const setActiveEvent = transaction((id) => {
+    if (!id) throw new Error("Event id is required");
+    const exists = getEvent(id);
+    if (!exists) throw new Error("Event not found");
+    run("UPDATE events SET isActive = 0");
+    run("UPDATE events SET isActive = 1 WHERE id = @id", { id });
+    return getEvent(id);
+  });
+
+  const createEvent = transaction((payload = {}) => {
+    const name = (payload.name || "").trim();
+    // Optional branding. Empty string is stored as null so consumers can test for a value
+    // rather than trimming again.
+    const organiser = (payload.organiser || "").trim() || null;
+    const location = (payload.location || "").trim() || null;
+    const spoken = (field) => (payload[field] || "").trim() || null;
+    const estimatedLapTimeMs = normalizeEstimatedLapTimeMs(payload.estimatedLapTimeMs);
+    const scoringLaps = normalizeScoringLaps(payload.scoringLaps);
+    const makeActive = payload.isActive === true;
+    if (!name) throw new Error("Event name is required");
+
+    if (makeActive) {
+      run("UPDATE events SET isActive = 0");
+    }
+
+    const res = run(
+      `
+        INSERT INTO events (name, spokenName, organiser, spokenOrganiser, location, spokenLocation, estimatedLapTimeMs, scoringLaps, isActive)
+        VALUES (@name, @spokenName, @organiser, @spokenOrganiser, @location, @spokenLocation, @estimatedLapTimeMs, @scoringLaps, @isActive)
+      `,
+      {
+        name,
+        spokenName: spoken("spokenName"),
+        organiser,
+        spokenOrganiser: spoken("spokenOrganiser"),
+        location,
+        spokenLocation: spoken("spokenLocation"),
+        estimatedLapTimeMs,
+        scoringLaps,
+        isActive: makeActive ? 1 : 0,
+      }
+    );
+
+    if (makeActive || !resolveEventId()) {
+      run("UPDATE events SET isActive = 0 WHERE id != @id", { id: res.lastInsertRowid });
+      run("UPDATE events SET isActive = 1 WHERE id = @id", { id: res.lastInsertRowid });
+    }
+
+    // Every event carries at least one session, created active with default settings.
+    // Races that start attach to whichever session is active -- the operator changes the
+    // format on this one, or adds and activates another, rather than the feed spawning
+    // sessions with defaults mid-event.
+    ctx.store.createSession(res.lastInsertRowid, {
+      name: "Session 1",
+      orderNumber: 1,
+      isActive: true,
+    });
+
+    return getEvent(res.lastInsertRowid);
+  });
+
+  const updateEvent = transaction((id, payload = {}) => {
+    if (!id) throw new Error("Event id is required");
+    const existing = getEvent(id);
+    if (!existing) throw new Error("Event not found");
+
+    const updates = [];
+    const params = { id };
+    if (payload.name !== undefined) {
+      updates.push("name = @name");
+      params.name = (payload.name || "").trim();
+    }
+    if (payload.isActive === true) {
+      run("UPDATE events SET isActive = 0");
+      updates.push("isActive = 1");
+    } else if (payload.isActive === false) {
+      updates.push("isActive = 0");
+    }
+    if (payload.checkPads !== undefined) {
+      // Whether race control checks each pilot is seen on their channel before the start.
+      updates.push("checkPads = @checkPads");
+      params.checkPads = payload.checkPads ? 1 : 0;
+    }
+    if (payload.estimatedLapTimeMs !== undefined) {
+      updates.push("estimatedLapTimeMs = @estimatedLapTimeMs");
+      params.estimatedLapTimeMs = normalizeEstimatedLapTimeMs(payload.estimatedLapTimeMs);
+    }
+    if (payload.scoringLaps !== undefined) {
+      updates.push("scoringLaps = @scoringLaps");
+      params.scoringLaps = normalizeScoringLaps(payload.scoringLaps);
+    }
+    ["organiser", "location", "spokenName", "spokenOrganiser", "spokenLocation"].forEach((field) => {
+      if (payload[field] === undefined) return;
+      updates.push(`${field} = @${field}`);
+      params[field] = (payload[field] || "").trim() || null;
+    });
+
+    if (updates.length) {
+      run(`UPDATE events SET ${updates.join(", ")} WHERE id = @id`, params);
+    }
+
+    if (payload.isActive === true) {
+      run("UPDATE events SET isActive = 0 WHERE id != @id", { id });
+    }
+
+    return getEvent(id);
+  });
+
+  const deleteEvent = transaction((id) => {
+    if (!id) throw new Error("Event id is required");
+    const event = getEvent(id);
+    if (!event) throw new Error("Event not found");
+    if (event.isActive) {
+      throw new Error("Cannot delete the active event. Set another event active first.");
+    }
+
+    // Through deleteHeat, the one list of what belongs to a heat.
+    query("SELECT id FROM heats WHERE eventId = @eventId", { eventId: id }).forEach((h) => ctx.store.deleteHeat(h.id));
+    // Aliases are scoped to the event and reference it without a cascade, so they block the
+    // delete. They are worth nothing once the event is gone -- each one records how a
+    // driver in THAT event's feed mapped onto a pilot.
+    run("DELETE FROM pilot_aliases WHERE eventId = @eventId", { eventId: id });
+    run("DELETE FROM sessions WHERE eventId = @eventId", { eventId: id });
+    run("DELETE FROM events WHERE id = @id", { id });
+
+    if (!resolveEventId()) {
+      const fallback = query(
+        `
+          SELECT id FROM events
+          ORDER BY createdAt DESC
+          LIMIT 1
+        `
+      )[0];
+      if (fallback?.id) {
+        setActiveEvent(fallback.id);
+      }
+    }
+
+    return true;
+  });
+
+  // A copy of event `id`, to set up another like it: "<name> (copy)", not active,
+  // with its settings, penalty list, sessions, format with its entrants, track map, logo and
+  // sponsors. Nothing it recorded comes: races, results, line-up locks, flags, recordings,
+  // commentary nor pilot aliases. Its files (overlay CSS, track layout image, logo and sponsors'
+  // images) are the route's to copy.
+  const duplicateEvent = transaction((id) => {
+    const from = getEvent(id);
+    if (!from) throw new Error("Event not found");
+    const { name, organiser, location, spokenName, spokenOrganiser, spokenLocation, estimatedLapTimeMs, scoringLaps, checkPads } = from;
+    const copy = createEvent({ name: `${name} (copy)`, organiser, location, spokenName, spokenOrganiser, spokenLocation, estimatedLapTimeMs, scoringLaps });
+    updateEvent(copy.id, { checkPads: Boolean(checkPads) });
+
+    // The session createEvent makes takes the first's place, so the copy's sessions are the
+    // original's, in its order.
+    const [made] = ctx.store.listSessions(copy.id);
+    const sessionIds = new Map(
+      ctx.store.listSessions(id).map(({ id: sessionId, name: sessionName, raceType }, idx) => [
+        sessionId,
+        idx === 0 ? ctx.store.updateSession(made.id, { name: sessionName, raceType }).id : ctx.store.createSession(copy.id, { name: sessionName, orderNumber: idx + 1, raceType }).id,
+      ])
+    );
+    const format = ctx.store.getFormat(id);
+    if (format) {
+      const graph = { ...format.graph, frames: (format.graph.frames || []).map((frame) => ({ ...frame, sessionId: frame.sessionId == null ? null : sessionIds.get(Number(frame.sessionId)) })) };
+      ctx.store.saveFormatVersion(copy.id, graph, { note: `Copied from ${name}` });
+    }
+
+    ctx.store.listPenaltyTypes(id).forEach(({ name: penalty, kind, amount }) => ctx.store.createPenaltyType(copy.id, { name: penalty, kind, amount }));
+    const track = ctx.store.getEventTrack(id);
+    if (track) {
+      ctx.store.saveEventTrack(copy.id, track);
+      if (track.layoutExt) ctx.store.setEventTrackLayout(copy.id, track.layoutExt, track.aspect);
+    }
+    ctx.store.copyBranding(id, copy.id);
+    return getEvent(copy.id);
+  });
+
+  function ensureActiveEvent() {
+    const activeId = resolveEventId();
+    if (activeId) return getEvent(activeId);
+    return createEvent({ name: "Default Event", isActive: true });
+  }
+
+  return {
+    resolveEventId,
+    getEvent,
+    listEvents,
+    setActiveEvent,
+    createEvent,
+    updateEvent,
+    deleteEvent,
+    duplicateEvent,
+    ensureActiveEvent,
+  };
+};

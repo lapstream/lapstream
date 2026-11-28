@@ -1,0 +1,95 @@
+/* Penalties -- components/overlays/PenaltiesWidget.jsx */
+
+@layer overlays.widgets.components {
+
+/* A judged race's penalties as a standings table: a full-canvas board like the leaderboard,
+   with the shared board header (`.ov-board-head`) and one panel centred in the space between
+   it and the sponsor row. The panel carries its own surface; scenes.css leaves the board
+   without the generic one, as it does the leaderboard. */
+.penalties-board {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 0 56px calc(20px + var(--scene-sponsor-reserve, 0px));
+  color: var(--ov-text);
+  font-family: var(--ov-font);
+  font-variant-numeric: tabular-nums;
+  overflow: hidden;
+}
+
+.penalties-board[data-placeholder="on"] .penalties {
+  opacity: 0.45;
+}
+
+/* `safe` falls back to the top once the field outgrows the space, as on the leaderboard; the
+   plain `center` before it is for an OBS browser too old to know `safe`. */
+.penalties-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  align-content: safe center;
+}
+
+.penalties {
+  width: min(100%, 1100px);
+  padding: 8px 14px 10px;
+  border: 1px solid var(--ov-border);
+  border-radius: 8px;
+  background: var(--ov-surface-1);
+  user-select: none;
+}
+
+/* Place, pilot, laps flown, penalty, laps that count, seconds. The figure columns are sized
+   for the 14px headers, which are their widest content ("COUNTS"). */
+.penalties__row {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr) 90px 90px 110px 100px;
+  align-items: center;
+  column-gap: 10px;
+  height: 46px;
+  padding: 0 10px;
+  box-shadow: inset 0 -1px 0 var(--ov-hairline);
+  font-size: var(--ov-text-xl);
+}
+
+.penalties__row:last-child {
+  box-shadow: none;
+}
+
+.penalties__row > :nth-child(n + 3) {
+  justify-self: end;
+}
+
+/* Type from .ov-eyebrow at 14px rather than its 10, as the leaderboard's headers are. */
+.penalties__row--head {
+  height: 34px;
+  border-radius: 4px;
+  background: var(--ov-surface-2);
+  box-shadow: none;
+  font-size: var(--ov-text-medium);
+}
+
+.penalties__pos {
+  font-weight: var(--ov-weight-bold);
+}
+
+.penalties__pilot {
+  min-width: 0;
+  font-weight: var(--ov-weight-label);
+  letter-spacing: var(--ov-track-normal);
+  text-transform: uppercase;
+}
+
+/* The laps that count: the figure the race is decided on, so the strongest in the row. */
+.penalties__counted {
+  font-weight: var(--ov-weight-bold);
+}
+
+.penalties__chip {
+  font-size: var(--ov-text-large);
+}
+
+}

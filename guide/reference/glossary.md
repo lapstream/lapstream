@@ -1,0 +1,416 @@
+# Glossary
+
+The words used on the Format page, spelled as the page spells them. Each idea has one word. For how to
+use a setting, and what happens if you change it during an event, follow the link to the [Format page
+reference](./format).
+
+## How the main words fit together {#main-words}
+
+A **session** is a block of the event, such as Qualifying. It runs one or more **ranking groups**. Each
+ranking group has **line-ups**, the sets of pilots who fly together. One flight by one line-up is a
+**race**, and one pass through all of a group's line-ups is a **round**. **Repeats** says how many rounds
+the group runs.
+
+So a group with 6 line-ups and 3 repeats has 3 rounds and 18 races.
+
+## Active {#active}
+
+The session that races currently count towards. When a race finishes in the timing system, it goes into
+the active session. Only one session is active at a time, and you can set it on the Format page or on
+Program. See [Set active](./format#set-active).
+
+## Average of fastest laps {#average-of-fastest-laps}
+
+A way to score a race, where a pilot's score is the average of their fastest laps. [Laps
+counted](#laps-counted) says how many, and they needn't be back to back. A pilot with too few laps ranks
+below everyone who has enough, by laps completed and then best lap. See [Scored
+on](./format#group-scored-on).
+
+## Best consecutive laps {#best-consecutive-laps}
+
+A way to score a race, where a pilot's score is their fastest unbroken run of laps. [Laps
+counted](#laps-counted) says how many. A pilot who never flies that many in a row ranks below everyone
+who did, by laps completed and then total time. See [Scored on](./format#group-scored-on).
+
+## Best result {#best-result}
+
+A way to add up a pilot's races, where only their best race counts, so a bad round does no harm. With
+[Average of fastest laps](#average-of-fastest-laps), it takes their fastest laps from all rounds together
+instead. See [Rounds combine by](./format#group-rounds-combine-by).
+
+## Board {#board}
+
+A node that publishes a ranking so that overlays can show it. An overlay asks for a board by its **Name
+for overlays**. See [Board](./format#board).
+
+## Bracket {#bracket}
+
+A ready-built knockout: FAI for 16, 32 or 64 pilots, MultiGP for 16, or heads-up for 8 or 16. It appears
+as one node, and you can open it to see the races inside. Those races change only through the bracket's
+settings, or after **Ungroup** turns them into ordinary nodes. See [Bracket](./format#bracket).
+
+## Bracket seeding {#bracket-seeding}
+
+A way for a [Draw](#draw) to deal pilots that keeps the top seeds apart, so that seeds 1 and 2 can only
+meet in the last race. Every line-up must have the same number of seats, and its seats can't be changed
+by hand. Twelve pilots in four line-ups come out as 1, 8, 9 / 4, 5, 12 / 2, 7, 10 / 3, 6, 11.
+
+## Canvas {#canvas}
+
+The view of the format as a graph of nodes and wires. The **Sessions** view shows the same format as a
+running order with its line-ups. Nodes can only be changed after pressing **Edit**.
+
+## Checks {#checks}
+
+The tests the server runs after every change to the format. For example, it checks that every entrant
+reaches the event result once, and that no line-up gets more pilots than seats. A check about one node
+takes you to that node.
+
+## Class filter {#class-filter}
+
+A node that splits one ranking into two by class, keeping the order within each. For example, with Pro
+ticked, Pro pilots leave by one output, and everyone else leaves by **Other classes**. This lets pilots
+qualify together and then have finals or results of their own. See [Class filter](./format#class-filter).
+
+## Combined points {#combined-points}
+
+A node that gives pilots points for their places in several separate rankings and adds them up, such as a
+final on each day of a championship. Each ranking has its own points scale. Ties go to countback, meaning
+more 1sts and then more 2nds, then to the better place in the latest ranking. Pilots still level after
+that share a place. To treat several groups' races as one group instead, use a [Pooled
+ranking](#pooled-ranking).
+
+## Double elimination {#double-elimination}
+
+A bracket where every pilot starts with two lives. Missing out on the places that go through costs a life
+and drops the pilot to the losers' side. Missing out again there costs their last life, which ends their
+event. The final has its own rules: see [Final](#final).
+
+With double elimination off, each pilot has one life. FAI and heads-up brackets can turn it off, and
+MultiGP's always has it.
+
+## Draw {#draw}
+
+The node that deals a ranking into line-ups, following its [Seeding](#seeding). Hand changes are made
+here too. A draw that fills one ranking group line-up for line-up leads that group: adding, removing or
+resizing a line-up at the draw does the same in the group. See [Draw](./format#draw).
+
+## Drawn by hand {#drawn-by-hand}
+
+A way for a [Draw](#draw) to deal pilots, where you choose each line-up yourself. Everyone starts in [Not
+in a line-up](#not-in-a-line-up), and **Pick pilots** on a line-up lets you click names into it.
+
+## Dry run {#dry-run}
+
+A rehearsal of the format with made-up results, to see how it behaves before anyone flies. Nothing is
+saved. See [Dry run](./format#dry-run).
+
+## Entrants {#entrants}
+
+The node listing who is racing. A pilot's **class** at this event is set here too. See
+[Entrants](./format#entrants).
+
+## Event result {#event-result}
+
+The [Standings](#standings) node that gives the event's final places. **Make this the event result** sets
+it. Without one, nobody gets a place.
+
+## Final {#final}
+
+A bracket's last race, set to **One race** or **First to two wins**. With first to two wins, the final
+repeats until someone has won two races, and the others are placed by adding up their finishing
+positions, then by the last race. See [Final](./format#bracket-final).
+
+## First to win N {#first-to-win-n}
+
+A way to run and rank a group, where it keeps racing until someone has won as many races as **Wins
+needed** says. The others are placed by adding up their finishing positions, then by the last race. See
+also [Winner must finish](#winner-must-finish).
+
+## Grand-final reset {#grand-final-reset}
+
+An option for heads-up double elimination. The pilot from the winners' side reaches the grand final
+without having lost a life, so if the pilot from the losers' side beats them, the grand final runs again
+to settle it.
+
+## Group input and Group output {#group-input-and-group-output}
+
+Two nodes you see inside an opened bracket. Group input is where pilots enter the bracket, and Group
+output is where they leave it.
+
+## Heat {#heat}
+
+The audience's word. Overlays and commentary say heat because viewers know it, and the admin pages say
+[line-up](#line-up) and [race](#race) instead.
+
+You will still see it in names. Some timing systems call their races things like "Heat 3/6", and a
+new line-up is called "Heat 1" until you rename it.
+
+## In ranking order {#in-ranking-order}
+
+A way for a [Draw](#draw) to deal pilots, filling each line-up in turn from the top of the ranking. This
+puts the fastest pilots together, as tiered finals need. Twelve pilots in four line-ups come out as 1, 2,
+3 / 4, 5, 6 / 7, 8, 9 / 10, 11, 12. If there are spare seats, the last line-up is the short one.
+
+## Ironman {#ironman}
+
+A MultiGP option for a final of first to two wins. If the top qualifier has gone through the bracket
+unbeaten, they win the final by winning just its first race.
+
+## Judging {#judging}
+
+Whether judges can give penalties in a group's races, and where those penalties take effect. **Off** has
+no judges. With **Advisory**, penalties go to the race director to enter in the timing system. With
+**Judged**, penalties count in this app and the timing system is never changed. A bracket's races all take the bracket's
+setting.
+
+## Knocked out together {#knocked-out-together}
+
+A tick on a [Standings](#standings) tier, saying that its pilots went out at the same stage of a knockout.
+[Knockout places](#knockout-places) then orders them. Other tiers keep the order their pilots arrive in.
+
+## Knockout places {#knockout-places}
+
+The rule for ordering pilots who were [knocked out together](#knocked-out-together), since they have no
+race between them to separate them. They can share the place, go **By qualifying ranking** as FAI does,
+or go **By race position, then qualifying** as MultiGP does, where every 3rd goes above every 4th. See
+[Knockout places](./format#standings-knockout-places) for a worked example.
+
+## Laps counted {#laps-counted}
+
+How many laps count when a race is scored on [Best consecutive laps](#best-consecutive-laps) or [Average
+of fastest laps](#average-of-fastest-laps). It is set for the event, and a ranking group can set its own.
+It is separate from [Race distance](#race-distance): a race can count the best 3 laps in a row while
+pilots fly five or six.
+
+## Line-up {#line-up}
+
+The pilots who fly together. A group runs the same line-ups in every round, so a pilot keeps their
+channel and has a rough idea of when they fly next. See also [Heat](#heat).
+
+## Locked {#locked}
+
+A locked line-up keeps its pilots rather than following the ranking above it. **Lock line-ups** locks
+those whose pilots are all known, and a line-up also locks when its first race starts. If the pilots
+arriving at a locked line-up later change, it shows **Changed**, and you choose **Use the new line-up**
+or **Keep this one**. A line-up that has raced can't change, so there only **Keep this one** works.
+
+## Not in a line-up {#not-in-a-line-up}
+
+The output of a [Draw](#draw) for pilots with no seat: those who didn't fit, and anyone
+[withdrawn](#withdraw). Wire it to a result, so that they still get a place.
+
+## Open {#open}
+
+What [Repeats](#repeats) shows when it is left blank. The group runs round after round until you stop the
+session, with **Stop after this round** or **Stop now**. **Carry on** undoes a stop. When every group in
+a session is open, its races are named by line-up and listed by round, such as H3 in the row R2.
+
+## Output {#output}
+
+A socket where pilots leave a node. On a ranking group, each output takes a range of places in the
+ranking: **From** is the first place it takes, and **To** is the last. Blank means **Last**, the end of
+the ranking. Wires decide where each output's pilots go.
+
+## Points {#points}
+
+The scale of points for 1st, 2nd, 3rd and so on, typed as `10, 7, 5`. A place beyond the end of the scale
+scores nothing.
+
+## Points, added up {#points-added-up}
+
+A way to add up a pilot's races, where their [Points](#points) from every round are totalled. Ties go to
+laps, then total time. A pilot who didn't start, or was disqualified in a judged race, scores nothing for
+that race.
+
+## Pooled ranking {#pooled-ranking}
+
+A node that ranks the races of several ranking groups as if they were one group. Use it when qualifying
+has to continue as a second group, such as on a second day or with new line-ups. The groups must be
+scored the same way, or a check warns that their times don't compare. To add up places from separate
+rankings instead, use [Combined points](#combined-points).
+
+## Provisional {#provisional}
+
+Not settled yet. Names in italics are provisional: they follow the ranking above them until the line-up
+is [locked](#locked) or its first race starts.
+
+## Race {#race}
+
+One flight by one line-up. Its name comes from the group's and line-up's [short names](#short-name) and
+the round, so Q2/H1 is group Q, round 2, line-up H1. A race that runs only once goes by the group's short
+name alone, such as R5.
+
+## Race distance {#race-distance}
+
+The most laps a pilot may fly in a race. [Race result](#race-result) and every race in a bracket need
+one; any other way of scoring may set one too, as an event's rules say, or leave it to the time limit.
+
+## Race result {#race-result}
+
+A way to score a race, where pilots who complete the [Race distance](#race-distance) rank by total time.
+Those who don't rank below them, by laps completed and then total time.
+
+## Race states {#race-states}
+
+The chip for each race in the running order shows one of these states:
+
+- **Raced:** it has run.
+- **Runs next:** it is the next to run.
+- **Ready:** its pilots are known.
+- **Waiting:** its pilots aren't known yet.
+- **Skipped:** a later race in the running order has already run.
+- **Won't run:** the session was stopped before it.
+- **Runs only if needed:** the race before it decides.
+- **Not needed:** the race before it settled it.
+
+## Race that ran {#race-that-ran}
+
+The race from the timing system that counts as this one. You can change it by hand, for a race counted in
+the wrong place, or one that finished while the timing feed was down.
+
+## Random draw {#random-draw}
+
+A way for a [Draw](#draw) to deal pilots at random, usually for qualifying, when nobody has a ranking
+yet. Pilots are spread across the line-ups so that spare seats fall evenly.
+
+## Ranking {#ranking}
+
+A list of pilots in order. It is what every wire carries between nodes.
+
+## Ranking group {#ranking-group}
+
+The node that runs races. It holds the line-ups, the scoring rules and the results, and its
+[outputs](#output) pass on its ranking.
+
+## Repeats {#repeats}
+
+How many rounds a group runs, so 3 means three rounds in all, not one and three more. Left blank, it is
+[Open](#open). It is fixed at 1 for [Single race](#single-race), and reads **Until won** for [First to
+win N](#first-to-win-n).
+
+## Reroute {#reroute}
+
+A point on a wire, used to tidy a long one. It changes nothing about the racing.
+
+## Round {#round}
+
+One pass through all of a group's line-ups. In a bracket, "Round 1" also names a step of the knockout,
+where each race runs only once.
+
+## Rounds combine by {#rounds-combine-by}
+
+The setting that decides how a pilot's races add up to one place in the group's ranking. The choices are
+[Points, added up](#points-added-up), [Best result](#best-result), [Single race](#single-race) and [First
+to win N](#first-to-win-n).
+
+## Row label {#row-label}
+
+The name of a group's row in the running order, when the session runs **One group at a time**.
+Neighbouring groups with the same label share a row. Under **Take turns**, the rows read Round 1, Round 2
+and so on, and the label isn't used.
+
+## Run this next {#run-this-next}
+
+A button that moves a race in the active session up to run next. **Put it back in order** undoes it.
+
+## Running order {#running-order}
+
+The order races are meant to run in. The app works it out from the wires, because a race can't run before
+the races that feed it. A session's own setting decides the rest: **One group at a time**, or **Take
+turns, round by round**.
+
+## Scored on {#scored-on}
+
+The setting that decides how one race is scored. The choices are [Race result](#race-result), [Best
+consecutive laps](#best-consecutive-laps) and [Average of fastest laps](#average-of-fastest-laps). On
+[Team standings](#team-standings), it decides how a team scores instead.
+
+## Seats {#seats}
+
+How many pilots a line-up holds. Seats set at a [Draw](#draw) carry on to any line-up that one of its
+outputs fills alone.
+
+## Seeded by number {#seeded-by-number}
+
+The way a bracket's own draw deals pilots, placing each seat from the rule book's chart. You can't choose
+it yourself, and those seats can't be changed by hand.
+
+## Seeding {#seeding}
+
+The setting that decides how a [Draw](#draw) deals pilots into line-ups. The choices are [Drawn by
+hand](#drawn-by-hand), [In ranking order](#in-ranking-order), [Snake seeding](#snake-seeding), [Bracket
+seeding](#bracket-seeding) and [Random draw](#random-draw).
+
+## Session {#session}
+
+A block of the event that runs the groups put in it, the same session you see on Program. Races count
+towards the [Active](#active) one as they run.
+
+## Short name {#short-name}
+
+The code that names a group's or line-up's races, such as Q or H1. A group's short name also marks seats
+that are waiting for a pilot, so "Q · 1st" means whoever finishes 1st in Q.
+
+## Single race {#single-race}
+
+A way to run and rank a group, where it runs one race and the ranking is the order that race finished in.
+
+## Small final {#small-final}
+
+An extra race for the pilots out in the semi-finals, deciding the places below the final. It is only
+offered without double elimination.
+
+## Snake seeding {#snake-seeding}
+
+A way for a [Draw](#draw) to deal pilots a seat at a time across the line-ups and back, so that each
+line-up gets a similar mix of fast and slower pilots. Twelve pilots in four line-ups come out as 1, 8, 9
+/ 2, 7, 10 / 3, 6, 11 / 4, 5, 12.
+
+## Stand-in {#stand-in}
+
+A made-up pilot in a [Dry run](#dry-run), used when **Field size** tries the format with a different
+number of pilots.
+
+## Standings {#standings}
+
+A node that stacks rankings into one list of places. Each [tier](#tier) is a level of places filled by what is wired into it, top tier first. The final places of an event come from one of
+these, the [Event result](#event-result).
+
+## Switch {#switch}
+
+A node inside a bracket with a [Grand-final reset](#grand-final-reset). It passes on the result of the
+reset race if it was needed, or the grand final's if it wasn't. It shows **Reset needed**, **No reset**,
+or **Waiting** until that is known.
+
+## Team standings {#team-standings}
+
+A node that ranks teams from a ranking of pilots, on **Lowest sum of places** or **Points per place**.
+**Pilots who count** says how many of a team's best pilots score, and leaving it blank counts them all.
+
+## Template {#template}
+
+A format saved for other events to start from. It keeps the nodes, wires, rules and layout, and the names
+of the sessions. It leaves out the entrants and any hand changes.
+
+## Tier {#tier}
+
+One level of places in a [Standings](#standings) node, filled by what is wired into it. Everyone in a higher
+tier places above everyone in a lower one. In tiered finals, the A Final is one tier and the B Final the next.
+
+## Version {#version}
+
+A saved state of the format. Each change makes a new one, though moving a node on the canvas doesn't.
+Going back saves the old one again as the newest, and is refused if it would change a line-up that has
+raced.
+
+## Winner must finish {#winner-must-finish}
+
+An option for [First to win N](#first-to-win-n), used for MultiGP's Chase the Ace. A win counts only if
+the winner completed the race distance, and a race nobody finishes scores nothing.
+
+## Withdraw {#withdraw}
+
+Takes a pilot out of every line-up at a [Draw](#draw), and they leave by [Not in a
+line-up](#not-in-a-line-up). The other seats refill around them, except in [Drawn by
+hand](#drawn-by-hand). A pilot in a line-up that has raced can't be withdrawn.

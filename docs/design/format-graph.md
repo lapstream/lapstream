@@ -1,0 +1,330 @@
+# Format graph: race formats as a node graph
+
+Design record, built 28 Sep to 2 Oct 2026: the engine, storage, API, races filling slots,
+boards, and the Format page. `server/services/formatEngine/` evaluates a
+graph, orders the races, runs the checks, applies structural edits and dry-runs the format;
+`server/services/raceStore/formats.js` feeds it the race record and fills a slot at each
+checkered; `server/services/formatService.js` serves it, with the live controls, on
+`/api/events/{eventId}/format`, and saved templates on `/api/format-templates` (see
+[`../openapi.yaml`](../openapi.yaml)). A session the format runs gets its next heat from the
+running order, and the overlays read boards (`server/services/boards.js`). A race is scored on
+its group's rules. Races outside the format are scored on the defaults and rank nothing: an
+event without one has no boards. The Format page (`frontend/src/pages/format.jsx`, parts in
+`frontend/components/format/`) builds a format from a template and runs it, as a session list
+or a canvas. With Edit on, the canvas and side panel change its structure and settings; a dry
+run plays it forward with made-up results.
+Settled on 27-28 Sep 2026 after two rounds of interactive mock-up, in place of a form-based
+session builder. The ranking rules in [`ranking-groups.md`](ranking-groups.md) hold underneath it,
+and so does this shape (settled with the race director, 23 Sep):
+
+```
+Event
+ +- Session          its running order and live flag
+     +- Ranking group    scoring settings, rounds
+         +- Line-up      pilots and seats
+             +- Slot     one per round; holds the race that filled it
+```
+
+- **Scoring belongs to the group,** not the session: groups in one session occasionally score
+  differently, as a D final over fewer laps does ([`ranking-modes.md`](ranking-modes.md)).
+- **A re-run fills the slot of the race it replaces.** The aborted race is kept for the record,
+  and its laps stop counting.
+- **A group is ranked from the races in its line-ups' slots,** which is what made the old running
+  order's bookkeeping (the last heat, round and set-aside round) redundant.
+
+## Why a graph
+
+The form-based design needed a preset per format (qualifying, tiered finals, double
+elimination), so every variation meant new screens. In a graph a format is data built from a
+few node types. A new format is a new graph; code changes only for a new kind of node.
+
+## Nodes
+
+| Node | Job | Settings |
+|---|---|---|
+| Entrants | The event's pilots | The only place pilots are named, so templates stay pilot-free |
+| Draw | Deals a ranking into line-ups | Seeding: by hand, in order, snake, bracket seeding, random (spread across the line-ups, so spare seats fall evenly rather than emptying the last heats). One output per line-up, plus "Not in a line-up" |
+| Ranking Group | Holds its line-ups, owns the rules and results | Scoring, distance, repeats (how many rounds: N, until stopped, or until someone has won N; a round is one pass of its heats), how rounds combine (points, best result, single race, wins), tie break, output cuts ("top 2 / rest"), stage name, judging mode (off, advisory, judged; see [`judging-penalties.md`](judging-penalties.md)); how race control runs its races when our own timing does (a channel for each seat, time limit, time to finish a lap, minimum lap, countdown; [`race-control.md`](race-control.md)); a race can run only if needed (`runsIf`) |
+| Standings | Stacks rankings into places, top tier first | Knockout places, for elimination tiers: tied, by qualifying ranking, or by race position then qualifying ranking |
+| Board | A named result the overlays read | Name, e.g. `qualifying`, `event-result` |
+| Node group | A reusable sub-graph built from parameters; its nodes carry `parent` and can only change through it, or by ungrouping | A bracket: FAI 16, 32 or 64 and MultiGP 16 as their rule books chart them (`formatEngine/brackets.js`), or heads-up 8 or 16; double elimination, or for FAI and heads-up single elimination with an optional small final; a grand-final reset for heads-up double elimination; laps; final as one race or first to two wins; MultiGP's Ironman clause (the top qualifier, unbeaten in the bracket, wins by winning the first final race); same-stage rule; judging mode and race control's settings, which every race of the bracket takes |
+| Switch | Passes on one of two results | `a` if the race it is decided by runs, else `b`: the grand-final reset |
+| Combined points | Adds up points across several rankings | Each ranking has its own points scale. Ties go to countback (more 1sts, then more 2nds...), then the better place in the latest row; pilots level on all of it share a place |
+| Pooled ranking | Ranks the races of several ranking groups as one group would: their races pooled, combined by its own rule, on the scoring the groups share | Rounds combine by best round or points (with a scale); a ranking per group, which must be a ranking group's ranking. Its places are named by the first group's code. The checks flag groups scored differently, whose times don't compare. A race in a group pooled into one counts towards it, so the live board shows the pooled ranking |
+| Team standings | Ranks teams from a ranking of pilots, and publishes them as a team board | Name for overlays; scoring: lowest sum of places, or points per place on a scale; how many of a team's best pilots count. A team short of that many ranks below the full teams when scored on places |
+| Class filter | Splits a ranking by class, keeping its order | The classes that pass; the rest go on. A pilot's class is set per event, on the Entrants node |
+| Frame | A labelled box; a session frame holds the running order and start/stop | Label, colour |
+| Reroute | A point to tidy a long wire | -- |
+
+A Ranking Group runs **the same line-ups every round**. Getting pilots to the start is the
+hardest part of running an event: they wander off, take breaks, repair quads, and some find
+changing video channel hard. Fixed heats keep everyone on one channel and tell them roughly
+when they fly next. Line-ups change **between sessions**, where a wire carries a ranking into
+the next session's Draw. Re-seeding every round inside a group (by ranking, snaked
+or rotated) was built on 2 Oct and taken out on 14 Oct for this reason.
+
+Later, as they are needed: combined points across events, and team relays (below).
+
+## Rules
+
+- **Wires carry one thing: an ordered list of pilots.** Colour shows the route (goes through,
+  drops down, knocked out); line style shows state (final, provisional, not known yet).
+- **The running order is generated, never wired.** It comes from the dependencies plus the
+  frame's order (linear, interleave, by stage). A race never runs before the races that feed it.
+- **Line-ups are live until locked.** They follow the ranking above them while it changes,
+  and lock by hand or when their first race starts. If the pilots arriving at a locked
+  line-up change, it flags the change (use the new line-up, or keep this one) instead of
+  reshuffling. A line-up that has raced never changes.
+- **Hand edits are stored on the Draw** as per-pilot "in B Final" pins and
+  withdrawals. The rule refills the other seats around them, so an edit survives a new ranking.
+  A withdrawn pilot leaves by "Not in a line-up", which must be wired to a result so they are still
+  placed. A draw by hand starts with everyone in "Not in a line-up", and each heat has a "Pick pilots"
+  button: with it on, a click on a name moves that pilot in or back out, and it turns off when
+  the heat is full. Only the picker stops at the seat count: a move from the
+  pilot's own panel can still overfill a heat, which the heat then shows.
+- **A draw leads the group it fills.** A Draw that fills one group heat for heat
+  (a qualifying draw and its qualifying) adds and removes that group's line-ups with its own,
+  wired, and its seats carry on into every line-up one of its outputs fills alone (finals
+  seeding into each final). Not the other way: an edit on the group stays on the group. So a
+  fixed graph is a few edits from any field size (24 Oct 2026).
+- **Repeats belong to the Ranking Group.** How many rounds a group runs is set on it, and it can't be
+  set below a round that has raced: the ranking counts every race in a group's slots, and the running
+  order only shows those up to Repeats, so the race would go on scoring out of sight.
+  Rounds belong to the group, not the session, as a "first to N wins" final cannot be a
+  session-wide count.
+- **Checks run before anyone flies and after every change.** Every entrant reaches the final
+  result exactly once, no output feeds two races, no line-up gets more pilots than seats, there
+  are no loops, and nobody flies twice in a row within a session, except where a group's races
+  are meant to: a final run until someone has won, and a practice (one line-up in open rounds,
+  the `practice` built-in format below). A ranking group's outputs may
+  overlap, so the "goes nowhere" check works by place, not by output: an output wired only to a
+  board is a fault only for places no other output takes onward. That lets a board
+  show the whole ranking beside outputs that split it for racing.
+- **A qualifying ranking is a wire, and only read**. The two Knockout places rules
+  that use qualifying read the ranking wired into the Standings node's `qualifying` input. Naming
+  a draw and reading what went into it hid the link from the canvas. The checks ignore this wire,
+  since it takes nobody onward: an output wired only here still goes nowhere, and one wired here
+  and into a race is no fork. The loop check does follow it, as the evaluation does. The socket
+  shows only where a rule and a ticked tier would read it, or where a wire is already in it.
+- **A session frame has no position of its own.** It is drawn around its members, so dragging a
+  node onto one joins it (`setSession`), and an empty one can't be moved: it waits in a row below
+  the saved nodes. Dragging a member out stretches the frame rather than leaving it. A node can
+  sit inside a frame it isn't in, so a drop only joins a frame the pointer has come in from
+  outside (`frontend/lib/formatCanvas.js`).
+- **A session holds ranking groups, brackets and draws, and nothing else**. A session
+  only runs races, so anything else in its box would be decoration that looked like a setting. A
+  draw stays because a box around a draw and the group it feeds reads well, and its panel says that
+  this is all it does.
+
+## How it fits the system
+
+- **Storage.** The graph is one versioned JSON document per event: nodes, wires, group rules,
+  hand edits, frames and layout (`format_versions`). Layout is the exception to versioning: a
+  move rewrites the current version instead of adding one. New tables join it to the race record:
+  `slots` (race <-> group, round, line-up) and `lineup_locks`, which also records a late change the
+  operator chose to keep. Heats, results, laps, corrections, pilots and teams are unchanged.
+  `sessions` stays as the name and live flag behind each session frame, and holds its stop and
+  the race pinned to run next. Its `orderNumber` (Program's S1, S2...) is the one order the
+  sessions run in: `getFormat` hands the engine the frames sorted by it, so the order frames
+  were added to the graph means nothing. The session panel moves a session through
+  `updateSession` `set.place`, which renumbers the format's sessions and is not a version.
+- **Engine.** Runs on the server and re-evaluates on the checkered flag (`recordRaceFinish` fills a
+  slot), when a race's result changes and on every graph save. It reuses the existing per-race comparator
+  and adds the per-group aggregation. It publishes named boards, `nextHeat` from the running
+  order, the running order itself, and node states. Overlays and admin pages only display them.
+- **Live format.** A finished race is scored by its slot's group. The race in progress has no
+  slot yet, so it takes its distance and scoring window from the group of the race its pilots
+  fit, matched as the checkered matches them (`slotForRace`), so a race run out of turn is
+  scored as itself; while the pilots fit no race, from the race the running order says is next
+  in its session. The live board joins it to the same group. That is read on every feed tick,
+  so it is remembered until the pilots or the order change. `resolveSessionFormat()` stays the
+  one place a race's format is resolved; its source is the group, and a session the format
+  doesn't run gets the defaults, with a warning banner on every admin page and among the
+  Format page's checks. So does a race the timing system starts differently from how its
+  rules score it (`session.scoringProblems`); the rules stay as the format says.
+- **Admin.** A Format page replaces Running Order in the nav. Program stays as the record of
+  what ran and gains slot labels such as "A2". The canvas uses React Flow (`@xyflow/react`, MIT).
+  The page never calculates: edits go to the server, and the results come back on the feed.
+- **Overlays.** A leaderboard picks a board by name in its URL (`?board=`); with no board it
+  shows what's racing now: the ranking the race in progress counts towards, qualifying while
+  it runs and then each final. Every board moves live, carries gaps, movement, pace groups and
+  consistency, and on points shows points. The next-heat graphic can
+  show "winner of W1" before the pilots are known.
+- **Goes away, in the same piece of work.** The draw has gone: `draw_heats`, `draw_entries`,
+  the `draw*` bookmark columns on `sessions`, `services/drawOrder.js`, `routes/draw.js` and the
+  Running Order page (migration 38); its feed-gap warning moved to the format's API. So has
+  the whole-event ranking: `derived.eventRanking`, the event board the live board fell back
+  on (`computeEventRanking`), and the ranking inside `getStandings`, which now holds each
+  pilot's event figures only; the race recap reads the board its heat counted towards. And the
+  `rankingMode`, `scoringLaps` and `raceDistance` columns on `sessions` (migration 39), now
+  set on group nodes; the event default scoring window stays, and a race outside the format
+  is scored on the defaults.
+
+## Decided (28 Sep 2026)
+
+- **One graph per event.** A day that runs two classes in one running order gets a frame per
+  class.
+- **Save as you go.** Every change is kept as a version, and the version history is the undo.
+  The server refuses unsafe edits (changing a line-up that has raced, or making a loop).
+- **The admin moves to the mock-up's look, dark only.** The palette goes into the existing
+  shadcn tokens, which the pages barely used (now in `frontend/styles/tokens.css`). The fonts
+  (Barlow, Barlow Semi Condensed, JetBrains Mono) are bundled, because venues may have no
+  internet. The 13px minimum text size stays. Overlays keep their own skin. Every admin page
+  is on the tokens, built from the shared pieces in `frontend/components/ui/`.
+- **The tool does not manage the schedule.** There are no times, breaks or day plan. The running
+  order, and the warning when a pilot flies twice in a row, stay.
+- **Which race a finished race was.** The next race in the running order, unless the pilots who
+  flew are exactly another race still to run in that session, which the operator ran out of
+  turn. Skipped races only come back by a pin, so a match never rewinds the order. A race whose
+  pilots fit neither still counts as the next one and is flagged; one with no race to fill is
+  flagged as not counting, and can be put in its slot by hand. A re-run takes over its race's
+  slot.
+- **With no board named, a leaderboard shows what's racing now.** The event result was the
+  plan, but during qualifying it is only placeholders ("A · 1st"), so existing scenes would
+  have gone blank for the whole of qualifying.
+- **Races outside a designed format rank nothing** (29 Sep, replacing "convert every event").
+  There are no automatic groups: a new event has no boards until its format is built, and a
+  session the format doesn't run, such as practice, has no live board. Groups made up "as
+  flown" were considered and rejected. Of the events already in the database only British
+  Championships 2026 is rebuilt, as its championship format with its races in their slots;
+  the other three stay without one. Rebuilt 30 Sep: the finals seeded from its qualifying
+  ranking are the finals the race director drew, pilot for pilot, with no hand edits.
+- **Knockout places follow the rule books** (1 Oct, replacing what was remembered on 27 Sep,
+  which had them the other way round). FAI ranks the 3rds and 4ths of every race in a stage
+  together, "according to provisional ranking after qualifying stage", and only uses race
+  position where the stage is one race (Sporting Code Section 4, Volume F9, Annexes A.4, B.4
+  and C.4 in the 2026 V2 edition; the same in the 2019 and 2026 editions). MultiGP puts every
+  3rd above every 4th, then "higher
+  seed" first (2026 Rule Book, 7.9.1). So the rules are named by what they do: tie, by
+  qualifying ranking, or by race position then qualifying ranking; pilots level on everything
+  there is share a place. Each organisation's bracket lays out its standings tiers as its
+  rule book's classification table does.
+- **Single elimination is a setting of the bracket** (25 Oct). FAI publishes each
+  scenario (64, 32 or 16 pilots) with and without its "double elimination optional sequence"
+  (Annexes A.2, B.2, C.2 against A.3, B.3, C.3), so the node group, now called Bracket, keeps
+  the chart as `bracket` and says which with `doubleElimination`. Without it, a race's 3rds
+  and 4ths are out. FAI's single-elimination charts are the double chart's first round, then
+  the top two of each pair of races, down to two semi-finals, so they are built from the
+  first round (`singleElimination` in `brackets.js`) and checked against the charts in the
+  tests. `smallFinal` runs FAI's optional small final (F9U.6.5.1) for places 5-8, before the
+  final; without it the semi-finals' 3rds and 4ths share places 5-8 by the knockout places rule,
+  which FAI leaves unsaid. Heads-up brackets offer it too, the small final then a race for
+  3rd. MultiGP's 2026 rule book has no single elimination, so its bracket doesn't offer it.
+- **Moving a node isn't a version** (1 Oct). Tidying the canvas would otherwise fill the
+  history, so a move can't be undone, and going back to a version leaves nodes where they are.
+- **The canvas is view-only until Edit is switched on** (1 Oct), so a stray drag on race day
+  can't rewire anything. The switch isn't remembered: the page always opens view-only.
+- **The mock adapter follows the event** (29 Sep). Its race counts towards the active event's
+  format as a real feed's would. Since 4 Oct it races the format itself: the next race in the
+  active session's running order, with that race's line-up, recorded in a heat and counted
+  in its slot at the flag, then the next race 15 seconds later. With no race to run it won't
+  start.
+- **Edits go one at a time** (`formatEngine/edits.js`): one small change per request, with its
+  history note written there. A group's line-ups are numbered, so removing one moves the locks
+  after it, and a group that has raced keeps its session.
+- **The dry run** (`formatEngine/dryRun.js`) plays the format forward from where the event is,
+  with a steady made-up pace per pilot from a seed, and saves nothing. Open sessions stop after a
+  set number of rounds. "Finish the round" plays until the next race's `roundName` changes, as a
+  bracket's stages are each round 1 of their own group, so the round number alone would play the
+  whole bracket. Stages that take turns (Losers round 1, Winners round 2, Losers round 1) step one
+  row at a time, as the Sessions view shows them; that is deliberate. It uses the real entrants,
+  or, given a field size, that many stand-ins ("Pilot 1"...) in the format as a template would
+  have it, from the start.
+- **A template leaves the event behind** (`format_templates`, migration 42): its entrants, hand
+  draws (a hand draw becomes a random one), hand edits and sessions, which a frame keeps by name.
+  The built-in formats are templates of the same shape kept as files (below).
+- **A whole bracket doesn't read once streamed:** names truncate, and a 64 doesn't fit even one
+  side. So the bracket overlay has a follow view, a camera over the bracket drawn large (17 Oct,
+  `?view=follow`, [`../overlays.md`](../overlays.md)).
+- **A team scores either way, as a setting**: the lowest sum of its best pilots'
+  places, or points per place on a scale. Team membership is the pilot's team (`pilots.teamId`),
+  read when the format is evaluated, never copied into the graph. Team standings publish
+  `derived.teamBoards`.
+- **A class belongs to the event entry,** set on the Entrants node, so a pilot can be Open at one
+  event and Spec at another. A template leaves it behind with the pilots.
+- **A Combined points ranking reads places in the order its pilots arrive,** except that places a
+  Standings node shared stay shared.
+- **A class filter can only split pilots it knows:** a seat still waiting for its pilot
+  ("A · 1st") waits at the filter, and the count of entrants allows for it.
+- **What comes after the event result is a view of pilots already placed** (a class result, team
+  standings, a board, combined points), so the checks don't count their outputs as pilots going
+  nowhere.
+
+## Built-in formats
+
+An event's first format starts from a built-in format or a saved template, then is reshaped in
+the editor; there is no sizing form (one way to start a format). Each built-in
+format is a file in `server/services/formatEngine/presets/`, in a saved template's shape (no
+pilots; each session frame names its session as `label`), listed in `presets.js` in the order
+the page offers them. Built for a large field, since trimming is cheaper than adding: a draw's
+heats and seats carry on into the group it fills, so resizing qualifying is a few edits, but a
+final is a group, its seeding line-up, a result tier and two wires.
+
+| Key | Format | From |
+|---|---|---|
+| `tiered-finals` | Open qualifying on the best 3 consecutive laps, 6 heats of 6, into A to D finals of 6, three runs on points | The championship form it replaces |
+| `one-final` | The same qualifying into one A final | |
+| `multigp` | Open qualifying, 6 heats of 4, into MultiGP's 16 double elimination with Chase the Ace | 2026 Rule Book 7.9.1-7.9.3.1 |
+| `fai` | Three qualifying rounds, 8 heats of 4, on the fastest 3 consecutive laps, into FAI's 32 double elimination | Sporting Code F9 2026 V2, F9U.6.3 option 1, Annex B.3 |
+| `heads-up-knockout` | Sixteen pilots in a heads-up double elimination, seeded in entry order | |
+| `tiered-finals-teams` | The tiered finals with team standings on the event result | |
+| `class-split` | One qualifying, then Spec and Open A and B finals each; boards for the whole result and each class | |
+| `practice` | One line-up of up to 8, seat n on Raceband n, run until the session is stopped; each race runs until End Race | For testing race control, and club practice |
+
+Things to know before running one (24 Oct 2026):
+
+- **FAI: qualifying on option 1, and three rounds.** For option 2, the average of the 3
+  fastest laps from any round, set the qualifying group's "Scored on" to "Average of fastest
+  laps"; that works mid-event too, and re-scores the rounds already flown (see
+  [`ranking-modes.md`](ranking-modes.md)). FAI's new draw after three rounds ("the same draw
+  cannot be applied to more than three qualifying rounds") needs qualifying split across
+  sessions and pooled (a Pooled ranking, below), so the preset runs three rounds.
+- **One final: its three runs are back to back**, and the checks warn that the A Final runs
+  twice in a row. With one final there is nothing to interleave; fewer runs, or a break in
+  the running order, are the operator's call.
+- **Heads-up knockout: seeded in entry order**, with no qualifying to rank the field. The Format
+  page sends the entrants sorted by name, so built from there the seeding is alphabetical. To
+  seed it on merit, put a qualifying in front of the bracket.
+- **Class split: warns until classes are set.** "No entrant is in Spec" and its Spec finals
+  getting no pilots are the checks saying no pilot has a class yet; give pilots theirs on the
+  Entrants node. Anyone not Spec races as Open.
+- **Practice: pilots take the channels in the order entered**, seat n on Raceband n, and the
+  Format page enters them by name; move a pilot on the canvas for another channel. Its entrants
+  are picked like any format's: friends flying for fun want their own names, and
+  where nobody's name is tracked, pilots named after the channels ("R1") in the pilot list
+  stand in. The countdown is the beeps, not the random one, as nobody is competing.
+
+To change one: build it in the editor, save it as a template, and put that template's graph in
+the file. `server/tests/formatPresets.test.js` builds every preset with stand-ins and plays it
+to the end, so a preset that stops fitting the graph's shape fails there.
+
+## Qualifying across sessions (Pooled ranking)
+
+Heats are fixed for a session, so qualifying that needs new heats part way through -- a pilot
+moving heats between rounds, a day's qualifying carried on the next, FAI's new draw after three
+rounds -- carries on as a second ranking group in a session of its own, and a Pooled ranking
+counts both. For a pilot moving heats after round 2:
+
+1. Stop the qualifying session after round 2.
+2. Add a session. Select the qualifying draw and its group and duplicate them (Shift+D, or
+   Duplicate in the node panel): the copies keep the wire between them, the same scoring and
+   what feeds the draw. Rewire the copied draw to the first qualifying's ranking (by hand, or
+   random), put both copies in the new session, and edit the line-ups.
+3. Add a Pooled ranking with a ranking from each qualifying, and wire it where the first
+   qualifying's ranking went (the finals seeding, the qualifying board).
+
+The first qualifying's ranking then feeds both the new draw and the merge; that is no fork, as
+a Pooled ranking only reads the pilots it ranks. Moving a pilot otherwise is refused once
+either heat has raced; left to the timing system, the races still score but both heats are flagged
+every round.
+
+Not yet tried at an event: that the new session's races fill their slots, and that the feed's
+round numbers still match (heat identity is round + heat number), TODO.md.
+
+## Open
+
+- **Where a withdrawn pilot places.** The mock-up puts them below the lowest final, in ranking
+  order. This needs confirming.
+- **Team relays.** Entrants as teams are not designed yet.
+- Still open from `ranking-groups.md`: a points scale shorter than the field, and confirming the
+  tie break against another event's results.

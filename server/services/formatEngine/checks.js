@@ -1,0 +1,284 @@
+"use strict";
+
+const { groupBehind, pooledSources } = require("./evaluate");
+
+// Nodes that show pilots and pass none on: a board, and the teams ranked from them.
+const PUBLISHERS = new Set(["board", "teamStandings"]);
+// Nodes that read pilots without racing them. Combined points re-ranks pilots who are placed
+// by other routes too, so feeding it a ranking that also seeds a race is no fork, and its own
+// output need not go anywhere.
+const READERS = new Set([...PUBLISHERS, "points"]);
+// A Pooled ranking reads pilots without racing them too, but what it ranks goes on to be raced,
+// so its own output is checked like a group's.
+const POOLS = new Set([...READERS, "pooled"]);
+
+// A node's wires that carry pilots. A qualifying ranking is only read, to split places, so it
+// takes nobody onward and feeds no race.
+const carrying = (n) =>
+  Object.entries(n.ins || {})
+    .filter(([key]) => key !== "qualifying")
+    .flatMap(([, refs]) => refs || []);
+
+// Every node `start` leads to, `start` included, following `next` from node to node.
+function reach(start, next) {
+  const seen = new Set([start]);
+  const queue = [start];
+  while (queue.length) {
+    (next(queue.shift()) || []).forEach((id) => {
+      if (seen.has(id)) return;
+      seen.add(id);
+      queue.push(id);
+    });
+  }
+  return seen;
+}
+
+const nameOf = (graph, id) => {
+  const n = graph.nodes[id];
+  return n ? n.code || n.title || id : id;
+};
+
+// What a line-up receives from a group's output, for the back-to-back message.
+function whoFrom(graph, groupId, outKey) {
+  const n = graph.nodes[groupId];
+  const o = (n.outs || []).find((x) => x.key === outKey);
+  const plural = o && o.to != null && o.to - (o.from || 0) > 1;
+  const who = o ? `${nameOf(graph, groupId)}'s ${o.label}` : `The ${nameOf(graph, groupId)} pilots`;
+  return `${who} ${plural ? "fly" : "flies"}`;
+}
+
+// Whether a group's races run back to back with the same pilots by design: a final run until
+// someone has won, or a practice, one line-up in open rounds until the session is stopped.
+const againByDesign = (group) => group.repeats === "untilWon" || (group.repeats === "open" && group.lineups.length === 1);
+
+// Pilots who would fly twice in a row within one session. Across sessions there is always a
+// gap the tool does not manage, so those pairs are not checked. Nor is a race that only runs
+// if needed: a grand-final reset is the same two pilots again by design, as are a group's races
+// that are so by design (againByDesign).
+function backToBack(graph, ev, order) {
+  const found = [];
+  const seq = order.slots.filter((sl) => !["unused", "skipped", "not-needed", "if-needed"].includes(sl.state));
+  for (let i = 1; i < seq.length; i++) {
+    const a = seq[i - 1];
+    const b = seq[i];
+    if (a.frame !== b.frame) continue;
+    const nb = graph.nodes[b.group];
+    let text = null;
+    if (a.group === b.group && againByDesign(nb)) continue;
+    if (a.group === b.group && a.li === b.li) {
+      text = `${nb.title} runs twice in a row (${a.name}, then ${b.name}).`;
+    } else {
+      const ref = ((nb.ins || {})[`lu${b.li}`] || []).find((r) => groupBehind(graph.nodes, r.node) === a.group);
+      if (ref) {
+        text = `${whoFrom(graph, a.group, ref.out)} again straight away in ${b.name}.`;
+      } else {
+        const seatsA = ev.info[a.group].lus[a.li].seats.filter((s) => s.p).map((s) => s.p);
+        const common = ev.info[b.group].lus[b.li].seats.filter((s) => s.p && seatsA.includes(s.p)).map((s) => s.p);
+        if (common.length) text = `${common.length === 1 ? "A pilot flies" : `${common.length} pilots fly`} ${a.name} and ${b.name} back to back.`;
+      }
+    }
+    if (text) found.push({ level: "warn", code: "back-to-back", text, node: b.group, slot: b.id });
+  }
+  return found;
+}
+
+// Race control gives each seat its group's channel for that seat, so a line-up with more seats
+// than channels can't be staged. A bracket's races take the bracket's channels, so it is named
+// once, for its biggest race.
+function channelChecks(graph) {
+  const seatsOf = (n) => Math.max(0, ...(n.lineups || []).map((lu) => lu.seats));
+  const short = new Map();
+  Object.values(graph.nodes).forEach((n) => {
+    if (n.type !== "rankingGroup" || !Array.isArray(n.channelsMhz)) return;
+    const owner = n.parent && graph.nodes[n.parent] ? graph.nodes[n.parent] : n;
+    const seats = seatsOf(n);
+    if (seats > n.channelsMhz.length && seats > (short.get(owner.id)?.seats ?? 0)) short.set(owner.id, { owner, seats, channels: n.channelsMhz.length });
+  });
+  return [...short.values()].map(({ owner, seats, channels }) => ({
+    level: "warn",
+    code: "channels",
+    node: owner.id,
+    text: `${owner.title || owner.id} races ${seats} pilots but has channels for ${channels}, so race control can't run its races.`,
+  }));
+}
+
+// Everything the graph can be checked for before anyone flies, and again as results arrive.
+// `unslotted` are finished races in its sessions that fill no slot. Ordered worst first: bad,
+// warn, info, ok.
+function computeChecks(graph, ev, order, entrantCount, unslotted = []) {
+  const nodes = graph.nodes;
+  const checks = [];
+  const consumers = {};
+  Object.values(nodes).forEach((n) => {
+    carrying(n).forEach((r) => {
+      const key = `${r.node}|${r.out}`;
+      (consumers[key] = consumers[key] || []).push(n.id);
+    });
+  });
+  // What the event result is built from, and what is built from it. Whatever comes after it --
+  // a class result, team standings -- is a view of pilots it has already placed.
+  const usedBy = {};
+  Object.entries(consumers).forEach(([key, users]) => {
+    const id = key.slice(0, key.indexOf("|"));
+    usedBy[id] = (usedBy[id] || []).concat(users);
+  });
+  const feeding = (id) => (nodes[id] ? carrying(nodes[id]).map((r) => r.node) : []);
+  const afterResult = graph.sink ? reach(graph.sink, (id) => usedBy[id]) : new Set();
+  const beforeResult = graph.sink ? reach(graph.sink, feeding) : new Set();
+  // Seats waiting at a class filter for their pilot, on the way to the event result.
+  const held = Object.values(nodes)
+    .filter((n) => n.type === "classFilter" && beforeResult.has(n.id))
+    .reduce((sum, n) => sum + ((ev.info[n.id] || {}).held || 0), 0);
+  const sinkInfo = graph.sink && ev.info[graph.sink];
+  const items = sinkInfo && sinkInfo.outs && sinkInfo.outs.out ? sinkInfo.outs.out.items : [];
+  // Seats not raced yet still count: the check is that the numbers add up, not that results exist.
+  const known = items.filter((i) => i.p).map((i) => i.p);
+  const dupes = known.length - new Set(known).size;
+  const leaks = [];
+  const forks = [];
+  Object.keys(nodes).forEach((id) => {
+    const nodeInfo = ev.info[id];
+    if (!nodeInfo || !nodeInfo.outs || afterResult.has(id) || READERS.has(nodes[id].type)) return;
+    // A race that only runs if needed (a grand-final reset) takes the same pilots again.
+    const usersOf = (key) => (consumers[`${id}|${key}`] || []).filter((c) => nodes[c] && !PUBLISHERS.has(nodes[c].type) && !nodes[c].runsIf);
+    const keys = Object.keys(nodeInfo.outs);
+    // A ranking group's outputs can overlap, as an "All" for a board does beside "Top 16" and
+    // "Rest", so a place is only stranded if no output takes it onward. No other node's can.
+    const routed = new Set(nodes[id].type === "rankingGroup" ? keys.filter((key) => usersOf(key).length).flatMap((key) => nodeInfo.outs[key].items.map((i) => i.pos)) : []);
+    keys.forEach((key) => {
+      const { items } = nodeInfo.outs[key];
+      if (!items.length) return;
+      const users = usersOf(key);
+      const racing = users.filter((c) => !POOLS.has(nodes[c].type));
+      const stranded = items.filter((i) => !routed.has(i.pos)).length;
+      if (!users.length && stranded) leaks.push({ id, key, count: stranded });
+      if (racing.length > 1) forks.push({ id, key, to: racing });
+    });
+  });
+  if (!graph.sink) {
+    checks.push({ level: "bad", code: "conservation", text: "No Standings node is the event result yet, so nobody gets a place." });
+  } else if (!entrantCount) {
+    checks.push({ level: "warn", code: "conservation", text: "No pilots are entered yet." });
+  } else if (items.length === entrantCount && !dupes && !leaks.length) {
+    checks.push({ level: "ok", code: "conservation", text: `All ${entrantCount} entrants reach the event result, once each.` });
+  } else if (held && items.length + held === entrantCount && !dupes && !leaks.length) {
+    checks.push({
+      level: "info",
+      code: "conservation",
+      text: `${items.length} entrants reach the event result, and ${held} more wait at a class filter until their pilots are known.`,
+    });
+  } else {
+    const waiting = held ? `, and ${held} wait at a class filter` : "";
+    checks.push({
+      level: "bad",
+      code: "conservation",
+      node: graph.sink,
+      text: dupes ? `${dupes} pilot${dupes === 1 ? " appears" : "s appear"} twice in the event result.` : `${items.length} of ${entrantCount} entrants reach the event result${waiting}.`,
+    });
+  }
+  leaks.forEach((l) => checks.push({ level: "bad", code: "leak", node: l.id, out: l.key, text: `${nameOf(graph, l.id)}: output "${l.key}" isn't wired onward, so ${l.count} pilot${l.count === 1 ? " goes" : "s go"} nowhere.` }));
+  const framed = new Set((graph.frames || []).filter((f) => f.sessionId != null).flatMap((f) => f.nodes || []));
+  Object.values(nodes).forEach((n) => {
+    if (n.type === "rankingGroup" && !framed.has(n.id)) {
+      checks.push({ level: "warn", code: "no-session", node: n.id, text: `${n.title || n.id} isn't in a session, so it never runs.` });
+    }
+    if (["draw", "board", "teamStandings", "classFilter", "reroute", "nodeGroup"].includes(n.type) && !((n.ins || {}).in || []).length) {
+      checks.push({ level: "warn", code: "unwired", node: n.id, text: `${n.type === "reroute" ? "A reroute" : n.title || n.id} has nothing wired into it.` });
+    }
+    // A filter needs a class to pick, and one nobody is in picks nobody: both are a class not
+    // set up yet, on the filter or on the entrants.
+    if (n.type === "classFilter") {
+      if (!(n.classes || []).length) {
+        checks.push({ level: "warn", code: "no-class", node: n.id, text: `${n.title} has no class ticked, so every pilot leaves by Other classes.` });
+      } else {
+        const given = new Set(Object.values(nodes).filter((e) => e.type === "entrants").flatMap((e) => Object.values(e.classes || {})));
+        n.classes
+          .filter((c) => !given.has(c))
+          .forEach((c) => checks.push({ level: "warn", code: "no-class", node: n.id, text: `${n.title}: no entrant is in ${c}.` }));
+      }
+    }
+    // Pilots without a team are left out of the team standings, which is worth knowing about
+    // before the teams are announced.
+    const teamInfo = n.type === "teamStandings" ? ev.info[n.id] : null;
+    if (teamInfo && teamInfo.unteamed) {
+      checks.push({ level: "info", code: "no-team", node: n.id, text: `${n.title}: ${teamInfo.unteamed} pilot${teamInfo.unteamed === 1 ? " has" : "s have"} no team, so ${teamInfo.unteamed === 1 ? "counts" : "count"} for none.` });
+    }
+    // Pooled times only compare when every group was scored the same way.
+    if (n.type === "pooled") {
+      (n.rankings || []).forEach((ranking, ri) => {
+        if (!((n.ins || {})[`r${ri}`] || []).length) checks.push({ level: "warn", code: "unwired", node: n.id, text: `${n.title}: ${ranking.label} has nothing wired into it.` });
+      });
+      const scoredAs = (g) => [g.rankingMode, g.rankingMode === "race_result" ? g.raceDistance : g.scoringLaps ?? null].join(":");
+      const sources = pooledSources(nodes, n).map((id) => nodes[id]);
+      if (new Set(sources.map(scoredAs)).size > 1) {
+        checks.push({ level: "bad", code: "pool-scoring", node: n.id, text: `${n.title}: ${sources.map((g) => g.title).join(" and ")} are scored differently, so their times don't compare.` });
+      }
+    }
+    // A ranking with no points scale adds nothing, so everyone ties on it: a scale left to fill in.
+    if (n.type === "points") {
+      (n.rankings || []).forEach((ranking, ri) => {
+        if (!((n.ins || {})[`r${ri}`] || []).length) checks.push({ level: "warn", code: "unwired", node: n.id, text: `${n.title}: ${ranking.label} has nothing wired into it.` });
+        else if (!(ranking.points || []).some((p) => p)) checks.push({ level: "warn", code: "no-points", node: n.id, text: `${n.title}: ${ranking.label} gives no points.` });
+      });
+    }
+  });
+  forks.forEach((f) => checks.push({ level: "bad", code: "fork", node: f.id, out: f.key, text: `${nameOf(graph, f.id)}: output "${f.key}" feeds ${f.to.map((x) => nameOf(graph, x)).join(" and ")}, so its pilots would race in two places at once.` }));
+  let seatIssue = false;
+  Object.values(nodes).forEach((n) => {
+    const nodeInfo = ev.info[n.id];
+    if (n.type !== "rankingGroup" || !nodeInfo || !nodeInfo.lus) return;
+    nodeInfo.lus.forEach((l) => {
+      const where = `${nameOf(graph, n.id)}${n.lineups.length > 1 ? ` ${l.lu.label}` : ""}`;
+      if (l.overflow) {
+        seatIssue = true;
+        checks.push({ level: "bad", code: "overflow", node: n.id, text: `${where}: ${l.seats.length} pilots arrive for ${l.lu.seats} seats.` });
+      } else if (!l.seats.length) {
+        seatIssue = true;
+        checks.push({ level: "warn", code: "empty", node: n.id, text: `${where}: no pilots arrive.` });
+      } else if (Number.isFinite(n.repeats) && n.repeats > 1 && l.seats.length < l.lu.seats) {
+        checks.push({ level: "info", code: "underfilled", node: n.id, text: `${where}: ${l.seats.length} pilots for ${l.lu.seats} seats.` });
+      }
+      if (l.conflict) checks.push({ level: "warn", code: "conflict", node: n.id, text: `${where}: the pilots arriving here changed after the line-up was locked.` });
+    });
+  });
+  if (!seatIssue) checks.push({ level: "ok", code: "seats", text: "Every line-up has room for the pilots it gets." });
+  checks.push(...channelChecks(graph));
+  // A race flown by other pilots than its line-up: a swap at the start line, or a race that
+  // went in the wrong slot. The result stands as flown either way.
+  order.slots.filter((sl) => sl.state === "done").forEach((sl) => {
+    const info = ev.info[sl.group];
+    const run = info && (info.runs || []).find((r) => r.key === sl.id);
+    if (!run) return;
+    const flew = run.entries.map((e) => String(e.pilotId));
+    const seated = info.lus[sl.li].seats.map((s) => s.p).filter(Boolean);
+    const extra = flew.filter((p) => !seated.includes(p)).length;
+    const missing = seated.filter((p) => !flew.includes(p)).length;
+    if (!extra && !missing) return;
+    const parts = [];
+    if (extra) parts.push(`${extra} pilot${extra === 1 ? " who wasn't" : "s who weren't"} in its line-up flew`);
+    if (missing) parts.push(`${missing} in it didn't fly`);
+    const name = sl.open ? `${sl.code} in round ${sl.round}` : sl.code;
+    checks.push({ level: "warn", code: "different-pilots", node: sl.group, slot: sl.id, text: `${name}: ${parts.join(", and ")}.` });
+  });
+  unslotted.forEach((race) =>
+    checks.push({
+      level: "warn",
+      code: "unassigned",
+      heatId: race.heatId,
+      text: `${race.label || `Race ${race.heatId}`} in ${race.session} doesn't count for anything yet: put it in the race it was.`,
+    })
+  );
+  if (!forks.length) checks.push({ level: "ok", code: "fork", text: "No output sends pilots to two places." });
+  const pairs = backToBack(graph, ev, order);
+  if (pairs.length) checks.push(...pairs);
+  else checks.push({ level: "ok", code: "back-to-back", text: "Nobody flies twice in a row." });
+  if (ev.errors.length) {
+    checks.push({ level: "bad", code: "loop", text: `There's a loop through ${[...new Set(ev.errors)].map((id) => nameOf(graph, id)).join(", ")}.` });
+  } else {
+    checks.push({ level: "ok", code: "loop", text: "No loops." });
+  }
+  const rank = { bad: 0, warn: 1, info: 2, ok: 3 };
+  return checks.sort((a, b) => rank[a.level] - rank[b.level]);
+}
+
+module.exports = { computeChecks };

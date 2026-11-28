@@ -1,0 +1,80 @@
+# Setting up your own event
+
+This follows on from [Your first practice event](./). It sets up an event of your own, a club
+practice night, and races it on the made-up timer, so you can try it all before the real thing.
+
+The Dashboard's **Getting ready** card follows the same five steps: the event, its pilots, its
+format, its timing and its first race. Each step says what is done and what comes next, and links
+to the page that does it.
+
+## Make the event {#event}
+
+1. Click **Events** in the top bar.
+2. Under **Create event**, type the event's name, leave **Set as active after creating** ticked,
+   and click **Add Event**.
+
+Only one event is active at a time, and races and results go to the active one. The demo stays as
+it is: to go back to it, click **Set Active** on its card.
+
+A new install also comes with an event called Default Event. You can use it instead: rename it
+with the pencil on its card, then click **Set Active**.
+
+## Add the pilots {#pilots}
+
+Pilots belong to the app rather than to one event, so a pilot added once can fly at every event
+after. The demo's twelve are already in the list, and you can use them for this practice.
+
+To add a pilot:
+
+1. Click **Pilots** in the top bar, then **Add pilot**.
+2. Fill in their **Full name** and their **Nickname**, the name they race under. Race control
+   and the Dashboard show the nickname, and most overlays let you choose which name to show.
+3. Give them a **Short code** of 3 letters, for overlays with no room for a whole name. No two
+   pilots can have the same one.
+4. If the commentary voice says their name wrongly, spell it as it sounds under **Say it as**.
+   Choose their **Team**, if they have one.
+5. Click **Save**.
+
+## Build the format {#format}
+
+1. Click **Format** in the top bar. With no format yet, the page asks you to
+   **Choose a format to start from**.
+2. Choose **Practice**: up to 8 pilots in one heat, run over and over until you stop it. Each
+   race runs until you end it with **End Race**, which suits a practice night, as pilots land when
+   their batteries are done.
+3. Under **Entrants**, tick the pilots who are flying, or click **Select all shown**.
+4. Click **Build the format**.
+
+The page shows the format, and **Checks pass** at the top. You can change anything on the canvas
+afterwards, such as the line-ups, the seats or the channels: click **Edit** to start.
+[The Format page](../reference/format) explains every setting.
+
+The other formats are starting points for racing events: qualifying into finals, or a knockout.
+**Qualifying into one final** is the demo's. **MultiGP** and **FAI** follow those rule books'
+double elimination brackets.
+
+## Set up the timing {#timing}
+
+1. Click **Timing** in the top bar.
+2. Under **Source**, choose **Race control (our own timing)**.
+3. Under **Timer**, choose **Made-up LapRF (no hardware)** to practise. At an event with a timer,
+   choose **LapRF 8-Way** and type the **Timer's address**.
+4. Click **Start Source**.
+
+Race control gets the first race in the running order ready, and the race bar shows it. A source
+never starts by itself, so after restarting Lapstream, start it again here.
+
+If another timing system runs the event's races, choose **Race frames from a file** or
+**Race frames from a URL** instead. Lapstream then follows that system's races for the format,
+the overlays and the results, and race control stays off.
+
+## Run the first race {#first-race}
+
+The **Getting ready** card on the Dashboard now shows four of its five steps done, with the pilots
+in the first race. Start it as you did in the demo: click **Start the race** in the race bar, or
+press the space bar.
+
+The made-up timer flies a made-up pilot on each of the race's channels, so the race runs as the
+demo's did. When the pilots have landed, click **End Race** twice, check the laps, and click
+**Finalise**. Race control then gets the same line-up ready again, for as many races as the
+practice night has time for.

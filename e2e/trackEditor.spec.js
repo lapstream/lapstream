@@ -1,0 +1,199 @@
+// The Track map page: tracing an event's track over its layout image, and its Preview
+// (docs/track-map-calculations.md, "The graphics").
+//
+// The track's routes are answered here, not by the dev server, so nothing is written to the
+// database it runs on; every save the page makes is caught and checked instead. Each test
+// writes a PNG to .screenshots/track-editor/.
+const { test, expect } = require("@playwright/test");
+const { signInAsAdmin } = require("./fixtures/signInAsAdmin");
+const { trackConsoleErrors } = require("./fixtures/trackConsoleErrors");
+const { shoot } = require("./fixtures/shoot");
+
+const EVENT = { id: 7, name: "British Championships 2026" };
+const ASPECT = 1.6;
+// A loop round the layout below, in race order from the start/finish, and its sector timers.
+const LOOP = [
+  [0.5, 0.82], [0.28, 0.84], [0.12, 0.7], [0.14, 0.4], [0.3, 0.22], [0.52, 0.18], [0.66, 0.3],
+  [0.6, 0.46], [0.74, 0.56], [0.88, 0.5], [0.9, 0.72], [0.74, 0.84],
+];
+const SECTOR_TIMERS = [[0.13, 0.55], [0.6, 0.24], [0.9, 0.62]];
+
+// A layout drawing like one an organiser lays a track out from: the field, the racing line as
+// a wide grey ribbon, gates across it and flags beside it.
+function layoutSvg() {
+  const [w, h] = [1600, 1000];
+  const pts = LOOP.map(([x, y]) => `${x * w},${y * h}`).join(" ");
+  const gates = LOOP.filter((_, i) => i % 3 === 1)
+    .map(([x, y]) => `<rect x="${x * w - 30}" y="${y * h - 30}" width="60" height="60" fill="none" stroke="#f97316" stroke-width="6"/>`)
+    .join("");
+  const flags = LOOP.filter((_, i) => i % 3 === 2)
+    .map(([x, y]) => `<circle cx="${x * w + 50}" cy="${y * h}" r="12" fill="#facc15"/>`)
+    .join("");
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">
+    <rect width="${w}" height="${h}" fill="#3f6f3a"/>
+    <polygon points="${pts}" fill="none" stroke="#9ca3af" stroke-width="70" stroke-linejoin="round"/>
+    ${gates}${flags}
+    <text x="40" y="70" font-family="sans-serif" font-size="40" fill="#ffffff">Track layout v3</text>
+  </svg>`;
+}
+
+// Answers the page's track routes from `state`, which starts as `track` and takes every save.
+async function serveTrack(page, track) {
+  const state = { ...track, saves: [] };
+  await page.route(`**/api/events/${EVENT.id}`, (route) => route.fulfill({ json: { data: EVENT, error: null } }));
+  await page.route(`**/api/events/${EVENT.id}/track`, async (route) => {
+    if (route.request().method() === "PUT") {
+      const body = route.request().postDataJSON();
+      Object.assign(state, { points: body.points, sectorTimers: body.sectorTimers });
+      state.saves.push(body);
+    }
+    const { points, sectorTimers, aspect, layout } = state;
+    await route.fulfill({ json: { data: { points, sectorTimers, aspect, layout }, error: null } });
+  });
+  await page.route(`**/api/events/${EVENT.id}/track/layout*`, (route) =>
+    route.fulfill({ contentType: "image/svg+xml", body: layoutSvg() })
+  );
+  return state;
+}
+
+// Opens the page and waits for its canvas.
+async function open(page) {
+  await page.goto(`/events/${EVENT.id}/track`);
+  await expect(page.getByRole("heading", { name: EVENT.name })).toBeVisible({ timeout: 15_000 });
+  return page.locator("svg.touch-none");
+}
+
+// A point on the canvas, as fractions of it, in page px.
+async function at(canvas, [fx, fy]) {
+  const box = await canvas.boundingBox();
+  return [box.x + fx * box.width, box.y + fy * box.height];
+}
+
+const numbers = (page) => page.locator("svg.touch-none text").filter({ hasNotText: "S/F" }).allTextContents();
+
+// The point on the drawn line nearest `target` (fractions of the canvas), in page px: a click
+// meant for the line has to land on it, and the curve is not where the points' straight line is.
+function onLine(page, target) {
+  return page.evaluate(([tx, ty]) => {
+    const svg = document.querySelector("svg.touch-none");
+    const line = svg.querySelector("path[data-role=line]");
+    const box = svg.getBoundingClientRect();
+    const [x, y] = [tx * box.width, ty * box.height];
+    const length = line.getTotalLength();
+    let best = null;
+    for (let s = 0; s <= length; s += 1) {
+      const p = line.getPointAtLength(s);
+      const d = Math.hypot(p.x - x, p.y - y);
+      if (!best || d < best.d) best = { d, x: p.x, y: p.y };
+    }
+    return [box.left + best.x, box.top + best.y];
+  }, target);
+}
+
+test.beforeEach(({ page }) => signInAsAdmin(page));
+
+test("tracing: click to add, drag to move, click the line to insert, Delete and Undo", async ({ page }) => {
+  const errors = trackConsoleErrors(page);
+  const state = await serveTrack(page, { points: [], sectorTimers: [], aspect: null, layout: false });
+  const canvas = await open(page);
+
+  // Four clicks make a loop, saved once they stop.
+  const square = [[0.2, 0.8], [0.2, 0.2], [0.8, 0.2], [0.8, 0.8]];
+  for (const point of square) await page.mouse.click(...(await at(canvas, point)));
+  await expect(page.getByText("4 points · Saved")).toBeVisible();
+  const saved = state.saves.at(-1);
+  expect(saved.aspect).toBeCloseTo(16 / 9, 6);
+  saved.points.forEach((p, i) => {
+    expect(p[0]).toBeCloseTo(square[i][0], 2);
+    expect(p[1]).toBeCloseTo(square[i][1], 2);
+  });
+  await expect(page.getByText("S/F")).toBeVisible();
+
+  // Drag point 2 inwards.
+  await page.mouse.move(...(await at(canvas, [0.2, 0.2])));
+  await page.mouse.down();
+  await page.mouse.move(...(await at(canvas, [0.3, 0.3])), { steps: 5 });
+  await page.mouse.up();
+  await expect.poll(() => state.points[1][0]).toBeCloseTo(0.3, 2);
+
+  // A click on the line between points 3 and 4 puts a point there, as the new point 4; the old
+  // point 4 becomes 5.
+  await page.mouse.click(...(await onLine(page, [0.8, 0.5])));
+  await expect.poll(() => state.points.length).toBe(5);
+  expect(state.points[3][1]).toBeCloseTo(0.5, 1);
+  expect(state.points[4]).toEqual(square[3].map((v) => expect.closeTo(v, 2)));
+  expect(await numbers(page)).toEqual(["1", "2", "3", "4", "5"]);
+
+  // It is selected, so Delete takes it out again, and Ctrl+Z puts it back.
+  await page.keyboard.press("Delete");
+  await expect.poll(() => state.points.length).toBe(4);
+  await page.keyboard.press("Control+z");
+  await expect.poll(() => state.points.length).toBe(5);
+  await shoot(page, "track-editor/grid");
+  expect(errors).toEqual([]);
+});
+
+test("sector timers: click the line to add one on it, Delete removes it, Undo brings it back", async ({ page }) => {
+  const errors = trackConsoleErrors(page);
+  const state = await serveTrack(page, { points: LOOP, sectorTimers: [], aspect: ASPECT, layout: true });
+  await open(page);
+  await page.getByRole("button", { name: "Sector timers" }).click();
+
+  // A click on a point does nothing with the sector timer tool on: the point stays put.
+  await page.mouse.click(...(await onLine(page, LOOP[3])));
+  await expect.poll(() => state.sectorTimers.length).toBe(1);
+  expect(state.points).toEqual(LOOP);
+  // The timer sits on the line, not where the pointer happened to be.
+  const onCurve = await onLine(page, state.sectorTimers[0]);
+  const box = await page.locator("svg.touch-none").boundingBox();
+  expect(Math.abs(box.x + state.sectorTimers[0][0] * box.width - onCurve[0])).toBeLessThan(2);
+  expect(Math.abs(box.y + state.sectorTimers[0][1] * box.height - onCurve[1])).toBeLessThan(2);
+
+  await page.keyboard.press("Delete");
+  await expect.poll(() => state.sectorTimers.length).toBe(0);
+  await page.keyboard.press("Control+z");
+  await expect.poll(() => state.sectorTimers.length).toBe(1);
+  expect(state.points).toEqual(LOOP);
+  expect(errors).toEqual([]);
+});
+
+test("a traced track over its layout, and its Preview with a lap run", async ({ page }) => {
+  const errors = trackConsoleErrors(page);
+  await serveTrack(page, { points: LOOP, sectorTimers: SECTOR_TIMERS, aspect: ASPECT, layout: true });
+  await open(page);
+  await expect(page.locator("img[src*='/track/layout']")).toBeVisible();
+  await shoot(page, "track-editor/layout", { fullPage: true });
+
+  await page.getByRole("button", { name: "Preview" }).click();
+  const dot = page.locator("g[transform] > circle[fill='#22d3ee']").locator("..");
+  const before = await dot.getAttribute("transform");
+  await page.getByRole("button", { name: "Run a lap" }).click();
+  await expect.poll(() => dot.getAttribute("transform")).not.toBe(before);
+  await shoot(page, "track-editor/preview", { fullPage: true });
+  expect(errors).toEqual([]);
+});
+
+// The event's estimated lap time sits beside its track map, as only the track graphics read it.
+// Typed in seconds, saved on the event in milliseconds when the box loses focus.
+test("the estimated lap time saves on the event, in milliseconds", async ({ page }) => {
+  const errors = trackConsoleErrors(page);
+  await serveTrack(page, { points: LOOP, sectorTimers: [], aspect: ASPECT, layout: false });
+  const puts = [];
+  await page.route(`**/api/events/${EVENT.id}`, async (route) => {
+    const put = route.request().method() === "PUT" ? route.request().postDataJSON() : null;
+    if (put) puts.push(put);
+    await route.fulfill({ json: { data: { ...EVENT, estimatedLapTimeMs: put ? put.estimatedLapTimeMs : 28000 }, error: null } });
+  });
+  await open(page);
+
+  const lap = page.getByLabel("Estimated lap time (seconds)");
+  await expect(lap).toHaveValue("28");
+  await lap.fill("31.5");
+  await lap.blur();
+  await expect.poll(() => puts).toEqual([{ estimatedLapTimeMs: 31500 }]);
+  await lap.fill("");
+  await lap.blur();
+  await expect.poll(() => puts.at(-1)).toEqual({ estimatedLapTimeMs: null });
+  await shoot(page, "track-editor/estimated-lap");
+  expect(errors).toEqual([]);
+});

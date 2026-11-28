@@ -1,0 +1,229 @@
+# Logins
+
+Agreed and built on 12 Oct 2026, the flag buttons' route included. What waits for
+button hardware is in [`TODO.md`](../../TODO.md) under Judging ("Flag buttons: the hardware
+and what's left"). Working with logins day to day is in [`dev-notes.md`](../dev-notes.md),
+"Signing in".
+
+Without logins, anyone who could reach the server could change anything, and any judge could
+see the head judge's queue. Logins limit what the server will do according to who is asking.
+The overlays stay open, so OBS and spectators need nothing.
+
+## Levels
+
+| Level | Who | Pages |
+|---|---|---|
+| Open | OBS, spectators, anyone who can reach the server | The overlays |
+| Judge | Judges, and flag buttons | Judge Panel (Judging's tab opens it) |
+| Head judge | The head judge | Judging's queue, and the Judge Panel for a one-judge event |
+| Admin | The organiser, the race director | Every page |
+
+Each level can do everything the levels above it in the table can. So an admin can stand in for
+the head judge, and a head judge can flag from the Judge Panel.
+
+"Open" means open to anyone on the network the server is on. At an event that is everyone on
+the event's Wi-Fi. If the server is ever reachable from the internet, the overlays are too.
+
+## Signing in
+
+- **One password per level, not one per person.** The admin sets the head judge and judge
+  passwords. Judges all share theirs.
+- **Your sign-in sits in the page header,** as a menu under your name, kept small so the
+  status readings stay on one line. It says your level and signs you out. The admin's also
+  opens a Passwords dialog for setting the head judge and judge passwords and changing the
+  admin's own. There is no nav page for this: it's set once per event, and the Timing page is
+  for the timing source.
+- **Signing in asks for a name and a password.** The password decides the level, so no two
+  levels may have the same password.
+- **The session is the identity, not the name.** Each sign-in is its own session. A judge's
+  "own" flags are the ones raised from their session, and the duplicate-flag window is per
+  session. The name is a label for people to read, on a flag or a decision. Nothing relies on
+  it being unique.
+  - So a judge who signs out, or signs in again on another device, no longer sees their
+    earlier flags and can't withdraw them. That's acceptable: a flag is about a moment in one
+    race.
+- **A session is a random token.** A browser carries it as a cookie; a device sends it in an
+  `Authorization: Bearer` header. Sessions are stored in the database, so restarting the
+  server or the app signs nobody out. Changing a level's password ends every session at
+  that level, which is also how to sign everyone out.
+- **A session ends after 6 hours without activity**. That is long enough to
+  outlast weather delays and lunch, so one sign-in covers a race day, and the next day needs
+  another. An open page or a connected button counts as activity. Otherwise a judge who
+  flags nothing all afternoon could find they'd been signed out at the moment they press.
+- **Passwords are stored hashed**, with Node's built-in scrypt, in the database, so the
+  hashes go wherever the database is copied.
+- **Default deny:** a route that hasn't been given a level is admin-only. A new route stays
+  closed until someone opens it on purpose.
+
+## The first admin password, and resetting it
+
+- A new install has no passwords. Until the admin password is set, only the open routes work,
+  and the admin pages show a set-up screen.
+- Setting it needs a one-time setup code, so nobody else on the network can set it first. The
+  code appears only on the machine running the server: the server prints it to its console,
+  and the Electron launcher shows it in its window.
+- If it's forgotten at an event, "Reset admin password" in the launcher (or
+  `npm --prefix server run reset-admin` in development) clears it, ends the admin sessions and
+  shows a new setup code. Whoever has the server machine is effectively the admin anyway, so
+  that is the way back in.
+- There is no "trust requests from this machine" shortcut. The UI server passes `/api`
+  through (next section), so every API request arrives from the server's own machine, and
+  trusting local requests would let everyone in.
+
+## Reaching the API from the pages
+
+The admin pages are served on port 3000 and the API on 3001, which the browser treats as
+different origins. That is why Basic Auth failed on 7 Oct: the browser never sent the login to
+3001. So the UI server passes `/api` through to the API, and the pages only ever talk to their
+own origin. That happens in two places: Vite's `server.proxy` in development, and
+`server/staticServer.js` in the packaged app. `frontend/lib/api.js` calls `/api` on the page's
+own origin, and `serverOrigin()` is left for media. The API sends no CORS headers, since no
+page needs them any more.
+
+The WebSocket and `/media` can stay on 3001. Cookies ignore the port (RFC 6265, section 8.5),
+so a session cookie set through 3000 is also sent with the WebSocket handshake and media
+requests to 3001.
+
+## What each level can call
+
+The routes' levels are the table in `server/routes/access.js`.
+
+**Open**
+- The live feed (WebSocket), without the judging queue or race control's status (see "The
+  live feed").
+- `GET /healthz`, `/api/status`, `/api/events/active`, `/api/teams`, `/api/overlay-order`.
+- `GET /media/headshot`, `/media/teamLogo`, `/media/eventLogo`, `/media/sponsorLogo`, `/media/overlayCss`.
+- The speech feed, for a voice program, which signs in no more than OBS does:
+  `GET /api/speech/stream` and `POST /api/speech/:id/done`. The most a stranger can do with
+  "done" is quicken the pace.
+- Signing in: `GET /api/auth/session`, and `POST` to `/api/auth/sign-in`, `/sign-out` and
+  `/setup`.
+
+**Judge**
+- `POST /api/judging/flags`. The server records the session and its name, and ignores any
+  `source`, `judgeId` or `createdBy` sent in the body.
+- `POST /api/judging/button-press`, a flag button's press (see "Flag buttons").
+- `POST /api/judging/flags/:id/withdraw`, refused (403) unless the flag was raised from the
+  same session (`judging_events.createdBySessionId`). A flag from before logins has no
+  session, so nobody can withdraw it; the head judge can still reject it.
+- Their own flags, live.
+
+**Head judge**
+- The whole judging queue, live.
+- `PATCH /api/judging/flags/:id`: reject, reopen, add a note, mark the clip viewed. The server
+  records who rejected it from the session. So do a penalty (`decidedBy`) and a relay stint
+  (`createdBy`).
+- `POST /api/judging/flags/:id/penalty`, `POST /api/penalties/:id/withdraw`,
+  `GET /api/penalties`.
+- `GET /api/heats/:id/results` and `GET /api/events/:id/penalty-types`, which the decision
+  panel reads.
+- `GET /api/recordings`, `/api/recordings/:id`, `/media/race-recordings/...`.
+- `GET` and `POST /api/judging/relay`. Setting relay stints is the head judge's job in the
+  [judging design](judging-system.md).
+
+**Admin:** everything else. That includes:
+- every other read: pilots, events, sessions, heats, formats, settings, scraping. It also
+  includes `GET /api/feed`, which returns the whole state, judging queue and all.
+- every other write, including the event's penalty list (`/api/penalty-types`) and
+  `POST /api/penalties/:id/entered`, where the race director ticks off advisory penalties on
+  Program.
+- the Passwords dialog's `GET /api/auth/passwords` and `PUT /api/auth/passwords/:level`.
+
+## The live feed
+
+Each connection gets the judging queue (`derived.judgingQueueAll`) as its sign-in may see it
+(`server/services/feedView.js`), so an overlay URL can't show the flags:
+- Open connections (overlays, OBS) get no queue.
+- A judge's connection gets only the flags its sign-in raised.
+- The head judge's and an admin's get every flag.
+
+Each flag a signed-in connection gets is marked `mine` when its own sign-in raised it, which is
+what the Judge Panel lists (a head judge flagging at a one-judge event sees only their own
+there). The session is looked up from the cookie the page sends with the handshake, on every
+message, so a sign-in that ends stops seeing the queue at the next one. `derived.underReview`
+goes to everyone, because the overlays show it.
+
+Race control's status (`raceControl`, for the race bar) goes to every sign-in and to no open
+connection. Its buttons are admin routes, so a judge sees the race bar without them.
+
+The header's judging reading shows only at a judged event; its count of flags only to the head
+judge and admin, as a judge's feed holds just their own flags.
+
+## Flag buttons
+
+- **A button has a judge's access**. A button with more keys, such as a track
+  marshal's with a withdraw key, can then do what a judge can. What a button actually does is
+  limited by its hardware.
+- **A button signs in like a judge**: the judge password plus a name such as "Button R1". It
+  then sends its session as a bearer header. Each button is therefore its own source, with its
+  own flags and its own duplicate window.
+- **A button is bound to a channel (the pilot's seat)**, set in its firmware and labelled to
+  match. A flag names the channel by its frequency in MHz, and the server flags the pilot on
+  that frequency in the race that is running.
+  - It uses the frequency rather than a band label because the frequency is what the feed
+    carries, and two labels can share one frequency (R7 and F8 are both 5880 MHz).
+  - The flag is refused if nobody is on that channel, or if the feed gives no frequencies for
+    the race.
+- **A press only counts from the green flag until 10 seconds after the checkered** (the race's
+  checkered, not a pilot's finish). Anything outside that is a fumble and is
+  refused. The Judge Panel follows the same rule (`server/services/flagWindow.js`).
+  - Whether a press falls inside that window is decided by when the button was pressed, not
+    when the message arrived. Otherwise a retry after a Wi-Fi or radio dropout that lands
+    just after the window closes would be thrown away. The press time is when the message
+    arrived, less the age the button reports (`ageMs`).
+  - The race director often loads the next race within those 10 seconds, and the feed then
+    lists the next race's pilots. A press in the grace period is therefore matched against
+    the finished race's channels, not the feed's. Frequencies aren't saved with a race, so
+    the server keeps the finished race's channel list in memory for the 10 seconds.
+- **Over a radio link** (LoRa is being considered), a receiver at the server end makes the API
+  calls. It signs in once for each button it hears from, so each button stays its own source.
+
+### The route
+
+What a button's firmware is written against. To try it without hardware, `npm --prefix server
+run press` acts as a button ([`dev-notes.md`](../dev-notes.md), "Signing in").
+
+1. **Sign in once**, and again whenever an answer is 401:
+   `POST /api/auth/sign-in` `{ "name": "Button R1", "password": "<judge password>", "device": true }`
+   answers `{ data: { token } }`. Send `Authorization: Bearer <token>` with every press. The
+   sign-in ends after 6 hours with no request, so a button that checks in now and then stays
+   signed in.
+2. **Each press:** `POST /api/judging/button-press`
+   `{ "frequency": 5740, "pressId": "<unique per press>", "ageMs": 0 }`.
+   - `frequency`: the button's channel in whole MHz.
+   - `pressId` (optional): unique for each press, for example the boot count and a press
+     counter. A retry with the same id gets the first answer's flag back with `repeat: true`,
+     so retrying is always safe. Ids are kept 5 minutes and are per sign-in.
+   - `ageMs` (optional, 0 if left out): how long ago the button was pressed. Send it on a
+     retry, so the press counts when it happened.
+   - Two presses on the same pilot from the same sign-in within 200ms are one press, whatever
+     their ids: the second gets the first flag back with `repeat: true`. That covers switch
+     bounce, and a Stream Deck key, which sends the same request every time.
+3. **The answer drives the LED:**
+   - 200 `{ data: { flag, repeat } }`: logged.
+   - 409, `error.code` saying why: `NO_RACE` (no race running, or more than 10 seconds after
+     the checkered), `NOT_JUDGED`, `NO_PILOT_ON_CHANNEL`, `CHANNEL_SHARED` (two pilots on one
+     frequency, which isn't guessed between), `NO_CHANNELS` (the timing feed gives none).
+   - 401: sign in again. 400: the request is malformed (a firmware bug). No answer: the
+     server is unreachable.
+
+## What this protects against
+
+Without HTTPS, passwords and session tokens cross the event network unencrypted. Logins keep
+out curious spectators and prevent mistakes. They won't stop someone determined to get in. At a
+club event that risk doesn't justify the cost of HTTPS on a local network: certificates for
+every device, and TLS on an ESP32.
+
+## Where it lives
+
+- `server/services/auth.js`: passwords, sessions and the setup code.
+- `server/routes/access.js`: the level each route needs, and the gate that checks it.
+  `server/routes/auth.js`: signing in and out, set-up, and the Passwords dialog's routes.
+- `server/services/feedView.js`: the live feed as each connection may see it.
+- `server/services/flagWindow.js`: when a flag counts. The button route is in
+  `server/routes/judging.js`.
+- `server/bin/resetAdmin.js` (`reset-admin`) and `server/bin/pressButton.js` (`press`).
+- `frontend/components/auth/`: the sign-in and set-up screens, the header's menu and the
+  Passwords dialog. `frontend/lib/access.js`: which pages each level is shown.
+- The Electron launcher (`electron/main.js`, `electron/ui.js`): the set-up code and the reset
+  button.

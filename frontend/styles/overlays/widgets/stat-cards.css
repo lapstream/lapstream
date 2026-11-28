@@ -1,0 +1,318 @@
+/* Stat cards -- FastestLap / FastestLaps / Battle widgets */
+
+@layer overlays.widgets.components {
+
+/* ========================================================================== */
+/* Stat cards (fastest lap, fastest N laps, battle for position)              */
+/* ========================================================================== */
+/* Three widgets, one card. Each states a single fact in the same four parts -- an accent
+   rule, an eyebrow saying what the number is, the pilot in the largest type on the card,
+   and the figure itself -- so a scene carrying two of them reads as one graphics package
+   rather than two designs that happen to be adjacent. Only the accent hue and the footer
+   differ between them, which is what the modifiers below carry.
+
+   Sized by CONTENT, deliberately, unlike the tower and the pace spread which fill their
+   slot. There is nothing here to fill a panel with: a card stretched to a quadrant would
+   be a name floating in an acre of empty surface. They are small sources placed in a
+   corner of the frame, so the box is the graphic's own size. */
+.stat-card {
+  --stat-accent: var(--stat-record-accent);
+  display: inline-flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 210px;
+  /* Every card is the same height, whatever it holds.
+     They are meant to be interchangeable -- two or three of them sit in a row along the
+     foot of the pilot grid, and a scene that swaps one for another should not have the
+     row change shape. Content alone does not give that: the cards carry different things
+     in their last line, and a placeholder state carries less again. So the height is
+     stated once, and each card arranges itself inside it. */
+  min-height: 119px;
+  padding: 12px 15px 13px;
+  /* The rule along the top, in the card's own hue -- the one mark visible from across a
+     room, and what makes a record card and a battle card distinguishable at a glance
+     before either has been read. */
+  border-top: 3px solid var(--stat-accent);
+  background: var(--stat-card-bg);
+  color: var(--overlay-text);
+  font-variant-numeric: tabular-nums;
+  user-select: none;
+}
+
+/* Ghosted while waiting for the first message. The card still renders at its true size,
+   so an OBS transform lined up against the holding state fits the live one. */
+.stat-card[data-placeholder="on"] {
+  opacity: 0.45;
+}
+
+/* Type from .ov-eyebrow--accent, but 12px rather than its 10: 12px is the package's
+   smallest text. The accent itself is the card's own. */
+.stat-card__label {
+  font-size: var(--ov-text-small);
+  color: var(--stat-accent);
+}
+
+/* The pilot, in the largest type on the card. Uppercase because these are callsigns
+   rather than prose, and a broadcast lower third has always set them that way. */
+.stat-card__headline {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  /* type from .ov-display */
+  white-space: nowrap;
+}
+
+/* Deliberately small and grey: it is punctuation between two names, not a third word
+   competing with them. */
+.stat-card__vs {
+  font-size: var(--ov-text-small);
+  font-weight: var(--ov-weight-label);
+  letter-spacing: var(--ov-track-wider);
+  text-transform: lowercase;
+  color: var(--ov-text-dim);
+}
+
+/* The last line, and the row that has to be the same height on all four cards. Its
+   content differs -- a figure, a figure and a lap breakdown, or a progress bar eight
+   pixels tall -- so it is given the height of the tallest of those rather than taking its
+   own. Without this the battle card came out 9px shorter than the rest purely because a
+   bar is thinner than a numeral. */
+.stat-card__footer {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: auto;
+  min-height: 33px;
+}
+
+.stat-card__value {
+  font-size: var(--ov-text-2xl);
+  font-weight: var(--ov-weight-bold);
+  letter-spacing: var(--ov-track-normal);
+  color: var(--stat-accent);
+}
+
+.stat-card__meta {
+  /* type from .ov-eyebrow, at the package's 12px floor */
+  font-size: var(--ov-text-small);
+  font-weight: var(--ov-weight-bold);
+  color: var(--overlay-text-muted);
+}
+
+/* ----- Battle ------------------------------------------------------------ */
+.stat-card--battle {
+  --stat-accent: var(--stat-battle-accent);
+}
+
+/* The bar fills as the gap CLOSES, so a full bar means a fight about to happen rather
+   than one already over. Length is the only thing on this card that moves, which is what
+   lets the tension read without the number being looked at. */
+.stat-card__bar {
+  position: relative;
+  flex: 1 1 auto;
+  height: 8px;
+  min-width: 84px;
+  background: var(--stat-card-track);
+  overflow: hidden;
+}
+
+.stat-card__bar-fill {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  background: var(--stat-accent);
+  /* Eased, unlike the marks on the live-graphics overlays: this figure updates once a
+     lap rather than every tick, so an unanimated bar jumps. Short enough that it has
+     settled long before anyone reads the number beside it. */
+  transition: width 400ms ease-out;
+}
+
+/* The gap sits at the end of the bar, not before it: read left to right, the bar poses
+   the question and the figure answers it. */
+.stat-card--battle .stat-card__value {
+  flex: 0 0 auto;
+  font-size: var(--ov-text-large);
+}
+
+/* ----- Race status ------------------------------------------------------
+   The flag state and the race clock, as a card.
+
+   One accent per state, so an operator cutting between scenes knows where the race is
+   without reading the word -- which is the same argument the record and battle cards make
+   for their gold and red. The accent drives the eyebrow, and it is the only thing that
+   differs between the states: the card's size and layout never change, so it does not
+   move in a scene when a race starts. */
+.stat-card--race-status[data-state="racing"] {
+  --stat-accent: var(--ov-ok);
+}
+
+.stat-card--race-status[data-state="arming"] {
+  --stat-accent: var(--ov-warn);
+}
+
+.stat-card--race-status[data-state="staging"] {
+  --stat-accent: var(--ov-channel-violet);
+}
+
+.stat-card--race-status[data-state="finished"] {
+  --stat-accent: var(--ov-channel-blue);
+}
+
+.stat-card--race-status[data-state="idle"] {
+  --stat-accent: var(--ov-neutral);
+}
+
+/* The clock and its label share the footer, with the label recessive: the number is the
+   fact and "elapsed" is only telling you which number it is. */
+.stat-card--race-status .stat-card__footer {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+/* ----- Round & heat -----------------------------------------------------
+   Where the race sits in the program: the round in the headline, the heat identity below.
+
+   It takes the SESSION ACCENT rather than a state hue of its own, because it is the title
+   block's grey detail line promoted to a card -- same two facts, same green rule down the
+   side of the title it belongs to. A card of its own hue would have implied the round
+   number means something, the way the record card's gold and the battle card's red do.
+
+   Nothing here changes with the race, so unlike the status card there are no per-state
+   modifiers: the card looks identical from staging to chequered flag. */
+.stat-card--round-heat {
+  --stat-accent: var(--session-accent);
+}
+
+/* The heat identity is ONE LINE, clipped with an ellipsis, never wrapped.
+
+   Two cases, and this handles both. Standing on its own the card is content-sized like
+   every other stat card, so a long bracket name simply gets a card as wide as it needs.
+   Dropped into a fixed slot -- the strip's right-hand column is 268px -- it clips instead:
+   growing would push a neighbour off its mark on a canvas that has no spare width, and
+   wrapping would make this card taller than the others in the row. At display size a
+   knockout identity is the one string here long enough for that to matter.
+
+   `display: block` is not cosmetic. The shared headline is a flex row, because the cards
+   that put two things on that line (a name and a `vs`) need one -- and `text-overflow`
+   does not apply to the anonymous flex item that bare text becomes, so the ellipsis would
+   never appear. This card has a single string on the line, so it takes a block back. */
+.stat-card--round-heat .stat-card__headline {
+  display: block;
+  min-width: 0;
+}
+
+/* Label first, then the round, on a shared baseline. The other cards put the figure first
+   because the figure is the fact; here the round is a supporting detail under the heat, so
+   the line reads as the phrase it would be spoken as -- "Round 6". */
+.stat-card--round-heat .stat-card__footer {
+  align-items: baseline;
+  gap: 8px;
+}
+
+/* The round is a supporting figure, not the card's headline number, so it is set at the
+   battle card's smaller value size rather than the full 22px the record cards use. */
+.stat-card--round-heat .stat-card__value {
+  font-size: var(--ov-text-large);
+}
+
+/* ----- Fastest N laps ---------------------------------------------------- */
+/* The breakdown is the reason this card exists rather than being a second copy of the
+   fastest-lap card, so it gets its own rule below the total: the window's total says how
+   quick, the laps say how it was flown. */
+/* The laps the window was made of, alongside the total rather than under it. The rule is
+   vertical now for the same reason it used to be horizontal: it separates the breakdown
+   from the figure it belongs to. */
+.stat-card__laps {
+  display: flex;
+  align-items: center;
+  gap: 4px 14px;
+  padding-left: 12px;
+  border-left: 1px solid var(--ov-hairline);
+}
+
+.stat-card__lap {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  font-size: var(--ov-text-small);
+}
+
+/* The lap number is a label for the time beside it, so it stays recessive -- the times
+   are what is being compared across the row. */
+.stat-card__lap-index {
+  font-size: var(--ov-text-micro);
+  font-weight: var(--ov-weight-bold);
+  letter-spacing: var(--ov-track-wide);
+  color: var(--ov-text-dim);
+}
+
+.stat-card__lap-time {
+  font-size: var(--ov-text-medium);
+  font-weight: var(--ov-weight-label);
+  color: var(--overlay-text);
+}
+
+/* ----- Sector records ---------------------------------------------------
+   A row per sector: the sector, its record time, the holder, and a mark when the race on
+   screen set it. One grid for the whole list (the rows are `display: contents`), so the
+   times and names line up down the card. Taller than the other cards by design. */
+.sector-records {
+  display: grid;
+  grid-template-columns: auto auto 1fr auto;
+  align-items: baseline;
+  gap: 6px 12px;
+}
+
+.sector-records__row {
+  display: contents;
+}
+
+.sector-records__sector {
+  font-size: var(--ov-text-small);
+  font-weight: var(--ov-weight-bold);
+  letter-spacing: var(--ov-track-wide);
+  color: var(--ov-text-dim);
+}
+
+.sector-records__time {
+  font-size: var(--ov-text-large);
+  font-weight: var(--ov-weight-bold);
+  color: var(--stat-accent);
+}
+
+.sector-records__holder {
+  font-size: var(--ov-text-medium);
+  font-weight: var(--ov-weight-label);
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+/* The event-record purple: a record the race on screen has just set. */
+.sector-records__mark--on {
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: var(--theme-record-bg);
+  color: var(--theme-record-text);
+  font-size: var(--ov-text-small);
+  font-weight: var(--ov-weight-bold);
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.stat-card--sector-records .stat-card__footer {
+  align-items: baseline;
+  padding-top: 6px;
+  border-top: 1px solid var(--ov-hairline);
+}
+
+/* A card sizes itself, so its wrapper must not stretch it. Every other widget fills the
+   slot it is mounted in; these sit at their natural size in the top-left of theirs. */
+.overlay-widget--stat {
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-start;
+}
+
+}

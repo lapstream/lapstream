@@ -1,0 +1,74 @@
+const fs = require("fs");
+const path = require("path");
+const os = require("os");
+const { after } = require("node:test");
+
+// Boots the real server (the actual production module, not a test double) against an
+// isolated temp DB/settings file and an OS-assigned ephemeral port, so HTTP tests exercise
+// the genuine request path. Must be called before any other module in the test file
+// requires "../index.js" (or transitively "../db/db.js"), since DB_PATH/SETTINGS_PATH are
+// read once at require time.
+//
+// Registers its own test.after() teardown so individual test files don't need to remember
+// to close the server — without this, the WS heartbeat interval keeps the process alive
+// and `node --test` hangs after the file's tests finish.
+//
+// `settings`, if given, is written as the settings file before the server reads it, for a
+// test that needs a field no API sets.
+//
+// Every request is signed in at level `as` (admin unless given; null for nobody) unless it
+// brings its own Authorization header or cookie, which is how the login tests sign in.
+function bootServer({ settings = null, as = "admin" } = {}) {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "lapstream-test-"));
+  process.env.DB_PATH = path.join(tmpDir, "db.sqlite");
+  process.env.SETTINGS_PATH = path.join(tmpDir, "config.json");
+  if (settings) fs.writeFileSync(process.env.SETTINGS_PATH, JSON.stringify(settings));
+  process.env.WS_PORT = "0"; // OS-assigned free port avoids collisions between parallel test files
+
+  const server = require("../index.js");
+
+  if (as) {
+    const { token } = require("../services/auth").createSession(as, `Test ${as}`);
+    // Ahead of the app's own listener, so the header is in place before the access gate reads it.
+    server.prependListener("request", (req) => {
+      if (!req.headers.authorization && !req.headers.cookie) req.headers.authorization = `Bearer ${token}`;
+    });
+  }
+
+  after(() => {
+    server.wsWrapper?.close();
+    server.close();
+  });
+
+  return server;
+}
+
+// A raceStore on its own temp database, for tests that need no HTTP server. Like bootServer,
+// call it before anything requires "../db/db.js", since DB_PATH is read once. Returns the db
+// helpers (`run`, `get`, `query`, `getDb`, ...) and `raceStore`; closes the database and
+// deletes its folder after the file's tests.
+function scratchStore(prefix = "race-store-") {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), prefix));
+  process.env.DB_PATH = path.join(tmpDir, "db.sqlite");
+  const db = require("../db/db");
+  const raceStore = require("../services/raceStore");
+  after(() => {
+    try {
+      db.getDb().close();
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    } catch {
+      /* already closed, or the OS will clear tmp */
+    }
+  });
+  return { ...db, raceStore };
+}
+
+// The route to the saved result of the slot race `heatId` fills, for a test that changes a
+// result over HTTP. Call it after bootServer, which picks the database.
+function resultRoute(heatId) {
+  const slot = require("../services/raceStore").slotOfHeat(heatId);
+  if (!slot) throw new Error(`Race ${heatId} fills no race of the format`);
+  return `/api/events/${slot.eventId}/format/slots/${slot.slotKey}/result`;
+}
+
+module.exports = { bootServer, scratchStore, resultRoute };

@@ -1,0 +1,67 @@
+"use strict";
+
+const express = require("express");
+const http = require("http");
+const path = require("path");
+
+// Serves the built frontend SPA (production only — dev mode runs Vite's own dev server
+// instead). Kept as its own small process/port (not merged into the API server) so the
+// OBS-facing overlay URLs (:3000/overlay/...) and the Electron launcher's links never
+// have to change.
+
+// Hands a request to the API server unchanged and streams its answer back, so the pages call
+// the API on their own origin and the browser sends its cookies with every call
+// (docs/design/logins.md). Vite's `server.proxy` does the same in development.
+function passThrough(apiPort) {
+  return (req, res) => {
+    const upstream = http.request(
+      { host: "127.0.0.1", port: apiPort, method: req.method, path: req.originalUrl, headers: req.headers },
+      (answer) => {
+        res.writeHead(answer.statusCode, answer.headers);
+        answer.pipe(res);
+      }
+    );
+    upstream.on("error", () => {
+      if (res.headersSent) {
+        res.destroy();
+        return;
+      }
+      res.status(502).json({ data: null, error: { message: "The race server isn't answering", code: "BAD_GATEWAY" } });
+    });
+    req.pipe(upstream);
+  };
+}
+
+// The UI server: the API under /api, the built files (the user guide among them, built into
+// guide/), and the page for any other path.
+function createStaticApp({ distDir, apiPort }) {
+  const app = express();
+  app.use("/api", passThrough(apiPort));
+  app.use(express.static(distDir));
+
+  // A guide page that doesn't exist gets the guide's own "not found" page rather than the app,
+  // so a dead link in the guide says so.
+  app.use("/guide", (req, res) => {
+    res.status(404).sendFile(path.join(distDir, "guide", "404.html"));
+  });
+
+  // SPA fallback for client-side routes (e.g. a direct/refreshed load of /overlay/solo/leaderboard).
+  // Path-less app.use(), not app.get("*", ...) — Express 5's path-to-regexp rejects bare "*"
+  // wildcards (see server/routes/media.js for the same constraint elsewhere).
+  app.use((req, res) => {
+    res.sendFile(path.join(distDir, "index.html"));
+  });
+  return app;
+}
+
+module.exports = { createStaticApp };
+
+if (require.main === module) {
+  const distDir = process.env.FRONTEND_DIST || path.join(__dirname, "../frontend/dist");
+  // WS_PORT is the API server's HTTP port too (server/index.js).
+  const apiPort = Number(process.env.WS_PORT) || 3001;
+  const PORT = process.env.FRONTEND_PORT || 3000;
+  createStaticApp({ distDir, apiPort }).listen(PORT, () => {
+    console.log(`Frontend static server running on port ${PORT}`);
+  });
+}

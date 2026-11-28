@@ -1,0 +1,34 @@
+# The commentary voice's settings (README.md).
+
+# The app's server: its API port, 3001 unless WS_PORT says otherwise.
+server = "http://localhost:3001"
+
+[engine]
+# Which engine speaks: a module in engines/ ("pocket" or "kokoro").
+name = "pocket"
+
+[engine.pocket]
+voice = "alba"
+# "" for the normal model; "english_18m_2026-10" or "english_7m_2026-10" for the smaller ones.
+model = ""
+threads = 2
+
+[engine.kokoro]
+model = "models/kokoro-v1.0.onnx"
+voices = "models/voices-v1.0.bin"
+voice = "bf_emma"
+speed = 1.0
+threads = 2
+
+[output]
+# "default" (the machine's own), "page" (the browser-source page below, for OBS), "none" (make
+# the audio and drop it), or part of a device's name as `python voice.py --devices` lists them.
+device = "default"
+
+[page]
+# The browser-source page's port, when the output is "page": http://<this PC>:3020 in OBS.
+port = 3020
+
+[check]
+# Said once at the start, to show the voice works. "" to say nothing.
+phrase = "The commentary voice is ready."

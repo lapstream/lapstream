@@ -1,0 +1,36 @@
+/* Normalized debug readout -- src/pages/overlay/normalized.jsx */
+
+@layer overlays.widgets.components {
+
+/* ========================================================================== */
+/* Normalized debug overlay                                                   */
+/* ========================================================================== */
+.normalized-overlay {
+  min-height: 100vh;
+  width: 100vw;
+  padding: 14px;
+  color: var(--ov-text);
+  background: var(--debug-bg);
+  font-family:
+    ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono",
+    "Courier New", monospace;
+}
+
+.normalized-overlay__title {
+  font-size: var(--ov-text-large);
+  font-weight: var(--ov-weight-label);
+  margin-bottom: 14px;
+}
+
+.normalized-overlay__panel {
+  background: var(--debug-panel);
+  border: 1px solid var(--ov-hairline);
+  border-radius: 7px;
+  padding: 10px;
+  font-size: var(--ov-text-small);
+  overflow: auto;
+  white-space: pre-wrap;
+}
+
+
+}

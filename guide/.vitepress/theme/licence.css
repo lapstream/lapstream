@@ -1,0 +1,17 @@
+.guide-licence {
+  margin: 32px 0 0;
+  font-size: 13px;
+  color: var(--vp-c-text-3);
+}
+
+.VPHome .guide-licence {
+  max-width: 1152px;
+  margin: 48px auto 0;
+  padding: 0 24px;
+}
+
+.guide-licence a {
+  color: var(--vp-c-brand-1);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}

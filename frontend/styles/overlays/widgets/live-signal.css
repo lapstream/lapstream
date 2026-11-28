@@ -1,0 +1,65 @@
+/* Live-data signal -- components/OverlayLiveSignal.jsx */
+
+@layer overlays.widgets.components {
+
+/* Live-data signal indicator (components/OverlayLiveSignal.jsx).
+   Bars fall and colour shifts as the data ages; unlit bars stay drawn but faint so the
+   icon keeps its shape rather than looking like a broken render. Sized to sit quietly
+   in a corner -- it is on screen for the whole broadcast, so it must not compete with
+   the race data. */
+.live-signal {
+  display: inline-flex;
+  align-items: center;
+  line-height: 0;
+  opacity: 0.85;
+}
+
+.live-signal__bar {
+  fill: currentColor;
+  opacity: 0.18;
+}
+
+.live-signal__bar--on {
+  opacity: 1;
+}
+
+/* Healthy. Deliberately muted rather than a bright green: it should be findable when
+   looked for, not attention-grabbing while the race is on. */
+.live-signal--live {
+  color: var(--ov-ok);
+}
+
+.live-signal--warn {
+  color: var(--ov-warn);
+}
+
+/* No bars lit. Without a slash the icon relies on colour alone to read as a fault, so
+   the empty bars are drawn much stronger than the usual unlit 0.18 -- otherwise a red
+   that faint is easy to miss on a busy frame, which is the one thing this must not be. */
+.live-signal--stale,
+.live-signal--lost {
+  color: var(--ov-fault);
+  opacity: 1;
+}
+
+.live-signal--stale .live-signal__bar,
+.live-signal--lost .live-signal__bar {
+  opacity: 0.5;
+}
+
+/* Nothing has arrived yet -- neutral, so a feed that has not started does not read as
+   a fault. */
+.live-signal--idle {
+  color: var(--ov-text-dim);
+}
+
+/* Fixed position on the 1920x1080 pilot-grid canvas; other overlays place it in flow. */
+.live-signal--pinned {
+  position: absolute;
+  right: 10px;
+  bottom: 7px;
+  z-index: 5;
+}
+
+
+}

@@ -1,0 +1,3154 @@
+{
+  "name": "FAI: qualifying into double elimination",
+  "description": "Three qualifying rounds in line-ups of 4 on the fastest 3 consecutive laps (F9 2026 V2, F9U.6.3 option 1), then the top 32 into FAI's double elimination (Annex B.3; 16 or 64 is one setting on the bracket).",
+  "graph": {
+    "version": 1,
+    "nodes": {
+      "entrants": {
+        "id": "entrants",
+        "type": "entrants",
+        "title": "Entrants",
+        "x": 0,
+        "y": 110,
+        "pilots": [],
+        "ins": {}
+      },
+      "qualifying-draw": {
+        "id": "qualifying-draw",
+        "type": "draw",
+        "title": "Qualifying draw",
+        "seeding": "random",
+        "lineups": [
+          {
+            "key": "H1",
+            "label": "Heat 1",
+            "seats": 4
+          },
+          {
+            "key": "H2",
+            "label": "Heat 2",
+            "seats": 4
+          },
+          {
+            "key": "H3",
+            "label": "Heat 3",
+            "seats": 4
+          },
+          {
+            "key": "H4",
+            "label": "Heat 4",
+            "seats": 4
+          },
+          {
+            "key": "H5",
+            "label": "Heat 5",
+            "seats": 4
+          },
+          {
+            "key": "H6",
+            "label": "Heat 6",
+            "seats": 4
+          },
+          {
+            "key": "H7",
+            "label": "Heat 7",
+            "seats": 4
+          },
+          {
+            "key": "H8",
+            "label": "Heat 8",
+            "seats": 4
+          }
+        ],
+        "hand": {},
+        "pins": {},
+        "withdrawn": [],
+        "x": 220,
+        "y": 40,
+        "ins": {
+          "in": [
+            {
+              "node": "entrants",
+              "out": "out"
+            }
+          ]
+        }
+      },
+      "qualifying": {
+        "id": "qualifying",
+        "type": "rankingGroup",
+        "title": "Qualifying",
+        "code": "Q",
+        "rankingMode": "consecutive",
+        "raceDistance": null,
+        "scoringLaps": 3,
+        "repeats": 3,
+        "combine": "best",
+        "points": [],
+        "lineups": [
+          {
+            "label": "Heat 1",
+            "code": "H1",
+            "seats": 4
+          },
+          {
+            "label": "Heat 2",
+            "code": "H2",
+            "seats": 4
+          },
+          {
+            "label": "Heat 3",
+            "code": "H3",
+            "seats": 4
+          },
+          {
+            "label": "Heat 4",
+            "code": "H4",
+            "seats": 4
+          },
+          {
+            "label": "Heat 5",
+            "code": "H5",
+            "seats": 4
+          },
+          {
+            "label": "Heat 6",
+            "code": "H6",
+            "seats": 4
+          },
+          {
+            "label": "Heat 7",
+            "code": "H7",
+            "seats": 4
+          },
+          {
+            "label": "Heat 8",
+            "code": "H8",
+            "seats": 4
+          }
+        ],
+        "outs": [
+          {
+            "key": "rank",
+            "label": "Ranking",
+            "role": "flow",
+            "from": 0,
+            "to": null
+          }
+        ],
+        "x": 470,
+        "y": 0,
+        "ins": {
+          "lu0": [
+            {
+              "node": "qualifying-draw",
+              "out": "H1"
+            }
+          ],
+          "lu1": [
+            {
+              "node": "qualifying-draw",
+              "out": "H2"
+            }
+          ],
+          "lu2": [
+            {
+              "node": "qualifying-draw",
+              "out": "H3"
+            }
+          ],
+          "lu3": [
+            {
+              "node": "qualifying-draw",
+              "out": "H4"
+            }
+          ],
+          "lu4": [
+            {
+              "node": "qualifying-draw",
+              "out": "H5"
+            }
+          ],
+          "lu5": [
+            {
+              "node": "qualifying-draw",
+              "out": "H6"
+            }
+          ],
+          "lu6": [
+            {
+              "node": "qualifying-draw",
+              "out": "H7"
+            }
+          ],
+          "lu7": [
+            {
+              "node": "qualifying-draw",
+              "out": "H8"
+            }
+          ]
+        },
+        "timeLimitSeconds": 120,
+        "windowSeconds": 30,
+        "minLapSeconds": 3,
+        "countdown": "random",
+        "channelsMhz": [
+          5658,
+          5732,
+          5843,
+          5917
+        ]
+      },
+      "board": {
+        "id": "board",
+        "type": "board",
+        "title": "Qualifying board",
+        "name": "qualifying",
+        "x": 790,
+        "y": 560,
+        "ins": {
+          "in": [
+            {
+              "node": "qualifying",
+              "out": "rank"
+            }
+          ]
+        }
+      },
+      "bracket": {
+        "id": "bracket",
+        "type": "nodeGroup",
+        "title": "FAI double elimination",
+        "bracket": "fai32",
+        "doubleElimination": true,
+        "smallFinal": false,
+        "raceDistance": 3,
+        "final": "single",
+        "reset": false,
+        "ironman": false,
+        "rule": "seed",
+        "x": 790,
+        "y": 60,
+        "ins": {
+          "in": [
+            {
+              "node": "qualifying",
+              "out": "rank"
+            }
+          ]
+        },
+        "timeLimitSeconds": null,
+        "windowSeconds": 30,
+        "minLapSeconds": 3,
+        "countdown": "random",
+        "channelsMhz": [
+          5658,
+          5732,
+          5843,
+          5917
+        ]
+      },
+      "bracket.in": {
+        "id": "bracket.in",
+        "parent": "bracket",
+        "ins": {},
+        "type": "groupInput",
+        "title": "Group input",
+        "x": 0,
+        "y": 0
+      },
+      "bracket.seeding": {
+        "id": "bracket.seeding",
+        "parent": "bracket",
+        "ins": {
+          "in": [
+            {
+              "node": "bracket.in",
+              "out": "seeds"
+            }
+          ]
+        },
+        "type": "draw",
+        "title": "Bracket seeding",
+        "x": 190,
+        "y": 0,
+        "seeding": "seeds",
+        "lineups": [
+          {
+            "key": "R1",
+            "label": "Race 1",
+            "seats": 4,
+            "seeds": [
+              32,
+              1,
+              16,
+              24
+            ]
+          },
+          {
+            "key": "R2",
+            "label": "Race 2",
+            "seats": 4,
+            "seeds": [
+              25,
+              8,
+              9,
+              17
+            ]
+          },
+          {
+            "key": "R3",
+            "label": "Race 3",
+            "seats": 4,
+            "seeds": [
+              27,
+              6,
+              11,
+              19
+            ]
+          },
+          {
+            "key": "R4",
+            "label": "Race 4",
+            "seats": 4,
+            "seeds": [
+              29,
+              4,
+              13,
+              21
+            ]
+          },
+          {
+            "key": "R5",
+            "label": "Race 5",
+            "seats": 4,
+            "seeds": [
+              30,
+              3,
+              14,
+              22
+            ]
+          },
+          {
+            "key": "R6",
+            "label": "Race 6",
+            "seats": 4,
+            "seeds": [
+              28,
+              5,
+              12,
+              20
+            ]
+          },
+          {
+            "key": "R7",
+            "label": "Race 7",
+            "seats": 4,
+            "seeds": [
+              26,
+              7,
+              10,
+              18
+            ]
+          },
+          {
+            "key": "R8",
+            "label": "Race 8",
+            "seats": 4,
+            "seeds": [
+              31,
+              2,
+              15,
+              23
+            ]
+          }
+        ],
+        "hand": {},
+        "pins": {},
+        "withdrawn": []
+      },
+      "bracket.R1": {
+        "id": "bracket.R1",
+        "parent": "bracket",
+        "ins": {
+          "lu0": [
+            {
+              "node": "bracket.seeding",
+              "out": "R1"
+            }
+          ]
+        },
+        "type": "rankingGroup",
+        "title": "Race 1",
+        "code": "R1",
+        "stage": "Winners round 1",
+        "side": "winners",
+        "rankingMode": "race_result",
+        "raceDistance": 3,
+        "scoringLaps": null,
+        "judging": null,
+        "repeats": 1,
+        "combine": "position",
+        "points": [],
+        "lineups": [
+          {
+            "label": "Race 1",
+            "code": "R1",
+            "seats": 4
+          }
+        ],
+        "outs": [
+          {
+            "key": "p1",
+            "label": "1st",
+            "role": "through",
+            "from": 0,
+            "to": 1
+          },
+          {
+            "key": "p2",
+            "label": "2nd",
+            "role": "through",
+            "from": 1,
+            "to": 2
+          },
+          {
+            "key": "p3",
+            "label": "3rd",
+            "role": "drop",
+            "from": 2,
+            "to": 3
+          },
+          {
+            "key": "p4",
+            "label": "4th",
+            "role": "drop",
+            "from": 3,
+            "to": 4
+          }
+        ],
+        "x": 440,
+        "y": 0,
+        "timeLimitSeconds": null,
+        "windowSeconds": 30,
+        "minLapSeconds": 3,
+        "countdown": "random",
+        "channelsMhz": [
+          5658,
+          5732,
+          5843,
+          5917
+        ]
+      },
+      "bracket.R2": {
+        "id": "bracket.R2",
+        "parent": "bracket",
+        "ins": {
+          "lu0": [
+            {
+              "node": "bracket.seeding",
+              "out": "R2"
+            }
+          ]
+        },
+        "type": "rankingGroup",
+        "title": "Race 2",
+        "code": "R2",
+        "stage": "Winners round 1",
+        "side": "winners",
+        "rankingMode": "race_result",
+        "raceDistance": 3,
+        "scoringLaps": null,
+        "judging": null,
+        "repeats": 1,
+        "combine": "position",
+        "points": [],
+        "lineups": [
+          {
+            "label": "Race 2",
+            "code": "R2",
+            "seats": 4
+          }
+        ],
+        "outs": [
+          {
+            "key": "p1",
+            "label": "1st",
+            "role": "through",
+            "from": 0,
+            "to": 1
+          },
+          {
+            "key": "p2",
+            "label": "2nd",
+            "role": "through",
+            "from": 1,
+            "to": 2
+          },
+          {
+            "key": "p3",
+            "label": "3rd",
+            "role": "drop",
+            "from": 2,
+            "to": 3
+          },
+          {
+            "key": "p4",
+            "label": "4th",
+            "role": "drop",
+            "from": 3,
+            "to": 4
+          }
+        ],
+        "x": 440,
+        "y": 250,
+        "timeLimitSeconds": null,
+        "windowSeconds": 30,
+        "minLapSeconds": 3,
+        "countdown": "random",
+        "channelsMhz": [
+          5658,
+          5732,
+          5843,
+          5917
+        ]
+      },
+      "bracket.R3": {
+        "id": "bracket.R3",
+        "parent": "bracket",
+        "ins": {
+          "lu0": [
+            {
+              "node": "bracket.seeding",
+              "out": "R3"
+            }
+          ]
+        },
+        "type": "rankingGroup",
+        "title": "Race 3",
+        "code": "R3",
+        "stage": "Winners round 1",
+        "side": "winners",
+        "rankingMode": "race_result",
+        "raceDistance": 3,
+        "scoringLaps": null,
+        "judging": null,
+        "repeats": 1,
+        "combine": "position",
+        "points": [],
+        "lineups": [
+          {
+            "label": "Race 3",
+            "code": "R3",
+            "seats": 4
+          }
+        ],
+        "outs": [
+          {
+            "key": "p1",
+            "label": "1st",
+            "role": "through",
+            "from": 0,
+            "to": 1
+          },
+          {
+            "key": "p2",
+            "label": "2nd",
+            "role": "through",
+            "from": 1,
+            "to": 2
+          },
+          {
+            "key": "p3",
+            "label": "3rd",
+            "role": "drop",
+            "from": 2,
+            "to": 3
+          },
+          {
+            "key": "p4",
+            "label": "4th",
+            "role": "drop",
+            "from": 3,
+            "to": 4
+          }
+        ],
+        "x": 440,
+        "y": 500,
+        "timeLimitSeconds": null,
+        "windowSeconds": 30,
+        "minLapSeconds": 3,
+        "countdown": "random",
+        "channelsMhz": [
+          5658,
+          5732,
+          5843,
+          5917
+        ]
+      },
+      "bracket.R4": {
+        "id": "bracket.R4",
+        "parent": "bracket",
+        "ins": {
+          "lu0": [
+            {
+              "node": "bracket.seeding",
+              "out": "R4"
+            }
+          ]
+        },
+        "type": "rankingGroup",
+        "title": "Race 4",
+        "code": "R4",
+        "stage": "Winners round 1",
+        "side": "winners",
+        "rankingMode": "race_result",
+        "raceDistance": 3,
+        "scoringLaps": null,
+        "judging": null,
+        "repeats": 1,
+        "combine": "position",
+        "points": [],
+        "lineups": [
+          {
+            "label": "Race 4",
+            "code": "R4",
+            "seats": 4
+          }
+        ],
+        "outs": [
+          {
+            "key": "p1",
+            "label": "1st",
+            "role": "through",
+            "from": 0,
+            "to": 1
+          },
+          {
+            "key": "p2",
+            "label": "2nd",
+            "role": "through",
+            "from": 1,
+            "to": 2
+          },
+          {
+            "key": "p3",
+            "label": "3rd",
+            "role": "drop",
+            "from": 2,
+            "to": 3
+          },
+          {
+            "key": "p4",
+            "label": "4th",
+            "role": "drop",
+            "from": 3,
+            "to": 4
+          }
+        ],
+        "x": 440,
+        "y": 750,
+        "timeLimitSeconds": null,
+        "windowSeconds": 30,
+        "minLapSeconds": 3,
+        "countdown": "random",
+        "channelsMhz": [
+          5658,
+          5732,
+          5843,
+          5917
+        ]
+      },
+      "bracket.R5": {
+        "id": "bracket.R5",
+        "parent": "bracket",
+        "ins": {
+          "lu0": [
+            {
+              "node": "bracket.seeding",
+              "out": "R5"
+            }
+          ]
+        },
+        "type": "rankingGroup",
+        "title": "Race 5",
+        "code": "R5",
+        "stage": "Winners round 1",
+        "side": "winners",
+        "rankingMode": "race_result",
+        "raceDistance": 3,
+        "scoringLaps": null,
+        "judging": null,
+        "repeats": 1,
+        "combine": "position",
+        "points": [],
+        "lineups": [
+          {
+            "label": "Race 5",
+            "code": "R5",
+            "seats": 4
+          }
+        ],
+        "outs": [
+          {
+            "key": "p1",
+            "label": "1st",
+            "role": "through",
+            "from": 0,
+            "to": 1
+          },
+          {
+            "key": "p2",
+            "label": "2nd",
+            "role": "through",
+            "from": 1,
+            "to": 2
+          },
+          {
+            "key": "p3",
+            "label": "3rd",
+            "role": "drop",
+            "from": 2,
+            "to": 3
+          },
+          {
+            "key": "p4",
+            "label": "4th",
+            "role": "drop",
+            "from": 3,
+            "to": 4
+          }
+        ],
+        "x": 440,
+        "y": 1000,
+        "timeLimitSeconds": null,
+        "windowSeconds": 30,
+        "minLapSeconds": 3,
+        "countdown": "random",
+        "channelsMhz": [
+          5658,
+          5732,
+          5843,
+          5917
+        ]
+      },
+      "bracket.R6": {
+        "id": "bracket.R6",
+        "parent": "bracket",
+        "ins": {
+          "lu0": [
+            {
+              "node": "bracket.seeding",
+              "out": "R6"
+            }
+          ]
+        },
+        "type": "rankingGroup",
+        "title": "Race 6",
+        "code": "R6",
+        "stage": "Winners round 1",
+        "side": "winners",
+        "rankingMode": "race_result",
+        "raceDistance": 3,
+        "scoringLaps": null,
+        "judging": null,
+        "repeats": 1,
+        "combine": "position",
+        "points": [],
+        "lineups": [
+          {
+            "label": "Race 6",
+            "code": "R6",
+            "seats": 4
+          }
+        ],
+        "outs": [
+          {
+            "key": "p1",
+            "label": "1st",
+            "role": "through",
+            "from": 0,
+            "to": 1
+          },
+          {
+            "key": "p2",
+            "label": "2nd",
+            "role": "through",
+            "from": 1,
+            "to": 2
+          },
+          {
+            "key": "p3",
+            "label": "3rd",
+            "role": "drop",
+            "from": 2,
+            "to": 3
+          },
+          {
+            "key": "p4",
+            "label": "4th",
+            "role": "drop",
+            "from": 3,
+            "to": 4
+          }
+        ],
+        "x": 440,
+        "y": 1250,
+        "timeLimitSeconds": null,
+        "windowSeconds": 30,
+        "minLapSeconds": 3,
+        "countdown": "random",
+        "channelsMhz": [
+          5658,
+          5732,
+          5843,
+          5917
+        ]
+      },
+      "bracket.R7": {
+        "id": "bracket.R7",
+        "parent": "bracket",
+        "ins": {
+          "lu0": [
+            {
+              "node": "bracket.seeding",
+              "out": "R7"
+            }
+          ]
+        },
+        "type": "rankingGroup",
+        "title": "Race 7",
+        "code": "R7",
+        "stage": "Winners round 1",
+        "side": "winners",
+        "rankingMode": "race_result",
+        "raceDistance": 3,
+        "scoringLaps": null,
+        "judging": null,
+        "repeats": 1,
+        "combine": "position",
+        "points": [],
+        "lineups": [
+          {
+            "label": "Race 7",
+            "code": "R7",
+            "seats": 4
+          }
+        ],
+        "outs": [
+          {
+            "key": "p1",
+            "label": "1st",
+            "role": "through",
+            "from": 0,
+            "to": 1
+          },
+          {
+            "key": "p2",
+            "label": "2nd",
+            "role": "through",
+            "from": 1,
+            "to": 2
+          },
+          {
+            "key": "p3",
+            "label": "3rd",
+            "role": "drop",
+            "from": 2,
+            "to": 3
+          },
+          {
+            "key": "p4",
+            "label": "4th",
+            "role": "drop",
+            "from": 3,
+            "to": 4
+          }
+        ],
+        "x": 440,
+        "y": 1500,
+        "timeLimitSeconds": null,
+        "windowSeconds": 30,
+        "minLapSeconds": 3,
+        "countdown": "random",
+        "channelsMhz": [
+          5658,
+          5732,
+          5843,
+          5917
+        ]
+      },
+      "bracket.R8": {
+        "id": "bracket.R8",
+        "parent": "bracket",
+        "ins": {
+          "lu0": [
+            {
+              "node": "bracket.seeding",
+              "out": "R8"
+            }
+          ]
+        },
+        "type": "rankingGroup",
+        "title": "Race 8",
+        "code": "R8",
+        "stage": "Winners round 1",
+        "side": "winners",
+        "rankingMode": "race_result",
+        "raceDistance": 3,
+        "scoringLaps": null,
+        "judging": null,
+        "repeats": 1,
+        "combine": "position",
+        "points": [],
+        "lineups": [
+          {
+            "label": "Race 8",
+            "code": "R8",
+            "seats": 4
+          }
+        ],
+        "outs": [
+          {
+            "key": "p1",
+            "label": "1st",
+            "role": "through",
+            "from": 0,
+            "to": 1
+          },
+          {
+            "key": "p2",
+            "label": "2nd",
+            "role": "through",
+            "from": 1,
+            "to": 2
+          },
+          {
+            "key": "p3",
+            "label": "3rd",
+            "role": "drop",
+            "from": 2,
+            "to": 3
+          },
+          {
+            "key": "p4",
+            "label": "4th",
+            "role": "drop",
+            "from": 3,
+            "to": 4
+          }
+        ],
+        "x": 440,
+        "y": 1750,
+        "timeLimitSeconds": null,
+        "windowSeconds": 30,
+        "minLapSeconds": 3,
+        "countdown": "random",
+        "channelsMhz": [
+          5658,
+          5732,
+          5843,
+          5917
+        ]
+      },
+      "bracket.R9": {
+        "id": "bracket.R9",
+        "parent": "bracket",
+        "ins": {
+          "lu0": [
+            {
+              "node": "bracket.R1",
+              "out": "p2"
+            },
+            {
+              "node": "bracket.R1",
+              "out": "p1"
+            },
+            {
+              "node": "bracket.R2",
+              "out": "p1"
+            },
+            {
+              "node": "bracket.R2",
+              "out": "p2"
+            }
+          ]
+        },
+        "type": "rankingGroup",
+        "title": "Race 9",
+        "code": "R9",
+        "stage": "Winners round 2",
+        "side": "winners",
+        "rankingMode": "race_result",
+        "raceDistance": 3,
+        "scoringLaps": null,
+        "judging": null,
+        "repeats": 1,
+        "combine": "position",
+        "points": [],
+        "lineups": [
+          {
+            "label": "Race 9",
+            "code": "R9",
+            "seats": 4
+          }
+        ],
+        "outs": [
+          {
+            "key": "p1",
+            "label": "1st",
+            "role": "through",
+            "from": 0,
+            "to": 1
+          },
+          {
+            "key": "p2",
+            "label": "2nd",
+            "role": "through",
+            "from": 1,
+            "to": 2
+          },
+          {
+            "key": "p3",
+            "label": "3rd",
+            "role": "drop",
+            "from": 2,
+            "to": 3
+          },
+          {
+            "key": "p4",
+            "label": "4th",
+            "role": "drop",
+            "from": 3,
+            "to": 4
+          }
+        ],
+        "x": 690,
+        "y": 0,
+        "timeLimitSeconds": null,
+        "windowSeconds": 30,
+        "minLapSeconds": 3,
+        "countdown": "random",
+        "channelsMhz": [
+          5658,
+          5732,
+          5843,
+          5917
+        ]
+      },
+      "bracket.R10": {
+        "id": "bracket.R10",
+        "parent": "bracket",
+        "ins": {
+          "lu0": [
+            {
+              "node": "bracket.R3",
+              "out": "p2"
+            },
+            {
+              "node": "bracket.R3",
+              "out": "p1"
+            },
+            {
+              "node": "bracket.R4",
+              "out": "p1"
+            },
+            {
+              "node": "bracket.R4",
+              "out": "p2"
+            }
+          ]
+        },
+        "type": "rankingGroup",
+        "title": "Race 10",
+        "code": "R10",
+        "stage": "Winners round 2",
+        "side": "winners",
+        "rankingMode": "race_result",
+        "raceDistance": 3,
+        "scoringLaps": null,
+        "judging": null,
+        "repeats": 1,
+        "combine": "position",
+        "points": [],
+        "lineups": [
+          {
+            "label": "Race 10",
+            "code": "R10",
+            "seats": 4
+          }
+        ],
+        "outs": [
+          {
+            "key": "p1",
+            "label": "1st",
+            "role": "through",
+            "from": 0,
+            "to": 1
+          },
+          {
+            "key": "p2",
+            "label": "2nd",
+            "role": "through",
+            "from": 1,
+            "to": 2
+          },
+          {
+            "key": "p3",
+            "label": "3rd",
+            "role": "drop",
+            "from": 2,
+            "to": 3
+          },
+          {
+            "key": "p4",
+            "label": "4th",
+            "role": "drop",
+            "from": 3,
+            "to": 4
+          }
+        ],
+        "x": 690,
+        "y": 250,
+        "timeLimitSeconds": null,
+        "windowSeconds": 30,
+        "minLapSeconds": 3,
+        "countdown": "random",
+        "channelsMhz": [
+          5658,
+          5732,
+          5843,
+          5917
+        ]
+      },
+      "bracket.R11": {
+        "id": "bracket.R11",
+        "parent": "bracket",
+        "ins": {
+          "lu0": [
+            {
+              "node": "bracket.R5",
+              "out": "p2"
+            },
+            {
+              "node": "bracket.R5",
+              "out": "p1"
+            },
+            {
+              "node": "bracket.R6",
+              "out": "p1"
+            },
+            {
+              "node": "bracket.R6",
+              "out": "p2"
+            }
+          ]
+        },
+        "type": "rankingGroup",
+        "title": "Race 11",
+        "code": "R11",
+        "stage": "Winners round 2",
+        "side": "winners",
+        "rankingMode": "race_result",
+        "raceDistance": 3,
+        "scoringLaps": null,
+        "judging": null,
+        "repeats": 1,
+        "combine": "position",
+        "points": [],
+        "lineups": [
+          {
+            "label": "Race 11",
+            "code": "R11",
+            "seats": 4
+          }
+        ],
+        "outs": [
+          {
+            "key": "p1",
+            "label": "1st",
+            "role": "through",
+            "from": 0,
+            "to": 1
+          },
+          {
+            "key": "p2",
+            "label": "2nd",
+            "role": "through",
+            "from": 1,
+            "to": 2
+          },
+          {
+            "key": "p3",
+            "label": "3rd",
+            "role": "drop",
+            "from": 2,
+            "to": 3
+          },
+          {
+            "key": "p4",
+            "label": "4th",
+            "role": "drop",
+            "from": 3,
+            "to": 4
+          }
+        ],
+        "x": 690,
+        "y": 500,
+        "timeLimitSeconds": null,
+        "windowSeconds": 30,
+        "minLapSeconds": 3,
+        "countdown": "random",
+        "channelsMhz": [
+          5658,
+          5732,
+          5843,
+          5917
+        ]
+      },
+      "bracket.R12": {
+        "id": "bracket.R12",
+        "parent": "bracket",
+        "ins": {
+          "lu0": [
+            {
+              "node": "bracket.R7",
+              "out": "p2"
+            },
+            {
+              "node": "bracket.R7",
+              "out": "p1"
+            },
+            {
+              "node": "bracket.R8",
+              "out": "p1"
+            },
+            {
+              "node": "bracket.R8",
+              "out": "p2"
+            }
+          ]
+        },
+        "type": "rankingGroup",
+        "title": "Race 12",
+        "code": "R12",
+        "stage": "Winners round 2",
+        "side": "winners",
+        "rankingMode": "race_result",
+        "raceDistance": 3,
+        "scoringLaps": null,
+        "judging": null,
+        "repeats": 1,
+        "combine": "position",
+        "points": [],
+        "lineups": [
+          {
+            "label": "Race 12",
+            "code": "R12",
+            "seats": 4
+          }
+        ],
+        "outs": [
+          {
+            "key": "p1",
+            "label": "1st",
+            "role": "through",
+            "from": 0,
+            "to": 1
+          },
+          {
+            "key": "p2",
+            "label": "2nd",
+            "role": "through",
+            "from": 1,
+            "to": 2
+          },
+          {
+            "key": "p3",
+            "label": "3rd",
+            "role": "drop",
+            "from": 2,
+            "to": 3
+          },
+          {
+            "key": "p4",
+            "label": "4th",
+            "role": "drop",
+            "from": 3,
+            "to": 4
+          }
+        ],
+        "x": 690,
+        "y": 750,
+        "timeLimitSeconds": null,
+        "windowSeconds": 30,
+        "minLapSeconds": 3,
+        "countdown": "random",
+        "channelsMhz": [
+          5658,
+          5732,
+          5843,
+          5917
+        ]
+      },
+      "bracket.R13": {
+        "id": "bracket.R13",
+        "parent": "bracket",
+        "ins": {
+          "lu0": [
+            {
+              "node": "bracket.R1",
+              "out": "p4"
+            },
+            {
+              "node": "bracket.R2",
+              "out": "p3"
+            },
+            {
+              "node": "bracket.R3",
+              "out": "p3"
+            },
+            {
+              "node": "bracket.R4",
+              "out": "p4"
+            }
+          ]
+        },
+        "type": "rankingGroup",
+        "title": "Race 13",
+        "code": "R13",
+        "stage": "Losers round 1",
+        "side": "losers",
+        "rankingMode": "race_result",
+        "raceDistance": 3,
+        "scoringLaps": null,
+        "judging": null,
+        "repeats": 1,
+        "combine": "position",
+        "points": [],
+        "lineups": [
+          {
+            "label": "Race 13",
+            "code": "R13",
+            "seats": 4
+          }
+        ],
+        "outs": [
+          {
+            "key": "p1",
+            "label": "1st",
+            "role": "through",
+            "from": 0,
+            "to": 1
+          },
+          {
+            "key": "p2",
+            "label": "2nd",
+            "role": "through",
+            "from": 1,
+            "to": 2
+          },
+          {
+            "key": "p3",
+            "label": "3rd",
+            "role": "out",
+            "from": 2,
+            "to": 3
+          },
+          {
+            "key": "p4",
+            "label": "4th",
+            "role": "out",
+            "from": 3,
+            "to": 4
+          }
+        ],
+        "x": 690,
+        "y": 2080,
+        "timeLimitSeconds": null,
+        "windowSeconds": 30,
+        "minLapSeconds": 3,
+        "countdown": "random",
+        "channelsMhz": [
+          5658,
+          5732,
+          5843,
+          5917
+        ]
+      },
+      "bracket.R14": {
+        "id": "bracket.R14",
+        "parent": "bracket",
+        "ins": {
+          "lu0": [
+            {
+              "node": "bracket.R5",
+              "out": "p4"
+            },
+            {
+              "node": "bracket.R6",
+              "out": "p3"
+            },
+            {
+              "node": "bracket.R7",
+              "out": "p3"
+            },
+            {
+              "node": "bracket.R8",
+              "out": "p4"
+            }
+          ]
+        },
+        "type": "rankingGroup",
+        "title": "Race 14",
+        "code": "R14",
+        "stage": "Losers round 1",
+        "side": "losers",
+        "rankingMode": "race_result",
+        "raceDistance": 3,
+        "scoringLaps": null,
+        "judging": null,
+        "repeats": 1,
+        "combine": "position",
+        "points": [],
+        "lineups": [
+          {
+            "label": "Race 14",
+            "code": "R14",
+            "seats": 4
+          }
+        ],
+        "outs": [
+          {
+            "key": "p1",
+            "label": "1st",
+            "role": "through",
+            "from": 0,
+            "to": 1
+          },
+          {
+            "key": "p2",
+            "label": "2nd",
+            "role": "through",
+            "from": 1,
+            "to": 2
+          },
+          {
+            "key": "p3",
+            "label": "3rd",
+            "role": "out",
+            "from": 2,
+            "to": 3
+          },
+          {
+            "key": "p4",
+            "label": "4th",
+            "role": "out",
+            "from": 3,
+            "to": 4
+          }
+        ],
+        "x": 690,
+        "y": 2330,
+        "timeLimitSeconds": null,
+        "windowSeconds": 30,
+        "minLapSeconds": 3,
+        "countdown": "random",
+        "channelsMhz": [
+          5658,
+          5732,
+          5843,
+          5917
+        ]
+      },
+      "bracket.R15": {
+        "id": "bracket.R15",
+        "parent": "bracket",
+        "ins": {
+          "lu0": [
+            {
+              "node": "bracket.R2",
+              "out": "p4"
+            },
+            {
+              "node": "bracket.R1",
+              "out": "p3"
+            },
+            {
+              "node": "bracket.R4",
+              "out": "p3"
+            },
+            {
+              "node": "bracket.R3",
+              "out": "p4"
+            }
+          ]
+        },
+        "type": "rankingGroup",
+        "title": "Race 15",
+        "code": "R15",
+        "stage": "Losers round 1",
+        "side": "losers",
+        "rankingMode": "race_result",
+        "raceDistance": 3,
+        "scoringLaps": null,
+        "judging": null,
+        "repeats": 1,
+        "combine": "position",
+        "points": [],
+        "lineups": [
+          {
+            "label": "Race 15",
+            "code": "R15",
+            "seats": 4
+          }
+        ],
+        "outs": [
+          {
+            "key": "p1",
+            "label": "1st",
+            "role": "through",
+            "from": 0,
+            "to": 1
+          },
+          {
+            "key": "p2",
+            "label": "2nd",
+            "role": "through",
+            "from": 1,
+            "to": 2
+          },
+          {
+            "key": "p3",
+            "label": "3rd",
+            "role": "out",
+            "from": 2,
+            "to": 3
+          },
+          {
+            "key": "p4",
+            "label": "4th",
+            "role": "out",
+            "from": 3,
+            "to": 4
+          }
+        ],
+        "x": 690,
+        "y": 2580,
+        "timeLimitSeconds": null,
+        "windowSeconds": 30,
+        "minLapSeconds": 3,
+        "countdown": "random",
+        "channelsMhz": [
+          5658,
+          5732,
+          5843,
+          5917
+        ]
+      },
+      "bracket.R16": {
+        "id": "bracket.R16",
+        "parent": "bracket",
+        "ins": {
+          "lu0": [
+            {
+              "node": "bracket.R6",
+              "out": "p4"
+            },
+            {
+              "node": "bracket.R5",
+              "out": "p3"
+            },
+            {
+              "node": "bracket.R8",
+              "out": "p3"
+            },
+            {
+              "node": "bracket.R7",
+              "out": "p4"
+            }
+          ]
+        },
+        "type": "rankingGroup",
+        "title": "Race 16",
+        "code": "R16",
+        "stage": "Losers round 1",
+        "side": "losers",
+        "rankingMode": "race_result",
+        "raceDistance": 3,
+        "scoringLaps": null,
+        "judging": null,
+        "repeats": 1,
+        "combine": "position",
+        "points": [],
+        "lineups": [
+          {
+            "label": "Race 16",
+            "code": "R16",
+            "seats": 4
+          }
+        ],
+        "outs": [
+          {
+            "key": "p1",
+            "label": "1st",
+            "role": "through",
+            "from": 0,
+            "to": 1
+          },
+          {
+            "key": "p2",
+            "label": "2nd",
+            "role": "through",
+            "from": 1,
+            "to": 2
+          },
+          {
+            "key": "p3",
+            "label": "3rd",
+            "role": "out",
+            "from": 2,
+            "to": 3
+          },
+          {
+            "key": "p4",
+            "label": "4th",
+            "role": "out",
+            "from": 3,
+            "to": 4
+          }
+        ],
+        "x": 690,
+        "y": 2830,
+        "timeLimitSeconds": null,
+        "windowSeconds": 30,
+        "minLapSeconds": 3,
+        "countdown": "random",
+        "channelsMhz": [
+          5658,
+          5732,
+          5843,
+          5917
+        ]
+      },
+      "bracket.R17": {
+        "id": "bracket.R17",
+        "parent": "bracket",
+        "ins": {
+          "lu0": [
+            {
+              "node": "bracket.R9",
+              "out": "p3"
+            },
+            {
+              "node": "bracket.R15",
+              "out": "p2"
+            },
+            {
+              "node": "bracket.R16",
+              "out": "p1"
+            },
+            {
+              "node": "bracket.R10",
+              "out": "p4"
+            }
+          ]
+        },
+        "type": "rankingGroup",
+        "title": "Race 17",
+        "code": "R17",
+        "stage": "Losers round 2",
+        "side": "losers",
+        "rankingMode": "race_result",
+        "raceDistance": 3,
+        "scoringLaps": null,
+        "judging": null,
+        "repeats": 1,
+        "combine": "position",
+        "points": [],
+        "lineups": [
+          {
+            "label": "Race 17",
+            "code": "R17",
+            "seats": 4
+          }
+        ],
+        "outs": [
+          {
+            "key": "p1",
+            "label": "1st",
+            "role": "through",
+            "from": 0,
+            "to": 1
+          },
+          {
+            "key": "p2",
+            "label": "2nd",
+            "role": "through",
+            "from": 1,
+            "to": 2
+          },
+          {
+            "key": "p3",
+            "label": "3rd",
+            "role": "out",
+            "from": 2,
+            "to": 3
+          },
+          {
+            "key": "p4",
+            "label": "4th",
+            "role": "out",
+            "from": 3,
+            "to": 4
+          }
+        ],
+        "x": 940,
+        "y": 2080,
+        "timeLimitSeconds": null,
+        "windowSeconds": 30,
+        "minLapSeconds": 3,
+        "countdown": "random",
+        "channelsMhz": [
+          5658,
+          5732,
+          5843,
+          5917
+        ]
+      },
+      "bracket.R18": {
+        "id": "bracket.R18",
+        "parent": "bracket",
+        "ins": {
+          "lu0": [
+            {
+              "node": "bracket.R11",
+              "out": "p3"
+            },
+            {
+              "node": "bracket.R13",
+              "out": "p2"
+            },
+            {
+              "node": "bracket.R14",
+              "out": "p1"
+            },
+            {
+              "node": "bracket.R12",
+              "out": "p4"
+            }
+          ]
+        },
+        "type": "rankingGroup",
+        "title": "Race 18",
+        "code": "R18",
+        "stage": "Losers round 2",
+        "side": "losers",
+        "rankingMode": "race_result",
+        "raceDistance": 3,
+        "scoringLaps": null,
+        "judging": null,
+        "repeats": 1,
+        "combine": "position",
+        "points": [],
+        "lineups": [
+          {
+            "label": "Race 18",
+            "code": "R18",
+            "seats": 4
+          }
+        ],
+        "outs": [
+          {
+            "key": "p1",
+            "label": "1st",
+            "role": "through",
+            "from": 0,
+            "to": 1
+          },
+          {
+            "key": "p2",
+            "label": "2nd",
+            "role": "through",
+            "from": 1,
+            "to": 2
+          },
+          {
+            "key": "p3",
+            "label": "3rd",
+            "role": "out",
+            "from": 2,
+            "to": 3
+          },
+          {
+            "key": "p4",
+            "label": "4th",
+            "role": "out",
+            "from": 3,
+            "to": 4
+          }
+        ],
+        "x": 940,
+        "y": 2330,
+        "timeLimitSeconds": null,
+        "windowSeconds": 30,
+        "minLapSeconds": 3,
+        "countdown": "random",
+        "channelsMhz": [
+          5658,
+          5732,
+          5843,
+          5917
+        ]
+      },
+      "bracket.R19": {
+        "id": "bracket.R19",
+        "parent": "bracket",
+        "ins": {
+          "lu0": [
+            {
+              "node": "bracket.R10",
+              "out": "p3"
+            },
+            {
+              "node": "bracket.R16",
+              "out": "p2"
+            },
+            {
+              "node": "bracket.R15",
+              "out": "p1"
+            },
+            {
+              "node": "bracket.R9",
+              "out": "p4"
+            }
+          ]
+        },
+        "type": "rankingGroup",
+        "title": "Race 19",
+        "code": "R19",
+        "stage": "Losers round 2",
+        "side": "losers",
+        "rankingMode": "race_result",
+        "raceDistance": 3,
+        "scoringLaps": null,
+        "judging": null,
+        "repeats": 1,
+        "combine": "position",
+        "points": [],
+        "lineups": [
+          {
+            "label": "Race 19",
+            "code": "R19",
+            "seats": 4
+          }
+        ],
+        "outs": [
+          {
+            "key": "p1",
+            "label": "1st",
+            "role": "through",
+            "from": 0,
+            "to": 1
+          },
+          {
+            "key": "p2",
+            "label": "2nd",
+            "role": "through",
+            "from": 1,
+            "to": 2
+          },
+          {
+            "key": "p3",
+            "label": "3rd",
+            "role": "out",
+            "from": 2,
+            "to": 3
+          },
+          {
+            "key": "p4",
+            "label": "4th",
+            "role": "out",
+            "from": 3,
+            "to": 4
+          }
+        ],
+        "x": 940,
+        "y": 2580,
+        "timeLimitSeconds": null,
+        "windowSeconds": 30,
+        "minLapSeconds": 3,
+        "countdown": "random",
+        "channelsMhz": [
+          5658,
+          5732,
+          5843,
+          5917
+        ]
+      },
+      "bracket.R20": {
+        "id": "bracket.R20",
+        "parent": "bracket",
+        "ins": {
+          "lu0": [
+            {
+              "node": "bracket.R12",
+              "out": "p3"
+            },
+            {
+              "node": "bracket.R14",
+              "out": "p2"
+            },
+            {
+              "node": "bracket.R13",
+              "out": "p1"
+            },
+            {
+              "node": "bracket.R11",
+              "out": "p4"
+            }
+          ]
+        },
+        "type": "rankingGroup",
+        "title": "Race 20",
+        "code": "R20",
+        "stage": "Losers round 2",
+        "side": "losers",
+        "rankingMode": "race_result",
+        "raceDistance": 3,
+        "scoringLaps": null,
+        "judging": null,
+        "repeats": 1,
+        "combine": "position",
+        "points": [],
+        "lineups": [
+          {
+            "label": "Race 20",
+            "code": "R20",
+            "seats": 4
+          }
+        ],
+        "outs": [
+          {
+            "key": "p1",
+            "label": "1st",
+            "role": "through",
+            "from": 0,
+            "to": 1
+          },
+          {
+            "key": "p2",
+            "label": "2nd",
+            "role": "through",
+            "from": 1,
+            "to": 2
+          },
+          {
+            "key": "p3",
+            "label": "3rd",
+            "role": "out",
+            "from": 2,
+            "to": 3
+          },
+          {
+            "key": "p4",
+            "label": "4th",
+            "role": "out",
+            "from": 3,
+            "to": 4
+          }
+        ],
+        "x": 940,
+        "y": 2830,
+        "timeLimitSeconds": null,
+        "windowSeconds": 30,
+        "minLapSeconds": 3,
+        "countdown": "random",
+        "channelsMhz": [
+          5658,
+          5732,
+          5843,
+          5917
+        ]
+      },
+      "bracket.R21": {
+        "id": "bracket.R21",
+        "parent": "bracket",
+        "ins": {
+          "lu0": [
+            {
+              "node": "bracket.R19",
+              "out": "p2"
+            },
+            {
+              "node": "bracket.R17",
+              "out": "p1"
+            },
+            {
+              "node": "bracket.R18",
+              "out": "p1"
+            },
+            {
+              "node": "bracket.R20",
+              "out": "p2"
+            }
+          ]
+        },
+        "type": "rankingGroup",
+        "title": "Race 21",
+        "code": "R21",
+        "stage": "Losers round 3",
+        "side": "losers",
+        "rankingMode": "race_result",
+        "raceDistance": 3,
+        "scoringLaps": null,
+        "judging": null,
+        "repeats": 1,
+        "combine": "position",
+        "points": [],
+        "lineups": [
+          {
+            "label": "Race 21",
+            "code": "R21",
+            "seats": 4
+          }
+        ],
+        "outs": [
+          {
+            "key": "p1",
+            "label": "1st",
+            "role": "through",
+            "from": 0,
+            "to": 1
+          },
+          {
+            "key": "p2",
+            "label": "2nd",
+            "role": "through",
+            "from": 1,
+            "to": 2
+          },
+          {
+            "key": "p3",
+            "label": "3rd",
+            "role": "out",
+            "from": 2,
+            "to": 3
+          },
+          {
+            "key": "p4",
+            "label": "4th",
+            "role": "out",
+            "from": 3,
+            "to": 4
+          }
+        ],
+        "x": 1190,
+        "y": 2080,
+        "timeLimitSeconds": null,
+        "windowSeconds": 30,
+        "minLapSeconds": 3,
+        "countdown": "random",
+        "channelsMhz": [
+          5658,
+          5732,
+          5843,
+          5917
+        ]
+      },
+      "bracket.R22": {
+        "id": "bracket.R22",
+        "parent": "bracket",
+        "ins": {
+          "lu0": [
+            {
+              "node": "bracket.R17",
+              "out": "p2"
+            },
+            {
+              "node": "bracket.R19",
+              "out": "p1"
+            },
+            {
+              "node": "bracket.R20",
+              "out": "p1"
+            },
+            {
+              "node": "bracket.R18",
+              "out": "p2"
+            }
+          ]
+        },
+        "type": "rankingGroup",
+        "title": "Race 22",
+        "code": "R22",
+        "stage": "Losers round 3",
+        "side": "losers",
+        "rankingMode": "race_result",
+        "raceDistance": 3,
+        "scoringLaps": null,
+        "judging": null,
+        "repeats": 1,
+        "combine": "position",
+        "points": [],
+        "lineups": [
+          {
+            "label": "Race 22",
+            "code": "R22",
+            "seats": 4
+          }
+        ],
+        "outs": [
+          {
+            "key": "p1",
+            "label": "1st",
+            "role": "through",
+            "from": 0,
+            "to": 1
+          },
+          {
+            "key": "p2",
+            "label": "2nd",
+            "role": "through",
+            "from": 1,
+            "to": 2
+          },
+          {
+            "key": "p3",
+            "label": "3rd",
+            "role": "out",
+            "from": 2,
+            "to": 3
+          },
+          {
+            "key": "p4",
+            "label": "4th",
+            "role": "out",
+            "from": 3,
+            "to": 4
+          }
+        ],
+        "x": 1190,
+        "y": 2330,
+        "timeLimitSeconds": null,
+        "windowSeconds": 30,
+        "minLapSeconds": 3,
+        "countdown": "random",
+        "channelsMhz": [
+          5658,
+          5732,
+          5843,
+          5917
+        ]
+      },
+      "bracket.R23": {
+        "id": "bracket.R23",
+        "parent": "bracket",
+        "ins": {
+          "lu0": [
+            {
+              "node": "bracket.R9",
+              "out": "p2"
+            },
+            {
+              "node": "bracket.R9",
+              "out": "p1"
+            },
+            {
+              "node": "bracket.R10",
+              "out": "p1"
+            },
+            {
+              "node": "bracket.R10",
+              "out": "p2"
+            }
+          ]
+        },
+        "type": "rankingGroup",
+        "title": "Race 23",
+        "code": "R23",
+        "stage": "Winners round 3",
+        "side": "winners",
+        "rankingMode": "race_result",
+        "raceDistance": 3,
+        "scoringLaps": null,
+        "judging": null,
+        "repeats": 1,
+        "combine": "position",
+        "points": [],
+        "lineups": [
+          {
+            "label": "Race 23",
+            "code": "R23",
+            "seats": 4
+          }
+        ],
+        "outs": [
+          {
+            "key": "p1",
+            "label": "1st",
+            "role": "through",
+            "from": 0,
+            "to": 1
+          },
+          {
+            "key": "p2",
+            "label": "2nd",
+            "role": "through",
+            "from": 1,
+            "to": 2
+          },
+          {
+            "key": "p3",
+            "label": "3rd",
+            "role": "drop",
+            "from": 2,
+            "to": 3
+          },
+          {
+            "key": "p4",
+            "label": "4th",
+            "role": "drop",
+            "from": 3,
+            "to": 4
+          }
+        ],
+        "x": 940,
+        "y": 0,
+        "timeLimitSeconds": null,
+        "windowSeconds": 30,
+        "minLapSeconds": 3,
+        "countdown": "random",
+        "channelsMhz": [
+          5658,
+          5732,
+          5843,
+          5917
+        ]
+      },
+      "bracket.R24": {
+        "id": "bracket.R24",
+        "parent": "bracket",
+        "ins": {
+          "lu0": [
+            {
+              "node": "bracket.R11",
+              "out": "p2"
+            },
+            {
+              "node": "bracket.R11",
+              "out": "p1"
+            },
+            {
+              "node": "bracket.R12",
+              "out": "p1"
+            },
+            {
+              "node": "bracket.R12",
+              "out": "p2"
+            }
+          ]
+        },
+        "type": "rankingGroup",
+        "title": "Race 24",
+        "code": "R24",
+        "stage": "Winners round 3",
+        "side": "winners",
+        "rankingMode": "race_result",
+        "raceDistance": 3,
+        "scoringLaps": null,
+        "judging": null,
+        "repeats": 1,
+        "combine": "position",
+        "points": [],
+        "lineups": [
+          {
+            "label": "Race 24",
+            "code": "R24",
+            "seats": 4
+          }
+        ],
+        "outs": [
+          {
+            "key": "p1",
+            "label": "1st",
+            "role": "through",
+            "from": 0,
+            "to": 1
+          },
+          {
+            "key": "p2",
+            "label": "2nd",
+            "role": "through",
+            "from": 1,
+            "to": 2
+          },
+          {
+            "key": "p3",
+            "label": "3rd",
+            "role": "drop",
+            "from": 2,
+            "to": 3
+          },
+          {
+            "key": "p4",
+            "label": "4th",
+            "role": "drop",
+            "from": 3,
+            "to": 4
+          }
+        ],
+        "x": 940,
+        "y": 250,
+        "timeLimitSeconds": null,
+        "windowSeconds": 30,
+        "minLapSeconds": 3,
+        "countdown": "random",
+        "channelsMhz": [
+          5658,
+          5732,
+          5843,
+          5917
+        ]
+      },
+      "bracket.R25": {
+        "id": "bracket.R25",
+        "parent": "bracket",
+        "ins": {
+          "lu0": [
+            {
+              "node": "bracket.R23",
+              "out": "p3"
+            },
+            {
+              "node": "bracket.R21",
+              "out": "p1"
+            },
+            {
+              "node": "bracket.R22",
+              "out": "p2"
+            },
+            {
+              "node": "bracket.R24",
+              "out": "p4"
+            }
+          ]
+        },
+        "type": "rankingGroup",
+        "title": "Race 25",
+        "code": "R25",
+        "stage": "Losers round 4",
+        "side": "losers",
+        "rankingMode": "race_result",
+        "raceDistance": 3,
+        "scoringLaps": null,
+        "judging": null,
+        "repeats": 1,
+        "combine": "position",
+        "points": [],
+        "lineups": [
+          {
+            "label": "Race 25",
+            "code": "R25",
+            "seats": 4
+          }
+        ],
+        "outs": [
+          {
+            "key": "p1",
+            "label": "1st",
+            "role": "through",
+            "from": 0,
+            "to": 1
+          },
+          {
+            "key": "p2",
+            "label": "2nd",
+            "role": "through",
+            "from": 1,
+            "to": 2
+          },
+          {
+            "key": "p3",
+            "label": "3rd",
+            "role": "out",
+            "from": 2,
+            "to": 3
+          },
+          {
+            "key": "p4",
+            "label": "4th",
+            "role": "out",
+            "from": 3,
+            "to": 4
+          }
+        ],
+        "x": 1440,
+        "y": 2080,
+        "timeLimitSeconds": null,
+        "windowSeconds": 30,
+        "minLapSeconds": 3,
+        "countdown": "random",
+        "channelsMhz": [
+          5658,
+          5732,
+          5843,
+          5917
+        ]
+      },
+      "bracket.R26": {
+        "id": "bracket.R26",
+        "parent": "bracket",
+        "ins": {
+          "lu0": [
+            {
+              "node": "bracket.R24",
+              "out": "p3"
+            },
+            {
+              "node": "bracket.R22",
+              "out": "p1"
+            },
+            {
+              "node": "bracket.R21",
+              "out": "p2"
+            },
+            {
+              "node": "bracket.R23",
+              "out": "p4"
+            }
+          ]
+        },
+        "type": "rankingGroup",
+        "title": "Race 26",
+        "code": "R26",
+        "stage": "Losers round 4",
+        "side": "losers",
+        "rankingMode": "race_result",
+        "raceDistance": 3,
+        "scoringLaps": null,
+        "judging": null,
+        "repeats": 1,
+        "combine": "position",
+        "points": [],
+        "lineups": [
+          {
+            "label": "Race 26",
+            "code": "R26",
+            "seats": 4
+          }
+        ],
+        "outs": [
+          {
+            "key": "p1",
+            "label": "1st",
+            "role": "through",
+            "from": 0,
+            "to": 1
+          },
+          {
+            "key": "p2",
+            "label": "2nd",
+            "role": "through",
+            "from": 1,
+            "to": 2
+          },
+          {
+            "key": "p3",
+            "label": "3rd",
+            "role": "out",
+            "from": 2,
+            "to": 3
+          },
+          {
+            "key": "p4",
+            "label": "4th",
+            "role": "out",
+            "from": 3,
+            "to": 4
+          }
+        ],
+        "x": 1440,
+        "y": 2330,
+        "timeLimitSeconds": null,
+        "windowSeconds": 30,
+        "minLapSeconds": 3,
+        "countdown": "random",
+        "channelsMhz": [
+          5658,
+          5732,
+          5843,
+          5917
+        ]
+      },
+      "bracket.R27": {
+        "id": "bracket.R27",
+        "parent": "bracket",
+        "ins": {
+          "lu0": [
+            {
+              "node": "bracket.R25",
+              "out": "p2"
+            },
+            {
+              "node": "bracket.R25",
+              "out": "p1"
+            },
+            {
+              "node": "bracket.R26",
+              "out": "p1"
+            },
+            {
+              "node": "bracket.R26",
+              "out": "p2"
+            }
+          ]
+        },
+        "type": "rankingGroup",
+        "title": "Race 27",
+        "code": "R27",
+        "stage": "Losers round 5",
+        "side": "losers",
+        "rankingMode": "race_result",
+        "raceDistance": 3,
+        "scoringLaps": null,
+        "judging": null,
+        "repeats": 1,
+        "combine": "position",
+        "points": [],
+        "lineups": [
+          {
+            "label": "Race 27",
+            "code": "R27",
+            "seats": 4
+          }
+        ],
+        "outs": [
+          {
+            "key": "p1",
+            "label": "1st",
+            "role": "through",
+            "from": 0,
+            "to": 1
+          },
+          {
+            "key": "p2",
+            "label": "2nd",
+            "role": "through",
+            "from": 1,
+            "to": 2
+          },
+          {
+            "key": "p3",
+            "label": "3rd",
+            "role": "out",
+            "from": 2,
+            "to": 3
+          },
+          {
+            "key": "p4",
+            "label": "4th",
+            "role": "out",
+            "from": 3,
+            "to": 4
+          }
+        ],
+        "x": 1690,
+        "y": 2080,
+        "timeLimitSeconds": null,
+        "windowSeconds": 30,
+        "minLapSeconds": 3,
+        "countdown": "random",
+        "channelsMhz": [
+          5658,
+          5732,
+          5843,
+          5917
+        ]
+      },
+      "bracket.R28": {
+        "id": "bracket.R28",
+        "parent": "bracket",
+        "ins": {
+          "lu0": [
+            {
+              "node": "bracket.R23",
+              "out": "p2"
+            },
+            {
+              "node": "bracket.R23",
+              "out": "p1"
+            },
+            {
+              "node": "bracket.R24",
+              "out": "p1"
+            },
+            {
+              "node": "bracket.R24",
+              "out": "p2"
+            }
+          ]
+        },
+        "type": "rankingGroup",
+        "title": "Race 28",
+        "code": "R28",
+        "stage": "Winners final",
+        "side": "winners",
+        "rankingMode": "race_result",
+        "raceDistance": 3,
+        "scoringLaps": null,
+        "judging": null,
+        "repeats": 1,
+        "combine": "position",
+        "points": [],
+        "lineups": [
+          {
+            "label": "Race 28",
+            "code": "R28",
+            "seats": 4
+          }
+        ],
+        "outs": [
+          {
+            "key": "p1",
+            "label": "1st",
+            "role": "through",
+            "from": 0,
+            "to": 1
+          },
+          {
+            "key": "p2",
+            "label": "2nd",
+            "role": "through",
+            "from": 1,
+            "to": 2
+          },
+          {
+            "key": "p3",
+            "label": "3rd",
+            "role": "drop",
+            "from": 2,
+            "to": 3
+          },
+          {
+            "key": "p4",
+            "label": "4th",
+            "role": "drop",
+            "from": 3,
+            "to": 4
+          }
+        ],
+        "x": 1190,
+        "y": 0,
+        "timeLimitSeconds": null,
+        "windowSeconds": 30,
+        "minLapSeconds": 3,
+        "countdown": "random",
+        "channelsMhz": [
+          5658,
+          5732,
+          5843,
+          5917
+        ]
+      },
+      "bracket.R29": {
+        "id": "bracket.R29",
+        "parent": "bracket",
+        "ins": {
+          "lu0": [
+            {
+              "node": "bracket.R28",
+              "out": "p3"
+            },
+            {
+              "node": "bracket.R27",
+              "out": "p1"
+            },
+            {
+              "node": "bracket.R27",
+              "out": "p2"
+            },
+            {
+              "node": "bracket.R28",
+              "out": "p4"
+            }
+          ]
+        },
+        "type": "rankingGroup",
+        "title": "Race 29",
+        "code": "R29",
+        "stage": "Losers final",
+        "side": "losers",
+        "rankingMode": "race_result",
+        "raceDistance": 3,
+        "scoringLaps": null,
+        "judging": null,
+        "repeats": 1,
+        "combine": "position",
+        "points": [],
+        "lineups": [
+          {
+            "label": "Race 29",
+            "code": "R29",
+            "seats": 4
+          }
+        ],
+        "outs": [
+          {
+            "key": "p1",
+            "label": "1st",
+            "role": "through",
+            "from": 0,
+            "to": 1
+          },
+          {
+            "key": "p2",
+            "label": "2nd",
+            "role": "through",
+            "from": 1,
+            "to": 2
+          },
+          {
+            "key": "p3",
+            "label": "3rd",
+            "role": "out",
+            "from": 2,
+            "to": 3
+          },
+          {
+            "key": "p4",
+            "label": "4th",
+            "role": "out",
+            "from": 3,
+            "to": 4
+          }
+        ],
+        "x": 1940,
+        "y": 2080,
+        "timeLimitSeconds": null,
+        "windowSeconds": 30,
+        "minLapSeconds": 3,
+        "countdown": "random",
+        "channelsMhz": [
+          5658,
+          5732,
+          5843,
+          5917
+        ]
+      },
+      "bracket.final": {
+        "id": "bracket.final",
+        "parent": "bracket",
+        "ins": {
+          "lu0": [
+            {
+              "node": "bracket.R29",
+              "out": "p2"
+            },
+            {
+              "node": "bracket.R28",
+              "out": "p2"
+            },
+            {
+              "node": "bracket.R28",
+              "out": "p1"
+            },
+            {
+              "node": "bracket.R29",
+              "out": "p1"
+            }
+          ]
+        },
+        "type": "rankingGroup",
+        "title": "Final",
+        "code": "F",
+        "side": "final",
+        "stage": "Final",
+        "rankingMode": "race_result",
+        "raceDistance": 3,
+        "scoringLaps": null,
+        "judging": null,
+        "repeats": 1,
+        "combine": "position",
+        "points": [],
+        "lineups": [
+          {
+            "label": "Final",
+            "code": "F",
+            "seats": 4
+          }
+        ],
+        "outs": [
+          {
+            "key": "rank",
+            "label": "Result",
+            "role": "flow",
+            "from": 0,
+            "to": null
+          }
+        ],
+        "x": 2190,
+        "y": 1040,
+        "timeLimitSeconds": null,
+        "windowSeconds": 30,
+        "minLapSeconds": 3,
+        "countdown": "random",
+        "channelsMhz": [
+          5658,
+          5732,
+          5843,
+          5917
+        ]
+      },
+      "bracket.places": {
+        "id": "bracket.places",
+        "parent": "bracket",
+        "ins": {
+          "t0": [
+            {
+              "node": "bracket.final",
+              "out": "rank"
+            }
+          ],
+          "t1": [
+            {
+              "node": "bracket.R29",
+              "out": "p3"
+            }
+          ],
+          "t2": [
+            {
+              "node": "bracket.R29",
+              "out": "p4"
+            }
+          ],
+          "t3": [
+            {
+              "node": "bracket.R27",
+              "out": "p3"
+            }
+          ],
+          "t4": [
+            {
+              "node": "bracket.R27",
+              "out": "p4"
+            }
+          ],
+          "t5": [
+            {
+              "node": "bracket.R25",
+              "out": "p3"
+            },
+            {
+              "node": "bracket.R25",
+              "out": "p4"
+            },
+            {
+              "node": "bracket.R26",
+              "out": "p3"
+            },
+            {
+              "node": "bracket.R26",
+              "out": "p4"
+            }
+          ],
+          "t6": [
+            {
+              "node": "bracket.R21",
+              "out": "p3"
+            },
+            {
+              "node": "bracket.R21",
+              "out": "p4"
+            },
+            {
+              "node": "bracket.R22",
+              "out": "p3"
+            },
+            {
+              "node": "bracket.R22",
+              "out": "p4"
+            }
+          ],
+          "t7": [
+            {
+              "node": "bracket.R17",
+              "out": "p3"
+            },
+            {
+              "node": "bracket.R17",
+              "out": "p4"
+            },
+            {
+              "node": "bracket.R18",
+              "out": "p3"
+            },
+            {
+              "node": "bracket.R18",
+              "out": "p4"
+            },
+            {
+              "node": "bracket.R19",
+              "out": "p3"
+            },
+            {
+              "node": "bracket.R19",
+              "out": "p4"
+            },
+            {
+              "node": "bracket.R20",
+              "out": "p3"
+            },
+            {
+              "node": "bracket.R20",
+              "out": "p4"
+            }
+          ],
+          "t8": [
+            {
+              "node": "bracket.R13",
+              "out": "p3"
+            },
+            {
+              "node": "bracket.R13",
+              "out": "p4"
+            },
+            {
+              "node": "bracket.R14",
+              "out": "p3"
+            },
+            {
+              "node": "bracket.R14",
+              "out": "p4"
+            },
+            {
+              "node": "bracket.R15",
+              "out": "p3"
+            },
+            {
+              "node": "bracket.R15",
+              "out": "p4"
+            },
+            {
+              "node": "bracket.R16",
+              "out": "p3"
+            },
+            {
+              "node": "bracket.R16",
+              "out": "p4"
+            }
+          ],
+          "qualifying": [
+            {
+              "node": "bracket.in",
+              "out": "seeds"
+            }
+          ]
+        },
+        "type": "standings",
+        "title": "Bracket places",
+        "rule": "seed",
+        "tiers": [
+          {
+            "label": "Final",
+            "elim": false
+          },
+          {
+            "label": "3rd in race 29",
+            "elim": false
+          },
+          {
+            "label": "4th in race 29",
+            "elim": false
+          },
+          {
+            "label": "3rd in race 27",
+            "elim": false
+          },
+          {
+            "label": "4th in race 27",
+            "elim": false
+          },
+          {
+            "label": "3rd and 4th in races 25 and 26",
+            "elim": true
+          },
+          {
+            "label": "3rd and 4th in races 21 and 22",
+            "elim": true
+          },
+          {
+            "label": "3rd and 4th in races 17 to 20",
+            "elim": true
+          },
+          {
+            "label": "3rd and 4th in races 13 to 16",
+            "elim": true
+          }
+        ],
+        "x": 2470,
+        "y": 1040
+      },
+      "bracket.out": {
+        "id": "bracket.out",
+        "parent": "bracket",
+        "ins": {
+          "places": [
+            {
+              "node": "bracket.places",
+              "out": "out"
+            }
+          ],
+          "rest": [
+            {
+              "node": "bracket.seeding",
+              "out": "rest"
+            }
+          ]
+        },
+        "type": "groupOutput",
+        "title": "Group output",
+        "x": 2750,
+        "y": 1040
+      },
+      "standings": {
+        "id": "standings",
+        "type": "standings",
+        "title": "Event result",
+        "rule": "tie",
+        "tiers": [
+          {
+            "label": "Bracket",
+            "elim": false
+          },
+          {
+            "label": "Not in the bracket",
+            "elim": false
+          }
+        ],
+        "x": 1090,
+        "y": 120,
+        "ins": {
+          "t0": [
+            {
+              "node": "bracket",
+              "out": "places"
+            }
+          ],
+          "t1": [
+            {
+              "node": "bracket",
+              "out": "rest"
+            }
+          ]
+        }
+      },
+      "board-2": {
+        "id": "board-2",
+        "type": "board",
+        "title": "Event result board",
+        "name": "event-result",
+        "x": 1350,
+        "y": 120,
+        "ins": {
+          "in": [
+            {
+              "node": "standings",
+              "out": "out"
+            }
+          ]
+        }
+      }
+    },
+    "sink": "standings",
+    "frames": [
+      {
+        "id": "qualifying",
+        "sessionId": null,
+        "nodes": [
+          "qualifying-draw",
+          "qualifying"
+        ],
+        "running": {
+          "order": "linear",
+          "sequence": [
+            "qualifying"
+          ]
+        },
+        "label": "Qualifying"
+      },
+      {
+        "id": "brackets",
+        "sessionId": null,
+        "nodes": [
+          "bracket.R1",
+          "bracket.R2",
+          "bracket.R3",
+          "bracket.R4",
+          "bracket.R5",
+          "bracket.R6",
+          "bracket.R7",
+          "bracket.R8",
+          "bracket.R9",
+          "bracket.R10",
+          "bracket.R11",
+          "bracket.R12",
+          "bracket.R13",
+          "bracket.R14",
+          "bracket.R15",
+          "bracket.R16",
+          "bracket.R17",
+          "bracket.R18",
+          "bracket.R19",
+          "bracket.R20",
+          "bracket.R21",
+          "bracket.R22",
+          "bracket.R23",
+          "bracket.R24",
+          "bracket.R25",
+          "bracket.R26",
+          "bracket.R27",
+          "bracket.R28",
+          "bracket.R29",
+          "bracket.final"
+        ],
+        "running": {
+          "order": "linear",
+          "sequence": [
+            "bracket.R1",
+            "bracket.R2",
+            "bracket.R3",
+            "bracket.R4",
+            "bracket.R5",
+            "bracket.R6",
+            "bracket.R7",
+            "bracket.R8",
+            "bracket.R9",
+            "bracket.R10",
+            "bracket.R11",
+            "bracket.R12",
+            "bracket.R13",
+            "bracket.R14",
+            "bracket.R15",
+            "bracket.R16",
+            "bracket.R17",
+            "bracket.R18",
+            "bracket.R19",
+            "bracket.R20",
+            "bracket.R21",
+            "bracket.R22",
+            "bracket.R23",
+            "bracket.R24",
+            "bracket.R25",
+            "bracket.R26",
+            "bracket.R27",
+            "bracket.R28",
+            "bracket.R29",
+            "bracket.final"
+          ]
+        },
+        "label": "Brackets"
+      }
+    ]
+  }
+}

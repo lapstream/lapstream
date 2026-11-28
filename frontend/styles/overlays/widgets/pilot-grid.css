@@ -1,0 +1,772 @@
+/* Pilot grid -- components/overlays/PilotGridWidget.jsx */
+
+@layer overlays.widgets.components {
+
+
+/* The grid widget's own box. It carries the layout modifier (`.pilot-grid--3x2`) and the
+   header offset, so the geometry travels with the widget instead of belonging to whatever
+   canvas it happens to be on.
+   `--header-h` defaults to 0 HERE: a slot mounting the grid on its own has no strip above
+   it, so nothing to reserve. The pilot-grid page sets it back to the strip height, which
+   it does unconditionally -- `?strip=0` hides the strip without closing the gap, because
+   the video wall behind the grid starts at the same y either way. */
+.pilot-grid {
+  --header-h: 0px;
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+.overlay-body {
+  position: absolute;
+  top: var(--header-h);
+  left: 0;
+  width: var(--canvas-w);
+  height: calc(var(--canvas-h) - var(--header-h));
+}
+
+.overlay-grid {
+  position: absolute;
+  top: 0;
+  /* Each layout sets its own x, because each keeps clear of the keyline differently --
+     the 3x2 block is centred, the 2x2 pinned to the left inset. See the `--grid-*-x`
+     tokens in overlays/scenes.css. Zero when the widget is mounted somewhere with no
+     canvas geometry around it. */
+  left: var(--grid-x, 0px);
+  display: grid;
+  gap: 0;
+}
+
+/* The layout modifier lives on the GRID WIDGET, not on the canvas.
+   It used to be `.overlay-root--3x2`, which meant the geometry could only be applied by
+   the one page that owned the canvas -- so the grid could not be mounted anywhere else.
+   Hanging it off the widget's own root is what makes it a widget: the rules below are
+   identical, only the ancestor they hang from has changed. */
+/* Both layouts are drawn from the cell tokens on `.overlay-root` (see overlays/scenes.css)
+   rather than from literals here. The four-pilot scene pins a rail of its own against the
+   same numbers, and a layout that restated them would drift from that rail the first time
+   either was retuned. The tokens have fallbacks nowhere: this widget is only ever mounted
+   inside `.overlay-root`, which is where the canvas geometry lives. */
+/* Six pilots: native video cells, full width; slack falls below the grid. */
+.pilot-grid--3x2 .overlay-grid {
+  --grid-x: var(--grid-3x2-x);
+  width: var(--grid-3x2-w);
+  height: var(--grid-3x2-h);
+  grid-template-columns: repeat(3, var(--tile-3x2-w));
+  grid-template-rows: repeat(2, var(--tile-3x2-h));
+}
+
+.pilot-grid--3x2 .overlay-panel {
+  top: var(--grid-3x2-h);
+  left: var(--grid-3x2-x);
+  width: var(--grid-3x2-w);
+  height: calc(var(--canvas-h) - var(--header-h) - var(--grid-3x2-h));
+}
+
+/* Four pilots: tiles scaled up uniformly (704x396 is still 16:9, a 1.1x zoom of the
+   640x360 cell), so the video is enlarged rather than stretched. Slack falls to the
+   right of the grid, and -- since the block was shortened to clear the keyline -- to a
+   band below it that carries the sponsor row. */
+.pilot-grid--2x2 .overlay-grid {
+  --grid-x: var(--grid-2x2-x);
+  width: var(--grid-2x2-w);
+  height: var(--grid-2x2-h);
+  grid-template-columns: repeat(2, var(--tile-2x2-w));
+  grid-template-rows: repeat(2, var(--tile-2x2-h));
+}
+
+.pilot-grid--2x2 .overlay-panel {
+  top: 0;
+  left: calc(var(--grid-2x2-x) + var(--grid-2x2-w));
+  width: var(--rail-w);
+  height: var(--grid-2x2-h);
+}
+
+/* Reserved space for future panel content (standings, results). Deliberately empty
+   and transparent for now - the video behind it is blank in both layouts. */
+.overlay-panel {
+  position: absolute;
+}
+
+
+
+
+/* -------------------------------------------------------------------------- */
+/* Pilot tile                                                                 */
+/* -------------------------------------------------------------------------- */
+
+.pilot-tile {
+  /* How far every graphic on a tile sits from the tile's edge.
+     The tiles are windows onto the video wall, so this number is the width of the border
+     the graphics steal from the picture. One variable rather than literals, because the
+     things anchored to it are not independent: the left column and the position badge
+     over its first pill start from the same corner, and the delta and lap columns hold
+     the opposite edge. Any of them left behind would come away from the group. */
+  --tile-inset: 5px;
+  --identity-pad: 0.25em;
+  position: relative;
+  height: 100%;
+  width: 100%;
+  color: var(--overlay-text);
+  border: 2px solid var(--overlay-tile-border);
+  padding: 0;
+  overflow: hidden;
+}
+
+/* A cell the heat leaves empty. The tile's border stays, so the grid keeps its shape. */
+.pilot-tile--empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* The event's mark, centred in the empty cell and deliberately quiet: about 40% of the
+   cell's width, capped on height for the wider 2x2 cells, and faded, so the cell reads as
+   nobody flying rather than as a graphic of its own beside the pilots. `max-*` with
+   `auto` dimensions scales the image keeping its shape, whichever limit binds. */
+.pilot-tile__mark {
+  width: auto;
+  height: auto;
+  max-width: 40%;
+  max-height: 55%;
+  opacity: 0.55;
+  pointer-events: none;
+  user-select: none;
+}
+
+/* The column down the left edge: the identity pill, then the channel, the lap trend and
+   any trap callouts, each a pill of its own and one gap apart. Laid out in flow rather
+   than each placed at its own offset, so an item switched off closes up and no two can
+   touch, which a fixed `top` per item cannot promise. */
+.group-left {
+  position: absolute;
+  z-index: 2;
+  top: var(--tile-inset);
+  left: var(--tile-inset);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 7px;
+}
+
+.group-identity {
+}
+
+.group-identity-inner {
+  --identity-gap: 7px;
+  display: flex;
+  align-items: center;
+  gap: var(--identity-gap);
+  padding: var(--identity-pad);
+  /* Room for the position badge, which is positioned over this pill rather than sitting
+     in it: the pad before it, its 42px, and the pill's own gap after it, so the name sits
+     as far from the badge as every other item sits from the next. */
+  padding-left: calc(var(--identity-pad) + 42px + var(--identity-gap));
+  /* The height the pill has with a 42px circle in it, whether or not one is shown.
+     Without the small headshot the pill shrank to the height of the name -- about 26px
+     around a 42px position badge that then overhung it top and bottom. */
+  min-height: calc(42px + var(--identity-pad) * 2);
+  background: var(--overlay-panel-bg);
+  border-radius: 9999px;
+}
+
+/* A pill that ends in text rather than a circle -- the small headshot and team logo both
+   off -- gets room after it. The 3.5px end pad is sized to let a circle sit snug in the
+   pill's rounded end; against a word it put the last letter on the curve. */
+.group-identity-inner--text-end {
+  padding-right: 16px;
+}
+
+/* The two identity groups, and the reason the pill used to be uneven.
+
+   These were `inline-flex`. An inline-level box sits on a text baseline, so the line box
+   around it reserved room for descenders that nothing here has -- five pixels of empty
+   space under the team logo. That made `.group-team-identity` 47px tall against everyone
+   else's 42, which grew the whole pill to 54 and left the gap under the circles; and
+   because the logo sat at the TOP of its 47px box, it also rode higher than the position
+   badge and headshot beside it.
+
+   Block-level `flex` has no baseline to sit on, so the boxes are the height of their
+   contents, and `align-items: center` puts every circle on one line through the middle.
+   Nothing here needed to be inline in the first place: they are flex items of the pill,
+   which blockifies them anyway. */
+.group-pilot-identity,
+.group-team-identity {
+  display: flex;
+  align-items: center;
+}
+
+.group-pilot-identity-inner,
+.group-team-identity-inner {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+}
+
+.channel {
+  background-color: var(--ov-channel-green);
+  color: white;
+  border-radius: 9999px;
+  padding: 2px 10px;
+}
+
+.team-logo {}
+
+.headshot-large {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  /* 129px: 112 grown by 15%. */
+  width: 129px;
+  height: 129px;
+  pointer-events: none;
+  user-select: none;
+  z-index: 20;
+}
+
+.headshot-large-inner,
+.headshot-large-inner img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+/* The tile paints its team accent behind both badges. It reaches the shared `.ov-avatar`
+   primitive as a custom property rather than a background of its own, so the avatar keeps
+   owning the circle and the image fit and only the COLOUR comes from the tile. */
+.pilot-tile .ov-avatar {
+  --ov-avatar-bg: var(--accent);
+}
+
+.position-badge {
+  position: absolute;
+  z-index: 4;
+  /* Sits inside the identity pill's left end. `1em` used to stand in for the inset here,
+     which was only correct while the two happened to be the same 14px. */
+  top: calc(var(--tile-inset) + var(--identity-pad));
+  left: calc(var(--tile-inset) + var(--identity-pad));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 9999px;
+  background: var(--position-default-bg);
+  color: var(--position-default-text);
+  font-weight: var(--ov-weight-bold);
+  line-height: 1;
+}
+
+.position-1 .position-badge {
+  background: var(--position-leader-bg);
+  color: var(--position-leader-text);
+}
+
+.position-badge-inner {
+  font-size: var(--ov-text-xl);
+  line-height: 1;
+}
+
+.position-badge-ordinal {
+  font-size: var(--ov-text-micro);
+  line-height: 1;
+  vertical-align: super;
+  margin-left: 1px;
+}
+
+/* The pilot's settled result, centred on the tile. The middle of a tile is the one area
+   no other graphic uses -- the identity pill and deltas hold the top corners, the lap
+   list and hero headshot the bottom ones, the splits the bottom edge -- and once a pilot
+   has finished, their video there is a pilot landing. */
+.finish-panel {
+  position: absolute;
+  z-index: 3;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 22px 12px;
+  border: 2px solid var(--accent);
+  border-radius: 14px;
+  background: var(--overlay-panel-bg);
+  white-space: nowrap;
+  text-transform: uppercase;
+}
+
+.finish-panel-title {
+  font-size: var(--ov-text-2xl);
+  font-weight: var(--ov-weight-display);
+  letter-spacing: var(--ov-track-wide);
+  line-height: 1;
+  color: var(--overlay-text);
+}
+
+.finish-panel-time,
+.finish-panel-standing {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  line-height: 1;
+}
+
+.finish-panel-label {
+  font-size: var(--ov-text-medium);
+  font-weight: var(--ov-weight-label);
+  letter-spacing: var(--ov-track-wide);
+  color: var(--overlay-text-muted);
+}
+
+.finish-panel-figure,
+.finish-panel-place {
+  font-size: var(--ov-text-xl);
+  font-weight: var(--ov-weight-bold);
+  color: var(--overlay-text);
+}
+
+.finish-panel-places {
+  font-size: var(--ov-text-xl);
+}
+
+/* A judged race's disqualification, in the penalty red. */
+.finish-panel--disqualified {
+  border-color: var(--ov-penalty);
+}
+
+.finish-panel--disqualified .finish-panel-title {
+  color: var(--ov-penalty);
+}
+
+.pilot-name,
+.team-name {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 0;
+  line-height: 1.2;
+}
+
+.pilot-name-inner,
+.team-name-inner {
+  font-size: var(--ov-text-large);
+  font-weight: var(--ov-weight-label);
+  color: var(--overlay-text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pilot-places,
+.pilot-review-flag {
+  font-size: var(--ov-text-large);
+}
+
+.team-name {}
+.team-name-inner {}
+
+/* Placement only. The circle, the clipping, the background and the image fit all belong
+   to `.ov-avatar` in primitives.css.
+
+   These wrappers used to set a size and clip to it as well, which is how the tile's
+   headshot ended up looking off centre: the box was 3rem and the avatar inside it 48px,
+   so `overflow: hidden` quietly cropped six pixels off the right and bottom of every
+   figure. Nothing about that was visible in the source, because 3rem reads as 48px to
+   anyone who assumes the usual 16px root and this document sets 14px. Two numbers that
+   were meant to be the same number, written in units that disagreed. */
+.headshot-small,
+.team-logo {
+  flex-shrink: 0;
+}
+
+.group-telemetry {
+  position: absolute;
+  inset: 0;
+}
+
+.group-telemetry-inner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+/* Empty until the pilot has a lap time, and then it must not hold a gap in the column. */
+.sparkline:empty {
+  display: none;
+}
+
+.sparkline-svg {
+  color: var(--sparkline-color);
+}
+
+.sparkline-line {
+  opacity: 0.8;
+}
+
+.traps {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.traps-row {
+  display: inline-flex;
+  width: fit-content;
+  align-items: center;
+  gap: 7px;
+  border-radius: 9999px;
+  background: var(--trap-bg);
+  padding: 4px 10px;
+  font-size: var(--ov-text-tiny);
+  color: var(--trap-text);
+}
+
+.traps-label {
+  /* type from .ov-eyebrow */
+}
+
+.traps-divider {
+  color: var(--trap-divider);
+}
+
+.traps-value {
+  color: var(--trap-text);
+}
+
+.sectors {
+  position: absolute;
+  bottom: var(--tile-inset);
+  left: 50%;
+  transform: translateX(-50%);
+  width: 100%;
+  max-width: 504px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  z-index: 1;
+}
+
+.sectors-heading {
+  border-radius: 9999px;
+  background: var(--heading-bg);
+  padding: 4px 10px;
+  font-size: var(--ov-text-micro);
+  letter-spacing: var(--ov-track-wide);
+  color: var(--overlay-text-strong);
+  white-space: nowrap;
+}
+
+.sectors-list {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.sectors-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  border-radius: 9999px;
+  padding: 4px 4px;
+  background: var(--overlay-panel-bg);
+}
+
+.sectors-row-placeholder {
+  background: var(--overlay-panel-bg);
+}
+
+/* 14px, the readability floor: a split is a figure the viewer reads, not a label. */
+.sectors-row-index,
+.sectors-chip {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 9999px;
+  font-size: var(--ov-text-medium);
+  font-weight: var(--ov-weight-bold);
+}
+
+.sectors-row-time {
+  padding-right: 7px;
+  font-size: var(--ov-text-medium);
+}
+
+/* Past SECTOR_PILL_LIMIT sectors: a chip per sector on its tone, then the freshest pill. */
+.sectors-strip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.sectors-chips {
+  display: flex;
+  gap: 3px;
+  border-radius: 9999px;
+  padding: 4px;
+  background: var(--overlay-panel-bg);
+}
+
+/* The sector being flown: hollow, as the "-" is in a pill. */
+.sectors-chip--current {
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.7);
+}
+
+.deltas {
+  position: absolute;
+  top: var(--tile-inset);
+  right: var(--tile-inset);
+  display: inline-flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 84px;
+  /* Sized for the 14px rows: "TO PB" beside "+1:02.050" is ~156px. At the 126px it had
+     for 11px type, a wide value made its label wrap to two lines ("TO / PB"), which also
+     made the panel tall enough to reach the lap list below it. */
+  max-width: 160px;
+}
+
+/* Shown unless the scene sets `showHeadings={false}`. */
+.deltas-heading {
+  width: fit-content;
+  align-self: flex-end;
+  border-radius: 9999px;
+  background: var(--heading-bg);
+  padding: 4px 10px;
+  font-size: var(--ov-text-micro);
+  letter-spacing: var(--ov-track-wide);
+  color: var(--heading-text);
+  white-space: nowrap;
+}
+
+.deltas-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.deltas-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 7px;
+  border-radius: 9999px;
+  background: var(--delta-bg);
+  padding: 4px 4px;
+  width: 100%;
+}
+
+/* 14px, with the value beside it and the lap times below: the figures a viewer reads
+   off a tile during the race, so they are held to the package's readable size (14px on a
+   small screen) rather than the 11px they started at. */
+.deltas-label {
+  padding-left: 7px;
+  font-size: var(--ov-text-medium);
+  letter-spacing: var(--ov-track-wide);
+  color: var(--delta-label-text);
+  white-space: nowrap;
+}
+
+.deltas-value {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  padding: 4px 7px;
+  font-size: var(--ov-text-medium);
+  font-weight: var(--ov-weight-label);
+  min-width: 42px;
+}
+
+.deltas-row-record .deltas-value {
+  background: var(--delta-record-bg);
+  color: var(--delta-record-text);
+}
+
+.deltas-row-regular .deltas-value {
+  background: var(--delta-regular-time-bg);
+  color: var(--delta-regular-time-text);
+}
+
+.deltas-row-leader .deltas-value {
+  background: var(--delta-leader-bg);
+  color: var(--delta-leader-text);
+}
+
+.laps {
+  position: absolute;
+  right: var(--tile-inset);
+  bottom: var(--tile-inset);
+  display: inline-flex;
+  flex-direction: column;
+  min-width: 70px;
+  max-width: 126px;
+}
+
+.laps-heading {
+  margin-bottom: 7px;
+  width: fit-content;
+  align-self: flex-end;
+  border-radius: 9999px;
+  background: var(--heading-bg);
+  padding: 4px 10px;
+  font-size: var(--ov-text-micro);
+  letter-spacing: var(--ov-track-wide);
+  color: var(--heading-text);
+  white-space: nowrap;
+}
+
+/* Current lap counter, e.g. "LAP 3/50". Sits above the LAP TIMES heading, when shown, inside
+   `.laps` rather than in the sector band, because that band is hidden entirely at
+   events with no sector timing -- which is the common case, not the exception. */
+/* The counter and, in a judged race, the penalty chips beside it. Right-aligned like the
+   lap list under it; wider than the list with chips in it, so it grows leftwards. */
+.laps-counter-line {
+  margin-bottom: 5px;
+  width: max-content;
+  align-self: flex-end;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.laps-counter {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  border-radius: 9999px;
+  background: var(--heading-bg);
+  padding: 3px 10px;
+  white-space: nowrap;
+}
+
+.laps-counter-label {
+  font-size: var(--ov-text-micro);
+  letter-spacing: var(--ov-track-wide);
+  color: var(--heading-text);
+}
+
+.laps-counter-value {
+  font-size: var(--ov-text-medium);
+  font-weight: var(--ov-weight-bold);
+  line-height: 1;
+  color: var(--overlay-text-strong);
+}
+
+/* A pilot who has completed the full distance holds at the total (50/50). Dimmed so
+   it reads as done rather than as a pilot still circulating. */
+.laps-counter-finished .laps-counter-value {
+  opacity: 0.65;
+}
+
+/* Not yet on a timed run: still on the grid, or (qualifying) holding for clear air.
+   The counter shows an en-dash rather than "1", dimmed like a finished pilot. */
+.laps-counter-grid .laps-counter-value {
+  opacity: 0.5;
+}
+
+/* Pill-shaped and the counter's size, so the two read as one line. */
+.laps-counter-penalty {
+  border-radius: 9999px;
+  padding: 3px 9px;
+  font-size: var(--ov-text-medium);
+}
+
+.laps-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.laps-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  border-radius: 9999px;
+  padding: 1px 4px;
+  background: var(--lap-row-bg);
+  width: 100%;
+}
+
+.laps-row-pending {
+  background: var(--lap-row-bg);
+}
+
+.laps-index {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 21px;
+  height: 21px;
+  border-radius: 9999px;
+  font-size: var(--ov-text-micro);
+  color: var(--lap-index-text);
+  background: var(--lap-index-bg);
+}
+
+.laps-row-regular .laps-index,
+.laps-row-personal-best .laps-index,
+.laps-row-record .laps-index {
+  background: var(--lap-index-bg);
+  color: var(--lap-index-text);
+}
+
+.laps-row-pending .laps-index {
+  background: var(--lap-empty-bg);
+  color: var(--lap-index-text);
+}
+
+.laps-index-empty {
+  background: var(--lap-empty-bg);
+  color: var(--lap-index-text);
+}
+
+.laps-time {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding-right: 7px;
+  padding-left: 7px;
+  min-width: 42px;
+  font-size: var(--ov-text-medium);
+  /* The delta values' weight. `.ov-figure` sets 400, and beside the 600 deltas the lap
+     times read as the lighter, lesser figures when they are the same kind of number. */
+  font-weight: var(--ov-weight-label);
+  border-radius: 9999px;
+  background: var(--lap-time-regular-bg);
+  color: var(--lap-time-regular-text);
+}
+
+.laps-row-record .laps-time {
+  background: var(--lap-time-record-bg);
+  color: var(--lap-time-record-text);
+}
+
+.laps-row-personal-best .laps-time {
+  background: var(--lap-time-personal-best-bg);
+  color: var(--lap-time-personal-best-text);
+}
+
+.laps-row-pending .laps-time {
+  background: var(--lap-time-pending-bg);
+  color: var(--lap-time-pending-text);
+}
+
+/* A lap a judged race's penalty says doesn't count: still shown, crossed through. */
+.laps-row-struck .laps-time {
+  background: var(--lap-time-pending-bg);
+  color: var(--lap-time-pending-text);
+  text-decoration: line-through;
+}
+
+.laps-time-placeholder {
+  background: var(--lap-time-pending-bg);
+  color: var(--lap-time-pending-text);
+}
+
+
+}

@@ -1,0 +1,98 @@
+{
+  "source": { "kind": "race-frame" },
+  "race": { "ref": { "round": 1, "heat": 1 }, "label": "Heat 1/1", "className": "FPV", "state": "racing", "startedAtMs": 1766834117676 },
+  "entrants": [
+    {
+      "ref": 1,
+      "callsign": "Team 1",
+      "name": "Team 1",
+      "number": "1",
+      "frequencyMhz": 5658,
+      "position": 1,
+      "startedAtMs": null,
+      "scoredLaps": 1,
+      "totalSeconds": 87.417179,
+      "didNotStart": false,
+      "laps": [
+        { "number": 1, "seconds": 87.417179, "counts": true, "sectors": [{ "number": 1, "seconds": 13.556893 }, { "number": 2, "seconds": 27.038209 }, { "number": 3, "seconds": 23.185937 }, { "number": 4, "seconds": 11.401077 }, { "number": 5, "seconds": 10.744608 }] }
+      ],
+      "speedTraps": [
+        { "number": 1, "lapStart": 1, "lapFinish": 1, "kph": 26.555 },
+        { "number": 2, "lapStart": 1, "lapFinish": 1, "kph": 13.314 },
+        { "number": 3, "lapStart": 1, "lapFinish": 1, "kph": 15.527 },
+        { "number": 4, "lapStart": 1, "lapFinish": 1, "kph": 31.576 },
+        { "number": 5, "lapStart": 1, "lapFinish": 1, "kph": 33.505 }
+      ],
+      "pitStops": []
+    },
+    {
+      "ref": 2,
+      "callsign": "Team 2",
+      "name": "Team 2",
+      "number": "2",
+      "frequencyMhz": 5695,
+      "position": 2,
+      "startedAtMs": null,
+      "scoredLaps": 1,
+      "totalSeconds": 88.254157,
+      "didNotStart": false,
+      "laps": [
+        { "number": 1, "seconds": 88.254157, "counts": true, "sectors": [{ "number": 1, "seconds": 13.480154 }, { "number": 2, "seconds": 26.988834 }, { "number": 3, "seconds": 23.006382 }, { "number": 4, "seconds": 11.473085 }, { "number": 5, "seconds": 11.007412 }] }
+      ],
+      "speedTraps": [
+        { "number": 1, "lapStart": 1, "lapFinish": 1, "kph": 26.706 },
+        { "number": 2, "lapStart": 1, "lapFinish": 1, "kph": 13.339 },
+        { "number": 3, "lapStart": 1, "lapFinish": 1, "kph": 15.648 },
+        { "number": 4, "lapStart": 1, "lapFinish": 1, "kph": 31.378 },
+        { "number": 5, "lapStart": 1, "lapFinish": 1, "kph": 32.705 }
+      ],
+      "pitStops": []
+    },
+    {
+      "ref": 4,
+      "callsign": "Team 4",
+      "name": "Team 4",
+      "number": "3",
+      "frequencyMhz": 5917,
+      "position": 3,
+      "startedAtMs": null,
+      "scoredLaps": 1,
+      "totalSeconds": 88.932933,
+      "didNotStart": false,
+      "laps": [
+        { "number": 1, "seconds": 88.932933, "counts": true, "sectors": [{ "number": 1, "seconds": 13.387554 }, { "number": 2, "seconds": 27.030392 }, { "number": 3, "seconds": 22.90487 }, { "number": 4, "seconds": 11.519273 }, { "number": 5, "seconds": 11.17761 }] }
+      ],
+      "speedTraps": [
+        { "number": 1, "lapStart": 1, "lapFinish": 1, "kph": 26.891 },
+        { "number": 2, "lapStart": 1, "lapFinish": 1, "kph": 13.318 },
+        { "number": 3, "lapStart": 1, "lapFinish": 1, "kph": 15.717 },
+        { "number": 4, "lapStart": 1, "lapFinish": 1, "kph": 31.252 },
+        { "number": 5, "lapStart": 1, "lapFinish": 1, "kph": 32.207 }
+      ],
+      "pitStops": []
+    },
+    {
+      "ref": 3,
+      "callsign": "Team 3",
+      "name": "Team 3",
+      "number": "4",
+      "frequencyMhz": 5880,
+      "position": 4,
+      "startedAtMs": null,
+      "scoredLaps": 1,
+      "totalSeconds": 89.802766,
+      "didNotStart": false,
+      "laps": [
+        { "number": 1, "seconds": 89.802766, "counts": true, "sectors": [{ "number": 1, "seconds": 12.954527 }, { "number": 2, "seconds": 27.073819 }, { "number": 3, "seconds": 22.802012 }, { "number": 4, "seconds": 11.592975 }, { "number": 5, "seconds": 11.472826 }] }
+      ],
+      "speedTraps": [
+        { "number": 1, "lapStart": 1, "lapFinish": 1, "kph": 27.79 },
+        { "number": 2, "lapStart": 1, "lapFinish": 1, "kph": 13.297 },
+        { "number": 3, "lapStart": 1, "lapFinish": 1, "kph": 15.788 },
+        { "number": 4, "lapStart": 1, "lapFinish": 1, "kph": 31.053 },
+        { "number": 5, "lapStart": 1, "lapFinish": 1, "kph": 31.378 }
+      ],
+      "pitStops": []
+    }
+  ]
+}

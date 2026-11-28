@@ -1,0 +1,71 @@
+"use strict";
+
+const express = require("express");
+const { createImageUploadHandler, sendImage } = require("./imageFiles");
+const { byId, fail, getById } = require("./shared");
+const { normalizeTrackAspect } = require("../services/trackShape");
+
+// /api/events/:id/track: an event's track map, traced on its Track map page
+// (docs/track-map-calculations.md, "The graphics"). The active event's track is on the feed as
+// `event.track`, so a change to it republishes the event.
+module.exports = function createTracksRouter(deps) {
+  const { raceStore, syncEventState, trackLayoutDir } = deps;
+  const router = express.Router();
+  router.use("/api/events/:id/track", express.json({ limit: "20mb" }));
+
+  // Republishes the event when it is the active one, whose track the overlay draws.
+  const republish = (id) => {
+    if (id === raceStore.resolveEventId()) syncEventState(raceStore.getEvent(id));
+  };
+
+  // What the tracing page edits: the points, the sector timers, the drawing area's aspect (null
+  // until a layout or a first save sets it) and whether a layout image is stored.
+  const trackView = (id) => {
+    if (!raceStore.getEvent(id)) return null;
+    const track = raceStore.getEventTrack(id);
+    return {
+      points: track?.points || [],
+      sectorTimers: track?.sectorTimers || [],
+      aspect: track?.aspect ?? null,
+      layout: Boolean(track?.layoutExt),
+    };
+  };
+
+  router
+    .route("/api/events/:id/track")
+    .get(getById({ get: trackView, list: (req, res) => fail(res, "Missing event id"), notFound: "Event not found" }))
+    .put(
+      byId("event", (id, body) => {
+        raceStore.saveEventTrack(id, body);
+        republish(id);
+        return trackView(id);
+      })
+    );
+
+  const uploadLayout = createImageUploadHandler({
+    kind: "event",
+    dir: trackLayoutDir,
+    exists: (id) => Boolean(raceStore.getEvent(id)),
+    onSaved: (id, ext, body) => {
+      raceStore.setEventTrackLayout(id, ext, body.aspect);
+      republish(id);
+    },
+  });
+
+  router
+    .route("/api/events/:id/track/layout")
+    .get((req, res) => sendImage(trackLayoutDir(), req.params.id, res))
+    // `{ imageData, aspect }`: the aspect is checked before the file is written, so a bad one
+    // leaves the stored layout as it was.
+    .post((req, res) => {
+      try {
+        normalizeTrackAspect(req.body?.aspect);
+      } catch (error) {
+        fail(res, error);
+        return;
+      }
+      uploadLayout(req, res);
+    });
+
+  return router;
+};

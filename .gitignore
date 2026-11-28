@@ -1,0 +1,131 @@
+###############################
+# GENERAL
+###############################
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+# Logs
+logs/
+*.log
+*.log.*
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Env
+.env
+.env.*
+!.env.example
+!frontend/.env.development.example
+!frontend/.env.production.example
+
+# Repomix outputs
+*.repomixignore
+repomix-output.*
+repomix-output/
+*repomix*.xml
+*repomix*.txt
+
+###############################
+# NEXT.JS
+###############################
+.next/
+out/
+.vercel/
+
+# Next.js build/cache
+.next/
+out/
+.cache/
+
+###############################
+# ELECTRON
+###############################
+# Output of electron-builder
+electron/dist/
+# Written by electron/scripts/thirdPartyNotices.js and stageServer.js on each dist
+electron/notices/
+electron/staging/
+electron/win-unpacked/
+electron/linux-unpacked/
+electron/mac/
+electron/mac-arm64/
+electron/build/
+**/*.exe
+**/*.dll
+**/*.pak
+**/*.asar
+
+# Electron logs and cache
+electron/*.log
+electron/installer/
+
+###############################
+# BUILD ARTIFACTS
+###############################
+dist/
+build/
+*/dist/
+*/build/
+
+# Production bundles
+*.js.map
+*.min.js
+*.min.css
+
+###############################
+# EDITOR / IDE
+###############################
+.vscode/
+.vscode-test/
+.idea/
+*.iml
+.obsidian/
+
+###############################
+# OPTIONAL LOCAL FILES
+###############################
+# Ignore any local data, captures, JSON files used for testing
+testData/
+# This machine's settings, written by the Dashboard's saves; a fresh one runs on the defaults
+server/config.json
+# Allow project configs/lockfiles to be committed; only ignore machine-specific overrides
+*.local.json
+*.local-*.json
+# This machine's database and its images, recordings and logs: real events and people. A fresh
+# clone starts empty; the demo's files are in server/assets/.
+data/
+# The voice program's Python environment and the models it is pointed at
+voice/.venv/
+voice/models/
+__pycache__/
+
+###############################
+# MISC
+###############################
+.tmp/
+temp/
+coverage/
+.cache/
+.eslintcache
+stylelintcache
+
+# Overlay screenshots and Playwright run artefacts
+.screenshots/
+.playwright/
+e2e-build/
+playwright-report/
+
+# VitePress's build cache for the user guide
+guide/.vitepress/cache/
+# The packages the built user guide ships, written by its build for the licence notices
+guide/.vitepress/shipped-packages.json
+
+# Claude Code: personal settings (the shared .claude/settings.json is tracked)
+.claude/settings.local.json

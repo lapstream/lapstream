@@ -1,0 +1,62 @@
+import { Eraser, Undo2 } from "lucide-react";
+import { Button } from "../ui/button";
+import { fileClass } from "../ui/input";
+import { Segmented } from "../ui/segmented";
+
+const TOOLS = [
+  ["points", "Points"],
+  ["timers", "Sector timers"],
+];
+
+// The tracing tools above the canvas: what a click places (`tool`), choosing the layout image,
+// fading it back, Undo and Clear. `track` is useTrackEditor's.
+export default function TraceToolbar({ track, tool, onTool, fade, onFade }) {
+  // Clears every point and sector timer, after asking; Undo brings them back.
+  const clear = () => {
+    if (!window.confirm("Clear every point and sector timer of this track?")) return;
+    track.remember();
+    track.edit({ points: [], sectorTimers: [] });
+  };
+
+  return (
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+      <Segmented label="Tool" options={TOOLS} value={tool} onChange={onTool} />
+      <label className="flex items-center gap-2 text-sm text-muted-foreground">
+        Layout image
+        <input
+          type="file"
+          accept="image/png,image/jpeg,image/webp"
+          className={fileClass}
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            if (file) track.chooseLayout(file);
+            e.target.value = "";
+          }}
+        />
+      </label>
+      <label className="flex items-center gap-2 text-sm text-muted-foreground">
+        Fade
+        <input
+          type="range"
+          min={0.1}
+          max={1}
+          step={0.05}
+          value={fade}
+          disabled={!track.layoutUrl}
+          onChange={(e) => onFade(Number(e.target.value))}
+          className="w-32 accent-primary disabled:opacity-45"
+        />
+      </label>
+      <div className="ml-auto flex gap-2">
+        <Button onClick={track.undo} disabled={!track.canUndo}>
+          <Undo2 size={14} aria-hidden="true" />
+          Undo
+        </Button>
+        <Button tone="danger" onClick={clear} disabled={!track.trace.points.length && !track.trace.sectorTimers.length}>
+          <Eraser size={14} aria-hidden="true" />
+          Clear
+        </Button>
+      </div>
+    </div>
+  );
+}

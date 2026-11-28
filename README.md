@@ -1,0 +1,177 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="brand/lapstream-logo-on-dark.svg">
+    <img alt="Lapstream" src="brand/lapstream-logo-on-light.svg" width="320">
+  </picture>
+</p>
+
+<h3 align="center">Timing, formats and broadcast graphics for drone-racing events.</h3>
+
+<p align="center">
+  Run the race, run the format, and put it all on the stream, from one laptop at the side of the track.
+</p>
+
+<p align="center">
+  <img alt="Status: pre-alpha" src="https://img.shields.io/badge/status-pre--alpha-FF5CA8?style=flat-square">
+  <img alt="Windows" src="https://img.shields.io/badge/platform-Windows-35D0E5?style=flat-square">
+  <img alt="License: AGPL-3.0-or-later" src="https://img.shields.io/badge/license-AGPL--3.0--or--later-FFB547?style=flat-square">
+</p>
+
+![The six-pilot overlay scene over race video: each pilot's tile with their place, laps and gap, the race's progress and status along the top, and the fastest laps, a battle and the sponsors along the foot](docs/screenshots/overlay-scene.jpg)
+
+<p align="center">
+  <a href="#what-it-does">What it does</a> ·
+  <a href="#status">Status</a> ·
+  <a href="#install">Install</a> ·
+  <a href="#run-from-source">Run from source</a> ·
+  <a href="#contributing">Contributing</a> ·
+  <a href="#licence-and-credits">Licence</a>
+</p>
+
+> [!WARNING]
+> **Lapstream is pre-alpha.** An earlier version ran the overlays at a real event, alongside
+> another timing system; its own timing hasn't been used at an event yet. It changes quickly, data
+> isn't kept between versions, and some of what's listed below is half built. Try it on a test
+> event first.
+
+## What it does
+
+Lapstream is built for the people running a drone-racing event: the race director, the person
+on the stream, and the organiser putting the results together afterwards.
+
+**Timing.** Lapstream times races itself with **race control** on an ImmersionRC LapRF 8-Way:
+staging, start tones, crossings, and lap corrections on a timeline, each change kept on top of
+the timer's own data and undoable. A made-up timer lets you try all of it with no hardware.
+Events that already run another timing system can use Lapstream for formats and overlays
+alongside it: a small bridge writes that system's races as **race frames**, a short JSON
+format, to a file or a URL, and Lapstream reads them. A recorded event replays the same way.
+
+**Formats, nearly any you can think of.** Most race software offers a list of formats to pick
+from. Lapstream lets you draw your own: an event's format is a graph of building blocks
+(qualifying rounds, ranking groups, brackets, finals) wired together however your event runs.
+Seed a bracket from several qualifying groups, run classes side by side, carry qualifying on into
+a later session, or follow a rule book exactly: the FAI and MultiGP double-elimination brackets
+are built in, transcribed from their rule books. It doesn't cover everything yet (team relays
+and triple elimination are still to come), but the aim is that any format an organiser can
+describe, Lapstream can run. Races fill the format's slots as they're run, so the standings, the
+next heat's line-up and each pilot's route through the event are always current.
+
+![The Format page's canvas: twelve pilots drawn into three qualifying heats, then MultiGP's double elimination and the event result, played through by a dry run](docs/screenshots/format-canvas.png)
+
+**Broadcast graphics.** Twenty-five overlays for OBS (a timing tower, leaderboards, a live track
+map, gap graphs, brackets, pace cards, pilot grids over the video wall) each opened from a URL
+you paste into a browser source. The server works out every figure, so all of them agree. The
+styling is a CSS file per event, and each event brings its own logo and sponsors.
+
+**And around it:** a commentary ticker with an optional spoken voice, judging with flags and
+penalties, pilot and team records, and a user guide built into the app.
+
+![The Race control page as a race ends: each pilot's signal and laps on a timeline, with the results, the next race and the checks beside it](docs/screenshots/race-control.png)
+
+## Status
+
+| Area | Status |
+|---|---|
+| Race control on a LapRF 8-Way (version 1) | ✅ tested indoors · outdoor use and version 2 untested |
+| Other timers: RotorHazard, FPVGate | ⬜ |
+| Alongside another timing system, reading its race frames from a file or URL | ✅ · needs a bridge for that system |
+| Replaying a recorded event | ✅ |
+| Formats: qualifying, ranking groups, FAI and MultiGP double elimination, single elimination | ✅ |
+| Formats: team relays, triple elimination | ⬜ |
+| Overlays for OBS, per-event styling, logos and sponsors | ✅ |
+| Live track map | ✅ · one timing point per lap limits how smoothly pilots move |
+| Commentary ticker and spoken voice | ✅ · still being tuned by ear |
+| Judging: flags, penalties, judges' sign-in | 🚧 · race recording on hold, results not yet signed off as final |
+| User guide in the app | 🚧 · the tutorial, the Format page's reference, a glossary and a first explanation written; how-to guides to come |
+| Windows installer | ✅ · not code-signed yet |
+| macOS and Linux | ⬜ · untested |
+
+<sub>✅ works today · 🚧 partly built · ⬜ not started</sub>
+
+**Next:** hardening the LapRF support, the standard timer at larger events, then RotorHazard
+and FPVGate, so clubs can race on timers they can afford. The rest of the open work is in
+[TODO.md](TODO.md).
+
+## Install
+
+Download the Windows installer from the [releases page](../../releases). Lapstream runs on the
+laptop at the track; the dashboard and overlays open in a browser on that laptop or any device
+on the same network.
+
+1. Run the installer. **Windows SmartScreen warns about an unknown publisher**, because the
+   installer isn't code-signed yet: click **More info**, then **Run anyway**.
+2. Start Lapstream and click **Start**. Allow it through Windows Firewall if asked, so other
+   devices on the network can reach it.
+3. Open the dashboard. The first time, set the admin password with the set-up code shown in
+   the Lapstream window.
+4. Click **Try the demo** on the dashboard. It makes a demo event with twelve made-up pilots in
+   four teams, their first qualifying round already raced, and starts race control on a made-up
+   timer for the next: click **Start the race** and the laps come in.
+
+The user guide's [tutorial](guide/tutorial/index.md) (also under **Guide** in the app) walks
+through racing the demo, then setting up an event of your own.
+
+**Upgrading.** While Lapstream is pre-alpha, a new version may not read an older version's data.
+Before upgrading, back up the data folder, `%APPDATA%\lapstream-electron\data`.
+
+## Run from source
+
+You need [Node.js](https://nodejs.org/) 22.19 (see `.nvmrc`) and Windows; macOS and Linux may
+work but are untested.
+
+```sh
+npm install
+npm --prefix server install
+npm --prefix frontend install
+npm --prefix electron install
+npm --prefix guide install
+
+npm run dev        # the dashboard on http://localhost:3000, the server on 3001
+npm run test:all   # the server's and the frontend's tests
+npm run dist       # the Windows installer, into electron/dist/
+```
+
+[docs/README.md](docs/README.md) indexes the developer docs: the architecture, the overlays,
+the timing feeds, and the decided designs behind each part.
+
+## How it's built
+
+A Node.js server (Express, WebSockets, SQLite) takes timing in from each source, turns it into
+one shape of race, and calculates every figure. A React admin app and the overlays read that
+over WebSockets, and Electron packages both for Windows. The user guide is VitePress, and the
+commentary voice a small Python program.
+
+## Contributing
+
+People and coding agents work to the same rules, so read [AGENTS.md](AGENTS.md) first. The
+short version:
+
+- **The server calculates; overlays only display.** A figure worked out in an overlay will
+  drift from the same figure in another.
+- **No real people's data and no borrowed assets.** Test data uses made-up pilots, and every
+  image or logo added says where it came from.
+- **Sign off your commits** (`git commit -s`), under the
+  [Developer Certificate of Origin](https://developercertificate.org/); see
+  [CONTRIBUTING.md](CONTRIBUTING.md). You keep the copyright on your changes.
+
+Building a timer or race software? [docs/connecting-a-timer.md](docs/connecting-a-timer.md)
+says how to connect it to Lapstream, and what to send.
+
+Found a bug or have an idea? Open an issue. A security problem goes to the repository's private
+security advisories instead.
+
+## Licence and credits
+
+Lapstream is free software under the
+[GNU Affero General Public License, version 3 or later](LICENSE), with the additional terms in
+[NOTICE.md](NOTICE.md): a modified version must be marked as changed, and may not use the
+Lapstream name or logo. Copyright © 2025 Karl Payne and contributors. The user guide
+(`guide/`) is under [CC BY 4.0](guide/LICENSE), so clubs can adapt it for their own handbooks.
+
+The overlays' background is a photograph by Karl Payne of the quarry that hosted the British
+Championships 2026. The demo event's pilots, teams and sponsors, and their pictures, are made
+up. Fonts are under the SIL Open Font License.
+
+Lapstream is an independent project, not affiliated with or endorsed by ImmersionRC,
+RotorHazard, MultiGP, the FAI or the OBS Project. Their names are used only to say what
+Lapstream works with, and belong to their owners.

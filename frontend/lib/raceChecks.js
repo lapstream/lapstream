@@ -1,0 +1,49 @@
+import { channelListText } from "./frequencyCatalog";
+import { focusOf } from "./raceLanes";
+import { formatRaceTime, formatSpan } from "./raceTimeline";
+
+// The race's checks as the Race control page and the race bar show them
+// (server/services/timing/raceChecks.js works them out): what each says, where a click on one
+// goes, and which laps they flag. A lap runs from the crossing before it, as on the timeline.
+
+// The few seconds before a pilot's last counted crossing, and the 40 after, where a missed
+// finish would be.
+const BEFORE_LAST_MS = 6000;
+const AFTER_LAST_MS = 40000;
+
+const laneOf = (lanes, pilotId) => lanes.find((lane) => lane.seat.pilotId === pilotId);
+const whoIs = (seat) => seat.callsign || seat.name || `Pilot ${seat.pilotId}`;
+
+// What a check says, from its figures and the pilot's seat (`seat`: callsign, name,
+// frequencyMhz).
+export function checkText(check, seat, toneAtMs) {
+  const who = whoIs(seat);
+  const channel = channelListText([seat.frequencyMhz]);
+  if (check.kind === "not-seen") return `${who} isn't seen on ${channel} yet. Check their video transmitter is on, and on ${channel}.`;
+  if (check.kind === "short-lap") return `${who}: lap ${check.lap} is ${formatSpan(check.lapMs)}, under half the usual lap of ${formatSpan(check.usualMs)}. A false crossing may have split it.`;
+  if (check.kind === "long-lap") return `${who}: lap ${check.lap} is ${formatSpan(check.lapMs)}, against a usual lap of ${formatSpan(check.usualMs)}. A crossing may have been missed.`;
+  if (check.atMs === null) return `${who} has no crossings counted.`;
+  return `${who} didn't finish: the last crossing counted on ${channel} was at ${formatRaceTime(check.atMs - toneAtMs, 2)}.`;
+}
+
+// Where a click on a check goes ({ selected, cell, view }), or null for one with nowhere to go
+// (a pilot not seen, before the start): a flagged lap selected and shown; for a pilot who didn't
+// finish, the empty cell after their last lap, and the timeline from just before it.
+export function checkFocus(check, lanes, toneAtMs) {
+  const lane = laneOf(lanes, check.pilotId);
+  if (!lane || check.kind === "not-seen") return null;
+  if (check.kind === "no-finish") {
+    const fromMs = check.atMs ?? toneAtMs;
+    return { selected: null, cell: { receiver: lane.receiver, col: lane.flags.length }, view: [fromMs - BEFORE_LAST_MS, fromMs + AFTER_LAST_MS] };
+  }
+  const flag = lane.flags[check.lap];
+  if (!flag) return null;
+  const selected = { receiver: lane.receiver, key: flag.key };
+  return { selected, cell: null, view: focusOf(lanes, selected, toneAtMs) };
+}
+
+// The laps the waiting checks flag, by `${pilotId}:${lap}`, with the check's level (bad or
+// warn). A check marked fine flags nothing.
+export function flaggedLaps(checks) {
+  return new Map(checks.filter((check) => check.lap !== undefined && !check.fine).map((check) => [`${check.pilotId}:${check.lap}`, check.level]));
+}

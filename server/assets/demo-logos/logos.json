@@ -1,0 +1,40 @@
+{
+  "logo": {
+    "file": "event.png",
+    "name": "Lapstream"
+  },
+  "sponsors": [
+    {
+      "file": "northwind-props.png",
+      "name": "Northwind Props"
+    },
+    {
+      "file": "copperline-cells.png",
+      "name": "Copperline Cells"
+    },
+    {
+      "file": "skyhook-frames.png",
+      "name": "Skyhook Frames"
+    },
+    {
+      "file": "fieldfare-motors.png",
+      "name": "Fieldfare Motors"
+    },
+    {
+      "file": "quillmoor-radios.png",
+      "name": "Quillmoor Radios"
+    },
+    {
+      "file": "stonechat-video.png",
+      "name": "Stonechat Video"
+    },
+    {
+      "file": "fernlowe-antennas.png",
+      "name": "Fernlowe Antennas"
+    },
+    {
+      "file": "brackenloft-electronics.png",
+      "name": "Brackenloft Electronics"
+    }
+  ]
+}

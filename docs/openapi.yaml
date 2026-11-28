@@ -1,0 +1,4652 @@
+openapi: 3.0.3
+info:
+  title: Lapstream API
+  version: "1.0.0"
+  description: >
+    Every route needs a sign-in (docs/design/logins.md) unless it is marked open (`security: []`):
+    the overlays' reads and signing in itself. The levels are judge, head judge and admin, each
+    allowed what the ones below it are; which level each route needs is the table in
+    server/routes/access.js, and a route it doesn't list needs an admin. A browser carries its
+    session in the `rd_session` cookie; a device sends the token from a `device: true` sign-in
+    as a bearer header. Without a sign-in a route answers 401 (`SIGN_IN_REQUIRED`, or
+    `SETUP_REQUIRED` before the first admin password is set); a sign-in at too low a level
+    gets 403 (`FORBIDDEN`).
+servers:
+  - url: http://{host}:{port}
+    variables:
+      host:
+        default: localhost
+      port:
+        default: "3001"
+security:
+  - session: []
+  - bearer: []
+
+paths:
+  /api/auth/session:
+    get:
+      summary: Who is signed in on this browser or device, and whether the admin password needs setting
+      security: []
+      responses:
+        "200":
+          description: The session, or null when nobody is signed in
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      signedIn:
+                        nullable: true
+                        allOf: [{ $ref: "#/components/schemas/SignedIn" }]
+                      setupRequired: { type: boolean }
+                  error: { nullable: true }
+
+  /api/auth/sign-in:
+    post:
+      summary: Sign in with a name and the password for a level
+      description: >
+        The password decides the level. A browser gets the session as the `rd_session` cookie;
+        with `device: true` the token comes back in the body instead, to send as a bearer header.
+        A session ends after 6 hours without a request, on sign-out, or when its level's password
+        changes.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, password]
+              properties:
+                name: { type: string, maxLength: 40 }
+                password: { type: string }
+                device: { type: boolean }
+            example: { name: Jo, password: judge-pass }
+      responses:
+        "200":
+          description: Signed in
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    allOf: [{ $ref: "#/components/schemas/SignedIn" }]
+                    properties:
+                      token: { type: string, description: "Only for `device: true`" }
+                  error: { nullable: true }
+        "400": { description: "No name, or one over 40 characters" }
+        "401": { description: "A password no level has (`WRONG_PASSWORD`), or no admin password yet (`SETUP_REQUIRED`)" }
+
+  /api/auth/sign-out:
+    post:
+      summary: End this browser's or device's session
+      security: []
+      responses:
+        "200": { description: Signed out (also when nobody was signed in) }
+
+  /api/auth/setup:
+    post:
+      summary: Set the first admin password with the one-time set-up code, and sign in as the admin
+      description: >
+        The code is printed by the server when it starts with no admin password, and by
+        `npm --prefix server run reset-admin`; the Electron launcher shows it. Case and the dash
+        don't matter.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code, name, password]
+              properties:
+                code: { type: string, example: ABCD-EFGH }
+                name: { type: string }
+                password: { type: string, minLength: 6 }
+      responses:
+        "200": { description: The admin password is set and the caller signed in, as for sign-in }
+        "400": { description: "No name, or a password under 6 characters" }
+        "401": { description: "Not the set-up code (`WRONG_CODE`)" }
+        "409": { description: "The admin password is already set" }
+
+  /api/auth/passwords:
+    get:
+      summary: Which levels have a password (admin)
+      responses:
+        "200":
+          description: One flag per level
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: "#/components/schemas/PasswordsSet" }
+                  error: { nullable: true }
+
+  /api/auth/passwords/{level}:
+    put:
+      summary: Set a level's password (admin)
+      description: >
+        Ends every session at that level, except the caller's own. No two levels may share a
+        password, since the password decides the level at sign-in.
+      parameters:
+        - name: level
+          in: path
+          required: true
+          schema: { type: string, enum: [judge, headJudge, admin] }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [password]
+              properties:
+                password: { type: string, minLength: 6 }
+      responses:
+        "200":
+          description: Which levels now have a password
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: "#/components/schemas/PasswordsSet" }
+                  error: { nullable: true }
+        "400": { description: "Under 6 characters, or already another level's password" }
+        "404": { description: "No such level" }
+
+  /api/status:
+    get:
+      summary: Current adapter status and active source configuration
+      security: []
+      responses:
+        "200":
+          description: Status payload
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StatusResponse"
+
+  /api/readiness:
+    get:
+      summary: Whether the active event is ready to race, and what needs someone
+      description: >
+        The Dashboard's lists and setup steps (docs/plans/dashboard-and-navigation.md), worked out
+        from what the server holds: `{ event: { id, name, organiser, location }, ready, attention,
+        steps, receivers }`. `ready` has a line per area, always
+        in this order: format, pilots, track, timing, timer (only while race control is the source),
+        judging, commentary. `attention` has only what has arrived during the event and asks for
+        someone: aliases (feed names to match) and flags (waiting for the head judge, at a judged
+        event). Each line is
+        `{ key, level, text, page }`, with `label` too on a ready line: `level` is ok, warn, bad, or off
+        (not used at this event, nothing wrong); `text` is the line in words; `page` names the admin
+        page that deals with it (format, pilots, aliases, track, timing, judging, judging-setup,
+        commentary, events, program, race-control). `steps` are the five steps of setting up, shown before the first
+        race: event, pilots, format, timing, race, each `{ key, title, state, text, detail, page,
+        next }`, `state` done, current (the first not done) or todo, and `next` what to do on the
+        current one (null on the others). `receivers` is each of race control's receivers as
+        `{ inUse, background }` while it runs a timer, else null. `event` is null, and the lists
+        empty, with no active event. Admin only.
+      responses:
+        "200":
+          description: The summary
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DataResponse" }
+
+  /api/event-progress:
+    get:
+      summary: How far the active event's format has got
+      description: >
+        For the Dashboard (docs/plans/dashboard-and-navigation.md, "The Dashboard, second
+        version"): `{ phase, sessions, racesRun, lapsFlown }`. `phase` is setup until a race of the
+        format has run, then racing. `sessions` follow the format's running order, each `{ name,
+        open, shape, run, state, rows }`: `open` a session that repeats until it is stopped, `shape`
+        its races in words (never a total for an open session: "6 races a round, until it is
+        stopped"), `run` its races run, `state` done, now or todo, and `rows` its races by round,
+        `[{ label, races: [{ code, state }] }]`, a race's `state` run, next, todo, maybe (only if
+        needed) or skipped. An open session holds only its rounds so far and the next. `lapsFlown`
+        counts every pilot's credited laps at the event. No format: setup, and the rest empty.
+        Admin only.
+      responses:
+        "200":
+          description: The progress
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DataResponse" }
+
+  /healthz:
+    get:
+      summary: Liveness probe
+      security: []
+      responses:
+        "200":
+          description: Health payload
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthResponse"
+
+  /api/feed:
+    get:
+      summary: Normalized data feed (full payload)
+      responses:
+        "200":
+          description: Normalized data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FeedResponse"
+
+  /api/judging/flags:
+    post:
+      summary: Create judging flag
+      description: >
+        A flag counts while a race runs and for 10 seconds after its checkered, on that race,
+        by the server's clock when it arrives (server/services/flagWindow.js); its event,
+        session and `heatId` are that race's. Refused (409) outside that window (`NO_RACE`),
+        in a race that isn't judged (`NOT_JUDGED`, set on its format group), and for a
+        pilot not in that race (`NOT_IN_RACE`), which the panel can be showing once the next
+        race is loaded. A second flag on the same pilot from the same sign-in within 200ms is
+        the same press, and answers with the first flag.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/JudgingEventCreate"
+      responses:
+        "200":
+          description: Judging event created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JudgingEventResponse"
+              example:
+                data:
+                  id: 124
+                  eventId: 1
+                  sessionId: 2
+                  heatId: 31
+                  pilotId: 19
+                  lapIdx: 2
+                  timestamp: 1732531214123
+                  reason: Mis-trigger
+                  severity: null
+                  status: flagged
+                  createdBy: Judge A
+                  createdAt: "2026-01-10T12:00:00.000Z"
+                  updatedAt: "2026-01-10T12:00:00.000Z"
+                  resolvedBy: null
+                  resolvedAt: null
+                  note: null
+                  clipViewed: 0
+                  clipStatus: pending
+                  clipPath: null
+                  clipError: null
+                  clipStartMs: 1732531204123
+                  clipEndMs: 1732531224123
+                error: null
+        "400":
+          description: "Invalid request, no race to flag, or the race isn't judged"
+
+  /api/judging/flags/{id}/penalty:
+    post:
+      summary: Uphold a flag with a penalty
+      description: >
+        The head judge's decision: a penalty from the event's list for the flag's pilot, in the
+        race the flag was raised in. A `lap` penalty names the lap that doesn't count
+        (`lapNumber`, one the pilot flew); the lap's time is kept with it. The flag's status
+        becomes `penalised`. See docs/design/judging-penalties.md.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                typeId: { type: integer, description: "An entry on the event's penalty list" }
+                lapNumber: { type: integer, description: "For a lap penalty: the lap that doesn't count" }
+              required: [typeId]
+      responses:
+        "200":
+          description: The penalty
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: "#/components/schemas/Penalty" }
+                  error: { nullable: true }
+        "400": { description: "No such flag, a flag not tied to a pilot in a race, a type from another event's list, or a lap the pilot didn't fly" }
+
+  /api/judging/button-press:
+    post:
+      summary: A flag button's press (judge)
+      description: >
+        Flags whoever is on the button's channel in the race the press is about: running, or
+        stopped at most 10 seconds before the press (server/services/flagWindow.js). The press
+        counts at arrival less `ageMs`. A second press on the same pilot from the same
+        sign-in within 200ms, whatever its id, answers with the first flag (`repeat`). A button signs in with the judge password and
+        `device: true` and sends the token as a bearer header. The contract, and what each
+        answer means for the LED, is in docs/design/logins.md, "Flag buttons".
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [frequency]
+              properties:
+                frequency: { type: integer, description: "The button's channel, in whole MHz" }
+                pressId:
+                  type: string
+                  description: Unique per press; a retry with the same id gets the first flag back.
+                ageMs: { type: number, minimum: 0, description: "How long ago it was pressed (0 if left out)" }
+            example: { frequency: 5740, pressId: "boot7-press3", ageMs: 0 }
+      responses:
+        "200":
+          description: Logged, or a retry of a press already logged
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      flag: { $ref: "#/components/schemas/JudgingEvent" }
+                      repeat: { type: boolean }
+                  error: { nullable: true }
+        "400": { description: "No whole-MHz frequency, or a negative ageMs" }
+        "409":
+          description: >
+            Refused, `error.code` saying why: NO_RACE, NOT_JUDGED, NO_PILOT_ON_CHANNEL,
+            CHANNEL_SHARED (two pilots on one frequency), NO_CHANNELS (the feed gives none)
+
+  /api/judging/flags/{id}/withdraw:
+    post:
+      summary: Withdraw a flag while it still waits for the head judge (judge)
+      description: Only from the sign-in that raised it; records who withdrew it (resolvedBy).
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: The flag, now withdrawn
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JudgingEventResponse"
+        "400": { description: "No such flag, or one already decided or withdrawn" }
+        "403": { description: "A flag raised from another sign-in" }
+
+  /api/judging/flags/{id}:
+    patch:
+      summary: Reject or reopen a judging flag (head judge)
+      description: >
+        `status` rejected, or flagged (reopened, which clears who decided it). A penalised flag
+        is refused until its penalty is withdrawn; a flag is penalised only by
+        POST /api/judging/flags/{id}/penalty, and withdrawn only by
+        POST /api/judging/flags/{id}/withdraw.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/JudgingEventUpdate"
+            example:
+              status: rejected
+      responses:
+        "200":
+          description: Judging event updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JudgingEventResponse"
+              example:
+                data:
+                  id: 124
+                  eventId: 1
+                  sessionId: 2
+                  heatId: 31
+                  pilotId: 19
+                  lapIdx: 2
+                  timestamp: 1732531214123
+                  reason: Mis-trigger
+                  severity: null
+                  status: rejected
+                  createdBy: Judge A
+                  createdAt: "2026-01-10T12:00:00.000Z"
+                  updatedAt: "2026-01-10T12:01:00.000Z"
+                  resolvedBy: Head judge
+                  resolvedAt: "2026-01-10T12:01:00.000Z"
+                  note: null
+                  clipViewed: 1
+                  clipStatus: ready
+                  clipPath: "C:/path/to/data/judging/1/124.mp4"
+                  clipError: null
+                  clipStartMs: 1732531204123
+                  clipEndMs: 1732531224123
+                error: null
+        "400":
+          description: "No updates, a status that can't be set here, or a penalised flag"
+
+  /api/judging/relay:
+    get:
+      summary: List relay stints
+      parameters:
+        - name: eventId
+          in: query
+          schema:
+            type: integer
+        - name: sessionId
+          in: query
+          schema:
+            type: integer
+        - name: teamId
+          in: query
+          schema:
+            type: integer
+        - name: pilotId
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Relay stint list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RelayStintListResponse"
+    post:
+      summary: Create relay stint
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RelayStintCreate"
+            example:
+              teamId: 3
+              pilotId: 19
+              effectiveAt: 1732531214123
+      responses:
+        "200":
+          description: Relay stint created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RelayStintResponse"
+              example:
+                data:
+                  id: 10
+                  eventId: 1
+                  sessionId: 2
+                  teamId: 3
+                  pilotId: 19
+                  effectiveAt: 1732531214123
+                  createdBy: Head Judge
+                  createdAt: "2026-01-10T12:00:00.000Z"
+                  updatedAt: "2026-01-10T12:00:00.000Z"
+                error: null
+        "400":
+          description: Invalid request
+
+  /api/settings:
+    get:
+      summary: Current source settings
+      responses:
+        "200":
+          description: Settings payload
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SettingsResponse"
+    post:
+      summary: Update source settings
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SettingsUpdate"
+      responses:
+        "200":
+          description: Updated settings payload
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SettingsResponse"
+
+  /api/overlay-order:
+    get:
+      summary: Current overlay ordering (read)
+      security: []
+      responses:
+        "200":
+          description: Overlay ordering payload
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OverlayOrderResponse"
+    post:
+      summary: Update overlay ordering
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OverlayOrderUpdate"
+      responses:
+        "200":
+          description: Updated overlay ordering payload
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OverlayOrderResponse"
+
+  /api/speech/stream:
+    get:
+      summary: The speech feed, one line at a time
+      description: >
+        Server-Sent Events: a `line` event (its `id` the line's) for each commentary line as the
+        speech feed releases it, `{ id, kind, spoken, text, atMs }`. `spoken` is what to say;
+        `text` is the line as written. Lines go out one at a time, the most important still
+        worth saying first, once the voice is free (docs/design/speech-feed.md). Nothing
+        from before the stream opened. A comment is sent every 15 seconds to keep the link
+        alive. Open: a voice program does not sign in.
+      security: []
+      parameters:
+        - name: done
+          in: query
+          required: false
+          description: >
+            `1` for a voice that will post "done" for each line it says. The feed then waits for
+            it (at most the line's estimated speaking time plus 10 seconds); without it, the next
+            line goes once the estimated speaking time has passed.
+          schema: { type: string, enum: ["1"] }
+      responses:
+        "200":
+          description: The stream
+          content:
+            text/event-stream:
+              schema: { type: string }
+
+  /api/speech/{id}/done:
+    post:
+      summary: The voice has finished saying a line
+      description: >
+        Releases the next line straight away. `data` is `{ accepted }`, false when the line is
+        not the one being said (the feed had stopped waiting for it), which needs nothing from
+        the voice. Open.
+      security: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: Taken
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DataResponse" }
+        "400": { description: The id is not a number }
+
+  /api/race-control:
+    get:
+      summary: Race control's status
+      description: >
+        Race control running the active session's races (docs/design/race-control.md), as the
+        Race control page shows it (services/timing/racePage.js). `data` is its status: `state`
+        (idle, staged, armed, racing or ended), `raceId`, `attempt`, `toneAtMs`, `endedAtMs` (End
+        Race's instant, which scoring cuts off at), `ended` (`{ by, atMs }`: by end-race, window or
+        all-finished), `finaliseFromMs`, `crossings` (`{ id, receiver, crossedAtMs, peak }`),
+        `score` (each pilot's passes and every crossing's status), `changes`, `thresholds` (each
+        receiver's, `[{ atMs, value }]` in the order sent), `heatId`; `race`, the race staged:
+        `{ slotKey, label, roundNumber, rulesNode: { id, title }, countdown, startType, rules,
+        seats: [{ pilotId, receiver, frequencyMhz, callsign, name, number, background, stints }],
+        spares }`, or null (`rulesNode` is the format node its rules and countdown are set on;
+        `receiver` the one the pilot is on now and `background` its level with nothing on, or
+        null; `stints` each stretch of the race the pilot was on one receiver, `{ receiver,
+        fromMs, untilMs, background }`, more than one after a swap; `spares` the receivers still
+        free to swap a pilot onto); `results` (each pilot's `{ pilotId, position,
+        scoredLaps, totalSeconds, bestSeconds, bestLap, didNotStart }`, none before the tone:
+        `bestLap` is which lap was the best, the first if tied, as the resolved race counts laps);
+        `checks` (what needs a look, worst first: `{ key, level, kind, pilotId, ... }`, with
+        `fine: { by, atMs }` once marked fine); `allSeen` (before the tone, whether every pilot is
+        seen on their channel, or null); `previous` (`{ heatId, label }`, the race last
+        finalised); `problem`, why nothing is staged; and `upNext`, the race after the one
+        staged in the session's running order, for pilots asking their channel: `{ slotKey,
+        label, roundNumber, waiting, seats: [{ pilotId, label, frequencyMhz, callsign, name }] }`
+        or null (`waiting` while it waits on a result or runs only if needed; a seat's `label`
+        says where a pilot not yet known comes from; `frequencyMhz` is null for a seat its group
+        has no channel for). Admin only.
+      responses:
+        "200":
+          description: The status
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DataResponse" }
+        "409": { description: Race control isn't the running source }
+
+  /api/race-control/stream:
+    get:
+      summary: The Race control page's stream
+      description: >
+        Server-Sent Events: `race`, race control's race as GET /api/race-control gives it, now
+        and on every change; and `signal`, `{ readings: [[atMs, level on receiver 1, ... 8]] }`,
+        five times a second. Ends when race control stops. Admin only.
+      responses:
+        "200":
+          description: The stream (text/event-stream)
+        "409": { description: Race control isn't the running source }
+
+  /api/race-control/commands:
+    post:
+      summary: A race control button, or a pilot's threshold
+      description: >
+        `{ kind }`: `stage` (the running order's next race), `start`, `end`, `re-run` or
+        `finalise`, which records the race and stages the next; or `{ kind: "threshold",
+        receiver, value }`, a threshold from 100 to 3000 for the receiver a pilot is on now, sent
+        to the timer from that moment, while the race is staged or under way. `data` is race control's
+        race after it, as GET /api/race-control gives it. Admin only.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [kind]
+              properties:
+                kind: { type: string, enum: [stage, start, end, re-run, finalise, threshold] }
+                receiver: { type: integer, description: "threshold only" }
+                value: { type: integer, description: "threshold only" }
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DataResponse" }
+        "409": { description: Race control isn't the running source, or the button doesn't apply now, with why }
+
+  /api/race-control/timer:
+    get:
+      summary: The timer's setup
+      description: >
+        Race control's timer setup, as the Dashboard shows it (docs/design/race-control.md, "The
+        timer's setup"): `{ name, receivers, measuring, measureMs }`. `receivers` are all eight,
+        receiver 1 first, each `{ inUse, gain, threshold, background, measuredAtMs }`: `inUse`
+        false for one set aside, which seats skip; `gain` 0 to 63, or
+        null for the timer's own; `threshold` the one every race starts it at; `background` its
+        level with nothing on, or null when not known; `measuredAtMs` when that was measured, or
+        null for a background known without measuring (the made-up timer's own) or none.
+        `measuring` is true while the backgrounds are being measured, which takes `measureMs`.
+        Kept per timer in the settings. Admin only.
+      responses:
+        "200":
+          description: The setup
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DataResponse" }
+        "409": { description: Race control isn't running, as the timer is connected only while it runs }
+    put:
+      summary: Save which receivers are in use, their gains and default thresholds
+      description: >
+        `{ receivers: [{ inUse, gain, threshold }] }`, all eight: `inUse` true or false, at least
+        one true (seat n takes the nth in use); `gain` a whole number from 0 to 63, or
+        null or blank for the timer's own; `threshold` a whole number from 100 to 3000, the range
+        the race director's thresholds have too. The setup is saved and each changed gain goes to
+        the timer at once; a race staged but not started is staged again, so it starts at it, and
+        a setup it can't be staged on (a seat with no receiver in use) is refused (409), keeping
+        the old. `data` is the setup, as GET gives it. A gain set and then cleared stays on the
+        timer until it is switched off. Admin only.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [receivers]
+              properties:
+                receivers:
+                  type: array
+                  minItems: 8
+                  maxItems: 8
+                  items:
+                    type: object
+                    properties:
+                      inUse: { type: boolean }
+                      gain: { type: integer, nullable: true, minimum: 0, maximum: 63 }
+                      threshold: { type: integer, minimum: 100, maximum: 3000 }
+      responses:
+        "200":
+          description: Saved
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DataResponse" }
+        "400": { description: A value the timer can't take, naming its receiver }
+        "409": { description: "Race control isn't running, a race is counting down or racing, or the staged race would have a seat with no receiver in use" }
+
+  /api/race-control/timer/backgrounds:
+    post:
+      summary: Measure every receiver's background
+      description: >
+        Reads every receiver for 5 seconds with every video transmitter off, and keeps each
+        one's middle reading as its background, with when; answers once done, with the setup as
+        GET /api/race-control/timer gives it. A race staged but not started is staged again with
+        them. Refused, keeping the old backgrounds, when a receiver rose more than 100 above its
+        middle reading (a transmitter switched on or carried past; the receivers are named), when
+        too little signal came, or when a race was counting down or racing. Admin only.
+      responses:
+        "200":
+          description: Measured
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DataResponse" }
+        "409": { description: Race control isn't running, already measuring, a race is counting down or racing, or the measurement was refused, with why }
+
+  /api/race-control/races/{heatId}:
+    get:
+      summary: A race race control ran
+      description: >
+        The race in `heatId`: race control's status while it is the race being run, otherwise
+        the finalised race read back from its race log, in the same shape with `finalised`, and
+        every change the race director made (docs/design/race-control.md). Admin only.
+      parameters:
+        - name: heatId
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: The race
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DataResponse" }
+        "404": { description: Race control didn't run this race, so it has no race log }
+
+  /api/race-control/races/{heatId}/signal:
+    get:
+      summary: A race's signal, from its log
+      description: >
+        The signal of the race's last attempt from 15 seconds before its tone, read from its race
+        log: `{ readings: [[atMs, level on receiver 1, ... 8]] }`. The race being run's too, up to
+        now. Admin only.
+      parameters:
+        - name: heatId
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: The readings
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DataResponse" }
+        "404": { description: Race control didn't run this race, so it has no race log }
+
+  /api/race-control/races/{heatId}/changes:
+    post:
+      summary: The race director's change to a race
+      description: >
+        `{ ops }` (stop, count, add-lap, remove-lap, fine with a check's key, or move with a
+        pilot and the spare receiver `to`, only while racing) or `{ undo: true }`, made by whoever is
+        signed in. While the race is being run it goes to race control; once finalised it is
+        added to the race's log and the race's result is recorded again. `data` is the race
+        after it, as GET gives it. Admin only.
+      parameters:
+        - name: heatId
+          in: path
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ops: { type: array, items: { type: object } }
+                undo: { type: boolean }
+      responses:
+        "200":
+          description: Changed
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DataResponse" }
+        "404": { description: Race control didn't run this race }
+        "409": { description: The change can't be made, with why }
+
+  /api/ffmpeg/devices:
+    post:
+      summary: Detect ffmpeg capture devices
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FfmpegDeviceRequest"
+      responses:
+        "200":
+          description: Detected device list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FfmpegDeviceListResponse"
+        "409":
+          description: >-
+            The active event has judging off. Races are only recorded at judging events, so
+            ffmpeg is not run to detect devices for this one (error code CONFLICT).
+
+  /api/events:
+    get:
+      summary: List events
+      responses:
+        "200":
+          description: Events list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EventListResponse"
+    post:
+      summary: Create event
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EventCreate"
+      responses:
+        "200":
+          description: Event created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EventResponse"
+
+  /api/events/active:
+    get:
+      summary: Get or create active event
+      security: []
+      responses:
+        "200":
+          description: Active event
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EventResponse"
+
+  /api/demo:
+    post:
+      summary: Try the demo
+      description: >-
+        Makes a "Demo event", active, with twelve made-up pilots ("Demo pilot 1" to 12, reused
+        when they exist) qualifying in two line-ups of six into one final, built from the
+        built-in "Qualifying into one final". Then starts race control on the made-up LapRF,
+        which stages the first race. The Dashboard offers it while the active event has no
+        format. Admin only.
+      responses:
+        "200":
+          description: The demo event
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EventResponse"
+
+  /api/events/{id}:
+    get:
+      summary: Get event by id
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Event
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EventResponse"
+        "404": { description: No event with that id (NOT_FOUND) }
+    put:
+      summary: Update event
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EventUpdate"
+      responses:
+        "200":
+          description: Updated event
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EventResponse"
+    delete:
+      summary: Delete event
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+
+  /api/events/{id}/activate:
+    post:
+      summary: Activate event
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Activated event
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EventResponse"
+
+  /api/events/{id}/duplicate:
+    post:
+      summary: Duplicate event
+      description: >
+        A new event, "<name> (copy)" and not active, set up like this one: its settings, penalty
+        list, sessions, current format with its entrants, track map and layout image, and overlay
+        CSS. Nothing the event recorded is copied (races, results, line-up locks, judging flags,
+        recordings, commentary, pilot aliases), nor its published results URL.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: The new event
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EventResponse"
+        "400":
+          description: No such event
+
+  /api/events/{id}/overlay-css:
+    get:
+      summary: The event's overlay stylesheet
+      description: >
+        The CSS the Events page edits, loaded over the default overlay styles when the event
+        is active (overlays fetch it from `/media/overlayCss`). `data` is `{ css }`, an empty
+        string when the event has none.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: The stylesheet
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DataResponse" }
+        "400": { description: The id is not a positive number }
+    put:
+      summary: Save the event's overlay stylesheet
+      description: "An empty or blank `css` removes the event's sheet. `data` is `{ saved: true }`."
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                css: { type: string }
+      responses:
+        "200":
+          description: Saved
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DataResponse" }
+        "400": { description: "The id is not a positive number, or the file couldn't be written" }
+
+  /api/events/{id}/commentary:
+    get:
+      summary: The event's race commentary log
+      description: >
+        Every line the commentary has written for the event, oldest first:
+        `[{ id, eventId, heatId, atMs, kind, text, spoken, values }]`. `spoken` is the line as
+        it is said (the same template, with names, races, places and times worded for the
+        ear), for the speech feed. `values` are the moment's, raw, as the line was written from
+        them (`server/services/commentary/kinds.js`), so a call can be traced. Lines are never edited; a correction is a line of its own. Admin only. The
+        latest lines are also on the live feed as `derived.commentary`.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: The log
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DataResponse" }
+        "400": { description: The id is not a positive number, or there is no such event }
+
+  /api/events/{id}/branding:
+    get:
+      summary: The event's logo and sponsors, as the Overlays page edits them
+      description: >
+        `data` is `{ logo, sponsors }`: `logo` is `{ width, height, updatedAt }` or null, and
+        `sponsors` lists `{ id, eventId, name, position, width, height, updatedAt }` in the order the
+        overlays draw them. Each width and height is the image's natural size, read from the file
+        when it was stored. The active event's are on the feed as `event.logo` and
+        `event.sponsors`. Admin only.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        "200":
+          description: The logo and sponsors
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DataResponse" }
+        "404": { description: No event with this id }
+
+  /api/events/{id}/logo:
+    put:
+      summary: Store the event's logo
+      description: >
+        A PNG (the page scales a chosen image down and sends it as one), served at
+        /media/eventLogo?id=<id> and drawn in every scene's title block and in a pilot grid's empty
+        cells. Replaces any earlier logo. `data` is `{ width, height, updatedAt }`. Admin only.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ImageUpload" }
+      responses:
+        "200":
+          description: Stored
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DataResponse" }
+        "400": { description: Missing or malformed imageData, or not a PNG }
+        "404": { description: No event with this id }
+    delete:
+      summary: Remove the event's logo
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        "200":
+          description: Removed
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SuccessResponse" }
+        "404": { description: No event with this id }
+
+  /api/events/{id}/sponsors:
+    post:
+      summary: Add a sponsor, last in the event's row
+      description: >
+        From its name and logo (a PNG, as for the event's logo), served at
+        /media/sponsorLogo?id=<sponsor id>. `data` is the sponsor. Admin only.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name: { type: string }
+                imageData: { type: string, description: A base64 data URL of a PNG }
+              required: [name, imageData]
+      responses:
+        "200":
+          description: Added
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DataResponse" }
+        "400": { description: No name, or missing, malformed or non-PNG imageData }
+        "404": { description: No event with this id }
+
+  /api/events/{id}/sponsors/order:
+    put:
+      summary: Put the event's sponsors in a new order
+      description: "`ids` names each of the event's sponsors once, left to right. `data` is the sponsors in their new order. Admin only."
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ids: { type: array, items: { type: integer } }
+              required: [ids]
+      responses:
+        "200":
+          description: Reordered
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DataResponse" }
+        "400": { description: The list misses a sponsor, repeats one or names another event's }
+        "404": { description: No event with this id }
+
+  /api/sponsors/{id}:
+    put:
+      summary: Rename a sponsor, give it a new logo, or both
+      description: "`name` and `imageData` (a PNG) are each optional. `data` is the sponsor. Admin only."
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name: { type: string }
+                imageData: { type: string, description: A base64 data URL of a PNG }
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DataResponse" }
+        "400": { description: An empty name, or malformed or non-PNG imageData }
+        "404": { description: No sponsor with this id }
+    delete:
+      summary: Remove a sponsor and its logo
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        "200":
+          description: Removed
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SuccessResponse" }
+        "404": { description: No sponsor with this id }
+
+  /api/events/{id}/track:
+    get:
+      summary: The event's track map
+      description: >
+        What the Track map page traces: `data` is `{ points, sectorTimers, aspect, layout }`.
+        `points` are `[x, y]` fractions (0..1) of the drawing area, in race order from the
+        start/finish line; `sectorTimers` are the spots on the same area where each sector timer
+        was placed;
+        `aspect` is that area's width over its height, null until a layout or a first save sets
+        it; `layout` is whether a layout image is stored. The active event's track is on the feed
+        as `event.track` once it has three points.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: The track
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DataResponse" }
+        "404": { description: No event with that id (NOT_FOUND) }
+    put:
+      summary: Save the event's traced points and sector timers
+      description: >
+        Replaces the points, the sector timers and the drawing area's aspect, keeping the layout image;
+        answers as GET does. Coordinates are kept to five decimal places. Saving the active event's track
+        republishes the event on the feed.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [points, sectorTimers, aspect]
+              properties:
+                points:
+                  type: array
+                  maxItems: 500
+                  items:
+                    type: array
+                    minItems: 2
+                    maxItems: 2
+                    items: { type: number, minimum: 0, maximum: 1 }
+                sectorTimers:
+                  type: array
+                  maxItems: 500
+                  items:
+                    type: array
+                    minItems: 2
+                    maxItems: 2
+                    items: { type: number, minimum: 0, maximum: 1 }
+                aspect: { type: number, minimum: 0.1, maximum: 10 }
+      responses:
+        "200":
+          description: Saved
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DataResponse" }
+        "400": { description: "No such event, or points, sector timers or aspect out of range" }
+
+  /api/events/{id}/track/layout:
+    get:
+      summary: The image the event's track map is traced over
+      description: Only ever shown on the Track map page, never on air. Served uncached.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: The image (PNG, JPEG or WebP)
+        "404": { description: No layout image for that event (NOT_FOUND) }
+    post:
+      summary: Store the event's layout image
+      description: >
+        `imageData` is a PNG, JPEG or WebP data URL; `aspect` is the image's width over its
+        height, which the drawing area takes from now on. Points already traced keep their
+        fractions. A bad `aspect` is refused before the file is written. `data` is
+        `{ success: true }`.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [imageData, aspect]
+              properties:
+                imageData: { type: string }
+                aspect: { type: number, minimum: 0.1, maximum: 10 }
+      responses:
+        "200":
+          description: Stored
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SuccessResponse" }
+        "400": { description: "A missing or malformed data URL, an unsupported image type, or a bad aspect" }
+        "404": { description: No event with that id (NOT_FOUND) }
+
+  /api/sessions:
+    get:
+      summary: List sessions
+      parameters:
+        - name: eventId
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Sessions list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SessionListResponse"
+    post:
+      summary: Create session
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SessionCreate"
+      responses:
+        "200":
+          description: Session created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SessionResponse"
+
+  /api/sessions/{id}:
+    get:
+      summary: Get session by id
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Session
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SessionResponse"
+        "404": { description: No session with that id (NOT_FOUND) }
+    put:
+      summary: Update session
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SessionUpdate"
+      responses:
+        "200":
+          description: Updated session
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SessionResponse"
+    delete:
+      summary: Delete session
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+
+  /api/sessions/{id}/activate:
+    post:
+      summary: Make a session the active one for its event (deactivates the event's others)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Activated session
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SessionResponse"
+
+
+
+
+
+
+
+
+
+
+  /api/events/{eventId}/format:
+    get:
+      summary: The event's format graph and its evaluation
+      description: >-
+        The current version of the event's format (docs/design/format-graph.md) with
+        everything the server worked out from it: every node's state and seats, the running
+        order and the checks. Pages display this; they never evaluate the graph themselves.
+      parameters:
+        - $ref: "#/components/parameters/FormatEventId"
+      responses:
+        "200": { $ref: "#/components/responses/FormatView" }
+        "404":
+          description: The event doesn't exist (NOT_FOUND) or has no format yet (NO_FORMAT)
+    put:
+      summary: Save the format as a new version
+      description: >-
+        Every save is a new version and the version history is the undo. Refused when the
+        graph is malformed (400 INVALID_FORMAT), when it was edited from an older version
+        (409 CONFLICT), when it makes a loop (422 LOOP), or when it would change the pilots
+        of a line-up that has already raced, or leave a group's Repeats short of a round that has raced
+        (422 RACED).
+      parameters:
+        - $ref: "#/components/parameters/FormatEventId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [graph]
+              properties:
+                graph: { type: object, description: "The whole graph: nodes, frames and sink." }
+                baseVersion: { type: integer, nullable: true, description: "The version this edit started from." }
+                note: { type: string, nullable: true }
+      responses:
+        "200": { $ref: "#/components/responses/FormatView" }
+        "400": { description: The graph is malformed }
+        "409": { description: The format changed since it was loaded }
+        "422": { description: The edit makes a loop, changes a line-up that has raced, or cuts Repeats below a round that has raced }
+  /api/events/{eventId}/format/dry-run:
+    get:
+      summary: Play the format forward with made-up results
+      description: >-
+        Starts from where the event really is and plays the running order with made-up
+        results, saving nothing: the first `races` races, then on to the end of the round the
+        next race is in (`then=round`) or until the order runs out (`then=end`). A round is the
+        races of one session with the same round name, so each bracket stage is one. Each pilot has
+        a steady made-up pace, and the results are the same on every call. Open sessions that
+        haven't been stopped stop after `rounds` rounds, or the round they have reached. The
+        answer is the page's view of where that leaves the format, plus `dryRun`.
+        With `field`, it plays the format as a saved template would be (no hand draws or hand
+        edits), from the start, with that many stand-in pilots entered in place of the event's:
+        ids -1 to -field, named "Pilot 1" onwards. Only for a format with one Entrants node.
+      parameters:
+        - $ref: "#/components/parameters/FormatEventId"
+        - { name: races, in: query, schema: { type: integer, minimum: 0, default: 0 } }
+        - { name: then, in: query, schema: { type: string, enum: [round, end] } }
+        - { name: rounds, in: query, schema: { type: integer, minimum: 1, maximum: 50, default: 3 } }
+        - { name: field, in: query, description: "Stand-ins to enter; leave out for the event's entrants.", schema: { type: integer, minimum: 1, maximum: 256 } }
+      responses:
+        "200":
+          description: >-
+            The view, plus `dryRun` { races, lastRace, nextRound, done, rounds, field, standIns,
+            results }, where `lastRace` is the slot key of the last race it played
+            (null if none), `nextRound` names the round the next race is in ("Round 2",
+            "Winners round 1"; null once the order runs out), `field` is null for the real
+            entrants, `standIns` is [{ pilotId, name }]
+            (empty without a field), and `results` has each made-up race's finishers by slot
+            key: pilotId, position, laps, timeMs and scoreMs (the figure the group ranks a
+            race on: the window, the N-fastest average or the race time; null short of it).
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/FormatViewResponse" }
+        "400": { description: "A parameter is out of range, or stand-ins were asked of a format with more or fewer than one Entrants node (BAD_DRY_RUN)" }
+  /api/events/{eventId}/format/versions:
+    get:
+      summary: The format's version history, newest first
+      parameters:
+        - $ref: "#/components/parameters/FormatEventId"
+      responses:
+        "200":
+          description: Versions without their graphs
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        version: { type: integer }
+                        note: { type: string, nullable: true }
+                        createdAt: { type: string }
+                  error: { $ref: "#/components/schemas/ErrorInfo" }
+  /api/events/{eventId}/format/versions/{version}/restore:
+    post:
+      summary: Go back to an earlier version
+      description: >-
+        Saves that version's graph again as a new version, so the step back is in the
+        history too. Positions aren't versioned, so nodes still in the format stay where
+        they are.
+      parameters:
+        - $ref: "#/components/parameters/FormatEventId"
+        - name: version
+          in: path
+          required: true
+          schema: { type: integer }
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                baseVersion: { type: integer, nullable: true }
+      responses:
+        "200": { $ref: "#/components/responses/FormatView" }
+        "404": { description: That version doesn't exist }
+  /api/events/{eventId}/format/template:
+    post:
+      summary: Build the format from a built-in format or a saved template
+      description: >-
+        `preset` builds from a built-in format (/api/format-presets), `templateId` from a
+        saved template (/api/format-templates); either is a fixed graph, reshaped in the
+        editor afterwards. Sessions it needs are found by name, or an empty default session
+        is renamed, or they are created. `entrants` is a list of pilot ids, or "raced" for
+        everyone who has raced at the event. 404 for an unknown preset or template, 400 when
+        neither is given.
+      parameters:
+        - $ref: "#/components/parameters/FormatEventId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                preset: { type: string, description: "A built-in format's key, e.g. tiered-finals." }
+                templateId: { type: integer, description: "A saved template, in place of preset." }
+                params:
+                  type: object
+                  properties:
+                    entrants:
+                      oneOf:
+                        - type: array
+                          items: { type: integer }
+                        - type: string
+                          enum: [raced]
+                baseVersion: { type: integer, nullable: true }
+      responses:
+        "200": { $ref: "#/components/responses/FormatView" }
+  /api/events/{eventId}/format/edits:
+    post:
+      summary: Change the format's structure, one small change at a time
+      description: >-
+        Each edit is a new version, with a note the server writes ("Wired Qualifying
+        (Ranking) into Board"). `op` picks the edit:
+        `addNode` { type, x, y, session? } adds a node with its type's defaults, in a session
+        frame if given; type "nodeGroup" is an elimination bracket, built inside the node;
+        `removeNode` { node } takes it out with every wire to and from it (a node group with
+        everything inside it);
+        `duplicate` { nodes, dx?, dy? } copies the nodes named, 40px across and down unless
+        `dx`/`dy` say otherwise: wires between the copies are copied, wires into them kept,
+        wires out of them dropped; each copy goes in its original's session with an id, title,
+        group code and board name of its own; a node group is copied whole and a node inside
+        one only with it (PART_OF_GROUP); a draw's pilot moves and withdrawals stay
+        behind;
+        `ungroup` { node } unpacks a node group into ordinary nodes that keep their ids;
+        `connect` / `disconnect` { from: { node, out }, to: { node, in } } make or cut a wire
+        (a draw, board or reroute takes one wire, so connecting replaces it);
+        `updateNode` { node, set } changes settings: title on any node, plus pilots and
+        classes (entrants; classes maps a pilot id to their class at this event, and a pilot
+        taken out of the entrants loses theirs), seeding and lineups (draw), code, stage, rankingMode,
+        raceDistance, scoringLaps, runs (a number, "open", or "untilWon" with combine "wins"),
+        combine, wins, winNeedsDistance, points, lineups and outs (ranking group), rule
+        and tiers (standings; its `qualifying` input is wired, not set, and takes one wire), rankings (combined points: each a label and a list of
+        points for 1st, 2nd, 3rd...), combine ("best" or "points"), points and rankings (pooled
+        ranking: each a label; what comes in must be a ranking group's), name (board), name, scoring ("places" or "points"),
+        counting (how many of a team's best pilots count; null for all) and points (team
+        standings), classes (class filter: the class names that go to "match"; everyone else
+        goes to "rest"), and bracket (fai16, fai32, fai64,
+        multigp16, headsUp8, headsUp16), doubleElimination and smallFinal (false and true for
+        single elimination with a small final; only the brackets in `singleBrackets`), laps,
+        final (single or untilWon), reset, ironman and rule (a node group, which rebuilds what
+        is inside it; a new bracket brings its own final and rule unless they are given, and
+        is double elimination if that is all its rule book has; turning double elimination
+        off brings a small final and on takes it away, unless smallFinal is given). A node inside a node group is refused
+        (400 PART_OF_GROUP): edit the group, or ungroup it. `lineups`, `outs`, `tiers` and `rankings` are whole lists the same
+        length as before; keys stay. A draw's seats carry on into each group
+        line-up one of its line-ups fills alone (the note names those groups).
+        `addItem` / `removeItem` { node, list, index } add or remove a line-up, output, tier
+        or ranking; inputs numbered after a removed one move up, and so do the locks of a group's
+        line-ups. A draw's line-up is added to or removed from the group it fills
+        heat for heat too (its `fills`), wired, in the same version.
+        `setSession` { node, session } puts a ranking group, bracket or draw in a session frame (null for none; any other node is refused, 400 NOT_FOR_SESSION);
+        `addSession` { name } adds a frame for a session of that name, made if the event has
+        none spare; `updateSession` { session, set: { order, sequence, name, place } } sets its
+        running order (a bracket moves as one in `sequence`, its races in the bracket's own
+        order, else 400 BRACKET_ORDER). `name` renames the session and `place` (1 for first)
+        moves it among the format's sessions by renumbering their `orderNumber`; neither makes a
+        version. A move is refused with 422 RACED if the session, or one it would pass, has
+        raced, and with 422 WAITS if a session would run before one whose results it waits for;
+        `removeSession` { session } takes the frame out, leaving its nodes.
+        `setResult` { node } picks the Standings node that is the event result.
+        Refused as for a whole-graph save, plus 422 RACED when a group that has raced would
+        leave its session.
+      parameters:
+        - $ref: "#/components/parameters/FormatEventId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [op]
+              properties:
+                op:
+                  type: string
+                  enum: [addNode, removeNode, duplicate, ungroup, connect, disconnect, updateNode, addItem, removeItem, setSession, addSession, updateSession, removeSession, setResult]
+                baseVersion: { type: integer, nullable: true }
+      responses:
+        "200":
+          description: "The view, plus `edit` { version, nodeId, nodeIds, frameId } naming what the edit added (`nodeIds`: a duplicate's copies)"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/FormatViewResponse" }
+        "400": { description: "The edit doesn't fit the graph, or leaves it malformed" }
+        "404": { description: "The node or session it names isn't in the format (NOT_FOUND), or there is no format (NO_FORMAT)" }
+        "409": { description: The format changed since it was loaded }
+        "422": { description: The edit makes a loop or changes something that has raced }
+  /api/events/{eventId}/format/layout:
+    put:
+      summary: Move nodes on the canvas
+      description: >-
+        `positions` is { nodeId: { x, y } }. Positions aren't versioned: a move rewrites the
+        current version, so it never shows in the history, and going back to an older
+        version leaves nodes where they are. Ids the format doesn't have are skipped.
+      parameters:
+        - $ref: "#/components/parameters/FormatEventId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [positions]
+              properties:
+                positions:
+                  type: object
+                  additionalProperties:
+                    type: object
+                    properties:
+                      x: { type: number }
+                      y: { type: number }
+      responses:
+        "200": { $ref: "#/components/responses/FormatView" }
+        "400": { description: A position isn't a pair of numbers (BAD_POSITION) }
+  /api/format-presets:
+    get:
+      summary: The built-in formats to start from
+      description: >-
+        The formats that ship with the app (server/services/formatEngine/presets/), in the
+        order the Format page offers them: each one's key, name, a description, the names of
+        the sessions it makes and how many ranking groups it has. Build one with
+        POST /api/events/{eventId}/format/template and `preset`.
+      responses:
+        "200":
+          description: The built-in formats
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        key: { type: string }
+                        name: { type: string }
+                        description: { type: string }
+                        sessions: { type: array, items: { type: string } }
+                        groups: { type: integer }
+                  error: { nullable: true }
+  /api/format-templates:
+    get:
+      summary: The saved format templates, by name
+      description: >-
+        Formats saved for any event to start from. Each has its name, the names of the
+        sessions it makes, and how many ranking groups it has.
+      responses:
+        "200":
+          description: The templates
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id: { type: integer }
+                        name: { type: string }
+                        createdAt: { type: string }
+                        sessions: { type: array, items: { type: string } }
+                        groups: { type: integer }
+                  error: { $ref: "#/components/schemas/ErrorInfo" }
+    post:
+      summary: Save an event's current format as a template
+      description: >-
+        The template keeps the nodes, wires, rules and layout, and drops what belongs to the
+        event: the entrants, hand draws and hand edits (a hand draw becomes a random draw),
+        and the sessions, of which each frame keeps the name as `label`. Names are unique,
+        ignoring case (400 DUPLICATE), unless `replace` overwrites the template of that name.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [eventId, name]
+              properties:
+                eventId: { type: integer }
+                name: { type: string }
+                replace: { type: boolean, description: "Overwrite a template of this name, keeping its id." }
+      responses:
+        "200": { description: "`id` of the saved template, and `templates`, the list as it now stands" }
+        "400": { description: "No name, or one already taken without `replace` (DUPLICATE)" }
+        "404": { description: The event has no format (NO_FORMAT) }
+  /api/format-templates/{id}:
+    put:
+      summary: Rename a saved template
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: { type: string, description: Trimmed; unique ignoring case. }
+      responses:
+        "200": { description: "`templates`, the list as it now stands" }
+        "400": { description: "No name (BAD_VALUE), or one another template has (DUPLICATE)" }
+        "404": { description: No such template }
+    delete:
+      summary: Delete a saved template
+      description: Formats already built from it keep their own copy.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "200": { description: "`templates`, the list as it now stands" }
+        "404": { description: No such template }
+  /api/events/{eventId}/format/nodes/{nodeId}/lineups:
+    post:
+      summary: Edit a draw's line-ups by hand
+      description: >-
+        `move` puts a pilot in a line-up, `swap` exchanges two pilots in different line-ups,
+        `withdraw` takes a pilot out (they leave by the generator's "rest" output),
+        `restore` undoes a pilot's hand edit and `clear` undoes them all. Edits are stored
+        as "this pilot goes in that line-up", so they survive a new ranking; the other seats
+        refill by the rule. Each edit is a new version. A line-up locked by hand follows
+        the edit; one that has raced refuses it (422 RACED).
+      parameters:
+        - $ref: "#/components/parameters/FormatEventId"
+        - $ref: "#/components/parameters/FormatNodeId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [action]
+              properties:
+                action: { type: string, enum: [move, swap, withdraw, restore, clear] }
+                pilotId: { type: integer }
+                to: { type: string, description: "Line-up key, for move." }
+                withPilotId: { type: integer, description: "The other pilot, for swap." }
+                baseVersion: { type: integer, nullable: true }
+      responses:
+        "200": { $ref: "#/components/responses/FormatView" }
+        "422": { description: The edit would change a line-up that has raced }
+  /api/events/{eventId}/format/nodes/{nodeId}/lock:
+    post:
+      summary: Lock the line-ups that are ready
+      description: >-
+        For a draw, every line-up it fills; for a ranking group, its own. Line-ups
+        that are still provisional are counted and left alone.
+      parameters:
+        - $ref: "#/components/parameters/FormatEventId"
+        - $ref: "#/components/parameters/FormatNodeId"
+      responses:
+        "200":
+          description: The view, plus `lockResult` { locked, notReady }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/FormatViewResponse" }
+  /api/events/{eventId}/format/nodes/{nodeId}/lineups/{lineup}/keep:
+    post:
+      summary: Keep a locked line-up after the pilots arriving at it changed
+      parameters:
+        - $ref: "#/components/parameters/FormatEventId"
+        - $ref: "#/components/parameters/FormatNodeId"
+        - $ref: "#/components/parameters/FormatLineup"
+      responses:
+        "200": { $ref: "#/components/responses/FormatView" }
+        "400": { description: The line-up has no change to keep }
+  /api/events/{eventId}/format/nodes/{nodeId}/lineups/{lineup}/use-new:
+    post:
+      summary: Take the new pilots into a locked line-up
+      description: Unlocks it, so it follows its inputs again. Refused once it has raced (422 RACED).
+      parameters:
+        - $ref: "#/components/parameters/FormatEventId"
+        - $ref: "#/components/parameters/FormatNodeId"
+        - $ref: "#/components/parameters/FormatLineup"
+      responses:
+        "200": { $ref: "#/components/responses/FormatView" }
+        "422": { description: Races have already run with this line-up }
+  /api/events/{eventId}/format/frames/{frameId}/stop:
+    post:
+      summary: Stop a session with open rounds
+      description: >-
+        `round` finishes the round in progress; `now` leaves its other heats unrun. A round
+        that hasn't started isn't run either way.
+      parameters:
+        - $ref: "#/components/parameters/FormatEventId"
+        - $ref: "#/components/parameters/FormatFrameId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [mode]
+              properties:
+                mode: { type: string, enum: [round, now] }
+      responses:
+        "200":
+          description: The view, plus `stopped` { round }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/FormatViewResponse" }
+    delete:
+      summary: Resume a stopped session
+      parameters:
+        - $ref: "#/components/parameters/FormatEventId"
+        - $ref: "#/components/parameters/FormatFrameId"
+      responses:
+        "200": { $ref: "#/components/responses/FormatView" }
+  /api/events/{eventId}/format/next:
+    put:
+      summary: Run this race next
+      description: >-
+        Pins a slot in the live session as the next race. It must be able to run: its pilots
+        known and final. The pin is how a skipped heat is brought back as a catch-up.
+      parameters:
+        - $ref: "#/components/parameters/FormatEventId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [slot]
+              properties:
+                slot: { type: string, description: "Slot key, groupId:round:lineupIndex." }
+      responses:
+        "200": { $ref: "#/components/responses/FormatView" }
+        "400": { description: The race can't run yet or isn't in the live session }
+    delete:
+      summary: Drop the pin and go back to the running order
+      parameters:
+        - $ref: "#/components/parameters/FormatEventId"
+      responses:
+        "200": { $ref: "#/components/responses/FormatView" }
+  /api/events/{eventId}/format/feed-gap:
+    delete:
+      summary: Clear the feed-gap warning
+      description: >-
+        The operator has checked the running order after the timing feed dropped out. A race
+        that finished while the feed was down never reached a slot, so the order still offers
+        it as next; `feedGap` on the view says there was a gap.
+      parameters:
+        - $ref: "#/components/parameters/FormatEventId"
+      responses:
+        "200": { $ref: "#/components/responses/FormatView" }
+  /api/events/{eventId}/format/slots/{slotKey}:
+    put:
+      summary: Put a race in a slot by hand
+      description: >-
+        For a race counted in the wrong place, or not counted at all (the `unassigned` check).
+        The race keeps its results; whatever filled the slot before stops counting. Refused
+        while the slot's pilots aren't known (400 NOT_READY) or when its session was stopped
+        short of it (400 NOT_PENDING).
+      parameters:
+        - $ref: "#/components/parameters/FormatEventId"
+        - $ref: "#/components/parameters/FormatSlotKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [heatId]
+              properties:
+                heatId: { type: integer }
+      responses:
+        "200": { $ref: "#/components/responses/FormatView" }
+        "400": { description: "The slot can't take a race, or the race isn't part of this event" }
+        "404": { description: That slot isn't in the running order }
+    delete:
+      summary: Take a race out of its slot
+      description: >-
+        The race keeps its results and stops counting. A line-up no race has run in any more
+        stays locked by hand, so its pilots don't move.
+      parameters:
+        - $ref: "#/components/parameters/FormatEventId"
+        - $ref: "#/components/parameters/FormatSlotKey"
+      responses:
+        "200": { $ref: "#/components/responses/FormatView" }
+        "404": { description: No race fills that slot }
+
+  /api/events/{eventId}/format/slots/{slotKey}/result/copy:
+    get:
+      summary: What a race of the format counts now, to type a result in from
+      description: >-
+        The slot's counting result -- its current saved version, else the feed record of the
+        race filling it -- in the body PUT .../result takes, so a result typed in from it
+        changes only what was edited. A lap credited with no time is a null lap. Pilots are in
+        the order the source placed them; a row matched to nobody on the roster is left out.
+        `data` is `{ results: [{ pilotId, laps, didNotStart }] }`, empty for a slot nothing
+        fills yet.
+      parameters:
+        - $ref: "#/components/parameters/FormatEventId"
+        - $ref: "#/components/parameters/FormatSlotKey"
+      responses:
+        "200":
+          description: The copy
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DataResponse" }
+        "400": { description: "The key isn't a race of the event's format (BAD_REQUEST)" }
+        "404": { description: No such event (NOT_FOUND) }
+
+  /api/events/{eventId}/format/slots/{slotKey}/result:
+    put:
+      summary: Type in a result for a race of the format
+      description: >-
+        Saved as a new version of the slot's result, which the slot then counts, whether a race
+        of ours fills it or the site filled it alone; what it had before stays in its history.
+        The feed's record is never touched. Rows are in finishing order. A null lap is a
+        credited lap with no time. Admin only. `data` is `{ eventId, slotKey, versionId,
+        matched, unmatched }`.
+      parameters:
+        - $ref: "#/components/parameters/FormatEventId"
+        - $ref: "#/components/parameters/FormatSlotKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [results]
+              properties:
+                results:
+                  type: array
+                  items:
+                    type: object
+                    required: [pilotId]
+                    properties:
+                      pilotId: { type: integer }
+                      laps:
+                        type: array
+                        description: Lap times in seconds, each positive or null.
+                        items: { type: number, nullable: true }
+                      didNotStart: { type: boolean, description: Did not start; such a row has no laps. }
+      responses:
+        "200":
+          description: Saved
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DataResponse" }
+        "400": { description: "A row has no pilot or a lap time that isn't a positive number, or the key isn't a race of the event's format (BAD_REQUEST)" }
+        "404": { description: No such event (NOT_FOUND) }
+
+  /api/events/{eventId}/format/slots/{slotKey}/result/use-feed:
+    post:
+      summary: Score a race of the format from the timing feed again
+      description: >-
+        Saves a switch to the feed record of the race filling the slot as a new version, so the
+        result it had stays in its history and can be restored. `data` is `{ eventId, slotKey,
+        versionId, matched, unmatched }`.
+      parameters:
+        - $ref: "#/components/parameters/FormatEventId"
+        - $ref: "#/components/parameters/FormatSlotKey"
+      responses:
+        "200":
+          description: Switched
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DataResponse" }
+        "400": { description: "Already on the timing feed, no race of ours fills the slot (the site filled it alone), or the key isn't a race of the event's format (BAD_REQUEST)" }
+        "404": { description: No such event (NOT_FOUND) }
+
+  /api/events/{eventId}/format/slots/{slotKey}/result/restore:
+    post:
+      summary: Make an earlier version of a race of the format's result current again
+      description: >-
+        Saves that version again as a new one, so the history keeps both. Restoring a switch to
+        the timing feed switches to the feed. `data` is `{ eventId, slotKey, versionId,
+        matched, unmatched }`.
+      parameters:
+        - $ref: "#/components/parameters/FormatEventId"
+        - $ref: "#/components/parameters/FormatSlotKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [versionId]
+              properties:
+                versionId: { type: integer, description: "A version from the race's `history` (GET /api/heats/{id}/results)." }
+      responses:
+        "200":
+          description: Restored
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DataResponse" }
+        "400": { description: "No such version of this slot's result, it is already current, or the key isn't a race of the event's format (BAD_REQUEST)" }
+        "404": { description: No such event (NOT_FOUND) }
+
+  /api/events/{eventId}/format/slots/{slotKey}/result/dns:
+    post:
+      summary: Mark a pilot as not starting a race of the format, or not
+      description: >-
+        Saves a new version of the slot's result: a copy of what it counts now, with that
+        pilot's mark changed, so it is in the history and can be restored. A pilot who did not
+        start scores nothing and is listed last. `data` is `{ eventId, slotKey, versionId,
+        matched, unmatched }`.
+      parameters:
+        - $ref: "#/components/parameters/FormatEventId"
+        - $ref: "#/components/parameters/FormatSlotKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [pilotId]
+              properties:
+                pilotId: { type: integer }
+                didNotStart: { type: boolean, default: true }
+      responses:
+        "200":
+          description: Saved
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DataResponse" }
+        "400": { description: "The pilot isn't in the race, flew a lap, or is already marked that way, or the key isn't a race of the event's format (BAD_REQUEST)" }
+        "404": { description: No such event (NOT_FOUND) }
+
+  /api/heats:
+    get:
+      summary: List heats
+      parameters:
+        - name: eventId
+          in: query
+          schema:
+            type: integer
+        - name: sessionId
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Heats list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HeatListResponse"
+    post:
+      summary: Create heat
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/HeatCreate"
+      responses:
+        "200":
+          description: Heat created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HeatResponse"
+
+  /api/heats/{id}:
+    get:
+      summary: Get heat by id
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Heat
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HeatResponse"
+        "404": { description: No heat with that id (NOT_FOUND) }
+    put:
+      summary: Update heat
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/HeatUpdate"
+      responses:
+        "200":
+          description: Updated heat
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HeatResponse"
+    delete:
+      summary: Delete heat
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+
+  /api/events/{id}/penalty-types:
+    get:
+      summary: An event's penalty list
+      description: The penalties the head judge picks from, in order. Each event has its own.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: The list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: "#/components/schemas/PenaltyType" }
+                  error: { nullable: true }
+    post:
+      summary: Add a penalty to an event's list
+      description: Added to the end. Names are unique within the event, ignoring case.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PenaltyTypeInput" }
+            example: { name: Cut a gate, kind: laps, amount: 1 }
+      responses:
+        "200": { description: The entry }
+        "400": { description: "No such event, no name, a name already on the list, an unknown kind, or a missing amount" }
+
+  /api/penalty-types/{id}:
+    put:
+      summary: Change an entry on a penalty list
+      description: Penalties already decided keep their own copy of the name, kind and amount.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PenaltyTypeInput" }
+      responses:
+        "200": { description: The entry }
+        "400": { description: As for adding one }
+    delete:
+      summary: Take an entry off a penalty list
+      description: Penalties already decided keep their own copy.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "200": { description: "{ id }" }
+        "400": { description: No such entry }
+
+  /api/penalties:
+    get:
+      summary: A race's penalties
+      description: In the order decided, withdrawn ones included.
+      parameters:
+        - name: heatId
+          in: query
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: The penalties
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: "#/components/schemas/Penalty" }
+                  error: { nullable: true }
+        "400": { description: No heatId }
+
+  /api/penalties/{id}/withdraw:
+    post:
+      summary: Withdraw a penalty
+      description: >
+        It stays on the record with `withdrawnAt` set, and its flag opens again
+        (`flagged`) for the head judge to decide afresh.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "200": { description: The penalty }
+        "400": { description: "No such penalty, or already withdrawn" }
+
+  /api/penalties/{id}/entered:
+    post:
+      summary: Tick a penalty off as entered in the timing system
+      description: The race director's tick in advisory mode. `entered false` takes the tick off.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                entered: { type: boolean, default: true }
+      responses:
+        "200": { description: The penalty }
+        "400": { description: "No such penalty, or a withdrawn one" }
+
+  /api/heats/{id}/results:
+    get:
+      summary: A heat's results, lap by lap, in finishing order
+      description: >
+        What the Program page's results panel shows. `data` is `{ heat, format, results,
+        slot, official, history, penalties }`: the heat, the format it is scored by
+        (its slot's group, else the defaults), each pilot's row (`pilotId`, names, `laps` as
+        `lapList`, `lapsTimed`, `lapsCredited`, `discrepancy`, `totalTimeMs`, `bestLapMs`,
+        `bestConsecMs`, `fastestAvgMs` (the average of the N fastest laps) with `fastestLapsMs`
+        (every timed lap's time, fastest first) and `fastestLapNumbers`, `avgLapMs`,
+        `didNotStart`, ...), where the current official result
+        came from (`official`: `{ versionId, source, savedAt, unmatched, ... }`, null on the
+        timing feed). Saved results belong to `slot`, the race of the format this race counts as (`{ eventId, slotKey }`);
+        a race that counts as none of them has `slot` null and only its feed record.
+        `history` is every saved version, newest first, then the timing feed itself:
+        `{ versionId, source (manual | feed), savedAt, restoredFrom,
+        current, restorable, changes }`; the feed entry has `versionId` null and `finishedAt`.
+        `changes` say what each entry changed from the one before, as `{ name, kind, ... }`:
+        `added` / `removed` (`count`), `lap` (`lapNumber`, `fromMs`, `toMs`; null for a
+        lap added or removed), `count` (`from`, `to`: a lap credited or taken away), `dns`
+        (`didNotStart`). The feed entry's are the laps the timing feed changed while the race
+        ran, with `changedAt`. `penalties` are the race's, withdrawn ones included (see
+        Penalty).
+        In a race whose group is judged in `judged` mode the rows carry the judged figures:
+        its penalties applied to the timing figures and the rows ranked on them. A row's
+        `adjustments` is then `{ timing: { laps, totalTimeMs, bestLapMs, bestConsecMs, fastestAvgMs },
+        lapsOff, secondsAdded, secondsPending, disqualified, list: [{ penaltyId, name, kind,
+        amount, lapNumber, status (applied | pending | lap-not-found) }] }`, the timing
+        system's own figures and what the penalties did; null for a pilot with none, and in a
+        race that isn't judged. `disqualified` rows score nothing and are listed last, below
+        any that did not start; a `lapList` lap a penalty says doesn't count is `struck`.
+        See docs/design/judging-penalties.md.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: The heat's results
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DataResponse" }
+        "400": { description: The id is not a number (BAD_REQUEST) }
+        "404": { description: No heat with that id (NOT_FOUND) }
+
+  /api/heats/{id}/pilots:
+    post:
+      summary: Add pilots to a heat that has no data for them
+      description: >
+        Blank result rows, not laps: for a heat the live feed never caught. `data` is the
+        heat's results, as
+        `GET /api/heats/{id}/results` returns them.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                pilotIds: { type: array, items: { type: integer } }
+      responses:
+        "200":
+          description: The heat's results with the pilots added
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DataResponse" }
+
+  /api/teams:
+    get:
+      summary: List teams
+      security: []
+      responses:
+        "200":
+          description: Teams list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TeamListResponse"
+    post:
+      summary: Create team
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TeamCreate"
+      responses:
+        "200":
+          description: Team created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TeamResponse"
+
+  /api/teams/{id}:
+    get:
+      summary: Get team by id
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Team
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TeamResponse"
+        "404": { description: No team with that id (NOT_FOUND) }
+    put:
+      summary: Update team
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TeamUpdate"
+      responses:
+        "200":
+          description: Updated team
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TeamResponse"
+
+  /api/teams/{id}/logo:
+    post:
+      summary: Upload team logo (base64 data URL)
+      description: >
+        Stores the image as the team's, served at /media/teamLogo?id=<id>. Replaces any earlier
+        image for the team, whatever its type. Records the file type as the team's logoExt.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ImageUpload"
+      responses:
+        "200":
+          description: Uploaded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+        "400":
+          description: Missing or malformed imageData, an unsupported image type, or a non-numeric id
+        "404":
+          description: No team with this id
+
+  /api/pilots:
+    get:
+      summary: List pilots
+      responses:
+        "200":
+          description: Pilots list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PilotListResponse"
+    post:
+      summary: Create pilot
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PilotCreate"
+      responses:
+        "200":
+          description: Pilot created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PilotResponse"
+
+  /api/pilots/{id}:
+    put:
+      summary: Update pilot
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PilotUpdate"
+      responses:
+        "200":
+          description: Updated pilot
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PilotResponse"
+    delete:
+      summary: Delete pilot
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+
+  /api/pilots/{id}/headshot:
+    post:
+      summary: Upload pilot headshot (base64 data URL)
+      description: >
+        Stores the image as the pilot's, served at /media/headshot?id=<id>. Replaces any earlier
+        image for the pilot, whatever its type.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ImageUpload"
+      responses:
+        "200":
+          description: Uploaded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+        "400":
+          description: Missing or malformed imageData, an unsupported image type, or a non-numeric id
+        "404":
+          description: No pilot with this id
+
+  /api/pilot-aliases:
+    get:
+      summary: List pilot aliases
+      parameters:
+        - name: eventId
+          in: query
+          schema:
+            type: integer
+        - name: needsReview
+          in: query
+          schema:
+            type: boolean
+        - name: pilotId
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Pilot aliases list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PilotAliasListResponse"
+    post:
+      summary: Create pilot alias
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PilotAliasCreate"
+      responses:
+        "200":
+          description: Pilot alias created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PilotAliasResponse"
+
+  /api/pilot-aliases/{id}:
+    put:
+      summary: Update pilot alias
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PilotAliasUpdate"
+      responses:
+        "200":
+          description: Updated pilot alias
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PilotAliasResponse"
+    delete:
+      summary: Delete pilot alias
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+
+  /api/recordings:
+    get:
+      summary: List race recordings
+      description: >
+        Recording is on hold (see TODO.md). `data` lists each recording: `{ id, eventId,
+        sessionId, roundLabel, heatLabel, startedAtMs, endedAtMs, fileName, filePath, status,
+        hadAbort, errorMessage, createdAt, updatedAt }`.
+      parameters:
+        - name: eventId
+          in: query
+          description: Defaults to the active event.
+          schema: { type: integer }
+        - name: sessionId
+          in: query
+          schema: { type: integer }
+      responses:
+        "200":
+          description: Recordings
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DataResponse" }
+
+  /api/recordings/{id}:
+    get:
+      summary: Get a race recording
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: The recording, as listed
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DataResponse" }
+        "404": { description: No recording with that id (NOT_FOUND) }
+
+components:
+  parameters:
+    FormatEventId:
+      name: eventId
+      in: path
+      required: true
+      schema: { type: integer }
+    FormatNodeId:
+      name: nodeId
+      in: path
+      required: true
+      schema: { type: string }
+    FormatLineup:
+      name: lineup
+      in: path
+      required: true
+      description: The line-up's index in the ranking group, from 0.
+      schema: { type: integer }
+    FormatFrameId:
+      name: frameId
+      in: path
+      required: true
+      description: The session frame's id in the graph, e.g. "qualifying".
+      schema: { type: string }
+    FormatSlotKey:
+      name: slotKey
+      in: path
+      required: true
+      description: The slot's key, groupId:round:lineupIndex, e.g. "final-A:2:0".
+      schema: { type: string }
+  securitySchemes:
+    session:
+      type: apiKey
+      in: cookie
+      name: rd_session
+    bearer:
+      type: http
+      scheme: bearer
+  responses:
+    FormatView:
+      description: The format and its evaluation after the change
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/FormatViewResponse" }
+  schemas:
+    StatusResponse:
+      type: object
+      properties:
+        data: { $ref: "#/components/schemas/StatusData" }
+        error: { $ref: "#/components/schemas/ErrorInfo" }
+      example:
+        data:
+          adapter:
+            type: race-frame-file
+            status:
+              state: connected
+              lastUpdateMs: 1700000000000
+              lastError: null
+          connection:
+            wsPort: "3001"
+            sourceEnabled: true
+            sourcePaused: false
+          config:
+            configuredSource: race-frame-file
+            sourceSettings:
+              raceFramePath: C:/timing/race-frame.json
+              raceFramePollMs: 1000
+          recording:
+            state: idle
+            judgingEvent: true
+            currentRecordingId: null
+            encoder: h264_amf
+            detectedEncoders: [h264_amf, libx264]
+            error: null
+          schemaVersion: "1.0.0"
+          uptimeMs: 864000
+        error: null
+
+    FeedResponse:
+      type: object
+      properties:
+        data: { $ref: "#/components/schemas/NormalizedState" }
+        error: { $ref: "#/components/schemas/ErrorInfo" }
+      example:
+        data:
+          source:
+            id: race-frame-file
+            type: race-frame-file
+            label: null
+          status:
+            state: connected
+            lastUpdateMs: 1700000000000
+            lastError: null
+          clock:
+            now: 1700000000123
+            latencyMs: null
+          capabilities:
+            laps: true
+            rounds: true
+            teams: true
+            channels: false
+            sectors: true
+            judging: false
+          event:
+            name: Winter Series
+            judgingEnabled: false
+          session:
+            id: r1-h1
+            inProgress: true
+            finished: false
+          pilots:
+            - id: "19"
+              name: PILOT ONE
+              number: "2"
+              team: Alpha
+              videoFrequency: 5658
+              color: "#ff9900"
+          laps:
+            - pilotId: "19"
+              idx: 1
+              lapTimeMs: 12345
+              valid: true
+          totalsByPilot:
+            "19":
+              laps: 1
+              bestLapMs: 12345
+              bestConsecMs: null
+              avgLapMs: 12345
+              points: null
+              position: 1
+              totalTimeMs: 12345
+          derived:
+            displayOrder: ["19"]
+          raceFlags:
+            state: racing
+          announcements: []
+          meta: {}
+        error: null
+
+    SettingsResponse:
+      type: object
+      properties:
+        data: { $ref: "#/components/schemas/Settings" }
+        error: { $ref: "#/components/schemas/ErrorInfo" }
+      example:
+        data:
+          sourceEnabled: true
+          sourcePaused: false
+          source: race-frame-file
+          raceFramePath: C:/timing/race-frame.json
+          raceFramePollMs: 1000
+          raceFrameUrl: ""
+          raceFrameUrlPollMs: 1000
+          replayPath: ""
+          replayPollMs: 1000
+          mockUpdateMs: 1500
+          mockSplitCount: 3
+          mockRaceLaps: 10
+          mockSeed: random
+          raceControlTimer: made-up
+          laprfAddress: ""
+          recordingEnabled: false
+          recordingFfmpegPath: ffmpeg
+          recordingInputArgs: ""
+          recordingEncoder: libx264
+          recordingPostRollSeconds: 10
+          overlayFrequencyOrder: [5658, 5695, 5769, 5732, 5806, 5843, 5880, 5917, 5740, 5760, 5780, 5800, 5820, 5840, 5860, 5362, 5399, 5436, 5473, 5510, 5547, 5584, 5621]
+          overlayVideoSlots: [5658, 5695, null, 5769, null, null, null, null, null]
+        error: null
+      x-errorExample:
+        data: null
+        error:
+          message: Invalid source
+          code: BAD_REQUEST
+
+    OverlayOrderResponse:
+      type: object
+      properties:
+        data: { $ref: "#/components/schemas/OverlayOrder" }
+        error: { $ref: "#/components/schemas/ErrorInfo" }
+      example:
+        data:
+          overlayFrequencyOrder: [5658, 5695, 5769, 5732, 5806, 5843, 5880, 5917, 5740, 5760, 5780, 5800, 5820, 5840, 5860, 5362, 5399, 5436, 5473, 5510, 5547, 5584, 5621]
+          overlayVideoSlots: [5658, 5695, null, 5769, null, null, null, null, null]
+        error: null
+
+    HealthResponse:
+      type: object
+      properties:
+        ok: { type: boolean }
+        uptimeMs: { type: number }
+
+    StatusData:
+      type: object
+      properties:
+        adapter:
+          type: object
+          properties:
+            type: { type: string, nullable: true }
+            status:
+              type: object
+              properties:
+                state: { type: string }
+                lastUpdateMs: { type: number, nullable: true }
+                lastError: { type: string, nullable: true }
+        connection:
+          type: object
+          properties:
+            wsPort: { type: string }
+            sourceEnabled: { type: boolean }
+            sourcePaused: { type: boolean }
+        config:
+          type: object
+          properties:
+            configuredSource: { type: string }
+            sourceSettings:
+              type: object
+        recording:
+          type: object
+          description: >-
+            The race recorder (see the recording* settings). Races are only recorded at an event
+            with judging on; until then nothing runs ffmpeg, not even the encoder probe.
+          properties:
+            state:
+              type: string
+              enum: [recording, no-judging, off, error, idle]
+              description: >-
+                What to show for the recorder. `recording`: a race is being recorded (shown even
+                if recording or judging was switched off after it started). `no-judging`: the
+                active event has judging off, so nothing is recorded. `off`: recording is
+                switched off. `error`: see `error`. `idle`: waiting for the next race.
+            judgingEvent:
+              type: boolean
+              description: The active event has judging on. Device detection is refused without it.
+            currentRecordingId: { type: integer, nullable: true }
+            encoder: { type: string, nullable: true }
+            detectedEncoders:
+              type: array
+              items: { type: string }
+            error: { type: string, nullable: true }
+        schemaVersion: { type: string }
+        uptimeMs: { type: number }
+
+    NormalizedState:
+      type: object
+      properties:
+        source: { $ref: "#/components/schemas/SourceRef" }
+        status: { $ref: "#/components/schemas/StatusState" }
+        clock:
+          type: object
+          properties:
+            now: { type: number }
+            latencyMs: { type: number, nullable: true }
+        capabilities: { $ref: "#/components/schemas/Capabilities" }
+        event: { $ref: "#/components/schemas/NormalizedEvent" }
+        session: { $ref: "#/components/schemas/NormalizedSession" }
+        pilots:
+          type: array
+          items: { $ref: "#/components/schemas/NormalizedPilot" }
+        laps:
+          type: array
+          items: { $ref: "#/components/schemas/Lap" }
+        lastLapsByPilot:
+          type: object
+          additionalProperties: { $ref: "#/components/schemas/LastLap" }
+        totalsByPilot:
+          type: object
+          additionalProperties: { $ref: "#/components/schemas/PilotTotals" }
+        standings: { $ref: "#/components/schemas/StandingsSnapshot" }
+        derived:
+          type: object
+          properties:
+            displayOrder:
+              type: array
+              description: >-
+                Pilot ids in roster order, NOT ranking: video frequency first, then
+                callsign, then id, with pilots that have no frequency sorted last.
+                Overlays use it to keep a pilot's tile in a stable place while
+                positions change.
+              items: { type: string }
+            hasProgressByPilot:
+              type: object
+              additionalProperties: { type: boolean }
+            calloutsByPilot:
+              type: object
+              description: >-
+                Transient speed-trap / pit-stop callouts, keyed by pilot id. An empty
+                array means the pilot's callouts have expired and should no longer be
+                shown; the server clears them once their TTL (5s) elapses.
+              additionalProperties:
+                type: array
+                items: { $ref: "#/components/schemas/Callout" }
+            gapsByPilot:
+              type: object
+              additionalProperties: { $ref: "#/components/schemas/PilotGapInfo" }
+            sectorBoard:
+              $ref: "#/components/schemas/SectorBoard"
+            sectorRecords:
+              $ref: "#/components/schemas/SectorRecords"
+            sectorTiming:
+              type: object
+              description: >-
+                Whether the track graphics' markers move sector by sector: when the sector
+                timers placed on the event's track map are one fewer than the sectors the
+                timing has (the start/finish line ends the last). sectors is this race's count
+                once a lap has proved it, else the most this race or the event's earlier races
+                have shown; 0 without sector timing. timersPlaced counts only the timers of a
+                track with a line. See docs/track-map-calculations.md, "Sector timers".
+              properties:
+                sectors: { type: integer }
+                timersPlaced: { type: integer }
+                inUse: { type: boolean }
+            lapProgressByPilot:
+              type: object
+              description: >-
+                Lap counter per pilot, ready to render. currentLap is the lap being flown
+                (completed + 1); a pilot who has completed the distance holds at the total
+                rather than overrunning it. totalLaps is null when the race is not
+                lap-limited, and display then omits the denominator.
+              additionalProperties:
+                type: object
+                properties:
+                  completedLaps: { type: integer }
+                  currentLap: { type: integer }
+                  totalLaps: { type: integer, nullable: true }
+                  finished: { type: boolean }
+                  finalLap: { type: boolean, description: "Flying the last lap of a lap-limited race." }
+                  display:
+                    type: string
+                    description: 'Rendered form, e.g. "3/50", or "3" with no lap total.'
+            raceLap:
+              type: object
+              nullable: true
+              description: >-
+                The lap the race is on: the lapProgressByPilot entry of whoever is furthest
+                round (the lead lap). Null with no pilots.
+
+            totalRaceTimeByPilot:
+              type: object
+              description: >-
+                Heads-up racing only (empty for lap_only qualifying): each pilot's total
+                race time from the common start tone to crossing the line on their final
+                lap. ms is the duration, display is m:ss.mmm, lapsCompleted is their lap
+                count, finished is true once they have completed the lap quota.
+              additionalProperties:
+                type: object
+                properties:
+                  ms: { type: integer, nullable: true }
+                  display: { type: string, nullable: true }
+                  lapsCompleted: { type: integer }
+                  finished: { type: boolean }
+            finishByPilot:
+              type: object
+              description: >-
+                Each pilot's result in the race in progress once it is settled; a pilot
+                whose result is not settled has no entry. race_result settles a pilot when
+                they complete the distance: place is their track position, ms/display
+                their total race time. A pilot still short of the distance at the checkered
+                flag settles then as dnf, with the laps they completed and the time over
+                them (none in a race with no distance set). consecutive (qualifying)
+                settles everyone at the checkered flag: place is null, ms/display their
+                best window this heat (null without enough laps for one). laps is the
+                distance, the laps completed by a DNF, or the window.
+              additionalProperties:
+                type: object
+                properties:
+                  place: { type: integer, nullable: true }
+                  dnf: { type: boolean, description: Short of the distance at the checkered flag. }
+                  laps: { type: integer }
+                  ms: { type: number, nullable: true }
+                  display: { type: string, nullable: true }
+            pilotBestConsecutive:
+              type: object
+              additionalProperties: { $ref: "#/components/schemas/PilotBestConsecutive" }
+            eventBest:
+              $ref: "#/components/schemas/EventBest"
+            pilotBest:
+              type: object
+              additionalProperties: { $ref: "#/components/schemas/PilotBest" }
+            pilotDelta:
+              type: object
+              additionalProperties: { $ref: "#/components/schemas/PilotDelta" }
+            pilotFlags:
+              type: object
+              additionalProperties: { $ref: "#/components/schemas/PilotFlags" }
+            judgingQueueAll:
+              type: array
+              description: >
+                Every flag, oldest first. The live feed sends it only to a signed-in connection,
+                as its level allows (docs/normalized-schema.md): a judge gets their own flags,
+                the head judge and an admin every flag, each marked `mine` or not.
+              items: { $ref: "#/components/schemas/JudgingQueueItem" }
+        raceFlags: { $ref: "#/components/schemas/RaceFlags" }
+        announcements:
+          type: array
+          items: { type: object }
+        meta: { $ref: "#/components/schemas/NormalizedMeta" }
+
+    SectorBoard:
+      type: object
+      description: >-
+        The sector band, ready to render. Each pilot row carries the freshest time for
+        every sector, except the sector they are currently flying, which is null so
+        overlays show "-". Sectors are continuous: one ends at the start/finish line, so a
+        pilot on track is always inside exactly one sector. When the session is finished
+        no sector is current and every time stays visible. sectorCount is 0 when the
+        event has no sector timing.
+      properties:
+        sectorCount:
+          type: integer
+          description: >-
+            Number of sectors. Provisional until a lap completes, since the feed never
+            states the sector count and it can only be proven by a finished lap.
+        countKnown:
+          type: boolean
+          description: Whether a finished lap has proved sectorCount.
+        byPilot:
+          type: object
+          additionalProperties:
+            type: object
+            properties:
+              currentSectorIdx:
+                type: integer
+                nullable: true
+                description: Sector the pilot is inside now; null once the session is finished.
+              currentLapIdx:
+                type: integer
+                nullable: true
+              latestSectorIdx:
+                type: integer
+                nullable: true
+                description: >-
+                  Sector of the pilot's freshest split; null before their first. A compact
+                  band shows this split's time alone when there are too many sectors.
+              sectors:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    idx: { type: integer }
+                    sectorTimeMs: { type: number, nullable: true }
+                    lapIdx:
+                      type: integer
+                      nullable: true
+                      description: Which lap this time came from; may be an earlier lap.
+                    isCurrent:
+                      type: boolean
+                      description: True for the sector being flown, whose time is null.
+                    status:
+                      type: string
+                      nullable: true
+                      enum: [event-record, pilot-best, regular, null]
+                      description: >-
+                        The split's tone. event-record is the event's fastest split for
+                        the sector (stored splits plus this race); pilot-best is the
+                        pilot's own best this race. Null when the split has no time.
+
+    SectorRecords:
+      type: object
+      description: >-
+        The sector records card, ready to render: the event's fastest split for each sector
+        (stored splits plus the race in progress) and the ideal lap they add up to. Empty on
+        a feed with no sectors.
+      properties:
+        sectors:
+          type: array
+          description: Sectors 1..N; a sector nobody has timed has nulls.
+          items:
+            type: object
+            properties:
+              idx: { type: integer }
+              ms: { type: number, nullable: true }
+              display: { type: string, nullable: true }
+              pilotId: { type: string, nullable: true }
+              setThisHeat:
+                type: boolean
+                description: The race in progress holds this record.
+        idealLap:
+          type: object
+          nullable: true
+          description: The sum of the sector records; null until every sector has one.
+          properties:
+            ms: { type: number }
+            display: { type: string }
+
+    StandingsSnapshot:
+      type: object
+      description: >-
+        Each pilot's figures across the event, at the scoring window of the race in progress.
+        Not a ranking: the format's groups rank pilots, on derived.liveBoard and derived.boards.
+      properties:
+        eventId: { type: number, nullable: true }
+        sessionId: { type: number, nullable: true }
+        rankingMode:
+          type: string
+          enum: [consecutive, fastest_laps, race_result]
+        startType:
+          type: string
+          enum: [lap_only, heads_up]
+          description: Derived from rankingMode; not a stored column.
+        scoringLaps: { type: integer, description: "The N in best-N-consecutive: the live format group's window, else the event default." }
+        raceDistance: { type: integer, nullable: true, description: "Laps flown; null means an open, time-limited distance." }
+        distanceOpen: { type: boolean }
+        trackLaps: { type: integer, description: "Lap count for the distance graphics. Always a number; grows with the leader on an open distance. NOT the lap counter's denominator -- that is lapCount, which is null when open." }
+        pilots:
+          type: array
+          items: { $ref: "#/components/schemas/NormalizedPilot" }
+        totalsByPilot:
+          type: object
+          additionalProperties: { $ref: "#/components/schemas/EventTotals" }
+        lastLapsByPilot:
+          type: object
+          additionalProperties: { $ref: "#/components/schemas/LastLap" }
+        timedLapsByPilot:
+          type: object
+          description: Every timed lap each pilot has flown at the event, with the heat, session and lap number it was, and its splits. For the live-graphics lap and sector predictions.
+          additionalProperties:
+            type: array
+            items:
+              type: object
+              properties:
+                heatId: { type: integer }
+                sessionId: { type: integer, nullable: true }
+                lapNumber: { type: integer }
+                lapTimeMs: { type: number }
+                sectorsMs:
+                  type: array
+                  nullable: true
+                  description: The lap's stored splits in sector order, null where one is missing; null for a lap with none.
+                  items: { type: number, nullable: true }
+        bestSectors:
+          type: object
+          description: >-
+            The event's fastest stored split per sector index and who set it, from the laps
+            the event is scored from. The sector board's event-record tone and the sector
+            records are measured against it.
+          additionalProperties:
+            type: object
+            properties:
+              ms: { type: number }
+              pilotId: { type: string }
+
+    EventTotals:
+      type: object
+      properties:
+        laps: { type: number, description: "Laps that count, credited laps included." }
+        lapsTimed: { type: number, description: "Laps with a time. Averages and windows use only these." }
+        bestLapMs: { type: number, nullable: true }
+        bestLapNumber: { type: integer, nullable: true }
+        bestConsecMs: { type: number, nullable: true }
+        bestConsecLaps:
+          type: array
+          items:
+            type: object
+            properties:
+              lapNumber: { type: integer }
+              lapTimeMs: { type: number }
+        bestFastestAvgMs: { type: number, nullable: true, description: "The best average of the N fastest laps in any one race." }
+        scoringLaps: { type: integer, description: "The window bestConsecMs was taken at." }
+        avgLapMs: { type: number, nullable: true }
+        lapConsistencyPct: { type: number, nullable: true }
+        lapConsistencyBands:
+          type: array
+          nullable: true
+          items:
+            type: object
+            properties:
+              count: { type: integer }
+              ratio: { type: number }
+
+
+    FormatViewResponse:
+      type: object
+      properties:
+        data: { $ref: "#/components/schemas/FormatView" }
+        error: { $ref: "#/components/schemas/ErrorInfo" }
+    FormatView:
+      type: object
+      properties:
+        eventId: { type: integer }
+        version: { type: integer }
+        note: { type: string, nullable: true }
+        savedAt: { type: string }
+        ownTiming:
+          type: boolean
+          description: >-
+            Whether race control is the timing source, the only time the seats' channels are
+            the ones flown: another timing system gives out its own.
+        feedGap:
+          type: object
+          nullable: true
+          description: >-
+            The last time the timing feed dropped out for long enough to miss a race, until
+            cleared: { ongoing, startedAtMs, endedAtMs, durationMs }.
+        graph:
+          type: object
+          description: >-
+            nodes, frames and sink; see docs/design/format-graph.md. Pilot ids are integers,
+            except as the keys of a hand edit's `pins`, which JSON makes strings.
+        evaluation:
+          type: object
+          properties:
+            nodes:
+              type: object
+              description: Keyed by node id.
+              additionalProperties: { $ref: "#/components/schemas/FormatNode" }
+            runningOrder:
+              type: object
+              properties:
+                slots:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id: { type: string, description: "Slot key, groupId:round:lineupIndex." }
+                      frame: { type: string }
+                      group: { type: string }
+                      lineup: { type: integer }
+                      code: { type: string, description: 'Short name, e.g. "H3" or "A2".' }
+                      round: { type: integer }
+                      label: { type: string, description: 'e.g. "R2" for an open round, "Round 2" for interleaved finals.' }
+                      name: { type: string, description: 'Names the race on its own, e.g. "R2 H3" or "A2".' }
+                      state: { type: string, enum: [done, next, ready, wait, skipped, unused] }
+                      runnable: { type: boolean, description: "Its pilots are known and final." }
+                      heatId: { type: integer, nullable: true, description: "The race that fills it." }
+                next: { type: string, nullable: true, description: "The slot that runs next." }
+                blocked:
+                  type: object
+                  nullable: true
+                  description: The next race in order when it can't run yet, and the nodes it waits on.
+                  properties:
+                    slot: { type: string }
+                    waitingOn: { type: array, items: { type: string } }
+            checks:
+              type: array
+              items:
+                type: object
+                properties:
+                  level: { type: string, enum: [bad, warn, info, ok] }
+                  code: { type: string }
+                  text: { type: string }
+                  node: { type: string, description: "The node it is about, when there is one." }
+                  out: { type: string, description: "The output it is about, for leak and fork." }
+                  slot: { type: string, description: "The slot it is about, for different-pilots." }
+                  heatId: { type: integer, description: "The race it is about, for unassigned." }
+        sessions:
+          type: array
+          description: The session behind each session frame.
+          items:
+            type: object
+            properties:
+              frame: { type: string }
+              sessionId: { type: integer }
+              name: { type: string }
+              active: { type: boolean, description: "Races attach to this session now." }
+              stop:
+                type: object
+                nullable: true
+                description: >-
+                  Where an open session was stopped: after `round`, with "round" finishing that
+                  round and "now" leaving its other heats unrun.
+                properties:
+                  round: { type: integer }
+                  mode: { type: string, enum: [round, now] }
+              stoppable: { type: boolean, description: "It runs open rounds, so it can be stopped." }
+              pinned: { type: string, nullable: true, description: "The slot pinned to run next; only the live session has one." }
+        brackets:
+          type: array
+          description: The brackets a node group can be built as, each [key, name], for its settings.
+          items: { type: array, items: { type: string } }
+        ironmanBrackets:
+          type: array
+          description: The bracket keys whose rule book has an Ironman clause (MultiGP), for a node group's settings.
+          items: { type: string }
+        singleBrackets:
+          type: array
+          description: The bracket keys that can be run as single elimination (FAI's and the heads-up ones), for a node group's settings.
+          items: { type: string }
+        teams:
+          type: array
+          description: The entrants' teams, for team standings to name.
+          items:
+            type: object
+            properties:
+              teamId: { type: integer }
+              name: { type: string }
+              color: { type: string, nullable: true }
+              logoExt: { type: string, nullable: true }
+    FormatNode:
+      type: object
+      description: What the server worked out for one node. Which fields appear depends on `type`.
+      properties:
+        type: { type: string, enum: [entrants, draw, rankingGroup, standings, points, pooled, teamStandings, classFilter, board, reroute, switch, nodeGroup, groupInput, groupOutput] }
+        outputs:
+          type: object
+          description: Keyed by output name, on every node that has outputs.
+          additionalProperties: { $ref: "#/components/schemas/FormatFlow" }
+        inputStatus: { type: string, enum: [final, prov, none, empty], description: "Draws." }
+        edits: { type: integer, description: "Draws: pilots placed or withdrawn by hand." }
+        classCounts:
+          type: object
+          description: "Entrants: how many entered pilots each class has, e.g. { Junior: 4 }."
+          additionalProperties: { type: integer }
+        held: { type: integer, description: "Class filters: seats waiting for their pilot to be known before they can be split." }
+        feeds:
+          type: array
+          description: >-
+            Draws: the group line-ups they fill, and the output that fills each. The
+            lock, and a late change to it, are on that group line-up.
+          items:
+            type: object
+            properties:
+              out: { type: string, description: "The generator's output, a line-up key such as \"A\"." }
+              group: { type: string }
+              lineup: { type: integer }
+        fills:
+          type: string
+          nullable: true
+          description: >-
+            Draws: the ranking group they fill heat for heat (line-up i fed by output
+            i alone, with as many of each), such as a qualifying draw's qualifying. Line-ups
+            added to or removed from the generator go into or out of it too. Null otherwise.
+        status: { type: string, enum: [none, prov, final], description: "Ranking groups and pooled rankings: whether the ranking is settled." }
+        sources:
+          type: array
+          items: { type: string }
+          description: "Pooled rankings: the ranking groups whose races they pool, in the order of their rankings." 
+        state: { type: string, enum: [waiting, provisional, ready, next, running, done, conflict, not-started], description: "Ranking groups." }
+        runsDone: { type: integer }
+        runsPlanned: { type: integer }
+        lineups:
+          type: array
+          description: Ranking groups.
+          items:
+            type: object
+            properties:
+              seats:
+                type: array
+                description: >-
+                  In seat order, each with `frequencyMhz`, the channel race control runs it on:
+                  the group's nth channel for seat n, null where the group has too few.
+                items: { $ref: "#/components/schemas/FormatSeat" }
+              locked: { type: boolean }
+              runnable: { type: boolean, description: "Every seat has a final pilot." }
+              provisional: { type: boolean, description: "Every seat has a pilot, not all final yet." }
+              overflow: { type: boolean }
+              waitingOn: { type: array, items: { type: string }, description: "Node ids." }
+              conflict:
+                type: object
+                nullable: true
+                description: The pilots arriving changed after the lock; keep or use-new settles it.
+                properties:
+                  added: { type: array, items: { type: integer } }
+                  removed: { type: array, items: { type: integer } }
+        ranking:
+          type: array
+          description: >-
+            Ranking groups and pooled rankings (type "pooled"), best first; pilots seated but not
+            yet flown come last. Combined points (type "points"), best first: pilotId, state,
+            points, place, tied and places.
+          items:
+            type: object
+            properties:
+              pilotId: { type: integer }
+              points: { type: number }
+              state: { type: string, enum: [final, prov], description: "Combined points: final once every ranking is." }
+              place: { type: integer, description: "Combined points: pilots level on points, countback and the latest ranking share a place." }
+              tied: { type: boolean, description: "Combined points." }
+              places: { type: array, items: { type: integer, nullable: true }, description: "Combined points: the pilot's place in each ranking, null where they aren't in it." }
+              laps: { type: integer, description: "On points, capped at the race distance per race." }
+              timeMs: { type: number, description: "Total race time over all races." }
+              bestMs: { type: number, nullable: true, description: "Best race: scoring window or race time; on the N fastest laps, every race pooled." }
+              bestLapMs: { type: number, nullable: true }
+              runs: { type: integer, description: "Races the pilot has flown in the group." }
+              achieved: { type: boolean, description: "Met the race's criterion." }
+              position: { type: integer, nullable: true, description: "Finishing position, for single-race groups." }
+        inputs:
+          type: array
+          description: Combined points and pooled rankings, the rankings they read in order.
+          items:
+            type: object
+            properties:
+              label: { type: string }
+              status: { type: string, enum: [final, prov, none, empty], description: "What the server knows of the row's pilots." }
+        tiers:
+          type: array
+          description: Standings, top tier first.
+          items:
+            type: object
+            properties:
+              label: { type: string }
+              start: { type: integer, description: "First place the tier covers." }
+              end: { type: integer, description: "Last place the tier covers." }
+              seats: { type: array, items: { $ref: "#/components/schemas/FormatSeat" } }
+        teams:
+          type: object
+          description: >-
+            Team standings: the teams ranked from the pilot ranking wired in, the same as the
+            team board the feed publishes (derived.teamBoards).
+          properties:
+            status: { type: string, enum: [final, prov, none, empty], description: "What the server knows of the ranking wired in." }
+            unteamed: { type: integer, description: "Pilots in that ranking with no team, who count for none." }
+            rows:
+              type: array
+              items: { $ref: "#/components/schemas/TeamStandingsRow" }
+        board:
+          type: object
+          description: Boards. What the overlays read, by name.
+          properties:
+            name: { type: string }
+            status: { type: string, enum: [final, prov, none, empty] }
+            seats: { type: array, items: { $ref: "#/components/schemas/FormatSeat" } }
+    TeamStandingsRow:
+      type: object
+      description: One team in team standings, best first.
+      properties:
+        teamId: { type: integer }
+        place: { type: integer, description: "Teams level on total and best pilot share a place." }
+        tied: { type: boolean }
+        total: { type: number, description: "The sum of the counting pilots' places, or of their points." }
+        complete: { type: boolean, description: "It has as many pilots as count. Scored on places, a short team ranks below every full one." }
+        counted: { type: integer, description: "How many of its pilots count: as many as the node counts, fewer for a short team, all of them when every pilot counts." }
+        pilots:
+          type: array
+          description: The team's pilots in the ranking, best first.
+          items:
+            type: object
+            properties:
+              pilotId: { type: integer }
+              place: { type: integer }
+              points: { type: number, description: "From the node's scale; 0 when scored on places." }
+              counts: { type: boolean, description: "One of the best pilots that count." }
+    FormatFlow:
+      type: object
+      description: The pilots travelling along one wire, in order.
+      properties:
+        status: { type: string, enum: [final, prov, none, empty] }
+        seats: { type: array, items: { $ref: "#/components/schemas/FormatSeat" } }
+    FormatSeat:
+      type: object
+      properties:
+        pilotId: { type: integer, nullable: true, description: "Null while the pilot isn't known." }
+        state: { type: string, enum: [final, prov, none] }
+        label: { type: string, nullable: true, description: 'Where the seat comes from, e.g. "A · 1st" or "#3".' }
+        locked: { type: boolean }
+        hand: { type: boolean, description: "Placed by a hand edit." }
+        withdrawn: { type: boolean }
+        rank: { type: integer, nullable: true, description: "Draws: place in the incoming order." }
+        position: { type: integer, nullable: true, description: "Place in the ranking it came from." }
+        place: { type: integer, nullable: true, description: "Standings: place in the event." }
+        tied: { type: boolean }
+    ErrorInfo:
+      type: object
+      properties:
+        message: { type: string }
+        code: { type: string }
+
+    SignedIn:
+      type: object
+      properties:
+        name: { type: string }
+        level: { type: string, enum: [judge, headJudge, admin] }
+
+    PasswordsSet:
+      type: object
+      properties:
+        judge: { type: boolean }
+        headJudge: { type: boolean }
+        admin: { type: boolean }
+
+    SuccessResponse:
+      type: object
+      properties:
+        data:
+          type: object
+          properties:
+            success: { type: boolean }
+        error:
+          allOf:
+            - $ref: "#/components/schemas/ErrorInfo"
+          nullable: true
+
+    DataResponse:
+      type: object
+      description: The usual envelope. The shape of `data` is in the operation's description.
+      properties:
+        data: { nullable: true }
+        error:
+          allOf:
+            - $ref: "#/components/schemas/ErrorInfo"
+          nullable: true
+
+    Event:
+      type: object
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        organiser: { type: string, nullable: true }
+        location: { type: string, nullable: true }
+        spokenName: { type: string, nullable: true, description: "Say it as: how the commentary voice says the event's name, spelled as it sounds. Empty clears it." }
+        spokenOrganiser: { type: string, nullable: true, description: "Say it as, for the organiser" }
+        spokenLocation: { type: string, nullable: true, description: "Say it as, for the location" }
+        estimatedLapTimeMs:
+          type: integer
+          nullable: true
+          description: >-
+            Race director's rough estimate of a lap of this track, in milliseconds.
+            Last resort of the live track graphics' pace cascade, used only until
+            someone has completed a lap. Values that are unparseable, zero, negative
+            or over ten minutes are stored as null rather than rejected.
+        scoringLaps:
+          type: integer
+          description: >-
+            The event-wide default for "best N consecutive laps" -- the yardstick every
+            pilot's personal best is compared at, so it rarely changes within an event.
+            A format group with a window of its own overrides it; a race outside the
+            format is scored on it. Distinct from a race distance, which is how many laps
+            are actually flown. Anything not a positive integer falls back to 3.
+        isActive: { type: integer }
+        checkPads:
+          type: integer
+          description: >-
+            1 when race control checks each pilot is seen on their channel before a race
+            starts, else 0. Off for a new event: a LapRF barely sees an outdoor event's pads.
+        judgingEnabled:
+          type: boolean
+          description: On the events list only. Whether any race of the event's format is judged; the mode is set per format group.
+        trackPoints:
+          type: integer
+          description: On the events list only. How many points the event's track map has; 0 before any are traced.
+        createdAt: { type: string }
+
+    EventCreate:
+      type: object
+      properties:
+        name: { type: string }
+        organiser: { type: string, nullable: true }
+        location: { type: string, nullable: true }
+        spokenName: { type: string, nullable: true, description: "Say it as: how the commentary voice says the event's name, spelled as it sounds. Empty clears it." }
+        spokenOrganiser: { type: string, nullable: true, description: "Say it as, for the organiser" }
+        spokenLocation: { type: string, nullable: true, description: "Say it as, for the location" }
+        estimatedLapTimeMs:
+          type: integer
+          nullable: true
+          description: >-
+            Race director's rough estimate of a lap of this track, in milliseconds.
+            Last resort of the live track graphics' pace cascade, used only until
+            someone has completed a lap. Values that are unparseable, zero, negative
+            or over ten minutes are stored as null rather than rejected.
+        scoringLaps:
+          type: integer
+          description: >-
+            The event-wide default for "best N consecutive laps" -- the yardstick every
+            pilot's personal best is compared at, so it rarely changes within an event.
+            A format group with a window of its own overrides it; a race outside the
+            format is scored on it. Distinct from a race distance, which is how many laps
+            are actually flown. Anything not a positive integer falls back to 3.
+        isActive: { type: boolean }
+      required: [name]
+
+    EventUpdate:
+      type: object
+      properties:
+        name: { type: string }
+        organiser: { type: string, nullable: true }
+        location: { type: string, nullable: true }
+        spokenName: { type: string, nullable: true, description: "Say it as: how the commentary voice says the event's name, spelled as it sounds. Empty clears it." }
+        spokenOrganiser: { type: string, nullable: true, description: "Say it as, for the organiser" }
+        spokenLocation: { type: string, nullable: true, description: "Say it as, for the location" }
+        estimatedLapTimeMs:
+          type: integer
+          nullable: true
+          description: >-
+            Race director's rough estimate of a lap of this track, in milliseconds.
+            Last resort of the live track graphics' pace cascade, used only until
+            someone has completed a lap. Values that are unparseable, zero, negative
+            or over ten minutes are stored as null rather than rejected.
+        scoringLaps:
+          type: integer
+          description: >-
+            The event-wide default for "best N consecutive laps" -- the yardstick every
+            pilot's personal best is compared at, so it rarely changes within an event.
+            A format group with a window of its own overrides it; a race outside the
+            format is scored on it. Distinct from a race distance, which is how many laps
+            are actually flown. Anything not a positive integer falls back to 3.
+        isActive: { type: boolean }
+        checkPads: { type: boolean, description: "Whether race control checks each pilot is seen on their channel before a race starts. Read at each race's staging." }
+
+    EventResponse:
+      type: object
+      properties:
+        data: { $ref: "#/components/schemas/Event" }
+        error:
+          allOf:
+            - $ref: "#/components/schemas/ErrorInfo"
+          nullable: true
+
+    EventListResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items: { $ref: "#/components/schemas/Event" }
+        error:
+          allOf:
+            - $ref: "#/components/schemas/ErrorInfo"
+          nullable: true
+
+    PenaltyType:
+      type: object
+      description: An entry on an event's penalty list.
+      properties:
+        id: { type: integer }
+        eventId: { type: integer }
+        name: { type: string }
+        kind:
+          type: string
+          enum: [laps, seconds, lap, dq]
+          description: >
+            `laps` takes `amount` laps off the count; `seconds` adds `amount` seconds at the
+            finish; `lap` strikes out a named lap (consecutive formats); `dq` scores nothing.
+        amount: { type: integer, nullable: true, description: "Positive for laps and seconds; null otherwise" }
+        sortOrder: { type: integer }
+
+    PenaltyTypeInput:
+      type: object
+      properties:
+        name: { type: string }
+        kind: { type: string, enum: [laps, seconds, lap, dq] }
+        amount: { type: integer }
+      required: [name, kind]
+
+    Penalty:
+      type: object
+      description: >
+        One pilot's penalty in one race, with its own copy of the list entry's name, kind and
+        amount. In advisory mode it is for the race director to enter in the timing system and tick off;
+        in judged mode it is applied here.
+      properties:
+        id: { type: integer }
+        heatId: { type: integer }
+        pilotId: { type: integer }
+        pilotName: { type: string, description: "On the lists only" }
+        flagId: { type: integer, nullable: true }
+        name: { type: string }
+        kind: { type: string, enum: [laps, seconds, lap, dq] }
+        amount: { type: integer, nullable: true }
+        lapNumber: { type: integer, nullable: true, description: "The struck lap, for a lap penalty" }
+        lapTimeMs: { type: integer, nullable: true, description: "That lap's time when decided" }
+        decidedBy: { type: string, nullable: true }
+        decidedAt: { type: string }
+        enteredAt: { type: string, nullable: true, description: "The race director's tick" }
+        withdrawnAt: { type: string, nullable: true }
+
+    JudgingEvent:
+      type: object
+      properties:
+        id: { type: integer }
+        eventId: { type: integer }
+        sessionId: { type: integer, nullable: true }
+        heatId: { type: integer, nullable: true, description: "The race the flag was raised in" }
+        pilotId: { type: integer, nullable: true }
+        lapIdx:
+          type: integer
+          nullable: true
+          description: >
+            The lap the pilot was flying when flagged, off the live lap counter. Null for a
+            flag on a race already finished.
+        timestamp: { type: number, nullable: true }
+        reason: { type: string, nullable: true }
+        severity: { type: string, nullable: true }
+        status:
+          type: string
+          nullable: true
+          enum: [flagged, penalised, rejected, withdrawn]
+          description: "flagged until decided. A flag decided by the old lap edits reads upheld."
+        createdBy: { type: string, nullable: true }
+        createdAt: { type: string, nullable: true }
+        updatedAt: { type: string, nullable: true }
+        resolvedBy: { type: string, nullable: true }
+        resolvedAt: { type: string, nullable: true }
+        note: { type: string, nullable: true }
+        clipViewed: { type: integer, nullable: true }
+        clipStatus: { type: string, nullable: true }
+        clipPath: { type: string, nullable: true }
+        clipError: { type: string, nullable: true }
+        clipStartMs: { type: number, nullable: true }
+        clipEndMs: { type: number, nullable: true }
+
+    JudgingEventCreate:
+      type: object
+      description: >
+        The server records the lap the pilot was flying (lapIdx), and who raised it from the
+        caller's sign-in (createdBy), never from the request.
+      properties:
+        pilotId: { type: integer }
+        timestamp: { type: number, description: "When the judge flagged, in milliseconds" }
+        reason: { type: string }
+        severity: { type: string }
+      required: [pilotId, reason, timestamp]
+      example:
+        pilotId: 19
+        timestamp: 1732531214123
+        reason: Mis-trigger
+
+    JudgingEventUpdate:
+      type: object
+      description: The server records who rejected it (resolvedBy) from the caller's sign-in.
+      properties:
+        status: { type: string, enum: [flagged, rejected] }
+        note: { type: string }
+        clipViewed: { type: boolean }
+
+    JudgingEventResponse:
+      type: object
+      properties:
+        data: { $ref: "#/components/schemas/JudgingEvent" }
+        error:
+          allOf:
+            - $ref: "#/components/schemas/ErrorInfo"
+          nullable: true
+      example:
+        data:
+          id: 124
+          eventId: 1
+          sessionId: 2
+          pilotId: 19
+          lapIdx: 2
+          timestamp: 1732531214123
+          reason: Mis-trigger
+          severity: null
+          status: flagged
+          createdBy: Judge A
+          createdAt: "2026-01-10T12:00:00.000Z"
+          updatedAt: "2026-01-10T12:00:00.000Z"
+          resolvedBy: null
+          resolvedAt: null
+          note: null
+          clipViewed: 0
+          clipStatus: pending
+          clipPath: null
+          clipError: null
+          clipStartMs: 1732531204123
+          clipEndMs: 1732531224123
+        error: null
+
+    RelayStint:
+      type: object
+      properties:
+        id: { type: integer }
+        eventId: { type: integer }
+        sessionId: { type: integer, nullable: true }
+        teamId: { type: integer }
+        pilotId: { type: integer }
+        effectiveAt: { type: number }
+        createdBy: { type: string, nullable: true }
+        createdAt: { type: string, nullable: true }
+        updatedAt: { type: string, nullable: true }
+
+    RelayStintCreate:
+      type: object
+      properties:
+        eventId: { type: integer }
+        sessionId: { type: integer }
+        teamId: { type: integer }
+        pilotId: { type: integer }
+        effectiveAt: { type: number }
+      required: [teamId, pilotId, effectiveAt]
+
+    RelayStintResponse:
+      type: object
+      properties:
+        data: { $ref: "#/components/schemas/RelayStint" }
+        error:
+          allOf:
+            - $ref: "#/components/schemas/ErrorInfo"
+          nullable: true
+
+    RelayStintListResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items: { $ref: "#/components/schemas/RelayStint" }
+        error:
+          allOf:
+            - $ref: "#/components/schemas/ErrorInfo"
+          nullable: true
+
+    Session:
+      type: object
+      description: >-
+        A session names part of the programme and holds the live flag. How its races are
+        scored comes from the event's format (see FormatView), not from the session.
+      properties:
+        id: { type: integer }
+        eventId: { type: integer }
+        name: { type: string }
+        orderNumber: { type: integer }
+        raceType:
+          type: string
+          enum: [individual, team]
+        createdAt: { type: string }
+        eventName: { type: string }
+        isActive: { type: integer, description: "1 for the event's active session (exactly one per event)" }
+        heatCount: { type: integer }
+
+    SessionCreate:
+      type: object
+      properties:
+        eventId: { type: integer }
+        name: { type: string }
+        orderNumber: { type: integer }
+        raceType:
+          type: string
+          enum: [individual, team]
+        isActive: { type: boolean }
+
+    SessionUpdate:
+      type: object
+      properties:
+        name: { type: string }
+        orderNumber: { type: integer }
+        raceType:
+          type: string
+          enum: [individual, team]
+        isActive: { type: boolean, description: "true activates this session and deactivates the event's others" }
+
+    SessionResponse:
+      type: object
+      properties:
+        data: { $ref: "#/components/schemas/Session" }
+        error:
+          allOf:
+            - $ref: "#/components/schemas/ErrorInfo"
+          nullable: true
+
+    SessionListResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items: { $ref: "#/components/schemas/Session" }
+        error:
+          allOf:
+            - $ref: "#/components/schemas/ErrorInfo"
+          nullable: true
+
+
+
+
+
+
+
+
+    Heat:
+      type: object
+      properties:
+        id: { type: integer }
+        eventId: { type: integer }
+        sessionId: { type: integer }
+        heatNumber: { type: integer }
+        label: { type: string }
+        raceName: { type: string }
+        roundName: { type: string, nullable: true, description: "Label only, carried from the feed" }
+        roundNumber: { type: integer, nullable: true }
+        roundOrder: { type: integer, nullable: true, description: "Alias of roundNumber" }
+        startedAt: { type: string }
+        finishedAt: { type: string }
+        sessionName: { type: string }
+        sessionOrder: { type: integer }
+        eventName: { type: string }
+        lapCountMismatches:
+          type: integer
+          description: >
+            On a heat scored from the timing feed, the pilots whose scored lap count disagrees
+            with the laps the feed listed: a lap was voided or credited without saying which.
+            Always 0 on a heat with an official result. The Program tree marks the heat.
+        ranOnRaceControl:
+          type: integer
+          description: >
+            1 when race control ran the race (it has a race log), so Program can open it on the
+            Race control page.
+        penaltiesToEnter:
+          type: integer
+          description: >
+            On the heats list only. Penalties in a race judged in advisory mode that the race
+            director has not yet ticked off as entered in the timing system (withdrawn ones aside).
+            Always 0 for a race judged here.
+        slot:
+          type: object
+          nullable: true
+          description: On the heats list only. The slot of the event's format this race fills, or null.
+          properties:
+            key: { type: string, description: "groupId:round:lineupIndex" }
+            name: { type: string, description: 'e.g. "R2 H3" or "A2".' }
+
+    HeatCreate:
+      type: object
+      properties:
+        eventId: { type: integer }
+        sessionId: { type: integer, description: "Defaults to the event's active session" }
+        roundName: { type: string }
+        roundNumber: { type: integer }
+        heatNumber: { type: integer, description: "Defaults to the next number in the session" }
+        label: { type: string }
+        raceName: { type: string }
+        startedAt: { type: string }
+        finishedAt: { type: string }
+
+    HeatUpdate:
+      type: object
+      properties:
+        sessionId: { type: integer }
+        heatNumber: { type: integer }
+        label: { type: string }
+        raceName: { type: string }
+        roundName: { type: string }
+        roundNumber: { type: integer }
+        startedAt: { type: string }
+        finishedAt: { type: string }
+
+    HeatResponse:
+      type: object
+      properties:
+        data: { $ref: "#/components/schemas/Heat" }
+        error:
+          allOf:
+            - $ref: "#/components/schemas/ErrorInfo"
+          nullable: true
+
+    HeatListResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items: { $ref: "#/components/schemas/Heat" }
+        error:
+          allOf:
+            - $ref: "#/components/schemas/ErrorInfo"
+          nullable: true
+
+    Team:
+      type: object
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        color: { type: string }
+        logoExt: { type: string }
+
+    TeamCreate:
+      type: object
+      properties:
+        name: { type: string }
+        color: { type: string }
+      required: [name]
+
+    TeamUpdate:
+      type: object
+      properties:
+        name: { type: string }
+        color: { type: string }
+        logoExt: { type: string }
+
+    ImageUpload:
+      type: object
+      properties:
+        imageData:
+          type: string
+          description: >
+            A base64 data URL of a PNG, JPEG or WebP image, e.g.
+            "data:image/png;base64,iVBOR...". The /media routes serve no other type.
+      required: [imageData]
+
+    TeamResponse:
+      type: object
+      properties:
+        data: { $ref: "#/components/schemas/Team" }
+        error:
+          allOf:
+            - $ref: "#/components/schemas/ErrorInfo"
+          nullable: true
+
+    TeamListResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items: { $ref: "#/components/schemas/Team" }
+        error:
+          allOf:
+            - $ref: "#/components/schemas/ErrorInfo"
+          nullable: true
+
+    Pilot:
+      type: object
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        code: { type: string }
+        teamColor: { type: string }
+        teamName: { type: string }
+        nickname: { type: string }
+        spokenName:
+          type: string
+          nullable: true
+          description: >
+            "Say it as": how the commentary voice says the pilot's name, spelled as it sounds
+            ("Super Nova" for "SuPeRNoVa"). Null says the name as written. Sent empty, it is
+            cleared.
+        teamId: { type: integer }
+        logoExt: { type: string }
+
+    PilotCreate:
+      type: object
+      properties:
+        name: { type: string }
+        nickname: { type: string }
+        spokenName: { type: string, description: "Say it as (see Pilot); empty clears it" }
+        code: { type: string }
+        teamId: { type: integer }
+      required: [name]
+
+    PilotUpdate:
+      type: object
+      properties:
+        name: { type: string }
+        nickname: { type: string }
+        spokenName: { type: string, description: "Say it as (see Pilot); empty clears it" }
+        code: { type: string }
+        teamId: { type: integer }
+
+    PilotResponse:
+      type: object
+      properties:
+        data: { $ref: "#/components/schemas/Pilot" }
+        error:
+          allOf:
+            - $ref: "#/components/schemas/ErrorInfo"
+          nullable: true
+
+    PilotListResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items: { $ref: "#/components/schemas/Pilot" }
+        error:
+          allOf:
+            - $ref: "#/components/schemas/ErrorInfo"
+          nullable: true
+
+    PilotAlias:
+      type: object
+      properties:
+        id: { type: integer }
+        eventId: { type: integer }
+        pilotId: { type: integer }
+        sourcePilotId: { type: integer }
+        rawName: { type: string }
+        rawNickname: { type: string }
+        rawCode: { type: string }
+        normalizedName: { type: string }
+        normalizedNickname: { type: string }
+        normalizedCode: { type: string }
+        confidence: { type: number }
+        matchedBy: { type: string }
+        needsReview: { type: integer }
+        createdAt: { type: string }
+        updatedAt: { type: string }
+        pilotName: { type: string }
+        pilotCode: { type: string }
+        eventName: { type: string, nullable: true, description: "The event the name was first seen in" }
+
+    PilotAliasCreate:
+      type: object
+      properties:
+        pilotId: { type: integer }
+        sourcePilotId: { type: integer }
+        rawNickname: { type: string }
+        confidence: { type: number }
+        matchedBy: { type: string }
+        needsReview: { type: boolean }
+
+    PilotAliasUpdate:
+      type: object
+      properties:
+        pilotId: { type: integer }
+        needsReview: { type: boolean }
+        matchedBy: { type: string }
+        confidence: { type: number }
+
+    PilotAliasResponse:
+      type: object
+      properties:
+        data: { $ref: "#/components/schemas/PilotAlias" }
+        error:
+          allOf:
+            - $ref: "#/components/schemas/ErrorInfo"
+          nullable: true
+
+    PilotAliasListResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items: { $ref: "#/components/schemas/PilotAlias" }
+        error:
+          allOf:
+            - $ref: "#/components/schemas/ErrorInfo"
+          nullable: true
+    SettingsUpdate:
+      allOf:
+        - $ref: "#/components/schemas/Settings"
+
+    OverlayOrderUpdate:
+      allOf:
+        - $ref: "#/components/schemas/OverlayOrder"
+
+    OverlayOrder:
+      type: object
+      properties:
+        overlayFrequencyOrder:
+          type: array
+          description: >
+            Receiver order for overlays using manual ordering. When a POST carries
+            overlayVideoSlots this is derived from them (slotted channels in slot order, then
+            the rest of the catalog) and any value sent is ignored. Never empty, and each
+            channel appears once: an empty or invalid list is replaced by the whole catalog.
+          items: { type: number }
+        overlayVideoSlots:
+          type: array
+          description: >
+            The channel in each cell of the 3x3 video wall, left to right then top to
+            bottom, or null. Always nine entries; a channel repeated in a later slot is
+            dropped. The six-pilot grid reads slots 1-6, the four-pilot grid 1, 2, 4, 5.
+          minItems: 9
+          maxItems: 9
+          items: { type: number, nullable: true }
+      description: >
+        The server cleans both lists before it stores or sends them, so clients use a
+        response exactly as sent. A POST may send anything; the response says what was
+        kept.
+
+    Settings:
+      type: object
+      description: >
+        Stored in server/config.json. A POST changes only the fields it sends; the
+        response is the whole set after the change.
+      properties:
+        sourceEnabled:
+          type: boolean
+          description: Ingest is running. Always false after a server restart.
+        sourcePaused:
+          type: boolean
+          description: Ingest is paused. Always false while sourceEnabled is false.
+        source:
+          type: string
+          enum: [race-control, race-frame-file, race-frame-url, race-frame-replay, rotorhazard, mock]
+          description: >
+            race-control by default (with the made-up LapRF), so a first run needs no hardware;
+            the SOURCE environment variable overrides it.
+        raceFramePath:
+          type: string
+          description: >
+            The race frame file (docs/normalized-schema.md, "The race-frame sources"). Empty by
+            default; each race-frame source can't be started without its file or URL (400).
+        raceFramePollMs: { type: number, description: "0 reads fast during a race and slowly between." }
+        raceFrameUrl: { type: string }
+        raceFrameUrlPollMs: { type: number }
+        replayPath: { type: string, description: "An NDJSON file of race frames, replayed a line at a time." }
+        replayPollMs: { type: number }
+        mockUpdateMs: { type: number }
+        mockSplitCount: { type: number }
+        mockRaceLaps:
+          type: number
+          description: >
+            The laps an open-distance mock race runs to. A race with a distance runs to it.
+        mockSeed:
+          description: '"random", or a fixed seed. An empty string is stored as "random".'
+          oneOf:
+            - type: string
+            - type: number
+        raceControlTimer:
+          type: string
+          enum: [made-up, laprf]
+          description: >
+            Race control's timer: the made-up LapRF, for trying race control with no hardware, or a
+            LapRF 8-Way at `laprfAddress`.
+        laprfAddress:
+          type: string
+          description: >
+            The LapRF's address, "192.168.1.10", with ":port" for one not on 5403. Trimmed. Race
+            control can't be started on a LapRF without one (400).
+        raceControlTimerSetups:
+          type: object
+          description: >
+            Each timer's setup, by name ("made-up", or "laprf" and the address), as GET
+            /api/race-control/timer gives its `receivers`. Read-only here: it saves through
+            PUT /api/race-control/timer, and a settings save carries it through untouched.
+        recordingEnabled:
+          type: boolean
+          description: Record each race's video with ffmpeg, for judging. Only at events with judging on.
+        recordingFfmpegPath: { type: string, description: 'ffmpeg executable; default "ffmpeg".' }
+        recordingInputArgs: { type: string, description: ffmpeg input arguments for the capture device. }
+        recordingEncoder: { type: string, description: 'Video encoder; default "libx264".' }
+        recordingPostRollSeconds:
+          type: number
+          description: Seconds recording continues after the race finishes; default 10.
+        overlayFrequencyOrder:
+          type: array
+          items: { type: number }
+          description: See OverlayOrder.
+        overlayVideoSlots:
+          type: array
+          items: { type: number, nullable: true }
+          description: >
+            See OverlayOrder. Read-only here: set it through POST /api/overlay-order, which
+            does not restart ingest.
+
+    FfmpegDeviceRequest:
+      type: object
+      properties:
+        ffmpegPath: { type: string }
+
+    FfmpegDevice:
+      type: object
+      properties:
+        id: { type: string }
+        label: { type: string }
+        format: { type: string }
+        input: { type: string }
+        inputArgs: { type: string }
+
+    FfmpegDeviceList:
+      type: object
+      properties:
+        platform: { type: string }
+        devices:
+          type: array
+          items: { $ref: "#/components/schemas/FfmpegDevice" }
+        warning: { type: string, nullable: true }
+
+    FfmpegDeviceListResponse:
+      type: object
+      properties:
+        data: { $ref: "#/components/schemas/FfmpegDeviceList" }
+        error:
+          allOf:
+            - $ref: "#/components/schemas/ErrorInfo"
+          nullable: true
+
+    SourceRef:
+      type: object
+      properties:
+        id: { type: string, nullable: true }
+        type: { type: string, nullable: true }
+        label: { type: string, nullable: true }
+
+    StatusState:
+      type: object
+      properties:
+        state: { type: string }
+        lastUpdateMs: { type: number, nullable: true }
+        lastError: { type: string, nullable: true }
+
+    Capabilities:
+      type: object
+      properties:
+        laps: { type: boolean }
+        rounds: { type: boolean }
+        teams: { type: boolean }
+        channels: { type: boolean }
+        sectors: { type: boolean }
+        speedTraps: { type: boolean }
+        pitStops: { type: boolean }
+        judging: { type: boolean }
+
+    NormalizedPilot:
+      type: object
+      properties:
+        id: { type: string }
+        name: { type: string }
+        nickname: { type: string, nullable: true }
+        code: { type: string, nullable: true }
+        headshotId: { type: string, nullable: true }
+        display:
+          type: object
+          nullable: true
+          properties:
+            name: { type: string, nullable: true }
+            nickname: { type: string, nullable: true }
+            code: { type: string, nullable: true }
+            headshotId: { type: string, nullable: true }
+        number: { type: string, nullable: true }
+        team: { type: string, nullable: true }
+        teamId: { type: integer, nullable: true }
+        teamName: { type: string, nullable: true }
+        teamColor: { type: string, nullable: true }
+        logoExt: { type: string, nullable: true }
+        videoFrequency: { type: number, nullable: true }
+        color: { type: string, nullable: true }
+
+    NormalizedEvent:
+      type: object
+      properties:
+        name: { type: string, nullable: true }
+        location: { type: string, nullable: true }
+        spokenName: { type: string, nullable: true, description: "Say it as: how the commentary voice says the event's name, spelled as it sounds. Empty clears it." }
+        spokenOrganiser: { type: string, nullable: true, description: "Say it as, for the organiser" }
+        spokenLocation: { type: string, nullable: true, description: "Say it as, for the location" }
+        class: { type: string, nullable: true }
+        judgingEnabled: { type: boolean }
+        logo:
+          nullable: true
+          allOf: [{ $ref: "#/components/schemas/OverlayLogo" }]
+          description: The event's logo, for the title block and a pilot grid's empty cells; null with none.
+        sponsors:
+          type: array
+          items: { $ref: "#/components/schemas/OverlayLogo" }
+          description: The event's sponsors, in the order the sponsor row draws them.
+        hasFormat: { type: boolean, description: "Whether the active event has a format. The Dashboard offers the demo while it has none." }
+
+    OverlayLogo:
+      type: object
+      description: >
+        A logo as the overlays draw it. `src` is a path under the server's /media (on the API's
+        port), versioned so a replaced image loads afresh; `w` and `h` are its natural size, read
+        from the file, so a layout can be sized before it loads.
+      properties:
+        src: { type: string, example: "/media/sponsorLogo?id=3&v=2026-11-24T20%3A00%3A00.000Z" }
+        alt: { type: string }
+        w: { type: integer }
+        h: { type: integer }
+
+    NormalizedSession:
+      type: object
+      properties:
+        id: { type: string, nullable: true }
+        dbId: { type: integer, nullable: true }
+        raceType:
+          type: string
+          enum: [individual, team]
+        startTime: { type: string, nullable: true }
+        inProgress: { type: boolean }
+        finished: { type: boolean }
+        timingMode: { type: string, nullable: true }
+        round: { type: number, nullable: true }
+        heat: { type: number, nullable: true }
+        heatId: { type: string, nullable: true }
+        trackAxis:
+          type: string
+          enum: [race, lap]
+          description: >-
+            What the distance graphics' axis spans: a segment per lap, or past 10 laps
+            (trackLaps > 10) the current lap alone.
+
+    Lap:
+      type: object
+      properties:
+        pilotId: { type: string }
+        idx: { type: number }
+        lapTimeMs: { type: number }
+        source: { type: string, nullable: true }
+        valid: { type: boolean }
+        status:
+          type: string
+          nullable: true
+          enum: [event-record, pilot-best, regular, null]
+          description: >-
+            The lap's tone. event-record is at or inside the event's fastest lap (stored laps
+            plus this race); pilot-best is the pilot's own fastest this race. Null when the lap
+            has no time.
+        flags: { type: object, nullable: true }
+        sectors:
+          type: array
+          items: { $ref: "#/components/schemas/LapSector" }
+        speedTraps:
+          type: array
+          items: { $ref: "#/components/schemas/SpeedTrap" }
+        pitStops:
+          type: array
+          items: { $ref: "#/components/schemas/PitStop" }
+        judging:
+          $ref: "#/components/schemas/LapJudging"
+
+    LastLap:
+      type: object
+      properties:
+        idx: { type: number }
+        lapTimeMs: { type: number }
+        valid: { type: boolean }
+        sectors:
+          type: array
+          items: { $ref: "#/components/schemas/LapSector" }
+        speedTraps:
+          type: array
+          items: { $ref: "#/components/schemas/SpeedTrap" }
+        pitStops:
+          type: array
+          items: { $ref: "#/components/schemas/PitStop" }
+
+    LapSector:
+      type: object
+      properties:
+        idx: { type: number }
+        lapIdx: { type: number }
+        sectorTimeMs: { type: number, nullable: true }
+        sectorNumber: { type: number }
+
+    SpeedTrap:
+      type: object
+      properties:
+        trapNumber: { type: number, nullable: true }
+        lapStart: { type: number, nullable: true }
+        lapFinish: { type: number, nullable: true }
+        speedKph: { type: number, nullable: true }
+
+    PitStop:
+      type: object
+      properties:
+        stopNumber: { type: number, nullable: true }
+        lapStart: { type: number, nullable: true }
+        lapFinish: { type: number, nullable: true }
+        timeMs: { type: number, nullable: true }
+
+    LapJudging:
+      type: object
+      properties:
+        state: { type: string }
+        reason: { type: string, nullable: true }
+        judgeId: { type: string, nullable: true }
+        headNote: { type: string, nullable: true }
+        flaggedAt: { type: number, nullable: true }
+        source: { type: string, nullable: true }
+
+    JudgingQueueItem:
+      type: object
+      properties:
+        id: { type: integer }
+        heatId: { type: integer, nullable: true }
+        pilotId: { type: integer, nullable: true }
+        lapIdx: { type: integer, nullable: true }
+        timestamp: { type: number, nullable: true }
+        reason: { type: string, nullable: true }
+        status: { type: string, nullable: true }
+        createdBy: { type: string, nullable: true }
+        resolvedBy: { type: string, nullable: true }
+        resolvedAt: { type: string, nullable: true }
+        note: { type: string, nullable: true }
+        recordingId: { type: integer, nullable: true }
+        markerOffsetMs: { type: number, nullable: true }
+        mine: { type: boolean, description: "Raised by this connection's own sign-in (live feed only)" }
+
+    PilotGapInfo:
+      type: object
+      properties:
+        ahead: { $ref: "#/components/schemas/GapDetail" }
+        behind: { $ref: "#/components/schemas/GapDetail" }
+
+    GapDetail:
+      type: object
+      properties:
+        laps: { type: number, nullable: true }
+        ms: { type: number, nullable: true }
+        display: { type: string, nullable: true }
+
+    PilotBestConsecutive:
+      type: object
+      properties:
+        bestConsecMs: { type: number, nullable: true }
+
+    EventBest:
+      type: object
+      properties:
+        lapMs: { type: number, nullable: true }
+        consecMs: { type: number, nullable: true }
+
+    PilotBest:
+      type: object
+      properties:
+        lapMs: { type: number, nullable: true }
+        consecMs: { type: number, nullable: true }
+
+    PilotDelta:
+      type: object
+      description: >-
+        Every figure at the session's single scoring window. The `pb*` set is that
+        window's personal best; `lapPb*` is the single lap, always published because best
+        lap is a universal stat whatever the window is.
+      properties:
+        lapDeltaMs: { type: number, nullable: true }
+        consecDeltaMs: { type: number, nullable: true }
+        latestConsecDeltaMs: { type: number, nullable: true }
+        latestConsecStatus: { type: string, nullable: true }
+        bestConsecStatus: { type: string, nullable: true }
+        pbMs: { type: number, nullable: true }
+        pbDeltaMs: { type: number, nullable: true }
+        pbStatus: { type: string, nullable: true }
+        lapPbMs: { type: number, nullable: true }
+        lapPbDeltaMs: { type: number, nullable: true }
+        lapPbStatus: { type: string, nullable: true }
+
+    PilotFlags:
+      type: object
+      properties:
+        hasLaps: { type: boolean }
+        hasConsec: { type: boolean }
+
+    Callout:
+      type: object
+      properties:
+        id: { type: string }
+        type: { type: string }
+        label: { type: string }
+        value: { type: number, nullable: true }
+        unit: { type: string, nullable: true }
+        display: { type: string, nullable: true }
+        lapIdx: { type: number, nullable: true }
+        createdAt: { type: number }
+        expiresAt: { type: number }
+
+    RaceFlags:
+      type: object
+      properties:
+        state: { type: string }
+
+    NormalizedMeta:
+      type: object
+      properties:
+        adapterMeta:
+          type: object
+          properties:
+            path: { type: string, nullable: true }
+            producedAt: { type: number, nullable: true }
+
+
+    PilotTotals:
+      type: object
+      properties:
+        laps: { type: number }
+        bestLapMs: { type: number, nullable: true }
+        bestConsecMs: { type: number, nullable: true }
+        scoringLaps: { type: integer, description: "The window bestConsecMs was taken at." }
+        avgLapMs: { type: number, nullable: true }
+        points: { type: number, nullable: true }
+        position: { type: number, nullable: true }
+        totalTimeMs: { type: number, nullable: true }

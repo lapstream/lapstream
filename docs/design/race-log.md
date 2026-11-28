@@ -1,0 +1,247 @@
+# The race log and the driver interface
+
+Direct timing's seam ([`timing-paths.md`](timing-paths.md)): the driver interface between a timer's driver and race control, which is the driver's
+lines up to race control and its commands down to the timer, and the race log, the file race
+control keeps of each race. A new timer (FPVGate, RotorHazard's receivers) needs a driver that
+speaks this and nothing else.
+
+## The race log
+
+- **One file per race, one JSON record per line, only ever added to.** Each line is written to
+  disk as it comes (`server/services/timing/raceLog.js`), so a crash loses at most the line being
+  written. `readNdjson` reports a line it can't read (`unreadable`, by line number) and reads the
+  rest; a crash leaves the last line cut short.
+- **Every line has `kind` and `atMs`.** `atMs` is when race control learnt of it, on race
+  control's clock (ms since 1970). Nothing stamps a line as it is written, so a log played back
+  keeps its own times.
+- **Lines from a timer keep its bytes** in `raw`, in hex as sent. The LapRF's protocol isn't fully
+  known yet, so keeping the bytes lets a race be decoded again later. At 20 signal readings a
+  second that comes to about 20 MB for a 50-minute race.
+- **Race control's own lines** are below the driver's. Playback hands on the driver's kinds and
+  nothing else.
+- **The files are in a `race-logs` folder beside the database,** one per race staged, named by
+  when it was staged and its slot (`2026-11-16T10-00-00-000Z_group_1_0.ndjson`). A re-run is
+  more lines in the same file.
+
+## The driver's lines
+
+| `kind` | Fields | What it is |
+|---|---|---|
+| `crossing` | `receiver`, `timerUs`, `crossedAtMs`, `peak`, `number`, `resent`, `repeat`, `raw` | A pass the timer detected. `timerUs` is the time on the timer's clock, and `crossedAtMs` is that time on ours, which the driver works out. It is `null` until the driver has read the timer's clock. `peak` is the signal's top, in the timer's units. `resent` means the timer sent it again because it was asked to; `repeat` means it had already arrived. |
+| `signal` | `levels`, `raw` | Every receiver's signal level, receiver 1 first, in the timer's own units (ADC codes on the LapRF). It carries no time from the timer: `atMs` is when it arrived, about a millisecond after the reading. |
+| `clock` | `timerUs`, `raw` | The timer's clock, read. The driver works out `crossedAtMs` from these. |
+| `health` | `event`, and more per event | See below. |
+| `device` | `record`, `fields`, `raw` | Any other record from the timer, such as the LapRF's descriptor or its RF setup, with its fields as `[name, value]` pairs in order. |
+
+**Order crossings by their time, never by `number` or by when they arrived.** A LapRF reports a
+passing 0.07 to 2.5 seconds after its peak, and passings on different receivers arrive out of
+order.
+
+The health events:
+
+| `event` | Means |
+|---|---|
+| `connected`, `disconnected` | The connection opened, or one that had opened closed. |
+| `failed` (`message`) | A connection failed, or a try at making one did. |
+| `quiet` (`lastHeardAtMs`) | Nothing from the timer for 5 seconds while connected. A timer serving a newer client, or one that has hung, says nothing at all, so this is the only sign of either. |
+| `heard` | The timer spoke again after going quiet. |
+| `missed` (`from`, `until`) | Passings by number that haven't arrived: a gap in the numbers, the status record's count running ahead of them, or passings a restarted timer counted before it was heard. The LapRF driver asks for them again. The passings a timer counted before its first connection aren't missed. |
+| `restarted` | The timer was switched off and on: its numbers started again from 1, its count went down, or its clock went back. Its old clock reading is forgotten, so crossings have no `crossedAtMs` until the next one. |
+| `garbled` (`raw`) | Bytes that weren't a sound record (a bad CRC or length, or bytes outside any record). |
+| `refused` (`receiver`, `wanted`, `got`) | The LapRF driver's: a receiver's setup, as the timer answered once every change sent it was answered, isn't what was sent. |
+| `unanswered` (`receiver`) | The LapRF driver's: a change sent a receiver got no answer within 2 seconds, twice. A V1 answered each within a few milliseconds. |
+
+## What race control sends the timer
+
+A driver hands race control a timer object, and race control calls it
+(`createRaceControl` in `server/services/timing/raceControl.js`):
+
+| Member | What it does |
+|---|---|
+| `name` | The timer's name, for the race bar's pill. |
+| `receivers` | How many receivers it has. |
+| `setFrequency(receiver, mhz)` | Tune a receiver; `null` takes it out of use, which the LapRF driver does by parking it on 5945 MHz (not switching it off, which shifts a V1's backgrounds). At staging each seat's receiver gets its channel and every other receiver is taken out of use, as a LapRF comes up with all eight on Raceband. |
+| `setThreshold(receiver, value)` | A receiver's detection level, in the timer's units. Sent for each seat's receiver at staging, and when the race director changes one. |
+| `setGain(receiver, gain)` | A receiver's gain, from the timer's setup on the Timing page: each one's as race control starts, and one changed there at once, only between races. `null` sends nothing, leaving the timer's own; a gain sent before stays until the timer is switched off. |
+| `start()`, `stop()` | The race starting at the tone, and ending. The LapRF driver will do nothing with them until we know what they do on a LapRF, and the made-up timer does nothing with them either. |
+| `close()` | The source is stopping: send nothing more. |
+
+**Pilots never reach the timer.** Race control puts seat n on receiver n and keeps who is on
+which. Each command goes in the race log as a `timer` line (below).
+
+**Levels are in the device's own terms.** A LapRF has a threshold and a gain; FPVGate has enter
+and exit levels. Race control sets the threshold per race, and passes on the gain the timer's
+setup gives each receiver. Each receiver's background isn't the timer's: it is our measurement,
+kept in the timer's setup with the default thresholds (`timing/timerSetup.js`,
+[`race-control.md`](race-control.md), "The timer's setup"), and goes in each line-up entry. The
+timer's address is the Timing page's, so it isn't in this interface either.
+
+Two implement it. The made-up timer (`timing/madeUpTimer.js`) is the made-up LapRF (below) in
+process, for race control's tests. The LapRF driver (`server/services/laprf/driver.js`,
+`createLaprfDriver`) is the real one, over the network, with the reading half
+(`createLaprfReader`) making the driver's lines from the timer's bytes:
+
+- **`connect({ host, port })`** starts it connecting (a LapRF's port is 5403), and it keeps
+  connecting until `close()`. A try that fails is a `failed` line that says what to check (the
+  address, the cable, a fixed address for the laptop on the timer's network), and is tried again
+  3 seconds later. At events the timer is on a cable straight to the laptop, sometimes through a
+  small router, never the venue's network, and its address is set on its own screen, so it keeps
+  the same one.
+- **Every connection sets the timer up afresh,** as a LapRF forgets its setup when switched off:
+  its clock read, status every 50 ms, its descriptor, its minimum lap as low as it goes, then each
+  receiver's gain if the setup gives one, and the channels and thresholds race control last sent,
+  even those sent before it was connected. The same again when the timer is found to have
+  restarted.
+- **It sends one record at a time, a quarter of a second apart,** as a V1 takes only the first
+  of several that arrive together, and changes sent as fast as it answered them hung it
+  ([`ideas/laprf.md`](../ideas/laprf.md), "What block E showed"). A record the timer answers (a
+  change to a receiver, the clock, the descriptor) waits for its answer, and is sent again if
+  none comes within 2 seconds; a change still unanswered is reported. Then, or straight after a
+  record it doesn't answer (the status interval, the minimum lap, passings asked for again), a
+  quarter of a second passes before the next. So setting up on connecting takes about 4
+  seconds, and a staging's ten changes about 3. Nagle's algorithm is off on the connection, so a
+  record held back isn't sent with the next.
+- **It asks for missed passings again,** and reads the timer's clock every 10 seconds.
+- **After 10 seconds without a word it connects again,** at once, as a timer serving a newer
+  connection or one that has hung never closes the old one, and a hung V1 needs switching off and
+  on anyway. At our own events nothing else connects to the timer; the cost is at home, where the
+  capture tool and race control can't share one.
+- **It checks every change** against the timer's answer (`refused`, `unanswered`).
+- **It never saves to the timer's memory, sets its clock or sends state control**, so `start()` and `stop()` do nothing. The club's timers go to events timed by other software too, and
+  what isn't saved goes when the timer is switched off, so one moved to another event comes up
+  with its own setup. Setting a V1's clock hung it (`ideas/laprf.md`, block 2b), and state
+  control's race values include shutdown and reset.
+
+`server/tests/laprfDriverConnection.test.js` checks it against the made-up LapRF on a port.
+
+## Race control's lines
+
+Race control (`server/services/timing/raceControl.js`, [`race-control.md`](race-control.md))
+writes these among the driver's, in the order things happen:
+
+| `kind` | Fields | What it is |
+|---|---|---|
+| `race` | `race` | The first line: the race as staged, with its id, line-up (each pilot's receiver, channel, threshold, and the receiver's gain and background from the timer's setup), its spares (the receivers in use with no seat, each with its gain and background), rules, countdown, and whether its event checks the pads. |
+| `seat` | `pilotId`, `receiver` | A pilot on a receiver, as staged. A swap mid-race is a `change` line (its `move` op), not another seat. |
+| `timer` | `command`, and `receiver` with `mhz` or `value` | What race control sent the timer: `frequency`, `threshold`, `start` or `stop`; at staging, and again for the receivers a swap or its undo moves. |
+| `state` | `state`, `attempt`, and `toneAtMs` or `endedBy` | The race's state changing. A re-run is the next attempt. |
+| `sound` | `sound`, and `pilotId` for `done` | A sound race control played. |
+| `change` | `attempt`, `by`, and `ops` or `undo` | One of the race director's changes, or an undo ([`race-control.md`](race-control.md)). |
+| `finalised` | | The race was handed over. Only changes made after the race come after it. |
+
+A crossing's id in race control is its place among the log's crossings, counting from 1 and
+leaving out repeats, so the log gives each crossing the same id when it is read again.
+
+## Clocks
+
+Drivers, playback and race control take their time from a clock they are given, `now()` and
+`schedule(fn, ms) -> cancel` (`server/services/clock.js`), never from the computer directly:
+
+- `realClock` is the computer's own.
+- `manualClock(startMs)` is moved by hand with `runUntil(ms)`, which fires each timer at its own
+  time. Tests use it, and the replay tool's `manualTimers` is the same thing.
+- `pace(clock, { speed })` moves a manual clock along with real time, `speed` times as fast. This
+  is how a race plays back faster than real time inside the server, with race control's timers
+  on the same clock.
+
+The LapRF driver converts the timer's clock to ours from its time records: the latest record's
+offset, corrected for the drift between the first and the latest once they are a minute apart
+(the clocks drift about 80 ms an hour). It never sets the timer's clock, because setting a V1's
+hung it.
+
+## Playback
+
+`server/services/timing/playback.js` plays a recording back as if the timer were sending it:
+
+- **`playCapture(lines, { onLine })`** plays a LapRF capture (what `server/bin/laprfCapture.js`
+  writes) through the LapRF driver's reading half (`server/services/laprf/driver.js`), from the
+  timer's own bytes. When the capture tool stops, its connection closes, so the reader is told
+  the connection closed.
+- **`playRaceLog(lines, { onLine })`** hands on a race log's driver lines exactly as stored,
+  each at its `atMs`. It works nothing out again.
+
+Each returns `{ clock, stop }`: a manual clock that starts at the recording's start, and a way to
+stop the playing. `clock.runUntil(Infinity)` plays it all at once; `pace(clock, { speed })` plays
+it in real time or faster. `playCapture` can be given a `clock` to play on instead.
+
+Five captures from a V1 at home are in `server/tests/fixtures/laprf`, without the capture tool's
+decoded records, as playback reads the bytes. `laprfDriver.test.js` checks them against
+[`ideas/laprf.md`](../ideas/laprf.md).
+
+## Made-up races
+
+`makeUpRace({ seed, pilots, script, troubles, timer, leadMs })`
+(`server/services/timing/madeUpRace.js`) flies pilots past a made-up LapRF and returns what the
+timer would send, as a capture, starting `leadMs` (10 seconds unless given) before the first
+start. Playback
+plays it like any other. It also returns the answer, so race control's tests can check against it:
+
+- **`pilots`**: `{ pilotId, receiver, laps, holeshotMs, didNotStart, nominalLapMs }`. `laps` is
+  a count, or each lap's time in ms. Laps and holeshots that aren't given are drawn as the
+  mock draws them (`server/services/raceDraws.js`).
+- **`script`**: `{ atMs, action: "start" | "stop" }`. From each start to the next stop is one
+  flight. A false start, an abort and a restart are all starts and stops here; what they mean is
+  up to race control.
+- **`troubles`**: `bleed` (another receiver, `onto`, set off on one lap, or every lap if no `lap`
+  is given), `over-the-top` (a pass below the threshold), `dies` (no signal from that lap on) and
+  `double` (a second crossing `gapMs` later). Each can name a `flight`; the default is 1.
+- **`truth`**:
+  - `flights`: each flight's start, its stop, and each pilot's plan (holeshot and laps flown);
+  - `passes`: every time a pilot passed the line, with pass 0 the holeshot and `seen` saying
+    whether a passing came of it;
+  - `passings`: every passing the timer reported, by number, with `what` it was (`pass`,
+    `double` or `bleed`).
+
+## The made-up LapRF
+
+`createMadeUpLaprf` (`server/services/timing/madeUpLaprf.js`) times races as they are flown,
+from the same plan (`planRace`) and records as made-up races, rather than as a capture made in
+advance, so a threshold sent mid-race can count from that moment. It is in process as the
+made-up timer (`timing/madeUpTimer.js`, [`race-control.md`](race-control.md)), and on a local
+port (`createMadeUpLaprfServer`) behind the real LapRF driver, so the Timing page's made-up timer
+runs the driver's own code and the tests can switch a timer off and on.
+
+**It times the made-up pilots** (`timing/madeUpPilots.js`): each a video transmitter on a
+channel, on the pads until the tone, then flying. They are moved as real pilots are, by the race
+staged (onto its channels) and its tone (flying), never by the timer's commands, as a LapRF is
+never told to start and its driver tunes it again on every connection. Each receiver sees the
+transmitters on the frequency it is tuned to, so a spare receiver tuned to a pilot's channel
+times them. A receiver switched off reads 0 and moves every receiver above it down a circuit, to
+the background of the one below, as a V1 does.
+
+**It answers as the club's V1 answered in the home captures:** its descriptor (firmware
+6.0.0.1, protocol 2), its clock, a ping, every receiver's setup in turn 41 ms apart, a change to a
+receiver with that receiver's new setup, a minimum lap of 0 with the one in force, and passings
+asked for again, flagged. A status interval or a minimum lap with a value sets it, unanswered.
+It doesn't answer the settings' name, and does nothing with state control, saving or the signal
+statistics, which we never send. Gain is kept and changes nothing, until block 2d shows what it
+does.
+
+**On a port** it serves only its newest connection: an older one stays open and hears nothing.
+Of the records that arrive together it takes only the first, as a V1 does (block E), so a driver
+that sends a batch at once fails its tests.
+Switched off and on (`restart`), it drops every connection, refuses new ones for a few seconds,
+and comes up as a V1 does. Hung (`hang`), it stays connected and says nothing. Its tests are
+`madeUpLaprf.test.js`; the made-up timer's are `madeUpTimer.test.js`.
+
+**It is our model of the LapRF, not the LapRF.** It is taken from the home captures:
+
+- Each receiver sits at the V1's measured background, with about 8 codes of noise.
+- A pass is a bell-shaped bump in the signal. A bump rising more than the threshold (800 by
+  default) above the background is a passing, timed at its top.
+- A passing is reported 70 to 1,400 ms after its top, block 2's range at walking pace. Why the
+  timer takes that long isn't known: a higher threshold made it longer, which isn't what
+  "reported once the signal falls back below the threshold" would do. So a race that needs
+  another range sets `reportAfterMs`.
+- The timer's clock starts 20 minutes before the race and drifts 23 parts per million. Passing
+  times go through a 32-bit float, as a V1's do.
+- It comes up as a V1 did: every receiver on Raceband at gain 59 and threshold 800, a status
+  record every 2 seconds, and a minimum lap of 1500 ms, within which a passing on the same
+  receiver is dropped, as block 2c suggested. The made-up timer sets it up as a driver would:
+  status every 50 ms, no minimum lap, a receiver out of use parked where the driver parks one,
+  and its clock read every 10 seconds.
+- When its network drops (about one race in ten, for 4 to 10 seconds;
+  [`race-control.md`](race-control.md)), it holds the passings and sends them once it's back,
+  and the status records sent meanwhile are lost.
+- Bumps on one receiver are taken as separate passings, so a double crossing less than four bump
+  widths apart is refused rather than made wrong.

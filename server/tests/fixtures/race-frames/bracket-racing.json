@@ -1,0 +1,102 @@
+{
+  "source": { "kind": "race-frame" },
+  "race": { "ref": { "round": 1, "heat": 1 }, "label": "Bracket (Winners) 1-1", "className": "FPV", "state": "racing", "startedAtMs": 1765401547607 },
+  "entrants": [
+    {
+      "ref": 18,
+      "callsign": "Q9",
+      "name": "Q 9",
+      "number": "1",
+      "frequencyMhz": 5658,
+      "position": 1,
+      "startedAtMs": null,
+      "scoredLaps": 8,
+      "totalSeconds": 247.406621,
+      "didNotStart": false,
+      "laps": [
+        { "number": 1, "seconds": 22.400103, "counts": true, "sectors": [] },
+        { "number": 2, "seconds": 15.747071, "counts": true, "sectors": [] },
+        { "number": 3, "seconds": 116.82183, "counts": true, "sectors": [] },
+        { "number": 4, "seconds": 22.937196, "counts": true, "sectors": [] },
+        { "number": 5, "seconds": 17.741199, "counts": true, "sectors": [] },
+        { "number": 6, "seconds": 14.323603, "counts": true, "sectors": [] },
+        { "number": 7, "seconds": 6.851483, "counts": true, "sectors": [] },
+        { "number": 8, "seconds": 30.584136, "counts": true, "sectors": [] }
+      ],
+      "speedTraps": [],
+      "pitStops": []
+    },
+    {
+      "ref": 21,
+      "callsign": "Sky Racing Nine",
+      "name": "Sky Racing Nine",
+      "number": "3",
+      "frequencyMhz": 5880,
+      "position": 2,
+      "startedAtMs": null,
+      "scoredLaps": 8,
+      "totalSeconds": 248.320779,
+      "didNotStart": false,
+      "laps": [
+        { "number": 1, "seconds": 23.362481, "counts": true, "sectors": [] },
+        { "number": 2, "seconds": 15.976888, "counts": true, "sectors": [] },
+        { "number": 3, "seconds": 117.972076, "counts": true, "sectors": [] },
+        { "number": 4, "seconds": 21.707807, "counts": true, "sectors": [] },
+        { "number": 5, "seconds": 17.749994, "counts": true, "sectors": [] },
+        { "number": 6, "seconds": 14.085527, "counts": true, "sectors": [] },
+        { "number": 7, "seconds": 8.316891, "counts": true, "sectors": [] },
+        { "number": 8, "seconds": 29.149115, "counts": true, "sectors": [] }
+      ],
+      "speedTraps": [],
+      "pitStops": []
+    },
+    {
+      "ref": 19,
+      "callsign": "Full-Tilt",
+      "name": "Full Tilt",
+      "number": "2",
+      "frequencyMhz": 5695,
+      "position": 3,
+      "startedAtMs": null,
+      "scoredLaps": 7,
+      "totalSeconds": 247.873751,
+      "didNotStart": false,
+      "laps": [
+        { "number": 1, "seconds": 22.920916, "counts": true, "sectors": [] },
+        { "number": 2, "seconds": 15.975654, "counts": true, "sectors": [] },
+        { "number": 3, "seconds": 116.719732, "counts": true, "sectors": [] },
+        { "number": 4, "seconds": 22.849335, "counts": true, "sectors": [] },
+        { "number": 5, "seconds": 17.856552, "counts": true, "sectors": [] },
+        { "number": 6, "seconds": 13.98394, "counts": true, "sectors": [] },
+        { "number": 7, "seconds": 7.325169, "counts": true, "sectors": [] },
+        { "number": 8, "seconds": 30.242453, "counts": false, "sectors": [] }
+      ],
+      "speedTraps": [],
+      "pitStops": []
+    },
+    {
+      "ref": 27,
+      "callsign": "Team QuickStick",
+      "name": "Team QuickStick",
+      "number": "4",
+      "frequencyMhz": 5917,
+      "position": 4,
+      "startedAtMs": null,
+      "scoredLaps": 7,
+      "totalSeconds": 248.605223,
+      "didNotStart": false,
+      "laps": [
+        { "number": 1, "seconds": 23.857196, "counts": true, "sectors": [] },
+        { "number": 2, "seconds": 16.035171, "counts": true, "sectors": [] },
+        { "number": 3, "seconds": 118.012068, "counts": true, "sectors": [] },
+        { "number": 4, "seconds": 22.039416, "counts": true, "sectors": [] },
+        { "number": 5, "seconds": 17.401523, "counts": true, "sectors": [] },
+        { "number": 6, "seconds": 13.972406, "counts": true, "sectors": [] },
+        { "number": 7, "seconds": 8.472015, "counts": true, "sectors": [] },
+        { "number": 8, "seconds": 28.815428, "counts": false, "sectors": [] }
+      ],
+      "speedTraps": [],
+      "pitStops": []
+    }
+  ]
+}

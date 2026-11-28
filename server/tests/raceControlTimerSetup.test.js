@@ -1,0 +1,116 @@
+const test = require("node:test");
+const assert = require("node:assert");
+const { scratchStore } = require("./testHarness");
+
+const { run, raceStore } = scratchStore("race-control-timer-setup-");
+const { scratchRaceControl } = require("./raceControlSourceFixture");
+const { madeUpInProcess, MADE_UP_SETUP } = require("../services/timing/timers");
+const { MEASURE_MS } = require("../services/timing/timerSetup");
+const { handDrawnFormat } = require("./formatFixture");
+
+// The timer's setup through race control's source (docs/design/race-control.md, "The timer's
+// setup"): each receiver's default threshold and background start every race; a save sends the
+// gains and stages a staged race again, leaving it staged; the backgrounds are measured over a few
+// seconds, and a measurement with a transmitter rising in it is refused; and no change is taken
+// while a race is counting down or racing.
+
+const event = raceStore.ensureActiveEvent();
+run("DELETE FROM sessions");
+run("INSERT INTO sessions (id, eventId, name, orderNumber, isActive) VALUES (1, @eventId, 'Heats', 1, 1)", { eventId: event.id });
+const PILOTS = [401, 402];
+PILOTS.forEach((id) => run("INSERT INTO pilots (id, name, code, nickname) VALUES (@id, @name, @code, @nickname)", { id, name: `Pilot ${id}`, code: `P${id}`, nickname: `Nick${id}` }));
+
+const START = Date.parse("2026-11-21T10:00:00Z");
+// The made-up timer, with every gain race control sends it kept, and every setup saved.
+const gainsSent = [];
+const saved = [];
+const { source, clock } = scratchRaceControl(test, {
+  raceStore,
+  start: START,
+  makeTimer(options) {
+    const made = madeUpInProcess(options);
+    const setGain = made.timer.setGain;
+    made.timer.setGain = (receiver, gain) => {
+      gainsSent.push([receiver, gain]);
+      setGain(receiver, gain);
+    };
+    return made;
+  },
+  timerSetup: MADE_UP_SETUP,
+  onTimerSetup: (setup) => saved.push(setup),
+});
+const later = (ms) => clock.runUntil(clock.now() + ms);
+const status = () => source.raceControl();
+const editOf = (setup, change) => ({ receivers: setup.receivers.map(({ inUse, gain, threshold }, idx) => ({ inUse, gain, threshold, ...change(idx) })) });
+
+test("the timer starts with its setup's gains: none, so the timer's own", () => {
+  assert.deepStrictEqual(gainsSent, Array.from({ length: 8 }, (_, idx) => [idx + 1, null]));
+});
+
+test("with nothing staged, the backgrounds are measured over a few seconds and saved", async () => {
+  source.start();
+  assert.strictEqual(status().state, "idle", "no format yet, so nothing staged");
+  const measured = source.measureBackgrounds();
+  assert.strictEqual(source.timerSetup().measuring, true);
+  assert.throws(() => source.measureBackgrounds(), /being measured already/);
+  later(MEASURE_MS);
+  const setup = await measured;
+  assert.deepStrictEqual(
+    setup.receivers.map(({ background }) => background),
+    MADE_UP_SETUP.receivers.map(({ background }) => background),
+    "the made-up timer's own, with no noise at random 0.5"
+  );
+  assert.ok(setup.receivers.every(({ measuredAtMs }) => measuredAtMs === START + MEASURE_MS), "each with when");
+  assert.deepStrictEqual([setup.measuring, saved.length], [false, 1]);
+});
+
+test("a race staged starts at each receiver's default threshold, with its background", () => {
+  raceStore.saveFormatVersion(event.id, handDrawnFormat(1, [PILOTS], { rankingMode: "race_result", raceDistance: 2, countdown: "beeps", channelsMhz: [5658, 5769] }));
+  source.command({ kind: "stage" });
+  assert.strictEqual(status().state, "staged");
+  assert.deepStrictEqual(status().race.seats.map(({ receiver, background }) => [receiver, background]), [
+    [1, 843],
+    [2, 969],
+  ]);
+  assert.deepStrictEqual([status().thresholds[1].at(-1).value, status().thresholds[2].at(-1).value], [800, 800]);
+});
+
+test("a save sends the gains changed, and stages the staged race again at the new thresholds, leaving it staged", () => {
+  const before = status().race;
+  later(1000);
+  const setup = source.saveTimerSetup(editOf(source.timerSetup(), (idx) => (idx === 1 ? { gain: 47, threshold: 1100 } : {})));
+  assert.deepStrictEqual(setup.receivers[1].gain, 47);
+  assert.deepStrictEqual(gainsSent.at(-1), [2, 47], "only the gain changed is sent");
+  assert.strictEqual(gainsSent.length, 9);
+  assert.strictEqual(status().state, "staged");
+  assert.deepStrictEqual([status().race.slotKey, status().thresholds[2].at(-1).value], [before.slotKey, 1100], "the same race, at the new threshold");
+  assert.deepStrictEqual(saved.at(-1).receivers[1], { inUse: true, gain: 47, threshold: 1100, background: 969, measuredAtMs: START + MEASURE_MS });
+  assert.throws(() => source.saveTimerSetup(editOf(setup, () => ({ gain: 70 }))), /Receiver 1's gain/);
+});
+
+test("a measurement with a transmitter coming on in it is refused, keeping the old backgrounds", async () => {
+  // The race's made-up pilots switch on 3.5 s after it was staged, part way through.
+  const measured = source.measureBackgrounds();
+  later(MEASURE_MS);
+  await assert.rejects(measured, /receivers 1 and 2 rose while measuring/);
+  assert.deepStrictEqual(source.timerSetup().receivers.slice(0, 2).map(({ background }) => background), [843, 969]);
+  assert.strictEqual(source.timerSetup().measuring, false);
+});
+
+test("while a race counts down or races, the setup can't change and the backgrounds can't be measured", () => {
+  source.command({ kind: "start" });
+  assert.strictEqual(status().state, "armed");
+  const setup = source.timerSetup();
+  assert.throws(() => source.saveTimerSetup(editOf(setup, () => ({}))), (error) => error.status === 409 && /counting down or racing/.test(error.message));
+  assert.throws(() => source.measureBackgrounds(), /counting down or racing/);
+  later(10000);
+  assert.strictEqual(status().state, "racing");
+  assert.throws(() => source.saveTimerSetup(editOf(setup, () => ({}))), /counting down or racing/);
+});
+
+test("race control stopped while measuring ends the measurement", async () => {
+  source.command({ kind: "end" });
+  const measured = source.measureBackgrounds();
+  source.stop();
+  await assert.rejects(measured, /stopped while measuring/);
+});

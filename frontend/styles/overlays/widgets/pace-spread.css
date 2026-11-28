@@ -1,0 +1,380 @@
+/* Pace spread -- components/overlays/PaceSpreadWidget.jsx */
+
+@layer overlays.widgets.components {
+
+/* ========================================================================== */
+/* Pace spread widget                                                         */
+/* ========================================================================== */
+/* One row per pilot, every dot on one shared time axis, rows banded into the pace groups
+   the server published. The graphic is the SPACING -- clumps and the empty stretches
+   between them -- so everything here exists to keep one horizontal scale honest across
+   every row: the columns either side are fixed widths held on the root, and the plot
+   column is whatever is left. A row that sized its own columns would put its dot out of
+   line with the tick above it, and then the spacing means nothing. */
+.pace-spread {
+  --pace-rank-w: 24px;
+  --pace-name-w: 126px;
+  --pace-group-w: 105px;
+  --pace-dot: 12px;
+  --pace-row-h: 22px;
+  position: relative;
+  width: 100%;
+  /* Fills its slot, deliberately. A short field leaves empty panel below the rows rather
+     than shrinking to fit them: these widgets are arranged by hand into a composite
+     layout, and a panel that changed size with the number of pilots would move its
+     neighbours' marks mid-race. The slot is sized to the graphic, not the other way round. */
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  color: var(--overlay-text);
+  font-variant-numeric: tabular-nums;
+  user-select: none;
+  /* A surface of its own, like the timing tower's body. Without one the graphic is white
+     text and thin gridlines drawn straight onto whatever the video is doing underneath,
+     which over a bright FPV feed is illegible -- and unlike the tower, most of this widget
+     IS thin marks and small text, so it has less to lose before it disappears entirely. */
+  padding: 10px 14px;
+  background: var(--ov-surface-data);
+  border: 1px solid var(--overlay-border);
+}
+
+/* Axis, gridlines and rows all inset by the same columns. Every one of these must use
+   this same pair of widths or the scale silently stops being shared. */
+.pace-spread__axis {
+  position: relative;
+  height: 14px;
+  margin: 0 var(--pace-group-w) 0 calc(var(--pace-rank-w) + var(--pace-name-w));
+  font-size: var(--ov-text-micro);
+  letter-spacing: var(--ov-track-wide);
+  color: var(--overlay-text-muted);
+}
+
+.pace-spread__axis--top {
+  margin-bottom: 6px;
+}
+
+.pace-spread__axis--bottom {
+  margin-top: 6px;
+}
+
+.pace-spread__tick {
+  position: absolute;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+
+/* Rows sit at their natural height and the plot SHRINKS to fit a slot too short for
+   them -- it never grows into one that is too tall. Growing was the first attempt and it
+   looked broken: the rows kept their own height, so each group became a short block of
+   rows followed by a long stretch of nothing, with its label marooned in the middle.
+   Shrinking is the direction that actually matters anyway; a 540px quadrant is the case
+   the graphic has to survive. */
+.pace-spread__plot {
+  position: relative;
+  flex: 0 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.pace-spread__gridlines {
+  position: absolute;
+  inset: 0 var(--pace-group-w) 0 calc(var(--pace-rank-w) + var(--pace-name-w));
+  pointer-events: none;
+}
+
+/* Recessive on purpose: the gridlines are a ruler for the dots, not marks of their own. */
+.pace-spread__gridline {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--ov-scrim);
+}
+
+/* A group is its rows plus one label, so the label centres itself against the block it
+   names however many pilots are in it. */
+.pace-spread__group {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr var(--pace-group-w);
+  /* An implicit `auto` row track will not go below its content, so a group squeezed
+     smaller than its rows overflowed instead of compressing them -- visible on a group
+     holding a single pilot, whose row stayed at its full height while every other row in
+     the plot shrank around it. `minmax(0, ...)` lets the track shrink, which is the same
+     reason `min-height: 0` is needed on the flex containers below. */
+  grid-template-rows: minmax(0, auto);
+  align-items: center;
+  /* Basis is the rows' own height; `flex-shrink` is set inline to the number of pilots in
+     the group, so a squeezed plot takes the same slice out of every row rather than
+     flattening the two-pilot groups first. */
+  flex-grow: 0;
+  flex-basis: auto;
+  /* Flex and grid items default to min-height:auto, which refuses to shrink below their
+     content -- so without this the shrink stops here and a full field overflows the slot
+     instead of compressing into it. Needed on every container between the plot and the
+     row, not just on the row. */
+  min-height: 0;
+}
+
+/* Alternating band. Faint enough to bound a group without reading as a highlight -- two
+   groups only a second apart still separate, and nothing looks "selected". */
+.pace-spread__group[data-band="on"] {
+  background: rgba(255, 255, 255, 0.035);
+}
+
+.pace-spread__rows {
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.pace-spread__row {
+  display: grid;
+  grid-template-columns: var(--pace-rank-w) var(--pace-name-w) 1fr;
+  align-items: center;
+  height: var(--pace-row-h);
+  flex: 0 1 auto;
+  /* Column flex items default to min-height:auto, which refuses to shrink below their
+     content -- the one thing this row has to be able to do. */
+  min-height: 0;
+}
+
+.pace-spread__rank {
+  font-size: var(--ov-text-tiny);
+  text-align: right;
+  padding-right: 8px;
+  color: var(--ov-text-dim);
+}
+
+/* Text wears text colours, never the group's hue: the dot beside it carries identity, and
+   a row of coloured callsigns turns the palette into decoration. */
+.pace-spread__name {
+  font-size: var(--ov-text-tiny);
+  font-weight: var(--ov-weight-label);
+  letter-spacing: var(--ov-track-normal);
+  color: var(--overlay-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding-right: 10px;
+}
+
+.pace-spread__track {
+  position: relative;
+  height: 100%;
+}
+
+/* Hairline from the axis origin to the dot. Ties a row to its mark across a wide plot;
+   deliberately not a filled bar, which would encode length as magnitude when the only
+   thing that means anything here is WHERE the dot sits. */
+.pace-spread__connector {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  height: 1px;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.pace-spread__dot {
+  position: absolute;
+  top: 50%;
+  width: var(--pace-dot);
+  height: var(--pace-dot);
+  margin: calc(var(--pace-dot) / -2) 0 0 calc(var(--pace-dot) / -2);
+  border-radius: 50%;
+  background: var(--pace-group-color);
+}
+
+/* Sits beside its dot, clear of it. Past LABEL_FLIP_PCT the widget adds --flip and the
+   label swaps to the other side rather than running off the graphic. */
+.pace-spread__value {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  margin-left: calc(var(--pace-dot) / 2 + 6px);
+  font-size: var(--ov-text-tiny);
+  color: var(--overlay-text);
+  white-space: nowrap;
+}
+
+.pace-spread__value--flip {
+  transform: translate(-100%, -50%);
+  margin-left: calc(var(--pace-dot) / -2 - 6px);
+}
+
+.pace-spread__no-time {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  transform: translateY(-50%);
+  /* type from .ov-eyebrow; dimmer than the muted default, because "no time yet" should
+     not compete with the pilots who have one */
+  color: var(--ov-text-dim);
+}
+
+.pace-spread__group-label {
+  display: flex;
+  flex-direction: column;
+  padding-left: 10px;
+  line-height: 1.25;
+}
+
+.pace-spread__group-name {
+  font-size: var(--ov-text-tiny);
+  font-weight: var(--ov-weight-bold);
+  color: var(--overlay-text);
+}
+
+.pace-spread__group-range {
+  font-size: var(--ov-text-micro);
+  color: var(--overlay-text-muted);
+}
+
+/* The legend restates identity in text, so the graphic never depends on telling two
+   colours apart. */
+.pace-spread__legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.pace-spread__legend-item {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  font-size: var(--ov-text-tiny);
+}
+
+.pace-spread__legend-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--pace-group-color);
+  transform: translateY(1px);
+}
+
+.pace-spread__legend-name {
+  font-weight: var(--ov-weight-bold);
+  color: var(--overlay-text);
+}
+
+.pace-spread__legend-range {
+  color: var(--overlay-text-muted);
+}
+
+/* ==========================================================================
+   The full-canvas board -- the widget with `board`, which the standalone route sets.
+
+   Laid out like the other between-heats boards: a title band across the top, right-aligned
+   because the show's title block holds the left of it, then the graph in the same 56px
+   gutters as the leaderboard, recap and lineups, ending clear of the sponsor row. The
+   graph is the same one a scene slot gets; only its frame and its type scale change.
+
+   The board element has no surface. The generic panel rule in scenes.css would give it
+   one across the whole canvas -- that is what ran the graph under the title block -- so
+   `.overlay-widget--pace-board` is excluded there, and the graph's own panel is the only
+   surface drawn.
+   ========================================================================== */
+.pace-board {
+  --pace-board-gutter: 56px;
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 0 var(--pace-board-gutter) calc(20px + var(--scene-sponsor-reserve, 0px));
+  font-family: var(--ov-font);
+}
+
+/* The graph is centred in the space between the band and the sponsor row, at its own
+   height rather than stretched to fill it -- a small field is a compact panel in the
+   middle of the board, not a tall one with its rows at the top and a hole underneath.
+   A big field grows it to the full height, and past that the plot shrinks its rows as it
+   does in a slot. */
+.pace-board__body {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.pace-board .pace-spread {
+  --pace-row-h: 30px;
+  --pace-dot: 14px;
+  height: auto;
+  flex: 0 1 auto;
+  min-height: 0;
+  padding: 16px 20px;
+  border-radius: 8px;
+}
+
+/* Everything the graph writes is 18px here. The slot scale (10-11px) is sized for a
+   960x540 quadrant; on the full canvas it is unreadable from across a room. */
+.pace-board .pace-spread__axis,
+.pace-board .pace-spread__rank,
+.pace-board .pace-spread__name,
+.pace-board .pace-spread__value,
+.pace-board .pace-spread__no-time,
+.pace-board .pace-spread__group-name,
+.pace-board .pace-spread__group-range,
+.pace-board .pace-spread__legend-item {
+  font-size: var(--ov-text-xl);
+}
+
+/* A tight line box, so a big field that squeezes its rows below the 30px natural height
+   squeezes them down to the text rather than into it. At the default line-height an 18px
+   line needs 27px, and a 33-pilot field packs its largest group into 18px rows, where the
+   callsigns ran into each other. */
+.pace-board .pace-spread__row {
+  line-height: 1.1;
+}
+
+/* The slot's 8px gap, doubled with the type -- at 18px it left the position reading as
+   part of the callsign. The column is widened to match in PaceSpreadWidget.jsx. */
+.pace-board .pace-spread__rank {
+  padding-right: 16px;
+}
+
+/* Name and range on ONE line, wrapping only when they will not fit. Stacked, a group
+   label is two 18px lines -- taller than a single pilot's row -- so the labels of
+   neighbouring one-pilot groups (the leader, often, and whoever broke clear behind them)
+   were printed over one another. */
+.pace-board .pace-spread__group-label {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 8px;
+  line-height: 1.1;
+}
+
+.pace-board .pace-spread__axis {
+  height: 24px;
+}
+
+.pace-board .pace-spread__axis--top {
+  margin-bottom: 8px;
+}
+
+.pace-board .pace-spread__axis--bottom {
+  margin-top: 8px;
+}
+
+.pace-board .pace-spread__legend {
+  margin-top: 14px;
+  padding-top: 12px;
+  gap: 6px 28px;
+}
+
+.pace-board .pace-spread__legend-dot {
+  width: 14px;
+  height: 14px;
+}
+
+
+
+}

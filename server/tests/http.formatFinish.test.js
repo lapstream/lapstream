@@ -1,0 +1,251 @@
+const test = require("node:test");
+const assert = require("node:assert");
+const request = require("supertest");
+const { bootServer } = require("./testHarness");
+
+const server = bootServer();
+const raceStore = require("../services/raceStore");
+const { championshipFor } = require("./formatFixture");
+const { raceFrame, entrant } = require("./raceFrameFixture");
+const { finishFrame } = require("./frameRecorder");
+
+// Races finishing into an event's format: which slot a checkered fills, what the next-heat
+// graphic shows afterwards, and whose rules score the race. Driven through the store's finish
+// path, the one every timing source but race control uses.
+
+// Pilots need a nickname, because that is what the feed's drivers are matched on.
+async function makePilots(names) {
+  const out = [];
+  for (const name of names) {
+    const res = await request(server).post("/api/pilots").send({ name, nickname: name, code: name.slice(0, 6) });
+    out.push(res.body.data);
+  }
+  return out;
+}
+
+const driverFor = (pilot) => entrant(90000 + pilot.id, pilot.nickname, [], { scoredLaps: null, totalSeconds: null });
+
+// Heat `n` of `of` in feed round `round`.
+const heatRace = (n, of, round) => ({ className: "FPV", label: `Heat ${n}/${of}`, heat: n, round });
+
+// Green flag then checkered, the way an adapter plays a race. Returns the finished heat.
+function runRace(race, pilots) {
+  raceStore.startHeatRun(raceFrame(race).race);
+  return finishFrame(raceStore, raceFrame(race, pilots.map(driverFor)));
+}
+
+// A championship of six: two qualifying heats of three, then an A and a B final of one run.
+// `prefix` keeps each test's pilots apart, since pilot names are unique across events.
+async function buildEvent(name, prefix) {
+  const eventId = (await request(server).post("/api/events").send({ name })).body.data.id;
+  await request(server).post(`/api/events/${eventId}/activate`);
+  const pilots = await makePilots(["A", "B", "C", "D", "E", "F"].map((letter) => `${prefix}_${letter}`));
+  const ids = pilots.map((p) => p.id);
+  const graph = championshipFor(raceStore, eventId, { entrants: ids, heats: 2, seatsPerHeat: 3, hand: { H1: ids.slice(0, 3), H2: ids.slice(3) }, finals: { names: ["A", "B"], seats: 3, repeats: 1 } });
+  const res = await request(server).put(`/api/events/${eventId}/format`).send({ graph });
+  assert.strictEqual(res.status, 200, JSON.stringify(res.body));
+  const sessionOf = (frameId) => res.body.data.graph.frames.find((f) => f.id === frameId).sessionId;
+  const qualifying = sessionOf("qualifying");
+  const finals = sessionOf("finals");
+  await request(server).post(`/api/sessions/${qualifying}/activate`);
+  return { eventId, pilots, qualifying, finals };
+}
+
+// Runs the round of qualifying, stops it and moves on to the finals session.
+async function qualifyThenFinals({ eventId, pilots, finals }) {
+  runRace(heatRace(1, 2, 1), pilots.slice(0, 3));
+  runRace(heatRace(2, 2, 1), pilots.slice(3));
+  await request(server).post(`/api/events/${eventId}/format/frames/qualifying/stop`).send({ mode: "round" });
+  await request(server).post(`/api/sessions/${finals}/activate`);
+}
+
+const viewOf = async (eventId) => (await request(server).get(`/api/events/${eventId}/format`)).body.data;
+const slotKeys = (eventId) => raceStore.listSlots(eventId).map((s) => s.slotKey);
+
+async function readNextHeat() {
+  const res = await request(server).get("/api/feed");
+  const normalized = res.body?.data?.normalized || res.body?.normalized || res.body?.data || res.body;
+  return normalized?.derived?.nextHeat ?? null;
+}
+
+test("a checkered fills the next race once, and the next heat moves on", async () => {
+  const { eventId, pilots, qualifying } = await buildEvent("Finish Next Event", "NXT");
+  const race = heatRace(1, 2, 1);
+  const heat = runRace(race, pilots.slice(0, 3));
+  assert.deepStrictEqual(slotKeys(eventId), ["qualifying:1:0"]);
+
+  // A polled source fires the checkered again whenever the frame changes.
+  finishFrame(raceStore, raceFrame(race, pilots.slice(0, 3).map(driverFor)));
+  assert.deepStrictEqual(raceStore.listSlots(eventId).map((s) => [s.slotKey, s.heatId]), [["qualifying:1:0", heat.id]]);
+
+  const next = raceStore.getNextHeat(qualifying);
+  assert.deepStrictEqual([next.slot, next.label, next.roundNumber, next.source], ["qualifying:1:1", "Heat 2", 1, "order"]);
+  assert.deepStrictEqual(next.pilots.map((p) => p.name), pilots.slice(3).map((p) => p.name));
+  const view = await viewOf(eventId);
+  assert.strictEqual(view.evaluation.nodes.qualifying.lineups[0].locked, true, "a line-up that has raced is frozen");
+});
+
+test("a race flown out of turn fills the race its pilots match", async () => {
+  const { eventId, pilots } = await buildEvent("Finish Match Event", "MAT");
+  runRace(heatRace(1, 2, 1), pilots.slice(3));
+  assert.deepStrictEqual(slotKeys(eventId), ["qualifying:1:1"]);
+  const order = (await viewOf(eventId)).evaluation.runningOrder;
+  assert.strictEqual(order.slots.find((s) => s.id === "qualifying:1:0").state, "skipped");
+  assert.strictEqual(order.next, "qualifying:2:0");
+});
+
+test("pilots who fit no race still count as the next one, and it is flagged", async () => {
+  const { eventId, pilots } = await buildEvent("Finish Swap Event", "SWP");
+  runRace(heatRace(1, 2, 1), [pilots[0], pilots[1], pilots[3]]);
+  assert.deepStrictEqual(slotKeys(eventId), ["qualifying:1:0"]);
+  const flag = (await viewOf(eventId)).evaluation.checks.find((c) => c.code === "different-pilots");
+  assert.strictEqual(flag.slot, "qualifying:1:0");
+  assert.match(flag.text, /^H1 in round 1: 1 pilot who wasn't in its line-up flew, and 1 in it didn't fly\.$/);
+});
+
+test("a re-run takes over the slot of the race it re-ran", async () => {
+  const { eventId, pilots } = await buildEvent("Finish Rerun Event", "RRN");
+  const first = runRace(heatRace(1, 2, 1), pilots.slice(0, 3));
+  const rerun = runRace(heatRace(1, 2, 1), pilots.slice(0, 3));
+  assert.notStrictEqual(rerun.id, first.id);
+  assert.deepStrictEqual(raceStore.listSlots(eventId).map((s) => [s.slotKey, s.heatId]), [["qualifying:1:0", rerun.id]]);
+  const checks = (await viewOf(eventId)).evaluation.checks;
+  assert.ok(!checks.some((c) => c.code === "unassigned"), "the race the re-run replaced is not left over");
+});
+
+test("a race in a session the format doesn't run is left alone", async () => {
+  const { eventId, pilots } = await buildEvent("Finish Practice Event", "PRC");
+  const practice = (await request(server).post("/api/sessions").send({ eventId, name: "Practice" })).body.data.id;
+  await request(server).post(`/api/sessions/${practice}/activate`);
+  runRace(heatRace(1, 2, 1), pilots.slice(0, 3));
+  assert.deepStrictEqual(slotKeys(eventId), []);
+  assert.strictEqual(raceStore.getNextHeat(practice), null);
+});
+
+test("a race is scored by its group's rules, and the race in progress by the next race's", async () => {
+  const { eventId, pilots, qualifying, finals } = await buildEvent("Finish Rules Event", "RUL");
+  assert.strictEqual(raceStore.resolveSessionFormat(eventId, qualifying).rankingMode, "consecutive");
+  const waiting = raceStore.resolveSessionFormat(eventId, finals);
+  assert.deepStrictEqual([waiting.rankingMode, waiting.raceDistance], ["race_result", 3], "the finals' rules before their pilots are known");
+
+  await qualifyThenFinals({ eventId, pilots, finals });
+  const finalB = (await viewOf(eventId)).evaluation.nodes["final-B"].lineups[0].seats.map((s) => s.pilotId);
+  const byId = new Map(pilots.map((p) => [p.id, p]));
+  const heat = runRace(heatRace(1, 2, 1), finalB.map((id) => byId.get(id)));
+  assert.ok(slotKeys(eventId).includes("final-B:1:0"));
+  const scored = raceStore.getHeatResults(heat.id).format;
+  assert.deepStrictEqual([scored.rankingMode, scored.raceDistance], ["race_result", 3]);
+});
+
+test("a race that fits nowhere is flagged, and can be put in its slot by hand", async () => {
+  const { eventId, pilots, qualifying, finals } = await buildEvent("Finish Assign Event", "ASG");
+  // The finals can't take a race while qualifying is still open.
+  await request(server).post(`/api/sessions/${finals}/activate`);
+  const heat = runRace(heatRace(1, 1, 1), pilots.slice(0, 3));
+  assert.deepStrictEqual(slotKeys(eventId), []);
+  let checks = (await viewOf(eventId)).evaluation.checks;
+  assert.strictEqual(checks.find((c) => c.code === "unassigned").heatId, heat.id);
+
+  // Not even by hand while nobody has qualified: the A final's seats are still "Q · 1st".
+  let res = await request(server).put(`/api/events/${eventId}/format/slots/final-A:1:0`).send({ heatId: heat.id });
+  assert.strictEqual(res.status, 400);
+  assert.strictEqual(res.body.error.code, "NOT_READY");
+
+  // Once qualifying has results the finals' pilots are known, if not final, and it can go in.
+  await request(server).post(`/api/sessions/${qualifying}/activate`);
+  runRace(heatRace(1, 2, 1), pilots.slice(0, 3));
+  runRace(heatRace(2, 2, 1), pilots.slice(3));
+  res = await request(server).put(`/api/events/${eventId}/format/slots/final-A:1:0`).send({ heatId: heat.id });
+  assert.strictEqual(res.status, 200, JSON.stringify(res.body));
+  assert.deepStrictEqual(slotKeys(eventId), ["qualifying:1:0", "qualifying:1:1", "final-A:1:0"]);
+  assert.ok(!res.body.data.evaluation.checks.some((c) => c.code === "unassigned"));
+  assert.strictEqual(res.body.data.evaluation.nodes["final-A"].lineups[0].locked, true);
+
+  res = await request(server).delete(`/api/events/${eventId}/format/slots/final-A:1:0`);
+  assert.strictEqual(res.status, 200, JSON.stringify(res.body));
+  assert.deepStrictEqual(slotKeys(eventId), ["qualifying:1:0", "qualifying:1:1"]);
+  checks = res.body.data.evaluation.checks;
+  assert.strictEqual(checks.find((c) => c.code === "unassigned").heatId, heat.id);
+  assert.strictEqual(res.body.data.evaluation.nodes["final-A"].lineups[0].locked, true, "its pilots stay put");
+
+  res = await request(server).put(`/api/events/${eventId}/format/slots/final-Z:1:0`).send({ heatId: heat.id });
+  assert.strictEqual(res.status, 404);
+});
+
+test("the next heat reaches the published feed, and a pin is spent when its race runs", async () => {
+  // Checked against the real normalizedStore through /api/feed, not a stub: `setState` merges,
+  // so a value that never landed would keep its old one instead of failing.
+  const { eventId, pilots, qualifying } = await buildEvent("Finish Publish Event", "PUB");
+  let published = await readNextHeat();
+  assert.deepStrictEqual([published.slot, published.label, published.source], ["qualifying:1:0", "Heat 1", "order"]);
+
+  await request(server).put(`/api/events/${eventId}/format/next`).send({ slot: "qualifying:1:1" });
+  published = await readNextHeat();
+  assert.deepStrictEqual([published.slot, published.source], ["qualifying:1:1", "pinned"]);
+
+  runRace(heatRace(2, 2, 1), pilots.slice(3));
+  assert.deepStrictEqual(slotKeys(eventId), ["qualifying:1:1"]);
+  assert.strictEqual(raceStore.listSessions(eventId).find((s) => s.id === qualifying).pinnedSlot, null);
+});
+
+test("a format the engine can't evaluate doesn't cost a race its record or stop the feed", async () => {
+  const { eventId, pilots, qualifying, finals } = await buildEvent("Finish Fault Event", "FLT");
+  // A graph the API would refuse, saved straight to the store so the engine trips over it.
+  const broken = JSON.parse(JSON.stringify(raceStore.getFormat(eventId).graph));
+  broken.nodes.qualifying.lineups = null;
+  raceStore.saveFormatVersion(eventId, broken);
+
+  const heat = runRace(heatRace(1, 2, 1), pilots.slice(0, 3));
+  assert.ok(raceStore.getHeat(heat.id).finishedAt, "the race is still recorded");
+  assert.deepStrictEqual(slotKeys(eventId), []);
+  assert.strictEqual(raceStore.getNextHeat(qualifying), null);
+  const finalsFormat = raceStore.resolveSessionFormat(eventId, finals);
+  assert.deepStrictEqual([finalsFormat.rankingMode, finalsFormat.raceDistance], ["consecutive", null], "the defaults, not the finals' rules");
+});
+
+test("the boards reach the published feed from the real store", async () => {
+  const { eventId, pilots } = await buildEvent("Finish Boards Event", "BRD");
+  runRace(heatRace(1, 2, 1), pilots.slice(0, 3));
+  runRace(heatRace(2, 2, 1), pilots.slice(3));
+  // Any format write republishes the boards, as it does the next heat.
+  await request(server).put(`/api/events/${eventId}/format/next`).send({ slot: "qualifying:2:1" });
+  const res = await request(server).get("/api/feed");
+  const derived = (res.body?.data?.normalized || res.body?.normalized || res.body?.data || res.body).derived;
+  assert.strictEqual(derived.liveBoard.title, "Qualifying");
+  assert.deepStrictEqual(derived.liveBoard.rows.map((row) => row.pilotId).sort(), pilots.map((p) => String(p.id)).sort());
+  assert.deepStrictEqual(Object.keys(derived.boards).sort(), ["event-result", "qualifying"]);
+});
+
+test("the race in progress is scored by the race its pilots fit, even run out of turn", async () => {
+  const { eventId, pilots, finals } = await buildEvent("Finish Live Event", "LIV");
+  await qualifyThenFinals({ eventId, pilots, finals });
+  // The final the order expects next runs to 5 laps; the other stays at 3.
+  let view = await viewOf(eventId);
+  const expected = view.evaluation.runningOrder.next.split(":")[0];
+  const other = expected === "final-A" ? "final-B" : "final-A";
+  await request(server).post(`/api/events/${eventId}/format/edits`).send({ op: "updateNode", node: expected, set: { raceDistance: 5 } });
+  view = await viewOf(eventId);
+  const seats = (group) => view.evaluation.nodes[group].lineups[0].seats.map((s) => s.pilotId);
+
+  const distance = (livePilotIds) => raceStore.resolveSessionFormat(eventId, finals, livePilotIds).raceDistance;
+  assert.strictEqual(distance([]), 5, "before anyone is on the feed, the race the order expects");
+  assert.strictEqual(distance(seats(expected)), 5);
+  assert.strictEqual(distance(seats(other)), 3, "the other final's pilots: its own distance");
+  assert.strictEqual(distance([seats(other)[0], seats(expected)[1], seats(expected)[2]]), 5, "pilots who fit no race: the race the order expects");
+
+  // The live board follows it too: the race joins the group it is.
+  const inputs = raceStore.getBoardInputs({ eventId, sessionId: finals, livePilotIds: seats(other) });
+  assert.deepStrictEqual([inputs.liveSlot.group, inputs.liveGroupId], [other, other]);
+});
+
+test("the live rules say where they come from: a group, a session outside the format, or no format", async () => {
+  const { eventId, qualifying } = await buildEvent("Finish Source Event", "SRC");
+  const from = (sessionId) => raceStore.resolveSessionFormat(eventId, sessionId).rulesFrom;
+  assert.deepStrictEqual(from(qualifying), { session: "Qualifying", group: { id: "qualifying", title: "Qualifying" }, hasFormat: true, fault: null });
+  const practice = (await request(server).post("/api/sessions").send({ eventId, name: "Practice" })).body.data.id;
+  assert.deepStrictEqual(from(practice), { session: "Practice", group: null, hasFormat: true, fault: null });
+
+  const bare = (await request(server).post("/api/events").send({ name: "Finish No Format Event" })).body.data.id;
+  const session = (await request(server).post("/api/sessions").send({ eventId: bare, name: "Open practice" })).body.data.id;
+  assert.deepStrictEqual(raceStore.resolveSessionFormat(bare, session).rulesFrom, { session: "Open practice", group: null, hasFormat: false, fault: null });
+});

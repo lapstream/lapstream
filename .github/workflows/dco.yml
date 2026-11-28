@@ -1,0 +1,34 @@
+# Every commit in a pull request must be signed off under the Developer Certificate of Origin, with
+# the commit author's own email (CONTRIBUTING.md). Plain git, so no third-party action sees the code.
+name: Sign-off
+
+on: pull_request
+
+permissions:
+  contents: read
+
+jobs:
+  dco:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Check each commit is signed off by its author
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          missing=0
+          for commit in $(git rev-list --no-merges "$BASE..$HEAD"); do
+            email=$(git show -s --format=%ae "$commit" | tr '[:upper:]' '[:lower:]')
+            signoffs=$(git show -s --format=%B "$commit" | tr '[:upper:]' '[:lower:]' | grep '^signed-off-by:' || true)
+            if ! grep -qF -e "<$email>" <<< "$signoffs"; then
+              echo "::error::$(git show -s --format='%h %s' "$commit") is not signed off by its author ($email)"
+              missing=1
+            fi
+          done
+          if [ "$missing" = 1 ]; then
+            echo "Sign off with 'git commit -s', or 'git rebase --signoff master' for commits already made (CONTRIBUTING.md)."
+            exit 1
+          fi

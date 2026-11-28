@@ -1,0 +1,193 @@
+/* Track lanes -- components/overlays/TrackLanesWidget.jsx */
+
+@layer overlays.widgets.components {
+
+/* --- Track lanes overlay ---------------------------------------------------------
+   One rail per pilot, dot plus trailing fill. Sibling of .trackbar, which stacks every
+   pilot on a single rail. Deliberately a separate class tree rather than a modifier: almost
+   nothing is shared beyond the lap line labels, and the two have opposite layout problems. */
+.tracklanes {
+  position: relative;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  font-family: inherit;
+  color: var(--ov-text);
+}
+
+.tracklanes--bg {
+  background: linear-gradient(180deg, rgba(6, 12, 24, 0.92), rgba(6, 12, 24, 0.75));
+}
+
+.tracklanes__inner {
+  position: relative;
+  width: 100%;
+  padding: 24px 35px 21px;
+  box-sizing: border-box;
+}
+
+/* Lap line labels get their own row above the lanes so they are stated once rather than
+   repeated on every rail. */
+.tracklanes__laplines {
+  position: relative;
+  height: 12px;
+  /* Must track the lane label columns exactly, or the lap line labels drift out of line with
+     the gridlines and the rails beneath them. Each end is independent: with labels on the
+     left only, the rails reclaim the whole right-hand side and these must follow.
+     Margin, not padding: the labels are absolutely positioned, so they measure from the
+     padding edge and padding here moved none of them. */
+  margin: 0 var(--lane-label-w-right, 46px) 7px var(--lane-label-w, 46px);
+}
+
+.tracklanes__lapline-label {
+  position: absolute;
+  transform: translateX(-50%);
+  font-size: var(--ov-text-micro);
+  letter-spacing: var(--ov-track-wide);
+  color: var(--ov-text-dim);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.tracklanes__lanes {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+/* Gridlines run the full height of the lane stack rather than per lane, so a lap line reads
+   as one continuous mark down the graphic. Inset to match the rail column. */
+.tracklanes__grid {
+  position: absolute;
+  inset: 0 var(--lane-label-w-right, 46px) 0 var(--lane-label-w, 46px);
+  pointer-events: none;
+}
+
+.tracklanes__gridline {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: rgba(255, 255, 255, 0.12);
+}
+
+/* Fixed-width code columns either side, rail taking the rest. A grid rather than flex so
+   every rail starts and ends at the same x whatever the codes are — ragged rails would
+   make the fills incomparable between lanes, which is the whole point of the graphic. */
+.tracklanes__lane {
+  /* From the inline `--pilot-color` rather than set inline itself, so `--idle` below can
+     redefine it: an inline custom property outranks any class rule. */
+  --lane-color: var(--pilot-color, var(--ov-channel-blue));
+  display: grid;
+  /* Width comes from --lane-label-w, set once on the root from the label mode, so every
+     lane shares it. Sizing the columns to their own content (`auto 1fr auto`) would let a
+     lane with a long nickname start its rail further right than its neighbours, and rails
+     that do not line up make the fills incomparable -- which is the whole graphic. */
+  grid-template-columns: var(--lane-label-w, 46px) 1fr var(--lane-label-w-right, 46px);
+  align-items: center;
+  gap: 0;
+}
+
+/* 14px: the code is the only thing saying whose rail this is. */
+.tracklanes__code {
+  font-size: var(--ov-text-medium);
+  font-weight: var(--ov-weight-bold);
+  letter-spacing: var(--ov-track-wide);
+  color: var(--lane-color);
+  /* Clipped rather than allowed to widen the column: the fixed grid is what keeps every
+     rail aligned, so an unusually long nickname must lose its tail rather than push its
+     own rail out of step with the rest. */
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tracklanes__code--left {
+  text-align: right;
+  padding-right: 10px;
+}
+
+.tracklanes__code--right {
+  text-align: left;
+  padding-left: 10px;
+}
+
+.tracklanes__rail {
+  position: relative;
+  /* Deliberately thin: the dot is the thing to read, and a hairline rail lets the
+     coloured fill behind it register as a trail rather than a second bar competing with
+     it. The lane's row height is set by the 16px dot, not by this, so thinning the rail
+     changes the weight of the graphic without moving the layout. */
+  height: 2px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+}
+
+/* Width is set per frame by the animation loop, from the same value that places the dot.
+   Do not add a transition: the loop already eases the underlying position, and a CSS
+   transition on top would lag the fill behind its own dot. */
+.tracklanes__fill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 0;
+  border-radius: 999px;
+  background: var(--lane-color);
+}
+
+/* `left` is likewise set per frame. Centred on its position so the dot's middle is the
+   pilot's true point on the rail, matching where the fill ends. */
+.tracklanes__dot {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 16px;
+  height: 16px;
+  margin: -8px 0 0 -8px;
+  border-radius: 50%;
+  background: var(--lane-color);
+  box-shadow: 0 0 0 2px rgba(6, 12, 24, 0.85);
+}
+
+/* Ghosted for both "has not started" and "we have lost them" — to a viewer those read
+   the same, and the distinction is carried by the data, not the graphic. Overriding
+   --lane-color recolours the code, fill and dot together from one place. */
+.tracklanes__lane--idle {
+  --lane-color: var(--ov-neutral);
+}
+
+.tracklanes__lane--idle .tracklanes__dot {
+  box-shadow: none;
+}
+
+/* One lap (a long race): each lane's lap in the right-hand column, in the text colour so
+   it reads as a figure rather than a second name. */
+.tracklanes__lap {
+  color: var(--ov-text);
+  font-variant-numeric: tabular-nums;
+}
+
+/* The lead lap, centred in the lap line row between the two LINE labels. 14px, above the row's
+   own 12px, so it hangs into the gap over the lanes rather than growing the row. */
+.tracklanes__racelap {
+  position: absolute;
+  left: 50%;
+  top: -2px;
+  transform: translateX(-50%);
+  font-size: var(--ov-text-medium);
+  font-weight: var(--ov-weight-bold);
+  letter-spacing: var(--ov-track-wide);
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.tracklanes__notice {
+  padding: 14px 46px;
+  font-size: var(--ov-text-small);
+  color: var(--ov-text-dim);
+}
+
+
+}

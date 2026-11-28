@@ -1,0 +1,147 @@
+const test = require("node:test");
+const assert = require("node:assert");
+const fs = require("fs");
+const http = require("http");
+const request = require("supertest");
+const { bootServer } = require("./testHarness");
+const { handDrawnFormat } = require("./formatFixture");
+const { realClock } = require("../services/clock");
+const { PARKED_MHZ } = require("../services/laprf/driver");
+const { createMadeUpLaprfServer } = require("../services/timing/madeUpLaprf");
+const { createMadeUpPilots } = require("../services/timing/madeUpPilots");
+
+const server = bootServer();
+const raceStore = require("../services/raceStore");
+
+// Race control's buttons over HTTP: refused while it isn't the source, a race staged once it is,
+// a button that doesn't apply refused saying why, and nothing for anyone not signed in as an admin.
+
+const command = (kind, fields = {}) => request(server).post("/api/race-control/commands").send({ kind, ...fields });
+
+// The first event on the Race control page's stream, then the stream closed: its status, type,
+// event and data.
+function firstEvent() {
+  return new Promise((resolve, reject) => {
+    const req = http.get({ port: server.address().port, path: "/api/race-control/stream" }, (res) => {
+      let text = "";
+      res.on("data", (chunk) => {
+        text += chunk;
+        const match = text.match(/event: (\w+)\ndata: (.*)\n\n/);
+        if (!match) return;
+        req.destroy();
+        resolve({ status: res.statusCode, type: res.headers["content-type"], event: match[1], data: JSON.parse(match[2]) });
+      });
+    });
+    req.on("error", reject);
+  });
+}
+
+test("race control's buttons", async () => {
+  const off = await request(server).get("/api/race-control");
+  assert.strictEqual(off.status, 409);
+  assert.match(off.body.error.message, /Race control isn't running/);
+
+  const eventId = (await request(server).post("/api/events").send({ name: "Race control" })).body.data.id;
+  await request(server).post(`/api/events/${eventId}/activate`);
+  const sessionId = (await request(server).get(`/api/sessions?eventId=${eventId}`)).body.data[0].id;
+  const pilots = [];
+  for (const nick of ["Ace", "Bee"]) pilots.push((await request(server).post("/api/pilots").send({ name: `RC ${nick}`, nickname: `RC-${nick}` })).body.data.id);
+  raceStore.saveFormatVersion(eventId, handDrawnFormat(sessionId, [pilots], { rankingMode: "race_result", raceDistance: 3 }));
+
+  await request(server).post("/api/settings").send({ sourceEnabled: true, source: "race-control" });
+  const staged = await request(server).get("/api/race-control");
+  assert.strictEqual(staged.status, 200);
+  assert.strictEqual(staged.body.data.state, "staged");
+  assert.deepStrictEqual(
+    staged.body.data.race.seats.map((seat) => [seat.pilotId, seat.receiver]),
+    pilots.map((id, idx) => [id, idx + 1])
+  );
+
+  const stream = await firstEvent();
+  assert.deepStrictEqual([stream.status, stream.type, stream.event, stream.data.state], [200, "text/event-stream", "race", "staged"]);
+  assert.deepStrictEqual(stream.data.race.rules.laps, 3, "the race's rules, for the lanes");
+
+  const threshold = await command("threshold", { receiver: 1, value: 900 });
+  assert.deepStrictEqual(threshold.body.data.thresholds[1].map((entry) => entry.value), [800, 900]);
+  const unknown = await command("change");
+  assert.deepStrictEqual([unknown.status, unknown.body.error.message], [409, 'Race control has no command "change"']);
+
+  const started = await command("start");
+  assert.deepStrictEqual([started.status, started.body.data.state], [200, "armed"]);
+  const refused = await command("finalise");
+  assert.deepStrictEqual([refused.status, refused.body.error.message], [409, "Only a race that has ended can be finalised, not one armed"]);
+  const ended = await command("end");
+  assert.deepStrictEqual([ended.body.data.state, ended.body.data.ended.by], ["ended", "end-race"]);
+  assert.strictEqual((await command("re-run")).body.data.state, "staged");
+
+  const anonymous = await request(server).get("/api/race-control").set("Authorization", "Bearer nobody");
+  assert.strictEqual(anonymous.status, 401);
+
+  const notOurs = await request(server).post("/api/race-control/races/987654/changes").send({ undo: true });
+  assert.deepStrictEqual([notOurs.status, notOurs.body.error.code], [404, "NO_RACE_LOG"]);
+
+  await request(server).post("/api/settings").send({ sourceEnabled: false });
+  assert.strictEqual((await command("start")).status, 409);
+});
+
+test("the timer's setup saves through its own route, leaving the race staged, and a settings save keeps it", async () => {
+  assert.strictEqual((await request(server).get("/api/race-control/timer")).status, 409, "race control isn't running");
+  assert.strictEqual((await request(server).post("/api/race-control/timer/backgrounds")).status, 409);
+
+  await request(server).post("/api/settings").send({ sourceEnabled: true, source: "race-control" });
+  const setup = (await request(server).get("/api/race-control/timer")).body.data;
+  assert.deepStrictEqual([setup.name, setup.receivers.length, setup.receivers[0].background, setup.measuring], ["Made-up LapRF", 8, 843, false]);
+  const edit = (change) => ({ receivers: setup.receivers.map(({ inUse, gain, threshold }, idx) => ({ inUse, gain, threshold, ...change(idx) })) });
+
+  const bad = await request(server).put("/api/race-control/timer").send(edit((idx) => (idx === 3 ? { threshold: 0 } : {})));
+  assert.deepStrictEqual([bad.status, bad.body.error.message], [400, "Receiver 4's threshold must be a whole number from 100 to 3000"]);
+  const saved = await request(server).put("/api/race-control/timer").send(edit((idx) => (idx === 0 ? { gain: 40, threshold: 950 } : {})));
+  assert.deepStrictEqual([saved.status, saved.body.data.receivers[0].gain, saved.body.data.receivers[0].threshold], [200, 40, 950]);
+  const race = (await request(server).get("/api/race-control")).body.data;
+  assert.deepStrictEqual([race.state, race.thresholds[1].at(-1).value], ["staged", 950], "the staged race staged again at it");
+
+  const onDisk = () => JSON.parse(fs.readFileSync(process.env.SETTINGS_PATH, "utf8")).raceControlTimerSetups["made-up"].receivers[0];
+  assert.deepStrictEqual(onDisk(), { inUse: true, gain: 40, threshold: 950, background: 843, measuredAtMs: null });
+  await request(server).post("/api/settings").send({ recordingPostRollSeconds: 12 });
+  assert.strictEqual(onDisk().threshold, 950, "the Dashboard's settings save carries it through");
+
+  await request(server).post("/api/settings").send({ sourceEnabled: false });
+  await request(server).post("/api/settings").send({ sourceEnabled: true, source: "race-control" });
+  assert.strictEqual((await request(server).get("/api/race-control/timer")).body.data.receivers[0].threshold, 950, "read back when race control starts again");
+  await request(server).post("/api/settings").send({ sourceEnabled: false });
+});
+
+test("a format saved on the Format page reaches the race staged", async () => {
+  await request(server).post("/api/settings").send({ sourceEnabled: true, source: "race-control" });
+  const eventId = (await request(server).get("/api/events/active")).body.data.id;
+  assert.strictEqual((await request(server).get("/api/race-control")).body.data.race.rules.timeLimitMs, null);
+  const { graph, version } = raceStore.getFormat(eventId);
+  graph.nodes.group.timeLimitSeconds = 90;
+  const saved = await request(server).put(`/api/events/${eventId}/format`).send({ graph, baseVersion: version });
+  assert.strictEqual(saved.status, 200);
+  const race = (await request(server).get("/api/race-control")).body.data;
+  assert.deepStrictEqual([race.state, race.race.rules.timeLimitMs], ["staged", 90000]);
+  await request(server).post("/api/settings").send({ sourceEnabled: false });
+});
+
+test("on a LapRF at an address, race control connects to it and tunes it for the race staged", async () => {
+  // The made-up LapRF on a port stands in for a LapRF on the network.
+  const laprf = createMadeUpLaprfServer({ clock: realClock, pilots: createMadeUpPilots({ clock: realClock }) });
+  const { port } = await laprf.listen();
+  try {
+    const started = await request(server)
+      .post("/api/settings")
+      .send({ source: "race-control", raceControlTimer: "laprf", laprfAddress: `127.0.0.1:${port}`, sourceEnabled: true });
+    assert.strictEqual(started.status, 200);
+    assert.strictEqual((await request(server).get("/api/race-control")).body.data.state, "staged");
+    const parked = () => laprf.device.tuning().map((receiver) => receiver.frequencyMhz === PARKED_MHZ);
+    // Up to 8 s: the driver's 14 records go a quarter of a second apart.
+    for (let tries = 0; tries < 160 && parked().join() !== "false,false,true,true,true,true,true,true"; tries += 1) {
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    }
+    assert.deepStrictEqual(parked(), [false, false, true, true, true, true, true, true], "the two seats tuned, every other receiver parked");
+  } finally {
+    await request(server).post("/api/settings").send({ sourceEnabled: false, raceControlTimer: "made-up" });
+    await laprf.close();
+  }
+});

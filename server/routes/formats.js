@@ -1,0 +1,238 @@
+"use strict";
+
+const express = require("express");
+const { FormatError } = require("../services/formatService");
+const { NUMERIC_ID, ok, fail } = require("./shared");
+
+// /api/events/:eventId/format -- an event's format graph. Read it, save it (every save is a new
+// version), build it from a template, edit its structure one change at a time, move its nodes,
+// play it forward with made-up results, save it as a template (/api/format-templates), and
+// the live controls on it: line-up edits, locking, keep or take a late change, stop a
+// session, pin the next race, put a race in its slot by hand, and clear the feed-gap warning.
+// See docs/design/format-graph.md.
+module.exports = function createFormatRouter(deps) {
+  const { raceStore, formatService, syncDatabaseState, feedOutage } = deps;
+  const router = express.Router();
+  router.use("/api/events/:eventId/format", express.json({ limit: "20mb" }));
+  router.use("/api/format-templates", express.json());
+
+  // The event in the URL. Throws a FormatError, 404 when the event doesn't exist.
+  function eventIdFrom(req) {
+    if (!NUMERIC_ID.test(String(req.params.eventId))) throw new FormatError("Missing event id");
+    const eventId = Number(req.params.eventId);
+    if (!raceStore.getEvent(eventId)) throw new FormatError("Event not found", 404, "NOT_FOUND");
+    return eventId;
+  }
+
+  // The view the page draws, with the feed gap beside it: a race that finished while the feed
+  // was down never reached a slot, and the running order still offers it as next.
+  const pageView = (eventId) => {
+    const view = formatService.view(eventId);
+    return view && { ...view, feedGap: feedOutage ? feedOutage.current() : null };
+  };
+
+  // Every write answers with the whole view, so the page redraws from what the server worked out.
+  // Any of them can change the boards, the race after this one and whether the active event is
+  // judged (its groups decide), so the database's state is pushed straight away rather than
+  // waiting for a race to carry it.
+  const write = (fn) => (req, res) => {
+    try {
+      const eventId = eventIdFrom(req);
+      const extra = fn(eventId, req.body || {}, req.params);
+      syncDatabaseState();
+      ok(res, { ...pageView(eventId), ...(extra || {}) });
+    } catch (error) {
+      fail(res, error);
+    }
+  };
+
+  router.get("/api/events/:eventId/format", (req, res) => {
+    try {
+      const view = pageView(eventIdFrom(req));
+      if (!view) throw new FormatError("This event has no format yet.", 404, "NO_FORMAT");
+      ok(res, view);
+    } catch (error) {
+      fail(res, error);
+    }
+  });
+
+  // A GET: the dry run plays the format forward but saves nothing.
+  router.get("/api/events/:eventId/format/dry-run", (req, res) => {
+    try {
+      ok(res, formatService.dryRunView(eventIdFrom(req), req.query || {}));
+    } catch (error) {
+      fail(res, error);
+    }
+  });
+
+  router.get("/api/events/:eventId/format/versions", (req, res) => {
+    try {
+      ok(res, raceStore.listFormatVersions(eventIdFrom(req)));
+    } catch (error) {
+      fail(res, error);
+    }
+  });
+
+  router.put(
+    "/api/events/:eventId/format",
+    write((eventId, body) => {
+      formatService.saveGraph(eventId, body.graph, { baseVersion: body.baseVersion ?? null, note: body.note || null });
+    })
+  );
+
+  router.post(
+    "/api/events/:eventId/format/versions/:version/restore",
+    write((eventId, body, params) => {
+      formatService.restoreVersion(eventId, params.version, body.baseVersion ?? null);
+    })
+  );
+
+  router.post(
+    "/api/events/:eventId/format/template",
+    write((eventId, body) => {
+      formatService.createFromTemplate(eventId, { preset: body.preset ?? null, templateId: body.templateId ?? null, params: body.params || {} }, body.baseVersion ?? null);
+    })
+  );
+
+  router.post(
+    "/api/events/:eventId/format/edits",
+    write((eventId, body) => ({ edit: formatService.editStructure(eventId, body) }))
+  );
+
+  // Positions only change the canvas, so nothing is pushed to the overlays.
+  router.put("/api/events/:eventId/format/layout", (req, res) => {
+    try {
+      const eventId = eventIdFrom(req);
+      formatService.moveNodes(eventId, (req.body || {}).positions);
+      ok(res, pageView(eventId));
+    } catch (error) {
+      fail(res, error);
+    }
+  });
+
+  router.post(
+    "/api/events/:eventId/format/nodes/:nodeId/lineups",
+    write((eventId, body, params) => {
+      formatService.editLineups(eventId, params.nodeId, body);
+    })
+  );
+
+  router.post(
+    "/api/events/:eventId/format/nodes/:nodeId/lock",
+    write((eventId, body, params) => ({ lockResult: formatService.lockLineups(eventId, params.nodeId) }))
+  );
+
+  router.post(
+    "/api/events/:eventId/format/nodes/:nodeId/lineups/:lineup/keep",
+    write((eventId, body, params) => {
+      formatService.keepLineup(eventId, params.nodeId, Number(params.lineup));
+    })
+  );
+
+  router.post(
+    "/api/events/:eventId/format/nodes/:nodeId/lineups/:lineup/use-new",
+    write((eventId, body, params) => {
+      formatService.useNewLineup(eventId, params.nodeId, Number(params.lineup));
+    })
+  );
+
+  router.post(
+    "/api/events/:eventId/format/frames/:frameId/stop",
+    write((eventId, body, params) => ({ stopped: formatService.stopSession(eventId, params.frameId, body.mode) }))
+  );
+
+  router.delete(
+    "/api/events/:eventId/format/frames/:frameId/stop",
+    write((eventId, body, params) => {
+      formatService.resumeSession(eventId, params.frameId);
+    })
+  );
+
+  router.put(
+    "/api/events/:eventId/format/next",
+    write((eventId, body) => {
+      formatService.pinSlot(eventId, body.slot);
+    })
+  );
+
+  router.delete(
+    "/api/events/:eventId/format/next",
+    write((eventId) => {
+      formatService.unpin(eventId);
+    })
+  );
+
+  // The built-in formats to start from, which ship with the app.
+  router.get("/api/format-presets", (req, res) => {
+    try {
+      ok(res, formatService.listBuiltIns());
+    } catch (error) {
+      fail(res, error);
+    }
+  });
+
+  // Saved templates, shared by every event. Saving takes an event's current format; each
+  // answer is the list as it now stands.
+  router.get("/api/format-templates", (req, res) => {
+    try {
+      ok(res, formatService.listTemplates());
+    } catch (error) {
+      fail(res, error);
+    }
+  });
+
+  router.post("/api/format-templates", (req, res) => {
+    try {
+      const body = req.body || {};
+      if (!NUMERIC_ID.test(String(body.eventId))) throw new FormatError("Say which event's format to save.", 400, "BAD_REQUEST");
+      const id = formatService.saveTemplate(Number(body.eventId), body.name, { replace: body.replace === true });
+      ok(res, { id, templates: formatService.listTemplates() });
+    } catch (error) {
+      fail(res, error);
+    }
+  });
+
+  router.put("/api/format-templates/:id", (req, res) => {
+    try {
+      if (!NUMERIC_ID.test(String(req.params.id))) throw new FormatError("Missing template id");
+      formatService.renameTemplate(Number(req.params.id), (req.body || {}).name);
+      ok(res, { templates: formatService.listTemplates() });
+    } catch (error) {
+      fail(res, error);
+    }
+  });
+
+  router.delete("/api/format-templates/:id", (req, res) => {
+    try {
+      if (!NUMERIC_ID.test(String(req.params.id))) throw new FormatError("Missing template id");
+      formatService.deleteTemplate(Number(req.params.id));
+      ok(res, { templates: formatService.listTemplates() });
+    } catch (error) {
+      fail(res, error);
+    }
+  });
+
+  // The operator has checked the order after a feed gap.
+  router.delete(
+    "/api/events/:eventId/format/feed-gap",
+    write(() => {
+      if (feedOutage) feedOutage.acknowledge();
+    })
+  );
+
+  router.put(
+    "/api/events/:eventId/format/slots/:slotKey",
+    write((eventId, body, params) => {
+      formatService.assignSlot(eventId, params.slotKey, body.heatId);
+    })
+  );
+
+  router.delete(
+    "/api/events/:eventId/format/slots/:slotKey",
+    write((eventId, body, params) => {
+      formatService.unassignSlot(eventId, params.slotKey);
+    })
+  );
+
+  return router;
+};

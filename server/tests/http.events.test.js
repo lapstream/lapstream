@@ -1,0 +1,183 @@
+const test = require("node:test");
+const assert = require("node:assert");
+const fs = require("fs");
+const path = require("path");
+const request = require("supertest");
+const { bootServer } = require("./testHarness");
+
+const server = bootServer();
+const raceStore = require("../services/raceStore");
+
+test("GET /api/events/active auto-creates a default active event", async () => {
+  const res = await request(server).get("/api/events/active");
+  assert.strictEqual(res.status, 200);
+  assert.strictEqual(res.body.error, null);
+  assert.ok(res.body.data?.id);
+  assert.strictEqual(res.body.data.isActive, 1);
+});
+
+test("full events CRUD round-trip", async () => {
+  const create = await request(server).post("/api/events").send({ name: "Test Event" });
+  assert.strictEqual(create.status, 200);
+  const id = create.body.data.id;
+  assert.ok(id);
+
+  const list = await request(server).get("/api/events");
+  assert.strictEqual(list.status, 200);
+  assert.ok(list.body.data.some((e) => e.id === id));
+
+  const getOne = await request(server).get(`/api/events/${id}`);
+  assert.strictEqual(getOne.status, 200);
+  assert.strictEqual(getOne.body.data.name, "Test Event");
+
+  const update = await request(server).put(`/api/events/${id}`).send({ name: "Renamed Event" });
+  assert.strictEqual(update.status, 200);
+  assert.strictEqual(update.body.data.name, "Renamed Event");
+
+  // Deleting the currently-active event is correctly refused (a real raceStore business
+  // rule, not something the Express migration should change), so this event is left
+  // inactive and deleted here rather than activated first.
+  const del = await request(server).delete(`/api/events/${id}`);
+  assert.strictEqual(del.status, 200);
+  assert.strictEqual(del.body.data.success, true);
+
+  const getAfterDelete = await request(server).get(`/api/events/${id}`);
+  assert.strictEqual(getAfterDelete.status, 404);
+  assert.strictEqual(getAfterDelete.body.data, null);
+  assert.strictEqual(getAfterDelete.body.error.code, "NOT_FOUND");
+});
+
+test("activating an event makes it active", async () => {
+  const create = await request(server).post("/api/events").send({ name: "Activation Test Event" });
+  const id = create.body.data.id;
+  const activate = await request(server).post(`/api/events/${id}/activate`);
+  assert.strictEqual(activate.status, 200);
+  assert.strictEqual(activate.body.data.isActive, 1);
+});
+
+// The switch republishes the event, its judging queue, program and boards as one change.
+// Sent one by one, a listener saw the new event under the old event's program name.
+test("an event switch reaches the feed as one change", async () => {
+  const create = await request(server).post("/api/events").send({ name: "Switch Target" });
+  const id = create.body.data.id;
+  const sessions = await request(server).get(`/api/sessions?eventId=${id}`);
+  await request(server).put(`/api/sessions/${sessions.body.data[0].id}`).send({ name: "Target Qualifying" });
+
+  const seen = [];
+  const unsubscribe = server.normalizedStore.subscribe((state) => seen.push(state));
+  await request(server).post(`/api/events/${id}/activate`);
+  unsubscribe();
+
+  const switched = seen.filter((state) => state.event.name === "Switch Target");
+  assert.ok(switched.length > 0, "the switch was published");
+  switched.forEach((state) => assert.strictEqual(state.session.programName, "Target Qualifying"));
+});
+
+test("PUT /api/events without a valid id returns 400", async () => {
+  const res = await request(server).put("/api/events/not-a-number").send({ name: "x" });
+  assert.strictEqual(res.status, 400);
+  assert.strictEqual(res.body.data, null);
+  assert.strictEqual(res.body.error.code, "BAD_REQUEST");
+});
+
+// Organiser and location drive the pilot grid's title block ("<organiser> - <location>"
+// above the event name). They describe the event, not the race, so they live in the DB
+// rather than coming from the timing feed.
+test("event organiser and location round-trip, and blank clears to null", async () => {
+  const create = await request(server)
+    .post("/api/events")
+    .send({ name: "Branded Event", organiser: "BDRA", location: "Buckminster" });
+  assert.strictEqual(create.status, 200);
+  const id = create.body.data.id;
+  assert.strictEqual(create.body.data.organiser, "BDRA");
+  assert.strictEqual(create.body.data.location, "Buckminster");
+
+  // Present in the list view too, which is what the admin screen reads.
+  const list = await request(server).get("/api/events");
+  const listed = list.body.data.find((e) => e.id === id);
+  assert.strictEqual(listed.organiser, "BDRA");
+  assert.strictEqual(listed.location, "Buckminster");
+
+  const update = await request(server).put(`/api/events/${id}`).send({ organiser: "MultiGP" });
+  assert.strictEqual(update.body.data.organiser, "MultiGP");
+  assert.strictEqual(update.body.data.location, "Buckminster", "untouched field must survive");
+
+  // Whitespace-only clears to null, so the overlay can test for a value rather than trim.
+  const cleared = await request(server).put(`/api/events/${id}`).send({ organiser: "   " });
+  assert.strictEqual(cleared.body.data.organiser, null);
+
+  await request(server).delete(`/api/events/${id}`);
+});
+
+test("an event's say-it-as words round-trip, and blank clears to null", async () => {
+  const { id, spokenName } = (await request(server).post("/api/events").send({ name: "Sayable", spokenName: " Say Able " })).body.data;
+  assert.strictEqual(spokenName, "Say Able");
+  const updated = (await request(server).put(`/api/events/${id}`).send({ spokenOrganiser: "B D R A", spokenLocation: "Buck Minster" })).body.data;
+  assert.deepStrictEqual([updated.spokenName, updated.spokenOrganiser, updated.spokenLocation], ["Say Able", "B D R A", "Buck Minster"]);
+  assert.strictEqual((await request(server).put(`/api/events/${id}`).send({ spokenName: " " })).body.data.spokenName, null);
+});
+
+// Duplicate copies what sets an event up and nothing it recorded.
+test("a duplicated event has the original's setup, format and files, and none of its records", async () => {
+  const dataDir = (name) => path.join(path.dirname(process.env.DB_PATH), name);
+  const PNG = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=";
+  const LOOP = [
+    [0.1, 0.8],
+    [0.1, 0.2],
+    [0.9, 0.2],
+  ];
+
+  const id = (await request(server).post("/api/events").send({ name: "Club night", organiser: "BDRA", location: "Hall", spokenName: "Club nite", scoringLaps: 2 })).body.data.id;
+  await request(server).put(`/api/events/${id}`).send({ checkPads: true });
+  const [first] = raceStore.listSessions(id);
+  raceStore.updateSession(first.id, { name: "Qualifying" });
+  const finals = raceStore.createSession(id, { name: "Finals" });
+  const graph = {
+    nodes: { entrants: { type: "entrants", pilots: [7, 8] } },
+    wires: [],
+    frames: [
+      { id: "q", sessionId: first.id },
+      { id: "f", sessionId: finals.id },
+    ],
+  };
+  raceStore.saveFormatVersion(id, graph, { note: "first" });
+  raceStore.saveFormatVersion(id, graph, { note: "second" });
+  raceStore.lockLineup(id, "entrants", 0, [7, 8], "hand");
+  await request(server).post(`/api/events/${id}/penalty-types`).send({ name: "Cut a gate", kind: "laps", amount: 1 });
+  await request(server).put(`/api/events/${id}/track`).send({ points: LOOP, sectorTimers: [[0.1, 0.5]], aspect: 1.5 });
+  await request(server).post(`/api/events/${id}/track/layout`).send({ imageData: PNG, aspect: 1.5 });
+  await request(server).put(`/api/events/${id}/overlay-css`).send({ css: ".grid { color: red; }" });
+
+  const res = await request(server).post(`/api/events/${id}/duplicate`);
+  assert.strictEqual(res.status, 200);
+  const copy = res.body.data;
+  assert.deepStrictEqual(
+    [copy.name, copy.organiser, copy.location, copy.spokenName, copy.scoringLaps, copy.checkPads, copy.isActive],
+    ["Club night (copy)", "BDRA", "Hall", "Club nite", 2, 1, 0]
+  );
+
+  const sessions = raceStore.listSessions(copy.id);
+  assert.deepStrictEqual(
+    sessions.map(({ name, isActive, heatCount }) => [name, isActive, heatCount]),
+    [
+      ["Qualifying", 1, 0],
+      ["Finals", 0, 0],
+    ]
+  );
+  const format = raceStore.getFormat(copy.id);
+  assert.strictEqual(format.version, 1, "the current format, not its history");
+  assert.deepStrictEqual(format.graph.nodes, graph.nodes, "entrants and all");
+  assert.deepStrictEqual(
+    format.graph.frames.map((frame) => frame.sessionId),
+    sessions.map((session) => session.id),
+    "each frame on the copy's own session"
+  );
+  assert.deepStrictEqual(raceStore.listLineupLocks(copy.id), []);
+  assert.deepStrictEqual(raceStore.listPenaltyTypes(copy.id).map(({ name, kind, amount }) => [name, kind, amount]), [["Cut a gate", "laps", 1]]);
+  const track = (await request(server).get(`/api/events/${copy.id}/track`)).body.data;
+  assert.deepStrictEqual([track.points, track.sectorTimers, track.aspect, track.layout], [LOOP, [[0.1, 0.5]], 1.5, true]);
+  assert.ok(fs.existsSync(path.join(dataDir("track-layouts"), `${copy.id}.png`)));
+  assert.strictEqual((await request(server).get(`/api/events/${copy.id}/overlay-css`)).body.data.css, ".grid { color: red; }");
+
+  assert.strictEqual((await request(server).post("/api/events/999999/duplicate")).status, 400);
+});

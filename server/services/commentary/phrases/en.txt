@@ -1,0 +1,434 @@
+# The commentary's English phrase library. A section per kind of moment, one template per line;
+# placeholders in braces, from the list each kind supplies (server/services/commentary/kinds.js).
+# Generic lines in the style of race commentary, cut down to the moments the app detects.
+#
+# - A template is only used when the moment has a value for every placeholder in it, and of those
+#   the ones that say the most are used. So keep the variants of a line to the same placeholders;
+#   a shorter one is only said when a value is missing.
+# - A placeholder holding names or places ({pilots}, {passed}, {places}) can be one or several,
+#   so no verb agrees with it.
+# - A part that is a pilot's whole entry in a list (heat-pilot, standing, climber) keeps one
+#   wording, so the list reads evenly; the short phrases within a line (the gap, the board) vary.
+# - Only what the timing knows: never "crashed" (a missed detection looks the same), how a pass
+#   was made or why a pilot slowed, nor "side by side" (a gap at the line doesn't place them on
+#   the track). Never "photo finish".
+
+# "This is {event}", as "welcome to {event}" only reads well with some names. The location is
+# free text, so "from" rather than "in" or "at". Location and organiser are optional.
+[welcome]
+Welcome, everyone. This is {event}, coming to you from {location}, hosted by {organiser}
+Hello and welcome. This is {event}, from {location}, hosted by {organiser}
+Welcome, everyone. This is {event}, coming to you from {location}
+Hello and welcome. This is {event}, from {location}
+Welcome, everyone. This is {event}, hosted by {organiser}
+Hello and welcome. This is {event}, hosted by {organiser}
+Welcome, everyone. This is {event}
+Hello and welcome. This is {event}
+
+[welcome-back]
+For those that have just joined us, welcome. This is {event}, coming to you from {location}, hosted by {organiser}
+If you've just joined us, welcome. This is {event}, from {location}, hosted by {organiser}
+For those that have just joined us, welcome. This is {event}, coming to you from {location}
+If you've just joined us, welcome. This is {event}, from {location}
+For those that have just joined us, welcome. This is {event}, hosted by {organiser}
+If you've just joined us, welcome. This is {event}, hosted by {organiser}
+For those that have just joined us, welcome. This is {event}
+If you've just joined us, welcome. This is {event}
+
+[race-start]
+{race}: {pilots} are away
+And they're off in {race}! Here come {pilots}
+{race} is under way: {pilots}
+Away they go in {race}: {pilots}
+And they're off: {pilots}
+We're racing
+
+[race-called-back]
+{race} is called back, they'll go again
+{race} is stopped, and will be restarted
+A restart in {race}: everyone back to the start
+Hold it there, {race} will be restarted
+That start doesn't count. We'll go again in {race}
+Called back, they'll go again
+
+[lead-change]
+{pilot} takes the lead on lap {lap}
+{pilot} into the lead on lap {lap}
+{pilot} is through into first on lap {lap}
+Lap {lap}, and {pilot} takes over at the front
+We have a new leader! {pilot} takes the front on lap {lap}
+A change at the top: {pilot} takes over on lap {lap}
+{pilot} takes the lead
+{pilot} is through into first
+
+[pass]
+{pilot} passes {passed} for {place}
+{pilot} is through on {passed}, up to {place}
+{pilot} gets past {passed} and moves up into {place}
+Up into {place} goes {pilot}, past {passed}
+{pilot} takes {place} from {passed}
+
+[through-place]
+{pilot} passes {passed} for {place}, through to the next round as it stands
+{pilot} gets past {passed} into {place}, and that's through to the next round as it stands
+Up into {place} goes {pilot}, past {passed}, through to the next round as it stands
+
+[lapped]
+{pilot} laps {lapped}
+{pilot} has lapped {lapped}
+{lapped} is lapped by {pilot}
+{pilot} puts a lap on {lapped}
+{pilot} catches and laps {lapped}
+{pilot} puts {lapped} a lap down
+
+# The end of a lap: {gap} is the pilot behind the leader, from the gap sections below.
+[lap-end]
+End of lap {lap}: {leader} leads, {gap}
+{leader} leads at the end of lap {lap}, {gap}
+Lap {lap} done, and {leader} is in front, {gap}
+{leader} in front after lap {lap}, {gap}
+
+[final-lap]
+Into the final lap, {leader} leads, {gap}
+Final lap: {leader} leads, {gap}
+Last lap, and it's {leader} in front, {gap}
+{leader} starts the last lap in the lead, {gap}
+One lap to go! {leader} leads, {gap}
+
+# The end of a lap where a race has a cut: {gap} is the pilot chasing the last place through.
+[lap-end-through]
+End of lap {lap}: {holder} holds {place}, the last place through, {gap}
+After lap {lap}, {holder} has the last place through in {place}, {gap}
+
+[big-gap]
+{pilot} has a big gap over {behind}, {time}
+{pilot} is {time} clear of {behind}
+{pilot} has pulled {time} clear of {behind}
+{time} now between {pilot} and {behind}
+
+[winner]
+{pilot} wins it, {time}
+{pilot} wins it in {time}
+{pilot} takes the win in {time}
+{pilot} crosses the line to win, {time}
+And that's the race! {pilot} crosses first in {time}
+Across the line, and victory goes to {pilot} in {time}
+The chequered flag goes to {pilot}, home in {time}
+{pilot} wins it
+{pilot} takes the win
+
+[lap-record]
+New fastest lap of the event! {pilot} clocks {time}
+{pilot} sets the fastest lap of the event, {time}
+{pilot} raises the bar with a new fastest lap, {time}
+{time} from {pilot}, the fastest lap of the event so far
+That's a new fastest lap for the event: {pilot}, {time}
+
+# With no {time} when it is the race time the winner's line has just said.
+[consec-record]
+{pilot} sets the best {laps} of the event, {time}
+{pilot} has the event's best {laps} in a row now, {time}
+The best {laps} in a row of the event now belongs to {pilot}: {time}
+{time} over {laps} in a row for {pilot}, the best of the event
+And that's the best {laps} in a row of the event for {pilot}
+{pilot}'s winning run is the best {laps} in a row of the event
+That's also the event's best {laps} in a row for {pilot}
+
+[lap-pb]
+{pilot} sets a personal best lap, {time}
+A new best lap for {pilot}: {time}
+{time} from {pilot}, their fastest lap of the event
+{pilot} improves their best lap to {time}
+
+[consec-pb]
+{pilot} improves their best {laps} in a row to {time}
+A personal best for {pilot}: {laps} in a row in {time}
+{time} over {laps} in a row, the best yet from {pilot}
+
+[average-pb]
+{pilot} improves their average over their best {laps} to {time}
+A personal best for {pilot}: averaging {time} over their best {laps}
+{time} on average over their best {laps}, the best yet from {pilot}
+
+[sector-record]
+{pilot} sets the fastest sector {sector} of the event, {time}
+The fastest of the event through sector {sector}: {pilot}, {time}
+{time} through sector {sector} for {pilot}, the best of the event
+
+[speed-record]
+{pilot} hits {speed} through the speed trap, the fastest of the event
+The top speed of the event now belongs to {pilot}: {speed}
+{speed} from {pilot}, the fastest of the event
+
+[top-speed]
+{pilot} hits {speed} through the speed trap
+Top speed of the race so far: {pilot}, {speed}
+{speed} through the speed trap for {pilot}, the fastest of this race
+
+[pit-stop]
+{pilot} makes a pit stop, {time}
+{pilot} pits for {time}
+A pit stop for {pilot}: {time}
+{pilot} makes a pit stop
+
+# Off the pace: live in a heads-up race as a lap drags on, from a completed lap in qualifying,
+# so the words fit both.
+[off-pace]
+{pilot} is off the pace on lap {lap}
+{pilot} has lost time on lap {lap}
+Lap {lap} is a slower one for {pilot}
+{pilot} is a little slower on lap {lap}
+{pilot} has dropped some time on lap {lap}
+
+[far-off-pace]
+{pilot} is well off the pace on lap {lap}
+{pilot} has lost a lot of time on lap {lap}
+A lot of time gone for {pilot} on lap {lap}
+
+[way-off-pace]
+{pilot} is a long way off the pace on lap {lap}
+{pilot} has lost a huge amount of time on lap {lap}
+Lap {lap} is a long way off the pace for {pilot}
+A big loss on lap {lap} for {pilot}
+
+# A race scored on its finishing order supplies the winner, second and third, with no winner when
+# the race has just called them ("wins it"); one scored on laps, {pilots}, each pilot worded by
+# the heat-pilot sections below.
+[result]
+{race}: {winner} wins from {second} and {third}
+{winner} takes {race}, with {second} second and {third} third
+{race} goes to {winner}, followed by {second} and {third}
+The result of {race}: {winner} first, {second} second, {third} third
+{race}: {second} second and {third} third
+In {race}, {second} takes second and {third} third
+Behind the winner in {race}, {second} second and {third} third
+{race}: {winner} wins from {second}
+{race}: {winner} wins
+{race}: {second} second
+{second} second in {race}
+{race} results: {pilots}
+The results of {race}: {pilots}
+Here's how {race} finished: {pilots}
+The results are in for {race}: {pilots}
+{race} is done
+
+[result-provisional]
+Provisionally, {race}: {winner} wins from {second} and {third}
+{race}, provisionally: {winner} wins from {second} and {third}
+The provisional result of {race}: {winner} first, {second} second, {third} third
+Provisionally, {race}: {second} second and {third} third
+{race}, provisionally: {second} second and {third} third
+Provisionally, {race}: {winner} wins from {second}
+Provisionally, {race}: {winner} wins
+Provisionally, {race}: {second} second
+{second} second in {race}, provisionally
+Provisional results of {race}: {pilots}
+{race}, provisionally: {pilots}
+{race} results, provisional while they're checked: {pilots}
+{race} is done, provisionally
+
+[result-under-review]
+{race}: {winner} wins from {second} and {third}, with {reviewed} under review
+{winner} takes {race} from {second} and {third}, but with {reviewed} under review
+{race}: {second} second and {third} third, with {reviewed} under review
+{race}: {winner} wins, with {reviewed} under review
+{race}: {second} second, with {reviewed} under review
+{race} results: {pilots}. Under review: {reviewed}
+The results of {race}: {pilots}. Under review: {reviewed}
+{race} is done, with {reviewed} under review
+
+[bracket-through]
+{pilot}, {place}, goes through to {race}
+{pilot} finishes {place} and moves on to {race}
+{place} for {pilot}, who goes through to {race}
+{pilot}, {place}, goes through
+
+[bracket-drop]
+{pilot}, {place}, drops to {race}
+{pilot} finishes {place} and drops to {race}
+{place} for {pilot}, who gets a second chance in {race}
+{pilot}, {place}, drops down
+
+[bracket-out]
+{pilot}, {place}, is out, {finishes} in the event
+That's the end for {pilot}: {place} here, and {finishes} in the event
+{pilot} goes out in {place}, finishing the event {finishes}
+
+[event-won]
+{pilot} wins the {final} and the event, with {second} second and {third} third
+{pilot} takes the {final} and the event, {second} second and {third} third
+The {final}, and the event, go to {pilot}, with {second} second and {third} third
+{pilot} wins the {final}, and with it the event. {second} second, {third} third
+{pilot} wins the {final} and the event, with {second} second
+{pilot} wins the {final} and the event
+{pilot} wins the event
+
+[final-won]
+{pilot} wins the {final}
+The {final} goes to {pilot}
+{pilot} takes the {final}
+Victory in the {final} for {pilot}
+
+[ranking-complete]
+{ranking} is complete, and here is where everyone goes
+That's the end of {ranking}. Here's where everyone goes
+{ranking} is done, so here's who goes where
+
+[rundown]
+{race}: {pilots}
+In {race}, {pilots}
+Into {race}: {pilots}
+{race} will be {pilots}
+
+[rundown-out]
+That is the end of the event for {pilots}, {finishes}
+The event ends here for {pilots}, {finishes}
+No further for {pilots}: {finishes} in the event
+
+[rundown-changed]
+A change to {race}: it is now {pilots}
+{race} has changed: it's now {pilots}
+A new line-up for {race}: {pilots}
+
+# After a heat, before qualifying is complete, so always as it stands.
+[seat-edge]
+As it stands, {pilot} is on the edge of the {final}, {time} off {place}
+{pilot} is on the edge of the {final} as it stands, {time} off {place}
+As it stands, {pilot} is just outside the {final}, {time} off {place}
+
+[round-board]
+The {board} standings after round {round}: {pilots}
+{board} after round {round}: {pilots}
+After round {round}, the top of {board}: {pilots}
+Round {round} done. The {board} standings: {pilots}
+
+[round-climbers]
+Climbing most in round {round}: {pilots}
+The big movers in round {round}: {pilots}
+Moving up the most in round {round}: {pilots}
+
+[round-start]
+Moving on to round {round}
+On to round {round}
+Time for round {round}
+Here comes round {round}
+
+[up-next]
+Up next, {race}: {pilots}
+Next up, {race}: {pilots}
+Coming up in {race}: {pilots}
+Next on the line, {race}: {pilots}
+Up next, {race}
+
+# What a bracket race decides, said after up-next. "Will" keeps the verb from agreeing with
+# {places}; "and" joins them, so no "finish {places}", which wants "or".
+[stakes-through]
+{places} through to {race}
+{places} will move on to {race}
+{places} will go through to {race}
+
+[stakes-drop]
+{places} down to {race}
+{places} will drop to {race}
+{places} will get a second chance in {race}
+
+[stakes-out]
+{places} out, {finishes} in the event
+It's elimination: {places} out, {finishes} in the event
+{places} will be out, {finishes} in the event
+
+# Corrections. A winner only in a race scored on its finishing order, as the result, and in a
+# changed result only when first place changed.
+[result-changed]
+A correction to {race}: {winner} now wins, the order {order}
+A correction changes the winner of {race}: it's {winner}, the order now {order}
+{race} has been corrected: {winner} wins, the order now {order}
+A correction to {race}: the order is now {order}
+{race} has been corrected, the order now {order}
+We have a revised result for {race}: the order is now {order}
+
+[result-stands]
+{race}: the result stands, {winner} wins
+The result of {race} stands: {winner} wins
+No change to {race} after the review: {winner} wins
+{race}: the result stands
+The result of {race} stands
+No change to {race} after the review
+
+# Parts. The pilot behind the leader at a lap's end, by how close: neck and neck under a
+# second, close under two, clear at ten or more.
+[gap-neck-and-neck]
+neck and neck with {pilot}
+{pilot} right with them
+{pilot} right on their tail
+
+[gap-close]
+closely followed by {pilot}
+{pilot} close behind
+with {pilot} close on their heels
+{pilot} not far behind
+
+[gap]
+{pilot} {time} back
+{time} ahead of {pilot}
+{time} up on {pilot}
+with {pilot} {time} behind
+
+[gap-clear]
+well clear of {pilot}, {time} back
+{time} clear of {pilot}
+{pilot} a long way back, {time}
+
+[gap-laps-down]
+{pilot} {laps} down
+with {pilot} {laps} down
+
+# Parts, worded within a result line. {board} is where the race leaves the pilot on the board,
+# from the board sections below.
+[heat-pilot]
+{pilot} with {laps} in {time}, {board}
+{pilot} with {laps} in {time}
+
+[heat-pilot-average]
+{pilot} averaging {time} over their best {laps}, {board}
+{pilot} averaging {time} over their best {laps}
+
+[heat-pilot-short]
+{pilot} with just {laps} in {time}, {board}
+{pilot} with just {laps} in {time}
+{pilot} with just {laps}
+
+[heat-pilot-none]
+{pilot} without a lap
+
+[heat-pilot-disqualified]
+{pilot} disqualified
+
+[board-new]
+in at {place} on the board
+onto the board in {place}
+new on the board in {place}
+
+[board-up]
+up {gained} to {place}
+climbing {gained} to {place}
+moving up {gained} to {place}
+
+[board-down]
+down to {place}
+dropping to {place}
+slipping to {place}
+
+[board-held]
+holding {place}
+staying {place}
+still {place}
+
+# A place on the board at a round's end: up or down over the round, or neither.
+[standing]
+{place} {pilot}, up {gained}
+{place} {pilot}, down {dropped}
+{place} {pilot}
+
+[climber]
+{pilot}, up {gained} to {place}

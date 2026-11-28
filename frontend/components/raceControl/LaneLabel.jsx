@@ -1,0 +1,110 @@
+import { cn } from "@/lib/utils";
+import { laneStatus } from "@/lib/raceLanes";
+import { Button } from "../ui/button";
+import ChannelChip from "../ChannelChip";
+
+// The steps the threshold control moves in, and its range, as race control takes it.
+export const THRESHOLD_STEP = 50;
+export const THRESHOLD_RANGE = [100, 3000];
+
+const STATUS_TONES = { muted: "text-muted-foreground", ok: "text-ok", warn: "text-warn" };
+
+// The pilot's threshold for this race. While the race is staged or under way: lower or raise it,
+// which previews on the lane, then Send gives it to the timer from that moment. Every race starts
+// at the default. Once the race is over, only the values it ran at.
+function ThresholdControl({ lane, editable, pending, onStep, onSend }) {
+  const values = lane.thresholds.map((entry) => entry.value).filter((value, idx, all) => value !== all[idx - 1]);
+  const current = lane.thresholds.at(-1)?.value ?? null;
+  const name = lane.seat.callsign || lane.seat.name;
+  const word = (
+    <span className="text-[13px] text-faint-foreground" title="A height above the receiver's background. Every race starts at the default.">
+      Threshold
+    </span>
+  );
+  if (!editable) {
+    return (
+      <div className="flex items-center gap-1.5">
+        {word}
+        <span className="font-mono text-[13px] font-semibold">{values.join(" → ") || "–"}</span>
+      </div>
+    );
+  }
+  return (
+    <div className="flex items-center gap-1">
+      {pending === null ? (
+        word
+      ) : (
+        <Button size="sm" tone="primary" onClick={onSend} title={`Send ${pending} to the timer for receiver ${lane.receiver}`}>
+          Send
+        </Button>
+      )}
+      <Button size="sm" className="w-7 px-0" aria-label={`Lower ${name}'s threshold`} onClick={() => onStep(-1)}>
+        −
+      </Button>
+      <span className={cn("min-w-[38px] text-center font-mono text-[13px] font-semibold", pending !== null && "text-selected")}>{pending ?? current}</span>
+      <Button size="sm" className="w-7 px-0" aria-label={`Raise ${name}'s threshold`} onClick={() => onStep(1)}>
+        +
+      </Button>
+    </div>
+  );
+}
+
+// The receiver the pilot is on. While the race is racing (`movable`), a drop-down of the race's
+// `spares`: picking one moves the pilot onto it from now (`onMove(receiver)`), for a receiver
+// giving trouble, and the page's Undo takes it back. With none free, it says so. Otherwise it is
+// shown only once the pilot has been moved, as the name needs the room.
+function ReceiverControl({ lane, movable, spares, onMove }) {
+  const chip = "rounded bg-secondary px-1.5 py-0.5 font-mono text-[13px] leading-none font-bold";
+  if (!movable) {
+    if (lane.stints.length < 2) return null;
+    return (
+      <span className={cn(chip, "text-warn")} title={`Moved to receiver ${lane.receiver} during the race`}>
+        Rx {lane.receiver}
+      </span>
+    );
+  }
+  const name = lane.seat.callsign || lane.seat.name;
+  return (
+    <select
+      aria-label={`${name}'s receiver`}
+      value={lane.receiver}
+      onChange={(event) => onMove(Number(event.target.value))}
+      // A select is as wide as its longest option; the menu shows those whole, so the chip needn't.
+      className={cn(chip, "h-[21px] w-[62px] shrink-0 cursor-pointer py-0 hover:bg-accent")}
+      title="Move to a spare receiver if this one is giving trouble"
+    >
+      <option value={lane.receiver}>Rx {lane.receiver}</option>
+      {spares.length ? (
+        spares.map((receiver) => (
+          <option key={receiver} value={receiver}>
+            Move to receiver {receiver}
+          </option>
+        ))
+      ) : (
+        <option disabled>No spare receiver</option>
+      )}
+    </select>
+  );
+}
+
+// The label beside a pilot's lane: their channel and receiver, their place and name, where they
+// are in the race, and their threshold. While racing (`movable`) the receiver can be swapped for
+// one of the race's spares (`onMove`).
+export default function LaneLabel({ lane, page, editable, movable, onMove, pending, onStep, onSend }) {
+  const status = laneStatus(lane, page);
+  const { seat } = lane;
+  return (
+    <div className="flex min-w-0 flex-col justify-center gap-0.5 bg-muted/40 px-2.5 py-1.5">
+      <div className="flex min-w-0 items-center gap-1.5">
+        <ChannelChip frequencyMhz={seat.frequencyMhz} />
+        <ReceiverControl lane={lane} movable={movable} spares={page.race.spares} onMove={onMove} />
+        {lane.result?.position && page.toneAtMs !== null && (
+          <span className="rounded bg-primary px-1 py-0.5 font-mono text-[13px] leading-none font-bold text-primary-foreground">P{lane.result.position}</span>
+        )}
+        <span className="truncate font-cond text-[17px] leading-tight font-semibold">{seat.callsign || seat.name || `Pilot ${seat.pilotId}`}</span>
+      </div>
+      <div className={cn("truncate text-[13px]", STATUS_TONES[status.tone])}>{status.text}</div>
+      <ThresholdControl lane={lane} editable={editable} pending={pending} onStep={onStep} onSend={onSend} />
+    </div>
+  );
+}

@@ -1,0 +1,376 @@
+// The Format canvas while editing: dropping nodes onto a session's box, and what an opened bracket
+// says about why it can't be edited. The format's routes are answered here by the real engine, on a
+// format held in the test, so the page behaves as it would against the server and nothing is saved.
+const { test, expect } = require("@playwright/test");
+const { shoot } = require("./fixtures/shoot");
+const { signInAsAdmin } = require("./fixtures/signInAsAdmin");
+const { trackConsoleErrors } = require("./fixtures/trackConsoleErrors");
+const { evaluateFormat } = require("../server/services/formatEngine");
+const { applyEdit } = require("../server/services/formatEngine/edits");
+const { serializeEvaluation } = require("../server/services/formatEngine/serialize");
+const { BRACKET_NAMES, IRONMAN_BRACKETS, SINGLE_BRACKETS } = require("../server/services/formatEngine/brackets");
+
+const PILOTS = [...Array(16).keys()].map((i) => ({ id: i + 1, name: `Pilot ${i + 1}`, nickname: null }));
+const SESSIONS = [
+  { frame: "quali", name: "Qualifying", sessionId: 1, active: false },
+  { frame: "finals", name: "Finals", sessionId: 2, active: false },
+];
+
+// Qualifying with two groups far enough apart for a draw to sit between them, out of the session
+// but inside its box; a bracket and a board in no session; and an empty Finals session.
+function startingGraph() {
+  const empty = {
+    nodes: { entrants: { id: "entrants", type: "entrants", title: "Entrants", pilots: PILOTS.map((p) => p.id), x: 0, y: 0, ins: {} } },
+    frames: SESSIONS.map((s) => ({ id: s.frame, sessionId: s.sessionId, nodes: [], running: { order: "linear", sequence: [] } })),
+  };
+  const edits = [
+    { op: "addNode", type: "rankingGroup", x: 300, y: 0, session: "quali" },
+    { op: "addNode", type: "rankingGroup", x: 1000, y: 0, session: "quali" },
+    { op: "addNode", type: "draw", x: 650, y: 40 },
+    { op: "addNode", type: "board", x: 1000, y: 400 },
+    { op: "addNode", type: "nodeGroup", x: 300, y: 400 },
+  ];
+  return edits.reduce((graph, edit) => applyEdit(graph, edit).graph, empty);
+}
+
+// Answers the format's routes from a graph held here, with `extra` edits made to it first, and
+// returns what it was sent.
+async function answer(page, extra = []) {
+  const held = { graph: extra.reduce((graph, edit) => applyEdit(graph, edit).graph, startingGraph()), version: 1, edits: [] };
+  const view = (extra = {}) => ({
+    eventId: 1,
+    version: held.version,
+    note: "",
+    savedAt: null,
+    graph: held.graph,
+    evaluation: serializeEvaluation(held.graph, evaluateFormat(held.graph, { runs: {} })),
+    sessions: SESSIONS,
+    brackets: Object.entries(BRACKET_NAMES),
+    ironmanBrackets: IRONMAN_BRACKETS,
+    singleBrackets: SINGLE_BRACKETS,
+    teams: [],
+    ...extra,
+  });
+  const reply = (route, data) => route.fulfill({ json: { data, error: null } });
+  await page.route("**/api/events/active", (route) => reply(route, { id: 1, name: "Test Event" }));
+  await page.route("**/api/pilots", (route) => reply(route, PILOTS));
+  await page.route("**/api/events/1/format", (route) => reply(route, view()));
+  await page.route("**/api/events/1/format/layout", (route) => {
+    const { positions } = route.request().postDataJSON();
+    Object.entries(positions).forEach(([id, p]) => {
+      held.graph.nodes[id].x = Math.round(p.x);
+      held.graph.nodes[id].y = Math.round(p.y);
+    });
+    return reply(route, view());
+  });
+  await page.route("**/api/events/1/format/edits", (route) => {
+    const edit = route.request().postDataJSON();
+    held.edits.push(edit);
+    const { graph, note } = applyEdit(held.graph, edit, { sessionNames: { quali: "Qualifying", finals: "Finals" } });
+    held.graph = graph;
+    held.version += 1;
+    return reply(route, view({ note, edit: {} }));
+  });
+  return held;
+}
+
+const openCanvas = async (page, { edit = true } = {}) => {
+  await page.goto("/format");
+  if (edit) await page.getByRole("button", { name: "Edit", exact: true }).click();
+  else await page.getByRole("navigation", { name: "Format" }).getByRole("link", { name: "Canvas" }).click();
+  await expect(page.locator('.react-flow__node[data-id="bracket"]')).toBeVisible();
+};
+
+const nodeOf = (page, id) => page.locator(`.react-flow__node[data-id="${id}"]`);
+const centreOf = async (locator) => {
+  const box = await locator.boundingBox();
+  return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+};
+// Picks a node up by its header, which is its top edge, whatever its height.
+const pickUp = async (page, id) => {
+  const box = await nodeOf(page, id).boundingBox();
+  await page.mouse.move(box.x + box.width / 2, box.y + 8);
+  await page.mouse.down();
+  return { x: box.x + box.width / 2, y: box.y + 8 };
+};
+
+test.beforeEach(({ page }) => signInAsAdmin(page));
+
+test("a bracket dropped on an empty session joins it, and the box waits and lights up for it", async ({ page }) => {
+  const errors = trackConsoleErrors(page);
+  const held = await answer(page);
+  await openCanvas(page);
+  const finals = nodeOf(page, "frame:finals");
+  await expect(finals).toContainText("Drag a group or bracket here");
+  const target = await centreOf(finals);
+
+  await pickUp(page, "bracket");
+  await page.mouse.move(target.x, target.y, { steps: 15 });
+  // Lit, and so still under the pointer: measured from the dragged node, it would back away.
+  await expect(finals.locator("div").first()).toHaveClass(/shadow-\[inset/);
+  await shoot(page, "format/session-drop-target");
+  await page.mouse.up();
+
+  await expect.poll(() => held.edits).toEqual([expect.objectContaining({ op: "setSession", node: "bracket", session: "finals" })]);
+  await expect(page.getByText("Put Bracket in Finals", { exact: true })).toBeVisible();
+  await expect(finals).not.toContainText("Drag a group or bracket here");
+  expect(errors).toEqual([]);
+});
+
+test("a nudge doesn't join the box a node sits in, but dragging out and back does", async ({ page }) => {
+  const errors = trackConsoleErrors(page);
+  const held = await answer(page);
+  await openCanvas(page);
+  const start = await pickUp(page, "draw");
+  await page.mouse.move(start.x + 6, start.y + 6, { steps: 3 });
+  await page.mouse.up();
+  await page.waitForTimeout(200);
+  expect(held.edits).toEqual([]);
+
+  const box = await nodeOf(page, "frame:quali").boundingBox();
+  const at = await pickUp(page, "draw");
+  await page.mouse.move(at.x, box.y + box.height + 40, { steps: 12 });
+  await page.mouse.move(at.x, at.y, { steps: 12 });
+  await page.mouse.up();
+  await expect.poll(() => held.edits).toEqual([expect.objectContaining({ op: "setSession", node: "draw", session: "quali" })]);
+  expect(errors).toEqual([]);
+});
+
+test("a board can't be put in a session: dropping one on a box does nothing, and it offers no Session setting", async ({ page }) => {
+  const errors = trackConsoleErrors(page);
+  const held = await answer(page);
+  await openCanvas(page);
+  const finals = nodeOf(page, "frame:finals");
+  const target = await centreOf(finals);
+
+  await pickUp(page, "board");
+  await page.mouse.move(target.x, target.y, { steps: 15 });
+  await expect(finals.locator("div").first()).not.toHaveClass(/shadow-\[inset/);
+  await page.mouse.up();
+  await page.waitForTimeout(200);
+  expect(held.edits).toEqual([]);
+
+  await nodeOf(page, "board").click();
+  await expect(page.getByLabel("Name for overlays")).toBeVisible();
+  await expect(page.getByLabel("Session", { exact: true })).toHaveCount(0);
+  await nodeOf(page, "draw").click();
+  await expect(page.getByText("Only draws the session's box around it on the canvas")).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test("a race's panel says why it can't be edited, and leads to the bracket's settings and to Ungroup", async ({ page }) => {
+  const errors = trackConsoleErrors(page);
+  const held = await answer(page);
+  await openCanvas(page);
+  await nodeOf(page, "bracket").dblclick();
+  const closeBracket = page.getByRole("button", { name: "Close Tab" });
+  await expect(closeBracket).toBeVisible();
+
+  await nodeOf(page, "bracket.R1").click();
+  await expect(page.locator("aside").getByText("Locked by the bracket")).toBeVisible();
+  await expect(page.locator("aside").getByText(/Built from the chart for .+ are set on the bracket/)).toBeVisible();
+  await shoot(page, "format/inside-bracket");
+
+  // Ungroup says what it costs first, and can be backed out of.
+  await page.getByRole("button", { name: "Ungroup", exact: true }).click();
+  await expect(page.getByText(/stops showing on the bracket overlay/)).toBeVisible();
+  await shoot(page, "format/ungroup-warning");
+  await page.getByRole("button", { name: "Keep the bracket" }).click();
+  expect(held.edits).toEqual([]);
+
+  // Leaves the bracket for its own panel, with its settings.
+  await page.locator("main").getByRole("button", { name: "Bracket settings" }).click();
+  await expect(closeBracket).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Bracket", exact: true })).toBeVisible();
+  await expect(page.getByLabel("Race distance")).toBeVisible();
+
+  await nodeOf(page, "bracket").dblclick();
+  await nodeOf(page, "bracket.R1").click();
+  await page.getByRole("button", { name: "Ungroup", exact: true }).click();
+  await page.getByRole("button", { name: "Ungroup it" }).click();
+  await expect.poll(() => held.edits).toEqual([expect.objectContaining({ op: "ungroup", node: "bracket" })]);
+  await expect(closeBracket).toHaveCount(0);
+  await expect(nodeOf(page, "bracket.R1")).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test("a group's race control settings start as a new group's, each is sent as it changes, and a bracket has its own", async ({ page }) => {
+  const errors = trackConsoleErrors(page);
+  const held = await answer(page);
+  await openCanvas(page);
+  await nodeOf(page, "group-a").click();
+  const aside = page.locator("aside");
+  await expect(aside.getByRole("heading", { name: "Race control" })).toBeVisible();
+  await expect(aside.getByLabel("Time limit")).toHaveValue("");
+  await expect(aside.getByLabel("Time to finish a lap")).toBeDisabled();
+  await expect(aside.getByLabel("Minimum lap")).toHaveValue("3");
+  await expect(aside.getByLabel("Countdown")).toHaveValue("random");
+  // A new group has six seats, so IMD6, out of Raceband with F2 and F4.
+  const channels = aside.getByRole("group", { name: "Channels" });
+  const pressed = () => channels.locator('[aria-pressed="true"]').allTextContents();
+  await expect(channels.getByRole("button")).toHaveText(["R1", "R2", "R3", "F2", "R4", "F4", "R5", "R6", "R7", "R8"]);
+  expect(await pressed()).toEqual(["R1", "R2", "F2", "F4", "R7", "R8"]);
+
+  // Each press is sent at once, the list always lowest first, as seat 1 takes the first.
+  await channels.getByRole("button", { name: "R7" }).click();
+  await expect
+    .poll(() => held.edits.at(-1))
+    .toEqual(expect.objectContaining({ op: "updateNode", node: "group-a", set: { channelsMhz: [5658, 5695, 5760, 5800, 5917] } }));
+  await channels.getByRole("button", { name: "R3" }).click();
+  await expect
+    .poll(() => held.edits.at(-1))
+    .toEqual(expect.objectContaining({ op: "updateNode", node: "group-a", set: { channelsMhz: [5658, 5695, 5732, 5760, 5800, 5917] } }));
+  await expect.poll(pressed).toEqual(["R1", "R2", "R3", "F2", "F4", "R8"]);
+  await aside.getByLabel("Time limit").fill("120");
+  await aside.getByLabel("Time limit").press("Enter");
+  await expect.poll(() => held.edits.at(-1)).toEqual(expect.objectContaining({ op: "updateNode", node: "group-a", set: { timeLimitSeconds: 120 } }));
+  await expect(aside.getByLabel("Time to finish a lap")).toBeEnabled();
+  await expect(aside.getByLabel("Time to finish a lap")).toHaveValue("30");
+  await aside.getByLabel("Countdown").selectOption("beeps");
+  await expect.poll(() => held.edits.at(-1)).toEqual(expect.objectContaining({ op: "updateNode", node: "group-a", set: { countdown: "beeps" } }));
+  await expect(aside.getByText("Two beeps a second apart, then the tone")).toBeVisible();
+  await aside.getByRole("heading", { name: "Race control" }).scrollIntoViewIfNeeded();
+  await shoot(page, "format/race-control");
+  // Every toggle fits the panel's width.
+  expect(await channels.evaluate((row) => row.scrollWidth <= row.clientWidth)).toBe(true);
+
+  await nodeOf(page, "bracket").click();
+  await expect(aside.getByRole("heading", { name: "Race control" })).toBeVisible();
+  await expect(aside.getByLabel("Countdown")).toHaveValue("random");
+  expect(errors).toEqual([]);
+});
+
+test("a group has a race distance however it is scored, blank as no limit unless scored on race result", async ({ page }) => {
+  const errors = trackConsoleErrors(page);
+  const held = await answer(page);
+  await openCanvas(page);
+  await nodeOf(page, "group-a").click();
+  const aside = page.locator("aside");
+  await aside.getByLabel("Scored on").selectOption("consecutive");
+  await expect(aside.getByLabel("Laps counted")).toBeVisible();
+  const distance = aside.getByLabel("Race distance");
+  await expect(distance).toHaveAttribute("placeholder", "No limit");
+  await distance.fill("5");
+  await distance.press("Enter");
+  await expect.poll(() => held.edits.at(-1)).toEqual(expect.objectContaining({ op: "updateNode", node: "group-a", set: { raceDistance: 5 } }));
+  expect(errors).toEqual([]);
+});
+
+test("outside Edit, a bracket's panels say how to change it and offer no Ungroup", async ({ page }) => {
+  const errors = trackConsoleErrors(page);
+  await answer(page);
+  await openCanvas(page, { edit: false });
+  await nodeOf(page, "bracket").click();
+  await expect(page.getByText("Press Edit to change its settings or ungroup it.")).toBeVisible();
+  await nodeOf(page, "bracket").dblclick();
+  await nodeOf(page, "bracket.R1").click();
+  await expect(page.getByRole("button", { name: "Bracket settings" })).toHaveCount(2);
+  await expect(page.getByRole("button", { name: "Ungroup", exact: true })).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
+test("a Standings node shows its Qualifying ranking socket once a rule and a tier read it, and takes a wire there", async ({ page }) => {
+  const errors = trackConsoleErrors(page);
+  const held = await answer(page, [{ op: "addNode", type: "standings", x: 650, y: 200 }]);
+  await openCanvas(page);
+  const standings = nodeOf(page, "standings");
+  await expect(standings).not.toContainText("Qualifying ranking");
+
+  await standings.click();
+  await page.getByLabel("Knockout places").selectOption({ label: "By qualifying ranking" });
+  await expect.poll(() => held.graph.nodes.standings.rule).toBe("seed");
+  await expect(standings).not.toContainText("Qualifying ranking");
+  await page.getByLabel("Knocked out together").check();
+  await expect(standings).toContainText("Qualifying ranking");
+  await expect(page.getByText(/unless a ranking is wired into Qualifying ranking/)).toBeVisible();
+
+  const group = Object.values(held.graph.nodes).find((n) => n.type === "rankingGroup");
+  const output = await centreOf(nodeOf(page, group.id).locator(`.react-flow__handle[data-handleid="${group.outs[0].key}"]`));
+  const socket = await centreOf(standings.locator('.react-flow__handle[data-handleid="qualifying"]'));
+  await page.mouse.move(output.x, output.y);
+  await page.mouse.down();
+  await page.mouse.move(socket.x, socket.y, { steps: 12 });
+  await page.mouse.up();
+  await expect.poll(() => held.edits.at(-1)).toEqual(expect.objectContaining({ op: "connect", to: { node: "standings", in: "qualifying" } }));
+  await expect(page.locator(`.react-flow__edge[data-id="${group.id}:${group.outs[0].key}->standings:qualifying"]`)).toHaveCount(1);
+  await shoot(page, "format/qualifying-socket");
+
+  // A wire already there keeps its socket, even under a rule that doesn't read it.
+  await page.getByLabel("Knockout places").selectOption({ label: "Tie: share the place" });
+  await expect.poll(() => held.graph.nodes.standings.rule).toBe("tie");
+  await expect(standings).toContainText("Qualifying ranking");
+
+  // A bracket wires its own, from what it was seeded with.
+  await nodeOf(page, "bracket").dblclick();
+  await expect(nodeOf(page, "bracket.places")).toContainText("Qualifying ranking");
+  await page.waitForTimeout(400);
+  await shoot(page, "format/qualifying-socket-in-bracket");
+  expect(errors).toEqual([]);
+});
+
+test("a bracket a check opened closes and stays closed", async ({ page }) => {
+  const errors = trackConsoleErrors(page);
+  await answer(page);
+  await openCanvas(page);
+  await page.getByRole("button", { name: /Race 1 isn't in a session/ }).click();
+  const close = page.getByRole("button", { name: "Close Tab" });
+  await expect(close).toBeVisible();
+  await close.click();
+  await expect(nodeOf(page, "bracket")).toBeVisible();
+  await page.waitForTimeout(300);
+  await expect(close).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
+// Sessions and Canvas are two views of one format, so a session's side panel must not depend on
+// which one it was opened from.
+test("a session opens the same side panel from either view, with a bracket listed once", async ({ page }) => {
+  const errors = trackConsoleErrors(page);
+  await answer(page, [{ op: "setSession", node: "bracket", session: "finals" }]);
+  await page.goto("/format");
+  const panel = page.locator("main + aside");
+  const finals = page.locator("main").getByRole("button", { name: "Finals", exact: true });
+
+  await finals.click();
+  await expect(panel).toContainText("In this session");
+  await expect(panel.getByRole("button").filter({ hasText: "raced" })).toHaveCount(1);
+  const fromSessions = await panel.innerText();
+  await finals.click();
+  await expect(panel).not.toContainText("In this session");
+
+  await page.getByRole("navigation", { name: "Format" }).getByRole("link", { name: "Canvas" }).click();
+  await nodeOf(page, "frame:finals").locator(".frame-handle").click();
+  await expect(panel).toContainText("In this session");
+  expect(await panel.innerText()).toBe(fromSessions);
+
+  await panel.getByRole("button").filter({ hasText: "raced" }).click();
+  await expect(panel).toContainText("Open the bracket");
+  expect(errors).toEqual([]);
+});
+
+// A bracket's races run in its own order, so the session's running order lists it once and moves
+// it whole.
+test("a session's running order moves a bracket as one entry, keeping its races in order", async ({ page }) => {
+  const errors = trackConsoleErrors(page);
+  const held = await answer(page, [{ op: "setSession", node: "bracket", session: "quali" }]);
+  await openCanvas(page);
+  const before = held.graph.frames.find((f) => f.id === "quali").running.sequence;
+  const races = before.filter((id) => held.graph.nodes[id].parent === "bracket");
+  const groups = before.filter((id) => !races.includes(id));
+
+  await nodeOf(page, "frame:quali").locator(".frame-handle").click();
+  const panel = page.locator("main + aside");
+  // Every session is listed, so a move shows what it passes; only this one has arrows.
+  const sessions = panel.locator("section", { hasText: "Sessions, in running order" });
+  await expect(sessions.locator("li")).toHaveText([/Qualifying/, /Finals/]);
+  await expect(sessions.getByRole("button")).toHaveCount(2);
+  await expect(sessions.getByRole("button", { name: "Run Qualifying later" })).toBeEnabled();
+  const order = panel.locator("section", { hasText: "Groups, in running order" }).locator("li");
+  await expect(order).toHaveCount(3);
+  await expect(order.nth(2)).toContainText("Bracket");
+  await order.nth(2).getByRole("button", { name: "Run Bracket earlier" }).click();
+
+  await expect.poll(() => held.edits.at(-1)?.set?.sequence).toEqual([groups[0], ...races, groups[1]]);
+  await expect(order.nth(1)).toContainText("Bracket");
+  expect(errors).toEqual([]);
+});

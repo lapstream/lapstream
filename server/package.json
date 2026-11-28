@@ -1,0 +1,30 @@
+{
+  "name": "lapstream-server",
+  "description": "",
+  "main": "index.js",
+  "engines": {
+    "node": ">=22.19.0 <23"
+  },
+  "scripts": {
+    "dev": "nodemon index.js",
+    "start": "node index.js",
+    "serve:frontend": "node staticServer.js",
+    "test": "node --test",
+    "replay:ingest": "node bin/replayIngest.js",
+    "reset-admin": "node bin/resetAdmin.js",
+    "press": "node bin/pressButton.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "AGPL-3.0-or-later",
+  "type": "commonjs",
+  "dependencies": {
+    "better-sqlite3": "^13.1.1",
+    "express": "^5.1.0",
+    "ws": "^8.18.3"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.11",
+    "supertest": "^7.1.0"
+  }
+}

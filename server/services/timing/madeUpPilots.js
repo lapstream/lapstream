@@ -1,0 +1,145 @@
+"use strict";
+
+const { waitingOn } = require("../clock");
+const { seededRandom } = require("../raceDraws");
+const { DEFAULT_TIMER, between, planRace, nearbyBumps } = require("./madeUpRace");
+
+// The made-up pilots race control's made-up LapRF times (madeUpLaprf.js): each one a video
+// transmitter on a channel, sitting on the pads until the tone, then flying a made-up race past the
+// timer. They are the world, not the timer: a staged race brings them onto its channels and the
+// tone sends them flying, as the race director's screens and sounds do for real pilots, and the
+// timer sees whichever transmitters its receivers are tuned to. A LapRF is never told to start,
+// and its driver tunes it again on every connection, so neither can stand for the pilots.
+
+// How many laps each made-up pilot flies: about three and a half minutes at the mock's 35-second
+// laps, past a two-minute race and its window, and past a race to a few laps with some to spare,
+// as pilots fly on after the flag.
+const LAPS_EACH = 6;
+// A transmitter on the start pads, above its receiver's background: about a third of a pass's
+// bump, as the mock-up drew it.
+const PAD_HEIGHT = 480;
+// When a pilot's transmitter comes on after their race is staged: within a few seconds, or for one
+// pilot in six late enough that the race could start without them.
+const POWER_ON_MS = [1000, 6000];
+const LATE_POWER_ON_MS = [12000, 30000];
+const LATE_SHARE = 1 / 6;
+// A drone fades from its pad over this long as it takes off, and is back on the ground this long
+// after its last pass.
+const TAKE_OFF_MS = 1500;
+const LAND_AFTER_MS = 5000;
+// Now and then a race has a trouble to put right: a bleed onto another receiver,
+// a crossing missed over the top of the gate, or a double. Half the races have one, on a lap a
+// three-lap race flies.
+const TROUBLE_SHARE = 0.5;
+const TROUBLE_KINDS = ["bleed", "over-the-top", "double"];
+const TROUBLE_LAPS = 3;
+// About one race in ten the timer's network drops for up to 10 seconds, some time in the race's
+// first minute and a half, so the race bar's timer pill can be seen going amber
+// and red. It is drawn with the race so that the races flown are the same with drops or without.
+const DROP_SHARE = 0.1;
+const DROP_MS = [4000, 10000];
+const DROP_AFTER_MS = [10000, 90000];
+
+const pick = (random, items) => items[Math.floor(random() * items.length)];
+
+// The trouble a race flown by the pilots on `receivers` has, if any: on one pilot's lap, and for a
+// bleed, onto another pilot's receiver.
+function troublesFor(receivers, random) {
+  if (!receivers.length || random() >= TROUBLE_SHARE) return [];
+  const kinds = receivers.length > 1 ? TROUBLE_KINDS : TROUBLE_KINDS.filter((kind) => kind !== "bleed");
+  const kind = pick(random, kinds);
+  const pilotId = pick(random, receivers);
+  const lap = 1 + Math.floor(random() * TROUBLE_LAPS);
+  if (kind !== "bleed") return [{ kind, pilotId, lap }];
+  return [{ kind, pilotId, lap, onto: pick(random, receivers.filter((receiver) => receiver !== pilotId)) }];
+}
+
+// A transmitter's level above the background at `atMs`: off until it comes on, then on the pads,
+// fading as the drone takes off and back once it has landed.
+function padAt(pilot, atMs) {
+  if (atMs < pilot.onAtMs) return 0;
+  const flight = pilot.flight;
+  if (!flight || atMs < flight.fromMs || atMs >= flight.untilMs) return PAD_HEIGHT;
+  return PAD_HEIGHT * Math.max(0, 1 - (atMs - flight.fromMs) / TAKE_OFF_MS);
+}
+
+// The made-up pilots on `clock`, timed by the one timer that `watchedBy(timer)` names. The timer
+// gives `tuning()`, its receivers as [{ receiver, enabled, frequencyMhz, threshold }], and takes
+// `judge(bump)` at each bump's top and, with each flight, `dropNetwork({ fromMs, untilMs })` for
+// the `dropShare` of races whose network drops, or `dropNetwork(null)`. A bump is { atMs, height,
+// frequencyMhz, what }.
+function createMadeUpPilots({ clock, random = Math.random, dropShare = DROP_SHARE }) {
+  // Each channel's pilot: { onAtMs, flight: { fromMs, untilMs } | null }.
+  const pilots = new Map();
+  const flightTimers = waitingOn(clock);
+  let timer = null;
+  let nearby = () => [];
+
+  // Each pilot of `channels` (receivers by channel) whose transmitter is on now flies, and the
+  // timer judges their bumps, which are planned on the receivers tuned to them now: a bleed onto
+  // another pilot's receiver is that receiver's channel. Draws as the made-up timer always has, so
+  // a seed flies the same races.
+  function flyFrom(startAtMs, receiverOf, thresholds) {
+    const flying = [...pilots]
+      .filter(([mhz, pilot]) => pilot.onAtMs <= startAtMs && receiverOf.has(mhz))
+      .map(([mhz]) => receiverOf.get(mhz))
+      .sort((a, b) => a - b);
+    const troubles = troublesFor(flying, random);
+    const seed = Math.floor(random() * 2 ** 31);
+    const { passes, bumps } = planRace({
+      pilots: flying.map((receiver) => ({ pilotId: receiver, receiver, laps: LAPS_EACH })),
+      script: [{ atMs: startAtMs, action: "start" }],
+      troubles,
+      timer: { ...DEFAULT_TIMER, thresholds },
+      random: seededRandom(seed),
+    });
+    const network = seededRandom(seed + 1);
+    const fromMs = startAtMs + between(network, DROP_AFTER_MS);
+    timer.dropNetwork(network() < dropShare ? { fromMs, untilMs: fromMs + between(network, DROP_MS) } : null);
+    const channelOf = new Map([...receiverOf].map(([mhz, receiver]) => [receiver, mhz]));
+    for (const receiver of flying) {
+      const lastMs = Math.max(...passes.filter((pass) => pass.receiver === receiver).map((pass) => pass.atMs));
+      pilots.get(channelOf.get(receiver)).flight = { fromMs: startAtMs, untilMs: lastMs + LAND_AFTER_MS };
+    }
+    return bumps.map(({ atMs, height, receiver, what }) => ({ atMs, height, frequencyMhz: channelOf.get(receiver), what }));
+  }
+
+  return {
+    watchedBy(given) {
+      timer = given;
+    },
+    // A staged race's pilots, one on each of `channelsMhz`: each transmitter comes on a little
+    // later. A pilot already on one of the channels is the last race's, and makes way; those on
+    // other channels leave.
+    stage(channelsMhz) {
+      pilots.clear();
+      for (const mhz of channelsMhz) {
+        const late = random() < LATE_SHARE;
+        pilots.set(mhz, { onAtMs: clock.now() + between(random, late ? LATE_POWER_ON_MS : POWER_ON_MS), flight: null });
+      }
+    },
+    // The tone: every pilot whose transmitter is on flies from now, and one not on yet misses the
+    // start, as at a real race. Flying again (a re-run) ends the last flight.
+    fly() {
+      flightTimers.cancelAll();
+      const slots = timer.tuning();
+      const receiverOf = new Map();
+      slots.filter((slot) => slot.enabled).forEach((slot) => receiverOf.has(slot.frequencyMhz) || receiverOf.set(slot.frequencyMhz, slot.receiver));
+      const bumps = flyFrom(clock.now(), receiverOf, slots.map((slot) => slot.threshold));
+      nearby = nearbyBumps(bumps, DEFAULT_TIMER);
+      bumps.forEach((bump) => flightTimers.at(bump.atMs, () => timer.judge(bump)));
+    },
+    // The bumps near `atMs`, for times asked in order.
+    bumpsNear: (atMs) => nearby(atMs),
+    // The level the pilot on `frequencyMhz` raises its receiver by from the pads, if any.
+    padOn(frequencyMhz, atMs) {
+      const pilot = pilots.get(frequencyMhz);
+      return pilot ? padAt(pilot, atMs) : 0;
+    },
+    close() {
+      flightTimers.cancelAll();
+    },
+  };
+}
+
+module.exports = { createMadeUpPilots };

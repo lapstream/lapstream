@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <title>Lapstream</title>
+    <meta http-equiv="Content-Security-Policy" content="script-src 'self';" />
+
+    <!-- The admin's palette and bundled fonts, straight from the frontend: this page has no build
+         step. Packaged, electron-builder.js copies them to the same place relative to this file. -->
+    <link rel="stylesheet" href="../frontend/styles/tokens.css" />
+    <link rel="stylesheet" href="../frontend/node_modules/@fontsource/barlow/400.css" />
+    <link rel="stylesheet" href="../frontend/node_modules/@fontsource/barlow/500.css" />
+    <link rel="stylesheet" href="../frontend/node_modules/@fontsource/barlow/600.css" />
+    <link rel="stylesheet" href="../frontend/node_modules/@fontsource/barlow-semi-condensed/600.css" />
+    <link rel="stylesheet" href="../frontend/node_modules/@fontsource/jetbrains-mono/600.css" />
+
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+
+      html {
+        color-scheme: dark;
+      }
+
+      html,
+      body {
+        height: 100%;
+      }
+
+      body {
+        margin: 0;
+        font-family: var(--sans-font);
+        background: var(--background);
+        color: var(--foreground);
+      }
+
+      .split-screen {
+        display: flex;
+        min-height: 100vh;
+      }
+
+      .panel {
+        width: 50%;
+      }
+
+      .left-panel {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 48px 56px;
+      }
+
+      .content-card {
+        width: 100%;
+        max-width: 540px;
+        background: var(--card);
+        border-radius: 24px;
+        padding: 32px;
+        box-shadow: 0 30px 90px rgba(0, 0, 0, 0.45);
+        display: flex;
+        flex-direction: column;
+        gap: 18px;
+      }
+
+      h1 {
+        margin: 0;
+        font-family: var(--cond-font);
+        font-size: 28px;
+        font-weight: 600;
+        letter-spacing: 0.3px;
+      }
+
+      .subtitle {
+        margin: 4px 0 10px;
+        color: var(--muted-foreground);
+        font-size: 15px;
+      }
+      .version {
+        margin-bottom: 10px;
+        color: var(--faint-foreground);
+        font-size: 13px;
+      }
+
+      .logo {
+        display: block;
+        width: 240px;
+        height: auto;
+        margin-bottom: 14px;
+      }
+
+      .controls {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+
+      .actions-row {
+        display: flex;
+        gap: 8px;
+        flex-wrap: nowrap;
+        justify-content: space-between;
+      }
+
+      button {
+        display: inline-flex;
+        justify-content: center;
+        align-items: center;
+        padding: 12px 14px;
+        min-width: 0;
+        border-radius: 12px;
+        border: none;
+        background: var(--primary);
+        color: var(--primary-foreground);
+        font-family: inherit;
+        font-size: 14px;
+        font-weight: 500;
+        letter-spacing: 0.2px;
+        cursor: pointer;
+        transition: transform 0.1s ease, background 0.2s ease;
+      }
+
+      button:hover {
+        background: var(--primary-hover);
+        transform: translateY(-1px);
+      }
+
+      button:active {
+        transform: translateY(0);
+      }
+
+      button:disabled {
+        background: var(--secondary);
+        color: var(--muted-foreground);
+        cursor: not-allowed;
+        opacity: 0.45;
+      }
+
+      .stop-btn {
+        background: var(--secondary);
+        color: var(--destructive);
+      }
+
+      .stop-btn:hover {
+        background: var(--accent);
+      }
+
+      .url-box {
+        padding: 16px;
+        background: var(--muted);
+        margin-top: 10px;
+        border-radius: 14px;
+      }
+
+      .link {
+        color: var(--link);
+        text-decoration: none;
+        font-weight: 600;
+        letter-spacing: 0.15px;
+      }
+
+      .link:hover {
+        text-decoration: underline;
+      }
+
+      .help {
+        font-size: 13px;
+        color: var(--muted-foreground);
+      }
+
+      .url-section + .url-section {
+        margin-top: 14px;
+        padding-top: 14px;
+      }
+
+      .url-label {
+        font-size: 13px;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        color: var(--muted-foreground);
+        margin-bottom: 4px;
+      }
+
+      .status-box {
+        padding: 14px;
+        border-radius: 12px;
+        background: var(--muted);
+      }
+
+      .setup-code {
+        font-family: var(--mono-font);
+        font-size: 30px;
+        font-weight: 600;
+        letter-spacing: 3px;
+        margin: 4px 0 6px;
+        user-select: all;
+      }
+
+      .link-btn {
+        align-self: flex-start;
+        padding: 0;
+        background: none;
+        color: var(--muted-foreground);
+        font-size: 13px;
+        font-weight: 500;
+        text-decoration: underline;
+      }
+
+      .link-btn:hover {
+        transform: none;
+        background: none;
+        color: var(--foreground);
+      }
+
+      .right-panel {
+        position: relative;
+        background: url("assets/login.jpg") center center / cover no-repeat;
+      }
+
+      .right-panel::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(
+          120deg,
+          color-mix(in srgb, var(--background) 25%, transparent),
+          color-mix(in srgb, var(--background) 45%, transparent)
+        );
+      }
+
+      @media (max-width: 900px) {
+        .split-screen {
+          flex-direction: column;
+        }
+
+        .panel {
+          width: 100%;
+          min-height: 50vh;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="split-screen">
+      <div class="panel left-panel">
+        <div class="content-card">
+          <div>
+            <h1><img src="assets/lapstream-logo.svg" alt="Lapstream" class="logo" /></h1>
+            <div class="subtitle">Start the server and share the live view in seconds.</div>
+            <div id="appVersion" class="version"></div>
+          </div>
+
+          <div class="controls" id="setupControls">
+            <button id="start" style="margin-top: 8px">Start</button>
+          </div>
+
+          <div id="urlBox" class="url-box" style="display: none">
+            <div class="url-section">
+              <div class="url-label">On this computer</div>
+              <a
+                id="localLink"
+                class="link"
+                href="#"
+                rel="noreferrer noopener"
+                title="Open in your browser"
+              ></a>
+            </div>
+            <div class="url-section">
+              <div class="url-label">On other devices (same network)</div>
+              <a
+                id="urlLink"
+                class="link"
+                href="#"
+                rel="noreferrer noopener"
+                title="Open in your browser"
+              ></a>
+            </div>
+          </div>
+
+          <div class="actions-row" id="runningActions" style="display: none">
+            <button id="stop" class="stop-btn">Stop</button>
+          </div>
+
+          <div
+            id="statusBox"
+            class="status-box"
+            style="margin-top: 8px; display: none"
+          >
+            <b>Mode:</b> <span id="modeLabel">idle</span><br />
+            <b>Status:</b> <span id="statusText">Idle</span><br />
+            <b>Last update:</b> <span id="statusTime">-</span>
+          </div>
+
+          <div id="setupBox" class="url-box" style="display: none">
+            <div class="url-label">Admin set-up code</div>
+            <div id="setupCode" class="setup-code"></div>
+            <div class="help">
+              Open the dashboard and enter this code to set the admin password.<br />
+              It works once, and only this window shows it.
+            </div>
+          </div>
+
+          <button id="resetAdmin" class="link-btn">Reset the admin password</button>
+        </div>
+      </div>
+
+      <div class="panel right-panel" aria-hidden="true"></div>
+    </div>
+
+    <script src="ui.js"></script>
+  </body>
+</html>

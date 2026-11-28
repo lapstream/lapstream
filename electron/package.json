@@ -1,0 +1,22 @@
+{
+  "name": "lapstream-electron",
+  "license": "AGPL-3.0-or-later",
+  "main": "main.js",
+  "engines": {
+    "node": ">=22.19.0 <23"
+  },
+  "scripts": {
+    "start:dev": "cross-env NODE_ENV=development electron .",
+    "start:prod": "cross-env NODE_ENV=production electron .",
+    "dist": "node scripts/thirdPartyNotices.js && node scripts/stageServer.js && node node_modules/electron-builder/cli.js",
+    "test:packaged": "node tests/smokePackaged.js"
+  },
+  "devDependencies": {
+    "electron": "^45.5.0",
+    "electron-builder": "^26.18.0"
+  },
+  "dependencies": {
+    "cross-env": "^10.1.0",
+    "dotenv": "^17.2.3"
+  }
+}

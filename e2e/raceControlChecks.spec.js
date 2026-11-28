@@ -1,0 +1,54 @@
+// The checks on the Race control page (docs/design/race-control.md, "The checks"): listed in the
+// side panel worst first, a click going to the lap, a check marked fine, the flagged lap coloured
+// on the timeline and in the table, and the race bar's note opening the page on its check. Race
+// control's checks are made up here; the page is fed over intercepted routes.
+const { test, expect } = require("@playwright/test");
+const { trackConsoleErrors } = require("./fixtures/trackConsoleErrors");
+const { openRaceControl } = require("./fixtures/raceControlPage");
+const { shoot } = require("./fixtures/shoot");
+
+// Vortex's lap 1 flagged as long, and Ghost's lap 2 as short, as race control would.
+const LONG = { key: "long-lap:101:c5", level: "warn", kind: "long-lap", pilotId: 101, lap: 1, lapMs: 56_000, usualMs: 35_000, atMs: 0 };
+const SHORT = { key: "short-lap:102:c9", level: "bad", kind: "short-lap", pilotId: 102, lap: 2, lapMs: 12_000, usualMs: 35_000, atMs: 0 };
+const panel = (page) => page.getByRole("complementary", { name: "The race's details" });
+
+test("the checks are listed worst first; a click goes to the lap, and Mark as fine sends it", async ({ page }) => {
+  const errors = trackConsoleErrors(page);
+  const { sent } = await openRaceControl(page, { checks: [SHORT, LONG] });
+  const rows = panel(page).getByRole("listitem").filter({ hasText: /usual lap/ });
+  await expect(rows).toHaveText([/Ghost: lap 2 is 12\.00, under half the usual lap of 35\.00/, /Vortex: lap 1 is 56\.00, against a usual lap of 35\.00/]);
+  await expect(page.locator("[data-lane='2'] text.fill-warn")).toHaveCount(1);
+  await expect(page.locator("[data-lane='3'] text.fill-destructive")).toHaveCount(1);
+
+  await rows.nth(1).getByRole("button", { name: /Vortex: lap 1/ }).click();
+  await expect(page.locator("[data-lane='2'] [data-flag='L1'] rect.fill-selected")).toHaveCount(1);
+  await expect(page.getByText(/Showing 0:00 to 0:5\d/)).toBeVisible();
+  await shoot(page, "race-control/checks-1280");
+
+  await rows.nth(1).getByRole("button", { name: "Mark as fine" }).click();
+  await expect.poll(() => sent).toEqual([{ ops: [{ op: "fine", check: LONG.key }] }]);
+  expect(errors).toEqual([]);
+});
+
+test("a check marked fine says who marked it, and flags its lap no more", async ({ page }) => {
+  await openRaceControl(page, { checks: [{ ...LONG, fine: { by: "Robin", atMs: Date.now() } }] });
+  await expect(panel(page)).toContainText("Marked fine by Robin");
+  await expect(panel(page).getByRole("button", { name: "Mark as fine" })).toHaveCount(0);
+  await expect(page.locator("[data-lane='2'] text.fill-warn")).toHaveCount(0);
+});
+
+test("in the table a flagged lap's cell is tinted by its check", async ({ page }) => {
+  await openRaceControl(page, { checks: [SHORT, LONG] });
+  await page.getByRole("group", { name: "Layout" }).getByRole("button", { name: "Table" }).click();
+  const tint = (receiver, col) => page.locator(`[data-cell='${receiver}:${col}']`).evaluate((td) => getComputedStyle(td).color);
+  await expect.poll(() => tint(2, 1)).toBe("rgb(229, 168, 46)");
+  expect(await tint(3, 2)).toBe("rgb(229, 89, 78)");
+  expect(await tint(1, 1)).not.toBe("rgb(229, 168, 46)");
+});
+
+test("the race bar's note opens the page on its check", async ({ page }) => {
+  await openRaceControl(page, { checks: [SHORT, LONG] });
+  await page.getByRole("region", { name: "The race" }).getByRole("link", { name: "2 checks to look at" }).click();
+  await expect(page.locator("[data-lane='3'] [data-flag='L2'] rect.fill-selected")).toHaveCount(1);
+  await expect(page).toHaveURL(/\/race-control$/);
+});

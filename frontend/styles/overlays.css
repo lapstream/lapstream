@@ -1,0 +1,88 @@
+/* ==========================================================================
+   Broadcast overlays -- stylesheet entry point.
+
+   This file declares the cascade and imports the parts. It contains no rules of its
+   own, deliberately: if a declaration lives here it belongs to no layer and no
+   component, and the next person has nowhere to look for it.
+
+   ----------------------------------------------------------------------------
+   LAYER ORDER
+
+   Ordered by increasing specificity of INTENT and decreasing reach, so that a rule
+   never has to win an argument it should not be having. The order below is the whole
+   contract -- a later layer beats an earlier one no matter what the selectors say, so
+   a widget can style itself with a single class and still override a primitive, and a
+   scene can place a widget without reaching for `!important` or a descendant chain
+   built purely to add specificity.
+
+   Every layer is nested under one top-level `overlays` layer. That is not tidiness: the
+   admin side's globals.css is Tailwind, which declares layers of its own including one
+   called `base`. Same-named layers MERGE, so an un-nested `base` here would have landed
+   in Tailwind's slot -- ahead of its `components` and `utilities` -- and quietly taken
+   their overrides. Nesting keeps the two systems from ever sharing a layer name, and
+   puts the whole overlay stack after Tailwind's, which is what the overlay routes want.
+
+     tokens      Custom properties only. Reaches everything, styles nothing.
+     base        Element defaults -- html, body, img. No classes.
+     resets      Scoped element resets. A couple of graphics need to neutralise the
+                 typography they would otherwise inherit, and they do it with a `*`
+                 selector. Placed HERE, ahead of everything that styles anything, so
+                 such a reset can only ever clear the ground -- never overwrite a
+                 decision made later.
+     primitives  Shared, widget-agnostic pieces: labels, figures, display type.
+     widgets     One file per graphic, each pairing with a component of the same name.
+     scenes      The canvas and its slots. Last, because placing a widget must beat
+                 that widget's own idea of how big it is.
+
+   The `resets` layer is not decorative -- see the note in widgets/timing-tower.css. A `*`
+   reset is specificity (0,0,0), but source order used to let it flatten the typography of
+   any graphic declared above it, which is exactly how the session ribbon silently lost its
+   1.9rem event name. It first went into a `widgets.resets` sub-layer, which fixed that but
+   left it still ahead of `primitives` -- so the timing tower's column headers came out at
+   the inherited 14px while every other eyebrow in the design was 10px. A reset only does
+   its job from the front of the cascade, which is where it now sits.
+
+   ----------------------------------------------------------------------------
+   PER-EVENT BRANDING
+
+   OverlayCanvas injects `<link id="overlay-css-override">` at runtime, per event. That
+   sheet is UNLAYERED, and unlayered styles beat every layer here regardless of
+   specificity. This is deliberate and is now a guarantee rather than an accident: event
+   branding wins by construction, so an override no longer needs to out-specify the rule
+   it is replacing.
+
+   A branding sheet sets tokens on `.overlay-root`, not `:root`. The tokens layer declares
+   them on the canvas as well, so a value set only on `:root` never reaches an overlay.
+   ========================================================================== */
+
+@layer overlays.tokens, overlays.base, overlays.resets, overlays.primitives,
+  overlays.widgets, overlays.scenes;
+@layer overlays.widgets.components;
+
+@import "./overlays/tokens.css";
+@import "./overlays/base.css";
+@import "./overlays/primitives.css";
+
+@import "./overlays/widgets/pilot-grid.css";
+@import "./overlays/widgets/session-title.css";
+@import "./overlays/widgets/timing-tower.css";
+@import "./overlays/widgets/pace-cards.css";
+@import "./overlays/widgets/commentary-ticker.css";
+@import "./overlays/widgets/leaderboard.css";
+@import "./overlays/widgets/heat-lineup.css"; /* both lineup boards */
+@import "./overlays/widgets/race-recap.css";
+@import "./overlays/widgets/track-bar.css";
+@import "./overlays/widgets/track-lanes.css";
+@import "./overlays/widgets/track-map.css";
+@import "./overlays/widgets/pace-spread.css";
+@import "./overlays/widgets/form-chart.css";
+@import "./overlays/widgets/gap-graph.css";
+@import "./overlays/widgets/bracket.css";
+@import "./overlays/widgets/stat-cards.css";
+@import "./overlays/widgets/penalties.css";
+@import "./overlays/widgets/team-standings.css";
+@import "./overlays/widgets/live-signal.css";
+@import "./overlays/widgets/normalized.css";
+
+@import "./overlays/scenes.css";
+@import "./overlays/frame.css"; /* the show's chrome, on every scene */

@@ -1,0 +1,46 @@
+/* Commentary ticker -- components/overlays/CommentaryTickerWidget.jsx
+
+   A lower third: the panel is the scene's (scenes.css), with a rule down its left edge in the
+   session accent. The current line wraps rather than being cut: the text is the whole point,
+   and a full qualifying result runs to three rows. Earlier lines, above it, are one row each:
+   they have already been read in full. */
+
+@layer overlays.widgets.components {
+
+.commentary-ticker {
+  /* Drawn as its own box rather than as a border: the scene layer's panel sets the border,
+     and comes after this layer. */
+  --ticker-rule: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px 28px 14px calc(var(--ticker-rule) + 22px);
+  font-family: var(--ov-font);
+  color: var(--ov-text);
+}
+
+.commentary-ticker::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--ticker-rule);
+  background: var(--session-accent);
+}
+
+.commentary-ticker__line {
+  font-size: var(--ov-text-3xl);
+  font-weight: var(--ov-weight-bold);
+  letter-spacing: var(--ov-track-tight);
+  line-height: 1.3;
+}
+
+.commentary-ticker__line--earlier {
+  font-size: var(--ov-text-2xl);
+  font-weight: var(--ov-weight-label);
+  color: var(--ov-text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+}

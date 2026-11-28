@@ -1,0 +1,127 @@
+# How a format works
+
+A format describes an event as a flow of pilots. Pilots enter as a list, and each stage does something to
+that list: it deals them into line-ups, races them, or stacks them into final places. On the Format page,
+each stage is a box called a **node**, and the **wires** between them carry the list of pilots from one
+to the next. Because the list is always in order, it is called a **ranking**.
+
+The easiest way to understand this is to follow some pilots through. This page takes 24 pilots through
+the built-in format **Qualifying into tiered finals**. In this format everyone qualifies together, then
+the fastest six fly the A Final, the next six the B Final, and so on. For what a single setting does, see
+the [Format page reference](../reference/format).
+
+## The picture {#the-picture}
+
+```
+Entrants
+   │
+Qualifying draw
+   │
+Qualifying
+   │
+Finals seeding
+   ├──> A Final ──┐
+   ├──> B Final ──┤
+   ├──> C Final ──┼──> Event result
+   └──> D Final ──┘
+```
+
+Read it from the top. The entrants go in as a list, and the event's final places come out at the bottom.
+The real format has two more nodes, called boards, which pass the qualifying ranking and the event result
+to the overlays.
+
+Notice that nothing here says what order the races run in. You don't wire that up. The app works out the
+[running order](../reference/format#session-running-order) from these wires and each session's setting,
+because a race can't run before the races that feed it.
+
+## Following the pilots through {#following-the-pilots}
+
+**1. Before anyone flies.** The Qualifying draw deals the 24 pilots at random into six line-ups of four.
+The finals have no pilots yet, because nobody has a ranking. So A Final's seats read "Q · 1st", "Q · 2nd"
+and so on, meaning whoever finishes 1st or 2nd in Q, which is Qualifying's short name. A Final's state
+reads **Waiting**.
+
+**2. Qualifying, round 1.** Each of the six line-ups flies once, in races named H1 to H6 in the row R1.
+Qualifying now has a ranking, so real names appear in the finals, shown in italics. Italics mean the
+names are [provisional](../reference/glossary#provisional): they follow the ranking, which can still
+change.
+
+**3. Qualifying, round 2.** The same six line-ups fly again. Pilots improve their times, so the ranking
+moves, and the names in the finals change with it. Qualifying is [open](../reference/glossary#open), so
+another round is always waiting until you end it.
+
+**4. Stopping qualifying.** When you press **Stop after this round**, the current round finishes and no
+more start. The ranking is now final, so the names in the finals are too, and the first final is ready to
+run.
+
+**5. Locking.** Before the finals fly, you can press **Lock line-ups** to fix who is in them. A line-up
+also locks by itself when its first race starts. From then on it keeps its pilots, even if a late ruling
+changes the ranking above it. The app [asks you what to do](../reference/format#late-changes) rather than
+reshuffling anyone behind your back.
+
+**6. The finals.** The Finals session takes turns, lowest final first: D1, C1, B1, A1, then D2 and so on.
+That gives pilots a break between their races. Each final runs three rounds, and pilots score points for
+where they finish in each one.
+
+**7. The result.** Event result stacks the finals' rankings into the event's final places. Everyone in A
+Final places above everyone in B Final, and so on down.
+
+## How the words relate {#how-the-words-relate}
+
+Five words describe the structure of the racing. Each one is a part of the one above it, except that a
+round and a line-up are two ways of slicing up the same races.
+
+| Word | What it is | In this format |
+|---|---|---|
+| **Session** | A block of the event | Qualifying, Finals |
+| **Ranking group** | Runs races and ranks its pilots | Qualifying, and each of the four finals |
+| **Line-up** | The pilots who fly together | Six in Qualifying, one in each final |
+| **Round** | One pass through all of a group's line-ups | Open in Qualifying, three in each final |
+| **Race** | One flight by one line-up | Two rounds of qualifying is 12 races, and each final is 3 |
+
+Two things are easy to get wrong:
+
+- **A round belongs to a group, not a session.** The Finals session runs four groups of three rounds
+  each. Its running order has a row called "Round 1", but that row simply holds each group's first race,
+  because the session is taking turns.
+- **A line-up stays the same in every round.** Pilots keep their line-up, and so their channel, for as
+  long as the group runs. This makes it easier to get pilots to the start on time. They only change
+  line-up when they reach the next [Draw](../reference/format#draw).
+
+## Brackets {#brackets}
+
+A bracket is the same idea, packed into one node so that its many races don't fill the canvas. If you
+open one, you find ordinary races and wires, with each race being one line-up flown once.
+
+The difference is what happens after each race. Instead of passing on one ranking, a race sends pilots
+different ways depending on where they finish. In a four-pilot FAI race with [double
+elimination](../reference/glossary#double-elimination), 1st and 2nd go through, while 3rd and 4th lose a
+life and drop to the losers' side.
+
+Brackets use the word "round" differently. A bracket's "Round 1" is a step of the knockout, and each of
+its races runs only once. It isn't a [round](../reference/glossary#round) in the sense used above.
+
+## How a race finds its place {#how-a-race-finds-its-place}
+
+The format says what is meant to run, and Program records what did. When a race runs in the timing
+system, the app has to work out which race of the format it was:
+
+1. The race counts towards whichever session is [active](../reference/glossary#active).
+2. The app counts it as the next race in that session's running order. There is one exception: if the
+   pilots are exactly those of another race still to run, it counts as that race instead. So a race you
+   ran out of turn still lands in the right place.
+3. If it landed in the wrong place, or never arrived, you can correct it under [Race that
+   ran](../reference/format#race-that-ran).
+
+A session that the format doesn't run, such as practice, ranks nothing. Its races still appear on
+Program.
+
+## Why changing a rule is safe {#why-changing-a-rule-is-safe}
+
+The app doesn't store results as a finished list. It works them out from the laps each time they are
+shown. So if you change a rule, the races already flown are re-scored, and if you change it back, the old
+result returns.
+
+The one firm limit is that a line-up that has raced can't change, because those pilots have already
+flown. The app refuses any change that would alter one. For the full picture, see [Changing things during
+an event](../reference/format#during-an-event).

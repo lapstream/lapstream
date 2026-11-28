@@ -1,0 +1,353 @@
+{
+  "name": "Qualifying into one final",
+  "description": "Open qualifying rounds on the best 3 consecutive laps, then an A final of 6, three runs on points. A club night.",
+  "graph": {
+    "version": 1,
+    "nodes": {
+      "entrants": {
+        "ins": {},
+        "id": "entrants",
+        "type": "entrants",
+        "title": "Entrants",
+        "x": 0,
+        "y": 110,
+        "pilots": []
+      },
+      "qualifying-draw": {
+        "ins": {
+          "in": [
+            {
+              "node": "entrants",
+              "out": "out"
+            }
+          ]
+        },
+        "id": "qualifying-draw",
+        "type": "draw",
+        "title": "Qualifying draw",
+        "x": 220,
+        "y": 40,
+        "seeding": "random",
+        "lineups": [
+          {
+            "key": "H1",
+            "label": "Heat 1",
+            "seats": 6
+          },
+          {
+            "key": "H2",
+            "label": "Heat 2",
+            "seats": 6
+          },
+          {
+            "key": "H3",
+            "label": "Heat 3",
+            "seats": 6
+          },
+          {
+            "key": "H4",
+            "label": "Heat 4",
+            "seats": 6
+          },
+          {
+            "key": "H5",
+            "label": "Heat 5",
+            "seats": 6
+          },
+          {
+            "key": "H6",
+            "label": "Heat 6",
+            "seats": 6
+          }
+        ],
+        "hand": {},
+        "pins": {},
+        "withdrawn": []
+      },
+      "qualifying": {
+        "ins": {
+          "lu0": [
+            {
+              "node": "qualifying-draw",
+              "out": "H1"
+            }
+          ],
+          "lu1": [
+            {
+              "node": "qualifying-draw",
+              "out": "H2"
+            }
+          ],
+          "lu2": [
+            {
+              "node": "qualifying-draw",
+              "out": "H3"
+            }
+          ],
+          "lu3": [
+            {
+              "node": "qualifying-draw",
+              "out": "H4"
+            }
+          ],
+          "lu4": [
+            {
+              "node": "qualifying-draw",
+              "out": "H5"
+            }
+          ],
+          "lu5": [
+            {
+              "node": "qualifying-draw",
+              "out": "H6"
+            }
+          ]
+        },
+        "id": "qualifying",
+        "type": "rankingGroup",
+        "title": "Qualifying",
+        "code": "Q",
+        "x": 470,
+        "y": 0,
+        "rankingMode": "consecutive",
+        "raceDistance": null,
+        "scoringLaps": 3,
+        "repeats": "open",
+        "combine": "best",
+        "points": [],
+        "lineups": [
+          {
+            "label": "Heat 1",
+            "code": "H1",
+            "seats": 6
+          },
+          {
+            "label": "Heat 2",
+            "code": "H2",
+            "seats": 6
+          },
+          {
+            "label": "Heat 3",
+            "code": "H3",
+            "seats": 6
+          },
+          {
+            "label": "Heat 4",
+            "code": "H4",
+            "seats": 6
+          },
+          {
+            "label": "Heat 5",
+            "code": "H5",
+            "seats": 6
+          },
+          {
+            "label": "Heat 6",
+            "code": "H6",
+            "seats": 6
+          }
+        ],
+        "outs": [
+          {
+            "key": "rank",
+            "label": "Ranking",
+            "role": "flow",
+            "from": 0,
+            "to": null
+          }
+        ],
+        "timeLimitSeconds": 120,
+        "windowSeconds": 30,
+        "minLapSeconds": 3,
+        "countdown": "random",
+        "channelsMhz": [
+          5658,
+          5695,
+          5760,
+          5800,
+          5880,
+          5917
+        ]
+      },
+      "qualifying-board": {
+        "ins": {
+          "in": [
+            {
+              "node": "qualifying",
+              "out": "rank"
+            }
+          ]
+        },
+        "id": "qualifying-board",
+        "type": "board",
+        "title": "Qualifying board",
+        "name": "qualifying",
+        "x": 790,
+        "y": 470
+      },
+      "finals-seeding": {
+        "ins": {
+          "in": [
+            {
+              "node": "qualifying",
+              "out": "rank"
+            }
+          ]
+        },
+        "id": "finals-seeding",
+        "type": "draw",
+        "title": "Finals seeding",
+        "x": 790,
+        "y": 50,
+        "seeding": "inorder",
+        "lineups": [
+          {
+            "key": "A",
+            "label": "A Final",
+            "seats": 6
+          }
+        ],
+        "hand": {},
+        "pins": {},
+        "withdrawn": []
+      },
+      "final-A": {
+        "ins": {
+          "lu0": [
+            {
+              "node": "finals-seeding",
+              "out": "A"
+            }
+          ]
+        },
+        "id": "final-A",
+        "type": "rankingGroup",
+        "title": "A Final",
+        "code": "A",
+        "x": 1070,
+        "y": 0,
+        "rankingMode": "race_result",
+        "raceDistance": 3,
+        "scoringLaps": null,
+        "repeats": 3,
+        "combine": "points",
+        "points": [
+          10,
+          7,
+          5,
+          3,
+          1,
+          0
+        ],
+        "lineups": [
+          {
+            "label": "A Final",
+            "code": "A",
+            "seats": 6
+          }
+        ],
+        "outs": [
+          {
+            "key": "rank",
+            "label": "Ranking",
+            "role": "flow",
+            "from": 0,
+            "to": null
+          }
+        ],
+        "timeLimitSeconds": null,
+        "windowSeconds": 30,
+        "minLapSeconds": 3,
+        "countdown": "random",
+        "channelsMhz": [
+          5658,
+          5695,
+          5760,
+          5800,
+          5880,
+          5917
+        ]
+      },
+      "event-result": {
+        "ins": {
+          "t0": [
+            {
+              "node": "final-A",
+              "out": "rank"
+            }
+          ],
+          "t1": [
+            {
+              "node": "finals-seeding",
+              "out": "rest"
+            }
+          ]
+        },
+        "id": "event-result",
+        "type": "standings",
+        "title": "Event result",
+        "x": 1370,
+        "y": 250,
+        "rule": "tie",
+        "tiers": [
+          {
+            "label": "A Final",
+            "elim": false
+          },
+          {
+            "label": "Not in a final",
+            "elim": false
+          }
+        ]
+      },
+      "event-result-board": {
+        "ins": {
+          "in": [
+            {
+              "node": "event-result",
+              "out": "out"
+            }
+          ]
+        },
+        "id": "event-result-board",
+        "type": "board",
+        "title": "Event result board",
+        "name": "event-result",
+        "x": 1630,
+        "y": 250
+      }
+    },
+    "sink": "event-result",
+    "frames": [
+      {
+        "id": "qualifying",
+        "sessionId": null,
+        "nodes": [
+          "qualifying-draw",
+          "qualifying"
+        ],
+        "running": {
+          "order": "linear",
+          "sequence": [
+            "qualifying"
+          ]
+        },
+        "label": "Qualifying"
+      },
+      {
+        "id": "finals",
+        "sessionId": null,
+        "nodes": [
+          "final-A"
+        ],
+        "running": {
+          "order": "interleave",
+          "sequence": [
+            "final-A"
+          ]
+        },
+        "label": "Finals"
+      }
+    ]
+  }
+}

@@ -1,0 +1,83 @@
+"use strict";
+
+const express = require("express");
+const { ok, fail } = require("./shared");
+
+// /healthz, /api/status, /api/ffmpeg/devices — ported from legacyRoutes.js (Phase 1.2).
+module.exports = function createHealthRouter(deps) {
+  const { adapterManager, recordingService, settingsBox, detectFfmpegDevices, SCHEMA_VERSION, START_TIME, WSPORT } = deps;
+  const router = express.Router();
+
+  router.get("/healthz", (req, res) => {
+    res.status(200).json({ ok: true, uptimeMs: Date.now() - START_TIME });
+  });
+
+  router.get("/api/status", (req, res) => {
+    const adapter = adapterManager.getCurrent();
+    const sourceEnabled = settingsBox.current.sourceEnabled !== false;
+    const sourcePaused = settingsBox.current.sourcePaused === true;
+    const sourceSettings = (() => {
+      switch (settingsBox.current.source) {
+        case "race-frame-file":
+          return { raceFramePath: settingsBox.current.raceFramePath, raceFramePollMs: settingsBox.current.raceFramePollMs };
+        case "race-frame-url":
+          return { raceFrameUrl: settingsBox.current.raceFrameUrl, raceFrameUrlPollMs: settingsBox.current.raceFrameUrlPollMs };
+        case "race-frame-replay":
+          return { replayPath: settingsBox.current.replayPath, replayPollMs: settingsBox.current.replayPollMs };
+        case "mock":
+          return {
+            mockUpdateMs: settingsBox.current.mockUpdateMs,
+            mockSplitCount: settingsBox.current.mockSplitCount,
+            mockRaceLaps: settingsBox.current.mockRaceLaps,
+            mockSeed: settingsBox.current.mockSeed,
+          };
+        case "race-control":
+          return {
+            raceControlTimer: settingsBox.current.raceControlTimer,
+            laprfAddress: settingsBox.current.laprfAddress,
+          };
+        default:
+          return {};
+      }
+    })();
+    res.status(200).json({
+      data: {
+        adapter,
+        schemaVersion: SCHEMA_VERSION,
+        connection: { wsPort: WSPORT, sourceEnabled, sourcePaused },
+        config: { configuredSource: settingsBox.current.source, sourceSettings },
+        recording: recordingService.getStatus(),
+        uptimeMs: Date.now() - START_TIME,
+      },
+      error: null,
+    });
+  });
+
+  router
+    .route("/api/ffmpeg/devices")
+    .post(express.json({ limit: "20mb" }), (req, res) => {
+      // Detection runs ffmpeg, and races are only recorded at judging events.
+      if (!recordingService.getStatus().judgingEvent) {
+        res.status(409).json({
+          data: null,
+          error: { message: "The active event has judging off, so no races are recorded", code: "CONFLICT" },
+        });
+        return;
+      }
+      (async () => {
+        try {
+          const rawPath = req.body?.ffmpegPath ?? settingsBox.current.recordingFfmpegPath ?? "ffmpeg";
+          const ffmpegPath = String(rawPath).trim() || "ffmpeg";
+          const data = await detectFfmpegDevices(ffmpegPath);
+          ok(res, data);
+        } catch (error) {
+          fail(res, error);
+        }
+      })();
+    })
+    .all((req, res) => {
+      fail(res, "Method not allowed", 405, "METHOD_NOT_ALLOWED");
+    });
+
+  return router;
+};

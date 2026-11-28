@@ -1,0 +1,180 @@
+// A race as the Race control page gets it (server/services/timing/racePage.js) and its signal,
+// made up here for the page's tests: `count` pilots on 35-second laps, the tone `racedMs` before
+// `nowMs`, each lap a bump in its receiver's signal and a crossing that counts. The page is fed
+// it over intercepted routes (openRaceControl), never from a running race control.
+const { expect } = require("@playwright/test");
+const { signInAsAdmin } = require("./signInAsAdmin");
+const { buildFeedFrame } = require("./buildFeedFrame");
+const { controlStatus, timerStatus } = require("./raceBarStatus");
+
+const CHANNELS = [5658, 5695, 5732, 5769, 5806, 5843, 5880, 5917];
+const CALLSIGNS = ["KPV", "Vortex", "Ghost", "Nimbus", "Dr Q", "Sparky", "KTo", "Nine_Lives"];
+const BACKGROUND = 900;
+const LAP_MS = 35_000;
+
+// Each pilot's passes of the line before `untilMs`: a holeshot a few seconds after the tone,
+// then a lap every 35 seconds or so, every second lap 0.9 s slower, so each pilot has one best.
+function passesOf(seat, toneAtMs, untilMs) {
+  const passes = [];
+  for (let atMs = toneAtMs + 3500 + seat * 400; atMs < untilMs; atMs += LAP_MS + seat * 700 + (passes.length % 2 === 0 ? 900 : 0)) passes.push(atMs);
+  return passes;
+}
+
+// Every receiver's signal every 50 ms from `fromMs` to `untilMs`, [atMs, levels x 8], in whole
+// codes as a LapRF sends them: its background, and a bump at each pass on it (`passes`, by
+// receiver).
+function readingsOf(passes, fromMs, untilMs) {
+  const readings = [];
+  for (let atMs = fromMs; atMs <= untilMs; atMs += 50) {
+    const levels = Array.from({ length: 8 }, (_, idx) => {
+      const near = (passes[idx] ?? []).find((pass) => Math.abs(pass - atMs) < 600);
+      return Math.round(BACKGROUND + (near === undefined ? 0 : 1500 * Math.exp(-(((atMs - near) / 150) ** 2) / 2)));
+    });
+    readings.push([atMs, ...levels]);
+  }
+  return readings;
+}
+
+// A pilot's result as racePage.js gives it for a lap_only race, lap 1 from their first crossing:
+// their best lap, and which lap it was.
+function resultOf(seat, position, passes) {
+  const lapSeconds = passes.slice(1).map((atMs, idx) => (atMs - passes[idx]) / 1000);
+  const bestSeconds = lapSeconds.length ? Math.min(...lapSeconds) : null;
+  return {
+    pilotId: seat.pilotId,
+    position,
+    scoredLaps: lapSeconds.length,
+    totalSeconds: null,
+    bestSeconds,
+    bestLap: bestSeconds === null ? null : lapSeconds.indexOf(bestSeconds) + 1,
+    didNotStart: false,
+  };
+}
+
+// The race, and its readings every 50 ms from 15 seconds before the tone: [atMs, levels x 8].
+// `doubled` adds a second crossing for the first pilot a second after their first lap, which race
+// control leaves out as too soon; `changes` are the race director's so far, `checks` what race
+// control found to look at (raceChecks.js), and `rules` the race's. The receivers past the
+// pilots' are the race's spares (`spares` to give others). `swapped` ({ seat, to, afterMs })
+// moves seat `seat` (from 0) onto the spare `to`, `afterMs` after the tone, as the race director
+// would: its passes from then on that receiver, with the change made. `upNext` is the race after
+// this one (raceControlSource's upNextOf), none unless given.
+function raceControlPage({
+  count = 4,
+  nowMs = Date.now(),
+  racedMs = 80_000,
+  state = "racing",
+  heatId = 12,
+  doubled = false,
+  changes = [],
+  checks = [],
+  rules = { laps: 3, timeLimitMs: null, windowMs: 30_000, minLapMs: 3000 },
+  spares = null,
+  swapped = null,
+  upNext = null,
+} = {}) {
+  const toneAtMs = nowMs - racedMs;
+  const swapAtMs = swapped ? toneAtMs + swapped.afterMs : null;
+  // The receiver seat `idx` was on at `atMs`.
+  const receiverAt = (idx, atMs) => (swapped?.seat === idx && atMs >= swapAtMs ? swapped.to : idx + 1);
+  const ended = state === "ended" ? { by: "end-race", atMs: nowMs } : null;
+  const seats = Array.from({ length: count }, (_, idx) => {
+    const moved = swapped?.seat === idx;
+    const stints = moved
+      ? [
+          { receiver: idx + 1, fromMs: null, untilMs: swapAtMs, background: BACKGROUND },
+          { receiver: swapped.to, fromMs: swapAtMs, untilMs: null, background: BACKGROUND },
+        ]
+      : [{ receiver: idx + 1, fromMs: null, untilMs: null, background: BACKGROUND }];
+    return { pilotId: 100 + idx, receiver: stints.at(-1).receiver, frequencyMhz: CHANNELS[idx], callsign: CALLSIGNS[idx], name: CALLSIGNS[idx], number: null, background: BACKGROUND, stints };
+  });
+  const passes = seats.map((seat, idx) => passesOf(idx, toneAtMs, nowMs));
+  let id = 0;
+  const crossings = passes.flatMap((times, idx) => times.map((atMs) => ({ id: (id += 1), seat: idx, receiver: receiverAt(idx, atMs), crossedAtMs: atMs, peak: 2400 })));
+  const double = doubled ? { id: (id += 1), seat: 0, receiver: 1, crossedAtMs: passes[0][1] + 1000, peak: 1900 } : null;
+  const pilots = seats.map((seat, idx) => ({
+    pilotId: seat.pilotId,
+    finishedAtMs: null,
+    passes: crossings.filter((c) => c.seat === idx).map((c) => ({ atMs: c.crossedAtMs, crossingId: c.id, how: "timer" })),
+  }));
+  const results = seats.map((seat, idx) => resultOf(seat, idx + 1, passes[idx]));
+  const onReceivers = Array.from({ length: 8 }, (_, receiver) => crossings.filter((c) => c.receiver === receiver + 1).map((c) => c.crossedAtMs));
+  const readings = readingsOf(onReceivers, toneAtMs - 15_000, nowMs);
+  const move = swapped && { op: "move", pilotId: seats[swapped.seat].pilotId, from: swapped.seat + 1, to: swapped.to, atMs: swapAtMs };
+  const thresholds = Object.fromEntries(seats.map((seat, idx) => [idx + 1, [{ atMs: toneAtMs - 20_000, value: 800 }]]));
+  if (swapped) thresholds[swapped.to] = [{ atMs: swapAtMs, value: 800 }];
+  return {
+    page: {
+      state,
+      raceId: "race",
+      attempt: 1,
+      toneAtMs,
+      endedAtMs: ended?.atMs ?? null,
+      ended,
+      finaliseFromMs: ended ? ended.atMs + 3000 : null,
+      crossings: (double ? [...crossings, double] : crossings).map(({ seat, ...crossing }) => crossing),
+      score: {
+        pilots,
+        crossings: [
+          ...crossings.map((c) => ({ id: c.id, pilotId: seats[c.seat].pilotId, status: "counted" })),
+          ...(double ? [{ id: double.id, pilotId: seats[0].pilotId, status: "too-soon" }] : []),
+        ],
+        endsAtMs: ended?.atMs ?? null,
+      },
+      changes: move ? [...changes, { kind: "change", attempt: 1, by: "Robin", ops: [move], atMs: swapAtMs }] : changes,
+      thresholds,
+      heatId,
+      race: {
+        slotKey: "qualifying:2:0",
+        label: "Heat 3",
+        roundNumber: 2,
+        rulesNode: { id: "qualifying", title: "Qualifying" },
+        countdown: "random",
+        startType: "lap_only",
+        rules,
+        seats,
+        spares: spares ?? Array.from({ length: 8 - count }, (_, idx) => count + idx + 1).filter((receiver) => receiver !== swapped?.to),
+      },
+      results,
+      checks,
+      allSeen: null,
+      previous: null,
+      problem: null,
+      upNext,
+    },
+    readings,
+  };
+}
+
+// The Race control page opened on a made-up race (raceControlPage's `options`, with `size` and
+// `heat`): race control as the source on the feed, for the race bar; the race on the page's
+// stream (or, with `heat`, read back as finalised); its signal from the race's log; and every
+// command and change answered with the race as it was, and kept in `sent`.
+async function openRaceControl(page, { size = { width: 1280, height: 720 }, heat = false, ...options } = {}) {
+  await page.setViewportSize(size);
+  await signInAsAdmin(page);
+  const race = raceControlPage({ count: 5, ...options });
+  const frame = buildFeedFrame();
+  frame.normalized.source = { id: "race-control", type: "race-control" };
+  const { state, attempt, toneAtMs, ended, finaliseFromMs, heatId, checks } = race.page;
+  const waiting = checks.filter((check) => !check.fine).map(({ key, level, kind, pilotId }) => ({ key, level, kind, pilotId }));
+  frame.normalized.raceControl = controlStatus({ state, attempt, toneAtMs, ended, finaliseFromMs, heatId, race: race.page.race, checks: waiting, timer: timerStatus(race.page.race.seats) });
+  await page.routeWebSocket(/^ws:\/\//, (ws) => ws.send(JSON.stringify(frame)));
+  await page.route("**/api/race-control/stream", (route) =>
+    route.fulfill({ status: 200, headers: { "Content-Type": "text/event-stream" }, body: `event: race\ndata: ${JSON.stringify(race.page)}\n\n` })
+  );
+  await page.route("**/api/race-control/races/12/signal", (route) => route.fulfill({ json: { data: { readings: race.readings }, error: null } }));
+  await page.route("**/api/race-control/races/12", (route) => route.fulfill({ json: { data: { ...race.page, finalised: true }, error: null } }));
+  const sent = [];
+  const answer = (route) => {
+    sent.push(route.request().postDataJSON());
+    route.fulfill({ json: { data: heat ? { ...race.page, finalised: true } : race.page, error: null } });
+  };
+  await page.route("**/api/race-control/commands", answer);
+  await page.route("**/api/race-control/races/12/changes", answer);
+  await page.goto(heat ? "/race-control?heat=12" : "/race-control");
+  await expect(page.locator("[data-lane]")).toHaveCount(race.page.race.seats.length, { timeout: 15_000 });
+  return { race, sent };
+}
+
+module.exports = { openRaceControl };

@@ -1,0 +1,35 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "workspaces": {
+    ".": {
+      "entry": ["e2e/**/*.spec.js"],
+      "project": ["*.js", "e2e/**/*.js"]
+    },
+    "frontend": {
+      "project": ["**/*.{js,jsx,mjs,css}"],
+      "paths": { "@/*": ["./*"] }
+    },
+    "server": {
+      "entry": ["bin/*.js", "tests/**/*.test.js"],
+      "project": ["**/*.js"]
+    },
+    "electron": {
+      // electron-builder.js is loaded by electron-builder itself, found by its name.
+      "entry": ["preload.js", "ui.js", "electron-builder.js", "tests/*.test.js"],
+      "project": ["*.js", "tests/**/*.js"]
+    },
+    "guide": {
+      "project": ["*.mjs", ".vitepress/**/*.{js,mjs}"]
+    }
+  },
+  // Not imported anywhere: listed deliberately, to silence the stale-data warning it prints.
+  "ignoreDependencies": ["baseline-browser-mapping"],
+  // knip cannot follow formatEngine/index.js re-exporting this module as `templates`, so it
+  // misses every `templates.championship(...)` call and reports the export as unused.
+  "ignoreIssues": {
+    "server/services/formatEngine/templates.js": ["exports"],
+    // It also misses every `auth.signIn(...)`-style call on the auth module's object, which
+    // index.js hands to the routes in `deps`.
+    "server/services/auth.js": ["exports"]
+  }
+}

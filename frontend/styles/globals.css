@@ -1,0 +1,90 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "./tokens.css";
+
+/* The admin is dark only, so nothing toggles this; index.html sets the class for good, which
+   keeps the `dark:` styling inside shadcn components switched on. */
+@custom-variant dark (&:is(.dark *));
+
+/* Optional base styles */
+html, body {
+  height: 100%;
+}
+
+@theme inline {
+  /* Smallest text in the admin UI. 12px was hard to read across a room on race day, and
+     these screens are used standing up, at a glance, under pressure. The broadcast
+     overlays are unaffected: they size themselves from styles/overlays/*.css, not from
+     this scale. */
+  --text-xs: 13px;
+  /* Absolute, not rem: the admin root is 14px rather than the usual 16, so `text-sm`
+     resolved to 12.25px and slipped under the floor even after the explicit sizes were
+     raised. Pinning both keeps the small end of the scale honest wherever it is used. */
+  --text-sm: 14px;
+  --font-sans: var(--sans-font);
+  --font-cond: var(--cond-font);
+  --font-mono: var(--mono-font);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary-hover: var(--primary-hover);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-ring: var(--ring);
+  --color-faint-foreground: var(--faint-foreground);
+  --color-link: var(--link);
+  --color-field: var(--field);
+  --color-selected: var(--selected);
+  --color-live: var(--live);
+  --color-ok: var(--ok);
+  --color-warn: var(--warn);
+  --color-warn-foreground: var(--warn-foreground);
+  --color-done: var(--done);
+  --color-done-foreground: var(--done-foreground);
+  --color-provisional: var(--provisional);
+  --color-fastest: var(--fastest);
+  --color-silver: var(--silver);
+  --color-bronze: var(--bronze);
+  --color-canvas: var(--canvas);
+  --color-node: var(--node);
+  --color-node-input: var(--node-input);
+  --color-node-seed: var(--node-seed);
+  --color-node-race: var(--node-race);
+  --color-node-results: var(--node-results);
+  --color-node-output: var(--node-output);
+  --color-node-logic: var(--node-logic);
+  --color-node-group: var(--node-group);
+  --color-lane: var(--lane);
+  --color-signal: var(--signal);
+  --color-threshold: var(--threshold);
+  --color-flag: var(--flag);
+  --color-hand: var(--hand);
+  --color-hand-bg: var(--hand-bg);
+}
+
+@layer base {
+  /* The admin is laid out on a 14px root, so every rem size (h-2, p-4...) assumes it. */
+  html {
+    font-size: 14px;
+  }
+  * {
+    @apply outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+}

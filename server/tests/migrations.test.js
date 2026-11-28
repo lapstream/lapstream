@@ -1,0 +1,1034 @@
+const test = require("node:test");
+const assert = require("node:assert");
+const path = require("path");
+const fs = require("fs");
+const os = require("os");
+
+// A temporary database for one test, with DB_PATH pointed at it. `at(version)` builds it as it
+// stood after that migration, to seed; `open()` loads db.js afresh, so every pending migration
+// runs against the file; `done(db)` closes it, puts DB_PATH back and deletes the file.
+function tempDb() {
+  const file = path.join(os.tmpdir(), `race-db-${Date.now()}-${Math.random()}.sqlite`);
+  const prevPath = process.env.DB_PATH;
+  process.env.DB_PATH = file;
+  return {
+    file,
+    at(version) {
+      const db = new (require("better-sqlite3"))(file);
+      require("../db/db").applyMigrations(db, version);
+      return db;
+    },
+    open() {
+      delete require.cache[require.resolve("../db/db")];
+      return require("../db/db").getDb();
+    },
+    done(db) {
+      db.close();
+      delete require.cache[require.resolve("../db/db")];
+      process.env.DB_PATH = prevPath;
+      fs.rmSync(file, { force: true });
+    },
+  };
+}
+
+test("lap_sectors table and heats index exist after migrations", () => {
+  const tmp = tempDb();
+  const db = tmp.open();
+
+  const lapSectorsTable = db
+    .prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='lap_sectors'")
+    .get();
+  assert.ok(lapSectorsTable, "lap_sectors table should be created");
+
+  const indexes = db.prepare("PRAGMA index_list('heats')").all();
+  const hasHeatUnique = indexes.some((idx) => idx.name === "idx_heats_session_heat");
+  assert.ok(hasHeatUnique, "heats should have idx_heats_session_heat unique index");
+
+  // Rounds were flattened into heats in migration 19.
+  const roundsTable = db
+    .prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='rounds'")
+    .get();
+  assert.strictEqual(roundsTable, undefined, "rounds table should be dropped");
+  const heatCols = db.prepare("PRAGMA table_info('heats')").all().map((c) => c.name);
+  assert.ok(heatCols.includes("roundName"), "heats.roundName should exist");
+  assert.ok(heatCols.includes("roundNumber"), "heats.roundNumber should exist");
+  assert.ok(!heatCols.includes("roundId"), "heats.roundId should be gone");
+
+  tmp.done(db);
+});
+
+// Migration 20 rebuilt `sessions` with scoring columns of its own, and 39 dropped them again:
+// a race's rules live on its format group now (docs/design/format-graph.md).
+test("sessions keep no scoring rules, and keep their active index through the rebuild", () => {
+  const tmp = tempDb();
+  const db = tmp.open();
+
+  const cols = db.prepare("PRAGMA table_info('sessions')").all();
+  const byName = Object.fromEntries(cols.map((c) => [c.name, c]));
+  assert.ok(byName.isActive, "sessions.isActive should survive the rebuild (migration 19)");
+  assert.ok(byName.raceType, "sessions.raceType should survive the rebuild");
+
+  // The scoring columns are GONE, not merely unused -- startType in particular is derived,
+  // never stored.
+  ["rankingMode", "scoringLaps", "raceDistance"].forEach((name) =>
+    assert.strictEqual(byName[name], undefined, `sessions.${name} should be dropped (migration 39)`)
+  );
+  assert.strictEqual(byName.scoringMode, undefined, "sessions.scoringMode should be dropped");
+  assert.strictEqual(byName.startType, undefined, "sessions.startType should be dropped");
+  assert.strictEqual(byName.lapQuota, undefined, "sessions.lapQuota should be dropped");
+
+  const eventCols = db.prepare("PRAGMA table_info('events')").all();
+  const eventScoringLaps = eventCols.find((c) => c.name === "scoringLaps");
+  assert.ok(eventScoringLaps, "events.scoringLaps should exist: it is the default window");
+  assert.strictEqual(eventScoringLaps.dflt_value, "3");
+
+  // Dropped along with the old table if it is not recreated, and nothing would fail
+  // loudly afterwards -- an event would just quietly end up with two active sessions.
+  const indexes = db.prepare("PRAGMA index_list('sessions')").all();
+  assert.ok(
+    indexes.some((i) => i.name === "idx_sessions_active"),
+    "idx_sessions_active must be recreated after the table swap"
+  );
+
+  tmp.done(db);
+});
+
+// The whole chain, driven from a real pre-migration database rather than a fresh one: a
+// database stamped at version 19 upgrades, and its sessions keep who they are while their
+// scoring rules go (to the format, migration 39).
+test("a version-19 database upgrades, and its sessions keep their identity", () => {
+  const tmp = tempDb();
+
+  // Build the schema as it stood after migration 19, then let db.js run the rest over it.
+  //
+  // Only the tables the migrations under test read or rewrite are seeded. `results` is
+  // here because it is not optional: a database stamped at version 19 has necessarily
+  // run migration 1, which creates it, so a later migration is entitled to ALTER it
+  // (migration 21 does). Leaving it out made this fixture a schema no real database has
+  // ever had, and the chain failed on it. `judging_events` is here for the same reason,
+  // now that migration 29 (well past 19) ALTERs it too, and `lap_sectors` (migration 7),
+  // `speed_traps` and `pit_stops` (migration 9), which migration 67 clears.
+  const Database = require("better-sqlite3");
+  const seed = new Database(tmp.file);
+  seed.exec(`
+    CREATE TABLE events (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      name TEXT NOT NULL,
+      isActive INTEGER DEFAULT 0,
+      judgingEnabled INTEGER DEFAULT 0,
+      createdAt TEXT
+    );
+    CREATE TABLE results (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      pilotId INTEGER,
+      heatId INTEGER,
+      totalTime REAL,
+      bestLap REAL,
+      UNIQUE(pilotId, heatId)
+    );
+    -- pilots as migration 19 left them: migration 57 ALTERs it.
+    CREATE TABLE pilots (
+      id INTEGER PRIMARY KEY,
+      name TEXT,
+      code TEXT,
+      teamColor TEXT,
+      nickname TEXT,
+      teamName TEXT,
+      teamId INTEGER
+    );
+    -- Created well before migration 19: migration 58 clears rows from it.
+    CREATE TABLE pilot_aliases (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      normalizedNickname TEXT,
+      needsReview INTEGER DEFAULT 0
+    );
+    -- heats and laps as migration 19 left them: migrations 30-32 ALTER heats and build
+    -- views over laps, so a version-19 database necessarily has both.
+    CREATE TABLE heats (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      eventId INTEGER,
+      sessionId INTEGER,
+      heatNumber INTEGER,
+      label TEXT,
+      raceName TEXT,
+      roundName TEXT,
+      roundNumber INTEGER,
+      startedAt TEXT,
+      finishedAt TEXT
+    );
+    CREATE UNIQUE INDEX idx_heats_session_heat ON heats(sessionId, heatNumber);
+    CREATE TABLE laps (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      pilotId INTEGER,
+      heatId INTEGER,
+      lapTime REAL,
+      lapNumber INTEGER,
+      timestamp INTEGER
+    );
+    CREATE TABLE lap_sectors (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      lapId INTEGER NOT NULL,
+      sectorIndex INTEGER NOT NULL,
+      timeMs REAL,
+      display TEXT,
+      createdAt TEXT,
+      FOREIGN KEY(lapId) REFERENCES laps(id) ON DELETE CASCADE
+    );
+    CREATE TABLE speed_traps (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      pilotId INTEGER NOT NULL,
+      heatId INTEGER NOT NULL,
+      lapStart INTEGER,
+      lapFinish INTEGER,
+      trapNumber INTEGER,
+      speedKph REAL,
+      createdAt TEXT
+    );
+    CREATE TABLE pit_stops (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      pilotId INTEGER NOT NULL,
+      heatId INTEGER NOT NULL,
+      lapStart INTEGER,
+      lapFinish INTEGER,
+      stopNumber INTEGER,
+      timeMs REAL,
+      createdAt TEXT
+    );
+    CREATE TABLE judging_events (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      eventId INTEGER NOT NULL,
+      sessionId INTEGER,
+      pilotId INTEGER,
+      lapIdx INTEGER,
+      timestamp INTEGER,
+      reason TEXT,
+      severity TEXT,
+      status TEXT DEFAULT 'flagged',
+      createdBy TEXT,
+      createdAt TEXT,
+      updatedAt TEXT,
+      resolvedBy TEXT,
+      resolvedAt TEXT,
+      action TEXT,
+      reasonOverride TEXT,
+      note TEXT,
+      adjustmentsJson TEXT,
+      clipViewed INTEGER DEFAULT 0,
+      clipStatus TEXT,
+      clipPath TEXT,
+      clipError TEXT,
+      clipStartMs INTEGER,
+      clipEndMs INTEGER
+    );
+    CREATE TABLE sessions (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      eventId INTEGER NOT NULL,
+      name TEXT,
+      orderNumber INTEGER,
+      createdAt TEXT,
+      scoringMode TEXT,
+      raceType TEXT,
+      startType TEXT DEFAULT 'lap_only',
+      lapQuota INTEGER,
+      isActive INTEGER DEFAULT 0,
+      FOREIGN KEY(eventId) REFERENCES events(id) ON DELETE CASCADE,
+      UNIQUE(eventId, orderNumber)
+    );
+    INSERT INTO events (id, name, isActive) VALUES (1, 'Legacy Event', 1);
+    INSERT INTO sessions (id, eventId, name, orderNumber, scoringMode, raceType, startType, lapQuota, isActive)
+    VALUES
+      (1, 1, 'One',   1, 'fastest_1',     'individual', 'lap_only', NULL, 1),
+      (2, 1, 'Two',   2, 'fastest_2',     'individual', 'lap_only', NULL, 0),
+      (3, 1, 'Three', 3, 'fastest_3',     'team',       'lap_only', NULL, 0),
+      (4, 1, 'Final', 4, 'race_position', 'individual', 'heads_up', 3,    0);
+  `);
+  seed.pragma("user_version = 19");
+  seed.close();
+
+  const db = tmp.open();
+
+  const rows = db.prepare("SELECT * FROM sessions ORDER BY id").all();
+  assert.deepStrictEqual(rows.map((r) => [r.id, r.name]), [
+    [1, "One"],
+    [2, "Two"],
+    [3, "Three"],
+    [4, "Final"],
+  ]);
+  ["scoringMode", "startType", "lapQuota", "rankingMode", "scoringLaps", "raceDistance"].forEach((name) =>
+    assert.ok(!(name in rows[0]), `sessions.${name} is gone`)
+  );
+  assert.strictEqual(rows[2].raceType, "team", "raceType must not be lost in the rebuild");
+  assert.strictEqual(rows[0].isActive, 1, "the active session stays active");
+  assert.strictEqual(db.prepare("SELECT scoringLaps FROM events WHERE id = 1").get().scoringLaps, 3);
+
+  tmp.done(db);
+});
+
+// Migration 35 drops `laps.timestamp`. It was never a crossing time -- three writers put
+// three different things in it -- and no source can supply one, so the column went rather
+// than being renamed. The lap rows themselves must survive, and so must `v_laps`, which
+// named the column and therefore had to be rebuilt around it.
+test("migration 35 drops laps.timestamp and keeps the lap rows and v_laps", () => {
+  const tmp = tempDb();
+
+  // A version-34 database: `laps` still has the column, and the pre-35 view names it.
+  const seed = tmp.at(34);
+  seed.exec(`
+    INSERT INTO events (id, name) VALUES (901, 'Laps');
+    INSERT INTO heats (id, eventId, label) VALUES (3, 901, 'Heat 1');
+    INSERT INTO pilots (id, name, code) VALUES (7, 'Pilot 7', 'P7');
+    INSERT INTO laps (id, pilotId, heatId, lapTime, lapNumber, timestamp) VALUES
+      (1, 7, 3, 34.5, 1, 1700000000000),
+      (2, 7, 3, 33.9, 2, 1700000000000);
+    -- Points at laps.id, which is why migration 35 drops the column instead of rebuilding
+    -- the table: a rebuild would have to preserve these ids by hand.
+    INSERT INTO lap_sectors (lapId, sectorIndex, timeMs) VALUES (2, 1, 11000);
+  `);
+  seed.close();
+
+  const db = tmp.open();
+
+  const lapCols = db.prepare("PRAGMA table_info('laps')").all().map((c) => c.name);
+  assert.strictEqual(lapCols.includes("timestamp"), false, "laps.timestamp should be dropped");
+  assert.deepStrictEqual(lapCols, ["id", "pilotId", "heatId", "lapTime", "lapNumber"]);
+
+  const laps = db.prepare("SELECT id, lapNumber, lapTime FROM laps ORDER BY lapNumber").all();
+  assert.deepStrictEqual(
+    laps,
+    [
+      { id: 1, lapNumber: 1, lapTime: 34.5 },
+      { id: 2, lapNumber: 2, lapTime: 33.9 },
+    ],
+    "lap rows and their ids must survive the drop"
+  );
+
+  // The view had to be recreated, so prove it both exists and no longer names the column.
+  const viewRows = db.prepare("SELECT lapNumber FROM v_laps ORDER BY lapNumber").all();
+  assert.deepStrictEqual(viewRows.map((r) => r.lapNumber), [1, 2]);
+  const viewSql = db
+    .prepare("SELECT sql FROM sqlite_master WHERE type='view' AND name='v_laps'")
+    .get().sql;
+  assert.strictEqual(/timestamp/.test(viewSql), false, "v_laps should not reference timestamp");
+
+  assert.strictEqual(
+    db.prepare("SELECT lapId FROM lap_sectors").get().lapId,
+    2,
+    "lap_sectors must still point at the same lap"
+  );
+
+  tmp.done(db);
+});
+
+// Migration 29 replaces the per-incident clip pipeline with one continuous recording per
+// race: a new race_recordings table, plus judging_events getting a pointer into it.
+test("migration 29 creates race_recordings and links judging_events to it", () => {
+  const tmp = tempDb();
+  const db = tmp.open();
+
+  const recordingsTable = db
+    .prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='race_recordings'")
+    .get();
+  assert.ok(recordingsTable, "race_recordings table should be created");
+
+  const recordingCols = db.prepare("PRAGMA table_info('race_recordings')").all().map((c) => c.name);
+  ["eventId", "sessionId", "roundLabel", "heatLabel", "startedAtMs", "endedAtMs", "fileName", "filePath", "status", "hadAbort", "errorMessage"].forEach(
+    (name) => assert.ok(recordingCols.includes(name), `race_recordings.${name} should exist`)
+  );
+
+  const judgingCols = db.prepare("PRAGMA table_info('judging_events')").all().map((c) => c.name);
+  assert.ok(judgingCols.includes("recordingId"), "judging_events.recordingId should exist");
+  assert.ok(judgingCols.includes("markerOffsetMs"), "judging_events.markerOffsetMs should exist");
+  // The old clip columns are left in place, unused -- dropping them was judged unnecessary
+  // risk for a purely additive change (see the migration's comment).
+  assert.ok(judgingCols.includes("clipStatus"), "old clipStatus column should survive, unused");
+
+  tmp.done(db);
+});
+
+// Migration 43: saved laps follow the feed, so the live detector's flags waiting on a human
+// are applied as the feed would have applied them, and every automatic flag goes. Seeded at
+// version 42 with the four flags the working database held on the 2026 Northern European
+// Regional Finals.
+test("migration 43 applies the waiting feed flags and logs them", () => {
+  const tmp = tempDb();
+  const seed = tmp.at(42);
+  seed.exec(`
+    INSERT INTO events (id, name) VALUES (901, 'NERF');
+    INSERT INTO heats (id, eventId, label) VALUES (901, 901, 'Heat 3/6');
+    INSERT INTO pilots (id, name, code) VALUES (68, 'BigSplash', 'BSQ');
+    INSERT INTO laps (id, pilotId, heatId, lapTime, lapNumber) VALUES
+      (1, 68, 901, 13.843968, 1), (2, 68, 901, 31.891968, 2), (3, 68, 901, 27.798016, 3), (4, 68, 901, 28.537856, 4);
+    INSERT INTO lap_sectors (lapId, sectorIndex, timeMs) VALUES (4, 1, 9000);
+    INSERT INTO lap_corrections (heatId, pilotId, lapNumber, action, lapTimeMs, source, status, createdAt) VALUES
+      (901, 68, 1, 'retime', 45736, 'feed_diff', 'pending', '2026-09-19T16:59:30.094Z'),
+      (901, 68, 2, 'retime', 27798, 'feed_diff', 'pending', '2026-09-19T16:59:30.101Z'),
+      (901, 68, 3, 'retime', 28538, 'feed_diff', 'pending', '2026-09-19T16:59:30.106Z'),
+      (901, 68, 4, 'void', NULL, 'feed_diff', 'pending', '2026-09-19T16:59:30.111Z'),
+      (901, 68, NULL, 'review', NULL, 'feed_diff', 'pending', '2026-09-19T16:59:31.000Z'),
+      (901, 68, 1, 'retime', 99999, 'feed_diff', 'dismissed', '2026-09-19T16:59:32.000Z'),
+      (901, 68, NULL, 'dns', NULL, 'operator', 'applied', '2026-09-19T17:00:00.000Z');
+  `);
+  seed.close();
+
+  const db = tmp.at(43);
+
+  assert.deepStrictEqual(
+    db.prepare("SELECT lapNumber, lapTime FROM laps ORDER BY lapNumber").all(),
+    [
+      { lapNumber: 1, lapTime: 45.736 },
+      { lapNumber: 2, lapTime: 27.798 },
+      { lapNumber: 3, lapTime: 28.538 },
+    ],
+    "the laps are the feed's final ones; the dismissed retime is not applied"
+  );
+  assert.strictEqual(db.prepare("SELECT COUNT(*) AS n FROM lap_sectors").get().n, 0, "the dropped lap's sectors go");
+  assert.deepStrictEqual(
+    db.prepare("SELECT lapNumber, fromMs, toMs, changedAt FROM feed_lap_changes ORDER BY id").all(),
+    [
+      { lapNumber: 1, fromMs: 13844, toMs: 45736, changedAt: "2026-09-19T16:59:30.094Z" },
+      { lapNumber: 2, fromMs: 31892, toMs: 27798, changedAt: "2026-09-19T16:59:30.101Z" },
+      { lapNumber: 3, fromMs: 27798, toMs: 28538, changedAt: "2026-09-19T16:59:30.106Z" },
+      { lapNumber: 4, fromMs: 28538, toMs: null, changedAt: "2026-09-19T16:59:30.111Z" },
+    ]
+  );
+  assert.deepStrictEqual(
+    db.prepare("SELECT action, source FROM lap_corrections").all(),
+    [{ action: "dns", source: "operator" }],
+    "an operator's correction stays; every automatic flag goes"
+  );
+
+  tmp.done(db);
+});
+
+// Migration 44: each heat's official result becomes its first version, and where it came
+// from moves off the rows onto that version.
+test("migration 44 makes each held official result a version", () => {
+  const tmp = tempDb();
+  const seed = tmp.at(43);
+  seed.exec(`
+    INSERT INTO events (id, name) VALUES (901, 'Versions');
+    INSERT INTO heats (id, eventId, label) VALUES (901, 901, 'Heat 1/2'), (902, 901, 'Heat 2/2');
+    INSERT INTO pilots (id, name, code) VALUES (68, 'BigSplash', 'BSQ');
+    INSERT INTO laps (pilotId, heatId, lapTime, lapNumber) VALUES (68, 901, 31.0, 1), (68, 902, 30.5, 1);
+    INSERT INTO official_results (id, heatId, pilotId, scoredLaps, source, targetId, snapshotId, updatedAt)
+      VALUES (1, 901, 68, 1, 'scrape', 7, 11, '2026-09-30T10:00:00.000Z');
+    INSERT INTO official_laps (resultId, heatId, lapNumber, lapTime) VALUES (1, 901, 1, 29.9);
+  `);
+  seed.close();
+  // Only as far as 44: migration 65 later moves versions from heats onto slots.
+  const db = tmp.at(44);
+
+  assert.deepStrictEqual(
+    db.prepare("SELECT heatId, source, targetId, snapshotId, savedAt FROM result_versions").all(),
+    [{ heatId: 901, source: "scrape", targetId: 7, snapshotId: 11, savedAt: "2026-09-30T10:00:00.000Z" }],
+    "one version per heat with a result, none for a heat on the feed"
+  );
+  const cols = db.prepare("PRAGMA table_info('official_results')").all().map((c) => c.name);
+  ["source", "targetId", "snapshotId", "updatedAt"].forEach((name) =>
+    assert.ok(!cols.includes(name), `official_results.${name} moved to the version`)
+  );
+  assert.deepStrictEqual(
+    db.prepare("SELECT heatId, lapTime FROM v_laps ORDER BY heatId").all(),
+    [
+      { heatId: 901, lapTime: 29.9 },
+      { heatId: 902, lapTime: 30.5 },
+    ],
+    "the official heat reads its version's laps, the other its live ones"
+  );
+
+  tmp.done(db);
+});
+
+// Migration 45: "did not start" moves onto the result's rows and the corrections overlay goes.
+// A heat on the feed with corrections becomes a typed-in version of what they amounted to; a
+// heat with an official result keeps it, since its corrections never counted.
+test("migration 45 turns corrections into a typed-in version, and drops them", () => {
+  const tmp = tempDb();
+  const seed = tmp.at(44);
+  seed.exec(`
+    INSERT INTO events (id, name) VALUES (901, 'DNS');
+    INSERT INTO heats (id, eventId, label) VALUES (901, 901, 'D1 Mains'), (902, 901, 'D2 Mains');
+    INSERT INTO pilots (id, name, code) VALUES (76, 'SamNav', 'DAV'), (77, 'Ace', 'ACE'), (78, 'Bee', 'BEE');
+    INSERT INTO results (pilotId, heatId, scoredLaps, feedPosition) VALUES (76, 901, 0, 3), (77, 901, 3, 1), (78, 901, 2, 2);
+    INSERT INTO laps (pilotId, heatId, lapTime, lapNumber) VALUES
+      (77, 901, 30.0, 1), (77, 901, 31.0, 2), (78, 901, 32.0, 1), (78, 901, 12.0, 2);
+    INSERT INTO lap_corrections (heatId, pilotId, lapNumber, action, lapTimeMs, source, status, createdAt) VALUES
+      (901, 76, NULL, 'dns', NULL, 'operator', 'applied', '2026-09-30T18:23:11.340Z'),
+      (901, 78, 2, 'void', NULL, 'operator', 'applied', '2026-09-30T18:24:00.000Z'),
+      (902, 76, NULL, 'dns', NULL, 'operator', 'applied', '2026-09-30T18:25:00.000Z');
+    INSERT INTO result_versions (id, heatId, source, savedAt) VALUES (1, 902, 'scrape', '2026-09-30T10:00:00.000Z');
+    INSERT INTO official_results (heatId, versionId, pilotId, scoredLaps) VALUES (902, 1, 76, 2);
+  `);
+  seed.close();
+  // Only as far as 45: migration 65 later moves versions from heats onto slots.
+  const db = tmp.at(45);
+
+  assert.deepStrictEqual(
+    db.prepare("SELECT heatId, source, savedAt FROM result_versions ORDER BY id").all(),
+    [
+      { heatId: 902, source: "scrape", savedAt: "2026-09-30T10:00:00.000Z" },
+      { heatId: 901, source: "manual", savedAt: "2026-09-30T18:24:00.000Z" },
+    ],
+    "a typed-in version for the feed heat, saved when its last correction was"
+  );
+  const rows = db
+    .prepare("SELECT id, pilotId, didNotStart, scoredLaps FROM official_results WHERE heatId = 901 ORDER BY pilotId")
+    .all()
+    .map(({ id, ...row }) => ({
+      ...row,
+      laps: db.prepare("SELECT lapTime FROM official_laps WHERE resultId = ? ORDER BY lapNumber").all(id).map((l) => l.lapTime),
+    }));
+  assert.deepStrictEqual(rows, [
+    { pilotId: 76, didNotStart: 1, scoredLaps: 0, laps: [] },
+    { pilotId: 77, didNotStart: 0, scoredLaps: 3, laps: [30, 31, null] },
+    { pilotId: 78, didNotStart: 0, scoredLaps: 1, laps: [32] },
+  ], "the DNS marked, the void applied, and the feed's credited lap kept for a pilot no correction touched");
+  assert.strictEqual(db.prepare("SELECT didNotStart FROM v_results WHERE heatId = 901 AND pilotId = 76").get().didNotStart, 1);
+  assert.strictEqual(
+    db.prepare("SELECT name FROM sqlite_master WHERE name IN ('lap_corrections', 'v_corrections')").all().length,
+    0,
+    "the corrections table and its view are gone"
+  );
+
+  tmp.done(db);
+});
+
+// Migration 46: judging moves from an event-wide switch to the format's groups. An event that
+// had it on keeps it, as advisory on every group of its current format.
+test("migration 46 moves an event's judging switch onto its format's groups", () => {
+  const tmp = tempDb();
+  const seed = tmp.at(45);
+  const graph = (judging) =>
+    JSON.stringify({
+      nodes: {
+        q: { id: "q", type: "rankingGroup", ...(judging ? { judging } : {}) },
+        b: { id: "b", type: "nodeGroup" },
+        board: { id: "board", type: "board" },
+      },
+      frames: [],
+    });
+  seed.prepare("INSERT INTO events (id, name, judgingEnabled) VALUES (901, 'On', 1), (902, 'Off', 0), (903, 'On, no format', 1)").run();
+  const addVersion = seed.prepare("INSERT INTO format_versions (eventId, version, graph) VALUES (?, ?, ?)");
+  addVersion.run(901, 1, graph(null));
+  addVersion.run(901, 2, graph("judged"));
+  addVersion.run(902, 1, graph(null));
+  seed.close();
+  const db = tmp.open();
+
+  const nodesOf = (eventId, version) =>
+    JSON.parse(db.prepare("SELECT graph FROM format_versions WHERE eventId = ? AND version = ?").get(eventId, version).graph).nodes;
+  assert.deepStrictEqual(
+    [nodesOf(901, 2).q.judging, nodesOf(901, 2).b.judging, nodesOf(901, 2).board.judging],
+    ["judged", "advisory", undefined],
+    "the current version's groups: a mode already set stays, the rest become advisory"
+  );
+  assert.strictEqual(nodesOf(901, 1).q.judging, undefined, "an older version is history, and stays as it was");
+  assert.strictEqual(nodesOf(902, 1).q.judging, undefined, "an event with judging off is unchanged");
+  const cols = db.prepare("PRAGMA table_info('events')").all().map((c) => c.name);
+  assert.ok(!cols.includes("judgingEnabled"), "events.judgingEnabled is gone");
+
+  tmp.done(db);
+});
+
+test("migration 48 drops the lap edits' columns, and their flags read upheld", () => {
+  const tmp = tempDb();
+  const seed = tmp.at(47);
+  seed.prepare("INSERT INTO events (id, name) VALUES (901, 'Judged')").run();
+  const flag = seed.prepare("INSERT INTO judging_events (eventId, status, action, note) VALUES (901, ?, ?, ?)");
+  flag.run("invalidated", "invalidateLap", "Lap 2 invalidated");
+  flag.run("upheld", "invalidateLap", null);
+  flag.run("rejected", "rejectFlag", null);
+  flag.run("flagged", null, null);
+  seed.close();
+  const db = tmp.open();
+
+  assert.deepStrictEqual(
+    db.prepare("SELECT status, note FROM judging_events ORDER BY id").all().map((r) => [r.status, r.note]),
+    [
+      ["upheld", "Lap 2 invalidated"],
+      ["upheld", null],
+      ["rejected", null],
+      ["flagged", null],
+    ]
+  );
+  const cols = db.prepare("PRAGMA table_info('judging_events')").all().map((c) => c.name);
+  ["action", "reasonOverride", "adjustmentsJson"].forEach((col) => assert.ok(!cols.includes(col), `${col} is gone`));
+
+  tmp.done(db);
+});
+
+// Migration 52: a ranking group's `runs` becomes `repeats`, in every saved version and template.
+test("migration 52 renames a ranking group's runs to repeats everywhere it is saved", () => {
+  const tmp = tempDb();
+  const seed = tmp.at(51);
+  const graph = JSON.stringify({
+    nodes: {
+      q: { id: "q", type: "rankingGroup", runs: "open" },
+      a: { id: "a", type: "rankingGroup", runs: 3 },
+      board: { id: "board", type: "board" },
+    },
+    frames: [],
+  });
+  seed.prepare("INSERT INTO events (id, name) VALUES (911, 'Renamed')").run();
+  seed.prepare("INSERT INTO format_versions (eventId, version, graph) VALUES (911, 1, ?), (911, 2, ?)").run(graph, graph);
+  seed.prepare("INSERT INTO format_templates (name, graph) VALUES ('Old', ?)").run(graph);
+  seed.close();
+  const db = tmp.open();
+
+  const graphs = [
+    ...db.prepare("SELECT graph FROM format_versions WHERE eventId = 911").all(),
+    ...db.prepare("SELECT graph FROM format_templates WHERE name = 'Old'").all(),
+  ].map((row) => JSON.parse(row.graph).nodes);
+  assert.strictEqual(graphs.length, 3);
+  graphs.forEach((nodes) => {
+    assert.deepStrictEqual([nodes.q.repeats, nodes.a.repeats], ["open", 3]);
+    assert.ok(!("runs" in nodes.q) && !("runs" in nodes.a), "the old name is gone");
+    assert.deepStrictEqual(nodes.board, { id: "board", type: "board" });
+  });
+
+  tmp.done(db);
+});
+
+// Migration 53: a track's sector timers were "gates", which are the obstacles on a track.
+test("migration 53 keeps a track's sector timers under their new name", () => {
+  const tmp = tempDb();
+  const seed = tmp.at(52);
+  seed.prepare("INSERT INTO events (id, name) VALUES (912, 'Timed')").run();
+  seed.prepare("INSERT INTO event_tracks (eventId, pointsJson, gatesJson, aspect) VALUES (912, '[]', '[[0.5,0.2]]', 1.5)").run();
+  seed.close();
+  const db = tmp.open();
+
+  assert.strictEqual(db.prepare("SELECT sectorTimersJson FROM event_tracks WHERE eventId = 912").get().sectorTimersJson, "[[0.5,0.2]]");
+  const cols = db.prepare("PRAGMA table_info('event_tracks')").all().map((c) => c.name);
+  assert.ok(!cols.includes("gatesJson"), "the old name is gone");
+
+  tmp.done(db);
+});
+
+// Migration 54: a bracket says whether it is double elimination; every saved one was.
+test("migration 54 marks every saved bracket as double elimination without a small final", () => {
+  const tmp = tempDb();
+  const seed = tmp.at(53);
+  const graph = JSON.stringify({
+    nodes: {
+      bracket: { id: "bracket", type: "nodeGroup", bracket: "fai16", final: "single" },
+      "bracket.R1": { id: "bracket.R1", type: "rankingGroup", parent: "bracket" },
+    },
+    frames: [],
+  });
+  seed.prepare("INSERT INTO events (id, name) VALUES (913, 'Bracketed')").run();
+  seed.prepare("INSERT INTO format_versions (eventId, version, graph) VALUES (913, 1, ?)").run(graph);
+  seed.prepare("INSERT INTO format_templates (name, graph) VALUES ('Bracketed', ?)").run(graph);
+  seed.close();
+  // Only as far as its own migration, as a later one may change the same nodes.
+  const db = tmp.at(54);
+
+  const graphs = [
+    db.prepare("SELECT graph FROM format_versions WHERE eventId = 913").get(),
+    db.prepare("SELECT graph FROM format_templates WHERE name = 'Bracketed'").get(),
+  ].map((row) => JSON.parse(row.graph).nodes);
+  graphs.forEach((nodes) => {
+    assert.deepStrictEqual(nodes.bracket, { id: "bracket", type: "nodeGroup", bracket: "fai16", final: "single", doubleElimination: true, smallFinal: false });
+    assert.deepStrictEqual(nodes["bracket.R1"], { id: "bracket.R1", type: "rankingGroup", parent: "bracket" });
+  });
+
+  tmp.done(db);
+});
+
+// Migration 55: the race commentary's log, kept with its event and gone with it.
+test("migration 55 adds the commentary log, whose lines go when their event is deleted", () => {
+  const tmp = tempDb();
+  const seed = tmp.at(54);
+  seed.prepare("INSERT INTO events (id, name) VALUES (914, 'Commentated')").run();
+  seed.close();
+  const db = tmp.open();
+
+  db.prepare("INSERT INTO commentary_lines (eventId, atMs, kind, text, valuesJson) VALUES (914, 1, 'race-start', 'We are racing', '{}')").run();
+  db.prepare("DELETE FROM events WHERE id = 914").run();
+  assert.strictEqual(db.prepare("SELECT COUNT(*) AS n FROM commentary_lines").get().n, 0);
+
+  tmp.done(db);
+});
+
+// Migration 56: each commentary line as it is said; a line written before keeps its text.
+test("migration 56 gives each commentary line its spoken words, its text for a line already written", () => {
+  const tmp = tempDb();
+  const seed = tmp.at(55);
+  seed.prepare("INSERT INTO events (id, name) VALUES (915, 'Spoken')").run();
+  seed.prepare("INSERT INTO commentary_lines (eventId, atMs, kind, text, valuesJson) VALUES (915, 1, 'winner', 'Moxie_FPV wins it, 1:30.4', '{}')").run();
+  seed.close();
+  const db = tmp.open();
+
+  assert.deepStrictEqual(db.prepare("SELECT text, spoken FROM commentary_lines").get(), { text: "Moxie_FPV wins it, 1:30.4", spoken: "Moxie_FPV wins it, 1:30.4" });
+
+  tmp.done(db);
+});
+
+// Migration 57: a pilot's "say it as", none to begin with.
+test("migration 57 gives pilots a spoken name, empty for those already there", () => {
+  const tmp = tempDb();
+  const seed = tmp.at(56);
+  seed.prepare("INSERT INTO pilots (id, name) VALUES (916, 'SuPeRNoVa')").run();
+  seed.close();
+  const db = tmp.open();
+
+  assert.strictEqual(db.prepare("SELECT spokenName FROM pilots WHERE id = 916").get().spokenName, null);
+
+  tmp.done(db);
+});
+
+// Migration 58: aliases left waiting on review for a nickname a pilot already has.
+test("migration 58 clears only the aliases waiting on a nickname a pilot has", () => {
+  const tmp = tempDb();
+  const seed = tmp.at(57);
+  seed.prepare("INSERT INTO pilots (id, name, nickname) VALUES (917, 'Mock', 'Pilot 1'), (918, 'Real', 'Real One'), (919, 'None', NULL)").run();
+  const alias = seed.prepare("INSERT INTO pilot_aliases (pilotId, rawNickname, normalizedNickname, matchedBy, needsReview) VALUES (?, ?, ?, ?, ?)");
+  alias.run(null, "Pilot 1", "pilot 1", "mock-unmatched", 1);
+  alias.run(null, "Team Tempest", "team tempest", "unmatched", 1);
+  alias.run(918, "Real One", "real one", "manual", 0);
+  seed.close();
+  const db = tmp.open();
+
+  assert.deepStrictEqual(db.prepare("SELECT rawNickname FROM pilot_aliases ORDER BY id").all().map((a) => a.rawNickname), ["Team Tempest", "Real One"]);
+
+  tmp.done(db);
+});
+
+// Migration 60: the Format page's new words reach the formats, templates and locks already saved.
+// A format saved both ways a migration has to reach, an event's version and a template. Returns
+// the event's id.
+function saveFormat(seed, graph) {
+  const event = seed.prepare("INSERT INTO events (name) VALUES ('E')").run().lastInsertRowid;
+  seed.prepare("INSERT INTO format_versions (eventId, version, graph) VALUES (?, 1, ?)").run(event, graph);
+  seed.prepare("INSERT INTO format_templates (name, graph) VALUES ('T', ?)").run(graph);
+  return event;
+}
+
+// The nodes of what saveFormat saved, as the migrations left them: the version's, then the template's.
+const savedNodes = (db) =>
+  [db.prepare("SELECT graph FROM format_versions").get(), db.prepare("SELECT graph FROM format_templates WHERE name = 'T'").get()].map((row) => JSON.parse(row.graph).nodes);
+
+test("migration 60 renames draws, pooled rankings, a bracket's distance and hand locks", () => {
+  const tmp = tempDb();
+  const seed = tmp.at(59);
+  const graph = JSON.stringify({
+    nodes: {
+      d: { id: "d", type: "heatGenerator", title: "Heat generator 2", pattern: "snake" },
+      own: { id: "own", type: "heatGenerator", title: "Qualifying draw", pattern: "hand" },
+      m: { id: "m", type: "merged", title: "Merged ranking", combine: "best" },
+      b: { id: "b", type: "nodeGroup", bracket: "fai16", laps: 4 },
+      g: { id: "g", type: "rankingGroup", title: "Merged in name only", raceDistance: 3 },
+    },
+    frames: [],
+  });
+  const event = saveFormat(seed, graph);
+  const lock = seed.prepare("INSERT INTO lineup_locks (eventId, nodeId, lineupIndex, pilotIds, reason, keptSignature) VALUES (?, ?, ?, '[1,2]', ?, ?)");
+  lock.run(event, "g", 0, "confirmed", "sig");
+  lock.run(event, "g", 1, "raced", null);
+  seed.close();
+
+  // Only as far as its own migration, as a later one may change the same nodes.
+  const db = tmp.at(60);
+  savedNodes(db).forEach((nodes) => {
+    assert.deepStrictEqual(nodes.d, { id: "d", type: "draw", title: "Draw 2", seeding: "snake" });
+    assert.deepStrictEqual(nodes.own, { id: "own", type: "draw", title: "Qualifying draw", seeding: "hand" });
+    assert.deepStrictEqual(nodes.m, { id: "m", type: "pooled", title: "Pooled ranking", combine: "best" });
+    assert.deepStrictEqual(nodes.b, { id: "b", type: "nodeGroup", bracket: "fai16", raceDistance: 4 });
+    assert.deepStrictEqual(nodes.g, { id: "g", type: "rankingGroup", title: "Merged in name only", raceDistance: 3 });
+  });
+  assert.deepStrictEqual(
+    db.prepare("SELECT lineupIndex, reason, keptSignature FROM lineup_locks ORDER BY lineupIndex").all(),
+    [{ lineupIndex: 0, reason: "hand", keptSignature: "sig" }, { lineupIndex: 1, reason: "raced", keptSignature: null }]
+  );
+  assert.throws(() => db.prepare("UPDATE lineup_locks SET reason = 'confirmed'").run(), /CHECK/);
+  tmp.done(db);
+});
+
+test("migration 61 wires each Standings node's qualifying ranking in from what fed its draw", () => {
+  const tmp = tempDb();
+  const seed = tmp.at(60);
+  const r0 = [{ node: "q", out: "rank" }];
+  const graph = JSON.stringify({
+    nodes: {
+      q: { id: "q", type: "rankingGroup" },
+      d: { id: "d", type: "draw", ins: { in: [{ node: "q", out: "top" }] } },
+      unfed: { id: "unfed", type: "draw" },
+      b: { id: "b", type: "nodeGroup", ins: { in: [{ node: "q", out: "rank" }] } },
+      "b.in": { id: "b.in", type: "groupInput", parent: "b" },
+      "b.seeding": { id: "b.seeding", type: "draw", parent: "b", ins: { in: [{ node: "b.in", out: "seeds" }] } },
+      plain: { id: "plain", type: "standings", seedFrom: "d", ins: { r0 } },
+      inner: { id: "inner", type: "standings", parent: "b", seedFrom: "b.seeding" },
+      outer: { id: "outer", type: "standings", seedFrom: "b.seeding" },
+      blank: { id: "blank", type: "standings", seedFrom: null, ins: { r0 } },
+      nothing: { id: "nothing", type: "standings", seedFrom: "unfed" },
+      untouched: { id: "untouched", type: "standings", ins: { r0 } },
+    },
+    frames: [],
+  });
+  saveFormat(seed, graph);
+  seed.close();
+
+  const db = tmp.open();
+  savedNodes(db).forEach((nodes) => {
+    assert.deepStrictEqual(nodes.plain, { id: "plain", type: "standings", ins: { r0, qualifying: [{ node: "q", out: "top" }] } });
+    assert.deepStrictEqual(nodes.inner.ins, { qualifying: [{ node: "b.in", out: "seeds" }] }, "inside the bracket, from its Group Input");
+    assert.deepStrictEqual(nodes.outer.ins, { qualifying: [{ node: "q", out: "rank" }] }, "outside the bracket, from what feeds it");
+    assert.deepStrictEqual(nodes.blank, { id: "blank", type: "standings", ins: { r0 } });
+    assert.deepStrictEqual(nodes.nothing, { id: "nothing", type: "standings" });
+    assert.deepStrictEqual(nodes.untouched, { id: "untouched", type: "standings", ins: { r0 } });
+  });
+  db.close();
+});
+
+test("migration 63 keeps only ranking groups, brackets and draws in a session", () => {
+  const tmp = tempDb();
+  const seed = tmp.at(62);
+  const running = { order: "linear", sequence: ["g"] };
+  const graph = JSON.stringify({
+    nodes: {
+      g: { id: "g", type: "rankingGroup" },
+      d: { id: "d", type: "draw" },
+      s: { id: "s", type: "standings" },
+      b: { id: "b", type: "board" },
+      r: { id: "r", type: "reroute" },
+    },
+    frames: [{ id: "f", sessionId: 1, nodes: ["d", "g", "s", "b", "r"], running }],
+  });
+  saveFormat(seed, graph);
+  seed.close();
+
+  const db = tmp.open();
+  [db.prepare("SELECT graph FROM format_versions").get(), db.prepare("SELECT graph FROM format_templates WHERE name = 'T'").get()].forEach((row) => {
+    const saved = JSON.parse(row.graph);
+    assert.deepStrictEqual(saved.frames, [{ id: "f", sessionId: 1, nodes: ["d", "g"], running }]);
+    assert.ok(saved.nodes.s && saved.nodes.b && saved.nodes.r, "the nodes stay, out of the session");
+  });
+  db.close();
+});
+
+test("migration 62 makes a Standings node's rows tiers, and the rows of Combined points and Pooled rankings rankings", () => {
+  const tmp = tempDb();
+  const seed = tmp.at(61);
+  const q = [{ node: "q", out: "rank" }];
+  const graph = JSON.stringify({
+    nodes: {
+      s: { id: "s", type: "standings", rows: [{ label: "Row 1", elim: false }, { label: "A Final", elim: true }], ins: { r0: q, r1: q, qualifying: q } },
+      p: { id: "p", type: "points", rows: [{ label: "Row 2", points: [3] }], ins: { r0: q } },
+      m: { id: "m", type: "pooled", rows: [{ label: "Saturday" }], ins: { r0: q } },
+      g: { id: "g", type: "rankingGroup", ins: { lu0: q } },
+    },
+    frames: [],
+  });
+  saveFormat(seed, graph);
+  seed.close();
+
+  // Only as far as its own migration, as a later one may change the same nodes.
+  const db = tmp.at(62);
+  savedNodes(db).forEach((nodes) => {
+    assert.deepStrictEqual(nodes.s, { id: "s", type: "standings", tiers: [{ label: "Tier 1", elim: false }, { label: "A Final", elim: true }], ins: { t0: q, t1: q, qualifying: q } });
+    assert.deepStrictEqual(nodes.p, { id: "p", type: "points", rankings: [{ label: "Ranking 2", points: [3] }], ins: { r0: q } });
+    assert.deepStrictEqual(nodes.m, { id: "m", type: "pooled", rankings: [{ label: "Saturday" }], ins: { r0: q } });
+    assert.deepStrictEqual(nodes.g, { id: "g", type: "rankingGroup", ins: { lu0: q } });
+  });
+  db.close();
+});
+
+// Migration 65: saved results and results-site pages move from the race onto the slot it fills;
+// a race keeps only the feed's record. A version on a race in no slot has nowhere to go.
+test("migration 65 moves saved results and site pages onto the slot each race fills", () => {
+  const tmp = tempDb();
+  const seed = tmp.at(64);
+  seed.exec(`
+    INSERT INTO events (id, name) VALUES (901, 'Slots');
+    INSERT INTO sessions (id, eventId, name, orderNumber) VALUES (901, 901, 'Quals', 1);
+    INSERT INTO heats (id, eventId, sessionId, label) VALUES (901, 901, 901, 'Heat 1'), (902, 901, 901, 'Heat 2');
+    INSERT INTO pilots (id, name, code) VALUES (68, 'BigSplash', 'BSQ');
+    INSERT INTO laps (pilotId, heatId, lapTime, lapNumber) VALUES (68, 901, 31.0, 1), (68, 902, 30.5, 1);
+    INSERT INTO slots (eventId, slotKey, heatId, seq) VALUES (901, 'q:1:0', 901, 1);
+    INSERT INTO result_versions (id, heatId, source, savedAt) VALUES
+      (1, 901, 'scrape', '2026-09-30T10:00:00.000Z'), (2, 902, 'manual', '2026-09-30T11:00:00.000Z');
+    INSERT INTO official_results (id, heatId, versionId, pilotId, scoredLaps) VALUES (1, 901, 1, 68, 1), (2, 902, 2, 68, 1);
+    INSERT INTO official_laps (resultId, heatId, lapNumber, lapTime) VALUES (1, 901, 1, 29.9), (2, 902, 1, 28.0);
+    INSERT INTO scrape_targets (id, eventId, url, kind, heatId, matchedBy) VALUES
+      (1, 901, 'https://x/1', 'race_result', 901, 'key'), (2, 901, 'https://x/2', 'race_result', 902, 'operator');
+  `);
+  seed.close();
+  const db = tmp.at(65);
+
+  assert.deepStrictEqual(
+    db.prepare("SELECT id, eventId, slotKey, source FROM result_versions").all(),
+    [{ id: 1, eventId: 901, slotKey: "q:1:0", source: "scrape" }],
+    "the slotted race's version is its slot's; the other race's had no slot to go to"
+  );
+  assert.deepStrictEqual(db.prepare("SELECT versionId FROM official_results").all(), [{ versionId: 1 }]);
+  assert.deepStrictEqual(
+    db.prepare("SELECT id, slotKey, matchedBy FROM scrape_targets ORDER BY id").all(),
+    [
+      { id: 1, slotKey: "q:1:0", matchedBy: "key" },
+      { id: 2, slotKey: null, matchedBy: null },
+    ],
+    "a page bound to a race in no slot is left unbound"
+  );
+  assert.deepStrictEqual(
+    db.prepare("SELECT heatId, lapTime FROM v_laps ORDER BY heatId").all(),
+    [
+      { heatId: 901, lapTime: 29.9 },
+      { heatId: 902, lapTime: 30.5 },
+    ],
+    "the slotted race reads its slot's saved laps, the other its feed record"
+  );
+  ["result_versions", "official_results", "official_laps", "scrape_targets"].forEach((table) =>
+    assert.ok(
+      !db.prepare(`PRAGMA table_info('${table}')`).all().some((c) => c.name === "heatId"),
+      `${table} no longer names a race`
+    )
+  );
+  tmp.done(db);
+});
+
+test("migration 67 removes the races made only to hold a site result, and their slots keep it", () => {
+  const tmp = tempDb();
+  const seed = tmp.at(66);
+  seed.exec(`
+    INSERT INTO events (id, name) VALUES (911, 'Site fills');
+    INSERT INTO sessions (id, eventId, name, orderNumber) VALUES (911, 911, 'Quals', 1);
+    INSERT INTO heats (id, eventId, sessionId, label, source) VALUES (911, 911, 911, 'Heat 1', 'scrape'), (912, 911, 911, 'Heat 2', 'feed');
+    INSERT INTO pilots (id, name, code) VALUES (68, 'BigSplash', 'BSQ');
+    INSERT INTO laps (id, pilotId, heatId, lapTime, lapNumber) VALUES (911, 68, 911, 29.9, 1), (912, 68, 912, 30.5, 1);
+    INSERT INTO lap_sectors (lapId, sectorIndex, timeMs) VALUES (911, 1, 9900);
+    INSERT INTO results (pilotId, heatId, scoredLaps) VALUES (68, 911, 1), (68, 912, 1);
+    INSERT INTO slots (eventId, slotKey, heatId, seq) VALUES (911, 'q:1:0', 911, 1), (911, 'q:1:1', 912, 2);
+    INSERT INTO result_versions (id, eventId, slotKey, source, savedAt) VALUES (1, 911, 'q:1:0', 'scrape', '2026-09-30T10:00:00.000Z');
+    INSERT INTO official_results (id, versionId, pilotId, scoredLaps) VALUES (1, 1, 68, 1);
+    INSERT INTO official_laps (resultId, lapNumber, lapTime) VALUES (1, 1, 29.9);
+    INSERT INTO scrape_targets (id, eventId, url, kind, slotKey, matchedBy) VALUES (1, 911, 'https://x/1', 'race_result', 'q:1:0', 'key');
+  `);
+  seed.close();
+  const db = tmp.at(67);
+
+  assert.deepStrictEqual(db.prepare("SELECT id FROM heats WHERE eventId = 911").all(), [{ id: 912 }], "the feed's race stays");
+  assert.deepStrictEqual(db.prepare("SELECT slotKey, heatId FROM slots WHERE eventId = 911").all(), [{ slotKey: "q:1:1", heatId: 912 }]);
+  ["laps", "results"].forEach((table) =>
+    assert.strictEqual(db.prepare(`SELECT COUNT(*) AS n FROM ${table} WHERE heatId = 911`).get().n, 0, `its ${table} go with it`)
+  );
+  assert.strictEqual(db.prepare("SELECT COUNT(*) AS n FROM lap_sectors").get().n, 0);
+  assert.deepStrictEqual(db.prepare("SELECT slotKey FROM scrape_targets").all(), [{ slotKey: "q:1:0" }], "the page stays on its slot");
+  assert.deepStrictEqual(
+    db.prepare("SELECT slotKey, heatId, lapTime FROM v_slot_laps WHERE eventId = 911 ORDER BY slotKey").all(),
+    [
+      { slotKey: "q:1:0", heatId: null, lapTime: 29.9 },
+      { slotKey: "q:1:1", heatId: 912, lapTime: 30.5 },
+    ],
+    "the slot counts its site result with no race"
+  );
+  assert.deepStrictEqual(db.prepare("SELECT heatId FROM v_laps WHERE heatId IS NULL").all(), [], "and the race views keep to races");
+  tmp.done(db);
+});
+
+test("migration 69 gives every saved ranking group and bracket a new group's race rules", () => {
+  const tmp = tempDb();
+  const seed = tmp.at(68);
+  const graph = JSON.stringify({
+    nodes: {
+      quali: { id: "quali", type: "rankingGroup", rankingMode: "consecutive" },
+      bracket: { id: "bracket", type: "nodeGroup", bracket: "fai16" },
+      "bracket.R1": { id: "bracket.R1", type: "rankingGroup", parent: "bracket" },
+      board: { id: "board", type: "board", name: "quali" },
+    },
+    frames: [],
+  });
+  seed.prepare("INSERT INTO events (id, name) VALUES (914, 'Race rules')").run();
+  seed.prepare("INSERT INTO format_versions (eventId, version, graph) VALUES (914, 1, ?)").run(graph);
+  seed.prepare("INSERT INTO format_templates (name, graph) VALUES ('Race rules', ?)").run(graph);
+  seed.close();
+  const db = tmp.at(69);
+
+  const rules = { timeLimitSeconds: null, windowSeconds: 30, minLapSeconds: 3, countdown: "random" };
+  [
+    db.prepare("SELECT graph FROM format_versions WHERE eventId = 914").get(),
+    db.prepare("SELECT graph FROM format_templates WHERE name = 'Race rules'").get(),
+  ]
+    .map((row) => JSON.parse(row.graph).nodes)
+    .forEach((nodes) => {
+      assert.deepStrictEqual(nodes.quali, { id: "quali", type: "rankingGroup", rankingMode: "consecutive", ...rules });
+      assert.deepStrictEqual(nodes.bracket, { id: "bracket", type: "nodeGroup", bracket: "fai16", ...rules });
+      assert.deepStrictEqual(nodes["bracket.R1"], { id: "bracket.R1", type: "rankingGroup", parent: "bracket", ...rules });
+      assert.deepStrictEqual(nodes.board, { id: "board", type: "board", name: "quali" });
+    });
+  tmp.done(db);
+});
+
+test("migration 70 gives every saved group the standard channels for its most seats, and a bracket's races the bracket's", () => {
+  const tmp = tempDb();
+  const seed = tmp.at(69);
+  const graph = JSON.stringify({
+    nodes: {
+      quali: { id: "quali", type: "rankingGroup", lineups: [{ seats: 4 }, { seats: 6 }] },
+      small: { id: "small", type: "rankingGroup", lineups: [{ seats: 3 }] },
+      big: { id: "big", type: "rankingGroup", lineups: [{ seats: 8 }] },
+      bracket: { id: "bracket", type: "nodeGroup", bracket: "fai16" },
+      "bracket.R1": { id: "bracket.R1", type: "rankingGroup", parent: "bracket", lineups: [{ seats: 4 }] },
+    },
+    frames: [],
+  });
+  seed.prepare("INSERT INTO events (id, name) VALUES (915, 'Channels')").run();
+  seed.prepare("INSERT INTO format_versions (eventId, version, graph) VALUES (915, 1, ?)").run(graph);
+  seed.close();
+  const db = tmp.at(70);
+
+  const nodes = JSON.parse(db.prepare("SELECT graph FROM format_versions WHERE eventId = 915").get().graph).nodes;
+  const four = [5658, 5732, 5843, 5917];
+  assert.deepStrictEqual(nodes.quali.channelsMhz, [5658, 5695, 5760, 5800, 5880, 5917], "IMD6 for six");
+  assert.deepStrictEqual(nodes.small.channelsMhz, four);
+  assert.deepStrictEqual(nodes.big.channelsMhz, [5658, 5695, 5732, 5769, 5806, 5843, 5880, 5917]);
+  assert.deepStrictEqual([nodes.bracket.channelsMhz, nodes["bracket.R1"].channelsMhz], [four, four]);
+  tmp.done(db);
+});
+
+test("migration 71 gives each race a place to name its race log, empty for races already recorded", () => {
+  const tmp = tempDb();
+  const seed = tmp.at(70);
+  seed.exec(`
+    INSERT INTO events (id, name) VALUES (916, 'Logs');
+    INSERT INTO sessions (id, eventId, name, orderNumber) VALUES (916, 916, 'Quals', 1);
+    INSERT INTO heats (id, eventId, sessionId, label, source) VALUES (916, 916, 916, 'Heat 1', 'feed');
+  `);
+  seed.close();
+  const db = tmp.at(71);
+  assert.deepStrictEqual(db.prepare("SELECT raceLog FROM heats WHERE id = 916").get(), { raceLog: null });
+  tmp.done(db);
+});
+
+test("migration 72 gives each event a switch for checking the pads, off for every event already made", () => {
+  const tmp = tempDb();
+  const seed = tmp.at(71);
+  seed.exec("INSERT INTO events (id, name) VALUES (917, 'Pads');");
+  seed.close();
+  const db = tmp.at(72);
+  assert.deepStrictEqual(db.prepare("SELECT checkPads FROM events WHERE id = 917").get(), { checkPads: 0 });
+  tmp.done(db);
+});
+
+test("migration 74 takes out the results site's reading and keeps what it imported, as typed in", () => {
+  const tmp = tempDb();
+  const seed = tmp.at(73);
+  seed.exec(`
+    INSERT INTO events (id, name, resultsUrl, checkResultsSite) VALUES (918, 'Site', 'https://example.com/results', 1);
+    INSERT INTO scrape_targets (id, eventId, url, kind) VALUES (918, 918, 'https://example.com/race', 'race_result');
+    INSERT INTO result_snapshots (id, targetId, contentHash) VALUES (918, 918, 'abc');
+    INSERT INTO result_versions (id, eventId, slotKey, source, targetId, snapshotId) VALUES (918, 918, 'q:1:0', 'scrape', 918, 918);
+    INSERT INTO result_versions (id, eventId, slotKey, source) VALUES (919, 918, 'q:1:0', 'feed');
+  `);
+  seed.close();
+  const db = tmp.at(74);
+  const columns = (table) => db.prepare(`PRAGMA table_info(${table})`).all().map((c) => c.name);
+  assert.deepStrictEqual(db.prepare("SELECT id, source FROM result_versions ORDER BY id").all(), [
+    { id: 918, source: "manual" },
+    { id: 919, source: "feed" },
+  ]);
+  assert.ok(!columns("result_versions").includes("targetId") && !columns("result_versions").includes("snapshotId"));
+  assert.ok(!columns("events").includes("resultsUrl") && !columns("events").includes("checkResultsSite"));
+  const tables = db.prepare("SELECT name FROM sqlite_master WHERE name IN ('scrape_targets', 'result_snapshots')").all();
+  assert.deepStrictEqual(tables, []);
+  tmp.done(db);
+});

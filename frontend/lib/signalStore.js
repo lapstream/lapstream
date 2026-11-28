@@ -1,0 +1,68 @@
+// The Race control page's signal, which lib/raceTimeline.js draws: each reading's time and every
+// receiver's level, in time order. Kept in typed arrays that grow as readings come, so a
+// 50-minute race (60,000 readings) draws without an object per reading.
+
+// A LapRF has eight receivers, and every reading has a level for each.
+const RECEIVERS = 8;
+
+// A store of readings, each given as [atMs, level on receiver 1, ..., receiver 8] on the
+// server's clock.
+export function createSignalStore() {
+  let size = 0;
+  let times = new Float64Array(1024);
+  let levels = new Float32Array(1024 * RECEIVERS);
+
+  // Room for `count` readings.
+  function grow(count) {
+    if (count <= times.length) return;
+    const length = Math.max(count, times.length * 2);
+    const moreTimes = new Float64Array(length);
+    const moreLevels = new Float32Array(length * RECEIVERS);
+    moreTimes.set(times.subarray(0, size));
+    moreLevels.set(levels.subarray(0, size * RECEIVERS));
+    times = moreTimes;
+    levels = moreLevels;
+  }
+
+  // The first reading at or after `atMs`, or `size` with none.
+  function indexAt(atMs) {
+    let low = 0;
+    let high = size;
+    while (low < high) {
+      const mid = (low + high) >> 1;
+      if (times[mid] < atMs) low = mid + 1;
+      else high = mid;
+    }
+    return low;
+  }
+
+  return {
+    get size() {
+      return size;
+    },
+    // Readings added in order. One no later than the last already here is a repeat (the history
+    // and the live stream overlap) and is left out.
+    add(readings) {
+      grow(size + readings.length);
+      for (const [atMs, ...rest] of readings) {
+        if (size && atMs <= times[size - 1]) continue;
+        times[size] = atMs;
+        for (let column = 0; column < RECEIVERS; column += 1) levels[size * RECEIVERS + column] = rest[column] ?? NaN;
+        size += 1;
+      }
+    },
+    indexAt,
+    timeAt: (idx) => times[idx],
+    levelAt: (idx, column) => levels[idx * RECEIVERS + column],
+    lastAtMs: () => (size ? times[size - 1] : null),
+    // The readings after `atMs`, in the shape `add` takes.
+    since(atMs) {
+      const readings = [];
+      for (let idx = indexAt(atMs); idx < size; idx += 1) {
+        if (times[idx] === atMs) continue;
+        readings.push([times[idx], ...levels.subarray(idx * RECEIVERS, (idx + 1) * RECEIVERS)]);
+      }
+      return readings;
+    },
+  };
+}

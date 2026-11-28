@@ -1,0 +1,268 @@
+/* Shared, widget-agnostic building blocks. */
+
+@layer overlays.primitives {
+
+/* ==========================================================================
+   PRIMITIVES
+
+   The pieces every graphic is assembled from, defined once. A widget stylesheet should
+   reach for one of these before writing type or a surface of its own, and a new widget
+   built only out of them will look like it belongs without anyone having to check.
+
+   They know nothing about any particular widget -- no rule in this file may name one.
+   The dependency runs one way: widgets use primitives, primitives use tokens, and that
+   is what stops this file from slowly becoming a second place where graphics are
+   designed.
+
+   Applied as CLASSES in markup, not by listing widget selectors here. Listing them would
+   have avoided touching the components, and it would have inverted the dependency -- this
+   file would then have to be edited every time a widget was added, which is exactly the
+   coupling the layer order exists to prevent.
+   ========================================================================== */
+
+/* ----- Eyebrow ------------------------------------------------------------
+   The small uppercase label above or beside a thing: LAP TIMES, FASTEST LAP, GAP, POS,
+   the column headers on a table. Twelve of these had been written by hand at six
+   different sizes and eight different trackings, which is the single clearest reason the
+   graphics did not read as one package -- it is the most repeated element in the whole
+   design and no two widgets set it the same way.
+
+   Tracked wide because it is small and uppercase: caps have no ascenders or descenders to
+   separate them, so at 10px the letter spacing is doing the legibility, not decoration. */
+.ov-eyebrow {
+  font-size: var(--ov-text-micro);
+  font-weight: var(--ov-weight-label);
+  letter-spacing: var(--ov-track-wider);
+  text-transform: uppercase;
+  color: var(--ov-text-muted);
+}
+
+/* One step up, for a label that heads a whole panel rather than a column. */
+.ov-eyebrow--lg {
+  font-size: var(--ov-text-small);
+  letter-spacing: var(--ov-track-wide);
+}
+
+/* An eyebrow carrying its widget's accent instead of the muted default -- the stat cards
+   use this, where the label is the card's identity and not just a caption. */
+.ov-eyebrow--accent {
+  color: var(--stat-accent, var(--ov-text));
+  font-weight: var(--ov-weight-bold);
+}
+
+/* ----- Figure -------------------------------------------------------------
+   A number that is read rather than skimmed: a lap time, a gap, a delta.
+
+   Tabular figures are the point, and they are ALL this class does. Times change every
+   lap, and a proportional digit set makes the column shuffle sideways as they do -- which
+   on a static broadcast graphic reads as the graphic itself twitching.
+
+   Size, weight and colour are deliberately absent: a figure appears at every size in this
+   design, from a 10px gap column to a 36px headline, and a primitive that also set those
+   could not be dropped onto an existing number without restyling it. It was briefly
+   written that way and it silently reset the pilot grid's lap times to display weight.
+
+   `.tabular-nums` is the older name and stays as an alias, because a per-event branding
+   sheet on the media server may name it and those sheets are not in this repo. New markup
+   should use `.ov-figure`.
+
+   A widget whose figures are all tabular sets `font-variant-numeric` on its own root
+   instead -- a class on one element cannot cover a subtree, and five widgets legitimately
+   want the treatment throughout. That is the one duplication left in this file, and it is
+   a single declaration rather than a recipe. */
+.ov-figure,
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum";
+}
+
+/* ----- Display ------------------------------------------------------------
+   The largest type on a graphic: a callsign on a stat card, the event name on the ribbon.
+   Uppercase because these are callsigns and event titles rather than prose, and a
+   broadcast lower third has always set them that way. */
+.ov-display {
+  font-size: var(--ov-text-3xl);
+  font-weight: var(--ov-weight-display);
+  letter-spacing: var(--ov-track-tight);
+  line-height: 1.05;
+  text-transform: uppercase;
+}
+
+/* ----- Board header -------------------------------------------------------
+   The header a full-canvas board opens with: its title at 54px over a 26px detail line,
+   in the show's brand band, hard to the right and clear of the title block on the left.
+   The band is the one the scene headers use, so a board and a scene put their headings on
+   the same line and the logos never move between them.
+
+   Anchored to the top of the band, not centred (see `--board-head-top`): centring lines
+   the BLOCK up, which moves the title whenever the number of lines under it changes.
+
+   No surface of its own: boards sit over photographs and live scenes, which show
+   through. A header that spans the whole canvas, rather than sitting inside its board's
+   gutter, sets its own `padding-right` so its title ends where the others do. */
+.ov-board-head {
+  flex: 0 0 auto;
+  height: var(--brand-h);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  justify-content: flex-start;
+  padding-top: var(--board-head-top);
+  gap: 4px;
+  text-align: right;
+  padding-left: calc(var(--scene-title-reserve) + var(--brand-inset) + var(--brand-gap));
+}
+
+.ov-board-head__title {
+  font-size: 54px;
+  line-height: 1;
+  font-weight: var(--ov-weight-display);
+  letter-spacing: var(--ov-track-tight);
+  text-transform: uppercase;
+  color: var(--ov-text);
+}
+
+.ov-board-head__detail {
+  font-size: 26px;
+  line-height: 1.1;
+  letter-spacing: var(--ov-track-wide);
+  text-transform: uppercase;
+  color: var(--ov-text-dim);
+}
+
+/* There is deliberately no `.ov-panel` here. Every widget already draws itself on the
+   shared panel in scenes.css (`.overlay-widget > div`), which takes its surface and
+   border from the same tokens. A second way to say "panel" would be the exact drift
+   this file exists to remove, so the panel stays in the scene layer where it is applied
+   and this file does not offer an alternative. */
+
+/* ----- Avatar -------------------------------------------------------------
+   A pilot headshot or a team logo: a circle, a background colour, and an image clipped
+   to it. Four widgets show one -- the timing tower, the leaderboard, the lap delta cards
+   and the pilot grid -- and until this existed all four did it differently.
+
+   Three rules, and each fixes something that was actually wrong:
+
+   The background is ALWAYS painted, from `--ov-avatar-bg`, falling back to a surface step
+   when a pilot has no team colour. The colour is the pilot's identity in every other
+   graphic on the canvas, so an avatar that drops it when the photo is missing loses the
+   one cue that still worked.
+
+   There is NO border, deliberately. Nobody ever wrote one: the hairline people were
+   seeing was the old placeholder's own opaque circle sitting a fraction inside this
+   element's circular clip, leaving a ring of background showing between two edges that
+   very nearly agreed. Removing the artwork's circle removed the border.
+
+   `overflow: hidden` plus `object-fit: cover` means this element's clip is the only thing
+   that decides the shape, whatever the image inside happens to be -- a square photo, a
+   tall photo, or the transparent SVG stand-in. */
+.ov-avatar {
+  display: block;
+  flex-shrink: 0;
+  width: min(var(--ov-avatar-size, 40px), var(--ov-avatar-max));
+  height: min(var(--ov-avatar-size, 40px), var(--ov-avatar-max));
+  border-radius: 9999px;
+  overflow: hidden;
+  background-color: var(--ov-avatar-bg, var(--ov-neutral));
+}
+
+.ov-avatar img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* A team logo is the same circle, but the mark must not be cropped -- a badge trimmed to
+   a circle stops being the badge. It sits inside the box rather than filling it, and
+   draws no background of its own. */
+.ov-avatar--logo {
+  background-color: var(--ov-avatar-bg, transparent);
+}
+
+.ov-avatar--logo img {
+  object-fit: contain;
+}
+
+/* ----- Truncate -----------------------------------------------------------
+   One line, clipped with an ellipsis. Pilot names are user data and arrive at any
+   length; every widget that shows one needs this, and four had written it out. */
+.ov-truncate {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ----- Places chip --------------------------------------------------------
+   "▲4", "▼2" or "NEW" from placesChip in eventBoardData.js: the timing tower's
+   treatment, for the boards that came after it. The widget sets the size. */
+.ov-places {
+  flex-shrink: 0;
+  font-weight: var(--ov-weight-bold);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: var(--ov-track-tight);
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.ov-places--up {
+  color: var(--ov-positive);
+}
+
+.ov-places--down {
+  color: var(--ov-warning);
+}
+
+/* Green like a gain: arriving on the board is good news. */
+.ov-places--new {
+  color: var(--ov-positive);
+  letter-spacing: var(--ov-track-wide);
+}
+
+/* A flag raised against the pilot waits on the head judge (ReviewFlag.jsx): amber like a
+   caution flag, a little under the height of the name it follows. */
+.ov-review-flag {
+  flex-shrink: 0;
+  width: 0.9em;
+  height: 0.9em;
+  color: var(--ov-warning);
+}
+
+/* ----- Penalty chip ---------------------------------------------------------
+   A judged race's penalty: "−1", "+30s", "+5s Jump start" (lib/penalties.js words it from
+   what the server published). `--pending` for seconds still to be added at the finish. The
+   widget sets the size. */
+.ov-penalty {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35em;
+  padding: 0.15em 0.45em;
+  border-radius: 4px;
+  background: var(--ov-penalty);
+  color: var(--ov-penalty-text);
+  font-weight: var(--ov-weight-bold);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: var(--ov-track-normal);
+  line-height: 1.1;
+  white-space: nowrap;
+}
+
+.ov-penalty--pending {
+  background: var(--ov-penalty-pending);
+}
+
+/* ----- Utilities ---------------------------------------------------------- */
+.overlay-status {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  padding: 4px 10px;
+  border-radius: 9999px;
+  background-color: var(--overlay-bg);
+  border: 1px solid var(--overlay-border);
+  font-size: var(--ov-text-small);
+  color: var(--overlay-text-muted);
+}
+
+}

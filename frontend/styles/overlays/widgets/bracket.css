@@ -1,0 +1,332 @@
+/* Bracket -- components/overlays/BracketWidget.jsx
+
+   A bracket as the rule books draw it: a double elimination's winners' side above its losers',
+   a column per round, the final on the right with any small final under it. The widget places every box in canvas
+   pixels; this file says what they look like.
+
+   Every colour is a token from tokens.css. Nothing here picks one. */
+
+@layer overlays.widgets.components {
+
+/* Full canvas, in the same 56px gutters as the other boards, with the header on the
+   show's brand band and the key clear of the sponsor row. */
+.bracket {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 0 56px calc(20px + var(--scene-sponsor-reserve, 0px));
+  color: var(--ov-text);
+  font-family: var(--ov-font);
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum";
+  user-select: none;
+}
+
+/* The header is `.ov-board-head` (primitives.css). Its detail line -- the format, the
+   field and the next race -- stays on one line however long it runs. */
+.bracket__detail {
+  white-space: nowrap;
+}
+
+.bracket__body {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding-top: 20px;
+}
+
+/* Sized by the widget, which places everything in it. A 64 that doesn't fit even one side
+   is clipped here rather than running under the sponsor row. */
+.bracket__plot {
+  position: relative;
+  overflow: hidden;
+}
+
+.bracket__caption {
+  position: absolute;
+  font-size: var(--ov-text-medium);
+  font-weight: var(--ov-weight-bold);
+  letter-spacing: var(--ov-track-wider);
+  text-transform: uppercase;
+  color: var(--ov-text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.bracket__wire {
+  position: absolute;
+  background: var(--ov-border-strong);
+}
+
+/* A race. */
+.bracket-race {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--ov-border);
+  border-radius: 6px;
+  background: var(--ov-surface-data);
+}
+
+.bracket-race--final {
+  border: 2px solid var(--ov-border-strong);
+}
+
+.bracket-race--next {
+  border: 2px solid var(--ov-channel-blue);
+  box-shadow: 0 0 22px color-mix(in srgb, var(--ov-channel-blue) 55%, transparent);
+}
+
+.bracket-race__head {
+  flex: 0 0 26px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 10px;
+  background: var(--ov-surface-2);
+  border-bottom: 1px solid var(--ov-border);
+}
+
+.bracket-race__code {
+  flex: 0 0 auto;
+  font-size: 15px;
+  font-weight: var(--ov-weight-display);
+  letter-spacing: var(--ov-track-normal);
+  text-transform: uppercase;
+}
+
+.bracket-race__stage {
+  min-width: 0;
+  font-size: var(--ov-text-medium);
+  letter-spacing: var(--ov-track-wide);
+  color: var(--ov-text-dim);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.bracket-race__chip {
+  flex: 0 0 auto;
+  margin-left: auto;
+  padding: 2px 7px;
+  border-radius: 3px;
+  font-size: var(--ov-text-small);
+  font-weight: var(--ov-weight-display);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ov-text-dim);
+}
+
+.bracket-race__chip--next {
+  background: var(--ov-channel-blue);
+  color: var(--ov-text);
+}
+
+/* Two seats a row: a four-pilot race in two rows, a heads-up race in one. The final has
+   one a row, taller, for its pips and tags. */
+.bracket-race__seats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: var(--seat-h);
+  padding: 3px 0;
+}
+
+.bracket-race__seats--final {
+  grid-template-columns: minmax(0, 1fr);
+  row-gap: 0;
+  padding: 4px 0;
+}
+
+/* A seat: the place once run, the pilot (or where they will come from), and a mark for
+   where the place goes. */
+.bracket-seat {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 0 8px;
+}
+
+.bracket-seat__place {
+  flex: 0 0 18px;
+  font-size: var(--ov-text-medium);
+  font-weight: var(--ov-weight-display);
+  text-align: right;
+  color: var(--ov-text-muted);
+}
+
+.bracket-seat__name {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 15px;
+  font-weight: var(--ov-weight-bold);
+  color: var(--ov-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* A seat not filled yet: "R7 · 2nd". */
+.bracket-seat--open .bracket-seat__name {
+  font-size: var(--ov-text-medium);
+  font-weight: 500;
+  font-style: italic;
+  color: var(--ov-text-dim);
+}
+
+/* A pilot placed off a ranking that can still change. */
+.bracket-seat--provisional .bracket-seat__name {
+  color: var(--ov-text-muted);
+}
+
+.bracket-seat--out .bracket-seat__name {
+  color: var(--ov-text-dim);
+  text-decoration: line-through;
+  text-decoration-color: var(--ov-neutral);
+}
+
+.bracket-seat--win {
+  background: color-mix(in srgb, var(--ov-positive) 14%, transparent);
+}
+
+/* The Ironman star sits right after the name, so the name gives up only the room it needs
+   and the star pushes the pips and the mark to the right edge. */
+.bracket-seat--ironman .bracket-seat__name {
+  flex: 0 1 auto;
+}
+
+.bracket-seat__ironman {
+  flex: 0 0 auto;
+  margin-right: auto;
+  font-size: var(--ov-text-large);
+  line-height: 1;
+  color: var(--ov-channel-yellow);
+}
+
+.bracket-seat__extra {
+  flex: 0 0 auto;
+  font-size: var(--ov-text-medium);
+  font-weight: var(--ov-weight-display);
+  letter-spacing: 0.1em;
+  color: var(--ov-positive);
+}
+
+.bracket-seat__mark,
+.bracket__key-mark {
+  flex: 0 0 14px;
+  font-size: var(--ov-text-large);
+  font-weight: var(--ov-weight-display);
+  text-align: center;
+  color: var(--mark, var(--ov-text-dim));
+}
+
+.bracket-seat--through,
+.bracket__key-mark--through {
+  --mark: var(--ov-positive);
+}
+
+.bracket-seat--drop,
+.bracket__key-mark--drop {
+  --mark: var(--ov-warning);
+}
+
+.bracket__key-mark--ironman {
+  --mark: var(--ov-channel-yellow);
+}
+
+/* The follow view: the drawing moves under the drawing area as a camera would. The glide
+   to each race is the transition; `--cut` jumps straight to the opening shot. */
+.bracket__canvas {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transition: transform 1.6s cubic-bezier(0.45, 0, 0.25, 1);
+}
+
+.bracket__canvas--cut {
+  transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bracket__canvas {
+    transition: none;
+  }
+}
+
+/* Its larger type. Three columns across and one seat a row (BracketWidget's FOLLOW) give a
+   whole callsign room at 22px; the title row is FOLLOW's 34px. */
+.bracket--follow .bracket__caption {
+  font-size: var(--ov-text-large);
+}
+
+.bracket--follow .bracket-race__head {
+  flex-basis: 34px;
+  gap: 10px;
+  padding: 0 14px;
+}
+
+.bracket--follow .bracket-race__code {
+  font-size: 19px;
+}
+
+.bracket--follow .bracket-race__stage {
+  font-size: var(--ov-text-large);
+}
+
+.bracket--follow .bracket-race__chip {
+  font-size: var(--ov-text-medium);
+}
+
+.bracket--follow .bracket-race__seats {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.bracket--follow .bracket-seat {
+  gap: 10px;
+  padding: 0 14px;
+}
+
+.bracket--follow .bracket-seat__place {
+  flex-basis: 22px;
+  font-size: var(--ov-text-xl);
+}
+
+.bracket--follow .bracket-seat__name {
+  font-size: 22px;
+}
+
+.bracket--follow .bracket-seat--open .bracket-seat__name {
+  font-size: var(--ov-text-xl);
+}
+
+.bracket--follow .bracket-seat__ironman,
+.bracket--follow .bracket-seat__mark {
+  flex-basis: 20px;
+  font-size: 20px;
+}
+
+.bracket--follow .bracket-seat__extra {
+  font-size: var(--ov-text-large);
+}
+
+/* "from R7": the race a pilot dropped in from, where no line shows it. */
+.bracket-seat__from {
+  flex: 0 0 auto;
+  font-size: var(--ov-text-large);
+  font-style: italic;
+  color: var(--ov-text-dim);
+}
+
+.bracket__key {
+  flex: 0 0 auto;
+  display: flex;
+  gap: 28px;
+  justify-content: flex-end;
+  padding-top: 12px;
+  font-size: var(--ov-text-medium);
+  letter-spacing: var(--ov-track-normal);
+  color: var(--ov-text-muted);
+}
+
+}

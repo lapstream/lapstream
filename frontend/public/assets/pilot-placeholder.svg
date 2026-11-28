@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-label="Pilot">
+  <!-- Stand-in for a pilot with no headshot on file.
+
+       No background of its own, so the avatar's colour behind it shows through and the
+       pilot keeps their identity even without a photo. No stroke and no transparency
+       either: one solid fill, so the shape stays crisp at 28px and never picks up the
+       muddy double edge that a translucent fill over a saturated colour produces.
+
+       The fill is the theme's deepest navy rather than white. Every colour this can land
+       on is a mid tone channel accent or the neutral fallback, all of which are lighter
+       than the figure, so one dark silhouette reads on all of them. A light figure needed
+       a dark outline to survive the pale channels, which is what made the old one look
+       like it had a border.
+
+       Head, neck and shoulders are three shapes. The neck is short and the shoulders
+       start below the chin, so a band of the avatar colour shows between them. That gap
+       is what stops the figure reading as a lollipop.
+
+       Note for editors: XML forbids a double hyphen inside a comment. One in here
+       silently breaks the whole file, and a broken SVG shows as the browser's broken
+       image icon in every avatar at once. -->
+  <g fill="#0b1120">
+    <!-- Neck, drawn first so the head and shoulders overlap its ends. -->
+    <path d="M55 60h18v26a9 9 0 0 1-18 0z" />
+    <!-- Head: a touch taller than wide, with a squarer crown than a plain ellipse. -->
+    <path d="M64 18c-13 0-23 10-23 23v9c0 13 10 23 23 23s23-10 23-23v-9c0-13-10-23-23-23z" />
+    <!-- Shoulders: rise from the bottom edge and curve away either side of the neck. -->
+    <path d="M64 80c-27 0-49 18-52 41l-1 7h106l-1-7c-3-23-25-41-52-41z" />
+  </g>
+</svg>

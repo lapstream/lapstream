@@ -1,0 +1,67 @@
+<!doctype html>
+<!--
+  The commentary voice, for an OBS browser source (README.md, "Getting it into the stream").
+  Plays each line's audio as the voice program makes it, and tells it when a line has finished.
+  Shows nothing: OBS plays sound by itself, while an ordinary browser waits for a click, so a
+  button asks for one there.
+-->
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Commentary voice</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        background: transparent;
+      }
+      button {
+        margin: 1rem;
+        padding: 0.75rem 1.25rem;
+        font: 600 1rem system-ui, sans-serif;
+      }
+    </style>
+  </head>
+  <body>
+    <button id="start" hidden>Click to hear the commentary voice</button>
+    <script>
+      const audio = new AudioContext();
+      const start = document.getElementById("start");
+      const showStart = () => (start.hidden = audio.state === "running");
+      start.onclick = () => audio.resume();
+      audio.onstatechange = showStart;
+      showStart();
+
+      // When the audio scheduled so far ends, and when each line's does, by line number.
+      let next = 0;
+      const lineEnds = new Map();
+
+      const stream = new EventSource("/stream");
+      stream.addEventListener("chunk", (event) => {
+        const { line, rate, pcm } = JSON.parse(event.data);
+        const bytes = Uint8Array.from(atob(pcm), (c) => c.charCodeAt(0));
+        const samples = new Int16Array(bytes.buffer);
+        const buffer = audio.createBuffer(1, samples.length, rate);
+        const channel = buffer.getChannelData(0);
+        for (let i = 0; i < samples.length; i += 1) channel[i] = samples[i] / 32768;
+        const source = audio.createBufferSource();
+        source.buffer = buffer;
+        source.connect(audio.destination);
+        // Back to back with what is already scheduled, or just ahead of now after a pause.
+        next = Math.max(next, audio.currentTime + 0.05);
+        source.start(next);
+        next += buffer.duration;
+        lineEnds.set(line, next);
+      });
+      // Once the line's last chunk has played. Timed rather than on the chunk's own "ended", which
+      // may already have fired by the time this arrives.
+      stream.addEventListener("end", (event) => {
+        const { line } = JSON.parse(event.data);
+        const endsAt = lineEnds.get(line) ?? audio.currentTime;
+        lineEnds.delete(line);
+        const wait = Math.max(0, endsAt - audio.currentTime) * 1000;
+        setTimeout(() => fetch(`/ended/${line}`, { method: "POST" }), wait);
+      });
+    </script>
+  </body>
+</html>

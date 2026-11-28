@@ -1,0 +1,709 @@
+/* The canvas, its slots, and the widget sizing contract. */
+
+@layer overlays.scenes {
+
+/* ========================================================================== */
+/* Pilot grid overlay                                                         */
+/* ========================================================================== */
+/* Fixed broadcast canvas.
+   This overlay is composited over a video wall of 640x360 cells in OBS, so its
+   geometry is pinned in pixels rather than sized to the viewport: a browser source at
+   any other size would slide the tiles out of line with the video behind them. Scale
+   the whole source in OBS instead of editing these numbers.
+
+   --header-h is the only free variable. The 3x2 grid is locked to native 640x360
+   tiles (3 x 640 = 1920), so its leftover height is exactly 360px - var(--header-h)
+   and becomes a bottom band. The 2x2 grid instead takes the full remaining height and
+   gives its slack back as a right-hand panel. Changing --header-h therefore changes
+   the 2x2 tile size and the OBS zoom that must match it - see docs/overlays.md. */
+.overlay-root {
+  --canvas-w: 1920px;
+  --canvas-h: 1080px;
+  --header-h: 162px;
+
+  /* The video wall's cell sizes, and the block of tiles each layout makes of them.
+     They live HERE, on the canvas, rather than beside the rules that draw the grid,
+     because more than one thing is pinned to them now: the tiles themselves
+     (widgets/pilot-grid.css) and the four-pilot scene's right-hand rail, which has to
+     start exactly where the tiles stop. Two copies of 1632 in two files is how a rail
+     ends up a pixel off the video behind it after someone retunes one of them.
+
+     3x2 is the native cell, 3 x 640 = the full canvas width. 2x2 is a uniform 1.275x
+     zoom of it -- still 16:9, so the video is enlarged rather than stretched -- and 2 x
+     816 leaves 288px of canvas to the right. Every one of these has a matching video
+     transform in the OBS scene: change one and the graphic comes away from the picture.
+     See docs/overlays.md. */
+  /* WHY THESE ARE NOT THE NATIVE CELL ANY MORE.
+
+     Both blocks used to reach the canvas edge -- 3 x 640 is exactly 1920, and the 2x2
+     block ran from the left edge to the bottom one. The scene now draws a keyline 6px in,
+     so tiles that reach the edge pass UNDER it and the video appears to leak out past the
+     frame. Every tile is therefore a size that leaves the keyline clear, and both are
+     still exact 16:9 zooms of the 640x360 cell, so the video is scaled and never
+     stretched:
+
+       3x2   624 x 351   0.975x native, 1872 wide, 24px clear each side
+       2x2   704 x 396   1.100x native, 1408 x 792, 10px clear left and below
+
+     BOTH HAVE A MATCHING VIDEO TRANSFORM IN OBS AND CHANGING THEM MEANS CHANGING IT.
+     See docs/overlays.md. The four-pilot block shrinking also widens its rail, from 288 to 492. */
+  --tile-3x2-w: 624px;
+  --tile-3x2-h: 351px;
+  --grid-3x2-w: calc(var(--tile-3x2-w) * 3);
+  --grid-3x2-h: calc(var(--tile-3x2-h) * 2);
+
+  --tile-2x2-w: 704px;
+  --tile-2x2-h: 396px;
+  --grid-2x2-w: calc(var(--tile-2x2-w) * 2);
+  --grid-2x2-h: calc(var(--tile-2x2-h) * 2);
+
+  /* What the tile blocks keep clear of the canvas edge, and where each one therefore
+     starts. The 3x2 block is CENTRED in what is left -- it is symmetrical and a row of
+     three reads wrong if it is not -- while the 2x2 block is pinned to the left inset,
+     because its slack is a rail on the right and splitting that in two would leave a
+     margin down the outside of the frame doing nothing. */
+  --grid-inset: var(--frame-pad);
+  --grid-3x2-x: calc((var(--canvas-w) - var(--grid-3x2-w)) / 2);
+  --grid-2x2-x: var(--grid-inset);
+
+  /* THE RIGHT-HAND COLUMN.
+
+     The canvas the 2x2 tiles leave to their right, and the width of a graphic placed in
+     it. It is one column running the full height of the frame -- the race status card at
+     the top, in the header strip, and the timing tower below it in the rail -- so both
+     are measured from here rather than each carrying its own number. They sat 14px out
+     of line with each other while they did, which on a broadcast graphic reads as a
+     mistake rather than as a design.
+
+     `--rail-inset` is small on purpose. It is the margin the column's contents keep from
+     the tiles and the frame edge, and every pixel spent on it comes off the tower's
+     flexible name column -- at the strip's 24px there is not enough left for a callsign.
+     It lives here rather than on `.overlay-rail` because the strip is a SIBLING of the
+     rail, and a custom property declared on the rail cannot reach it. */
+  --rail-inset: 10px;
+  /* From the right edge of the tile block to the keyline, rather than to the canvas edge:
+     the rail is the canvas the tiles leave, and both of its ends moved when they shrank. */
+  --rail-w: calc(
+    var(--canvas-w) - var(--grid-2x2-x) - var(--grid-2x2-w) - var(--frame-pad)
+  );
+  --rail-content-w: calc(var(--rail-w) - var(--rail-inset) * 2);
+
+  position: relative;
+  width: var(--canvas-w);
+  height: var(--canvas-h);
+  overflow: hidden;
+  margin: 0;
+  padding: 0;
+  color: var(--overlay-text);
+}
+
+/* ==========================================================================
+   Composite overlay pages (/overlay/quad, /overlay/solo/:name)
+
+   Widgets mounted in slots on the shared 1920x1080 .overlay-root canvas. Slot
+   geometry is pinned in pixels for the same reason the pilot grid's is: an OBS
+   scene's video transform is fixed, so a slot that reflowed to its contents
+   would walk the layout off the video behind it. Scale the whole browser
+   source in OBS rather than editing these numbers.
+   ========================================================================== */
+.overlay-root--quad {
+  position: absolute;
+  inset: 10px;
+  gap: 10px;
+  display: grid;
+  /* What the 10px margin and gap leave of the canvas, halved. */
+  grid-template-columns: repeat(2, 945px);
+  grid-template-rows: repeat(2, 525px);
+}
+
+/* One widget alone on the canvas. Flush unless its registry entry gives an `inset`, which
+   the solo page sets as `--overlay-solo-inset`. */
+.overlay-solo {
+  position: absolute;
+  inset: 0;
+  padding: var(--overlay-solo-inset, 0);
+}
+
+/* Starts the widget below the title block's band instead of under it, for the widgets the
+   registry flags `belowTitle`. With the chrome off the reserve is 0 and nothing moves. */
+.overlay-solo--below-title {
+  padding-top: calc(var(--overlay-solo-inset, 0px) + var(--scene-title-reserve-h));
+}
+
+/* --------------------------------------------------------------------------
+   THE WIDGET SIZING CONTRACT
+
+   Four behaviours, and every widget is exactly one of them. The behaviour is declared
+   in components/overlays/registry.js as `size`, and the lists below are the CSS half of
+   that same declaration -- adding a widget means adding it to one list here and naming
+   the same behaviour there.
+
+   This used to be implicit. `.overlay-widget` was `height: 100%`, and then a widget
+   turned up that could not be, so it got an exception; then two more did. By the time
+   there were four behaviours they were three scattered rules and a comment apiece, and
+   the only way to find out how a new widget would size was to mount it and look. The
+   point of writing them out is that the fourth case is now a choice from a list rather
+   than a discovery.
+
+     fill     Takes the slot exactly, in both axes, and clips rather than spills. The
+              default, and the reason it is the default: a widget that grew with its
+              content -- a tower gaining rows as pilots join -- would push its
+              neighbours off their marks mid-race.
+     band     Takes the slot's width, keeps its own height, sits at the slot's top.
+              The lower thirds and the ribbon. `height: 100%` would strand these in the
+              middle of a 1080px canvas, because they centre themselves vertically.
+     content  Sizes to its own content, top-left. The stat cards: there is nothing in
+              them to fill a quadrant with, and stretched to one they would be a name
+              floating in an acre of empty surface.
+     canvas   Pinned geometry at the full 1920x1080. The pilot grid, whose cells line up
+              with the video wall behind them. In anything smaller it clips, by design.
+   -------------------------------------------------------------------------- */
+
+/* fill -- the default, so it needs no list. */
+.overlay-widget {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+/* The panel every widget draws itself on. Opaque since the graphics stopped being keyed
+   over video by default; on a composite scene the skin in tokens.css makes these same
+   two tokens translucent again.
+
+   Content-sized widgets are excluded rather than overridden. They bring a surface of
+   their own -- a stat card has its accent rule along the top and its own background --
+   and this rule used to apply to them and then be reset below, which set the card's
+   background to `transparent` from the SCENE layer, outranking the card's own. The cards
+   were left with no surface at all. It went unseen because a transparent card on a dark
+   scene looks exactly like a dark card; it only shows on a keyed source or a light
+   backdrop, which is precisely where a broadcast graphic must not fail.
+
+   The pilot grid is excluded for a different reason. Its inner element is `.overlay-body`,
+   which positions itself below the reserved header band; the panel's `inset: 0` comes from
+   this layer and so beat that, dropping the tiles to the top of the canvas and hiding the
+   strip behind them. It has no use for a panel either way -- its tiles are windows onto
+   the video wall, and a surface behind them would be a veil over the video.
+
+   The heat lineup is excluded for the same reason as the recap, and it is worth stating
+   twice because the failure is not obvious from the markup: it is a header band over a
+   field of cards, so this rule stacked both at `inset: 0` -- the header landed on top of
+   the cards and the field lost its height.
+
+   The race recap is excluded for a third reason: it has no single inner element to be a
+   panel. It is a full-bleed board of three stacked bands -- header, hero, lap grid -- and
+   this rule matches EVERY direct child, so all three were absolutely positioned at
+   `inset: 0` on top of one another. The visible result was a board with no header, a
+   collapsed hero whose winner cutout had fallen through to the bottom of the canvas, and
+   a lap grid stretched over the whole frame. It paints its own surface on `.recap`.
+
+   The leaderboard is excluded because it is a full-canvas board whose groups carry their
+   own panels. Under the panel rule its `.leaderboard-board` got surface-1 across the
+   whole 1920x1080 -- on the between-heats board, where the composite skin is on, that
+   was a 78% navy veil over the photograph behind every group. Its own
+   `background: transparent` could not undo it: this layer comes after the widgets layer,
+   so it wins whatever the specificity.
+
+   The pace spread's full-canvas board is excluded for the same reason. In a scene slot the
+   graph IS the widget's direct child and keeps the panel; as a board, the direct child is
+   the layout around it, and the panel put a surface under the title block. The form chart
+   is a board of the same kind and is excluded on the same grounds -- its plot box paints
+   its own surface, and the panel would have put a second one under the header band. So is
+   the bracket, whose race boxes are its surfaces. And the penalties board, a full-canvas
+   board whose one panel is its surface, as the leaderboard's groups are, and the team
+   standings board for the same reason. And the track map, which is laid over an image or
+   video: its line carries its own dark edge, so the panel only hid what was behind it.
+
+   The exclusion is wrapped in `:where()` because that contributes NO specificity. A bare
+   `:not(.overlay-widget--stat)` would take this rule from (0,1,0) to (0,2,0), which is
+   enough to outrank the band overrides below it -- and those only win by source order at
+   equal weight. Written that way it silently put the bands back to `position: absolute`
+   and collapsed the track bar, track lanes and pace cards to zero height again. */
+.overlay-widget:not(:where(
+    .overlay-widget--stat,
+    .overlay-widget--pilot-grid,
+    .overlay-widget--race-recap,
+    .overlay-widget--leaderboard,
+    .overlay-widget--penalties,
+    .overlay-widget--team-standings,
+    .overlay-widget--pace-board,
+    .overlay-widget--form-chart,
+    .overlay-widget--bracket,
+    .overlay-widget--heat-lineup,
+    .overlay-widget--next-heat-lineup,
+    .overlay-widget--track-map
+  )) > div {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background-color: var(--ov-surface-1);
+  border: 1px solid var(--ov-border);
+}
+
+/* band -- own height, at the top of the slot. */
+.overlay-widget--track-bar,
+.overlay-widget--track-lanes,
+.overlay-widget--pace-cards,
+.overlay-widget--commentary-ticker {
+  height: auto;
+}
+
+/* A band's content must stay IN FLOW, or `height: auto` has nothing to measure and the
+   widget collapses to zero.
+   Alone on the canvas they still look right without it, because `.overlay-solo` is
+   `position: absolute; inset: 0` and the inner box fills the PAGE; in a scene slot or the
+   gallery the same markup renders nothing at all. */
+.overlay-widget--track-bar > div,
+.overlay-widget--track-lanes > div,
+.overlay-widget--pace-cards > div,
+.overlay-widget--commentary-ticker > div {
+  position: relative;
+  inset: auto;
+  height: auto;
+}
+
+/* Pace cards draws NO panel of its own, for the same reason the stat cards do not: its
+   content is a ROW OF CARDS, each already carrying a surface, a hairline and a team
+   accent. The generic panel put a second, wider box behind the four of them -- and
+   because the widget is a band, that box was exactly the height of the cards, so it read
+   as a slab framing them rather than as the scene background it was drawn from.
+
+   It is written as an override here rather than as another name in the `:where()`
+   exclusion above, because that exclusion also switches off the absolute fill the band
+   rules immediately restore -- and the two properties this actually wants are these.
+   Equal specificity to the panel rule (the `:where()` contributes none), so it wins on
+   source order, the same way the band rules above it do. */
+.overlay-widget--pace-cards > div {
+  background-color: transparent;
+  border: 0;
+}
+
+/* The timing tower draws no panel either: `.timing-tower__body` is its surface, with its own
+   1px border. Under the panel the two borders sat 1px apart and read as one 2px keyline, and
+   the panel's surface hung on below the last row. The rail and the strip already strip it,
+   so the tower now looks the same in every slot. Same override as the pace cards above. */
+.overlay-widget--timing-tower > div {
+  background-color: transparent;
+  border: 0;
+}
+
+/* content -- the three stat cards. The wrapper stops filling the slot and collapses onto
+   the card, so the card lands in the slot's top-left corner at its own size rather than
+   being centred in a box it never asked for. */
+.overlay-widget--stat {
+  display: inline-flex;
+  width: auto;
+  height: auto;
+}
+
+/* A content-sized widget's inner box must not be pulled out of flow -- absolutely
+   positioning it would collapse the wrapper it is supposed to size. Flow only: the
+   surface is the card's own, and this rule must not touch it. */
+.overlay-widget--stat > div {
+  position: relative;
+  inset: auto;
+  width: auto;
+  height: auto;
+}
+
+
+/* The tower's typography. Its `font: inherit` reset moved to widgets/timing-tower.css,
+   in the `widgets.resets` sub-layer -- see the note there. */
+.overlay-widget--timing-tower {
+  color: var(--timing-text);
+  font-family: var(--ov-font);
+  line-height: 1.5;
+}
+
+/* On a composite page the tower fills its quadrant, which is the point. Alone on the
+   canvas its "slot" is the full 1920, so pin it to its natural width -- a tower stretched
+   across the whole frame is not a tower.
+   The width belongs on the TOWER, not on the widget wrapper: capping the wrapper let the
+   tower fill whatever the cap was, so the figure had to guess at padding that does not
+   exist and the tower came out 2rem wider than its natural width. */
+.overlay-solo .overlay-widget--timing-tower .timing-tower {
+  width: var(--timing-tower-natural-width);
+}
+
+/* Pins a content-height widget to the bottom of the canvas, for a registry entry flagged
+   `bottom` (the pace cards, a lower third). */
+.overlay-solo--bottom {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+/* The pilot-grid scenes composite their top strip and the grid onto ONE canvas. Both are
+   pinned over it rather than stacked in flow: the strip fills the reserved header band,
+   and the grid's own `--header-h` offset decides where its tiles start. Left in flow, the
+   two wrappers stack and the canvas comes out 2160px tall with the tiles below the fold.
+   Scoped to these pages, so a widget dropped in a scene slot still sizes to its slot.
+
+   BOTH scenes carry `.overlay-root--pilot-grid` -- the six-pilot one and the four-pilot
+   one -- because this is what they have in common: a strip over a pinned tile grid. What
+   differs between them is where the leftover canvas is, and that is carried by
+   `.overlay-strip--bottom` on one and `.overlay-rail` on the other. */
+.overlay-root--pilot-grid > .overlay-widget--pilot-grid {
+  position: absolute;
+  inset: 0;
+  height: auto;
+}
+
+/* --------------------------------------------------------------------------
+   TOP STRIP
+
+   Three widgets across the header band the pilot grid already reserves: a title, the race
+   progress bar, and the race status card. It replaces the old one-piece session ribbon,
+   which welded the title and the flag state together and left no room for anything
+   between them.
+
+   Shared by BOTH pilot-grid scenes, unchanged between them. That is the point: the two
+   layouts differ from the strip down, so a director cutting from a six-pilot heat to a
+   four-pilot final sees the title, the bar and the flag state hold their positions.
+
+   Sized in pixels like the rest of this scene, because the band is a fixed part of a
+   fixed canvas. Two of the three tracks are named and the third is what is left, so the
+   strip totals exactly 1920 by construction rather than by three numbers that have to be
+   re-added by hand every time one of them is retuned.
+
+   The title takes the widest of the three that it needs rather than the least it can
+   survive on: it holds the longest single string on the canvas, and an event name is the
+   one thing on a broadcast graphic that should never be abbreviated.
+
+   THE STATUS SLOT IS THE RIGHT-HAND COLUMN, not a width of its own. It is the same track
+   as the timing tower standing under it in the four-pilot scene, taken from the same
+   `--rail-content-w`, so the card and the tower share an edge down both sides. Before
+   that it was a 276px slot holding a card that sized to its own content -- so the card
+   was neither as wide as its slot nor lined up with anything, and it read as a graphic
+   that had been dropped in the corner rather than as the head of a column.
+
+   The bar takes whatever the other two do not, and it is the only one of the three that
+   wants it: it reads as a MEASUREMENT -- pilots strung along a rail -- and it gets harder
+   to read the shorter it is. So it is the derived track, and any width the other two give
+   up lands there automatically.
+
+   Height is the header band, and the strip does NOT get to grow. The band's height is
+   load bearing -- the 2x2 grid fits 918px of tiles into what is left of 1080, so a taller
+   strip would push the bottom row off the canvas. Widgets fit the band; the band does not
+   fit the widgets. That is why the track bar's reservation is overridden below rather
+   than the band being enlarged.
+   -------------------------------------------------------------------------- */
+.overlay-strip {
+  position: absolute;
+  --strip-gap: 8px;
+  /* The status card's width, and NO LONGER the rail's.
+
+     It used to be `--rail-content-w` so the card and the timing tower under it shared
+     both edges. That alignment is not available any more: the title sponsor's mark sits
+     in the top-right corner, which is the top of the rail's column, so the card has moved
+     inboard of it and there is nothing below it to line up with. Fixed here instead --
+     the rail is now 492px wide and a status card that followed it would be nearly twice
+     the size it needs to be.
+
+     300px now. It was squeezed to 220 -- barely above its own 210px floor -- to buy width
+     for the progress bar while two logos held 454px of the band. They have gone, so both
+     graphics get room rather than trading it between themselves. */
+  --strip-small: 300px;
+  /* Everything the other two leave, so the three tracks plus their gaps and both insets
+     always come to exactly the canvas width. Retuning the title or the status column now
+     moves the bar instead of putting the strip 14px over the edge of a fixed canvas,
+     which is a failure with no symptom until someone looks at the right-hand end. */
+  /* Everything the title block and the status card leave. The strip is TWO widgets now --
+     the title moved out of it and onto the canvas, where every other scene gets it too --
+     so the bar takes what used to be its own slot as well as the space the corner logos
+     were holding. It goes from 650px to just over 1000. */
+  --strip-large: calc(
+    var(--canvas-w) - var(--scene-title-reserve) - var(--brand-inset) - var(--brand-gap) -
+      var(--strip-gap) - var(--strip-small) - var(--rail-inset)
+  );
+  /* Keeps the strip off the frame edge. Applied as padding on the STRIP rather than on
+     the two outer slots, because a slot's own padding would not move the title -- its
+     block is absolutely positioned and resolves `inset: 0` against the slot's padding
+     box, ignoring it.
+
+     The two ends are deliberately NOT equal any more. The right one is the rail's inset,
+     because the status card has something to line up with: the timing tower directly
+     below it. Symmetry with the left end would have cost that alignment, and 24px against
+     10px at opposite ends of a 1920 frame is not a difference anyone can see -- whereas
+     a card sitting 14px inboard of the tower under it is. */
+  --strip-inset: 24px;
+
+  top: 0;
+  left: 0;
+  width: var(--canvas-w);
+  height: var(--header-h);
+  /* Starts clear of the title block on the canvas beneath it, and ends at the rail's
+     inset so the status card keeps the frame edge the tower below it uses. */
+  padding: 0 var(--rail-inset) 0
+    calc(var(--scene-title-reserve) + var(--brand-inset) + var(--brand-gap));
+  display: grid;
+  grid-template-columns: var(--strip-large) var(--strip-small);
+  gap: var(--strip-gap);
+  align-items: center;
+}
+
+/* --------------------------------------------------------------------------
+   BOTTOM BAR
+
+   The same strip, pinned to the foot of the canvas and packing its widgets to the left
+   instead of dividing the width into named slots. Anything after them is free space, so
+   adding or removing a widget changes nothing else.
+
+   `grid-auto-columns: max-content` means each slot is exactly its widget's width, which
+   is what the stat cards want -- they size to their content, and a fixed track would
+   either crop them or strand them in an empty box.
+
+   HEIGHT is the band the tile block leaves empty under it, so the bar covers no video.
+   Both grid scenes have one: 216px under the 3x2 tiles, and a much shorter 126px under
+   the 2x2, whose main slack is the right-hand column (`.overlay-rail` below). The
+   four-pilot scene's version of the bar is at the end of this section.
+   -------------------------------------------------------------------------- */
+.overlay-strip--bottom {
+  /* Derived rather than stated: the band is exactly what the tile block leaves, and the
+     tiles shrank to clear the keyline. Written out as 198px it silently stopped matching
+     them. It is 216px now, and it also carries the sponsor row at its right-hand end --
+     see `.overlay-root--pilot-grid-6 .scene-sponsors` in frame.css. */
+  --strip-bottom-h: calc(var(--canvas-h) - var(--header-h) - var(--grid-3x2-h));
+
+  top: auto;
+  bottom: 0;
+  height: var(--strip-bottom-h);
+  /* Back to the frame inset. The rule above indents the strip past the title block, which
+     sits across the top-left of the canvas -- there is nothing at the bottom-left for this
+     bar to clear, so it inherited an 808px hole and pushed its cards out under the sponsor
+     logos on the right. They pack from the left edge; the sponsors take the other end. */
+  padding-left: var(--strip-inset);
+  grid-template-columns: none;
+  grid-auto-flow: column;
+  grid-auto-columns: max-content;
+  justify-content: start;
+}
+
+/* The four-pilot scene's band is the 126px under its 2x2 tiles, and the keyline takes the
+   last 10px of that -- so the bar stops at the keyline rather than the canvas edge, and
+   the cards are compacted to the 116px left. A stat card is 119px tall everywhere else,
+   by a stated minimum rather than its content; here the minimum goes and the padding
+   tightens, which keeps every line of the card and costs only air. */
+.overlay-root--pilot-grid-4 .overlay-strip--bottom {
+  --strip-bottom-h: calc(
+    var(--canvas-h) - var(--header-h) - var(--grid-2x2-h) - var(--frame-pad)
+  );
+  bottom: var(--frame-pad);
+}
+
+.overlay-root--pilot-grid-4 .overlay-strip--bottom .stat-card {
+  min-height: 0;
+  padding-top: 8px;
+  padding-bottom: 8px;
+  gap: 3px;
+}
+
+/* Every slot is exactly its track, and clips rather than spills: a widget that grew would
+   push its neighbours off their marks, which on a fixed canvas means off the canvas. */
+.overlay-strip > * {
+  min-width: 0;
+  height: 100%;
+  overflow: hidden;
+}
+
+/* The bar gives up the air it reserves for a full-frame source and takes the band. Its
+   content is about 160px, so it still fits with room to spare. */
+.overlay-strip .overlay-widget--track-bar {
+  --trackbar-min-h: var(--header-h);
+  height: 100%;
+}
+
+/* The strip draws NO chrome of its own.
+
+   This scene puts a background texture on the canvas behind the strip, and a panel per
+   slot would hide the one thing it is there for. So the three slots give up the surface
+   and the hairline they would otherwise inherit from the generic widget panel, and their
+   content sits straight on the scene.
+
+   Written against `.overlay-widget` rather than naming the three widgets, so a slot that
+   is later given a different graphic behaves the same without this rule being edited. */
+.overlay-strip .overlay-widget:not(:where(.overlay-widget--stat)) > div {
+  background-color: transparent;
+  border: 0;
+}
+
+/* A stat card paints its own surface rather than taking the generic panel, and it KEEPS
+   it here.
+
+   The rule above strips the panel from the strip's slots so the scene shows through, and
+   this used to do the same to the cards. That made the card in the header band a
+   different graphic from the identical card in the bottom bar and the rail, which had
+   their surfaces. They are one graphic and now look like it: `--stat-card-bg` is
+   translucent, so the scene still reads through.
+
+   Its accent rule is likewise information rather than chrome -- green racing, blue
+   finished is the only at-a-glance cue for the card's state. */
+
+/* ...but in the TOP strip it moves from the top edge to the leading one.
+
+   On a card with a surface, a rule across the top reads as the card's top edge. This card
+   has no surface -- the strip gives it up so the scene shows through -- so the rule was a
+   3px line floating above transparent content with no box beneath it to belong to, which
+   is what made it look stuck on rather than part of the graphic.
+
+   As a leading bar it matches `.session-title__lines`, which carries exactly this at the
+   other end of the same band. The band now reads as a matched pair of bookends -- accent
+   bar then text, left and right -- rather than two unrelated treatments. The state colour
+   is unchanged, so it says precisely what it said before.
+
+   Scoped to the TOP strip: the bottom bar's cards sit in a row, do read as cards, and
+   keep their top rules. */
+.overlay-strip:not(.overlay-strip--bottom) .stat-card {
+  border-top: 0;
+  border-left: 6px solid var(--stat-accent);
+  padding-left: 14px;
+}
+
+/* The status card sizes to its content, so the slot has to say where to put it: against
+   the right edge of the canvas, vertically centred against the title at the other end. */
+.overlay-strip .overlay-widget--stat {
+  display: flex;
+  align-items: center;
+}
+
+/* The top strip's status card FILLS its slot rather than sizing to its content.
+   Everywhere else a stat card is a corner source that takes its own width, which is why
+   `.overlay-widget--stat` collapses onto it. Here the slot is the right-hand column, and
+   the card is the head of it -- the timing tower sits in the same column directly below
+   on the four-pilot scene. Sized to its content the card came out ~180px against a 268px
+   column, so its accent rule stopped short of the tower's edge and the two read as two
+   unrelated graphics that happened to be stacked.
+
+   The bottom bar is excluded: its slots ARE the width of their cards, so there is nothing
+   to fill and stretching would pull the row apart. */
+.overlay-strip:not(.overlay-strip--bottom) .overlay-widget--stat {
+  width: 100%;
+}
+
+.overlay-strip:not(.overlay-strip--bottom) .stat-card {
+  width: 100%;
+}
+
+/* --------------------------------------------------------------------------
+   RIGHT-HAND RAIL  (/overlay/pilot-grid-4)
+
+   The column of canvas the 2x2 tile block leaves free: it starts where the tiles stop
+   and runs from the header band to the foot of the tiles. Its size comes from the cell
+   tokens at the top of this file rather than being written out again, so the rail
+   cannot drift away from the tiles it is measured against.
+
+   It sits in the same box as the grid widget's own `.overlay-panel`, which is the empty
+   reservation that widget has always drawn there. That is deliberate rather than a
+   collision: the panel is transparent and holds the space, and the rail is the scene
+   putting something in it. The panel cannot host the widgets itself -- it is rendered
+   inside PilotGridWidget, and a scene has no way to pass children into it.
+
+   The six-pilot scene has no rail because it has no such column: its three tiles span
+   the canvas width, and its slack falls below them as `.overlay-strip--bottom`.
+   -------------------------------------------------------------------------- */
+/* `--rail-inset` and `--rail-w` are declared on `.overlay-root`, not here: the header
+   strip's right-hand slot is measured from the same numbers so the status card and this
+   tower share an edge, and the strip is a sibling that could not read them from here. */
+.overlay-rail {
+  position: absolute;
+  top: var(--header-h);
+  left: calc(var(--grid-2x2-x) + var(--grid-2x2-w));
+  width: var(--rail-w);
+  /* Stops level with the foot of the tiles rather than running to the canvas edge: the
+     band below them is the sponsor row's now, and a rail that ran the full height would
+     put the tower's last rows behind it. */
+  height: var(--grid-2x2-h);
+  /* No padding at the top: the rail's first graphic lines up with the top edge of the
+     first row of tiles, which is the line the header band already draws across the
+     frame. */
+  padding: 0 var(--rail-inset) var(--rail-inset);
+  display: flex;
+  flex-direction: column;
+  gap: var(--rail-inset);
+}
+
+/* The rail draws NO chrome of its own, for the same reason the strip does not: the rail
+   sits over the scene's background image, and a panel per slot would put a second
+   surface on top of the one each graphic already brings. The tower's own
+   `.timing-tower__body` is the surface here -- and it is the height of its ROWS, whereas
+   the slot is the height of the rail, so the inherited panel would have hung a
+   translucent box down the rest of the frame with nothing in it. */
+.overlay-rail .overlay-widget:not(:where(.overlay-widget--stat)) > div {
+  background-color: transparent;
+  border: 0;
+}
+
+/* The tower takes the rail's full height, and clips rather than spills -- it lists the whole EVENT, not the four pilots in the heat, so its row count
+   is not bounded by anything this scene knows. `min-height: 0` is what makes that true:
+   without it a flex item refuses to shrink below its content, and a long enough board
+   would push the card off the bottom of the canvas instead of being cut off itself.
+
+   The column tracks are what make the rail viable at all. At the tower's own defaults
+   the fixed columns and their 8px gaps come to about 210px of a 264px rail, leaving the
+   flexible name column ~50px -- every callsign clipped to three letters. These are sized
+   to what the figures in them actually measure at the tower's 14px: a gap is seven
+   characters ("-14.754"), a lap time eight ("1:01.929"). They were trimmed to the 12px
+   figures once, and at 14px the gap ran into the lap time beside it; the extra width and
+   the wider gap between tracks are what separates the two. The defaults are unchanged:
+   these are custom properties read by TimingTower.jsx, so only a scene that sets them
+   sees anything different. */
+.overlay-rail > .overlay-widget--timing-tower {
+  --timing-col-pos: 26px;
+  --timing-col-metric: 58px;
+  --timing-col-score: 68px;
+  --timing-col-space: 10px;
+
+  flex: 1 1 auto;
+  min-height: 0;
+  /* And it actually clips.
+     `min-height: 0` only lets the SLOT shrink below its content; nothing was stopping the
+     tower's body drawing past it, and `.timing-tower` is `height: 100%` of a box its rows
+     had already outgrown. So with enough pilots on the event board the tower ran straight
+     over the record card at the foot of the rail -- which is exactly the spill the comment
+     above says cannot happen.
+
+     It went unnoticed because it needs a big enough field to reach the card that used to
+     sit under it: the rail lost 126px of height when the tiles moved inboard to clear the
+     keyline, and the event standings have to be long enough to fill what is left. */
+  overflow: hidden;
+}
+
+/* The clip has to be on the BODY, not only on the slot around it.
+   `overflow: hidden` above stops the rows being painted outside the slot, but it does not
+   shrink the body's own box -- the element still lays out at its full height and still
+   reaches over the card beneath it. Making the body a bounded flex child of the tower is
+   what actually bounds it: it takes the height left after the tower's header and clips its
+   own rows, so the box and the paint agree -- rather than running on down over the sponsor
+   row beneath the rail. */
+.overlay-rail > .overlay-widget--timing-tower .timing-tower__body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* The track map under the tower: a fixed height, so the tower takes what is left and a long
+   board clips rather than squeezing the map. */
+.overlay-rail > .overlay-widget--track-map {
+  flex: 0 0 300px;
+}
+
+/* Unassigned slot on a half-built layout -- draws its own outline so the geometry can
+   be checked against the video. Not for broadcast. */
+.overlay-widget--placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px dashed rgba(255, 255, 255, 0.25);
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.overlay-widget__placeholder-label {
+  /* type from .ov-eyebrow, at the one size a slot outline wants to be readable across
+     a room rather than on a monitor */
+  font-size: var(--ov-text-2xl);
+}
+
+
+}

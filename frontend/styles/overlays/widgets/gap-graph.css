@@ -1,0 +1,209 @@
+/* Gap graph -- components/overlays/GapGraphWidget.jsx
+
+   Each entrant's gap to the leader against lap, zero at the foot, a name at each line's end.
+   A full-canvas board laid out like the form chart: the same gutters, band and foot.
+
+   Every colour is a token from tokens.css, or the entrant's own (`--line-color`). */
+
+@layer overlays.widgets.components {
+
+.gap-graph {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 0 var(--gap-gutter) calc(20px + var(--scene-sponsor-reserve, 0px));
+  color: var(--ov-text);
+  font-family: var(--ov-font);
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum";
+  user-select: none;
+
+  --gap-gutter: 56px;
+  /* The plot box and the name column beside it. GapGraphWidget pins the same numbers
+     (PLOT_W, PLOT_H, LABEL_W) to place the names before layout; change both together. The
+     width is the canvas less both gutters, the axis column and the names (1920 - 112 - 88
+     - 280). */
+  --gap-plot-w: 1440px;
+  --gap-plot-h: 680px;
+  --gap-axis-w: 88px;
+  --gap-name-w: 280px;
+}
+
+.gap-graph__body {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  position: relative;
+}
+
+.gap-graph__y-title {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  transform: translate(-50%, -50%) rotate(-90deg);
+  transform-origin: center;
+  font-size: var(--ov-text-xl);
+  letter-spacing: var(--ov-track-wider);
+  text-transform: uppercase;
+  color: var(--ov-text-dim);
+  white-space: nowrap;
+}
+
+.gap-graph__grid {
+  position: relative;
+  display: flex;
+}
+
+.gap-graph__y-axis {
+  position: relative;
+  width: var(--gap-axis-w);
+  height: var(--gap-plot-h);
+}
+
+.gap-graph__y-tick {
+  position: absolute;
+  right: 18px;
+  transform: translateY(-50%);
+  font-size: var(--ov-text-xl);
+  color: var(--ov-text-dim);
+}
+
+.gap-graph__plot {
+  position: relative;
+  width: var(--gap-plot-w);
+  height: var(--gap-plot-h);
+  background: var(--ov-surface-1);
+  border: 1px solid var(--ov-border);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.gap-graph__plot svg {
+  display: block;
+}
+
+.gap-graph__gridline {
+  stroke: var(--ov-border);
+  stroke-width: 1;
+  opacity: 0.55;
+}
+
+/* The leader's line. Heavier than a gridline: it is what every gap is measured from. */
+.gap-graph__zero {
+  stroke: var(--ov-border-strong);
+  stroke-width: 2;
+}
+
+.gap-graph__line {
+  fill: none;
+  stroke: var(--line-color);
+  stroke-width: 4;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+/* Past the axis top the line runs along the ceiling, dotted, so it reads as off the scale
+   rather than as a gap of exactly the top figure. */
+.gap-graph__line--pinned {
+  stroke-dasharray: 1 9;
+}
+
+/* A lap line crossed. Ringed in the plot's own surface so a dot on another line reads as
+   two marks. */
+.gap-graph__dot {
+  fill: var(--line-color);
+  stroke: var(--ov-surface-1);
+  stroke-width: 2;
+}
+
+.gap-graph__name-col {
+  flex: 0 0 auto;
+  width: var(--gap-name-w);
+}
+
+/* Over the plot and the name column together: a name sits just past its line's end, which
+   for a line still running is inside the plot. */
+.gap-graph__labels {
+  position: absolute;
+  left: var(--gap-axis-w);
+  top: 0;
+  width: calc(var(--gap-plot-w) + var(--gap-name-w));
+  height: var(--gap-plot-h);
+  pointer-events: none;
+}
+
+/* Must match LABEL_H in the widget, or two names it believes are apart will touch. The halo
+   keeps a name readable where it crosses another line. */
+.gap-graph__label {
+  position: absolute;
+  max-width: calc(var(--gap-name-w) - 12px);
+  height: 28px;
+  line-height: 28px;
+  font-size: var(--ov-text-2xl);
+  font-weight: var(--ov-weight-bold);
+  letter-spacing: var(--ov-track-normal);
+  text-transform: uppercase;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--line-color);
+  text-shadow:
+    0 0 3px rgb(var(--ov-surface-1-rgb)),
+    0 0 6px rgb(var(--ov-surface-1-rgb));
+}
+
+.gap-graph__label-gap {
+  margin-left: 10px;
+  color: var(--ov-text-dim);
+}
+
+.gap-graph__notice {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: var(--ov-text-2xl);
+  letter-spacing: var(--ov-track-wider);
+  text-transform: uppercase;
+  color: var(--ov-text-dim);
+}
+
+.gap-graph__x-axis {
+  position: relative;
+  margin-left: var(--gap-axis-w);
+  width: var(--gap-plot-w);
+  height: 26px;
+  margin-top: 10px;
+  font-size: var(--ov-text-xl);
+  color: var(--ov-text-dim);
+}
+
+.gap-graph__x-tick {
+  position: absolute;
+  transform: translateX(-50%);
+}
+
+.gap-graph__x-title {
+  position: absolute;
+  left: calc(100% + 24px);
+  letter-spacing: var(--ov-track-wider);
+  text-transform: uppercase;
+}
+
+.gap-graph__foot {
+  flex: 0 0 auto;
+  display: flex;
+  gap: 28px;
+  justify-content: flex-end;
+  padding-top: 12px;
+  font-size: var(--ov-text-medium);
+  letter-spacing: var(--ov-track-wide);
+  text-transform: uppercase;
+  color: var(--ov-text-dim);
+}
+
+}

@@ -1,0 +1,714 @@
+"use strict";
+
+const { dryRun, evaluateFormat } = require("./formatEngine");
+const { MAX_RACES } = require("./formatEngine/dryRun");
+const { framesWaitedOn } = require("./formatEngine/schedule");
+const { validateGraph } = require("./formatEngine/validate");
+const { serializeEvaluation } = require("./formatEngine/serialize");
+const { consumerLineups } = require("./formatEngine/evaluate");
+const { applyEdit, EditError } = require("./formatEngine/edits");
+const { BRACKET_NAMES, IRONMAN_BRACKETS, SINGLE_BRACKETS } = require("./formatEngine/brackets");
+const { getPreset, listPresets } = require("./formatEngine/presets");
+const { scoringFigure } = require("./raceRanking");
+const { readSettings } = require("./settings");
+
+// An error a route can answer with directly.
+class FormatError extends Error {
+  constructor(message, status = 400, code = "BAD_REQUEST") {
+    super(message);
+    this.status = status;
+    this.code = code;
+  }
+}
+
+const clone = (value) => JSON.parse(JSON.stringify(value));
+const sameMembers = (a, b) => a.length === b.length && a.every((x) => b.includes(x));
+const isMap = (v) => Boolean(v) && typeof v === "object" && !Array.isArray(v);
+
+// The most stand-ins a dry run enters.
+const MAX_FIELD = 256;
+
+// A copy of a format with its pilots left out: no entrants or classes, and no hand draws or
+// hand edits, since those name pilots. A hand draw becomes a random one.
+function withoutPilots(graph) {
+  const bare = clone(graph);
+  Object.values(bare.nodes).forEach((n) => {
+    if (n.type === "entrants") {
+      n.pilots = [];
+      delete n.classes;
+    }
+    if (n.type !== "draw") return;
+    if (n.seeding === "hand") n.seeding = "random";
+    n.hand = {};
+    n.pins = {};
+    n.withdrawn = [];
+  });
+  return bare;
+}
+
+// Made-up pilots for a dry run of a format before its pilots are entered: "Pilot 1" onwards,
+// on negative ids so none can be a real pilot's.
+function standInsFor(field) {
+  return Array.from({ length: field }, (_, i) => ({ pilotId: -(i + 1), name: `Pilot ${i + 1}` }));
+}
+
+// A format with `standIns` as its entrants and nothing else of the event's pilots. Only a
+// format with one Entrants node: nothing says how a field would split between several.
+function withStandIns(graph, standIns) {
+  const bare = withoutPilots(graph);
+  const entrants = Object.values(bare.nodes).filter((n) => n.type === "entrants");
+  if (entrants.length !== 1) {
+    throw new FormatError(`Stand-ins need a format with one Entrants node; this one has ${entrants.length}.`, 400, "BAD_DRY_RUN");
+  }
+  entrants[0].pilots = standIns.map((s) => s.pilotId);
+  return bare;
+}
+
+// What the admin API does with a format: save it safely, build it from a template, and the
+// live controls on it. Reading the race record into the engine is raceStore/formats.js.
+function createFormatService({ raceStore }) {
+  // What the admin page reads: the graph, its version, its evaluation and its sessions.
+  function view(eventId) {
+    const result = raceStore.evaluateEventFormat(eventId);
+    return result && viewOf(eventId, result);
+  }
+
+  // The page's view of one evaluation, real or played forward by a dry run. `brackets` are the
+  // brackets a node group can be built as, for its settings (`ironmanBrackets` the ones that
+  // offer Ironman, `singleBrackets` the ones that can be single elimination), and `teams` the
+  // entrants' teams, for team standings to name. `ownTiming` is whether race control is the
+  // timing source, the only time the seats' channels are the ones flown: another timing system
+  // gives out its own.
+  function viewOf(eventId, result) {
+    return {
+      eventId,
+      version: result.format.version,
+      note: result.format.note,
+      savedAt: result.format.createdAt,
+      ownTiming: readSettings().source === "race-control",
+      graph: result.graph,
+      evaluation: serializeEvaluation(result.graph, result),
+      sessions: sessionsView(eventId, result),
+      brackets: Object.entries(BRACKET_NAMES),
+      ironmanBrackets: IRONMAN_BRACKETS,
+      singleBrackets: SINGLE_BRACKETS,
+      teams: raceStore.teamIdentities([...new Set(Object.values(result.state.teamOf || {}))]),
+    };
+  }
+
+  // A whole number from a query string within [min, max], or `fallback` when it is missing.
+  function wholeParam(value, fallback, min, max, what) {
+    if (value == null || value === "") return fallback;
+    const n = Number(value);
+    if (!Number.isInteger(n) || n < min || n > max) throw new FormatError(`${what} has to be a whole number from ${min} to ${max}.`, 400, "BAD_DRY_RUN");
+    return n;
+  }
+
+  // The format played forward with made-up results from where the event is now
+  // (formatEngine/dryRun.js): the page's view of where that leaves it, plus `dryRun` with each
+  // made-up race's results. Nothing is saved, so it can run mid-event as a "what if".
+  //
+  // With a `field` size it plays the format as a template would be, from the start, with that
+  // many stand-ins entered in place of the event's pilots -- for trying a format before anyone
+  // is entered. The stand-ins' names come back in `dryRun.standIns`.
+  function dryRunView(eventId, params = {}) {
+    const result = raceStore.evaluateEventFormat(eventId);
+    if (!result) throw new FormatError("This event has no format yet.", 404, "NO_FORMAT");
+    const races = wholeParam(params.races, 0, 0, MAX_RACES, "The number of races");
+    const rounds = wholeParam(params.rounds, 3, 1, 50, "Open rounds");
+    const field = wholeParam(params.field, null, 1, MAX_FIELD, "The field size");
+    const then = params.then || null;
+    if (then && !["round", "end"].includes(then)) throw new FormatError('A dry run carries on to the "round" or the "end".', 400, "BAD_DRY_RUN");
+    const standIns = field ? standInsFor(field) : [];
+    const graph = field ? withStandIns(result.graph, standIns) : result.graph;
+    const start = field
+      ? { runs: {}, locks: {}, acks: {}, stops: {}, pinned: null, unslotted: [], seed: result.state.seed, teamOf: {}, scoringLaps: result.state.scoringLaps }
+      : result.state;
+    const formats = {};
+    Object.values(graph.nodes)
+      .filter((n) => n.type === "rankingGroup")
+      .forEach((n) => {
+        formats[n.id] = raceStore.resolveGroupFormat(eventId, n);
+      });
+    // One fixed set of made-up results, so a format can be compared before and after an edit.
+    const sim = dryRun(graph, start, { formats, races, then, rounds });
+    const played = { format: result.format, graph, state: sim.state, ...evaluateFormat(graph, sim.state) };
+    const results = Object.fromEntries(
+      Object.entries(sim.results).map(([slot, entries]) => [
+        slot,
+        entries.map((e) => ({
+          pilotId: e.pilotId,
+          position: e.position,
+          laps: e.laps,
+          timeMs: e.totalTimeMs,
+          scoreMs: scoringFigure(formats[slot.split(":")[0]] || {}, e),
+        })),
+      ])
+    );
+    const progress = { races: sim.races, lastRace: sim.lastRace, nextRound: sim.nextRound, done: sim.done };
+    return { ...viewOf(eventId, played), dryRun: { ...progress, rounds, field, standIns, results } };
+  }
+
+  // Each session frame's session: its name, whether races attach to it now, its stop, whether
+  // it can be stopped (only open rounds can), and the race pinned to run next. A pin only
+  // counts in the live session, and only while its race is still to run.
+  function sessionsView(eventId, result) {
+    const sessions = new Map(raceStore.listSessions(eventId).map((s) => [s.id, s]));
+    return (result.graph.frames || [])
+      .filter((f) => f.sessionId != null && sessions.has(Number(f.sessionId)))
+      .map((f) => {
+        const session = sessions.get(Number(f.sessionId));
+        const slots = result.order.slots.filter((s) => s.frame === f.id);
+        return {
+          frame: f.id,
+          sessionId: session.id,
+          name: session.name,
+          active: Boolean(session.isActive),
+          stop: result.state.stops[f.id] || null,
+          stoppable: slots.length > 0 && slots.every((s) => s.open),
+          pinned: session.isActive && result.order.pinned ? result.order.pinned.id : null,
+        };
+      });
+  }
+
+  // Line-ups with a race in any of their slots, as "groupId:lineupIndex".
+  const racedLineups = (eventId) => {
+    const raced = new Set();
+    raceStore.listSlots(eventId).forEach((slot) => {
+      const [groupId, , li] = slot.slotKey.split(":");
+      raced.add(`${groupId}:${li}`);
+    });
+    return raced;
+  };
+
+  // The title of a group with a line-up that has raced whose incoming pilots this edit would
+  // change, or null. Taken from before the edit if the edit removes the group.
+  function racedLineupChanged(eventId, before, after, afterGraph) {
+    const raced = racedLineups(eventId);
+    for (const key of raced) {
+      const [groupId, li] = key.split(":");
+      const was = before.ev.info[groupId] && before.ev.info[groupId].lus[Number(li)];
+      const now = after.ev.info[groupId] && after.ev.info[groupId].lus[Number(li)];
+      if (!was) continue;
+      const wasIds = was.up.map((s) => s.p);
+      const nowIds = now ? now.up.map((s) => s.p) : [];
+      if (!sameMembers(wasIds, nowIds)) return (afterGraph.nodes[groupId] || before.graph.nodes[groupId]).title || groupId;
+    }
+    return null;
+  }
+
+  // A group whose Repeats would stop short of a round with a race in it, with that round, or null.
+  // The ranking counts every race in the group's slots, but the running order only shows those up
+  // to Repeats, so such a race would go on scoring with nothing on the page to take it out from.
+  function raceBeyondRepeats(eventId, graph) {
+    let beyond = null;
+    raceStore.listSlots(eventId).forEach((slot) => {
+      const [groupId, round] = slot.slotKey.split(":");
+      const n = graph.nodes[groupId];
+      if (!n || !Number.isInteger(n.repeats) || Number(round) <= n.repeats) return;
+      if (!beyond || Number(round) > beyond.round) beyond = { title: n.title || groupId, round: Number(round) };
+    });
+    return beyond;
+  }
+
+  // Saves a new version after checking it: structure first, then that it has no loop, changes no
+  // line-up that has already raced and leaves no race outside its group's Repeats. Locks of
+  // line-ups the new version no longer has go; `moveLocks` first moves any that a removed line-up
+  // shifted.
+  function saveGraph(eventId, graph, { baseVersion = null, note = null, moveLocks = null } = {}) {
+    const sessionIds = raceStore.listSessions(eventId).map((s) => s.id);
+    const pilotIds = raceStore.listPilots().map((p) => p.id);
+    const errors = validateGraph(graph, { sessionIds, pilotIds });
+    if (errors.length) throw new FormatError(errors.join(" "), 400, "INVALID_FORMAT");
+    const after = raceStore.evaluateEventFormat(eventId, graph);
+    if (after.ev.errors.length) throw new FormatError("That would make a loop: pilots would feed back into a race they came from.", 422, "LOOP");
+    const current = raceStore.getFormat(eventId);
+    if (current) {
+      const before = raceStore.evaluateEventFormat(eventId);
+      const changed = racedLineupChanged(eventId, before, after, graph);
+      if (changed) throw new FormatError(`That would change ${changed}, which has already raced.`, 422, "RACED");
+      const beyond = raceBeyondRepeats(eventId, graph);
+      if (beyond) {
+        throw new FormatError(`${beyond.title} has raced in round ${beyond.round}, so it needs at least ${beyond.round} rounds. Take the races out of the later rounds first.`, 422, "RACED");
+      }
+    }
+    let version;
+    try {
+      version = raceStore.saveFormatVersion(eventId, graph, { baseVersion, note });
+    } catch (error) {
+      if (error.code === "CONFLICT") throw new FormatError(error.message, 409, "CONFLICT");
+      throw error;
+    }
+    if (moveLocks) moveLocks();
+    raceStore.pruneLineupLocks(eventId, graph);
+    return version;
+  }
+
+  // Goes back to an earlier version by saving it again, so the step back is in the history too.
+  // Positions aren't versioned, so a node that is still on the canvas stays where it is.
+  function restoreVersion(eventId, version, baseVersion) {
+    const old = raceStore.getFormatVersion(eventId, Number(version));
+    if (!old) throw new FormatError("That version doesn't exist.", 404, "NOT_FOUND");
+    const current = raceStore.getFormat(eventId);
+    Object.values(old.graph.nodes).forEach((n) => {
+      const now = current && current.graph.nodes[n.id];
+      if (!now) return;
+      n.x = now.x;
+      n.y = now.y;
+    });
+    return saveGraph(eventId, old.graph, { baseVersion, note: `Went back to version ${old.version}` });
+  }
+
+  // The ids of a session frame's groups that have raced.
+  function racedGroupsIn(eventId, graph, frameId) {
+    const frame = (graph.frames || []).find((f) => f.id === frameId);
+    const raced = new Set([...racedLineups(eventId)].map((key) => key.split(":")[0]));
+    return frame ? (frame.nodes || []).filter((id) => raced.has(id)) : [];
+  }
+
+  // The settings of updateSession that belong to the session itself rather than the format:
+  // its name and its `place` in the event's running order. Saved on the session straight away,
+  // not as a version. Answers the rest of `set`, for the format, or null when nothing is left.
+  function setSessionOwnFields(eventId, graph, edit, sessionOf) {
+    const own = ["name", "place"].filter((key) => key in edit.set);
+    if (!own.length) return edit.set;
+    const frame = (graph.frames || []).find((f) => f.id === edit.session && f.sessionId != null);
+    if (!frame || !sessionOf(frame)) throw new FormatError("That session isn't in the format.", 404, "NOT_FOUND");
+    if ("name" in edit.set) {
+      const name = typeof edit.set.name === "string" ? edit.set.name.trim() : "";
+      if (!name) throw new FormatError("A session needs a name.", 400, "BAD_VALUE");
+      raceStore.updateSession(Number(frame.sessionId), { name });
+    }
+    if ("place" in edit.set) moveSession(eventId, graph, frame, edit.set.place, sessionOf);
+    const rest = { ...edit.set };
+    own.forEach((key) => delete rest[key]);
+    return Object.keys(rest).length ? rest : null;
+  }
+
+  // Moves a session to `place` (1 is first) among the format's sessions, by their order numbers
+  // (graph.frames is already in that order). A session that has raced stays put and nothing
+  // moves past one: the running order skips any race before the last one run, so a session
+  // moved above a raced one would have every race skipped. Nor can a session run before one it
+  // waits for (framesWaitedOn), where the running order would stop.
+  function moveSession(eventId, graph, frame, place, sessionOf) {
+    const frames = (graph.frames || []).filter((f) => f.sessionId != null && sessionOf(f));
+    const from = frames.indexOf(frame);
+    const to = Number(place) - 1;
+    if (!Number.isInteger(to) || to < 0 || to >= frames.length) throw new FormatError(`A session's place is from 1 to ${frames.length}.`, 400, "BAD_VALUE");
+    if (to === from) return;
+    const raced = frames.slice(Math.min(from, to), Math.max(from, to) + 1).find((f) => racedGroupsIn(eventId, graph, f.id).length);
+    if (raced === frame) throw new FormatError(`${sessionOf(frame).name} has already raced, so it stays where it is.`, 422, "RACED");
+    if (raced) throw new FormatError(`${sessionOf(raced).name} has already raced, so ${sessionOf(frame).name} can't move past it.`, 422, "RACED");
+    const order = frames.filter((f) => f !== frame);
+    order.splice(to, 0, frame);
+    order.forEach((earlier, i) => {
+      const waited = framesWaitedOn(graph, earlier);
+      const later = order.slice(i + 1).find((f) => waited.has(f.id));
+      if (later) throw new FormatError(`${sessionOf(earlier).name} waits for ${sessionOf(later).name}'s results, so it can't run before it.`, 422, "WAITS");
+    });
+    raceStore.reorderSessions(eventId, order.map((f) => Number(f.sessionId)));
+  }
+
+  // A structural edit (formatEngine/edits.js), saved as a new version with the note it wrote.
+  // Session frames are backed by the event's sessions: adding one takes an unframed session of
+  // that name or makes one, and a session's name and place are its own (setSessionOwnFields). A
+  // group that has raced keeps its session. Answers what the edit added: `nodeId`, `nodeIds` or `frameId`.
+  function editStructure(eventId, edit = {}) {
+    const current = raceStore.getFormat(eventId);
+    if (!current) throw new FormatError("This event has no format yet.", 404, "NO_FORMAT");
+    // Checked before a session is made, which saving would otherwise refuse too late.
+    if (edit.baseVersion != null && Number(edit.baseVersion) !== current.version) {
+      throw new FormatError("The format changed since it was loaded. Reload it and try again.", 409, "CONFLICT");
+    }
+    const graph = current.graph;
+    const sessions = raceStore.listSessions(eventId);
+    const sessionOf = (frame) => sessions.find((s) => s.id === Number(frame.sessionId));
+    const sessionNames = Object.fromEntries((graph.frames || []).map((f) => [f.id, (sessionOf(f) || {}).name || f.id]));
+    let request = edit;
+    if (edit.op === "setSession" && Object.prototype.hasOwnProperty.call(graph.nodes, edit.node)) {
+      // A node group's races are what sit in the session, so they are what may have raced.
+      const races = graph.nodes[edit.node].type === "nodeGroup" ? Object.keys(graph.nodes).filter((id) => graph.nodes[id].parent === edit.node) : [edit.node];
+      const from = (graph.frames || []).find((f) => (f.nodes || []).some((id) => races.includes(id)));
+      if (from && from.id !== edit.session && racedGroupsIn(eventId, graph, from.id).some((id) => races.includes(id))) {
+        throw new FormatError(`${graph.nodes[edit.node].title} has already raced in ${sessionNames[from.id]}, so it stays there.`, 422, "RACED");
+      }
+    }
+    if (edit.op === "removeSession") {
+      const raced = racedGroupsIn(eventId, graph, edit.session).map((id) => graph.nodes[id].title || id);
+      if (raced.length) throw new FormatError(`${raced.join(" and ")} already raced in ${sessionNames[edit.session]}, so the session stays.`, 422, "RACED");
+    }
+    if (edit.op === "updateSession" && isMap(edit.set)) {
+      const rest = setSessionOwnFields(eventId, graph, edit, sessionOf);
+      if (!rest) return { version: current.version, nodeId: null, nodeIds: null, frameId: null };
+      request = { ...edit, set: rest };
+    }
+    if (edit.op === "addSession") {
+      const name = typeof edit.name === "string" ? edit.name.trim() : "";
+      if (!name) throw new FormatError("A session needs a name.", 400, "BAD_VALUE");
+      const framed = new Set((graph.frames || []).map((f) => Number(f.sessionId)));
+      const named = (s) => s.name.toLowerCase() === name.toLowerCase();
+      if (sessions.some((s) => framed.has(s.id) && named(s))) throw new FormatError(`The format already has a session called ${name}.`, 400, "DUPLICATE");
+      const free = sessions.find((s) => !framed.has(s.id) && named(s));
+      request = { ...edit, name, sessionId: free ? free.id : raceStore.createSession(eventId, { name }).id };
+    }
+    let result;
+    try {
+      result = applyEdit(graph, request, { sessionNames });
+    } catch (error) {
+      if (error instanceof EditError) throw new FormatError(error.message, error.code === "NOT_FOUND" ? 404 : 400, error.code);
+      throw error;
+    }
+    const removed = result.removedLineup;
+    const version = saveGraph(eventId, result.graph, {
+      baseVersion: edit.baseVersion ?? null,
+      note: result.note,
+      moveLocks: removed ? () => raceStore.shiftLineupLocks(eventId, removed.node, removed.index) : null,
+    });
+    return { version, nodeId: result.nodeId || null, nodeIds: result.nodeIds || null, frameId: result.frameId || null };
+  }
+
+  // Moves nodes on the canvas: `positions` is { nodeId: { x, y } }. Not a version.
+  function moveNodes(eventId, positions) {
+    if (!isMap(positions) || !Object.keys(positions).length) throw new FormatError("Say which nodes moved, and where to.", 400, "BAD_POSITION");
+    const rounded = {};
+    Object.entries(positions).forEach(([id, p]) => {
+      if (!isMap(p) || !Number.isFinite(p.x) || !Number.isFinite(p.y)) throw new FormatError("A node's place needs an x and a y.", 400, "BAD_POSITION");
+      rounded[id] = { x: Math.round(p.x), y: Math.round(p.y) };
+    });
+    if (raceStore.moveFormatNodes(eventId, rounded) == null) throw new FormatError("This event has no format yet.", 404, "NO_FORMAT");
+  }
+
+  // Builds a format from a built-in one (`preset`, its key) or a saved template (`templateId`),
+  // with `params.entrants` entered: a list of pilot ids, or "raced" for everyone who has raced
+  // at the event. A session the format needs is found by name, else an empty default one
+  // ("Session 1", made with every new event) is renamed, else one is created.
+  function createFromTemplate(eventId, { preset = null, templateId = null, params = {} } = {}, baseVersion = null) {
+    const saved = templateId != null ? raceStore.getFormatTemplate(Number(templateId)) : null;
+    if (templateId != null && !saved) throw new FormatError("That template doesn't exist.", 404, "NOT_FOUND");
+    const builtIn = preset != null ? getPreset(String(preset)) : null;
+    if (preset != null && !builtIn) throw new FormatError(`There's no built-in format called "${preset}".`, 404, "NOT_FOUND");
+    if (!saved && !builtIn) throw new FormatError("Say which format to start from.", 400, "BAD_REQUEST");
+    const sessions = raceStore.listSessions(eventId);
+    const taken = new Set();
+    const sessionFor = (wanted) => {
+      const named = sessions.find((s) => !taken.has(s.id) && s.name.toLowerCase() === wanted.toLowerCase());
+      const spare = sessions.find((s) => !taken.has(s.id) && s.heatCount === 0 && /^Session \d+$/.test(s.name));
+      let sessionId;
+      if (named) sessionId = named.id;
+      else if (spare) sessionId = raceStore.updateSession(spare.id, { name: wanted }).id;
+      else sessionId = raceStore.createSession(eventId, { name: wanted }).id;
+      taken.add(sessionId);
+      return sessionId;
+    };
+    const entrants = params.entrants === "raced" ? raceStore.listRacedPilotIds(eventId) : params.entrants || [];
+    const graph = clone((saved || builtIn).graph);
+    Object.values(graph.nodes)
+      .filter((n) => n.type === "entrants")
+      .forEach((n, i) => {
+        n.pilots = i === 0 ? [...entrants] : [];
+      });
+    graph.frames = (graph.frames || []).map(({ label, ...frame }) => ({ ...frame, sessionId: sessionFor(label || frame.id) }));
+    return saveGraph(eventId, graph, { baseVersion, note: saved ? `Built from the template ${saved.name}` : `Built from ${builtIn.name}` });
+  }
+
+  // A format made into a template: no pilots or their classes, no hand draw or hand edits, and
+  // each session frame keeps its session's name as `label` in place of the session, so any
+  // event can use it.
+  function templateOf(eventId, graph) {
+    const sessions = raceStore.listSessions(eventId);
+    const template = withoutPilots(graph);
+    template.frames = (template.frames || []).map(({ sessionId, ...frame }) => {
+      const session = sessions.find((s) => s.id === Number(sessionId));
+      return { ...frame, label: session ? session.name : frame.label || frame.id, sessionId: null };
+    });
+    delete template.seed;
+    return template;
+  }
+
+  // A template name as given, trimmed; an empty one is refused.
+  function templateName(name) {
+    const trimmed = typeof name === "string" ? name.trim() : "";
+    if (!trimmed) throw new FormatError("A template needs a name.", 400, "BAD_VALUE");
+    return trimmed;
+  }
+
+  // Runs a template write, turning a taken name into a 400.
+  function writingTemplate(write) {
+    try {
+      return write();
+    } catch (error) {
+      if (error.code === "DUPLICATE") throw new FormatError(error.message, 400, "DUPLICATE");
+      throw error;
+    }
+  }
+
+  // Saves the event's current format as a template for any event to start from. With
+  // `replace`, a template already called `name` is overwritten instead of refused.
+  function saveTemplate(eventId, name, { replace = false } = {}) {
+    const current = raceStore.getFormat(eventId);
+    if (!current) throw new FormatError("This event has no format yet.", 404, "NO_FORMAT");
+    const trimmed = templateName(name);
+    return writingTemplate(() => raceStore.saveFormatTemplate(trimmed, templateOf(eventId, current.graph), { replace }));
+  }
+
+  // Renames a saved template.
+  function renameTemplate(id, name) {
+    const trimmed = templateName(name);
+    if (!writingTemplate(() => raceStore.renameFormatTemplate(Number(id), trimmed))) {
+      throw new FormatError("That template doesn't exist.", 404, "NOT_FOUND");
+    }
+  }
+
+  // What the page says about a template's graph: the sessions it makes and how many ranking
+  // groups it has.
+  const summaryOf = (graph) => ({
+    sessions: (graph.frames || []).map((f) => f.label).filter(Boolean),
+    groups: Object.values(graph.nodes).filter((n) => n.type === "rankingGroup").length,
+  });
+
+  // The saved templates as the page offers them.
+  function listTemplates() {
+    return raceStore.listFormatTemplates().map((t) => ({ id: t.id, name: t.name, createdAt: t.createdAt, ...summaryOf(t.graph) }));
+  }
+
+  // The built-in formats as the page offers them, in its order.
+  function listBuiltIns() {
+    return listPresets().map((p) => ({ key: p.key, name: p.name, description: p.description, ...summaryOf(p.graph) }));
+  }
+
+  // Deletes a saved template. Formats built from it keep their own copy.
+  function deleteTemplate(id) {
+    if (!raceStore.deleteFormatTemplate(Number(id))) throw new FormatError("That template doesn't exist.", 404, "NOT_FOUND");
+  }
+
+  // The line-ups a draw fills, keyed "group:index": the pilots its rule sends to each,
+  // and whether the line-up is flagged as changed since it was locked.
+  function lineupsFedBy(result, genId) {
+    const fed = new Map();
+    consumerLineups(result.graph, genId).forEach(({ groupId, li }) => {
+      const lineup = result.ev.info[groupId].lus[li];
+      fed.set(`${groupId}:${li}`, { groupId, li, up: lineup.up, flagged: Boolean(lineup.conflict) });
+    });
+    return fed;
+  }
+
+  // Keeps the line-ups a hand edit changed locked, if they were only locked by hand: the
+  // operator just asked for the change, so the lock follows it instead of flagging it. `before`
+  // is lineupsFedBy() from before the edit. A line-up the edit didn't change keeps its lock, and
+  // one already flagged is left for the operator to keep or take.
+  function relockAfterEdit(eventId, genId, before) {
+    const result = raceStore.evaluateEventFormat(eventId);
+    const locks = raceStore.listLineupLocks(eventId);
+    const idsOf = (seats) => seats.map((s) => Number(s.p));
+    lineupsFedBy(result, genId).forEach(({ groupId, li, up }, key) => {
+      const lock = locks.find((l) => l.nodeId === groupId && l.lineupIndex === li);
+      const was = before.get(key);
+      if (!lock || lock.reason !== "hand" || !was || was.flagged) return;
+      const upIds = idsOf(up);
+      if (sameMembers(upIds, idsOf(was.up))) return;
+      if (up.every((s) => s.p && s.st === "final") && !sameMembers(upIds, lock.pilotIds)) {
+        raceStore.lockLineup(eventId, groupId, li, upIds, "hand");
+      }
+    });
+  }
+
+  // A hand edit on a draw: move, swap, withdraw, restore or clear. Each is a new version.
+  function editLineups(eventId, genId, edit = {}) {
+    const current = raceStore.getFormat(eventId);
+    if (!current) throw new FormatError("This event has no format yet.", 404, "NO_FORMAT");
+    const graph = clone(current.graph);
+    const draw = graph.nodes[genId];
+    if (!draw || draw.type !== "draw") throw new FormatError("Line-ups can only be edited on a draw.", 400, "NOT_A_DRAW");
+    if (draw.seeding === "bracket" || draw.seeding === "seeds") throw new FormatError("Bracket seats aren't edited by hand.", 400, "BRACKET");
+    const evaluation = raceStore.evaluateEventFormat(eventId);
+    const keyOf = (pilotId) => Object.keys(evaluation.ev.info[genId].outs).find((k) => evaluation.ev.info[genId].outs[k].items.some((i) => i.p === String(pilotId)));
+    const nick = (pilotId) => {
+      const p = raceStore.getPilot(pilotId);
+      return (p && (p.nickname || p.name)) || `pilot ${pilotId}`;
+    };
+    const labelOf = (key) => (draw.lineups.find((lu) => lu.key === key) || {}).label || key;
+    const idOf = (v) => (Number.isInteger(v) ? v : null);
+    const pilotId = idOf(edit.pilotId);
+    draw.pins = { ...(draw.pins || {}) };
+    draw.withdrawn = [...(draw.withdrawn || [])];
+    let note;
+    if (edit.action !== "clear" && (!pilotId || !keyOf(pilotId))) throw new FormatError("That pilot isn't in these line-ups.", 400, "UNKNOWN_PILOT");
+    switch (edit.action) {
+      case "move":
+        if (!draw.lineups.some((lu) => lu.key === edit.to)) throw new FormatError("There's no line-up with that key.", 400, "UNKNOWN_LINEUP");
+        draw.pins[pilotId] = edit.to;
+        draw.withdrawn = draw.withdrawn.filter((x) => x !== pilotId);
+        note = `Moved ${nick(pilotId)} to ${labelOf(edit.to)}`;
+        break;
+      case "swap": {
+        const otherId = idOf(edit.withPilotId);
+        const a = keyOf(pilotId);
+        const b = otherId && keyOf(otherId);
+        if (!b || a === b || a === "rest" || b === "rest") throw new FormatError("Swap needs two pilots in different line-ups.", 400, "BAD_SWAP");
+        draw.pins[pilotId] = b;
+        draw.pins[otherId] = a;
+        note = `Swapped ${nick(pilotId)} and ${nick(otherId)}`;
+        break;
+      }
+      case "withdraw":
+        delete draw.pins[pilotId];
+        if (!draw.withdrawn.includes(pilotId)) draw.withdrawn.push(pilotId);
+        note = `Withdrew ${nick(pilotId)}`;
+        break;
+      case "restore":
+        delete draw.pins[pilotId];
+        draw.withdrawn = draw.withdrawn.filter((x) => x !== pilotId);
+        note = `Put ${nick(pilotId)} back where the rule puts them`;
+        break;
+      case "clear":
+        draw.pins = {};
+        draw.withdrawn = [];
+        note = "Cleared the hand changes";
+        break;
+      default:
+        throw new FormatError(`Unknown line-up edit "${edit.action}".`, 400, "UNKNOWN_EDIT");
+    }
+    const version = saveGraph(eventId, graph, { baseVersion: edit.baseVersion ?? null, note });
+    relockAfterEdit(eventId, genId, lineupsFedBy(evaluation, genId));
+    return version;
+  }
+
+  // Locks line-ups that are ready: every line-up a draw fills, or a group's own.
+  function lockLineups(eventId, nodeId) {
+    const result = raceStore.evaluateEventFormat(eventId);
+    if (!result) throw new FormatError("This event has no format yet.", 404, "NO_FORMAT");
+    const node = result.graph.nodes[nodeId];
+    if (!node) throw new FormatError("That node doesn't exist.", 404, "NOT_FOUND");
+    const targets = node.type === "draw" ? consumerLineups(result.graph, nodeId) : node.lineups.map((lu, li) => ({ groupId: nodeId, li }));
+    let locked = 0;
+    let notReady = 0;
+    targets.forEach(({ groupId, li }) => {
+      const lineup = result.ev.info[groupId].lus[li];
+      if (lineup.lock) return;
+      if (lineup.runnable) {
+        raceStore.lockLineup(eventId, groupId, li, lineup.seats.map((s) => Number(s.p)), "hand");
+        locked++;
+      } else {
+        notReady++;
+      }
+    });
+    return { locked, notReady };
+  }
+
+  // Keeps a locked line-up as it is after the pilots arriving at it changed.
+  function keepLineup(eventId, groupId, li) {
+    const result = raceStore.evaluateEventFormat(eventId);
+    const lineup = result && result.ev.info[groupId] && result.ev.info[groupId].lus[li];
+    if (!lineup || !lineup.conflict) throw new FormatError("That line-up has no change to keep or take.", 400, "NO_CHANGE");
+    raceStore.keepLineup(eventId, groupId, li, lineup.conflict.sig);
+  }
+
+  // Takes the new pilots into a locked line-up. Refused once it has raced.
+  function useNewLineup(eventId, groupId, li) {
+    if (racedLineups(eventId).has(`${groupId}:${li}`)) throw new FormatError("Races have already run with this line-up, so it stays.", 422, "RACED");
+    raceStore.unlockLineup(eventId, groupId, li);
+  }
+
+  // Stops an open session. "round" finishes the round in progress; "now" leaves its other heats
+  // unrun. A round that hasn't started isn't run either way.
+  function stopSession(eventId, frameId, mode) {
+    if (!["round", "now"].includes(mode)) throw new FormatError('Stop "round" or "now".', 400, "BAD_MODE");
+    const result = raceStore.evaluateEventFormat(eventId);
+    const frame = result && (result.graph.frames || []).find((f) => f.id === frameId && f.sessionId != null);
+    if (!frame) throw new FormatError("That session isn't in the format.", 404, "NOT_FOUND");
+    const slots = result.order.slots.filter((s) => s.frame === frameId);
+    if (!slots.length || !slots.every((s) => s.open)) throw new FormatError("Only sessions with open rounds can be stopped.", 400, "NOT_OPEN");
+    const rounds = [...new Set(slots.map((s) => s.round))].sort((a, b) => a - b);
+    const current = rounds.find((r) => slots.some((s) => s.round === r && s.state !== "done")) ?? rounds[rounds.length - 1];
+    const started = slots.some((s) => s.round === current && s.state === "done");
+    const round = started ? current : current - 1;
+    raceStore.setSessionStop(Number(frame.sessionId), { round, mode: started ? mode : "round" });
+    return { round };
+  }
+
+  // Undoes a stop, so the session's open rounds carry on.
+  function resumeSession(eventId, frameId) {
+    const format = raceStore.getFormat(eventId);
+    const frame = format && (format.graph.frames || []).find((f) => f.id === frameId && f.sessionId != null);
+    if (!frame) throw new FormatError("That session isn't in the format.", 404, "NOT_FOUND");
+    raceStore.setSessionStop(Number(frame.sessionId), null);
+  }
+
+  // Makes a slot the next race. It has to be able to run, and be in the live session.
+  function pinSlot(eventId, slotKey) {
+    const result = raceStore.evaluateEventFormat(eventId);
+    const slot = result && result.order.slots.find((s) => s.id === slotKey);
+    if (!slot) throw new FormatError("That race isn't in the running order.", 404, "NOT_FOUND");
+    if (slot.state === "done" || slot.state === "unused") throw new FormatError(`${slot.code} isn't waiting to run.`, 400, "NOT_PENDING");
+    if (!slot.runnable) throw new FormatError(`${slot.code} can't run yet: its pilots aren't known.`, 400, "NOT_READY");
+    const frame = result.graph.frames.find((f) => f.id === slot.frame);
+    const session = raceStore.listSessions(eventId).find((s) => s.id === Number(frame.sessionId));
+    if (!session || !session.isActive) throw new FormatError("Only races in the live session can be moved up.", 400, "NOT_LIVE");
+    raceStore.setSessionPin(session.id, slotKey);
+  }
+
+  // Puts a race in a slot by hand: one counted in the wrong place, or not counted at all. The
+  // race keeps its results; whatever filled the slot before stops counting.
+  function assignSlot(eventId, slotKey, heatId) {
+    const result = raceStore.evaluateEventFormat(eventId);
+    if (!result) throw new FormatError("This event has no format yet.", 404, "NO_FORMAT");
+    const slot = result.order.slots.find((s) => s.id === slotKey);
+    if (!slot) throw new FormatError("That race isn't in the running order.", 404, "NOT_FOUND");
+    if (slot.state === "unused") throw new FormatError(`${slot.code} won't run: its session was stopped.`, 400, "NOT_PENDING");
+    const seats = result.ev.info[slot.group].lus[slot.li].seats;
+    if (!seats.every((s) => s.p)) throw new FormatError(`${slot.code} can't take a race yet: its pilots aren't known.`, 400, "NOT_READY");
+    const heat = Number.isInteger(heatId) ? raceStore.getHeat(heatId) : null;
+    if (!heat || heat.eventId !== eventId) throw new FormatError("That race isn't part of this event.", 400, "BAD_HEAT");
+    const previous = raceStore.listSlots(eventId).find((s) => s.heatId === heat.id);
+    raceStore.fillSlot(eventId, slotKey, heat.id);
+    raceStore.markLineupRaced(eventId, slot.group, slot.li, seats.map((s) => Number(s.p)));
+    if (previous && previous.slotKey !== slotKey) unraceIfEmpty(eventId, previous.slotKey);
+  }
+
+  // Takes a race out of its slot by hand. The race keeps its results; it just stops counting.
+  function unassignSlot(eventId, slotKey) {
+    if (!raceStore.listSlots(eventId).some((s) => s.slotKey === slotKey)) throw new FormatError("No race fills that slot.", 404, "NOT_FOUND");
+    raceStore.clearSlot(eventId, slotKey);
+    unraceIfEmpty(eventId, slotKey);
+  }
+
+  // A line-up no race has run in any more goes back to being locked by hand.
+  function unraceIfEmpty(eventId, slotKey) {
+    const [groupId, , li] = slotKey.split(":");
+    if (!racedLineups(eventId).has(`${groupId}:${li}`)) raceStore.unmarkLineupRaced(eventId, groupId, Number(li));
+  }
+
+  // Drops the pin in every session of the event, so the running order decides again.
+  function unpin(eventId) {
+    raceStore.listSessions(eventId).forEach((s) => {
+      if (s.pinnedSlot) raceStore.setSessionPin(s.id, null);
+    });
+  }
+
+  return {
+    view,
+    dryRunView,
+    saveGraph,
+    restoreVersion,
+    editStructure,
+    moveNodes,
+    createFromTemplate,
+    listBuiltIns,
+    saveTemplate,
+    renameTemplate,
+    listTemplates,
+    deleteTemplate,
+    editLineups,
+    lockLineups,
+    keepLineup,
+    useNewLineup,
+    stopSession,
+    resumeSession,
+    pinSlot,
+    unpin,
+    assignSlot,
+    unassignSlot,
+  };
+}
+
+module.exports = { createFormatService, FormatError };

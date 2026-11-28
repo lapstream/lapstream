@@ -1,0 +1,109 @@
+/* Track map -- components/overlays/TrackMapWidget.jsx
+
+   The event's traced track as a loop, a dot per pilot going round it with their code beside
+   it. Marker `transform` is written by a requestAnimationFrame loop, so nothing here may
+   transition it -- a CSS transition on top of the loop's own easing produces visible lag. */
+
+@layer overlays.widgets.components {
+
+/* Fills its slot with no surface of its own (scenes.css leaves it out of the panel rule), so
+   whatever the scene puts behind the map shows through. */
+.trackmap {
+  /* A marker's sizes as two multipliers: the dot and its rings, and the label. The map measures
+     its markers and fits the loop round them, so changing either needs nothing else. The
+     widget's `scale` prop arrives as `--trackmap-scale` and multiplies both, as it does the line. */
+  --trackmap-dot-scale: 2.1;
+  --trackmap-label-scale: 1.37;
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  color: var(--ov-text);
+  font-family: var(--ov-font);
+}
+
+.trackmap__svg {
+  position: absolute;
+  inset: 0;
+}
+
+/* The line itself is TrackLine.jsx, which carries its own colours so the tracing page's
+   Preview draws it the same without this stylesheet. */
+
+/* A marker's origin is the pilot's point on the line: the dot is centred on it and the label
+   sits to its right. `transform` is set per frame by the animation loop. */
+.trackmap__marker {
+  --marker-color: var(--pilot-color, #64748b);
+  --dot-k: calc(var(--trackmap-dot-scale) * var(--trackmap-scale, 1));
+  --label-k: calc(var(--trackmap-label-scale) * var(--trackmap-scale, 1));
+  position: absolute;
+  /* Roster order (`--stack`), so a pack's labels keep a steady order as places change. */
+  z-index: calc(var(--stack, 0) + 100);
+  top: 0;
+  left: 0;
+  will-change: transform;
+}
+
+.trackmap__dot {
+  --size: calc(18px * var(--dot-k));
+  position: absolute;
+  width: var(--size);
+  height: var(--size);
+  left: calc(var(--size) / -2);
+  top: calc(var(--size) / -2);
+  box-sizing: border-box;
+  border-radius: 50%;
+  background: var(--marker-color);
+  /* A dark ring, then a hairline light one: the dot stays defined on the dark track and on
+     bright video alike. */
+  border: calc(3px * var(--dot-k)) solid #0b1120;
+  box-shadow:
+    0 0 0 calc(1px * var(--dot-k)) rgba(255, 255, 255, 0.5),
+    0 calc(2px * var(--dot-k)) calc(6px * var(--dot-k)) rgba(0, 0, 0, 0.5);
+}
+
+/* Opaque, so where a pack's labels overlap the one in front simply wins. Clear of the dot by a
+   gap of its own size. */
+.trackmap__label {
+  --scale: var(--label-k);
+  position: absolute;
+  left: calc(9px * var(--dot-k) + 5px * var(--scale));
+  top: 0;
+  transform: translateY(-50%);
+  padding: calc(3px * var(--scale)) calc(7px * var(--scale));
+  border-radius: calc(4px * var(--scale));
+  border-left: calc(3px * var(--scale)) solid var(--marker-color);
+  background: #111827;
+  font-size: calc(var(--ov-text-xl) * var(--scale));
+  font-weight: var(--ov-weight-bold);
+  letter-spacing: var(--ov-track-wide);
+  line-height: 1.1;
+  white-space: nowrap;
+  box-shadow:
+    0 0 0 calc(1px * var(--scale)) rgba(255, 255, 255, 0.18),
+    0 calc(2px * var(--scale)) calc(6px * var(--scale)) rgba(0, 0, 0, 0.5);
+}
+
+/* Stale, still on the grid, or waiting at the line for the timing: greyed, never faded, so a
+   label behind stays hidden, and stacked behind every racing marker. */
+.trackmap__marker--stale {
+  --marker-color: var(--ov-neutral);
+  z-index: var(--stack, 0);
+}
+
+.trackmap__marker--stale .trackmap__label {
+  color: var(--ov-text-dim);
+  background: #0c1220;
+}
+
+.trackmap__notice {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: var(--ov-text-large);
+  letter-spacing: var(--ov-track-wide);
+  color: var(--ov-text-dim);
+}
+
+}

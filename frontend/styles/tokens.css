@@ -1,0 +1,72 @@
+/* The admin's palette and fonts, as plain CSS variables: globals.css maps them into Tailwind,
+   and the Electron launcher (electron/index.html), which has no build step, links this file
+   directly. One palette, after Blender's node editor (the Race Format Editor mock-up,
+   28 Sep 2026). Overlays keep their own skin in styles/overlays/. */
+:root {
+  --sans-font: "Barlow", "Segoe UI", system-ui, sans-serif;
+  /* Headings and labels that need to fit: node titles, section names. */
+  --cond-font: "Barlow Semi Condensed", "Barlow", "Arial Narrow", system-ui, sans-serif;
+  --mono-font: "JetBrains Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+  --radius: 8px;
+  --background: #131417;
+  --foreground: #e0e1e4;
+  --card: #25272b;
+  --card-foreground: #e0e1e4;
+  --popover: #1a1b1f;
+  --popover-foreground: #e0e1e4;
+  --primary: #4b79bd;
+  --primary-foreground: #ffffff;
+  --primary-hover: #5b89cf;
+  --secondary: #383b41;
+  --secondary-foreground: #e0e1e4;
+  --muted: #2c2e33;
+  --muted-foreground: #aeb1b8;
+  --accent: #43464d;
+  --accent-foreground: #e0e1e4;
+  --destructive: #e5594e;
+  --ring: #9cbcf0;
+  /* Beyond shadcn's set: the primary button's hover, a third text level, links,
+     input wells, the selection, and the states a race or session can be in. */
+  --faint-foreground: #8a8e97;
+  --link: #9cbcf0;
+  --field: #1a1b1e;
+  --selected: #ffa133;
+  --live: #e8493f;
+  --ok: #67be72;
+  --warn: #e5a82e;
+  /* Text on a warn fill. */
+  --warn-foreground: #241904;
+  --done: #2c3e30;
+  --done-foreground: #afd4b4;
+  --provisional: #98a1b0;
+  /* The fastest lap, in timing's purple; a pilot's own best is ok's green. */
+  --fastest: #b48be6;
+  /* Second and third on a board; first is the selection's gold. */
+  --silver: #c9ccd2;
+  --bronze: #d39058;
+  /* The format canvas: its background, node bodies, a header colour per kind of node, and a
+     wire colour per route a pilot takes. */
+  --canvas: #1c1d20;
+  --canvas-dot: #303238;
+  --node: #2f3135;
+  --node-input: #7a3345;
+  --node-seed: #5b4b90;
+  --node-race: #2c5b86;
+  --node-results: #296b60;
+  --node-output: #8a511b;
+  --node-logic: #5a5f68;
+  --node-group: #4c6f1f;
+  --wire-flow: #9eabbb;
+  --wire-through: #64c567;
+  --wire-drop: #e4645b;
+  --wire-out: #dba846;
+  --wire-board: #6f7785;
+  /* The race timeline on the Race control page: a lane's ground, the signal, the threshold, a
+     flag on a pass that counts, and a lap timed by hand, with its flag's tab. */
+  --lane: #1c1d21;
+  --signal: #9cbcf0;
+  --threshold: #c9963a;
+  --flag: #6f9be0;
+  --hand: #a990ec;
+  --hand-bg: #5b4b90;
+}

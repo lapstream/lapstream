@@ -1,0 +1,309 @@
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Magnet } from "lucide-react";
+import { api } from "@/lib/api";
+import { typesText } from "@/lib/raceBar";
+import { flaggedLaps } from "@/lib/raceChecks";
+import { rulesText } from "@/lib/raceLanes";
+import { LANE_GAP, formatRaceTime, laneHeight, ticksOf } from "@/lib/raceTimeline";
+import useBoxSize from "../../hooks/useBoxSize";
+import useServerNow from "../../hooks/useServerNow";
+import { Button } from "../ui/button";
+import LaneLabel, { THRESHOLD_RANGE, THRESHOLD_STEP } from "./LaneLabel";
+import LanePlot, { movingIn } from "./LanePlot";
+import useTimelineView from "./useTimelineView";
+
+// The label column beside the lanes, as in the mock-up.
+const LABEL_COLUMN = "grid grid-cols-[192px_minmax(0,1fr)]";
+// Below the lanes, so the last one isn't hard against the window's edge.
+const FOOT_PX = 16;
+// The states in which a threshold can still be sent: after the race, the timer has judged
+// every crossing.
+const SENDING = new Set(["staged", "armed", "racing"]);
+
+// The time axis above the lanes: ticks counted from the tone, or from now before it.
+function Ruler({ ticks, width, toneAtMs }) {
+  return (
+    <svg width={width} height={26} className="block" aria-hidden="true">
+      {ticks.map((tick) => (
+        <g key={tick.atMs}>
+          <line x1={tick.x} x2={tick.x} y1={19} y2={26} className="stroke-secondary" />
+          {tick.x < width - 40 && (
+            <text x={tick.x + 4} y={15} className="fill-faint-foreground font-mono text-[13px]">
+              {toneAtMs === null && tick.label === "0:00" ? "now" : tick.label}
+            </text>
+          )}
+        </g>
+      ))}
+    </svg>
+  );
+}
+
+// The whole race in a strip: a mark for each lap that counts, a row a pilot, and the part the
+// lanes show, which a click or a drag moves.
+function Overview({ lanes, extent, view, width, nowMs, running, onMove }) {
+  const [first, last] = extent;
+  const x = (atMs) => ((atMs - first) / (last - first)) * width;
+  const row = 26 / Math.max(lanes.length, 1);
+  const move = (event) => {
+    const box = event.currentTarget.getBoundingClientRect();
+    onMove(first + ((event.clientX - box.left) / box.width) * (last - first));
+  };
+  return (
+    <svg
+      width={width}
+      height={34}
+      className="block cursor-pointer touch-none"
+      aria-label="The whole race; click or drag to move along"
+      onPointerDown={(event) => {
+        event.currentTarget.setPointerCapture(event.pointerId);
+        move(event);
+      }}
+      onPointerMove={(event) => event.buttons === 1 && move(event)}
+    >
+      <rect x={0} y={0} width={width} height={34} rx={4} className="fill-field" />
+      {lanes.map((lane, idx) =>
+        lane.flags.map((flag) => (
+          <rect key={`${lane.receiver}:${flag.key}`} x={x(flag.atMs) - 0.8} y={4 + idx * row} width={1.6} height={Math.max(2, row - 1.5)} className={flag.hand ? "fill-hand" : "fill-flag"} />
+        ))
+      )}
+      {running && <line x1={x(nowMs)} x2={x(nowMs)} y1={1} y2={33} className="stroke-live" strokeWidth={1.5} />}
+      <rect x={x(view[0])} y={1} width={Math.max(4, x(view[1]) - x(view[0]))} height={32} rx={3} className="fill-ring/15 stroke-ring" />
+    </svg>
+  );
+}
+
+// The toolbar's buttons for changing the race: add a lap, the magnet, and undo.
+function EditButtons({ edits }) {
+  return (
+    <>
+      <Button size="sm" onClick={() => edits.setAdding(!edits.adding)} aria-pressed={edits.adding} className={edits.adding ? "bg-primary text-primary-foreground" : undefined}>
+        Add a lap <span className="rounded bg-black/25 px-1 font-mono text-[13px]">A</span>
+      </Button>
+      <Button
+        size="sm"
+        className={edits.magnet ? "w-7 bg-primary px-0 text-primary-foreground" : "w-7 px-0"}
+        onClick={edits.toggleMagnet}
+        aria-pressed={edits.magnet}
+        aria-label="Snapping"
+        title={`Snapping ${edits.magnet ? "on: laps snap to detections and to the tops of peaks" : "off: laps go exactly where you put them"} (N)`}
+      >
+        <Magnet size={15} aria-hidden="true" />
+      </Button>
+      <Button size="sm" onClick={edits.undo} disabled={!edits.canUndo} title={edits.undoTitle}>
+        Undo
+      </Button>
+    </>
+  );
+}
+
+// The toolbar above the lanes: the layout switch, Fit, zoom, follow live, the changes, and what
+// the lanes show.
+function Toolbar({ switcher, control, toneAtMs, edits }) {
+  const [from, to] = control.view;
+  const showing = toneAtMs === null ? "The last 15 seconds, live" : `Showing ${formatRaceTime(Math.max(from - toneAtMs, 0), 0)} to ${formatRaceTime(to - toneAtMs, 0)}`;
+  return (
+    <div className="flex flex-wrap items-center gap-2 px-3 pb-2">
+      {switcher}
+      <Button size="sm" onClick={control.fit} disabled={!control.movable} title="Fit the race (F)">
+        Fit
+      </Button>
+      <Button size="sm" className="w-7 px-0" onClick={() => control.zoom(1.25)} disabled={!control.movable} aria-label="Zoom out">
+        −
+      </Button>
+      <Button size="sm" className="w-7 px-0" onClick={() => control.zoom(0.8)} disabled={!control.movable} aria-label="Zoom in">
+        +
+      </Button>
+      <Button size="sm" onClick={control.follow} disabled={!control.racing} aria-pressed={control.following} className={control.following ? "bg-primary text-primary-foreground" : undefined}>
+        Follow live
+      </Button>
+      {edits.editable && <EditButtons edits={edits} />}
+      <span className="ml-auto text-[13px] text-muted-foreground">{showing}</span>
+    </div>
+  );
+}
+
+// How tall the lanes can be: the window below where they start. Measured again as the window
+// resizes and as the page above them changes, as when the race bar appears.
+function useLanesRoom(ref, count) {
+  const [room, setRoom] = useState(600);
+  useLayoutEffect(() => {
+    const measure = () => setRoom(Math.round(window.innerHeight - (ref.current.getBoundingClientRect().top + window.scrollY) - FOOT_PX));
+    measure();
+    // The app's root grows with the page: body is held at the window's height (globals.css).
+    const observer = new ResizeObserver(measure);
+    observer.observe(document.getElementById("root"));
+    window.addEventListener("resize", measure);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", measure);
+    };
+  }, [ref, count]);
+  return { ...laneHeight(count, room), room };
+}
+
+// Ctrl + scroll zooms about the moment under the pointer; Shift + scroll moves along. The
+// browser's own zoom is held off over the lanes, which needs a listener that isn't passive.
+function useWheel(ref, control, width) {
+  const latest = useRef(control);
+  latest.current = control;
+  useEffect(() => {
+    const element = ref.current;
+    const onWheel = (event) => {
+      const { view, movable, zoom, pan } = latest.current;
+      if (!movable || !(event.ctrlKey || event.shiftKey)) return;
+      event.preventDefault();
+      const span = view[1] - view[0];
+      const box = element.getBoundingClientRect();
+      const plotX = event.clientX - box.left - 192;
+      if (event.ctrlKey) zoom(event.deltaY > 0 ? 1.25 : 0.8, view[0] + (Math.max(0, plotX) / width) * span);
+      else pan(((event.deltaY || event.deltaX) / width) * span);
+    };
+    element.addEventListener("wheel", onWheel, { passive: false });
+    return () => element.removeEventListener("wheel", onWheel);
+  }, [ref, width]);
+}
+
+// The timeline's own keys, from anywhere on the page but a field being typed in: F fits; Esc
+// stops adding a lap, or clears the selection; and while the race can be changed, A adds a lap,
+// N switches the magnet, and the arrows nudge the selected lap. Del and Ctrl+Z are both
+// layouts' (useChangeKeys).
+function useTimelineKeys({ control, edits, onSelect }) {
+  const latest = useRef(null);
+  latest.current = { control, edits, onSelect };
+  useEffect(() => {
+    const onKey = (event) => {
+      const { control: view, edits: changes, onSelect: select } = latest.current;
+      if (typesText(event.target) || event.altKey || event.metaKey || event.ctrlKey) return;
+      const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
+      const acts = {
+        f: () => view.movable && view.fit(),
+        Escape: () => (changes.adding ? changes.setAdding(false) : select(null)),
+      };
+      if (changes.editable) {
+        Object.assign(acts, {
+          a: () => changes.setAdding(!changes.adding),
+          n: changes.toggleMagnet,
+          ArrowLeft: () => changes.nudgeBy(-1),
+          ArrowRight: () => changes.nudgeBy(1),
+        });
+      }
+      const act = acts[key];
+      if (!act) return;
+      event.preventDefault();
+      act();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+}
+
+// Thresholds not yet sent, by receiver, and sending one. A refusal is said above the lanes.
+function useThresholds() {
+  const [pending, setPending] = useState({});
+  const [refusal, setRefusal] = useState(null);
+  const step = (lane, direction) => {
+    const current = lane.thresholds.at(-1)?.value ?? 800;
+    const [low, high] = THRESHOLD_RANGE;
+    const next = Math.min(high, Math.max(low, (pending[lane.receiver] ?? current) + direction * THRESHOLD_STEP));
+    setPending(({ [lane.receiver]: _, ...rest }) => (next === current ? rest : { ...rest, [lane.receiver]: next }));
+  };
+  const send = (lane) => {
+    setRefusal(null);
+    api
+      .post("/api/race-control/commands", { kind: "threshold", receiver: lane.receiver, value: pending[lane.receiver] })
+      .then(() => setPending(({ [lane.receiver]: _, ...rest }) => rest))
+      .catch((error) => setRefusal(error.message));
+  };
+  return { pendingFor: (lane) => pending[lane.receiver] ?? null, step, send, refusal };
+}
+
+// The race timeline (docs/design/race-control.md, "The race timeline"): the race's
+// rules, the toolbar with the layout `switcher` first, the time axis, the whole race in a strip,
+// and a lane for each pilot (`lanes`, lib/raceLanes.js), with the race director's changes (`edits`,
+// useRaceEdits). Each new `focus` ({ view, seq }) moves it to that part of the race, as a check or
+// the table's "Show on the timeline" asks.
+export default function Timeline({ page, lanes, store, serverNow, live, selectedKey, onSelect, edits, switcher, focus }) {
+  const running = live && SENDING.has(page.state);
+  const nowMs = useServerNow(serverNow, running);
+  // A race whose log stops without an end (the server stopped mid-race) ends where its signal does.
+  const endAtMs = page.state === "ended" ? (page.ended?.atMs ?? store.lastAtMs() ?? nowMs) : null;
+  const control = useTimelineView({ toneAtMs: page.toneAtMs, endAtMs, nowMs, live });
+  useEffect(() => {
+    if (focus) control.show(focus.view);
+    // Only a new focus moves it: the view is the race director's after that.
+  }, [focus?.seq]);
+  const plotRef = useRef(null);
+  const lanesRef = useRef(null);
+  const width = Math.max(1, Math.floor(useBoxSize(plotRef)?.w ?? 600));
+  const { height, scrolls, room } = useLanesRoom(lanesRef, lanes.length);
+  const thresholds = useThresholds();
+  const ticks = ticksOf(control.view, width, page.toneAtMs ?? nowMs);
+  useWheel(lanesRef, control, width);
+
+  useTimelineKeys({ control, edits, onSelect });
+  const flagged = flaggedLaps(page.checks);
+  const notice = edits.notice ?? thresholds.refusal;
+
+  return (
+    <section aria-label="The race timeline" className="min-w-0 rounded-lg bg-card py-2.5">
+      <p className="px-3 pb-2 text-[13px] text-muted-foreground">{rulesText(page.race.rules)}</p>
+      <Toolbar switcher={switcher} control={control} toneAtMs={page.toneAtMs} edits={edits} />
+      {notice && (
+        <p role="alert" className="px-3 pb-2 text-[13px] text-destructive">
+          {notice}
+        </p>
+      )}
+      {edits.adding && (
+        <p className="mx-3 mb-2 rounded-md bg-hand/15 px-2.5 py-2 text-[13px] text-foreground">
+          Click in a lane where the lap was. With the magnet on, near a detection it counts that detection, and near the top of a peak it goes there; anywhere else, where you
+          click. <span className="rounded bg-black/25 px-1 font-mono">Esc</span> to stop.
+        </p>
+      )}
+      <div className="px-3">
+        <div className={LABEL_COLUMN}>
+          <div />
+          <div ref={plotRef}>
+            <Ruler ticks={ticks} width={width} toneAtMs={page.toneAtMs} />
+          </div>
+        </div>
+        <div className={`${LABEL_COLUMN} mb-1.5 items-center`}>
+          <span className="pr-2.5 text-right text-[13px] text-faint-foreground">Whole race</span>
+          <Overview lanes={lanes} extent={control.extent} view={control.view} width={width} nowMs={nowMs} running={control.racing} onMove={control.centreOn} />
+        </div>
+        <div ref={lanesRef} data-lanes className="flex flex-col overflow-y-auto select-none" style={{ gap: LANE_GAP, maxHeight: scrolls ? room : undefined }}>
+          {lanes.map((lane) => (
+            <div key={lane.receiver} data-lane={lane.receiver} className={`${LABEL_COLUMN} shrink-0 overflow-hidden rounded-md bg-lane`} style={{ height }}>
+              <LaneLabel
+                lane={lane}
+                page={page}
+                editable={live && SENDING.has(page.state)}
+                movable={live && page.state === "racing"}
+                onMove={(receiver) => edits.moveTo(lane, receiver)}
+                pending={thresholds.pendingFor(lane)}
+                onStep={(direction) => thresholds.step(lane, direction)}
+                onSend={() => thresholds.send(lane)}
+              />
+              <LanePlot
+                lane={lane}
+                view={control.view}
+                width={width}
+                height={height}
+                ticks={ticks}
+                store={store}
+                toneAtMs={page.toneAtMs}
+                nowMs={nowMs}
+                running={running}
+                pending={thresholds.pendingFor(lane)}
+                selectedKey={selectedKey?.receiver === lane.receiver ? selectedKey.key : null}
+                onSelect={(key) => onSelect({ receiver: lane.receiver, key })}
+                edits={edits}
+                moving={movingIn(lane, edits, page.toneAtMs)}
+                flagged={flagged}
+              />
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}

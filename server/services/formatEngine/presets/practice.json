@@ -1,0 +1,138 @@
+{
+  "name": "Practice",
+  "description": "Up to 8 pilots in one heat, run over and over until the session is stopped: seat 1 on Raceband 1, seat 2 on Raceband 2, and so on, in the order entered. Each race runs until End Race. For club practice and trying things out.",
+  "graph": {
+    "version": 1,
+    "nodes": {
+      "entrants": {
+        "ins": {},
+        "id": "entrants",
+        "type": "entrants",
+        "title": "Entrants",
+        "x": 0,
+        "y": 40,
+        "pilots": []
+      },
+      "practice-draw": {
+        "ins": {
+          "in": [
+            {
+              "node": "entrants",
+              "out": "out"
+            }
+          ]
+        },
+        "id": "practice-draw",
+        "type": "draw",
+        "title": "Practice draw",
+        "x": 220,
+        "y": 40,
+        "seeding": "inorder",
+        "lineups": [
+          {
+            "key": "H1",
+            "label": "Practice",
+            "seats": 8
+          }
+        ],
+        "hand": {},
+        "pins": {},
+        "withdrawn": []
+      },
+      "practice": {
+        "ins": {
+          "lu0": [
+            {
+              "node": "practice-draw",
+              "out": "H1"
+            }
+          ]
+        },
+        "id": "practice",
+        "type": "rankingGroup",
+        "title": "Practice",
+        "code": "P",
+        "x": 470,
+        "y": 0,
+        "rankingMode": "consecutive",
+        "raceDistance": null,
+        "scoringLaps": 3,
+        "repeats": "open",
+        "combine": "best",
+        "points": [],
+        "outs": [
+          {
+            "key": "rank",
+            "label": "Ranking",
+            "role": "flow",
+            "from": 0,
+            "to": null
+          }
+        ],
+        "timeLimitSeconds": null,
+        "windowSeconds": 30,
+        "minLapSeconds": 3,
+        "countdown": "beeps",
+        "channelsMhz": [5658, 5695, 5732, 5769, 5806, 5843, 5880, 5917],
+        "lineups": [
+          {
+            "label": "Practice",
+            "code": "H1",
+            "seats": 8
+          }
+        ]
+      },
+      "event-result": {
+        "ins": {
+          "t0": [
+            {
+              "node": "practice",
+              "out": "rank"
+            }
+          ]
+        },
+        "id": "event-result",
+        "type": "standings",
+        "title": "Event result",
+        "x": 790,
+        "y": 40,
+        "rule": "tie",
+        "tiers": [
+          {
+            "label": "Practice",
+            "elim": false
+          }
+        ]
+      },
+      "event-result-board": {
+        "ins": {
+          "in": [
+            {
+              "node": "event-result",
+              "out": "out"
+            }
+          ]
+        },
+        "id": "event-result-board",
+        "type": "board",
+        "title": "Event result board",
+        "name": "event-result",
+        "x": 1050,
+        "y": 40
+      }
+    },
+    "sink": "event-result",
+    "frames": [
+      {
+        "id": "practice",
+        "sessionId": null,
+        "nodes": ["practice-draw", "practice"],
+        "running": {
+          "order": "linear",
+          "sequence": ["practice"]
+        },
+        "label": "Practice"
+      }
+    ]
+  }
+}

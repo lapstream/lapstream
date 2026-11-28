@@ -1,0 +1,313 @@
+// The race bar (docs/design/race-control.md, "The race bar"): under the header on every admin page,
+// in view as the page scrolls, with race control's race and only the buttons that apply now, or
+// the timing feed's race with none. Fed on the page's own socket, and every button press is
+// answered here, never sent to the server.
+const { test, expect } = require("@playwright/test");
+const { signInAsAdmin } = require("./fixtures/signInAsAdmin");
+const { trackConsoleErrors } = require("./fixtures/trackConsoleErrors");
+const { buildFeedFrame } = require("./fixtures/buildFeedFrame");
+const { shoot } = require("./fixtures/shoot");
+const { controlStatus, timerStatus } = require("./fixtures/raceBarStatus");
+
+const SIZES = [
+  { width: 1280, height: 720 },
+  { width: 1920, height: 1080 },
+];
+
+// The page's sockets, each sent `frame` as it opens, and `send(frame)` for every open one later.
+async function feedSockets(page, frame) {
+  const sockets = [];
+  await page.routeWebSocket(/^ws:\/\//, (ws) => {
+    sockets.push(ws);
+    ws.send(JSON.stringify(frame));
+  });
+  return { send: (next) => sockets.forEach((ws) => ws.send(JSON.stringify(next))) };
+}
+
+// A frame with race control as the source, at `status`.
+function controlFrame(status) {
+  const frame = buildFeedFrame();
+  frame.normalized.source = { id: "race-control", type: "race-control" };
+  frame.normalized.raceControl = status;
+  return frame;
+}
+
+// Every button press the bar sends, answered as the server would.
+async function answerCommands(page) {
+  const sent = [];
+  await page.route("**/api/race-control/commands", (route) => {
+    sent.push(route.request().postDataJSON().kind);
+    route.fulfill({ json: { data: {}, error: null } });
+  });
+  return sent;
+}
+
+const bar = (page) => page.getByRole("region", { name: "The race" });
+
+for (const size of SIZES) {
+  test(`at ${size.width}x${size.height} the bar is one row under the header, and stays in view as the page scrolls`, async ({ page }) => {
+    await page.setViewportSize(size);
+    await signInAsAdmin(page);
+    const errors = trackConsoleErrors(page);
+    await feedSockets(page, controlFrame(controlStatus()));
+    await page.goto("/");
+    await expect(bar(page).getByRole("button", { name: /Start the race/ })).toBeVisible({ timeout: 15_000 });
+
+    const header = await page.locator("header").first().boundingBox();
+    const box = await bar(page).boundingBox();
+    expect(box.y).toBeGreaterThanOrEqual(header.y + header.height);
+    expect(box.height).toBeLessThanOrEqual(56);
+    expect(box.x + box.width).toBeLessThanOrEqual(size.width);
+    await shoot(page, `race-bar/staged-${size.width}`, { clip: { x: 0, y: 0, width: size.width, height: box.y + box.height + 8 } });
+
+    // Taller than any screen, so the page scrolls at both sizes.
+    await page.evaluate(() => {
+      const spacer = Object.assign(document.createElement("div"), { style: "height: 2000px" });
+      document.querySelector('[aria-label="The race"]').parentElement.append(spacer);
+    });
+    await page.mouse.wheel(0, 600);
+    await expect.poll(async () => (await bar(page).boundingBox()).y).toBeLessThanOrEqual(1);
+    expect(errors).toEqual([]);
+  });
+}
+
+test("while staged, the bar names the countdown and links to where it is set, and Space starts the race but not while typing", async ({ page }) => {
+  await signInAsAdmin(page);
+  await feedSockets(page, controlFrame(controlStatus()));
+  const sent = await answerCommands(page);
+  await page.goto("/");
+  await expect(bar(page).getByText("Staged")).toBeVisible({ timeout: 15_000 });
+  await expect(bar(page).getByText("Heat 3")).toBeVisible();
+  await expect(bar(page).getByText("0:00.0")).toBeVisible();
+  await expect(bar(page).getByRole("link", { name: "Qualifying" })).toHaveAttribute("href", "/format?node=qualifying");
+  await expect(bar(page)).toContainText("Countdown: Random delay, set on Qualifying");
+
+  // A field on the page: Space types a space there and doesn't start the race.
+  await page.evaluate(() => {
+    const input = document.createElement("input");
+    input.id = "typing";
+    document.body.prepend(input);
+  });
+  await page.locator("#typing").pressSequentially("Dr Q");
+  await expect(page.locator("#typing")).toHaveValue("Dr Q");
+  expect(sent).toEqual([]);
+
+  await page.locator("#typing").blur();
+  await page.keyboard.press("Space");
+  await expect.poll(() => sent).toEqual(["start"]);
+});
+
+test("End Race acts only on a second click within 3 seconds, and the clock runs from the tone", async ({ page }) => {
+  await signInAsAdmin(page);
+  await feedSockets(page, controlFrame(controlStatus({ state: "racing", toneAtMs: Date.now() - 65_000 })));
+  const sent = await answerCommands(page);
+  await page.goto("/");
+  const end = bar(page).getByRole("button", { name: "End Race" });
+  await expect(end).toBeVisible({ timeout: 15_000 });
+  await expect(bar(page)).toContainText(/1:0[5-9]\.\d/);
+  // Only End Race applies while racing; the timer's pill and the sound are buttons too.
+  await expect(bar(page).getByRole("button").filter({ hasNotText: /Made-up LapRF|^Sound/ })).toHaveCount(1);
+
+  await end.click();
+  const again = bar(page).getByRole("button", { name: "Click again to end it" });
+  await expect(again).toBeVisible();
+  expect(sent).toEqual([]);
+  await expect(bar(page).getByRole("button", { name: "End Race" })).toBeVisible({ timeout: 4000 });
+  expect(sent, "a second click after 3 seconds is a first click again").toEqual([]);
+
+  await end.click();
+  await again.click();
+  await expect.poll(() => sent).toEqual(["end"]);
+});
+
+test("once ended, Re-run needs a second click and Finalise waits for late passings", async ({ page }) => {
+  await signInAsAdmin(page);
+  const endedAtMs = Date.now() - 1000;
+  // Finalise unlocks 8 s from now, not race control's 3 s after the end: the Dashboard can take
+  // over 2 s to load while other tests run, and then it opened with Finalise already unlocked.
+  const status = controlStatus({ state: "ended", toneAtMs: endedAtMs - 125_400, ended: { by: "window", atMs: endedAtMs }, finaliseFromMs: endedAtMs + 9000, heatId: 9 });
+  await feedSockets(page, controlFrame(status));
+  const sent = await answerCommands(page);
+  await page.goto("/");
+  const finalise = bar(page).getByRole("button", { name: "Finalise" });
+  await expect(finalise).toBeDisabled({ timeout: 15_000 });
+  await expect(bar(page).getByText("Ended")).toBeVisible();
+  await expect(bar(page).getByText("2:05.4")).toBeVisible();
+  await expect(finalise).toBeEnabled({ timeout: 10_000 });
+  await shoot(page, "race-bar/ended", { clip: await bar(page).boundingBox() });
+
+  await bar(page).getByRole("button", { name: "Re-run" }).click();
+  await bar(page).getByRole("button", { name: "Click again to run it again" }).click();
+  await finalise.click();
+  await expect.poll(() => sent).toEqual(["re-run", "finalise"]);
+});
+
+test("a refused button says why, and with nothing staged the bar says why and offers to stage the next race", async ({ page }) => {
+  await signInAsAdmin(page);
+  const problem = "No race to stage: race control runs the next race in the active session's running order.";
+  await feedSockets(page, controlFrame(controlStatus({ state: "idle", race: null, problem })));
+  await page.route("**/api/race-control/commands", (route) =>
+    route.fulfill({ status: 409, json: { data: null, error: { message: problem, code: "REFUSED" } } })
+  );
+  await page.goto("/");
+  await expect(bar(page).getByText("Nothing staged")).toBeVisible({ timeout: 15_000 });
+  await expect(bar(page).getByText(problem)).toBeVisible();
+  await bar(page).getByRole("button", { name: "Stage the next race" }).click();
+  await expect(bar(page).getByRole("alert")).toHaveText(problem);
+});
+
+test("at an event another timing system runs, the bar shows the feed's race and no buttons", async ({ page }) => {
+  await signInAsAdmin(page);
+  const errors = trackConsoleErrors(page);
+  const frame = buildFeedFrame();
+  frame.normalized.source = { id: "race-frame-url", type: "race-frame-url" };
+  frame.normalized.session = { ...frame.normalized.session, name: "Pro", information: "Round 2 Heat 4" };
+  await feedSockets(page, frame);
+  await page.goto("/");
+  await expect(bar(page).getByText("Round 2 Heat 4")).toBeVisible({ timeout: 15_000 });
+  await expect(bar(page)).toContainText("Pro · The timing system");
+  await expect(bar(page)).toContainText("The timing system runs this race.");
+  await expect(bar(page).getByText("Racing")).toBeVisible();
+  await expect(bar(page)).toContainText(/2:0\d\.\d/);
+  await expect(bar(page).getByRole("button")).toHaveCount(0);
+  await shoot(page, "race-bar/timing-system", { clip: await bar(page).boundingBox() });
+  expect(errors).toEqual([]);
+});
+
+test("the timer pill's details say why the timer isn't connected, and which receiver didn't take its setup", async ({ page }) => {
+  await signInAsAdmin(page);
+  const errors = trackConsoleErrors(page);
+  const failure = "Can't reach the timer at 192.168.1.10: check the cable, and that this computer has a fixed address on the timer's network (192.168.1.x).";
+  const timer = timerStatus(undefined, { name: "LapRF at 192.168.1.10", level: "quiet", lastHeardAtMs: null, connected: false, failure, switchedOnAtMs: null, lastClockAtMs: null });
+  const sockets = await feedSockets(page, controlFrame(controlStatus({ timer })));
+  await page.goto("/");
+  const pill = bar(page).getByRole("button", { name: /LapRF at 192\.168\.1\.10/ });
+  await pill.click();
+  const details = page.getByRole("dialog", { name: "The timer" });
+  await expect(details).toContainText(failure);
+  const setupProblems = [
+    { receiver: 2, event: "unanswered" },
+    { receiver: 3, event: "refused" },
+    { receiver: 5, event: "unanswered" },
+    { receiver: 6, event: "unanswered" },
+  ];
+  sockets.send(controlFrame(controlStatus({ timer: timerStatus(undefined, { name: "LapRF at 192.168.1.10", setupProblems }) })));
+  await expect(details).toContainText("Receiver 3 didn't take the setup sent it.");
+  await expect(details).toContainText("Receivers 2, 5 and 6 didn't answer the setup sent them.");
+  await expect(details).not.toContainText(failure);
+  await shoot(page, "race-bar/timer-setup-problem");
+  expect(errors).toEqual([]);
+});
+
+test("the timer pill: green while records arrive, amber then red when they stop, and its details on a click", async ({ page }) => {
+  await signInAsAdmin(page);
+  const errors = trackConsoleErrors(page);
+  const sockets = await feedSockets(page, controlFrame(controlStatus()));
+  await page.goto("/");
+  const pill = bar(page).getByRole("button", { name: /Made-up LapRF/ });
+  await expect(pill).toContainText("live", { timeout: 15_000 });
+
+  sockets.send(controlFrame(controlStatus({ timer: timerStatus(undefined, { level: "slow", lastHeardAtMs: Date.now() - 2000 }) })));
+  await expect(pill).toContainText(/nothing for [23] s/);
+  sockets.send(controlFrame(controlStatus({ timer: timerStatus(undefined, { level: "quiet", lastHeardAtMs: Date.now() - 6000 }) })));
+  await pill.click();
+  const details = page.getByRole("dialog", { name: "The timer" });
+  await expect(details).toContainText(/Nothing from it for [67] s/);
+  await expect(details).toContainText("If its network dropped, the timer holds its passings");
+  await expect(details).toContainText("Switched on 38 minutes ago.");
+  await expect(details).toContainText("firmware 6.0.0.1");
+  await expect(details).toContainText(/Its clock was last read [45] s ago, and has run 14 ms ahead of ours in 10 minutes\./);
+  await expect(details.getByRole("row")).toHaveCount(4);
+  await expect(details.getByRole("row").nth(1)).toContainText(/1\s*R1 5658\s*KPV\s*900\s*800/);
+  await shoot(page, "race-bar/timer-quiet");
+  await page.keyboard.press("Escape");
+  await expect(details).toHaveCount(0);
+  await pill.click();
+  await details.getByRole("link", { name: "The timer's setup" }).click();
+  await expect(page).toHaveURL(/\/timing#timer-setup$/);
+  expect(errors).toEqual([]);
+});
+
+test("before the start the bar names a pilot not seen on their channel, and says when every pilot is", async ({ page }) => {
+  await signInAsAdmin(page);
+  const notSeen = { key: "not-seen:101", level: "warn", kind: "not-seen", pilotId: 101 };
+  const sockets = await feedSockets(page, controlFrame(controlStatus({ checks: [notSeen], allSeen: false })));
+  await page.goto("/");
+  const note = bar(page).getByRole("link", { name: "Vortex not seen on R2" });
+  await expect(note).toHaveAttribute("href", "/race-control?check=not-seen%3A101", { timeout: 15_000 });
+  sockets.send(controlFrame(controlStatus({ checks: [notSeen, { ...notSeen, key: "not-seen:102", pilotId: 102 }], allSeen: false })));
+  await expect(bar(page).getByText("2 pilots not seen on their channels")).toBeVisible();
+  sockets.send(controlFrame(controlStatus({ allSeen: true })));
+  await expect(bar(page).getByText("Every pilot seen on their channel")).toBeVisible();
+});
+
+test("once racing, the bar counts the checks waiting, red when one is bad, and opens the race page on the first", async ({ page }) => {
+  await signInAsAdmin(page);
+  const checks = [
+    { key: "short-lap:101:c6", level: "bad", kind: "short-lap", pilotId: 101 },
+    { key: "long-lap:100:c3", level: "warn", kind: "long-lap", pilotId: 100 },
+  ];
+  await feedSockets(page, controlFrame(controlStatus({ state: "racing", toneAtMs: Date.now() - 65_000, checks })));
+  await page.goto("/");
+  const note = bar(page).getByRole("link", { name: "2 checks to look at" });
+  await expect(note).toHaveAttribute("href", "/race-control?check=short-lap%3A101%3Ac6", { timeout: 15_000 });
+  await expect.poll(() => note.evaluate((link) => getComputedStyle(link).color)).toBe("rgb(229, 89, 78)");
+  await shoot(page, "race-bar/checks", { clip: await bar(page).boundingBox() });
+});
+
+// What the page played: each note of a tone, and each thing said, caught before it reaches the
+// speakers.
+async function catchSounds(page) {
+  await page.addInitScript(() => {
+    window.played = [];
+    const createOscillator = AudioContext.prototype.createOscillator;
+    AudioContext.prototype.createOscillator = function note() {
+      window.played.push("note");
+      return createOscillator.call(this);
+    };
+    window.speechSynthesis.speak = (words) => window.played.push(words.text);
+  });
+}
+
+test("the sound plays in the one tab it is turned on in: a race's new sounds once each, none from before, and a test", async ({ page, context }) => {
+  const before = [{ id: "s-1", sound: "beep", pilotId: null, say: null, atMs: Date.now() - 60_000 }];
+  const status = controlStatus({ sounds: before });
+  await signInAsAdmin(page);
+  await catchSounds(page);
+  const errors = trackConsoleErrors(page);
+  const sockets = await feedSockets(page, controlFrame(status));
+  await page.goto("/");
+  const sound = bar(page).getByRole("button", { name: /^Sound/ });
+  await expect(sound).toHaveText("Sound off", { timeout: 15_000 });
+  await expect(sound).toHaveAttribute("title", /the start would be silent/);
+
+  await sound.click();
+  await expect(sound).toHaveText("Sound on");
+  await expect(sound).toHaveAttribute("aria-pressed", "true");
+  const later = [
+    ...before,
+    { id: "s-2", sound: "done", pilotId: 100, say: "K P V done", atMs: Date.now() },
+    { id: "s-3", sound: "tone", pilotId: null, say: null, atMs: Date.now() },
+  ];
+  sockets.send(controlFrame(controlStatus({ state: "racing", toneAtMs: Date.now(), sounds: later })));
+  await expect.poll(() => page.evaluate(() => window.played)).toEqual(["K P V done", "note"]);
+  sockets.send(controlFrame(controlStatus({ state: "racing", toneAtMs: Date.now(), sounds: later })));
+  await page.waitForTimeout(300);
+  expect(await page.evaluate(() => window.played), "each sound once").toEqual(["K P V done", "note"]);
+
+  const other = await context.newPage();
+  await signInAsAdmin(other);
+  await catchSounds(other);
+  await feedSockets(other, controlFrame(status));
+  await other.goto("/");
+  const otherSound = bar(other).getByRole("button", { name: /^Sound/ });
+  await expect(otherSound).toHaveText("Sound in another tab", { timeout: 15_000 });
+  await otherSound.click();
+  await expect(otherSound).toHaveText("Sound on");
+  await expect(sound).toHaveText("Sound in another tab");
+  await expect(bar(page).getByRole("button", { name: "Test" }), "only the tab with the sound tests it").toHaveCount(0);
+
+  await bar(other).getByRole("button", { name: "Test" }).click();
+  await expect.poll(() => other.evaluate(() => window.played)).toEqual(["note", "Sound check"]);
+  expect(errors).toEqual([]);
+});

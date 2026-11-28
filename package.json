@@ -1,0 +1,32 @@
+{
+  "name": "lapstream",
+  "version": "0.1.0",
+  "license": "AGPL-3.0-or-later",
+  "repository": "https://github.com/lapstream/lapstream",
+  "private": true,
+  "engines": {
+    "node": ">=22.19.0 <23"
+  },
+  "scripts": {
+    "dev": "concurrently -k -n \"WEB,WS,GUIDE\" -c \"cyan,magenta,yellow\" \"npm --prefix frontend run dev\" \"npm --prefix server run dev\" \"npm --prefix guide run dev\"",
+    "dev:electron": "npm --prefix electron run start:dev",
+    "build": "npm run build:frontend && npm run build:guide",
+    "build:frontend": "npm --prefix frontend run build",
+    "build:guide": "npm --prefix guide run build",
+    "start": "npm --prefix electron run start:prod",
+    "dist": "npm run build && npm --prefix electron run dist",
+    "test:all": "npm --prefix server test && npm --prefix frontend test",
+    "overlay:previews": "node e2e/renderOverlayPreviews.js",
+    "demo:images": "node e2e/renderDemoImages.js",
+    "test:e2e": "playwright test",
+    "test:e2e:full": "playwright test --config playwright.full.config.js",
+    "test:packaged": "npm --prefix electron run test:packaged",
+    "db:prep": "node server/bin/prepDb.js",
+    "shot": "playwright screenshot --viewport-size=1920,1080 --wait-for-timeout=2500"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.62.1",
+    "baseline-browser-mapping": "^2.11.20",
+    "concurrently": "^9.2.1"
+  }
+}

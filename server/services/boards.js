@@ -1,0 +1,335 @@
+"use strict";
+
+const { evaluate, runningOrder } = require("./formatEngine");
+const { pooledInto, roundComplete, slotKey } = require("./formatEngine/evaluate");
+const { buildBrackets, stakesOf } = require("./bracketBoards");
+const { seedingOf } = require("./seeding");
+const { teamsView } = require("./formatEngine/serialize");
+const { dressBoard, consistencyOf, trapsAndStopsRow, computeConsistencySpread } = require("./raceDeltas");
+
+// The overlays' boards, built from the event's format and published ready to render:
+// `liveBoard`, the ranking the race in progress counts towards, `boards`, every board the
+// format names, `brackets`, every double elimination as the bracket overlay draws it
+// (bracketBoards.js), `teamBoards`, every Team standings node's teams by its name, and
+// `seeding`, where each ranking seeds its pilots (seeding.js). Each board is dressed by `dressBoard` -- gaps, tone, movement, pace groups -- so a
+// board reads the same whichever one an overlay picks. See docs/design/format-graph.md.
+//
+// The race in progress joins its group as a provisional run, so a board moves while it is
+// flown. Only in a group ranked on each pilot's best window or N fastest laps: there a live
+// figure can only improve a pilot, so merging it is safe. A race-result group waits for the
+// flag.
+//
+// Races outside the format rank nothing: an event without one has no boards, and a session
+// the format doesn't run has no live board.
+//
+// Pure: the store gathers the inputs (raceStore.getBoardInputs), the caller passes the live
+// race's figures.
+
+// The figure a group's board shows: its points, its wins, or a time.
+function figureOf(combine) {
+  return combine === "points" || combine === "wins" ? combine : "time";
+}
+
+// The figure a section is ranked on, as its column header. Kept to about six letters: it
+// heads the timing tower's narrowest scoring column at 14px, where "RACE TIME" wraps.
+function figureLabel(format, figure) {
+  if (figure === "points") return "POINTS";
+  if (figure === "wins") return "WINS";
+  if (format && format.rankingMode === "race_result") return "TOTAL";
+  if (format && format.rankingMode === "fastest_laps") return `AVG ${format.scoringLaps || 3}`;
+  return `${(format && format.scoringLaps) || 3} LAP`;
+}
+
+// One pilot's row from the engine's group ranking (formatEngine/rank.js). A points group
+// shows points and a wins group the races won; every other group a time: the best window
+// or race, or the one race.
+function entryOf(stats, standings, live) {
+  const onTime = figureOf(stats.kind) === "time";
+  const time = stats.kind === "best" ? stats.best : stats.time;
+  const scoringMs = onTime && Number.isFinite(time) && time > 0 ? time : null;
+  const totals = (standings && standings.totalsByPilot && standings.totalsByPilot[stats.p]) || {};
+  return {
+    pilotId: stats.p,
+    achieved: onTime ? scoringMs !== null : stats.runs > 0,
+    scoringMs,
+    points: stats.kind === "points" ? stats.pts : null,
+    wins: stats.kind === "wins" ? stats.wins : null,
+    laps: stats.laps,
+    bestLapMs: stats.bestLap,
+    ...consistencyOf(totals, Number.isFinite(totals.laps) ? totals.laps : 0),
+    // Event-wide like consistency, whatever the board ranks.
+    ...trapsAndStopsRow(totals),
+    inCurrentRace: Boolean(live && (live.pilotBest[stats.p] || live.pilotBestConsecutive[stats.p])),
+  };
+}
+
+// The node a board reads, past any reroutes.
+function sourceOf(graph, boardId) {
+  let ref = ((graph.nodes[boardId].ins || {}).in || [])[0];
+  let node = ref && graph.nodes[ref.node];
+  while (node && node.type === "reroute") {
+    ref = ((node.ins || {}).in || [])[0];
+    node = ref && graph.nodes[ref.node];
+  }
+  return node || null;
+}
+
+// A board's sections in one evaluation: `{ label, figure, group, items }`, where items are the
+// engine's seats with a pilot, in board order. A standings board has a section per tier; a
+// board fed straight by a group has one. Seats still waiting for a pilot ("A · 1st") are left
+// out: there is nobody to show.
+function sectionsOf(ev, boardId, graph) {
+  const input = ev.info[boardId] && ev.info[boardId].input;
+  const items = input ? input.items.filter((it) => it.p && it.m) : [];
+  const sections = [];
+  items.forEach((it) => {
+    const label = it.tier !== undefined ? it.tier : (graph.nodes[it.m.group] || {}).title || null;
+    let section = sections[sections.length - 1];
+    if (!section || section.label !== label) {
+      section = { label, figure: figureOf(it.m.kind), group: it.m.group, items: [] };
+      sections.push(section);
+    }
+    section.items.push(it);
+  });
+  return sections;
+}
+
+// Where each pilot stood on a board, from its sections.
+function placesOf(sections) {
+  const places = new Map();
+  let index = 0;
+  sections.forEach((section) =>
+    section.items.forEach((it) => {
+      index += 1;
+      places.set(it.p, { position: it.place || it.pos || index, stats: it.m });
+    })
+  );
+  return places;
+}
+
+// Dresses a board's sections against where its pilots stood before the movement heat, or
+// with no movement when `before` is null. A pilot not on the board before -- one who flew
+// without a seat -- held no place, so arrives with the heat like a pilot who had no figure.
+function dress({ name, title, sections, before, formats, standings, live }) {
+  const baselineByPilot = new Map();
+  if (before) {
+    sections.forEach((section) => section.items.forEach((it) => baselineByPilot.set(it.p, { position: null, achieved: false })));
+    before.forEach((place, pilotId) => {
+      baselineByPilot.set(pilotId, { position: place.position, achieved: entryOf(place.stats, standings, live).achieved });
+    });
+  }
+  const rows = [];
+  let paceClusters = [];
+  let index = 0;
+  sections.forEach((section) => {
+    const entries = section.items.map((it) => entryOf(it.m, standings, live));
+    const positions = section.items.map((it) => {
+      index += 1;
+      return it.place || it.pos || index;
+    });
+    const dressed = dressBoard(entries, { figure: section.figure, baselineByPilot, positions });
+    dressed.rows.forEach((row) => rows.push({ ...row, section: section.label }));
+    // Pace groups compare times across one field, so only a board of one field has them.
+    if (sections.length === 1) paceClusters = dressed.clusters;
+  });
+  return {
+    name,
+    title,
+    sections: sections.map((section) => ({
+      label: section.label,
+      figure: section.figure,
+      figureLabel: figureLabel(formats[section.group], section.figure),
+    })),
+    rows,
+    paceClusters,
+    consistencySpread: computeConsistencySpread(rows),
+    // Whether anyone on the board has a reading, so a column stays hidden until someone
+    // does: the feed can't say an event has speed traps or pit stops before the first one.
+    hasTopSpeed: rows.some((row) => row.topSpeedKph !== null),
+    hasPitStops: rows.some((row) => row.pitStopCount > 0),
+  };
+}
+
+// The race in progress as a run the engine can rank: each pilot's best window, N-fastest
+// average and best lap so far, their lap times, and their laps.
+function liveRun(live) {
+  const ids = new Set([
+    ...Object.keys(live.totalsByPilot || {}),
+    ...Object.keys(live.pilotBestConsecutive || {}),
+    ...Object.keys(live.pilotBest || {}),
+  ]);
+  const fastest = live.pilotFastestLaps || {};
+  return {
+    seq: Number.MAX_SAFE_INTEGER,
+    entries: [...ids].map((pilotId) => ({
+      pilotId,
+      bestConsecMs: live.pilotBestConsecutive[pilotId]?.bestConsecMs ?? null,
+      fastestAvgMs: fastest[pilotId]?.averageMs ?? null,
+      fastestLapsMs: fastest[pilotId]?.lapsMs || [],
+      bestLapMs: live.pilotBest[pilotId]?.lapMs ?? null,
+      laps: live.totalsByPilot?.[pilotId]?.laps ?? 0,
+      totalTimeMs: null,
+      position: null,
+    })),
+  };
+}
+
+const NOBODY = { pilotBest: {}, pilotBestConsecutive: {}, pilotFastestLaps: {}, totalsByPilot: {} };
+
+// One group's whole ranking as a board, dressed against the same group in `before` (null when
+// there is no movement to measure). The live board is this for the group the race in progress
+// counts towards, not a board node's slice -- or for the Pooled ranking that group's races are
+// pooled into, so qualifying split across sessions shows every round. A Pooled ranking reads
+// as a group here: it has a title, a way of combining runs and a ranking.
+function groupBoard(graph, groupId, now, before, context) {
+  const group = graph.nodes[groupId];
+  const sections = (ev) => [
+    {
+      label: group.title,
+      figure: figureOf(group.combine),
+      group: groupId,
+      items: ((ev.info[groupId] && ev.info[groupId].ranking) || []).map((m, i) => ({ p: m.p, m, pos: i + 1 })),
+    },
+  ];
+  return dress({ ...context, name: null, title: group.title, sections: sections(now), before: before && placesOf(sections(before)) });
+}
+
+// The boards of an event's format; see buildBoards.
+function formatBoards(inputs, standings, live) {
+  const { graph, state, liveSlot, liveGroupId, movementSlot, liveRaceSlotted, formats } = inputs;
+
+  const group = liveSlot ? graph.nodes[liveSlot.group] : null;
+  const flowing = live && group && !liveRaceSlotted && group.rankingMode !== "race_result" && group.combine === "best";
+  const runs = flowing ? { ...state.runs, [liveSlot.id]: liveRun(live) } : state.runs;
+  const now = evaluate(graph, { ...state, runs });
+  // Movement is measured on a race: the movement heat's slot, or the race in progress joined
+  // live. With neither, nobody has moved, which is not the same as holding station.
+  const settled = { ...state.runs };
+  if (movementSlot) delete settled[movementSlot];
+  const before = movementSlot || flowing ? evaluate(graph, { ...state, runs: settled }) : null;
+
+  const context = { formats, standings, live: live || NOBODY };
+  const boards = {};
+  Object.values(graph.nodes)
+    .filter((n) => n.type === "board")
+    .forEach((n) => {
+      const source = sourceOf(graph, n.id);
+      boards[n.name] = dress({
+        ...context,
+        name: n.name,
+        title: source ? source.title : n.title,
+        sections: sectionsOf(now, n.id, graph),
+        before: before && placesOf(sectionsOf(before, n.id, graph)),
+      });
+    });
+  const liveBoard = liveGroupId ? groupBoard(graph, (pooledInto(graph, liveGroupId) || { id: liveGroupId }).id, now, before, context) : null;
+  // The running order is only worked out again for a format with a bracket to draw.
+  const bracketed = Object.values(graph.nodes).some((n) => n.type === "nodeGroup");
+  const brackets = bracketed ? buildBrackets(graph, now, runningOrder(graph, now, { ...state, runs }), inputs.pilots) : [];
+  // From the races as recorded: with the race in progress joined, the last qualifying heat
+  // would complete qualifying when it went green.
+  const seeding = seedingOf(graph, flowing ? evaluate(graph, state) : now);
+  const throughPlaces = liveSlot ? throughPlacesOf(graph, liveSlot.group) : null;
+  return { liveBoard, boards, brackets, teamBoards: teamBoardsOf(graph, now, inputs.teams || []), seeding, throughPlaces };
+}
+
+// How many of a race's top places go through, when the places below them go another way; null
+// for a race with no such cut (outside a bracket, a final, every place going the same way).
+function throughPlacesOf(graph, raceId) {
+  const places = stakesOf(graph, raceId)?.places;
+  if (!places || places.length < 2 || places[0].outcome !== "through") return null;
+  return places[0].places[places[0].places.length - 1];
+}
+
+// Every Team standings node's teams, keyed by its name: each team's place, total and pilots,
+// with the team's name and colour, for the team standings overlays.
+function teamBoardsOf(graph, ev, teams) {
+  const byId = new Map(teams.map((t) => [t.teamId, t]));
+  const teamBoards = {};
+  Object.values(graph.nodes)
+    .filter((n) => n.type === "teamStandings" && ev.info[n.id])
+    .forEach((n) => {
+      const view = teamsView(ev.info[n.id]);
+      teamBoards[n.name] = {
+        name: n.name,
+        title: n.title,
+        scoring: n.scoring,
+        counting: n.counting ?? null,
+        status: view.status,
+        rows: view.rows.map((row) => {
+          const team = byId.get(row.teamId) || {};
+          return { ...row, name: team.name || `Team ${row.teamId}`, color: team.color || null, logoExt: team.logoExt || null };
+        }),
+      };
+    });
+  return teamBoards;
+}
+
+// Builds every board. `inputs` are the store's (null for an event without a format) and `live`
+// the race in progress's figures (null between races). Runs on every feed tick, so a format
+// that trips the engine shows no boards and is reported once rather than stopping the feed.
+let lastFault = null;
+const NO_BOARDS = { liveBoard: null, boards: {}, brackets: [], teamBoards: {}, seeding: [], throughPlaces: null };
+function buildBoards({ inputs = null, standings = null, live = null }) {
+  if (!inputs) return NO_BOARDS;
+  try {
+    return formatBoards(inputs, standings, live);
+  } catch (error) {
+    if (error.message !== lastFault) console.warn("[boards] could not build the boards:", error.message);
+    lastFault = error.message;
+    return NO_BOARDS;
+  }
+}
+
+// A group's board measured against the same group without the races in `slots`: where they
+// left each pilot, and how many places they moved them. Rows carry no consistency figures:
+// nothing that reads these boards shows them.
+function boardWithout({ graph, state, formats }, groupId, slots) {
+  const settled = { ...state.runs };
+  slots.forEach((slot) => delete settled[slot]);
+  return groupBoard(graph, groupId, evaluate(graph, state), evaluate(graph, { ...state, runs: settled }), {
+    formats,
+    standings: null,
+    live: NOBODY,
+  });
+}
+
+// Whether a group's board is one race alone (a bracket race; a final's first run), which that
+// race's result already tells.
+const onlyRace = (state, groupId) => Object.keys(state.runs).filter((key) => key.startsWith(`${groupId}:`)).length < 2;
+
+// The board of the group a finished race counted towards, measured without it. `inputs` are the
+// store's with the race as the movement heat; null when the race fills no slot, or is the only
+// race on its board ("P1 NEW" after a bracket race says nothing).
+function raceBoard(inputs) {
+  if (!inputs || !inputs.movementSlot) return null;
+  const groupId = inputs.movementSlot.slice(0, inputs.movementSlot.indexOf(":"));
+  if (onlyRace(inputs.state, groupId)) return null;
+  return boardWithout(inputs, groupId, [inputs.movementSlot]);
+}
+
+// The board at the end of the round a finished race completed: `{ round, title, rows: [{
+// pilotId, position, placesGained, enteredBoard }] }`, its group measured against itself
+// before the round, so the movement is the round's. Null when the race fills no slot, its round
+// still has races to run, or the board is that one race (onlyRace). `inputs` as for raceBoard.
+function roundBoard(inputs) {
+  if (!inputs || !inputs.movementSlot) return null;
+  const { graph, state, movementSlot } = inputs;
+  const [groupId, round] = movementSlot.split(":");
+  const group = graph.nodes[groupId];
+  if (!roundComplete(group, Number(round), state.runs)) return null;
+  if (onlyRace(state, groupId)) return null;
+  const board = boardWithout(inputs, groupId, group.lineups.map((lu, li) => slotKey(groupId, Number(round), li)));
+  return {
+    round: Number(round),
+    title: board.title,
+    rows: board.rows.map((row) => ({
+      pilotId: String(row.pilotId),
+      position: row.position,
+      placesGained: row.placesGained,
+      enteredBoard: row.enteredBoard,
+    })),
+  };
+}
+
+module.exports = { buildBoards, raceBoard, roundBoard };

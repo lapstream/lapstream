@@ -1,0 +1,70 @@
+const test = require("node:test");
+const assert = require("node:assert");
+const { checksOf } = require("../services/timing/raceChecks");
+const { createPadWatch } = require("../services/timing/padWatch");
+const { TONE, at } = require("./madeUpRaceFixture");
+
+// What needs the race director's look (the race timeline's design): a pilot not seen on
+// their channel before the start, a lap far from the race's usual lap, a pilot who didn't finish;
+// and a check marked fine.
+
+const RACE = { rules: { laps: 3, timeLimitMs: null, windowMs: 30000, minLapMs: 3000 }, lineup: [{ pilotId: 11, receiver: 1 }, { pilotId: 12, receiver: 2 }] };
+const pass = (atMs, crossingId) => ({ atMs, crossingId });
+// Pilot 11 flies 30-second laps, but their second took 55 (a crossing missed over the gate);
+// pilot 12's first lap was split at 0:17 by another channel's bleed, and they stopped after it.
+const PILOTS = [
+  { pilotId: 11, finishedAtMs: at(1, 59), passes: [pass(at(0, 4), 1), pass(at(0, 34), 2), pass(at(1, 29), 3), pass(at(1, 59), 4)] },
+  { pilotId: 12, finishedAtMs: null, passes: [pass(at(0, 5), 5), pass(at(0, 17), 6), pass(at(0, 35), 7), pass(at(1, 5), 8)] },
+];
+const status = (state, changes = []) => ({ state, toneAtMs: TONE, score: { pilots: PILOTS }, changes });
+const kinds = (checks) => checks.map(({ kind, pilotId, lap = null, level }) => [kind, pilotId, lap, level]);
+
+test("a lap under half the usual lap and one over 1.6 times it, laps running crossing to crossing", () => {
+  // Laps: 30, 55, 30 and 12, 18, 30; the usual lap is their median, 30.
+  assert.deepStrictEqual(kinds(checksOf({ status: status("racing"), race: RACE })), [
+    ["short-lap", 12, 1, "bad"],
+    ["long-lap", 11, 2, "warn"],
+  ]);
+});
+
+test("once the race is over, a pilot who didn't fly the race's laps, with their last pass", () => {
+  const ended = checksOf({ status: status("ended"), race: RACE }).filter((check) => check.kind === "no-finish");
+  assert.deepStrictEqual(ended.map(({ key, pilotId, atMs }) => [key, pilotId, atMs]), [["no-finish:12", 12, at(1, 5)]]);
+  const endless = { ...RACE, rules: { ...RACE.rules, laps: null } };
+  assert.deepStrictEqual(checksOf({ status: status("ended"), race: endless }).filter((check) => check.kind === "no-finish"), [], "a race with no finish");
+  const timed = { ...RACE, rules: { ...RACE.rules, laps: null, timeLimitMs: 120000 } };
+  const short = checksOf({ status: status("ended"), race: timed }).filter((check) => check.kind === "no-finish");
+  assert.deepStrictEqual(short, [], "a time limit alone: a pilot on a lap when its window closes keeps the laps they flew");
+});
+
+test("a race needs four laps before it has a usual lap to go by", () => {
+  const few = { ...status("racing"), score: { pilots: [{ ...PILOTS[0], passes: PILOTS[0].passes.slice(0, 3) }, { ...PILOTS[1], passes: PILOTS[1].passes.slice(0, 2) }] } };
+  assert.deepStrictEqual(checksOf({ status: few, race: RACE }), []);
+});
+
+test("before the start, a pilot not seen on their channel; nothing when it can't be told", () => {
+  const staged = { state: "staged", toneAtMs: null, score: null, changes: [] };
+  const seen = new Map([[1, true], [2, false]]);
+  assert.deepStrictEqual(kinds(checksOf({ status: staged, race: RACE, seen })), [["not-seen", 12, null, "warn"]]);
+  assert.deepStrictEqual(checksOf({ status: staged, race: RACE, seen: new Map([[1, null], [2, null]]) }), []);
+});
+
+test("a check marked fine stays listed, with who marked it; undone, it is waiting again", () => {
+  const fine = { kind: "change", attempt: 1, by: "Robin", ops: [{ op: "fine", check: "long-lap:11:c3" }], atMs: at(2, 0) };
+  const marked = checksOf({ status: status("racing", [fine]), race: RACE }).find((check) => check.kind === "long-lap");
+  assert.deepStrictEqual(marked.fine, { by: "Robin", atMs: at(2, 0) });
+  const undone = checksOf({ status: status("racing", [fine, { kind: "change", attempt: 1, by: "Robin", undo: true }]), race: RACE });
+  assert.strictEqual(undone.find((check) => check.kind === "long-lap").fine, undefined);
+});
+
+test("a pilot is seen once their receiver stands 200 above its background over the last second", () => {
+  const pads = createPadWatch();
+  const lineup = [850, 960, null].map((background, idx) => ({ receiver: idx + 1, background }));
+  assert.deepStrictEqual([...pads.seen(lineup)], [[1, null], [2, null], [3, null]], "no signal yet");
+  for (let idx = 0; idx < 20; idx += 1) pads.signal([idx === 10 ? 2500 : 1300, 1100, 2000]);
+  assert.deepStrictEqual([...pads.seen(lineup)], [[1, true], [2, false], [3, null]], "receiver 3's background isn't known");
+  pads.signal([850, 1100, 2000]);
+  assert.strictEqual(pads.seen(lineup.slice(0, 1)).get(1), true, "one low reading doesn't flicker it");
+  pads.clear();
+  assert.strictEqual(pads.seen(lineup.slice(0, 1)).get(1), null);
+});

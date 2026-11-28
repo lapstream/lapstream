@@ -1,0 +1,5 @@
+# Text is stored and checked out with LF on every machine, so an editor or script on Windows
+# cannot flip a whole file to CRLF in a commit.
+* text=auto eol=lf
+# Captured responses are test evidence: kept byte for byte, line endings included.
+server/tests/fixtures/** -text

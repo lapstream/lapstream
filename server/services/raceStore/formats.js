@@ -1,0 +1,820 @@
+const { evaluateFormat, slotForRace } = require("../formatEngine");
+const { runningOrder } = require("../formatEngine/schedule");
+const { channelOfSeat } = require("../formatEngine/raceRules");
+const { pooledSources } = require("../formatEngine/evaluate");
+const { stakesOf } = require("../bracketBoards");
+
+// Format graphs and the runtime state around them: versions, slots, line-up locks, and each
+// session's stop and pin.
+//
+// Storage and wiring only -- every rule lives in `services/formatEngine/`, pure and tested on
+// plain objects. This module reads the race record into the engine's shape, asks it, and
+// writes back what it answers. What the admin API does with a format (saving, hand edits,
+// templates) is in `services/formatService.js`.
+module.exports = (ctx) => {
+  const { run, get, query, transaction } = ctx.db;
+
+  const parseVersion = (row) => (row ? { eventId: row.eventId, version: row.version, graph: JSON.parse(row.graph), note: row.note, createdAt: row.createdAt } : null);
+
+  // `graph` with its session frames in the order their sessions run, which is the sessions' own
+  // orderNumber (Program's S1, S2...), not the order the frames were added. The engine runs
+  // frames in array order, so this is the one place that order is decided. A frame without a
+  // session goes last.
+  function inSessionOrder(eventId, graph) {
+    const place = new Map(query("SELECT id, orderNumber FROM sessions WHERE eventId = @eventId", { eventId }).map((s) => [s.id, s.orderNumber]));
+    const rank = (f) => (f.sessionId == null ? Infinity : (place.get(Number(f.sessionId)) ?? Infinity));
+    return { ...graph, frames: [...(graph.frames || [])].sort((a, b) => (rank(a) === rank(b) ? 0 : rank(a) - rank(b))) };
+  }
+
+  // An event's current format: its highest version, or null when it has none.
+  function getFormat(eventId) {
+    const format = parseVersion(get("SELECT * FROM format_versions WHERE eventId = @eventId ORDER BY version DESC LIMIT 1", { eventId }));
+    return format && { ...format, graph: inSessionOrder(eventId, format.graph) };
+  }
+
+  // One saved version, or null when the event has no such version.
+  function getFormatVersion(eventId, version) {
+    return parseVersion(get("SELECT * FROM format_versions WHERE eventId = @eventId AND version = @version", { eventId, version }));
+  }
+
+  // The history, newest first, without the graphs.
+  function listFormatVersions(eventId) {
+    return query("SELECT version, note, createdAt FROM format_versions WHERE eventId = @eventId ORDER BY version DESC", { eventId });
+  }
+
+  // Appends a version. `baseVersion` is the version the caller edited; saving over a newer one
+  // throws, so two screens can't silently overwrite each other.
+  const saveFormatVersion = transaction((eventId, graph, { baseVersion = null, note = null } = {}) => {
+    const latest = get("SELECT MAX(version) AS version FROM format_versions WHERE eventId = @eventId", { eventId });
+    const current = latest && latest.version ? latest.version : 0;
+    if (baseVersion != null && Number(baseVersion) !== current) {
+      const error = new Error("The format changed since it was loaded. Reload it and try again.");
+      error.status = 409;
+      error.code = "CONFLICT";
+      throw error;
+    }
+    const version = current + 1;
+    run("INSERT INTO format_versions (eventId, version, graph, note) VALUES (@eventId, @version, @graph, @note)", {
+      eventId,
+      version,
+      graph: JSON.stringify(graph),
+      note,
+    });
+    return version;
+  });
+
+  const parseTemplate = (row) => (row ? { id: row.id, name: row.name, graph: JSON.parse(row.graph), createdAt: row.createdAt } : null);
+
+  // The saved format templates, by name.
+  function listFormatTemplates() {
+    return query("SELECT * FROM format_templates ORDER BY name COLLATE NOCASE").map(parseTemplate);
+  }
+
+  // One saved template, or null.
+  function getFormatTemplate(id) {
+    return parseTemplate(get("SELECT * FROM format_templates WHERE id = @id", { id }));
+  }
+
+  // A taken template name, as the error the service turns into a 400.
+  function duplicateName(name) {
+    const error = new Error(`There's already a template called ${name}.`);
+    error.code = "DUPLICATE";
+    return error;
+  }
+
+  // Saves a template under a name, ignoring case. A taken name throws DUPLICATE, unless
+  // `replace` says to overwrite that template, which keeps its id. Returns the id.
+  function saveFormatTemplate(name, graph, { replace = false } = {}) {
+    const taken = get("SELECT id FROM format_templates WHERE name = @name", { name });
+    if (taken && !replace) throw duplicateName(name);
+    if (taken) {
+      run("UPDATE format_templates SET name = @name, graph = @graph WHERE id = @id", { id: taken.id, name, graph: JSON.stringify(graph) });
+      return taken.id;
+    }
+    return Number(run("INSERT INTO format_templates (name, graph) VALUES (@name, @graph)", { name, graph: JSON.stringify(graph) }).lastInsertRowid);
+  }
+
+  // Renames a saved template; false when there was none. A name another template has, in any
+  // case, throws DUPLICATE.
+  function renameFormatTemplate(id, name) {
+    const taken = get("SELECT id FROM format_templates WHERE name = @name", { name });
+    if (taken && taken.id !== id) throw duplicateName(name);
+    return run("UPDATE format_templates SET name = @name WHERE id = @id", { id, name }).changes > 0;
+  }
+
+  // Deletes a saved template; false when there was none.
+  function deleteFormatTemplate(id) {
+    return run("DELETE FROM format_templates WHERE id = @id", { id }).changes > 0;
+  }
+
+  // Puts nodes where the canvas left them, in the current version. Positions aren't versioned
+  // (decided 1 Oct 2026), so a move rewrites that version instead of adding one. Ids it
+  // doesn't hold are skipped: a node removed from another screen meanwhile. Null when the
+  // event has no format.
+  const moveFormatNodes = transaction((eventId, positions) => {
+    const format = getFormat(eventId);
+    if (!format) return null;
+    Object.entries(positions).forEach(([id, p]) => {
+      const n = Object.prototype.hasOwnProperty.call(format.graph.nodes, id) ? format.graph.nodes[id] : null;
+      if (!n) return;
+      n.x = p.x;
+      n.y = p.y;
+    });
+    run("UPDATE format_versions SET graph = @graph WHERE eventId = @eventId AND version = @version", {
+      eventId,
+      version: format.version,
+      graph: JSON.stringify(format.graph),
+    });
+    return format.version;
+  });
+
+  // The event's filled slots, in the order their races filled them.
+  function listSlots(eventId) {
+    return query("SELECT slotKey, heatId, seq, filledAt FROM slots WHERE eventId = @eventId ORDER BY seq", { eventId });
+  }
+
+  // Puts a race in a slot. A race fills one slot at most, so moving it frees its old one; a
+  // slot holds one race, so a re-run replaces the race before it.
+  const fillSlot = transaction((eventId, slotKey, heatId) => {
+    run("DELETE FROM slots WHERE heatId = @heatId OR (eventId = @eventId AND slotKey = @slotKey)", { eventId, slotKey, heatId });
+    const next = get("SELECT COALESCE(MAX(seq), 0) + 1 AS seq FROM slots WHERE eventId = @eventId", { eventId }).seq;
+    run("INSERT INTO slots (eventId, slotKey, heatId, seq) VALUES (@eventId, @slotKey, @heatId, @seq)", { eventId, slotKey, heatId, seq: next });
+    // A pin is spent once its race has run, whether the feed or the operator put it here.
+    run("UPDATE sessions SET pinnedSlot = NULL WHERE eventId = @eventId AND pinnedSlot = @slotKey", { eventId, slotKey });
+  });
+
+  // The slots of an event's running order, each with the session it runs in (`sessionId`): none
+  // for an event without a format, or with one that can't be evaluated.
+  function orderedSlots(eventId) {
+    let result;
+    try {
+      result = evaluateEventFormat(eventId);
+    } catch (error) {
+      return [];
+    }
+    if (!result) return [];
+    const sessionOf = new Map((result.graph.frames || []).map((f) => [f.id, f.sessionId == null ? null : Number(f.sessionId)]));
+    return result.order.slots.map((sl) => ({ ...sl, sessionId: sessionOf.get(sl.frame) ?? null }));
+  }
+
+  // Which slot each race of an event fills, by heat id, with the slot's name ("R2 H3", "A2").
+  function slotsByHeat(eventId) {
+    const byHeat = new Map();
+    orderedSlots(eventId).forEach((sl) => {
+      if (sl.heatId != null) byHeat.set(sl.heatId, { key: sl.id, name: sl.name });
+    });
+    return byHeat;
+  }
+
+  // Each slot of an event's format by key, with its name, whether or not anything fills it.
+  function slotNames(eventId) {
+    return new Map(orderedSlots(eventId).map((sl) => [sl.id, sl.name]));
+  }
+
+  // `{ eventId, slotKey }` for a write that names a slot, refused unless the event's format has
+  // it: the event's figures read every slot of the event, so a result saved under a made-up key
+  // would count.
+  function requireFormatSlot(eventId, slotKey) {
+    if (!slotKey || !slotNames(eventId).has(String(slotKey))) throw new Error("That isn't a race of this event's format");
+    return { eventId: Number(eventId), slotKey: String(slotKey) };
+  }
+
+  // The session each slot of an event's format runs in, by slot key.
+  function slotSessions(eventId) {
+    return new Map(orderedSlots(eventId).map((sl) => [sl.id, sl.sessionId]));
+  }
+
+  // Empties a slot. The race stays in the record; it just stops counting for the format.
+  function clearSlot(eventId, slotKey) {
+    run("DELETE FROM slots WHERE eventId = @eventId AND slotKey = @slotKey", { eventId, slotKey });
+  }
+
+  // Finished races in the given sessions that fill no slot, for the check that says so. A race
+  // a re-run has since replaced in its slot isn't one of them.
+  function listUnslottedRaces(eventId, sessionIds) {
+    if (!sessionIds.length) return [];
+    return query(
+      `SELECT h.id, h.label, s.name AS sessionName
+         FROM heats h JOIN sessions s ON s.id = h.sessionId
+        WHERE h.eventId = ? AND h.sessionId IN (${sessionIds.map(() => "?").join(",")})
+          AND h.finishedAt IS NOT NULL
+          AND NOT EXISTS (SELECT 1 FROM slots sl WHERE sl.heatId = h.id)
+          AND NOT EXISTS (
+            SELECT 1 FROM heats later JOIN slots sl ON sl.heatId = later.id
+             WHERE later.sessionId = h.sessionId AND later.roundNumber = h.roundNumber
+               AND later.heatInRound = h.heatInRound AND later.id > h.id)
+        ORDER BY h.id`,
+      [eventId, ...sessionIds]
+    );
+  }
+
+  // Every locked line-up at the event, with the pilot ids it was locked with.
+  function listLineupLocks(eventId) {
+    return query("SELECT nodeId, lineupIndex, pilotIds, reason, keptSignature, lockedAt FROM lineup_locks WHERE eventId = @eventId", { eventId }).map(
+      (row) => ({ ...row, pilotIds: JSON.parse(row.pilotIds) })
+    );
+  }
+
+  // Locks a line-up as it stands now, replacing any earlier lock and anything kept against it.
+  function lockLineup(eventId, nodeId, lineupIndex, pilotIds, reason) {
+    run(
+      `INSERT INTO lineup_locks (eventId, nodeId, lineupIndex, pilotIds, reason)
+       VALUES (@eventId, @nodeId, @lineupIndex, @pilotIds, @reason)
+       ON CONFLICT(eventId, nodeId, lineupIndex) DO UPDATE SET
+         pilotIds = excluded.pilotIds, reason = excluded.reason, keptSignature = NULL,
+         lockedAt = strftime('%Y-%m-%dT%H:%M:%fZ','now')`,
+      { eventId, nodeId, lineupIndex, pilotIds: JSON.stringify(pilotIds), reason }
+    );
+  }
+
+  // Freezes a line-up once a race has run in it. A lock made by hand becomes a raced one,
+  // keeping its pilots and any change already kept against it.
+  function markLineupRaced(eventId, nodeId, lineupIndex, pilotIds) {
+    run(
+      `INSERT INTO lineup_locks (eventId, nodeId, lineupIndex, pilotIds, reason)
+       VALUES (@eventId, @nodeId, @lineupIndex, @pilotIds, 'raced')
+       ON CONFLICT(eventId, nodeId, lineupIndex) DO UPDATE SET reason = 'raced'`,
+      { eventId, nodeId, lineupIndex, pilotIds: JSON.stringify(pilotIds) }
+    );
+  }
+
+  // A line-up whose only race was taken out of it hasn't raced any more. It stays locked as
+  // locked by hand, so its pilots don't move under the operator.
+  function unmarkLineupRaced(eventId, nodeId, lineupIndex) {
+    run(
+      "UPDATE lineup_locks SET reason = 'hand' WHERE eventId = @eventId AND nodeId = @nodeId AND lineupIndex = @lineupIndex AND reason = 'raced'",
+      { eventId, nodeId, lineupIndex }
+    );
+  }
+
+  // Unlocks a line-up so it follows its inputs again; a change kept against it goes too.
+  function unlockLineup(eventId, nodeId, lineupIndex) {
+    run("DELETE FROM lineup_locks WHERE eventId = @eventId AND nodeId = @nodeId AND lineupIndex = @lineupIndex", { eventId, nodeId, lineupIndex });
+  }
+
+  // A group's line-ups are numbered by position, so removing one moves the locks after it up
+  // to follow their line-ups. One row at a time, lowest first, so no two rows ever share a
+  // number on the way.
+  const shiftLineupLocks = transaction((eventId, nodeId, removedIndex) => {
+    run("DELETE FROM lineup_locks WHERE eventId = @eventId AND nodeId = @nodeId AND lineupIndex = @removedIndex", { eventId, nodeId, removedIndex });
+    query("SELECT lineupIndex FROM lineup_locks WHERE eventId = @eventId AND nodeId = @nodeId AND lineupIndex > @removedIndex ORDER BY lineupIndex", {
+      eventId,
+      nodeId,
+      removedIndex,
+    }).forEach(({ lineupIndex }) =>
+      run("UPDATE lineup_locks SET lineupIndex = @to WHERE eventId = @eventId AND nodeId = @nodeId AND lineupIndex = @from", {
+        eventId,
+        nodeId,
+        from: lineupIndex,
+        to: lineupIndex - 1,
+      })
+    );
+  });
+
+  // Drops the locks of line-ups `graph` no longer has: a removed group, or a line-up past its
+  // last. Saving refuses to lose a line-up that has raced, so these are only ever by hand.
+  function pruneLineupLocks(eventId, graph) {
+    listLineupLocks(eventId).forEach((lock) => {
+      const n = Object.prototype.hasOwnProperty.call(graph.nodes, lock.nodeId) ? graph.nodes[lock.nodeId] : null;
+      if (n && n.type === "rankingGroup" && lock.lineupIndex < n.lineups.length) return;
+      unlockLineup(eventId, lock.nodeId, lock.lineupIndex);
+    });
+  }
+
+  // Records that the operator saw a change to a locked line-up and kept the line-up as it was.
+  function keepLineup(eventId, nodeId, lineupIndex, signature) {
+    run(
+      "UPDATE lineup_locks SET keptSignature = @signature WHERE eventId = @eventId AND nodeId = @nodeId AND lineupIndex = @lineupIndex",
+      { eventId, nodeId, lineupIndex, signature }
+    );
+  }
+
+  // Stops an open session after `round`, finishing it ("round") or leaving the rest unrun ("now").
+  // Null resumes it.
+  function setSessionStop(sessionId, stop) {
+    run("UPDATE sessions SET stopAfterRound = @round, stopMode = @mode WHERE id = @sessionId", {
+      sessionId,
+      round: stop ? stop.round : null,
+      mode: stop ? stop.mode : null,
+    });
+  }
+
+  // Makes a slot the session's next race, ahead of the running order; null drops the pin.
+  function setSessionPin(sessionId, slotKey) {
+    run("UPDATE sessions SET pinnedSlot = @slotKey WHERE id = @sessionId", { sessionId, slotKey: slotKey || null });
+  }
+
+  // Everyone who has raced at an event, in its races or in slots the site filled alone, for
+  // building an entrants list from a finished event.
+  function listRacedPilotIds(eventId) {
+    return query(
+      `SELECT r.pilotId FROM v_results r JOIN heats h ON h.id = r.heatId
+        WHERE h.eventId = @eventId AND r.pilotId IS NOT NULL
+       UNION
+       SELECT pilotId FROM v_slot_results WHERE eventId = @eventId AND heatId IS NULL
+       ORDER BY 1`,
+      { eventId }
+    ).map((row) => row.pilotId);
+  }
+
+  // Pilots as the overlays' cards read them, in the order given: the same shape as the event
+  // roster in `standings.pilots`, so a card builds the same whichever list it came off.
+  // `headshotId` is the pilot id, which is what the media route addresses portraits by.
+  function pilotIdentities(pilotIds) {
+    if (!pilotIds.length) return [];
+    const rows = query(
+      `SELECT p.id, p.name, p.code, p.nickname, p.teamId, p.teamName, p.teamColor, t.logoExt
+         FROM pilots p LEFT JOIN teams t ON t.id = p.teamId
+        WHERE p.id IN (${pilotIds.map(() => "?").join(",")})`,
+      pilotIds
+    );
+    const byId = new Map(rows.map((row) => [row.id, row]));
+    return pilotIds
+      .map((id) => byId.get(id))
+      .filter(Boolean)
+      .map((row) => ({
+        id: String(row.id),
+        pilotId: String(row.id),
+        headshotId: row.id,
+        name: row.name || `Pilot ${row.id}`,
+        code: row.code || null,
+        nickname: row.nickname || null,
+        team: row.teamName || null,
+        teamId: row.teamId || null,
+        color: row.teamColor || null,
+        logoExt: row.logoExt || null,
+      }));
+  }
+
+  // Every pilot the format's Entrants nodes name, once.
+  const entrantIdsOf = (graph) => [...new Set(Object.values(graph.nodes).filter((n) => n.type === "entrants").flatMap((n) => n.pilots || []))];
+
+  // The session frame of a graph that a session runs in, or null.
+  const sessionFrame = (graph, sessionId) => (graph.frames || []).find((f) => f.sessionId != null && Number(f.sessionId) === Number(sessionId)) || null;
+
+  // Each filled slot's scored entries: through the race filling it (`heatId`), or from the slot's
+  // own saved result when the site filled it alone (`heatId` null). Kept until `version` (its
+  // slot, its heat's version and its slot's saved-result version, all bumped by triggers:
+  // migrations 37, 47 and 65) or its group's rules change, judging among them: a judged race is
+  // scored with its penalties. Scoring a race is about 7 ms and the format is evaluated on every
+  // feed tick. Not kept from inside a transaction, which could still roll back to the version it
+  // was scored at.
+  const scoredRaces = new Map();
+  function scoredEntries(slot, heatId, version, format) {
+    const id = `${slot.eventId}|${slot.slotKey}|${heatId ?? ""}`;
+    const key = `${version}|${format.rankingMode}|${format.scoringLaps}|${format.raceDistance}|${format.judging}`;
+    const kept = scoredRaces.get(id);
+    if (kept && kept.key === key) return kept.entries;
+    const results = heatId ? ctx.store.getHeatResults(heatId, format) : ctx.store.getSlotResults(slot, format);
+    const entries = results
+      ? results.results.map((r) => ({
+          pilotId: r.pilotId,
+          position: r.position,
+          laps: r.laps,
+          totalTimeMs: r.totalTimeMs,
+          bestConsecMs: r.bestConsecMs,
+          fastestAvgMs: r.fastestAvgMs,
+          fastestLapsMs: r.fastestLapsMs,
+          // A judged race's seconds, for a group that pools laps across races (rank.js).
+          addedMs: (r.adjustments?.secondsAdded || 0) * 1000,
+          bestLapMs: r.bestLapMs,
+          didNotStart: r.didNotStart,
+          disqualified: r.disqualified,
+        }))
+      : null;
+    if (!ctx.db.getDb().inTransaction) scoredRaces.set(id, { key, entries });
+    return entries;
+  }
+
+  // Each entrant's team as the engine reads it, pilot id to team id. Read fresh from the pilots,
+  // so team standings follow a pilot who changes team rather than a copy in the graph.
+  function teamsOfEntrants(graph) {
+    const ids = entrantIdsOf(graph);
+    if (!ids.length) return {};
+    const rows = query(`SELECT id, teamId FROM pilots WHERE teamId IS NOT NULL AND id IN (${ids.map(() => "?").join(",")})`, ids);
+    return Object.fromEntries(rows.map((row) => [String(row.id), row.teamId]));
+  }
+
+  // The teams a format's team standings name, as the team board shows them.
+  function teamIdentities(teamIds) {
+    if (!teamIds.length) return [];
+    return query(`SELECT id, name, color, logoExt FROM teams WHERE id IN (${teamIds.map(() => "?").join(",")})`, teamIds).map((row) => ({
+      teamId: row.id,
+      name: row.name,
+      color: row.color || null,
+      logoExt: row.logoExt || null,
+    }));
+  }
+
+  // The engine's input for an event: every filled slot's race scored by its group's rules,
+  // plus locks, stops, the live session's pin, the races in its sessions that fill no slot,
+  // each entrant's team, and the event's scoring window. The rules come from `graph`, which may be an edit not saved yet.
+  function loadState(eventId, graph) {
+    const runs = {};
+    // A slot scores its saved result if it has one, else its race's feed record, so the kept
+    // score is good while neither the race (`heat_versions`) nor the slot's saved results
+    // (`slot_versions`) change, and the race stays in the same slot. A slot the site filled
+    // alone (a saved result counting, no race) is a run with no `seq`: `seq` is the order the
+    // feed filled slots in, which the running order goes on from, and a site fill mustn't move it.
+    const slots = query(
+      `SELECT sl.slotKey, sl.heatId, sl.seq,
+              sl.slotKey || '|' || IFNULL(hv.version, 0) || '|' || IFNULL(sv.version, 0) AS version
+         FROM slots sl
+         LEFT JOIN heat_versions hv ON hv.heatId = sl.heatId
+         LEFT JOIN slot_versions sv ON sv.eventId = sl.eventId AND sv.slotKey = sl.slotKey
+        WHERE sl.eventId = @eventId
+       UNION ALL
+       SELECT cv.slotKey, NULL, NULL, cv.slotKey || '|0|' || IFNULL(sv.version, 0)
+         FROM v_current_versions cv
+         LEFT JOIN slot_versions sv ON sv.eventId = cv.eventId AND sv.slotKey = cv.slotKey
+        WHERE cv.eventId = @eventId AND cv.source != 'feed'
+          AND NOT EXISTS (SELECT 1 FROM slots sl WHERE sl.eventId = cv.eventId AND sl.slotKey = cv.slotKey)
+        ORDER BY 3`,
+      { eventId }
+    );
+    const formats = new Map();
+    slots.forEach((slot) => {
+      const group = graph.nodes[slot.slotKey.split(":")[0]];
+      if (!group || group.type !== "rankingGroup") return;
+      if (!formats.has(group.id)) formats.set(group.id, ctx.store.resolveGroupFormat(eventId, group));
+      const entries = scoredEntries({ eventId, slotKey: slot.slotKey }, slot.heatId, slot.version, formats.get(group.id));
+      if (entries) runs[slot.slotKey] = { heatId: slot.heatId, seq: slot.seq, entries };
+    });
+    const locks = {};
+    const acks = {};
+    listLineupLocks(eventId).forEach((lock) => {
+      (locks[lock.nodeId] = locks[lock.nodeId] || {})[lock.lineupIndex] = lock.pilotIds;
+      if (lock.keptSignature) acks[`${lock.nodeId}:${lock.lineupIndex}`] = lock.keptSignature;
+    });
+    const sessions = ctx.store.listSessions(eventId);
+    const stops = {};
+    let pinned = null;
+    (graph.frames || []).forEach((frame) => {
+      const session = sessions.find((s) => s.id === Number(frame.sessionId));
+      if (!session) return;
+      if (session.stopAfterRound != null) stops[frame.id] = { round: session.stopAfterRound, mode: session.stopMode || "round" };
+      if (session.isActive && session.pinnedSlot) pinned = session.pinnedSlot;
+    });
+    const frameSessions = (graph.frames || []).filter((f) => f.sessionId != null).map((f) => Number(f.sessionId));
+    const unslotted = listUnslottedRaces(eventId, frameSessions).map((race) => ({ heatId: race.id, label: race.label, session: race.sessionName }));
+    return { runs, locks, acks, stops, pinned, unslotted, seed: graph.seed || 0, teamOf: teamsOfEntrants(graph), scoringLaps: ctx.store.resolveGroupFormat(eventId, null).scoringLaps };
+  }
+
+  // Evaluates an event's format, or `graph` in its place: `{ format, graph, state, ev, order,
+  // checks }`, or null when there is no format. With the races already scored this is a few
+  // milliseconds even for a big event, so it runs fresh every time.
+  function evaluateEventFormat(eventId, graph = null) {
+    const format = getFormat(eventId);
+    const g = graph ? inSessionOrder(eventId, graph) : format && format.graph;
+    if (!g) return null;
+    const state = loadState(eventId, g);
+    return { format, graph: g, state, ...evaluateFormat(g, state) };
+  }
+
+  // The slot a race system's finished race fills, as the cross-reference works it out from the
+  // pilots who flew it: the slot it already fills, as the checkered comes again whenever the
+  // source amends it; for a re-run within its round, the slot of the race it re-ran; else the one
+  // `slotForRace` picks. Only a re-run WITHIN THE SAME ROUND takes a slot over: the same heat in
+  // a later round is that heat coming round again, the normal shape of every qualifying session.
+  // Null when the format doesn't run the race's session.
+  function slotForFinishedRace(heat, pilotIds = []) {
+    const filled = get("SELECT slotKey FROM slots WHERE heatId = @heatId", { heatId: heat.id });
+    if (filled) return filled.slotKey;
+    const format = heat.sessionId ? getFormat(heat.eventId) : null;
+    const frame = format && sessionFrame(format.graph, heat.sessionId);
+    if (!frame) return null;
+    if (ctx.store.isRerunOfSameRound(heat)) {
+      const original = get(
+        `SELECT sl.slotKey FROM slots sl
+           JOIN heats h ON h.id = sl.heatId
+           JOIN heats me ON me.id = @heatId
+          WHERE sl.eventId = @eventId AND h.sessionId = me.sessionId AND h.roundNumber = me.roundNumber
+            AND h.heatInRound = me.heatInRound AND h.id != me.id
+          ORDER BY sl.seq DESC LIMIT 1`,
+        { eventId: heat.eventId, heatId: heat.id }
+      );
+      if (original) return original.slotKey;
+    }
+    const result = evaluateEventFormat(heat.eventId);
+    const choice = slotForRace(result.order, result.ev, frame.id, pilotIds);
+    return choice ? choice.slot.id : null;
+  }
+
+  // Counts a finished race in its slot. A slot holding another run of the race is a re-run
+  // taking it over, whose line-up has raced already; in any other the race is the first to run,
+  // and its line-up is frozen as raced. Nothing changes when the race is in the slot already.
+  // A savepoint of its own, so a fault here can't take the race record down with it.
+  const fillRaceSlot = transaction((heat, slotKey) => {
+    const holder = get("SELECT heatId FROM slots WHERE eventId = @eventId AND slotKey = @slotKey", { eventId: heat.eventId, slotKey });
+    if (holder && holder.heatId === heat.id) return;
+    if (holder) {
+      fillSlot(heat.eventId, slotKey, heat.id);
+      return;
+    }
+    const result = evaluateEventFormat(heat.eventId);
+    const slot = result && result.order.slots.find((sl) => sl.id === slotKey);
+    if (!slot) return;
+    const seats = result.ev.info[slot.group].lus[slot.li].seats;
+    fillSlot(heat.eventId, slotKey, heat.id);
+    markLineupRaced(heat.eventId, slot.group, slot.li, seats.map((s) => Number(s.p)));
+  });
+
+  // The running order's next race in a session: the evaluated format, the slot and the seats of
+  // its line-up, with its name and numbers. Null for a session the format doesn't run, while the
+  // race after this one can't be named, or when the format can't be evaluated, which is reported.
+  function nextInSession(sessionId) {
+    const session = sessionId ? ctx.store.getSession(sessionId) : null;
+    if (!session) return null;
+    const format = getFormat(session.eventId);
+    const frame = format && sessionFrame(format.graph, session.id);
+    if (!frame) return null;
+    let result;
+    try {
+      result = evaluateEventFormat(session.eventId);
+    } catch (error) {
+      console.warn("[format] could not work out the next race:", error.message);
+      return null;
+    }
+    const next = result.order.next;
+    if (!next || next.frame !== frame.id) return null;
+    const lineup = result.graph.nodes[next.group].lineups[next.li];
+    const round = result.order.slots.filter((sl) => sl.frame === frame.id && sl.round === next.round);
+    return {
+      result,
+      next,
+      seats: result.ev.info[next.group].lus[next.li].seats,
+      label: lineup.label || next.code,
+      roundNumber: next.round,
+      // Its place among its round's races in this session. With the round it names the heat:
+      // the A and B finals are both their own group's first run.
+      heatInRound: round.findIndex((sl) => sl.id === next.id) + 1,
+    };
+  }
+
+  // The next heat for the overlays, in the shape `derived.nextHeat` publishes. Null whenever
+  // nextInSession is: the graphic shows nothing rather than a guess, and the checkered that asks
+  // carries on.
+  function getNextHeat(sessionId) {
+    const found = nextInSession(sessionId);
+    if (!found) return null;
+    const { result, next, seats, label, roundNumber, heatInRound } = found;
+    return {
+      slot: next.id,
+      label,
+      roundNumber,
+      heatInRound,
+      pilots: pilotIdentities(seats.map((s) => Number(s.p))),
+      source: result.state.pinned === next.id ? "pinned" : "order",
+      // Where each place goes, for a bracket race; null for any other.
+      stakes: stakesOf(result.graph, next.group),
+    };
+  }
+
+  // The next race in a session as race control stages it (docs/design/race-control.md): its
+  // slot, name and numbers, the group whose rules it runs by and the node they are set on (its
+  // bracket, for a bracket's race), and each seat's pilot with the seat's place in the line-up,
+  // which gives it its channel. An empty seat is left out, and the seats after it keep their
+  // places. Null whenever nextInSession is.
+  function getRaceToStage(sessionId) {
+    const found = nextInSession(sessionId);
+    if (!found) return null;
+    const { result, next, seats, label, roundNumber, heatInRound } = found;
+    const group = result.graph.nodes[next.group];
+    // A bracket's races take their rules from the bracket, so its settings are set there.
+    const rulesNode = group.parent ? result.graph.nodes[group.parent] : group;
+    return {
+      slotKey: next.id,
+      label,
+      roundNumber,
+      heatInRound,
+      group,
+      rulesNode: { id: rulesNode.id, title: rulesNode.title || rulesNode.id },
+      seats: seats.map((s, seatIndex) => ({ seatIndex, pilotId: Number(s.p) })).filter((s) => Number.isInteger(s.pilotId) && s.pilotId > 0),
+    };
+  }
+
+  // The race after `slotKey` in its session, for the pilots who will ask the race director their
+  // channel while `slotKey` runs: the running order worked out again as though `slotKey` were
+  // filled, so it follows a pin or a skip as the real order will. Its slot, name and round,
+  // whether it can run yet (`waiting`, for one waiting on a result, or a race run only if needed),
+  // and each seat's pilot, or where they will come from (`label`), with the seat's channel. Null
+  // when nothing after it runs in the session. Race control asks on every update, so the answer
+  // is kept until something that moves the running order changes.
+  let raceAfterKept = null;
+  function getRaceAfter(sessionId, slotKey) {
+    const session = ctx.store.getSession(sessionId);
+    const mark = session && `${orderMark(session.eventId)}|${sessionId}|${slotKey}`;
+    if (raceAfterKept?.mark === mark) return raceAfterKept.answer;
+    let answer = null;
+    try {
+      answer = session && raceAfter(session, slotKey);
+    } catch (error) {
+      console.warn("[format] could not work out the race after this one:", error.message);
+    }
+    raceAfterKept = { mark, answer };
+    return answer;
+  }
+
+  // getRaceAfter's answer, worked out afresh.
+  function raceAfter(session, slotKey) {
+    const result = evaluateEventFormat(session.eventId);
+    const frame = result && sessionFrame(result.graph, session.id);
+    if (!frame) return null;
+    const runs = { ...result.state.runs, [slotKey]: { heatId: null, seq: Number.MAX_SAFE_INTEGER } };
+    const order = runningOrder(result.graph, result.ev, { ...result.state, runs });
+    const after = order.next || order.blocked;
+    if (!after || after.frame !== frame.id) return null;
+    const group = result.graph.nodes[after.group];
+    return {
+      slotKey: after.id,
+      label: group.lineups[after.li].label || after.code,
+      roundNumber: after.round,
+      waiting: after !== order.next,
+      seats: result.ev.info[after.group].lus[after.li].seats.map((s, seatIndex) => ({
+        pilotId: Number(s.p) > 0 ? Number(s.p) : null,
+        label: s.label || null,
+        frequencyMhz: channelOfSeat(group, seatIndex),
+      })),
+    };
+  }
+
+  // What decides which race is next, leaving out the race results: the saved version, the
+  // filled slots, the saved results (one can fill a slot alone), the locks, and each session's
+  // stop, pin and live flag. Null without a format.
+  function orderMark(eventId) {
+    const row = get(
+      `SELECT (SELECT MAX(version) FROM format_versions WHERE eventId = @eventId) AS version,
+              (SELECT COUNT(*) || ':' || IFNULL(MAX(seq), 0) FROM slots WHERE eventId = @eventId) AS slots,
+              (SELECT IFNULL(SUM(version), 0) FROM slot_versions WHERE eventId = @eventId) AS saved,
+              (SELECT COUNT(*) || ':' || IFNULL(MAX(lockedAt), '') FROM lineup_locks WHERE eventId = @eventId) AS locks,
+              (SELECT group_concat(id || '/' || IFNULL(stopAfterRound, '') || '/' || IFNULL(stopMode, '') || '/' ||
+                      IFNULL(pinnedSlot, '') || '/' || isActive, ',')
+                 FROM sessions WHERE eventId = @eventId) AS sessions`,
+      { eventId }
+    );
+    return row.version == null ? null : `${row.version}|${row.slots}|${row.saved}|${row.locks}|${row.sessions}`;
+  }
+
+  // The slot the race running in a session frame is taken to be: the race the running order
+  // says is next there, else the one it waits on, else the last one that ran, else the first.
+  function liveSlotOf(result, frame) {
+    const own = (sl) => (sl && sl.frame === frame.id ? sl : null);
+    const inFrame = result.order.slots.filter((sl) => sl.frame === frame.id);
+    const lastRan = inFrame
+      .filter((sl) => sl.state === "done" && result.state.runs[sl.id].seq != null)
+      .sort((a, b) => result.state.runs[b.id].seq - result.state.runs[a.id].seq)[0];
+    return own(result.order.next) || own(result.order.blocked) || lastRan || inFrame[0] || null;
+  }
+
+  // The race still to run in a session frame whose line-up is exactly the pilots on the feed,
+  // as the checkered will decide it (slotForRace): a race run out of turn is scored and
+  // ranked as itself while it runs, not as the race the order expected. Null when the pilots
+  // fit none, or there are none yet.
+  function matchedLiveSlot(result, frame, pilotIds) {
+    if (!pilotIds.length) return null;
+    const choice = slotForRace(result.order, result.ev, frame.id, pilotIds);
+    return choice && choice.matched ? choice.slot : null;
+  }
+
+  // What the overlays' boards are built from (services/boards.js): the format with its scored
+  // races, the slot a race running now would fill, the group the live board shows, and the
+  // slot of the movement heat when it fills one. `livePilotIds` are the pilots on the feed:
+  // a race they fit is the one running (matchedLiveSlot). Null for an event without a format,
+  // and for one that can't be evaluated, which is reported once rather than stopping the
+  // feed. Built on every feed tick; a few milliseconds once the races are scored.
+  let boardFault = null;
+  function getBoardInputs({ eventId = null, sessionId = null, movementHeatId = null, livePilotIds = [] } = {}) {
+    const resolvedEventId = ctx.store.resolveEventId(eventId);
+    let result = null;
+    try {
+      result = resolvedEventId ? evaluateEventFormat(resolvedEventId) : null;
+    } catch (error) {
+      if (error.message !== boardFault) console.warn("[format] could not build the boards:", error.message);
+      boardFault = error.message;
+    }
+    if (!result) return null;
+    const session = sessionId ? ctx.store.getSession(sessionId) : ctx.store.getActiveSession(resolvedEventId);
+    const frame = session && session.eventId === resolvedEventId ? sessionFrame(result.graph, session.id) : null;
+    const matched = frame ? matchedLiveSlot(result, frame, livePilotIds) : null;
+    const next = matched || (frame && result.order.next && result.order.next.frame === frame.id ? result.order.next : null);
+    const shown = matched || (frame ? liveSlotOf(result, frame) : null);
+    const movementSlot = Object.keys(result.state.runs).find((key) => result.state.runs[key].heatId === movementHeatId) || null;
+    const formats = {};
+    Object.values(result.graph.nodes)
+      .filter((n) => n.type === "rankingGroup")
+      .forEach((n) => {
+        formats[n.id] = ctx.store.resolveGroupFormat(resolvedEventId, n);
+      });
+    // A Pooled ranking is scored as the groups it pools are.
+    Object.values(result.graph.nodes)
+      .filter((n) => n.type === "pooled")
+      .forEach((n) => {
+        const [first] = pooledSources(result.graph.nodes, n);
+        if (first) formats[n.id] = formats[first];
+      });
+    return {
+      graph: result.graph,
+      state: result.state,
+      liveSlot: next ? { id: next.id, group: next.group } : null,
+      liveGroupId: shown ? shown.group : null,
+      movementSlot,
+      // The movement heat is the race running now, else the last to finish; once it fills a
+      // slot, the race on the feed is already counted and must not be added again live.
+      liveRaceSlotted: movementSlot !== null,
+      formats,
+      // The entrants as the overlays' cards read them, for a bracket naming pilots who have
+      // not raced yet and so are not on the event roster.
+      pilots: pilotIdentities(entrantIdsOf(result.graph)),
+      // The entrants' teams, for team standings.
+      teams: teamIdentities([...new Set(Object.values(result.state.teamOf))]),
+    };
+  }
+
+  // What scores the race running in a session: `group`, the group of the race the pilots on
+  // the feed fit (`livePilotIds`, matchedLiveSlot), else of `liveSlotOf`; null when the event
+  // has no format (`hasFormat` false), the format doesn't run the session, or the format can't
+  // be evaluated (`fault`, its message). Without a group the race gets the default rules.
+  // Asked on every feed tick, so the answer is kept until the pilots or something that moves
+  // the running order changes; the laps of the race in progress don't.
+  const liveAnswers = new Map();
+  function liveScoring(session, livePilotIds = []) {
+    const order = orderMark(session.eventId);
+    if (order == null) return { hasFormat: false, group: null, fault: null };
+    const mark = `${order}|${livePilotIds.map(String).sort().join(",")}`;
+    const kept = liveAnswers.get(session.id);
+    if (kept && kept.mark === mark) return kept.answer;
+    const answer = { hasFormat: true, group: null, fault: null };
+    try {
+      const result = evaluateEventFormat(session.eventId);
+      const frame = sessionFrame(result.graph, session.id);
+      const slot = frame ? matchedLiveSlot(result, frame, livePilotIds) || liveSlotOf(result, frame) : null;
+      answer.group = slot ? result.graph.nodes[slot.group] : null;
+    } catch (error) {
+      console.warn("[format] could not work out the live race's rules:", error.message);
+      answer.fault = error.message;
+    }
+    liveAnswers.set(session.id, { mark, answer });
+    return answer;
+  }
+
+  // The format a race is scored by: its slot's group when it fills one, else the defaults of a
+  // race outside the format (resolveSessionFormat).
+  function resolveHeatFormat(heat) {
+    const slot = get("SELECT slotKey FROM slots WHERE heatId = @heatId", { heatId: heat.id });
+    const format = slot ? getFormat(heat.eventId) : null;
+    const group = format && format.graph.nodes[slot.slotKey.split(":")[0]];
+    if (group && group.type === "rankingGroup") return ctx.store.resolveGroupFormat(heat.eventId, group);
+    return ctx.store.resolveSessionFormat(heat.eventId, heat.sessionId);
+  }
+
+  // Whether any race of the event's format is judged (advisory or judged). Judging is set on
+  // the format's groups, so an event without a format has none.
+  function eventUsesJudging(eventId) {
+    const format = eventId ? getFormat(eventId) : null;
+    return Object.values(format?.graph.nodes || {}).some((n) => n.type === "rankingGroup" && n.judging);
+  }
+
+  return {
+    eventUsesJudging,
+    getFormat,
+    getFormatVersion,
+    listFormatVersions,
+    saveFormatVersion,
+    moveFormatNodes,
+    listFormatTemplates,
+    getFormatTemplate,
+    saveFormatTemplate,
+    renameFormatTemplate,
+    deleteFormatTemplate,
+    listSlots,
+    fillSlot,
+    slotNames,
+    requireFormatSlot,
+    slotSessions,
+    slotsByHeat,
+    clearSlot,
+    listUnslottedRaces,
+    listLineupLocks,
+    lockLineup,
+    markLineupRaced,
+    unmarkLineupRaced,
+    unlockLineup,
+    shiftLineupLocks,
+    pruneLineupLocks,
+    keepLineup,
+    setSessionStop,
+    setSessionPin,
+    listRacedPilotIds,
+    pilotIdentities,
+    teamIdentities,
+    evaluateEventFormat,
+    slotForFinishedRace,
+    fillRaceSlot,
+    getNextHeat,
+    getRaceToStage,
+    getRaceAfter,
+    liveScoring,
+    getBoardInputs,
+    resolveHeatFormat,
+  };
+};

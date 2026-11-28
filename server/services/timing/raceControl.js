@@ -1,0 +1,325 @@
+"use strict";
+
+const { scoreRace } = require("./scoreRace");
+const { changeLine, decisionsOf, undoLine } = require("./raceChanges");
+const { THRESHOLDS } = require("./timerSetup");
+const { seatsInForce, pilotOn, receiverOf, sparesNow } = require("./seating");
+
+// Race control (docs/design/race-control.md): runs a race on our own timing hardware. Commands
+// come in (stage, start, end, re-run, finalise, and the race director's changes) beside the
+// driver's lines; out go the timer's commands, the sounds to play and the race's status whenever
+// it changes, and everything goes in the race's log as it happens. All its time comes from
+// `clock`, so a race played back fast runs race control's timers on the same clock.
+
+// A LapRF reports a passing up to 2.5 s after it happened (race-log.md), so a race can be
+// finalised no sooner than this after it ended: the laps handed over include the late ones.
+const LATE_MS = 3000;
+// The warning before the window closes: "10 seconds remaining".
+const WARNING_MS = 10000;
+// How long "starting on the tone in less than five" takes to say, taken as this until something
+// says it (the plan's decision 4: what plays the sounds, and when they come out).
+const ANNOUNCEMENT_MS = 3000;
+const COUNTDOWNS = new Set(["beeps", "random"]);
+
+// The countdown's sounds when Start is pressed at `startMs`, and when the tone sounds. One of two
+//: "beep, beep, beeeeep" a second apart, the long one the tone; or "starting on the
+// tone in less than five", and the tone 1 to 5 seconds after it, at random.
+function countdownOf(style, startMs, random) {
+  if (style === "beeps") {
+    return { sounds: [{ atMs: startMs, sound: "beep" }, { atMs: startMs + 1000, sound: "beep" }], toneAtMs: startMs + 2000 };
+  }
+  const toneAtMs = Math.round(startMs + ANNOUNCEMENT_MS + 1000 + random() * 4000);
+  return { sounds: [{ atMs: startMs, sound: "starting-on-the-tone" }], toneAtMs };
+}
+
+// The sounds a race's time limit calls for after the tone: a tone at the limit and the warning
+// 10 seconds before the window closes. The window closing ends the race, which sounds the end.
+// A window of 0 cuts the race off at the limit, so only the end sounds then.
+function limitSoundsOf({ timeLimitMs = null, windowMs = 0 }, toneAtMs) {
+  if (timeLimitMs === null) return [];
+  const limitAtMs = toneAtMs + timeLimitMs;
+  const closesAtMs = limitAtMs + windowMs;
+  const sounds = windowMs > 0 ? [{ atMs: limitAtMs, sound: "time" }] : [];
+  if (closesAtMs - WARNING_MS > limitAtMs) sounds.push({ atMs: closesAtMs - WARNING_MS, sound: "warning" });
+  return sounds;
+}
+
+// A race control on `clock`, sending the timer's commands to `timer` ({ receivers, the count;
+// setFrequency(receiver, mhz), where null takes a receiver out of use; setThreshold(receiver, value);
+// start(); stop() }),
+// each race's lines to the log `openLog(raceId)` returns ({ write, close }), and its messages to
+// `onMessage`: `status` on every change, `sound` for each sound to play, and `finalised` with
+// the race to hand over. `command(message)` takes the race director's commands and throws on
+// one that doesn't apply now; `line(driverLine)` takes the driver's lines. The race's id is the
+// caller's, and each staging needs a new one, as it names the log.
+function createRaceControl({ clock, timer, openLog, onMessage, random = Math.random }) {
+  let race = null;
+  let log = null;
+  let state = "idle";
+  let attempt = 0;
+  let toneAtMs = null;
+  let endedAtMs = null;
+  let ended = null;
+  let crossings = [];
+  let seats = [];
+  let score = null;
+  let announced = new Set();
+  let changes = [];
+  // Each receiver's thresholds this race, in the order sent: [{ atMs, value }].
+  let thresholds = {};
+  // The pilot each receiver was last tuned for (null for none, parked), so a swap re-tunes only
+  // the receivers it moves.
+  let tunedFor = {};
+  let cancels = [];
+
+  const write = (line) => log.write({ ...line, atMs: clock.now() });
+  const status = () => ({
+    state,
+    raceId: race?.id ?? null,
+    attempt,
+    toneAtMs,
+    endedAtMs,
+    ended,
+    finaliseFromMs: ended && toneAtMs !== null ? ended.atMs + LATE_MS : null,
+    crossings,
+    score,
+    changes,
+    thresholds,
+  });
+  const publish = () => onMessage({ kind: "status", status: status() });
+  const setState = (next) => {
+    state = next;
+    write({ kind: "state", state, attempt });
+    publish();
+  };
+  const sound = (name, fields = {}) => {
+    write({ kind: "sound", sound: name, ...fields });
+    onMessage({ kind: "sound", sound: name, ...fields });
+  };
+  const toTimer = (command, fields, send) => {
+    write({ kind: "timer", command, ...fields });
+    send();
+  };
+  const at = (atMs, fn) => cancels.push(clock.schedule(fn, Math.max(0, atMs - clock.now())));
+  const cancelTimers = () => {
+    cancels.forEach((cancel) => cancel());
+    cancels = [];
+  };
+
+  // The race scored again, then, while it is being raced, "done" for each pilot newly finished,
+  // and the race ended once every pilot has.
+  function rescore() {
+    score = toneAtMs === null ? null : scoreRace({ crossings, seats, rules: race.rules, toneAtMs, endedAtMs, decisions: decisionsOf(changes) });
+    if (state !== "racing") return publish();
+    const finished = score.pilots.filter((pilot) => pilot.finishedAtMs !== null);
+    finished.filter((pilot) => !announced.has(pilot.pilotId)).forEach((pilot) => {
+      announced.add(pilot.pilotId);
+      sound("done", { pilotId: pilot.pilotId });
+    });
+    if (finished.length === score.pilots.length) endRace("all-finished");
+    else publish();
+  }
+
+  // Ends the race: by the race director's End Race, the window closing, or every pilot having
+  // finished. Only End Race is a rule for scoring (nothing after it counts); the others end the
+  // race when nothing more could count anyway.
+  function endRace(by) {
+    cancelTimers();
+    ended = { by, atMs: clock.now() };
+    if (by === "end-race") endedAtMs = clock.now();
+    if (toneAtMs !== null) toTimer("stop", {}, () => timer.stop());
+    sound(by === "all-finished" ? "all-finished" : "end");
+    state = "ended";
+    write({ kind: "state", state, attempt, endedBy: by });
+    rescore();
+  }
+
+  // The tone: the race starts, and the time limit's sounds and the window's close are set.
+  function sounded() {
+    toneAtMs = clock.now();
+    sound("tone");
+    toTimer("start", {}, () => timer.start());
+    limitSoundsOf(race.rules, toneAtMs).forEach(({ atMs, sound: name }) => at(atMs, () => sound(name)));
+    const { timeLimitMs = null, windowMs = 0 } = race.rules;
+    if (timeLimitMs !== null) at(toneAtMs + timeLimitMs + windowMs, () => endRace("window"));
+    state = "racing";
+    write({ kind: "state", state, attempt, toneAtMs });
+    rescore();
+  }
+
+  // A threshold to the timer for `receiver`, counting from now, as the timer judges a crossing
+  // by the threshold in force as it passes.
+  function sendThreshold(receiver, value) {
+    toTimer("threshold", { receiver, value }, () => timer.setThreshold(receiver, value));
+    thresholds[receiver] = [...(thresholds[receiver] ?? []), { atMs: clock.now(), value }];
+  }
+
+  // Who is on which receiver, the race director's swaps included (seating.js).
+  const seated = () => seatsInForce(seats, decisionsOf(changes).moves);
+
+  // The timer tuned to the seats now, after a swap or its undo: each receiver a pilot has taken
+  // gets their channel and the threshold the receiver they left had, and each one left is taken
+  // out of use (the LapRF driver parks it, so the faulty circuit stays with it). Receivers whose
+  // pilot hasn't changed aren't touched.
+  function retune() {
+    const now = clock.now();
+    const left = new Map(Object.entries(tunedFor).filter(([, pilotId]) => pilotId !== null).map(([receiver, pilotId]) => [pilotId, Number(receiver)]));
+    for (let receiver = 1; receiver <= timer.receivers; receiver += 1) {
+      const pilotId = pilotOn(seated(), receiver, now);
+      if ((tunedFor[receiver] ?? null) === pilotId) continue;
+      tunedFor[receiver] = pilotId;
+      if (pilotId === null) {
+        toTimer("frequency", { receiver, mhz: null }, () => timer.setFrequency(receiver, null));
+        continue;
+      }
+      const entry = race.lineup.find((candidate) => candidate.pilotId === pilotId);
+      toTimer("frequency", { receiver, mhz: entry.frequencyMhz }, () => timer.setFrequency(receiver, entry.frequencyMhz));
+      sendThreshold(receiver, thresholds[left.get(pilotId)]?.at(-1)?.value ?? entry.threshold);
+    }
+  }
+
+  // Stages `staged` ({ id, lineup: [{ pilotId, receiver, frequencyMhz, threshold }], rules,
+  // countdown, ... }): its log opened, the timer given the line-up's channels and thresholds,
+  // and every other receiver taken out of use, as a timer comes up with all of them on and any
+  // one left on a pilot's channel would time them too. A race already staged but not started is
+  // replaced, as when another is moved up.
+  function stage(staged) {
+    if (state !== "idle" && state !== "staged") throw new Error(`A race can't be staged while one is ${state}`);
+    if (!COUNTDOWNS.has(staged.countdown)) throw new Error(`There's no countdown called "${staged.countdown}"`);
+    log?.close();
+    const unused = Array.from({ length: timer.receivers }, (_, idx) => idx + 1).filter((receiver) => !staged.lineup.some((entry) => entry.receiver === receiver));
+    race = staged;
+    log = openLog(staged.id);
+    attempt = 1;
+    write({ kind: "race", race: staged });
+    crossings = [];
+    seats = staged.lineup.map(({ pilotId, receiver }) => ({ pilotId, receiver }));
+    seats.forEach((seat) => write({ kind: "seat", ...seat }));
+    unused.forEach((receiver) => toTimer("frequency", { receiver, mhz: null }, () => timer.setFrequency(receiver, null)));
+    thresholds = {};
+    tunedFor = Object.fromEntries(staged.lineup.map(({ receiver, pilotId }) => [receiver, pilotId]));
+    for (const { receiver, frequencyMhz, threshold } of staged.lineup) {
+      toTimer("frequency", { receiver, mhz: frequencyMhz }, () => timer.setFrequency(receiver, frequencyMhz));
+      sendThreshold(receiver, threshold);
+    }
+    resetAttempt();
+    setState("staged");
+  }
+
+  function resetAttempt() {
+    toneAtMs = null;
+    endedAtMs = null;
+    ended = null;
+    score = null;
+    announced = new Set();
+    changes = [];
+  }
+
+  function start() {
+    if (state !== "staged") throw new Error(`A race can be started only once staged, not while ${state}`);
+    const countdown = countdownOf(race.countdown, clock.now(), random);
+    setState("armed");
+    countdown.sounds.forEach(({ atMs, sound: name }) => at(atMs, () => sound(name)));
+    at(countdown.toneAtMs, sounded);
+  }
+
+  function end() {
+    if (state !== "armed" && state !== "racing") throw new Error(`Only a race armed or racing can be ended, not one ${state}`);
+    endRace("end-race");
+  }
+
+  // Runs the race again: back to staged, with nothing from the attempt ended counting (its
+  // crossings are all before the next tone). Its lines stay in the log.
+  function rerun() {
+    if (state !== "ended") throw new Error(`Only a race that has ended can be run again, not one ${state}`);
+    attempt += 1;
+    resetAttempt();
+    setState("staged");
+  }
+
+  function finalise() {
+    if (state !== "ended") throw new Error(`Only a race that has ended can be finalised, not one ${state}`);
+    if (toneAtMs === null) throw new Error("The race was ended before the tone, so there's nothing to finalise: run it again");
+    if (clock.now() < ended.atMs + LATE_MS) throw new Error("Still waiting for passings the timer reports late");
+    const finalised = status();
+    write({ kind: "finalised" });
+    log.close();
+    log = null;
+    race = null;
+    state = "idle";
+    onMessage({ kind: "finalised", status: finalised });
+    publish();
+  }
+
+  // The race director's change (`ops`) or an undo, by `by`, to the race being raced or ended and
+  // not yet finalised (raceChanges.js). A change finalised races need goes through their log. A
+  // swap, or its undo, while racing re-tunes the timer.
+  function change({ ops, undo, by = null }) {
+    if (toneAtMs === null || (state !== "racing" && state !== "ended")) throw new Error(`A race can be changed once the tone has sounded, not while it is ${state}`);
+    const now = clock.now();
+    const inRace = {
+      crossingIds: new Set(crossings.map((c) => c.id)),
+      pilotIds: new Set(seats.map((s) => s.pilotId)),
+      fromMs: toneAtMs,
+      untilMs: Math.min(now, score.endsAtMs ?? Infinity),
+      racing: state === "racing",
+      nowMs: now,
+      receiverOf: (pilotId) => receiverOf(seated(), pilotId, now),
+      spares: sparesNow(race, changes, now),
+    };
+    const line = undo ? undoLine({ by, attempt, changes }) : changeLine({ ops, by, attempt, changes, race: inRace });
+    changes = [...changes, { ...line, atMs: now }];
+    write(line);
+    if (state === "racing") retune();
+    rescore();
+  }
+
+  // The race director's threshold for one pilot's receiver, for this race only: every race starts
+  // at the default. Once the race has ended the timer has judged every crossing,
+  // so there is nothing left for one to change.
+  function threshold({ receiver, value }) {
+    if (state !== "staged" && state !== "armed" && state !== "racing") throw new Error(`A threshold can be sent while a race is staged or under way, not while it is ${state}`);
+    if (pilotOn(seated(), receiver, clock.now()) === null) throw new Error(`Nobody in this race is on receiver ${receiver}`);
+    const { lowest, highest } = THRESHOLDS;
+    if (!Number.isInteger(value) || value < lowest || value > highest) throw new Error(`A threshold is a whole number from ${lowest} to ${highest}`);
+    sendThreshold(receiver, value);
+    publish();
+  }
+
+  const COMMANDS = { stage: (message) => stage(message.race), start, end, "re-run": rerun, finalise, change, threshold };
+
+  // Takes down a race staged and never started, as the running order no longer runs it next: its
+  // session stopped, or another made active. Its log ends with the state going back to idle. Not a
+  // race director's command, so not among COMMANDS: the running order's changes call it. A race
+  // being run again has flown, and keeps its place.
+  function unstage() {
+    if (state !== "staged" || attempt !== 1) throw new Error(`Only a race staged and not yet run can be taken down, not one ${state === "staged" ? "being run again" : state}`);
+    state = "idle";
+    write({ kind: "state", state, attempt });
+    log.close();
+    log = null;
+    race = null;
+    publish();
+  }
+
+  return {
+    command(message) {
+      const run = COMMANDS[message.kind];
+      if (!run) throw new Error(`Race control has no command "${message.kind}"`);
+      run(message);
+    },
+    unstage,
+    // A driver line, logged as it came. Crossings are numbered in the order they arrive, so the
+    // log gives every crossing the same id when it is read again; a repeat is logged and no more.
+    line(driverLine) {
+      if (!log) return;
+      log.write(driverLine);
+      if (driverLine.kind !== "crossing" || driverLine.repeat) return;
+      crossings.push({ id: crossings.length + 1, receiver: driverLine.receiver, crossedAtMs: driverLine.crossedAtMs, peak: driverLine.peak });
+      if (toneAtMs !== null) rescore();
+    },
+    status,
+  };
+}
+
+module.exports = { createRaceControl, LATE_MS };
