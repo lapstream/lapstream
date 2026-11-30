@@ -33,8 +33,8 @@
   position: relative;
   height: 14px;
   margin: 0 var(--pace-group-w) 0 calc(var(--pace-rank-w) + var(--pace-name-w));
-  font-size: var(--ov-text-micro);
-  letter-spacing: var(--ov-track-wide);
+  font-size: var(--ov-font-size-micro);
+  letter-spacing: var(--ov-tracking-wide);
   color: var(--overlay-text-muted);
 }
 
@@ -118,7 +118,7 @@
 }
 
 .pace-spread__rank {
-  font-size: var(--ov-text-tiny);
+  font-size: var(--ov-font-size-tiny);
   text-align: right;
   padding-right: 8px;
   color: var(--ov-text-dim);
@@ -126,9 +126,9 @@
 
 /* Text colours, never the group's hue: the dot carries identity. */
 .pace-spread__name {
-  font-size: var(--ov-text-tiny);
-  font-weight: var(--ov-weight-label);
-  letter-spacing: var(--ov-track-normal);
+  font-size: var(--ov-font-size-tiny);
+  font-weight: var(--ov-font-weight-label);
+  letter-spacing: var(--ov-tracking-normal);
   color: var(--overlay-text);
   white-space: nowrap;
   overflow: hidden;
@@ -168,7 +168,7 @@
   top: 50%;
   transform: translateY(-50%);
   margin-left: calc(var(--pace-dot) / 2 + 6px);
-  font-size: var(--ov-text-tiny);
+  font-size: var(--ov-font-size-tiny);
   color: var(--overlay-text);
   white-space: nowrap;
 }
@@ -195,13 +195,13 @@
 }
 
 .pace-spread__group-name {
-  font-size: var(--ov-text-tiny);
-  font-weight: var(--ov-weight-bold);
+  font-size: var(--ov-font-size-tiny);
+  font-weight: var(--ov-font-weight-bold);
   color: var(--overlay-text);
 }
 
 .pace-spread__group-range {
-  font-size: var(--ov-text-micro);
+  font-size: var(--ov-font-size-micro);
   color: var(--overlay-text-muted);
 }
 
@@ -219,7 +219,7 @@
   display: inline-flex;
   align-items: baseline;
   gap: 6px;
-  font-size: var(--ov-text-tiny);
+  font-size: var(--ov-font-size-tiny);
 }
 
 .pace-spread__legend-dot {
@@ -231,7 +231,7 @@
 }
 
 .pace-spread__legend-name {
-  font-weight: var(--ov-weight-bold);
+  font-weight: var(--ov-font-weight-bold);
   color: var(--overlay-text);
 }
 
@@ -285,7 +285,7 @@
 .pace-board .pace-spread__group-name,
 .pace-board .pace-spread__group-range,
 .pace-board .pace-spread__legend-item {
-  font-size: var(--ov-text-xl);
+  font-size: var(--ov-font-size-xl);
 }
 
 /* A tight line box, so rows squeezed below their 30px shrink to the text rather than into

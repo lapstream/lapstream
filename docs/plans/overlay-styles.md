@@ -97,10 +97,14 @@ is why phase 5 moves them into CSS.
 
 1. **Comments.** *Done.* Cut the history, fix the stale and orphaned comments, keep reasoning worth
    keeping in `docs/overlays.md` rather than the CSS. Delete the empty and duplicate rules.
-2. **Names.** One prefix: `--ov-` for tokens and `ov-` for primitives; each widget's classes
-   are BEM under its own block, named as its file is (`track-bar__`, `pilot-tile__laps`,
-   `gallery-`). `--ov-tracking-*` for letter-spacing, `--ov-size-*` for type sizes, and
-   `--pilot-accent` for the tile's colour. Selectors in the e2e specs change with them.
+2. **Names.** `--ov-` for tokens and `ov-` for primitives; `overlay-` stays for the scene's
+   structure (`.overlay-root`, `.overlay-widget`, `.overlay-strip`). No abbreviations in a
+   block or element name (`track-bar__`, `gallery-`, `__cutout`), and the pilot grid's bare
+   names go under `pilot-tile__`. Whole-word block names that differ from their file
+   (`recap`, `lineup`, `team-board`) stay. `--ov-tracking-*` for letter-spacing,
+   `--ov-font-size-*` and `--ov-font-weight-*` for type, `--pilot-accent` for a pilot's
+   colour. Selectors in the e2e specs change with them.
+   - *Done:* the tokens, and `.tabular-nums` removed.
 3. **Structure.** Three kinds of variable, each in one place:
    - *Theme tokens*, about 20, the only ones a theme sets: ground, surface, text, accent,
      positive, warning, danger, the three result colours, the channel colours, font, display

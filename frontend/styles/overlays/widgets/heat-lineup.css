@@ -99,8 +99,8 @@
 
 /* The round and distance, under the heat. */
 .lineup-head__round {
-  font-size: var(--ov-text-small);
-  letter-spacing: var(--ov-track-wide);
+  font-size: var(--ov-font-size-small);
+  letter-spacing: var(--ov-tracking-wide);
   color: var(--ov-text-dim);
 }
 
@@ -134,7 +134,7 @@
   gap: 18px;
   margin-bottom: calc(18px - var(--lineup-gap));
   font-size: var(--lineup-stakes, 22px);
-  letter-spacing: var(--ov-track-wide);
+  letter-spacing: var(--ov-tracking-wide);
   text-transform: uppercase;
 }
 
@@ -160,12 +160,12 @@
 
 .lineup-stakes__places {
   color: var(--ov-text-dim);
-  font-weight: var(--ov-weight-label);
+  font-weight: var(--ov-font-weight-label);
 }
 
 .lineup-stakes__to,
 .lineup-stakes__final {
-  font-weight: var(--ov-weight-bold);
+  font-weight: var(--ov-font-weight-bold);
 }
 
 .lineup-stakes__to::before {
@@ -222,7 +222,7 @@
   gap: 8px;
   padding: var(--lineup-pad) var(--lineup-pad) calc(var(--lineup-pad) + 4px);
   background: var(--ov-surface-1);
-  border-top: 4px solid var(--accent, var(--ov-border));
+  border-top: 4px solid var(--pilot-accent, var(--ov-border));
   border-radius: 0 0 2px 2px;
   min-width: 0;
 }
@@ -230,22 +230,22 @@
 /* The band and channel, which is how pilots are called during staging. Sized down and
    dimmed: it identifies the receiver, it is not the pilot's name. */
 .lineup-card__freq {
-  font-size: var(--ov-text-small);
-  letter-spacing: var(--ov-track-wider);
+  font-size: var(--ov-font-size-small);
+  letter-spacing: var(--ov-tracking-wider);
   color: var(--ov-text-dim);
 }
 
 .lineup-card__name {
   max-width: 100%;
   font-size: var(--lineup-name);
-  font-weight: var(--ov-weight-bold);
+  font-weight: var(--ov-font-weight-bold);
   line-height: 1.1;
   text-align: center;
 }
 
 .lineup-card__team {
   max-width: 100%;
-  font-size: var(--ov-text-small);
+  font-size: var(--ov-font-size-small);
   color: var(--ov-text-dim);
   text-align: center;
 }
@@ -275,14 +275,14 @@
 
 .lineup-rank__pos {
   font-size: calc(var(--lineup-stat) + 4px);
-  font-weight: var(--ov-weight-bold);
+  font-weight: var(--ov-font-weight-bold);
   line-height: 1;
 }
 
 .lineup-rank__label {
   font-size: var(--lineup-label);
-  font-weight: var(--ov-weight-bold);
-  letter-spacing: var(--ov-track-wide);
+  font-weight: var(--ov-font-weight-bold);
+  letter-spacing: var(--ov-tracking-wide);
   text-transform: uppercase;
   opacity: 0.75;
 }
@@ -328,7 +328,7 @@
 .lineup-form__bar-fill {
   display: block;
   height: 100%;
-  background: var(--accent);
+  background: var(--pilot-accent);
   border-radius: 2px;
 }
 
@@ -380,16 +380,16 @@
 }
 
 /* The ramp, worst to best, by column: a fixed scale, not the pilot's data. */
-.lineup-bands__band:nth-child(1) .lineup-bands__bar { background: var(--consistency-band-1); }
-.lineup-bands__band:nth-child(2) .lineup-bands__bar { background: var(--consistency-band-2); }
-.lineup-bands__band:nth-child(3) .lineup-bands__bar { background: var(--consistency-band-3); }
-.lineup-bands__band:nth-child(4) .lineup-bands__bar { background: var(--consistency-band-4); }
-.lineup-bands__band:nth-child(5) .lineup-bands__bar { background: var(--consistency-band-5); }
-.lineup-bands__band:nth-child(6) .lineup-bands__bar { background: var(--consistency-band-6); }
-.lineup-bands__band:nth-child(7) .lineup-bands__bar { background: var(--consistency-band-7); }
-.lineup-bands__band:nth-child(8) .lineup-bands__bar { background: var(--consistency-band-8); }
-.lineup-bands__band:nth-child(9) .lineup-bands__bar { background: var(--consistency-band-9); }
-.lineup-bands__band:nth-child(10) .lineup-bands__bar { background: var(--consistency-band-10); }
+.lineup-bands__band:nth-child(1) .lineup-bands__bar { background: var(--ov-consistency-band-1); }
+.lineup-bands__band:nth-child(2) .lineup-bands__bar { background: var(--ov-consistency-band-2); }
+.lineup-bands__band:nth-child(3) .lineup-bands__bar { background: var(--ov-consistency-band-3); }
+.lineup-bands__band:nth-child(4) .lineup-bands__bar { background: var(--ov-consistency-band-4); }
+.lineup-bands__band:nth-child(5) .lineup-bands__bar { background: var(--ov-consistency-band-5); }
+.lineup-bands__band:nth-child(6) .lineup-bands__bar { background: var(--ov-consistency-band-6); }
+.lineup-bands__band:nth-child(7) .lineup-bands__bar { background: var(--ov-consistency-band-7); }
+.lineup-bands__band:nth-child(8) .lineup-bands__bar { background: var(--ov-consistency-band-8); }
+.lineup-bands__band:nth-child(9) .lineup-bands__bar { background: var(--ov-consistency-band-9); }
+.lineup-bands__band:nth-child(10) .lineup-bands__bar { background: var(--ov-consistency-band-10); }
 
 /* Ten columns like the chart. `min-height`, because an empty band prints nothing, and a row
    of empty spans is 0px tall, which lifts the card out of line. */
@@ -413,7 +413,7 @@
   display: flex;
   justify-content: space-between;
   font-size: var(--lineup-label);
-  letter-spacing: var(--ov-track-wide);
+  letter-spacing: var(--ov-tracking-wide);
   text-transform: uppercase;
   color: var(--ov-text-dim);
   opacity: 0.8;
@@ -430,7 +430,7 @@
    drops at the smaller sizes, or "BEST LAP" runs into the figure beside it. */
 .lineup-form__label {
   font-size: 14px;
-  letter-spacing: var(--ov-track-normal);
+  letter-spacing: var(--ov-tracking-normal);
   color: var(--ov-text-dim);
   white-space: nowrap;
   overflow: hidden;

@@ -44,8 +44,8 @@
   top: 50%;
   transform: translate(-50%, -50%) rotate(-90deg);
   transform-origin: center;
-  font-size: var(--ov-text-xl);
-  letter-spacing: var(--ov-track-wider);
+  font-size: var(--ov-font-size-xl);
+  letter-spacing: var(--ov-tracking-wider);
   text-transform: uppercase;
   color: var(--ov-text-dim);
   white-space: nowrap;
@@ -66,7 +66,7 @@
   position: absolute;
   right: 18px;
   transform: translateY(-50%);
-  font-size: var(--ov-text-xl);
+  font-size: var(--ov-font-size-xl);
   color: var(--ov-text-dim);
 }
 
@@ -141,9 +141,9 @@
   max-width: calc(var(--gap-name-w) - 12px);
   height: 28px;
   line-height: 28px;
-  font-size: var(--ov-text-2xl);
-  font-weight: var(--ov-weight-bold);
-  letter-spacing: var(--ov-track-normal);
+  font-size: var(--ov-font-size-2xl);
+  font-weight: var(--ov-font-weight-bold);
+  letter-spacing: var(--ov-tracking-normal);
   text-transform: uppercase;
   white-space: nowrap;
   overflow: hidden;
@@ -165,8 +165,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: var(--ov-text-2xl);
-  letter-spacing: var(--ov-track-wider);
+  font-size: var(--ov-font-size-2xl);
+  letter-spacing: var(--ov-tracking-wider);
   text-transform: uppercase;
   color: var(--ov-text-dim);
 }
@@ -177,7 +177,7 @@
   width: var(--gap-plot-w);
   height: 26px;
   margin-top: 10px;
-  font-size: var(--ov-text-xl);
+  font-size: var(--ov-font-size-xl);
   color: var(--ov-text-dim);
 }
 
@@ -189,7 +189,7 @@
 .gap-graph__x-title {
   position: absolute;
   left: calc(100% + 24px);
-  letter-spacing: var(--ov-track-wider);
+  letter-spacing: var(--ov-tracking-wider);
   text-transform: uppercase;
 }
 
@@ -199,8 +199,8 @@
   gap: 28px;
   justify-content: flex-end;
   padding-top: 12px;
-  font-size: var(--ov-text-medium);
-  letter-spacing: var(--ov-track-wide);
+  font-size: var(--ov-font-size-medium);
+  letter-spacing: var(--ov-tracking-wide);
   text-transform: uppercase;
   color: var(--ov-text-dim);
 }

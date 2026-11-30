@@ -47,8 +47,8 @@
   top: 50%;
   transform: translate(-50%, -50%) rotate(-90deg);
   transform-origin: center;
-  font-size: var(--ov-text-xl);
-  letter-spacing: var(--ov-track-wider);
+  font-size: var(--ov-font-size-xl);
+  letter-spacing: var(--ov-tracking-wider);
   text-transform: uppercase;
   color: var(--ov-text-dim);
   white-space: nowrap;
@@ -71,7 +71,7 @@
   position: absolute;
   right: 18px;
   transform: translateY(-50%);
-  font-size: var(--ov-text-xl);
+  font-size: var(--ov-font-size-xl);
   color: var(--ov-text-dim);
 }
 
@@ -120,8 +120,8 @@
    the dots. */
 .form-chart__quadrant {
   position: absolute;
-  font-size: var(--ov-text-large);
-  letter-spacing: var(--ov-track-wider);
+  font-size: var(--ov-font-size-large);
+  letter-spacing: var(--ov-tracking-wider);
   text-transform: uppercase;
   color: var(--ov-text-dim);
   opacity: 0.75;
@@ -166,8 +166,8 @@
   height: 22px;
   line-height: 22px;
   font-size: 20px;
-  font-weight: var(--ov-weight-bold);
-  letter-spacing: var(--ov-track-normal);
+  font-weight: var(--ov-font-weight-bold);
+  letter-spacing: var(--ov-tracking-normal);
   color: var(--ov-text);
   white-space: nowrap;
   pointer-events: none;
@@ -182,12 +182,12 @@
   margin-left: var(--form-axis-w);
   width: var(--form-plot-w);
   margin-top: 10px;
-  font-size: var(--ov-text-xl);
+  font-size: var(--ov-font-size-xl);
   color: var(--ov-text-dim);
 }
 
 .form-chart__x-title {
-  letter-spacing: var(--ov-track-wider);
+  letter-spacing: var(--ov-tracking-wider);
   text-transform: uppercase;
 }
 
@@ -199,8 +199,8 @@
   gap: 28px;
   justify-content: flex-end;
   padding-top: 12px;
-  font-size: var(--ov-text-medium);
-  letter-spacing: var(--ov-track-wide);
+  font-size: var(--ov-font-size-medium);
+  letter-spacing: var(--ov-tracking-wide);
   text-transform: uppercase;
   color: var(--ov-text-dim);
 }

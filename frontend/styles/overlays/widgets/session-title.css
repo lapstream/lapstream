@@ -30,17 +30,17 @@
   flex-direction: column;
   gap: 2px;
   min-width: 0;
-  border-left: 6px solid var(--session-accent);
+  border-left: 6px solid var(--ov-session-accent);
   padding-left: 18px;
 }
 
 /* The organiser and location, small and accented, above the name. */
 .session-title__branding {
-  font-size: var(--ov-text-small);
-  font-weight: var(--ov-weight-label);
-  letter-spacing: var(--ov-track-wide);
+  font-size: var(--ov-font-size-small);
+  font-weight: var(--ov-font-weight-label);
+  letter-spacing: var(--ov-tracking-wide);
   text-transform: uppercase;
-  color: var(--session-accent);
+  color: var(--ov-session-accent);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -63,7 +63,7 @@
 /* `.ov-eyebrow` type at 12px: the session every scene is showing. Clipping from
    `.ov-truncate`. */
 .session-title__detail {
-  font-size: var(--ov-text-small);
+  font-size: var(--ov-font-size-small);
 }
 
 }

@@ -52,7 +52,7 @@
   height: 46px;
   padding: 0 10px;
   box-shadow: inset 0 -1px 0 var(--ov-hairline);
-  font-size: var(--ov-text-xl);
+  font-size: var(--ov-font-size-xl);
 }
 
 .penalties__row:last-child {
@@ -69,27 +69,27 @@
   border-radius: 4px;
   background: var(--ov-surface-2);
   box-shadow: none;
-  font-size: var(--ov-text-medium);
+  font-size: var(--ov-font-size-medium);
 }
 
 .penalties__pos {
-  font-weight: var(--ov-weight-bold);
+  font-weight: var(--ov-font-weight-bold);
 }
 
 .penalties__pilot {
   min-width: 0;
-  font-weight: var(--ov-weight-label);
-  letter-spacing: var(--ov-track-normal);
+  font-weight: var(--ov-font-weight-label);
+  letter-spacing: var(--ov-tracking-normal);
   text-transform: uppercase;
 }
 
 /* The laps that count: the figure the race is decided on, so the strongest in the row. */
 .penalties__counted {
-  font-weight: var(--ov-weight-bold);
+  font-weight: var(--ov-font-weight-bold);
 }
 
 .penalties__chip {
-  font-size: var(--ov-text-large);
+  font-size: var(--ov-font-size-large);
 }
 
 }

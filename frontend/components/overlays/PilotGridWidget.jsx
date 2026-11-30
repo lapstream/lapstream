@@ -326,7 +326,7 @@ function PilotTile({
   const identityEndsInText = !showTeamLogo && (showTeamText || !showHeadshot);
 
   return (
-    <div className={tileClass} style={{ "--accent": accent }}>
+    <div className={tileClass} style={{ "--pilot-accent": accent }}>
       {/* The column down the tile's left edge: the identity pill, then the channel, the lap
           trend and any trap callouts, each a pill of its own. Stacked rather than placed,
           so whatever is switched off closes up and nothing can touch. */}

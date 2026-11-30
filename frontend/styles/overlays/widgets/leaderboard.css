@@ -71,7 +71,7 @@
    Nothing goes below 16px. A bigger field clips at the sponsor row. */
 .leaderboard-groups {
   --leaderboard-columns: 2;
-  --leaderboard-data: var(--ov-text-xl);
+  --leaderboard-data: var(--ov-font-size-xl);
   --leaderboard-cell-y: 6px;
   --leaderboard-cell-x: 10px;
   /* The letter, and how much of the canvas it gets to itself left of every panel. */
@@ -81,7 +81,7 @@
 
 .leaderboard-groups[data-fit="compact"],
 .leaderboard-groups[data-fit="wide"] {
-  --leaderboard-data: var(--ov-text-large);
+  --leaderboard-data: var(--ov-font-size-large);
   --leaderboard-cell-y: 3px;
 }
 
@@ -120,7 +120,7 @@
   z-index: 0;
   font-size: var(--leaderboard-letter);
   line-height: 0.78;
-  font-weight: var(--ov-weight-display);
+  font-weight: var(--ov-font-weight-display);
   color: var(--ov-text);
   /* Read against the scene in the gutter as well as through the panel. */
   opacity: 0.16;
@@ -131,13 +131,13 @@
 .leaderboard-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: var(--ov-text-base);
+  font-size: var(--ov-font-size-base);
   color: var(--leaderboard-text);
 }
 
 /* Column headers: `.ov-eyebrow` type at 14px, which reads on a phone stream. */
 .leaderboard-table thead {
-  font-size: var(--ov-text-medium);
+  font-size: var(--ov-font-size-medium);
   background: var(--leaderboard-header);
   color: var(--leaderboard-muted);
 }
@@ -167,7 +167,7 @@
 }
 
 .leaderboard-pos {
-  font-weight: var(--ov-weight-bold);
+  font-weight: var(--ov-font-weight-bold);
 }
 
 .leaderboard-color-dot {
@@ -185,8 +185,8 @@
 }
 
 .leaderboard-call {
-  font-weight: var(--ov-weight-label);
-  letter-spacing: var(--ov-track-normal);
+  font-weight: var(--ov-font-weight-label);
+  letter-spacing: var(--ov-tracking-normal);
 }
 
 .leaderboard-metric {

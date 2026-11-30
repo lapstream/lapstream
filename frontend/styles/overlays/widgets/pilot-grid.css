@@ -188,7 +188,7 @@
 /* The tile's team accent behind both badges, passed to the avatar as a custom property so
    the avatar still owns the circle and the image fit. */
 .pilot-tile .ov-avatar {
-  --ov-avatar-bg: var(--accent);
+  --ov-avatar-bg: var(--pilot-accent);
 }
 
 .position-badge {
@@ -205,7 +205,7 @@
   border-radius: 9999px;
   background: var(--position-default-bg);
   color: var(--position-default-text);
-  font-weight: var(--ov-weight-bold);
+  font-weight: var(--ov-font-weight-bold);
   line-height: 1;
 }
 
@@ -215,12 +215,12 @@
 }
 
 .position-badge-inner {
-  font-size: var(--ov-text-xl);
+  font-size: var(--ov-font-size-xl);
   line-height: 1;
 }
 
 .position-badge-ordinal {
-  font-size: var(--ov-text-micro);
+  font-size: var(--ov-font-size-micro);
   line-height: 1;
   vertical-align: super;
   margin-left: 1px;
@@ -239,7 +239,7 @@
   align-items: center;
   gap: 6px;
   padding: 10px 22px 12px;
-  border: 2px solid var(--accent);
+  border: 2px solid var(--pilot-accent);
   border-radius: 14px;
   background: var(--overlay-panel-bg);
   white-space: nowrap;
@@ -247,9 +247,9 @@
 }
 
 .finish-panel-title {
-  font-size: var(--ov-text-2xl);
-  font-weight: var(--ov-weight-display);
-  letter-spacing: var(--ov-track-wide);
+  font-size: var(--ov-font-size-2xl);
+  font-weight: var(--ov-font-weight-display);
+  letter-spacing: var(--ov-tracking-wide);
   line-height: 1;
   color: var(--overlay-text);
 }
@@ -263,21 +263,21 @@
 }
 
 .finish-panel-label {
-  font-size: var(--ov-text-medium);
-  font-weight: var(--ov-weight-label);
-  letter-spacing: var(--ov-track-wide);
+  font-size: var(--ov-font-size-medium);
+  font-weight: var(--ov-font-weight-label);
+  letter-spacing: var(--ov-tracking-wide);
   color: var(--overlay-text-muted);
 }
 
 .finish-panel-figure,
 .finish-panel-place {
-  font-size: var(--ov-text-xl);
-  font-weight: var(--ov-weight-bold);
+  font-size: var(--ov-font-size-xl);
+  font-weight: var(--ov-font-weight-bold);
   color: var(--overlay-text);
 }
 
 .finish-panel-places {
-  font-size: var(--ov-text-xl);
+  font-size: var(--ov-font-size-xl);
 }
 
 /* A judged race's disqualification, in the penalty red. */
@@ -300,8 +300,8 @@
 
 .pilot-name-inner,
 .team-name-inner {
-  font-size: var(--ov-text-large);
-  font-weight: var(--ov-weight-label);
+  font-size: var(--ov-font-size-large);
+  font-weight: var(--ov-font-weight-label);
   color: var(--overlay-text);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -310,7 +310,7 @@
 
 .pilot-places,
 .pilot-review-flag {
-  font-size: var(--ov-text-large);
+  font-size: var(--ov-font-size-large);
 }
 
 /* Placement only: the circle, the clip and the image fit belong to `.ov-avatar`. A size
@@ -358,7 +358,7 @@
   border-radius: 9999px;
   background: var(--trap-bg);
   padding: 4px 10px;
-  font-size: var(--ov-text-tiny);
+  font-size: var(--ov-font-size-tiny);
   color: var(--trap-text);
 }
 
@@ -392,8 +392,8 @@
   border-radius: 9999px;
   background: var(--heading-bg);
   padding: 4px 10px;
-  font-size: var(--ov-text-micro);
-  letter-spacing: var(--ov-track-wide);
+  font-size: var(--ov-font-size-micro);
+  letter-spacing: var(--ov-tracking-wide);
   color: var(--overlay-text-strong);
   white-space: nowrap;
 }
@@ -426,13 +426,13 @@
   width: 24px;
   height: 24px;
   border-radius: 9999px;
-  font-size: var(--ov-text-medium);
-  font-weight: var(--ov-weight-bold);
+  font-size: var(--ov-font-size-medium);
+  font-weight: var(--ov-font-weight-bold);
 }
 
 .sectors-row-time {
   padding-right: 7px;
-  font-size: var(--ov-text-medium);
+  font-size: var(--ov-font-size-medium);
 }
 
 /* Past SECTOR_PILL_LIMIT sectors: a chip per sector on its tone, then the freshest pill. */
@@ -474,8 +474,8 @@
   border-radius: 9999px;
   background: var(--heading-bg);
   padding: 4px 10px;
-  font-size: var(--ov-text-micro);
-  letter-spacing: var(--ov-track-wide);
+  font-size: var(--ov-font-size-micro);
+  letter-spacing: var(--ov-tracking-wide);
   color: var(--heading-text);
   white-space: nowrap;
 }
@@ -500,8 +500,8 @@
 /* 14px: the figures a viewer reads off a tile during the race. */
 .deltas-label {
   padding-left: 7px;
-  font-size: var(--ov-text-medium);
-  letter-spacing: var(--ov-track-wide);
+  font-size: var(--ov-font-size-medium);
+  letter-spacing: var(--ov-tracking-wide);
   color: var(--delta-label-text);
   white-space: nowrap;
 }
@@ -512,8 +512,8 @@
   justify-content: center;
   border-radius: 9999px;
   padding: 4px 7px;
-  font-size: var(--ov-text-medium);
-  font-weight: var(--ov-weight-label);
+  font-size: var(--ov-font-size-medium);
+  font-weight: var(--ov-font-weight-label);
   min-width: 42px;
 }
 
@@ -549,8 +549,8 @@
   border-radius: 9999px;
   background: var(--heading-bg);
   padding: 4px 10px;
-  font-size: var(--ov-text-micro);
-  letter-spacing: var(--ov-track-wide);
+  font-size: var(--ov-font-size-micro);
+  letter-spacing: var(--ov-tracking-wide);
   color: var(--heading-text);
   white-space: nowrap;
 }
@@ -579,14 +579,14 @@
 }
 
 .laps-counter-label {
-  font-size: var(--ov-text-micro);
-  letter-spacing: var(--ov-track-wide);
+  font-size: var(--ov-font-size-micro);
+  letter-spacing: var(--ov-tracking-wide);
   color: var(--heading-text);
 }
 
 .laps-counter-value {
-  font-size: var(--ov-text-medium);
-  font-weight: var(--ov-weight-bold);
+  font-size: var(--ov-font-size-medium);
+  font-weight: var(--ov-font-weight-bold);
   line-height: 1;
   color: var(--overlay-text-strong);
 }
@@ -606,7 +606,7 @@
 .laps-counter-penalty {
   border-radius: 9999px;
   padding: 3px 9px;
-  font-size: var(--ov-text-medium);
+  font-size: var(--ov-font-size-medium);
 }
 
 .laps-list {
@@ -637,7 +637,7 @@
   width: 21px;
   height: 21px;
   border-radius: 9999px;
-  font-size: var(--ov-text-micro);
+  font-size: var(--ov-font-size-micro);
   color: var(--lap-index-text);
   background: var(--lap-index-bg);
 }
@@ -666,9 +666,9 @@
   padding-right: 7px;
   padding-left: 7px;
   min-width: 42px;
-  font-size: var(--ov-text-medium);
+  font-size: var(--ov-font-size-medium);
   /* The deltas' weight: at `.ov-figure`'s 400 the lap times read as lesser figures. */
-  font-weight: var(--ov-weight-label);
+  font-weight: var(--ov-font-weight-label);
   border-radius: 9999px;
   background: var(--lap-time-regular-bg);
   color: var(--lap-time-regular-text);

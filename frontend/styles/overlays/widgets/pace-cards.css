@@ -48,8 +48,8 @@
   width: 42px;
   background: var(--ov-surface-2);
   color: var(--ov-text);
-  font-weight: var(--ov-weight-bold);
-  font-size: var(--ov-text-large);
+  font-weight: var(--ov-font-weight-bold);
+  font-size: var(--ov-font-size-large);
 }
 
 .pace-card__identity {
@@ -95,9 +95,9 @@
 
 .pace-card__name {
   /* clipping from .ov-truncate */
-  font-size: var(--ov-text-large);
-  font-weight: var(--ov-weight-label);
-  letter-spacing: var(--ov-track-wide);
+  font-size: var(--ov-font-size-large);
+  font-weight: var(--ov-font-weight-label);
+  letter-spacing: var(--ov-tracking-wide);
   text-transform: uppercase;
   /* So the callsign ellipses rather than pushing the chip off the card. */
   min-width: 0;
@@ -109,10 +109,10 @@
    column can't hold it. It stays whole and the callsign truncates. */
 .pace-card__places {
   flex-shrink: 0;
-  font-size: var(--ov-text-medium);
-  font-weight: var(--ov-weight-bold);
+  font-size: var(--ov-font-size-medium);
+  font-weight: var(--ov-font-weight-bold);
   font-variant-numeric: tabular-nums;
-  letter-spacing: var(--ov-track-tight);
+  letter-spacing: var(--ov-tracking-tight);
   line-height: 1;
 }
 
@@ -128,11 +128,11 @@
    figures. */
 .pace-card__places--new {
   color: var(--pacecard-positive);
-  letter-spacing: var(--ov-track-wide);
+  letter-spacing: var(--ov-tracking-wide);
 }
 
 .pace-card__team {
-  font-size: var(--ov-text-tiny);
+  font-size: var(--ov-font-size-tiny);
   color: var(--pacecard-muted);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -159,15 +159,15 @@
 /* Clear of the figure under it, or the two read as one cramped block. */
 .pace-card-metric__label {
   /* `.ov-eyebrow` type at 14px: it names the figure under it. */
-  font-size: var(--ov-text-medium);
+  font-size: var(--ov-font-size-medium);
   margin-bottom: 6px;
   color: var(--pacecard-muted);
 }
 
 .pace-card-metric__value {
-  font-size: var(--ov-text-2xl);
-  font-weight: var(--ov-weight-display);
-  letter-spacing: var(--ov-track-tight);
+  font-size: var(--ov-font-size-2xl);
+  font-weight: var(--ov-font-weight-display);
+  letter-spacing: var(--ov-tracking-tight);
   font-variant-numeric: tabular-nums;
 }
 
@@ -195,7 +195,7 @@
   }
 
   .pace-card-metric__value {
-    font-size: var(--ov-text-large);
+    font-size: var(--ov-font-size-large);
   }
 }
 
@@ -211,8 +211,8 @@
   min-width: 60px;
   text-align: center;
   padding: 7px 7px 6px;
-  font-size: var(--ov-text-medium);
-  font-weight: var(--ov-weight-label);
+  font-size: var(--ov-font-size-medium);
+  font-weight: var(--ov-font-weight-label);
   border-bottom: 8px solid var(--pace-card-sector-regular);
 }
 
@@ -234,7 +234,7 @@
 }
 
 .pace-card-sector__time {
-  font-size: var(--ov-text-medium);
+  font-size: var(--ov-font-size-medium);
   line-height: 1.2;
   color: var(--ov-text-muted);
   font-variant-numeric: tabular-nums;

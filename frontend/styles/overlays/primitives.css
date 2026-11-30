@@ -9,34 +9,31 @@
    The small uppercase label above or beside a thing: LAP TIMES, GAP, POS, a column
    header. Tracked wide because caps have no ascenders or descenders to tell them apart. */
 .ov-eyebrow {
-  font-size: var(--ov-text-micro);
-  font-weight: var(--ov-weight-label);
-  letter-spacing: var(--ov-track-wider);
+  font-size: var(--ov-font-size-micro);
+  font-weight: var(--ov-font-weight-label);
+  letter-spacing: var(--ov-tracking-wider);
   text-transform: uppercase;
   color: var(--ov-text-muted);
 }
 
 /* For a label heading a whole panel rather than a column. */
 .ov-eyebrow--lg {
-  font-size: var(--ov-text-small);
-  letter-spacing: var(--ov-track-wide);
+  font-size: var(--ov-font-size-small);
+  letter-spacing: var(--ov-tracking-wide);
 }
 
 /* The widget's accent instead of muted: on a stat card the label is the card's identity. */
 .ov-eyebrow--accent {
   color: var(--stat-accent, var(--ov-text));
-  font-weight: var(--ov-weight-bold);
+  font-weight: var(--ov-font-weight-bold);
 }
 
 /* ----- Figure -------------------------------------------------------------
    A number that is read: a lap time, a gap. Tabular figures only, so a changing time
    doesn't shuffle its column sideways. No size, weight or colour, so it can go on any
    existing number without restyling it. A widget whose figures are all tabular sets
-   `font-variant-numeric` on its root instead.
-
-   `.tabular-nums` is the older name, kept for per-event sheets that may name it. */
-.ov-figure,
-.tabular-nums {
+   `font-variant-numeric` on its root instead. */
+.ov-figure {
   font-variant-numeric: tabular-nums;
   font-feature-settings: "tnum";
 }
@@ -44,9 +41,9 @@
 /* ----- Display ------------------------------------------------------------
    The largest type on a graphic: a callsign on a stat card, an event name. */
 .ov-display {
-  font-size: var(--ov-text-3xl);
-  font-weight: var(--ov-weight-display);
-  letter-spacing: var(--ov-track-tight);
+  font-size: var(--ov-font-size-3xl);
+  font-weight: var(--ov-font-weight-display);
+  letter-spacing: var(--ov-tracking-tight);
   line-height: 1.05;
   text-transform: uppercase;
 }
@@ -72,8 +69,8 @@
 .ov-board-head__title {
   font-size: 54px;
   line-height: 1;
-  font-weight: var(--ov-weight-display);
-  letter-spacing: var(--ov-track-tight);
+  font-weight: var(--ov-font-weight-display);
+  letter-spacing: var(--ov-tracking-tight);
   text-transform: uppercase;
   color: var(--ov-text);
 }
@@ -81,7 +78,7 @@
 .ov-board-head__detail {
   font-size: 26px;
   line-height: 1.1;
-  letter-spacing: var(--ov-track-wide);
+  letter-spacing: var(--ov-tracking-wide);
   text-transform: uppercase;
   color: var(--ov-text-dim);
 }
@@ -128,9 +125,9 @@
    "▲4", "▼2" or "NEW", from placesChip in eventBoardData.js. The widget sets the size. */
 .ov-places {
   flex-shrink: 0;
-  font-weight: var(--ov-weight-bold);
+  font-weight: var(--ov-font-weight-bold);
   font-variant-numeric: tabular-nums;
-  letter-spacing: var(--ov-track-tight);
+  letter-spacing: var(--ov-tracking-tight);
   line-height: 1;
   white-space: nowrap;
 }
@@ -146,7 +143,7 @@
 /* Green like a gain: arriving on the board is good news. */
 .ov-places--new {
   color: var(--ov-positive);
-  letter-spacing: var(--ov-track-wide);
+  letter-spacing: var(--ov-tracking-wide);
 }
 
 /* A flag waiting on the head judge (ReviewFlag.jsx): caution amber, a little under the
@@ -170,9 +167,9 @@
   border-radius: 4px;
   background: var(--ov-penalty);
   color: var(--ov-penalty-text);
-  font-weight: var(--ov-weight-bold);
+  font-weight: var(--ov-font-weight-bold);
   font-variant-numeric: tabular-nums;
-  letter-spacing: var(--ov-track-normal);
+  letter-spacing: var(--ov-tracking-normal);
   line-height: 1.1;
   white-space: nowrap;
 }
@@ -190,7 +187,7 @@
   border-radius: 9999px;
   background-color: var(--overlay-bg);
   border: 1px solid var(--overlay-border);
-  font-size: var(--ov-text-small);
+  font-size: var(--ov-font-size-small);
   color: var(--overlay-text-muted);
 }
 

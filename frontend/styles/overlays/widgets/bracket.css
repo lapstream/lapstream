@@ -42,9 +42,9 @@
 
 .bracket__caption {
   position: absolute;
-  font-size: var(--ov-text-medium);
-  font-weight: var(--ov-weight-bold);
-  letter-spacing: var(--ov-track-wider);
+  font-size: var(--ov-font-size-medium);
+  font-weight: var(--ov-font-weight-bold);
+  letter-spacing: var(--ov-tracking-wider);
   text-transform: uppercase;
   color: var(--ov-text-muted);
   white-space: nowrap;
@@ -89,15 +89,15 @@
 .bracket-race__code {
   flex: 0 0 auto;
   font-size: 15px;
-  font-weight: var(--ov-weight-display);
-  letter-spacing: var(--ov-track-normal);
+  font-weight: var(--ov-font-weight-display);
+  letter-spacing: var(--ov-tracking-normal);
   text-transform: uppercase;
 }
 
 .bracket-race__stage {
   min-width: 0;
-  font-size: var(--ov-text-medium);
-  letter-spacing: var(--ov-track-wide);
+  font-size: var(--ov-font-size-medium);
+  letter-spacing: var(--ov-tracking-wide);
   color: var(--ov-text-dim);
   white-space: nowrap;
   overflow: hidden;
@@ -109,8 +109,8 @@
   margin-left: auto;
   padding: 2px 7px;
   border-radius: 3px;
-  font-size: var(--ov-text-small);
-  font-weight: var(--ov-weight-display);
+  font-size: var(--ov-font-size-small);
+  font-weight: var(--ov-font-weight-display);
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--ov-text-dim);
@@ -148,8 +148,8 @@
 
 .bracket-seat__place {
   flex: 0 0 18px;
-  font-size: var(--ov-text-medium);
-  font-weight: var(--ov-weight-display);
+  font-size: var(--ov-font-size-medium);
+  font-weight: var(--ov-font-weight-display);
   text-align: right;
   color: var(--ov-text-muted);
 }
@@ -158,7 +158,7 @@
   flex: 1 1 auto;
   min-width: 0;
   font-size: 15px;
-  font-weight: var(--ov-weight-bold);
+  font-weight: var(--ov-font-weight-bold);
   color: var(--ov-text);
   white-space: nowrap;
   overflow: hidden;
@@ -167,7 +167,7 @@
 
 /* A seat not filled yet: "R7 · 2nd". */
 .bracket-seat--open .bracket-seat__name {
-  font-size: var(--ov-text-medium);
+  font-size: var(--ov-font-size-medium);
   font-weight: 500;
   font-style: italic;
   color: var(--ov-text-dim);
@@ -197,15 +197,15 @@
 .bracket-seat__ironman {
   flex: 0 0 auto;
   margin-right: auto;
-  font-size: var(--ov-text-large);
+  font-size: var(--ov-font-size-large);
   line-height: 1;
   color: var(--ov-channel-yellow);
 }
 
 .bracket-seat__extra {
   flex: 0 0 auto;
-  font-size: var(--ov-text-medium);
-  font-weight: var(--ov-weight-display);
+  font-size: var(--ov-font-size-medium);
+  font-weight: var(--ov-font-weight-display);
   letter-spacing: 0.1em;
   color: var(--ov-positive);
 }
@@ -213,8 +213,8 @@
 .bracket-seat__mark,
 .bracket__key-mark {
   flex: 0 0 14px;
-  font-size: var(--ov-text-large);
-  font-weight: var(--ov-weight-display);
+  font-size: var(--ov-font-size-large);
+  font-weight: var(--ov-font-weight-display);
   text-align: center;
   color: var(--mark, var(--ov-text-dim));
 }
@@ -255,7 +255,7 @@
 /* Its larger type. Three columns across and one seat a row (BracketWidget's FOLLOW) give a
    whole callsign room at 22px; the title row is FOLLOW's 34px. */
 .bracket--follow .bracket__caption {
-  font-size: var(--ov-text-large);
+  font-size: var(--ov-font-size-large);
 }
 
 .bracket--follow .bracket-race__head {
@@ -269,11 +269,11 @@
 }
 
 .bracket--follow .bracket-race__stage {
-  font-size: var(--ov-text-large);
+  font-size: var(--ov-font-size-large);
 }
 
 .bracket--follow .bracket-race__chip {
-  font-size: var(--ov-text-medium);
+  font-size: var(--ov-font-size-medium);
 }
 
 .bracket--follow .bracket-race__seats {
@@ -287,7 +287,7 @@
 
 .bracket--follow .bracket-seat__place {
   flex-basis: 22px;
-  font-size: var(--ov-text-xl);
+  font-size: var(--ov-font-size-xl);
 }
 
 .bracket--follow .bracket-seat__name {
@@ -295,7 +295,7 @@
 }
 
 .bracket--follow .bracket-seat--open .bracket-seat__name {
-  font-size: var(--ov-text-xl);
+  font-size: var(--ov-font-size-xl);
 }
 
 .bracket--follow .bracket-seat__ironman,
@@ -305,13 +305,13 @@
 }
 
 .bracket--follow .bracket-seat__extra {
-  font-size: var(--ov-text-large);
+  font-size: var(--ov-font-size-large);
 }
 
 /* "from R7": the race a pilot dropped in from, where no line shows it. */
 .bracket-seat__from {
   flex: 0 0 auto;
-  font-size: var(--ov-text-large);
+  font-size: var(--ov-font-size-large);
   font-style: italic;
   color: var(--ov-text-dim);
 }
@@ -322,8 +322,8 @@
   gap: 28px;
   justify-content: flex-end;
   padding-top: 12px;
-  font-size: var(--ov-text-medium);
-  letter-spacing: var(--ov-track-normal);
+  font-size: var(--ov-font-size-medium);
+  letter-spacing: var(--ov-tracking-normal);
   color: var(--ov-text-muted);
 }
 

@@ -32,7 +32,7 @@
 
 /* `.ov-eyebrow--accent` type at 12px, the package's smallest text. */
 .stat-card__label {
-  font-size: var(--ov-text-small);
+  font-size: var(--ov-font-size-small);
   color: var(--stat-accent);
 }
 
@@ -47,9 +47,9 @@
 
 /* Small and grey: punctuation between two names. */
 .stat-card__vs {
-  font-size: var(--ov-text-small);
-  font-weight: var(--ov-weight-label);
-  letter-spacing: var(--ov-track-wider);
+  font-size: var(--ov-font-size-small);
+  font-weight: var(--ov-font-weight-label);
+  letter-spacing: var(--ov-tracking-wider);
   text-transform: lowercase;
   color: var(--ov-text-dim);
 }
@@ -65,16 +65,16 @@
 }
 
 .stat-card__value {
-  font-size: var(--ov-text-2xl);
-  font-weight: var(--ov-weight-bold);
-  letter-spacing: var(--ov-track-normal);
+  font-size: var(--ov-font-size-2xl);
+  font-weight: var(--ov-font-weight-bold);
+  letter-spacing: var(--ov-tracking-normal);
   color: var(--stat-accent);
 }
 
 .stat-card__meta {
   /* type from .ov-eyebrow, at the package's 12px floor */
-  font-size: var(--ov-text-small);
-  font-weight: var(--ov-weight-bold);
+  font-size: var(--ov-font-size-small);
+  font-weight: var(--ov-font-weight-bold);
   color: var(--overlay-text-muted);
 }
 
@@ -106,7 +106,7 @@
 /* The gap at the end of the bar: the bar poses the question, the figure answers it. */
 .stat-card--battle .stat-card__value {
   flex: 0 0 auto;
-  font-size: var(--ov-text-large);
+  font-size: var(--ov-font-size-large);
 }
 
 /* ----- Race status ------------------------------------------------------
@@ -144,7 +144,7 @@
    a hue of its own: it is the title block's detail line as a card, and the round number
    doesn't mean anything the way gold and red do. */
 .stat-card--round-heat {
-  --stat-accent: var(--session-accent);
+  --stat-accent: var(--ov-session-accent);
 }
 
 /* The heat identity is one line with an ellipsis. Alone the card grows to fit it; in a
@@ -164,7 +164,7 @@
 
 /* A supporting figure, at the battle card's smaller size. */
 .stat-card--round-heat .stat-card__value {
-  font-size: var(--ov-text-large);
+  font-size: var(--ov-font-size-large);
 }
 
 /* ----- Fastest N laps ---------------------------------------------------- */
@@ -182,20 +182,20 @@
   display: inline-flex;
   align-items: baseline;
   gap: 5px;
-  font-size: var(--ov-text-small);
+  font-size: var(--ov-font-size-small);
 }
 
 /* The lap number labels the time beside it, so it stays recessive. */
 .stat-card__lap-index {
-  font-size: var(--ov-text-micro);
-  font-weight: var(--ov-weight-bold);
-  letter-spacing: var(--ov-track-wide);
+  font-size: var(--ov-font-size-micro);
+  font-weight: var(--ov-font-weight-bold);
+  letter-spacing: var(--ov-tracking-wide);
   color: var(--ov-text-dim);
 }
 
 .stat-card__lap-time {
-  font-size: var(--ov-text-medium);
-  font-weight: var(--ov-weight-label);
+  font-size: var(--ov-font-size-medium);
+  font-weight: var(--ov-font-weight-label);
   color: var(--overlay-text);
 }
 
@@ -215,21 +215,21 @@
 }
 
 .sector-records__sector {
-  font-size: var(--ov-text-small);
-  font-weight: var(--ov-weight-bold);
-  letter-spacing: var(--ov-track-wide);
+  font-size: var(--ov-font-size-small);
+  font-weight: var(--ov-font-weight-bold);
+  letter-spacing: var(--ov-tracking-wide);
   color: var(--ov-text-dim);
 }
 
 .sector-records__time {
-  font-size: var(--ov-text-large);
-  font-weight: var(--ov-weight-bold);
+  font-size: var(--ov-font-size-large);
+  font-weight: var(--ov-font-weight-bold);
   color: var(--stat-accent);
 }
 
 .sector-records__holder {
-  font-size: var(--ov-text-medium);
-  font-weight: var(--ov-weight-label);
+  font-size: var(--ov-font-size-medium);
+  font-weight: var(--ov-font-weight-label);
   text-transform: uppercase;
   white-space: nowrap;
 }
@@ -238,10 +238,10 @@
 .sector-records__mark--on {
   padding: 2px 6px;
   border-radius: 4px;
-  background: var(--theme-record-bg);
-  color: var(--theme-record-text);
-  font-size: var(--ov-text-small);
-  font-weight: var(--ov-weight-bold);
+  background: var(--ov-record-bg);
+  color: var(--ov-record-text);
+  font-size: var(--ov-font-size-small);
+  font-weight: var(--ov-font-weight-bold);
   text-transform: uppercase;
   white-space: nowrap;
 }

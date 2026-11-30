@@ -181,7 +181,7 @@ function LineupCard({
 }) {
   const accent = readableAccent(driver.teamColor || "#64748b");
   return (
-    <div className="lineup-card" style={{ "--accent": accent }}>
+    <div className="lineup-card" style={{ "--pilot-accent": accent }}>
       <div className="lineup-card__cut">
         <img
           key={driver.headshotId || driver.pilotId}

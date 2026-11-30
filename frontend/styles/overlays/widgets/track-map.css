@@ -73,9 +73,9 @@
   border-radius: calc(4px * var(--scale));
   border-left: calc(3px * var(--scale)) solid var(--marker-color);
   background: #111827;
-  font-size: calc(var(--ov-text-xl) * var(--scale));
-  font-weight: var(--ov-weight-bold);
-  letter-spacing: var(--ov-track-wide);
+  font-size: calc(var(--ov-font-size-xl) * var(--scale));
+  font-weight: var(--ov-font-weight-bold);
+  letter-spacing: var(--ov-tracking-wide);
   line-height: 1.1;
   white-space: nowrap;
   box-shadow:
@@ -101,8 +101,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: var(--ov-text-large);
-  letter-spacing: var(--ov-track-wide);
+  font-size: var(--ov-font-size-large);
+  letter-spacing: var(--ov-tracking-wide);
   color: var(--ov-text-dim);
 }
 

@@ -182,7 +182,7 @@ function accentFor(pilot) {
 function Winner({ pilot, mediaBase, scoringLabel, nameMode, vocab, showStanding, showPlaces }) {
   const accent = accentFor(pilot);
   return (
-    <div className="recap-win" style={{ "--accent": accent }}>
+    <div className="recap-win" style={{ "--pilot-accent": accent }}>
       <div className="recap-win__cut">
         <img
           key={pilot.pilotId}
@@ -241,7 +241,7 @@ function BoardStanding({ pilot, showPlaces, className = "" }) {
 // the race was close -- where six absolute times would need comparing to mean anything.
 function Rung({ pilot, mediaBase, nameMode, vocab, showStanding, showPlaces }) {
   return (
-    <div className="recap-rung" style={{ "--accent": accentFor(pilot) }}>
+    <div className="recap-rung" style={{ "--pilot-accent": accentFor(pilot) }}>
       <div className="recap-rung__cut">
         <img
           key={pilot.pilotId}
@@ -277,7 +277,7 @@ function LapRow({ pilot, mediaBase, lapColumns, chipsOnly, figures, nameMode }) 
   const slots = Array.from({ length: lapColumns }, (unused, idx) => laps[idx] || null);
 
   return (
-    <div className="recap-row" style={{ "--accent": accentFor(pilot) }}>
+    <div className="recap-row" style={{ "--pilot-accent": accentFor(pilot) }}>
       <div className="recap-row__id">
         <div className="recap-row__spine" />
         <div

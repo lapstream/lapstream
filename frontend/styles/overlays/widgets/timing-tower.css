@@ -34,7 +34,7 @@
    to fit the rail's narrowest column at this size (`figureLabel` in
    server/services/boards.js). */
 .timing-tower__gap-header {
-  font-size: var(--ov-text-medium);
+  font-size: var(--ov-font-size-medium);
   padding: 4px 0;
   background: var(--timing-header-bg);
 }
@@ -69,8 +69,8 @@
   justify-content: center;
   padding: 4px;
   height: 100%;
-  font-size: var(--ov-text-base);
-  font-weight: var(--ov-weight-bold);
+  font-size: var(--ov-font-size-base);
+  font-weight: var(--ov-font-weight-bold);
   background: var(--ov-surface-2);
   color: var(--ov-text);
 }
@@ -102,9 +102,9 @@
   align-items: center;
   gap: 6px;
   min-width: 0;
-  font-size: var(--ov-text-base);
-  font-weight: var(--ov-weight-label);
-  letter-spacing: var(--ov-track-normal);
+  font-size: var(--ov-font-size-base);
+  font-weight: var(--ov-font-weight-label);
+  letter-spacing: var(--ov-tracking-normal);
   color: var(--ov-text);
 }
 
@@ -116,10 +116,10 @@
 /* "▲4", "▼2" or "NEW": how the last heat moved this pilot. As on the pace cards. */
 .timing-tower__places {
   flex-shrink: 0;
-  font-size: var(--ov-text-small);
-  font-weight: var(--ov-weight-bold);
+  font-size: var(--ov-font-size-small);
+  font-weight: var(--ov-font-weight-bold);
   font-variant-numeric: tabular-nums;
-  letter-spacing: var(--ov-track-tight);
+  letter-spacing: var(--ov-tracking-tight);
   line-height: 1;
 }
 
@@ -133,7 +133,7 @@
 
 .timing-tower__places--new {
   color: var(--ov-positive);
-  letter-spacing: var(--ov-track-wide);
+  letter-spacing: var(--ov-tracking-wide);
 }
 
 /* Holds the flexible track open with the name column off, and carries the movement chip. */
@@ -145,7 +145,7 @@
 
 /* 14px: these are the figures the tower exists to show. */
 .timing-tower__metric {
-  font-size: var(--ov-text-medium);
+  font-size: var(--ov-font-size-medium);
   text-align: right;
   color: var(--timing-muted);
   padding-right: 7px;

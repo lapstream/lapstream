@@ -55,7 +55,7 @@ const RANK_BANDS = 10;
 
 function rankColor(position, field) {
   const t = field > 1 ? (position - 1) / (field - 1) : 0;
-  return `var(--consistency-band-${RANK_BANDS - Math.round(t * (RANK_BANDS - 1))})`;
+  return `var(--ov-consistency-band-${RANK_BANDS - Math.round(t * (RANK_BANDS - 1))})`;
 }
 
 // Where a label may sit relative to its dot, in the order they are tried. Right first

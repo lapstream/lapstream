@@ -382,7 +382,7 @@
 
 .overlay-widget__placeholder-label {
   /* type from .ov-eyebrow, at a size readable across a room */
-  font-size: var(--ov-text-2xl);
+  font-size: var(--ov-font-size-2xl);
 }
 
 }

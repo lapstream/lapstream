@@ -14,8 +14,8 @@
 }
 
 .normalized-overlay__title {
-  font-size: var(--ov-text-large);
-  font-weight: var(--ov-weight-label);
+  font-size: var(--ov-font-size-large);
+  font-weight: var(--ov-font-weight-label);
   margin-bottom: 14px;
 }
 
@@ -24,7 +24,7 @@
   border: 1px solid var(--ov-hairline);
   border-radius: 7px;
   padding: 10px;
-  font-size: var(--ov-text-small);
+  font-size: var(--ov-font-size-small);
   overflow: auto;
   white-space: pre-wrap;
 }

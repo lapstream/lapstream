@@ -76,12 +76,12 @@
   border-radius: 4px;
   background: var(--ov-surface-2);
   box-shadow: none;
-  font-size: var(--ov-text-medium);
+  font-size: var(--ov-font-size-medium);
 }
 
 .team-board__place {
-  font-size: var(--ov-text-4xl);
-  font-weight: var(--ov-weight-display);
+  font-size: var(--ov-font-size-4xl);
+  font-weight: var(--ov-font-weight-display);
 }
 
 .team-board__logo {
@@ -103,10 +103,10 @@
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   overflow: hidden;
-  font-size: var(--ov-text-3xl);
+  font-size: var(--ov-font-size-3xl);
   line-height: 1.05;
-  font-weight: var(--ov-weight-display);
-  letter-spacing: var(--ov-track-tight);
+  font-weight: var(--ov-font-weight-display);
+  letter-spacing: var(--ov-tracking-tight);
   text-transform: uppercase;
 }
 
@@ -162,15 +162,15 @@
 }
 
 .team-board__pilot-name {
-  font-size: var(--ov-text-xl);
-  font-weight: var(--ov-weight-label);
-  letter-spacing: var(--ov-track-normal);
+  font-size: var(--ov-font-size-xl);
+  font-weight: var(--ov-font-weight-label);
+  letter-spacing: var(--ov-tracking-normal);
   text-transform: uppercase;
 }
 
 .team-board__pilot-figure {
-  font-size: var(--ov-text-large);
-  font-weight: var(--ov-weight-bold);
+  font-size: var(--ov-font-size-large);
+  font-weight: var(--ov-font-weight-bold);
   color: var(--ov-text-dim);
 }
 
@@ -183,15 +183,15 @@
 }
 
 .team-board__total-value {
-  font-size: var(--ov-text-4xl);
-  font-weight: var(--ov-weight-display);
+  font-size: var(--ov-font-size-4xl);
+  font-weight: var(--ov-font-weight-display);
 }
 
 /* Amber, as the Format page marks a short team. */
 .team-board__short {
-  font-size: var(--ov-text-medium);
-  font-weight: var(--ov-weight-bold);
-  letter-spacing: var(--ov-track-wide);
+  font-size: var(--ov-font-size-medium);
+  font-weight: var(--ov-font-weight-bold);
+  letter-spacing: var(--ov-tracking-wide);
   text-transform: uppercase;
   color: var(--ov-warn);
 }
@@ -201,7 +201,7 @@
    states where the event stands, not a record or a fight. Capped in width so a long team
    name clips rather than widening the card. */
 .stat-card--teams {
-  --stat-accent: var(--session-accent);
+  --stat-accent: var(--ov-session-accent);
   max-width: 400px;
 }
 
@@ -219,8 +219,8 @@
 
 .team-card__place {
   justify-self: end;
-  font-size: var(--ov-text-medium);
-  font-weight: var(--ov-weight-bold);
+  font-size: var(--ov-font-size-medium);
+  font-weight: var(--ov-font-weight-bold);
   color: var(--ov-text-dim);
 }
 
@@ -231,22 +231,22 @@
 }
 
 .team-card__name {
-  font-size: var(--ov-text-large);
-  font-weight: var(--ov-weight-label);
-  letter-spacing: var(--ov-track-normal);
+  font-size: var(--ov-font-size-large);
+  font-weight: var(--ov-font-weight-label);
+  letter-spacing: var(--ov-tracking-normal);
   text-transform: uppercase;
 }
 
 .team-card__short {
-  font-size: var(--ov-text-medium);
-  font-weight: var(--ov-weight-bold);
+  font-size: var(--ov-font-size-medium);
+  font-weight: var(--ov-font-weight-bold);
   color: var(--ov-warn);
 }
 
 .team-card__total {
   justify-self: end;
-  font-size: var(--ov-text-xl);
-  font-weight: var(--ov-weight-bold);
+  font-size: var(--ov-font-size-xl);
+  font-weight: var(--ov-font-weight-bold);
 }
 
 .stat-card--teams .stat-card__footer {

@@ -37,8 +37,8 @@
 .tracklanes__lapline-label {
   position: absolute;
   transform: translateX(-50%);
-  font-size: var(--ov-text-micro);
-  letter-spacing: var(--ov-track-wide);
+  font-size: var(--ov-font-size-micro);
+  letter-spacing: var(--ov-tracking-wide);
   color: var(--ov-text-dim);
   white-space: nowrap;
   pointer-events: none;
@@ -81,9 +81,9 @@
 
 /* 14px: the code is the only thing saying whose rail this is. */
 .tracklanes__code {
-  font-size: var(--ov-text-medium);
-  font-weight: var(--ov-weight-bold);
-  letter-spacing: var(--ov-track-wide);
+  font-size: var(--ov-font-size-medium);
+  font-weight: var(--ov-font-weight-bold);
+  letter-spacing: var(--ov-tracking-wide);
   color: var(--lane-color);
   /* Clipped rather than widening the column, which would put the rail out of step. */
   white-space: nowrap;
@@ -158,16 +158,16 @@
   left: 50%;
   top: -2px;
   transform: translateX(-50%);
-  font-size: var(--ov-text-medium);
-  font-weight: var(--ov-weight-bold);
-  letter-spacing: var(--ov-track-wide);
+  font-size: var(--ov-font-size-medium);
+  font-weight: var(--ov-font-weight-bold);
+  letter-spacing: var(--ov-tracking-wide);
   line-height: 1;
   white-space: nowrap;
 }
 
 .tracklanes__notice {
   padding: 14px 46px;
-  font-size: var(--ov-text-small);
+  font-size: var(--ov-font-size-small);
   color: var(--ov-text-dim);
 }
 

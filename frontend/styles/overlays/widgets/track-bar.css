@@ -58,8 +58,8 @@
 
 .trackbar__lapline-label {
   margin-top: 2px;
-  font-size: var(--ov-text-micro);
-  letter-spacing: var(--ov-track-wide);
+  font-size: var(--ov-font-size-micro);
+  letter-spacing: var(--ov-tracking-wide);
   color: var(--ov-text-dim);
   white-space: nowrap;
 }
@@ -105,9 +105,9 @@
   background: #111827;
   color: var(--ov-text);
   /* 14px: the code is the only thing saying whose marker this is. */
-  font-size: var(--ov-text-medium);
-  font-weight: var(--ov-weight-bold);
-  letter-spacing: var(--ov-track-wide);
+  font-size: var(--ov-font-size-medium);
+  font-weight: var(--ov-font-weight-bold);
+  letter-spacing: var(--ov-tracking-wide);
   line-height: 1;
   white-space: nowrap;
   /* A hard 1px light ring for an edge over bright video, where a dark shadow alone
@@ -154,7 +154,7 @@
   position: absolute;
   bottom: 100%;
   margin-bottom: 4px;
-  font-size: var(--ov-text-micro);
+  font-size: var(--ov-font-size-micro);
   font-variant-numeric: tabular-nums;
   color: var(--ov-text-muted);
   white-space: nowrap;
@@ -163,8 +163,8 @@
 .trackbar__notice {
   margin-top: 70px;
   text-align: center;
-  font-size: var(--ov-text-tiny);
-  letter-spacing: var(--ov-track-wide);
+  font-size: var(--ov-font-size-tiny);
+  letter-spacing: var(--ov-tracking-wide);
   color: var(--ov-warn);
 }
 
@@ -184,9 +184,9 @@
   border-radius: 6px;
   background: #111827;
   text-align: center;
-  font-size: var(--ov-text-xl);
-  font-weight: var(--ov-weight-bold);
-  letter-spacing: var(--ov-track-wide);
+  font-size: var(--ov-font-size-xl);
+  font-weight: var(--ov-font-weight-bold);
+  letter-spacing: var(--ov-tracking-wide);
   white-space: nowrap;
 }
 

@@ -50,39 +50,38 @@
 
   /* ----- Race result colours --------------------------------------------
      Personal best, event record and an ordinary time, meaning the same on every graphic. */
-  --theme-personal-best-bg: #37c464;
-  --theme-personal-best-text: #000000;
-  --theme-record-bg: #a050d6;
-  --theme-record-text: #ffffff;
-  --theme-regular-bg: #27536d;
-  --theme-regular-text: #ffffff;
+  --ov-personal-best-bg: #37c464;
+  --ov-personal-best-text: #000000;
+  --ov-record-bg: #a050d6;
+  --ov-record-text: #ffffff;
+  --ov-regular-bg: #27536d;
+  --ov-regular-text: #ffffff;
 
   /* ----- Status ---------------------------------------------------------- */
-  --session-accent: #34d399;
+  --ov-session-accent: #34d399;
   --ov-positive: #34d399;
   --ov-warning: #fcd34d;
 
   /* ----- Typography ----------------------------------------------------- */
-  --ov-text-micro: 10px;   /* column headers, gap labels -- the smallest legible caps */
-  --ov-text-tiny: 11px;    /* secondary labels */
-  --ov-text-small: 12px;   /* supporting data */
-  --ov-text-base: 13px;    /* table rows: the default size for a figure or a name */
-  --ov-text-medium: 14px;
-  --ov-text-large: 16px;
-  --ov-text-xl: 18px;
-  --ov-text-2xl: 22px;
-  --ov-text-3xl: 28px;     /* stat card headline, ribbon event name */
-  --ov-text-4xl: 36px;     /* the largest figure on any graphic */
+  --ov-font-size-micro: 10px;   /* column headers, gap labels -- the smallest legible caps */
+  --ov-font-size-tiny: 11px;    /* secondary labels */
+  --ov-font-size-small: 12px;   /* supporting data */
+  --ov-font-size-base: 13px;    /* table rows: the default size for a figure or a name */
+  --ov-font-size-medium: 14px;
+  --ov-font-size-large: 16px;
+  --ov-font-size-xl: 18px;
+  --ov-font-size-2xl: 22px;
+  --ov-font-size-3xl: 28px;     /* stat card headline, the title block's event name */
+  --ov-font-size-4xl: 36px;     /* the largest figure on any graphic */
 
-  /* Letter-spacing. */
-  --ov-track-tight: 0.01em;   /* display type, 22px and up */
-  --ov-track-normal: 0.02em;  /* names and body */
-  --ov-track-wide: 0.06em;    /* small caps labels */
-  --ov-track-wider: 0.12em;   /* the smallest caps, where tracking does the legibility */
+  --ov-tracking-tight: 0.01em;   /* display type, 22px and up */
+  --ov-tracking-normal: 0.02em;  /* names and body */
+  --ov-tracking-wide: 0.06em;    /* small caps labels */
+  --ov-tracking-wider: 0.12em;   /* the smallest caps, where tracking does the legibility */
 
-  --ov-weight-label: 600;
-  --ov-weight-bold: 700;
-  --ov-weight-display: 800;
+  --ov-font-weight-label: 600;
+  --ov-font-weight-bold: 700;
+  --ov-font-weight-display: 800;
 
   --ov-font: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
     sans-serif;
@@ -123,29 +122,29 @@
   /* Pace groups, in this fixed order and never cycled. Each clears 3:1 on --ov-surface-1
      and neighbouring groups pass the colour-blind test (worst pair ΔE 8.4, protanopia); the
      ORDER is what makes that true, so re-validate before reordering or extending. */
-  --pace-cluster-c1: #3987e5;
-  --pace-cluster-c2: #d95926;
-  --pace-cluster-c3: #199e70;
-  --pace-cluster-c4: #c98500;
-  --pace-cluster-c5: #d55181;
-  --pace-cluster-c6: #008300;
-  --pace-cluster-c7: #9085e9;
-  --pace-cluster-c8: #e66767;
+  --ov-pace-group-c1: #3987e5;
+  --ov-pace-group-c2: #d95926;
+  --ov-pace-group-c3: #199e70;
+  --ov-pace-group-c4: #c98500;
+  --ov-pace-group-c5: #d55181;
+  --ov-pace-group-c6: #008300;
+  --ov-pace-group-c7: #9085e9;
+  --ov-pace-group-c8: #e66767;
   /* Outside the palette: "no time yet" is not a place on the pace axis. */
-  --pace-cluster-none: #64748b;
+  --ov-pace-group-none: #64748b;
 
   /* The lineup board's lap-spread chart, worst lap to best: a scale, not identities, so
      neighbours are meant to look alike. Anchored on the channel red, yellow and green. */
-  --consistency-band-1: #dd4f55;
-  --consistency-band-2: #e2664e;
-  --consistency-band-3: #e77c47;
-  --consistency-band-4: #ec9340;
-  --consistency-band-5: #f2b134;
-  --consistency-band-6: #e8bf3c;
-  --consistency-band-7: #d3c748;
-  --consistency-band-8: #b0c664;
-  --consistency-band-9: #8bc482;
-  --consistency-band-10: #65c19f;
+  --ov-consistency-band-1: #dd4f55;
+  --ov-consistency-band-2: #e2664e;
+  --ov-consistency-band-3: #e77c47;
+  --ov-consistency-band-4: #ec9340;
+  --ov-consistency-band-5: #f2b134;
+  --ov-consistency-band-6: #e8bf3c;
+  --ov-consistency-band-7: #d3c748;
+  --ov-consistency-band-8: #b0c664;
+  --ov-consistency-band-9: #8bc482;
+  --ov-consistency-band-10: #65c19f;
 
   /* A stat card's hue is its identity: a record is always gold, a fight always red. They
      clear 4.5:1, because the accent carries the number itself. */
@@ -185,12 +184,12 @@
   /* Pilot grid: deltas and lap times */
   --delta-bg: var(--ov-surface-2);
   --delta-label-text: var(--ov-text);
-  --delta-record-bg: var(--theme-record-bg);
-  --delta-record-text: var(--theme-record-text);
-  --delta-regular-time-bg: var(--theme-regular-bg);
-  --delta-regular-time-text: var(--theme-regular-text);
-  --delta-leader-bg: var(--theme-personal-best-bg);
-  --delta-leader-text: var(--theme-personal-best-text);
+  --delta-record-bg: var(--ov-record-bg);
+  --delta-record-text: var(--ov-record-text);
+  --delta-regular-time-bg: var(--ov-regular-bg);
+  --delta-regular-time-text: var(--ov-regular-text);
+  --delta-leader-bg: var(--ov-personal-best-bg);
+  --delta-leader-text: var(--ov-personal-best-text);
 
   --lap-empty-bg: #555b60;
   --lap-index-bg: transparent;
@@ -198,12 +197,12 @@
   --lap-row-bg: var(--ov-surface-2);
   --lap-time-pending-bg: var(--ov-surface-3);
   --lap-time-pending-text: var(--ov-text-dim);
-  --lap-time-personal-best-bg: var(--theme-personal-best-bg);
-  --lap-time-personal-best-text: var(--theme-personal-best-text);
-  --lap-time-record-bg: var(--theme-record-bg);
-  --lap-time-record-text: var(--theme-record-text);
-  --lap-time-regular-bg: var(--theme-regular-bg);
-  --lap-time-regular-text: var(--theme-regular-text);
+  --lap-time-personal-best-bg: var(--ov-personal-best-bg);
+  --lap-time-personal-best-text: var(--ov-personal-best-text);
+  --lap-time-record-bg: var(--ov-record-bg);
+  --lap-time-record-text: var(--ov-record-text);
+  --lap-time-regular-bg: var(--ov-regular-bg);
+  --lap-time-regular-text: var(--ov-regular-text);
 
   /* Trap chips */
   --trap-bg: var(--ov-surface-2);

@@ -167,7 +167,7 @@ export default function PaceSpreadWidget({
             // between them is small; the colour identifies the group, the band bounds it.
             data-band={groupIdx % 2 === 1 ? "on" : "off"}
             style={{
-              "--pace-group-color": `var(--pace-cluster-${group.id}, var(--pace-cluster-none))`,
+              "--pace-group-color": `var(--ov-pace-group-${group.id}, var(--ov-pace-group-none))`,
               // A CONSTANT, so a slot too short for the field takes the same slice out
               // of every row whichever group it is in.
               //
@@ -245,7 +245,7 @@ export default function PaceSpreadWidget({
             <span key={group.id} className="pace-spread__legend-item">
               <span
                 className="pace-spread__legend-dot"
-                style={{ "--pace-group-color": `var(--pace-cluster-${group.id}, var(--pace-cluster-none))` }}
+                style={{ "--pace-group-color": `var(--ov-pace-group-${group.id}, var(--ov-pace-group-none))` }}
               />
               <span className="pace-spread__legend-name">{group.label}</span>
               {group.rangeDisplay && (
