@@ -3,32 +3,17 @@
 @layer overlays.widgets.components {
 
 /* ==========================================================================
-   The event board, as a full 1920x1080 graphic.
-
-   It was a single centred card holding one long table. Two things were wrong with that
-   between heats: a flat list of 24 makes a viewer count rows to work out which final they
-   are in, and the card ran under the show's title block across the top-left of every
-   scene.
-
-   So the field is cut into groups the size of a gate and laid out in two columns, each
-   labelled with the final it is racing for, under a header of its own in the band the
-   title block leaves free.
+   The event board, as a full 1920x1080 graphic: the field cut into groups the size of a
+   gate, each labelled with the final it is racing for, in two columns.
    ========================================================================== */
 .leaderboard-board {
   position: absolute;
   inset: 0;
-  /* No panel of its own: the groups carry their own surfaces, and the board is just the
-     layout, so the scene behind it shows through between them. The generic overlay panel
-     does not reach this element -- it is excluded in scenes.css, which is the only place
-     that can do it, since the scenes layer beats this one. */
+  /* No panel: the groups carry their surfaces (the generic panel is excluded in scenes.css). */
   display: flex;
   flex-direction: column;
-  /* The same side gutter as the recap and lineup boards, so the three between-heats
-     graphics share their left and right edges. It was only the keyline's clearance, which
-     ran the right-hand groups to within a few pixels of the frame.
-
-     The foot belongs to the sponsor row, exactly as it does on the recap board. Without
-     the reservation the last group is simply drawn underneath the logos. */
+  /* The recap's and lineup boards' gutter, so the between-heats boards share their edges. The
+     foot is the sponsor row's. */
   --leaderboard-gutter: 56px;
   padding: 0 var(--leaderboard-gutter) calc(20px + var(--scene-sponsor-reserve, 0px));
   color: var(--leaderboard-text);
@@ -41,25 +26,13 @@
    its title already ends where the full-width headers' padding puts theirs. */
 
 /* ----- The groups -------------------------------------------------------- */
-/* Two equal columns in normal reading order, so A and B sit across the top and C and D
-   fall underneath them without any per-group placement. A field big enough for an E final
-   simply starts a third row.
+/* Two columns in reading order, so A and B sit across the top and C and D beneath; an E
+   final starts a third row. Centred between the header band and the sponsor row, with no
+   top padding: the header's text leaves ~32px empty under it, so that is what looks even.
 
-   The block is centred in the space between the header band and the sponsor row, so a
-   field of four groups sits in the middle of the board rather than leaving a gap at the
-   foot, and each extra row grows it up and down equally.
-
-   No top padding, and that is what makes the gaps look even. The two bands are not filled
-   alike: the header's text is anchored to the top of its band and leaves ~32px empty
-   beneath it, while the sponsor logos sit ~19px into theirs, below the 20px the board
-   already keeps clear of the row. Measured from what is actually drawn, that is 32 above
-   against 39 below -- where a padding to match the 20px, which balanced the band EDGES,
-   left the tables visibly low.
-
-   `safe` falls back to the top once the groups outgrow the space, so an oversized field
-   clips at the sponsor row instead of sliding up under the title. The plain `center`
-   before it is for an older OBS browser that does not know `safe` and would otherwise
-   drop the declaration and leave the block at the top. */
+   `safe` keeps an oversized field at the top, clipping at the sponsor row instead of
+   sliding under the title; the plain `center` before it is for an older browser without
+   `safe`, which would otherwise drop the declaration. */
 .leaderboard-groups {
   flex: 1 1 auto;
   min-height: 0;
@@ -70,9 +43,8 @@
   align-content: safe center;
 }
 
-/* The group is a positioning context and a left gutter, nothing more: the surface belongs
-   to the panel inside it, so the letter can sit in the gutter and run BEHIND the panel
-   rather than being clipped by it. */
+/* A positioning context and a left gutter: the surface is the panel inside, so the letter
+   can run behind it rather than be clipped by it. */
 .leaderboard-group {
   position: relative;
   min-width: 0;
@@ -90,17 +62,13 @@
   overflow: hidden;
 }
 
-/* The grouped scale. Scoped to the group so the widget mounted anywhere else keeps its own
-   table. The column headers keep the thead's own 14px at every step.
-
-   The widget measures the groups and takes the first step that fits (useFitStep), so a big
-   field needs no CSS edited for it. Measured on the 1080 canvas with the sponsor row, which
-   leaves the groups 768px:
+/* The grouped scale, scoped to the group so the widget elsewhere keeps its own table. The
+   widget takes the first step that fits (useFitStep). On the 1080 canvas the groups get
+   768px:
    - full: 18px data, 39px rows. Fits 27 pilots in groups of six.
    - compact: 16px, 32px rows. Fits 36: three rows of full groups.
-   - wide: compact in three columns, with a narrower letter gutter for the callsigns. Fits 54.
-   Nothing goes below 16px, over the ~14px a phone stream can read. A field past the last
-   step clips at the sponsor row (see `safe` above). */
+   - wide: compact in three columns, with a narrower letter gutter. Fits 54.
+   Nothing goes below 16px. A bigger field clips at the sponsor row. */
 .leaderboard-groups {
   --leaderboard-columns: 2;
   --leaderboard-data: var(--ov-text-xl);
@@ -141,16 +109,9 @@
   width: 30px;
 }
 
-/* The final this group is racing for.
-
-   It STRADDLES the panel's leading edge: most of the glyph sits in the gutter the group
-   reserves for it, and the rest runs on behind the panel, which is translucent enough to
-   keep a ghost of it. That is what makes it read as a tab on the block rather than as a
-   watermark inside it -- and it costs the table no width, because the gutter is outside
-   the panel entirely.
-
-   Vertically centred on the panel rather than pinned to an edge, so groups of three and
-   groups of six both look deliberate. */
+/* The final this group races for. It straddles the panel's leading edge, mostly in the
+   gutter and the rest ghosted behind the panel, so it reads as a tab on the block and
+   costs the table no width. Centred on the panel's height. */
 .leaderboard-group__letter {
   position: absolute;
   left: 0;
@@ -161,17 +122,11 @@
   line-height: 0.78;
   font-weight: var(--ov-weight-display);
   color: var(--ov-text);
-  /* Read against the scene in the gutter, not just against the panel -- so it carries more
-     weight than the 0.08 it had when it was only ever seen through a panel. */
+  /* Read against the scene in the gutter as well as through the panel. */
   opacity: 0.16;
   pointer-events: none;
   user-select: none;
 }
-
-/* `.leaderboard-card`, `.leaderboard-card__header`, `.leaderboard-card__status` and
-   `.leaderboard-scroll` were removed with the single centred card they styled. The board
-   is a header plus a grid of lettered groups now and renders none of those elements. The
-   table below is unchanged and is shared by every placement of this widget. */
 
 .leaderboard-table {
   width: 100%;
@@ -180,27 +135,15 @@
   color: var(--leaderboard-text);
 }
 
-/* Column headers. Type from .ov-eyebrow -- the same recipe the timing tower's own
-   column headers use -- but at 14px rather than its 10: "2 LAP" and "BEHIND" say what the
-   figures under them are, and 14px is what reads on a phone stream. */
+/* Column headers: `.ov-eyebrow` type at 14px, which reads on a phone stream. */
 .leaderboard-table thead {
   font-size: var(--ov-text-medium);
   background: var(--leaderboard-header);
   color: var(--leaderboard-muted);
 }
 
-/* Vertical padding is 4px so the AVATAR sets the row height, not the padding: 42px capped
-   badge plus 4px either side is a 50px row, which is exactly the timing tower's. The two
-   are the same graphic in two places -- an ordered table of pilots with a badge, a name
-   and a time -- and a scene showing both wants them on one rhythm rather than one running
-   a fifth taller than the other for no reason anybody chose.
-
-   It was 10px on all four sides, which is a sensible default for a table of text and too
-   much for a table of 42px badges: it added 12px of nothing to every row and pushed the
-   field off the bottom of a 540px slot sooner than it needed to.
-
-   Horizontal stays roomier than vertical. Columns need separating from each other; rows
-   do not, because the zebra banding already does that. */
+/* 4px vertical padding, so the 42px avatar sets a 50px row: the timing tower's, so the two
+   tables share a rhythm. Horizontal is roomier, to separate the columns. */
 .leaderboard-table th {
   padding: 6px 12px;
   text-align: left;
@@ -211,22 +154,9 @@
   text-align: left;
 }
 
-/* One hairline under each row, and no zebra banding.
-
-   The banding was two steps of the surface ramp, which measures dE 4.8 apart -- faint
-   enough that it read as an uneven background rather than as rows, and it is the reason
-   this table looked different from the timing tower, which never had it.
-
-   A rule works better here than banding for three reasons. It states the row boundary
-   outright instead of implying it, which matters at broadcast distance. It is the same
-   on every row, so there is no alternating parity to keep straight -- the tower's row
-   container may or may not hold a header depending on which columns are shown, and any
-   `nth-child` stripe there would flip on and off with it. And it is not a background, so
-   it survives the tower's overtake flash, which framer animates as an inline
-   `background-color` that would win against any striping rule.
-
-   `box-shadow` rather than `border-bottom` so the rule costs no height: both tables sit
-   at 50px rows and a border would make them 51. */
+/* A hairline under each row, not zebra banding: it states the boundary outright, has no
+   parity to flip when the tower's header row comes and goes, and survives the overtake
+   flash's inline background. `box-shadow`, so the row stays 50px. */
 .leaderboard-row {
   box-shadow: inset 0 -1px 0 var(--ov-hairline);
 }
@@ -263,11 +193,9 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* The callsign's own size: the small step the tower uses is 12px on this board, under the
-   ~14px floor for a graphic read off a phone stream. */
+/* The callsign's size: the tower's small step is under the ~14px floor here. */
 .leaderboard-places {
   margin-left: 0.5em;
 }
-
 
 }

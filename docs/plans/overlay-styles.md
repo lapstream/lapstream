@@ -95,7 +95,7 @@ is why phase 5 moves them into CSS.
 
 ## Phases
 
-1. **Comments.** Cut the history, fix the stale and orphaned comments, keep reasoning worth
+1. **Comments.** *Done.* Cut the history, fix the stale and orphaned comments, keep reasoning worth
    keeping in `docs/overlays.md` rather than the CSS. Delete the empty and duplicate rules.
 2. **Names.** One prefix: `--ov-` for tokens and `ov-` for primitives; each widget's classes
    are BEM under its own block, named as its file is (`track-bar__`, `pilot-tile__laps`,

@@ -2,17 +2,13 @@
 
    Every pilot placed by event position across and consistency up, split into quadrants at
    the field's own median. A long-slot board: end of qualifying, a break, the screens
-   around the site. See the widget for why it is not a staging graphic.
-
-   Every colour is a token from tokens.css. Nothing here picks one. */
+   around the site. */
 
 @layer overlays.widgets.components {
 
 /* ==========================================================================
-   The board.
-
-   Full canvas, in the same 56px gutters as the leaderboard, the recap and the lineups,
-   with the header on the show's brand band and the foot clear of the sponsor row.
+   The board: full canvas, in the between-heats boards' 56px gutters, header on the brand
+   band, foot clear of the sponsor row.
    ========================================================================== */
 .form-chart {
   position: absolute;
@@ -27,14 +23,9 @@
   user-select: none;
 
   --form-gutter: 56px;
-  /* The plot box, and the ONE place its size is stated in CSS. FormChartWidget pins the
-     same two numbers because it has to place labels before the browser lays anything out;
-     if these change, change them there too. The width is the canvas less both gutters and
-     the axis column (1920 - 112 - 88); the height is what the band and the foot leave.
-
-     The axis column is the tick text plus its gap and no more. It was 264px, which was
-     nearly two hundred pixels of nothing between the rotated title and the numbers, and
-     the plot paid for all of it. */
+  /* The plot box. FormChartWidget pins the same two numbers (PLOT_W, PLOT_H) to place
+     labels before layout: change one, change both. The width is the canvas less both
+     gutters and the axis column (1920 - 112 - 88). */
   --form-plot-w: 1720px;
   --form-plot-h: 680px;
   --form-axis-w: 88px;
@@ -49,8 +40,7 @@
   position: relative;
 }
 
-/* Rotated rather than stacked as letters: at this size a vertical word costs the axis
-   column 40px it does not have, and a rotated label is what a reader expects on a y axis. */
+/* Rotated, as a reader expects on a y axis: stacked letters would cost the column 40px. */
 .form-chart__y-title {
   position: absolute;
   left: 0;
@@ -70,8 +60,7 @@
   gap: 0;
 }
 
-/* The tick column. Its width is part of the plot's own width above -- the plot is the
-   canvas minus the gutters minus this. */
+/* The tick column: part of the plot width sum above. */
 .form-chart__y-axis {
   position: relative;
   width: var(--form-axis-w);
@@ -86,8 +75,7 @@
   color: var(--ov-text-dim);
 }
 
-/* The plot itself. Dots and labels are positioned as percentages of this box, which is
-   why the box may not size itself to its content. */
+/* Dots and labels are placed as percentages of this box, so it must not size to content. */
 .form-chart__plot {
   position: relative;
   width: var(--form-plot-w);
@@ -107,8 +95,8 @@
   opacity: 0.55;
 }
 
-/* The two dividers. Heavier than a gridline and dashed, because they are not a scale --
-   they are the statement the chart is making about where this field splits. */
+/* The dividers: heavier than a gridline and dashed, as they are the chart's statement
+   about where the field splits, not a scale. */
 .form-chart__split {
   position: absolute;
   background: transparent;
@@ -128,11 +116,8 @@
   border-top: 2px dashed var(--ov-border-strong);
 }
 
-/* Quadrant captions, in the corners of the quadrants they name.
-
-   This is the graphic's whole reason for existing in a form a viewer can read in a few
-   seconds: a scatter with bare axes asks them to work out what the top left means. Dim and
-   uppercase so they sit behind the dots rather than competing with them. */
+/* Quadrant captions, which make the scatter readable in seconds. Dim and uppercase, behind
+   the dots. */
 .form-chart__quadrant {
   position: absolute;
   font-size: var(--ov-text-large);
@@ -144,22 +129,16 @@
   pointer-events: none;
 }
 
-/* In the CORNERS of the box, not against the dividing lines. Set beside the lines they
-   name the quadrant of, the captions landed in the middle of the plot -- which is where
-   the field is densest -- and ran through the dots and codes they were meant to explain.
-   The corners are the emptiest part of any scatter and are unambiguous: the top-left
-   corner is in the top-left quadrant whatever the median turns out to be. */
+/* In the box's corners, the emptiest part of a scatter, rather than beside the dividers,
+   where the field is densest. */
 .form-chart__quadrant--tl { left: 18px; top: 14px; }
 .form-chart__quadrant--tr { right: 18px; top: 14px; }
 .form-chart__quadrant--bl { left: 18px; bottom: 14px; }
 .form-chart__quadrant--br { right: 18px; bottom: 14px; }
 
-/* One pilot. Sized by laps flown and coloured by event position -- see the widget -- and
-   drawn from its centre, so the dot sits ON its coordinates rather than beside them.
-
-   The ramp is the lineup board's, validated as a set against this surface (see
-   tokens.css). Nothing here rests on colour alone: the dot's rank is already its distance
-   across the box, and the ramp only says the same thing faster. */
+/* One pilot, sized by laps flown and coloured by event position (see the widget), drawn
+   from its centre. The ramp is the lineup board's; nothing rests on colour alone, since
+   rank is already the distance across. */
 .form-chart__dot {
   position: absolute;
   width: calc(var(--dot-r) * 2);
@@ -168,22 +147,19 @@
   margin-top: calc(var(--dot-r) * -1);
   border-radius: 50%;
   background: var(--dot-color, var(--ov-text));
-  /* A ring of the plot's own surface, so two dots that land on top of each other still
-     read as two. */
+  /* A ring of the plot's surface, so two overlapping dots still read as two. */
   box-shadow: 0 0 0 3px var(--ov-surface-1);
 }
 
-/* Hollow for a pilot whose figure rests on too few laps to mean much yet. A ring rather
-   than a faded dot: fading reads as "less important pilot", where the truth is a figure
-   the event has not yet earned. */
+/* Hollow for a figure resting on too few laps. Not faded, which would read as a less
+   important pilot. */
 .form-chart__dot--thin {
   background: transparent;
   border: 2px solid var(--dot-color, var(--ov-text-dim));
 }
 
-/* The callsign code beside the dot. Placed by the widget into whichever slot was free --
-   the box here must match LABEL_W/LABEL_H there, or two codes it believes are apart will
-   overlap on screen. */
+/* The callsign beside the dot, placed by the widget in a free slot. Must match LABEL_W and
+   LABEL_H there, or codes it believes are apart overlap. */
 .form-chart__code {
   position: absolute;
   width: 46px;
@@ -197,9 +173,8 @@
   pointer-events: none;
 }
 
-/* P1 at the left, the field's last place at the right, and what the axis is in between.
-   Three cells rather than a tick per pilot: a tick every position would be thirty labels
-   nobody reads, and the two ends plus the name are the whole scale anyone needs here. */
+/* P1 at the left, last at the right, the axis name between: a tick per position would be
+   thirty labels nobody reads. */
 .form-chart__x-axis {
   display: flex;
   justify-content: space-between;
@@ -216,10 +191,8 @@
   text-transform: uppercase;
 }
 
-/* What the chart is built on: the definition of the figure, how much of the field is on
-   it, and what a hollow dot means. The method line is the fix for the fault this whole
-   figure had -- it was drawn for a whole event with nothing on screen saying what it
-   counted. */
+/* What the chart is built on: the figure's definition, how much of the field is on it, and
+   what a hollow dot means. */
 .form-chart__foot {
   flex: 0 0 auto;
   display: flex;

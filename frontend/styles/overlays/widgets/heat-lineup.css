@@ -1,31 +1,21 @@
-/* Lineup boards -- components/overlays/lineupBoard.jsx
-   Rendered by both HeatLineupWidget ("On the line") and NextHeatLineupWidget ("Up next"),
-   which share every card and the whole layout. They differ only in which heat they name
-   and where that answer comes from, so there is one stylesheet rather than two that would
-   drift apart the first time either was touched. */
+/* Lineup boards -- components/overlays/lineupBoard.jsx, drawn by both HeatLineupWidget
+   ("On the line") and NextHeatLineupWidget ("Up next"), which differ only in which heat
+   they name. */
 
 @layer overlays.widgets.components {
 
 /* ==========================================================================
    Who is about to fly, as a full 1920x1080 board for the staging gap.
 
-   REFLOWS, unlike the pilot grid and the recap board. Those two are pinned because
-   something behind them is pinned -- a video wall, a fixed hero slot. This one sits
-   over a holding shot, so nothing outside it cares where a card lands, and a heat of
-   five drawn into six slots would show a hole that reads as a missing pilot.
-
-   `--cards` is the one number the layout follows: the widget sets it from the field
-   size and the card width, gutter and cutout height all come off it.
-
-   Every colour is a token from tokens.css. Nothing here picks one.
+   It reflows, unlike the pilot grid and the recap: nothing behind it is pinned, and a heat
+   of five in six slots would show a hole that reads as a missing pilot. The widget sets
+   `--lineup-cards` from the field size, and the rest follows from it.
    ========================================================================== */
 .lineup {
   display: flex;
   flex-direction: column;
-  /* Size comes from the scene layer's `canvas` behaviour -- the full 1920x1080. As on
-     the recap board there is NO ground of its own: the header and the field carry their
-     own surfaces, so a composite scene can make those translucent and show the shot
-     behind, which a slab painted here would cover for good. */
+  /* No ground of its own: the header and field carry their surfaces, so a composite scene
+     can show the shot behind. */
   background: transparent;
   color: var(--ov-text);
   font-family: var(--ov-font);
@@ -41,50 +31,23 @@
   --lineup-cellgap: 10px;
   --lineup-name: 28px;
   --lineup-stat: 18px;
-  /* The badge's "Overall". 12px at six pilots, the package's smallest text; it grows
-     with the card below. */
+  /* The badge's "Overall"; grows with the card. */
   --lineup-label: 12px;
-  /* The consistency chart: how tall the bars stand, what separates them, and the size of
-     the counts under them. Short on purpose -- it is a shape, not a graph, and the plate
-     it sits on is paid for out of the cutout above it. The counts hold the 14px floor at
-     every field size for the same reason the stat labels do. */
+  /* The consistency chart: short on purpose, a shape rather than a graph, paid for out of
+     the cutout above it. The counts hold 14px at every field size. */
   --lineup-band-h: 30px;
   --lineup-band-gap: 3px;
   --lineup-band-num: 14px;
 }
 
-/* Fewer pilots frees width, and the whole card takes it -- a bigger cutout, a roomier
-   plinth, and type that grows with the space rather than sitting in the middle of it.
-   The steps are stated per field size instead of computed: a heat is three to six pilots,
-   so this is a handful of values, and each one is a layout somebody can look at rather
-   than the output of an expression nobody can picture.
+/* Fewer pilots, wider cards: 278px at six, 570px at three, so the type, padding and gaps
+   step up with them. One set can't fit both ends, and a race time ("1:35.916") three
+   across is what binds. Stated per field size rather than computed, so each is a layout
+   someone can look at.
 
-   The type scales because the card width does not merely get NICER with a smaller field,
-   it changes by a factor of two -- 278px across at six pilots, 570px at three. One fixed
-   set of paddings and gaps therefore cannot be right at both ends: sized for six it looks
-   starved at three (which is what it did), and sized for three it overflows at six. The
-   figures are the binding constraint, because a race time is eight characters wide
-   ("1:35.916") and three of them sit side by side on every card. */
-/* The cutout heights below were RE-CUT when the stat block became four stacked rows.
-
-   The plate went from 142px to about 280, and the card is bottom-aligned, so every pixel
-   the plate gains the cutout has to give back or the card runs off the top of the field.
-   That inverts the old rule here: a smaller field used to mean a bigger cutout, but a
-   smaller field also sets its type larger, so its plate is TALLER and its cutout has to be
-   shorter. The numbers below are what fits, measured, not what scales.
-
-   Original note, still true of the width steps: */
-/* The cutout heights below all grew when the sponsor row took the foot of the canvas.
-   That sounds backwards and is not: the field used to CENTRE through the band the row now
-   occupies, so a third of its height was slack nobody could use and the pilots were drawn
-   at half the size the frame could carry. Reserving the band gave the layout an honest
-   number to centre in, and these spend it on the faces -- which is what the board is for.
-   Each still leaves ~70-90px of air above and below the cards. */
-/* And RE-CUT again when the consistency figure became the band chart. The chart is three
-   strips where the figure was one row, so the plate gained ~50px at six pilots and more at
-   the larger type steps; the cutouts give back exactly that. The heights below are
-   measured, not scaled -- see the check in e2e/heatLineup.spec.js, which is what says a
-   card still fits the field. */
+   The cutout heights are measured, not scaled: the plate's height grows with its type, and
+   the card is bottom-aligned, so a smaller field has a taller plate and a shorter cutout.
+   e2e/heatLineup.spec.js checks a card still fits the field. */
 .lineup[data-count="6"] { --lineup-cards: 6; --lineup-cut: 292px; }
 .lineup[data-count="5"] {
   --lineup-cards: 5; --lineup-cut: 302px; --lineup-gap: 32px;
@@ -117,27 +80,19 @@
   --lineup-band-h: 44px; --lineup-band-gap: 7px; --lineup-band-num: 19px;
 }
 
-/* Beyond six the row would give each card less width than a callsign needs, so the
-   field wraps to two rows and the cutouts come down to fit both. A heat this size is
-   not the norm, but a source that sends one should not produce an unreadable board. */
-/* Measured: the chart's strip is 96px where the row it replaced was 35, so the cutout gives
-   back 61px. Two rows of these cards do not fit the field and did not before the chart
-   either -- eight pilots overflow the canvas by ~150px at any cutout height that still
-   leaves a head. This keeps the wrapped board exactly where it already was rather than
-   spending the fix for that here; a heat this size is not a heat, it is a source misbehaving. */
+/* Beyond six the cards would be narrower than a callsign, so the field wraps to two rows
+   and the cutouts shrink. Eight pilots still overflow the canvas by ~150px at any cutout
+   that leaves a head; a heat that size is a source misbehaving. */
 .lineup[data-wrapped="1"] {
   --lineup-cards: 4;
   --lineup-cut: 155px;
 }
 
 /* ----- Header ------------------------------------------------------------ */
-/* `.ov-board-head` (primitives.css), with a third line: what the board is, which heat,
-   then the round and distance. It spans the full canvas, so it takes the board's gutter
-   on the right; pushed to that edge, a long custom label -- "Bracket (Losers) 2-2" -- has
-   the whole band between it and the title block to use.
-
-   No rule under it: these boards sit over photographs with their own fade baked in, and a
-   line drawn across one competes with the scene's keyline. */
+/* `.ov-board-head` (primitives.css) with a third line: the board, the heat, then the round
+   and distance. It takes the board's gutter on the right, so a long label ("Bracket
+   (Losers) 2-2") has the whole band to the title block. No rule under it: it would compete
+   with the keyline. */
 .lineup-head {
   padding-right: var(--lineup-gutter);
 }
@@ -158,26 +113,19 @@
   align-content: center;
   justify-content: center;
   gap: var(--lineup-gap);
-  /* The foot of the canvas belongs to the sponsor row on the scenes that carry one, and
-     the cards have to centre in what is LEFT rather than in the whole frame. Centring in
-     the whole frame is what put ~250px of dead sky above the heads and dropped the
-     plates to within 130px of the sponsor logos: the layout was averaging over a band
-     that was already spoken for. `--scene-sponsor-reserve` is 0 when there is no row, so
-     this is the same rule with or without it. */
+  /* Centred in what the sponsor row leaves (`--scene-sponsor-reserve`, 0 without one), not
+     the whole frame. */
   padding: 40px var(--lineup-gutter) calc(var(--scene-sponsor-reserve, 0px) + 48px);
-  /* Transparent for the same reason as the head above. The pilot PLATES keep their fill --
-     a callsign has to stay readable wherever it lands on the image -- so the cards still
-     read as cards; it is only the sheet behind them that goes. */
+  /* Transparent like the head; the plates keep their fill, so a callsign stays readable
+     wherever it lands on the image. */
   background: transparent;
   min-height: 0;
 }
 
 /* ----- What a bracket race decides ---------------------------------------- */
-/* The next-up board's band across the field, just above the heads: where each place goes,
-   or how a final is won. A row of its own in the field, so it centres with the cards rather
-   than floating in the space above them; pulled down to sit a short gap over the cutouts.
-   Each way is a chip on the plates' surface, readable over any photograph, and coloured as
-   the bracket graphic marks the same outcome: through green, a drop amber, out dim. */
+/* The next-up board's band above the heads: where each place goes, or how a final is won.
+   A row of the field, so it centres with the cards. Coloured as the bracket marks the same
+   outcome: through green, a drop amber, out dim. */
 .lineup-stakes {
   flex: 0 0 100%;
   display: flex;
@@ -231,20 +179,15 @@
 .lineup-stakes__to[data-outcome="out"] { color: var(--ov-text-dim); }
 
 /* ----- One pilot --------------------------------------------------------- */
-/* Cutout above, plate below. The card is bottom-aligned in the field so every plate
-   sits on the same line whatever height the cutouts come out at -- heads vary, plinths
-   must not. */
+/* Cutout above, plate below, bottom-aligned so every plate sits on one line whatever
+   height the heads come out at. */
 .lineup-card {
   display: flex;
   flex-direction: column;
   align-items: center;
-  /* One number decides the width: the row's share of the canvas minus its gutters and
-     gaps. Cards therefore stay the same width as each other however many there are,
-     which is what stops the last card in an odd field looking stretched.
-
-     The 1px is not a fudge for a wrong sum -- the sum is exact, and that is the problem.
-     Cards that fill their track to the last pixel wrap the moment a browser rounds a
-     fractional width up, which is what put the fourth card of four on a second row. */
+  /* The row's share of the canvas, so every card is the same width. The 1px is not a
+     fudge: cards that fill their track exactly wrap when the browser rounds a fractional
+     width up. */
   width: calc(
     (1920px - (var(--lineup-gutter) * 2) - (var(--lineup-gap) * (var(--lineup-cards) - 1)))
       / var(--lineup-cards) - 1px
@@ -252,9 +195,7 @@
   min-width: 0;
 }
 
-/* Fixed height so the plates align even when a headshot is missing entirely -- the
-   image hides on error and this box holds its place, rather than the card jumping up
-   and breaking the row. */
+/* A fixed height, so the plates still align when a headshot is missing. */
 .lineup-card__cut {
   height: var(--lineup-cut);
   width: 100%;
@@ -310,25 +251,8 @@
 }
 
 /* ----- Form -------------------------------------------------------------- */
-/* Three figures in a row, each under its own label. Every cell renders whether or not
-   the pilot has a figure for it -- see FormBlock: the first heat of an event has a
-   whole field with no form, and a block that appeared later would resize a board that
-   is already keyed into a scene.
-
-   space-around, not center: the three cells are different widths ("P21" against
-   "1:00.193"), so centring packs them into a huddle in the middle of the plinth with the
-   slack pushed out to the edges. Distributing it puts the space between the figures, which
-   is where it is doing the reading work. */
-/* The pilot's event standing, on a badge rather than in the grid below.
-
-   It used to be one of three cells sharing a row with the scoring window and the best lap,
-   which made the most important number on the card an equal of the two figures that
-   explain it. This is the recap board's treatment of the same figure -- accent block,
-   figure, quiet label -- at the size a lineup card can carry.
-
-   Full-width and centred so it reads as the card's headline under the callsign, and so a
-   pilot with no standing yet simply leaves the space rather than leaving a hole in a row.
-   The component renders nothing at all until they have flown. */
+/* The pilot's event standing, as a badge under the callsign: the card's headline. Renders
+   nothing until the pilot has flown. */
 .lineup-rank {
   display: flex;
   align-items: baseline;
@@ -338,17 +262,13 @@
   margin-top: 6px;
   padding: 4px 10px;
   border-radius: 3px;
-  /* The show's amber -- the same colour as the keyline round every scene and the title
-     sponsor's own plate. It was the green this package uses for a personal best, which was
-     borrowed rather than meant: a standing is not a best, and with the movement chip beside
-     it now using green for a place GAINED the two were saying different things in the same
-     colour. Dark text on the amber is 10.2:1. */
+  /* The show's accent, as the keyline. Not green: green means a personal best, and a place
+     gained. Dark text on it is 10.2:1. */
   background: var(--frame-color);
   color: var(--ov-text-on-light);
 }
 
-/* Holds its height and paints nothing. `visibility` rather than `display` on purpose --
-   the whole point is that the box stays and the ink goes. */
+/* Keeps its height and paints nothing: `visibility`, not `display`. */
 .lineup-rank--empty {
   visibility: hidden;
 }
@@ -367,14 +287,8 @@
   opacity: 0.75;
 }
 
-/* Four figures stacked as rows, then the consistency chart.
-
-   Label left, figure right, one per line, with a meter under the one that means something
-   compared. Stacked, the labels align down one edge and the figures down the other, so the
-   card reads as one column of numbers -- and it spends the vertical space the board had
-   going spare, which was the point of adding these. A row of four across a 335px card
-   clipped an eight-character race time; a 2x2 grid fixed that but still made the eye hunt
-   in two directions. */
+/* Four figures stacked as rows, then the consistency chart: labels down one edge, figures
+   down the other, so the card reads as one column of numbers. */
 .lineup-form {
   display: flex;
   flex-direction: column;
@@ -394,14 +308,8 @@
 }
 
 /* The meter spans the whole row, under both the label and the figure. */
-/* Thick enough to be a graphic rather than a rule. At 4px these read as underlines and the
-   eye skips them; at 9px they are the first thing you see on the lower half of the card,
-   which is the point of drawing a figure instead of only printing it.
-
-   The value stays OUTSIDE the bar, on the row above. Set inside it, the text has to survive
-   both the filled and the empty end of the track -- which means a colour that fights one of
-   them, or a shadow -- and it moves as the bar fills. Above it, it is always legible and
-   always in the same place. */
+/* 9px, so they read as a graphic rather than an underline. The value stays on the row
+   above, outside the bar, where it is always legible and never moves. */
 .lineup-form__bar {
   grid-column: 1 / -1;
   height: 9px;
@@ -416,8 +324,7 @@
   visibility: hidden;
 }
 
-/* Filled in the pilot's own colour, which is already the card's accent -- so the bars read
-   as belonging to this pilot rather than as a fifth palette on the board. */
+/* In the pilot's own colour, already the card's accent, so there is no fifth palette. */
 .lineup-form__bar-fill {
   display: block;
   height: 100%;
@@ -426,48 +333,33 @@
 }
 
 /* ----- Consistency, as a distribution -------------------------------------- */
-/* Ten bands of the pilot's laps against their own best -- worst on the left, within 5% on
-   the right -- with the count under each and the axis named at its ends.
-
-   It replaced a single percentage and a bar. The figure discriminated well and explained
-   nothing: the 10% band it counted was never stated anywhere on screen, so a viewer had a
-   number with no unit, and a pilot flying every lap 12% off their best scored zero.
-
-   Three stacked strips, not a grid: the bars, the counts and the captions all divide the
-   same width into the same ten columns, and stacking them keeps each one a row the eye
-   reads across rather than a column it has to track down. The counts sit OUTSIDE the bars
-   for the reason the stat meters above keep their figures outside -- a number set inside a
-   bar has to survive both ends of it, and moves as the bar grows.
-
-   Overrides the row's two-column grid rather than joining it: nothing here is a
-   label/figure pair. */
+/* Ten bands of the pilot's laps against their own best, worst on the left, with a count
+   under each and the axis named at its ends. Three stacked strips sharing ten columns. The
+   counts sit outside the bars, as the meters' figures do. Not a label/figure pair, so it
+   overrides the row's two-column grid. */
 .lineup-bands {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  /* Overrides the row's `baseline`, which is right for a label beside a figure and wrong
-     here: on a column flex the cross axis is the WIDTH, so baseline alignment shrank all
-     three strips to the width of their own text -- a 27px chart on a 249px plate. */
+  /* Not the row's `baseline`: on a column flex that shrinks the strips to their text. */
   align-items: stretch;
 }
 
-/* Holds its height and paints nothing, for a pilot with fewer than three laps. Same rule
-   as the meters and the standing badge: the cards bottom-align, so anything that collapsed
-   would lift this card's cutout out of the row of heads. */
+/* Keeps its height and paints nothing, for a pilot with fewer than three laps: a card that
+   collapsed would lift its cutout out of the row of heads. */
 .lineup-bands--empty {
   visibility: hidden;
 }
 
-/* Bars grow from a shared floor, which is what makes ten of them a distribution rather
-   than ten unrelated meters. `align-items: end` is load-bearing. */
+/* Bars grow from a shared floor, which makes ten of them a distribution: `align-items: end`
+   is load-bearing. */
 .lineup-bands__chart {
   display: grid;
   grid-template-columns: repeat(10, 1fr);
   align-items: end;
   gap: var(--lineup-band-gap);
   height: var(--lineup-band-h);
-  /* The axis. Without it an empty band on the end of the row has nothing to sit on and
-     the chart looks cropped rather than empty. */
+  /* The axis: without it an empty end band makes the chart look cropped. */
   border-bottom: 1px solid var(--ov-border);
 }
 
@@ -478,10 +370,8 @@
   min-width: 0;
 }
 
-/* Rounded at the top only: the foot of every bar belongs to the axis, and a radius there
-   would lift it off the line. `min-height` keeps an EMPTY band visible as a stub of its
-   own colour -- the ramp is what tells a viewer which end is which, and a gap in it reads
-   as a rendering fault rather than as a band nobody landed in. */
+/* Rounded at the top only, so the foot sits on the axis. `min-height` shows an empty band as
+   a stub of its colour: the ramp says which end is which, and a gap reads as a fault. */
 .lineup-bands__bar {
   width: 100%;
   min-height: 3px;
@@ -489,9 +379,7 @@
   background: var(--band-color, var(--ov-surface-3));
 }
 
-/* The ramp, worst to best. Assigned by position rather than by a value the component
-   passes in: the bands are a fixed scale in a fixed order, so the colour is a property of
-   the column, not of the pilot's data. */
+/* The ramp, worst to best, by column: a fixed scale, not the pilot's data. */
 .lineup-bands__band:nth-child(1) .lineup-bands__bar { background: var(--consistency-band-1); }
 .lineup-bands__band:nth-child(2) .lineup-bands__bar { background: var(--consistency-band-2); }
 .lineup-bands__band:nth-child(3) .lineup-bands__bar { background: var(--consistency-band-3); }
@@ -503,12 +391,8 @@
 .lineup-bands__band:nth-child(9) .lineup-bands__bar { background: var(--consistency-band-9); }
 .lineup-bands__band:nth-child(10) .lineup-bands__bar { background: var(--consistency-band-10); }
 
-/* Same ten columns as the chart, so a count sits under its own bar at every field size.
-
-   `min-height` because an empty band prints nothing rather than a zero: with every band
-   empty -- a pilot with no history, or the placeholder board -- the whole row has no text
-   in it and a grid row of empty spans is 0px tall. That made a card 21px shorter than its
-   neighbour, and the cards bottom-align, so its cutout lifted out of the row of heads. */
+/* Ten columns like the chart. `min-height`, because an empty band prints nothing, and a row
+   of empty spans is 0px tall, which lifts the card out of line. */
 .lineup-bands__counts {
   display: grid;
   grid-template-columns: repeat(10, 1fr);
@@ -524,9 +408,7 @@
   min-width: 0;
 }
 
-/* What the axis means, at its two ends -- the thing the percentage never said out loud.
-   Sized on `--lineup-label`, the same step as the standing badge's "Overall", because it
-   is the same kind of line: a caption on a figure, not a figure. */
+/* The axis's meaning at its two ends, at the badge's caption size. */
 .lineup-bands__scale {
   display: flex;
   justify-content: space-between;
@@ -544,14 +426,8 @@
   text-align: right;
 }
 
-/* 14px at every field size, not the `--lineup-label` step (12-14px). Below 14px these
-   stopped being readable when the board was checked on small screens, and they are what
-   tells a viewer which figure is which. `--lineup-label` still sizes the badge's
-   "Overall", which scales with the card.
-
-   Tracking is dropped as the label shrinks. At 11px the wide setting is what pushes
-   "BEST LAP" past its cell and into the figure beside it, and the letterspacing is doing
-   nothing legible at that size anyway. */
+/* 14px at every field size: below it these stop being readable on a small screen. Tracking
+   drops at the smaller sizes, or "BEST LAP" runs into the figure beside it. */
 .lineup-form__label {
   font-size: 14px;
   letter-spacing: var(--ov-track-normal);

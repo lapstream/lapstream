@@ -2,23 +2,14 @@
 
 @layer overlays.widgets.components {
 
-/* ---------------------------------------------------------------------------
-   Track bar overlay (/overlay/solo/track-bar)
-
-   The race unrolled into one segment per lap, markers moving left to right.
-   Marker `left` and `opacity` are written directly by a requestAnimationFrame
-   loop, so nothing here may transition either property -- a CSS transition on
-   top of the loop's own easing fights it and produces visible lag.
-   --------------------------------------------------------------------------- */
+/* The race unrolled into one segment per lap, markers moving left to right. A
+   requestAnimationFrame loop writes each marker's `left` and `opacity`, so nothing here
+   may transition either: a transition fights the loop's own easing. */
 .trackbar {
   position: relative;
   width: 100%;
-  /* A RESERVATION, not a content requirement. The bar's own content is about 160px --
-     the rail with a row of badges above and below it -- and the rest is air, so that on
-     its own full-frame source the graphic is not crammed against its edges.
-     A scene that has less room can say so: the pilot grid's top strip has the 162px
-     header band to work with and sets this to the band's height, which the content still
-     fits inside. */
+  /* A reservation, not what the content needs (about 160px): air on its own full-frame
+     source. A scene with less room sets it, as the pilot grid's strip does. */
   min-height: var(--trackbar-min-h, 210px);
   display: flex;
   align-items: center;
@@ -37,8 +28,8 @@
   box-sizing: border-box;
 }
 
-/* The rail itself. Markers are positioned against this, so its padding above
-   defines the usable width and both ends line up with START and FINISH. */
+/* The rail. Markers are positioned against it, so its padding sets the usable width and
+   both ends line up with START and FINISH. */
 .trackbar__track {
   position: relative;
   height: 6px;
@@ -56,9 +47,8 @@
   pointer-events: none;
 }
 
-/* Kept short and the label tucked close beneath it, because badges now hang BELOW the
-   rail as well as above and the lower row has to clear this without being pushed so far
-   down that it stops reading as attached to the line. */
+/* Short, with the label close under it, so the row of badges below the rail clears it and
+   still reads as attached to the line. */
 .trackbar__lapline-tick {
   width: 2px;
   height: 12px;
@@ -74,17 +64,11 @@
   white-space: nowrap;
 }
 
-/* The badge sits above the rail on a short stalk, and the stalk's lower end is the
-   pilot's actual position. Translating by -100% puts the marker's bottom edge on the
-   rail centre; the few px added back let the stalk cross the rail rather than stop
-   dead on it.
-
-   `left` is set per frame by the animation loop. Do not add a transition. */
+/* The badge on a stalk above the rail; the stalk's foot is the pilot's position, crossing
+   the rail rather than stopping on it. `left` is set per frame: no transition. */
 .trackbar__marker {
-  /* Ring and stalk both paint from this. Derived from the inline `--pilot-color`
-     rather than set inline itself, so the `--stale` rule below -- same specificity,
-     later in the file -- can redefine it. An inline custom property would outrank any
-     class rule and leave a ghosted marker at full colour. */
+  /* Ring and stalk paint from this. Derived from the inline `--pilot-color` rather than set
+     inline, so the `--stale` rule below can redefine it. */
   --marker-color: var(--pilot-color, #64748b);
   position: absolute;
   /* Roster order (`--stack`), so overlapping markers keep a steady order as places change. */
@@ -98,23 +82,16 @@
   will-change: left;
 }
 
-/* Mirrored below the rail. Alternating sides by roster index roughly halves how often
-   badges collide, for the cost of one class -- two pilots at the same point on track can
-   only hide each other if they happen to sit on the same side.
-   `column-reverse` puts the stalk above the badge without reordering the markup, and the
-   translate anchors the marker's TOP edge to the rail instead of its bottom. */
+/* Mirrored below the rail, alternating by roster index, which roughly halves collisions.
+   `column-reverse` puts the stalk above the badge without reordering the markup. */
 .trackbar__marker--below {
   flex-direction: column-reverse;
   transform: translate(-50%, -5px);
 }
 
-/* Opaque by design. Markers overlap whenever pilots are close, and a see-through badge
-   lets one pilot's code read through another's -- unreadable exactly when the racing is
-   most interesting. A solid fill means the marker in front simply occludes the one
-   behind, and roster order keeps that stacking stable rather than flickering.
-
-   A pill rather than a fixed circle: `min-width` equal to the height renders a 3-letter
-   code as a circle, and a full name (?name=1) widens it instead of overflowing. */
+/* Opaque: markers overlap when pilots are close, and a see-through badge lets one code read
+   through another. Roster order keeps the stacking steady. A pill, so a full name (?name=1)
+   widens it and a 3-letter code is a circle. */
 .trackbar__badge {
   display: flex;
   align-items: center;
@@ -133,24 +110,14 @@
   letter-spacing: var(--ov-track-wide);
   line-height: 1;
   white-space: nowrap;
-  /* Hard 1px light ring (no blur) plus a soft drop shadow. The ring is edge definition,
-     not a glow: it separates the badge from bright video behind it, where a dark drop
-     shadow alone disappears. Keep it subtle -- it is a separator, not decoration. */
+  /* A hard 1px light ring for an edge over bright video, where a dark shadow alone
+     disappears. A separator, not a glow. */
   box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.22), 0 2px 8px rgba(0, 0, 0, 0.55);
 }
 
 /* A pilot not racing as far as the graphic can tell: not away yet, past 1.5x their estimate
-   with no crossing (crashed, landed, or not being detected), or waiting at the line for the
-   timing to confirm a crossing. To a viewer these read the same.
-
-   Stacked behind every racing marker: a ghosted pilot occluding a racing one is the wrong
-   way round, and it happens easily because a stalled marker parks while others fly past.
-
-   Signalled by DESATURATING, never by fading. Reducing opacity would make the badge fill
-   translucent and let whatever is behind it read straight through -- which is the exact
-   problem the opaque fill exists to prevent, and it bites hardest when a stalled pilot is
-   parked among moving ones. Redefining the colour variable recolours the ring and the
-   stalk together; the fill stays solid. */
+   with no crossing, or waiting for timing to confirm one. Behind every racing marker.
+   Desaturated, never faded: a faded badge lets what's behind read through it. */
 .trackbar__marker--stale {
   --marker-color: var(--ov-neutral);
   z-index: var(--stack, 0);
@@ -170,23 +137,19 @@
   border-width: 2px;
 }
 
-/* Anchors the badge to the rail, so a marker reads as a point on the line rather than
-   as a disc floating above it. Coloured to match the badge ring. */
+/* Anchors the badge to the rail, in the ring's colour. */
 .trackbar__stalk {
   background: var(--marker-color, #64748b);
   width: 4px;
-  /* Long enough that a badge below the rail clears the lap line label beneath it (tick 12px
-     + label ~11px). Both sides use the same length so the two rows sit symmetrically. */
+  /* Clears the lap-line label below (tick 12px + label ~11px); the same on both sides. */
   height: 30px;
   border-radius: 2px;
-  /* Same reasoning as the badge ring, inverted: the stalk is a light colour on a dark
-     rail, so it needs a dark edge to stay defined when the overlay sits over bright
-     video. */
+  /* A dark edge, so the light stalk holds over bright video. */
   box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.4);
 }
 
-/* Debug readout (?debug=1): rendered position and the estimate driving it. Hangs on the
-   outer side of whichever row its marker is on, so it never lands on the rail. */
+/* Debug readout (?debug=1): rendered position and the estimate driving it, on the outer
+   side of its marker's row, off the rail. */
 .trackbar__debug {
   position: absolute;
   bottom: 100%;
@@ -234,14 +197,13 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Debug readout for a marker below the rail: flipped to hang beneath its badge. The
-   selector has to come after `.trackbar__debug` to win on equal specificity. */
+/* Flipped under the badge for a marker below the rail. After `.trackbar__debug`, which it
+   beats on source order. */
 .trackbar__marker--below .trackbar__debug {
   bottom: auto;
   top: 100%;
   margin-bottom: 0;
   margin-top: 4px;
 }
-
 
 }

@@ -1,39 +1,21 @@
-/* Design tokens. See overlays.css for the layer order. */
+/* Design tokens. Rules for colour and type: docs/overlays.md, "Styling". */
 
 @layer overlays.tokens {
 
 /* ==========================================================================
    CORE SCALE
 
-   The one place a colour is chosen. Everything below this block is an ALIAS -- a
-   widget-facing name pointing at a value picked here -- and nothing in widgets/ or
-   scenes.css may hold a literal colour.
-
-   That rule exists because the old file did not have it. Each graphic arrived with a
-   palette of its own, and the same colour ended up under a new name every time: two
-   tokens held rgba(15,23,42,0.75), three held rgba(15,23,42,0.78), four held
-   rgba(31,37,46,0.85), and eleven separately held #ffffff. Panel borders had drifted to
-   white at 0.08, 0.10 and 0.12 across three widgets -- differences nobody chose. Twelve
-   graphics cannot read as one package while each keeps its own idea of what a surface is.
+   The one place a colour is chosen. Everything below it points here, and nothing in
+   widgets/ or scenes.css may hold a literal colour.
    ========================================================================== */
-/* On `.overlay-root` as well as `:root`, so a token built from another is worked out on
-   the canvas, where the composite skin and a per-event branding sheet change things.
-   Declared on `:root` alone, it is fixed there and neither reaches it. */
+/* On `.overlay-root` as well as `:root`, so a token built from another is worked out on the
+   canvas, where the composite skin and a per-event sheet change its inputs. */
 :root,
 .overlay-root {
   /* ----- Surfaces -------------------------------------------------------
-     OPAQUE by default, which is the significant change here. These graphics were
-     originally translucent so they could be keyed over a video wall; now a scene is
-     consumed wholesale by OBS or shown as a standalone board on a screen around the
-     site, and translucency in that setting is not a design choice but a hazard -- the
-     effective colour of every panel depends on whatever happens to sit behind it, so
-     nothing can be checked for contrast and nothing looks the same twice.
-
-     On a scene keyed over something, the composite skin at the bottom of this file makes
-     the panel and data surfaces translucent. Surfaces 0, 2, 3 and 4 stay solid on every
-     scene: table headers, chips and the pilot grid's tiles are drawn on them, and those
-     have to read over anything. Widgets never opt in or out themselves: they always name
-     the token, and the SCENE decides what it means. */
+     Opaque, so contrast can be checked. The composite skin at the foot of this file makes
+     the panel and data surfaces translucent; widgets always name the token, and the scene
+     decides what it means. */
   --ov-surface-0: #070a11;  /* the scene ground, behind everything */
   /* Channels, so the composite skin can put an alpha on this same colour. rgb() with a
      slash rather than color-mix(): OBS's browser source may predate Chromium 111. */
@@ -43,53 +25,31 @@
   --ov-surface-3: #1c2740;  /* highest -- row highlights, active states */
   --ov-surface-4: #26344f;  /* lightest -- hover, selected, a chip on a raised panel */
 
-  /* A table's body, or anything as dense. The panel colour, but the composite skin leaves
-     it nearly opaque: at a panel's alpha the footage reads through the gaps between thirty
-     lap times, and its edges start to look like part of the graphic. */
+  /* A table's body, or anything as dense. The composite skin leaves it nearly opaque: at a
+     panel's alpha the footage reads through the gaps between thirty lap times. */
   --ov-surface-data: var(--ov-surface-1);
 
   --ov-border: #22304f;
   --ov-border-strong: #33456e;
 
-  /* A neutral mid slate for an avatar whose pilot has neither a team colour nor a
-     frequency to take a channel colour from. Deliberately lighter than any surface: the
-     placeholder figure drawn on it is the theme's darkest navy, and it has to read. */
+  /* An avatar with neither a team colour nor a channel colour. Lighter than any surface,
+     because the placeholder figure drawn on it is the darkest navy. */
   --ov-neutral: #6b7a94;
 
-  /* The largest a circular headshot or team logo may be drawn, anywhere.
-
-     42px is the pilot tile's badge size, and the tile is the densest graphic in the set:
-     if an avatar reads there it reads everywhere, and anything bigger elsewhere makes the
-     same pilot look like two different sizes of important depending on which widget you
-     are looking at. The timing tower and the leaderboard were both drawing 56px, which is
-     where that inconsistency came from.
-
-     Enforced in `.ov-avatar` with min(), not by asking every call site to pass a sensible
-     number -- a cap that depends on being remembered is not a cap. This does NOT apply to
-     the pilot grid's hero cutout, which is a full body shot rather than an avatar and
-     never mounts this primitive. */
+  /* The largest any avatar is drawn: the pilot tile's badge, the densest graphic. Bigger
+     elsewhere makes one pilot look two sizes of important. Enforced in `.ov-avatar`; the
+     pilot grid's hero cutout is not an avatar and doesn't use it. */
   --ov-avatar-max: 42px;
 
   /* ----- Text -----------------------------------------------------------
-     Three steps, and three is the whole scale: full, muted, dim. The old file had eleven
-     tokens all holding #ffffff and four more holding a white alpha, which is not a
-     hierarchy, just a lot of names for two decisions.
-
-     Opaque values rather than white at an alpha. A translucent text colour resolves
-     differently on every surface it lands on, so `--ov-text-muted` was one grey on a
-     panel and another on a table header, and neither could be checked. These are picked
-     against the LIGHTEST surface in the ramp and clear 4.5:1 there, which means they
-     clear it everywhere. */
+     Full, muted, dim. Each clears 4.5:1 on the lightest surface, so on every surface. */
   --ov-text: #ffffff;
   --ov-text-muted: #a8b6cc;
   --ov-text-dim: #9aa9c0;
   --ov-text-on-light: #0b1120;
 
   /* ----- Race result colours --------------------------------------------
-     The one part of the old palette that was already a shared scale rather than a
-     per-widget invention, kept exactly as it was. These are semantic: they mean personal
-     best, event record and ordinary time wherever they appear, so a colour learned on
-     the pilot grid still reads the same on the tower. */
+     Personal best, event record and an ordinary time, meaning the same on every graphic. */
   --theme-personal-best-bg: #37c464;
   --theme-personal-best-text: #000000;
   --theme-record-bg: #a050d6;
@@ -102,24 +62,7 @@
   --ov-positive: #34d399;
   --ov-warning: #fcd34d;
 
-  /* ----- Typography -----------------------------------------------------
-     STATED IN PIXELS, deliberately, and that is a change.
-
-     The old file sized type in both px and rem, for the same things: a small uppercase
-     label turned up at 10px, 11px, 12px, 0.7rem, 0.75rem and 0.875rem across six
-     widgets. Those are not six decisions, they are one decision made six times without
-     reference to the other five -- and the two units hid it, because at the 14px root
-     these graphics use, 0.75rem IS 10.5px. Nobody comparing two widget files could see
-     that they disagreed by half a pixel rather than by design.
-
-     Pixels, because there is nothing here for a relative unit to be relative TO. These
-     are 1920x1080 broadcast graphics scaled as a whole by OBS or by the canvas transform
-     on a site display; there is no user font size to respect and no reflow to survive.
-     A number in this file is the number that goes to air.
-
-     Ten steps, which is a lot for a type scale and few for this much dense data. They
-     come from the sizes already in use, rounded to the nearest sensible step -- so the
-     migration moves most values by a fraction of a pixel and none by more than one. */
+  /* ----- Typography ----------------------------------------------------- */
   --ov-text-micro: 10px;   /* column headers, gap labels -- the smallest legible caps */
   --ov-text-tiny: 11px;    /* secondary labels */
   --ov-text-small: 12px;   /* supporting data */
@@ -131,10 +74,7 @@
   --ov-text-3xl: 28px;     /* stat card headline, ribbon event name */
   --ov-text-4xl: 36px;     /* the largest figure on any graphic */
 
-  /* Four steps, on one principle: the smaller and more uppercase the type, the wider it
-     is tracked. That is why the old twelve values collapse to four without anything
-     looking wrong -- they were all reaching for the same relationship and arriving at it
-     by eye, one widget at a time. */
+  /* Letter-spacing. */
   --ov-track-tight: 0.01em;   /* display type, 22px and up */
   --ov-track-normal: 0.02em;  /* names and body */
   --ov-track-wide: 0.06em;    /* small caps labels */
@@ -144,56 +84,33 @@
   --ov-weight-bold: 700;
   --ov-weight-display: 800;
 
-  /* Inlined verbatim in four separate places before this existed. */
   --ov-font: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
     sans-serif;
 
-  /* ----- Status ----------------------------------------------------------
-     Drawn by the live-data signal and anything else reporting health rather than identity.
-     They come FROM the channel palette rather than being three more colours: a fault
-     indicator has no reason to be a different red from the red channel, and the signal's
-     fault state was #ff0000 straight off the LED table, which was the single most vivid
-     thing on any graphic. */
+  /* ----- Health ----------------------------------------------------------
+     From the channel palette, so a fault is the same red as the red channel. */
   --ov-ok: var(--ov-channel-green);
   --ov-warn: var(--ov-channel-yellow);
   --ov-fault: var(--ov-channel-red);
 
   /* ----- Judging ---------------------------------------------------------
-     A judged race's penalties (docs/ideas/judging-penalties.md): red for one that applies
-     -- laps off, seconds on, a disqualification -- and the under-review flag's caution amber
-     for seconds still to be added at the finish. Dark text on both, as on the personal-best
-     green: white on this red is 3.9:1, the dark text 4.8:1. */
+     Red for a penalty that applies, amber for seconds still to be added at the finish.
+     Dark text on both: white on this red is 3.9:1, the dark text 4.8:1. */
   --ov-penalty: var(--ov-channel-red);
   --ov-penalty-pending: var(--ov-warning);
   --ov-penalty-text: var(--ov-text-on-light);
 
   /* ----- Hairlines and scrims --------------------------------------------
-     The two whites-at-an-alpha that are structural rather than text: a rule between rows,
-     and the faint tint that bands a group. Alpha is right here, unlike for text, because
-     these are meant to take the colour of whatever they lie on. */
+     A rule between rows and the tint that bands a group. Alpha on purpose: these take the
+     colour of whatever they lie on. */
   --ov-hairline: rgba(255, 255, 255, 0.1);
   --ov-hairline-strong: rgba(255, 255, 255, 0.22);
   --ov-scrim: rgba(255, 255, 255, 0.05);
 
   /* ----- Channel accents ------------------------------------------------
-     One colour per video channel band, and a pilot's identity on every graphic when they
-     have no team of their own.
-
-     These are the drawn colours for the eight bands in server/services/channelColor.js,
-     which sends the same hex values. THE TWO LISTS MUST MATCH. The server keeps the raw
-     Betaflight LED value alongside as `ledHex` for reference; nothing draws it. Those raw
-     values are pure primaries picked to be unmistakable on a 5mm diode in daylight, and
-     on this navy they were garish. What matters is the hue, since that is what lets
-     someone match the drone in the air to the row on the tower.
-
-     Chosen by search against two tests, both computed:
-       - every accent clears 3:1 against all five surfaces above
-       - no two are closer than dE 15.7 under normal vision, protanopia, deuteranopia
-         and tritanopia
-     The second test is why they vary in LIGHTNESS as well as hue. Eight hues around the
-     wheel collapse badly under red/green deficiency -- blue and violet in particular land
-     on top of each other -- and lightness is the only axis left that still tells them
-     apart. Re-run scratchpad/optimise.py before changing any of these. */
+     One per video band: a pilot's identity when they have no team. Must match
+     server/services/channelColor.js, and are validated as a set (docs/overlays.md,
+     "Styling"); re-validate before changing one. */
   --ov-channel-white: #ccd6e4;
   --ov-channel-red: #dd4f55;
   --ov-channel-orange: #d4803b;
@@ -203,17 +120,9 @@
   --ov-channel-violet: #b078c4;
   --ov-channel-pink: #d55496;
 
-  /* Pace spread cluster colours.
-
-     One hue per pace group, assigned in this fixed order and never cycled. Stepped for a
-     dark surface and validated as a set against it: every slot clears the 3:1 contrast
-     floor, and each pair of NEIGHBOURING groups clears the colour-blind separation test
-     (worst adjacent pair dE 8.4 under protanopia; re-validated with c6-c8 added for the
-     wider pace ladder, on --ov-surface-1). Neighbours are what matters here
-     because the groups are stacked in pace order behind their own labels -- group 1 and
-     group 5 never meet, and no dot's identity rests on colour alone: it has a band, a
-     label to its right and a legend entry. Do not reorder or extend these without
-     re-validating; the ORDER is the accessibility mechanism, not decoration. */
+  /* Pace groups, in this fixed order and never cycled. Each clears 3:1 on --ov-surface-1
+     and neighbouring groups pass the colour-blind test (worst pair ΔE 8.4, protanopia); the
+     ORDER is what makes that true, so re-validate before reordering or extending. */
   --pace-cluster-c1: #3987e5;
   --pace-cluster-c2: #d95926;
   --pace-cluster-c3: #199e70;
@@ -222,19 +131,11 @@
   --pace-cluster-c6: #008300;
   --pace-cluster-c7: #9085e9;
   --pace-cluster-c8: #e66767;
-  /* Deliberately outside the palette: "no time yet" is not a pace group, and giving it a
-     hue of its own would imply it sits somewhere on the axis. */
+  /* Outside the palette: "no time yet" is not a place on the pace axis. */
   --pace-cluster-none: #64748b;
 
-  /* Consistency band ramp -- the lineup board's lap-spread chart.
-
-     One ordered ramp, worst lap to best, red through amber to green. Unlike the cluster
-     hues above these are NOT identities: the bands are a scale, and neighbouring colours
-     are meant to look alike. Colour is redundant here -- position on the axis already
-     says which band is which, and the count sits under it -- so the ramp only has to read
-     as a direction, which it does under every deficiency because it moves in lightness as
-     well as hue. Anchored on the channel palette's red, yellow and green so the board does
-     not introduce a third set of reds. */
+  /* The lineup board's lap-spread chart, worst lap to best: a scale, not identities, so
+     neighbours are meant to look alike. Anchored on the channel red, yellow and green. */
   --consistency-band-1: #dd4f55;
   --consistency-band-2: #e2664e;
   --consistency-band-3: #e77c47;
@@ -246,21 +147,12 @@
   --consistency-band-9: #8bc482;
   --consistency-band-10: #65c19f;
 
-  /* Stat card accents.
-
-     One hue per card, and the hue IS the card's identity across a scene: a record is
-     always gold, a fight is always red, so an operator cutting between them does not have
-     to read the label to know which is which. Both are stepped for a dark surface and
-     clear 4.5:1 against it, because on these cards the accent carries the number itself
-     rather than decorating something already legible in white. */
+  /* A stat card's hue is its identity: a record is always gold, a fight always red. They
+     clear 4.5:1, because the accent carries the number itself. */
   --stat-record-accent: var(--ov-channel-yellow);
   --stat-battle-accent: var(--ov-channel-red);
-  /* The cards' own surface: the lineup boards' plates as the composite skin draws them,
-     on EVERY scene. Race status, fastest-N and battle-for-N are one graphic wherever they
-     land -- the header strip, the six-pilot bottom bar, the four-pilot rail -- so they
-     cannot take `--ov-surface-1`, which the skin changes from scene to scene. Translucent
-     enough to sit in the shot, opaque enough that a callsign over moving video stays
-     legible. */
+  /* The cards' own surface, the same on every scene: they are one graphic wherever they
+     land, so they can't take `--ov-surface-1`, which the composite skin changes. */
   --stat-card-bg: rgb(var(--ov-surface-1-rgb) / 0.78);
   --stat-card-track: rgba(255, 255, 255, 0.14);
 }
@@ -268,15 +160,7 @@
 /* ==========================================================================
    ALIASES
 
-   Widget-facing names, every one pointing at the core scale above. They are kept
-   because the widget stylesheets and any per-event branding sheet both refer to them by
-   name -- an override that sets --timing-header-bg for one event must keep working.
-
-   What has changed is that they no longer CHOOSE anything: repoint one here and the
-   graphic follows, and there is no longer any way for two of them to drift apart
-   without someone doing it on purpose.
-
-   On `.overlay-root` too, for the reason given above the core scale.
+   Widget-facing names for the core scale above.
    ========================================================================== */
 :root,
 .overlay-root {
@@ -333,9 +217,7 @@
   --timing-text: var(--ov-text);
   --timing-muted: var(--ov-text-muted);
   --timing-border: var(--ov-border);
-  /* The tower is fluid -- it fills whatever box it is mounted in. This is the width it
-     wants with every column shown (the fixed tracks plus their 8px gaps), for the mounts
-     that have no slot of their own to take a width from. */
+  /* The tower's width with every column shown, for a mount with no slot to take one from. */
   --timing-tower-natural-width: 546px;
 
   /* Pace cards */
@@ -354,15 +236,13 @@
   --pace-card-sector-placeholder: #475569;
   --pacecard-accent: transparent;
 
-  /* Leaderboard. The two row tokens that drove its zebra banding are gone: rows are
-     separated by a hairline now, the same one the timing tower draws. */
+  /* Leaderboard */
   --leaderboard-card: var(--ov-surface-data);
   --leaderboard-header: var(--ov-surface-2);
   --leaderboard-border: var(--ov-border);
   --leaderboard-text: var(--ov-text);
   --leaderboard-muted: var(--ov-text-muted);
-  /* Column widths, which only need to hold an avatar at the cap. They were 52px, set
-     for a 56px headshot that no longer exists. */
+  /* Column widths: an avatar at the cap. */
   --leaderboard-logo-size: 42px;
   --leaderboard-headshot-size: 42px;
 
@@ -374,26 +254,16 @@
 /* ==========================================================================
    COMPOSITE SKIN
 
-   For a scene keyed over something: the pilot grid scenes, which OBS lays over a
-   background image and the cropped video feeds, and the between-heats boards over a
-   photograph. Only the panel and data surfaces go translucent; headers, chips and the
-   pilot grid's tiles stay solid (see the core scale).
+   For a scene keyed over something: the pilot grid scenes, and the between-heats boards
+   over a photograph. It reassigns tokens, not rules, so no widget knows about it. Only the
+   panel and data surfaces go translucent; headers, chips and tiles stay solid.
 
-   It reassigns TOKENS, not rules. No widget stylesheet mentions compositing anywhere,
-   and none of them needs a composite modifier of its own -- which is what makes this a
-   skin rather than a second copy of the design. A widget dropped into a composite scene
-   adapts because the meaning of --ov-surface-1 changed underneath it.
-
-   Borders go white here rather than staying navy: over unpredictable video a navy
-   hairline disappears against dark footage and the panel loses its edge.
-
-   No backdrop blur: it costs a GPU pass per panel per frame in OBS, and over surfaces
-   this opaque it barely shows.
+   Borders go white: over dark footage a navy hairline disappears. No backdrop blur: it
+   costs a GPU pass per panel per frame in OBS.
    ========================================================================== */
 .overlay-root--composite {
   --ov-surface-1: rgb(var(--ov-surface-1-rgb) / 0.78);
-  /* Enough of the scene comes through for a table to sit in the shot rather than on top
-     of it. 0.92 held the times perfectly and looked like a slab laid over the footage. */
+  /* At 0.92 the table looked like a slab laid over the footage. */
   --ov-surface-data: rgb(var(--ov-surface-1-rgb) / 0.86);
   --ov-border: rgba(255, 255, 255, 0.12);
   --ov-border-strong: rgba(255, 255, 255, 0.22);

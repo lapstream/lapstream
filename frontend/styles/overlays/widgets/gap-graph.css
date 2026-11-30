@@ -1,9 +1,8 @@
 /* Gap graph -- components/overlays/GapGraphWidget.jsx
 
    Each entrant's gap to the leader against lap, zero at the foot, a name at each line's end.
-   A full-canvas board laid out like the form chart: the same gutters, band and foot.
-
-   Every colour is a token from tokens.css, or the entrant's own (`--line-color`). */
+   A full-canvas board laid out like the form chart. Lines take the entrant's colour
+   (`--line-color`). */
 
 @layer overlays.widgets.components {
 

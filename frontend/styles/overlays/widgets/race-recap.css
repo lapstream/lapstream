@@ -5,50 +5,33 @@
 /* ==========================================================================
    The last finished heat, as a full 1920x1080 board.
 
-   PINNED: geometry is stated in canvas pixels rather than reflowed, at one of three
-   sizes the widget picks from the heat -- five or six pilots (the defaults below), four
-   (`.recap--4`), three or fewer (`.recap--3`). `--win-cut`, `--rung-cut`, `--rung-step`
-   and `--hero-h` are the numbers that differ between them; everything else follows.
-
-   Every colour is a token from tokens.css. Nothing here picks one.
+   Pinned, at one of three sizes the widget picks from the heat: five or six pilots (the
+   defaults), four (`.recap--4`), three or fewer (`.recap--3`). `--win-cut`, `--rung-cut`,
+   `--rung-step` and `--hero-h` are what differ; everything else follows.
    ========================================================================== */
 .recap {
   display: flex;
   flex-direction: column;
-  /* Size comes from the scene layer's `canvas` behaviour -- the full 1920x1080 -- not
-     from here. Declaring it again would be a rule that can never win.
-
-     NO ground of its own. The board is three bands that between them cover the canvas,
-     and each carries its own surface -- so on a composite scene the tokens go translucent
-     and whatever is behind the overlay shows through, rather than this element painting a
-     slab over it that nothing downstream could make see-through. */
+  /* No ground of its own: each of its three bands carries a surface, so a composite scene
+     can show what is behind. Its size comes from the scene layer. */
   background: transparent;
   color: var(--ov-text);
   font-family: var(--ov-font);
-  /* Times, gaps and lap chips are all figures; setting it once here beats putting
-     `.ov-figure` on two dozen elements, which is what primitives.css asks for when a
-     widget's numbers are tabular throughout. */
+  /* Tabular throughout, so set once here rather than `.ov-figure` on every figure. */
   font-variant-numeric: tabular-nums;
   font-feature-settings: "tnum";
   overflow: hidden;
 
-  /* The scoring window's colour, on the winner's badge and on the laps that made it.
-     One token because they are one mark: change it here and both move together.
-
-     WHITE, after measuring the alternatives against the four chip fills it has to sit on.
-     A hue -- any hue -- collides with one of them: the race-status blue is 1.25:1 on the
-     violet record chip and the JCB orange is 1.23:1 on the green personal-best chip, and
-     both of those are chips that routinely count. White is the only choice that clears
-     every one (8.3 regular, 2.3 personal best, 4.6 record, 14.9 pending), because the
-     chips are all mid-tone and none of them is near white. */
+  /* The scoring window's mark, on the winner's badge and on the laps that made it. White,
+     because every hue collides with one of the four chip fills it sits on (amber is 1.23:1
+     on the personal-best green); white clears all four: 8.3 regular, 2.3 personal best,
+     4.6 record, 14.9 pending. */
   --recap-window-mark: #ffffff;
 
-  /* The heat map's shades, band 1 (the quickest fifth of the race's laps) to 5: one green, in
-     even OKLCH lightness steps (0.87 to 0.37) at the theme green's hue, so a quicker lap is
-     always a brighter one. Darkened for clearer steps between shades: the
-     darkest sits close to the board, which matters little here, since every chip is in a
-     fixed slot and its shade is what is read. The record's violet stays apart from every
-     step, colour-blind included. Dark text on 1-3, white on 4-5, all 5.7:1 or better. */
+  /* The heat map's shades, band 1 (the quickest fifth of the race's laps) to 5: one green in
+     even OKLCH lightness steps (0.87 to 0.37), so a quicker lap is always brighter. The
+     record's violet stays apart from every step, colour-blind included. Dark text on 1-3,
+     white on 4-5, all 5.7:1 or better. */
   --recap-band-1-bg: #64f784;
   --recap-band-2-bg: #48ca66;
   --recap-band-3-bg: #319e4c;
@@ -61,23 +44,15 @@
   --win-cut: 418px;
   --rung-cut: 214px;   /* a HEIGHT: the tallest cutout box in the ladder */
   --rung-step: 8px;
-  /* The hero band must be tall enough for the tallest rung -- its cutout box PLUS its
-     plinth PLUS the field's bottom padding. The rungs bottom-align, so a band that is
-     too short does not clip them: they overflow UPWARDS, out of the band and under the
-     header, where the heads collide with the title. That is what happened when the event
-     standing line was added to the plinth and nothing else moved.
-
-     Height for it is taken from the lap grid, which is the only flexible band on the
-     board -- shrinking the cutouts instead would trade away the thing the graphic is
-     for. Grow this when the plinth grows. */
+  /* Tall enough for the tallest rung: cutout, plinth and the field's bottom padding. The
+     rungs bottom-align, so a short band makes them overflow upwards into the title. Height
+     comes from the lap grid, the one flexible band; grow this when the plinth grows. */
   --hero-h: 412px;
 }
 
-/* Fewer pilots frees space, and the figures take it. The rungs widen on their own --
-   they share the field's width -- but a portrait photo in a wider box is the same size
-   with more air around it, so what these change is HEIGHT: taller cutouts, and a hero
-   band grown to hold them (cutout + ~196px of plinth and padding). The lap grid pays, as
-   it always does, and can afford to: it has fewer rows to share its height. */
+/* Fewer pilots: taller cutouts and a hero band to hold them (cutout + ~196px of plinth and
+   padding). Width wouldn't help: a portrait in a wider box is the same size. The lap grid,
+   with fewer rows, pays. */
 .recap--4 {
   --win-cut: 428px;
   --rung-cut: 248px;   /* a HEIGHT, as above */
@@ -85,10 +60,8 @@
   --hero-h: 444px;
 }
 
-/* Three or fewer. Two rungs across ~1050px of field are each wider than the winner's
-   slot, so at the 4-pilot height they read as a pair of empty plinths with small photos
-   on them. The winner's box keeps its width -- its name sits right beside it -- and grows
-   with the band, which is still well clear of the runners-up. */
+/* Three or fewer: the winner's box keeps its width, beside its name, and grows with the
+   band; still well clear of the runners-up. */
 .recap--3 {
   --win-cut: 428px;
   --rung-cut: 288px;   /* a HEIGHT, as above */
@@ -97,13 +70,9 @@
 }
 
 /* ----- Header ------------------------------------------------------------ */
-/* `.ov-board-head` (primitives.css): what the board is, then which race. It spans the
-   full canvas, so it takes the board's gutter on the right.
-
-   The band's height matters here more than anywhere: the winner's cutout in the hero band
-   beneath overhangs UPWARDS through the header, and the title block's ink runs to about
-   y114, so the band is what pushes the hero down far enough to clear the event name. A
-   shorter band takes that clearance away; see `--hero-h` above for who pays for height. */
+/* `.ov-board-head` (primitives.css), with the board's gutter on the right. Its height is
+   what pushes the hero down clear of the title block's ink (to about y114): the winner's
+   cutout overhangs upwards through it. */
 .recap-head {
   padding-right: var(--recap-gutter);
 }
@@ -125,9 +94,7 @@
   padding: 0 32px 30px 48px;
 }
 
-/* The winner's colour reads as light on the band rather than as another panel. This
-   replaced a ghosted position numeral: a bare "1" set at 340px is a vertical bar, and
-   at the opacity a background element needs it reads as a smudge rather than a figure. */
+/* The winner's colour as light on the band rather than as another panel. */
 .recap-win::before {
   content: "";
   position: absolute;
@@ -140,19 +107,14 @@
   pointer-events: none;
 }
 
-/* Holds the cutout's width in the flex row. The cutout itself is positioned, because it
-   is deliberately TALLER than the band -- it breaks up through the header rule, which is
-   the one thing that stops the board reading as a table with pictures. */
+/* Holds the cutout's width in the row. The cutout is positioned because it is taller than
+   the band: it breaks up through the header, which stops the board reading as a table. */
 .recap-win__slot {
   flex: 0 0 408px;
 }
 
-/* A BOX, with the image contained inside it, rather than a width that lets the image
-   set its own height. Pilot headshots are whatever shape the photographer handed over --
-   the seeded set here ranges from square logos to tall portraits -- and sized on width
-   alone a portrait grew past the top of the band and was clipped by the board's
-   `overflow: hidden`. Boxing it means the graphic's geometry is the graphic's, not the
-   photo's. The overhang above the band is what breaks the header rule. */
+/* A box with the image contained in it, so the graphic's geometry doesn't depend on the
+   photo's shape: sized on width, a tall portrait ran past the top of the band. */
 .recap-win__cut {
   position: absolute;
   z-index: 2;
@@ -169,8 +131,8 @@
   display: block;
   width: 100%;
   height: 100%;
-  /* `contain`, never `cover`: a cutout cropped to fill a box loses the top of the head.
-     Anchored to the bottom so a short photo stands on the band rather than floating. */
+  /* `contain`, never `cover`, which crops the top of the head. Anchored to the bottom so a
+     short photo stands on the band. */
   object-fit: contain;
   object-position: bottom center;
 }
@@ -189,13 +151,10 @@
   margin-bottom: 10px;
   padding: 5px 12px;
   border-radius: 3px;
-  /* The show's amber -- the keyline round every scene -- and the same badge colour as the
-     lineup boards' "P12 Overall", so the between-heats graphics label things alike. Not
-     the winner's team colour: on that the badge changed hue every heat and read as part of
-     the pilot rather than as a label, and against a dark team colour the dark text on it
-     was barely there. It was white, to match the window marks in the lap grid below; those
-     stay white, because amber is unreadable against the green personal-best chip (see
-     `--recap-window-mark`). Dark text on the amber is 10.2:1. */
+  /* The show's accent, as the lineup boards' "P12 Overall", so the between-heats boards
+     label alike. Not the team colour, which changed the badge's hue every heat. The window
+     marks below stay white: amber is unreadable on the personal-best green. Dark text on
+     the amber is 10.2:1. */
   background: var(--frame-color);
   color: var(--ov-text-on-light);
   font-size: var(--ov-text-small);
@@ -222,10 +181,7 @@
   color: var(--ov-text-muted);
 }
 
-/* Figure over label, not beside it. Set side by side, a multi-minute race time pushed
-   the caption sideways until it ran into the field divider -- and the longer the time,
-   the less room the thing describing it had. Stacked, the caption's width stops mattering
-   and the figure can grow. */
+/* Figure over label: side by side, a long race time pushed the caption into the divider. */
 .recap-win__metric {
   margin-top: 20px;
   display: flex;
@@ -240,15 +196,13 @@
   line-height: 0.9;
 }
 
-/* Type from .ov-eyebrow, at 12px rather than its 10 -- the package's smallest text, and
-   the same size as the runners-up's "Off the pace" it corresponds to. */
+/* `.ov-eyebrow` type at 12px, the size of the runners-up's "Off the pace". */
 .recap-win__sub {
   font-size: var(--ov-text-small);
   white-space: nowrap;
 }
 
-/* Board standing. Deliberately quiet next to the heat figure it sits under -- it is
-   context for the time, not a second headline competing with it. */
+/* Board standing: quiet, context for the time rather than a second headline. */
 .recap-standing {
   display: flex;
   align-items: baseline;
@@ -274,8 +228,7 @@
   font-size: var(--ov-text-medium);
 }
 
-/* Green means personal best everywhere in this design, so it means it here too -- this
-   heat produced the pilot's quickest window of the event so far. */
+/* Green means personal best: this heat gave the pilot their best window of the event. */
 .recap-standing__pb {
   padding: 2px 7px;
   border-radius: 2px;
@@ -296,8 +249,7 @@
   font-size: var(--ov-text-2xl);
 }
 
-/* In the ladder it sits under the gap, separated from it so the two figures are not read
-   as one number. */
+/* Under the gap, apart from it, so the two aren't read as one number. */
 .recap-rung .recap-standing {
   margin-top: 9px;
   padding-top: 8px;
@@ -327,11 +279,8 @@
   border-left: 1px solid var(--ov-hairline);
 }
 
-/* Stepped by position: each figure is a little shorter than the one above it, so the
-   order reads from the pictures before any number is looked at.
-   The step is on HEIGHT, not width. These boxes contain portrait photos, so height is the
-   binding dimension -- stepping the width would narrow the box and change nothing about
-   how big the pilot looks. */
+/* Each rung a little shorter than the one above, so the order reads from the pictures.
+   Stepped on height: these are portraits, so a narrower box changes nothing. */
 .recap-rung__cut {
   width: 100%;
   height: var(--rung-cut);
@@ -399,26 +348,14 @@
   min-height: 0;
   display: flex;
   flex-direction: column;
-  /* The ONLY panel on the board. The header and the hero draw nothing at all, so the
-     scene behind them is untouched and the winner's cutout sits directly on the footage;
-     everything that needs a backing to stay readable is down here, where thirty lap
-     times are packed together. `--ov-surface-data` is the near-opaque surface for exactly
-     this -- see tokens.css. */
+  /* The only panel on the board: the header and hero draw nothing, so the winner stands on
+     the footage, and the backing goes where thirty lap times are packed together. */
   background: var(--ov-surface-data);
-  /* The panel's own top edge, now that no band above it draws one. */
+  /* The panel's top edge: no band above draws one. */
   border-top: 1px solid var(--ov-border);
-  /* Bottom gutter matches the top: nothing closes the board off below the last row --
-     plus whatever the sponsor row has taken out of the foot of the canvas.
-     The rows are `flex: 1 1 0`, so they SHARE whatever height this band is given: without
-     the reservation the grid ran to the canvas edge and the last row was simply drawn
-     underneath the logos (measured at 104px behind them with six pilots). Reserving it
-     here makes the rows compress to fit instead, which is what dropping the window bar
-     above bought the room for. `--scene-sponsor-reserve` is 0 on a scene with no row.
-
-     The gutter itself is 6px rather than the 26 it matched the top with. The rows are
-     `flex: 1 1 0`, so every pixel not spent here is shared out among them -- and the
-     sponsor band already opens with ~35px of its own air above the logos, so the board
-     does not close up against them. It buys the rows about 3px each. */
+  /* Plus the sponsor row's reserve (0 without one): the rows are `flex: 1 1 0` and share
+     what is left, so they compress rather than running under the logos. 6px, not more: the
+     sponsor band already opens with ~35px of air, and every pixel here comes off the rows. */
   padding: 20px var(--recap-gutter) calc(6px + var(--scene-sponsor-reserve, 0px));
 }
 
@@ -432,8 +369,7 @@
   padding-bottom: 10px;
 }
 
-/* The rows share the height the grid is given, so a four-pilot heat gets taller rows
-   rather than a board with a hole in the bottom of it. */
+/* The rows share the grid's height, so a four-pilot heat gets taller rows, not a hole. */
 .recap-row:not(.recap-row--head) {
   flex: 1 1 0;
   border-top: 1px solid var(--ov-hairline);
@@ -474,8 +410,7 @@
   color: var(--position-leader-text);
 }
 
-/* The one circular headshot on the board, and the one place the shared avatar primitive
-   is right: a row badge, not a cutout. */
+/* The board's one circular headshot: a row badge, not a cutout. */
 .recap-row__avatar {
   --ov-avatar-size: 42px;
   flex: 0 0 auto;
@@ -492,9 +427,8 @@
   text-transform: uppercase;
 }
 
-/* The line under the name: the team, then a judged race's penalty chips. When they do not
-   all fit, the team gives way first, then the chips shrink together, each truncating its
-   penalty's name and keeping its effect ("+5s"), which does not shrink. */
+/* The team, then a judged race's penalty chips. Short of room, the team gives way first,
+   then the chips shrink together, each keeping its effect ("+5s"). */
 .recap-row__subline {
   display: flex;
   align-items: center;
@@ -577,8 +511,8 @@
   margin-left: 12px;
 }
 
-/* A long race's chips, without times: closer together so 80 laps still leave each chip
-   about 10px, and their headings free to spill into the unlabelled columns beside them. */
+/* A long race's chips, without times: closer together, so 80 laps still leave each about
+   10px, with their headings free to spill into the unlabelled columns beside them. */
 .recap--chips .recap-lapcols {
   gap: 2px;
 }
@@ -599,9 +533,8 @@
   flex-basis: 168px;
 }
 
-/* The headings over the figure columns. Type from .ov-eyebrow at 12px rather than 10: they
-   name the figures in every row. The "Lap 1..." heads over the lap columns stay at 10px --
-   they can be read off the order. */
+/* `.ov-eyebrow` type at 12px: they name the figures in every row. The "Lap 1..." heads
+   stay at 10px, readable from their order. */
 .recap-row__stat-head {
   font-size: var(--ov-text-small);
 }
@@ -624,8 +557,7 @@
 .recap-lap--band-4 { background: var(--recap-band-4-bg); color: var(--recap-band-dark-text); }
 .recap-lap--band-5 { background: var(--recap-band-5-bg); color: var(--recap-band-dark-text); }
 
-/* The one exception to the heat map: the event record, in the violet every other graphic
-   gives it, so a colour learned on the pilot grid still means the same thing here. */
+/* The event record, in the violet every graphic gives it: the heat map's one exception. */
 .recap-lap--record {
   background: var(--lap-time-record-bg);
   color: var(--lap-time-record-text);
@@ -643,28 +575,10 @@
   border: 1px dashed var(--ov-border);
 }
 
-/* The scoring window, marked ON the laps it is made of rather than under them.
-   `inScoringWindow` is published for exactly this: it shows where the race was won.
-
-   It used to be a second row of segments below the times, captioned "Best 2". Two rows of
-   graphics per pilot cost 21px each -- 16px of bar plus the 5px gap -- and with six pilots
-   that is 126px, which is most of the reason the last row was ending up behind the sponsor
-   logos. The caption was also the same two words repeated down the board, next to a column
-   already headed "Best 2 consecutive".
-
-   An INSET shadow rather than a border, so it costs no layout at all: the chip is the same
-   34px whether it counted or not, and the rows do not shift when a window moves. It
-   composes with the status backgrounds instead of fighting them -- a personal best that
-   also counted keeps its green and gains the underline.
-
-   `--recap-window-mark`, matching the winner's badge above: both mark the scoring window,
-   so they are one colour rather than two. It replaced the pilot's own accent, which
-   changed per row and so read as decoration rather than as a mark meaning one thing.
-
-   The SECOND shadow separates the band from the fill. Listed after the mark it paints
-   UNDER it, so only the 2px it adds shows through -- a dark rule that holds the edge
-   whatever colour the chip is, which matters most on the pale green personal-best fill
-   where even white is only 2.3:1. */
+/* The scoring window (`inScoringWindow`), marked on the laps it is made of: where the race
+   was won. An inset shadow, so it costs no layout and composes with the chip's fill. The
+   second shadow paints under the mark and adds a dark 2px edge, which holds it on the pale
+   personal-best green, where even white is only 2.3:1. */
 .recap-lap--counted {
   box-shadow:
     inset 0 -4px 0 var(--recap-window-mark),
@@ -686,8 +600,7 @@
   font-size: var(--ov-text-3xl);
 }
 
-/* Its own line under the figure, for the same reason the winner's caption is: beside a
-   time it competed with it for the column's width. */
+/* Its own line under the figure: beside a time it competed for the column's width. */
 .recap-stat__flag {
   display: block;
   margin-top: 5px;

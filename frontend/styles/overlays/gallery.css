@@ -1,14 +1,7 @@
 /* ==========================================================================
-   Widget gallery (/overlay/_gallery)
-
-   Page chrome for the gallery route, and NOT part of the overlay design system --
-   nothing here goes to air. It carries its own `gal-` prefix and its own colours
-   (neutral greys, never the overlay navy) precisely so that a specimen can never be
-   confused with the frame around it, and so that a token changed for broadcast cannot
-   silently restyle the tool used to inspect broadcast.
-
-   Left out of the @layer stack for the same reason: this file has no business winning or
-   losing a cascade argument with the graphics it displays.
+   Widget gallery (/overlay/_gallery): page chrome, never on air. Its own `gal-` prefix and
+   neutral greys, so a specimen can't be confused with its frame and a broadcast token
+   can't restyle the tool. Outside the overlay layers for the same reason.
    ========================================================================== */
 
 .gal {
@@ -128,9 +121,7 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* The sizing contract, restated as a badge. One colour per behaviour, so scanning the
-   page top to bottom shows at a glance how the registry is distributed -- and an odd one
-   out is visible without reading anything. */
+/* The sizing behaviour as a badge, one colour each, so an odd one out shows at a glance. */
 .gal-badge {
   padding: 0.12rem 0.5rem;
   border-radius: 3px;
@@ -147,10 +138,8 @@
 .gal-badge--composite { background: #3f1d1d; color: #fca5a5; }
 
 /* ----- Stage ------------------------------------------------------------- */
-/* The specimen sits at true canvas pixels inside `__scaler`, which is transformed down to
-   fit the column. A transform does not affect layout, so the stage sets its own height
-   from the scaled figure -- otherwise every specimen would reserve its full 1080px and the
-   page would be mostly empty space. */
+/* The specimen sits at canvas pixels inside `__scaler`, transformed down to fit. A
+   transform doesn't affect layout, so the stage sets its own height from the scaled figure. */
 .gal-stage {
   position: relative;
   overflow: hidden;
@@ -167,8 +156,8 @@
   height: 100%;
 }
 
-/* Backdrops. `scene` is the new default and deliberately draws NOTHING of its own -- the
-   graphics are opaque now, so a specimen that looks wrong here is wrong. */
+/* The default backdrop draws nothing: the graphics are opaque, so a specimen that looks
+   wrong here is wrong. */
 .gal-stage--scene {
   background: #0b0e14;
 }
@@ -179,9 +168,8 @@
   background-position: bottom center;
 }
 
-/* Diagnostic backdrop. High-frequency magenta check: nothing in a broadcast palette comes
-   near it, so any of it showing through a widget is unambiguously that widget's alpha and
-   not a colour it meant to draw. */
+/* Diagnostic: a magenta check nothing in a broadcast palette comes near, so any of it
+   showing through a widget is that widget's alpha. */
 .gal-stage--checker {
   background-color: #d946ef;
   background-image:

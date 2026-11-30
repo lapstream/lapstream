@@ -1,25 +1,9 @@
 /* Timing tower -- components/overlays/TimingTowerWidget.jsx */
 
-/* The tower's element reset.
-
-   `font: inherit` is the TOWER'S reset and must stay scoped to it. It carried over from
-   the `.timing-overlay *` rule on the tower's old page when it became a widget, and it
-   lived in the scene layer for a while, where it was a trap: `*` is specificity (0,0,0)
-   but the compound is (0,1,0), so it tied with any single-class rule and won on source
-   order -- silently flattening the typography of every graphic declared ABOVE it the
-   moment that graphic was wrapped in `.overlay-widget`. The session ribbon lost its
-   1.9rem event name to a 14px body default exactly that way, and it went unnoticed
-   until the older overlays were converted.
-
-   In the `resets` layer it cannot do that again. That layer sits ahead of `primitives`
-   and `widgets`, so everything which styles anything outranks this by LAYER and the
-   specificity it happens to have stops mattering.
-
-   It lived in a `widgets.resets` sub-layer first, which was not far enough forward: still
-   ahead of the widget files but BEHIND `primitives`, so it went on quietly winning against
-   the shared classes. The tower's own column headers came out at the inherited 14px while
-   every other eyebrow in the design was 10px -- the same bug as before, one layer over.
-   A reset belongs at the front of the cascade or it is not a reset. */
+/* The tower's `font: inherit` reset, scoped to it. In the `resets` layer, ahead of
+   primitives and widgets: anywhere later, its compound selector ties with single-class
+   rules and flattens other graphics' type, and it overrode the tower's own eyebrow
+   headers. */
 @layer overlays.resets {
 
 .overlay-widget--timing-tower * {
@@ -30,12 +14,8 @@
 
 @layer overlays.widgets.components {
 
-/* ========================================================================== */
-/* Timing tower overlay                                                       */
-/* ========================================================================== */
-/* Fluid: the tower fills its container so it can be dropped into a widget slot of any
-   size. The name column takes the slack (see TimingTower.jsx), so whoever mounts it
-   decides the width -- the tower no longer measures itself. */
+/* Fluid: fills whatever slot it is mounted in, the name column taking the slack
+   (TimingTower.jsx). */
 .timing-tower {
   display: flex;
   flex-direction: column;
@@ -50,10 +30,9 @@
   border: 1px solid var(--timing-border);
 }
 
-/* Type from .ov-eyebrow, at 14px rather than its 10, as the leaderboard's headers are:
-   "GAP", "TO P1" and "2 LAP" say what the figures under them are, and 14px is what reads on
-   a phone stream. The scoring labels are worded to fit the rail's narrowest column at this
-   size (see `figureLabel` in server/services/boards.js). */
+/* `.ov-eyebrow` type at 14px, as the leaderboard's headers. The scoring labels are worded
+   to fit the rail's narrowest column at this size (`figureLabel` in
+   server/services/boards.js). */
 .timing-tower__gap-header {
   font-size: var(--ov-text-medium);
   padding: 4px 0;
@@ -70,12 +49,8 @@
   padding-right: 7px;
 }
 
-/* The same row rule the leaderboard draws. These two are the same graphic in two places
-   and now state a row boundary identically.
-
-   `box-shadow` rather than `border-bottom` keeps the row at 50px, and unlike a background
-   it does not collide with the overtake flash: framer animates `backgroundColor` on this
-   element as an inline style, which beats any stylesheet rule. */
+/* The leaderboard's row rule. `box-shadow`, so the row stays 50px and doesn't collide
+   with the overtake flash, an inline `backgroundColor` from framer. */
 .timing-tower__row {
   display: grid;
   align-items: center;
@@ -83,8 +58,7 @@
   box-shadow: inset 0 -1px 0 var(--ov-hairline);
 }
 
-/* The position cell paints its own background over the row's, so it would cut a gap in
-   the rule beneath it. It carries the same hairline to close that gap. */
+/* The position cell's own background would cut a gap in the row rule, so it carries it too. */
 .timing-tower__pos {
   box-shadow: inset 0 -1px 0 var(--ov-hairline);
 }
@@ -122,8 +96,7 @@
 }
 
 .timing-tower__code,
-/* The name, and the movement chip after it when there is one. The TEXT truncates, not the
-   cell, so a long name gives way to the chip rather than pushing it out of sight. */
+/* The name, then the movement chip. The text truncates, not the cell, so the chip stays. */
 .timing-tower__name {
   display: flex;
   align-items: center;
@@ -140,10 +113,7 @@
   min-width: 0;
 }
 
-/* "▲4", "▼2" or "NEW" -- how the last heat moved this pilot on the board. The pace cards'
-   treatment, so the two read the same: two coloured characters, no pill, green for a gain
-   and amber for a loss. "NEW" is a pilot's first time on the board: green like a gain,
-   with the tracking that marks it out as a word. */
+/* "▲4", "▼2" or "NEW": how the last heat moved this pilot. As on the pace cards. */
 .timing-tower__places {
   flex-shrink: 0;
   font-size: var(--ov-text-small);
@@ -166,8 +136,7 @@
   letter-spacing: var(--ov-track-wide);
 }
 
-/* Holds the flexible track open when the name column is switched off, and carries the
-   movement chip in its place. */
+/* Holds the flexible track open with the name column off, and carries the movement chip. */
 .timing-tower__spacer {
   display: flex;
   align-items: center;
@@ -181,6 +150,5 @@
   color: var(--timing-muted);
   padding-right: 7px;
 }
-
 
 }

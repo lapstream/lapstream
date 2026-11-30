@@ -3,8 +3,7 @@
 @layer overlays.widgets.components {
 
 .pace-cards {
-  /* The team-colour rule under each card's header. Named because the hero cutouts stand on
-     top of it and have to know how thick it is. */
+  /* The team-colour rule under each header; the hero cutouts stand on it. */
   --pace-accent-rule: 4px;
   display: flex;
   flex-wrap: nowrap;
@@ -15,16 +14,10 @@
   justify-content: center;
 }
 
-/* The flex item, and the size container: `container-type: inline-size` so the metric row
-   can size its figures to the CARD rather than to the viewport. A slot shrinks when the
-   row holds more of them -- six on a 1920 canvas leaves about 300px each, against the 480
-   it wants -- and at that width three lap times at their full size run into each other. A
-   media query cannot see this: the canvas is 1920 in every case, and it is the number of
-   pilots that changed.
-
-   It is the slot rather than the card because the hero cutout is the card's sibling (the
-   card clips its corners, and the cutout must not be clipped), and both need sizing from
-   the same width. */
+/* The size container, so the figures size to the card: six slots on 1920 leave each about
+   300px against the 480 it wants, and a media query can't see that. On the slot rather
+   than the card, because the hero cutout is the card's sibling (the card clips) and both
+   size from it. */
 .pace-card-slot {
   position: relative;
   container-type: inline-size;
@@ -84,19 +77,14 @@
   height: 28px;
 }
 
-/* `flex: 1` so the meta block spans the rest of the header rather than collapsing onto
-   the callsign. Without it the name row has no width to distribute and the movement chip
-   sits wherever the name happens to end, which is a different place on every card. */
+/* Spans the rest of the header, so the movement chip lands at the card's edge. */
 .pace-card__meta {
   flex: 1;
   min-width: 0;
   line-height: 1.2;
 }
 
-/* Callsign left, movement chip hard right against the card edge -- so the chip lands on
-   the same x on every card in the row and reads as a column, rather than trailing each
-   name to a different place. `space-between` rather than `margin-left: auto` because the
-   row has exactly these two children and the intent is the split itself. */
+/* Callsign left, movement chip hard right, so the chips form a column across the row. */
 .pace-card__name-row {
   display: flex;
   align-items: baseline;
@@ -111,24 +99,14 @@
   font-weight: var(--ov-weight-label);
   letter-spacing: var(--ov-track-wide);
   text-transform: uppercase;
-  /* A flex item will not shrink below its content without this, so the callsign would
-     push the movement chip off the card instead of ellipsing. */
+  /* So the callsign ellipses rather than pushing the chip off the card. */
   min-width: 0;
 }
 
-/* Places gained or lost on the LEADERBOARD during the heat on screen, drops included --
-   see placesChip in PaceCardsWidget.jsx for why a pilot can lose one without flying a
-   slower lap.
-
-   Two characters, coloured, no pill: the sector strip and the "TO PB" cell already say
-   good and bad with colour alone, and a filled badge here would be the loudest thing in
-   a header whose point is the position and the callsign.
-
-   It sits in the header rather than under the position because it is absent most of the
-   time -- a slot reserved for it in the position column would be a hole in every card
-   that has not moved, and that column is a fixed 42px that an arrow and two digits do not
-   fit in. `flex-shrink: 0` keeps it whole and truncates the callsign instead, which is
-   the right trade when the chip is the news. */
+/* Places gained or lost on the leaderboard during this heat, drops included (placesChip in
+   PaceCardsWidget.jsx). Two coloured characters, no pill: a badge would be the loudest
+   thing in the header. In the header because it is usually absent, and the 42px position
+   column can't hold it. It stays whole and the callsign truncates. */
 .pace-card__places {
   flex-shrink: 0;
   font-size: var(--ov-text-medium);
@@ -146,8 +124,8 @@
   color: var(--pacecard-negative);
 }
 
-/* "NEW" -- arrived on the board this heat. Green like a gain, because arriving is good
-   news; the tracking marks it out as a WORD among a row of figures. */
+/* "NEW": arrived on the board this heat. Green like a gain; tracked wide as a word among
+   figures. */
 .pace-card__places--new {
   color: var(--pacecard-positive);
   letter-spacing: var(--ov-track-wide);
@@ -161,17 +139,9 @@
   white-space: nowrap;
 }
 
-/* The three figures. Equal cells, so no one of them is the headline -- see the comment
-   on `metrics` in PaceCardsWidget.jsx for why the card no longer has one.
-
-   `grid` rather than flex: three equal tracks keep the labels and values of neighbouring
-   CARDS on the same baselines, which is what makes a row of four read as one graphic.
-   Under flex each cell sized to its own content and the columns walked out of line as
-   times changed length. */
-/* The package font, as every other overlay's figures are. It was a monospace stack
-   (JetBrains Mono, falling back to Consolas) -- the one graphic in the show setting its
-   times in a different face. Tabular figures on the values keep the digits a fixed width,
-   which is all the monospace was doing for them. */
+/* Three equal cells, so none is the headline (see `metrics` in PaceCardsWidget.jsx). A grid,
+   so labels and values line up across neighbouring cards as times change length. The
+   package font with tabular figures, like every other graphic. */
 .pace-card__metrics {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -186,10 +156,9 @@
   line-height: 1.2;
 }
 
-/* Clear of the figure under it. With no margin the 14px label sat directly on the 22px
-   figure -- the two line boxes touching -- and read as one cramped block. */
+/* Clear of the figure under it, or the two read as one cramped block. */
 .pace-card-metric__label {
-  /* type from .ov-eyebrow, but 14px: it names the figure under it */
+  /* `.ov-eyebrow` type at 14px: it names the figure under it. */
   font-size: var(--ov-text-medium);
   margin-bottom: 6px;
   color: var(--pacecard-muted);
@@ -202,9 +171,8 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* At or inside their own best. The only coloured figure of the three: being slower than
-   your PB is the normal state for most of a race, and colouring that would put a warning
-   tone on most of the field most of the time. */
+/* At or inside their best: the only coloured figure. Slower than a PB is most of the field
+   most of the time, and colouring that would be a warning everywhere. */
 .pace-card-metric--best .pace-card-metric__value {
   color: var(--pacecard-positive);
 }
@@ -213,17 +181,13 @@
   color: var(--pacecard-text);
 }
 
-/* No figure yet -- a pilot with no earlier heat has no PB to be measured against. */
+/* No PB to measure against yet: a pilot's first heat. */
 .pace-card-metric--empty .pace-card-metric__value {
   color: var(--pacecard-placeholder);
 }
 
-/* A crowded row. Six cards on the 1920 canvas leave each about 300px, and three lap times
-   at 22px need more than that -- they overlapped, which on a broadcast graphic is worse
-   than being small.
-   Keyed on the CARD's width, not the viewport's, because the canvas is 1920 either way;
-   what changed is how many pilots are sharing it. The figures stay whole -- an eight
-   character lap time is not something to truncate. */
+/* A crowded row: three 22px lap times don't fit in ~300px. Keyed on the card's width,
+   since the canvas is 1920 either way. The figures stay whole. */
 @container (max-width: 400px) {
   .pace-card__metrics {
     gap: 8px;
@@ -301,14 +265,10 @@
 }
 
 /* ----- Hero cutouts (`showHero`) ----------------------------------------------------
-   The pilot grid's large cutout, standing on the card's header -- feet on the accent rule,
-   just right of the position box -- with the head rising into the space above the row.
-   That is what makes a lower third read as people rather than as a table of times.
-
-   The header takes a fixed height while the cutouts are on, so every figure stands on the
-   same line whatever each card's header holds (a team name adds a line). The row reserves
-   the rise above the cards as padding, because the widget's box clips: the cutouts are
-   meant to leave the CARD, not the graphic. */
+   The pilot grid's cutout standing on the card's header, feet on the accent rule and the
+   head rising above the row, so a lower third reads as people. The header takes a fixed
+   height so every figure stands on one line, and the row reserves the rise as padding,
+   since the widget's box clips. */
 .pace-cards--hero {
   --pace-hero-w: 128px;
   --pace-hero-h: 150px;
@@ -330,8 +290,7 @@
   z-index: 2;
   /* Just right of the 42px position box, with a hair of air. */
   left: 46px;
-  /* Feet on TOP of the accent rule, not on the header's bottom edge: the header's height
-     includes the rule, and standing on the edge put the cutout over it. */
+  /* Feet on top of the accent rule, which the header's height includes. */
   top: calc(var(--pace-header-h) - var(--pace-accent-rule) - var(--pace-hero-h));
   width: var(--pace-hero-w);
   height: var(--pace-hero-h);
@@ -340,8 +299,7 @@
   user-select: none;
 }
 
-/* `contain`, anchored to the bottom, so a cutout of any shape stands on the rule rather
-   than floating above it or being cropped at the head. */
+/* `contain`, anchored to the bottom, so any shape of cutout stands on the rule uncropped. */
 .pace-card__hero img {
   display: block;
   width: 100%;
@@ -360,6 +318,5 @@
     padding-left: 106px;
   }
 }
-
 
 }

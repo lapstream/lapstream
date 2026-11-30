@@ -2,29 +2,20 @@
 
 @layer overlays.widgets.components {
 
-/* The three-line title block: branding, event name, session detail.
-   Lifted out of the session ribbon unchanged; the ribbon still composes it, so this is
-   the only place the block is styled. */
+/* The title block: branding, event name, session detail. */
 .session-title {
   display: flex;
   align-items: center;
-  /* The mark and the lines. The gap is the only thing separating a logo from the words it
-     belongs to, so it is a real one. */
+  /* The gap is all that ties a logo to its words, so it is a real one. */
   gap: 20px;
   min-width: 0;
   height: 100%;
   padding: 10px 14px;
 }
 
-/* The governing body's mark.
-
-   66px, which is the height of the accent bar beside it -- and that bar is the height of
-   the text block, so the mark, the rule and the type share one top edge and one bottom
-   edge. That alignment is the difference between a block and a logo parked next to
-   some text.
-
-   `flex: 0 0 auto`: the lines narrow before the artwork does, because an event name has a
-   second line to wrap onto and a logo has none. */
+/* The governing body's mark, as tall as the accent bar beside it, which is the text's
+   height: mark, rule and type share both edges. The lines narrow before the artwork,
+   since a name can wrap and a logo can't. */
 .session-title__mark {
   flex: 0 0 auto;
   display: block;
@@ -32,14 +23,8 @@
   object-fit: contain;
 }
 
-/* The three lines, and the box the accent bar measures itself against.
-
-   The bar is a `border-left` HERE rather than on `.session-title` or a pseudo-element,
-   because this box is the only one whose height is the text's height. `.session-title`
-   fills its slot in the top strip, so a border there would run the full 162px band, and a
-   pseudo-element would need a hard-coded height -- which would be wrong every time one of
-   the three lines dropped out, and each of them does whenever the data behind it is
-   missing. A border on the content box is right by construction. */
+/* The three lines. The accent bar is a border here because this is the only box whose
+   height is the text's, whichever lines are present. */
 .session-title__lines {
   display: flex;
   flex-direction: column;
@@ -49,7 +34,7 @@
   padding-left: 18px;
 }
 
-/* The organiser and location line. Small, accented, and above the name it belongs to. */
+/* The organiser and location, small and accented, above the name. */
 .session-title__branding {
   font-size: var(--ov-text-small);
   font-weight: var(--ov-weight-label);
@@ -61,20 +46,10 @@
   text-overflow: ellipsis;
 }
 
-/* The headline. Type comes from .ov-display.
-
-   It WRAPS rather than truncating, unlike the two lines around it. An event name is the
-   one string on this canvas that should never be abbreviated -- "BRITISH CHAMPIONSHIPS
-   2026" cut to "BRITISH CHAMPIONSHIP..." is worse than the same words on two lines -- and
-   the block has vertical room to spare inside a 162px band.
-
-   Capped at two lines so it still cannot overflow the band. At 28px and this line height
-   two lines come to about 62px, which the band holds with the branding and detail lines
-   above and below it. Past two lines the name is long enough that it needs a shorter one
-   entered on the Events screen, not a taller strip.
-
-   Line height is lifted slightly off `.ov-display`'s 1.05, which is set for single-line
-   display type and sets two lines too close together to read. */
+/* The event name (type from `.ov-display`). It wraps rather than truncating: an event name
+   is never abbreviated. Capped at two lines (about 62px), which the band holds; longer
+   needs a shorter name on the Events screen. Line height a little over `.ov-display`'s,
+   which is set for one line. */
 .session-title__event {
   color: var(--overlay-text);
   display: -webkit-box;
@@ -85,8 +60,8 @@
   line-height: 1.12;
 }
 
-/* Type from .ov-eyebrow at 12px rather than its 10 -- the package's smallest text; it
-   names the session every scene is showing. Clipping from .ov-truncate. */
+/* `.ov-eyebrow` type at 12px: the session every scene is showing. Clipping from
+   `.ov-truncate`. */
 .session-title__detail {
   font-size: var(--ov-text-small);
 }

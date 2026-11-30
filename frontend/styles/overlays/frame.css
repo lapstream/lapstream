@@ -1,93 +1,48 @@
-/* The show's chrome -- components/overlays/SceneFrame.jsx
-
-   The orange keyline, the title block with the event's logo, and the sponsor row. Identical on
-   every scene, which is the requirement: a viewer cutting between the pilot grid and the
-   up-next board should see the logos stay exactly where they were.
-
-   The three pieces are pinned to the canvas rather than laid out with the scene's
-   content. A scene that had to place them would be a scene that could place them
-   differently, and there are seven of them. */
+/* The show's chrome (components/overlays/SceneFrame.jsx): the keyline, the title block and
+   the sponsor row. Pinned to the canvas, not laid out with a scene's content, so they sit
+   in the same place on every scene. */
 
 @layer overlays.scenes {
 
-/* --------------------------------------------------------------------------
-   RESERVED SPACE
-
-   Declared on `.overlay-root` so every scene can measure against it. `--brand-mark-*-w`
-   are written onto the element by OverlayCanvas from the same numbers SceneFrame draws
-   with, so the reservation cannot fall out of step with the artwork -- the fallbacks here
-   are only for a canvas rendered without it.
-
-   A scene subtracts `--scene-title-reserve` from whatever it spreads across the header
-   band. Nothing is subtracted automatically: the bands differ per scene and a silent
-   reflow of a graphic pinned to a video transform is exactly the failure mode this file
-   exists to avoid.
-   -------------------------------------------------------------------------- */
+/* The reserved space, on `.overlay-root` so every scene can measure against it.
+   OverlayCanvas writes `--brand-mark-*-w` from the numbers SceneFrame draws with; the
+   values here are for a canvas rendered without it. Nothing subtracts a reserve
+   automatically: each scene subtracts what it spreads across the band. */
 .overlay-root {
-  /* The keyline. Inset from the canvas edge rather than flush with it -- a border on the
-     frame edge reads as the edge of the video, not as a graphic. */
+  /* The keyline, inset from the edge: flush, it reads as the edge of the video. */
   --frame-inset: 6px;
   --frame-border: 4px;
-  /* The broadcast's amber, shared by the keyline and the accents beside the title. */
+  /* The show's accent: the keyline and the accents beside the title. */
   --frame-color: #fcb026;
 
   /* What scene content must clear to stay off the keyline. */
   --frame-pad: calc(var(--frame-inset) + var(--frame-border));
 
-  /* The title block's band. Defaults to the pilot grids' header so the two grid scenes
-     need no override; every other scene adopts it, which is what puts the block in the
-     same place on all of them. */
+  /* The title block's band: the pilot grids' header, so every scene puts it in one place. */
   --brand-h: var(--header-h);
   --brand-inset: 24px;
   /* Clearance between the block and the nearest scene content. */
   --brand-gap: 24px;
 
-  /* How wide the block is allowed to be. Fixed, because it holds an event name -- the
-     longest and most variable string on the canvas -- and a block that sized itself to the
-     event would move every graphic beside it whenever the name changed.
-
-     760 is set from the LONGEST name this has to hold, not from what looks tidy empty:
-     the mark takes 217px at its aspect, plus the 20px gap, the block padding and the
-     accent rule, which leaves ~470px for the type. At 660 it left 371 and clipped "2026
-     Northern European Regional Finals" to an ellipsis -- and an event name is the one
-     string on this canvas that must never be abbreviated. */
+  /* Fixed, so a longer event name doesn't move every graphic beside it. Wide enough for
+     "2026 Northern European Regional Finals" unclipped: an event name is never abbreviated. */
   --scene-title-w: 760px;
   --scene-title-reserve: var(--scene-title-w);
-  /* The band it takes off the top, for a page that keeps its content below it rather than
-     beside it (the standalone widgets). */
+  /* The band off the top, for a page that keeps its content below the block (solo widgets). */
   --scene-title-reserve-h: var(--brand-h);
 
-  /* Where a board's own title starts, measured from the top of the band.
-
-     The boards were CENTRING their header blocks in the band, which looks like alignment
-     until you cut between two of them: the lineup boards carry three lines and the recap
-     and leaderboard two, so centring put their titles 11px apart and the title appeared to
-     hop on every cut. Anchoring the first line instead makes them agree by construction,
-     whatever follows underneath.
-
-     38px is where a two-line block was already landing, so the boards that were right stay
-     where they were. */
+  /* Where a board's title starts in the band. Anchored rather than centred, so boards with
+     two and three header lines put their titles on the same line and it doesn't hop on a cut. */
   --board-head-top: 38px;
 
-  /* The sponsor row's band. Tall enough for the biggest equal-area logo (95px) plus air.
-     The grid scenes override it: their band is whatever the tiles leave, and their logos
-     are drawn smaller because the row shares that band with other graphics. */
+  /* The sponsor row's band: the biggest equal-area logo (95px) plus air. */
   --sponsor-h: 130px;
-  /* The row is drawn smaller and tighter on the grid scenes -- see the overrides at the
-     foot of this file -- because it shares its band there instead of owning one. */
+  /* The grid scenes' row, which shares its band with other graphics. */
   --sponsor-gap-tight: 28px;
 }
 
-/* --------------------------------------------------------------------------
-   THE KEYLINE
-   -------------------------------------------------------------------------- */
-/* Above the scene, and deliberately so. On the grid scenes the video tiles run to the
-   canvas edge and are pinned to an OBS transform, so the frame draws over their outermost
-   pixels instead of pushing them inboard -- 3px off a 1920 frame is a keyline, and moving
-   the tiles would mean re-rigging the video behind them on the morning of an event.
-
-   `pointer-events: none` because these overlays are also opened in a browser to be
-   checked, and a full-canvas box on top would swallow every click. */
+/* Over the scene: on the grid scenes the tiles run under it rather than being pushed
+   inboard. `pointer-events: none` because the overlays are opened in a browser to check. */
 .scene-frame {
   position: absolute;
   inset: var(--frame-inset);
@@ -97,17 +52,9 @@
   z-index: 30;
 }
 
-/* --------------------------------------------------------------------------
-   THE TITLE BLOCK
-
-   Top left, in the same place on every scene. It carries the governing body's mark, the
-   organiser, the event name and the session -- see SessionTitleWidget.
-
-   This replaced two logos pinned to the top corners of every frame. They read as stuck on
-   rather than designed, and between them they took 454px out of a 1920 band that the
-   progress bar and the status card were being squeezed by. The event's logo sits in this
-   block; every sponsor is in the sponsor row.
-   -------------------------------------------------------------------------- */
+/* The title block, top left on every scene: the governing body's mark, the organiser, the
+   event and the session (SessionTitleWidget). The event's logo sits here; every sponsor is
+   in the sponsor row. */
 .scene-title {
   position: absolute;
   top: 0;
@@ -116,27 +63,19 @@
   height: var(--brand-h);
   display: flex;
   align-items: center;
-  /* Clicks pass through to the page under it -- these overlays are opened in a browser to
-     be checked, and a 660px box over the corner would swallow anything beneath it. */
   pointer-events: none;
   /* Under the keyline, over the scene. */
   z-index: 25;
 }
 
-/* The block itself fills the reserved box. It is mounted bare rather than wrapped in
-   `.overlay-widget`, so there is no inherited panel to paint out here -- see SceneFrame. */
+/* Mounted bare, not in `.overlay-widget`, so there is no inherited panel to paint out. */
 .scene-title > .session-title {
   width: 100%;
   height: 100%;
 }
 
-/* --------------------------------------------------------------------------
-   THE SPONSOR ROW
-
-   Centred in a band at the foot of the canvas, on the scenes that opt in. Every logo is
-   drawn at equal AREA rather than equal height -- see lib/logos.js -- so the square
-   marks and the 6.25:1 wordmarks carry the same weight.
-   -------------------------------------------------------------------------- */
+/* The sponsor row, centred along the foot of the scenes that opt in. Each logo is drawn at
+   equal area (lib/logos.js), so a square mark and a long wordmark weigh the same. */
 .scene-sponsors {
   position: absolute;
   left: 0;
@@ -158,29 +97,17 @@
   flex: 0 0 auto;
 }
 
-/* --------------------------------------------------------------------------
-   THE SPONSOR ROW ON THE GRID SCENES
-
-   Both grids carry the full row, so the sponsors are on screen during racing as well as
-   between heats. Neither has a band to itself, so the row fits around what is already
-   there rather than being given space of its own.
-   -------------------------------------------------------------------------- */
-/* Six pilots: the bottom band is shared with the fastest-lap and battle cards, which pack
-   from the left. The row takes the right-hand end of the same band, so the two sit side by
-   side across one strip instead of the sponsors needing a second one. */
+/* The grid scenes carry the row too, at the right-hand end of the band under the tiles,
+   which the bottom bar's cards share from the left. */
 .overlay-root--pilot-grid-6 .scene-sponsors {
   height: calc(var(--canvas-h) - var(--header-h) - var(--grid-3x2-h));
   justify-content: flex-end;
-  /* `--brand-inset`, not the strip's own inset: that one is declared on `.overlay-strip`,
-     which is a SIBLING, so it does not resolve here and the row ran to the canvas edge and
-     out past the keyline. This also lines the last sponsor up with the title mark directly
-     above it, which is a better edge to share anyway. */
+  /* Not `--strip-inset`: that is declared on `.overlay-strip`, a sibling, so it doesn't
+     resolve here. This also lines the last logo up with the title mark above it. */
   padding-right: var(--brand-inset);
   gap: var(--sponsor-gap-tight);
 }
 
-/* Four pilots: the band under the tiles, which it shares with the bottom bar's cards as
-   the six-pilot scene's does -- so the row packs to the right-hand end, clear of them. */
 .overlay-root--pilot-grid-4 .scene-sponsors {
   height: calc(var(--canvas-h) - var(--header-h) - var(--grid-2x2-h));
   justify-content: flex-end;

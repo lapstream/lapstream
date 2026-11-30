@@ -2,11 +2,8 @@
 
 @layer overlays.widgets.components {
 
-/* Live-data signal indicator (components/OverlayLiveSignal.jsx).
-   Bars fall and colour shifts as the data ages; unlit bars stay drawn but faint so the
-   icon keeps its shape rather than looking like a broken render. Sized to sit quietly
-   in a corner -- it is on screen for the whole broadcast, so it must not compete with
-   the race data. */
+/* Bars fall and the colour shifts as the data ages; unlit bars stay faintly drawn so the
+   icon keeps its shape. Quiet, since it is on screen for the whole broadcast. */
 .live-signal {
   display: inline-flex;
   align-items: center;
@@ -23,8 +20,7 @@
   opacity: 1;
 }
 
-/* Healthy. Deliberately muted rather than a bright green: it should be findable when
-   looked for, not attention-grabbing while the race is on. */
+/* Healthy: muted rather than bright green, findable when looked for. */
 .live-signal--live {
   color: var(--ov-ok);
 }
@@ -33,9 +29,8 @@
   color: var(--ov-warn);
 }
 
-/* No bars lit. Without a slash the icon relies on colour alone to read as a fault, so
-   the empty bars are drawn much stronger than the usual unlit 0.18 -- otherwise a red
-   that faint is easy to miss on a busy frame, which is the one thing this must not be. */
+/* No bars lit, so colour alone says fault: the empty bars are drawn much stronger than the
+   usual 0.18, or a faint red is missed on a busy frame. */
 .live-signal--stale,
 .live-signal--lost {
   color: var(--ov-fault);
@@ -60,6 +55,5 @@
   bottom: 7px;
   z-index: 5;
 }
-
 
 }

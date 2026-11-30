@@ -1,10 +1,8 @@
 /* Bracket -- components/overlays/BracketWidget.jsx
 
-   A bracket as the rule books draw it: a double elimination's winners' side above its losers',
-   a column per round, the final on the right with any small final under it. The widget places every box in canvas
-   pixels; this file says what they look like.
-
-   Every colour is a token from tokens.css. Nothing here picks one. */
+   A bracket as the rule books draw it: a double elimination's winners' side above its
+   losers', a column per round, the final on the right with any small final under it. The
+   widget places every box in canvas pixels; this file says what they look like. */
 
 @layer overlays.widgets.components {
 

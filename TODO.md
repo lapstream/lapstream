@@ -139,7 +139,7 @@ Follow-ups to the pre-alpha release on GitHub.
   kinds of variable, `color-mix()` derivation, then a green-and-gold and a light theme, the
   style guide and last a theme customiser. The mechanism exists: `?theme=<key>` loads
   `data/overlay-css/overlays-<key>.css` over the default (`OverlayCanvas.jsx`,
-  `/media/overlayCss`). Decisions taken; next is phase 1, the comments.
+  `/media/overlayCss`). Phase 1 (comments) is done; next is phase 2, the names.
 
 ## Data model & ingest
 - **P3** — **Fitting a feed's races to slots, and a final's runs** (decided,

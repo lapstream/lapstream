@@ -2,10 +2,8 @@
 
 @layer overlays.widgets.components {
 
-/* --- Track lanes overlay ---------------------------------------------------------
-   One rail per pilot, dot plus trailing fill. Sibling of .trackbar, which stacks every
-   pilot on a single rail. Deliberately a separate class tree rather than a modifier: almost
-   nothing is shared beyond the lap line labels, and the two have opposite layout problems. */
+/* One rail per pilot, a dot and a trailing fill. A separate class tree from `.trackbar`,
+   which stacks every pilot on one rail: they share almost nothing. */
 .tracklanes {
   position: relative;
   width: 100%;
@@ -26,16 +24,13 @@
   box-sizing: border-box;
 }
 
-/* Lap line labels get their own row above the lanes so they are stated once rather than
-   repeated on every rail. */
+/* The lap line labels, stated once above the lanes rather than on every rail. */
 .tracklanes__laplines {
   position: relative;
   height: 12px;
-  /* Must track the lane label columns exactly, or the lap line labels drift out of line with
-     the gridlines and the rails beneath them. Each end is independent: with labels on the
-     left only, the rails reclaim the whole right-hand side and these must follow.
-     Margin, not padding: the labels are absolutely positioned, so they measure from the
-     padding edge and padding here moved none of them. */
+  /* Must match the lane label columns, or the labels drift from the rails; each end
+     follows its own column. Margin, not padding: the labels are positioned from the
+     padding edge. */
   margin: 0 var(--lane-label-w-right, 46px) 7px var(--lane-label-w, 46px);
 }
 
@@ -56,8 +51,7 @@
   gap: 9px;
 }
 
-/* Gridlines run the full height of the lane stack rather than per lane, so a lap line reads
-   as one continuous mark down the graphic. Inset to match the rail column. */
+/* Gridlines run the whole stack, so a lap line reads as one mark. Inset to the rail column. */
 .tracklanes__grid {
   position: absolute;
   inset: 0 var(--lane-label-w-right, 46px) 0 var(--lane-label-w, 46px);
@@ -72,18 +66,14 @@
   background: rgba(255, 255, 255, 0.12);
 }
 
-/* Fixed-width code columns either side, rail taking the rest. A grid rather than flex so
-   every rail starts and ends at the same x whatever the codes are — ragged rails would
-   make the fills incomparable between lanes, which is the whole point of the graphic. */
+/* Fixed code columns either side, the rail taking the rest, so every rail starts and ends
+   at the same x: ragged rails would make the fills incomparable. */
 .tracklanes__lane {
-  /* From the inline `--pilot-color` rather than set inline itself, so `--idle` below can
-     redefine it: an inline custom property outranks any class rule. */
+  /* From the inline `--pilot-color`, not set inline, so `--idle` can redefine it. */
   --lane-color: var(--pilot-color, var(--ov-channel-blue));
   display: grid;
-  /* Width comes from --lane-label-w, set once on the root from the label mode, so every
-     lane shares it. Sizing the columns to their own content (`auto 1fr auto`) would let a
-     lane with a long nickname start its rail further right than its neighbours, and rails
-     that do not line up make the fills incomparable -- which is the whole graphic. */
+  /* One width for every lane, set on the root from the label mode; sized to content, a
+     long nickname would shift its rail. */
   grid-template-columns: var(--lane-label-w, 46px) 1fr var(--lane-label-w-right, 46px);
   align-items: center;
   gap: 0;
@@ -95,9 +85,7 @@
   font-weight: var(--ov-weight-bold);
   letter-spacing: var(--ov-track-wide);
   color: var(--lane-color);
-  /* Clipped rather than allowed to widen the column: the fixed grid is what keeps every
-     rail aligned, so an unusually long nickname must lose its tail rather than push its
-     own rail out of step with the rest. */
+  /* Clipped rather than widening the column, which would put the rail out of step. */
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -115,18 +103,14 @@
 
 .tracklanes__rail {
   position: relative;
-  /* Deliberately thin: the dot is the thing to read, and a hairline rail lets the
-     coloured fill behind it register as a trail rather than a second bar competing with
-     it. The lane's row height is set by the 16px dot, not by this, so thinning the rail
-     changes the weight of the graphic without moving the layout. */
+  /* Thin, so the fill reads as a trail behind the dot. The 16px dot sets the row height. */
   height: 2px;
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.14);
 }
 
-/* Width is set per frame by the animation loop, from the same value that places the dot.
-   Do not add a transition: the loop already eases the underlying position, and a CSS
-   transition on top would lag the fill behind its own dot. */
+/* Width set per frame by the animation loop, from the value that places the dot. No
+   transition: it would lag the fill behind its dot. */
 .tracklanes__fill {
   position: absolute;
   left: 0;
@@ -137,8 +121,7 @@
   background: var(--lane-color);
 }
 
-/* `left` is likewise set per frame. Centred on its position so the dot's middle is the
-   pilot's true point on the rail, matching where the fill ends. */
+/* `left` likewise set per frame, centred so the dot's middle is the pilot's point. */
 .tracklanes__dot {
   position: absolute;
   top: 50%;
@@ -151,9 +134,8 @@
   box-shadow: 0 0 0 2px rgba(6, 12, 24, 0.85);
 }
 
-/* Ghosted for both "has not started" and "we have lost them" — to a viewer those read
-   the same, and the distinction is carried by the data, not the graphic. Overriding
-   --lane-color recolours the code, fill and dot together from one place. */
+/* Ghosted for "not started" and "lost them" alike, which read the same to a viewer.
+   Redefining `--lane-color` recolours code, fill and dot together. */
 .tracklanes__lane--idle {
   --lane-color: var(--ov-neutral);
 }
@@ -162,15 +144,15 @@
   box-shadow: none;
 }
 
-/* One lap (a long race): each lane's lap in the right-hand column, in the text colour so
-   it reads as a figure rather than a second name. */
+/* One lap (a long race): each lane's lap in the right-hand column, in text colour as a
+   figure. */
 .tracklanes__lap {
   color: var(--ov-text);
   font-variant-numeric: tabular-nums;
 }
 
-/* The lead lap, centred in the lap line row between the two LINE labels. 14px, above the row's
-   own 12px, so it hangs into the gap over the lanes rather than growing the row. */
+/* The lead lap, centred between the two LINE labels. 14px, over the row's 12px, so it hangs
+   into the gap over the lanes rather than growing the row. */
 .tracklanes__racelap {
   position: absolute;
   left: 50%;
@@ -188,6 +170,5 @@
   font-size: var(--ov-text-small);
   color: var(--ov-text-dim);
 }
-
 
 }

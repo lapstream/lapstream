@@ -2,15 +2,9 @@
 
 @layer overlays.widgets.components {
 
-/* ========================================================================== */
-/* Pace spread widget                                                         */
-/* ========================================================================== */
-/* One row per pilot, every dot on one shared time axis, rows banded into the pace groups
-   the server published. The graphic is the SPACING -- clumps and the empty stretches
-   between them -- so everything here exists to keep one horizontal scale honest across
-   every row: the columns either side are fixed widths held on the root, and the plot
-   column is whatever is left. A row that sized its own columns would put its dot out of
-   line with the tick above it, and then the spacing means nothing. */
+/* One row per pilot, every dot on one shared time axis, rows banded into the server's pace
+   groups. The spacing is the graphic, so one horizontal scale must hold across every row:
+   the side columns are fixed widths on the root and the plot takes what is left. */
 .pace-spread {
   --pace-rank-w: 24px;
   --pace-name-w: 126px;
@@ -19,27 +13,22 @@
   --pace-row-h: 22px;
   position: relative;
   width: 100%;
-  /* Fills its slot, deliberately. A short field leaves empty panel below the rows rather
-     than shrinking to fit them: these widgets are arranged by hand into a composite
-     layout, and a panel that changed size with the number of pilots would move its
-     neighbours' marks mid-race. The slot is sized to the graphic, not the other way round. */
+  /* Fills its slot: a panel that changed size with the field would move its neighbours. */
   height: 100%;
   display: flex;
   flex-direction: column;
   color: var(--overlay-text);
   font-variant-numeric: tabular-nums;
   user-select: none;
-  /* A surface of its own, like the timing tower's body. Without one the graphic is white
-     text and thin gridlines drawn straight onto whatever the video is doing underneath,
-     which over a bright FPV feed is illegible -- and unlike the tower, most of this widget
-     IS thin marks and small text, so it has less to lose before it disappears entirely. */
+  /* A surface of its own: this widget is mostly thin marks and small text, illegible
+     straight over a bright FPV feed. */
   padding: 10px 14px;
   background: var(--ov-surface-data);
   border: 1px solid var(--overlay-border);
 }
 
-/* Axis, gridlines and rows all inset by the same columns. Every one of these must use
-   this same pair of widths or the scale silently stops being shared. */
+/* Axis, gridlines and rows all use the same pair of column widths, or the scale stops
+   being shared. */
 .pace-spread__axis {
   position: relative;
   height: 14px;
@@ -63,12 +52,8 @@
   white-space: nowrap;
 }
 
-/* Rows sit at their natural height and the plot SHRINKS to fit a slot too short for
-   them -- it never grows into one that is too tall. Growing was the first attempt and it
-   looked broken: the rows kept their own height, so each group became a short block of
-   rows followed by a long stretch of nothing, with its label marooned in the middle.
-   Shrinking is the direction that actually matters anyway; a 540px quadrant is the case
-   the graphic has to survive. */
+/* Rows keep their natural height and the plot shrinks them to fit a short slot, but never
+   grows them: grown, each group became a few rows and a stretch of nothing. */
 .pace-spread__plot {
   position: relative;
   flex: 0 1 auto;
@@ -83,7 +68,7 @@
   pointer-events: none;
 }
 
-/* Recessive on purpose: the gridlines are a ruler for the dots, not marks of their own. */
+/* Recessive: a ruler for the dots, not marks of their own. */
 .pace-spread__gridline {
   position: absolute;
   top: 0;
@@ -92,33 +77,25 @@
   background: var(--ov-scrim);
 }
 
-/* A group is its rows plus one label, so the label centres itself against the block it
-   names however many pilots are in it. */
+/* A group is its rows plus one label, which centres on the rows it names. */
 .pace-spread__group {
   position: relative;
   display: grid;
   grid-template-columns: 1fr var(--pace-group-w);
-  /* An implicit `auto` row track will not go below its content, so a group squeezed
-     smaller than its rows overflowed instead of compressing them -- visible on a group
-     holding a single pilot, whose row stayed at its full height while every other row in
-     the plot shrank around it. `minmax(0, ...)` lets the track shrink, which is the same
-     reason `min-height: 0` is needed on the flex containers below. */
+  /* `minmax(0, ...)`, or an implicit `auto` track won't shrink below its content and a
+     one-pilot group keeps its full height while the rest shrink. */
   grid-template-rows: minmax(0, auto);
   align-items: center;
-  /* Basis is the rows' own height; `flex-shrink` is set inline to the number of pilots in
-     the group, so a squeezed plot takes the same slice out of every row rather than
-     flattening the two-pilot groups first. */
+  /* `flex-shrink` is set inline to the group's pilot count, so a squeezed plot takes the
+     same slice from every row. */
   flex-grow: 0;
   flex-basis: auto;
-  /* Flex and grid items default to min-height:auto, which refuses to shrink below their
-     content -- so without this the shrink stops here and a full field overflows the slot
-     instead of compressing into it. Needed on every container between the plot and the
-     row, not just on the row. */
+  /* Needed on every container between the plot and the row, or the shrink stops at the
+     first one that refuses to go below its content. */
   min-height: 0;
 }
 
-/* Alternating band. Faint enough to bound a group without reading as a highlight -- two
-   groups only a second apart still separate, and nothing looks "selected". */
+/* Faint enough to bound a group without reading as selected. */
 .pace-spread__group[data-band="on"] {
   background: rgba(255, 255, 255, 0.035);
 }
@@ -136,8 +113,7 @@
   align-items: center;
   height: var(--pace-row-h);
   flex: 0 1 auto;
-  /* Column flex items default to min-height:auto, which refuses to shrink below their
-     content -- the one thing this row has to be able to do. */
+  /* So the row can shrink below its content. */
   min-height: 0;
 }
 
@@ -148,8 +124,7 @@
   color: var(--ov-text-dim);
 }
 
-/* Text wears text colours, never the group's hue: the dot beside it carries identity, and
-   a row of coloured callsigns turns the palette into decoration. */
+/* Text colours, never the group's hue: the dot carries identity. */
 .pace-spread__name {
   font-size: var(--ov-text-tiny);
   font-weight: var(--ov-weight-label);
@@ -166,9 +141,8 @@
   height: 100%;
 }
 
-/* Hairline from the axis origin to the dot. Ties a row to its mark across a wide plot;
-   deliberately not a filled bar, which would encode length as magnitude when the only
-   thing that means anything here is WHERE the dot sits. */
+/* A hairline from the axis to the dot, tying the row to its mark. Not a bar, which would
+   read as magnitude when only the dot's position means anything. */
 .pace-spread__connector {
   position: absolute;
   top: 50%;
@@ -187,8 +161,8 @@
   background: var(--pace-group-color);
 }
 
-/* Sits beside its dot, clear of it. Past LABEL_FLIP_PCT the widget adds --flip and the
-   label swaps to the other side rather than running off the graphic. */
+/* Beside its dot. Past LABEL_FLIP_PCT the widget adds `--flip` and it moves to the other
+   side rather than running off the graphic. */
 .pace-spread__value {
   position: absolute;
   top: 50%;
@@ -209,8 +183,7 @@
   top: 50%;
   left: 0;
   transform: translateY(-50%);
-  /* type from .ov-eyebrow; dimmer than the muted default, because "no time yet" should
-     not compete with the pilots who have one */
+  /* `.ov-eyebrow` type, dimmer: "no time yet" shouldn't compete with the pilots who have one. */
   color: var(--ov-text-dim);
 }
 
@@ -232,8 +205,7 @@
   color: var(--overlay-text-muted);
 }
 
-/* The legend restates identity in text, so the graphic never depends on telling two
-   colours apart. */
+/* Identity restated in text, so nothing depends on telling two colours apart. */
 .pace-spread__legend {
   display: flex;
   flex-wrap: wrap;
@@ -268,17 +240,10 @@
 }
 
 /* ==========================================================================
-   The full-canvas board -- the widget with `board`, which the standalone route sets.
-
-   Laid out like the other between-heats boards: a title band across the top, right-aligned
-   because the show's title block holds the left of it, then the graph in the same 56px
-   gutters as the leaderboard, recap and lineups, ending clear of the sponsor row. The
-   graph is the same one a scene slot gets; only its frame and its type scale change.
-
-   The board element has no surface. The generic panel rule in scenes.css would give it
-   one across the whole canvas -- that is what ran the graph under the title block -- so
-   `.overlay-widget--pace-board` is excluded there, and the graph's own panel is the only
-   surface drawn.
+   The full-canvas board (`board`, set by the standalone route): laid out like the other
+   between-heats boards, the title band right-aligned, the graph in the same 56px gutters,
+   clear of the sponsor row. No surface of its own (excluded from the panel in scenes.css);
+   the graph's panel is the only one drawn.
    ========================================================================== */
 .pace-board {
   --pace-board-gutter: 56px;
@@ -290,11 +255,9 @@
   font-family: var(--ov-font);
 }
 
-/* The graph is centred in the space between the band and the sponsor row, at its own
-   height rather than stretched to fill it -- a small field is a compact panel in the
-   middle of the board, not a tall one with its rows at the top and a hole underneath.
-   A big field grows it to the full height, and past that the plot shrinks its rows as it
-   does in a slot. */
+/* Centred between the band and the sponsor row at its own height, so a small field is a
+   compact panel, not a tall one with a hole underneath. A big field grows it to the full
+   height, and past that the rows shrink as in a slot. */
 .pace-board__body {
   flex: 1 1 auto;
   min-height: 0;
@@ -313,8 +276,7 @@
   border-radius: 8px;
 }
 
-/* Everything the graph writes is 18px here. The slot scale (10-11px) is sized for a
-   960x540 quadrant; on the full canvas it is unreadable from across a room. */
+/* 18px on the board: the slot's 10-11px is unreadable across a room on the full canvas. */
 .pace-board .pace-spread__axis,
 .pace-board .pace-spread__rank,
 .pace-board .pace-spread__name,
@@ -326,24 +288,20 @@
   font-size: var(--ov-text-xl);
 }
 
-/* A tight line box, so a big field that squeezes its rows below the 30px natural height
-   squeezes them down to the text rather than into it. At the default line-height an 18px
-   line needs 27px, and a 33-pilot field packs its largest group into 18px rows, where the
-   callsigns ran into each other. */
+/* A tight line box, so rows squeezed below their 30px shrink to the text rather than into
+   it: a 33-pilot field packs its biggest group into 18px rows. */
 .pace-board .pace-spread__row {
   line-height: 1.1;
 }
 
-/* The slot's 8px gap, doubled with the type -- at 18px it left the position reading as
-   part of the callsign. The column is widened to match in PaceSpreadWidget.jsx. */
+/* The slot's gap doubled with the type. The column is widened to match in
+   PaceSpreadWidget.jsx. */
 .pace-board .pace-spread__rank {
   padding-right: 16px;
 }
 
-/* Name and range on ONE line, wrapping only when they will not fit. Stacked, a group
-   label is two 18px lines -- taller than a single pilot's row -- so the labels of
-   neighbouring one-pilot groups (the leader, often, and whoever broke clear behind them)
-   were printed over one another. */
+/* Name and range on one line, wrapping only when they won't fit: stacked, a label is
+   taller than a one-pilot group's row, and neighbouring labels overprinted. */
 .pace-board .pace-spread__group-label {
   flex-direction: row;
   flex-wrap: wrap;
@@ -374,7 +332,5 @@
   width: 14px;
   height: 14px;
 }
-
-
 
 }

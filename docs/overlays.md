@@ -264,6 +264,29 @@ transparent or pale row there would show the video under the shoulders.
 
 - Tokens live in `styles/overlays/tokens.css`; per-widget CSS in `styles/overlays/widgets/`.
   Overlay stylesheets are user-editable.
+- **Layers** (`styles/overlays.css`), each beating the one before whatever the selectors:
+  tokens, base, resets, primitives, widgets, scenes. All are nested under one `overlays`
+  layer, because the admin's Tailwind declares a `base` layer too and same-named layers
+  merge. `resets` holds the `*` resets a widget needs to clear inherited type; it sits ahead
+  of primitives so a reset can never undo a later decision. Scenes come last because placing
+  a widget must beat the widget's own idea of its size.
+- **A per-event sheet is unlayered**, so it beats every layer without needing a more
+  specific selector.
+- **How a widget sizes** is declared in `registry.js` as `size`, and `scenes.css` lists each
+  widget under one of four: *fill* (takes its slot and clips; the default, so a growing tower
+  can't push its neighbours), *band* (the slot's width, its own height: lower thirds),
+  *content* (its own size, top-left: the stat cards), *canvas* (the full 1920x1080: the
+  pilot grid).
+- **Colour and type rules.** A literal colour belongs in `tokens.css`, nowhere else. Text
+  colours are opaque, not white at an alpha, so their contrast can be checked; hairlines and
+  scrims are the exception, meant to take the colour beneath them. Type is in pixels: the
+  canvas is scaled as a whole by OBS, so there is nothing for a relative unit to follow. The
+  smaller and more uppercase the type, the wider it is tracked.
+- **Channel colours** are validated as a set: each clears 3:1 on every surface, and no two
+  are closer than ΔE 15.7 under normal vision or any of the three colour-blindnesses, which
+  is why they differ in lightness as well as hue. The server sends the same hex values
+  (`server/services/channelColor.js`); the two lists must match. The pace-group colours are
+  validated for neighbouring groups only, so their order matters.
 - `.overlay-root--composite` is the see-through skin for scenes keyed over something: the
   pilot grid scenes, and the between-heats boards over a photo. It makes only two surfaces
   see-through: panels (`--ov-surface-1`, 78%) and table bodies (`--ov-surface-data`, 86%).
