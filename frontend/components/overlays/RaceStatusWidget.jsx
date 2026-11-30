@@ -90,14 +90,14 @@ export default function RaceStatusWidget({ showElapsed = true, className = "" })
         data-state={status.key}
         data-placeholder={isPlaceholder ? "on" : "off"}
       >
-        <div className="ov-eyebrow ov-eyebrow--accent stat-card__label">Race Status</div>
-        <div className="ov-display stat-card__headline">{status.label}</div>
+        <div className="overlay-eyebrow overlay-eyebrow--accent stat-card__label">Race Status</div>
+        <div className="overlay-display stat-card__headline">{status.label}</div>
         {showElapsed && (
           <div className="stat-card__footer">
             {/* An em dash rather than a hidden row: the card must not change height when a
                 race starts, or it would jump in the scene at the worst possible moment. */}
             <span className="stat-card__value">{elapsed || "--:--"}</span>
-            <span className="ov-eyebrow stat-card__meta">Elapsed</span>
+            <span className="overlay-eyebrow stat-card__meta">Elapsed</span>
           </div>
         )}
       </div>

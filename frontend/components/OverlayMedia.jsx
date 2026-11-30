@@ -1,7 +1,7 @@
 // Shared media elements for the overlays: a pilot headshot and a team logo.
 //
 // Both are avatars -- a circle, a background colour, an image clipped to it -- and both
-// render the SAME `.ov-avatar` primitive, which is the point of the file. Four widgets
+// render the SAME `.overlay-avatar` primitive, which is the point of the file. Four widgets
 // show a headshot and three show a logo; before this they each assembled one out of
 // whatever was to hand, which is how the timing tower ended up with a hairline border the
 // leaderboard did not have and the pilot grid ended up showing a browser broken-image
@@ -14,14 +14,14 @@
 // classes.
 import { useState } from "react";
 
-// Both are at or under `--ov-avatar-max` in styles/overlays/tokens.css, which is the
-// real cap: `.ov-avatar` clamps to it whatever a caller asks for. These are the sizes
+// Both are at or under `--overlay-avatar-maximum-size` in styles/overlays/tokens.css, which is the
+// real cap: `.overlay-avatar` clamps to it whatever a caller asks for. These are the sizes
 // widgets actually want, not the limit.
 export const HEADSHOT_SIZE = 42;
 export const LOGO_IMG_SIZE = 40;
 
 // Shown when a pilot has no headshot on file, or when the one on file fails to load.
-// Transparent, so the team colour behind it shows through -- see the note on `.ov-avatar`.
+// Transparent, so the team colour behind it shows through -- see the note on `.overlay-avatar`.
 const PILOT_PLACEHOLDER = "/assets/pilot-placeholder.svg";
 
 export function HeadshotAvatar({
@@ -44,12 +44,12 @@ export function HeadshotAvatar({
 
   return (
     <div
-      className={`ov-avatar ${className}`.trim()}
+      className={`overlay-avatar ${className}`.trim()}
       style={{
-        "--ov-avatar-size": `${size}px`,
+        "--overlay-avatar-size": `${size}px`,
         // Undefined rather than a hard-coded grey, so the primitive's own fallback
         // applies and the colour is chosen in one place.
-        "--ov-avatar-bg": teamColor || undefined,
+        "--overlay-avatar-background": teamColor || undefined,
       }}
     >
       <img
@@ -78,16 +78,16 @@ export function TeamLogoAvatar({
   if (!teamId || failed) {
     return (
       <div
-        className={`ov-avatar ov-avatar--logo ${className}`.trim()}
-        style={{ "--ov-avatar-size": `${size}px` }}
+        className={`overlay-avatar overlay-avatar--logo ${className}`.trim()}
+        style={{ "--overlay-avatar-size": `${size}px` }}
       />
     );
   }
 
   return (
     <div
-      className={`ov-avatar ov-avatar--logo ${className}`.trim()}
-      style={{ "--ov-avatar-size": `${size}px` }}
+      className={`overlay-avatar overlay-avatar--logo ${className}`.trim()}
+      style={{ "--overlay-avatar-size": `${size}px` }}
     >
       <img
         key={teamId}

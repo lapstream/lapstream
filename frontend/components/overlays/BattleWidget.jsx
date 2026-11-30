@@ -45,10 +45,10 @@ export default function BattleWidget({
   return (
     <div className={`overlay-widget overlay-widget--stat ${className}`.trim()}>
       <div className="stat-card stat-card--battle" data-placeholder={battle.isPlaceholder ? "on" : "off"}>
-        <div className="ov-eyebrow ov-eyebrow--accent stat-card__label">Battle for P{battle.position}</div>
-        <div className="ov-display stat-card__headline">
+        <div className="overlay-eyebrow overlay-eyebrow--accent stat-card__label">Battle for P{battle.position}</div>
+        <div className="overlay-display stat-card__headline">
           {pilotDisplayName(battle.ahead, pilotName)}
-          <span className="stat-card__vs">vs</span>
+          <span className="stat-card__versus">vs</span>
           {pilotDisplayName(battle.behind, pilotName)}
         </div>
         <div className="stat-card__footer">

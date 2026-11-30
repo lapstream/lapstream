@@ -46,16 +46,16 @@ export default function RoundHeatWidget({ className = "" }) {
         className="stat-card stat-card--round-heat"
         data-placeholder={isPlaceholder ? "on" : "off"}
       >
-        <div className="ov-eyebrow ov-eyebrow--accent stat-card__label">Heat</div>
+        <div className="overlay-eyebrow overlay-eyebrow--accent stat-card__label">Heat</div>
         {/* Dashed placeholders rather than hidden lines: the card must not change height
             between a feed that publishes these and one that does not, or it would jump in
             the scene at the moment a new heat is called up. */}
-        <div className="ov-display ov-truncate stat-card__headline">{heat || "--"}</div>
+        <div className="overlay-display overlay-truncate stat-card__headline">{heat || "--"}</div>
         <div className="stat-card__footer">
           {/* Label first, unlike the other cards. Their footer figure is the fact and the
               label only names it; here the round is a supporting detail, so it reads as
               the phrase it would be spoken as -- "Round 6". */}
-          <span className="ov-eyebrow stat-card__meta">Round</span>
+          <span className="overlay-eyebrow stat-card__meta">Round</span>
           <span className="stat-card__value">{round ?? "--"}</span>
         </div>
       </div>

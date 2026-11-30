@@ -223,9 +223,9 @@ export default function GapGraphWidget({ pilotName = DEFAULT_PILOT_NAME_MODE, cl
   return (
     <div className={`overlay-widget overlay-widget--gap-graph ${className}`.trim()}>
       <div className="gap-graph">
-        <div className="ov-board-head">
-          <div className="ov-board-head__title">Gap to leader</div>
-          {detail && <div className="ov-board-head__detail">{detail}</div>}
+        <div className="overlay-board-header">
+          <div className="overlay-board-header__title">Gap to leader</div>
+          {detail && <div className="overlay-board-header__detail">{detail}</div>}
         </div>
 
         <div className="gap-graph__body">

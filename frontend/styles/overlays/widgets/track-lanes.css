@@ -10,7 +10,7 @@
   display: flex;
   align-items: center;
   font-family: inherit;
-  color: var(--ov-text);
+  color: var(--overlay-text);
 }
 
 .track-lanes--background {
@@ -31,15 +31,15 @@
   /* Must match the lane label columns, or the labels drift from the rails; each end
      follows its own column. Margin, not padding: the labels are positioned from the
      padding edge. */
-  margin: 0 var(--lane-label-w-right, 46px) 7px var(--lane-label-w, 46px);
+  margin: 0 var(--lane-label-width-right, 46px) 7px var(--lane-label-width, 46px);
 }
 
 .track-lanes__lap-line-label {
   position: absolute;
   transform: translateX(-50%);
-  font-size: var(--ov-font-size-micro);
-  letter-spacing: var(--ov-tracking-wide);
-  color: var(--ov-text-dim);
+  font-size: var(--overlay-font-size-micro);
+  letter-spacing: var(--overlay-tracking-wide);
+  color: var(--overlay-text-dim);
   white-space: nowrap;
   pointer-events: none;
 }
@@ -54,7 +54,7 @@
 /* Gridlines run the whole stack, so a lap line reads as one mark. Inset to the rail column. */
 .track-lanes__grid {
   position: absolute;
-  inset: 0 var(--lane-label-w-right, 46px) 0 var(--lane-label-w, 46px);
+  inset: 0 var(--lane-label-width-right, 46px) 0 var(--lane-label-width, 46px);
   pointer-events: none;
 }
 
@@ -70,20 +70,20 @@
    at the same x: ragged rails would make the fills incomparable. */
 .track-lanes__lane {
   /* From the inline `--pilot-color`, not set inline, so `--idle` can redefine it. */
-  --lane-color: var(--pilot-color, var(--ov-channel-blue));
+  --lane-color: var(--pilot-color, var(--overlay-channel-blue));
   display: grid;
   /* One width for every lane, set on the root from the label mode; sized to content, a
      long nickname would shift its rail. */
-  grid-template-columns: var(--lane-label-w, 46px) 1fr var(--lane-label-w-right, 46px);
+  grid-template-columns: var(--lane-label-width, 46px) 1fr var(--lane-label-width-right, 46px);
   align-items: center;
   gap: 0;
 }
 
 /* 14px: the code is the only thing saying whose rail this is. */
 .track-lanes__code {
-  font-size: var(--ov-font-size-medium);
-  font-weight: var(--ov-font-weight-bold);
-  letter-spacing: var(--ov-tracking-wide);
+  font-size: var(--overlay-font-size-medium);
+  font-weight: var(--overlay-font-weight-bold);
+  letter-spacing: var(--overlay-tracking-wide);
   color: var(--lane-color);
   /* Clipped rather than widening the column, which would put the rail out of step. */
   white-space: nowrap;
@@ -137,7 +137,7 @@
 /* Ghosted for "not started" and "lost them" alike, which read the same to a viewer.
    Redefining `--lane-color` recolours code, fill and dot together. */
 .track-lanes__lane--idle {
-  --lane-color: var(--ov-neutral);
+  --lane-color: var(--overlay-neutral);
 }
 
 .track-lanes__lane--idle .track-lanes__dot {
@@ -147,7 +147,7 @@
 /* One lap (a long race): each lane's lap in the right-hand column, in text colour as a
    figure. */
 .track-lanes__lap {
-  color: var(--ov-text);
+  color: var(--overlay-text);
   font-variant-numeric: tabular-nums;
 }
 
@@ -158,17 +158,17 @@
   left: 50%;
   top: -2px;
   transform: translateX(-50%);
-  font-size: var(--ov-font-size-medium);
-  font-weight: var(--ov-font-weight-bold);
-  letter-spacing: var(--ov-tracking-wide);
+  font-size: var(--overlay-font-size-medium);
+  font-weight: var(--overlay-font-weight-bold);
+  letter-spacing: var(--overlay-tracking-wide);
   line-height: 1;
   white-space: nowrap;
 }
 
 .track-lanes__notice {
   padding: 14px 46px;
-  font-size: var(--ov-font-size-small);
-  color: var(--ov-text-dim);
+  font-size: var(--overlay-font-size-small);
+  color: var(--overlay-text-dim);
 }
 
 }

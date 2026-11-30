@@ -22,18 +22,18 @@
 
 /* Healthy: muted rather than bright green, findable when looked for. */
 .live-signal--live {
-  color: var(--ov-ok);
+  color: var(--overlay-ok);
 }
 
 .live-signal--warn {
-  color: var(--ov-warn);
+  color: var(--overlay-warn);
 }
 
 /* No bars lit, so colour alone says fault: the empty bars are drawn much stronger than the
    usual 0.18, or a faint red is missed on a busy frame. */
 .live-signal--stale,
 .live-signal--lost {
-  color: var(--ov-fault);
+  color: var(--overlay-fault);
   opacity: 1;
 }
 
@@ -45,7 +45,7 @@
 /* Nothing has arrived yet -- neutral, so a feed that has not started does not read as
    a fault. */
 .live-signal--idle {
-  color: var(--ov-text-dim);
+  color: var(--overlay-text-dim);
 }
 
 /* Fixed position on the 1920x1080 pilot-grid canvas; other overlays place it in flow. */

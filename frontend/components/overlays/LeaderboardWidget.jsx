@@ -209,12 +209,12 @@ export default function LeaderboardWidget({
         {/* Right-aligned, and the band above it left clear, because the show's title block
             holds the top-left of every scene. Two blocks at opposite ends read as one
             header; a title under the logo reads as a collision. */}
-        <div className="ov-board-head">
-          <div className="ov-board-head__title">Leaderboard</div>
+        <div className="overlay-board-header">
+          <div className="overlay-board-header__title">Leaderboard</div>
           {asAt ? (
-            <div className="ov-board-head__detail">At the end of {asAt}</div>
+            <div className="overlay-board-header__detail">At the end of {asAt}</div>
           ) : (
-            !leaderboard.length && <div className="ov-board-head__detail">Awaiting data</div>
+            !leaderboard.length && <div className="overlay-board-header__detail">Awaiting data</div>
           )}
         </div>
 
@@ -234,7 +234,7 @@ export default function LeaderboardWidget({
               </span>
               <div className="leaderboard-group__panel">
               <table className="leaderboard-table">
-                <thead className="ov-eyebrow">
+                <thead className="overlay-eyebrow">
                   <tr>
                     <th>Pos</th>
                     {showColor && <th> </th>}
@@ -289,7 +289,7 @@ export default function LeaderboardWidget({
                         <td className="leaderboard-callsign">
                           {pilotDisplayName(p, pilotNameMode)}
                           {places && (
-                            <span className={`ov-places ov-places--${places.direction} leaderboard-places`}>
+                            <span className={`overlay-places overlay-places--${places.direction} leaderboard-places`}>
                               {places.display}
                             </span>
                           )}

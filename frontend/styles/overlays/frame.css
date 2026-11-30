@@ -4,10 +4,8 @@
 
 @layer overlays.scenes {
 
-/* The reserved space, on `.overlay-root` so every scene can measure against it.
-   OverlayCanvas writes `--brand-mark-*-w` from the numbers SceneFrame draws with; the
-   values here are for a canvas rendered without it. Nothing subtracts a reserve
-   automatically: each scene subtracts what it spreads across the band. */
+/* The reserved space, on `.overlay-root` so every scene can measure against it. Nothing
+   subtracts a reserve automatically: each scene subtracts what it spreads across the band. */
 .overlay-root {
   /* The keyline, inset from the edge: flush, it reads as the edge of the video. */
   --frame-inset: 6px;
@@ -16,27 +14,27 @@
   --frame-color: #fcb026;
 
   /* What scene content must clear to stay off the keyline. */
-  --frame-pad: calc(var(--frame-inset) + var(--frame-border));
+  --frame-padding: calc(var(--frame-inset) + var(--frame-border));
 
   /* The title block's band: the pilot grids' header, so every scene puts it in one place. */
-  --brand-h: var(--header-h);
+  --brand-height: var(--header-height);
   --brand-inset: 24px;
   /* Clearance between the block and the nearest scene content. */
   --brand-gap: 24px;
 
   /* Fixed, so a longer event name doesn't move every graphic beside it. Wide enough for
      "2026 Northern European Regional Finals" unclipped: an event name is never abbreviated. */
-  --scene-title-w: 760px;
-  --scene-title-reserve: var(--scene-title-w);
+  --scene-title-width: 760px;
+  --scene-title-reserve: var(--scene-title-width);
   /* The band off the top, for a page that keeps its content below the block (solo widgets). */
-  --scene-title-reserve-h: var(--brand-h);
+  --scene-title-reserve-height: var(--brand-height);
 
   /* Where a board's title starts in the band. Anchored rather than centred, so boards with
      two and three header lines put their titles on the same line and it doesn't hop on a cut. */
-  --board-head-top: 38px;
+  --board-header-top: 38px;
 
   /* The sponsor row's band: the biggest equal-area logo (95px) plus air. */
-  --sponsor-h: 130px;
+  --sponsor-height: 130px;
   /* The grid scenes' row, which shares its band with other graphics. */
   --sponsor-gap-tight: 28px;
 }
@@ -59,8 +57,8 @@
   position: absolute;
   top: 0;
   left: var(--brand-inset);
-  width: var(--scene-title-w);
-  height: var(--brand-h);
+  width: var(--scene-title-width);
+  height: var(--brand-height);
   display: flex;
   align-items: center;
   pointer-events: none;
@@ -80,9 +78,9 @@
   position: absolute;
   left: 0;
   bottom: 0;
-  width: var(--canvas-w);
-  height: var(--sponsor-h);
-  padding: 0 var(--frame-pad);
+  width: var(--canvas-width);
+  height: var(--sponsor-height);
+  padding: 0 var(--frame-padding);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -100,7 +98,7 @@
 /* The grid scenes carry the row too, at the right-hand end of the band under the tiles,
    which the bottom bar's cards share from the left. */
 .overlay-root--pilot-grid-6 .scene-sponsors {
-  height: calc(var(--canvas-h) - var(--header-h) - var(--grid-3x2-h));
+  height: calc(var(--canvas-height) - var(--header-height) - var(--grid-3x2-height));
   justify-content: flex-end;
   /* Not `--strip-inset`: that is declared on `.overlay-strip`, a sibling, so it doesn't
      resolve here. This also lines the last logo up with the title mark above it. */
@@ -109,7 +107,7 @@
 }
 
 .overlay-root--pilot-grid-4 .scene-sponsors {
-  height: calc(var(--canvas-h) - var(--header-h) - var(--grid-2x2-h));
+  height: calc(var(--canvas-height) - var(--header-height) - var(--grid-2x2-height));
   justify-content: flex-end;
   padding-right: var(--brand-inset);
   gap: var(--sponsor-gap-tight);

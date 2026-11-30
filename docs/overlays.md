@@ -264,6 +264,11 @@ transparent or pale row there would show the video under the shoulders.
 
 - Tokens live in `styles/overlays/tokens.css`; per-widget CSS in `styles/overlays/widgets/`.
   Overlay stylesheets are user-editable.
+- **Names are written out in full**, for the organiser editing a sheet: `--canvas-width`,
+  `--overlay-font-size-x-large`, `.pilot-tile__lap-counter`, never `-w`, `-bg`, `-pad` or
+  `xl`. One prefix, `overlay-`, for tokens, shared classes and the scene's structure; each
+  widget's classes are BEM under its own block. Long names are kept readable with spacing,
+  grouping and comments.
 - **Layers** (`styles/overlays.css`), each beating the one before whatever the selectors:
   tokens, base, resets, primitives, widgets, scenes. All are nested under one `overlays`
   layer, because the admin's Tailwind declares a `base` layer too and same-named layers
@@ -289,9 +294,9 @@ transparent or pale row there would show the video under the shoulders.
   validated for neighbouring groups only, so their order matters.
 - `.overlay-root--composite` is the see-through skin for scenes keyed over something: the
   pilot grid scenes, and the between-heats boards over a photo. It makes only two surfaces
-  see-through: panels (`--ov-surface-1`, 78%) and table bodies (`--ov-surface-data`, 86%).
+  see-through: panels (`--overlay-surface-1`, 78%) and table bodies (`--overlay-surface-data`, 86%).
   Table headers, chips and the pilot grid's tiles draw on the raised surfaces
-  (`--ov-surface-0`, `-2`, `-3`, `-4`), which are solid on every scene so they stay
+  (`--overlay-surface-0`, `-2`, `-3`, `-4`), which are solid on every scene so they stay
   readable. No backdrop blur: it costs a GPU pass per panel per frame in OBS.
 - Tokens are declared on `.overlay-root` as well as `:root`, so a token built from another
   follows the skin. A per-event branding sheet must set its tokens on `.overlay-root`; a

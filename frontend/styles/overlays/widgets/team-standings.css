@@ -4,7 +4,7 @@
 @layer overlays.widgets.components {
 
 /* ----- The board -----------------------------------------------------------
-   A full-canvas board like the penalties board: the shared header (`.ov-board-head`), and one
+   A full-canvas board like the penalties board: the shared header (`.overlay-board-header`), and one
    panel centred between it and the sponsor row. scenes.css leaves the board without the
    generic panel, as it does the leaderboard. */
 .team-board {
@@ -13,8 +13,8 @@
   display: flex;
   flex-direction: column;
   padding: 0 56px calc(20px + var(--scene-sponsor-reserve, 0px));
-  color: var(--ov-text);
-  font-family: var(--ov-font);
+  color: var(--overlay-text);
+  font-family: var(--overlay-font);
   font-variant-numeric: tabular-nums;
   overflow: hidden;
 }
@@ -45,9 +45,9 @@
   display: grid;
   grid-template-rows: auto repeat(var(--team-board-teams), minmax(0, 120px));
   padding: 8px 14px 0;
-  border: 1px solid var(--ov-border);
+  border: 1px solid var(--overlay-border);
   border-radius: 8px;
-  background: var(--ov-surface-1);
+  background: var(--overlay-surface-1);
   overflow: hidden;
   user-select: none;
 }
@@ -63,25 +63,25 @@
   column-gap: 18px;
   min-height: 0;
   padding: 0 12px 0 18px;
-  box-shadow: inset 0 -1px 0 var(--ov-hairline), inset 6px 0 0 var(--team-color);
+  box-shadow: inset 0 -1px 0 var(--overlay-hairline), inset 6px 0 0 var(--team-color);
 }
 
 .team-board__row:last-child {
   box-shadow: inset 6px 0 0 var(--team-color);
 }
 
-/* Type from .ov-eyebrow at 14px rather than its 10, as the penalties board's headers are. */
-.team-board__row--head {
+/* Type from .overlay-eyebrow at 14px rather than its 10, as the penalties board's headers are. */
+.team-board__row--header {
   height: 34px;
   border-radius: 4px;
-  background: var(--ov-surface-2);
+  background: var(--overlay-surface-2);
   box-shadow: none;
-  font-size: var(--ov-font-size-medium);
+  font-size: var(--overlay-font-size-medium);
 }
 
 .team-board__place {
-  font-size: var(--ov-font-size-4xl);
-  font-weight: var(--ov-font-weight-display);
+  font-size: var(--overlay-font-size-xxxx-large);
+  font-weight: var(--overlay-font-weight-display);
 }
 
 .team-board__logo {
@@ -103,10 +103,10 @@
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   overflow: hidden;
-  font-size: var(--ov-font-size-3xl);
+  font-size: var(--overlay-font-size-xxx-large);
   line-height: 1.05;
-  font-weight: var(--ov-font-weight-display);
-  letter-spacing: var(--ov-tracking-tight);
+  font-weight: var(--overlay-font-weight-display);
+  letter-spacing: var(--overlay-tracking-tight);
   text-transform: uppercase;
 }
 
@@ -162,16 +162,16 @@
 }
 
 .team-board__pilot-name {
-  font-size: var(--ov-font-size-xl);
-  font-weight: var(--ov-font-weight-label);
-  letter-spacing: var(--ov-tracking-normal);
+  font-size: var(--overlay-font-size-x-large);
+  font-weight: var(--overlay-font-weight-label);
+  letter-spacing: var(--overlay-tracking-normal);
   text-transform: uppercase;
 }
 
 .team-board__pilot-figure {
-  font-size: var(--ov-font-size-large);
-  font-weight: var(--ov-font-weight-bold);
-  color: var(--ov-text-dim);
+  font-size: var(--overlay-font-size-large);
+  font-weight: var(--overlay-font-weight-bold);
+  color: var(--overlay-text-dim);
 }
 
 .team-board__total {
@@ -183,17 +183,17 @@
 }
 
 .team-board__total-value {
-  font-size: var(--ov-font-size-4xl);
-  font-weight: var(--ov-font-weight-display);
+  font-size: var(--overlay-font-size-xxxx-large);
+  font-weight: var(--overlay-font-weight-display);
 }
 
 /* Amber, as the Format page marks a short team. */
 .team-board__short {
-  font-size: var(--ov-font-size-medium);
-  font-weight: var(--ov-font-weight-bold);
-  letter-spacing: var(--ov-tracking-wide);
+  font-size: var(--overlay-font-size-medium);
+  font-weight: var(--overlay-font-weight-bold);
+  letter-spacing: var(--overlay-tracking-wide);
   text-transform: uppercase;
-  color: var(--ov-warn);
+  color: var(--overlay-warn);
 }
 
 /* ----- The corner card ------------------------------------------------------
@@ -201,7 +201,7 @@
    states where the event stands, not a record or a fight. Capped in width so a long team
    name clips rather than widening the card. */
 .stat-card--teams {
-  --stat-accent: var(--ov-session-accent);
+  --stat-accent: var(--overlay-session-accent);
   max-width: 400px;
 }
 
@@ -219,9 +219,9 @@
 
 .team-card__place {
   justify-self: end;
-  font-size: var(--ov-font-size-medium);
-  font-weight: var(--ov-font-weight-bold);
-  color: var(--ov-text-dim);
+  font-size: var(--overlay-font-size-medium);
+  font-weight: var(--overlay-font-weight-bold);
+  color: var(--overlay-text-dim);
 }
 
 .team-card__swatch {
@@ -231,28 +231,28 @@
 }
 
 .team-card__name {
-  font-size: var(--ov-font-size-large);
-  font-weight: var(--ov-font-weight-label);
-  letter-spacing: var(--ov-tracking-normal);
+  font-size: var(--overlay-font-size-large);
+  font-weight: var(--overlay-font-weight-label);
+  letter-spacing: var(--overlay-tracking-normal);
   text-transform: uppercase;
 }
 
 .team-card__short {
-  font-size: var(--ov-font-size-medium);
-  font-weight: var(--ov-font-weight-bold);
-  color: var(--ov-warn);
+  font-size: var(--overlay-font-size-medium);
+  font-weight: var(--overlay-font-weight-bold);
+  color: var(--overlay-warn);
 }
 
 .team-card__total {
   justify-self: end;
-  font-size: var(--ov-font-size-xl);
-  font-weight: var(--ov-font-weight-bold);
+  font-size: var(--overlay-font-size-x-large);
+  font-weight: var(--overlay-font-weight-bold);
 }
 
 .stat-card--teams .stat-card__footer {
   align-items: baseline;
   padding-top: 6px;
-  border-top: 1px solid var(--ov-hairline);
+  border-top: 1px solid var(--overlay-hairline);
 }
 
 }

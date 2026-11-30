@@ -7,7 +7,7 @@
 
    Pinned, at one of three sizes the widget picks from the heat: five or six pilots (the
    defaults), four (`.recap--4`), three or fewer (`.recap--3`). `--win-cutout`, `--rung-cutout`,
-   `--rung-step` and `--hero-h` are what differ; everything else follows.
+   `--rung-step` and `--hero-height` are what differ; everything else follows.
    ========================================================================== */
 .recap {
   display: flex;
@@ -15,9 +15,9 @@
   /* No ground of its own: each of its three bands carries a surface, so a composite scene
      can show what is behind. Its size comes from the scene layer. */
   background: transparent;
-  color: var(--ov-text);
-  font-family: var(--ov-font);
-  /* Tabular throughout, so set once here rather than `.ov-figure` on every figure. */
+  color: var(--overlay-text);
+  font-family: var(--overlay-font);
+  /* Tabular throughout, so set once here rather than `.overlay-figure` on every figure. */
   font-variant-numeric: tabular-nums;
   font-feature-settings: "tnum";
   overflow: hidden;
@@ -32,11 +32,11 @@
      even OKLCH lightness steps (0.87 to 0.37), so a quicker lap is always brighter. The
      record's violet stays apart from every step, colour-blind included. Dark text on 1-3,
      white on 4-5, all 5.7:1 or better. */
-  --recap-band-1-bg: #64f784;
-  --recap-band-2-bg: #48ca66;
-  --recap-band-3-bg: #319e4c;
-  --recap-band-4-bg: #257438;
-  --recap-band-5-bg: #194c24;
+  --recap-band-1-background: #64f784;
+  --recap-band-2-background: #48ca66;
+  --recap-band-3-background: #319e4c;
+  --recap-band-4-background: #257438;
+  --recap-band-5-background: #194c24;
   --recap-band-light-text: #000000;
   --recap-band-dark-text: #ffffff;
 
@@ -47,7 +47,7 @@
   /* Tall enough for the tallest rung: cutout, plinth and the field's bottom padding. The
      rungs bottom-align, so a short band makes them overflow upwards into the title. Height
      comes from the lap grid, the one flexible band; grow this when the plinth grows. */
-  --hero-h: 412px;
+  --hero-height: 412px;
 }
 
 /* Fewer pilots: taller cutouts and a hero band to hold them (cutout + ~196px of plinth and
@@ -57,7 +57,7 @@
   --win-cutout: 428px;
   --rung-cutout: 248px;   /* a HEIGHT, as above */
   --rung-step: 12px;
-  --hero-h: 444px;
+  --hero-height: 444px;
 }
 
 /* Three or fewer: the winner's box keeps its width, beside its name, and grows with the
@@ -66,21 +66,21 @@
   --win-cutout: 428px;
   --rung-cutout: 288px;   /* a HEIGHT, as above */
   --rung-step: 12px;
-  --hero-h: 484px;
+  --hero-height: 484px;
 }
 
 /* ----- Header ------------------------------------------------------------ */
-/* `.ov-board-head` (primitives.css), with the board's gutter on the right. Its height is
+/* `.overlay-board-header` (primitives.css), with the board's gutter on the right. Its height is
    what pushes the hero down clear of the title block's ink (to about y114): the winner's
    cutout overhangs upwards through it. */
-.recap-head {
+.recap-header {
   padding-right: var(--recap-gutter);
 }
 
 /* ----- Hero band --------------------------------------------------------- */
 .recap-hero {
   flex: 0 0 auto;
-  height: var(--hero-h);
+  height: var(--hero-height);
   display: flex;
   align-items: stretch;
 }
@@ -121,7 +121,7 @@
   left: 24px;
   bottom: 0;
   width: var(--win-cutout);
-  height: calc(var(--hero-h) + 40px);
+  height: calc(var(--hero-height) + 40px);
   filter: drop-shadow(0 24px 38px rgba(0, 0, 0, 0.7));
   pointer-events: none;
   user-select: none;
@@ -156,18 +156,18 @@
      marks below stay white: amber is unreadable on the personal-best green. Dark text on
      the amber is 10.2:1. */
   background: var(--frame-color);
-  color: var(--ov-text-on-light);
-  font-size: var(--ov-font-size-small);
-  font-weight: var(--ov-font-weight-bold);
-  letter-spacing: var(--ov-tracking-wider);
+  color: var(--overlay-text-on-light);
+  font-size: var(--overlay-font-size-small);
+  font-weight: var(--overlay-font-weight-bold);
+  letter-spacing: var(--overlay-tracking-wider);
   text-transform: uppercase;
 }
 
 .recap-win__name {
   font-size: 62px;
-  font-weight: var(--ov-font-weight-display);
+  font-weight: var(--overlay-font-weight-display);
   line-height: 0.98;
-  letter-spacing: var(--ov-tracking-tight);
+  letter-spacing: var(--overlay-tracking-tight);
   text-transform: uppercase;
   /* A long callsign wraps rather than running under the field divider. */
   overflow-wrap: anywhere;
@@ -175,10 +175,10 @@
 
 .recap-win__team {
   margin-top: 8px;
-  font-size: var(--ov-font-size-medium);
-  letter-spacing: var(--ov-tracking-wide);
+  font-size: var(--overlay-font-size-medium);
+  letter-spacing: var(--overlay-tracking-wide);
   text-transform: uppercase;
-  color: var(--ov-text-muted);
+  color: var(--overlay-text-muted);
 }
 
 /* Figure over label: side by side, a long race time pushed the caption into the divider. */
@@ -192,13 +192,13 @@
 
 .recap-win__figure {
   font-size: 60px;
-  font-weight: var(--ov-font-weight-display);
+  font-weight: var(--overlay-font-weight-display);
   line-height: 0.9;
 }
 
-/* `.ov-eyebrow` type at 12px, the size of the runners-up's "Off the pace". */
-.recap-win__sub {
-  font-size: var(--ov-font-size-small);
+/* `.overlay-eyebrow` type at 12px, the size of the runners-up's "Off the pace". */
+.recap-win__subtitle {
+  font-size: var(--overlay-font-size-small);
   white-space: nowrap;
 }
 
@@ -211,32 +211,32 @@
 }
 
 .recap-standing__position {
-  font-size: var(--ov-font-size-large);
-  font-weight: var(--ov-font-weight-bold);
+  font-size: var(--overlay-font-size-large);
+  font-weight: var(--overlay-font-weight-bold);
   line-height: 1;
 }
 
 .recap-standing__label {
-  font-size: var(--ov-font-size-small);
-  font-weight: var(--ov-font-weight-label);
-  letter-spacing: var(--ov-tracking-wider);
+  font-size: var(--overlay-font-size-small);
+  font-weight: var(--overlay-font-weight-label);
+  letter-spacing: var(--overlay-tracking-wider);
   text-transform: uppercase;
-  color: var(--ov-text-dim);
+  color: var(--overlay-text-dim);
 }
 
 .recap-standing__places {
-  font-size: var(--ov-font-size-medium);
+  font-size: var(--overlay-font-size-medium);
 }
 
 /* Green means personal best: this heat gave the pilot their best window of the event. */
 .recap-standing__personal-best {
   padding: 2px 7px;
   border-radius: 2px;
-  background: var(--ov-personal-best-bg);
-  color: var(--ov-personal-best-text);
-  font-size: var(--ov-font-size-small);
-  font-weight: var(--ov-font-weight-bold);
-  letter-spacing: var(--ov-tracking-wide);
+  background: var(--overlay-personal-best-background);
+  color: var(--overlay-personal-best-text);
+  font-size: var(--overlay-font-size-small);
+  font-weight: var(--overlay-font-weight-bold);
+  letter-spacing: var(--overlay-tracking-wide);
   text-transform: uppercase;
 }
 
@@ -246,14 +246,14 @@
 }
 
 .recap-win__standing .recap-standing__position {
-  font-size: var(--ov-font-size-2xl);
+  font-size: var(--overlay-font-size-xx-large);
 }
 
 /* Under the gap, apart from it, so the two aren't read as one number. */
 .recap-rung .recap-standing {
   margin-top: 9px;
   padding-top: 8px;
-  border-top: 1px solid var(--ov-hairline);
+  border-top: 1px solid var(--overlay-hairline);
 }
 
 /* The rest of the field: a ladder, not a list. */
@@ -262,7 +262,7 @@
   display: flex;
   align-items: flex-end;
   padding: 0 var(--recap-gutter) 28px 20px;
-  border-left: 1px solid var(--ov-border);
+  border-left: 1px solid var(--overlay-border);
 }
 
 .recap-rung {
@@ -276,7 +276,7 @@
 }
 
 .recap-rung + .recap-rung {
-  border-left: 1px solid var(--ov-hairline);
+  border-left: 1px solid var(--overlay-hairline);
 }
 
 /* Each rung a little shorter than the one above, so the order reads from the pictures.
@@ -306,40 +306,40 @@
 .recap-rung__plinth {
   width: 100%;
   padding: 10px 6px 12px;
-  background: var(--ov-surface-2);
+  background: var(--overlay-surface-2);
   border-top: 3px solid var(--pilot-accent);
   border-radius: 0 0 2px 2px;
 }
 
 .recap-rung__position {
-  font-size: var(--ov-font-size-2xl);
-  font-weight: var(--ov-font-weight-display);
+  font-size: var(--overlay-font-size-xx-large);
+  font-weight: var(--overlay-font-weight-display);
   line-height: 1;
 }
 
 .recap-rung__name {
   margin-top: 6px;
-  font-size: var(--ov-font-size-large);
-  font-weight: var(--ov-font-weight-bold);
-  letter-spacing: var(--ov-tracking-normal);
+  font-size: var(--overlay-font-size-large);
+  font-weight: var(--overlay-font-weight-bold);
+  letter-spacing: var(--overlay-tracking-normal);
   text-transform: uppercase;
 }
 
 .recap-rung__gap {
   margin-top: 8px;
-  font-size: var(--ov-font-size-2xl);
-  font-weight: var(--ov-font-weight-bold);
+  font-size: var(--overlay-font-size-xx-large);
+  font-weight: var(--overlay-font-weight-bold);
   line-height: 1;
   color: var(--pilot-accent);
 }
 
 .recap-rung__gap-label {
   margin-top: 5px;
-  font-size: var(--ov-font-size-small);
-  font-weight: var(--ov-font-weight-label);
-  letter-spacing: var(--ov-tracking-wider);
+  font-size: var(--overlay-font-size-small);
+  font-weight: var(--overlay-font-weight-label);
+  letter-spacing: var(--overlay-tracking-wider);
   text-transform: uppercase;
-  color: var(--ov-text-dim);
+  color: var(--overlay-text-dim);
 }
 
 /* ----- Lap heat map ------------------------------------------------------ */
@@ -350,9 +350,9 @@
   flex-direction: column;
   /* The only panel on the board: the header and hero draw nothing, so the winner stands on
      the footage, and the backing goes where thirty lap times are packed together. */
-  background: var(--ov-surface-data);
+  background: var(--overlay-surface-data);
   /* The panel's top edge: no band above draws one. */
-  border-top: 1px solid var(--ov-border);
+  border-top: 1px solid var(--overlay-border);
   /* Plus the sponsor row's reserve (0 without one): the rows are `flex: 1 1 0` and share
      what is left, so they compress rather than running under the logos. 6px, not more: the
      sponsor band already opens with ~35px of air, and every pixel here comes off the rows. */
@@ -365,14 +365,14 @@
   gap: 20px;
 }
 
-.recap-row--head {
+.recap-row--header {
   padding-bottom: 10px;
 }
 
 /* The rows share the grid's height, so a four-pilot heat gets taller rows, not a hole. */
-.recap-row:not(.recap-row--head) {
+.recap-row:not(.recap-row--header) {
   flex: 1 1 0;
-  border-top: 1px solid var(--ov-hairline);
+  border-top: 1px solid var(--overlay-hairline);
 }
 
 .recap-row__identity {
@@ -399,20 +399,20 @@
   width: 42px;
   height: 42px;
   border-radius: 9999px;
-  background: var(--position-default-bg);
+  background: var(--position-default-background);
   color: var(--position-default-text);
-  font-size: var(--ov-font-size-xl);
-  font-weight: var(--ov-font-weight-bold);
+  font-size: var(--overlay-font-size-x-large);
+  font-weight: var(--overlay-font-weight-bold);
 }
 
 .recap-row__position--1 {
-  background: var(--position-leader-bg);
+  background: var(--position-leader-background);
   color: var(--position-leader-text);
 }
 
 /* The board's one circular headshot: a row badge, not a cutout. */
 .recap-row__avatar {
-  --ov-avatar-size: 42px;
+  --overlay-avatar-size: 42px;
   flex: 0 0 auto;
 }
 
@@ -421,9 +421,9 @@
 }
 
 .recap-row__name {
-  font-size: var(--ov-font-size-xl);
-  font-weight: var(--ov-font-weight-bold);
-  letter-spacing: var(--ov-tracking-normal);
+  font-size: var(--overlay-font-size-x-large);
+  font-weight: var(--overlay-font-weight-bold);
+  letter-spacing: var(--overlay-tracking-normal);
   text-transform: uppercase;
 }
 
@@ -446,7 +446,7 @@
   flex: 0 1 auto;
   min-width: 0;
   overflow: hidden;
-  font-size: var(--ov-font-size-medium);
+  font-size: var(--overlay-font-size-medium);
 }
 
 .recap-row__penalty-effect {
@@ -460,10 +460,10 @@
 }
 
 .recap-row__team {
-  font-size: var(--ov-font-size-tiny);
-  letter-spacing: var(--ov-tracking-wide);
+  font-size: var(--overlay-font-size-tiny);
+  letter-spacing: var(--overlay-tracking-wide);
   text-transform: uppercase;
-  color: var(--ov-text-dim);
+  color: var(--overlay-text-dim);
 }
 
 .recap-row__laps {
@@ -475,8 +475,8 @@
   gap: 5px;
 }
 
-.recap-row--head .recap-row__laps,
-.recap-row--head .recap-row__stat {
+.recap-row--header .recap-row__laps,
+.recap-row--header .recap-row__stat {
   justify-content: flex-end;
 }
 
@@ -485,7 +485,7 @@
   gap: 6px;
 }
 
-.recap-lap-columns__head {
+.recap-lap-columns__header {
   text-align: center;
 }
 
@@ -497,7 +497,7 @@
   align-self: flex-end;
 }
 
-.recap-key .ov-eyebrow {
+.recap-key .overlay-eyebrow {
   margin: 0 4px;
 }
 
@@ -517,7 +517,7 @@
   gap: 2px;
 }
 
-.recap--chips .recap-lap-columns__head {
+.recap--chips .recap-lap-columns__header {
   overflow: visible;
   white-space: nowrap;
 }
@@ -533,10 +533,10 @@
   flex-basis: 168px;
 }
 
-/* `.ov-eyebrow` type at 12px: they name the figures in every row. The "Lap 1..." heads
+/* `.overlay-eyebrow` type at 12px: they name the figures in every row. The "Lap 1..." heads
    stay at 10px, readable from their order. */
-.recap-row__stat-head {
-  font-size: var(--ov-font-size-small);
+.recap-row__stat-header {
+  font-size: var(--overlay-font-size-small);
 }
 
 /* Unshaded, a lap with no time: it has no place on the heat map. */
@@ -545,34 +545,34 @@
   place-items: center;
   height: 34px;
   border-radius: 2px;
-  background: var(--ov-surface-3);
-  color: var(--ov-text-dim);
-  font-size: var(--ov-font-size-medium);
-  font-weight: var(--ov-font-weight-label);
+  background: var(--overlay-surface-3);
+  color: var(--overlay-text-dim);
+  font-size: var(--overlay-font-size-medium);
+  font-weight: var(--overlay-font-weight-label);
 }
 
-.recap-lap--band-1 { background: var(--recap-band-1-bg); color: var(--recap-band-light-text); }
-.recap-lap--band-2 { background: var(--recap-band-2-bg); color: var(--recap-band-light-text); }
-.recap-lap--band-3 { background: var(--recap-band-3-bg); color: var(--recap-band-light-text); }
-.recap-lap--band-4 { background: var(--recap-band-4-bg); color: var(--recap-band-dark-text); }
-.recap-lap--band-5 { background: var(--recap-band-5-bg); color: var(--recap-band-dark-text); }
+.recap-lap--band-1 { background: var(--recap-band-1-background); color: var(--recap-band-light-text); }
+.recap-lap--band-2 { background: var(--recap-band-2-background); color: var(--recap-band-light-text); }
+.recap-lap--band-3 { background: var(--recap-band-3-background); color: var(--recap-band-light-text); }
+.recap-lap--band-4 { background: var(--recap-band-4-background); color: var(--recap-band-dark-text); }
+.recap-lap--band-5 { background: var(--recap-band-5-background); color: var(--recap-band-dark-text); }
 
 /* The event record, in the violet every graphic gives it: the heat map's one exception. */
 .recap-lap--record {
-  background: var(--lap-time-record-bg);
+  background: var(--lap-time-record-background);
   color: var(--lap-time-record-text);
 }
 
 /* A lap a judged race's penalty says doesn't count: still shown, crossed through. */
 .recap-lap--struck {
-  background: var(--lap-time-pending-bg);
+  background: var(--lap-time-pending-background);
   color: var(--lap-time-pending-text);
   text-decoration: line-through;
 }
 
 .recap-lap--none {
   background: transparent;
-  border: 1px dashed var(--ov-border);
+  border: 1px dashed var(--overlay-border);
 }
 
 /* The scoring window (`inScoringWindow`), marked on the laps it is made of: where the race
@@ -586,29 +586,29 @@
 }
 
 .recap-stat {
-  font-size: var(--ov-font-size-2xl);
-  font-weight: var(--ov-font-weight-bold);
+  font-size: var(--overlay-font-size-xx-large);
+  font-weight: var(--overlay-font-weight-bold);
   line-height: 1.1;
 }
 
 .recap-stat--muted {
-  font-weight: var(--ov-font-weight-label);
-  color: var(--ov-text-muted);
+  font-weight: var(--overlay-font-weight-label);
+  color: var(--overlay-text-muted);
 }
 
 .recap-stat--hero {
-  font-size: var(--ov-font-size-3xl);
+  font-size: var(--overlay-font-size-xxx-large);
 }
 
 /* Its own line under the figure: beside a time it competed for the column's width. */
 .recap-stat__flag {
   display: block;
   margin-top: 5px;
-  font-size: var(--ov-font-size-small);
-  font-weight: var(--ov-font-weight-bold);
-  letter-spacing: var(--ov-tracking-wide);
+  font-size: var(--overlay-font-size-small);
+  font-weight: var(--overlay-font-weight-bold);
+  letter-spacing: var(--overlay-tracking-wide);
   text-transform: uppercase;
-  color: var(--ov-record-bg);
+  color: var(--overlay-record-background);
 }
 
 }

@@ -57,13 +57,13 @@ function lapClass(lap) {
 function HeatKey() {
   return (
     <div className="recap-key" aria-label="Lap colours">
-      <span className="ov-eyebrow">Quicker</span>
+      <span className="overlay-eyebrow">Quicker</span>
       {Array.from({ length: LAP_BANDS }, (unused, idx) => (
         <span key={idx} className={`recap-key__swatch recap-lap--band-${idx + 1}`} />
       ))}
-      <span className="ov-eyebrow">Slower</span>
+      <span className="overlay-eyebrow">Slower</span>
       <span className="recap-key__swatch recap-key__swatch--record recap-lap--record" />
-      <span className="ov-eyebrow">Event record</span>
+      <span className="overlay-eyebrow">Event record</span>
     </div>
   );
 }
@@ -77,7 +77,7 @@ export const RECAP_FIGURES = [
     label: "Best lap",
     heading: () => "Best lap",
     render: (pilot) => (
-      <div className="ov-figure recap-stat">
+      <div className="overlay-figure recap-stat">
         {pilot.bestLapDisplay}
         {/* Marks the pilot who set the quickest lap of THIS heat -- a different claim from
             the violet chip in their lap row, which is the event record. The two are often
@@ -91,21 +91,21 @@ export const RECAP_FIGURES = [
     key: "avg",
     label: "Avg lap",
     heading: () => "Avg lap",
-    render: (pilot) => <div className="ov-figure recap-stat recap-stat--muted">{pilot.avgLapDisplay}</div>,
+    render: (pilot) => <div className="overlay-figure recap-stat recap-stat--muted">{pilot.avgLapDisplay}</div>,
   },
   {
     key: "score",
     label: "Scoring",
     heading: (recap) => recap.scoringLabel,
     wide: true,
-    render: (pilot) => <div className="ov-figure recap-stat recap-stat--hero">{pilot.scoringDisplay}</div>,
+    render: (pilot) => <div className="overlay-figure recap-stat recap-stat--hero">{pilot.scoringDisplay}</div>,
   },
   {
     key: "speed",
     label: "Top speed",
     heading: () => "Top speed",
     shownOn: (recap) => recap.hasTopSpeed,
-    render: (pilot) => <div className="ov-figure recap-stat">{formatTopSpeed(pilot.topSpeedKph) ?? "-"}</div>,
+    render: (pilot) => <div className="overlay-figure recap-stat">{formatTopSpeed(pilot.topSpeedKph) ?? "-"}</div>,
   },
   {
     key: "pits",
@@ -113,7 +113,7 @@ export const RECAP_FIGURES = [
     heading: () => "Pits",
     shownOn: (recap) => recap.hasPitStops,
     render: (pilot) => (
-      <div className="ov-figure recap-stat">{formatPitStops(pilot.pitStopCount, pilot.pitStopMs) ?? "-"}</div>
+      <div className="overlay-figure recap-stat">{formatPitStops(pilot.pitStopCount, pilot.pitStopMs) ?? "-"}</div>
     ),
   },
 ];
@@ -176,7 +176,7 @@ function accentFor(pilot) {
 
 // The hero: the winner, their cutout, and the figure the session was scored on.
 //
-// The cutout is a bare <img>, NOT the shared `.ov-avatar` primitive. That primitive clips
+// The cutout is a bare <img>, NOT the shared `.overlay-avatar` primitive. That primitive clips
 // to a circle, which decapitates a head-and-shoulders cutout; the pilot grid's hero
 // headshot has the same reason for going its own way.
 // A pilot's headshot cutout, for the winner and each rung. A missing photo is hidden rather
@@ -208,8 +208,8 @@ function Winner({ pilot, mediaBase, scoringLabel, nameMode, vocab, showStanding,
         <div className="recap-win__name">{pilotDisplayName(pilot, nameMode)}</div>
         {pilot.teamName && <div className="recap-win__team">{pilot.teamName}</div>}
         <div className="recap-win__metric">
-          <div className="ov-figure recap-win__figure">{pilot.scoringDisplay}</div>
-          <div className="ov-eyebrow recap-win__sub">{scoringLabel}</div>
+          <div className="overlay-figure recap-win__figure">{pilot.scoringDisplay}</div>
+          <div className="overlay-eyebrow recap-win__subtitle">{scoringLabel}</div>
         </div>
         {showStanding && pilot.boardPosition && (
           <BoardStanding pilot={pilot} showPlaces={showPlaces} className="recap-win__standing" />
@@ -230,10 +230,10 @@ function BoardStanding({ pilot, showPlaces, className = "" }) {
   const places = showPlaces ? placesChip(pilot) : null;
   return (
     <div className={`recap-standing ${className}`.trim()}>
-      <span className="ov-figure recap-standing__position">{`P${pilot.boardPosition}`}</span>
+      <span className="overlay-figure recap-standing__position">{`P${pilot.boardPosition}`}</span>
       <span className="recap-standing__label">Overall</span>
       {places && (
-        <span className={`ov-places ov-places--${places.direction} recap-standing__places`}>
+        <span className={`overlay-places overlay-places--${places.direction} recap-standing__places`}>
           {places.display}
         </span>
       )}
@@ -250,9 +250,9 @@ function Rung({ pilot, mediaBase, nameMode, vocab, showStanding, showPlaces }) {
     <div className="recap-rung" style={{ "--pilot-accent": accentFor(pilot) }}>
       <Cutout pilot={pilot} mediaBase={mediaBase} className="recap-rung__cutout" />
       <div className="recap-rung__plinth">
-        <div className="ov-figure recap-rung__position">{pilot.position}</div>
-        <div className="ov-truncate recap-rung__name">{pilotDisplayName(pilot, nameMode)}</div>
-        <div className="ov-figure recap-rung__gap">{pilot.gapDisplay || vocab.noTime}</div>
+        <div className="overlay-figure recap-rung__position">{pilot.position}</div>
+        <div className="overlay-truncate recap-rung__name">{pilotDisplayName(pilot, nameMode)}</div>
+        <div className="overlay-figure recap-rung__gap">{pilot.gapDisplay || vocab.noTime}</div>
         <div className="recap-rung__gap-label">
           {pilot.gapDisplay ? vocab.gapLabel : scoringNoteFor(pilot)}
         </div>
@@ -278,11 +278,11 @@ function LapRow({ pilot, mediaBase, lapColumns, chipsOnly, figures, nameMode }) 
       <div className="recap-row__identity">
         <div className="recap-row__spine" />
         <div
-          className={`ov-figure recap-row__position${pilot.position === 1 ? " recap-row__position--1" : ""}`}
+          className={`overlay-figure recap-row__position${pilot.position === 1 ? " recap-row__position--1" : ""}`}
         >
           {pilot.position}
         </div>
-        <div className="ov-avatar recap-row__avatar" style={{ "--ov-avatar-bg": accentFor(pilot) }}>
+        <div className="overlay-avatar recap-row__avatar" style={{ "--overlay-avatar-background": accentFor(pilot) }}>
           <img
             key={pilot.pilotId}
             src={`${mediaBase}/media/headshot?id=${pilot.pilotId}`}
@@ -290,20 +290,20 @@ function LapRow({ pilot, mediaBase, lapColumns, chipsOnly, figures, nameMode }) 
           />
         </div>
         <div className="recap-row__names">
-          <div className="ov-truncate recap-row__name">{pilotDisplayName(pilot, nameMode)}</div>
+          <div className="overlay-truncate recap-row__name">{pilotDisplayName(pilot, nameMode)}</div>
           {/* The team, and a judged race's penalties -- where a short race's pilots find out.
               Under the name rather than after it: at 14px a chip and a name do not both fit
               the column, and each truncated the other. */}
           {(pilot.teamName || penalties.length > 0) && (
             <div className="recap-row__subline">
-              {pilot.teamName && <span className="ov-truncate recap-row__team">{pilot.teamName}</span>}
+              {pilot.teamName && <span className="overlay-truncate recap-row__team">{pilot.teamName}</span>}
               {penalties.map((penalty) => (
                 <span
                   key={penalty.key}
-                  className={`ov-penalty recap-row__penalty${penalty.pending ? " ov-penalty--pending" : ""}`}
+                  className={`overlay-penalty recap-row__penalty${penalty.pending ? " overlay-penalty--pending" : ""}`}
                 >
                   <span className="recap-row__penalty-effect">{penalty.effect}</span>
-                  <span className="ov-truncate recap-row__penalty-name">{penalty.name}</span>
+                  <span className="overlay-truncate recap-row__penalty-name">{penalty.name}</span>
                 </span>
               ))}
             </div>
@@ -317,7 +317,7 @@ function LapRow({ pilot, mediaBase, lapColumns, chipsOnly, figures, nameMode }) 
             lap ? (
               <div
                 key={lap.lapNumber ?? idx}
-                className={`ov-figure recap-lap ${lapClass(lap)}${
+                className={`overlay-figure recap-lap ${lapClass(lap)}${
                   lap.inScoringWindow ? " recap-lap--counted" : ""
                 }${lap.struck ? " recap-lap--struck" : ""}`}
               >
@@ -390,9 +390,9 @@ export default function RaceRecapWidget({
           viewer arriving on it needs to know these are finished results and not the race
           they were watching. The class name is deliberately absent: it repeats what the
           session graphic and the stream's own titling already carry. */}
-      <div className="ov-board-head recap-head">
-        <div className="ov-board-head__title">Race result</div>
-        {heading && <div className="ov-board-head__detail">{heading}</div>}
+      <div className="overlay-board-header recap-header">
+        <div className="overlay-board-header__title">Race result</div>
+        {heading && <div className="overlay-board-header__detail">{heading}</div>}
       </div>
 
       <div className="recap-hero">
@@ -421,7 +421,7 @@ export default function RaceRecapWidget({
       </div>
 
       <div className="recap-grid">
-        <div className="recap-row recap-row--head">
+        <div className="recap-row recap-row--header">
           <div className="recap-row__identity">
             <HeatKey />
           </div>
@@ -431,7 +431,7 @@ export default function RaceRecapWidget({
               style={{ gridTemplateColumns: `repeat(${lapColumns}, minmax(0, 1fr))` }}
             >
               {Array.from({ length: lapColumns }, (unused, idx) => (
-                <div key={idx} className="ov-eyebrow recap-lap-columns__head">
+                <div key={idx} className="overlay-eyebrow recap-lap-columns__header">
                   {lapHeading(idx + 1, lapColumns, chipsOnly)}
                 </div>
               ))}
@@ -439,7 +439,7 @@ export default function RaceRecapWidget({
           </div>
           {figures.map((figure) => (
             <div key={figure.key} className={statClass(figure)}>
-              <div className="ov-eyebrow recap-row__stat-head">{figure.heading(recap)}</div>
+              <div className="overlay-eyebrow recap-row__stat-header">{figure.heading(recap)}</div>
             </div>
           ))}
         </div>

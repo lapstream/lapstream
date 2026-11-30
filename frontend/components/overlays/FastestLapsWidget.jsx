@@ -31,8 +31,8 @@ export default function FastestLapsWidget({
       <div className="stat-card stat-card--fastest-laps" data-placeholder={record.isPlaceholder ? "on" : "off"}>
         {/* The count is the window actually flown, not the session's N -- see
             buildFastestLaps. They agree in every normal case. */}
-        <div className="ov-eyebrow ov-eyebrow--accent stat-card__label">Fastest {record.count} Laps</div>
-        <div className="ov-display stat-card__headline">{pilotDisplayName(record, pilotName)}</div>
+        <div className="overlay-eyebrow overlay-eyebrow--accent stat-card__label">Fastest {record.count} Laps</div>
+        <div className="overlay-display stat-card__headline">{pilotDisplayName(record, pilotName)}</div>
         {/* The breakdown sits IN the footer, beside the total, rather than on a row of
             its own. That is what keeps this card the same height as the other three: a
             fourth row made it 40px taller than its siblings and stopped the four being

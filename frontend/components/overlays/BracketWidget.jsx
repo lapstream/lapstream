@@ -318,12 +318,12 @@ function FinalBox({ final, drawn, small = false, nameOf, starred }) {
       className={cls("bracket-race", !small && "bracket-race--final", `bracket-race--${final.state}`)}
       style={{ left: at.x, top: at.y, width: drawn.colW, height: at.h }}
     >
-      <div className="bracket-race__head">
+      <div className="bracket-race__header">
         <span className="bracket-race__code">{final.code}</span>
         <span className="bracket-race__stage">{finalNote(final)}</span>
         <StateChip state={final.state} />
       </div>
-      <div className="bracket-race__seats bracket-race__seats--final" style={{ "--seat-h": `${drawn.finalRow}px` }}>
+      <div className="bracket-race__seats bracket-race__seats--final" style={{ "--seat-height": `${drawn.finalRow}px` }}>
         {final.seats.map((seat, i) => (
           <Seat
             key={seat.pilotId ?? `open-${i}`}
@@ -367,12 +367,12 @@ function Drawing({ drawn, final, smallFinal, nameOf, ironmanPilot, showFrom }) {
             className={cls("bracket-race", `bracket-race--${race.state}`)}
             style={{ left: at.x, top: at.y, width: drawn.colW, height: drawn.boxH }}
           >
-            <div className="bracket-race__head">
+            <div className="bracket-race__header">
               <span className="bracket-race__code">{race.code}</span>
               <span className="bracket-race__stage">{race.stage}</span>
               <StateChip state={race.state} />
             </div>
-            <div className="bracket-race__seats" style={{ "--seat-h": `${drawn.rowH}px` }}>
+            <div className="bracket-race__seats" style={{ "--seat-height": `${drawn.rowH}px` }}>
               {race.seats.map((seat, i) => (
                 <Seat
                   key={seat.pilotId ?? `open-${i}`}
@@ -447,9 +447,9 @@ export default function BracketWidget({ bracketId = null, view = "whole", side =
   return (
     <div className={cls("overlay-widget overlay-widget--bracket", className)}>
       <div className={cls("bracket", follow && "bracket--follow")}>
-        <div className="ov-board-head">
-          <div className="ov-board-head__title">{bracket ? bracket.title : "Bracket"}</div>
-          <div className="ov-board-head__detail bracket__detail">{detail}</div>
+        <div className="overlay-board-header">
+          <div className="overlay-board-header__title">{bracket ? bracket.title : "Bracket"}</div>
+          <div className="overlay-board-header__detail bracket__detail">{detail}</div>
         </div>
 
         <div className="bracket__body">

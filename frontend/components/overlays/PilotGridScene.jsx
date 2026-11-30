@@ -43,7 +43,7 @@ export default function PilotGridScene({ className, tiles, grid, maxPilots, chil
         className={`overlay-root--pilot-grid ${className}`}
       >
         {/* The progress bar and the flag state, in the header band the grid's geometry
-            already reserves (`--header-h`); the title block beside them is the canvas's
+            already reserves (`--header-height`); the title block beside them is the canvas's
             own. Hiding the strip leaves the grid where it is rather than sliding it up
             into space the video behind does not have. Slot widths are `--strip-*` in
             scenes.css. */}

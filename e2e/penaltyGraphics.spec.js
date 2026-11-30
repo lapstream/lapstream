@@ -66,7 +66,7 @@ test("the grid says what each penalty did, and the disqualified pilot's tile say
   await expect(tileOf(page, lapsOff).locator(".pilot-tile__lap-counter-penalty")).toHaveText(["−2"]);
   const pending = tileOf(page, seconds).locator(".pilot-tile__lap-counter-penalty");
   await expect(pending).toHaveText(["+30s"]);
-  await expect(pending).toHaveClass(/ov-penalty--pending/);
+  await expect(pending).toHaveClass(/overlay-penalty--pending/);
 
   // The struck lap is still listed, crossed through.
   const struckRow = tileOf(page, struck).locator(".pilot-tile__lap--struck .pilot-tile__lap-time");
@@ -87,7 +87,7 @@ test("at the finish the seconds are added, in red", async ({ page }) => {
 
   const added = tileOf(page, names(raceOrder[3])).locator(".pilot-tile__lap-counter-penalty");
   await expect(added).toHaveText(["+30s"]);
-  await expect(added).not.toHaveClass(/ov-penalty--pending/);
+  await expect(added).not.toHaveClass(/overlay-penalty--pending/);
   await expect(tileOf(page, names(raceOrder[5])).locator(".pilot-tile__finish-label")).toHaveText(`${DISTANCE} laps flown`);
 });
 
@@ -97,7 +97,7 @@ test("the recap puts a pilot's penalties under their name, and only the penalty'
   await openWithFeed(page, "/overlay/solo/race-recap", frame, ".recap-row__name");
   await shoot(page, "judging/penalties-recap");
 
-  const rows = page.locator(".recap-grid .recap-row:not(.recap-row--head)");
+  const rows = page.locator(".recap-grid .recap-row:not(.recap-row--header)");
   const penaltiesOf = (row) => rows.nth(row).locator(".recap-row__penalty");
   await expect(penaltiesOf(2)).toHaveText(["+5sJump start"]);
   await expect(penaltiesOf(4)).toHaveText(["−1 LAPCut a gate", "+5sJump start"]);
@@ -127,7 +127,7 @@ test("the penalties screen lists the field in its judged order, with what came o
   await openWithFeed(page, "/overlay/solo/penalties", frame, ".penalties__row");
   await shoot(page, "judging/penalties-screen");
 
-  const body = page.locator(".penalties__row:not(.penalties__row--head)");
+  const body = page.locator(".penalties__row:not(.penalties__row--header)");
   const judgedOrder = Object.entries(judged.placeByPilot)
     .sort(([, a], [, b]) => a - b)
     .map(([pilotId]) => names(pilotId).toUpperCase());
@@ -137,10 +137,10 @@ test("the penalties screen lists the field in its judged order, with what came o
   await expect(last.locator(".penalties__position")).toHaveText("–");
   await expect(last.locator(".penalties__chip")).toHaveText("DQ");
   await expect(last.locator(".penalties__counted")).toHaveText("–");
-  await expect(page.locator(".penalties__chip.ov-penalty--pending")).toHaveText("+30s");
+  await expect(page.locator(".penalties__chip.overlay-penalty--pending")).toHaveText("+30s");
 
   // 14px headers, each on one line in its column.
-  const heads = await page.locator(".penalties__row--head > span").evaluateAll((els) =>
+  const heads = await page.locator(".penalties__row--header > span").evaluateAll((els) =>
     els.map((el) => ({ size: getComputedStyle(el).fontSize, fits: el.scrollWidth <= el.clientWidth + 1 }))
   );
   heads.slice(1).forEach((head) => expect(head).toEqual({ size: "14px", fits: true }));

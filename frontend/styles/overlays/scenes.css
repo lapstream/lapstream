@@ -7,44 +7,44 @@
    than editing these. The cell sizes and their OBS transforms: docs/overlays.md, "Pilot-grid
    geometry and OBS". */
 .overlay-root {
-  --canvas-w: 1920px;
-  --canvas-h: 1080px;
-  --header-h: 162px;
+  --canvas-width: 1920px;
+  --canvas-height: 1080px;
+  --header-height: 162px;
 
   /* The tiles and the blocks they make. Here, on the canvas, because the tiles
      (widgets/pilot-grid.css) and the four-pilot rail are both measured from them. Both are
      16:9 zooms of the 640x360 cell, sized to clear the keyline. */
-  --tile-3x2-w: 624px;
-  --tile-3x2-h: 351px;
-  --grid-3x2-w: calc(var(--tile-3x2-w) * 3);
-  --grid-3x2-h: calc(var(--tile-3x2-h) * 2);
+  --tile-3x2-width: 624px;
+  --tile-3x2-height: 351px;
+  --grid-3x2-width: calc(var(--tile-3x2-width) * 3);
+  --grid-3x2-height: calc(var(--tile-3x2-height) * 2);
 
-  --tile-2x2-w: 704px;
-  --tile-2x2-h: 396px;
-  --grid-2x2-w: calc(var(--tile-2x2-w) * 2);
-  --grid-2x2-h: calc(var(--tile-2x2-h) * 2);
+  --tile-2x2-width: 704px;
+  --tile-2x2-height: 396px;
+  --grid-2x2-width: calc(var(--tile-2x2-width) * 2);
+  --grid-2x2-height: calc(var(--tile-2x2-height) * 2);
 
   /* The 3x2 block is centred; the 2x2 block is pinned left, its slack going to the rail. */
-  --grid-inset: var(--frame-pad);
-  --grid-3x2-x: calc((var(--canvas-w) - var(--grid-3x2-w)) / 2);
-  --grid-2x2-x: var(--grid-inset);
+  --grid-inset: var(--frame-padding);
+  --grid-3x2-left: calc((var(--canvas-width) - var(--grid-3x2-width)) / 2);
+  --grid-2x2-left: var(--grid-inset);
 
   /* The rail: the column right of the 2x2 tiles, to the keyline. On the canvas rather than
      `.overlay-rail`, because the strip is a sibling of the rail and measures from it too.
      The inset is small because every pixel of it comes off the tower's name column. */
   --rail-inset: 10px;
-  --rail-w: calc(
-    var(--canvas-w) - var(--grid-2x2-x) - var(--grid-2x2-w) - var(--frame-pad)
+  --rail-width: calc(
+    var(--canvas-width) - var(--grid-2x2-left) - var(--grid-2x2-width) - var(--frame-padding)
   );
-  --rail-content-w: calc(var(--rail-w) - var(--rail-inset) * 2);
+  --rail-content-width: calc(var(--rail-width) - var(--rail-inset) * 2);
 
   position: relative;
-  width: var(--canvas-w);
-  height: var(--canvas-h);
+  width: var(--canvas-width);
+  height: var(--canvas-height);
   overflow: hidden;
   margin: 0;
   padding: 0;
-  color: var(--ov-text);
+  color: var(--overlay-text);
 }
 
 /* Four widgets in quadrants (/overlay/quad), pinned in pixels like the pilot grid. */
@@ -69,7 +69,7 @@
 /* Starts the widget below the title block's band instead of under it, for the widgets the
    registry flags `belowTitle`. With the chrome off the reserve is 0 and nothing moves. */
 .overlay-solo--below-title {
-  padding-top: calc(var(--overlay-solo-inset, 0px) + var(--scene-title-reserve-h));
+  padding-top: calc(var(--overlay-solo-inset, 0px) + var(--scene-title-reserve-height));
 }
 
 /* --------------------------------------------------------------------------
@@ -112,8 +112,8 @@
   width: 100%;
   height: 100%;
   overflow: hidden;
-  background-color: var(--ov-surface-1);
-  border: 1px solid var(--ov-border);
+  background-color: var(--overlay-surface-1);
+  border: 1px solid var(--overlay-border);
 }
 
 /* band -- own height, at the top of the slot. */
@@ -167,7 +167,7 @@
 /* The tower's type. Its `font: inherit` reset is in widgets/timing-tower.css. */
 .overlay-widget--timing-tower {
   color: var(--timing-text);
-  font-family: var(--ov-font);
+  font-family: var(--overlay-font);
   line-height: 1.5;
 }
 
@@ -209,7 +209,7 @@
   /* The progress bar takes what is left, so the strip always totals the canvas width. It is
      the one that reads better the longer it is. */
   --strip-large: calc(
-    var(--canvas-w) - var(--scene-title-reserve) - var(--brand-inset) - var(--brand-gap) -
+    var(--canvas-width) - var(--scene-title-reserve) - var(--brand-inset) - var(--brand-gap) -
       var(--strip-gap) - var(--strip-small) - var(--rail-inset)
   );
   /* Padding on the strip, not its slots: a slot's padding wouldn't move a block that is
@@ -218,8 +218,8 @@
 
   top: 0;
   left: 0;
-  width: var(--canvas-w);
-  height: var(--header-h);
+  width: var(--canvas-width);
+  height: var(--header-height);
   /* Clear of the title block on the left; the rail's inset on the right, the edge the
      tower below uses. */
   padding: 0 var(--rail-inset) 0
@@ -238,11 +238,11 @@
    -------------------------------------------------------------------------- */
 .overlay-strip--bottom {
   /* Derived from the tiles, so it follows them. */
-  --strip-bottom-h: calc(var(--canvas-h) - var(--header-h) - var(--grid-3x2-h));
+  --strip-bottom-height: calc(var(--canvas-height) - var(--header-height) - var(--grid-3x2-height));
 
   top: auto;
   bottom: 0;
-  height: var(--strip-bottom-h);
+  height: var(--strip-bottom-height);
   /* Back to the frame inset: there is no title block at the bottom left to clear. */
   padding-left: var(--strip-inset);
   grid-template-columns: none;
@@ -253,10 +253,10 @@
 
 /* Four pilots: the band under the 2x2 tiles, stopping at the keyline. */
 .overlay-root--pilot-grid-4 .overlay-strip--bottom {
-  --strip-bottom-h: calc(
-    var(--canvas-h) - var(--header-h) - var(--grid-2x2-h) - var(--frame-pad)
+  --strip-bottom-height: calc(
+    var(--canvas-height) - var(--header-height) - var(--grid-2x2-height) - var(--frame-padding)
   );
-  bottom: var(--frame-pad);
+  bottom: var(--frame-padding);
 }
 
 /* The cards drop their minimum height and tighten to fit the 116px left, losing only air. */
@@ -277,7 +277,7 @@
 
 /* The bar gives up the air it reserves for a full-frame source and takes the band. */
 .overlay-strip .overlay-widget--track-bar {
-  --track-bar-min-h: var(--header-h);
+  --track-bar-minimum-height: var(--header-height);
   height: 100%;
 }
 
@@ -322,11 +322,11 @@
    -------------------------------------------------------------------------- */
 .overlay-rail {
   position: absolute;
-  top: var(--header-h);
-  left: calc(var(--grid-2x2-x) + var(--grid-2x2-w));
-  width: var(--rail-w);
+  top: var(--header-height);
+  left: calc(var(--grid-2x2-left) + var(--grid-2x2-width));
+  width: var(--rail-width);
   /* Level with the foot of the tiles: the band below is the sponsor row's. */
-  height: var(--grid-2x2-h);
+  height: var(--grid-2x2-height);
   /* No top padding: the first graphic lines up with the top of the tiles. */
   padding: 0 var(--rail-inset) var(--rail-inset);
   display: flex;
@@ -381,8 +381,8 @@
 }
 
 .overlay-widget__placeholder-label {
-  /* type from .ov-eyebrow, at a size readable across a room */
-  font-size: var(--ov-font-size-2xl);
+  /* type from .overlay-eyebrow, at a size readable across a room */
+  font-size: var(--overlay-font-size-xx-large);
 }
 
 }

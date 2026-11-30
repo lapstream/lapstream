@@ -39,8 +39,8 @@ function StatRow({ label, value, bar = false, ratio = null }) {
   const filled = Number.isFinite(ratio) ? Math.max(0, Math.min(1, ratio)) : null;
   return (
     <div className="lineup-form__row">
-      <span className="ov-eyebrow lineup-form__label">{label}</span>
-      <span className="ov-figure lineup-form__value">{value || "-"}</span>
+      <span className="overlay-eyebrow lineup-form__label">{label}</span>
+      <span className="overlay-figure lineup-form__value">{value || "-"}</span>
       {bar && (
         <span
           className={"lineup-form__bar" + (filled === null ? " lineup-form__bar--empty" : "")}
@@ -80,7 +80,7 @@ function ConsistencyChart({ bands }) {
       className={"lineup-form__row lineup-bands" + (known ? "" : " lineup-bands--empty")}
       aria-hidden={!known}
     >
-      <span className="ov-eyebrow lineup-form__label">Consistency</span>
+      <span className="overlay-eyebrow lineup-form__label">Consistency</span>
       <span className="lineup-bands__chart">
         {cells.map((band, idx) => (
           <span className="lineup-bands__band" key={idx}>
@@ -129,7 +129,7 @@ function PositionBadge({ driver }) {
   const known = driver.hasProgress && driver.position;
   return (
     <div className={"lineup-rank" + (known ? "" : " lineup-rank--empty")} aria-hidden={!known}>
-      <span className="ov-figure lineup-rank__position">{known ? "P" + driver.position : "-"}</span>
+      <span className="overlay-figure lineup-rank__position">{known ? "P" + driver.position : "-"}</span>
       <span className="lineup-rank__label">Overall</span>
     </div>
   );
@@ -165,7 +165,7 @@ function FormBlock({ driver, scoreLabel }) {
 
 // One pilot: cutout, channel, callsign, and their form so far.
 //
-// The headshot is a bare <img> rather than the shared `.ov-avatar` primitive, for the same
+// The headshot is a bare <img> rather than the shared `.overlay-avatar` primitive, for the same
 // reason the recap's hero is -- that primitive clips to a circle, which decapitates a
 // head-and-shoulders cutout. It hides on error instead of falling back to the circular
 // placeholder blown up to card size, which reads as a broken image rather than as a pilot
@@ -196,9 +196,9 @@ function LineupCard({
         {driver.frequencyLabel && (
           <div className="lineup-card__frequency">{driver.frequencyLabel}</div>
         )}
-        <div className="ov-truncate lineup-card__name">{pilotDisplayName(driver, nameMode)}</div>
+        <div className="overlay-truncate lineup-card__name">{pilotDisplayName(driver, nameMode)}</div>
         {showTeam && driver.teamName && (
-          <div className="ov-truncate lineup-card__team">{driver.teamName}</div>
+          <div className="overlay-truncate lineup-card__team">{driver.teamName}</div>
         )}
         {showForm && showRank && <PositionBadge driver={driver} />}
         {showForm && <FormBlock driver={driver} scoreLabel={scoreLabel} />}
@@ -331,10 +331,10 @@ export function LineupBoard({ className, eyebrow, heading, detail, band = null, 
       data-count={Math.min(cards.length, SINGLE_ROW_MAX)}
       data-wrapped={cards.length > SINGLE_ROW_MAX ? "1" : undefined}
     >
-      <div className="ov-board-head lineup-head">
-        <div className="ov-board-head__title">{eyebrow}</div>
-        {heading && <div className="ov-board-head__detail">{heading}</div>}
-        {detail && <div className="ov-eyebrow lineup-head__round">{detail}</div>}
+      <div className="overlay-board-header lineup-header">
+        <div className="overlay-board-header__title">{eyebrow}</div>
+        {heading && <div className="overlay-board-header__detail">{heading}</div>}
+        {detail && <div className="overlay-eyebrow lineup-header__round">{detail}</div>}
       </div>
 
       <div className="lineup-field">

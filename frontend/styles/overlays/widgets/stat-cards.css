@@ -18,8 +18,8 @@
   padding: 12px 15px 13px;
   /* The card's hue: what tells a record card from a battle card across a room. */
   border-top: 3px solid var(--stat-accent);
-  background: var(--stat-card-bg);
-  color: var(--ov-text);
+  background: var(--stat-card-background);
+  color: var(--overlay-text);
   font-variant-numeric: tabular-nums;
   user-select: none;
 }
@@ -30,9 +30,9 @@
   opacity: 0.45;
 }
 
-/* `.ov-eyebrow--accent` type at 12px, the package's smallest text. */
+/* `.overlay-eyebrow--accent` type at 12px, the package's smallest text. */
 .stat-card__label {
-  font-size: var(--ov-font-size-small);
+  font-size: var(--overlay-font-size-small);
   color: var(--stat-accent);
 }
 
@@ -41,17 +41,17 @@
   display: flex;
   align-items: baseline;
   gap: 8px;
-  /* type from .ov-display */
+  /* type from .overlay-display */
   white-space: nowrap;
 }
 
 /* Small and grey: punctuation between two names. */
-.stat-card__vs {
-  font-size: var(--ov-font-size-small);
-  font-weight: var(--ov-font-weight-label);
-  letter-spacing: var(--ov-tracking-wider);
+.stat-card__versus {
+  font-size: var(--overlay-font-size-small);
+  font-weight: var(--overlay-font-weight-label);
+  letter-spacing: var(--overlay-tracking-wider);
   text-transform: lowercase;
-  color: var(--ov-text-dim);
+  color: var(--overlay-text-dim);
 }
 
 /* The last line, at the height of the tallest content any card puts there, so a card with
@@ -65,17 +65,17 @@
 }
 
 .stat-card__value {
-  font-size: var(--ov-font-size-2xl);
-  font-weight: var(--ov-font-weight-bold);
-  letter-spacing: var(--ov-tracking-normal);
+  font-size: var(--overlay-font-size-xx-large);
+  font-weight: var(--overlay-font-weight-bold);
+  letter-spacing: var(--overlay-tracking-normal);
   color: var(--stat-accent);
 }
 
 .stat-card__meta {
-  /* type from .ov-eyebrow, at the package's 12px floor */
-  font-size: var(--ov-font-size-small);
-  font-weight: var(--ov-font-weight-bold);
-  color: var(--ov-text-muted);
+  /* type from .overlay-eyebrow, at the package's 12px floor */
+  font-size: var(--overlay-font-size-small);
+  font-weight: var(--overlay-font-weight-bold);
+  color: var(--overlay-text-muted);
 }
 
 /* ----- Battle ------------------------------------------------------------ */
@@ -106,30 +106,30 @@
 /* The gap at the end of the bar: the bar poses the question, the figure answers it. */
 .stat-card--battle .stat-card__value {
   flex: 0 0 auto;
-  font-size: var(--ov-font-size-large);
+  font-size: var(--overlay-font-size-large);
 }
 
 /* ----- Race status ------------------------------------------------------
    The flag state and the race clock. One accent per state, so the state reads without the
    word; nothing else changes, so the card doesn't move when a race starts. */
 .stat-card--race-status[data-state="racing"] {
-  --stat-accent: var(--ov-ok);
+  --stat-accent: var(--overlay-ok);
 }
 
 .stat-card--race-status[data-state="arming"] {
-  --stat-accent: var(--ov-warn);
+  --stat-accent: var(--overlay-warn);
 }
 
 .stat-card--race-status[data-state="staging"] {
-  --stat-accent: var(--ov-channel-violet);
+  --stat-accent: var(--overlay-channel-violet);
 }
 
 .stat-card--race-status[data-state="finished"] {
-  --stat-accent: var(--ov-channel-blue);
+  --stat-accent: var(--overlay-channel-blue);
 }
 
 .stat-card--race-status[data-state="idle"] {
-  --stat-accent: var(--ov-neutral);
+  --stat-accent: var(--overlay-neutral);
 }
 
 /* The clock and its label share the footer, the label recessive. */
@@ -144,7 +144,7 @@
    a hue of its own: it is the title block's detail line as a card, and the round number
    doesn't mean anything the way gold and red do. */
 .stat-card--round-heat {
-  --stat-accent: var(--ov-session-accent);
+  --stat-accent: var(--overlay-session-accent);
 }
 
 /* The heat identity is one line with an ellipsis. Alone the card grows to fit it; in a
@@ -164,7 +164,7 @@
 
 /* A supporting figure, at the battle card's smaller size. */
 .stat-card--round-heat .stat-card__value {
-  font-size: var(--ov-font-size-large);
+  font-size: var(--overlay-font-size-large);
 }
 
 /* ----- Fastest N laps ---------------------------------------------------- */
@@ -175,28 +175,28 @@
   align-items: center;
   gap: 4px 14px;
   padding-left: 12px;
-  border-left: 1px solid var(--ov-hairline);
+  border-left: 1px solid var(--overlay-hairline);
 }
 
 .stat-card__lap {
   display: inline-flex;
   align-items: baseline;
   gap: 5px;
-  font-size: var(--ov-font-size-small);
+  font-size: var(--overlay-font-size-small);
 }
 
 /* The lap number labels the time beside it, so it stays recessive. */
 .stat-card__lap-index {
-  font-size: var(--ov-font-size-micro);
-  font-weight: var(--ov-font-weight-bold);
-  letter-spacing: var(--ov-tracking-wide);
-  color: var(--ov-text-dim);
+  font-size: var(--overlay-font-size-micro);
+  font-weight: var(--overlay-font-weight-bold);
+  letter-spacing: var(--overlay-tracking-wide);
+  color: var(--overlay-text-dim);
 }
 
 .stat-card__lap-time {
-  font-size: var(--ov-font-size-medium);
-  font-weight: var(--ov-font-weight-label);
-  color: var(--ov-text);
+  font-size: var(--overlay-font-size-medium);
+  font-weight: var(--overlay-font-weight-label);
+  color: var(--overlay-text);
 }
 
 /* ----- Sector records ---------------------------------------------------
@@ -215,21 +215,21 @@
 }
 
 .sector-records__sector {
-  font-size: var(--ov-font-size-small);
-  font-weight: var(--ov-font-weight-bold);
-  letter-spacing: var(--ov-tracking-wide);
-  color: var(--ov-text-dim);
+  font-size: var(--overlay-font-size-small);
+  font-weight: var(--overlay-font-weight-bold);
+  letter-spacing: var(--overlay-tracking-wide);
+  color: var(--overlay-text-dim);
 }
 
 .sector-records__time {
-  font-size: var(--ov-font-size-large);
-  font-weight: var(--ov-font-weight-bold);
+  font-size: var(--overlay-font-size-large);
+  font-weight: var(--overlay-font-weight-bold);
   color: var(--stat-accent);
 }
 
 .sector-records__holder {
-  font-size: var(--ov-font-size-medium);
-  font-weight: var(--ov-font-weight-label);
+  font-size: var(--overlay-font-size-medium);
+  font-weight: var(--overlay-font-weight-label);
   text-transform: uppercase;
   white-space: nowrap;
 }
@@ -238,10 +238,10 @@
 .sector-records__mark--on {
   padding: 2px 6px;
   border-radius: 4px;
-  background: var(--ov-record-bg);
-  color: var(--ov-record-text);
-  font-size: var(--ov-font-size-small);
-  font-weight: var(--ov-font-weight-bold);
+  background: var(--overlay-record-background);
+  color: var(--overlay-record-text);
+  font-size: var(--overlay-font-size-small);
+  font-weight: var(--overlay-font-weight-bold);
   text-transform: uppercase;
   white-space: nowrap;
 }
@@ -249,7 +249,7 @@
 .stat-card--sector-records .stat-card__footer {
   align-items: baseline;
   padding-top: 6px;
-  border-top: 1px solid var(--ov-hairline);
+  border-top: 1px solid var(--overlay-hairline);
 }
 
 /* A card sizes itself, so its wrapper doesn't stretch it: top-left of its slot. */

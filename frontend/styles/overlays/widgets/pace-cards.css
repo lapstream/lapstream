@@ -46,10 +46,10 @@
   align-items: center;
   justify-content: center;
   width: 42px;
-  background: var(--ov-surface-2);
-  color: var(--ov-text);
-  font-weight: var(--ov-font-weight-bold);
-  font-size: var(--ov-font-size-large);
+  background: var(--overlay-surface-2);
+  color: var(--overlay-text);
+  font-weight: var(--overlay-font-weight-bold);
+  font-size: var(--overlay-font-size-large);
 }
 
 .pace-card__identity {
@@ -94,10 +94,10 @@
 }
 
 .pace-card__name {
-  /* clipping from .ov-truncate */
-  font-size: var(--ov-font-size-large);
-  font-weight: var(--ov-font-weight-label);
-  letter-spacing: var(--ov-tracking-wide);
+  /* clipping from .overlay-truncate */
+  font-size: var(--overlay-font-size-large);
+  font-weight: var(--overlay-font-weight-label);
+  letter-spacing: var(--overlay-tracking-wide);
   text-transform: uppercase;
   /* So the callsign ellipses rather than pushing the chip off the card. */
   min-width: 0;
@@ -109,10 +109,10 @@
    column can't hold it. It stays whole and the callsign truncates. */
 .pace-card__places {
   flex-shrink: 0;
-  font-size: var(--ov-font-size-medium);
-  font-weight: var(--ov-font-weight-bold);
+  font-size: var(--overlay-font-size-medium);
+  font-weight: var(--overlay-font-weight-bold);
   font-variant-numeric: tabular-nums;
-  letter-spacing: var(--ov-tracking-tight);
+  letter-spacing: var(--overlay-tracking-tight);
   line-height: 1;
 }
 
@@ -128,11 +128,11 @@
    figures. */
 .pace-card__places--new {
   color: var(--pacecard-positive);
-  letter-spacing: var(--ov-tracking-wide);
+  letter-spacing: var(--overlay-tracking-wide);
 }
 
 .pace-card__team {
-  font-size: var(--ov-font-size-tiny);
+  font-size: var(--overlay-font-size-tiny);
   color: var(--pacecard-muted);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -158,16 +158,16 @@
 
 /* Clear of the figure under it, or the two read as one cramped block. */
 .pace-card-metric__label {
-  /* `.ov-eyebrow` type at 14px: it names the figure under it. */
-  font-size: var(--ov-font-size-medium);
+  /* `.overlay-eyebrow` type at 14px: it names the figure under it. */
+  font-size: var(--overlay-font-size-medium);
   margin-bottom: 6px;
   color: var(--pacecard-muted);
 }
 
 .pace-card-metric__value {
-  font-size: var(--ov-font-size-2xl);
-  font-weight: var(--ov-font-weight-display);
-  letter-spacing: var(--ov-tracking-tight);
+  font-size: var(--overlay-font-size-xx-large);
+  font-weight: var(--overlay-font-weight-display);
+  letter-spacing: var(--overlay-tracking-tight);
   font-variant-numeric: tabular-nums;
 }
 
@@ -195,14 +195,14 @@
   }
 
   .pace-card-metric__value {
-    font-size: var(--ov-font-size-large);
+    font-size: var(--overlay-font-size-large);
   }
 }
 
 .pace-card__sectors {
   display: flex;
   gap: 1px;
-  background: var(--ov-surface-3);
+  background: var(--overlay-surface-3);
 }
 
 /* Label and time at 14px, the readability floor: a split is a figure the viewer reads. */
@@ -211,8 +211,8 @@
   min-width: 60px;
   text-align: center;
   padding: 7px 7px 6px;
-  font-size: var(--ov-font-size-medium);
-  font-weight: var(--ov-font-weight-label);
+  font-size: var(--overlay-font-size-medium);
+  font-weight: var(--overlay-font-weight-label);
   border-bottom: 8px solid var(--pace-card-sector-regular);
 }
 
@@ -234,14 +234,14 @@
 }
 
 .pace-card-sector__time {
-  font-size: var(--ov-font-size-medium);
+  font-size: var(--overlay-font-size-medium);
   line-height: 1.2;
-  color: var(--ov-text-muted);
+  color: var(--overlay-text-muted);
   font-variant-numeric: tabular-nums;
 }
 
 .pace-card-sector__time--placeholder {
-  color: var(--ov-text-dim);
+  color: var(--overlay-text-dim);
 }
 
 .pace-card-sector--event {
@@ -256,12 +256,12 @@
 
 .pace-card-sector--regular {
   border-color: var(--pace-card-sector-regular);
-  color: var(--ov-text);
+  color: var(--overlay-text);
 }
 
 .pace-card-sector--placeholder {
   border-color: var(--pace-card-sector-placeholder);
-  color: var(--ov-text-muted);
+  color: var(--overlay-text-muted);
 }
 
 /* ----- Hero cutouts (`showHero`) ----------------------------------------------------
@@ -270,19 +270,19 @@
    height so every figure stands on one line, and the row reserves the rise as padding,
    since the widget's box clips. */
 .pace-cards--hero {
-  --pace-hero-w: 128px;
-  --pace-hero-h: 150px;
-  --pace-header-h: 56px;
-  padding-top: calc(var(--pace-hero-h) - var(--pace-header-h) + var(--pace-accent-rule));
+  --pace-hero-width: 128px;
+  --pace-hero-height: 150px;
+  --pace-header-height: 56px;
+  padding-top: calc(var(--pace-hero-height) - var(--pace-header-height) + var(--pace-accent-rule));
 }
 
 .pace-card-slot--hero .pace-card__header {
-  height: var(--pace-header-h);
+  height: var(--pace-header-height);
 }
 
 /* The name and chip start clear of the cutout rather than running behind it. */
 .pace-card-slot--hero .pace-card__identity {
-  padding-left: calc(var(--pace-hero-w) + 6px);
+  padding-left: calc(var(--pace-hero-width) + 6px);
 }
 
 .pace-card__hero {
@@ -291,9 +291,9 @@
   /* Just right of the 42px position box, with a hair of air. */
   left: 46px;
   /* Feet on top of the accent rule, which the header's height includes. */
-  top: calc(var(--pace-header-h) - var(--pace-accent-rule) - var(--pace-hero-h));
-  width: var(--pace-hero-w);
-  height: var(--pace-hero-h);
+  top: calc(var(--pace-header-height) - var(--pace-accent-rule) - var(--pace-hero-height));
+  width: var(--pace-hero-width);
+  height: var(--pace-hero-height);
   filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.55));
   pointer-events: none;
   user-select: none;

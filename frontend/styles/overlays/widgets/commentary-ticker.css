@@ -15,8 +15,8 @@
   flex-direction: column;
   gap: 6px;
   padding: 14px 28px 14px calc(var(--ticker-rule) + 22px);
-  font-family: var(--ov-font);
-  color: var(--ov-text);
+  font-family: var(--overlay-font);
+  color: var(--overlay-text);
 }
 
 .commentary-ticker::before {
@@ -24,20 +24,20 @@
   position: absolute;
   inset: 0 auto 0 0;
   width: var(--ticker-rule);
-  background: var(--ov-session-accent);
+  background: var(--overlay-session-accent);
 }
 
 .commentary-ticker__line {
-  font-size: var(--ov-font-size-3xl);
-  font-weight: var(--ov-font-weight-bold);
-  letter-spacing: var(--ov-tracking-tight);
+  font-size: var(--overlay-font-size-xxx-large);
+  font-weight: var(--overlay-font-weight-bold);
+  letter-spacing: var(--overlay-tracking-tight);
   line-height: 1.3;
 }
 
 .commentary-ticker__line--earlier {
-  font-size: var(--ov-font-size-2xl);
-  font-weight: var(--ov-font-weight-label);
-  color: var(--ov-text-muted);
+  font-size: var(--overlay-font-size-xx-large);
+  font-weight: var(--overlay-font-weight-label);
+  color: var(--overlay-text-muted);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;

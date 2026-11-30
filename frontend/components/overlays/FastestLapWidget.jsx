@@ -29,12 +29,12 @@ export default function FastestLapWidget({
   return (
     <div className={`overlay-widget overlay-widget--stat ${className}`.trim()}>
       <div className="stat-card stat-card--fastest-lap" data-placeholder={record.isPlaceholder ? "on" : "off"}>
-        <div className="ov-eyebrow ov-eyebrow--accent stat-card__label">Fastest Lap</div>
-        <div className="ov-display stat-card__headline">{pilotDisplayName(record, pilotName)}</div>
+        <div className="overlay-eyebrow overlay-eyebrow--accent stat-card__label">Fastest Lap</div>
+        <div className="overlay-display stat-card__headline">{pilotDisplayName(record, pilotName)}</div>
         <div className="stat-card__footer">
           <span className="stat-card__value">{record.display}</span>
           {showLap && record.lapNumber != null && (
-            <span className="ov-eyebrow stat-card__meta">Lap {record.lapNumber}</span>
+            <span className="overlay-eyebrow stat-card__meta">Lap {record.lapNumber}</span>
           )}
         </div>
       </div>

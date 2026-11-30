@@ -145,7 +145,7 @@ export default function TimingTower({
             whose transforms are fixed, and a header that appeared and disappeared with a
             column toggle moved every row under it by ~18px. Same argument as
             placeholderDrivers: the graphic holds its geometry whatever it is showing. */}
-        <div className="ov-eyebrow timing-tower__gap-header">
+        <div className="overlay-eyebrow timing-tower__gap-header">
           <div
             className="timing-tower__grid"
             style={{ gridTemplateColumns: gridTemplate, gap: columnGap }}
@@ -224,7 +224,7 @@ export default function TimingTower({
 
                 {/* Driver Short Code (3 letters) */}
                 {showCode && (
-                  <div className="ov-truncate timing-tower__code">
+                  <div className="overlay-truncate timing-tower__code">
                     {d.code}
                   </div>
                 )}
@@ -240,7 +240,7 @@ export default function TimingTower({
                     instead, which is the right trade when the chip is the news. */}
                 {showName ? (
                   <div className="timing-tower__name">
-                    <span className="ov-truncate timing-tower__name-text">
+                    <span className="overlay-truncate timing-tower__name-text">
                       {pilotDisplayName(d, pilotName)}
                     </span>
                     {d.underReview && <ReviewFlag />}

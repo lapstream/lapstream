@@ -55,7 +55,7 @@ const RANK_BANDS = 10;
 
 function rankColor(position, field) {
   const t = field > 1 ? (position - 1) / (field - 1) : 0;
-  return `var(--ov-consistency-band-${RANK_BANDS - Math.round(t * (RANK_BANDS - 1))})`;
+  return `var(--overlay-consistency-band-${RANK_BANDS - Math.round(t * (RANK_BANDS - 1))})`;
 }
 
 // Where a label may sit relative to its dot, in the order they are tried. Right first
@@ -248,9 +248,9 @@ export default function FormChartWidget({
   return (
     <div className={`overlay-widget overlay-widget--form-chart ${className}`.trim()}>
       <div className="form-chart">
-        <div className="ov-board-head">
-          <div className="ov-board-head__title">Form chart</div>
-          {detail && <div className="ov-board-head__detail">{detail}</div>}
+        <div className="overlay-board-header">
+          <div className="overlay-board-header__title">Form chart</div>
+          {detail && <div className="overlay-board-header__detail">{detail}</div>}
         </div>
 
         <div className="form-chart__body">
@@ -308,7 +308,7 @@ export default function FormChartWidget({
                     style={{
                       left: `${(point.x / PLOT_W) * 100}%`,
                       top: `${(point.y / PLOT_H) * 100}%`,
-                      "--dot-r": `${point.r}px`,
+                      "--dot-radius": `${point.r}px`,
                       "--dot-color": point.color,
                     }}
                   />

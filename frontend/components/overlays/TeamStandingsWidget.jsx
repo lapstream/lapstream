@@ -23,7 +23,7 @@ function pilotFigure(pilot, onPoints) {
 // One pilot on a team's row: cutout, name, and what they add to the total. A pilot who
 // doesn't count is dimmed (`data-counts`), still there so the team reads whole.
 //
-// The cutout is a bare <img>, not the `.ov-avatar` primitive, for the reason the lineup and
+// The cutout is a bare <img>, not the `.overlay-avatar` primitive, for the reason the lineup and
 // recap boards give: the primitive clips to a circle, which decapitates a head-and-shoulders
 // cutout.
 function TeamPilot({ pilot, mediaBase, pilotName, onPoints }) {
@@ -41,7 +41,7 @@ function TeamPilot({ pilot, mediaBase, pilotName, onPoints }) {
         )}
       </div>
       <div className="team-board__pilot-text">
-        <span className="ov-truncate team-board__pilot-name">{pilotDisplayName(pilot, pilotName)}</span>
+        <span className="overlay-truncate team-board__pilot-name">{pilotDisplayName(pilot, pilotName)}</span>
         <span className="team-board__pilot-figure">{pilotFigure(pilot, onPoints)}</span>
       </div>
     </div>
@@ -53,8 +53,8 @@ function TeamPilot({ pilot, mediaBase, pilotName, onPoints }) {
 // sits below teams with a bigger one.
 function TeamRow({ team, counting, mediaBase, pilotName, onPoints }) {
   return (
-    <div className="team-board__row" style={{ "--team-color": readableAccent(team.color, "var(--ov-neutral)") }}>
-      <span className="ov-figure team-board__place">{team.tied ? `=${team.place}` : team.place}</span>
+    <div className="team-board__row" style={{ "--team-color": readableAccent(team.color, "var(--overlay-neutral)") }}>
+      <span className="overlay-figure team-board__place">{team.tied ? `=${team.place}` : team.place}</span>
       <div className="team-board__logo">
         {team.logoExt && (
           <img key={team.teamId} src={`${mediaBase}/media/teamLogo?id=${team.teamId}`} alt="" onError={hideOnError} />
@@ -67,7 +67,7 @@ function TeamRow({ team, counting, mediaBase, pilotName, onPoints }) {
         ))}
       </div>
       <div className="team-board__total">
-        <span className="ov-figure team-board__total-value">{team.total ?? "-"}</span>
+        <span className="overlay-figure team-board__total-value">{team.total ?? "-"}</span>
         {!team.complete && (
           <span className="team-board__short">
             {team.counted} of {counting}
@@ -111,13 +111,13 @@ export default function TeamStandingsWidget({ boardName = null, pilotName = DEFA
   return (
     <div className={`overlay-widget overlay-widget--team-standings ${className}`.trim()}>
       <div className="team-board" data-placeholder={live ? "off" : "on"}>
-        <div className="ov-board-head">
-          <div className="ov-board-head__title">{board?.title || "Team standings"}</div>
-          {detail && <div className="ov-board-head__detail">{detail}</div>}
+        <div className="overlay-board-header">
+          <div className="overlay-board-header__title">{board?.title || "Team standings"}</div>
+          {detail && <div className="overlay-board-header__detail">{detail}</div>}
         </div>
         <div className="team-board__body">
           <div className="team-board__table" style={{ "--team-board-seats": seats, "--team-board-teams": rows.length }}>
-            <div className="ov-eyebrow team-board__row team-board__row--head">
+            <div className="overlay-eyebrow team-board__row team-board__row--header">
               <span>Pos</span>
               <span />
               <span>Team</span>

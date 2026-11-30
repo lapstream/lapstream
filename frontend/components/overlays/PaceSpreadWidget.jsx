@@ -112,14 +112,14 @@ export default function PaceSpreadWidget({
   // callsign push its dot out of line with the tick above it, which is the whole graphic.
   const nameWidths = board ? BOARD_NAME_WIDTHS : NAME_WIDTHS;
   const style = {
-    "--pace-rank-w": showRank ? (board ? "3.25rem" : "1.75rem") : "0rem",
-    "--pace-name-w": showName ? nameWidths[pilotName] || nameWidths.full : "0rem",
+    "--pace-rank-width": showRank ? (board ? "3.25rem" : "1.75rem") : "0rem",
+    "--pace-name-width": showName ? nameWidths[pilotName] || nameWidths.full : "0rem",
     // The board keeps a group's name and range on ONE line (pace-spread.css), because two
     // stacked lines outgrow a one-pilot row and collide with the next group's label. So the
     // column must hold the longest name plus a three-digit range at 18px: "Front runners
     // ~100s" measures ~184px with its padding and gap. 14rem (196px) clears it; 11rem
     // (154px) wrapped "Front runners ~49s" and "Contenders ~51s" into their neighbours.
-    "--pace-group-w": showGroupLabels ? (board ? "14rem" : "7.5rem") : "0rem",
+    "--pace-group-width": showGroupLabels ? (board ? "14rem" : "7.5rem") : "0rem",
   };
 
   // What the board's axis measures, under its title: the session and the scoring figure,
@@ -167,7 +167,7 @@ export default function PaceSpreadWidget({
             // between them is small; the colour identifies the group, the band bounds it.
             data-band={groupIdx % 2 === 1 ? "on" : "off"}
             style={{
-              "--pace-group-color": `var(--ov-pace-group-${group.id}, var(--ov-pace-group-none))`,
+              "--pace-group-color": `var(--overlay-pace-group-${group.id}, var(--overlay-pace-group-none))`,
               // A CONSTANT, so a slot too short for the field takes the same slice out
               // of every row whichever group it is in.
               //
@@ -198,7 +198,7 @@ export default function PaceSpreadWidget({
                     )}
                     <div className="pace-spread__track">
                       {pct == null ? (
-                        <span className="ov-eyebrow pace-spread__no-time">no time</span>
+                        <span className="overlay-eyebrow pace-spread__no-time">no time</span>
                       ) : (
                         <>
                           {/* Runs from the axis origin to the dot: it ties the row's
@@ -245,7 +245,7 @@ export default function PaceSpreadWidget({
             <span key={group.id} className="pace-spread__legend-item">
               <span
                 className="pace-spread__legend-dot"
-                style={{ "--pace-group-color": `var(--ov-pace-group-${group.id}, var(--ov-pace-group-none))` }}
+                style={{ "--pace-group-color": `var(--overlay-pace-group-${group.id}, var(--overlay-pace-group-none))` }}
               />
               <span className="pace-spread__legend-name">{group.label}</span>
               {group.rangeDisplay && (
@@ -265,9 +265,9 @@ export default function PaceSpreadWidget({
         <div className="pace-board">
           {/* Right-aligned, as on the other boards: the show's title block holds the left
               of this band on every scene. */}
-          <div className="ov-board-head">
-            <div className="ov-board-head__title">Pace spread</div>
-            {boardDetail && <div className="ov-board-head__detail">{boardDetail}</div>}
+          <div className="overlay-board-header">
+            <div className="overlay-board-header__title">Pace spread</div>
+            {boardDetail && <div className="overlay-board-header__detail">{boardDetail}</div>}
           </div>
           <div className="pace-board__body">{graphic}</div>
         </div>

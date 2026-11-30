@@ -3,7 +3,7 @@
 @layer overlays.widgets.components {
 
 /* A judged race's penalties as a standings table: a full-canvas board like the leaderboard,
-   with the shared board header (`.ov-board-head`) and one panel centred in the space between
+   with the shared board header (`.overlay-board-header`) and one panel centred in the space between
    it and the sponsor row. The panel carries its own surface; scenes.css leaves the board
    without the generic one, as it does the leaderboard. */
 .penalties-board {
@@ -12,8 +12,8 @@
   display: flex;
   flex-direction: column;
   padding: 0 56px calc(20px + var(--scene-sponsor-reserve, 0px));
-  color: var(--ov-text);
-  font-family: var(--ov-font);
+  color: var(--overlay-text);
+  font-family: var(--overlay-font);
   font-variant-numeric: tabular-nums;
   overflow: hidden;
 }
@@ -36,9 +36,9 @@
 .penalties {
   width: min(100%, 1100px);
   padding: 8px 14px 10px;
-  border: 1px solid var(--ov-border);
+  border: 1px solid var(--overlay-border);
   border-radius: 8px;
-  background: var(--ov-surface-1);
+  background: var(--overlay-surface-1);
   user-select: none;
 }
 
@@ -51,8 +51,8 @@
   column-gap: 10px;
   height: 46px;
   padding: 0 10px;
-  box-shadow: inset 0 -1px 0 var(--ov-hairline);
-  font-size: var(--ov-font-size-xl);
+  box-shadow: inset 0 -1px 0 var(--overlay-hairline);
+  font-size: var(--overlay-font-size-x-large);
 }
 
 .penalties__row:last-child {
@@ -63,33 +63,33 @@
   justify-self: end;
 }
 
-/* Type from .ov-eyebrow at 14px rather than its 10, as the leaderboard's headers are. */
-.penalties__row--head {
+/* Type from .overlay-eyebrow at 14px rather than its 10, as the leaderboard's headers are. */
+.penalties__row--header {
   height: 34px;
   border-radius: 4px;
-  background: var(--ov-surface-2);
+  background: var(--overlay-surface-2);
   box-shadow: none;
-  font-size: var(--ov-font-size-medium);
+  font-size: var(--overlay-font-size-medium);
 }
 
 .penalties__position {
-  font-weight: var(--ov-font-weight-bold);
+  font-weight: var(--overlay-font-weight-bold);
 }
 
 .penalties__pilot {
   min-width: 0;
-  font-weight: var(--ov-font-weight-label);
-  letter-spacing: var(--ov-tracking-normal);
+  font-weight: var(--overlay-font-weight-label);
+  letter-spacing: var(--overlay-tracking-normal);
   text-transform: uppercase;
 }
 
 /* The laps that count: the figure the race is decided on, so the strongest in the row. */
 .penalties__counted {
-  font-weight: var(--ov-font-weight-bold);
+  font-weight: var(--overlay-font-weight-bold);
 }
 
 .penalties__chip {
-  font-size: var(--ov-font-size-large);
+  font-size: var(--overlay-font-size-large);
 }
 
 }

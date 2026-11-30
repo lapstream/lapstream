@@ -150,9 +150,9 @@ function CalloutStack({ callouts }) {
     <div className="pilot-tile__traps">
       {callouts.map((callout) => (
         <div key={callout.id} className="pilot-tile__trap">
-          <span className="ov-eyebrow pilot-tile__trap-label">{callout.label}</span>
+          <span className="overlay-eyebrow pilot-tile__trap-label">{callout.label}</span>
           <span className="pilot-tile__trap-divider">|</span>
-          <span className="pilot-tile__trap-value ov-figure">
+          <span className="pilot-tile__trap-value overlay-figure">
             {callout.display || "-"}
           </span>
         </div>
@@ -353,7 +353,7 @@ function PilotTile({
                   {entry.underReview && <ReviewFlag className="pilot-tile__review-flag" />}
 
                   {namePlaces && (
-                    <span className={`ov-places ov-places--${namePlaces.direction} pilot-tile__places`}>
+                    <span className={`overlay-places overlay-places--${namePlaces.direction} pilot-tile__places`}>
                       {namePlaces.display}
                     </span>
                   )}
@@ -439,7 +439,7 @@ function PilotTile({
                 <span className="pilot-tile__finish-label">
                   {`${finish.laps} ${finish.laps === 1 ? "lap" : "laps"} in`}
                 </span>
-                <span className="pilot-tile__finish-figure ov-figure">{finish.display}</span>
+                <span className="pilot-tile__finish-figure overlay-figure">{finish.display}</span>
               </>
             ) : (
               <span className="pilot-tile__finish-label">{finish.dnf ? "No laps" : `No ${finish.laps}-lap time`}</span>
@@ -447,9 +447,9 @@ function PilotTile({
           </div>
           {standing !== null && (
             <div className="pilot-tile__finish-standing">
-              <span className="pilot-tile__finish-place ov-figure">{`P${standing}`}</span>
+              <span className="pilot-tile__finish-place overlay-figure">{`P${standing}`}</span>
               {places && (
-                <span className={`ov-places ov-places--${places.direction} pilot-tile__finish-places`}>
+                <span className={`overlay-places overlay-places--${places.direction} pilot-tile__finish-places`}>
                   {places.display}
                 </span>
               )}
@@ -536,7 +536,7 @@ function PilotTile({
                       // Laps done rather than the lap being flown, so it reads as a count:
                       // "2 LAPS", figure first.
                       <>
-                        <span className="pilot-tile__lap-counter-value ov-figure">
+                        <span className="pilot-tile__lap-counter-value overlay-figure">
                           {entry.awaitingStart ? "–" : entry.lapProgress.completedLaps}
                         </span>
                         <span className="pilot-tile__lap-counter-label">
@@ -546,7 +546,7 @@ function PilotTile({
                     ) : (
                       <>
                         <span className="pilot-tile__lap-counter-label">LAP</span>
-                        <span className="pilot-tile__lap-counter-value ov-figure">
+                        <span className="pilot-tile__lap-counter-value overlay-figure">
                           {entry.awaitingStart
                             ? "–"
                             : lapCounterMode === "lap"
@@ -558,13 +558,13 @@ function PilotTile({
                   </div>
                 )}
                 {entry.adjustments?.lapsOff > 0 && (
-                  <span className="ov-penalty pilot-tile__lap-counter-penalty">−{entry.adjustments.lapsOff}</span>
+                  <span className="overlay-penalty pilot-tile__lap-counter-penalty">−{entry.adjustments.lapsOff}</span>
                 )}
                 {entry.adjustments?.secondsAdded > 0 && (
-                  <span className="ov-penalty pilot-tile__lap-counter-penalty">+{entry.adjustments.secondsAdded}s</span>
+                  <span className="overlay-penalty pilot-tile__lap-counter-penalty">+{entry.adjustments.secondsAdded}s</span>
                 )}
                 {entry.adjustments?.secondsPending > 0 && (
-                  <span className="ov-penalty ov-penalty--pending pilot-tile__lap-counter-penalty">
+                  <span className="overlay-penalty overlay-penalty--pending pilot-tile__lap-counter-penalty">
                     +{entry.adjustments.secondsPending}s
                   </span>
                 )}
@@ -575,7 +575,7 @@ function PilotTile({
               {entry.laps.length ? (
                 entry.laps.map((lap, idx) => {
                   const lapState = lap.pending ? "pending" : lap.struck ? "struck" : LAP_ROW_STATES[lap.status] || "regular";
-                  const lapTimeClass = `pilot-tile__lap-time ov-figure${
+                  const lapTimeClass = `pilot-tile__lap-time overlay-figure${
                     lap.pending ? " pilot-tile__lap-time--placeholder" : ""
                   }`;
                   return (
@@ -859,7 +859,7 @@ export default function PilotGridWidget({
   return (
     <div
       className={`overlay-widget overlay-widget--pilot-grid pilot-grid pilot-grid--${gridKey} ${className}`.trim()}
-      style={reserveHeader ? { "--header-h": "162px" } : undefined}
+      style={reserveHeader ? { "--header-height": "162px" } : undefined}
     >
       <div className="pilot-grid__body">
         <div className="pilot-grid__tiles">

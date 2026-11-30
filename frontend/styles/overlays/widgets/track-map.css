@@ -17,8 +17,8 @@
   position: absolute;
   inset: 0;
   overflow: hidden;
-  color: var(--ov-text);
-  font-family: var(--ov-font);
+  color: var(--overlay-text);
+  font-family: var(--overlay-font);
 }
 
 .track-map__svg {
@@ -33,8 +33,8 @@
    sits to its right. `transform` is set per frame by the animation loop. */
 .track-map__marker {
   --marker-color: var(--pilot-color, #64748b);
-  --dot-k: calc(var(--track-map-dot-scale) * var(--track-map-scale, 1));
-  --label-k: calc(var(--track-map-label-scale) * var(--track-map-scale, 1));
+  --dot-scale: calc(var(--track-map-dot-scale) * var(--track-map-scale, 1));
+  --label-scale: calc(var(--track-map-label-scale) * var(--track-map-scale, 1));
   position: absolute;
   /* Roster order (`--stack`), so a pack's labels keep a steady order as places change. */
   z-index: calc(var(--stack, 0) + 100);
@@ -44,7 +44,7 @@
 }
 
 .track-map__dot {
-  --size: calc(18px * var(--dot-k));
+  --size: calc(18px * var(--dot-scale));
   position: absolute;
   width: var(--size);
   height: var(--size);
@@ -55,27 +55,27 @@
   background: var(--marker-color);
   /* A dark ring, then a hairline light one: the dot stays defined on the dark track and on
      bright video alike. */
-  border: calc(3px * var(--dot-k)) solid #0b1120;
+  border: calc(3px * var(--dot-scale)) solid #0b1120;
   box-shadow:
-    0 0 0 calc(1px * var(--dot-k)) rgba(255, 255, 255, 0.5),
-    0 calc(2px * var(--dot-k)) calc(6px * var(--dot-k)) rgba(0, 0, 0, 0.5);
+    0 0 0 calc(1px * var(--dot-scale)) rgba(255, 255, 255, 0.5),
+    0 calc(2px * var(--dot-scale)) calc(6px * var(--dot-scale)) rgba(0, 0, 0, 0.5);
 }
 
 /* Opaque, so where a pack's labels overlap the one in front simply wins. Clear of the dot by a
    gap of its own size. */
 .track-map__label {
-  --scale: var(--label-k);
+  --scale: var(--label-scale);
   position: absolute;
-  left: calc(9px * var(--dot-k) + 5px * var(--scale));
+  left: calc(9px * var(--dot-scale) + 5px * var(--scale));
   top: 0;
   transform: translateY(-50%);
   padding: calc(3px * var(--scale)) calc(7px * var(--scale));
   border-radius: calc(4px * var(--scale));
   border-left: calc(3px * var(--scale)) solid var(--marker-color);
   background: #111827;
-  font-size: calc(var(--ov-font-size-xl) * var(--scale));
-  font-weight: var(--ov-font-weight-bold);
-  letter-spacing: var(--ov-tracking-wide);
+  font-size: calc(var(--overlay-font-size-x-large) * var(--scale));
+  font-weight: var(--overlay-font-weight-bold);
+  letter-spacing: var(--overlay-tracking-wide);
   line-height: 1.1;
   white-space: nowrap;
   box-shadow:
@@ -86,12 +86,12 @@
 /* Stale, still on the grid, or waiting at the line for the timing: greyed, never faded, so a
    label behind stays hidden, and stacked behind every racing marker. */
 .track-map__marker--stale {
-  --marker-color: var(--ov-neutral);
+  --marker-color: var(--overlay-neutral);
   z-index: var(--stack, 0);
 }
 
 .track-map__marker--stale .track-map__label {
-  color: var(--ov-text-dim);
+  color: var(--overlay-text-dim);
   background: #0c1220;
 }
 
@@ -101,9 +101,9 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: var(--ov-font-size-large);
-  letter-spacing: var(--ov-tracking-wide);
-  color: var(--ov-text-dim);
+  font-size: var(--overlay-font-size-large);
+  letter-spacing: var(--overlay-tracking-wide);
+  color: var(--overlay-text-dim);
 }
 
 }

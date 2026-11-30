@@ -131,7 +131,7 @@ export default function OverlayCanvas({
           backgroundSize: "cover",
           backgroundPosition: "center",
         }
-      : { backgroundColor: bg ? "var(--ov-surface-1)" : "transparent" };
+      : { backgroundColor: bg ? "var(--overlay-surface-1)" : "transparent" };
 
   // What the title block takes out of the top-left, so a scene can keep clear of it. A
   // fixed width rather than a measured one: the block holds an event name, which is the
@@ -139,12 +139,12 @@ export default function OverlayCanvas({
   // event would move the graphics beside it every time the name changed.
   const style = {
     ...background,
-    "--scene-title-reserve": showChrome && brand ? "var(--scene-title-w)" : "0px",
-    "--scene-title-reserve-h": showChrome && brand ? "var(--brand-h)" : "0px",
+    "--scene-title-reserve": showChrome && brand ? "var(--scene-title-width)" : "0px",
+    "--scene-title-reserve-height": showChrome && brand ? "var(--brand-height)" : "0px",
     // What the sponsor row takes out of the foot of the canvas, or nothing when this
     // scene has no row. A scene keeps its content clear of the band by subtracting this
     // rather than by knowing whether sponsors are on, so the same rule holds either way.
-    "--scene-sponsor-reserve": showChrome && sponsors ? "var(--sponsor-h)" : "0px",
+    "--scene-sponsor-reserve": showChrome && sponsors ? "var(--sponsor-height)" : "0px",
   };
 
   const rootClass = `overlay-root${composite ? " overlay-root--composite" : ""} ${className}`;

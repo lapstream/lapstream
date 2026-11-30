@@ -11,20 +11,20 @@ function PenaltyRow({ row, pilotName }) {
   const seconds = row.secondsPending || row.secondsAdded;
   return (
     <div className="penalties__row">
-      <span className="ov-figure penalties__position">{row.position ?? "–"}</span>
-      <span className="ov-truncate penalties__pilot">{pilotDisplayName(row.pilot, pilotName)}</span>
-      <span className="ov-figure">{row.lapsFlown ?? "–"}</span>
+      <span className="overlay-figure penalties__position">{row.position ?? "–"}</span>
+      <span className="overlay-truncate penalties__pilot">{pilotDisplayName(row.pilot, pilotName)}</span>
+      <span className="overlay-figure">{row.lapsFlown ?? "–"}</span>
       <span>
         {row.disqualified || row.lapsOff > 0 ? (
-          <span className="ov-penalty penalties__chip">{row.disqualified ? "DQ" : `−${row.lapsOff}`}</span>
+          <span className="overlay-penalty penalties__chip">{row.disqualified ? "DQ" : `−${row.lapsOff}`}</span>
         ) : (
           "–"
         )}
       </span>
-      <span className="ov-figure penalties__counted">{row.lapsCounted ?? "–"}</span>
+      <span className="overlay-figure penalties__counted">{row.lapsCounted ?? "–"}</span>
       <span>
         {seconds > 0 ? (
-          <span className={`ov-penalty penalties__chip${row.secondsPending ? " ov-penalty--pending" : ""}`}>+{seconds}s</span>
+          <span className={`overlay-penalty penalties__chip${row.secondsPending ? " overlay-penalty--pending" : ""}`}>+{seconds}s</span>
         ) : (
           "–"
         )}
@@ -61,13 +61,13 @@ export default function PenaltiesWidget({ pilotName = DEFAULT_PILOT_NAME_MODE, c
   return (
     <div className={`overlay-widget overlay-widget--penalties ${className}`.trim()}>
       <div className="penalties-board" data-placeholder={live ? "off" : "on"}>
-        <div className="ov-board-head">
-          <div className="ov-board-head__title">Penalties</div>
-          {status && <div className="ov-board-head__detail">{status}</div>}
+        <div className="overlay-board-header">
+          <div className="overlay-board-header__title">Penalties</div>
+          {status && <div className="overlay-board-header__detail">{status}</div>}
         </div>
         <div className="penalties-body">
           <div className="penalties">
-            <div className="ov-eyebrow penalties__row penalties__row--head">
+            <div className="overlay-eyebrow penalties__row penalties__row--header">
               <span />
               <span className="penalties__pilot">Pilot</span>
               <span>Laps</span>

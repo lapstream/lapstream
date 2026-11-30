@@ -145,7 +145,7 @@ function PilotCard({
               {(showPilotName || places) && (
                 <div className="pace-card__name-row">
                   {showPilotName && (
-                    <div className="ov-truncate pace-card__name">{entry.name}</div>
+                    <div className="overlay-truncate pace-card__name">{entry.name}</div>
                   )}
                   {places && (
                     <div
@@ -167,7 +167,7 @@ function PilotCard({
         <div className="pace-card__metrics">
           {metrics.map((metric) => (
             <div key={metric.key} className={`pace-card-metric pace-card-metric--${metric.tone}`}>
-              <div className="ov-eyebrow pace-card-metric__label">{metric.label}</div>
+              <div className="overlay-eyebrow pace-card-metric__label">{metric.label}</div>
               <div className="pace-card-metric__value">{metric.value}</div>
             </div>
           ))}

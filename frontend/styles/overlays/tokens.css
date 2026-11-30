@@ -16,143 +16,143 @@
      Opaque, so contrast can be checked. The composite skin at the foot of this file makes
      the panel and data surfaces translucent; widgets always name the token, and the scene
      decides what it means. */
-  --ov-surface-0: #070a11;  /* the scene ground, behind everything */
+  --overlay-surface-0: #070a11;  /* the scene ground, behind everything */
   /* Channels, so the composite skin can put an alpha on this same colour. rgb() with a
      slash rather than color-mix(): OBS's browser source may predate Chromium 111. */
-  --ov-surface-1-rgb: 14 21 37;  /* #0e1525 */
-  --ov-surface-1: rgb(var(--ov-surface-1-rgb));  /* a panel: the default surface a widget draws on */
-  --ov-surface-2: #141d31;  /* raised -- table headers, chips, the second level */
-  --ov-surface-3: #1c2740;  /* highest -- row highlights, active states */
-  --ov-surface-4: #26344f;  /* lightest -- hover, selected, a chip on a raised panel */
+  --overlay-surface-1-rgb: 14 21 37;  /* #0e1525 */
+  --overlay-surface-1: rgb(var(--overlay-surface-1-rgb));  /* a panel: the default surface a widget draws on */
+  --overlay-surface-2: #141d31;  /* raised -- table headers, chips, the second level */
+  --overlay-surface-3: #1c2740;  /* highest -- row highlights, active states */
+  --overlay-surface-4: #26344f;  /* lightest -- hover, selected, a chip on a raised panel */
 
   /* A table's body, or anything as dense. The composite skin leaves it nearly opaque: at a
      panel's alpha the footage reads through the gaps between thirty lap times. */
-  --ov-surface-data: var(--ov-surface-1);
+  --overlay-surface-data: var(--overlay-surface-1);
 
-  --ov-border: #22304f;
-  --ov-border-strong: #33456e;
+  --overlay-border: #22304f;
+  --overlay-border-strong: #33456e;
 
   /* An avatar with neither a team colour nor a channel colour. Lighter than any surface,
      because the placeholder figure drawn on it is the darkest navy. */
-  --ov-neutral: #6b7a94;
+  --overlay-neutral: #6b7a94;
 
   /* The largest any avatar is drawn: the pilot tile's badge, the densest graphic. Bigger
-     elsewhere makes one pilot look two sizes of important. Enforced in `.ov-avatar`; the
+     elsewhere makes one pilot look two sizes of important. Enforced in `.overlay-avatar`; the
      pilot grid's hero cutout is not an avatar and doesn't use it. */
-  --ov-avatar-max: 42px;
+  --overlay-avatar-maximum-size: 42px;
 
   /* ----- Text -----------------------------------------------------------
      Full, muted, dim. Each clears 4.5:1 on the lightest surface, so on every surface. */
-  --ov-text: #ffffff;
-  --ov-text-muted: #a8b6cc;
-  --ov-text-dim: #9aa9c0;
-  --ov-text-on-light: #0b1120;
+  --overlay-text: #ffffff;
+  --overlay-text-muted: #a8b6cc;
+  --overlay-text-dim: #9aa9c0;
+  --overlay-text-on-light: #0b1120;
 
   /* ----- Race result colours --------------------------------------------
      Personal best, event record and an ordinary time, meaning the same on every graphic. */
-  --ov-personal-best-bg: #37c464;
-  --ov-personal-best-text: #000000;
-  --ov-record-bg: #a050d6;
-  --ov-record-text: #ffffff;
-  --ov-regular-bg: #27536d;
-  --ov-regular-text: #ffffff;
+  --overlay-personal-best-background: #37c464;
+  --overlay-personal-best-text: #000000;
+  --overlay-record-background: #a050d6;
+  --overlay-record-text: #ffffff;
+  --overlay-regular-background: #27536d;
+  --overlay-regular-text: #ffffff;
 
   /* ----- Status ---------------------------------------------------------- */
-  --ov-session-accent: #34d399;
-  --ov-positive: #34d399;
-  --ov-warning: #fcd34d;
+  --overlay-session-accent: #34d399;
+  --overlay-positive: #34d399;
+  --overlay-warning: #fcd34d;
 
   /* ----- Typography ----------------------------------------------------- */
-  --ov-font-size-micro: 10px;   /* column headers, gap labels -- the smallest legible caps */
-  --ov-font-size-tiny: 11px;    /* secondary labels */
-  --ov-font-size-small: 12px;   /* supporting data */
-  --ov-font-size-base: 13px;    /* table rows: the default size for a figure or a name */
-  --ov-font-size-medium: 14px;
-  --ov-font-size-large: 16px;
-  --ov-font-size-xl: 18px;
-  --ov-font-size-2xl: 22px;
-  --ov-font-size-3xl: 28px;     /* stat card headline, the title block's event name */
-  --ov-font-size-4xl: 36px;     /* the largest figure on any graphic */
+  --overlay-font-size-micro: 10px;   /* column headers, gap labels -- the smallest legible caps */
+  --overlay-font-size-tiny: 11px;    /* secondary labels */
+  --overlay-font-size-small: 12px;   /* supporting data */
+  --overlay-font-size-base: 13px;    /* table rows: the default size for a figure or a name */
+  --overlay-font-size-medium: 14px;
+  --overlay-font-size-large: 16px;
+  --overlay-font-size-x-large: 18px;
+  --overlay-font-size-xx-large: 22px;
+  --overlay-font-size-xxx-large: 28px;     /* stat card headline, the title block's event name */
+  --overlay-font-size-xxxx-large: 36px;     /* the largest figure on any graphic */
 
-  --ov-tracking-tight: 0.01em;   /* display type, 22px and up */
-  --ov-tracking-normal: 0.02em;  /* names and body */
-  --ov-tracking-wide: 0.06em;    /* small caps labels */
-  --ov-tracking-wider: 0.12em;   /* the smallest caps, where tracking does the legibility */
+  --overlay-tracking-tight: 0.01em;   /* display type, 22px and up */
+  --overlay-tracking-normal: 0.02em;  /* names and body */
+  --overlay-tracking-wide: 0.06em;    /* small caps labels */
+  --overlay-tracking-wider: 0.12em;   /* the smallest caps, where tracking does the legibility */
 
-  --ov-font-weight-label: 600;
-  --ov-font-weight-bold: 700;
-  --ov-font-weight-display: 800;
+  --overlay-font-weight-label: 600;
+  --overlay-font-weight-bold: 700;
+  --overlay-font-weight-display: 800;
 
-  --ov-font: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+  --overlay-font: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
     sans-serif;
 
   /* ----- Health ----------------------------------------------------------
      From the channel palette, so a fault is the same red as the red channel. */
-  --ov-ok: var(--ov-channel-green);
-  --ov-warn: var(--ov-channel-yellow);
-  --ov-fault: var(--ov-channel-red);
+  --overlay-ok: var(--overlay-channel-green);
+  --overlay-warn: var(--overlay-channel-yellow);
+  --overlay-fault: var(--overlay-channel-red);
 
   /* ----- Judging ---------------------------------------------------------
      Red for a penalty that applies, amber for seconds still to be added at the finish.
      Dark text on both: white on this red is 3.9:1, the dark text 4.8:1. */
-  --ov-penalty: var(--ov-channel-red);
-  --ov-penalty-pending: var(--ov-warning);
-  --ov-penalty-text: var(--ov-text-on-light);
+  --overlay-penalty: var(--overlay-channel-red);
+  --overlay-penalty-pending: var(--overlay-warning);
+  --overlay-penalty-text: var(--overlay-text-on-light);
 
   /* ----- Hairlines and scrims --------------------------------------------
      A rule between rows and the tint that bands a group. Alpha on purpose: these take the
      colour of whatever they lie on. */
-  --ov-hairline: rgba(255, 255, 255, 0.1);
-  --ov-hairline-strong: rgba(255, 255, 255, 0.22);
-  --ov-scrim: rgba(255, 255, 255, 0.05);
+  --overlay-hairline: rgba(255, 255, 255, 0.1);
+  --overlay-hairline-strong: rgba(255, 255, 255, 0.22);
+  --overlay-scrim: rgba(255, 255, 255, 0.05);
 
   /* ----- Channel accents ------------------------------------------------
      One per video band: a pilot's identity when they have no team. Must match
      server/services/channelColor.js, and are validated as a set (docs/overlays.md,
      "Styling"); re-validate before changing one. */
-  --ov-channel-white: #ccd6e4;
-  --ov-channel-red: #dd4f55;
-  --ov-channel-orange: #d4803b;
-  --ov-channel-yellow: #f2b134;
-  --ov-channel-green: #65c19f;
-  --ov-channel-blue: #3987e5;
-  --ov-channel-violet: #b078c4;
-  --ov-channel-pink: #d55496;
+  --overlay-channel-white: #ccd6e4;
+  --overlay-channel-red: #dd4f55;
+  --overlay-channel-orange: #d4803b;
+  --overlay-channel-yellow: #f2b134;
+  --overlay-channel-green: #65c19f;
+  --overlay-channel-blue: #3987e5;
+  --overlay-channel-violet: #b078c4;
+  --overlay-channel-pink: #d55496;
 
-  /* Pace groups, in this fixed order and never cycled. Each clears 3:1 on --ov-surface-1
+  /* Pace groups, in this fixed order and never cycled. Each clears 3:1 on --overlay-surface-1
      and neighbouring groups pass the colour-blind test (worst pair ΔE 8.4, protanopia); the
      ORDER is what makes that true, so re-validate before reordering or extending. */
-  --ov-pace-group-c1: #3987e5;
-  --ov-pace-group-c2: #d95926;
-  --ov-pace-group-c3: #199e70;
-  --ov-pace-group-c4: #c98500;
-  --ov-pace-group-c5: #d55181;
-  --ov-pace-group-c6: #008300;
-  --ov-pace-group-c7: #9085e9;
-  --ov-pace-group-c8: #e66767;
+  --overlay-pace-group-c1: #3987e5;
+  --overlay-pace-group-c2: #d95926;
+  --overlay-pace-group-c3: #199e70;
+  --overlay-pace-group-c4: #c98500;
+  --overlay-pace-group-c5: #d55181;
+  --overlay-pace-group-c6: #008300;
+  --overlay-pace-group-c7: #9085e9;
+  --overlay-pace-group-c8: #e66767;
   /* Outside the palette: "no time yet" is not a place on the pace axis. */
-  --ov-pace-group-none: #64748b;
+  --overlay-pace-group-none: #64748b;
 
   /* The lineup board's lap-spread chart, worst lap to best: a scale, not identities, so
      neighbours are meant to look alike. Anchored on the channel red, yellow and green. */
-  --ov-consistency-band-1: #dd4f55;
-  --ov-consistency-band-2: #e2664e;
-  --ov-consistency-band-3: #e77c47;
-  --ov-consistency-band-4: #ec9340;
-  --ov-consistency-band-5: #f2b134;
-  --ov-consistency-band-6: #e8bf3c;
-  --ov-consistency-band-7: #d3c748;
-  --ov-consistency-band-8: #b0c664;
-  --ov-consistency-band-9: #8bc482;
-  --ov-consistency-band-10: #65c19f;
+  --overlay-consistency-band-1: #dd4f55;
+  --overlay-consistency-band-2: #e2664e;
+  --overlay-consistency-band-3: #e77c47;
+  --overlay-consistency-band-4: #ec9340;
+  --overlay-consistency-band-5: #f2b134;
+  --overlay-consistency-band-6: #e8bf3c;
+  --overlay-consistency-band-7: #d3c748;
+  --overlay-consistency-band-8: #b0c664;
+  --overlay-consistency-band-9: #8bc482;
+  --overlay-consistency-band-10: #65c19f;
 
   /* A stat card's hue is its identity: a record is always gold, a fight always red. They
      clear 4.5:1, because the accent carries the number itself. */
-  --stat-record-accent: var(--ov-channel-yellow);
-  --stat-battle-accent: var(--ov-channel-red);
+  --stat-record-accent: var(--overlay-channel-yellow);
+  --stat-battle-accent: var(--overlay-channel-red);
   /* The cards' own surface, the same on every scene: they are one graphic wherever they
-     land, so they can't take `--ov-surface-1`, which the composite skin changes. */
-  --stat-card-bg: rgb(var(--ov-surface-1-rgb) / 0.78);
+     land, so they can't take `--overlay-surface-1`, which the composite skin changes. */
+  --stat-card-background: rgb(var(--overlay-surface-1-rgb) / 0.78);
   --stat-card-track: rgba(255, 255, 255, 0.14);
 }
 
@@ -164,81 +164,81 @@
 :root,
 .overlay-root {
   /* Pilot grid and recap: position badges, label pills, the sparkline */
-  --heading-bg: rgba(255, 255, 255, 0.6);
+  --heading-background: rgba(255, 255, 255, 0.6);
   --heading-text: rgba(0, 0, 0, 0.8);
-  --position-default-bg: #334155;
-  --position-default-text: var(--ov-text);
-  --position-leader-bg: #059669;
-  --position-leader-text: var(--ov-text);
+  --position-default-background: #334155;
+  --position-default-text: var(--overlay-text);
+  --position-leader-background: #059669;
+  --position-leader-text: var(--overlay-text);
   --sparkline-color: rgba(255, 255, 255, 0.8);
 
   /* Pilot grid: deltas and lap times */
-  --delta-bg: var(--ov-surface-2);
-  --delta-label-text: var(--ov-text);
-  --delta-record-bg: var(--ov-record-bg);
-  --delta-record-text: var(--ov-record-text);
-  --delta-regular-time-bg: var(--ov-regular-bg);
-  --delta-regular-time-text: var(--ov-regular-text);
-  --delta-leader-bg: var(--ov-personal-best-bg);
-  --delta-leader-text: var(--ov-personal-best-text);
+  --delta-background: var(--overlay-surface-2);
+  --delta-label-text: var(--overlay-text);
+  --delta-record-background: var(--overlay-record-background);
+  --delta-record-text: var(--overlay-record-text);
+  --delta-regular-time-background: var(--overlay-regular-background);
+  --delta-regular-time-text: var(--overlay-regular-text);
+  --delta-leader-background: var(--overlay-personal-best-background);
+  --delta-leader-text: var(--overlay-personal-best-text);
 
-  --lap-empty-bg: #555b60;
-  --lap-index-bg: transparent;
-  --lap-index-text: var(--ov-text);
-  --lap-row-bg: var(--ov-surface-2);
-  --lap-time-pending-bg: var(--ov-surface-3);
-  --lap-time-pending-text: var(--ov-text-dim);
-  --lap-time-personal-best-bg: var(--ov-personal-best-bg);
-  --lap-time-personal-best-text: var(--ov-personal-best-text);
-  --lap-time-record-bg: var(--ov-record-bg);
-  --lap-time-record-text: var(--ov-record-text);
-  --lap-time-regular-bg: var(--ov-regular-bg);
-  --lap-time-regular-text: var(--ov-regular-text);
+  --lap-empty-background: #555b60;
+  --lap-index-background: transparent;
+  --lap-index-text: var(--overlay-text);
+  --lap-row-background: var(--overlay-surface-2);
+  --lap-time-pending-background: var(--overlay-surface-3);
+  --lap-time-pending-text: var(--overlay-text-dim);
+  --lap-time-personal-best-background: var(--overlay-personal-best-background);
+  --lap-time-personal-best-text: var(--overlay-personal-best-text);
+  --lap-time-record-background: var(--overlay-record-background);
+  --lap-time-record-text: var(--overlay-record-text);
+  --lap-time-regular-background: var(--overlay-regular-background);
+  --lap-time-regular-text: var(--overlay-regular-text);
 
   /* Trap chips */
-  --trap-bg: var(--ov-surface-2);
-  --trap-divider: var(--ov-text-muted);
-  --trap-text: var(--ov-text);
+  --trap-background: var(--overlay-surface-2);
+  --trap-divider: var(--overlay-text-muted);
+  --trap-text: var(--overlay-text);
 
   /* Timing tower */
-  --timing-header-bg: var(--ov-surface-2);
-  --timing-surface: var(--ov-surface-data);
-  --timing-leader-bg: #7f1d1d;
-  --timing-text: var(--ov-text);
-  --timing-muted: var(--ov-text-muted);
-  --timing-border: var(--ov-border);
+  --timing-header-background: var(--overlay-surface-2);
+  --timing-surface: var(--overlay-surface-data);
+  --timing-leader-background: #7f1d1d;
+  --timing-text: var(--overlay-text);
+  --timing-muted: var(--overlay-text-muted);
+  --timing-border: var(--overlay-border);
   /* The tower's width with every column shown, for a mount with no slot to take one from. */
   --timing-tower-natural-width: 546px;
 
   /* Pace cards */
-  --pace-card: var(--ov-surface-1);
-  --pacecard-panel: var(--ov-surface-2);
-  --pacecard-border: var(--ov-border);
-  --pacecard-muted: var(--ov-text-muted);
-  --pacecard-text: var(--ov-text);
+  --pace-card: var(--overlay-surface-1);
+  --pacecard-panel: var(--overlay-surface-2);
+  --pacecard-border: var(--overlay-border);
+  --pacecard-muted: var(--overlay-text-muted);
+  --pacecard-text: var(--overlay-text);
   --pacecard-shadow: 0 20px 60px rgba(0, 0, 0, 0.45);
-  --pacecard-positive: var(--ov-positive);
-  --pacecard-negative: var(--ov-warning);
-  --pacecard-placeholder: var(--ov-text-dim);
+  --pacecard-positive: var(--overlay-positive);
+  --pacecard-negative: var(--overlay-warning);
+  --pacecard-placeholder: var(--overlay-text-dim);
   --pace-card-sector-regular: rgba(255, 255, 255, 0.3);
   --pace-card-sector-event: #a855f7;
-  --pace-card-sector-personal: var(--ov-positive);
+  --pace-card-sector-personal: var(--overlay-positive);
   --pace-card-sector-placeholder: #475569;
   --pacecard-accent: transparent;
 
   /* Leaderboard */
-  --leaderboard-card: var(--ov-surface-data);
-  --leaderboard-header: var(--ov-surface-2);
-  --leaderboard-border: var(--ov-border);
-  --leaderboard-text: var(--ov-text);
-  --leaderboard-muted: var(--ov-text-muted);
+  --leaderboard-card: var(--overlay-surface-data);
+  --leaderboard-header: var(--overlay-surface-2);
+  --leaderboard-border: var(--overlay-border);
+  --leaderboard-text: var(--overlay-text);
+  --leaderboard-muted: var(--overlay-text-muted);
   /* Column widths: an avatar at the cap. */
   --leaderboard-logo-size: 42px;
   --leaderboard-headshot-size: 42px;
 
   /* Normalized debug readout */
-  --debug-bg: var(--ov-surface-0);
-  --debug-panel: var(--ov-surface-2);
+  --debug-background: var(--overlay-surface-0);
+  --debug-panel: var(--overlay-surface-2);
 }
 
 /* ==========================================================================
@@ -252,11 +252,11 @@
    costs a GPU pass per panel per frame in OBS.
    ========================================================================== */
 .overlay-root--composite {
-  --ov-surface-1: rgb(var(--ov-surface-1-rgb) / 0.78);
+  --overlay-surface-1: rgb(var(--overlay-surface-1-rgb) / 0.78);
   /* At 0.92 the table looked like a slab laid over the footage. */
-  --ov-surface-data: rgb(var(--ov-surface-1-rgb) / 0.86);
-  --ov-border: rgba(255, 255, 255, 0.12);
-  --ov-border-strong: rgba(255, 255, 255, 0.22);
+  --overlay-surface-data: rgb(var(--overlay-surface-1-rgb) / 0.86);
+  --overlay-border: rgba(255, 255, 255, 0.12);
+  --overlay-border-strong: rgba(255, 255, 255, 0.22);
 }
 
 }

@@ -17,8 +17,8 @@
   /* No ground of its own: the header and field carry their surfaces, so a composite scene
      can show the shot behind. */
   background: transparent;
-  color: var(--ov-text);
-  font-family: var(--ov-font);
+  color: var(--overlay-text);
+  font-family: var(--overlay-font);
   font-variant-numeric: tabular-nums;
   font-feature-settings: "tnum";
   overflow: hidden;
@@ -27,7 +27,7 @@
   --lineup-cards: 6;
   --lineup-gap: 28px;
   --lineup-cutout: 300px;
-  --lineup-pad: 14px;
+  --lineup-padding: 14px;
   --lineup-cell-gap: 10px;
   --lineup-name: 28px;
   --lineup-stat: 18px;
@@ -35,7 +35,7 @@
   --lineup-label: 12px;
   /* The consistency chart: short on purpose, a shape rather than a graph, paid for out of
      the cutout above it. The counts hold 14px at every field size. */
-  --lineup-band-h: 30px;
+  --lineup-band-height: 30px;
   --lineup-band-gap: 3px;
   --lineup-band-count-size: 14px;
 }
@@ -51,33 +51,33 @@
 .lineup[data-count="6"] { --lineup-cards: 6; --lineup-cutout: 292px; }
 .lineup[data-count="5"] {
   --lineup-cards: 5; --lineup-cutout: 302px; --lineup-gap: 32px;
-  --lineup-pad: 16px; --lineup-cell-gap: 13px;
+  --lineup-padding: 16px; --lineup-cell-gap: 13px;
   --lineup-name: 30px; --lineup-stat: 20px; --lineup-label: 12px;
-  --lineup-band-h: 32px; --lineup-band-gap: 4px; --lineup-band-count-size: 15px;
+  --lineup-band-height: 32px; --lineup-band-gap: 4px; --lineup-band-count-size: 15px;
 }
 .lineup[data-count="4"] {
   --lineup-cards: 4; --lineup-cutout: 268px; --lineup-gap: 40px;
-  --lineup-pad: 20px; --lineup-cell-gap: 18px;
+  --lineup-padding: 20px; --lineup-cell-gap: 18px;
   --lineup-name: 34px; --lineup-stat: 23px; --lineup-label: 12px;
-  --lineup-band-h: 36px; --lineup-band-gap: 5px; --lineup-band-count-size: 16px;
+  --lineup-band-height: 36px; --lineup-band-gap: 5px; --lineup-band-count-size: 16px;
 }
 .lineup[data-count="3"] {
   --lineup-cards: 3; --lineup-cutout: 238px; --lineup-gap: 48px;
-  --lineup-pad: 26px; --lineup-cell-gap: 26px;
+  --lineup-padding: 26px; --lineup-cell-gap: 26px;
   --lineup-name: 38px; --lineup-stat: 26px; --lineup-label: 13px;
-  --lineup-band-h: 40px; --lineup-band-gap: 6px; --lineup-band-count-size: 18px;
+  --lineup-band-height: 40px; --lineup-band-gap: 6px; --lineup-band-count-size: 18px;
 }
 .lineup[data-count="2"] {
   --lineup-cards: 2; --lineup-cutout: 222px; --lineup-gap: 56px;
-  --lineup-pad: 30px; --lineup-cell-gap: 34px;
+  --lineup-padding: 30px; --lineup-cell-gap: 34px;
   --lineup-name: 42px; --lineup-stat: 28px; --lineup-label: 14px;
-  --lineup-band-h: 44px; --lineup-band-gap: 7px; --lineup-band-count-size: 19px;
+  --lineup-band-height: 44px; --lineup-band-gap: 7px; --lineup-band-count-size: 19px;
 }
 .lineup[data-count="1"] {
   --lineup-cards: 1; --lineup-cutout: 222px;
-  --lineup-pad: 30px; --lineup-cell-gap: 38px;
+  --lineup-padding: 30px; --lineup-cell-gap: 38px;
   --lineup-name: 42px; --lineup-stat: 28px; --lineup-label: 14px;
-  --lineup-band-h: 44px; --lineup-band-gap: 7px; --lineup-band-count-size: 19px;
+  --lineup-band-height: 44px; --lineup-band-gap: 7px; --lineup-band-count-size: 19px;
 }
 
 /* Beyond six the cards would be narrower than a callsign, so the field wraps to two rows
@@ -89,19 +89,19 @@
 }
 
 /* ----- Header ------------------------------------------------------------ */
-/* `.ov-board-head` (primitives.css) with a third line: the board, the heat, then the round
+/* `.overlay-board-header` (primitives.css) with a third line: the board, the heat, then the round
    and distance. It takes the board's gutter on the right, so a long label ("Bracket
    (Losers) 2-2") has the whole band to the title block. No rule under it: it would compete
    with the keyline. */
-.lineup-head {
+.lineup-header {
   padding-right: var(--lineup-gutter);
 }
 
 /* The round and distance, under the heat. */
-.lineup-head__round {
-  font-size: var(--ov-font-size-small);
-  letter-spacing: var(--ov-tracking-wide);
-  color: var(--ov-text-dim);
+.lineup-header__round {
+  font-size: var(--overlay-font-size-small);
+  letter-spacing: var(--overlay-tracking-wide);
+  color: var(--overlay-text-dim);
 }
 
 /* ----- The field --------------------------------------------------------- */
@@ -134,7 +134,7 @@
   gap: 18px;
   margin-bottom: calc(18px - var(--lineup-gap));
   font-size: var(--lineup-stakes, 22px);
-  letter-spacing: var(--ov-tracking-wide);
+  letter-spacing: var(--overlay-tracking-wide);
   text-transform: uppercase;
 }
 
@@ -144,7 +144,7 @@
   content: "";
   flex: 1 1 0;
   height: 2px;
-  background: var(--ov-border-strong);
+  background: var(--overlay-border-strong);
 }
 
 .lineup-stakes__way,
@@ -153,30 +153,30 @@
   align-items: baseline;
   gap: 14px;
   padding: 8px 20px;
-  background: var(--ov-surface-1);
+  background: var(--overlay-surface-1);
   border-radius: 2px;
   white-space: nowrap;
 }
 
 .lineup-stakes__places {
-  color: var(--ov-text-dim);
-  font-weight: var(--ov-font-weight-label);
+  color: var(--overlay-text-dim);
+  font-weight: var(--overlay-font-weight-label);
 }
 
 .lineup-stakes__to,
 .lineup-stakes__final {
-  font-weight: var(--ov-font-weight-bold);
+  font-weight: var(--overlay-font-weight-bold);
 }
 
 .lineup-stakes__to::before {
   content: "\203A";
   margin-right: 14px;
-  color: var(--ov-text-dim);
+  color: var(--overlay-text-dim);
 }
 
-.lineup-stakes__to[data-outcome="through"] { color: var(--ov-positive); }
-.lineup-stakes__to[data-outcome="drop"] { color: var(--ov-warning); }
-.lineup-stakes__to[data-outcome="out"] { color: var(--ov-text-dim); }
+.lineup-stakes__to[data-outcome="through"] { color: var(--overlay-positive); }
+.lineup-stakes__to[data-outcome="drop"] { color: var(--overlay-warning); }
+.lineup-stakes__to[data-outcome="out"] { color: var(--overlay-text-dim); }
 
 /* ----- One pilot --------------------------------------------------------- */
 /* Cutout above, plate below, bottom-aligned so every plate sits on one line whatever
@@ -220,9 +220,9 @@
   flex-direction: column;
   align-items: center;
   gap: 8px;
-  padding: var(--lineup-pad) var(--lineup-pad) calc(var(--lineup-pad) + 4px);
-  background: var(--ov-surface-1);
-  border-top: 4px solid var(--pilot-accent, var(--ov-border));
+  padding: var(--lineup-padding) var(--lineup-padding) calc(var(--lineup-padding) + 4px);
+  background: var(--overlay-surface-1);
+  border-top: 4px solid var(--pilot-accent, var(--overlay-border));
   border-radius: 0 0 2px 2px;
   min-width: 0;
 }
@@ -230,23 +230,23 @@
 /* The band and channel, which is how pilots are called during staging. Sized down and
    dimmed: it identifies the receiver, it is not the pilot's name. */
 .lineup-card__frequency {
-  font-size: var(--ov-font-size-small);
-  letter-spacing: var(--ov-tracking-wider);
-  color: var(--ov-text-dim);
+  font-size: var(--overlay-font-size-small);
+  letter-spacing: var(--overlay-tracking-wider);
+  color: var(--overlay-text-dim);
 }
 
 .lineup-card__name {
   max-width: 100%;
   font-size: var(--lineup-name);
-  font-weight: var(--ov-font-weight-bold);
+  font-weight: var(--overlay-font-weight-bold);
   line-height: 1.1;
   text-align: center;
 }
 
 .lineup-card__team {
   max-width: 100%;
-  font-size: var(--ov-font-size-small);
-  color: var(--ov-text-dim);
+  font-size: var(--overlay-font-size-small);
+  color: var(--overlay-text-dim);
   text-align: center;
 }
 
@@ -265,7 +265,7 @@
   /* The show's accent, as the keyline. Not green: green means a personal best, and a place
      gained. Dark text on it is 10.2:1. */
   background: var(--frame-color);
-  color: var(--ov-text-on-light);
+  color: var(--overlay-text-on-light);
 }
 
 /* Keeps its height and paints nothing: `visibility`, not `display`. */
@@ -275,14 +275,14 @@
 
 .lineup-rank__position {
   font-size: calc(var(--lineup-stat) + 4px);
-  font-weight: var(--ov-font-weight-bold);
+  font-weight: var(--overlay-font-weight-bold);
   line-height: 1;
 }
 
 .lineup-rank__label {
   font-size: var(--lineup-label);
-  font-weight: var(--ov-font-weight-bold);
-  letter-spacing: var(--ov-tracking-wide);
+  font-weight: var(--overlay-font-weight-bold);
+  letter-spacing: var(--overlay-tracking-wide);
   text-transform: uppercase;
   opacity: 0.75;
 }
@@ -294,9 +294,9 @@
   flex-direction: column;
   gap: 7px;
   margin-top: 8px;
-  padding-top: calc(var(--lineup-pad) - 2px);
+  padding-top: calc(var(--lineup-padding) - 2px);
   width: 100%;
-  border-top: 1px solid var(--ov-border);
+  border-top: 1px solid var(--overlay-border);
 }
 
 .lineup-form__row {
@@ -315,7 +315,7 @@
   height: 9px;
   margin-top: 5px;
   border-radius: 2px;
-  background: var(--ov-surface-3);
+  background: var(--overlay-surface-3);
   overflow: hidden;
 }
 
@@ -358,9 +358,9 @@
   grid-template-columns: repeat(10, 1fr);
   align-items: end;
   gap: var(--lineup-band-gap);
-  height: var(--lineup-band-h);
+  height: var(--lineup-band-height);
   /* The axis: without it an empty end band makes the chart look cropped. */
-  border-bottom: 1px solid var(--ov-border);
+  border-bottom: 1px solid var(--overlay-border);
 }
 
 .lineup-bands__band {
@@ -376,20 +376,20 @@
   width: 100%;
   min-height: 3px;
   border-radius: 3px 3px 0 0;
-  background: var(--band-color, var(--ov-surface-3));
+  background: var(--band-color, var(--overlay-surface-3));
 }
 
 /* The ramp, worst to best, by column: a fixed scale, not the pilot's data. */
-.lineup-bands__band:nth-child(1) .lineup-bands__bar { background: var(--ov-consistency-band-1); }
-.lineup-bands__band:nth-child(2) .lineup-bands__bar { background: var(--ov-consistency-band-2); }
-.lineup-bands__band:nth-child(3) .lineup-bands__bar { background: var(--ov-consistency-band-3); }
-.lineup-bands__band:nth-child(4) .lineup-bands__bar { background: var(--ov-consistency-band-4); }
-.lineup-bands__band:nth-child(5) .lineup-bands__bar { background: var(--ov-consistency-band-5); }
-.lineup-bands__band:nth-child(6) .lineup-bands__bar { background: var(--ov-consistency-band-6); }
-.lineup-bands__band:nth-child(7) .lineup-bands__bar { background: var(--ov-consistency-band-7); }
-.lineup-bands__band:nth-child(8) .lineup-bands__bar { background: var(--ov-consistency-band-8); }
-.lineup-bands__band:nth-child(9) .lineup-bands__bar { background: var(--ov-consistency-band-9); }
-.lineup-bands__band:nth-child(10) .lineup-bands__bar { background: var(--ov-consistency-band-10); }
+.lineup-bands__band:nth-child(1) .lineup-bands__bar { background: var(--overlay-consistency-band-1); }
+.lineup-bands__band:nth-child(2) .lineup-bands__bar { background: var(--overlay-consistency-band-2); }
+.lineup-bands__band:nth-child(3) .lineup-bands__bar { background: var(--overlay-consistency-band-3); }
+.lineup-bands__band:nth-child(4) .lineup-bands__bar { background: var(--overlay-consistency-band-4); }
+.lineup-bands__band:nth-child(5) .lineup-bands__bar { background: var(--overlay-consistency-band-5); }
+.lineup-bands__band:nth-child(6) .lineup-bands__bar { background: var(--overlay-consistency-band-6); }
+.lineup-bands__band:nth-child(7) .lineup-bands__bar { background: var(--overlay-consistency-band-7); }
+.lineup-bands__band:nth-child(8) .lineup-bands__bar { background: var(--overlay-consistency-band-8); }
+.lineup-bands__band:nth-child(9) .lineup-bands__bar { background: var(--overlay-consistency-band-9); }
+.lineup-bands__band:nth-child(10) .lineup-bands__bar { background: var(--overlay-consistency-band-10); }
 
 /* Ten columns like the chart. `min-height`, because an empty band prints nothing, and a row
    of empty spans is 0px tall, which lifts the card out of line. */
@@ -400,7 +400,7 @@
   font-size: var(--lineup-band-count-size);
   line-height: 1.1;
   min-height: 1.1em;
-  color: var(--ov-text-dim);
+  color: var(--overlay-text-dim);
 }
 
 .lineup-bands__count {
@@ -413,9 +413,9 @@
   display: flex;
   justify-content: space-between;
   font-size: var(--lineup-label);
-  letter-spacing: var(--ov-tracking-wide);
+  letter-spacing: var(--overlay-tracking-wide);
   text-transform: uppercase;
-  color: var(--ov-text-dim);
+  color: var(--overlay-text-dim);
   opacity: 0.8;
 }
 
@@ -430,8 +430,8 @@
    drops at the smaller sizes, or "BEST LAP" runs into the figure beside it. */
 .lineup-form__label {
   font-size: 14px;
-  letter-spacing: var(--ov-tracking-normal);
-  color: var(--ov-text-dim);
+  letter-spacing: var(--overlay-tracking-normal);
+  color: var(--overlay-text-dim);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;

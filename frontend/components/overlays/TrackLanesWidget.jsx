@@ -26,7 +26,7 @@ import { useRace } from "./RaceDataProvider";
 // exactly one control that means "off" instead of two that can disagree.
 const LABEL_POSITIONS = ["both", "left", "off"];
 
-// Column width per mode, applied to every lane at once (see --lane-label-w in the
+// Column width per mode, applied to every lane at once (see --lane-label-width in the
 // stylesheet) rather than sized per label. Sizing to content would let a lane with a long
 // nickname start its rail further right than its neighbours.
 //
@@ -71,7 +71,7 @@ function Lane({ pilot, label, labelpos, lap, nodes }) {
         <span className="track-lanes__dot" ref={keep(nodes.dots, pilot.id)} />
       </div>
       {lap !== null ? (
-        <span className="ov-figure track-lanes__code track-lanes__code--right track-lanes__lap">{lap}</span>
+        <span className="overlay-figure track-lanes__code track-lanes__code--right track-lanes__lap">{lap}</span>
       ) : (
         labelpos === "both" && (
           <span className="track-lanes__code track-lanes__code--right">{pilotDisplayName(pilot, label)}</span>
@@ -121,7 +121,7 @@ export default function TrackLanesWidget({
     <div className={`overlay-widget overlay-widget--track-lanes ${className}`.trim()}>
       <div
         className={showBackdrop ? "track-lanes track-lanes--background" : "track-lanes"}
-        style={{ "--lane-label-w": columns.left, "--lane-label-w-right": columns.right }}
+        style={{ "--lane-label-width": columns.left, "--lane-label-width-right": columns.right }}
       >
         <div className="track-lanes__inner">
           {showLapLines && (
@@ -134,7 +134,7 @@ export default function TrackLanesWidget({
                   {line.label}
                 </div>
               ))}
-              {raceLap && <div className="ov-figure track-lanes__race-lap">{raceLap}</div>}
+              {raceLap && <div className="overlay-figure track-lanes__race-lap">{raceLap}</div>}
             </div>
           )}
 

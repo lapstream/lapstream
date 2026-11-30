@@ -21,7 +21,7 @@ export default function SectorRecordsWidget({ pilotName = DEFAULT_PILOT_NAME_MOD
   return (
     <div className={`overlay-widget overlay-widget--stat ${className}`.trim()}>
       <div className="stat-card stat-card--sector-records" data-placeholder={records.isPlaceholder ? "on" : "off"}>
-        <div className="ov-eyebrow ov-eyebrow--accent stat-card__label">Sector Records</div>
+        <div className="overlay-eyebrow overlay-eyebrow--accent stat-card__label">Sector Records</div>
         <div className="sector-records">
           {records.sectors.map((sector) => (
             // `display: contents` rows on one grid, so every column lines up down the card.

@@ -10,11 +10,11 @@
   width: 100%;
   /* A reservation, not what the content needs (about 160px): air on its own full-frame
      source. A scene with less room sets it, as the pilot grid's strip does. */
-  min-height: var(--track-bar-min-h, 210px);
+  min-height: var(--track-bar-minimum-height, 210px);
   display: flex;
   align-items: center;
   font-family: inherit;
-  color: var(--ov-text);
+  color: var(--overlay-text);
 }
 
 .track-bar--background {
@@ -58,9 +58,9 @@
 
 .track-bar__lap-line-label {
   margin-top: 2px;
-  font-size: var(--ov-font-size-micro);
-  letter-spacing: var(--ov-tracking-wide);
-  color: var(--ov-text-dim);
+  font-size: var(--overlay-font-size-micro);
+  letter-spacing: var(--overlay-tracking-wide);
+  color: var(--overlay-text-dim);
   white-space: nowrap;
 }
 
@@ -103,11 +103,11 @@
   border-radius: 999px;
   border: 3px solid var(--marker-color, #64748b);
   background: #111827;
-  color: var(--ov-text);
+  color: var(--overlay-text);
   /* 14px: the code is the only thing saying whose marker this is. */
-  font-size: var(--ov-font-size-medium);
-  font-weight: var(--ov-font-weight-bold);
-  letter-spacing: var(--ov-tracking-wide);
+  font-size: var(--overlay-font-size-medium);
+  font-weight: var(--overlay-font-weight-bold);
+  letter-spacing: var(--overlay-tracking-wide);
   line-height: 1;
   white-space: nowrap;
   /* A hard 1px light ring for an edge over bright video, where a dark shadow alone
@@ -119,12 +119,12 @@
    with no crossing, or waiting for timing to confirm one. Behind every racing marker.
    Desaturated, never faded: a faded badge lets what's behind read through it. */
 .track-bar__marker--stale {
-  --marker-color: var(--ov-neutral);
+  --marker-color: var(--overlay-neutral);
   z-index: var(--stack, 0);
 }
 
 .track-bar__marker--stale .track-bar__badge {
-  color: var(--ov-text-dim);
+  color: var(--overlay-text-dim);
   background: #0c1220;
   box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.12), 0 2px 6px rgba(0, 0, 0, 0.5);
 }
@@ -154,18 +154,18 @@
   position: absolute;
   bottom: 100%;
   margin-bottom: 4px;
-  font-size: var(--ov-font-size-micro);
+  font-size: var(--overlay-font-size-micro);
   font-variant-numeric: tabular-nums;
-  color: var(--ov-text-muted);
+  color: var(--overlay-text-muted);
   white-space: nowrap;
 }
 
 .track-bar__notice {
   margin-top: 70px;
   text-align: center;
-  font-size: var(--ov-font-size-tiny);
-  letter-spacing: var(--ov-tracking-wide);
-  color: var(--ov-warn);
+  font-size: var(--overlay-font-size-tiny);
+  letter-spacing: var(--overlay-tracking-wide);
+  color: var(--overlay-warn);
 }
 
 /* One lap (a long race): the lead lap beside the rail, which gives up the room for it. */
@@ -180,20 +180,20 @@
   transform: translateY(-50%);
   width: 136px;
   padding: 8px 0;
-  border: 1px solid var(--ov-border);
+  border: 1px solid var(--overlay-border);
   border-radius: 6px;
   background: #111827;
   text-align: center;
-  font-size: var(--ov-font-size-xl);
-  font-weight: var(--ov-font-weight-bold);
-  letter-spacing: var(--ov-tracking-wide);
+  font-size: var(--overlay-font-size-x-large);
+  font-weight: var(--overlay-font-weight-bold);
+  letter-spacing: var(--overlay-tracking-wide);
   white-space: nowrap;
 }
 
 /* The pilot's lap after their code: dimmer, so the code still says whose marker it is. */
 .track-bar__badge-lap {
   margin-left: 6px;
-  color: var(--ov-text-muted);
+  color: var(--overlay-text-muted);
   font-variant-numeric: tabular-nums;
 }
 

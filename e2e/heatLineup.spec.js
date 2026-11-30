@@ -9,6 +9,7 @@ const { test, expect } = require("@playwright/test");
 const { buildFeedFrame } = require("./fixtures/buildFeedFrame");
 const { openOnFrame } = require("./fixtures/openOverlay");
 const { shoot } = require("./fixtures/shoot");
+const { expectCardsInOneRow } = require("./fixtures/lineupCards");
 
 const openWithFeed = (page, route, frame) => openOnFrame(page, route, frame, ".lineup-card", 600);
 
@@ -30,21 +31,7 @@ test("draws one card per pilot on the roster, in one row", async ({ page }) => {
   await shoot(page, "heat-lineup-five");
 
   await expect(page.locator(".lineup-card")).toHaveCount(5);
-
-  // One row, not two. The cards divide the canvas exactly, so a rounding error puts the
-  // last one on a second line -- which is what happened before the width carried its 1px
-  // of slack, and which no assertion on the card COUNT would have caught.
-  const tops = await page
-    .locator(".lineup-card")
-    .evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().top)));
-  expect(new Set(tops).size).toBe(1);
-
-  // The board is the width of the canvas and stays inside it.
-  const boxes = await page
-    .locator(".lineup-card")
-    .evaluateAll((els) => els.map((el) => el.getBoundingClientRect()));
-  expect(Math.min(...boxes.map((b) => b.left))).toBeGreaterThanOrEqual(0);
-  expect(Math.max(...boxes.map((b) => b.right))).toBeLessThanOrEqual(1920);
+  await expectCardsInOneRow(page);
 });
 
 test("keeps the form row inside the plinth at every field size", async ({ page }) => {
@@ -90,8 +77,8 @@ test("shows the heat the feed has loaded", async ({ page }) => {
 
   // `session.information` is the heat identity -- "Heat 3/6", "A-Main" -- and is the line
   // the board is titled with. Not `session.name`, which is the race CLASS.
-  await expect(page.locator(".ov-board-head__detail")).toHaveText("A-Main");
-  await expect(page.locator(".lineup-head__round")).toContainText("Round 2");
+  await expect(page.locator(".overlay-board-header__detail")).toHaveText("A-Main");
+  await expect(page.locator(".lineup-header__round")).toContainText("Round 2");
 });
 
 test("holds the form block for a pilot who has not flown", async ({ page }) => {

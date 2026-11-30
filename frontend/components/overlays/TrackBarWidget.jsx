@@ -140,7 +140,7 @@ export default function TrackBarWidget({
     <div className={`overlay-widget overlay-widget--track-bar ${className}`.trim()}>
       <div className={`track-bar${showBackdrop ? " track-bar--background" : ""}${oneLap ? " track-bar--lap" : ""}`}>
         <div className="track-bar__inner">
-          {raceLap && <div className="ov-figure track-bar__race-lap">{raceLap}</div>}
+          {raceLap && <div className="overlay-figure track-bar__race-lap">{raceLap}</div>}
           <div className="track-bar__track">
             {lapLines.map((line, idx) => (
               <div key={idx} className="track-bar__lap-line" style={{ left: `${line.at * 100}%` }}>

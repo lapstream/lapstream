@@ -72,8 +72,8 @@ export function SessionTitle({ session, event }) {
           the three do whenever the data behind them is missing. */}
       <div className="session-title__lines">
         {branding && <div className="session-title__branding">{branding}</div>}
-        {eventName && <div className="ov-display session-title__event">{eventName}</div>}
-        {detail && <div className="ov-eyebrow ov-truncate session-title__detail">{detail}</div>}
+        {eventName && <div className="overlay-display session-title__event">{eventName}</div>}
+        {detail && <div className="overlay-eyebrow overlay-truncate session-title__detail">{detail}</div>}
       </div>
     </div>
   );

@@ -23,7 +23,7 @@
 //
 // So each band carries a themed accent, `ledHex` keeps the original for reference, and
 // the palette below is the same one the overlay stylesheet declares as
-// `--ov-channel-*` in frontend/styles/overlays/tokens.css. THE TWO MUST MATCH -- change
+// `--overlay-channel-*` in frontend/styles/overlays/tokens.css. THE TWO MUST MATCH -- change
 // one and change the other.
 //
 // The set was chosen by search rather than by eye, against two tests: every accent clears

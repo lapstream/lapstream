@@ -36,8 +36,8 @@ function measureBoard(page) {
     const box = (el) => el.getBoundingClientRect();
     const table = document.querySelector(".team-board__table");
     const sponsors = document.querySelector(".scene-sponsors");
-    const rows = [...document.querySelectorAll(".team-board__row:not(.team-board__row--head)")];
-    const sizes = [".team-board__pilot-name", ".team-board__pilot-figure", ".team-board__short", ".team-board__row--head"]
+    const rows = [...document.querySelectorAll(".team-board__row:not(.team-board__row--header)")];
+    const sizes = [".team-board__pilot-name", ".team-board__pilot-figure", ".team-board__short", ".team-board__row--header"]
       .flatMap((sel) => [...document.querySelectorAll(sel)])
       .map((el) => parseFloat(getComputedStyle(el).fontSize));
     return {
@@ -96,7 +96,7 @@ test("a points board heads its total Points and gives each pilot's points", asyn
   });
   await shoot(page, "team-standings-points");
 
-  await expect(page.locator(".team-board__row--head .team-board__total")).toHaveText("Points");
+  await expect(page.locator(".team-board__row--header .team-board__total")).toHaveText("Points");
   await expect(page.locator(".team-board__total-value")).toHaveText(board.rows.map((r) => String(r.total)));
   const top = board.rows[0].pilots[0];
   await expect(page.locator(".team-board__pilot-figure").first()).toContainText(`${top.points} pts`);
@@ -124,7 +124,7 @@ test("with no team standings in the format, both hold their placeholders", async
   await page.routeWebSocket(/^ws:\/\//, (ws) => ws.send(JSON.stringify(buildFeedFrame())));
   await page.goto("/overlay/solo/team-standings");
   await expect(page.locator(".team-board")).toHaveAttribute("data-placeholder", "on", { timeout: 15_000 });
-  await expect(page.locator(".ov-board-head__detail")).toHaveText("No team standings in the format");
+  await expect(page.locator(".overlay-board-header__detail")).toHaveText("No team standings in the format");
 
   await page.goto("/overlay/solo/team-standings-card");
   await expect(page.locator(".stat-card")).toHaveAttribute("data-placeholder", "on", { timeout: 15_000 });

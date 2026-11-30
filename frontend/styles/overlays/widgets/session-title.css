@@ -30,28 +30,28 @@
   flex-direction: column;
   gap: 2px;
   min-width: 0;
-  border-left: 6px solid var(--ov-session-accent);
+  border-left: 6px solid var(--overlay-session-accent);
   padding-left: 18px;
 }
 
 /* The organiser and location, small and accented, above the name. */
 .session-title__branding {
-  font-size: var(--ov-font-size-small);
-  font-weight: var(--ov-font-weight-label);
-  letter-spacing: var(--ov-tracking-wide);
+  font-size: var(--overlay-font-size-small);
+  font-weight: var(--overlay-font-weight-label);
+  letter-spacing: var(--overlay-tracking-wide);
   text-transform: uppercase;
-  color: var(--ov-session-accent);
+  color: var(--overlay-session-accent);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-/* The event name (type from `.ov-display`). It wraps rather than truncating: an event name
+/* The event name (type from `.overlay-display`). It wraps rather than truncating: an event name
    is never abbreviated. Capped at two lines (about 62px), which the band holds; longer
-   needs a shorter name on the Events screen. Line height a little over `.ov-display`'s,
+   needs a shorter name on the Events screen. Line height a little over `.overlay-display`'s,
    which is set for one line. */
 .session-title__event {
-  color: var(--ov-text);
+  color: var(--overlay-text);
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
@@ -60,10 +60,10 @@
   line-height: 1.12;
 }
 
-/* `.ov-eyebrow` type at 12px: the session every scene is showing. Clipping from
-   `.ov-truncate`. */
+/* `.overlay-eyebrow` type at 12px: the session every scene is showing. Clipping from
+   `.overlay-truncate`. */
 .session-title__detail {
-  font-size: var(--ov-font-size-small);
+  font-size: var(--overlay-font-size-small);
 }
 
 }

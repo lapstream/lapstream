@@ -70,13 +70,13 @@ function Specimen({ name, entry, backdrop, zoom }) {
 
   return (
     <section className="gallery-specimen">
-      <header className="gallery-specimen__head">
+      <header className="gallery-specimen__header">
         <h2 className="gallery-specimen__title">{label}</h2>
         <code className="gallery-specimen__key">{name}</code>
         <span className={`gallery-badge gallery-badge--${size}`}>{size}</span>
         {composite && <span className="gallery-badge gallery-badge--composite">over {composite}</span>}
         {stage && (
-          <span className="gallery-specimen__dims">
+          <span className="gallery-specimen__dimensions">
             {stage.w}×{stage.h} @ {Math.round(scale * 100)}%
           </span>
         )}

@@ -16,8 +16,8 @@
   display: flex;
   flex-direction: column;
   padding: 0 var(--form-gutter) calc(20px + var(--scene-sponsor-reserve, 0px));
-  color: var(--ov-text);
-  font-family: var(--ov-font);
+  color: var(--overlay-text);
+  font-family: var(--overlay-font);
   font-variant-numeric: tabular-nums;
   font-feature-settings: "tnum";
   user-select: none;
@@ -26,9 +26,9 @@
   /* The plot box. FormChartWidget pins the same two numbers (PLOT_W, PLOT_H) to place
      labels before layout: change one, change both. The width is the canvas less both
      gutters and the axis column (1920 - 112 - 88). */
-  --form-plot-w: 1720px;
-  --form-plot-h: 680px;
-  --form-axis-w: 88px;
+  --form-plot-width: 1720px;
+  --form-plot-height: 680px;
+  --form-axis-width: 88px;
 }
 
 .form-chart__body {
@@ -47,10 +47,10 @@
   top: 50%;
   transform: translate(-50%, -50%) rotate(-90deg);
   transform-origin: center;
-  font-size: var(--ov-font-size-xl);
-  letter-spacing: var(--ov-tracking-wider);
+  font-size: var(--overlay-font-size-x-large);
+  letter-spacing: var(--overlay-tracking-wider);
   text-transform: uppercase;
-  color: var(--ov-text-dim);
+  color: var(--overlay-text-dim);
   white-space: nowrap;
 }
 
@@ -63,25 +63,25 @@
 /* The tick column: part of the plot width sum above. */
 .form-chart__y-axis {
   position: relative;
-  width: var(--form-axis-w);
-  height: var(--form-plot-h);
+  width: var(--form-axis-width);
+  height: var(--form-plot-height);
 }
 
 .form-chart__y-tick {
   position: absolute;
   right: 18px;
   transform: translateY(-50%);
-  font-size: var(--ov-font-size-xl);
-  color: var(--ov-text-dim);
+  font-size: var(--overlay-font-size-x-large);
+  color: var(--overlay-text-dim);
 }
 
 /* Dots and labels are placed as percentages of this box, so it must not size to content. */
 .form-chart__plot {
   position: relative;
-  width: var(--form-plot-w);
-  height: var(--form-plot-h);
-  background: var(--ov-surface-1);
-  border: 1px solid var(--ov-border);
+  width: var(--form-plot-width);
+  height: var(--form-plot-height);
+  background: var(--overlay-surface-1);
+  border: 1px solid var(--overlay-border);
   border-radius: 4px;
   overflow: hidden;
 }
@@ -91,7 +91,7 @@
   left: 0;
   right: 0;
   height: 1px;
-  background: var(--ov-border);
+  background: var(--overlay-border);
   opacity: 0.55;
 }
 
@@ -100,30 +100,30 @@
 .form-chart__split {
   position: absolute;
   background: transparent;
-  border-color: var(--ov-border-strong);
+  border-color: var(--overlay-border-strong);
 }
 
 .form-chart__split--vertical {
   left: 50%;
   top: 0;
   bottom: 0;
-  border-left: 2px dashed var(--ov-border-strong);
+  border-left: 2px dashed var(--overlay-border-strong);
 }
 
 .form-chart__split--horizontal {
   left: 0;
   right: 0;
-  border-top: 2px dashed var(--ov-border-strong);
+  border-top: 2px dashed var(--overlay-border-strong);
 }
 
 /* Quadrant captions, which make the scatter readable in seconds. Dim and uppercase, behind
    the dots. */
 .form-chart__quadrant {
   position: absolute;
-  font-size: var(--ov-font-size-large);
-  letter-spacing: var(--ov-tracking-wider);
+  font-size: var(--overlay-font-size-large);
+  letter-spacing: var(--overlay-tracking-wider);
   text-transform: uppercase;
-  color: var(--ov-text-dim);
+  color: var(--overlay-text-dim);
   opacity: 0.75;
   white-space: nowrap;
   pointer-events: none;
@@ -141,21 +141,21 @@
    rank is already the distance across. */
 .form-chart__dot {
   position: absolute;
-  width: calc(var(--dot-r) * 2);
-  height: calc(var(--dot-r) * 2);
-  margin-left: calc(var(--dot-r) * -1);
-  margin-top: calc(var(--dot-r) * -1);
+  width: calc(var(--dot-radius) * 2);
+  height: calc(var(--dot-radius) * 2);
+  margin-left: calc(var(--dot-radius) * -1);
+  margin-top: calc(var(--dot-radius) * -1);
   border-radius: 50%;
-  background: var(--dot-color, var(--ov-text));
+  background: var(--dot-color, var(--overlay-text));
   /* A ring of the plot's surface, so two overlapping dots still read as two. */
-  box-shadow: 0 0 0 3px var(--ov-surface-1);
+  box-shadow: 0 0 0 3px var(--overlay-surface-1);
 }
 
 /* Hollow for a figure resting on too few laps. Not faded, which would read as a less
    important pilot. */
 .form-chart__dot--thin {
   background: transparent;
-  border: 2px solid var(--dot-color, var(--ov-text-dim));
+  border: 2px solid var(--dot-color, var(--overlay-text-dim));
 }
 
 /* The callsign beside the dot, placed by the widget in a free slot. Must match LABEL_W and
@@ -166,9 +166,9 @@
   height: 22px;
   line-height: 22px;
   font-size: 20px;
-  font-weight: var(--ov-font-weight-bold);
-  letter-spacing: var(--ov-tracking-normal);
-  color: var(--ov-text);
+  font-weight: var(--overlay-font-weight-bold);
+  letter-spacing: var(--overlay-tracking-normal);
+  color: var(--overlay-text);
   white-space: nowrap;
   pointer-events: none;
 }
@@ -179,15 +179,15 @@
   display: flex;
   justify-content: space-between;
   align-items: baseline;
-  margin-left: var(--form-axis-w);
-  width: var(--form-plot-w);
+  margin-left: var(--form-axis-width);
+  width: var(--form-plot-width);
   margin-top: 10px;
-  font-size: var(--ov-font-size-xl);
-  color: var(--ov-text-dim);
+  font-size: var(--overlay-font-size-x-large);
+  color: var(--overlay-text-dim);
 }
 
 .form-chart__x-title {
-  letter-spacing: var(--ov-tracking-wider);
+  letter-spacing: var(--overlay-tracking-wider);
   text-transform: uppercase;
 }
 
@@ -199,10 +199,10 @@
   gap: 28px;
   justify-content: flex-end;
   padding-top: 12px;
-  font-size: var(--ov-font-size-medium);
-  letter-spacing: var(--ov-tracking-wide);
+  font-size: var(--overlay-font-size-medium);
+  letter-spacing: var(--overlay-tracking-wide);
   text-transform: uppercase;
-  color: var(--ov-text-dim);
+  color: var(--overlay-text-dim);
 }
 
 }

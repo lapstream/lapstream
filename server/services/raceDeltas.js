@@ -233,7 +233,7 @@ function latestStatus(value, benchmark, pilotBestValue) {
 // everyone from third place down -- 21 of 23 pilots -- landed in one "Backmarkers" group.
 // Roughly doubling steps (15, 30, 60, 100%) split that field 1 / 1 / 5 / 5 / 6 / 5.
 //
-// Eight bands is the ceiling: each has its own colour (tokens.css, --ov-pace-group-c1..c8,
+// Eight bands is the ceiling: each has its own colour (tokens.css, --overlay-pace-group-c1..c8,
 // validated as a set), and a categorical palette does not go past eight. To change the
 // shape, move thresholds -- do not add a ninth band.
 //

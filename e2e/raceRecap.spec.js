@@ -21,11 +21,11 @@ function measure(page) {
       range.selectNodeContents(el);
       return range.getBoundingClientRect().width;
     };
-    const head = document.querySelector(".recap-row--head");
+    const head = document.querySelector(".recap-row--header");
     const chips = [...document.querySelectorAll(".recap-lap:not(.recap-lap--none)")];
     const figures = [...document.querySelectorAll(".recap-row__stat > *")];
     return {
-      heads: [...head.querySelectorAll(".recap-row__stat-head")].map((el) => el.textContent.trim()),
+      heads: [...head.querySelectorAll(".recap-row__stat-header")].map((el) => el.textContent.trim()),
       lapsOver: chips.filter((chip) => widthOf(chip) > chip.clientWidth).length,
       figuresOver: figures.filter((el) => widthOf(el) > el.parentElement.clientWidth + 0.5).map((el) => el.textContent),
     };
@@ -63,7 +63,7 @@ test("a long race keeps its chips and drops the times", async ({ page }) => {
   await openRecap(page, null, { recapLaps: 52 });
   await shoot(page, "race-recap-cols/long-race-52");
   const grid = await page.evaluate(() => {
-    const row = document.querySelector(".recap-row:not(.recap-row--head)");
+    const row = document.querySelector(".recap-row:not(.recap-row--header)");
     const chips = [...row.querySelectorAll(".recap-lap")];
     return {
       chipText: chips.map((chip) => chip.textContent).join(""),
@@ -71,7 +71,7 @@ test("a long race keeps its chips and drops the times", async ({ page }) => {
       narrowest: Math.min(...chips.map((chip) => chip.getBoundingClientRect().width)),
       lapsRight: row.querySelector(".recap-row__laps").getBoundingClientRect().right,
       lastChipRight: chips[chips.length - 1].getBoundingClientRect().right,
-      heads: [...document.querySelectorAll(".recap-lap-columns__head")].map((el) => el.textContent).filter(Boolean),
+      heads: [...document.querySelectorAll(".recap-lap-columns__header")].map((el) => el.textContent).filter(Boolean),
       counted: row.querySelectorAll(".recap-lap--counted").length,
     };
   });
@@ -100,7 +100,7 @@ test("the heat map shades every lap against the whole field", async ({ page }) =
   await openRecap(page, null, { recapLaps: 12 });
   await shoot(page, "race-recap-cols/heat-map-12");
   const rows = await page.evaluate(() =>
-    [...document.querySelectorAll(".recap-row:not(.recap-row--head)")].map((row) =>
+    [...document.querySelectorAll(".recap-row:not(.recap-row--header)")].map((row) =>
       [...row.querySelectorAll(".recap-lap")].map((chip) => {
         const band = chip.className.match(/recap-lap--band-(\d)/);
         return { band: band ? Number(band[1]) : null, record: chip.classList.contains("recap-lap--record") };

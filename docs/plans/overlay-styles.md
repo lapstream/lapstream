@@ -45,7 +45,7 @@ didn't. Each phase is its own commit, or several.
 - **OBS transforms don't constrain the geometry.** They take a minute to change when a scene
   is set up; using the canvas well comes first. Tile sizes may change, with
   `docs/overlays.md` updated to say so.
-- **The keyline stays as a theme's accent and can be switched off:** `--ov-accent` for the
+- **The keyline stays as a theme's accent and can be switched off:** `--overlay-accent` for the
   colour, a width a theme can set to 0. With no keyline the tiles may take the margin back.
 - **Wrappers stay.** A wrapper is a hook for a theme; what limits a theme is geometry
   repeated across elements (the 42px badge restated in the identity pill's padding).
@@ -97,17 +97,16 @@ is why phase 5 moves them into CSS.
 
 1. **Comments.** *Done.* Cut the history, fix the stale and orphaned comments, keep reasoning worth
    keeping in `docs/overlays.md` rather than the CSS. Delete the empty and duplicate rules.
-2. **Names.** `--ov-` for tokens and `ov-` for primitives; `overlay-` stays for the scene's
-   structure (`.overlay-root`, `.overlay-widget`, `.overlay-strip`). No abbreviations in a
-   block or element name (`track-bar__`, `gallery-`, `__cutout`), and the pilot grid's bare
-   names go under `pilot-tile__`. Whole-word block names that differ from their file
-   (`recap`, `lineup`, `team-board`) stay. `--ov-tracking-*` for letter-spacing,
-   `--ov-font-size-*` and `--ov-font-weight-*` for type, `--pilot-accent` for a pilot's
-   colour. Selectors in the e2e specs change with them.
-   - *Done:* the tokens, and `.tabular-nums` removed.
-   - *Done:* the abbreviated block and element names (`track-bar`, `track-lanes`,
-     `track-map`, `track-line`, `gallery`, `__cutout`, `__position`, `-column-`, ...).
-   - *Done:* the pilot grid's bare names, under `pilot-tile__` and `pilot-grid__`.
+2. **Names.** *Done.* Every class and custom property is written out in full words, because
+   a short name makes its reader translate it first: `--canvas-width`, not `--canvas-w`;
+   `-padding`, `-background`, `-minimum`, `header`, not `-pad`, `-bg`, `-min`, `head`. The
+   long names stay readable through spacing, grouping and comments, not by shortening
+   them. One prefix, `overlay-`, for tokens (`--overlay-text`), shared classes
+   (`.overlay-eyebrow`) and the scene's structure (`.overlay-root`). The type scale uses
+   CSS's own size words (`--overlay-font-size-x-large`). The pilot grid's bare names are
+   under `pilot-tile__` and `pilot-grid__`. Kept: whole-word block names that differ from
+   their file (`recap`, `lineup`, `team-board`), the grid names `2x2` and `3x2`, `-rgb`
+   (retired in phase 4), and design words such as eyebrow, rung and plinth.
 3. **Structure.** Three kinds of variable, each in one place:
    - *Theme tokens*, about 20, the only ones a theme sets: ground, surface, text, accent,
      positive, warning, danger, the three result colours, the channel colours, font, display
@@ -116,16 +115,16 @@ is why phase 5 moves them into CSS.
    - *Widget variables*, declared on the widget's root in its own file.
 
    Delete the alias block; widgets name theme or derived tokens. Make the panel opt-in
-   (`.ov-panel`, on the widgets that want one) and drop the exclusion list. Put every literal
-   colour in the widget files behind a token. Add `--ov-accent` and the keyline width.
-   Delete rules nothing uses (`.ov-eyebrow--large` has no markup).
+   (`.overlay-panel`, on the widgets that want one) and drop the exclusion list. Put every literal
+   colour in the widget files behind a token. Add `--overlay-accent` and the keyline width.
+   Delete rules nothing uses (`.overlay-eyebrow--large` has no markup).
 4. **Derivation.** Surfaces 2–4, borders, hairlines, muted and dim text, and the composite
    skin's alphas from the theme tokens with `color-mix()`, which also retires
-   `--ov-surface-1-rgb`. Build the light theme alongside, as the test. Re-baseline the golden
+   `--overlay-surface-1-rgb`. Build the light theme alongside, as the test. Re-baseline the golden
    images once, in a commit of their own. Add a test that every shipped theme's text clears
    4.5:1 on its surfaces.
 5. **Theming outside the CSS.** The server publishes a channel's key and the overlays draw
-   `--ov-channel-<key>`, which ends the hex list kept in step between `channelColor.js` and
+   `--overlay-channel-<key>`, which ends the hex list kept in step between `channelColor.js` and
    `tokens.css`. `readableAccent()` adjusts against the theme's ground instead of navy. The
    tile's literal fallback goes.
 6. **The two demo themes**, as `overlays-<key>.css` beside the demo's other files in

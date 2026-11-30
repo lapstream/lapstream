@@ -95,7 +95,7 @@
   padding: 2rem 1.5rem 0;
 }
 
-.gallery-specimen__head {
+.gallery-specimen__header {
   display: flex;
   align-items: center;
   gap: 0.75rem;
@@ -114,7 +114,7 @@
   font-size: 0.75rem;
 }
 
-.gallery-specimen__dims {
+.gallery-specimen__dimensions {
   margin-left: auto;
   color: #6b7382;
   font-size: 0.72rem;

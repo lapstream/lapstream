@@ -17,12 +17,12 @@
   --leaderboard-gutter: 56px;
   padding: 0 var(--leaderboard-gutter) calc(20px + var(--scene-sponsor-reserve, 0px));
   color: var(--leaderboard-text);
-  font-family: var(--ov-font);
+  font-family: var(--overlay-font);
   font-variant-numeric: tabular-nums;
   overflow: hidden;
 }
 
-/* The header is `.ov-board-head` (primitives.css). It sits inside the board's gutter, so
+/* The header is `.overlay-board-header` (primitives.css). It sits inside the board's gutter, so
    its title already ends where the full-width headers' padding puts theirs. */
 
 /* ----- The groups -------------------------------------------------------- */
@@ -71,9 +71,9 @@
    Nothing goes below 16px. A bigger field clips at the sponsor row. */
 .leaderboard-groups {
   --leaderboard-columns: 2;
-  --leaderboard-data: var(--ov-font-size-xl);
-  --leaderboard-cell-y: 6px;
-  --leaderboard-cell-x: 10px;
+  --leaderboard-data: var(--overlay-font-size-x-large);
+  --leaderboard-cell-vertical-padding: 6px;
+  --leaderboard-cell-horizontal-padding: 10px;
   /* The letter, and how much of the canvas it gets to itself left of every panel. */
   --leaderboard-letter: 170px;
   --leaderboard-letter-gutter: 76px;
@@ -81,13 +81,13 @@
 
 .leaderboard-groups[data-fit="compact"],
 .leaderboard-groups[data-fit="wide"] {
-  --leaderboard-data: var(--ov-font-size-large);
-  --leaderboard-cell-y: 3px;
+  --leaderboard-data: var(--overlay-font-size-large);
+  --leaderboard-cell-vertical-padding: 3px;
 }
 
 .leaderboard-groups[data-fit="wide"] {
   --leaderboard-columns: 3;
-  --leaderboard-cell-x: 7px;
+  --leaderboard-cell-horizontal-padding: 7px;
   --leaderboard-letter-gutter: 52px;
   --leaderboard-letter: 120px;
 }
@@ -97,11 +97,11 @@
 }
 
 .leaderboard-group .leaderboard-table th {
-  padding: 3px var(--leaderboard-cell-x);
+  padding: 3px var(--leaderboard-cell-horizontal-padding);
 }
 
 .leaderboard-group .leaderboard-table td {
-  padding: var(--leaderboard-cell-y) var(--leaderboard-cell-x);
+  padding: var(--leaderboard-cell-vertical-padding) var(--leaderboard-cell-horizontal-padding);
 }
 
 .leaderboard-group .leaderboard-column-headshot,
@@ -120,8 +120,8 @@
   z-index: 0;
   font-size: var(--leaderboard-letter);
   line-height: 0.78;
-  font-weight: var(--ov-font-weight-display);
-  color: var(--ov-text);
+  font-weight: var(--overlay-font-weight-display);
+  color: var(--overlay-text);
   /* Read against the scene in the gutter as well as through the panel. */
   opacity: 0.16;
   pointer-events: none;
@@ -131,13 +131,13 @@
 .leaderboard-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: var(--ov-font-size-base);
+  font-size: var(--overlay-font-size-base);
   color: var(--leaderboard-text);
 }
 
-/* Column headers: `.ov-eyebrow` type at 14px, which reads on a phone stream. */
+/* Column headers: `.overlay-eyebrow` type at 14px, which reads on a phone stream. */
 .leaderboard-table thead {
-  font-size: var(--ov-font-size-medium);
+  font-size: var(--overlay-font-size-medium);
   background: var(--leaderboard-header);
   color: var(--leaderboard-muted);
 }
@@ -158,7 +158,7 @@
    parity to flip when the tower's header row comes and goes, and survives the overtake
    flash's inline background. `box-shadow`, so the row stays 50px. */
 .leaderboard-row {
-  box-shadow: inset 0 -1px 0 var(--ov-hairline);
+  box-shadow: inset 0 -1px 0 var(--overlay-hairline);
 }
 
 /* Nothing to separate from below the last row, and the card clips its own bottom edge. */
@@ -167,7 +167,7 @@
 }
 
 .leaderboard-position {
-  font-weight: var(--ov-font-weight-bold);
+  font-weight: var(--overlay-font-weight-bold);
 }
 
 .leaderboard-color-dot {
@@ -185,8 +185,8 @@
 }
 
 .leaderboard-callsign {
-  font-weight: var(--ov-font-weight-label);
-  letter-spacing: var(--ov-tracking-normal);
+  font-weight: var(--overlay-font-weight-label);
+  letter-spacing: var(--overlay-tracking-normal);
 }
 
 .leaderboard-metric {

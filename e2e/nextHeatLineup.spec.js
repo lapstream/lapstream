@@ -13,6 +13,7 @@ const { test, expect } = require("@playwright/test");
 const { buildFeedFrame } = require("./fixtures/buildFeedFrame");
 const { openOnFrame } = require("./fixtures/openOverlay");
 const { shoot } = require("./fixtures/shoot");
+const { expectCardsInOneRow } = require("./fixtures/lineupCards");
 
 const openWithFeed = (page, frame, { expectCards = true } = {}) =>
   openOnFrame(page, "/overlay/solo/next-heat-lineup", frame, expectCards ? ".lineup-card" : null, 600);
@@ -57,21 +58,12 @@ test("draws a card per pilot on the draw, naming pilots the feed has never seen"
 
   // The header names the heat and the round the DRAW says it belongs to -- which may be a
   // round ahead of the one the feed is showing, and that is the point of the graphic.
-  await expect(page.locator(".ov-board-head__title")).toHaveText(/up next/i);
-  await expect(page.locator(".ov-board-head__detail")).toHaveText("Heat 4");
-  await expect(page.locator(".lineup-head__round")).toContainText("Round 7");
+  await expect(page.locator(".overlay-board-header__title")).toHaveText(/up next/i);
+  await expect(page.locator(".overlay-board-header__detail")).toHaveText("Heat 4");
+  await expect(page.locator(".lineup-header__round")).toContainText("Round 7");
 
-  // One row, and inside the canvas -- the same constraint the heat lineup has, checked
-  // here because this board reaches the shared layout by a different route.
-  const tops = await page
-    .locator(".lineup-card")
-    .evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().top)));
-  expect(new Set(tops).size).toBe(1);
-  const boxes = await page
-    .locator(".lineup-card")
-    .evaluateAll((els) => els.map((el) => el.getBoundingClientRect()));
-  expect(Math.min(...boxes.map((b) => b.left))).toBeGreaterThanOrEqual(0);
-  expect(Math.max(...boxes.map((b) => b.right))).toBeLessThanOrEqual(1920);
+  // Checked here too: this board reaches the shared layout by a different route.
+  await expectCardsInOneRow(page);
 });
 
 test("shows the form of a pilot who HAS flown, and placeholders for one who has not", async ({ page }) => {
@@ -159,7 +151,7 @@ async function bandGeometry(page) {
   return page.evaluate(() => {
     const box = (el) => el.getBoundingClientRect();
     const band = box(document.querySelector(".lineup-stakes"));
-    const head = box(document.querySelector(".lineup-head"));
+    const head = box(document.querySelector(".lineup-header"));
     const cuts = [...document.querySelectorAll(".lineup-card__cutout")].map(box);
     const cards = [...document.querySelectorAll(".lineup-card")].map(box);
     const sponsors = document.querySelector(".scene-sponsors");

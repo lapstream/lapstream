@@ -8,24 +8,24 @@
 /* ----- Eyebrow ------------------------------------------------------------
    The small uppercase label above or beside a thing: LAP TIMES, GAP, POS, a column
    header. Tracked wide because caps have no ascenders or descenders to tell them apart. */
-.ov-eyebrow {
-  font-size: var(--ov-font-size-micro);
-  font-weight: var(--ov-font-weight-label);
-  letter-spacing: var(--ov-tracking-wider);
+.overlay-eyebrow {
+  font-size: var(--overlay-font-size-micro);
+  font-weight: var(--overlay-font-weight-label);
+  letter-spacing: var(--overlay-tracking-wider);
   text-transform: uppercase;
-  color: var(--ov-text-muted);
+  color: var(--overlay-text-muted);
 }
 
 /* For a label heading a whole panel rather than a column. */
-.ov-eyebrow--large {
-  font-size: var(--ov-font-size-small);
-  letter-spacing: var(--ov-tracking-wide);
+.overlay-eyebrow--large {
+  font-size: var(--overlay-font-size-small);
+  letter-spacing: var(--overlay-tracking-wide);
 }
 
 /* The widget's accent instead of muted: on a stat card the label is the card's identity. */
-.ov-eyebrow--accent {
-  color: var(--stat-accent, var(--ov-text));
-  font-weight: var(--ov-font-weight-bold);
+.overlay-eyebrow--accent {
+  color: var(--stat-accent, var(--overlay-text));
+  font-weight: var(--overlay-font-weight-bold);
 }
 
 /* ----- Figure -------------------------------------------------------------
@@ -33,17 +33,17 @@
    doesn't shuffle its column sideways. No size, weight or colour, so it can go on any
    existing number without restyling it. A widget whose figures are all tabular sets
    `font-variant-numeric` on its root instead. */
-.ov-figure {
+.overlay-figure {
   font-variant-numeric: tabular-nums;
   font-feature-settings: "tnum";
 }
 
 /* ----- Display ------------------------------------------------------------
    The largest type on a graphic: a callsign on a stat card, an event name. */
-.ov-display {
-  font-size: var(--ov-font-size-3xl);
-  font-weight: var(--ov-font-weight-display);
-  letter-spacing: var(--ov-tracking-tight);
+.overlay-display {
+  font-size: var(--overlay-font-size-xxx-large);
+  font-weight: var(--overlay-font-weight-display);
+  letter-spacing: var(--overlay-tracking-tight);
   line-height: 1.05;
   text-transform: uppercase;
 }
@@ -51,53 +51,53 @@
 /* ----- Board header -------------------------------------------------------
    A full-canvas board's title and detail line, right-aligned in the brand band, clear of
    the title block. Anchored to the band's top, not centred, so the title doesn't move
-   when the number of lines under it changes (`--board-head-top`). No surface: boards sit
+   when the number of lines under it changes (`--board-header-top`). No surface: boards sit
    over photographs. A header spanning the whole canvas sets its own `padding-right`. */
-.ov-board-head {
+.overlay-board-header {
   flex: 0 0 auto;
-  height: var(--brand-h);
+  height: var(--brand-height);
   display: flex;
   flex-direction: column;
   align-items: flex-end;
   justify-content: flex-start;
-  padding-top: var(--board-head-top);
+  padding-top: var(--board-header-top);
   gap: 4px;
   text-align: right;
   padding-left: calc(var(--scene-title-reserve) + var(--brand-inset) + var(--brand-gap));
 }
 
-.ov-board-head__title {
+.overlay-board-header__title {
   font-size: 54px;
   line-height: 1;
-  font-weight: var(--ov-font-weight-display);
-  letter-spacing: var(--ov-tracking-tight);
+  font-weight: var(--overlay-font-weight-display);
+  letter-spacing: var(--overlay-tracking-tight);
   text-transform: uppercase;
-  color: var(--ov-text);
+  color: var(--overlay-text);
 }
 
-.ov-board-head__detail {
+.overlay-board-header__detail {
   font-size: 26px;
   line-height: 1.1;
-  letter-spacing: var(--ov-tracking-wide);
+  letter-spacing: var(--overlay-tracking-wide);
   text-transform: uppercase;
-  color: var(--ov-text-dim);
+  color: var(--overlay-text-dim);
 }
 
 /* ----- Avatar -------------------------------------------------------------
    A headshot or team logo in a circle. The background is always painted, from
-   `--ov-avatar-bg` or the neutral: the colour is the pilot's identity everywhere else, so
+   `--overlay-avatar-background` or the neutral: the colour is the pilot's identity everywhere else, so
    it stays when the photo is missing. The clip alone decides the shape, whatever the image. */
-.ov-avatar {
+.overlay-avatar {
   display: block;
   flex-shrink: 0;
-  width: min(var(--ov-avatar-size, 40px), var(--ov-avatar-max));
-  height: min(var(--ov-avatar-size, 40px), var(--ov-avatar-max));
+  width: min(var(--overlay-avatar-size, 40px), var(--overlay-avatar-maximum-size));
+  height: min(var(--overlay-avatar-size, 40px), var(--overlay-avatar-maximum-size));
   border-radius: 9999px;
   overflow: hidden;
-  background-color: var(--ov-avatar-bg, var(--ov-neutral));
+  background-color: var(--overlay-avatar-background, var(--overlay-neutral));
 }
 
-.ov-avatar img {
+.overlay-avatar img {
   display: block;
   width: 100%;
   height: 100%;
@@ -105,17 +105,17 @@
 }
 
 /* A team logo is contained, not cropped: a badge trimmed to a circle stops being the badge. */
-.ov-avatar--logo {
-  background-color: var(--ov-avatar-bg, transparent);
+.overlay-avatar--logo {
+  background-color: var(--overlay-avatar-background, transparent);
 }
 
-.ov-avatar--logo img {
+.overlay-avatar--logo img {
   object-fit: contain;
 }
 
 /* ----- Truncate -----------------------------------------------------------
    One line with an ellipsis: pilot names arrive at any length. */
-.ov-truncate {
+.overlay-truncate {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -123,59 +123,59 @@
 
 /* ----- Places chip --------------------------------------------------------
    "▲4", "▼2" or "NEW", from placesChip in eventBoardData.js. The widget sets the size. */
-.ov-places {
+.overlay-places {
   flex-shrink: 0;
-  font-weight: var(--ov-font-weight-bold);
+  font-weight: var(--overlay-font-weight-bold);
   font-variant-numeric: tabular-nums;
-  letter-spacing: var(--ov-tracking-tight);
+  letter-spacing: var(--overlay-tracking-tight);
   line-height: 1;
   white-space: nowrap;
 }
 
-.ov-places--up {
-  color: var(--ov-positive);
+.overlay-places--up {
+  color: var(--overlay-positive);
 }
 
-.ov-places--down {
-  color: var(--ov-warning);
+.overlay-places--down {
+  color: var(--overlay-warning);
 }
 
 /* Green like a gain: arriving on the board is good news. */
-.ov-places--new {
-  color: var(--ov-positive);
-  letter-spacing: var(--ov-tracking-wide);
+.overlay-places--new {
+  color: var(--overlay-positive);
+  letter-spacing: var(--overlay-tracking-wide);
 }
 
 /* A flag waiting on the head judge (ReviewFlag.jsx): caution amber, a little under the
    height of the name it follows. */
-.ov-review-flag {
+.overlay-review-flag {
   flex-shrink: 0;
   width: 0.9em;
   height: 0.9em;
-  color: var(--ov-warning);
+  color: var(--overlay-warning);
 }
 
 /* ----- Penalty chip ---------------------------------------------------------
    "−1", "+30s", "+5s Jump start", worded by lib/penalties.js. `--pending` for seconds still
    to be added at the finish. The widget sets the size. */
-.ov-penalty {
+.overlay-penalty {
   flex-shrink: 0;
   display: inline-flex;
   align-items: center;
   gap: 0.35em;
   padding: 0.15em 0.45em;
   border-radius: 4px;
-  background: var(--ov-penalty);
-  color: var(--ov-penalty-text);
-  font-weight: var(--ov-font-weight-bold);
+  background: var(--overlay-penalty);
+  color: var(--overlay-penalty-text);
+  font-weight: var(--overlay-font-weight-bold);
   font-variant-numeric: tabular-nums;
-  letter-spacing: var(--ov-tracking-normal);
+  letter-spacing: var(--overlay-tracking-normal);
   line-height: 1.1;
   white-space: nowrap;
 }
 
-.ov-penalty--pending {
-  background: var(--ov-penalty-pending);
+.overlay-penalty--pending {
+  background: var(--overlay-penalty-pending);
 }
 
 /* ----- Utilities ---------------------------------------------------------- */
@@ -185,10 +185,10 @@
   right: 14px;
   padding: 4px 10px;
   border-radius: 9999px;
-  background-color: var(--ov-surface-1);
-  border: 1px solid var(--ov-border);
-  font-size: var(--ov-font-size-small);
-  color: var(--ov-text-muted);
+  background-color: var(--overlay-surface-1);
+  border: 1px solid var(--overlay-border);
+  font-size: var(--overlay-font-size-small);
+  color: var(--overlay-text-muted);
 }
 
 }

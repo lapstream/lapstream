@@ -6,7 +6,7 @@
 export default function WidgetPlaceholder({ label = "Empty slot" }) {
   return (
     <div className="overlay-widget overlay-widget--placeholder">
-      <span className="ov-eyebrow overlay-widget__placeholder-label">{label}</span>
+      <span className="overlay-eyebrow overlay-widget__placeholder-label">{label}</span>
     </div>
   );
 }

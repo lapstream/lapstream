@@ -349,7 +349,7 @@ for (const headshot of [1, 0]) {
           const items = [
             tile.querySelector(".pilot-tile__position").getBoundingClientRect(),
             ...[...tile.querySelectorAll(".pilot-tile__name-inner, .pilot-tile__team-name-inner")].map(textBox),
-            ...[...tile.querySelectorAll(".pilot-tile__headshot .ov-avatar, .pilot-tile__team-logo .ov-avatar")].map((el) =>
+            ...[...tile.querySelectorAll(".pilot-tile__headshot .overlay-avatar, .pilot-tile__team-logo .overlay-avatar")].map((el) =>
               el.getBoundingClientRect()
             ),
           ].sort((a, b) => a.left - b.left);

@@ -51,8 +51,8 @@ for (const { label, session, phrase, identity } of CASES) {
     await expect(page.locator(".stat-card--round-heat .stat-card__value")).toHaveText(String(session.round));
 
     await openWithSession(page, "/overlay/solo/heat-lineup", session, ".lineup-card");
-    await expect(page.locator(".ov-board-head__detail")).toHaveText(phrase);
-    await expect(page.locator(".lineup-head__round")).toHaveText(`Qualifying - Round ${session.round} - 3 Laps`);
+    await expect(page.locator(".overlay-board-header__detail")).toHaveText(phrase);
+    await expect(page.locator(".lineup-header__round")).toHaveText(`Qualifying - Round ${session.round} - 3 Laps`);
   });
 }
 

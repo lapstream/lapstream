@@ -14,14 +14,14 @@
   display: flex;
   flex-direction: column;
   padding: 0 56px calc(20px + var(--scene-sponsor-reserve, 0px));
-  color: var(--ov-text);
-  font-family: var(--ov-font);
+  color: var(--overlay-text);
+  font-family: var(--overlay-font);
   font-variant-numeric: tabular-nums;
   font-feature-settings: "tnum";
   user-select: none;
 }
 
-/* The header is `.ov-board-head` (primitives.css). Its detail line -- the format, the
+/* The header is `.overlay-board-header` (primitives.css). Its detail line -- the format, the
    field and the next race -- stays on one line however long it runs. */
 .bracket__detail {
   white-space: nowrap;
@@ -42,18 +42,18 @@
 
 .bracket__caption {
   position: absolute;
-  font-size: var(--ov-font-size-medium);
-  font-weight: var(--ov-font-weight-bold);
-  letter-spacing: var(--ov-tracking-wider);
+  font-size: var(--overlay-font-size-medium);
+  font-weight: var(--overlay-font-weight-bold);
+  letter-spacing: var(--overlay-tracking-wider);
   text-transform: uppercase;
-  color: var(--ov-text-muted);
+  color: var(--overlay-text-muted);
   white-space: nowrap;
   overflow: hidden;
 }
 
 .bracket__wire {
   position: absolute;
-  background: var(--ov-border-strong);
+  background: var(--overlay-border-strong);
 }
 
 /* A race. */
@@ -62,43 +62,43 @@
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  border: 1px solid var(--ov-border);
+  border: 1px solid var(--overlay-border);
   border-radius: 6px;
-  background: var(--ov-surface-data);
+  background: var(--overlay-surface-data);
 }
 
 .bracket-race--final {
-  border: 2px solid var(--ov-border-strong);
+  border: 2px solid var(--overlay-border-strong);
 }
 
 .bracket-race--next {
-  border: 2px solid var(--ov-channel-blue);
-  box-shadow: 0 0 22px color-mix(in srgb, var(--ov-channel-blue) 55%, transparent);
+  border: 2px solid var(--overlay-channel-blue);
+  box-shadow: 0 0 22px color-mix(in srgb, var(--overlay-channel-blue) 55%, transparent);
 }
 
-.bracket-race__head {
+.bracket-race__header {
   flex: 0 0 26px;
   display: flex;
   align-items: center;
   gap: 8px;
   padding: 0 10px;
-  background: var(--ov-surface-2);
-  border-bottom: 1px solid var(--ov-border);
+  background: var(--overlay-surface-2);
+  border-bottom: 1px solid var(--overlay-border);
 }
 
 .bracket-race__code {
   flex: 0 0 auto;
   font-size: 15px;
-  font-weight: var(--ov-font-weight-display);
-  letter-spacing: var(--ov-tracking-normal);
+  font-weight: var(--overlay-font-weight-display);
+  letter-spacing: var(--overlay-tracking-normal);
   text-transform: uppercase;
 }
 
 .bracket-race__stage {
   min-width: 0;
-  font-size: var(--ov-font-size-medium);
-  letter-spacing: var(--ov-tracking-wide);
-  color: var(--ov-text-dim);
+  font-size: var(--overlay-font-size-medium);
+  letter-spacing: var(--overlay-tracking-wide);
+  color: var(--overlay-text-dim);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -109,16 +109,16 @@
   margin-left: auto;
   padding: 2px 7px;
   border-radius: 3px;
-  font-size: var(--ov-font-size-small);
-  font-weight: var(--ov-font-weight-display);
+  font-size: var(--overlay-font-size-small);
+  font-weight: var(--overlay-font-weight-display);
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--ov-text-dim);
+  color: var(--overlay-text-dim);
 }
 
 .bracket-race__chip--next {
-  background: var(--ov-channel-blue);
-  color: var(--ov-text);
+  background: var(--overlay-channel-blue);
+  color: var(--overlay-text);
 }
 
 /* Two seats a row: a four-pilot race in two rows, a heads-up race in one. The final has
@@ -126,7 +126,7 @@
 .bracket-race__seats {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  grid-auto-rows: var(--seat-h);
+  grid-auto-rows: var(--seat-height);
   padding: 3px 0;
 }
 
@@ -148,18 +148,18 @@
 
 .bracket-seat__place {
   flex: 0 0 18px;
-  font-size: var(--ov-font-size-medium);
-  font-weight: var(--ov-font-weight-display);
+  font-size: var(--overlay-font-size-medium);
+  font-weight: var(--overlay-font-weight-display);
   text-align: right;
-  color: var(--ov-text-muted);
+  color: var(--overlay-text-muted);
 }
 
 .bracket-seat__name {
   flex: 1 1 auto;
   min-width: 0;
   font-size: 15px;
-  font-weight: var(--ov-font-weight-bold);
-  color: var(--ov-text);
+  font-weight: var(--overlay-font-weight-bold);
+  color: var(--overlay-text);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -167,25 +167,25 @@
 
 /* A seat not filled yet: "R7 · 2nd". */
 .bracket-seat--open .bracket-seat__name {
-  font-size: var(--ov-font-size-medium);
+  font-size: var(--overlay-font-size-medium);
   font-weight: 500;
   font-style: italic;
-  color: var(--ov-text-dim);
+  color: var(--overlay-text-dim);
 }
 
 /* A pilot placed off a ranking that can still change. */
 .bracket-seat--provisional .bracket-seat__name {
-  color: var(--ov-text-muted);
+  color: var(--overlay-text-muted);
 }
 
 .bracket-seat--out .bracket-seat__name {
-  color: var(--ov-text-dim);
+  color: var(--overlay-text-dim);
   text-decoration: line-through;
-  text-decoration-color: var(--ov-neutral);
+  text-decoration-color: var(--overlay-neutral);
 }
 
 .bracket-seat--win {
-  background: color-mix(in srgb, var(--ov-positive) 14%, transparent);
+  background: color-mix(in srgb, var(--overlay-positive) 14%, transparent);
 }
 
 /* The Ironman star sits right after the name, so the name gives up only the room it needs
@@ -197,40 +197,40 @@
 .bracket-seat__ironman {
   flex: 0 0 auto;
   margin-right: auto;
-  font-size: var(--ov-font-size-large);
+  font-size: var(--overlay-font-size-large);
   line-height: 1;
-  color: var(--ov-channel-yellow);
+  color: var(--overlay-channel-yellow);
 }
 
 .bracket-seat__extra {
   flex: 0 0 auto;
-  font-size: var(--ov-font-size-medium);
-  font-weight: var(--ov-font-weight-display);
+  font-size: var(--overlay-font-size-medium);
+  font-weight: var(--overlay-font-weight-display);
   letter-spacing: 0.1em;
-  color: var(--ov-positive);
+  color: var(--overlay-positive);
 }
 
 .bracket-seat__mark,
 .bracket__key-mark {
   flex: 0 0 14px;
-  font-size: var(--ov-font-size-large);
-  font-weight: var(--ov-font-weight-display);
+  font-size: var(--overlay-font-size-large);
+  font-weight: var(--overlay-font-weight-display);
   text-align: center;
-  color: var(--mark, var(--ov-text-dim));
+  color: var(--mark, var(--overlay-text-dim));
 }
 
 .bracket-seat--through,
 .bracket__key-mark--through {
-  --mark: var(--ov-positive);
+  --mark: var(--overlay-positive);
 }
 
 .bracket-seat--drop,
 .bracket__key-mark--drop {
-  --mark: var(--ov-warning);
+  --mark: var(--overlay-warning);
 }
 
 .bracket__key-mark--ironman {
-  --mark: var(--ov-channel-yellow);
+  --mark: var(--overlay-channel-yellow);
 }
 
 /* The follow view: the drawing moves under the drawing area as a camera would. The glide
@@ -255,10 +255,10 @@
 /* Its larger type. Three columns across and one seat a row (BracketWidget's FOLLOW) give a
    whole callsign room at 22px; the title row is FOLLOW's 34px. */
 .bracket--follow .bracket__caption {
-  font-size: var(--ov-font-size-large);
+  font-size: var(--overlay-font-size-large);
 }
 
-.bracket--follow .bracket-race__head {
+.bracket--follow .bracket-race__header {
   flex-basis: 34px;
   gap: 10px;
   padding: 0 14px;
@@ -269,11 +269,11 @@
 }
 
 .bracket--follow .bracket-race__stage {
-  font-size: var(--ov-font-size-large);
+  font-size: var(--overlay-font-size-large);
 }
 
 .bracket--follow .bracket-race__chip {
-  font-size: var(--ov-font-size-medium);
+  font-size: var(--overlay-font-size-medium);
 }
 
 .bracket--follow .bracket-race__seats {
@@ -287,7 +287,7 @@
 
 .bracket--follow .bracket-seat__place {
   flex-basis: 22px;
-  font-size: var(--ov-font-size-xl);
+  font-size: var(--overlay-font-size-x-large);
 }
 
 .bracket--follow .bracket-seat__name {
@@ -295,7 +295,7 @@
 }
 
 .bracket--follow .bracket-seat--open .bracket-seat__name {
-  font-size: var(--ov-font-size-xl);
+  font-size: var(--overlay-font-size-x-large);
 }
 
 .bracket--follow .bracket-seat__ironman,
@@ -305,15 +305,15 @@
 }
 
 .bracket--follow .bracket-seat__extra {
-  font-size: var(--ov-font-size-large);
+  font-size: var(--overlay-font-size-large);
 }
 
 /* "from R7": the race a pilot dropped in from, where no line shows it. */
 .bracket-seat__from {
   flex: 0 0 auto;
-  font-size: var(--ov-font-size-large);
+  font-size: var(--overlay-font-size-large);
   font-style: italic;
-  color: var(--ov-text-dim);
+  color: var(--overlay-text-dim);
 }
 
 .bracket__key {
@@ -322,9 +322,9 @@
   gap: 28px;
   justify-content: flex-end;
   padding-top: 12px;
-  font-size: var(--ov-font-size-medium);
-  letter-spacing: var(--ov-tracking-normal);
-  color: var(--ov-text-muted);
+  font-size: var(--overlay-font-size-medium);
+  letter-spacing: var(--overlay-tracking-normal);
+  color: var(--overlay-text-muted);
 }
 
 }

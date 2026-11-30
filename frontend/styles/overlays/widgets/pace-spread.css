@@ -6,25 +6,25 @@
    groups. The spacing is the graphic, so one horizontal scale must hold across every row:
    the side columns are fixed widths on the root and the plot takes what is left. */
 .pace-spread {
-  --pace-rank-w: 24px;
-  --pace-name-w: 126px;
-  --pace-group-w: 105px;
+  --pace-rank-width: 24px;
+  --pace-name-width: 126px;
+  --pace-group-width: 105px;
   --pace-dot: 12px;
-  --pace-row-h: 22px;
+  --pace-row-height: 22px;
   position: relative;
   width: 100%;
   /* Fills its slot: a panel that changed size with the field would move its neighbours. */
   height: 100%;
   display: flex;
   flex-direction: column;
-  color: var(--ov-text);
+  color: var(--overlay-text);
   font-variant-numeric: tabular-nums;
   user-select: none;
   /* A surface of its own: this widget is mostly thin marks and small text, illegible
      straight over a bright FPV feed. */
   padding: 10px 14px;
-  background: var(--ov-surface-data);
-  border: 1px solid var(--ov-border);
+  background: var(--overlay-surface-data);
+  border: 1px solid var(--overlay-border);
 }
 
 /* Axis, gridlines and rows all use the same pair of column widths, or the scale stops
@@ -32,10 +32,10 @@
 .pace-spread__axis {
   position: relative;
   height: 14px;
-  margin: 0 var(--pace-group-w) 0 calc(var(--pace-rank-w) + var(--pace-name-w));
-  font-size: var(--ov-font-size-micro);
-  letter-spacing: var(--ov-tracking-wide);
-  color: var(--ov-text-muted);
+  margin: 0 var(--pace-group-width) 0 calc(var(--pace-rank-width) + var(--pace-name-width));
+  font-size: var(--overlay-font-size-micro);
+  letter-spacing: var(--overlay-tracking-wide);
+  color: var(--overlay-text-muted);
 }
 
 .pace-spread__axis--top {
@@ -64,7 +64,7 @@
 
 .pace-spread__gridlines {
   position: absolute;
-  inset: 0 var(--pace-group-w) 0 calc(var(--pace-rank-w) + var(--pace-name-w));
+  inset: 0 var(--pace-group-width) 0 calc(var(--pace-rank-width) + var(--pace-name-width));
   pointer-events: none;
 }
 
@@ -74,14 +74,14 @@
   top: 0;
   bottom: 0;
   width: 1px;
-  background: var(--ov-scrim);
+  background: var(--overlay-scrim);
 }
 
 /* A group is its rows plus one label, which centres on the rows it names. */
 .pace-spread__group {
   position: relative;
   display: grid;
-  grid-template-columns: 1fr var(--pace-group-w);
+  grid-template-columns: 1fr var(--pace-group-width);
   /* `minmax(0, ...)`, or an implicit `auto` track won't shrink below its content and a
      one-pilot group keeps its full height while the rest shrink. */
   grid-template-rows: minmax(0, auto);
@@ -109,27 +109,27 @@
 
 .pace-spread__row {
   display: grid;
-  grid-template-columns: var(--pace-rank-w) var(--pace-name-w) 1fr;
+  grid-template-columns: var(--pace-rank-width) var(--pace-name-width) 1fr;
   align-items: center;
-  height: var(--pace-row-h);
+  height: var(--pace-row-height);
   flex: 0 1 auto;
   /* So the row can shrink below its content. */
   min-height: 0;
 }
 
 .pace-spread__rank {
-  font-size: var(--ov-font-size-tiny);
+  font-size: var(--overlay-font-size-tiny);
   text-align: right;
   padding-right: 8px;
-  color: var(--ov-text-dim);
+  color: var(--overlay-text-dim);
 }
 
 /* Text colours, never the group's hue: the dot carries identity. */
 .pace-spread__name {
-  font-size: var(--ov-font-size-tiny);
-  font-weight: var(--ov-font-weight-label);
-  letter-spacing: var(--ov-tracking-normal);
-  color: var(--ov-text);
+  font-size: var(--overlay-font-size-tiny);
+  font-weight: var(--overlay-font-weight-label);
+  letter-spacing: var(--overlay-tracking-normal);
+  color: var(--overlay-text);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -168,8 +168,8 @@
   top: 50%;
   transform: translateY(-50%);
   margin-left: calc(var(--pace-dot) / 2 + 6px);
-  font-size: var(--ov-font-size-tiny);
-  color: var(--ov-text);
+  font-size: var(--overlay-font-size-tiny);
+  color: var(--overlay-text);
   white-space: nowrap;
 }
 
@@ -183,8 +183,8 @@
   top: 50%;
   left: 0;
   transform: translateY(-50%);
-  /* `.ov-eyebrow` type, dimmer: "no time yet" shouldn't compete with the pilots who have one. */
-  color: var(--ov-text-dim);
+  /* `.overlay-eyebrow` type, dimmer: "no time yet" shouldn't compete with the pilots who have one. */
+  color: var(--overlay-text-dim);
 }
 
 .pace-spread__group-label {
@@ -195,14 +195,14 @@
 }
 
 .pace-spread__group-name {
-  font-size: var(--ov-font-size-tiny);
-  font-weight: var(--ov-font-weight-bold);
-  color: var(--ov-text);
+  font-size: var(--overlay-font-size-tiny);
+  font-weight: var(--overlay-font-weight-bold);
+  color: var(--overlay-text);
 }
 
 .pace-spread__group-range {
-  font-size: var(--ov-font-size-micro);
-  color: var(--ov-text-muted);
+  font-size: var(--overlay-font-size-micro);
+  color: var(--overlay-text-muted);
 }
 
 /* Identity restated in text, so nothing depends on telling two colours apart. */
@@ -219,7 +219,7 @@
   display: inline-flex;
   align-items: baseline;
   gap: 6px;
-  font-size: var(--ov-font-size-tiny);
+  font-size: var(--overlay-font-size-tiny);
 }
 
 .pace-spread__legend-dot {
@@ -231,12 +231,12 @@
 }
 
 .pace-spread__legend-name {
-  font-weight: var(--ov-font-weight-bold);
-  color: var(--ov-text);
+  font-weight: var(--overlay-font-weight-bold);
+  color: var(--overlay-text);
 }
 
 .pace-spread__legend-range {
-  color: var(--ov-text-muted);
+  color: var(--overlay-text-muted);
 }
 
 /* ==========================================================================
@@ -252,7 +252,7 @@
   display: flex;
   flex-direction: column;
   padding: 0 var(--pace-board-gutter) calc(20px + var(--scene-sponsor-reserve, 0px));
-  font-family: var(--ov-font);
+  font-family: var(--overlay-font);
 }
 
 /* Centred between the band and the sponsor row at its own height, so a small field is a
@@ -267,7 +267,7 @@
 }
 
 .pace-board .pace-spread {
-  --pace-row-h: 30px;
+  --pace-row-height: 30px;
   --pace-dot: 14px;
   height: auto;
   flex: 0 1 auto;
@@ -285,7 +285,7 @@
 .pace-board .pace-spread__group-name,
 .pace-board .pace-spread__group-range,
 .pace-board .pace-spread__legend-item {
-  font-size: var(--ov-font-size-xl);
+  font-size: var(--overlay-font-size-x-large);
 }
 
 /* A tight line box, so rows squeezed below their 30px shrink to the text rather than into
