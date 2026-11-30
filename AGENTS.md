@@ -81,13 +81,16 @@ one ("see 14").
 
 ## Tests
 
-21. You MUST NOT delete, weaken or skip a test to get a check passing.
+21. You MUST NOT delete, weaken or skip a test to get a check passing. Removing or quarantining
+    tests SHOULD be a change of its own that lists each one and why.
 22. A bug fix SHOULD come with a test that fails without it, unless the fixed code is a few
-    lines a reader can check.
-23. A test SHOULD guard behaviour a plausible change could break, and not wiring, constants or
-    a library's own behaviour. Prefer asserting relations ("inside", "wider than", "changed")
-    over exact values. The exception, on purpose: the overlays' golden images
+    lines a reader can check. Watch it fail before the fix goes in.
+23. A test SHOULD guard behaviour a plausible change could break and no other test catches, and
+    not wiring, constants or a library's own behaviour. Prefer asserting relations ("inside",
+    "wider than", "changed") over exact values we chose or timings, and wait for a condition,
+    never a fixed pause. The exception, on purpose: the overlays' golden images
     (`e2e/goldenImages.spec.js`) compare pixels, because how a graphic looks is the behaviour.
+    How: [`docs/dev-notes.md`](docs/dev-notes.md), "Writing tests".
 24. Say what you ran and what you didn't. You MUST NOT report a check that didn't run as
     passed.
 25. If two different fixes for the same failing check haven't worked, stop, say what fails and
