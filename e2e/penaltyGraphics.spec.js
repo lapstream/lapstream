@@ -23,24 +23,24 @@ const overlapping = (a, b) =>
 
 // The tile carrying a pilot's name.
 const tileOf = (page, name) =>
-  page.locator(".pilot-tile", { has: page.locator(".pilot-name-inner", { hasText: name.toUpperCase() }) });
+  page.locator(".pilot-tile", { has: page.locator(".pilot-tile__name-inner", { hasText: name.toUpperCase() }) });
 
 for (const route of ["/overlay/pilot-grid-6", "/overlay/pilot-grid-4"]) {
   test(`${route}: penalty chips sit beside the lap counter, inside the tile and clear of the rest`, async ({ page }) => {
     const errors = trackConsoleErrors(page);
     const { frame } = judgedFrame();
-    await openWithFeed(page, route, frame, ".pilot-name-inner");
+    await openWithFeed(page, route, frame, ".pilot-tile__name-inner");
     await shoot(page, `judging/penalties-${route.split("/").pop()}`);
 
-    const chips = page.locator(".laps-counter-penalty");
+    const chips = page.locator(".pilot-tile__lap-counter-penalty");
     expect(await chips.count()).toBeGreaterThan(0);
     for (const tile of await page.locator(".pilot-tile:not(.pilot-tile--empty)").all()) {
-      const line = tile.locator(".laps-counter-line");
+      const line = tile.locator(".pilot-tile__lap-counter-line");
       if ((await line.count()) === 0) continue;
       const tileBox = await tile.boundingBox();
       const lineBox = await line.boundingBox();
       expect(inside(lineBox, tileBox), "the counter line leaves its tile").toBe(true);
-      for (const selector of [".group-identity-inner", ".deltas", ".headshot-large", ".laps-list", ".channel"]) {
+      for (const selector of [".pilot-tile__identity-pill", ".pilot-tile__deltas", ".pilot-tile__hero", ".pilot-tile__lap-list", ".pilot-tile__channel"]) {
         const other = tile.locator(selector);
         if ((await other.count()) === 0) continue;
         const otherBox = await other.first().boundingBox();
@@ -54,41 +54,41 @@ for (const route of ["/overlay/pilot-grid-6", "/overlay/pilot-grid-4"]) {
 
 test("the grid says what each penalty did, and the disqualified pilot's tile says so", async ({ page }) => {
   const { frame, raceOrder, judged, names } = judgedFrame();
-  await openWithFeed(page, "/overlay/pilot-grid-6", frame, ".pilot-name-inner");
+  await openWithFeed(page, "/overlay/pilot-grid-6", frame, ".pilot-tile__name-inner");
   const [struck, , lapsOff, seconds, , dq] = raceOrder.map(names);
 
   // First on the circuit, but the badge states the judged place.
   const judgedPlace = String(judged.placeByPilot[raceOrder[0]]);
   expect(judgedPlace).not.toBe("1");
-  await expect(tileOf(page, struck).locator(".position-badge-inner")).toHaveText(new RegExp(`^${judgedPlace}`));
+  await expect(tileOf(page, struck).locator(".pilot-tile__position-inner")).toHaveText(new RegExp(`^${judgedPlace}`));
 
-  await expect(tileOf(page, struck).locator(".laps-counter-penalty")).toHaveText(["−1"]);
-  await expect(tileOf(page, lapsOff).locator(".laps-counter-penalty")).toHaveText(["−2"]);
-  const pending = tileOf(page, seconds).locator(".laps-counter-penalty");
+  await expect(tileOf(page, struck).locator(".pilot-tile__lap-counter-penalty")).toHaveText(["−1"]);
+  await expect(tileOf(page, lapsOff).locator(".pilot-tile__lap-counter-penalty")).toHaveText(["−2"]);
+  const pending = tileOf(page, seconds).locator(".pilot-tile__lap-counter-penalty");
   await expect(pending).toHaveText(["+30s"]);
   await expect(pending).toHaveClass(/ov-penalty--pending/);
 
   // The struck lap is still listed, crossed through.
-  const struckRow = tileOf(page, struck).locator(".laps-row-struck .laps-time");
+  const struckRow = tileOf(page, struck).locator(".pilot-tile__lap--struck .pilot-tile__lap-time");
   await expect(struckRow).toHaveCount(1);
   expect(await struckRow.evaluate((el) => getComputedStyle(el).textDecorationLine)).toBe("line-through");
 
   const dqTile = tileOf(page, dq);
-  await expect(dqTile.locator(".finish-panel-title")).toHaveText("Disqualified");
-  await expect(dqTile.locator(".finish-panel-label")).toHaveText(/^\d+ laps flown$/);
-  await expect(dqTile.locator(".position-badge-inner")).toHaveText("DQ");
-  await expect(dqTile.locator(".laps-counter-line")).toHaveCount(0);
+  await expect(dqTile.locator(".pilot-tile__finish-title")).toHaveText("Disqualified");
+  await expect(dqTile.locator(".pilot-tile__finish-label")).toHaveText(/^\d+ laps flown$/);
+  await expect(dqTile.locator(".pilot-tile__position-inner")).toHaveText("DQ");
+  await expect(dqTile.locator(".pilot-tile__lap-counter-line")).toHaveCount(0);
 });
 
 test("at the finish the seconds are added, in red", async ({ page }) => {
   const { frame, raceOrder, names } = judgedFrame({ finished: true });
-  await openWithFeed(page, "/overlay/pilot-grid-6", frame, ".pilot-name-inner");
+  await openWithFeed(page, "/overlay/pilot-grid-6", frame, ".pilot-tile__name-inner");
   await shoot(page, "judging/penalties-pilot-grid-6-finished");
 
-  const added = tileOf(page, names(raceOrder[3])).locator(".laps-counter-penalty");
+  const added = tileOf(page, names(raceOrder[3])).locator(".pilot-tile__lap-counter-penalty");
   await expect(added).toHaveText(["+30s"]);
   await expect(added).not.toHaveClass(/ov-penalty--pending/);
-  await expect(tileOf(page, names(raceOrder[5])).locator(".finish-panel-label")).toHaveText(`${DISTANCE} laps flown`);
+  await expect(tileOf(page, names(raceOrder[5])).locator(".pilot-tile__finish-label")).toHaveText(`${DISTANCE} laps flown`);
 });
 
 test("the recap puts a pilot's penalties under their name, and only the penalty's name gives way", async ({ page }) => {

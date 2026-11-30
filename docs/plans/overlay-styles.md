@@ -107,7 +107,7 @@ is why phase 5 moves them into CSS.
    - *Done:* the tokens, and `.tabular-nums` removed.
    - *Done:* the abbreviated block and element names (`track-bar`, `track-lanes`,
      `track-map`, `track-line`, `gallery`, `__cutout`, `__position`, `-column-`, ...).
-   - The pilot grid's bare names.
+   - *Done:* the pilot grid's bare names, under `pilot-tile__` and `pilot-grid__`.
 3. **Structure.** Three kinds of variable, each in one place:
    - *Theme tokens*, about 20, the only ones a theme sets: ground, surface, text, accent,
      positive, warning, danger, the three result colours, the channel colours, font, display

@@ -13,7 +13,7 @@
   height: 100%;
 }
 
-.overlay-body {
+.pilot-grid__body {
   position: absolute;
   top: var(--header-h);
   left: 0;
@@ -21,7 +21,7 @@
   height: calc(var(--canvas-h) - var(--header-h));
 }
 
-.overlay-grid {
+.pilot-grid__tiles {
   position: absolute;
   top: 0;
   /* Each layout sets its own x (the `--grid-*-x` tokens in scenes.css); 0 when mounted
@@ -34,7 +34,7 @@
 /* Both layouts come from the cell tokens on `.overlay-root` (scenes.css), which the
    four-pilot rail is measured from too. No fallbacks: the widget is only mounted there. */
 /* Six pilots: native video cells, full width; slack falls below the grid. */
-.pilot-grid--3x2 .overlay-grid {
+.pilot-grid--3x2 .pilot-grid__tiles {
   --grid-x: var(--grid-3x2-x);
   width: var(--grid-3x2-w);
   height: var(--grid-3x2-h);
@@ -42,7 +42,7 @@
   grid-template-rows: repeat(2, var(--tile-3x2-h));
 }
 
-.pilot-grid--3x2 .overlay-panel {
+.pilot-grid--3x2 .pilot-grid__panel {
   top: var(--grid-3x2-h);
   left: var(--grid-3x2-x);
   width: var(--grid-3x2-w);
@@ -51,7 +51,7 @@
 
 /* Four pilots: a uniform zoom of the cell, so the video is enlarged, not stretched. Slack
    falls to the right (the rail) and to a band below (the sponsor row). */
-.pilot-grid--2x2 .overlay-grid {
+.pilot-grid--2x2 .pilot-grid__tiles {
   --grid-x: var(--grid-2x2-x);
   width: var(--grid-2x2-w);
   height: var(--grid-2x2-h);
@@ -59,7 +59,7 @@
   grid-template-rows: repeat(2, var(--tile-2x2-h));
 }
 
-.pilot-grid--2x2 .overlay-panel {
+.pilot-grid--2x2 .pilot-grid__panel {
   top: 0;
   left: calc(var(--grid-2x2-x) + var(--grid-2x2-w));
   width: var(--rail-w);
@@ -67,7 +67,7 @@
 }
 
 /* Reserved for future panel content (standings, results): empty and transparent for now. */
-.overlay-panel {
+.pilot-grid__panel {
   position: absolute;
 }
 
@@ -111,7 +111,7 @@
 
 /* The column down the left edge: the identity pill, the channel, the lap trend and any
    trap callouts. In flow, so an item switched off closes up. */
-.group-left {
+.pilot-tile__left-column {
   position: absolute;
   z-index: 2;
   top: var(--tile-inset);
@@ -122,7 +122,7 @@
   gap: 7px;
 }
 
-.group-identity-inner {
+.pilot-tile__identity-pill {
   --identity-gap: 7px;
   display: flex;
   align-items: center;
@@ -140,33 +140,33 @@
 
 /* A pill ending in text rather than a circle (small headshot and team logo both off)
    needs room after it, or the last letter sits on the curve. */
-.group-identity-inner--text-end {
+.pilot-tile__identity-pill--text-end {
   padding-right: 16px;
 }
 
 /* Block `flex`, not `inline-flex`: an inline box sits on a text baseline and reserves room
    for descenders, which made the team group 5px taller than the circles beside it. */
-.group-pilot-identity,
-.group-team-identity {
+.pilot-tile__pilot-identity,
+.pilot-tile__team-identity {
   display: flex;
   align-items: center;
 }
 
-.group-pilot-identity-inner,
-.group-team-identity-inner {
+.pilot-tile__pilot-identity-inner,
+.pilot-tile__team-identity-inner {
   display: flex;
   align-items: center;
   gap: 0.5em;
 }
 
-.channel {
+.pilot-tile__channel {
   background-color: var(--ov-channel-green);
   color: white;
   border-radius: 9999px;
   padding: 2px 10px;
 }
 
-.headshot-large {
+.pilot-tile__hero {
   position: absolute;
   bottom: 0;
   left: 0;
@@ -178,8 +178,8 @@
   z-index: 20;
 }
 
-.headshot-large-inner,
-.headshot-large-inner img {
+.pilot-tile__hero-inner,
+.pilot-tile__hero-inner img {
   width: 100%;
   height: 100%;
   object-fit: contain;
@@ -191,7 +191,7 @@
   --ov-avatar-bg: var(--pilot-accent);
 }
 
-.position-badge {
+.pilot-tile__position {
   position: absolute;
   z-index: 4;
   /* Inside the identity pill's left end. */
@@ -209,17 +209,17 @@
   line-height: 1;
 }
 
-.position-1 .position-badge {
+.pilot-tile--position-1 .pilot-tile__position {
   background: var(--position-leader-bg);
   color: var(--position-leader-text);
 }
 
-.position-badge-inner {
+.pilot-tile__position-inner {
   font-size: var(--ov-font-size-xl);
   line-height: 1;
 }
 
-.position-badge-ordinal {
+.pilot-tile__position-ordinal {
   font-size: var(--ov-font-size-micro);
   line-height: 1;
   vertical-align: super;
@@ -228,7 +228,7 @@
 
 /* The pilot's settled result, centred on the tile: the one area no other graphic uses,
    and once a pilot has finished their video there shows a landing. */
-.finish-panel {
+.pilot-tile__finish {
   position: absolute;
   z-index: 3;
   top: 50%;
@@ -246,7 +246,7 @@
   text-transform: uppercase;
 }
 
-.finish-panel-title {
+.pilot-tile__finish-title {
   font-size: var(--ov-font-size-2xl);
   font-weight: var(--ov-font-weight-display);
   letter-spacing: var(--ov-tracking-wide);
@@ -254,43 +254,43 @@
   color: var(--overlay-text);
 }
 
-.finish-panel-time,
-.finish-panel-standing {
+.pilot-tile__finish-time,
+.pilot-tile__finish-standing {
   display: flex;
   align-items: baseline;
   gap: 7px;
   line-height: 1;
 }
 
-.finish-panel-label {
+.pilot-tile__finish-label {
   font-size: var(--ov-font-size-medium);
   font-weight: var(--ov-font-weight-label);
   letter-spacing: var(--ov-tracking-wide);
   color: var(--overlay-text-muted);
 }
 
-.finish-panel-figure,
-.finish-panel-place {
+.pilot-tile__finish-figure,
+.pilot-tile__finish-place {
   font-size: var(--ov-font-size-xl);
   font-weight: var(--ov-font-weight-bold);
   color: var(--overlay-text);
 }
 
-.finish-panel-places {
+.pilot-tile__finish-places {
   font-size: var(--ov-font-size-xl);
 }
 
 /* A judged race's disqualification, in the penalty red. */
-.finish-panel--disqualified {
+.pilot-tile__finish--disqualified {
   border-color: var(--ov-penalty);
 }
 
-.finish-panel--disqualified .finish-panel-title {
+.pilot-tile__finish--disqualified .pilot-tile__finish-title {
   color: var(--ov-penalty);
 }
 
-.pilot-name,
-.team-name {
+.pilot-tile__name,
+.pilot-tile__team-name {
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -298,8 +298,8 @@
   line-height: 1.2;
 }
 
-.pilot-name-inner,
-.team-name-inner {
+.pilot-tile__name-inner,
+.pilot-tile__team-name-inner {
   font-size: var(--ov-font-size-large);
   font-weight: var(--ov-font-weight-label);
   color: var(--overlay-text);
@@ -308,49 +308,49 @@
   white-space: nowrap;
 }
 
-.pilot-places,
-.pilot-review-flag {
+.pilot-tile__places,
+.pilot-tile__review-flag {
   font-size: var(--ov-font-size-large);
 }
 
 /* Placement only: the circle, the clip and the image fit belong to `.ov-avatar`. A size
    here as well cropped the avatar inside it. */
-.headshot-small,
-.team-logo {
+.pilot-tile__headshot,
+.pilot-tile__team-logo {
   flex-shrink: 0;
 }
 
-.group-telemetry {
+.pilot-tile__telemetry {
   position: absolute;
   inset: 0;
 }
 
-.group-telemetry-inner {
+.pilot-tile__telemetry-inner {
   position: relative;
   width: 100%;
   height: 100%;
 }
 
 /* Empty until the pilot has a lap time, and then it must not hold a gap in the column. */
-.sparkline:empty {
+.pilot-tile__sparkline:empty {
   display: none;
 }
 
-.sparkline-svg {
+.pilot-tile__sparkline-svg {
   color: var(--sparkline-color);
 }
 
-.sparkline-line {
+.pilot-tile__sparkline-line {
   opacity: 0.8;
 }
 
-.traps {
+.pilot-tile__traps {
   display: flex;
   flex-direction: column;
   gap: 4px;
 }
 
-.traps-row {
+.pilot-tile__trap {
   display: inline-flex;
   width: fit-content;
   align-items: center;
@@ -362,19 +362,19 @@
   color: var(--trap-text);
 }
 
-.traps-label {
+.pilot-tile__trap-label {
   /* type from .ov-eyebrow */
 }
 
-.traps-divider {
+.pilot-tile__trap-divider {
   color: var(--trap-divider);
 }
 
-.traps-value {
+.pilot-tile__trap-value {
   color: var(--trap-text);
 }
 
-.sectors {
+.pilot-tile__sectors {
   position: absolute;
   bottom: var(--tile-inset);
   left: 50%;
@@ -388,7 +388,7 @@
   z-index: 1;
 }
 
-.sectors-heading {
+.pilot-tile__sectors-heading {
   border-radius: 9999px;
   background: var(--heading-bg);
   padding: 4px 10px;
@@ -398,13 +398,13 @@
   white-space: nowrap;
 }
 
-.sectors-list {
+.pilot-tile__sector-list {
   display: flex;
   align-items: center;
   gap: 4px;
 }
 
-.sectors-row {
+.pilot-tile__sector {
   display: flex;
   align-items: center;
   gap: 7px;
@@ -413,13 +413,13 @@
   background: var(--overlay-panel-bg);
 }
 
-.sectors-row-placeholder {
+.pilot-tile__sector--placeholder {
   background: var(--overlay-panel-bg);
 }
 
 /* 14px, the readability floor: a split is a figure the viewer reads, not a label. */
-.sectors-row-index,
-.sectors-chip {
+.pilot-tile__sector-index,
+.pilot-tile__sector-chip {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -430,19 +430,19 @@
   font-weight: var(--ov-font-weight-bold);
 }
 
-.sectors-row-time {
+.pilot-tile__sector-time {
   padding-right: 7px;
   font-size: var(--ov-font-size-medium);
 }
 
 /* Past SECTOR_PILL_LIMIT sectors: a chip per sector on its tone, then the freshest pill. */
-.sectors-strip {
+.pilot-tile__sector-strip {
   display: flex;
   align-items: center;
   gap: 6px;
 }
 
-.sectors-chips {
+.pilot-tile__sector-chips {
   display: flex;
   gap: 3px;
   border-radius: 9999px;
@@ -451,11 +451,11 @@
 }
 
 /* The sector being flown: hollow, as the "-" is in a pill. */
-.sectors-chip--current {
+.pilot-tile__sector-chip--current {
   box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.7);
 }
 
-.deltas {
+.pilot-tile__deltas {
   position: absolute;
   top: var(--tile-inset);
   right: var(--tile-inset);
@@ -468,7 +468,7 @@
 }
 
 /* Shown unless the scene sets `showHeadings={false}`. */
-.deltas-heading {
+.pilot-tile__deltas-heading {
   width: fit-content;
   align-self: flex-end;
   border-radius: 9999px;
@@ -480,13 +480,13 @@
   white-space: nowrap;
 }
 
-.deltas-list {
+.pilot-tile__deltas-list {
   display: flex;
   flex-direction: column;
   gap: 4px;
 }
 
-.deltas-row {
+.pilot-tile__delta {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -498,7 +498,7 @@
 }
 
 /* 14px: the figures a viewer reads off a tile during the race. */
-.deltas-label {
+.pilot-tile__delta-label {
   padding-left: 7px;
   font-size: var(--ov-font-size-medium);
   letter-spacing: var(--ov-tracking-wide);
@@ -506,7 +506,7 @@
   white-space: nowrap;
 }
 
-.deltas-value {
+.pilot-tile__delta-value {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -517,22 +517,22 @@
   min-width: 42px;
 }
 
-.deltas-row-record .deltas-value {
+.pilot-tile__delta--record .pilot-tile__delta-value {
   background: var(--delta-record-bg);
   color: var(--delta-record-text);
 }
 
-.deltas-row-regular .deltas-value {
+.pilot-tile__delta--regular .pilot-tile__delta-value {
   background: var(--delta-regular-time-bg);
   color: var(--delta-regular-time-text);
 }
 
-.deltas-row-leader .deltas-value {
+.pilot-tile__delta--leader .pilot-tile__delta-value {
   background: var(--delta-leader-bg);
   color: var(--delta-leader-text);
 }
 
-.laps {
+.pilot-tile__laps {
   position: absolute;
   right: var(--tile-inset);
   bottom: var(--tile-inset);
@@ -542,7 +542,7 @@
   max-width: 126px;
 }
 
-.laps-heading {
+.pilot-tile__laps-heading {
   margin-bottom: 7px;
   width: fit-content;
   align-self: flex-end;
@@ -559,7 +559,7 @@
    events without sectors (most of them). */
 /* The counter and, in a judged race, the penalty chips beside it. Right-aligned like the
    lap list under it; wider than the list with chips in it, so it grows leftwards. */
-.laps-counter-line {
+.pilot-tile__lap-counter-line {
   margin-bottom: 5px;
   width: max-content;
   align-self: flex-end;
@@ -568,7 +568,7 @@
   gap: 5px;
 }
 
-.laps-counter {
+.pilot-tile__lap-counter {
   display: inline-flex;
   align-items: baseline;
   gap: 5px;
@@ -578,13 +578,13 @@
   white-space: nowrap;
 }
 
-.laps-counter-label {
+.pilot-tile__lap-counter-label {
   font-size: var(--ov-font-size-micro);
   letter-spacing: var(--ov-tracking-wide);
   color: var(--heading-text);
 }
 
-.laps-counter-value {
+.pilot-tile__lap-counter-value {
   font-size: var(--ov-font-size-medium);
   font-weight: var(--ov-font-weight-bold);
   line-height: 1;
@@ -592,30 +592,30 @@
 }
 
 /* A pilot who has flown the full distance holds at the total (50/50), dimmed as done. */
-.laps-counter-finished .laps-counter-value {
+.pilot-tile__lap-counter--finished .pilot-tile__lap-counter-value {
   opacity: 0.65;
 }
 
 /* Not yet on a timed run (on the grid, or holding for clear air in qualifying): an en-dash,
    dimmed like a finished pilot. */
-.laps-counter-grid .laps-counter-value {
+.pilot-tile__lap-counter--grid .pilot-tile__lap-counter-value {
   opacity: 0.5;
 }
 
 /* Pill-shaped and the counter's size, so the two read as one line. */
-.laps-counter-penalty {
+.pilot-tile__lap-counter-penalty {
   border-radius: 9999px;
   padding: 3px 9px;
   font-size: var(--ov-font-size-medium);
 }
 
-.laps-list {
+.pilot-tile__lap-list {
   display: flex;
   flex-direction: column;
   gap: 4px;
 }
 
-.laps-row {
+.pilot-tile__lap {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -626,11 +626,11 @@
   width: 100%;
 }
 
-.laps-row-pending {
+.pilot-tile__lap--pending {
   background: var(--lap-row-bg);
 }
 
-.laps-index {
+.pilot-tile__lap-index {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -642,24 +642,24 @@
   background: var(--lap-index-bg);
 }
 
-.laps-row-regular .laps-index,
-.laps-row-personal-best .laps-index,
-.laps-row-record .laps-index {
+.pilot-tile__lap--regular .pilot-tile__lap-index,
+.pilot-tile__lap--personal-best .pilot-tile__lap-index,
+.pilot-tile__lap--record .pilot-tile__lap-index {
   background: var(--lap-index-bg);
   color: var(--lap-index-text);
 }
 
-.laps-row-pending .laps-index {
+.pilot-tile__lap--pending .pilot-tile__lap-index {
   background: var(--lap-empty-bg);
   color: var(--lap-index-text);
 }
 
-.laps-index-empty {
+.pilot-tile__lap-index--empty {
   background: var(--lap-empty-bg);
   color: var(--lap-index-text);
 }
 
-.laps-time {
+.pilot-tile__lap-time {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -674,29 +674,29 @@
   color: var(--lap-time-regular-text);
 }
 
-.laps-row-record .laps-time {
+.pilot-tile__lap--record .pilot-tile__lap-time {
   background: var(--lap-time-record-bg);
   color: var(--lap-time-record-text);
 }
 
-.laps-row-personal-best .laps-time {
+.pilot-tile__lap--personal-best .pilot-tile__lap-time {
   background: var(--lap-time-personal-best-bg);
   color: var(--lap-time-personal-best-text);
 }
 
-.laps-row-pending .laps-time {
+.pilot-tile__lap--pending .pilot-tile__lap-time {
   background: var(--lap-time-pending-bg);
   color: var(--lap-time-pending-text);
 }
 
 /* A lap a judged race's penalty says doesn't count: still shown, crossed through. */
-.laps-row-struck .laps-time {
+.pilot-tile__lap--struck .pilot-tile__lap-time {
   background: var(--lap-time-pending-bg);
   color: var(--lap-time-pending-text);
   text-decoration: line-through;
 }
 
-.laps-time-placeholder {
+.pilot-tile__lap-time--placeholder {
   background: var(--lap-time-pending-bg);
   color: var(--lap-time-pending-text);
 }

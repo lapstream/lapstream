@@ -60,7 +60,7 @@ test.describe("six-pilot grid scene", () => {
     // The layout is PINNED to 3x2 by the page. It used to be chosen from the pilot count,
     // which meant a heat that ran a pilot short silently became a 2x2 -- against a video
     // transform that was still 3x2.
-    const grid = await box(page, ".overlay-grid");
+    const grid = await box(page, ".pilot-grid__tiles");
     expect(Math.round(grid.width)).toBe(GRID_3X2.w);
     expect(Math.round(grid.height)).toBe(GRID_3X2.h);
     expect(Math.round(grid.y)).toBe(HEADER_H);
@@ -118,7 +118,7 @@ test.describe("four-pilot grid scene", () => {
 
     // The tile block runs from the strip down to the band above the sponsor row, inset
     // from the left edge so it clears the keyline rather than passing under it.
-    const grid = await box(page, ".overlay-grid");
+    const grid = await box(page, ".pilot-grid__tiles");
     expect(Math.round(grid.x)).toBe(GRID_2X2.x);
     expect(Math.round(grid.y)).toBe(HEADER_H);
     expect(Math.round(grid.width)).toBe(GRID_2X2.w);
@@ -195,7 +195,7 @@ test.describe("four-pilot grid scene", () => {
       expect(Math.round(keyline.x)).toBe(FRAME.inset);
       expect(Math.round(keyline.width)).toBe(CANVAS.w - FRAME.inset * 2);
 
-      const grid = await box(page, ".overlay-grid");
+      const grid = await box(page, ".pilot-grid__tiles");
       expect(grid.x).toBeGreaterThanOrEqual(FRAME_PAD);
       expect(grid.y).toBeGreaterThanOrEqual(FRAME_PAD);
       expect(grid.x + grid.width).toBeLessThanOrEqual(CANVAS.w - FRAME_PAD);
@@ -269,14 +269,14 @@ function frameWithReversedFrequencies() {
   return { frame, byRacePosition: raceOrder.map((id) => byId.get(String(id)).name) };
 }
 
-const openWithFeed = (page, route, frame) => openOnFrame(page, route, frame, ".pilot-name-inner", 900);
+const openWithFeed = (page, route, frame) => openOnFrame(page, route, frame, ".pilot-tile__name-inner", 900);
 
 for (const route of ["/overlay/pilot-grid-6", "/overlay/solo/pilot-grid"]) {
   test(`${route} lays tiles out in receiver order, not race order`, async ({ page }) => {
     const { frame, byRacePosition } = frameWithReversedFrequencies();
     await openWithFeed(page, route, frame);
 
-    const names = await page.locator(".pilot-name-inner").allTextContents();
+    const names = await page.locator(".pilot-tile__name-inner").allTextContents();
     expect(names).toHaveLength(6);
 
     // Frequencies were assigned as the reverse of race position, so receiver order is
@@ -304,7 +304,7 @@ for (const route of ["/overlay/pilot-grid-6?channel=1", "/overlay/pilot-grid-4?c
     await openWithFeed(page, route, frame);
 
     const columns = await page.evaluate(() =>
-      [...document.querySelectorAll(".pilot-tile:not(.pilot-tile--empty) .group-left")].map((column) =>
+      [...document.querySelectorAll(".pilot-tile:not(.pilot-tile--empty) .pilot-tile__left-column")].map((column) =>
         [...column.children].map((item) => {
           const box = item.getBoundingClientRect();
           return { name: item.classList[0], left: box.left, top: box.top, bottom: box.bottom };
@@ -313,7 +313,7 @@ for (const route of ["/overlay/pilot-grid-6?channel=1", "/overlay/pilot-grid-4?c
     );
     expect(columns.length).toBeGreaterThan(0);
     for (const items of columns) {
-      expect(items.map((item) => item.name)).toEqual(["group-identity", "channel", "sparkline", "traps"]);
+      expect(items.map((item) => item.name)).toEqual(["pilot-tile__identity", "pilot-tile__channel", "pilot-tile__sparkline", "pilot-tile__traps"]);
       for (let i = 1; i < items.length; i += 1) {
         expect(items[i].top - items[i - 1].bottom, `${items[i].name} under ${items[i - 1].name}`).toBeCloseTo(7, 0);
         expect(items[i].left, `${items[i].name} on the column's edge`).toBeCloseTo(items[0].left, 0);
@@ -340,25 +340,25 @@ for (const headshot of [1, 0]) {
 
         const pill = await page.evaluate(() => {
           const tile = document.querySelector(".pilot-tile:not(.pilot-tile--empty)");
-          const box = tile.querySelector(".group-identity-inner").getBoundingClientRect();
+          const box = tile.querySelector(".pilot-tile__identity-pill").getBoundingClientRect();
           const textBox = (el) => {
             const range = document.createRange();
             range.selectNodeContents(el);
             return range.getBoundingClientRect();
           };
           const items = [
-            tile.querySelector(".position-badge").getBoundingClientRect(),
-            ...[...tile.querySelectorAll(".pilot-name-inner, .team-name-inner")].map(textBox),
-            ...[...tile.querySelectorAll(".headshot-small .ov-avatar, .team-logo .ov-avatar")].map((el) =>
+            tile.querySelector(".pilot-tile__position").getBoundingClientRect(),
+            ...[...tile.querySelectorAll(".pilot-tile__name-inner, .pilot-tile__team-name-inner")].map(textBox),
+            ...[...tile.querySelectorAll(".pilot-tile__headshot .ov-avatar, .pilot-tile__team-logo .ov-avatar")].map((el) =>
               el.getBoundingClientRect()
             ),
           ].sort((a, b) => a.left - b.left);
           return {
             gaps: items.slice(1).map((item, idx) => item.left - items[idx].right),
             endPad: box.right - items[items.length - 1].right,
-            badgePad: tile.querySelector(".position-badge").getBoundingClientRect().left - box.left,
+            badgePad: tile.querySelector(".pilot-tile__position").getBoundingClientRect().left - box.left,
             emptyGroups: tile.querySelectorAll(
-              ".group-pilot-identity-inner:empty, .group-team-identity-inner:empty"
+              ".pilot-tile__pilot-identity-inner:empty, .pilot-tile__team-identity-inner:empty"
             ).length,
           };
         });
@@ -390,8 +390,8 @@ test("?lapcount=completed counts each pilot's completed laps", async ({ page }) 
   const tiles = await page.locator(".pilot-tile:not(.pilot-tile--empty)").all();
   expect(tiles.length).toBe(Object.keys(expected).length);
   for (const tile of tiles) {
-    const name = (await tile.locator(".pilot-name-inner").textContent()).trim();
-    const counter = await tile.locator(".laps-counter > span").allTextContents();
+    const name = (await tile.locator(".pilot-tile__name-inner").textContent()).trim();
+    const counter = await tile.locator(".pilot-tile__lap-counter > span").allTextContents();
     expect(counter.join(" "), name).toBe(expected[name]);
   }
 });
@@ -401,7 +401,7 @@ test("?ordering=position lays the grid's tiles out in race order", async ({ page
   const { frame, byRacePosition } = frameWithReversedFrequencies();
   await openWithFeed(page, "/overlay/solo/pilot-grid?ordering=position", frame);
 
-  const names = await page.locator(".pilot-name-inner").allTextContents();
+  const names = await page.locator(".pilot-tile__name-inner").allTextContents();
   expect(names.map((n) => n.trim())).toEqual(byRacePosition);
 });
 
@@ -462,13 +462,13 @@ for (const route of ["/overlay/pilot-grid-6", "/overlay/pilot-grid-4"]) {
     expect(tiles.length).toBeGreaterThan(0);
     for (const tile of tiles) {
       const tileBox = await tile.boundingBox();
-      const panel = await tile.locator(".finish-panel").boundingBox();
+      const panel = await tile.locator(".pilot-tile__finish").boundingBox();
       expect(panel.x).toBeGreaterThanOrEqual(tileBox.x);
       expect(panel.y).toBeGreaterThanOrEqual(tileBox.y);
       expect(panel.x + panel.width).toBeLessThanOrEqual(tileBox.x + tileBox.width);
       expect(panel.y + panel.height).toBeLessThanOrEqual(tileBox.y + tileBox.height);
 
-      for (const selector of [".group-identity-inner", ".channel", ".deltas", ".laps", ".headshot-large", ".sectors"]) {
+      for (const selector of [".pilot-tile__identity-pill", ".pilot-tile__channel", ".pilot-tile__deltas", ".pilot-tile__laps", ".pilot-tile__hero", ".pilot-tile__sectors"]) {
         const other = tile.locator(selector);
         if ((await other.count()) === 0) continue;
         const otherBox = await other.first().boundingBox();
@@ -483,36 +483,36 @@ for (const route of ["/overlay/pilot-grid-6", "/overlay/pilot-grid-4"]) {
 test("a qualifying finish shows the heat's window and the standing, with the movement chip", async ({ page }) => {
   await openWithFeed(page, "/overlay/pilot-grid-6", finishedFrame({ headsUp: false }));
 
-  await expect(page.locator(".finish-panel")).toHaveCount(6);
-  const titles = await page.locator(".finish-panel-title").allTextContents();
+  await expect(page.locator(".pilot-tile__finish")).toHaveCount(6);
+  const titles = await page.locator(".pilot-tile__finish-title").allTextContents();
   expect(titles).toEqual(Array(6).fill("Finished"));
-  const times = await page.locator(".finish-panel-figure").allTextContents();
+  const times = await page.locator(".pilot-tile__finish-figure").allTextContents();
   expect(times).toEqual(Array(5).fill("1:41.982"));
-  await expect(page.locator(".finish-panel-label", { hasText: "No 3-lap time" })).toHaveCount(1);
+  await expect(page.locator(".pilot-tile__finish-label", { hasText: "No 3-lap time" })).toHaveCount(1);
 
   // The fixture's racing pilots are the top six of the board.
-  const standings = await page.locator(".finish-panel-place").allTextContents();
+  const standings = await page.locator(".pilot-tile__finish-place").allTextContents();
   expect([...standings].sort()).toEqual(["P1", "P2", "P3", "P4", "P5", "P6"]);
   // The chip moves into the panel; it is never in both places.
-  await expect(page.locator(".pilot-places")).toHaveCount(0);
+  await expect(page.locator(".pilot-tile__places")).toHaveCount(0);
 });
 
 test("a heads-up finish shows the place and no qualifying standing", async ({ page }) => {
   await openWithFeed(page, "/overlay/pilot-grid-6", finishedFrame({ headsUp: true }));
 
-  const titles = await page.locator(".finish-panel-title").allTextContents();
+  const titles = await page.locator(".pilot-tile__finish-title").allTextContents();
   expect([...titles].sort()).toEqual(
     ["1st", "2nd", "3rd", "4th", "5th", "6th"].map((place) => `Finished ${place}`)
   );
-  await expect(page.locator(".finish-panel-standing")).toHaveCount(0);
+  await expect(page.locator(".pilot-tile__finish-standing")).toHaveCount(0);
 });
 
 test("a heads-up pilot short of the distance shows DNF, with the laps they did fly", async ({ page }) => {
   await openWithFeed(page, "/overlay/pilot-grid-6", finishedFrame({ headsUp: true, dnf: true }));
   await shoot(page, "pilot-grid-6-dnf");
 
-  const panels = await page.locator(".finish-panel").evaluateAll((els) =>
-    els.map((el) => [el.querySelector(".finish-panel-title").textContent, el.querySelector(".finish-panel-time").textContent])
+  const panels = await page.locator(".pilot-tile__finish").evaluateAll((els) =>
+    els.map((el) => [el.querySelector(".pilot-tile__finish-title").textContent, el.querySelector(".pilot-tile__finish-time").textContent])
   );
   const dnfs = panels.filter(([title]) => title === "DNF").map(([, time]) => time);
   expect([...dnfs].sort()).toEqual(["2 laps in58.123", "No laps"]);
@@ -556,7 +556,7 @@ for (const label of ["2 LAP", "AVG 3", "TOTAL", "POINTS"]) {
 
 test("no finish panel while the race is running", async ({ page }) => {
   await openWithFeed(page, "/overlay/pilot-grid-6", frameWithReversedFrequencies().frame);
-  await expect(page.locator(".finish-panel")).toHaveCount(0);
+  await expect(page.locator(".pilot-tile__finish")).toHaveCount(0);
 });
 
 // A lap row's look and its trend dot come from the status the server put on the lap; the
@@ -576,20 +576,20 @@ test("each lap row and trend dot shows the tone the server gave the lap", async 
 
   const tileOf = (pilotId) => {
     const name = normalized.pilots.find((p) => p.id === pilotId).name.toUpperCase();
-    return page.locator(".pilot-tile", { has: page.locator(".pilot-name-inner", { hasText: name }) });
+    return page.locator(".pilot-tile", { has: page.locator(".pilot-tile__name-inner", { hasText: name }) });
   };
   const looks = (tile) =>
     tile.evaluate((el) => ({
-      rows: [...el.querySelectorAll(".laps-row")].map((row) => row.className.replace("laps-row ", "")),
-      times: [...el.querySelectorAll(".laps-time")].map((time) => getComputedStyle(time).backgroundColor),
-      dots: [...el.querySelectorAll(".sparkline-svg circle")].map((dot) => dot.getAttribute("fill")),
+      rows: [...el.querySelectorAll(".pilot-tile__lap")].map((row) => row.className.replace("pilot-tile__lap ", "")),
+      times: [...el.querySelectorAll(".pilot-tile__lap-time")].map((time) => getComputedStyle(time).backgroundColor),
+      dots: [...el.querySelectorAll(".pilot-tile__sparkline-svg circle")].map((dot) => dot.getAttribute("fill")),
     }));
 
   const tiedLooks = await looks(tileOf(tied));
-  expect(tiedLooks.rows).toEqual(["laps-row-regular", "laps-row-personal-best", "laps-row-personal-best"]);
+  expect(tiedLooks.rows).toEqual(["pilot-tile__lap--regular", "pilot-tile__lap--personal-best", "pilot-tile__lap--personal-best"]);
   expect(tiedLooks.dots).toEqual(["#F4A732", "#37C464", "#37C464"]);
   const holderLooks = await looks(tileOf(recordHolder));
-  expect(holderLooks.rows).toEqual(["laps-row-regular", "laps-row-record", "laps-row-regular"]);
+  expect(holderLooks.rows).toEqual(["pilot-tile__lap--regular", "pilot-tile__lap--record", "pilot-tile__lap--regular"]);
   expect(holderLooks.dots).toEqual(["#F4A732", "#A050D6", "#F4A732"]);
   // Three tones, three different pills.
   expect(new Set([tiedLooks.times[0], tiedLooks.times[1], holderLooks.times[1]]).size).toBe(3);

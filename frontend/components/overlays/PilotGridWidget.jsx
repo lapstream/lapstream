@@ -118,13 +118,13 @@ function Sparkline({ laps }) {
 
   const dotColor = (lap) => LAP_DOT_COLORS[lap.status] || "#F4A732";
   return (
-    <svg width={width} height={height} className="sparkline-svg">
+    <svg width={width} height={height} className="pilot-tile__sparkline-svg">
       <polyline
         fill="none"
         stroke="currentColor"
         strokeWidth="2"
         points={points}
-        className="sparkline-line"
+        className="pilot-tile__sparkline-line"
       />
       {slice.map((lap, idx) => (
         <circle
@@ -147,12 +147,12 @@ function Sparkline({ laps }) {
 function CalloutStack({ callouts }) {
   if (!Array.isArray(callouts) || callouts.length === 0) return null;
   return (
-    <div className="traps">
+    <div className="pilot-tile__traps">
       {callouts.map((callout) => (
-        <div key={callout.id} className="traps-row">
-          <span className="ov-eyebrow traps-label">{callout.label}</span>
-          <span className="traps-divider">|</span>
-          <span className="traps-value ov-figure">
+        <div key={callout.id} className="pilot-tile__trap">
+          <span className="ov-eyebrow pilot-tile__trap-label">{callout.label}</span>
+          <span className="pilot-tile__trap-divider">|</span>
+          <span className="pilot-tile__trap-value ov-figure">
             {callout.display || "-"}
           </span>
         </div>
@@ -165,14 +165,14 @@ function CalloutStack({ callouts }) {
 function SectorPill({ sector }) {
   const tone = sectorTone(sector);
   return (
-    <div className={`sectors-row ${tone.placeholder ? "sectors-row-placeholder" : ""}`}>
+    <div className={`pilot-tile__sector ${tone.placeholder ? "pilot-tile__sector--placeholder" : ""}`}>
       <span
-        className="sectors-row-index"
+        className="pilot-tile__sector-index"
         style={{ backgroundColor: tone.badge.bg, color: tone.badge.textColor }}
       >
         {sector.idx}
       </span>
-      <span className="sectors-row-time" style={{ color: tone.textColor }}>
+      <span className="pilot-tile__sector-time" style={{ color: tone.textColor }}>
         {tone.timeDisplay}
       </span>
     </div>
@@ -188,19 +188,19 @@ function SectorBand({ entry }) {
   const latest = sectors.find((sector) => sector.idx === entry.latestSectorIdx);
 
   return (
-    <div className="sectors">
+    <div className="pilot-tile__sectors">
       {/* Deliberately not "LAP n SPLITS": each row carries the freshest time for its own
           sector, so two rows can come from different laps. */}
-      <div className="sectors-heading">SPLITS</div>
+      <div className="pilot-tile__sectors-heading">SPLITS</div>
       {sectors.length > SECTOR_PILL_LIMIT ? (
-        <div className="sectors-strip">
-          <div className="sectors-chips">
+        <div className="pilot-tile__sector-strip">
+          <div className="pilot-tile__sector-chips">
             {sectors.map((sector) => {
               const { badge } = sectorTone(sector);
               return (
                 <span
                   key={sector.idx}
-                  className={`sectors-chip${sector.isCurrent ? " sectors-chip--current" : ""}`}
+                  className={`pilot-tile__sector-chip${sector.isCurrent ? " pilot-tile__sector-chip--current" : ""}`}
                   style={{ backgroundColor: badge.bg, color: badge.textColor }}
                 >
                   {sector.idx}
@@ -211,7 +211,7 @@ function SectorBand({ entry }) {
           {latest && <SectorPill sector={latest} />}
         </div>
       ) : (
-        <div className="sectors-list">
+        <div className="pilot-tile__sector-list">
           {sectors.map((sector) => (
             <SectorPill key={sector.idx} sector={sector} />
           ))}
@@ -310,7 +310,7 @@ function PilotTile({
   const finish = entry.finish;
   const standing = finish && !headsUp && Number.isFinite(entry.boardPlace) ? entry.boardPlace : null;
 
-  const tileClass = `pilot-tile${showPosition ? ` position-${entry.position}` : ""}`;
+  const tileClass = `pilot-tile${showPosition ? ` pilot-tile--position-${entry.position}` : ""}`;
 
   // What each half of the identity pill holds. A half with nothing in it is not rendered:
   // left in, it is still an item of the pill, and the pill's gap before it puts 7px of
@@ -321,7 +321,7 @@ function PilotTile({
   const showTeamText = showTeamName && Boolean(entry.teamName);
   const hasTeamGroup = showTeamText || showTeamLogo;
   // Whether the identity pill's last item is text rather than a circle, which decides the
-  // padding at its end (see .group-identity-inner--text-end). The order is name, small
+  // padding at its end (see .pilot-tile__identity-pill--text-end). The order is name, small
   // headshot, team name, team logo, so the last one showing is the one that counts.
   const identityEndsInText = !showTeamLogo && (showTeamText || !showHeadshot);
 
@@ -330,19 +330,19 @@ function PilotTile({
       {/* The column down the tile's left edge: the identity pill, then the channel, the lap
           trend and any trap callouts, each a pill of its own. Stacked rather than placed,
           so whatever is switched off closes up and nothing can touch. */}
-      <div className="group-left">
-        <div className="group-identity">
+      <div className="pilot-tile__left-column">
+        <div className="pilot-tile__identity">
           <div
-            className={`group-identity-inner${
-              identityEndsInText ? " group-identity-inner--text-end" : ""
+            className={`pilot-tile__identity-pill${
+              identityEndsInText ? " pilot-tile__identity-pill--text-end" : ""
             }`}
           >
             {hasPilotGroup && (
-              <div className="group-pilot-identity">
-                <div className="group-pilot-identity-inner">
+              <div className="pilot-tile__pilot-identity">
+                <div className="pilot-tile__pilot-identity-inner">
                   {showName && (
-                    <div className="pilot-name">
-                      <div className="pilot-name-inner">
+                    <div className="pilot-tile__name">
+                      <div className="pilot-tile__name-inner">
                         {/* Shared with the other overlays that offer this choice; the
                             per-mode fallbacks live in lib/pilotName.js. */}
                         {pilotDisplayName(entry, pilotNameMode) || "Pilot"}
@@ -350,16 +350,16 @@ function PilotTile({
                     </div>
                   )}
 
-                  {entry.underReview && <ReviewFlag className="pilot-review-flag" />}
+                  {entry.underReview && <ReviewFlag className="pilot-tile__review-flag" />}
 
                   {namePlaces && (
-                    <span className={`ov-places ov-places--${namePlaces.direction} pilot-places`}>
+                    <span className={`ov-places ov-places--${namePlaces.direction} pilot-tile__places`}>
                       {namePlaces.display}
                     </span>
                   )}
 
                   {showHeadshot && (
-                    <div className="headshot-small">
+                    <div className="pilot-tile__headshot">
                       <HeadshotAvatar
                         mediaBase={mediaBase}
                         pilotId={entry.id}
@@ -375,15 +375,15 @@ function PilotTile({
             )}
 
             {hasTeamGroup && (
-              <div className="group-team-identity">
-                <div className="group-team-identity-inner">
+              <div className="pilot-tile__team-identity">
+                <div className="pilot-tile__team-identity-inner">
                   {showTeamText && (
-                    <div className="team-name">
-                      <div className="team-name-inner">{entry.teamName}</div>
+                    <div className="pilot-tile__team-name">
+                      <div className="pilot-tile__team-name-inner">{entry.teamName}</div>
                     </div>
                   )}
                   {showTeamLogo && (
-                    <div className="team-logo">
+                    <div className="pilot-tile__team-logo">
                       <TeamLogoAvatar
                         mediaBase={mediaBase}
                         teamId={entry.teamId || entry.id}
@@ -398,58 +398,58 @@ function PilotTile({
           </div>
         </div>
 
-        {showChannel && <div className="channel">{`CH ${channelLabel}`}</div>}
+        {showChannel && <div className="pilot-tile__channel">{`CH ${channelLabel}`}</div>}
         {showSparkline && (
-          <div className="sparkline">
+          <div className="pilot-tile__sparkline">
             <Sparkline laps={entry.sparkLaps || entry.laps} />
           </div>
         )}
         <CalloutStack callouts={entry.callouts} />
       </div>
 
-      <div className="position-badge">
-        <div className="position-badge-inner">
+      <div className="pilot-tile__position">
+        <div className="pilot-tile__position-inner">
           {finish?.disqualified ? "DQ" : displayPosition(entry.position, onTrack)}
-          {ordinal && !finish?.disqualified && <sup className="position-badge-ordinal">{ordinal}</sup>}
+          {ordinal && !finish?.disqualified && <sup className="pilot-tile__position-ordinal">{ordinal}</sup>}
         </div>
       </div>
 
       {finish?.disqualified && (
         // A judged race's disqualification: scores nothing, so no time and no standing --
         // only the laps they did fly.
-        <div className="finish-panel finish-panel--disqualified">
-          <div className="finish-panel-title">Disqualified</div>
-          <div className="finish-panel-time">
-            <span className="finish-panel-label">{`${finish.laps} ${finish.laps === 1 ? "lap" : "laps"} flown`}</span>
+        <div className="pilot-tile__finish pilot-tile__finish--disqualified">
+          <div className="pilot-tile__finish-title">Disqualified</div>
+          <div className="pilot-tile__finish-time">
+            <span className="pilot-tile__finish-label">{`${finish.laps} ${finish.laps === 1 ? "lap" : "laps"} flown`}</span>
           </div>
         </div>
       )}
       {finish && !finish.disqualified && (
-        <div className="finish-panel">
-          <div className="finish-panel-title">
+        <div className="pilot-tile__finish">
+          <div className="pilot-tile__finish-title">
             {finish.dnf
               ? "DNF"
               : Number.isFinite(finish.place)
                 ? `Finished ${finish.place}${ordinalSuffix(finish.place)}`
                 : "Finished"}
           </div>
-          <div className="finish-panel-time">
+          <div className="pilot-tile__finish-time">
             {finish.display ? (
               <>
-                <span className="finish-panel-label">
+                <span className="pilot-tile__finish-label">
                   {`${finish.laps} ${finish.laps === 1 ? "lap" : "laps"} in`}
                 </span>
-                <span className="finish-panel-figure ov-figure">{finish.display}</span>
+                <span className="pilot-tile__finish-figure ov-figure">{finish.display}</span>
               </>
             ) : (
-              <span className="finish-panel-label">{finish.dnf ? "No laps" : `No ${finish.laps}-lap time`}</span>
+              <span className="pilot-tile__finish-label">{finish.dnf ? "No laps" : `No ${finish.laps}-lap time`}</span>
             )}
           </div>
           {standing !== null && (
-            <div className="finish-panel-standing">
-              <span className="finish-panel-place ov-figure">{`P${standing}`}</span>
+            <div className="pilot-tile__finish-standing">
+              <span className="pilot-tile__finish-place ov-figure">{`P${standing}`}</span>
               {places && (
-                <span className={`ov-places ov-places--${places.direction} finish-panel-places`}>
+                <span className={`ov-places ov-places--${places.direction} pilot-tile__finish-places`}>
                   {places.display}
                 </span>
               )}
@@ -459,8 +459,8 @@ function PilotTile({
       )}
 
       {showHeroHeadshot && (
-        <div className="headshot-large">
-          <div className="headshot-large-inner">
+        <div className="pilot-tile__hero">
+          <div className="pilot-tile__hero-inner">
             <img
               src={`${mediaBase}/media/headshot?id=${entry.headshotId || entry.id}`}
               alt={entry.name || "Pilot headshot"}
@@ -472,81 +472,81 @@ function PilotTile({
         </div>
       )}
 
-      <div className="group-telemetry">
-        <div className="group-telemetry-inner">
+      <div className="pilot-tile__telemetry">
+        <div className="pilot-tile__telemetry-inner">
           {showSectorHeat && <SectorBand entry={entry} />}
 
-          <div className="deltas">
-            {showHeadings && <div className="deltas-heading">DELTA TIMES</div>}
-            <div className="deltas-list">
+          <div className="pilot-tile__deltas">
+            {showHeadings && <div className="pilot-tile__deltas-heading">DELTA TIMES</div>}
+            <div className="pilot-tile__deltas-list">
               {!headsUp && (
                 <div
-                  className={`deltas-row deltas-row-${toneFromStatus(
+                  className={`pilot-tile__delta pilot-tile__delta--${toneFromStatus(
                     consecStatus,
                     consecDelta,
                   )}`}
                 >
-                  <span className="deltas-label">{scoringLabel(rankingMode, scoringLaps)}</span>
-                  <span className="deltas-value">
+                  <span className="pilot-tile__delta-label">{scoringLabel(rankingMode, scoringLaps)}</span>
+                  <span className="pilot-tile__delta-value">
                     {formatDeltaMs(consecDelta)}
                   </span>
                 </div>
               )}
               {!headsUp && (
-                <div className={`deltas-row deltas-row-${toneFromStatus(pbStatus, pbDelta)}`}>
-                  <span className="deltas-label">TO PB</span>
-                  <span className="deltas-value">
+                <div className={`pilot-tile__delta pilot-tile__delta--${toneFromStatus(pbStatus, pbDelta)}`}>
+                  <span className="pilot-tile__delta-label">TO PB</span>
+                  <span className="pilot-tile__delta-value">
                     {Number.isFinite(pbDelta) ? formatDeltaMs(pbDelta) : "-"}
                   </span>
                 </div>
               )}
               {headsUp && (
                 <div
-                  className={`deltas-row deltas-row-${isLeader ? "leader" : "regular"}`}
+                  className={`pilot-tile__delta pilot-tile__delta--${isLeader ? "leader" : "regular"}`}
                 >
-                  <span className="deltas-label">GAP</span>
-                  <span className="deltas-value">{gapAheadDisplay}</span>
+                  <span className="pilot-tile__delta-label">GAP</span>
+                  <span className="pilot-tile__delta-value">{gapAheadDisplay}</span>
                 </div>
               )}
               {headsUp && (
                 <div
-                  className={`deltas-row deltas-row-${isLeader ? "leader" : "regular"}`}
+                  className={`pilot-tile__delta pilot-tile__delta--${isLeader ? "leader" : "regular"}`}
                 >
-                  <span className="deltas-label">TO P1</span>
-                  <span className="deltas-value">{leaderGapDisplay}</span>
+                  <span className="pilot-tile__delta-label">TO P1</span>
+                  <span className="pilot-tile__delta-value">{leaderGapDisplay}</span>
                 </div>
               )}
             </div>
           </div>
 
-          <div className="laps">
+          <div className="pilot-tile__laps">
             {/* The counter, with a judged race's penalties beside it: laps off in red, and
                 seconds -- amber until the finish adds them. The count is already the judged
                 one; the chips say what came off. A disqualified pilot counts nothing, and
                 the panel says so, so neither shows. */}
             {!finish?.disqualified && (
-              <div className="laps-counter-line">
+              <div className="pilot-tile__lap-counter-line">
                 {lapCounterMode !== "off" && entry.lapProgress && (
                   <div
-                    className={`laps-counter${
-                      entry.lapProgress.finished ? " laps-counter-finished" : ""
-                    }${entry.awaitingStart ? " laps-counter-grid" : ""}`}
+                    className={`pilot-tile__lap-counter${
+                      entry.lapProgress.finished ? " pilot-tile__lap-counter--finished" : ""
+                    }${entry.awaitingStart ? " pilot-tile__lap-counter--grid" : ""}`}
                   >
                     {lapCounterMode === "completed" ? (
                       // Laps done rather than the lap being flown, so it reads as a count:
                       // "2 LAPS", figure first.
                       <>
-                        <span className="laps-counter-value ov-figure">
+                        <span className="pilot-tile__lap-counter-value ov-figure">
                           {entry.awaitingStart ? "–" : entry.lapProgress.completedLaps}
                         </span>
-                        <span className="laps-counter-label">
+                        <span className="pilot-tile__lap-counter-label">
                           {!entry.awaitingStart && entry.lapProgress.completedLaps === 1 ? "LAP" : "LAPS"}
                         </span>
                       </>
                     ) : (
                       <>
-                        <span className="laps-counter-label">LAP</span>
-                        <span className="laps-counter-value ov-figure">
+                        <span className="pilot-tile__lap-counter-label">LAP</span>
+                        <span className="pilot-tile__lap-counter-value ov-figure">
                           {entry.awaitingStart
                             ? "–"
                             : lapCounterMode === "lap"
@@ -558,40 +558,40 @@ function PilotTile({
                   </div>
                 )}
                 {entry.adjustments?.lapsOff > 0 && (
-                  <span className="ov-penalty laps-counter-penalty">−{entry.adjustments.lapsOff}</span>
+                  <span className="ov-penalty pilot-tile__lap-counter-penalty">−{entry.adjustments.lapsOff}</span>
                 )}
                 {entry.adjustments?.secondsAdded > 0 && (
-                  <span className="ov-penalty laps-counter-penalty">+{entry.adjustments.secondsAdded}s</span>
+                  <span className="ov-penalty pilot-tile__lap-counter-penalty">+{entry.adjustments.secondsAdded}s</span>
                 )}
                 {entry.adjustments?.secondsPending > 0 && (
-                  <span className="ov-penalty ov-penalty--pending laps-counter-penalty">
+                  <span className="ov-penalty ov-penalty--pending pilot-tile__lap-counter-penalty">
                     +{entry.adjustments.secondsPending}s
                   </span>
                 )}
               </div>
             )}
-            {showHeadings && <div className="laps-heading">LAP TIMES</div>}
-            <div className="laps-list">
+            {showHeadings && <div className="pilot-tile__laps-heading">LAP TIMES</div>}
+            <div className="pilot-tile__lap-list">
               {entry.laps.length ? (
                 entry.laps.map((lap, idx) => {
                   const lapState = lap.pending ? "pending" : lap.struck ? "struck" : LAP_ROW_STATES[lap.status] || "regular";
-                  const lapTimeClass = `laps-time ov-figure${
-                    lap.pending ? " laps-time-placeholder" : ""
+                  const lapTimeClass = `pilot-tile__lap-time ov-figure${
+                    lap.pending ? " pilot-tile__lap-time--placeholder" : ""
                   }`;
                   return (
                     <div
                       key={`${entry.id}-lap-${idx}`}
-                      className={`laps-row laps-row-${lapState}`}
+                      className={`pilot-tile__lap pilot-tile__lap--${lapState}`}
                     >
-                      <span className="laps-index">{lap.label}</span>
+                      <span className="pilot-tile__lap-index">{lap.label}</span>
                       <span className={lapTimeClass}>{lap.timeDisplay}</span>
                     </div>
                   );
                 })
               ) : (
-                <div className="laps-row laps-row-pending">
-                  <span className="laps-index laps-index-empty">1</span>
-                  <span className="laps-time laps-time-placeholder">
+                <div className="pilot-tile__lap pilot-tile__lap--pending">
+                  <span className="pilot-tile__lap-index pilot-tile__lap-index--empty">1</span>
+                  <span className="pilot-tile__lap-time pilot-tile__lap-time--placeholder">
                     Waiting...
                   </span>
                 </div>
@@ -861,8 +861,8 @@ export default function PilotGridWidget({
       className={`overlay-widget overlay-widget--pilot-grid pilot-grid pilot-grid--${gridKey} ${className}`.trim()}
       style={reserveHeader ? { "--header-h": "162px" } : undefined}
     >
-      <div className="overlay-body">
-        <div className="overlay-grid">
+      <div className="pilot-grid__body">
+        <div className="pilot-grid__tiles">
           {/* An empty cell gets the event's mark rather than a hole in the grid. The tile
               keeps its border so the grid still reads as a grid; the mark is small and
               faded so the cell reads as "nobody here", not as a tile competing with the
@@ -896,7 +896,7 @@ export default function PilotGridWidget({
         </div>
         {/* Reserved space beside (2x2) or below (3x2) the grid. Empty for now; the
             video behind it is blank in both layouts, so it costs nothing to hold. */}
-        <div className="overlay-panel" />
+        <div className="pilot-grid__panel" />
       </div>
     </div>
   );

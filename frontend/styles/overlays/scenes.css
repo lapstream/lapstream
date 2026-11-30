@@ -318,7 +318,7 @@
 
    The column right of the 2x2 tiles, from the header band to the foot of the tiles,
    measured from the cell tokens so it can't drift from them. It shares its box with the
-   grid widget's empty `.overlay-panel`, which a scene has no way to put children in.
+   grid widget's empty `.pilot-grid__panel`, which a scene has no way to put children in.
    -------------------------------------------------------------------------- */
 .overlay-rail {
   position: absolute;

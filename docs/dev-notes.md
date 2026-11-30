@@ -443,7 +443,7 @@ Both need the app running; `test:e2e` starts one only if none is. A fresh clone 
   does (a race clock, the track markers).
 - **Open a fixture-fed overlay with `openOnFrame()`**, which waits for the frame before the
   ready selector (`waitForFrame()`). A widget mounts on a placeholder that matches the same
-  selectors (`.lineup-card`, `.pilot-name-inner`), so waiting on a selector alone measures the
+  selectors (`.lineup-card`, `.pilot-tile__name-inner`), so waiting on a selector alone measures the
   placeholder whenever the frame lands late, which on the dev server under load it does.
 
 - **The tests assert geometry, not pixels** — edges line up, rows are consecutive, nothing
