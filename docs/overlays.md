@@ -264,6 +264,13 @@ transparent or pale row there would show the video under the shoulders.
 
 - Tokens live in `styles/overlays/tokens.css`; per-widget CSS in `styles/overlays/widgets/`.
   Overlay stylesheets are user-editable.
+- **Three kinds of variable**, each in one place. *Theme* tokens are what a theme sets: the
+  ground and panel, text, accent, positive, warning, danger, the result, channel and
+  pace-group colours, the font and the keyline width (0 for none). *Derived* tokens, the
+  second tier of `tokens.css`, are built from those or the same for every theme, and a theme
+  leaves them alone. A widget's own layout variables (`--lineup-*`, `--timing-column-*`) are
+  declared on its root, in its own file. A widget names a theme or derived token directly,
+  never a second name for one.
 - **Names are written out in full**, for the organiser editing a sheet: `--canvas-width`,
   `--overlay-font-size-x-large`, `.pilot-tile__lap-counter`, never `-w`, `-bg`, `-pad` or
   `xl`. One prefix, `overlay-`, for tokens, shared classes and the scene's structure; each

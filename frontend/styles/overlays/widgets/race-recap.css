@@ -153,9 +153,9 @@
   border-radius: 3px;
   /* The show's accent, as the lineup boards' "P12 Overall", so the between-heats boards
      label alike. Not the team colour, which changed the badge's hue every heat. The window
-     marks below stay white: amber is unreadable on the personal-best green. Dark text on
-     the amber is 10.2:1. */
-  background: var(--frame-color);
+     marks below stay white: the accent is unreadable on the personal-best green. Dark text
+     on it is 10.2:1. */
+  background: var(--overlay-accent);
   color: var(--overlay-text-on-light);
   font-size: var(--overlay-font-size-small);
   font-weight: var(--overlay-font-weight-bold);

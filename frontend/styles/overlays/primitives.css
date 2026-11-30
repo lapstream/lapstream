@@ -16,12 +16,6 @@
   color: var(--overlay-text-muted);
 }
 
-/* For a label heading a whole panel rather than a column. */
-.overlay-eyebrow--large {
-  font-size: var(--overlay-font-size-small);
-  letter-spacing: var(--overlay-tracking-wide);
-}
-
 /* The widget's accent instead of muted: on a stat card the label is the card's identity. */
 .overlay-eyebrow--accent {
   color: var(--stat-accent, var(--overlay-text));

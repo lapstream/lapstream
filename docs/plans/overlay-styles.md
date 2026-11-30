@@ -107,22 +107,29 @@ is why phase 5 moves them into CSS.
    under `pilot-tile__` and `pilot-grid__`. Kept: whole-word block names that differ from
    their file (`recap`, `lineup`, `team-board`), the grid names `2x2` and `3x2`, `-rgb`
    (retired in phase 4), and design words such as eyebrow, rung and plinth.
-3. **Structure.** Three kinds of variable, each in one place:
-   - *Theme tokens*, about 20, the only ones a theme sets: ground, surface, text, accent,
-     positive, warning, danger, the three result colours, the channel colours, font, display
-     font, radius, border width, keyline width.
-   - *Derived tokens*, in `tokens.css`, never set by a theme.
+3. **Structure.** *Done.* Three kinds of variable, each in one place:
+   - *Theme tokens*, the only ones a theme sets: ground, panel, text, accent, positive,
+     warning, danger, the three result colours, the channel and pace-group colours, font,
+     keyline width.
+   - *Derived tokens*, the second tier of `tokens.css`, never set by a theme.
    - *Widget variables*, declared on the widget's root in its own file.
 
-   Delete the alias block; widgets name theme or derived tokens. Make the panel opt-in
-   (`.overlay-panel`, on the widgets that want one) and drop the exclusion list. Put every literal
-   colour in the widget files behind a token. Add `--overlay-accent` and the keyline width.
-   Delete rules nothing uses (`.overlay-eyebrow--large` has no markup).
+   The alias block is gone; widgets name theme or derived tokens. The panel is opt-in
+   (`.overlay-panel`) and the exclusion list is gone. `--overlay-accent`,
+   `--overlay-keyline-width` and `--overlay-danger` are theme tokens. Moved to phase 4,
+   because each changes pixels: the literal colours in the widget files, which are mostly
+   near-duplicate white alphas and shadows better merged than named one by one; merging
+   `--overlay-ok` and `--overlay-warn` into positive and warning, whose values differ; and a
+   radius token, since the radii run from 2 to 14px. A display font comes with the first
+   theme that sets one (phase 6).
 4. **Derivation.** Surfaces 2–4, borders, hairlines, muted and dim text, and the composite
    skin's alphas from the theme tokens with `color-mix()`, which also retires
-   `--overlay-surface-1-rgb`. Build the light theme alongside, as the test. Re-baseline the golden
-   images once, in a commit of their own. Add a test that every shipped theme's text clears
-   4.5:1 on its surfaces.
+   `--overlay-surface-1-rgb`. The widget files' literal colours (white alphas, near-black
+   marker fills, shadows) behind derived tokens, merging the near-duplicates; the health
+   colours into positive and warning; the radii onto a small scale from a theme radius.
+   Build the light theme alongside, as the test: it shows which literals break. Re-baseline
+   the golden images once, in a commit of their own. Add a test that every shipped theme's
+   text clears 4.5:1 on its surfaces.
 5. **Theming outside the CSS.** The server publishes a channel's key and the overlays draw
    `--overlay-channel-<key>`, which ends the hex list kept in step between `channelColor.js` and
    `tokens.css`. `readableAccent()` adjusts against the theme's ground instead of navy. The

@@ -7,14 +7,12 @@
 /* The reserved space, on `.overlay-root` so every scene can measure against it. Nothing
    subtracts a reserve automatically: each scene subtracts what it spreads across the band. */
 .overlay-root {
-  /* The keyline, inset from the edge: flush, it reads as the edge of the video. */
+  /* The keyline, inset from the edge: flush, it reads as the edge of the video. Its colour
+     and width are the theme's (tokens.css). */
   --frame-inset: 6px;
-  --frame-border: 4px;
-  /* The show's accent: the keyline and the accents beside the title. */
-  --frame-color: #fcb026;
 
   /* What scene content must clear to stay off the keyline. */
-  --frame-padding: calc(var(--frame-inset) + var(--frame-border));
+  --frame-padding: calc(var(--frame-inset) + var(--overlay-keyline-width));
 
   /* The title block's band: the pilot grids' header, so every scene puts it in one place. */
   --brand-height: var(--header-height);
@@ -44,7 +42,7 @@
 .scene-frame {
   position: absolute;
   inset: var(--frame-inset);
-  border: var(--frame-border) solid var(--frame-color);
+  border: var(--overlay-keyline-width) solid var(--overlay-accent);
   border-radius: 2px;
   pointer-events: none;
   z-index: 30;

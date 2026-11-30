@@ -264,7 +264,7 @@
   border-radius: 3px;
   /* The show's accent, as the keyline. Not green: green means a personal best, and a place
      gained. Dark text on it is 10.2:1. */
-  background: var(--frame-color);
+  background: var(--overlay-accent);
   color: var(--overlay-text-on-light);
 }
 

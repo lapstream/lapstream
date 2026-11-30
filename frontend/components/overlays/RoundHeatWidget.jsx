@@ -19,9 +19,9 @@ import { useRace } from "./RaceDataProvider";
 //
 // IN NO SCENE, ON PURPOSE. It is registered (the gallery, /overlay/solo/round-heat) so it is
 // ready for a layout that needs it; the title block already names the round and heat. To put
-// it in the pilot grid's strip: `.overlay-strip` is a three-track grid whose widths, gaps and
-// insets total 1920 exactly, so a fourth slot has to be taken out of the other three by
-// retuning `--strip-medium` / `--strip-small` in scenes.css.
+// it in the pilot grid's strip: `.overlay-strip`'s tracks, gaps and insets total 1920
+// exactly, so a third slot has to be taken out of the other two by retuning `--strip-large`
+// / `--strip-small` in scenes.css.
 //
 // BOTH VALUES COME STRAIGHT FROM THE TIMING FEED, not the database program. `round` is
 // `Race.RoundOrderNumber` and `information` is `Race.Information`, so this card describes
