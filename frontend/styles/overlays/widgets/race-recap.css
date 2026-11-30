@@ -399,15 +399,15 @@
   width: 42px;
   height: 42px;
   border-radius: 9999px;
-  background: var(--position-default-background);
-  color: var(--position-default-text);
+  background: var(--overlay-position-background);
+  color: var(--overlay-text);
   font-size: var(--overlay-font-size-x-large);
   font-weight: var(--overlay-font-weight-bold);
 }
 
 .recap-row__position--1 {
-  background: var(--position-leader-background);
-  color: var(--position-leader-text);
+  background: var(--overlay-position-leader-background);
+  color: var(--overlay-text);
 }
 
 /* The board's one circular headshot: a row badge, not a cutout. */
@@ -559,14 +559,14 @@
 
 /* The event record, in the violet every graphic gives it: the heat map's one exception. */
 .recap-lap--record {
-  background: var(--lap-time-record-background);
-  color: var(--lap-time-record-text);
+  background: var(--overlay-record-background);
+  color: var(--overlay-record-text);
 }
 
 /* A lap a judged race's penalty says doesn't count: still shown, crossed through. */
 .recap-lap--struck {
-  background: var(--lap-time-pending-background);
-  color: var(--lap-time-pending-text);
+  background: var(--overlay-surface-3);
+  color: var(--overlay-text-dim);
   text-decoration: line-through;
 }
 

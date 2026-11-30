@@ -16,7 +16,7 @@
      foot is the sponsor row's. */
   --leaderboard-gutter: 56px;
   padding: 0 var(--leaderboard-gutter) calc(20px + var(--scene-sponsor-reserve, 0px));
-  color: var(--leaderboard-text);
+  color: var(--overlay-text);
   font-family: var(--overlay-font);
   font-variant-numeric: tabular-nums;
   overflow: hidden;
@@ -55,8 +55,8 @@
   position: relative;
   z-index: 1;
   min-width: 0;
-  background: var(--leaderboard-card);
-  border: 1px solid var(--leaderboard-border);
+  background: var(--overlay-surface-data);
+  border: 1px solid var(--overlay-border);
   border-radius: 8px;
   padding: 8px 14px 10px;
   overflow: hidden;
@@ -132,14 +132,14 @@
   width: 100%;
   border-collapse: collapse;
   font-size: var(--overlay-font-size-base);
-  color: var(--leaderboard-text);
+  color: var(--overlay-text);
 }
 
 /* Column headers: `.overlay-eyebrow` type at 14px, which reads on a phone stream. */
 .leaderboard-table thead {
   font-size: var(--overlay-font-size-medium);
-  background: var(--leaderboard-header);
-  color: var(--leaderboard-muted);
+  background: var(--overlay-surface-2);
+  color: var(--overlay-text-muted);
 }
 
 /* 4px vertical padding, so the 42px avatar sets a 50px row: the timing tower's, so the two
@@ -177,11 +177,11 @@
 }
 
 .leaderboard-column-logo {
-  width: var(--leaderboard-logo-size);
+  width: var(--overlay-avatar-maximum-size);
 }
 
 .leaderboard-column-headshot {
-  width: var(--leaderboard-headshot-size);
+  width: var(--overlay-avatar-maximum-size);
 }
 
 .leaderboard-callsign {

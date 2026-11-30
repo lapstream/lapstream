@@ -166,7 +166,7 @@
 
 /* The tower's type. Its `font: inherit` reset is in widgets/timing-tower.css. */
 .overlay-widget--timing-tower {
-  color: var(--timing-text);
+  color: var(--overlay-text);
   font-family: var(--overlay-font);
   line-height: 1.5;
 }

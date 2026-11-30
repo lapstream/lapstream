@@ -203,15 +203,15 @@
   width: 42px;
   height: 42px;
   border-radius: 9999px;
-  background: var(--position-default-background);
-  color: var(--position-default-text);
+  background: var(--overlay-position-background);
+  color: var(--overlay-text);
   font-weight: var(--overlay-font-weight-bold);
   line-height: 1;
 }
 
 .pilot-tile--position-1 .pilot-tile__position {
-  background: var(--position-leader-background);
-  color: var(--position-leader-text);
+  background: var(--overlay-position-leader-background);
+  color: var(--overlay-text);
 }
 
 .pilot-tile__position-inner {
@@ -337,7 +337,7 @@
 }
 
 .pilot-tile__sparkline-svg {
-  color: var(--sparkline-color);
+  color: var(--overlay-sparkline);
 }
 
 .pilot-tile__sparkline-line {
@@ -356,10 +356,10 @@
   align-items: center;
   gap: 7px;
   border-radius: 9999px;
-  background: var(--trap-background);
+  background: var(--overlay-surface-2);
   padding: 4px 10px;
   font-size: var(--overlay-font-size-tiny);
-  color: var(--trap-text);
+  color: var(--overlay-text);
 }
 
 .pilot-tile__trap-label {
@@ -367,11 +367,11 @@
 }
 
 .pilot-tile__trap-divider {
-  color: var(--trap-divider);
+  color: var(--overlay-text-muted);
 }
 
 .pilot-tile__trap-value {
-  color: var(--trap-text);
+  color: var(--overlay-text);
 }
 
 .pilot-tile__sectors {
@@ -390,7 +390,7 @@
 
 .pilot-tile__sectors-heading {
   border-radius: 9999px;
-  background: var(--heading-background);
+  background: var(--overlay-heading-background);
   padding: 4px 10px;
   font-size: var(--overlay-font-size-micro);
   letter-spacing: var(--overlay-tracking-wide);
@@ -472,11 +472,11 @@
   width: fit-content;
   align-self: flex-end;
   border-radius: 9999px;
-  background: var(--heading-background);
+  background: var(--overlay-heading-background);
   padding: 4px 10px;
   font-size: var(--overlay-font-size-micro);
   letter-spacing: var(--overlay-tracking-wide);
-  color: var(--heading-text);
+  color: var(--overlay-heading-text);
   white-space: nowrap;
 }
 
@@ -492,7 +492,7 @@
   justify-content: space-between;
   gap: 7px;
   border-radius: 9999px;
-  background: var(--delta-background);
+  background: var(--overlay-surface-2);
   padding: 4px 4px;
   width: 100%;
 }
@@ -502,7 +502,7 @@
   padding-left: 7px;
   font-size: var(--overlay-font-size-medium);
   letter-spacing: var(--overlay-tracking-wide);
-  color: var(--delta-label-text);
+  color: var(--overlay-text);
   white-space: nowrap;
 }
 
@@ -518,18 +518,18 @@
 }
 
 .pilot-tile__delta--record .pilot-tile__delta-value {
-  background: var(--delta-record-background);
-  color: var(--delta-record-text);
+  background: var(--overlay-record-background);
+  color: var(--overlay-record-text);
 }
 
 .pilot-tile__delta--regular .pilot-tile__delta-value {
-  background: var(--delta-regular-time-background);
-  color: var(--delta-regular-time-text);
+  background: var(--overlay-regular-background);
+  color: var(--overlay-regular-text);
 }
 
 .pilot-tile__delta--leader .pilot-tile__delta-value {
-  background: var(--delta-leader-background);
-  color: var(--delta-leader-text);
+  background: var(--overlay-personal-best-background);
+  color: var(--overlay-personal-best-text);
 }
 
 .pilot-tile__laps {
@@ -547,11 +547,11 @@
   width: fit-content;
   align-self: flex-end;
   border-radius: 9999px;
-  background: var(--heading-background);
+  background: var(--overlay-heading-background);
   padding: 4px 10px;
   font-size: var(--overlay-font-size-micro);
   letter-spacing: var(--overlay-tracking-wide);
-  color: var(--heading-text);
+  color: var(--overlay-heading-text);
   white-space: nowrap;
 }
 
@@ -573,7 +573,7 @@
   align-items: baseline;
   gap: 5px;
   border-radius: 9999px;
-  background: var(--heading-background);
+  background: var(--overlay-heading-background);
   padding: 3px 10px;
   white-space: nowrap;
 }
@@ -581,7 +581,7 @@
 .pilot-tile__lap-counter-label {
   font-size: var(--overlay-font-size-micro);
   letter-spacing: var(--overlay-tracking-wide);
-  color: var(--heading-text);
+  color: var(--overlay-heading-text);
 }
 
 .pilot-tile__lap-counter-value {
@@ -622,12 +622,12 @@
   gap: 4px;
   border-radius: 9999px;
   padding: 1px 4px;
-  background: var(--lap-row-background);
+  background: var(--overlay-surface-2);
   width: 100%;
 }
 
 .pilot-tile__lap--pending {
-  background: var(--lap-row-background);
+  background: var(--overlay-surface-2);
 }
 
 .pilot-tile__lap-index {
@@ -638,25 +638,25 @@
   height: 21px;
   border-radius: 9999px;
   font-size: var(--overlay-font-size-micro);
-  color: var(--lap-index-text);
-  background: var(--lap-index-background);
+  color: var(--overlay-text);
+  background: transparent;
 }
 
 .pilot-tile__lap--regular .pilot-tile__lap-index,
 .pilot-tile__lap--personal-best .pilot-tile__lap-index,
 .pilot-tile__lap--record .pilot-tile__lap-index {
-  background: var(--lap-index-background);
-  color: var(--lap-index-text);
+  background: transparent;
+  color: var(--overlay-text);
 }
 
 .pilot-tile__lap--pending .pilot-tile__lap-index {
-  background: var(--lap-empty-background);
-  color: var(--lap-index-text);
+  background: var(--overlay-empty-background);
+  color: var(--overlay-text);
 }
 
 .pilot-tile__lap-index--empty {
-  background: var(--lap-empty-background);
-  color: var(--lap-index-text);
+  background: var(--overlay-empty-background);
+  color: var(--overlay-text);
 }
 
 .pilot-tile__lap-time {
@@ -670,35 +670,35 @@
   /* The deltas' weight: at `.overlay-figure`'s 400 the lap times read as lesser figures. */
   font-weight: var(--overlay-font-weight-label);
   border-radius: 9999px;
-  background: var(--lap-time-regular-background);
-  color: var(--lap-time-regular-text);
+  background: var(--overlay-regular-background);
+  color: var(--overlay-regular-text);
 }
 
 .pilot-tile__lap--record .pilot-tile__lap-time {
-  background: var(--lap-time-record-background);
-  color: var(--lap-time-record-text);
+  background: var(--overlay-record-background);
+  color: var(--overlay-record-text);
 }
 
 .pilot-tile__lap--personal-best .pilot-tile__lap-time {
-  background: var(--lap-time-personal-best-background);
-  color: var(--lap-time-personal-best-text);
+  background: var(--overlay-personal-best-background);
+  color: var(--overlay-personal-best-text);
 }
 
 .pilot-tile__lap--pending .pilot-tile__lap-time {
-  background: var(--lap-time-pending-background);
-  color: var(--lap-time-pending-text);
+  background: var(--overlay-surface-3);
+  color: var(--overlay-text-dim);
 }
 
 /* A lap a judged race's penalty says doesn't count: still shown, crossed through. */
 .pilot-tile__lap--struck .pilot-tile__lap-time {
-  background: var(--lap-time-pending-background);
-  color: var(--lap-time-pending-text);
+  background: var(--overlay-surface-3);
+  color: var(--overlay-text-dim);
   text-decoration: line-through;
 }
 
 .pilot-tile__lap-time--placeholder {
-  background: var(--lap-time-pending-background);
-  color: var(--lap-time-pending-text);
+  background: var(--overlay-surface-3);
+  color: var(--overlay-text-dim);
 }
 
 }

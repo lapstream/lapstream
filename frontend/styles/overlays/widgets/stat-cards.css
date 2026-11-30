@@ -7,7 +7,8 @@
    in the largest type, then the figure. Only the accent and the footer differ. Sized by
    content: there is nothing in them to fill a slot with. */
 .stat-card {
-  --stat-accent: var(--stat-record-accent);
+  /* Gold for a record, red for a battle; 4.5:1, because the accent carries the figure. */
+  --stat-accent: var(--overlay-channel-yellow);
   display: inline-flex;
   flex-direction: column;
   gap: 6px;
@@ -18,7 +19,7 @@
   padding: 12px 15px 13px;
   /* The card's hue: what tells a record card from a battle card across a room. */
   border-top: 3px solid var(--stat-accent);
-  background: var(--stat-card-background);
+  background: var(--overlay-surface-translucent);
   color: var(--overlay-text);
   font-variant-numeric: tabular-nums;
   user-select: none;
@@ -80,7 +81,7 @@
 
 /* ----- Battle ------------------------------------------------------------ */
 .stat-card--battle {
-  --stat-accent: var(--stat-battle-accent);
+  --stat-accent: var(--overlay-channel-red);
 }
 
 /* Fills as the gap closes, so a full bar means a fight about to happen. */
@@ -89,7 +90,7 @@
   flex: 1 1 auto;
   height: 8px;
   min-width: 84px;
-  background: var(--stat-card-track);
+  background: var(--overlay-meter-track);
   overflow: hidden;
 }
 

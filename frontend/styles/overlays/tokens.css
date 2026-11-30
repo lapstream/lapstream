@@ -146,99 +146,28 @@
   --overlay-consistency-band-9: #8bc482;
   --overlay-consistency-band-10: #65c19f;
 
-  /* A stat card's hue is its identity: a record is always gold, a fight always red. They
-     clear 4.5:1, because the accent carries the number itself. */
-  --stat-record-accent: var(--overlay-channel-yellow);
-  --stat-battle-accent: var(--overlay-channel-red);
-  /* The cards' own surface, the same on every scene: they are one graphic wherever they
-     land, so they can't take `--overlay-surface-1`, which the composite skin changes. */
-  --stat-card-background: rgb(var(--overlay-surface-1-rgb) / 0.78);
-  --stat-card-track: rgba(255, 255, 255, 0.14);
-}
+  /* The panel's colour, translucent: the stat cards' surface on every scene, and every
+     panel's on a composite one. */
+  --overlay-surface-translucent: rgb(var(--overlay-surface-1-rgb) / 0.78);
 
-/* ==========================================================================
-   ALIASES
+  /* ----- Marks -----------------------------------------------------------
+     Colours with one job, used by one or two graphics. */
+  --overlay-position-background: #334155;          /* a place badge */
+  --overlay-position-leader-background: #059669;   /* ...and the leader's */
+  --overlay-timing-tower-leader-background: #7f1d1d;
+  --overlay-heading-background: rgba(255, 255, 255, 0.6);   /* the pilot tile's label pills */
+  --overlay-heading-text: rgba(0, 0, 0, 0.8);
+  --overlay-empty-background: #555b60;             /* a lap not flown yet */
+  --overlay-sparkline: rgba(255, 255, 255, 0.8);
+  --overlay-meter-track: rgba(255, 255, 255, 0.14);  /* the battle card's bar, unfilled */
 
-   Widget-facing names for the core scale above.
-   ========================================================================== */
-:root,
-.overlay-root {
-  /* Pilot grid and recap: position badges, label pills, the sparkline */
-  --heading-background: rgba(255, 255, 255, 0.6);
-  --heading-text: rgba(0, 0, 0, 0.8);
-  --position-default-background: #334155;
-  --position-default-text: var(--overlay-text);
-  --position-leader-background: #059669;
-  --position-leader-text: var(--overlay-text);
-  --sparkline-color: rgba(255, 255, 255, 0.8);
+  /* A pace card's sector strip: an ordinary split, an event record, none yet. A personal
+     best is --overlay-positive. */
+  --overlay-sector-regular: rgba(255, 255, 255, 0.3);
+  --overlay-sector-record: #a855f7;
+  --overlay-sector-empty: #475569;
 
-  /* Pilot grid: deltas and lap times */
-  --delta-background: var(--overlay-surface-2);
-  --delta-label-text: var(--overlay-text);
-  --delta-record-background: var(--overlay-record-background);
-  --delta-record-text: var(--overlay-record-text);
-  --delta-regular-time-background: var(--overlay-regular-background);
-  --delta-regular-time-text: var(--overlay-regular-text);
-  --delta-leader-background: var(--overlay-personal-best-background);
-  --delta-leader-text: var(--overlay-personal-best-text);
-
-  --lap-empty-background: #555b60;
-  --lap-index-background: transparent;
-  --lap-index-text: var(--overlay-text);
-  --lap-row-background: var(--overlay-surface-2);
-  --lap-time-pending-background: var(--overlay-surface-3);
-  --lap-time-pending-text: var(--overlay-text-dim);
-  --lap-time-personal-best-background: var(--overlay-personal-best-background);
-  --lap-time-personal-best-text: var(--overlay-personal-best-text);
-  --lap-time-record-background: var(--overlay-record-background);
-  --lap-time-record-text: var(--overlay-record-text);
-  --lap-time-regular-background: var(--overlay-regular-background);
-  --lap-time-regular-text: var(--overlay-regular-text);
-
-  /* Trap chips */
-  --trap-background: var(--overlay-surface-2);
-  --trap-divider: var(--overlay-text-muted);
-  --trap-text: var(--overlay-text);
-
-  /* Timing tower */
-  --timing-header-background: var(--overlay-surface-2);
-  --timing-surface: var(--overlay-surface-data);
-  --timing-leader-background: #7f1d1d;
-  --timing-text: var(--overlay-text);
-  --timing-muted: var(--overlay-text-muted);
-  --timing-border: var(--overlay-border);
-  /* The tower's width with every column shown, for a mount with no slot to take one from. */
-  --timing-tower-natural-width: 546px;
-
-  /* Pace cards */
-  --pace-card: var(--overlay-surface-1);
-  --pacecard-panel: var(--overlay-surface-2);
-  --pacecard-border: var(--overlay-border);
-  --pacecard-muted: var(--overlay-text-muted);
-  --pacecard-text: var(--overlay-text);
-  --pacecard-shadow: 0 20px 60px rgba(0, 0, 0, 0.45);
-  --pacecard-positive: var(--overlay-positive);
-  --pacecard-negative: var(--overlay-warning);
-  --pacecard-placeholder: var(--overlay-text-dim);
-  --pace-card-sector-regular: rgba(255, 255, 255, 0.3);
-  --pace-card-sector-event: #a855f7;
-  --pace-card-sector-personal: var(--overlay-positive);
-  --pace-card-sector-placeholder: #475569;
-  --pacecard-accent: transparent;
-
-  /* Leaderboard */
-  --leaderboard-card: var(--overlay-surface-data);
-  --leaderboard-header: var(--overlay-surface-2);
-  --leaderboard-border: var(--overlay-border);
-  --leaderboard-text: var(--overlay-text);
-  --leaderboard-muted: var(--overlay-text-muted);
-  /* Column widths: an avatar at the cap. */
-  --leaderboard-logo-size: 42px;
-  --leaderboard-headshot-size: 42px;
-
-  /* Normalized debug readout */
-  --debug-background: var(--overlay-surface-0);
-  --debug-panel: var(--overlay-surface-2);
+  --overlay-card-shadow: 0 20px 60px rgba(0, 0, 0, 0.45);
 }
 
 /* ==========================================================================
@@ -252,7 +181,7 @@
    costs a GPU pass per panel per frame in OBS.
    ========================================================================== */
 .overlay-root--composite {
-  --overlay-surface-1: rgb(var(--overlay-surface-1-rgb) / 0.78);
+  --overlay-surface-1: var(--overlay-surface-translucent);
   /* At 0.92 the table looked like a slab laid over the footage. */
   --overlay-surface-data: rgb(var(--overlay-surface-1-rgb) / 0.86);
   --overlay-border: rgba(255, 255, 255, 0.12);

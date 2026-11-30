@@ -112,7 +112,7 @@ function PilotCard({
           />
         </div>
       )}
-      <div className="pace-card" style={{ "--pacecard-accent": borderColor }}>
+      <div className="pace-card" style={{ "--pace-card-accent": borderColor }}>
         <div className="pace-card__header">
           <div className="pace-card__position">
             {displayPosition(entry.position, entry.hasProgress)}

@@ -26,19 +26,22 @@
 }
 
 .pace-card {
+  /* The team's colour, set per card by PaceCardsWidget.jsx. */
+  --pace-card-accent: transparent;
+
   width: 100%;
-  background: var(--pace-card);
-  color: var(--pacecard-text);
-  border: 1px solid var(--pacecard-border);
+  background: var(--overlay-surface-1);
+  color: var(--overlay-text);
+  border: 1px solid var(--overlay-border);
   border-radius: 7px;
   overflow: hidden;
-  box-shadow: var(--pacecard-shadow);
+  box-shadow: var(--overlay-card-shadow);
 }
 
 .pace-card__header {
   display: flex;
   align-items: stretch;
-  border-bottom: var(--pace-accent-rule) solid var(--pacecard-accent);
+  border-bottom: var(--pace-accent-rule) solid var(--pace-card-accent);
 }
 
 .pace-card__position {
@@ -117,23 +120,23 @@
 }
 
 .pace-card__places--up {
-  color: var(--pacecard-positive);
+  color: var(--overlay-positive);
 }
 
 .pace-card__places--down {
-  color: var(--pacecard-negative);
+  color: var(--overlay-warning);
 }
 
 /* "NEW": arrived on the board this heat. Green like a gain; tracked wide as a word among
    figures. */
 .pace-card__places--new {
-  color: var(--pacecard-positive);
+  color: var(--overlay-positive);
   letter-spacing: var(--overlay-tracking-wide);
 }
 
 .pace-card__team {
   font-size: var(--overlay-font-size-tiny);
-  color: var(--pacecard-muted);
+  color: var(--overlay-text-muted);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -147,7 +150,7 @@
   grid-template-columns: repeat(3, 1fr);
   gap: 14px;
   padding: 10px 21px 12px;
-  background: var(--pacecard-panel);
+  background: var(--overlay-surface-2);
 }
 
 .pace-card-metric {
@@ -161,7 +164,7 @@
   /* `.overlay-eyebrow` type at 14px: it names the figure under it. */
   font-size: var(--overlay-font-size-medium);
   margin-bottom: 6px;
-  color: var(--pacecard-muted);
+  color: var(--overlay-text-muted);
 }
 
 .pace-card-metric__value {
@@ -174,16 +177,16 @@
 /* At or inside their best: the only coloured figure. Slower than a PB is most of the field
    most of the time, and colouring that would be a warning everywhere. */
 .pace-card-metric--best .pace-card-metric__value {
-  color: var(--pacecard-positive);
+  color: var(--overlay-positive);
 }
 
 .pace-card-metric--regular .pace-card-metric__value {
-  color: var(--pacecard-text);
+  color: var(--overlay-text);
 }
 
 /* No PB to measure against yet: a pilot's first heat. */
 .pace-card-metric--empty .pace-card-metric__value {
-  color: var(--pacecard-placeholder);
+  color: var(--overlay-text-dim);
 }
 
 /* A crowded row: three 22px lap times don't fit in ~300px. Keyed on the card's width,
@@ -213,7 +216,7 @@
   padding: 7px 7px 6px;
   font-size: var(--overlay-font-size-medium);
   font-weight: var(--overlay-font-weight-label);
-  border-bottom: 8px solid var(--pace-card-sector-regular);
+  border-bottom: 8px solid var(--overlay-sector-regular);
 }
 
 /* Past SECTOR_PILL_LIMIT sectors: a narrow cell per sector, label only, then the freshest
@@ -245,22 +248,22 @@
 }
 
 .pace-card-sector--event {
-  border-color: var(--pace-card-sector-event);
+  border-color: var(--overlay-sector-record);
   color: #e9d5ff;
 }
 
 .pace-card-sector--personal {
-  border-color: var(--pace-card-sector-personal);
+  border-color: var(--overlay-positive);
   color: #d1fae5;
 }
 
 .pace-card-sector--regular {
-  border-color: var(--pace-card-sector-regular);
+  border-color: var(--overlay-sector-regular);
   color: var(--overlay-text);
 }
 
 .pace-card-sector--placeholder {
-  border-color: var(--pace-card-sector-placeholder);
+  border-color: var(--overlay-sector-empty);
   color: var(--overlay-text-muted);
 }
 

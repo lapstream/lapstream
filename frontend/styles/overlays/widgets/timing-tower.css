@@ -17,6 +17,9 @@
 /* Fluid: fills whatever slot it is mounted in, the name column taking the slack
    (TimingTower.jsx). */
 .timing-tower {
+  /* Its width with every column shown, for a mount with no slot to size it (scenes.css). */
+  --timing-tower-natural-width: 546px;
+
   display: flex;
   flex-direction: column;
   gap: 0;
@@ -26,8 +29,8 @@
 }
 
 .timing-tower__body {
-  background: var(--timing-surface);
-  border: 1px solid var(--timing-border);
+  background: var(--overlay-surface-data);
+  border: 1px solid var(--overlay-border);
 }
 
 /* `.overlay-eyebrow` type at 14px, as the leaderboard's headers. The scoring labels are worded
@@ -36,7 +39,7 @@
 .timing-tower__gap-header {
   font-size: var(--overlay-font-size-medium);
   padding: 4px 0;
-  background: var(--timing-header-background);
+  background: var(--overlay-surface-2);
 }
 
 .timing-tower__grid {
@@ -54,7 +57,7 @@
 .timing-tower__row {
   display: grid;
   align-items: center;
-  color: var(--timing-text);
+  color: var(--overlay-text);
   box-shadow: inset 0 -1px 0 var(--overlay-hairline);
 }
 
@@ -76,7 +79,7 @@
 }
 
 .timing-tower__position--leader {
-  background: var(--timing-leader-background);
+  background: var(--overlay-timing-tower-leader-background);
   color: var(--overlay-text);
 }
 
@@ -147,7 +150,7 @@
 .timing-tower__metric {
   font-size: var(--overlay-font-size-medium);
   text-align: right;
-  color: var(--timing-muted);
+  color: var(--overlay-text-muted);
   padding-right: 7px;
 }
 
