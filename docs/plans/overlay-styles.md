@@ -1,0 +1,129 @@
+# Overlay stylesheet: review and plan
+
+The overlays' CSS (`frontend/styles/overlays/`) reworked so an organiser with moderate CSS can
+theme it, two demo themes ship with the app, and a theme customiser can follow. Phases 1–3
+change no pixels; the golden images (`e2e/goldenImages.spec.js`) are the check that they
+didn't. Each phase is its own commit, or several.
+
+## What the review found
+
+- **Comments.** 29% of the 7,300 lines are comments: 59% of `scenes.css`, 55% of
+  `tokens.css`. About 47 are history ("used to", "the old file", "no longer"). Some are
+  wrong: `scenes.css` points at a `widgets.resets` sub-layer that no longer exists, two
+  comments on `.overlay-strip` contradict each other about the status slot, and one block
+  sits over no rule.
+- **The panel is opt-out.** `.overlay-widget > div` paints a panel on every widget; 12
+  widgets are excluded by name in a `:where()` list and two more switch it off with
+  overrides further down.
+- **Tokens.** 149 in `tokens.css`, 257 across the overlay CSS. The alias block
+  (`--pacecard-*`, `--timing-*`, `--delta-*`, `--lap-*`, `--leaderboard-*`, ...) mostly gives
+  a core token a second name used once: 63 tokens are used once, 26 twice. Widget layout
+  variables (`--lineup-*`, `--timing-col-*`) sit beside theme colours as if they were the
+  same kind of thing.
+- **A dark ground is assumed outside the tokens.** About 45 literal colours in the widget
+  files, mostly white-at-an-alpha hairlines and near-black marker fills (track bar, track
+  lanes, track map, pace cards, recap). In JS, `readableAccent()` (`lib/overlayColor.js`)
+  lightens a team colour until it reads on navy, the pilot tile falls back to a literal
+  `#7f5af0`, and channel colours arrive from the server as hex
+  (`server/services/channelColor.js`), so no stylesheet can change them.
+- **Names.** Two prefixes for one thing (`ov-`, `overlay-`); `gal-`; `trackbar` and
+  `tracklanes` against `track-bar.css` and `overlay-widget--track-bar`; `--pace-card` against
+  `--pacecard-*`; `--ov-track-*` meaning letter-spacing; `--ov-text-*` meaning a colour
+  (`-muted`) or a size (`-small`). The pilot grid uses bare global names: `.laps`, `.deltas`,
+  `.traps`, `.channel`, `.sparkline`, `.group-left`, `.position-1`. Empty and duplicate rules
+  (`.group-identity {}`, `.team-name {}`, `.team-logo` twice).
+- **The admin palette reaches the overlays.** `main.jsx` loads `globals.css` on every route,
+  so the admin's `--accent` sits on `:root` under the pilot tile's own inline `--accent`.
+- **The keyline.** `--frame-color: #fcb026` in `frame.css`, called orange, amber and gold in
+  different places. It is already the show's accent: the heat lineup's and recap's badges use
+  it too.
+
+## Decided
+
+- **Breaking old per-event sheets is fine.** No one outside this project has one. No aliases
+  for old token or class names (AGENTS.md 12); `.tabular-nums` goes too.
+- **OBS transforms don't constrain the geometry.** They take a minute to change when a scene
+  is set up; using the canvas well comes first. Tile sizes may change, with
+  `docs/overlays.md` updated to say so.
+- **The keyline stays as a theme's accent and can be switched off:** `--ov-accent` for the
+  colour, a width a theme can set to 0. With no keyline the tiles may take the margin back.
+- **Wrappers stay.** A wrapper is a hook for a theme; what limits a theme is geometry
+  repeated across elements (the 42px badge restated in the identity pill's padding).
+- **Decoration hooks come back on purpose.** The pilot tile once had empty children for
+  decoration (a flash of colour in a corner); they have gone. Proposed: `.pilot-tile::before`
+  and `::after`, which nothing uses today and no markup tidy can remove, used by the
+  green-and-gold theme and shown in the gallery, so they are seen to be in use.
+- **Two demo themes:** a green and gold one (named for its colours, not a team) and a light
+  one. The light theme is the structural test: a faint border or a white hairline that only
+  works on navy shows up there and nowhere else. See "The two themes" below.
+- **`color-mix()` is fine.** Race directors keep OBS current, and OBS 31 onwards has a
+  browser source well past Chromium 111. The guide states OBS 31 as the minimum, and an
+  overlay whose browser lacks `color-mix()` says so on screen rather than drawing wrong
+  colours (AGENTS.md 16).
+- The admin's `globals.css` and `tokens.css` are out of scope.
+
+## The two themes
+
+Reference images are Karl's own collection and stay out of the repo; only the colours are
+taken from them.
+
+**Green and gold (dark)**, from a racing car's livery rather than its team's website: a very
+dark racing green body, carbon black, champagne gold decals in angular facets, and a single
+red-orange point.
+
+- Ground near-black green (about `#0d1613`), panels racing green (about `#16261f` to
+  `#1b3a35`), raised surfaces mixed towards a muted sage (about `#46665d`).
+- Text a warm off-white, not pure white.
+- Accent champagne gold (about `#d6bc8a`): the keyline, badges, eyebrows.
+- Red-orange only where something is wrong: penalties and faults.
+- Shape: small radii and hard angles. The tile's decoration hooks draw a gold facet in a
+  corner, after the decals.
+
+**Light**, from a retro dashboard design: warm cream, deep navy and a few saturated
+mid-tones.
+
+- Ground warm grey-cream (about `#e9e6dd`), panels lighter cream (about `#f2efe8`), separated
+  by tone and soft shadow rather than borders.
+- Text deep navy (about `#1f2d55`), not black; the heaviest display weight, uppercase.
+- Accents marigold, plum, violet and coral (about `#f6ae3a`, `#b04e7f`, `#6a5aaa`, `#f26f6f`).
+  Personal-best green and record purple keep their meaning, darkened for a light ground.
+- Shape: generous radii (about 10px), no keyline by default.
+
+What the light theme already shows: marigold on cream is under 2:1, so the channel and
+pace-group colours validated on navy can't be reused. Each theme needs its own set, which
+is why phase 5 moves them into CSS.
+
+## Phases
+
+1. **Comments.** Cut the history, fix the stale and orphaned comments, keep reasoning worth
+   keeping in `docs/overlays.md` rather than the CSS. Delete the empty and duplicate rules.
+2. **Names.** One prefix: `--ov-` for tokens and `ov-` for primitives; each widget's classes
+   are BEM under its own block, named as its file is (`track-bar__`, `pilot-tile__laps`,
+   `gallery-`). `--ov-tracking-*` for letter-spacing, `--ov-size-*` for type sizes, and
+   `--pilot-accent` for the tile's colour. Selectors in the e2e specs change with them.
+3. **Structure.** Three kinds of variable, each in one place:
+   - *Theme tokens*, about 20, the only ones a theme sets: ground, surface, text, accent,
+     positive, warning, danger, the three result colours, the channel colours, font, display
+     font, radius, border width, keyline width.
+   - *Derived tokens*, in `tokens.css`, never set by a theme.
+   - *Widget variables*, declared on the widget's root in its own file.
+
+   Delete the alias block; widgets name theme or derived tokens. Make the panel opt-in
+   (`.ov-panel`, on the widgets that want one) and drop the exclusion list. Put every literal
+   colour in the widget files behind a token. Add `--ov-accent` and the keyline width.
+4. **Derivation.** Surfaces 2–4, borders, hairlines, muted and dim text, and the composite
+   skin's alphas from the theme tokens with `color-mix()`, which also retires
+   `--ov-surface-1-rgb`. Build the light theme alongside, as the test. Re-baseline the golden
+   images once, in a commit of their own. Add a test that every shipped theme's text clears
+   4.5:1 on its surfaces.
+5. **Theming outside the CSS.** The server publishes a channel's key and the overlays draw
+   `--ov-channel-<key>`, which ends the hex list kept in step between `channelColor.js` and
+   `tokens.css`. `readableAccent()` adjusts against the theme's ground instead of navy. The
+   tile's literal fallback goes.
+6. **The two demo themes**, as `overlays-<key>.css` beside the demo's other files in
+   `server/assets/`, applied to the demo event. Any font a theme uses is openly licensed and
+   ships with it (AGPL-compatible, credited per AGENTS.md 19).
+7. **Style guide:** the gallery (`/overlay/_gallery`) shows the theme tokens and the
+   decoration hooks; a guide page says how to write a theme.
+8. **Theme customiser:** a colour picker per theme token on the Overlays page, writing the
+   event's sheet through the existing override. Not designed yet; ask before building it.

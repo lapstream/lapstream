@@ -134,18 +134,12 @@ Follow-ups to the pre-alpha release on GitHub.
     triple elimination"). The published gap (`derived.throughGap`) covers it from the cut.
   - A team race calls teams or pilots depending on the context, as both are useful. Which lines name which is still to work out, when a relay event is planned. Naming
     the pilot flying needs the relay stints (see "No page sets relay stints").
-- **P3** — **An alternate overlay stylesheet**, to show a different visual style is possible.
-  The mechanism exists: an overlay URL with `?theme=<key>` loads
+- **P3** — **The overlay stylesheet: themeable, with two demo themes.** Reviewed and planned
+  in [`docs/plans/overlay-styles.md`](docs/plans/overlay-styles.md): comments, names, three
+  kinds of variable, `color-mix()` derivation, then a green-and-gold and a light theme, the
+  style guide and last a theme customiser. The mechanism exists: `?theme=<key>` loads
   `data/overlay-css/overlays-<key>.css` over the default (`OverlayCanvas.jsx`,
-  `/media/overlayCss`). Without one, it loads the active event's sheet, which the Overlays page
-  edits. Tokens must be set on `.overlay-root` (`docs/overlays.md`, "Styling"), so a second
-  style is mostly a sheet of tokens. **On hold**: two pieces of his own come
-  first. A review of the stylesheet, so an organiser with moderate CSS can find and change
-  what they need; and research into design styles different enough to show the sheet carries
-  wildly different brands. The alternate sheets follow from that research. The review is a
-  few hours' read of the current CSS, waiting for the time to do it. He expects
-  it to need changing: he is after a specific balance of complexity, flexibility and ease
-  of editing, so don't reshape the sheet before that review.
+  `/media/overlayCss`). Decisions taken; next is phase 1, the comments.
 
 ## Data model & ingest
 - **P3** — **Fitting a feed's races to slots, and a final's runs** (decided,
