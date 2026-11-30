@@ -84,8 +84,8 @@
   position: relative;
   height: 100%;
   width: 100%;
-  color: var(--overlay-text);
-  border: 2px solid var(--overlay-tile-border);
+  color: var(--ov-text);
+  border: 2px solid var(--ov-surface-0);
   padding: 0;
   overflow: hidden;
 }
@@ -134,7 +134,7 @@
   /* The height with a 42px circle in it, whether or not one is shown, or the badge
      overhangs a pill holding only a name. */
   min-height: calc(42px + var(--identity-pad) * 2);
-  background: var(--overlay-panel-bg);
+  background: var(--ov-surface-2);
   border-radius: 9999px;
 }
 
@@ -241,7 +241,7 @@
   padding: 10px 22px 12px;
   border: 2px solid var(--pilot-accent);
   border-radius: 14px;
-  background: var(--overlay-panel-bg);
+  background: var(--ov-surface-2);
   white-space: nowrap;
   text-transform: uppercase;
 }
@@ -251,7 +251,7 @@
   font-weight: var(--ov-font-weight-display);
   letter-spacing: var(--ov-tracking-wide);
   line-height: 1;
-  color: var(--overlay-text);
+  color: var(--ov-text);
 }
 
 .pilot-tile__finish-time,
@@ -266,14 +266,14 @@
   font-size: var(--ov-font-size-medium);
   font-weight: var(--ov-font-weight-label);
   letter-spacing: var(--ov-tracking-wide);
-  color: var(--overlay-text-muted);
+  color: var(--ov-text-muted);
 }
 
 .pilot-tile__finish-figure,
 .pilot-tile__finish-place {
   font-size: var(--ov-font-size-xl);
   font-weight: var(--ov-font-weight-bold);
-  color: var(--overlay-text);
+  color: var(--ov-text);
 }
 
 .pilot-tile__finish-places {
@@ -302,7 +302,7 @@
 .pilot-tile__team-name-inner {
   font-size: var(--ov-font-size-large);
   font-weight: var(--ov-font-weight-label);
-  color: var(--overlay-text);
+  color: var(--ov-text);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -394,7 +394,7 @@
   padding: 4px 10px;
   font-size: var(--ov-font-size-micro);
   letter-spacing: var(--ov-tracking-wide);
-  color: var(--overlay-text-strong);
+  color: var(--ov-text-on-light);
   white-space: nowrap;
 }
 
@@ -410,11 +410,11 @@
   gap: 7px;
   border-radius: 9999px;
   padding: 4px 4px;
-  background: var(--overlay-panel-bg);
+  background: var(--ov-surface-2);
 }
 
 .pilot-tile__sector--placeholder {
-  background: var(--overlay-panel-bg);
+  background: var(--ov-surface-2);
 }
 
 /* 14px, the readability floor: a split is a figure the viewer reads, not a label. */
@@ -447,7 +447,7 @@
   gap: 3px;
   border-radius: 9999px;
   padding: 4px;
-  background: var(--overlay-panel-bg);
+  background: var(--ov-surface-2);
 }
 
 /* The sector being flown: hollow, as the "-" is in a pill. */
@@ -588,7 +588,7 @@
   font-size: var(--ov-font-size-medium);
   font-weight: var(--ov-font-weight-bold);
   line-height: 1;
-  color: var(--overlay-text-strong);
+  color: var(--ov-text-on-light);
 }
 
 /* A pilot who has flown the full distance holds at the total (50/50), dimmed as done. */

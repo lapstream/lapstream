@@ -17,14 +17,14 @@
   height: 100%;
   display: flex;
   flex-direction: column;
-  color: var(--overlay-text);
+  color: var(--ov-text);
   font-variant-numeric: tabular-nums;
   user-select: none;
   /* A surface of its own: this widget is mostly thin marks and small text, illegible
      straight over a bright FPV feed. */
   padding: 10px 14px;
   background: var(--ov-surface-data);
-  border: 1px solid var(--overlay-border);
+  border: 1px solid var(--ov-border);
 }
 
 /* Axis, gridlines and rows all use the same pair of column widths, or the scale stops
@@ -35,7 +35,7 @@
   margin: 0 var(--pace-group-w) 0 calc(var(--pace-rank-w) + var(--pace-name-w));
   font-size: var(--ov-font-size-micro);
   letter-spacing: var(--ov-tracking-wide);
-  color: var(--overlay-text-muted);
+  color: var(--ov-text-muted);
 }
 
 .pace-spread__axis--top {
@@ -129,7 +129,7 @@
   font-size: var(--ov-font-size-tiny);
   font-weight: var(--ov-font-weight-label);
   letter-spacing: var(--ov-tracking-normal);
-  color: var(--overlay-text);
+  color: var(--ov-text);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -169,7 +169,7 @@
   transform: translateY(-50%);
   margin-left: calc(var(--pace-dot) / 2 + 6px);
   font-size: var(--ov-font-size-tiny);
-  color: var(--overlay-text);
+  color: var(--ov-text);
   white-space: nowrap;
 }
 
@@ -197,12 +197,12 @@
 .pace-spread__group-name {
   font-size: var(--ov-font-size-tiny);
   font-weight: var(--ov-font-weight-bold);
-  color: var(--overlay-text);
+  color: var(--ov-text);
 }
 
 .pace-spread__group-range {
   font-size: var(--ov-font-size-micro);
-  color: var(--overlay-text-muted);
+  color: var(--ov-text-muted);
 }
 
 /* Identity restated in text, so nothing depends on telling two colours apart. */
@@ -232,11 +232,11 @@
 
 .pace-spread__legend-name {
   font-weight: var(--ov-font-weight-bold);
-  color: var(--overlay-text);
+  color: var(--ov-text);
 }
 
 .pace-spread__legend-range {
-  color: var(--overlay-text-muted);
+  color: var(--ov-text-muted);
 }
 
 /* ==========================================================================

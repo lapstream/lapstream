@@ -19,7 +19,7 @@
   /* The card's hue: what tells a record card from a battle card across a room. */
   border-top: 3px solid var(--stat-accent);
   background: var(--stat-card-bg);
-  color: var(--overlay-text);
+  color: var(--ov-text);
   font-variant-numeric: tabular-nums;
   user-select: none;
 }
@@ -75,7 +75,7 @@
   /* type from .ov-eyebrow, at the package's 12px floor */
   font-size: var(--ov-font-size-small);
   font-weight: var(--ov-font-weight-bold);
-  color: var(--overlay-text-muted);
+  color: var(--ov-text-muted);
 }
 
 /* ----- Battle ------------------------------------------------------------ */
@@ -196,7 +196,7 @@
 .stat-card__lap-time {
   font-size: var(--ov-font-size-medium);
   font-weight: var(--ov-font-weight-label);
-  color: var(--overlay-text);
+  color: var(--ov-text);
 }
 
 /* ----- Sector records ---------------------------------------------------

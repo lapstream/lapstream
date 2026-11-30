@@ -44,7 +44,7 @@
   overflow: hidden;
   margin: 0;
   padding: 0;
-  color: var(--overlay-text);
+  color: var(--ov-text);
 }
 
 /* Four widgets in quadrants (/overlay/quad), pinned in pixels like the pilot grid. */

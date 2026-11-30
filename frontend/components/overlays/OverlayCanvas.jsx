@@ -131,7 +131,7 @@ export default function OverlayCanvas({
           backgroundSize: "cover",
           backgroundPosition: "center",
         }
-      : { backgroundColor: bg ? "var(--overlay-bg)" : "transparent" };
+      : { backgroundColor: bg ? "var(--ov-surface-1)" : "transparent" };
 
   // What the title block takes out of the top-left, so a scene can keep clear of it. A
   // fixed width rather than a measured one: the block holds an event name, which is the

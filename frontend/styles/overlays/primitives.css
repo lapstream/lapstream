@@ -185,10 +185,10 @@
   right: 14px;
   padding: 4px 10px;
   border-radius: 9999px;
-  background-color: var(--overlay-bg);
-  border: 1px solid var(--overlay-border);
+  background-color: var(--ov-surface-1);
+  border: 1px solid var(--ov-border);
   font-size: var(--ov-font-size-small);
-  color: var(--overlay-text-muted);
+  color: var(--ov-text-muted);
 }
 
 }

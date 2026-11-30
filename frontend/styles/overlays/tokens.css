@@ -163,15 +163,6 @@
    ========================================================================== */
 :root,
 .overlay-root {
-  /* Overlay shell */
-  --overlay-bg: var(--ov-surface-1);
-  --overlay-border: var(--ov-border);
-  --overlay-panel-bg: var(--ov-surface-2);
-  --overlay-text: var(--ov-text);
-  --overlay-text-muted: var(--ov-text-muted);
-  --overlay-text-strong: var(--ov-text-on-light);
-  --overlay-tile-border: var(--ov-surface-0);
-
   /* Pilot grid and recap: position badges, label pills, the sparkline */
   --heading-bg: rgba(255, 255, 255, 0.6);
   --heading-text: rgba(0, 0, 0, 0.8);

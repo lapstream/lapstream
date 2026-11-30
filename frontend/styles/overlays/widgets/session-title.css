@@ -51,7 +51,7 @@
    needs a shorter name on the Events screen. Line height a little over `.ov-display`'s,
    which is set for one line. */
 .session-title__event {
-  color: var(--overlay-text);
+  color: var(--ov-text);
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
