@@ -9,7 +9,7 @@
 // registry is covered without anyone remembering to add it.
 const { test, expect } = require("@playwright/test");
 const { buildFeedFrame } = require("./fixtures/buildFeedFrame");
-const { openOnFrame } = require("./fixtures/openOverlay");
+const { openOnFrame, settle } = require("./fixtures/openOverlay");
 const { trackConsoleErrors } = require("./fixtures/trackConsoleErrors");
 const { registryNames } = require("./fixtures/registryNames");
 const { shoot } = require("./fixtures/shoot");
@@ -56,7 +56,7 @@ test("a scene mounts several widgets on one canvas without conflict", async ({ p
   });
   await page.goto("/overlay/quad");
   await page.waitForSelector(".timing-tower__row", { timeout: 15_000 });
-  await page.waitForTimeout(1200);
+  await settle(page, ".overlay-widget");
 
   // Three real widgets and an empty slot today; the point is that the count of widgets
   // does not change the count of sockets or of live signals.
@@ -75,7 +75,7 @@ test("a scene mounts several widgets on one canvas without conflict", async ({ p
     });
     await page.goto("/overlay/solo/timing-tower");
     await page.waitForSelector(".timing-tower__row", { timeout: 15_000 });
-    await page.waitForTimeout(1200);
+    await settle(page, ".overlay-widget");
     return n;
   })();
   expect(sockets).toBeLessThanOrEqual(soloSockets);

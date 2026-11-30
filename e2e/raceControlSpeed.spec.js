@@ -67,6 +67,8 @@ async function playFast({ fromMs, speed, batchMs, batches }) {
 async function longTasksOf(page, act, settleMs = 1000) {
   const from = await page.evaluate(() => window.__longTasks.length);
   await act();
+  // The window is the measurement: long tasks are counted over real time.
+  // eslint-disable-next-line no-restricted-syntax
   await page.waitForTimeout(settleMs);
   return page.evaluate((idx) => window.__longTasks.slice(idx), from);
 }

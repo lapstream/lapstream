@@ -65,19 +65,15 @@ async function waitForFrame(page) {
 }
 
 // Opens an overlay fed one fixture frame on whatever socket it opens (never upstream), waits
-// for the frame, then for `readySelector` when given and for it to settle, and darkens it.
-// With no selector there is nothing to watch, so it waits `settleMs`.
+// for the frame, then for `readySelector` when given, and for it (or with none, everything on
+// the overlay) to settle, and darkens it.
 async function openOnFrame(page, route, frame, readySelector, settleMs = 500) {
   await routeLogos(page);
   await page.routeWebSocket(/^ws:\/\//, (ws) => ws.send(JSON.stringify(frame)));
   await page.goto(route);
   await waitForFrame(page);
-  if (readySelector) {
-    await page.waitForSelector(readySelector, { timeout: 15_000 });
-    await settle(page, readySelector, { maxMs: settleMs });
-  } else {
-    await page.waitForTimeout(settleMs);
-  }
+  if (readySelector) await page.waitForSelector(readySelector, { timeout: 15_000 });
+  await settle(page, readySelector || ".overlay-root *", { maxMs: settleMs });
   await darken(page);
 }
 

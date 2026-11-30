@@ -2,6 +2,7 @@
 // says about why it can't be edited. The format's routes are answered here by the real engine, on a
 // format held in the test, so the page behaves as it would against the server and nothing is saved.
 const { test, expect } = require("@playwright/test");
+const { settle } = require("./fixtures/openOverlay");
 const { shoot } = require("./fixtures/shoot");
 const { signInAsAdmin } = require("./fixtures/signInAsAdmin");
 const { trackConsoleErrors } = require("./fixtures/trackConsoleErrors");
@@ -93,6 +94,10 @@ const pickUp = async (page, id) => {
   await page.mouse.down();
   return { x: box.x + box.width / 2, y: box.y + 8 };
 };
+// Two painted frames: React's effects from the last render have run, and any render they set
+// off is on screen. The barrier for "it stays that way" when an effect is what would undo it.
+const afterEffects = (page) =>
+  page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
 
 test.beforeEach(({ page }) => signInAsAdmin(page));
 
@@ -124,9 +129,8 @@ test("a nudge doesn't join the box a node sits in, but dragging out and back doe
   const start = await pickUp(page, "draw");
   await page.mouse.move(start.x + 6, start.y + 6, { steps: 3 });
   await page.mouse.up();
-  await page.waitForTimeout(200);
-  expect(held.edits).toEqual([]);
 
+  // The drag out and back is also the nudge's barrier: an edit the nudge sent would arrive first.
   const box = await nodeOf(page, "frame:quali").boundingBox();
   const at = await pickUp(page, "draw");
   await page.mouse.move(at.x, box.y + box.height + 40, { steps: 12 });
@@ -147,6 +151,8 @@ test("a board can't be put in a session: dropping one on a box does nothing, and
   await page.mouse.move(target.x, target.y, { steps: 15 });
   await expect(finals.locator("div").first()).not.toHaveClass(/shadow-\[inset/);
   await page.mouse.up();
+  // Still a pause, not a barrier: see TODO.md, "Build, packaging & tests".
+  // eslint-disable-next-line no-restricted-syntax
   await page.waitForTimeout(200);
   expect(held.edits).toEqual([]);
 
@@ -303,7 +309,7 @@ test("a Standings node shows its Qualifying ranking socket once a rule and a tie
   // A bracket wires its own, from what it was seeded with.
   await nodeOf(page, "bracket").dblclick();
   await expect(nodeOf(page, "bracket.places")).toContainText("Qualifying ranking");
-  await page.waitForTimeout(400);
+  await settle(page, ".react-flow__node");
   await shoot(page, "format/qualifying-socket-in-bracket");
   expect(errors).toEqual([]);
 });
@@ -317,7 +323,7 @@ test("a bracket a check opened closes and stays closed", async ({ page }) => {
   await expect(close).toBeVisible();
   await close.click();
   await expect(nodeOf(page, "bracket")).toBeVisible();
-  await page.waitForTimeout(300);
+  await afterEffects(page);
   await expect(close).toHaveCount(0);
   expect(errors).toEqual([]);
 });

@@ -292,8 +292,10 @@ test("the sound plays in the one tab it is turned on in: a race's new sounds onc
   sockets.send(controlFrame(controlStatus({ state: "racing", toneAtMs: Date.now(), sounds: later })));
   await expect.poll(() => page.evaluate(() => window.played)).toEqual(["K P V done", "note"]);
   sockets.send(controlFrame(controlStatus({ state: "racing", toneAtMs: Date.now(), sounds: later })));
-  await page.waitForTimeout(300);
-  expect(await page.evaluate(() => window.played), "each sound once").toEqual(["K P V done", "note"]);
+  // A new sound after the repeat, as the barrier: anything the repeat replayed would play first.
+  const last = [...later, { id: "s-4", sound: "done", pilotId: 101, say: "Last done", atMs: Date.now() }];
+  sockets.send(controlFrame(controlStatus({ state: "racing", toneAtMs: Date.now(), sounds: last })));
+  await expect.poll(() => page.evaluate(() => window.played), "each sound once").toEqual(["K P V done", "note", "Last done"]);
 
   const other = await context.newPage();
   await signInAsAdmin(other);

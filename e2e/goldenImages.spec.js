@@ -38,7 +38,9 @@ async function settle(page) {
   await page.clock.pauseAt(NOW - SETTLE_ROUNDS * ROUND_MS);
   for (let round = 0; round < SETTLE_ROUNDS; round++) {
     await page.evaluate(() => document.getAnimations().forEach((animation) => animation.finish()));
-    // Real time, for the promises the finished animations resolve and React's commit.
+    // Real time, for the promises the finished animations resolve and React's commit: the
+    // page's own clock is paused, so there is nothing on it to wait for.
+    // eslint-disable-next-line no-restricted-syntax
     await page.waitForTimeout(100);
     await page.clock.runFor(ROUND_MS);
   }

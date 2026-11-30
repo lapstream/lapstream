@@ -259,16 +259,18 @@ test("channels the feed can't settle are refused, not guessed", async () => {
   assert.strictEqual((await press({ frequency: 5806 })).body.error.code, "NO_CHANNELS");
 });
 
-test("a second press on the same pilot within 200ms is the same press, even with a new id", async () => {
+test("a second press on the same pilot within 200ms is the same press, even with a new id", async (t) => {
   const pilot = await newPilot("Bounced Pilot");
   const heat = runningRace(server, raceStore, { judging: "advisory", pilots: [{ id: pilot, mhz: 5843 }] });
+  // Only now: the flag window holds the real Date.now, so the race must open before this time.
+  t.mock.timers.enable({ apis: ["Date"], now: Date.now() });
   // A Stream Deck key sends the same request every time, with no press id at all.
   const first = await press({ frequency: 5843 });
   const bounce = await press({ frequency: 5843 });
   assert.strictEqual(bounce.body.data.repeat, true);
   assert.strictEqual(bounce.body.data.flag.id, first.body.data.flag.id);
 
-  await new Promise((resolve) => setTimeout(resolve, 250));
+  t.mock.timers.tick(250);
   const again = await press({ frequency: 5843, pressId: "later" });
   assert.strictEqual(again.body.data.repeat, false, "a press after the window is a new flag");
   assert.strictEqual(raceStore.listJudgingEvents({ heatId: heat.id }).length, 2);

@@ -321,6 +321,16 @@ worth planning. See [`docs/dev-notes.md`](docs/dev-notes.md), "Code health".
   of its phase. An online copy can follow with the website.
 
 ## Build, packaging & tests
+- **P3** — **"the demo event gets the demo's logo and sponsors" fails on a fresh scratch
+  folder** (`server/tests/http.branding.test.js`): `ENOENT` opening
+  `<scratch>/event-logos/2.png`, alone or in the full run, with or without other changes.
+  Most likely `giveDemoLogos` writes into a folder nothing has made yet.
+- **P3** — **Two absence checks still wait a fixed time, not on a barrier** ("Writing tests" in
+  [`docs/dev-notes.md`](docs/dev-notes.md)). `e2e/formatCanvas.spec.js`, "a board can't be put
+  in a session": a following bracket drop at the Finals box's corner didn't light the box once
+  the board had been dropped there, and a draw can't join an empty session, so neither made a
+  barrier. `server/tests/speechRoutes.test.js` waits 50 ms to show the voice still has only
+  the first line.
 - **P3** — **The penalty-chip tests on the 4- and 6-pilot grids failed once in a full run**
   (`e2e/penaltyGraphics.spec.js`, "penalty chips sit beside the lap counter"), then passed
   when the spec ran alone. Nothing in that change touched the overlays, so most likely timing

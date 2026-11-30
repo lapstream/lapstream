@@ -117,5 +117,7 @@ test("opening it mid-event shows nothing of the backlog", async ({ page }) => {
   await page.clock.install({ time: NOW });
   await openOnFrame(page, "/overlay/solo/commentary-ticker?bg=0", frameSaying([CALL, WIN], 60000), null);
   await expect(page.locator(".overlay-widget--commentary-ticker")).toHaveCount(1);
+  // Well inside the time a line stays up, so a backlog line shown on arrival would still be there.
+  await page.clock.runFor(1000);
   await expect(page.locator(".commentary-ticker")).toHaveCount(0);
 });

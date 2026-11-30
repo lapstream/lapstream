@@ -35,6 +35,11 @@ const DEAD_CODE = {
   "no-empty": ["error", { allowEmptyCatch: true }],
 };
 
+const NO_FOCUSED_TEST = {
+  selector: "CallExpression[callee.object.name=/^(test|it|describe)$/][callee.property.name='only']",
+  message: "A focused test silently skips the rest of the file.",
+};
+
 export default [
   {
     ignores: [
@@ -67,5 +72,24 @@ export default [
     // Test files are long lists of cases by design; length says nothing about them.
     files: ["server/tests/**", "electron/tests/**", "e2e/**"],
     rules: { "max-lines-per-function": "off", "max-lines": "off", "max-nested-callbacks": "off" },
+  },
+  {
+    files: ["server/tests/**", "electron/tests/**", "frontend/tests/**", "e2e/**"],
+    rules: { "no-restricted-syntax": ["error", NO_FOCUSED_TEST] },
+  },
+  {
+    // Repeats NO_FOCUSED_TEST: a later block replaces a rule's options rather than adding to them.
+    files: ["e2e/**"],
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        NO_FOCUSED_TEST,
+        {
+          selector: "CallExpression[callee.property.name='waitForTimeout']",
+          message:
+            "Wait for a condition (settle(), expect.poll, a barrier) or move page.clock; see docs/dev-notes.md, \"Writing tests\". A pause that is itself the measurement needs a disable comment saying so.",
+        },
+      ],
+    },
   },
 ];
