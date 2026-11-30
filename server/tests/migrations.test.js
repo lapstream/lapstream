@@ -1032,3 +1032,20 @@ test("migration 74 takes out the results site's reading and keeps what it import
   assert.deepStrictEqual(tables, []);
   tmp.done(db);
 });
+
+test("migration 75 clears the version rows of deleted races and keeps the rest", () => {
+  const tmp = tempDb();
+  const seed = tmp.at(74);
+  seed.exec(`
+    INSERT INTO events (id, name) VALUES (920, 'Versions');
+    INSERT INTO sessions (id, eventId, name, orderNumber) VALUES (920, 920, 'Quals', 1);
+    INSERT INTO heats (id, eventId, sessionId, label) VALUES (920, 920, 920, 'Heat 1');
+    INSERT INTO heat_versions (heatId, version) VALUES (920, 3), (921, 5);
+  `);
+  seed.close();
+  const db = tmp.at(75);
+  assert.deepStrictEqual(db.prepare("SELECT heatId FROM heat_versions WHERE heatId IN (920, 921)").all(), [
+    { heatId: 920 },
+  ]);
+  tmp.done(db);
+});

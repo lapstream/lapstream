@@ -644,6 +644,8 @@ ${HEAT_MISMATCH_JOIN}
     run("DELETE FROM laps WHERE heatId = @heatId", { heatId: id });
     run("DELETE FROM results WHERE heatId = @heatId", { heatId: id });
     run("DELETE FROM heats WHERE id = @id", { id });
+    // Last: the cascade into `penalties` fires a trigger that writes the version row back.
+    run("DELETE FROM heat_versions WHERE heatId = @id", { id });
     return true;
   });
 

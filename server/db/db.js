@@ -1359,8 +1359,8 @@ const MIGRATIONS = [
     // version moves.
     //
     // No foreign key to `heats`: deleting a heat cascades into official results and laps,
-    // whose triggers would then write a version for a heat that is mid-delete. A version
-    // left behind for a deleted heat is harmless, since heat ids are never reused.
+    // whose triggers would then write a version for a heat that is mid-delete. `deleteHeat`
+    // clears the row once the heat is gone (migration 75).
     up(db) {
       db.exec("CREATE TABLE IF NOT EXISTS heat_versions (heatId INTEGER PRIMARY KEY, version INTEGER NOT NULL)");
       // `WHERE` does double duty: it skips a null heat id, and an upsert from a SELECT needs one.
@@ -2480,6 +2480,14 @@ const MIGRATIONS = [
         ALTER TABLE events DROP COLUMN resultsUrl;
         ALTER TABLE events DROP COLUMN checkResultsSite;
       `);
+    },
+  },
+  {
+    version: 75,
+    // Deleting a race now takes its `heat_versions` row (migration 37 has no foreign key to do
+    // it); this clears the rows earlier deletes left behind.
+    up(db) {
+      db.exec("DELETE FROM heat_versions WHERE heatId NOT IN (SELECT id FROM heats)");
     },
   },
 ];

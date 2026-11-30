@@ -210,10 +210,6 @@ Follow-ups to the pre-alpha release on GitHub.
   - The route's access level ([AGENTS.md](AGENTS.md) rule 10), the board's firmware (outside this
     repo, as the flag buttons' is), and a check-in so the race director sees every stand is online
     before arming.
-- **P3** — **Deleting a heat leaves its `heat_versions` row.** `deleteHeat`
-  (`server/services/raceStore/heats.js`) clears every table that names the heat except
-  `heat_versions` (migration 37, no foreign key), so each deleted heat leaves a row behind.
-  Harmless (heat ids are never reused) but junk; found deleting a 40-heat event.
 - **P3** — **A pilot's own finish in a timed race isn't read.** The race frame has no pilot's
   finish yet, though a timing system may know it: a pilot counts
   as finished only on reaching the format's lap count. In a heads-up race on an open distance

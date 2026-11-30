@@ -218,6 +218,26 @@ test("an event with aliases, results, feed changes and a format still deletes", 
   assert.deepStrictEqual(getDb().pragma("foreign_key_check"), [], "nothing left orphaned");
 });
 
+// The penalty matters: its table cascades from `heats` and its trigger bumps the version, so a
+// delete that cleared `heat_versions` before the heat went would see the row written back.
+test("deleting a race heat takes its version row with it", () => {
+  const event = raceStore.createEvent({ name: "Version Delete" });
+  const session = raceStore.createSession(event.id, { name: "Qualifying" });
+  const heat = raceStore.createHeat({ eventId: event.id, sessionId: session.id, label: "V" });
+  const pilotId = run("INSERT INTO pilots (name, nickname) VALUES ('VERDEL', 'VERDEL')").lastInsertRowid;
+  run("INSERT INTO laps (pilotId, heatId, lapTime, lapNumber) VALUES (@p, @h, 30.5, 1)", { p: pilotId, h: heat.id });
+  run("INSERT INTO penalties (heatId, pilotId, name, kind, amount) VALUES (@h, @p, 'Cut', 'laps', 1)", {
+    h: heat.id,
+    p: pilotId,
+  });
+  const versionRows = () => query("SELECT heatId FROM heat_versions WHERE heatId = @id", { id: heat.id });
+  assert.strictEqual(versionRows().length, 1, "the race has a version to lose");
+
+  raceStore.deleteHeat(heat.id);
+
+  assert.deepStrictEqual(versionRows(), []);
+});
+
 // A deleted race stops filling its slot, so the format waits for that race again, and only
 // that race: another race's slot is not collateral damage.
 test("deleting a race heat empties its own slot and no other", () => {
