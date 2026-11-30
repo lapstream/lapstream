@@ -242,8 +242,7 @@
 /* ==========================================================================
    The full-canvas board (`board`, set by the standalone route): laid out like the other
    between-heats boards, the title band right-aligned, the graph in the same 56px gutters,
-   clear of the sponsor row. No surface of its own (excluded from the panel in scenes.css);
-   the graph's panel is the only one drawn.
+   clear of the sponsor row. No surface of its own: the graph's panel is the only one drawn.
    ========================================================================== */
 .pace-board {
   --pace-board-gutter: 56px;

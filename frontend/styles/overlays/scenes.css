@@ -86,27 +86,9 @@
   overflow: hidden;
 }
 
-/* The panel every widget draws on. Excluded: widgets that bring their own surfaces (stat
-   cards, boards whose groups or boxes are the surface, the track map over its image), and
-   widgets with more than one direct child, which this rule would stack on top of each
-   other (the pilot grid, the recap, the lineup boards).
-
-   The exclusion is in `:where()`, which adds no specificity: a bare `:not()` would outrank
-   the band overrides below, which win on source order. */
-.overlay-widget:not(:where(
-    .overlay-widget--stat,
-    .overlay-widget--pilot-grid,
-    .overlay-widget--race-recap,
-    .overlay-widget--leaderboard,
-    .overlay-widget--penalties,
-    .overlay-widget--team-standings,
-    .overlay-widget--pace-board,
-    .overlay-widget--form-chart,
-    .overlay-widget--bracket,
-    .overlay-widget--heat-lineup,
-    .overlay-widget--next-heat-lineup,
-    .overlay-widget--track-map
-  )) > div {
+/* The panel a widget draws on, opted into by putting the class on the widget's root
+   element. Left off by widgets whose cards, groups or boxes are the surface. */
+.overlay-panel {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -124,29 +106,14 @@
   height: auto;
 }
 
-/* A band's content stays in flow, or `height: auto` has nothing to measure and the widget
+/* A band's panel stays in flow, or `height: auto` has nothing to measure and the widget
    collapses to zero in a slot. */
-.overlay-widget--track-bar > div,
-.overlay-widget--track-lanes > div,
-.overlay-widget--pace-cards > div,
-.overlay-widget--commentary-ticker > div {
+.overlay-widget--track-bar > .overlay-panel,
+.overlay-widget--track-lanes > .overlay-panel,
+.overlay-widget--commentary-ticker > .overlay-panel {
   position: relative;
   inset: auto;
   height: auto;
-}
-
-/* No panel: each card brings its own surface, and the panel framed the row like a slab.
-   An override rather than an exclusion, because the exclusion would also lose the band's
-   flow rules above. */
-.overlay-widget--pace-cards > div {
-  background-color: transparent;
-  border: 0;
-}
-
-/* No panel: `.timing-tower__body` is its surface, and the two borders read as one 2px line. */
-.overlay-widget--timing-tower > div {
-  background-color: transparent;
-  border: 0;
 }
 
 /* content -- the stat cards. The wrapper collapses onto the card, top-left in the slot. */
@@ -281,10 +248,9 @@
   height: 100%;
 }
 
-/* No panels in the strip: the scene's background shows through. Written against
-   `.overlay-widget`, so a slot given another graphic behaves the same. The stat cards keep
-   their own translucent surface, so the card looks the same in every strip. */
-.overlay-strip .overlay-widget:not(:where(.overlay-widget--stat)) > div {
+/* No panels in the strip: the scene's background shows through. The stat cards keep their
+   own translucent surface, so the card looks the same in every strip. */
+.overlay-strip .overlay-panel {
   background-color: transparent;
   border: 0;
 }
@@ -332,13 +298,6 @@
   display: flex;
   flex-direction: column;
   gap: var(--rail-inset);
-}
-
-/* No panels in the rail, as in the strip: the tower's body is shorter than its slot, and a
-   panel would hang an empty box down the frame below it. */
-.overlay-rail .overlay-widget:not(:where(.overlay-widget--stat)) > div {
-  background-color: transparent;
-  border: 0;
 }
 
 /* The tower lists the whole event, so its rows are unbounded: it takes the rail's height

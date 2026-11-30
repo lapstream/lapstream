@@ -8,7 +8,7 @@
   display: flex;
   flex-wrap: nowrap;
   gap: 21px;
-  overflow-x: auto;
+  overflow: hidden;
   padding-bottom: 10px;
   width: 100%;
   justify-content: center;

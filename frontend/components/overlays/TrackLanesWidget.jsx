@@ -120,7 +120,7 @@ export default function TrackLanesWidget({
   return (
     <div className={`overlay-widget overlay-widget--track-lanes ${className}`.trim()}>
       <div
-        className={showBackdrop ? "track-lanes track-lanes--background" : "track-lanes"}
+        className={showBackdrop ? "overlay-panel track-lanes track-lanes--background" : "overlay-panel track-lanes"}
         style={{ "--lane-label-width": columns.left, "--lane-label-width-right": columns.right }}
       >
         <div className="track-lanes__inner">

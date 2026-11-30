@@ -138,7 +138,7 @@ export default function TrackBarWidget({
 
   return (
     <div className={`overlay-widget overlay-widget--track-bar ${className}`.trim()}>
-      <div className={`track-bar${showBackdrop ? " track-bar--background" : ""}${oneLap ? " track-bar--lap" : ""}`}>
+      <div className={`overlay-panel track-bar${showBackdrop ? " track-bar--background" : ""}${oneLap ? " track-bar--lap" : ""}`}>
         <div className="track-bar__inner">
           {raceLap && <div className="overlay-figure track-bar__race-lap">{raceLap}</div>}
           <div className="track-bar__track">

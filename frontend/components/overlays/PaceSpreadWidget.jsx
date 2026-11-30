@@ -143,7 +143,7 @@ export default function PaceSpreadWidget({
   );
 
   const graphic = (
-    <div className="pace-spread" style={style}>
+    <div className={board ? "pace-spread" : "overlay-panel pace-spread"} style={style}>
       {showAxis && axisRow("top")}
 
       <div className="pace-spread__plot">

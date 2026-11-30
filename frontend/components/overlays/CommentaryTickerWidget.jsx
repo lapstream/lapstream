@@ -46,7 +46,7 @@ export default function CommentaryTickerWidget({ count = 1, clearMs = DEFAULT_CL
   return (
     <div className={`overlay-widget overlay-widget--commentary-ticker ${className}`.trim()}>
       {shown.length > 0 && (
-        <div className="commentary-ticker">
+        <div className="overlay-panel commentary-ticker">
           {shown.map((line, i) => (
             <TickerLine key={line.id} line={line} earlier={i < shown.length - 1} />
           ))}

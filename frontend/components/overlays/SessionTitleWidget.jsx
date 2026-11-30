@@ -32,12 +32,9 @@ function joinParts(parts, separator) {
   return parts.filter((part) => part !== null && part !== undefined && part !== "").join(separator);
 }
 
-// The block itself, without a widget wrapper, so the session ribbon can compose it rather
-// than keeping a second copy of the same three lines.
-export function SessionTitle({ session, event }) {
-  const branding = joinParts([event?.organiser, event?.location], " - ");
-  const eventName = event?.name || null;
-  const detail = joinParts(
+// The third line: programme, round, heat and lap count, each dropped when unknown.
+function sessionDetail(session) {
+  return joinParts(
     [
       session?.programName || null,
       roundLabel(session?.round),
@@ -46,9 +43,17 @@ export function SessionTitle({ session, event }) {
     ],
     " - "
   );
+}
+
+// The block itself, without a widget wrapper: the scene frame draws it bare, the widget on
+// a panel (`className`).
+export function SessionTitle({ session, event, className = "" }) {
+  const branding = joinParts([event?.organiser, event?.location], " - ");
+  const eventName = event?.name || null;
+  const detail = sessionDetail(session);
 
   return (
-    <div className="session-title">
+    <div className={`${className} session-title`.trim()}>
       {/* The event's logo (`event.logo`, uploaded on the Overlays page), part of the title
           rather than a graphic pinned to a corner of its own: logo, organiser, event and
           session as one block. Drawn to the same height as the accent bar beside it so the two
@@ -85,7 +90,7 @@ export default function SessionTitleWidget({ className = "" }) {
 
   return (
     <div className={`overlay-widget overlay-widget--session-title ${className}`.trim()}>
-      <SessionTitle session={normalized?.session} event={normalized?.event} />
+      <SessionTitle className="overlay-panel" session={normalized?.session} event={normalized?.event} />
     </div>
   );
 }

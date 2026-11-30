@@ -9,7 +9,7 @@
 .leaderboard-board {
   position: absolute;
   inset: 0;
-  /* No panel: the groups carry their surfaces (the generic panel is excluded in scenes.css). */
+  /* No panel: the groups carry their surfaces. */
   display: flex;
   flex-direction: column;
   /* The recap's and lineup boards' gutter, so the between-heats boards share their edges. The

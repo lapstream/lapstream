@@ -282,6 +282,9 @@ transparent or pale row there would show the video under the shoulders.
   can't push its neighbours), *band* (the slot's width, its own height: lower thirds),
   *content* (its own size, top-left: the stat cards), *canvas* (the full 1920x1080: the
   pilot grid).
+- **The panel is opt-in.** A widget that draws on the shared surface puts `overlay-panel` on
+  its root element; a board whose cards or groups are the surface leaves it off. The pilot
+  grids' top strip clears panels, so the scene shows through behind the track bar.
 - **Colour and type rules.** A literal colour belongs in `tokens.css`, nowhere else. Text
   colours are opaque, not white at an alpha, so their contrast can be checked; hairlines and
   scrims are the exception, meant to take the colour beneath them. Type is in pixels: the

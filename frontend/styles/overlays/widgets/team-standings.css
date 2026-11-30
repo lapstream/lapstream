@@ -5,8 +5,7 @@
 
 /* ----- The board -----------------------------------------------------------
    A full-canvas board like the penalties board: the shared header (`.overlay-board-header`), and one
-   panel centred between it and the sponsor row. scenes.css leaves the board without the
-   generic panel, as it does the leaderboard. */
+   panel centred between it and the sponsor row. */
 .team-board {
   position: absolute;
   inset: 0;
