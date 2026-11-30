@@ -277,7 +277,7 @@ moments".
 ## Overlay CSS traps
 
 - **An inline custom property beats a class rule on the same element.** Setting
-  `--marker-color` inline meant `.trackbar__marker--stale` could never grey it. Pass the raw
+  `--marker-color` inline meant `.track-bar__marker--stale` could never grey it. Pass the raw
   value as another property (`--pilot-color`) and derive the used one in the stylesheet.
 - **`.overlay-widget * { font: inherit }`** has specificity (0,1,0) and ties with any
   single-class rule, silently flattening typography declared above it. It is now scoped to

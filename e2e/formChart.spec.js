@@ -84,7 +84,7 @@ test("names its quadrants and says what the figure is", async ({ page }) => {
   await openWithFeed(page, buildFeedFrame());
 
   await expect(page.locator(".form-chart__quadrant")).toHaveCount(4);
-  await expect(page.locator(".form-chart__quadrant--tl")).toHaveText(/fast and repeatable/i);
+  await expect(page.locator(".form-chart__quadrant--top-left")).toHaveText(/fast and repeatable/i);
   await expect(page.locator(".form-chart__foot")).toContainText("within 10%");
 
   // Both dividers drawn -- the horizontal one only because the server published a median.

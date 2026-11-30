@@ -23,8 +23,8 @@ const EDGE_MARGIN_PX = 12;
 const FIRST_REACH = { right: 200, half: 40 };
 
 // How far the markers reach from their centres, measured, so the loop is fitted with room for
-// the widest: dot and label sizes are the stylesheet's (`--trackmap-dot-scale`,
-// `--trackmap-label-scale`) and a label's text the pilot's, so none is known here. Each part of a
+// the widest: dot and label sizes are the stylesheet's (`--track-map-dot-scale`,
+// `--track-map-label-scale`) and a label's text the pilot's, so none is known here. Each part of a
 // marker is measured, so a map without labels is fitted to its dots. Remeasured as they change
 // size, fonts arriving included.
 function useMarkerReach(nodesRef, markerKey) {
@@ -53,7 +53,7 @@ function TrackMarkers({ pilots, pilotName, outline, toPx, nodesRef }) {
     return (
       <div
         key={pilot.id}
-        className="trackmap__marker"
+        className="track-map__marker"
         // Roster order keeps the stacking steady as places change; the stylesheet puts a
         // ghosted marker behind every racing one.
         style={{
@@ -66,8 +66,8 @@ function TrackMarkers({ pilots, pilotName, outline, toPx, nodesRef }) {
           else nodesRef.current.delete(pilot.id);
         }}
       >
-        <span className="trackmap__dot" />
-        {pilotName !== "off" && <span className="trackmap__label">{pilotDisplayName(pilot, pilotName)}</span>}
+        <span className="track-map__dot" />
+        {pilotName !== "off" && <span className="track-map__label">{pilotDisplayName(pilot, pilotName)}</span>}
       </div>
     );
   });
@@ -99,7 +99,7 @@ export default function TrackMapWidget({ pilotName = "code", showArrows = true, 
     const at = pointAlong(outline, position - Math.floor(position));
     const [x, y] = toPx([at.x, at.y]);
     node.style.transform = `translate(${x}px, ${y}px)`;
-    node.classList.toggle("trackmap__marker--stale", ghost);
+    node.classList.toggle("track-map__marker--stale", ghost);
   });
 
   // Labels sit to the right of their dots, so the loop keeps a label's width clear on the
@@ -119,15 +119,15 @@ export default function TrackMapWidget({ pilotName = "code", showArrows = true, 
 
   return (
     <div className={`overlay-widget overlay-widget--track-map ${className}`.trim()}>
-      <div className="trackmap" ref={boxRef} style={{ "--trackmap-scale": scale }}>
+      <div className="track-map" ref={boxRef} style={{ "--track-map-scale": scale }}>
         {toPx && (
           <>
-            <TrackLine className="trackmap__svg" outline={outline} toPx={toPx} box={box} sectorTimers={traced.sectorTimers} scale={scale} showArrows={showArrows} showCentre={showCentreLine} />
+            <TrackLine className="track-map__svg" outline={outline} toPx={toPx} box={box} sectorTimers={traced.sectorTimers} scale={scale} showArrows={showArrows} showCentre={showCentreLine} />
 
             <TrackMarkers pilots={roster} pilotName={pilotName} outline={outline} toPx={toPx} nodesRef={nodesRef} />
           </>
         )}
-        {!track && <div className="trackmap__notice">No track map traced for this event</div>}
+        {!track && <div className="track-map__notice">No track map traced for this event</div>}
       </div>
     </div>
   );

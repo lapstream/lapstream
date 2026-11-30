@@ -11,7 +11,7 @@ import "@/styles/overlays/gallery.css";
 // first: a surface that drifted, an eyebrow label set at the wrong tracking, a widget
 // still translucent after the move to opaque scenes.
 //
-// Its own chrome is deliberately outside the overlay design system (`gal-` prefix, its own
+// Its own chrome is deliberately outside the overlay design system (`gallery-` prefix, its own
 // stylesheet) so that nothing on this page can be mistaken for, or accidentally shared
 // with, the graphics it is displaying.
 //
@@ -69,21 +69,21 @@ function Specimen({ name, entry, backdrop, zoom }) {
   const scale = stage ? Math.min(1, COLUMN_WIDTH / stage.w) * zoom : zoom;
 
   return (
-    <section className="gal-specimen">
-      <header className="gal-specimen__head">
-        <h2 className="gal-specimen__title">{label}</h2>
-        <code className="gal-specimen__key">{name}</code>
-        <span className={`gal-badge gal-badge--${size}`}>{size}</span>
-        {composite && <span className="gal-badge gal-badge--composite">over {composite}</span>}
+    <section className="gallery-specimen">
+      <header className="gallery-specimen__head">
+        <h2 className="gallery-specimen__title">{label}</h2>
+        <code className="gallery-specimen__key">{name}</code>
+        <span className={`gallery-badge gallery-badge--${size}`}>{size}</span>
+        {composite && <span className="gallery-badge gallery-badge--composite">over {composite}</span>}
         {stage && (
-          <span className="gal-specimen__dims">
+          <span className="gallery-specimen__dims">
             {stage.w}×{stage.h} @ {Math.round(scale * 100)}%
           </span>
         )}
       </header>
 
       <div
-        className={`gal-stage gal-stage--${backdrop}`}
+        className={`gallery-stage gallery-stage--${backdrop}`}
         style={
           stage
             ? { width: stage.w * scale, height: stage.h * scale }
@@ -91,7 +91,7 @@ function Specimen({ name, entry, backdrop, zoom }) {
         }
       >
         <div
-          className="gal-stage__scaler"
+          className="gallery-stage__scaler"
           style={
             stage
               ? { width: stage.w, height: stage.h, transform: `scale(${scale})` }
@@ -99,7 +99,7 @@ function Specimen({ name, entry, backdrop, zoom }) {
           }
         >
           <div
-            className={`overlay-root gal-stage__canvas${
+            className={`overlay-root gallery-stage__canvas${
               composite && backdrop !== "scene" ? " overlay-root--composite" : ""
             }`}
           >
@@ -118,19 +118,19 @@ export default function OverlayGalleryPage() {
 
   return (
     <RaceDataProvider>
-      <div className="gal">
-        <header className="gal-bar">
-          <div className="gal-bar__title">
+      <div className="gallery">
+        <header className="gallery-bar">
+          <div className="gallery-bar__title">
             <strong>Overlay gallery</strong>
-            <span className="gal-bar__count">{entries.length} widgets</span>
+            <span className="gallery-bar__count">{entries.length} widgets</span>
           </div>
 
-          <div className="gal-bar__group" role="group" aria-label="Backdrop">
+          <div className="gallery-bar__group" role="group" aria-label="Backdrop">
             {Object.entries(BACKDROPS).map(([key, { label }]) => (
               <button
                 key={key}
                 type="button"
-                className={`gal-btn${backdrop === key ? " gal-btn--on" : ""}`}
+                className={`gallery-button${backdrop === key ? " gallery-button--on" : ""}`}
                 onClick={() => setBackdrop(key)}
               >
                 {label}
@@ -138,7 +138,7 @@ export default function OverlayGalleryPage() {
             ))}
           </div>
 
-          <label className="gal-bar__zoom">
+          <label className="gallery-bar__zoom">
             Zoom
             <input
               type="range"
@@ -148,13 +148,13 @@ export default function OverlayGalleryPage() {
               value={zoom}
               onChange={(e) => setZoom(Number(e.target.value))}
             />
-            <span className="gal-bar__zoomval">{Math.round(zoom * 100)}%</span>
+            <span className="gallery-bar__zoom-value">{Math.round(zoom * 100)}%</span>
           </label>
         </header>
 
-        <p className="gal-hint">{BACKDROPS[backdrop].hint}</p>
+        <p className="gallery-hint">{BACKDROPS[backdrop].hint}</p>
 
-        <main className="gal-list">
+        <main className="gallery-list">
           {entries.map(([name, entry]) => (
             <Specimen key={name} name={name} entry={entry} backdrop={backdrop} zoom={zoom} />
           ))}

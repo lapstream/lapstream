@@ -245,7 +245,7 @@ export default function GapGraphWidget({ pilotName = DEFAULT_PILOT_NAME_MODE, cl
               {notice && <div className="gap-graph__notice">{notice}</div>}
             </div>
 
-            <div className="gap-graph__name-col" />
+            <div className="gap-graph__name-column" />
             <GapNames lines={lines} pilotName={pilotName} />
           </div>
 

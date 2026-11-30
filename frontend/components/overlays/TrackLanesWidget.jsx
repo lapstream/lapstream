@@ -62,19 +62,19 @@ function keep(map, pilotId) {
 // `nodes` are the widget's maps of lane, fill and dot nodes, which the frame loop writes to.
 function Lane({ pilot, label, labelpos, lap, nodes }) {
   return (
-    <div className="tracklanes__lane" style={{ "--pilot-color": pilot.color }} ref={keep(nodes.lanes, pilot.id)}>
+    <div className="track-lanes__lane" style={{ "--pilot-color": pilot.color }} ref={keep(nodes.lanes, pilot.id)}>
       {labelpos !== "off" && (
-        <span className="tracklanes__code tracklanes__code--left">{pilotDisplayName(pilot, label)}</span>
+        <span className="track-lanes__code track-lanes__code--left">{pilotDisplayName(pilot, label)}</span>
       )}
-      <div className="tracklanes__rail">
-        <span className="tracklanes__fill" ref={keep(nodes.fills, pilot.id)} />
-        <span className="tracklanes__dot" ref={keep(nodes.dots, pilot.id)} />
+      <div className="track-lanes__rail">
+        <span className="track-lanes__fill" ref={keep(nodes.fills, pilot.id)} />
+        <span className="track-lanes__dot" ref={keep(nodes.dots, pilot.id)} />
       </div>
       {lap !== null ? (
-        <span className="ov-figure tracklanes__code tracklanes__code--right tracklanes__lap">{lap}</span>
+        <span className="ov-figure track-lanes__code track-lanes__code--right track-lanes__lap">{lap}</span>
       ) : (
         labelpos === "both" && (
-          <span className="tracklanes__code tracklanes__code--right">{pilotDisplayName(pilot, label)}</span>
+          <span className="track-lanes__code track-lanes__code--right">{pilotDisplayName(pilot, label)}</span>
         )
       )}
     </div>
@@ -104,7 +104,7 @@ export default function TrackLanesWidget({
   const dotsRef = useRef(new Map());
   const fillsRef = useRef(new Map());
   const { roster, axis, lapLines, raceLap, lapByPilot } = useTrackMotion(normalized, serverNow, (pilotId, { fraction, ghost }) => {
-    lanesRef.current.get(pilotId)?.classList.toggle("tracklanes__lane--idle", ghost);
+    lanesRef.current.get(pilotId)?.classList.toggle("track-lanes__lane--idle", ghost);
     // The dot and its trailing fill are driven from ONE value, so the fill always ends
     // exactly under the dot. Deriving the fill from anything else -- the lap count, a
     // separate eased value -- lets the two drift apart by a frame, which reads as the dot
@@ -120,29 +120,29 @@ export default function TrackLanesWidget({
   return (
     <div className={`overlay-widget overlay-widget--track-lanes ${className}`.trim()}>
       <div
-        className={showBackdrop ? "tracklanes tracklanes--bg" : "tracklanes"}
+        className={showBackdrop ? "track-lanes track-lanes--background" : "track-lanes"}
         style={{ "--lane-label-w": columns.left, "--lane-label-w-right": columns.right }}
       >
-        <div className="tracklanes__inner">
+        <div className="track-lanes__inner">
           {showLapLines && (
-            <div className="tracklanes__laplines">
+            <div className="track-lanes__lap-lines">
               {/* Labels sit in their own row above the lanes, and the gridlines below run
                   the full height, so the lap lines are stated once rather than repeated
                   on all five rails. */}
               {lapLines.map((line, idx) => (
-                <div key={idx} className="tracklanes__lapline-label" style={{ left: `${line.at * 100}%` }}>
+                <div key={idx} className="track-lanes__lap-line-label" style={{ left: `${line.at * 100}%` }}>
                   {line.label}
                 </div>
               ))}
-              {raceLap && <div className="ov-figure tracklanes__racelap">{raceLap}</div>}
+              {raceLap && <div className="ov-figure track-lanes__race-lap">{raceLap}</div>}
             </div>
           )}
 
-          <div className="tracklanes__lanes">
+          <div className="track-lanes__lanes">
             {showLapLines && (
-              <div className="tracklanes__grid" aria-hidden="true">
+              <div className="track-lanes__grid" aria-hidden="true">
                 {lapLines.map((line, idx) => (
-                  <span key={idx} className="tracklanes__gridline" style={{ left: `${line.at * 100}%` }} />
+                  <span key={idx} className="track-lanes__gridline" style={{ left: `${line.at * 100}%` }} />
                 ))}
               </div>
             )}
@@ -162,7 +162,7 @@ export default function TrackLanesWidget({
           {/* Kept, unlike track-bar's: this graphic IS its lanes, so with no roster there
               is nothing on screen at all and the canvas's own notice would be the only
               thing distinguishing an empty widget from a broken one. */}
-          {!roster.length && <div className="tracklanes__notice">Awaiting pilots&hellip;</div>}
+          {!roster.length && <div className="track-lanes__notice">Awaiting pilots&hellip;</div>}
         </div>
       </div>
     </div>

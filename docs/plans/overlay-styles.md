@@ -105,6 +105,9 @@ is why phase 5 moves them into CSS.
    `--ov-font-size-*` and `--ov-font-weight-*` for type, `--pilot-accent` for a pilot's
    colour. Selectors in the e2e specs change with them.
    - *Done:* the tokens, and `.tabular-nums` removed.
+   - *Done:* the abbreviated block and element names (`track-bar`, `track-lanes`,
+     `track-map`, `track-line`, `gallery`, `__cutout`, `__position`, `-column-`, ...).
+   - The pilot grid's bare names.
 3. **Structure.** Three kinds of variable, each in one place:
    - *Theme tokens*, about 20, the only ones a theme sets: ground, surface, text, accent,
      positive, warning, danger, the three result colours, the channel colours, font, display
@@ -115,6 +118,7 @@ is why phase 5 moves them into CSS.
    Delete the alias block; widgets name theme or derived tokens. Make the panel opt-in
    (`.ov-panel`, on the widgets that want one) and drop the exclusion list. Put every literal
    colour in the widget files behind a token. Add `--ov-accent` and the keyline width.
+   Delete rules nothing uses (`.ov-eyebrow--large` has no markup).
 4. **Derivation.** Surfaces 2–4, borders, hairlines, muted and dim text, and the composite
    skin's alphas from the theme tokens with `color-mix()`, which also retires
    `--ov-surface-1-rgb`. Build the light theme alongside, as the test. Re-baseline the golden

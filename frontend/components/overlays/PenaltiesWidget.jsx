@@ -11,7 +11,7 @@ function PenaltyRow({ row, pilotName }) {
   const seconds = row.secondsPending || row.secondsAdded;
   return (
     <div className="penalties__row">
-      <span className="ov-figure penalties__pos">{row.position ?? "–"}</span>
+      <span className="ov-figure penalties__position">{row.position ?? "–"}</span>
       <span className="ov-truncate penalties__pilot">{pilotDisplayName(row.pilot, pilotName)}</span>
       <span className="ov-figure">{row.lapsFlown ?? "–"}</span>
       <span>

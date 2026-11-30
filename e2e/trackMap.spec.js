@@ -27,7 +27,7 @@ async function open(page, built, route = "/overlay/solo/track-map") {
   await page.clock.install({ time: NOW - 60_000 });
   await page.routeWebSocket(/^ws:\/\//, (ws) => ws.send(JSON.stringify(built)));
   await page.goto(route);
-  await page.waitForSelector(".trackmap", { timeout: 15_000 });
+  await page.waitForSelector(".track-map", { timeout: 15_000 });
   await page.evaluate(() => document.fonts.ready);
   await page.clock.pauseAt(NOW - 2000);
   await page.clock.runFor(2000);
@@ -38,17 +38,17 @@ async function open(page, built, route = "/overlay/solo/track-map") {
 // and its label's box.
 function markers(page) {
   return page.evaluate(() => {
-    const svg = document.querySelector(".trackmap__svg");
-    const edge = document.querySelector(".trackline__edge");
+    const svg = document.querySelector(".track-map__svg");
+    const edge = document.querySelector(".track-line__edge");
     const origin = svg.getBoundingClientRect();
-    const shown = [...document.querySelectorAll(".trackmap__marker")].filter((el) => el.style.display !== "none");
+    const shown = [...document.querySelectorAll(".track-map__marker")].filter((el) => el.style.display !== "none");
     return shown.map((el) => {
-      const dot = el.querySelector(".trackmap__dot").getBoundingClientRect();
-      const label = el.querySelector(".trackmap__label").getBoundingClientRect();
+      const dot = el.querySelector(".track-map__dot").getBoundingClientRect();
+      const label = el.querySelector(".track-map__label").getBoundingClientRect();
       const point = new DOMPoint(dot.left + dot.width / 2 - origin.left, dot.top + dot.height / 2 - origin.top);
       return {
-        code: el.querySelector(".trackmap__label").textContent,
-        stale: el.classList.contains("trackmap__marker--stale"),
+        code: el.querySelector(".track-map__label").textContent,
+        stale: el.classList.contains("track-map__marker--stale"),
         onLine: edge.isPointInStroke(point),
         label: { left: label.left, right: label.right, top: label.top, bottom: label.bottom },
       };
@@ -75,7 +75,7 @@ test("every pilot's dot sits on the line, with their code on the canvas", async 
   // The fixture's last pilot is still on the grid: greyed, and nobody else is.
   expect(drawn.map((m) => m.stale)).toEqual([false, false, false, false, false, true]);
   // No panel of its own: the image or video behind the map shows through.
-  const surface = await page.locator(".trackmap").evaluate((el) => getComputedStyle(el).backgroundColor);
+  const surface = await page.locator(".track-map").evaluate((el) => getComputedStyle(el).backgroundColor);
   expect(surface).toBe("rgba(0, 0, 0, 0)");
 });
 
@@ -83,10 +83,10 @@ test("each sector timer is drawn across the line where it was placed", async ({ 
   const built = frame();
   await open(page, built);
   const timers = await page.evaluate(() => {
-    const svg = document.querySelector(".trackmap__svg");
-    const edge = document.querySelector(".trackline__edge");
+    const svg = document.querySelector(".track-map__svg");
+    const edge = document.querySelector(".track-line__edge");
     const origin = svg.getBoundingClientRect();
-    return [...document.querySelectorAll(".trackline__timer")].map((timer) => {
+    return [...document.querySelectorAll(".track-line__timer")].map((timer) => {
       const r = timer.getBoundingClientRect();
       return edge.isPointInStroke(new DOMPoint(r.left + r.width / 2 - origin.left, r.top + r.height / 2 - origin.top));
     });
@@ -119,7 +119,7 @@ test("markers run on the server's clock, not the overlay PC's", async ({ page, b
   // placed 15s earlier, half a lap back.
   const leaderDot = async (p) =>
     p.evaluate(() => {
-      const r = document.querySelector(".trackmap__marker .trackmap__dot").getBoundingClientRect();
+      const r = document.querySelector(".track-map__marker .track-map__dot").getBoundingClientRect();
       return [r.left + r.width / 2, r.top + r.height / 2];
     });
   await open(page, frame());
@@ -160,8 +160,8 @@ test("with the sector timers in use, a marker waits for the timing at a timer as
       const r = el.getBoundingClientRect();
       return [r.left + r.width / 2, r.top + r.height / 2];
     };
-    const [x, y] = centre(document.querySelector(".trackmap__marker .trackmap__dot"));
-    return Math.min(...[...document.querySelectorAll(".trackline__timer")].map((timer) => Math.hypot(...centre(timer).map((v, i) => v - [x, y][i]))));
+    const [x, y] = centre(document.querySelector(".track-map__marker .track-map__dot"));
+    return Math.min(...[...document.querySelectorAll(".track-line__timer")].map((timer) => Math.hypot(...centre(timer).map((v, i) => v - [x, y][i]))));
   });
   expect(nearest).toBeLessThan(6);
   expect((await markers(page))[0].stale).toBe(true);
@@ -182,25 +182,25 @@ test("the four-pilot scene's rail carries a dots-only map under the tower", asyn
   await shoot(page, "track-map/rail");
 
   const rail = await page.locator(".overlay-rail").boundingBox();
-  const map = await page.locator(".overlay-rail .trackmap").boundingBox();
+  const map = await page.locator(".overlay-rail .track-map").boundingBox();
   const tower = await page.locator(".overlay-rail .timing-tower__body").boundingBox();
   expect(map.y).toBeGreaterThanOrEqual(tower.y + tower.height);
   expect(map.y + map.height).toBeLessThanOrEqual(rail.y + rail.height);
 
   // No labels, arrows or centre line; the sector timers stay.
-  await expect(page.locator(".overlay-rail .trackmap__label")).toHaveCount(0);
-  await expect(page.locator(".overlay-rail .trackline__chevron")).toHaveCount(0);
-  await expect(page.locator(".overlay-rail .trackline__centre")).toHaveCount(0);
-  await expect(page.locator(".overlay-rail .trackline__timer")).toHaveCount(built.normalized.event.track.sectorTimers.length);
+  await expect(page.locator(".overlay-rail .track-map__label")).toHaveCount(0);
+  await expect(page.locator(".overlay-rail .track-line__chevron")).toHaveCount(0);
+  await expect(page.locator(".overlay-rail .track-line__centre")).toHaveCount(0);
+  await expect(page.locator(".overlay-rail .track-line__timer")).toHaveCount(built.normalized.event.track.sectorTimers.length);
 
   // Every dot on the line, and wholly inside the map.
   const dots = await page.evaluate(() => {
-    const origin = document.querySelector(".overlay-rail .trackmap__svg").getBoundingClientRect();
-    const edge = document.querySelector(".overlay-rail .trackline__edge");
-    return [...document.querySelectorAll(".overlay-rail .trackmap__marker")]
+    const origin = document.querySelector(".overlay-rail .track-map__svg").getBoundingClientRect();
+    const edge = document.querySelector(".overlay-rail .track-line__edge");
+    return [...document.querySelectorAll(".overlay-rail .track-map__marker")]
       .filter((el) => el.style.display !== "none")
       .map((el) => {
-        const r = el.querySelector(".trackmap__dot").getBoundingClientRect();
+        const r = el.querySelector(".track-map__dot").getBoundingClientRect();
         const point = new DOMPoint(r.left + r.width / 2 - origin.left, r.top + r.height / 2 - origin.top);
         return { onLine: edge.isPointInStroke(point), left: r.left, right: r.right, top: r.top, bottom: r.bottom };
       });
@@ -220,6 +220,6 @@ test("an event with no track says so instead of drawing", async ({ page }) => {
     normalized.event.track = null;
   });
   await open(page, built);
-  await expect(page.locator(".trackmap__notice")).toHaveText("No track map traced for this event");
-  await expect(page.locator(".trackmap__marker")).toHaveCount(0);
+  await expect(page.locator(".track-map__notice")).toHaveText("No track map traced for this event");
+  await expect(page.locator(".track-map__marker")).toHaveCount(0);
 });

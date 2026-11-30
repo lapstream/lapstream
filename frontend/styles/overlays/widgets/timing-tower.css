@@ -59,11 +59,11 @@
 }
 
 /* The position cell's own background would cut a gap in the row rule, so it carries it too. */
-.timing-tower__pos {
+.timing-tower__position {
   box-shadow: inset 0 -1px 0 var(--ov-hairline);
 }
 
-.timing-tower__pos {
+.timing-tower__position {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -75,7 +75,7 @@
   color: var(--ov-text);
 }
 
-.timing-tower__pos--leader {
+.timing-tower__position--leader {
   background: var(--timing-leader-bg);
   color: var(--ov-text);
 }

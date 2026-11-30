@@ -118,7 +118,7 @@
   stroke-width: 2;
 }
 
-.gap-graph__name-col {
+.gap-graph__name-column {
   flex: 0 0 auto;
   width: var(--gap-name-w);
 }

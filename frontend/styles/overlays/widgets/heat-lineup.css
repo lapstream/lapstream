@@ -26,9 +26,9 @@
   --lineup-gutter: 56px;
   --lineup-cards: 6;
   --lineup-gap: 28px;
-  --lineup-cut: 300px;
+  --lineup-cutout: 300px;
   --lineup-pad: 14px;
-  --lineup-cellgap: 10px;
+  --lineup-cell-gap: 10px;
   --lineup-name: 28px;
   --lineup-stat: 18px;
   /* The badge's "Overall"; grows with the card. */
@@ -37,7 +37,7 @@
      the cutout above it. The counts hold 14px at every field size. */
   --lineup-band-h: 30px;
   --lineup-band-gap: 3px;
-  --lineup-band-num: 14px;
+  --lineup-band-count-size: 14px;
 }
 
 /* Fewer pilots, wider cards: 278px at six, 570px at three, so the type, padding and gaps
@@ -48,36 +48,36 @@
    The cutout heights are measured, not scaled: the plate's height grows with its type, and
    the card is bottom-aligned, so a smaller field has a taller plate and a shorter cutout.
    e2e/heatLineup.spec.js checks a card still fits the field. */
-.lineup[data-count="6"] { --lineup-cards: 6; --lineup-cut: 292px; }
+.lineup[data-count="6"] { --lineup-cards: 6; --lineup-cutout: 292px; }
 .lineup[data-count="5"] {
-  --lineup-cards: 5; --lineup-cut: 302px; --lineup-gap: 32px;
-  --lineup-pad: 16px; --lineup-cellgap: 13px;
+  --lineup-cards: 5; --lineup-cutout: 302px; --lineup-gap: 32px;
+  --lineup-pad: 16px; --lineup-cell-gap: 13px;
   --lineup-name: 30px; --lineup-stat: 20px; --lineup-label: 12px;
-  --lineup-band-h: 32px; --lineup-band-gap: 4px; --lineup-band-num: 15px;
+  --lineup-band-h: 32px; --lineup-band-gap: 4px; --lineup-band-count-size: 15px;
 }
 .lineup[data-count="4"] {
-  --lineup-cards: 4; --lineup-cut: 268px; --lineup-gap: 40px;
-  --lineup-pad: 20px; --lineup-cellgap: 18px;
+  --lineup-cards: 4; --lineup-cutout: 268px; --lineup-gap: 40px;
+  --lineup-pad: 20px; --lineup-cell-gap: 18px;
   --lineup-name: 34px; --lineup-stat: 23px; --lineup-label: 12px;
-  --lineup-band-h: 36px; --lineup-band-gap: 5px; --lineup-band-num: 16px;
+  --lineup-band-h: 36px; --lineup-band-gap: 5px; --lineup-band-count-size: 16px;
 }
 .lineup[data-count="3"] {
-  --lineup-cards: 3; --lineup-cut: 238px; --lineup-gap: 48px;
-  --lineup-pad: 26px; --lineup-cellgap: 26px;
+  --lineup-cards: 3; --lineup-cutout: 238px; --lineup-gap: 48px;
+  --lineup-pad: 26px; --lineup-cell-gap: 26px;
   --lineup-name: 38px; --lineup-stat: 26px; --lineup-label: 13px;
-  --lineup-band-h: 40px; --lineup-band-gap: 6px; --lineup-band-num: 18px;
+  --lineup-band-h: 40px; --lineup-band-gap: 6px; --lineup-band-count-size: 18px;
 }
 .lineup[data-count="2"] {
-  --lineup-cards: 2; --lineup-cut: 222px; --lineup-gap: 56px;
-  --lineup-pad: 30px; --lineup-cellgap: 34px;
+  --lineup-cards: 2; --lineup-cutout: 222px; --lineup-gap: 56px;
+  --lineup-pad: 30px; --lineup-cell-gap: 34px;
   --lineup-name: 42px; --lineup-stat: 28px; --lineup-label: 14px;
-  --lineup-band-h: 44px; --lineup-band-gap: 7px; --lineup-band-num: 19px;
+  --lineup-band-h: 44px; --lineup-band-gap: 7px; --lineup-band-count-size: 19px;
 }
 .lineup[data-count="1"] {
-  --lineup-cards: 1; --lineup-cut: 222px;
-  --lineup-pad: 30px; --lineup-cellgap: 38px;
+  --lineup-cards: 1; --lineup-cutout: 222px;
+  --lineup-pad: 30px; --lineup-cell-gap: 38px;
   --lineup-name: 42px; --lineup-stat: 28px; --lineup-label: 14px;
-  --lineup-band-h: 44px; --lineup-band-gap: 7px; --lineup-band-num: 19px;
+  --lineup-band-h: 44px; --lineup-band-gap: 7px; --lineup-band-count-size: 19px;
 }
 
 /* Beyond six the cards would be narrower than a callsign, so the field wraps to two rows
@@ -85,7 +85,7 @@
    that leaves a head; a heat that size is a source misbehaving. */
 .lineup[data-wrapped="1"] {
   --lineup-cards: 4;
-  --lineup-cut: 155px;
+  --lineup-cutout: 155px;
 }
 
 /* ----- Header ------------------------------------------------------------ */
@@ -196,8 +196,8 @@
 }
 
 /* A fixed height, so the plates still align when a headshot is missing. */
-.lineup-card__cut {
-  height: var(--lineup-cut);
+.lineup-card__cutout {
+  height: var(--lineup-cutout);
   width: 100%;
   display: flex;
   align-items: flex-end;
@@ -205,7 +205,7 @@
   overflow: hidden;
 }
 
-.lineup-card__cut img {
+.lineup-card__cutout img {
   max-height: 100%;
   max-width: 100%;
   object-fit: contain;
@@ -229,7 +229,7 @@
 
 /* The band and channel, which is how pilots are called during staging. Sized down and
    dimmed: it identifies the receiver, it is not the pilot's name. */
-.lineup-card__freq {
+.lineup-card__frequency {
   font-size: var(--ov-font-size-small);
   letter-spacing: var(--ov-tracking-wider);
   color: var(--ov-text-dim);
@@ -273,7 +273,7 @@
   visibility: hidden;
 }
 
-.lineup-rank__pos {
+.lineup-rank__position {
   font-size: calc(var(--lineup-stat) + 4px);
   font-weight: var(--ov-font-weight-bold);
   line-height: 1;
@@ -397,7 +397,7 @@
   display: grid;
   grid-template-columns: repeat(10, 1fr);
   gap: var(--lineup-band-gap);
-  font-size: var(--lineup-band-num);
+  font-size: var(--lineup-band-count-size);
   line-height: 1.1;
   min-height: 1.1em;
   color: var(--ov-text-dim);

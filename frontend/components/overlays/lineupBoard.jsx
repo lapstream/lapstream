@@ -129,7 +129,7 @@ function PositionBadge({ driver }) {
   const known = driver.hasProgress && driver.position;
   return (
     <div className={"lineup-rank" + (known ? "" : " lineup-rank--empty")} aria-hidden={!known}>
-      <span className="ov-figure lineup-rank__pos">{known ? "P" + driver.position : "-"}</span>
+      <span className="ov-figure lineup-rank__position">{known ? "P" + driver.position : "-"}</span>
       <span className="lineup-rank__label">Overall</span>
     </div>
   );
@@ -182,7 +182,7 @@ function LineupCard({
   const accent = readableAccent(driver.teamColor || "#64748b");
   return (
     <div className="lineup-card" style={{ "--pilot-accent": accent }}>
-      <div className="lineup-card__cut">
+      <div className="lineup-card__cutout">
         <img
           key={driver.headshotId || driver.pilotId}
           src={`${mediaBase}/media/headshot?id=${driver.headshotId || driver.pilotId}`}
@@ -194,7 +194,7 @@ function LineupCard({
       </div>
       <div className="lineup-card__plate">
         {driver.frequencyLabel && (
-          <div className="lineup-card__freq">{driver.frequencyLabel}</div>
+          <div className="lineup-card__frequency">{driver.frequencyLabel}</div>
         )}
         <div className="ov-truncate lineup-card__name">{pilotDisplayName(driver, nameMode)}</div>
         {showTeam && driver.teamName && (

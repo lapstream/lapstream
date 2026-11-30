@@ -8,12 +8,12 @@
 
 /* Fills its slot with no surface of its own (scenes.css leaves it out of the panel rule), so
    whatever the scene puts behind the map shows through. */
-.trackmap {
+.track-map {
   /* A marker's sizes as two multipliers: the dot and its rings, and the label. The map measures
      its markers and fits the loop round them, so changing either needs nothing else. The
-     widget's `scale` prop arrives as `--trackmap-scale` and multiplies both, as it does the line. */
-  --trackmap-dot-scale: 2.1;
-  --trackmap-label-scale: 1.37;
+     widget's `scale` prop arrives as `--track-map-scale` and multiplies both, as it does the line. */
+  --track-map-dot-scale: 2.1;
+  --track-map-label-scale: 1.37;
   position: absolute;
   inset: 0;
   overflow: hidden;
@@ -21,7 +21,7 @@
   font-family: var(--ov-font);
 }
 
-.trackmap__svg {
+.track-map__svg {
   position: absolute;
   inset: 0;
 }
@@ -31,10 +31,10 @@
 
 /* A marker's origin is the pilot's point on the line: the dot is centred on it and the label
    sits to its right. `transform` is set per frame by the animation loop. */
-.trackmap__marker {
+.track-map__marker {
   --marker-color: var(--pilot-color, #64748b);
-  --dot-k: calc(var(--trackmap-dot-scale) * var(--trackmap-scale, 1));
-  --label-k: calc(var(--trackmap-label-scale) * var(--trackmap-scale, 1));
+  --dot-k: calc(var(--track-map-dot-scale) * var(--track-map-scale, 1));
+  --label-k: calc(var(--track-map-label-scale) * var(--track-map-scale, 1));
   position: absolute;
   /* Roster order (`--stack`), so a pack's labels keep a steady order as places change. */
   z-index: calc(var(--stack, 0) + 100);
@@ -43,7 +43,7 @@
   will-change: transform;
 }
 
-.trackmap__dot {
+.track-map__dot {
   --size: calc(18px * var(--dot-k));
   position: absolute;
   width: var(--size);
@@ -63,7 +63,7 @@
 
 /* Opaque, so where a pack's labels overlap the one in front simply wins. Clear of the dot by a
    gap of its own size. */
-.trackmap__label {
+.track-map__label {
   --scale: var(--label-k);
   position: absolute;
   left: calc(9px * var(--dot-k) + 5px * var(--scale));
@@ -85,17 +85,17 @@
 
 /* Stale, still on the grid, or waiting at the line for the timing: greyed, never faded, so a
    label behind stays hidden, and stacked behind every racing marker. */
-.trackmap__marker--stale {
+.track-map__marker--stale {
   --marker-color: var(--ov-neutral);
   z-index: var(--stack, 0);
 }
 
-.trackmap__marker--stale .trackmap__label {
+.track-map__marker--stale .track-map__label {
   color: var(--ov-text-dim);
   background: #0c1220;
 }
 
-.trackmap__notice {
+.track-map__notice {
   position: absolute;
   inset: 0;
   display: flex;

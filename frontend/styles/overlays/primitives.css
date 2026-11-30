@@ -17,7 +17,7 @@
 }
 
 /* For a label heading a whole panel rather than a column. */
-.ov-eyebrow--lg {
+.ov-eyebrow--large {
   font-size: var(--ov-font-size-small);
   letter-spacing: var(--ov-tracking-wide);
 }

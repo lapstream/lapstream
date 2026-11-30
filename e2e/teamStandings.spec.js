@@ -46,9 +46,9 @@ function measureBoard(page) {
       sponsorsTop: sponsors ? box(sponsors).top : 1080,
       rowHeights: rows.map((r) => box(r).height),
       cutsOutsideRow: rows.flatMap((r) =>
-        [...r.querySelectorAll(".team-board__cut")].filter((c) => box(c).top < box(r).top - 0.5 || box(c).bottom > box(r).bottom + 0.5)
+        [...r.querySelectorAll(".team-board__cutout")].filter((c) => box(c).top < box(r).top - 0.5 || box(c).bottom > box(r).bottom + 0.5)
       ).length,
-      cutHeights: [...document.querySelectorAll(".team-board__cut")].map((c) => box(c).height),
+      cutHeights: [...document.querySelectorAll(".team-board__cutout")].map((c) => box(c).height),
       pilotsOverflowing: [...document.querySelectorAll(".team-board__pilots")].filter((p) => p.scrollWidth > p.clientWidth).length,
       smallestText: Math.min(...sizes),
     };

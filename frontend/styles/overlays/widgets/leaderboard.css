@@ -104,8 +104,8 @@
   padding: var(--leaderboard-cell-y) var(--leaderboard-cell-x);
 }
 
-.leaderboard-group .leaderboard-col-headshot,
-.leaderboard-group .leaderboard-col-logo {
+.leaderboard-group .leaderboard-column-headshot,
+.leaderboard-group .leaderboard-column-logo {
   width: 30px;
 }
 
@@ -166,7 +166,7 @@
   box-shadow: none;
 }
 
-.leaderboard-pos {
+.leaderboard-position {
   font-weight: var(--ov-font-weight-bold);
 }
 
@@ -176,15 +176,15 @@
   border-radius: 9999px;
 }
 
-.leaderboard-col-logo {
+.leaderboard-column-logo {
   width: var(--leaderboard-logo-size);
 }
 
-.leaderboard-col-headshot {
+.leaderboard-column-headshot {
   width: var(--leaderboard-headshot-size);
 }
 
-.leaderboard-call {
+.leaderboard-callsign {
   font-weight: var(--ov-font-weight-label);
   letter-spacing: var(--ov-tracking-normal);
 }

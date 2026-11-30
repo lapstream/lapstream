@@ -104,7 +104,7 @@ test("the recap puts a pilot's penalties under their name, and only the penalty'
   await expect(penaltiesOf(0)).toHaveCount(0);
 
   for (const row of await rows.all()) {
-    const idBox = await row.locator(".recap-row__id").boundingBox();
+    const idBox = await row.locator(".recap-row__identity").boundingBox();
     for (const chip of await row.locator(".recap-row__penalty").all()) {
       const chipBox = await chip.boundingBox();
       expect(inside(chipBox, idBox), "a penalty chip runs out of the name column").toBe(true);
@@ -134,7 +134,7 @@ test("the penalties screen lists the field in its judged order, with what came o
   expect((await body.locator(".penalties__pilot").allInnerTexts()).map((t) => t.trim())).toEqual(judgedOrder);
 
   const last = body.last();
-  await expect(last.locator(".penalties__pos")).toHaveText("–");
+  await expect(last.locator(".penalties__position")).toHaveText("–");
   await expect(last.locator(".penalties__chip")).toHaveText("DQ");
   await expect(last.locator(".penalties__counted")).toHaveText("–");
   await expect(page.locator(".penalties__chip.ov-penalty--pending")).toHaveText("+30s");

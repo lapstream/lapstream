@@ -34,7 +34,7 @@ function measure(page) {
       panelsBottom: Math.max(...panels.map((p) => p.getBoundingClientRect().bottom)),
       roomBottom: groups.getBoundingClientRect().bottom,
       tooWide: panels.filter((p) => p.scrollWidth > p.clientWidth).length,
-      dataPx: parseFloat(getComputedStyle(document.querySelector(".leaderboard-call")).fontSize),
+      dataPx: parseFloat(getComputedStyle(document.querySelector(".leaderboard-callsign")).fontSize),
       headPx: parseFloat(getComputedStyle(document.querySelector(".leaderboard-table thead th")).fontSize),
     };
   });

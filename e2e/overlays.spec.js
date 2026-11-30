@@ -123,19 +123,19 @@ test.describe("quad canvas", () => {
     // Alone, the map's labels are only kept on the 1920x1080 canvas (trackMap.spec.js); in a
     // quadrant a label past the slot's edge would land on the widget next door. The fixture's
     // frame, because the dev server's event may have no track traced.
-    await openOnFrame(page, "/overlay/quad", buildFeedFrame(), ".trackline__edge", 1500);
+    await openOnFrame(page, "/overlay/quad", buildFeedFrame(), ".track-line__edge", 1500);
     await shoot(page, "quad-track-map");
 
     const slot = await page.locator(".overlay-widget--track-map").boundingBox();
     const drawn = await page.evaluate(() => {
-      const svg = document.querySelector(".trackmap__svg");
-      const edge = document.querySelector(".trackline__edge");
+      const svg = document.querySelector(".track-map__svg");
+      const edge = document.querySelector(".track-line__edge");
       const origin = svg.getBoundingClientRect();
-      return [...document.querySelectorAll(".trackmap__marker")]
+      return [...document.querySelectorAll(".track-map__marker")]
         .filter((el) => el.style.display !== "none")
         .map((el) => {
-          const dot = el.querySelector(".trackmap__dot").getBoundingClientRect();
-          const label = el.querySelector(".trackmap__label").getBoundingClientRect();
+          const dot = el.querySelector(".track-map__dot").getBoundingClientRect();
+          const label = el.querySelector(".track-map__label").getBoundingClientRect();
           const point = new DOMPoint(dot.left + dot.width / 2 - origin.left, dot.top + dot.height / 2 - origin.top);
           return {
             onLine: edge.isPointInStroke(point),

@@ -183,7 +183,7 @@ function Winner({ pilot, mediaBase, scoringLabel, nameMode, vocab, showStanding,
   const accent = accentFor(pilot);
   return (
     <div className="recap-win" style={{ "--pilot-accent": accent }}>
-      <div className="recap-win__cut">
+      <div className="recap-win__cutout">
         <img
           key={pilot.pilotId}
           src={`${mediaBase}/media/headshot?id=${pilot.pilotId}`}
@@ -197,7 +197,7 @@ function Winner({ pilot, mediaBase, scoringLabel, nameMode, vocab, showStanding,
         />
       </div>
       <div className="recap-win__slot" />
-      <div className="recap-win__id">
+      <div className="recap-win__identity">
         <div className="recap-win__rank">{vocab.lead}</div>
         <div className="recap-win__name">{pilotDisplayName(pilot, nameMode)}</div>
         {pilot.teamName && <div className="recap-win__team">{pilot.teamName}</div>}
@@ -224,14 +224,14 @@ function BoardStanding({ pilot, showPlaces, className = "" }) {
   const places = showPlaces ? placesChip(pilot) : null;
   return (
     <div className={`recap-standing ${className}`.trim()}>
-      <span className="ov-figure recap-standing__pos">{`P${pilot.boardPosition}`}</span>
+      <span className="ov-figure recap-standing__position">{`P${pilot.boardPosition}`}</span>
       <span className="recap-standing__label">Overall</span>
       {places && (
         <span className={`ov-places ov-places--${places.direction} recap-standing__places`}>
           {places.display}
         </span>
       )}
-      {pilot.isPersonalBest && <span className="recap-standing__pb">PB</span>}
+      {pilot.isPersonalBest && <span className="recap-standing__personal-best">PB</span>}
     </div>
   );
 }
@@ -242,7 +242,7 @@ function BoardStanding({ pilot, showPlaces, className = "" }) {
 function Rung({ pilot, mediaBase, nameMode, vocab, showStanding, showPlaces }) {
   return (
     <div className="recap-rung" style={{ "--pilot-accent": accentFor(pilot) }}>
-      <div className="recap-rung__cut">
+      <div className="recap-rung__cutout">
         <img
           key={pilot.pilotId}
           src={`${mediaBase}/media/headshot?id=${pilot.pilotId}`}
@@ -253,10 +253,10 @@ function Rung({ pilot, mediaBase, nameMode, vocab, showStanding, showPlaces }) {
         />
       </div>
       <div className="recap-rung__plinth">
-        <div className="ov-figure recap-rung__pos">{pilot.position}</div>
+        <div className="ov-figure recap-rung__position">{pilot.position}</div>
         <div className="ov-truncate recap-rung__name">{pilotDisplayName(pilot, nameMode)}</div>
         <div className="ov-figure recap-rung__gap">{pilot.gapDisplay || vocab.noTime}</div>
-        <div className="recap-rung__gaplabel">
+        <div className="recap-rung__gap-label">
           {pilot.gapDisplay ? vocab.gapLabel : scoringNoteFor(pilot)}
         </div>
         {showStanding && pilot.boardPosition && (
@@ -278,10 +278,10 @@ function LapRow({ pilot, mediaBase, lapColumns, chipsOnly, figures, nameMode }) 
 
   return (
     <div className="recap-row" style={{ "--pilot-accent": accentFor(pilot) }}>
-      <div className="recap-row__id">
+      <div className="recap-row__identity">
         <div className="recap-row__spine" />
         <div
-          className={`ov-figure recap-row__pos${pilot.position === 1 ? " recap-row__pos--1" : ""}`}
+          className={`ov-figure recap-row__position${pilot.position === 1 ? " recap-row__position--1" : ""}`}
         >
           {pilot.position}
         </div>
@@ -315,7 +315,7 @@ function LapRow({ pilot, mediaBase, lapColumns, chipsOnly, figures, nameMode }) 
       </div>
 
       <div className="recap-row__laps">
-        <div className="recap-lapcols" style={columnStyle}>
+        <div className="recap-lap-columns" style={columnStyle}>
           {slots.map((lap, idx) =>
             lap ? (
               <div
@@ -425,16 +425,16 @@ export default function RaceRecapWidget({
 
       <div className="recap-grid">
         <div className="recap-row recap-row--head">
-          <div className="recap-row__id">
+          <div className="recap-row__identity">
             <HeatKey />
           </div>
           <div className="recap-row__laps">
             <div
-              className="recap-lapcols"
+              className="recap-lap-columns"
               style={{ gridTemplateColumns: `repeat(${lapColumns}, minmax(0, 1fr))` }}
             >
               {Array.from({ length: lapColumns }, (unused, idx) => (
-                <div key={idx} className="ov-eyebrow recap-lapcols__head">
+                <div key={idx} className="ov-eyebrow recap-lap-columns__head">
                   {lapHeading(idx + 1, lapColumns, chipsOnly)}
                 </div>
               ))}

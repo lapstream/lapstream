@@ -76,10 +76,10 @@ function labelSlots(radius) {
 }
 
 const QUADRANTS = [
-  { key: "tl", label: "Fast and repeatable" },
-  { key: "tr", label: "Steady, down the order" },
-  { key: "bl", label: "Fast in bursts" },
-  { key: "br", label: "Still finding it" },
+  { key: "top-left", label: "Fast and repeatable" },
+  { key: "top-right", label: "Steady, down the order" },
+  { key: "bottom-left", label: "Fast in bursts" },
+  { key: "bottom-right", label: "Still finding it" },
 ];
 
 // Air inside the plot box, so a dot at P1 or at the back of the field is not drawn half
@@ -279,10 +279,10 @@ export default function FormChartWidget({
                   consistency up. Both come from the board, so the quadrants describe THIS
                   event rather than a line picked in advance -- the same figure spans 3-51%
                   at one event and 25-100% at another. */}
-              <span className="form-chart__split form-chart__split--v" aria-hidden="true" />
+              <span className="form-chart__split form-chart__split--vertical" aria-hidden="true" />
               {medianPct !== null && (
                 <span
-                  className="form-chart__split form-chart__split--h"
+                  className="form-chart__split form-chart__split--horizontal"
                   style={{ top: `${medianPct}%` }}
                   aria-hidden="true"
                 />

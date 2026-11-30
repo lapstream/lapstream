@@ -160,7 +160,7 @@ async function bandGeometry(page) {
     const box = (el) => el.getBoundingClientRect();
     const band = box(document.querySelector(".lineup-stakes"));
     const head = box(document.querySelector(".lineup-head"));
-    const cuts = [...document.querySelectorAll(".lineup-card__cut")].map(box);
+    const cuts = [...document.querySelectorAll(".lineup-card__cutout")].map(box);
     const cards = [...document.querySelectorAll(".lineup-card")].map(box);
     const sponsors = document.querySelector(".scene-sponsors");
     return {

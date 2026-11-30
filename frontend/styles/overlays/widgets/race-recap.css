@@ -6,7 +6,7 @@
    The last finished heat, as a full 1920x1080 board.
 
    Pinned, at one of three sizes the widget picks from the heat: five or six pilots (the
-   defaults), four (`.recap--4`), three or fewer (`.recap--3`). `--win-cut`, `--rung-cut`,
+   defaults), four (`.recap--4`), three or fewer (`.recap--3`). `--win-cutout`, `--rung-cutout`,
    `--rung-step` and `--hero-h` are what differ; everything else follows.
    ========================================================================== */
 .recap {
@@ -41,8 +41,8 @@
   --recap-band-dark-text: #ffffff;
 
   --recap-gutter: 56px;
-  --win-cut: 418px;
-  --rung-cut: 214px;   /* a HEIGHT: the tallest cutout box in the ladder */
+  --win-cutout: 418px;
+  --rung-cutout: 214px;   /* a HEIGHT: the tallest cutout box in the ladder */
   --rung-step: 8px;
   /* Tall enough for the tallest rung: cutout, plinth and the field's bottom padding. The
      rungs bottom-align, so a short band makes them overflow upwards into the title. Height
@@ -54,8 +54,8 @@
    padding). Width wouldn't help: a portrait in a wider box is the same size. The lap grid,
    with fewer rows, pays. */
 .recap--4 {
-  --win-cut: 428px;
-  --rung-cut: 248px;   /* a HEIGHT, as above */
+  --win-cutout: 428px;
+  --rung-cutout: 248px;   /* a HEIGHT, as above */
   --rung-step: 12px;
   --hero-h: 444px;
 }
@@ -63,8 +63,8 @@
 /* Three or fewer: the winner's box keeps its width, beside its name, and grows with the
    band; still well clear of the runners-up. */
 .recap--3 {
-  --win-cut: 428px;
-  --rung-cut: 288px;   /* a HEIGHT, as above */
+  --win-cutout: 428px;
+  --rung-cutout: 288px;   /* a HEIGHT, as above */
   --rung-step: 12px;
   --hero-h: 484px;
 }
@@ -115,19 +115,19 @@
 
 /* A box with the image contained in it, so the graphic's geometry doesn't depend on the
    photo's shape: sized on width, a tall portrait ran past the top of the band. */
-.recap-win__cut {
+.recap-win__cutout {
   position: absolute;
   z-index: 2;
   left: 24px;
   bottom: 0;
-  width: var(--win-cut);
+  width: var(--win-cutout);
   height: calc(var(--hero-h) + 40px);
   filter: drop-shadow(0 24px 38px rgba(0, 0, 0, 0.7));
   pointer-events: none;
   user-select: none;
 }
 
-.recap-win__cut img {
+.recap-win__cutout img {
   display: block;
   width: 100%;
   height: 100%;
@@ -137,7 +137,7 @@
   object-position: bottom center;
 }
 
-.recap-win__id {
+.recap-win__identity {
   position: relative;
   z-index: 3;
   flex: 1 1 auto;
@@ -210,7 +210,7 @@
   gap: 7px;
 }
 
-.recap-standing__pos {
+.recap-standing__position {
   font-size: var(--ov-font-size-large);
   font-weight: var(--ov-font-weight-bold);
   line-height: 1;
@@ -229,7 +229,7 @@
 }
 
 /* Green means personal best: this heat gave the pilot their best window of the event. */
-.recap-standing__pb {
+.recap-standing__personal-best {
   padding: 2px 7px;
   border-radius: 2px;
   background: var(--ov-personal-best-bg);
@@ -245,7 +245,7 @@
   margin-top: 14px;
 }
 
-.recap-win__standing .recap-standing__pos {
+.recap-win__standing .recap-standing__position {
   font-size: var(--ov-font-size-2xl);
 }
 
@@ -281,21 +281,21 @@
 
 /* Each rung a little shorter than the one above, so the order reads from the pictures.
    Stepped on height: these are portraits, so a narrower box changes nothing. */
-.recap-rung__cut {
+.recap-rung__cutout {
   width: 100%;
-  height: var(--rung-cut);
+  height: var(--rung-cutout);
   margin-bottom: -4px;
   filter: drop-shadow(0 12px 18px rgba(0, 0, 0, 0.55));
   pointer-events: none;
   user-select: none;
 }
 
-.recap-rung:nth-child(2) .recap-rung__cut { height: calc(var(--rung-cut) - var(--rung-step)); }
-.recap-rung:nth-child(3) .recap-rung__cut { height: calc(var(--rung-cut) - var(--rung-step) * 2); }
-.recap-rung:nth-child(4) .recap-rung__cut { height: calc(var(--rung-cut) - var(--rung-step) * 3); }
-.recap-rung:nth-child(5) .recap-rung__cut { height: calc(var(--rung-cut) - var(--rung-step) * 4); }
+.recap-rung:nth-child(2) .recap-rung__cutout { height: calc(var(--rung-cutout) - var(--rung-step)); }
+.recap-rung:nth-child(3) .recap-rung__cutout { height: calc(var(--rung-cutout) - var(--rung-step) * 2); }
+.recap-rung:nth-child(4) .recap-rung__cutout { height: calc(var(--rung-cutout) - var(--rung-step) * 3); }
+.recap-rung:nth-child(5) .recap-rung__cutout { height: calc(var(--rung-cutout) - var(--rung-step) * 4); }
 
-.recap-rung__cut img {
+.recap-rung__cutout img {
   display: block;
   width: 100%;
   height: 100%;
@@ -311,7 +311,7 @@
   border-radius: 0 0 2px 2px;
 }
 
-.recap-rung__pos {
+.recap-rung__position {
   font-size: var(--ov-font-size-2xl);
   font-weight: var(--ov-font-weight-display);
   line-height: 1;
@@ -333,7 +333,7 @@
   color: var(--pilot-accent);
 }
 
-.recap-rung__gaplabel {
+.recap-rung__gap-label {
   margin-top: 5px;
   font-size: var(--ov-font-size-small);
   font-weight: var(--ov-font-weight-label);
@@ -375,7 +375,7 @@
   border-top: 1px solid var(--ov-hairline);
 }
 
-.recap-row__id {
+.recap-row__identity {
   flex: 0 0 356px;
   display: flex;
   align-items: center;
@@ -392,7 +392,7 @@
   background: var(--pilot-accent);
 }
 
-.recap-row__pos {
+.recap-row__position {
   flex: 0 0 auto;
   display: grid;
   place-items: center;
@@ -405,7 +405,7 @@
   font-weight: var(--ov-font-weight-bold);
 }
 
-.recap-row__pos--1 {
+.recap-row__position--1 {
   background: var(--position-leader-bg);
   color: var(--position-leader-text);
 }
@@ -480,12 +480,12 @@
   justify-content: flex-end;
 }
 
-.recap-lapcols {
+.recap-lap-columns {
   display: grid;
   gap: 6px;
 }
 
-.recap-lapcols__head {
+.recap-lap-columns__head {
   text-align: center;
 }
 
@@ -513,11 +513,11 @@
 
 /* A long race's chips, without times: closer together, so 80 laps still leave each about
    10px, with their headings free to spill into the unlabelled columns beside them. */
-.recap--chips .recap-lapcols {
+.recap--chips .recap-lap-columns {
   gap: 2px;
 }
 
-.recap--chips .recap-lapcols__head {
+.recap--chips .recap-lap-columns__head {
   overflow: visible;
   white-space: nowrap;
 }

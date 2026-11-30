@@ -277,7 +277,7 @@
 
 /* The bar gives up the air it reserves for a full-frame source and takes the band. */
 .overlay-strip .overlay-widget--track-bar {
-  --trackbar-min-h: var(--header-h);
+  --track-bar-min-h: var(--header-h);
   height: 100%;
 }
 
@@ -346,10 +346,10 @@
    ("-14.754"), a lap time eight ("1:01.929"). They are custom properties read by
    TimingTower.jsx, so only a scene that sets them changes them. */
 .overlay-rail > .overlay-widget--timing-tower {
-  --timing-col-pos: 26px;
-  --timing-col-metric: 58px;
-  --timing-col-score: 68px;
-  --timing-col-space: 10px;
+  --timing-column-position: 26px;
+  --timing-column-metric: 58px;
+  --timing-column-score: 68px;
+  --timing-column-space: 10px;
 
   flex: 1 1 auto;
   min-height: 0;

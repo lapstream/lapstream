@@ -103,7 +103,7 @@ export default function TrackBarWidget({
     const node = nodesRef.current.get(pilotId);
     if (!node) return;
     node.style.left = `${fraction * 100}%`;
-    node.classList.toggle("trackbar__marker--stale", ghost);
+    node.classList.toggle("track-bar__marker--stale", ghost);
 
     const dbg = debugRef.current.get(pilotId);
     if (dbg) {
@@ -138,14 +138,14 @@ export default function TrackBarWidget({
 
   return (
     <div className={`overlay-widget overlay-widget--track-bar ${className}`.trim()}>
-      <div className={`trackbar${showBackdrop ? " trackbar--bg" : ""}${oneLap ? " trackbar--lap" : ""}`}>
-        <div className="trackbar__inner">
-          {raceLap && <div className="ov-figure trackbar__racelap">{raceLap}</div>}
-          <div className="trackbar__track">
+      <div className={`track-bar${showBackdrop ? " track-bar--background" : ""}${oneLap ? " track-bar--lap" : ""}`}>
+        <div className="track-bar__inner">
+          {raceLap && <div className="ov-figure track-bar__race-lap">{raceLap}</div>}
+          <div className="track-bar__track">
             {lapLines.map((line, idx) => (
-              <div key={idx} className="trackbar__lapline" style={{ left: `${line.at * 100}%` }}>
-                <span className="trackbar__lapline-tick" />
-                <span className="trackbar__lapline-label">{line.label}</span>
+              <div key={idx} className="track-bar__lap-line" style={{ left: `${line.at * 100}%` }}>
+                <span className="track-bar__lap-line-tick" />
+                <span className="track-bar__lap-line-label">{line.label}</span>
               </div>
             ))}
 
@@ -154,7 +154,7 @@ export default function TrackBarWidget({
                 key={pilot.id}
                 // Ghosted (`--stale`) by the frame loop, which knows when a marker is waiting
                 // at the line; the stylesheet stacks a ghosted marker behind every racing one.
-                className={sides[pilot.id] ? "trackbar__marker trackbar__marker--below" : "trackbar__marker"}
+                className={sides[pilot.id] ? "track-bar__marker track-bar__marker--below" : "track-bar__marker"}
                 style={{
                   "--stack": pilot.z,
                   // The pilot's own colour, under its OWN property. The ring and stalk
@@ -163,7 +163,7 @@ export default function TrackBarWidget({
                   //
                   // Setting `--marker-color` directly here instead looks equivalent and is
                   // not: an inline custom property outranks a class rule on the same
-                  // element, so `.trackbar__marker--stale` could never win. The symptom was
+                  // element, so `.track-bar__marker--stale` could never win. The symptom was
                   // a ghosted pilot whose text went grey while the ring and stalk stayed at
                   // full colour -- the text rule targets a child, so it was the only part
                   // of the treatment that was not being overridden.
@@ -184,21 +184,21 @@ export default function TrackBarWidget({
                   // custom property exists: an inline `borderColor` outranks the
                   // stylesheet, so `--stale` could grey the stalk and the text but never
                   // the ring, and a ghosted pilot kept a full-strength coloured ring.
-                  className={`trackbar__badge${
-                    markerLabel(pilot, showName, showCode, pilotName) ? "" : " trackbar__badge--dot"
+                  className={`track-bar__badge${
+                    markerLabel(pilot, showName, showCode, pilotName) ? "" : " track-bar__badge--dot"
                   }`}
                 >
                   {markerLabel(pilot, showName, showCode, pilotName)}
                   {/* The timing's lap, so it can tick over a moment before the marker,
                       which trails the timing, reaches the line. */}
                   {lapByPilot && markerLabel(pilot, showName, showCode, pilotName) && lapByPilot[pilot.id] && (
-                    <span className="trackbar__badge-lap">{lapByPilot[pilot.id]}</span>
+                    <span className="track-bar__badge-lap">{lapByPilot[pilot.id]}</span>
                   )}
                 </span>
-                <span className="trackbar__stalk" />
+                <span className="track-bar__stalk" />
                 {showDebug && (
                   <span
-                    className="trackbar__debug"
+                    className="track-bar__debug"
                     ref={(el) => {
                       if (el) debugRef.current.set(pilot.id, el);
                       else debugRef.current.delete(pilot.id);
@@ -216,7 +216,7 @@ export default function TrackBarWidget({
           {roster.length > 0 && !anchored && (
             // Without a race start there is no way to place a marker mid-lap, so they sit
             // where they were last timed. Say so rather than looking silently frozen.
-            <div className="trackbar__notice">No race start time — markers hold where last timed</div>
+            <div className="track-bar__notice">No race start time — markers hold where last timed</div>
           )}
         </div>
       </div>

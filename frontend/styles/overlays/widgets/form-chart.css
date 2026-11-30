@@ -103,14 +103,14 @@
   border-color: var(--ov-border-strong);
 }
 
-.form-chart__split--v {
+.form-chart__split--vertical {
   left: 50%;
   top: 0;
   bottom: 0;
   border-left: 2px dashed var(--ov-border-strong);
 }
 
-.form-chart__split--h {
+.form-chart__split--horizontal {
   left: 0;
   right: 0;
   border-top: 2px dashed var(--ov-border-strong);
@@ -131,10 +131,10 @@
 
 /* In the box's corners, the emptiest part of a scatter, rather than beside the dividers,
    where the field is densest. */
-.form-chart__quadrant--tl { left: 18px; top: 14px; }
-.form-chart__quadrant--tr { right: 18px; top: 14px; }
-.form-chart__quadrant--bl { left: 18px; bottom: 14px; }
-.form-chart__quadrant--br { right: 18px; bottom: 14px; }
+.form-chart__quadrant--top-left { left: 18px; top: 14px; }
+.form-chart__quadrant--top-right { right: 18px; top: 14px; }
+.form-chart__quadrant--bottom-left { left: 18px; bottom: 14px; }
+.form-chart__quadrant--bottom-right { right: 18px; bottom: 14px; }
 
 /* One pilot, sized by laps flown and coloured by event position (see the widget), drawn
    from its centre. The ramp is the lineup board's; nothing rests on colour alone, since

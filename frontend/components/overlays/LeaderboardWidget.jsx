@@ -238,8 +238,8 @@ export default function LeaderboardWidget({
                   <tr>
                     <th>Pos</th>
                     {showColor && <th> </th>}
-                    {showTeamLogo && <th className="leaderboard-col-logo"> </th>}
-                    {showHeadshot && <th className="leaderboard-col-headshot"> </th>}
+                    {showTeamLogo && <th className="leaderboard-column-logo"> </th>}
+                    {showHeadshot && <th className="leaderboard-column-headshot"> </th>}
                     <th>Callsign</th>
                     {figures.map((figure) => (
                       <th key={figure.key}>{figure.heading(board)}</th>
@@ -251,7 +251,7 @@ export default function LeaderboardWidget({
                     const places = showPlaces && !p.isPlaceholder ? placesChip(p) : null;
                     return (
                       <tr key={p.pilotId} className="leaderboard-row">
-                        <td className="leaderboard-pos">
+                        <td className="leaderboard-position">
                           {displayPosition(p.position, p.hasProgress)}
                         </td>
                         {showColor && (
@@ -265,7 +265,7 @@ export default function LeaderboardWidget({
                           </td>
                         )}
                         {showTeamLogo && (
-                          <td className="leaderboard-col-logo">
+                          <td className="leaderboard-column-logo">
                             <TeamLogoAvatar
                               mediaBase={mediaBase || ""}
                               teamId={p.teamId}
@@ -275,7 +275,7 @@ export default function LeaderboardWidget({
                           </td>
                         )}
                         {showHeadshot && (
-                          <td className="leaderboard-col-headshot">
+                          <td className="leaderboard-column-headshot">
                             <HeadshotAvatar
                               mediaBase={mediaBase || ""}
                               pilotId={p.pilotId}
@@ -286,7 +286,7 @@ export default function LeaderboardWidget({
                             />
                           </td>
                         )}
-                        <td className="leaderboard-call">
+                        <td className="leaderboard-callsign">
                           {pilotDisplayName(p, pilotNameMode)}
                           {places && (
                             <span className={`ov-places ov-places--${places.direction} leaderboard-places`}>

@@ -137,14 +137,14 @@
 /* The cutout stands on the row's foot, stretched to the row's height and square as the
    headshots are. The image is out of flow so its 800px can't size the box: with it in flow,
    every cutout came out ~250px whatever the row. */
-.team-board__cut {
+.team-board__cutout {
   position: relative;
   flex: none;
   align-self: stretch;
   aspect-ratio: 1;
 }
 
-.team-board__cut img {
+.team-board__cutout img {
   position: absolute;
   inset: 0;
   width: 100%;

@@ -21,17 +21,17 @@ async function openAt(page, route, frame, readySelector) {
 test("a long race draws one lap, with the lead lap and each pilot's lap", async ({ page }) => {
   // Leader 36.8 laps into 80, the rest a fifth of a lap apart behind.
   const frame = buildFeedFrame({ raceLaps: 80, lapsFlown: 34, nowMs: NOW });
-  await openAt(page, "/overlay/solo/track-bar", frame, ".trackbar__badge-lap");
+  await openAt(page, "/overlay/solo/track-bar", frame, ".track-bar__badge-lap");
   await shoot(page, "track-bar/long-race-80");
   const bar = await page.evaluate(() => {
-    const rail = document.querySelector(".trackbar__track").getBoundingClientRect();
-    const readout = document.querySelector(".trackbar__racelap");
-    const markers = [...document.querySelectorAll(".trackbar__marker")];
+    const rail = document.querySelector(".track-bar__track").getBoundingClientRect();
+    const readout = document.querySelector(".track-bar__race-lap");
+    const markers = [...document.querySelectorAll(".track-bar__marker")];
     return {
-      lapLines: [...document.querySelectorAll(".trackbar__lapline-label")].map((el) => el.textContent),
+      lapLines: [...document.querySelectorAll(".track-bar__lap-line-label")].map((el) => el.textContent),
       readout: readout.textContent,
       readoutClear: readout.getBoundingClientRect().right < rail.left,
-      laps: markers.map((m) => m.querySelector(".trackbar__badge-lap")?.textContent),
+      laps: markers.map((m) => m.querySelector(".track-bar__badge-lap")?.textContent),
       at: markers.map((m) => (m.getBoundingClientRect().left + m.getBoundingClientRect().width / 2 - rail.left) / rail.width),
     };
   });
@@ -47,30 +47,30 @@ test("a long race draws one lap, with the lead lap and each pilot's lap", async 
 
 test("the final lap says so", async ({ page }) => {
   const frame = buildFeedFrame({ raceLaps: 40, lapsFlown: 37, nowMs: NOW });
-  await openAt(page, "/overlay/solo/track-bar", frame, ".trackbar__racelap");
-  await expect(page.locator(".trackbar__racelap")).toHaveText("FINAL LAP");
+  await openAt(page, "/overlay/solo/track-bar", frame, ".track-bar__race-lap");
+  await expect(page.locator(".track-bar__race-lap")).toHaveText("FINAL LAP");
 });
 
 test("a short race keeps a segment per lap", async ({ page }) => {
-  await openAt(page, "/overlay/solo/track-bar", buildFeedFrame({ nowMs: NOW }), ".trackbar__marker");
-  await expect(page.locator(".trackbar__lapline-label")).toHaveText(["START", "L1", "L2", "FINISH"]);
-  expect(await page.locator(".trackbar__racelap, .trackbar__badge-lap").count()).toBe(0);
+  await openAt(page, "/overlay/solo/track-bar", buildFeedFrame({ nowMs: NOW }), ".track-bar__marker");
+  await expect(page.locator(".track-bar__lap-line-label")).toHaveText(["START", "L1", "L2", "FINISH"]);
+  expect(await page.locator(".track-bar__race-lap, .track-bar__badge-lap").count()).toBe(0);
 });
 
 test("the lanes draw one lap too, each lane ending in its pilot's lap", async ({ page }) => {
   const frame = buildFeedFrame({ raceLaps: 80, lapsFlown: 34, nowMs: NOW });
-  await openAt(page, "/overlay/solo/track-lanes", frame, ".tracklanes__lap");
+  await openAt(page, "/overlay/solo/track-lanes", frame, ".track-lanes__lap");
   await shoot(page, "track-lanes/long-race-80");
   const lanes = await page.evaluate(() => {
-    const lines = [...document.querySelectorAll(".tracklanes__gridline")].map((el) => el.getBoundingClientRect().left);
-    const labels = [...document.querySelectorAll(".tracklanes__lapline-label")].map((el) => {
+    const lines = [...document.querySelectorAll(".track-lanes__gridline")].map((el) => el.getBoundingClientRect().left);
+    const labels = [...document.querySelectorAll(".track-lanes__lap-line-label")].map((el) => {
       const box = el.getBoundingClientRect();
       return box.left + box.width / 2;
     });
-    const readout = document.querySelector(".tracklanes__racelap").getBoundingClientRect();
+    const readout = document.querySelector(".track-lanes__race-lap").getBoundingClientRect();
     return {
-      laps: [...document.querySelectorAll(".tracklanes__lap")].map((el) => el.textContent),
-      readout: document.querySelector(".tracklanes__racelap").textContent,
+      laps: [...document.querySelectorAll(".track-lanes__lap")].map((el) => el.textContent),
+      readout: document.querySelector(".track-lanes__race-lap").textContent,
       readoutMid: readout.left + readout.width / 2,
       lines,
       labels,

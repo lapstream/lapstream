@@ -15,12 +15,12 @@ test("a pilot not racing is greyed, and the others keep their colour", async ({ 
   await page.clock.install({ time: NOW - 60_000 });
   await page.routeWebSocket(/^ws:\/\//, (ws) => ws.send(JSON.stringify(built)));
   await page.goto("/overlay/solo/track-lanes");
-  await page.waitForSelector(".tracklanes__dot", { timeout: 15_000 });
+  await page.waitForSelector(".track-lanes__dot", { timeout: 15_000 });
   await page.clock.pauseAt(NOW - 2000);
   await page.clock.runFor(2000);
 
   const dots = await page.evaluate(() =>
-    [...document.querySelectorAll(".tracklanes__dot")].map((dot) => getComputedStyle(dot).backgroundColor)
+    [...document.querySelectorAll(".track-lanes__dot")].map((dot) => getComputedStyle(dot).backgroundColor)
   );
   // The fixture's last pilot is still on the grid.
   const racing = dots.slice(0, -1);
@@ -35,10 +35,10 @@ test("each lap line label sits over its gridline", async ({ page }) => {
   await page.routeWebSocket(/^ws:\/\//, (ws) => ws.send(JSON.stringify(built)));
   for (const query of ["", "?label=full", "?labelpos=left"]) {
     await page.goto(`/overlay/solo/track-lanes${query}`);
-    await page.waitForSelector(".tracklanes__gridline", { timeout: 15_000 });
+    await page.waitForSelector(".track-lanes__gridline", { timeout: 15_000 });
     const { lines, labels } = await page.evaluate(() => ({
-      lines: [...document.querySelectorAll(".tracklanes__gridline")].map((el) => el.getBoundingClientRect().left),
-      labels: [...document.querySelectorAll(".tracklanes__lapline-label")].map((el) => {
+      lines: [...document.querySelectorAll(".track-lanes__gridline")].map((el) => el.getBoundingClientRect().left),
+      labels: [...document.querySelectorAll(".track-lanes__lap-line-label")].map((el) => {
         const box = el.getBoundingClientRect();
         return box.left + box.width / 2;
       }),

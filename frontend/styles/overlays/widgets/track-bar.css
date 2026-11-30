@@ -5,23 +5,23 @@
 /* The race unrolled into one segment per lap, markers moving left to right. A
    requestAnimationFrame loop writes each marker's `left` and `opacity`, so nothing here
    may transition either: a transition fights the loop's own easing. */
-.trackbar {
+.track-bar {
   position: relative;
   width: 100%;
   /* A reservation, not what the content needs (about 160px): air on its own full-frame
      source. A scene with less room sets it, as the pilot grid's strip does. */
-  min-height: var(--trackbar-min-h, 210px);
+  min-height: var(--track-bar-min-h, 210px);
   display: flex;
   align-items: center;
   font-family: inherit;
   color: var(--ov-text);
 }
 
-.trackbar--bg {
+.track-bar--background {
   background: linear-gradient(180deg, rgba(6, 12, 24, 0.92), rgba(6, 12, 24, 0.75));
 }
 
-.trackbar__inner {
+.track-bar__inner {
   position: relative;
   width: 100%;
   padding: 77px 56px 77px;
@@ -30,14 +30,14 @@
 
 /* The rail. Markers are positioned against it, so its padding sets the usable width and
    both ends line up with START and FINISH. */
-.trackbar__track {
+.track-bar__track {
   position: relative;
   height: 6px;
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.18);
 }
 
-.trackbar__lapline {
+.track-bar__lap-line {
   position: absolute;
   top: 50%;
   transform: translate(-50%, -50%);
@@ -49,14 +49,14 @@
 
 /* Short, with the label close under it, so the row of badges below the rail clears it and
    still reads as attached to the line. */
-.trackbar__lapline-tick {
+.track-bar__lap-line-tick {
   width: 2px;
   height: 12px;
   background: rgba(255, 255, 255, 0.45);
   border-radius: 1px;
 }
 
-.trackbar__lapline-label {
+.track-bar__lap-line-label {
   margin-top: 2px;
   font-size: var(--ov-font-size-micro);
   letter-spacing: var(--ov-tracking-wide);
@@ -66,7 +66,7 @@
 
 /* The badge on a stalk above the rail; the stalk's foot is the pilot's position, crossing
    the rail rather than stopping on it. `left` is set per frame: no transition. */
-.trackbar__marker {
+.track-bar__marker {
   /* Ring and stalk paint from this. Derived from the inline `--pilot-color` rather than set
      inline, so the `--stale` rule below can redefine it. */
   --marker-color: var(--pilot-color, #64748b);
@@ -84,7 +84,7 @@
 
 /* Mirrored below the rail, alternating by roster index, which roughly halves collisions.
    `column-reverse` puts the stalk above the badge without reordering the markup. */
-.trackbar__marker--below {
+.track-bar__marker--below {
   flex-direction: column-reverse;
   transform: translate(-50%, -5px);
 }
@@ -92,7 +92,7 @@
 /* Opaque: markers overlap when pilots are close, and a see-through badge lets one code read
    through another. Roster order keeps the stacking steady. A pill, so a full name (?name=1)
    widens it and a 3-letter code is a circle. */
-.trackbar__badge {
+.track-bar__badge {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -118,19 +118,19 @@
 /* A pilot not racing as far as the graphic can tell: not away yet, past 1.5x their estimate
    with no crossing, or waiting for timing to confirm one. Behind every racing marker.
    Desaturated, never faded: a faded badge lets what's behind read through it. */
-.trackbar__marker--stale {
+.track-bar__marker--stale {
   --marker-color: var(--ov-neutral);
   z-index: var(--stack, 0);
 }
 
-.trackbar__marker--stale .trackbar__badge {
+.track-bar__marker--stale .track-bar__badge {
   color: var(--ov-text-dim);
   background: #0c1220;
   box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.12), 0 2px 6px rgba(0, 0, 0, 0.5);
 }
 
 /* Both labels off (?code=0&name=0): a plain coloured dot on its stalk. */
-.trackbar__badge--dot {
+.track-bar__badge--dot {
   height: 16px;
   min-width: 16px;
   padding: 0;
@@ -138,7 +138,7 @@
 }
 
 /* Anchors the badge to the rail, in the ring's colour. */
-.trackbar__stalk {
+.track-bar__stalk {
   background: var(--marker-color, #64748b);
   width: 4px;
   /* Clears the lap-line label below (tick 12px + label ~11px); the same on both sides. */
@@ -150,7 +150,7 @@
 
 /* Debug readout (?debug=1): rendered position and the estimate driving it, on the outer
    side of its marker's row, off the rail. */
-.trackbar__debug {
+.track-bar__debug {
   position: absolute;
   bottom: 100%;
   margin-bottom: 4px;
@@ -160,7 +160,7 @@
   white-space: nowrap;
 }
 
-.trackbar__notice {
+.track-bar__notice {
   margin-top: 70px;
   text-align: center;
   font-size: var(--ov-font-size-tiny);
@@ -169,11 +169,11 @@
 }
 
 /* One lap (a long race): the lead lap beside the rail, which gives up the room for it. */
-.trackbar--lap .trackbar__inner {
+.track-bar--lap .track-bar__inner {
   padding-left: 216px;
 }
 
-.trackbar__racelap {
+.track-bar__race-lap {
   position: absolute;
   top: 50%;
   left: 56px;
@@ -191,15 +191,15 @@
 }
 
 /* The pilot's lap after their code: dimmer, so the code still says whose marker it is. */
-.trackbar__badge-lap {
+.track-bar__badge-lap {
   margin-left: 6px;
   color: var(--ov-text-muted);
   font-variant-numeric: tabular-nums;
 }
 
-/* Flipped under the badge for a marker below the rail. After `.trackbar__debug`, which it
+/* Flipped under the badge for a marker below the rail. After `.track-bar__debug`, which it
    beats on source order. */
-.trackbar__marker--below .trackbar__debug {
+.track-bar__marker--below .track-bar__debug {
   bottom: auto;
   top: 100%;
   margin-bottom: 0;

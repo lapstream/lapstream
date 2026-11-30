@@ -70,7 +70,7 @@ export function SectorTimers({ outline, toPx, sectorTimers, scale = 1 }) {
   return sectorTimers.map((timer, i) => (
     <line
       key={i}
-      className="trackline__timer"
+      className="track-line__timer"
       y1={-TIMER_LENGTH_PX / 2}
       y2={TIMER_LENGTH_PX / 2}
       stroke={TIMER_COLOUR}
@@ -98,7 +98,7 @@ function StartLine({ at, toPx, scale }) {
     }
   }
   return (
-    <g className="trackline__start" transform={placeAt(at, toPx, scale)}>
+    <g className="track-line__start" transform={placeAt(at, toPx, scale)}>
       <rect
         fill={EDGE}
         x={(-SQUARES_ALONG / 2) * SQUARE_PX - START_EDGE_PX}
@@ -121,16 +121,16 @@ export default function TrackLine({ outline, toPx, box, sectorTimers, scale = 1,
   return (
     <svg className={className} width={box.w} height={box.h} viewBox={`0 0 ${box.w} ${box.h}`} aria-hidden="true">
       <g fill="none" strokeLinejoin="round" strokeLinecap="round">
-        <path className="trackline__edge" d={d} stroke={EDGE} strokeWidth={EDGE_PX * scale} />
-        <g className="trackline__line" strokeWidth={LINE_PX * scale}>
+        <path className="track-line__edge" d={d} stroke={EDGE} strokeWidth={EDGE_PX * scale} />
+        <g className="track-line__line" strokeWidth={LINE_PX * scale}>
           {pieces.map((piece) => (
             <path key={piece.fraction} d={piece.d} stroke={colourAlong(LINE_STOPS, piece.fraction)} />
           ))}
         </g>
-        {showCentre && <path className="trackline__centre" d={d} stroke={EDGE} strokeWidth={CENTRE_PX * scale} />}
+        {showCentre && <path className="track-line__centre" d={d} stroke={EDGE} strokeWidth={CENTRE_PX * scale} />}
         <SectorTimers outline={outline} toPx={toPx} sectorTimers={sectorTimers} scale={scale} />
         {showArrows && (
-          <Chevrons outline={outline} toPx={toPx} fractions={CHEVRONS} scale={scale} className="trackline__chevron" d={ARROWHEAD} fill="#ffffff" stroke={EDGE} strokeWidth={ARROW_STROKE_PX} />
+          <Chevrons outline={outline} toPx={toPx} fractions={CHEVRONS} scale={scale} className="track-line__chevron" d={ARROWHEAD} fill="#ffffff" stroke={EDGE} strokeWidth={ARROW_STROKE_PX} />
         )}
       </g>
       <StartLine at={pointAlong(outline, 0)} toPx={toPx} scale={scale} />

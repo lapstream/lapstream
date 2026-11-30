@@ -1,10 +1,10 @@
 /* ==========================================================================
-   Widget gallery (/overlay/_gallery): page chrome, never on air. Its own `gal-` prefix and
+   Widget gallery (/overlay/_gallery): page chrome, never on air. Its own `gallery-` prefix and
    neutral greys, so a specimen can't be confused with its frame and a broadcast token
    can't restyle the tool. Outside the overlay layers for the same reason.
    ========================================================================== */
 
-.gal {
+.gallery {
   min-height: 100%;
   padding: 0 0 6rem;
   background: #16181d;
@@ -13,7 +13,7 @@
 }
 
 /* ----- Toolbar ----------------------------------------------------------- */
-.gal-bar {
+.gallery-bar {
   position: sticky;
   top: 0;
   z-index: 10;
@@ -25,24 +25,24 @@
   border-bottom: 1px solid #303541;
 }
 
-.gal-bar__title {
+.gallery-bar__title {
   display: flex;
   align-items: baseline;
   gap: 0.6rem;
   font-size: 0.95rem;
 }
 
-.gal-bar__count {
+.gallery-bar__count {
   color: #8b93a5;
   font-size: 0.8rem;
 }
 
-.gal-bar__group {
+.gallery-bar__group {
   display: flex;
   gap: 0.25rem;
 }
 
-.gal-btn {
+.gallery-button {
   padding: 0.3rem 0.75rem;
   border: 1px solid #3a4150;
   border-radius: 4px;
@@ -53,17 +53,17 @@
   cursor: pointer;
 }
 
-.gal-btn:hover {
+.gallery-button:hover {
   background: #2f3540;
 }
 
-.gal-btn--on {
+.gallery-button--on {
   background: #3d6fd4;
   border-color: #4f81e8;
   color: #ffffff;
 }
 
-.gal-bar__zoom {
+.gallery-bar__zoom {
   display: flex;
   align-items: center;
   gap: 0.5rem;
@@ -72,13 +72,13 @@
   color: #8b93a5;
 }
 
-.gal-bar__zoomval {
+.gallery-bar__zoom-value {
   min-width: 3rem;
   font-variant-numeric: tabular-nums;
   color: #c2c8d4;
 }
 
-.gal-hint {
+.gallery-hint {
   margin: 0;
   padding: 0.6rem 1.5rem;
   background: #1a1d23;
@@ -88,33 +88,33 @@
 }
 
 /* ----- Specimens --------------------------------------------------------- */
-.gal-list {
+.gallery-list {
   display: flex;
   flex-direction: column;
   gap: 2.5rem;
   padding: 2rem 1.5rem 0;
 }
 
-.gal-specimen__head {
+.gallery-specimen__head {
   display: flex;
   align-items: center;
   gap: 0.75rem;
   margin-bottom: 0.6rem;
 }
 
-.gal-specimen__title {
+.gallery-specimen__title {
   margin: 0;
   font-size: 1rem;
   font-weight: 600;
 }
 
-.gal-specimen__key {
+.gallery-specimen__key {
   color: #8b93a5;
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 0.75rem;
 }
 
-.gal-specimen__dims {
+.gallery-specimen__dims {
   margin-left: auto;
   color: #6b7382;
   font-size: 0.72rem;
@@ -122,7 +122,7 @@
 }
 
 /* The sizing behaviour as a badge, one colour each, so an odd one out shows at a glance. */
-.gal-badge {
+.gallery-badge {
   padding: 0.12rem 0.5rem;
   border-radius: 3px;
   font-size: 0.68rem;
@@ -131,38 +131,38 @@
   text-transform: uppercase;
 }
 
-.gal-badge--fill { background: #1e3a5f; color: #93c5fd; }
-.gal-badge--band { background: #14453d; color: #6ee7b7; }
-.gal-badge--content { background: #4a3410; color: #fcd34d; }
-.gal-badge--canvas { background: #4a1e3f; color: #f0abfc; }
-.gal-badge--composite { background: #3f1d1d; color: #fca5a5; }
+.gallery-badge--fill { background: #1e3a5f; color: #93c5fd; }
+.gallery-badge--band { background: #14453d; color: #6ee7b7; }
+.gallery-badge--content { background: #4a3410; color: #fcd34d; }
+.gallery-badge--canvas { background: #4a1e3f; color: #f0abfc; }
+.gallery-badge--composite { background: #3f1d1d; color: #fca5a5; }
 
 /* ----- Stage ------------------------------------------------------------- */
 /* The specimen sits at canvas pixels inside `__scaler`, transformed down to fit. A
    transform doesn't affect layout, so the stage sets its own height from the scaled figure. */
-.gal-stage {
+.gallery-stage {
   position: relative;
   overflow: hidden;
   border: 1px solid #303541;
   border-radius: 6px;
 }
 
-.gal-stage__scaler {
+.gallery-stage__scaler {
   transform-origin: top left;
 }
 
-.gal-stage__canvas {
+.gallery-stage__canvas {
   width: 100%;
   height: 100%;
 }
 
 /* The default backdrop draws nothing: the graphics are opaque, so a specimen that looks
    wrong here is wrong. */
-.gal-stage--scene {
+.gallery-stage--scene {
   background: #0b0e14;
 }
 
-.gal-stage--photo {
+.gallery-stage--photo {
   background-image: url("/img/bg.jpg");
   background-size: cover;
   background-position: bottom center;
@@ -170,7 +170,7 @@
 
 /* Diagnostic: a magenta check nothing in a broadcast palette comes near, so any of it
    showing through a widget is that widget's alpha. */
-.gal-stage--checker {
+.gallery-stage--checker {
   background-color: #d946ef;
   background-image:
     linear-gradient(45deg, #0b0e14 25%, transparent 25%, transparent 75%, #0b0e14 75%),

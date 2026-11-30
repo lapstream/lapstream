@@ -30,7 +30,7 @@ function TeamPilot({ pilot, mediaBase, pilotName, onPoints }) {
   const headshotId = pilot.headshotId || pilot.pilotId;
   return (
     <div className="team-board__pilot" data-counts={pilot.counts ? "yes" : "no"}>
-      <div className="team-board__cut">
+      <div className="team-board__cutout">
         {!pilot.isPlaceholder && (
           <img
             key={headshotId}

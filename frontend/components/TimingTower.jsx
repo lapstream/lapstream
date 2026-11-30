@@ -110,24 +110,24 @@ export default function TimingTower({
   // them smaller wants them switched off.
   const FLEX_COL = "minmax(0, 1fr)";
   const columns = [
-    { key: "pos", size: "var(--timing-col-pos, 30px)", label: "" },
-    showColor && { key: "color", size: "var(--timing-col-color, 16px)", label: "" },
+    { key: "pos", size: "var(--timing-column-position, 30px)", label: "" },
+    showColor && { key: "color", size: "var(--timing-column-color, 16px)", label: "" },
     showTeamLogo && { key: "logo", size: `${LOGO_IMG_SIZE}px`, label: "" },
     showHeadshot && { key: "headshot", size: `${HEADSHOT_SIZE}px`, label: "" },
-    showCode && { key: "code", size: "var(--timing-col-code, 40px)", label: "" },
+    showCode && { key: "code", size: "var(--timing-column-code, 40px)", label: "" },
     showName
       ? { key: "name", size: FLEX_COL, label: "" }
       : { key: "spacer", size: FLEX_COL, label: "" },
-    showGapAhead && { key: "gapAhead", size: "var(--timing-col-metric, 60px)", label: "GAP" },
-    showGap && { key: "gap", size: "var(--timing-col-metric, 60px)", label: "TO P1" },
+    showGapAhead && { key: "gapAhead", size: "var(--timing-column-metric, 60px)", label: "GAP" },
+    showGap && { key: "gap", size: "var(--timing-column-metric, 60px)", label: "TO P1" },
     showScoreTime && {
       key: "scoreTime",
-      size: "var(--timing-col-score, 70px)",
+      size: "var(--timing-column-score, 70px)",
       label: scoreTimeLabel || "TIME",
     },
   ].filter(Boolean);
   const gridTemplate = columns.map((col) => col.size).join(" ");
-  const columnGap = "var(--timing-col-space, 8px)";
+  const columnGap = "var(--timing-column-space, 8px)";
 
   return (
     <motion.div
@@ -188,7 +188,7 @@ export default function TimingTower({
               >
                 {/* Position */}
                 <div
-                  className={`timing-tower__pos${isLeader ? " timing-tower__pos--leader" : ""}`}
+                  className={`timing-tower__position${isLeader ? " timing-tower__position--leader" : ""}`}
                 >
                   {displayPosition(d.racePosition, d.hasProgress)}
                 </div>

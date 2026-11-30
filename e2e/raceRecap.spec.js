@@ -71,7 +71,7 @@ test("a long race keeps its chips and drops the times", async ({ page }) => {
       narrowest: Math.min(...chips.map((chip) => chip.getBoundingClientRect().width)),
       lapsRight: row.querySelector(".recap-row__laps").getBoundingClientRect().right,
       lastChipRight: chips[chips.length - 1].getBoundingClientRect().right,
-      heads: [...document.querySelectorAll(".recap-lapcols__head")].map((el) => el.textContent).filter(Boolean),
+      heads: [...document.querySelectorAll(".recap-lap-columns__head")].map((el) => el.textContent).filter(Boolean),
       counted: row.querySelectorAll(".recap-lap--counted").length,
     };
   });
