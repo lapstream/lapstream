@@ -179,23 +179,29 @@ function accentFor(pilot) {
 // The cutout is a bare <img>, NOT the shared `.ov-avatar` primitive. That primitive clips
 // to a circle, which decapitates a head-and-shoulders cutout; the pilot grid's hero
 // headshot has the same reason for going its own way.
+// A pilot's headshot cutout, for the winner and each rung. A missing photo is hidden rather
+// than swapped for a placeholder: the circular placeholder blown up to cutout size reads as a
+// fault, and the name and figure beside it carry the card on their own.
+function Cutout({ pilot, mediaBase, className }) {
+  return (
+    <div className={className}>
+      <img
+        key={pilot.pilotId}
+        src={`${mediaBase}/media/headshot?id=${pilot.pilotId}`}
+        alt={`${pilot.name} headshot`}
+        onError={(event) => {
+          event.target.style.display = "none";
+        }}
+      />
+    </div>
+  );
+}
+
 function Winner({ pilot, mediaBase, scoringLabel, nameMode, vocab, showStanding, showPlaces }) {
   const accent = accentFor(pilot);
   return (
     <div className="recap-win" style={{ "--pilot-accent": accent }}>
-      <div className="recap-win__cutout">
-        <img
-          key={pilot.pilotId}
-          src={`${mediaBase}/media/headshot?id=${pilot.pilotId}`}
-          alt={`${pilot.name} headshot`}
-          // Hidden rather than swapped for a placeholder: the hero slot is 400px of
-          // cutout, and the circular placeholder blown up to that size reads as a fault.
-          // The name and the figure beside it carry the card on their own.
-          onError={(event) => {
-            event.target.style.display = "none";
-          }}
-        />
-      </div>
+      <Cutout pilot={pilot} mediaBase={mediaBase} className="recap-win__cutout" />
       <div className="recap-win__slot" />
       <div className="recap-win__identity">
         <div className="recap-win__rank">{vocab.lead}</div>
@@ -242,16 +248,7 @@ function BoardStanding({ pilot, showPlaces, className = "" }) {
 function Rung({ pilot, mediaBase, nameMode, vocab, showStanding, showPlaces }) {
   return (
     <div className="recap-rung" style={{ "--pilot-accent": accentFor(pilot) }}>
-      <div className="recap-rung__cutout">
-        <img
-          key={pilot.pilotId}
-          src={`${mediaBase}/media/headshot?id=${pilot.pilotId}`}
-          alt={`${pilot.name} headshot`}
-          onError={(event) => {
-            event.target.style.display = "none";
-          }}
-        />
-      </div>
+      <Cutout pilot={pilot} mediaBase={mediaBase} className="recap-rung__cutout" />
       <div className="recap-rung__plinth">
         <div className="ov-figure recap-rung__position">{pilot.position}</div>
         <div className="ov-truncate recap-rung__name">{pilotDisplayName(pilot, nameMode)}</div>
