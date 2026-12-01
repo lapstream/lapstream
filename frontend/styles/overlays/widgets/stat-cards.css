@@ -7,8 +7,9 @@
    in the largest type, then the figure. Only the accent and the footer differ. Sized by
    content: there is nothing in them to fill a slot with. */
 .stat-card {
-  /* Gold for a record, red for a battle; 4.5:1, because the accent carries the figure. */
-  --stat-accent: var(--overlay-channel-yellow);
+  /* The show's accent for a record, danger for a battle; 4.5:1, because the accent carries
+     the figure. */
+  --stat-accent: var(--overlay-accent);
   display: inline-flex;
   flex-direction: column;
   gap: 6px;
@@ -81,7 +82,7 @@
 
 /* ----- Battle ------------------------------------------------------------ */
 .stat-card--battle {
-  --stat-accent: var(--overlay-channel-red);
+  --stat-accent: var(--overlay-danger);
 }
 
 /* Fills as the gap closes, so a full bar means a fight about to happen. */
@@ -90,7 +91,7 @@
   flex: 1 1 auto;
   height: 8px;
   min-width: 84px;
-  background: var(--overlay-meter-track);
+  background: var(--overlay-hairline);
   overflow: hidden;
 }
 
@@ -114,11 +115,11 @@
    The flag state and the race clock. One accent per state, so the state reads without the
    word; nothing else changes, so the card doesn't move when a race starts. */
 .stat-card--race-status[data-state="racing"] {
-  --stat-accent: var(--overlay-ok);
+  --stat-accent: var(--overlay-positive);
 }
 
 .stat-card--race-status[data-state="arming"] {
-  --stat-accent: var(--overlay-warn);
+  --stat-accent: var(--overlay-warning);
 }
 
 .stat-card--race-status[data-state="staging"] {
@@ -143,7 +144,7 @@
 /* ----- Round & heat -----------------------------------------------------
    Where the race sits in the program: the round, the heat below. The session accent, not
    a hue of its own: it is the title block's detail line as a card, and the round number
-   doesn't mean anything the way gold and red do. */
+   doesn't mean anything the way a record or a battle does. */
 .stat-card--round-heat {
   --stat-accent: var(--overlay-session-accent);
 }
@@ -238,7 +239,7 @@
 /* The event-record purple: a record the race on screen has just set. */
 .sector-records__mark--on {
   padding: 2px 6px;
-  border-radius: 4px;
+  border-radius: var(--overlay-radius-small);
   background: var(--overlay-record-background);
   color: var(--overlay-record-text);
   font-size: var(--overlay-font-size-small);

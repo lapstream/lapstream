@@ -265,12 +265,33 @@ transparent or pale row there would show the video under the shoulders.
 - Tokens live in `styles/overlays/tokens.css`; per-widget CSS in `styles/overlays/widgets/`.
   Overlay stylesheets are user-editable.
 - **Three kinds of variable**, each in one place. *Theme* tokens are what a theme sets: the
-  ground and panel, text, accent, positive, warning, danger, the result, channel and
-  pace-group colours, the font and the keyline width (0 for none). *Derived* tokens, the
-  second tier of `tokens.css`, are built from those or the same for every theme, and a theme
-  leaves them alone. A widget's own layout variables (`--lineup-*`, `--timing-column-*`) are
-  declared on its root, in its own file. A widget names a theme or derived token directly,
-  never a second name for one.
+  ground, panel and text, accent, positive, warning, danger, the result and pace-group
+  colours, the font, the keyline width (0 for none) and the corner radius. *Derived* tokens,
+  the second tier of `tokens.css`, are mixed from those with `color-mix()` in oklab, or are
+  the same for every theme, and a theme leaves them alone. A widget's own layout variables
+  (`--lineup-*`, `--timing-column-*`) are declared on its root, in its own file. A widget
+  names a theme or derived token directly, never a second name for one.
+- **Derived from three colours.** The raised surfaces are the panel stepped towards the
+  text (lighter on a dark theme, darker on a light one); borders the same, further;
+  hairlines, scrims and outlines the text at an alpha; muted and dim text the text mixed
+  into the panel; shadows the ground darkened. So a theme that sets ground, panel and text
+  gets a consistent set of everything else.
+- **Themes.** A theme is an unlayered sheet setting theme tokens on `.overlay-root`, and
+  nothing else. The shipped ones are `server/assets/overlays-<key>.css`; `light` is the
+  first. `e2e/themeContrast.spec.js` checks every one, and the default: text 4.5:1 on every
+  surface and fill, and a mark whose colour is the message (a state, a result, a pace group)
+  3:1 on a panel.
+- **Text on a coloured fill.** The accent and the state colours are drawn as text as well
+  as fills, so they must read on the ground; text drawn on them is
+  `--overlay-text-inverse`, the ground colour, which then reads on them in either kind of
+  theme. A fill under `--overlay-text` (a place badge, the leader's) is a state colour
+  mixed towards the panel, for the same reason.
+- **Corners**: `--overlay-radius` is a panel's or a card's; `-small` (a half: chips, table
+  headers, plots) and `-x-small` (a quarter: swatches, bars, lap chips) follow it. Pills stay
+  fully round.
+- **`--overlay-keyline-width` is registered as a `<length>`** (`@property`), so a theme's
+  bare `0` is a length: unregistered, it made the frame's `calc()` invalid and moved every
+  graphic on the scene.
 - **Names are written out in full**, for the organiser editing a sheet: `--canvas-width`,
   `--overlay-font-size-x-large`, `.pilot-tile__lap-counter`, never `-w`, `-bg`, `-pad` or
   `xl`. One prefix, `overlay-`, for tokens, shared classes and the scene's structure; each
@@ -297,17 +318,21 @@ transparent or pale row there would show the video under the shoulders.
   scrims are the exception, meant to take the colour beneath them. Type is in pixels: the
   canvas is scaled as a whole by OBS, so there is nothing for a relative unit to follow. The
   smaller and more uppercase the type, the wider it is tracked.
-- **Channel colours** are validated as a set: each clears 3:1 on every surface, and no two
-  are closer than ΔE 15.7 under normal vision or any of the three colour-blindnesses, which
-  is why they differ in lightness as well as hue. The server sends the same hex values
-  (`server/services/channelColor.js`); the two lists must match. The pace-group colours are
-  validated for neighbouring groups only, so their order matters.
+- **Channel colours** follow Betaflight's LED colours (white, red, orange, yellow, green,
+  blue, violet, pink), so a pilot's colour on screen matches their quad. They are the same
+  in every theme: they may be made brighter or more saturated, but never swapped for a
+  theme's own. They are validated as a set: each clears 3:1 on the default theme's surfaces,
+  and no two are closer than ΔE 15.7 under normal vision or any of the three
+  colour-blindnesses, which is why they differ in lightness as well as hue. The server sends
+  the same hex values (`server/services/channelColor.js`); the two lists must match. Being
+  identities, they are not a palette for other meanings. The pace-group colours are a
+  theme's own, validated for neighbouring groups only, so their order matters.
 - `.overlay-root--composite` is the see-through skin for scenes keyed over something: the
   pilot grid scenes, and the between-heats boards over a photo. It makes only two surfaces
   see-through: panels (`--overlay-surface-1`, 78%) and table bodies (`--overlay-surface-data`, 86%).
-  Table headers, chips and the pilot grid's tiles draw on the raised surfaces
-  (`--overlay-surface-0`, `-2`, `-3`, `-4`), which are solid on every scene so they stay
-  readable. No backdrop blur: it costs a GPU pass per panel per frame in OBS.
+  Table headers, chips and the pilot grid's tiles draw on the ground or the raised surfaces
+  (`--overlay-surface-2`, `-3`), which are solid on every scene so they stay readable.
+  Borders become hairlines. No backdrop blur: it costs a GPU pass per panel per frame in OBS.
 - Tokens are declared on `.overlay-root` as well as `:root`, so a token built from another
   follows the skin. A per-event branding sheet must set its tokens on `.overlay-root`; a
   value set only on `:root` never reaches an overlay.

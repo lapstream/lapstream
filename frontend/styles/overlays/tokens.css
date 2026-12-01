@@ -1,11 +1,20 @@
 /* The overlays' design tokens, in two tiers:
 
-     THEME     What a theme sets: the colours, the font, the keyline. A per-event sheet
-               sets these on `.overlay-root`, and nothing else.
-     DERIVED   Built from the theme, or the same for every theme. A theme leaves these alone.
+     THEME     What a theme sets: the colours, the font, the keyline, the corner radius. A
+               per-event sheet sets these on `.overlay-root`, and nothing else.
+     DERIVED   Built from the theme with color-mix(), or the same for every theme. A theme
+               leaves these alone.
 
    A widget's own layout variables are declared on its root, in its own file.
    Rules for colour and type: docs/overlays.md, "Styling". */
+
+/* Typed, so a theme's bare `0` is a length: unregistered, it made the frame's
+   calc(inset + keyline) invalid and moved every graphic on the scene. */
+@property --overlay-keyline-width {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 4px;
+}
 
 @layer overlays.tokens {
 
@@ -19,20 +28,19 @@
 :root,
 .overlay-root {
 
-  /* ----- Ground and panel ------------------------------------------------
-     Opaque, so contrast can be checked. The panel is given as channels, so the composite
-     skin can put an alpha on it. */
-  --overlay-surface-0:        #070a11;    /* the ground, behind everything */
-  --overlay-surface-1-rgb:    14 21 37;   /* a panel, the surface most widgets draw on: #0e1525 */
-
-  /* ----- Text ------------------------------------------------------------ */
+  /* ----- Ground, panel and text ------------------------------------------
+     Opaque, so contrast can be checked; the composite skin adds the alpha. Every surface,
+     border, hairline and dimmer text is mixed from these three. */
+  --overlay-ground:           #070a11;    /* behind everything */
+  --overlay-panel:            #0e1525;    /* the surface most widgets draw on */
   --overlay-text:             #ffffff;
 
-  /* ----- Accent and state ------------------------------------------------ */
+  /* ----- Accent and state ------------------------------------------------
+     Drawn as text as well as fills, so each must read on every surface as text does. */
   --overlay-accent:           #fcb026;    /* the show's own colour: the keyline, the boards' badges */
-  --overlay-positive:         #34d399;    /* a gain, a good state, the live session */
+  --overlay-positive:         #34d399;    /* a gain, a good state, a healthy link, the live session */
   --overlay-warning:          #fcd34d;    /* needs attention, not yet wrong */
-  --overlay-danger:           #dd4f55;    /* a penalty, a fault */
+  --overlay-danger:           #ec6469;    /* a penalty, a fault */
 
   /* ----- Race results ----------------------------------------------------
      Personal best, event record and an ordinary time, meaning the same on every graphic. */
@@ -42,19 +50,6 @@
   --overlay-record-text:                #ffffff;
   --overlay-regular-background:         #27536d;
   --overlay-regular-text:               #ffffff;
-
-  /* ----- Channel colours -------------------------------------------------
-     One per video band: a pilot's identity when they have no team. Must match
-     server/services/channelColor.js, and are validated as a set (docs/overlays.md,
-     "Styling"); re-validate before changing one. */
-  --overlay-channel-white:    #ccd6e4;
-  --overlay-channel-red:      #dd4f55;
-  --overlay-channel-orange:   #d4803b;
-  --overlay-channel-yellow:   #f2b134;
-  --overlay-channel-green:    #65c19f;
-  --overlay-channel-blue:     #3987e5;
-  --overlay-channel-violet:   #b078c4;
-  --overlay-channel-pink:     #d55496;
 
   /* ----- Pace groups -----------------------------------------------------
      In this fixed order and never cycled. Each clears 3:1 on a panel and neighbouring
@@ -70,25 +65,27 @@
   --overlay-pace-group-c8:    #e66767;
   --overlay-pace-group-none:  #64748b;    /* no time yet: not a place on the pace axis */
 
-  /* ----- Type and keyline ------------------------------------------------ */
+  /* ----- Type, keyline and corners ---------------------------------------- */
   --overlay-font: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
     sans-serif;
   --overlay-keyline-width:    4px;        /* 0 for no keyline */
+  --overlay-radius:           8px;        /* a panel's or a card's; smaller parts take a fraction */
 }
 
 /* ==========================================================================
    DERIVED
+   Mixed in oklab, whose steps look even whether a theme is light or dark.
    ========================================================================== */
 :root,
 .overlay-root {
 
   /* ----- Surfaces --------------------------------------------------------
-     Each level lighter than the one before. Widgets name the level; the scene decides what
-     it means (the composite skin, below). */
-  --overlay-surface-1:        rgb(var(--overlay-surface-1-rgb));
-  --overlay-surface-2:        #141d31;    /* raised: table headers, chips */
-  --overlay-surface-3:        #1c2740;    /* higher: row highlights, active states */
-  --overlay-surface-4:        #26344f;    /* highest: selected, a chip on a raised panel */
+     Each level a step from the panel towards the text: lighter on a dark theme, darker on
+     a light one. Widgets name the level; the scene decides what it means (the composite
+     skin, below). */
+  --overlay-surface-1:        var(--overlay-panel);
+  --overlay-surface-2:        color-mix(in oklab, var(--overlay-panel), var(--overlay-text) 5%);    /* raised: table headers, chips */
+  --overlay-surface-3:        color-mix(in oklab, var(--overlay-panel), var(--overlay-text) 10%);   /* higher: row highlights, active states */
 
   /* A table's body, or anything as dense. The composite skin leaves it nearly opaque: at a
      panel's alpha the footage reads through the gaps between thirty lap times. */
@@ -96,60 +93,85 @@
 
   /* The panel, translucent: the stat cards' surface on every scene, and every panel's on a
      composite one. */
-  --overlay-surface-translucent:  rgb(var(--overlay-surface-1-rgb) / 0.78);
+  --overlay-surface-translucent:  color-mix(in oklab, var(--overlay-panel) 78%, transparent);
 
-  --overlay-border:           #22304f;
-  --overlay-border-strong:    #33456e;
+  --overlay-border:           color-mix(in oklab, var(--overlay-panel), var(--overlay-text) 15%);
+  --overlay-border-strong:    color-mix(in oklab, var(--overlay-panel), var(--overlay-text) 25%);
 
   /* ----- Hairlines and scrims --------------------------------------------
-     A rule between rows and the tint that bands a group. Alpha on purpose: these take the
-     colour of whatever they lie on. */
-  --overlay-hairline:         rgba(255, 255, 255, 0.1);
-  --overlay-hairline-strong:  rgba(255, 255, 255, 0.22);
-  --overlay-scrim:            rgba(255, 255, 255, 0.05);
+     The text colour at an alpha, so they take the colour of whatever they lie on. Weakest
+     to strongest: the tint that bands a group, a rule between rows, a rail, a tick. */
+  --overlay-scrim:            color-mix(in oklab, var(--overlay-text) 5%, transparent);
+  --overlay-hairline:         color-mix(in oklab, var(--overlay-text) 12%, transparent);
+  --overlay-hairline-strong:  color-mix(in oklab, var(--overlay-text) 24%, transparent);
+  --overlay-outline:          color-mix(in oklab, var(--overlay-text) 50%, transparent);
+
+  /* The ground fading out downwards, behind a strip with no panel of its own. */
+  --overlay-ground-gradient:  linear-gradient(180deg,
+    color-mix(in oklab, var(--overlay-ground) 92%, transparent),
+    color-mix(in oklab, var(--overlay-ground) 75%, transparent));
+
+  /* ----- Shadows ---------------------------------------------------------
+     The ground darkened, so a light theme's shadow is soft and warm rather than black. */
+  --overlay-shadow-color:     color-mix(in oklab, var(--overlay-ground), black 60%);
+  --overlay-shadow:           color-mix(in oklab, var(--overlay-shadow-color) 50%, transparent);
+  --overlay-shadow-strong:    color-mix(in oklab, var(--overlay-shadow-color) 70%, transparent);
+  --overlay-card-shadow:      0 20px 60px var(--overlay-shadow);
 
   /* ----- Text ------------------------------------------------------------
-     Each clears 4.5:1 on the lightest surface, so on every surface. */
-  --overlay-text-muted:       #a8b6cc;
-  --overlay-text-dim:         #9aa9c0;
-  --overlay-text-on-light:    #0b1120;    /* on the accent, the penalty colours, a light chip */
+     Each clears 4.5:1 on every surface, light theme or dark (e2e/themeContrast.spec.js). */
+  --overlay-text-muted:       color-mix(in oklab, var(--overlay-text) 76%, var(--overlay-panel));
+  --overlay-text-dim:         color-mix(in oklab, var(--overlay-text) 70%, var(--overlay-panel));
+  /* On the accent, a state colour or the tile's label pills. The accent and states are
+     also drawn as text, so they read on the ground, and so the ground reads on them. */
+  --overlay-text-inverse:     var(--overlay-ground);
+  /* On a fill no theme changes: the recap's lap bands. */
+  --overlay-text-on-light:    #0b1120;
+  --overlay-text-on-dark:     #ffffff;
 
   /* ----- States ---------------------------------------------------------- */
   --overlay-session-accent:   var(--overlay-positive);
 
-  /* Link and race health. */
-  --overlay-ok:               var(--overlay-channel-green);
-  --overlay-warn:             var(--overlay-channel-yellow);
-  --overlay-fault:            var(--overlay-danger);
-
-  /* Judging: a penalty that applies, and seconds still to be added at the finish. Dark text
-     on both: white on this red is 3.9:1, the dark text 4.8:1. */
+  /* Judging: a penalty that applies, and seconds still to be added at the finish. */
   --overlay-penalty:          var(--overlay-danger);
   --overlay-penalty-pending:  var(--overlay-warning);
-  --overlay-penalty-text:     var(--overlay-text-on-light);
+  --overlay-penalty-text:     var(--overlay-text-inverse);
+
+  /* ----- Channel colours -------------------------------------------------
+     One per video band, named for Betaflight's LED colours (betaflight.com/docs/wiki/guides/
+     current/LED-Strip-Functionality), so a pilot's colour on screen matches their quad's LEDs.
+     The same in every theme for that reason: a theme doesn't set them. Must match
+     server/services/channelColor.js, and are validated as a set (docs/overlays.md,
+     "Styling"); re-validate before changing one. */
+  --overlay-channel-white:    #ccd6e4;
+  --overlay-channel-red:      #dd4f55;
+  --overlay-channel-orange:   #d4803b;
+  --overlay-channel-yellow:   #f2b134;
+  --overlay-channel-green:    #65c19f;
+  --overlay-channel-blue:     #3987e5;
+  --overlay-channel-violet:   #b078c4;
+  --overlay-channel-pink:     #d55496;
 
   /* ----- Marks -----------------------------------------------------------
      Colours with one job, used by one or two graphics. */
-  --overlay-position-background:            #334155;    /* a place badge */
-  --overlay-position-leader-background:     #059669;    /* ...and the leader's */
-  --overlay-timing-tower-leader-background: #7f1d1d;
-  --overlay-heading-background:             rgba(255, 255, 255, 0.6);   /* the pilot tile's label pills */
-  --overlay-heading-text:                   rgba(0, 0, 0, 0.8);
-  --overlay-empty-background:               #555b60;    /* a lap not flown yet */
-  --overlay-sparkline:                      rgba(255, 255, 255, 0.8);
-  --overlay-meter-track:                    rgba(255, 255, 255, 0.14);  /* the battle card's bar, unfilled */
+  /* Fills under --overlay-text. A state colour is mixed towards the panel, which keeps the
+     text readable on it whether the theme is light or dark. */
+  --overlay-position-background:            color-mix(in oklab, var(--overlay-panel), var(--overlay-text) 20%);   /* a place badge */
+  --overlay-position-leader-background:     color-mix(in oklab, var(--overlay-positive) 60%, var(--overlay-panel));   /* ...and the leader's */
+  --overlay-timing-tower-leader-background: color-mix(in oklab, var(--overlay-danger) 55%, var(--overlay-panel));
+  --overlay-empty-background:               color-mix(in oklab, var(--overlay-panel), var(--overlay-text) 30%);   /* a lap not flown yet */
+
+  /* The pilot tile's label pills, inverted from the tile; --overlay-text-inverse on them. */
+  --overlay-heading-background:             color-mix(in oklab, var(--overlay-text) 60%, transparent);
 
   /* An avatar with neither a team colour nor a channel colour. Lighter than any surface,
      because the placeholder figure drawn on it is the darkest navy. */
   --overlay-neutral:          #6b7a94;
 
-  /* A pace card's sector strip: an ordinary split, an event record, none yet. A personal
-     best is --overlay-positive. */
-  --overlay-sector-regular:   rgba(255, 255, 255, 0.3);
+  /* A pace card's sector strip: an event record, none yet. A personal best is
+     --overlay-positive, an ordinary split --overlay-hairline-strong. */
   --overlay-sector-record:    #a855f7;
   --overlay-sector-empty:     #475569;
-
-  --overlay-card-shadow:      0 20px 60px rgba(0, 0, 0, 0.45);
 
   /* The lineup board's lap-spread chart, worst lap to best: a scale, not identities, so
      neighbours are meant to look alike. Anchored on the channel red, yellow and green. */
@@ -163,6 +185,27 @@
   --overlay-consistency-band-8:   #b0c664;
   --overlay-consistency-band-9:   #8bc482;
   --overlay-consistency-band-10:  #65c19f;
+
+  /* The race recap's lap chips, band 1 (the quickest fifth of the race's laps) to 5: one
+     green in even OKLCH lightness steps (0.87 to 0.37), so a quicker lap is always brighter.
+     The record's violet stays apart from every step, colour-blind included. Dark text on
+     1-3, white on 4-5, all 5.7:1 or better. */
+  --overlay-lap-band-1:       #64f784;
+  --overlay-lap-band-2:       #48ca66;
+  --overlay-lap-band-3:       #319e4c;
+  --overlay-lap-band-4:       #257438;
+  --overlay-lap-band-5:       #194c24;
+
+  /* The recap's scoring window, marked on the laps that made it. White, because every hue
+     collides with one of the chip fills it sits on (amber is 1.23:1 on the personal-best
+     green); the dark edge under it holds it on that green, where even white is 2.3:1. */
+  --overlay-scoring-window-mark:  #ffffff;
+  --overlay-scoring-window-edge:  rgba(0, 0, 0, 0.45);
+
+  /* ----- Corners ---------------------------------------------------------
+     Pills stay fully round whatever the theme; everything else is a fraction of a panel's. */
+  --overlay-radius-small:     calc(var(--overlay-radius) / 2);    /* a chip, a table header, a plot */
+  --overlay-radius-x-small:   calc(var(--overlay-radius) / 4);    /* a swatch, a bar, a lap chip */
 
   /* ----- Type scale ------------------------------------------------------
      Fixed for every theme: the widgets are laid out around these sizes. */
@@ -199,15 +242,15 @@
    over a photograph. It reassigns tokens, not rules, so no widget knows about it. Only the
    panel and data surfaces go translucent; headers, chips and tiles stay solid.
 
-   Borders go white: over dark footage a navy hairline disappears. No backdrop blur: it
-   costs a GPU pass per panel per frame in OBS.
+   Borders become hairlines: over footage an opaque border mixed for the panel disappears.
+   No backdrop blur: it costs a GPU pass per panel per frame in OBS.
    ========================================================================== */
 .overlay-root--composite {
   --overlay-surface-1:        var(--overlay-surface-translucent);
   /* At 0.92 the table looked like a slab laid over the footage. */
-  --overlay-surface-data:     rgb(var(--overlay-surface-1-rgb) / 0.86);
-  --overlay-border:           rgba(255, 255, 255, 0.12);
-  --overlay-border-strong:    rgba(255, 255, 255, 0.22);
+  --overlay-surface-data:     color-mix(in oklab, var(--overlay-panel) 86%, transparent);
+  --overlay-border:           var(--overlay-hairline);
+  --overlay-border-strong:    var(--overlay-hairline-strong);
 }
 
 }

@@ -154,7 +154,7 @@
   gap: 14px;
   padding: 8px 20px;
   background: var(--overlay-surface-1);
-  border-radius: 2px;
+  border-radius: var(--overlay-radius-x-small);
   white-space: nowrap;
 }
 
@@ -223,7 +223,7 @@
   padding: var(--lineup-padding) var(--lineup-padding) calc(var(--lineup-padding) + 4px);
   background: var(--overlay-surface-1);
   border-top: 4px solid var(--pilot-accent, var(--overlay-border));
-  border-radius: 0 0 2px 2px;
+  border-radius: 0 0 var(--overlay-radius-x-small) var(--overlay-radius-x-small);
   min-width: 0;
 }
 
@@ -261,11 +261,11 @@
   align-self: center;
   margin-top: 6px;
   padding: 4px 10px;
-  border-radius: 3px;
+  border-radius: var(--overlay-radius-small);
   /* The show's accent, as the keyline. Not green: green means a personal best, and a place
      gained. Dark text on it is 10.2:1. */
   background: var(--overlay-accent);
-  color: var(--overlay-text-on-light);
+  color: var(--overlay-text-inverse);
 }
 
 /* Keeps its height and paints nothing: `visibility`, not `display`. */
@@ -314,7 +314,7 @@
   grid-column: 1 / -1;
   height: 9px;
   margin-top: 5px;
-  border-radius: 2px;
+  border-radius: var(--overlay-radius-x-small);
   background: var(--overlay-surface-3);
   overflow: hidden;
 }
@@ -329,7 +329,7 @@
   display: block;
   height: 100%;
   background: var(--pilot-accent);
-  border-radius: 2px;
+  border-radius: var(--overlay-radius-x-small);
 }
 
 /* ----- Consistency, as a distribution -------------------------------------- */
@@ -375,7 +375,7 @@
 .lineup-bands__bar {
   width: 100%;
   min-height: 3px;
-  border-radius: 3px 3px 0 0;
+  border-radius: var(--overlay-radius-small) var(--overlay-radius-small) 0 0;
   background: var(--band-color, var(--overlay-surface-3));
 }
 

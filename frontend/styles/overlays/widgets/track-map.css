@@ -32,7 +32,7 @@
 /* A marker's origin is the pilot's point on the line: the dot is centred on it and the label
    sits to its right. `transform` is set per frame by the animation loop. */
 .track-map__marker {
-  --marker-color: var(--pilot-color, #64748b);
+  --marker-color: var(--pilot-color, var(--overlay-neutral));
   --dot-scale: calc(var(--track-map-dot-scale) * var(--track-map-scale, 1));
   --label-scale: calc(var(--track-map-label-scale) * var(--track-map-scale, 1));
   position: absolute;
@@ -53,12 +53,12 @@
   box-sizing: border-box;
   border-radius: 50%;
   background: var(--marker-color);
-  /* A dark ring, then a hairline light one: the dot stays defined on the dark track and on
-     bright video alike. */
-  border: calc(3px * var(--dot-scale)) solid #0b1120;
+  /* A ring of the ground, then a hairline of the text colour: the dot stays defined on the
+     track and on video alike. */
+  border: calc(3px * var(--dot-scale)) solid var(--overlay-ground);
   box-shadow:
-    0 0 0 calc(1px * var(--dot-scale)) rgba(255, 255, 255, 0.5),
-    0 calc(2px * var(--dot-scale)) calc(6px * var(--dot-scale)) rgba(0, 0, 0, 0.5);
+    0 0 0 calc(1px * var(--dot-scale)) var(--overlay-outline),
+    0 calc(2px * var(--dot-scale)) calc(6px * var(--dot-scale)) var(--overlay-shadow);
 }
 
 /* Opaque, so where a pack's labels overlap the one in front simply wins. Clear of the dot by a
@@ -70,17 +70,17 @@
   top: 0;
   transform: translateY(-50%);
   padding: calc(3px * var(--scale)) calc(7px * var(--scale));
-  border-radius: calc(4px * var(--scale));
+  border-radius: calc(var(--overlay-radius-small) * var(--scale));
   border-left: calc(3px * var(--scale)) solid var(--marker-color);
-  background: #111827;
+  background: var(--overlay-surface-2);
   font-size: calc(var(--overlay-font-size-x-large) * var(--scale));
   font-weight: var(--overlay-font-weight-bold);
   letter-spacing: var(--overlay-tracking-wide);
   line-height: 1.1;
   white-space: nowrap;
   box-shadow:
-    0 0 0 calc(1px * var(--scale)) rgba(255, 255, 255, 0.18),
-    0 calc(2px * var(--scale)) calc(6px * var(--scale)) rgba(0, 0, 0, 0.5);
+    0 0 0 calc(1px * var(--scale)) var(--overlay-hairline-strong),
+    0 calc(2px * var(--scale)) calc(6px * var(--scale)) var(--overlay-shadow);
 }
 
 /* Stale, still on the grid, or waiting at the line for the timing: greyed, never faded, so a
@@ -92,7 +92,7 @@
 
 .track-map__marker--stale .track-map__label {
   color: var(--overlay-text-dim);
-  background: #0c1220;
+  background: var(--overlay-panel);
 }
 
 .track-map__notice {

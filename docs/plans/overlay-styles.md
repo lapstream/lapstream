@@ -57,9 +57,14 @@ didn't. Each phase is its own commit, or several.
   one. The light theme is the structural test: a faint border or a white hairline that only
   works on navy shows up there and nowhere else. See "The two themes" below.
 - **`color-mix()` is fine.** Race directors keep OBS current, and OBS 31 onwards has a
-  browser source well past Chromium 111. The guide states OBS 31 as the minimum, and an
-  overlay whose browser lacks `color-mix()` says so on screen rather than drawing wrong
-  colours (AGENTS.md 16).
+  browser source well past Chromium 111. The guide states OBS 31 as the minimum. No
+  on-screen notice for a browser without it.
+- **Channel colours are the same in every theme.** They follow Betaflight's LED colours
+  (betaflight.com/docs/wiki/guides/current/LED-Strip-Functionality), so a pilot's colour on
+  screen matches their quad. They may be brighter or more saturated, but a theme doesn't set
+  them. The pace-group colours are a theme's own.
+- **The contrast test checks graphics too**, at 3:1 on a panel, as a trial: if it rules out
+  colours that look right, it goes.
 - The admin's `globals.css` and `tokens.css` are out of scope.
 
 ## The two themes
@@ -89,9 +94,15 @@ mid-tones.
   Personal-best green and record purple keep their meaning, darkened for a light ground.
 - Shape: generous radii (about 10px), no keyline by default.
 
-What the light theme already shows: marigold on cream is under 2:1, so the channel and
-pace-group colours validated on navy can't be reused. Each theme needs its own set, which
-is why phase 5 moves them into CSS.
+What the light theme already shows: marigold on cream is under 2:1, so the pace-group
+colours validated on navy can't be reused, and each theme has its own. The channel colours
+can't change, so on cream they are as they are (see "Decided").
+
+What building it in phase 4 showed: the accent and state colours are drawn as text as well
+as fills, so on cream they must be dark enough to read as text. Its accent is plum, not
+marigold, and its green, amber and red are deep; text on them is the cream ground. Its
+colours are in `server/assets/overlays-light.css`; its pace groups are the default's hues
+darkened, not yet re-validated for colour blindness.
 
 ## Phases
 
@@ -122,21 +133,29 @@ is why phase 5 moves them into CSS.
    `--overlay-ok` and `--overlay-warn` into positive and warning, whose values differ; and a
    radius token, since the radii run from 2 to 14px. A display font comes with the first
    theme that sets one (phase 6).
-4. **Derivation.** Surfaces 2–4, borders, hairlines, muted and dim text, and the composite
-   skin's alphas from the theme tokens with `color-mix()`, which also retires
-   `--overlay-surface-1-rgb`. The widget files' literal colours (white alphas, near-black
-   marker fills, shadows) behind derived tokens, merging the near-duplicates; the health
-   colours into positive and warning; the radii onto a small scale from a theme radius.
-   Build the light theme alongside, as the test: it shows which literals break. Re-baseline
-   the golden images once, in a commit of their own. Add a test that every shipped theme's
-   text clears 4.5:1 on its surfaces.
+4. **Derivation.** *Done.* A theme sets ground, panel and text (`--overlay-surface-1-rgb`
+   is gone); surfaces, borders, hairlines, muted and dim text, shadows and the composite
+   skin are mixed from them in oklab. The widget files' literal colours are derived tokens,
+   the white alphas merged onto four steps (scrim, hairline, hairline-strong, outline) and
+   the marker fills onto the panel and raised surface. `--overlay-ok`, `-warn` and `-fault`
+   merged into positive, warning and danger; the radii onto `--overlay-radius` and its half
+   and quarter. Text on the accent or a state colour is `--overlay-text-inverse`, the
+   ground. The stat cards' record and battle accents moved off channel colours onto the
+   accent and danger. `e2e/themeContrast.spec.js` checks every shipped theme. The light
+   theme is in `server/assets/overlays-light.css`, not yet applied to anything.
 5. **Theming outside the CSS.** The server publishes a channel's key and the overlays draw
    `--overlay-channel-<key>`, which ends the hex list kept in step between `channelColor.js` and
    `tokens.css`. `readableAccent()` adjusts against the theme's ground instead of navy. The
-   tile's literal fallback goes.
+   tile's literal fallback goes, and so do the literal colours left in the overlays' JSX:
+   the pilot tile's lap dots and status pills (`PilotGridWidget.jsx`) restate the result
+   colours, and the track line's (`TrackLine.jsx`) assume a dark ground.
 6. **The two demo themes**, as `overlays-<key>.css` beside the demo's other files in
    `server/assets/`, applied to the demo event. Any font a theme uses is openly licensed and
-   ships with it (AGPL-compatible, credited per AGENTS.md 19).
+   ships with it (AGPL-compatible, credited per AGENTS.md 19). Open from phase 4: the race
+   status card's *staging* and *finished* accents are still channel violet and blue, which
+   don't read on cream and have no theme token that means the same; the demo's sponsor
+   logos are drawn for a dark ground; the light theme's pace groups need re-validating for
+   colour blindness.
 7. **Style guide:** the gallery (`/overlay/_gallery`) shows the theme tokens and the
    decoration hooks; a guide page says how to write a theme.
 8. **Theme customiser:** a colour picker per theme token on the Overlays page, writing the

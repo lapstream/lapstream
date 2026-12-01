@@ -22,18 +22,18 @@
 
 /* Healthy: muted rather than bright green, findable when looked for. */
 .live-signal--live {
-  color: var(--overlay-ok);
+  color: var(--overlay-positive);
 }
 
 .live-signal--warn {
-  color: var(--overlay-warn);
+  color: var(--overlay-warning);
 }
 
 /* No bars lit, so colour alone says fault: the empty bars are drawn much stronger than the
    usual 0.18, or a faint red is missed on a busy frame. */
 .live-signal--stale,
 .live-signal--lost {
-  color: var(--overlay-fault);
+  color: var(--overlay-danger);
   opacity: 1;
 }
 

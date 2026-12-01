@@ -33,7 +33,7 @@
   background: var(--overlay-surface-1);
   color: var(--overlay-text);
   border: 1px solid var(--overlay-border);
-  border-radius: 7px;
+  border-radius: var(--overlay-radius);
   overflow: hidden;
   box-shadow: var(--overlay-card-shadow);
 }
@@ -216,7 +216,7 @@
   padding: 7px 7px 6px;
   font-size: var(--overlay-font-size-medium);
   font-weight: var(--overlay-font-weight-label);
-  border-bottom: 8px solid var(--overlay-sector-regular);
+  border-bottom: 8px solid var(--overlay-hairline-strong);
 }
 
 /* Past SECTOR_PILL_LIMIT sectors: a narrow cell per sector, label only, then the freshest
@@ -233,7 +233,7 @@
 
 /* The sector being flown: hollow, as the "-" is in a full strip. */
 .pace-card__sectors--compact .pace-card-sector--current {
-  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.7);
+  box-shadow: inset 0 0 0 2px var(--overlay-text-muted);
 }
 
 .pace-card-sector__time {
@@ -249,16 +249,16 @@
 
 .pace-card-sector--event {
   border-color: var(--overlay-sector-record);
-  color: #e9d5ff;
+  color: color-mix(in oklab, var(--overlay-text) 80%, var(--overlay-sector-record));
 }
 
 .pace-card-sector--personal {
   border-color: var(--overlay-positive);
-  color: #d1fae5;
+  color: color-mix(in oklab, var(--overlay-text) 80%, var(--overlay-positive));
 }
 
 .pace-card-sector--regular {
-  border-color: var(--overlay-sector-regular);
+  border-color: var(--overlay-hairline-strong);
   color: var(--overlay-text);
 }
 
@@ -297,7 +297,7 @@
   top: calc(var(--pace-header-height) - var(--pace-accent-rule) - var(--pace-hero-height));
   width: var(--pace-hero-width);
   height: var(--pace-hero-height);
-  filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.55));
+  filter: drop-shadow(0 8px 14px var(--overlay-shadow));
   pointer-events: none;
   user-select: none;
 }

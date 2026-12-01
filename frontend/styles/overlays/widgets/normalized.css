@@ -7,7 +7,7 @@
   width: 100vw;
   padding: 14px;
   color: var(--overlay-text);
-  background: var(--overlay-surface-0);
+  background: var(--overlay-ground);
   font-family:
     ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono",
     "Courier New", monospace;
@@ -22,7 +22,7 @@
 .normalized-overlay__panel {
   background: var(--overlay-surface-2);
   border: 1px solid var(--overlay-hairline);
-  border-radius: 7px;
+  border-radius: var(--overlay-radius);
   padding: 10px;
   font-size: var(--overlay-font-size-small);
   overflow: auto;

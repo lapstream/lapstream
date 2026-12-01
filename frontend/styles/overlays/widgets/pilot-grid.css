@@ -85,7 +85,7 @@
   height: 100%;
   width: 100%;
   color: var(--overlay-text);
-  border: 2px solid var(--overlay-surface-0);
+  border: 2px solid var(--overlay-ground);
   padding: 0;
   overflow: hidden;
 }
@@ -240,7 +240,7 @@
   gap: 6px;
   padding: 10px 22px 12px;
   border: 2px solid var(--pilot-accent);
-  border-radius: 14px;
+  border-radius: var(--overlay-radius);
   background: var(--overlay-surface-2);
   white-space: nowrap;
   text-transform: uppercase;
@@ -337,7 +337,7 @@
 }
 
 .pilot-tile__sparkline-svg {
-  color: var(--overlay-sparkline);
+  color: var(--overlay-text-muted);
 }
 
 .pilot-tile__sparkline-line {
@@ -394,7 +394,7 @@
   padding: 4px 10px;
   font-size: var(--overlay-font-size-micro);
   letter-spacing: var(--overlay-tracking-wide);
-  color: var(--overlay-text-on-light);
+  color: var(--overlay-text-inverse);
   white-space: nowrap;
 }
 
@@ -452,7 +452,7 @@
 
 /* The sector being flown: hollow, as the "-" is in a pill. */
 .pilot-tile__sector-chip--current {
-  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.7);
+  box-shadow: inset 0 0 0 2px var(--overlay-text-muted);
 }
 
 .pilot-tile__deltas {
@@ -476,7 +476,7 @@
   padding: 4px 10px;
   font-size: var(--overlay-font-size-micro);
   letter-spacing: var(--overlay-tracking-wide);
-  color: var(--overlay-heading-text);
+  color: var(--overlay-text-inverse);
   white-space: nowrap;
 }
 
@@ -551,7 +551,7 @@
   padding: 4px 10px;
   font-size: var(--overlay-font-size-micro);
   letter-spacing: var(--overlay-tracking-wide);
-  color: var(--overlay-heading-text);
+  color: var(--overlay-text-inverse);
   white-space: nowrap;
 }
 
@@ -581,14 +581,14 @@
 .pilot-tile__lap-counter-label {
   font-size: var(--overlay-font-size-micro);
   letter-spacing: var(--overlay-tracking-wide);
-  color: var(--overlay-heading-text);
+  color: var(--overlay-text-inverse);
 }
 
 .pilot-tile__lap-counter-value {
   font-size: var(--overlay-font-size-medium);
   font-weight: var(--overlay-font-weight-bold);
   line-height: 1;
-  color: var(--overlay-text-on-light);
+  color: var(--overlay-text-inverse);
 }
 
 /* A pilot who has flown the full distance holds at the total (50/50), dimmed as done. */

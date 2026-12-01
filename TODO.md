@@ -139,8 +139,9 @@ Follow-ups to the pre-alpha release on GitHub.
   kinds of variable, `color-mix()` derivation, then a green-and-gold and a light theme, the
   style guide and last a theme customiser. The mechanism exists: `?theme=<key>` loads
   `data/overlay-css/overlays-<key>.css` over the default (`OverlayCanvas.jsx`,
-  `/media/overlayCss`). Phases 1 to 3 (comments, names, structure) are done; next is phase
-  4, derivation and the light theme.
+  `/media/overlayCss`). Phases 1 to 4 (comments, names, structure, derivation) are done,
+  with the light theme's colours in `server/assets/overlays-light.css`; next is phase 5,
+  theming outside the CSS.
 
 ## Data model & ingest
 - **P3** — **Fitting a feed's races to slots, and a final's runs** (decided,

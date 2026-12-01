@@ -1,0 +1,123 @@
+// Every shipped theme's colours, resolved in the browser and checked for contrast: text 4.5:1
+// on every surface, and a mark whose colour is the message 3:1 on a panel (WCAG's figures
+// for text and for graphics). The derived tokens are color-mix()es of a theme's own, so
+// only a browser can say what a theme's surfaces and dimmer text come to.
+//
+// The default theme is tokens.css alone; the others are server/assets/overlays-<key>.css,
+// laid over it unlayered as an event's sheet is.
+const fs = require("node:fs");
+const path = require("node:path");
+const { test, expect } = require("@playwright/test");
+
+const ASSETS = path.resolve(__dirname, "../server/assets");
+const THEMES = [
+  { name: "default", css: null },
+  ...fs
+    .readdirSync(ASSETS)
+    .filter((file) => /^overlays-.+\.css$/.test(file))
+    .map((file) => ({ name: file.slice("overlays-".length, -".css".length), css: fs.readFileSync(path.join(ASSETS, file), "utf8") })),
+];
+
+const SURFACES = ["ground", "surface-1", "surface-2", "surface-3"];
+// Drawn as text on any surface.
+const TEXT = ["text", "text-muted", "text-dim", "accent", "positive", "warning", "danger"];
+// Text on a fill: [text, fill].
+const ON_FILLS = [
+  ["text", "position-background"],
+  ["text", "position-leader-background"],
+  ["text", "timing-tower-leader-background"],
+  ["text", "empty-background"],
+  ["text-inverse", "accent"],
+  ["penalty-text", "penalty"],
+  ["penalty-text", "penalty-pending"],
+  ["personal-best-text", "personal-best-background"],
+  ["record-text", "record-background"],
+  ["regular-text", "regular-background"],
+];
+// Marks read by colour alone, against the surfaces a graphic draws them on. Not the regular
+// result, which says nothing a viewer must notice, nor the channel colours, which follow
+// Betaflight's LED colours in every theme and are validated as their own set.
+const MARK_SURFACES = ["surface-1", "surface-2"];
+const MARKS = [
+  "accent",
+  "positive",
+  "warning",
+  "danger",
+  "personal-best-background",
+  "record-background",
+  ...["c1", "c2", "c3", "c4", "c5", "c6", "c7", "c8", "none"].map((group) => `pace-group-${group}`),
+];
+
+// Relative luminance of an 8-bit sRGB colour.
+function luminance([r, g, b]) {
+  const linear = (c) => (c / 255 <= 0.04045 ? c / 255 / 12.92 : ((c / 255 + 0.055) / 1.055) ** 2.4);
+  return 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b);
+}
+
+function contrast(a, b) {
+  const [light, dark] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (light + 0.05) / (dark + 0.05);
+}
+
+// Each named token as the RGBA it paints, on an `.overlay-root` of the test's own. A canvas
+// does the conversion, since a mixed colour comes back from getComputedStyle as oklab().
+async function resolveTokens(page, names) {
+  return page.evaluate((names) => {
+    const root = document.createElement("div");
+    root.className = "overlay-root";
+    const probe = document.createElement("div");
+    root.append(probe);
+    document.body.append(root);
+    const context = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
+    const out = {};
+    for (const name of names) {
+      probe.style.color = `var(--overlay-${name})`;
+      context.clearRect(0, 0, 1, 1);
+      context.fillStyle = getComputedStyle(probe).color;
+      context.fillRect(0, 0, 1, 1);
+      out[name] = [...context.getImageData(0, 0, 1, 1).data];
+    }
+    root.remove();
+    return out;
+  }, names);
+}
+
+async function openTheme(page, css) {
+  await page.route(/:3001\/|\/api\//, (route) => route.fulfill({ status: 404, body: "" }));
+  await page.goto("/overlay/solo/session-title?bg=0");
+  await expect
+    .poll(() => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--overlay-panel").trim()))
+    .not.toBe("");
+  if (css) await page.addStyleTag({ content: css });
+}
+
+// Every pair below `minimum`, as lines for the assertion's message.
+function failures(colours, pairs, minimum) {
+  const out = [];
+  for (const [foreground, background] of pairs) {
+    for (const name of [foreground, background]) {
+      if (colours[name][3] !== 255) out.push(`--overlay-${name} is not opaque, so its contrast can't be known`);
+    }
+    const ratio = contrast(colours[foreground], colours[background]);
+    if (ratio < minimum) out.push(`--overlay-${foreground} on --overlay-${background}: ${ratio.toFixed(2)}:1`);
+  }
+  return [...new Set(out)];
+}
+
+const pairsOf = (foregrounds, backgrounds) => foregrounds.flatMap((f) => backgrounds.map((b) => [f, b]));
+
+for (const theme of THEMES) {
+  test(`${theme.name} theme: text clears 4.5:1 on every surface and fill`, async ({ page }) => {
+    await openTheme(page, theme.css);
+    const pairs = [...pairsOf(TEXT, SURFACES), ...ON_FILLS];
+    const colours = await resolveTokens(page, [...new Set(pairs.flat())]);
+    expect(failures(colours, pairs, 4.5)).toEqual([]);
+  });
+
+  test(`${theme.name} theme: marks clear 3:1 on a panel`, async ({ page }) => {
+    await openTheme(page, theme.css);
+    const pairs = pairsOf(MARKS, MARK_SURFACES);
+    const colours = await resolveTokens(page, [...new Set(pairs.flat())]);
+    expect(failures(colours, pairs, 3)).toEqual([]);
+  });
+}

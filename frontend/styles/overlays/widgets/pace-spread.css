@@ -97,7 +97,7 @@
 
 /* Faint enough to bound a group without reading as selected. */
 .pace-spread__group[data-band="on"] {
-  background: rgba(255, 255, 255, 0.035);
+  background: var(--overlay-scrim);
 }
 
 .pace-spread__rows {
@@ -148,7 +148,7 @@
   top: 50%;
   left: 0;
   height: 1px;
-  background: rgba(255, 255, 255, 0.1);
+  background: var(--overlay-hairline);
 }
 
 .pace-spread__dot {
@@ -212,7 +212,7 @@
   gap: 4px 18px;
   margin-top: 10px;
   padding-top: 8px;
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  border-top: 1px solid var(--overlay-hairline);
 }
 
 .pace-spread__legend-item {
@@ -272,7 +272,7 @@
   flex: 0 1 auto;
   min-height: 0;
   padding: 16px 20px;
-  border-radius: 8px;
+  border-radius: var(--overlay-radius);
 }
 
 /* 18px on the board: the slot's 10-11px is unreadable across a room on the full canvas. */

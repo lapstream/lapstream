@@ -63,7 +63,7 @@
   flex-direction: column;
   overflow: hidden;
   border: 1px solid var(--overlay-border);
-  border-radius: 6px;
+  border-radius: var(--overlay-radius);
   background: var(--overlay-surface-data);
 }
 
@@ -108,7 +108,7 @@
   flex: 0 0 auto;
   margin-left: auto;
   padding: 2px 7px;
-  border-radius: 3px;
+  border-radius: var(--overlay-radius-small);
   font-size: var(--overlay-font-size-small);
   font-weight: var(--overlay-font-weight-display);
   letter-spacing: 0.08em;

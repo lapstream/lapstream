@@ -76,7 +76,7 @@
   height: var(--gap-plot-height);
   background: var(--overlay-surface-1);
   border: 1px solid var(--overlay-border);
-  border-radius: 4px;
+  border-radius: var(--overlay-radius-small);
   overflow: hidden;
 }
 
@@ -150,8 +150,8 @@
   text-overflow: ellipsis;
   color: var(--line-color);
   text-shadow:
-    0 0 3px rgb(var(--overlay-surface-1-rgb)),
-    0 0 6px rgb(var(--overlay-surface-1-rgb));
+    0 0 3px var(--overlay-panel),
+    0 0 6px var(--overlay-panel);
 }
 
 .gap-graph__label-gap {

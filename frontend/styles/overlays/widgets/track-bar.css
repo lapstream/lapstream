@@ -18,7 +18,7 @@
 }
 
 .track-bar--background {
-  background: linear-gradient(180deg, rgba(6, 12, 24, 0.92), rgba(6, 12, 24, 0.75));
+  background: var(--overlay-ground-gradient);
 }
 
 .track-bar__inner {
@@ -34,7 +34,7 @@
   position: relative;
   height: 6px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.18);
+  background: var(--overlay-hairline-strong);
 }
 
 .track-bar__lap-line {
@@ -52,8 +52,8 @@
 .track-bar__lap-line-tick {
   width: 2px;
   height: 12px;
-  background: rgba(255, 255, 255, 0.45);
-  border-radius: 1px;
+  background: var(--overlay-outline);
+  border-radius: var(--overlay-radius-x-small);
 }
 
 .track-bar__lap-line-label {
@@ -69,7 +69,7 @@
 .track-bar__marker {
   /* Ring and stalk paint from this. Derived from the inline `--pilot-color` rather than set
      inline, so the `--stale` rule below can redefine it. */
-  --marker-color: var(--pilot-color, #64748b);
+  --marker-color: var(--pilot-color, var(--overlay-neutral));
   position: absolute;
   /* Roster order (`--stack`), so overlapping markers keep a steady order as places change. */
   z-index: calc(var(--stack, 0) + 100);
@@ -101,8 +101,8 @@
   min-width: 38px;
   padding: 0 7px;
   border-radius: 999px;
-  border: 3px solid var(--marker-color, #64748b);
-  background: #111827;
+  border: 3px solid var(--marker-color);
+  background: var(--overlay-surface-2);
   color: var(--overlay-text);
   /* 14px: the code is the only thing saying whose marker this is. */
   font-size: var(--overlay-font-size-medium);
@@ -110,9 +110,9 @@
   letter-spacing: var(--overlay-tracking-wide);
   line-height: 1;
   white-space: nowrap;
-  /* A hard 1px light ring for an edge over bright video, where a dark shadow alone
+  /* A hard 1px ring in the text colour, for an edge over video where a shadow alone
      disappears. A separator, not a glow. */
-  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.22), 0 2px 8px rgba(0, 0, 0, 0.55);
+  box-shadow: 0 0 0 1px var(--overlay-hairline-strong), 0 2px 8px var(--overlay-shadow);
 }
 
 /* A pilot not racing as far as the graphic can tell: not away yet, past 1.5x their estimate
@@ -125,8 +125,8 @@
 
 .track-bar__marker--stale .track-bar__badge {
   color: var(--overlay-text-dim);
-  background: #0c1220;
-  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.12), 0 2px 6px rgba(0, 0, 0, 0.5);
+  background: var(--overlay-panel);
+  box-shadow: 0 0 0 1px var(--overlay-hairline), 0 2px 6px var(--overlay-shadow);
 }
 
 /* Both labels off (?code=0&name=0): a plain coloured dot on its stalk. */
@@ -139,13 +139,13 @@
 
 /* Anchors the badge to the rail, in the ring's colour. */
 .track-bar__stalk {
-  background: var(--marker-color, #64748b);
+  background: var(--marker-color);
   width: 4px;
   /* Clears the lap-line label below (tick 12px + label ~11px); the same on both sides. */
   height: 30px;
-  border-radius: 2px;
-  /* A dark edge, so the light stalk holds over bright video. */
-  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.4);
+  border-radius: var(--overlay-radius-x-small);
+  /* An edge, so the stalk holds over bright video. */
+  box-shadow: 0 0 0 1px var(--overlay-shadow);
 }
 
 /* Debug readout (?debug=1): rendered position and the estimate driving it, on the outer
@@ -165,7 +165,7 @@
   text-align: center;
   font-size: var(--overlay-font-size-tiny);
   letter-spacing: var(--overlay-tracking-wide);
-  color: var(--overlay-warn);
+  color: var(--overlay-warning);
 }
 
 /* One lap (a long race): the lead lap beside the rail, which gives up the room for it. */
@@ -181,8 +181,8 @@
   width: 136px;
   padding: 8px 0;
   border: 1px solid var(--overlay-border);
-  border-radius: 6px;
-  background: #111827;
+  border-radius: var(--overlay-radius);
+  background: var(--overlay-surface-2);
   text-align: center;
   font-size: var(--overlay-font-size-x-large);
   font-weight: var(--overlay-font-weight-bold);

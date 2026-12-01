@@ -45,7 +45,7 @@
   grid-template-rows: auto repeat(var(--team-board-teams), minmax(0, 120px));
   padding: 8px 14px 0;
   border: 1px solid var(--overlay-border);
-  border-radius: 8px;
+  border-radius: var(--overlay-radius);
   background: var(--overlay-surface-1);
   overflow: hidden;
   user-select: none;
@@ -72,7 +72,7 @@
 /* Type from .overlay-eyebrow at 14px rather than its 10, as the penalties board's headers are. */
 .team-board__row--header {
   height: 34px;
-  border-radius: 4px;
+  border-radius: var(--overlay-radius-small);
   background: var(--overlay-surface-2);
   box-shadow: none;
   font-size: var(--overlay-font-size-medium);
@@ -192,7 +192,7 @@
   font-weight: var(--overlay-font-weight-bold);
   letter-spacing: var(--overlay-tracking-wide);
   text-transform: uppercase;
-  color: var(--overlay-warn);
+  color: var(--overlay-warning);
 }
 
 /* ----- The corner card ------------------------------------------------------
@@ -225,7 +225,7 @@
 
 .team-card__swatch {
   height: 20px;
-  border-radius: 2px;
+  border-radius: var(--overlay-radius-x-small);
   background: var(--team-color);
 }
 
@@ -239,7 +239,7 @@
 .team-card__short {
   font-size: var(--overlay-font-size-medium);
   font-weight: var(--overlay-font-weight-bold);
-  color: var(--overlay-warn);
+  color: var(--overlay-warning);
 }
 
 .team-card__total {

@@ -82,7 +82,7 @@
   height: var(--form-plot-height);
   background: var(--overlay-surface-1);
   border: 1px solid var(--overlay-border);
-  border-radius: 4px;
+  border-radius: var(--overlay-radius-small);
   overflow: hidden;
 }
 

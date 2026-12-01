@@ -1,0 +1,40 @@
+/* Light: warm cream, deep navy and a few saturated mid-tones, after a retro dashboard design.
+   Panels sit on the ground by tone rather than a keyline.
+
+   A theme sets only the theme tokens (frontend/styles/overlays/tokens.css, THEME), on
+   `.overlay-root`. Every colour here is checked by e2e/themeContrast.spec.js: text 4.5:1 on
+   every surface, marks 3:1 on a panel. */
+
+.overlay-root {
+  --overlay-ground:           #e9e6dd;
+  --overlay-panel:            #f4f2ec;
+  --overlay-text:             #182446;
+
+  /* Mid-tones dark enough to be read as text on cream, and to carry the ground as text. */
+  --overlay-accent:           #913f6b;    /* plum */
+  --overlay-positive:         #186a3b;
+  --overlay-warning:          #7d5208;
+  --overlay-danger:           #a8302a;
+
+  /* Personal-best green and record purple keep their meaning, darkened for a light ground. */
+  --overlay-personal-best-background:   #23874a;
+  --overlay-personal-best-text:         #ffffff;
+  --overlay-record-background:          #6a5aaa;
+  --overlay-record-text:                #ffffff;
+  --overlay-regular-background:         #dcd7ca;
+  --overlay-regular-text:               #182446;
+
+  /* The default set's hues in the same order, darkened to clear 3:1 on cream. */
+  --overlay-pace-group-c1:    #2f6fbf;
+  --overlay-pace-group-c2:    #b84a1c;
+  --overlay-pace-group-c3:    #12795a;
+  --overlay-pace-group-c4:    #8f6200;
+  --overlay-pace-group-c5:    #b23f6e;
+  --overlay-pace-group-c6:    #2b7320;
+  --overlay-pace-group-c7:    #6a5aaa;
+  --overlay-pace-group-c8:    #bb4040;
+  --overlay-pace-group-none:  #6b7280;
+
+  --overlay-keyline-width:    0;
+  --overlay-radius:           10px;
+}

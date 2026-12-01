@@ -43,7 +43,7 @@
   position: absolute;
   inset: var(--frame-inset);
   border: var(--overlay-keyline-width) solid var(--overlay-accent);
-  border-radius: 2px;
+  border-radius: var(--overlay-radius-x-small);
   pointer-events: none;
   z-index: 30;
 }

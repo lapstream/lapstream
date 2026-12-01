@@ -37,7 +37,7 @@
   width: min(100%, 1100px);
   padding: 8px 14px 10px;
   border: 1px solid var(--overlay-border);
-  border-radius: 8px;
+  border-radius: var(--overlay-radius);
   background: var(--overlay-surface-1);
   user-select: none;
 }
@@ -66,7 +66,7 @@
 /* Type from .overlay-eyebrow at 14px rather than its 10, as the leaderboard's headers are. */
 .penalties__row--header {
   height: 34px;
-  border-radius: 4px;
+  border-radius: var(--overlay-radius-small);
   background: var(--overlay-surface-2);
   box-shadow: none;
   font-size: var(--overlay-font-size-medium);

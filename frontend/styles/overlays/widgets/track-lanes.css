@@ -14,7 +14,7 @@
 }
 
 .track-lanes--background {
-  background: linear-gradient(180deg, rgba(6, 12, 24, 0.92), rgba(6, 12, 24, 0.75));
+  background: var(--overlay-ground-gradient);
 }
 
 .track-lanes__inner {
@@ -63,7 +63,7 @@
   top: 0;
   bottom: 0;
   width: 1px;
-  background: rgba(255, 255, 255, 0.12);
+  background: var(--overlay-hairline);
 }
 
 /* Fixed code columns either side, the rail taking the rest, so every rail starts and ends
@@ -106,7 +106,7 @@
   /* Thin, so the fill reads as a trail behind the dot. The 16px dot sets the row height. */
   height: 2px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.14);
+  background: var(--overlay-hairline);
 }
 
 /* Width set per frame by the animation loop, from the value that places the dot. No
@@ -131,7 +131,7 @@
   margin: -8px 0 0 -8px;
   border-radius: 50%;
   background: var(--lane-color);
-  box-shadow: 0 0 0 2px rgba(6, 12, 24, 0.85);
+  box-shadow: 0 0 0 2px var(--overlay-ground);
 }
 
 /* Ghosted for "not started" and "lost them" alike, which read the same to a viewer.
