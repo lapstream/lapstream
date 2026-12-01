@@ -341,7 +341,7 @@ module.exports = (ctx) => {
         nickname: row.nickname || null,
         team: row.teamName || null,
         teamId: row.teamId || null,
-        color: row.teamColor || null,
+        teamColor: row.teamColor || null,
         logoExt: row.logoExt || null,
       }));
   }

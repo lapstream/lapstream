@@ -264,7 +264,7 @@ function buildNextHeat(pilots, raceOrder) {
       nickname: pilot.nickname || null,
       team: pilot.team || null,
       teamId: null,
-      color: pilot.color || null,
+      teamColor: pilot.teamColor || null,
       logoExt: null,
     })),
   };
@@ -411,7 +411,7 @@ function bracketInputs(pilots, { settings, size, races = 0, seed = 1 }) {
       nickname: null,
       team: null,
       teamId: null,
-      color: null,
+      teamColor: null,
       logoExt: null,
     })),
   };

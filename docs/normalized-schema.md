@@ -38,6 +38,8 @@
     to its stylesheet unchanged (`identityStyle()`, `lib/overlayColor.js`), which holds a
     team colour to the theme's lightness range and draws a channel colour as given, the
     same in every theme (`.overlay-identity`, [`overlays.md`](overlays.md), "Styling").
+    The event roster (`standings.pilots`) and the identities on `derived.nextHeat` and the
+    brackets carry `teamColor` alone: a pilot off the feed has no channel to colour them.
   - The channel colours are the standard LED bands, indexed to Betaflight's `LED_STRIP`
     colour table, so a pilot's marker matches the colour their aircraft is lit in:
     `≤5672` WHITE, `≤5711` RED, `≤5750` ORANGE, `≤5789` YELLOW, `≤5829` GREEN, `≤5867`
@@ -597,7 +599,7 @@
     listed in the store's `SNAPSHOT_PATHS` precisely so a `null` lands instead of merging into
     the heat published before it.
   - `pilots[]` carries IDENTITY — `{ id, pilotId, headshotId, name, code, nickname, team,
-    teamId, color, logoExt }`, the same shape as the event roster in `standings.pilots`, so a
+    teamId, teamColor, logoExt }`, the same shape as the event roster in `standings.pilots`, so a
     card builds identically whichever list it came off. **Identity is published rather than
     resolved by the overlay, and that is the point of a running order:** it knows who is
     racing before they race, so a pilot who has not yet flown this event is in no

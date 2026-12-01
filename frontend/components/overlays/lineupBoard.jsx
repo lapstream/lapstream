@@ -267,10 +267,8 @@ export function buildLineupDrivers(normalized, roster, { ordering, frequencyOrde
         nickname: supplied.nickname || display.nickname || pilot.nickname || "",
         code: supplied.code || display.code || pilot.code || "",
         headshotId: supplied.headshotId || display.headshotId || pilot.headshotId || null,
-        // A supplied pilot's `color` is their team's (`derived.nextHeat`); the feed's is the
-        // team's or else their channel's.
-        teamColor: supplied.color || pilot.teamColor || null,
-        color: pilot.color || supplied.color || null,
+        teamColor: supplied.teamColor || pilot.teamColor || null,
+        color: pilot.color || null,
         teamName: supplied.team || pilot.teamName || pilot.team || "",
         // "R5", "F2" -- the band and channel a receiver is tuned to, which is how pilots
         // are identified on the wall and over the radio while a heat stages. Only the heat
