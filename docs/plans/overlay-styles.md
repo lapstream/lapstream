@@ -65,6 +65,21 @@ didn't. Each phase is its own commit, or several.
   them. The pace-group colours are a theme's own.
 - **The contrast test checks graphics too**, at 3:1 on a panel, as a trial: if it rules out
   colours that look right, it goes.
+- **A team colour is made readable in CSS, not JS.** "The server calculates" was written for
+  data, but fits styles too: the overlays take the colour as given and the stylesheet holds
+  its lightness to a range the theme sets, with relative colour syntax (Chromium 119, inside
+  OBS 31). `readableAccent()` goes. Two theme tokens set the range,
+  `--overlay-identity-lightness-minimum` and `-maximum` (0.57 and 1 on the default theme,
+  the JS floor's relative luminance of 0.18); a derived `--overlay-identity-lightness`
+  clamps `l` between them, so a widget writes
+  `oklch(from var(--team-color) var(--overlay-identity-lightness) c h)`. It clamps OKLCH
+  lightness, not WCAG luminance: the two agree for greys and differ a little for saturated
+  colours, and a lifted saturated colour outside sRGB is clipped back in.
+- **The race status card's states get theme tokens of their own.** Its accent colours the
+  figure, one per state, so the state reads without the word. *Staging* and *finished*
+  were channel violet and blue, which are pilot identities and don't read on cream; they
+  become `--overlay-state-staging` and `--overlay-state-finished`, which each theme picks to
+  read on its own ground.
 - The admin's `globals.css` and `tokens.css` are out of scope.
 
 ## The two themes
@@ -145,17 +160,16 @@ darkened, not yet re-validated for colour blindness.
    theme is in `server/assets/overlays-light.css`, not yet applied to anything.
 5. **Theming outside the CSS.** The server publishes a channel's key and the overlays draw
    `--overlay-channel-<key>`, which ends the hex list kept in step between `channelColor.js` and
-   `tokens.css`. `readableAccent()` adjusts against the theme's ground instead of navy. The
+   `tokens.css`. `readableAccent()` is replaced by the identity lightness clamp in CSS (see
+   "Decided"). The race status card's staging and finished accents become theme tokens. The
    tile's literal fallback goes, and so do the literal colours left in the overlays' JSX:
    the pilot tile's lap dots and status pills (`PilotGridWidget.jsx`) restate the result
    colours, and the track line's (`TrackLine.jsx`) assume a dark ground.
 6. **The two demo themes**, as `overlays-<key>.css` beside the demo's other files in
    `server/assets/`, applied to the demo event. Any font a theme uses is openly licensed and
-   ships with it (AGPL-compatible, credited per AGENTS.md 19). Open from phase 4: the race
-   status card's *staging* and *finished* accents are still channel violet and blue, which
-   don't read on cream and have no theme token that means the same; the demo's sponsor
-   logos are drawn for a dark ground; the light theme's pace groups need re-validating for
-   colour blindness.
+   ships with it (AGPL-compatible, credited per AGENTS.md 19). Open from phase 4: the demo's
+   sponsor logos are drawn for a dark ground; the light theme's pace groups need
+   re-validating for colour blindness.
 7. **Style guide:** the gallery (`/overlay/_gallery`) shows the theme tokens and the
    decoration hooks; a guide page says how to write a theme.
 8. **Theme customiser:** a colour picker per theme token on the Overlays page, writing the
