@@ -50,9 +50,13 @@ async function settle(page) {
 // line goes up, and the clock runs a minute between the frame arriving and the picture.
 const QUERY = { "commentary-ticker": "&clear=0" };
 // Pixels a widget's picture may differ by. The track bar's leading marker sits between pixels,
-// and its edge anti-aliases a few pixels differently from run to run (7 seen); every other
-// picture must match exactly.
-const MAX_DIFF_PIXELS = { "track-bar": 20 };
+// and its badge's text anti-aliases one of two ways from run to run (24 pixels apart at the
+// threshold below, in 9 runs of 30); every other picture must match exactly.
+const MAX_DIFF_PIXELS = { "track-bar": 30 };
+// How far a pixel's colour may move and still match (pixelmatch's YIQ distance, 0 to 1).
+// Playwright's default, 0.2, passed every graphic through the change that mixed the derived
+// tokens from the theme; 0.1 still passed 23 of 25, 0.05 failed all of them.
+const COLOUR_THRESHOLD = 0.05;
 
 for (const name of registryNames()) {
   test(`${name} looks as it did`, async ({ page }) => {
@@ -69,6 +73,11 @@ for (const name of registryNames()) {
     await page.evaluate(() => document.fonts.ready);
     await settle(page);
     await darken(page);
-    await expect(page).toHaveScreenshot(`${name}.png`, { animations: "disabled", caret: "hide", maxDiffPixels: MAX_DIFF_PIXELS[name] ?? 0 });
+    await expect(page).toHaveScreenshot(`${name}.png`, {
+      animations: "disabled",
+      caret: "hide",
+      threshold: COLOUR_THRESHOLD,
+      maxDiffPixels: MAX_DIFF_PIXELS[name] ?? 0,
+    });
   });
 }
