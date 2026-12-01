@@ -32,7 +32,7 @@
 /* A marker's origin is the pilot's point on the line: the dot is centred on it and the label
    sits to its right. `transform` is set per frame by the animation loop. */
 .track-map__marker {
-  --marker-color: var(--pilot-color, var(--overlay-neutral));
+  --marker-color: var(--identity-color);
   --dot-scale: calc(var(--track-map-dot-scale) * var(--track-map-scale, 1));
   --label-scale: calc(var(--track-map-label-scale) * var(--track-map-scale, 1));
   position: absolute;

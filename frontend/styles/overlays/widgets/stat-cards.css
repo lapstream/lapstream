@@ -123,11 +123,11 @@
 }
 
 .stat-card--race-status[data-state="staging"] {
-  --stat-accent: var(--overlay-channel-violet);
+  --stat-accent: var(--overlay-state-staging);
 }
 
 .stat-card--race-status[data-state="finished"] {
-  --stat-accent: var(--overlay-channel-blue);
+  --stat-accent: var(--overlay-state-finished);
 }
 
 .stat-card--race-status[data-state="idle"] {

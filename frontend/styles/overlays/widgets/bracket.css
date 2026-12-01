@@ -72,8 +72,8 @@
 }
 
 .bracket-race--next {
-  border: 2px solid var(--overlay-channel-blue);
-  box-shadow: 0 0 22px color-mix(in srgb, var(--overlay-channel-blue) 55%, transparent);
+  border: 2px solid var(--overlay-accent);
+  box-shadow: 0 0 22px color-mix(in oklab, var(--overlay-accent) 55%, transparent);
 }
 
 .bracket-race__header {
@@ -117,8 +117,8 @@
 }
 
 .bracket-race__chip--next {
-  background: var(--overlay-channel-blue);
-  color: var(--overlay-text);
+  background: var(--overlay-accent);
+  color: var(--overlay-text-inverse);
 }
 
 /* Two seats a row: a four-pilot race in two rows, a heads-up race in one. The final has
@@ -199,7 +199,7 @@
   margin-right: auto;
   font-size: var(--overlay-font-size-large);
   line-height: 1;
-  color: var(--overlay-channel-yellow);
+  color: var(--overlay-accent);
 }
 
 .bracket-seat__extra {
@@ -230,7 +230,7 @@
 }
 
 .bracket__key-mark--ironman {
-  --mark: var(--overlay-channel-yellow);
+  --mark: var(--overlay-accent);
 }
 
 /* The follow view: the drawing moves under the drawing area as a camera would. The glide

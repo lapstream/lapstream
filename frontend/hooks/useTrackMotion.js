@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef } from "react";
-import { readableAccent } from "@/lib/overlayColor";
+import { pilotColours } from "@/lib/overlayColor";
 import { shortCode } from "@/lib/pilotName";
 import { barFraction, lapFraction, stepMarker } from "@/lib/trackMotion";
 import { timerOnOutline, trackOutline } from "@/lib/trackPath";
@@ -101,11 +101,8 @@ export function trackRoster(normalized) {
         code: shortCode({ code: display.code || pilot.code, nickname: display.nickname || pilot.nickname, name: display.name || pilot.name }),
         nickname: (display.nickname || pilot.nickname || "").toUpperCase() || null,
         name: display.name || pilot.name || `Pilot ${id}`,
-        // Team colour when they have a team, else their video channel's -- resolved
-        // server-side (services/channelColor.js). Lifted to a readable lightness because
-        // two of the channel bands, and plenty of real team colours, are too dark to read
-        // on a dark rail. Hue is preserved, so it still reads as their colour.
-        color: readableAccent(pilot.teamColor || pilot.color || "#22d3ee"),
+        // Raw, for `identityStyle()`: the stylesheet makes a team colour readable on the theme.
+        ...pilotColours(pilot),
       };
     });
 }

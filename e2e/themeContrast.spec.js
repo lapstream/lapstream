@@ -20,7 +20,7 @@ const THEMES = [
 
 const SURFACES = ["ground", "surface-1", "surface-2", "surface-3"];
 // Drawn as text on any surface.
-const TEXT = ["text", "text-muted", "text-dim", "accent", "positive", "warning", "danger"];
+const TEXT = ["text", "text-muted", "text-dim", "accent", "positive", "warning", "danger", "state-staging", "state-finished"];
 // Text on a fill: [text, fill].
 const ON_FILLS = [
   ["text", "position-background"],
@@ -47,6 +47,11 @@ const MARKS = [
   "record-background",
   ...["c1", "c2", "c3", "c4", "c5", "c6", "c7", "c8", "none"].map((group) => `pace-group-${group}`),
 ];
+// Team colours a theme's lightness range must make readable, at either end of it: the
+// darkest and lightest greys, and the saturated hues hardest to lift or darken (pure blue
+// is the darkest for its lightness, pure green the brightest). Probed as
+// `team:<colour>`, through `.overlay-identity`, on every surface a tile or row can sit on.
+const TEAM_COLOURS = ["#000000", "#0b1a4a", "#0000ff", "#00ff00", "#ffff00", "#ffe4e1", "#ffffff"].map((hex) => `team:${hex}`);
 
 // Relative luminance of an 8-bit sRGB colour.
 function luminance([r, g, b]) {
@@ -59,8 +64,11 @@ function contrast(a, b) {
   return (light + 0.05) / (dark + 0.05);
 }
 
-// Each named token as the RGBA it paints, on an `.overlay-root` of the test's own. A canvas
-// does the conversion, since a mixed colour comes back from getComputedStyle as oklab().
+const label = (name) => (name.startsWith("team:") ? `team colour ${name.slice(5)}` : `--overlay-${name}`);
+
+// Each named token as the RGBA it paints, on an `.overlay-root` of the test's own, and each
+// `team:<colour>` as `.overlay-identity` draws it. A canvas does the conversion, since a mixed
+// colour comes back from getComputedStyle as oklab().
 async function resolveTokens(page, names) {
   return page.evaluate((names) => {
     const root = document.createElement("div");
@@ -71,7 +79,10 @@ async function resolveTokens(page, names) {
     const context = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
     const out = {};
     for (const name of names) {
-      probe.style.color = `var(--overlay-${name})`;
+      const team = name.startsWith("team:") ? name.slice(5) : null;
+      probe.className = team ? "overlay-identity" : "";
+      probe.style.setProperty("--team-color", team);
+      probe.style.color = team ? "var(--identity-color)" : `var(--overlay-${name})`;
       context.clearRect(0, 0, 1, 1);
       context.fillStyle = getComputedStyle(probe).color;
       context.fillRect(0, 0, 1, 1);
@@ -96,10 +107,10 @@ function failures(colours, pairs, minimum) {
   const out = [];
   for (const [foreground, background] of pairs) {
     for (const name of [foreground, background]) {
-      if (colours[name][3] !== 255) out.push(`--overlay-${name} is not opaque, so its contrast can't be known`);
+      if (colours[name][3] !== 255) out.push(`${label(name)} is not opaque, so its contrast can't be known`);
     }
     const ratio = contrast(colours[foreground], colours[background]);
-    if (ratio < minimum) out.push(`--overlay-${foreground} on --overlay-${background}: ${ratio.toFixed(2)}:1`);
+    if (ratio < minimum) out.push(`${label(foreground)} on ${label(background)}: ${ratio.toFixed(2)}:1`);
   }
   return [...new Set(out)];
 }
@@ -114,9 +125,9 @@ for (const theme of THEMES) {
     expect(failures(colours, pairs, 4.5)).toEqual([]);
   });
 
-  test(`${theme.name} theme: marks clear 3:1 on a panel`, async ({ page }) => {
+  test(`${theme.name} theme: marks clear 3:1 on a panel, and team colours on every surface`, async ({ page }) => {
     await openTheme(page, theme.css);
-    const pairs = pairsOf(MARKS, MARK_SURFACES);
+    const pairs = [...pairsOf(MARKS, MARK_SURFACES), ...pairsOf(TEAM_COLOURS, SURFACES)];
     const colours = await resolveTokens(page, [...new Set(pairs.flat())]);
     expect(failures(colours, pairs, 3)).toEqual([]);
   });

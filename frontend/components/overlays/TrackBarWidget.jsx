@@ -2,6 +2,7 @@ import { useMemo, useRef } from "react";
 import { getBoolParam } from "@/lib/overlayParams";
 import { DEFAULT_PILOT_NAME_MODE, pilotDisplayName, resolvePilotNameMode } from "@/lib/pilotName";
 import useTrackMotion from "@/hooks/useTrackMotion";
+import { identityStyle } from "@/lib/overlayColor";
 import { useRace } from "./RaceDataProvider";
 
 // Horizontal distance bar: the race unrolled into one segment per lap, with a marker per
@@ -154,20 +155,13 @@ export default function TrackBarWidget({
                 key={pilot.id}
                 // Ghosted (`--stale`) by the frame loop, which knows when a marker is waiting
                 // at the line; the stylesheet stacks a ghosted marker behind every racing one.
-                className={sides[pilot.id] ? "track-bar__marker track-bar__marker--below" : "track-bar__marker"}
+                className={sides[pilot.id] ? "overlay-identity track-bar__marker track-bar__marker--below" : "overlay-identity track-bar__marker"}
                 style={{
                   "--stack": pilot.z,
-                  // The pilot's own colour, under its OWN property. The ring and stalk
-                  // paint from `--marker-color`, which the stylesheet derives from this
-                  // one -- so `--stale` can redefine `--marker-color` and recolour both.
-                  //
-                  // Setting `--marker-color` directly here instead looks equivalent and is
-                  // not: an inline custom property outranks a class rule on the same
-                  // element, so `.track-bar__marker--stale` could never win. The symptom was
-                  // a ghosted pilot whose text went grey while the ring and stalk stayed at
-                  // full colour -- the text rule targets a child, so it was the only part
-                  // of the treatment that was not being overridden.
-                  "--pilot-color": pilot.color,
+                  // The raw colours, not `--marker-color` itself: an inline custom property
+                  // outranks a class rule on the same element, so `--stale` could never
+                  // grey the ring and stalk (docs/dev-notes.md, "Overlay CSS traps").
+                  ...identityStyle(pilot),
                 }}
                 ref={(el) => {
                   if (el) nodesRef.current.set(pilot.id, el);

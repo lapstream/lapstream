@@ -160,8 +160,8 @@
 }
 
 .pilot-tile__channel {
-  background-color: var(--overlay-channel-green);
-  color: white;
+  background-color: var(--overlay-position-background);
+  color: var(--overlay-text);
   border-radius: 9999px;
   padding: 2px 10px;
 }
@@ -188,7 +188,7 @@
 /* The tile's team accent behind both badges, passed to the avatar as a custom property so
    the avatar still owns the circle and the image fit. */
 .pilot-tile .overlay-avatar {
-  --overlay-avatar-background: var(--pilot-accent);
+  --overlay-avatar-background: var(--identity-color);
 }
 
 .pilot-tile__position {
@@ -239,7 +239,7 @@
   align-items: center;
   gap: 6px;
   padding: 10px 22px 12px;
-  border: 2px solid var(--pilot-accent);
+  border: 2px solid var(--identity-color);
   border-radius: var(--overlay-radius);
   background: var(--overlay-surface-2);
   white-space: nowrap;

@@ -34,8 +34,10 @@
   - **`teamColor` vs `color`.** `teamColor` is the team's colour and is **null for a pilot
     with no team** — nothing should render team identity for a team that does not exist.
     `color` is the pilot's *display* colour: their team's when they have one, otherwise the
-    colour of their **video channel** (`services/channelColor.js`). Overlays read
-    `teamColor || color || <their own default>`.
+    colour of their **video channel** (`services/channelColor.js`). An overlay hands both
+    to its stylesheet unchanged (`identityStyle()`, `lib/overlayColor.js`), which holds a
+    team colour to the theme's lightness range and draws a channel colour as given, the
+    same in every theme (`.overlay-identity`, [`overlays.md`](overlays.md), "Styling").
   - The channel colours are the standard LED bands, indexed to Betaflight's `LED_STRIP`
     colour table, so a pilot's marker matches the colour their aircraft is lit in:
     `≤5672` WHITE, `≤5711` RED, `≤5750` ORANGE, `≤5789` YELLOW, `≤5829` GREEN, `≤5867`
@@ -47,10 +49,6 @@
   - Resolved from the live frequency on every tick, so reseating a pilot onto a different
     channel between heats changes their colour with no stored state to go stale, and
     assigning them to a team later takes over automatically.
-  - Two band colours (BLUE `#0000FF`, DARK_VIOLET `#7F00FF`) sit below the overlays'
-    luminance floor, so anything drawing the colour as a thin accent on a dark surface
-    passes it through `readableAccent` (`lib/overlayColor.js`), which lifts lightness while
-    holding hue. Colours already bright are returned untouched.
 - `session`: `{ id, dbId?, heatDbId?: number|null, programName?: string|null, raceType?: individual|team, rankingMode?: consecutive|fastest_laps|race_result, startType?: lap_only|heads_up, scoringLaps?: number, raceDistance?: number|null, distanceOpen?: bool, judging?: off|advisory|judged, lapCount?: number|null, type: practice|qual|race|final, startTime?, inProgress: bool, finished: bool, timingMode?: live|sim, round?: number, heat?: number, heatId?: string, scoringProblems: [{ code, level, text, node }] }`
   - `rankingMode` is the race format: `consecutive` (qualifying — a timed window, each
     pilot's clock starts at their own first crossing, ranked on the best N laps flown back

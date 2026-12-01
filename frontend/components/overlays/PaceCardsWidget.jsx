@@ -11,7 +11,7 @@ import {
   SECTOR_PILL_LIMIT,
   sectorDisplay,
 } from "@/lib/overlayUtils";
-import { readableAccent } from "@/lib/overlayColor";
+import { identityStyle, pilotColours } from "@/lib/overlayColor";
 import { DEFAULT_PILOT_NAME_MODE, PLACEHOLDER_NAME, pilotDisplayName, resolvePilotNameMode } from "@/lib/pilotName";
 import { placesChip, scoringLabel, selectBoard } from "./eventBoardData";
 import { useRace } from "./RaceDataProvider";
@@ -60,12 +60,6 @@ function PilotCard({
 }) {
   const compact = entry.sectors.length > SECTOR_PILL_LIMIT;
   const latest = compact ? entry.sectors.find((sector) => sector.idx === entry.latestSectorIdx) : null;
-  // Through readableAccent for the same reason the track bar is: a colour is drawn here
-  // as a border on a dark card, and two of the channel band colours (BLUE #0000FF and
-  // DARK_VIOLET #7F00FF) sit below its luminance floor, as do plenty of real team
-  // colours. Anything already bright is returned untouched, so the field mostly looks
-  // exactly as its teams defined it.
-  const borderColor = readableAccent(entry.teamColor || "#f97316");
   const channelLabel = formatFrequencyLabel(entry.videoFrequency);
   const places = showPlaces ? placesChip(entry) : null;
 
@@ -112,7 +106,7 @@ function PilotCard({
           />
         </div>
       )}
-      <div className="pace-card" style={{ "--pace-card-accent": borderColor }}>
+      <div className="overlay-identity pace-card" style={identityStyle(entry)}>
         <div className="pace-card__header">
           <div className="pace-card__position">
             {displayPosition(entry.position, entry.hasProgress)}
@@ -126,7 +120,7 @@ function PilotCard({
                   pilotId={entry.id}
                   headshotId={entry.headshotId}
                   name={entry.name}
-                  teamColor={entry.teamColor}
+                  teamColor={entry.color}
                   size={28}
                   className="pace-card-avatar"
                 />
@@ -250,7 +244,6 @@ export default function PaceCardsWidget({
         position: null,
         name: PLACEHOLDER_NAME,
         headshotId: null,
-        teamColor: "#475569",
         teamId: null,
         teamName: null,
         videoFrequency: null,
@@ -304,7 +297,7 @@ export default function PaceCardsWidget({
         enteredBoard: Boolean(board?.enteredBoard),
         name: displayName.toUpperCase(),
         headshotId: display.headshotId || pilot.headshotId || null,
-        teamColor: pilot.teamColor || pilot.color || "#f97316",
+        ...pilotColours(pilot),
         teamId: pilot.teamId || null,
         teamName: pilot.teamName || pilot.team || null,
         videoFrequency: Number.isFinite(videoFrequency) ? videoFrequency : null,

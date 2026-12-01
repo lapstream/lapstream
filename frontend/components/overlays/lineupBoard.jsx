@@ -1,5 +1,5 @@
 import { formatFrequencyLabel } from "@/lib/frequencyCatalog";
-import { readableAccent } from "@/lib/overlayColor";
+import { identityStyle } from "@/lib/overlayColor";
 import { getBoolParam } from "@/lib/overlayParams";
 import {
   pilotDisplayName,
@@ -179,9 +179,8 @@ function LineupCard({
   showRank,
   scoreLabel,
 }) {
-  const accent = readableAccent(driver.teamColor || "#64748b");
   return (
-    <div className="lineup-card" style={{ "--pilot-accent": accent }}>
+    <div className="overlay-identity lineup-card" style={identityStyle(driver)}>
       <div className="lineup-card__cutout">
         <img
           key={driver.headshotId || driver.pilotId}
@@ -220,7 +219,6 @@ function placeholderLineup(count) {
     nickname: PLACEHOLDER_NAME,
     code: PLACEHOLDER_NAME,
     headshotId: null,
-    teamColor: "#475569",
     teamName: "",
     frequencyLabel: "-",
     position: null,
@@ -269,7 +267,10 @@ export function buildLineupDrivers(normalized, roster, { ordering, frequencyOrde
         nickname: supplied.nickname || display.nickname || pilot.nickname || "",
         code: supplied.code || display.code || pilot.code || "",
         headshotId: supplied.headshotId || display.headshotId || pilot.headshotId || null,
-        teamColor: supplied.color || pilot.color || pilot.teamColor || "#64748b",
+        // A supplied pilot's `color` is their team's (`derived.nextHeat`); the feed's is the
+        // team's or else their channel's.
+        teamColor: supplied.color || pilot.teamColor || null,
+        color: pilot.color || supplied.color || null,
         teamName: supplied.team || pilot.teamName || pilot.team || "",
         // "R5", "F2" -- the band and channel a receiver is tuned to, which is how pilots
         // are identified on the wall and over the radio while a heat stages. Only the heat

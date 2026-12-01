@@ -11,7 +11,7 @@ import {
   SECTOR_PILL_LIMIT,
   sectorDisplay,
 } from "@/lib/overlayUtils";
-import { readableAccent } from "@/lib/overlayColor";
+import { identityStyle, pilotColours } from "@/lib/overlayColor";
 import { DEFAULT_PILOT_NAME_MODE, PILOT_NAME_MODES, pilotDisplayName, PLACEHOLDER_NAME } from "@/lib/pilotName";
 import { placesChip, scoringLabel } from "./eventBoardData";
 import ReviewFlag from "./ReviewFlag";
@@ -239,12 +239,6 @@ function PilotTile({
   showHeadings,
   lapCounterMode,
 }) {
-  // Through readableAccent for the same reason the track bar is: a colour is drawn here
-  // as a thin ring on a dark tile, and two of the channel band colours (BLUE #0000FF and
-  // DARK_VIOLET #7F00FF) sit below its luminance floor, as do plenty of real team
-  // colours. Anything already bright is returned untouched, so the field mostly looks
-  // exactly as its teams defined it.
-  const accent = readableAccent(entry.teamColor || "#7f5af0");
   // The badge is FACT: the position as timed at the pilot's last timing point, so it
   // appears at their first -- the end of lap 1 on a track with no splits -- and moves only at
   // a timing point. The track bar's markers move between them on an estimate and may show a
@@ -310,7 +304,7 @@ function PilotTile({
   const finish = entry.finish;
   const standing = finish && !headsUp && Number.isFinite(entry.boardPlace) ? entry.boardPlace : null;
 
-  const tileClass = `pilot-tile${showPosition ? ` pilot-tile--position-${entry.position}` : ""}`;
+  const tileClass = `overlay-identity pilot-tile${showPosition ? ` pilot-tile--position-${entry.position}` : ""}`;
 
   // What each half of the identity pill holds. A half with nothing in it is not rendered:
   // left in, it is still an item of the pill, and the pill's gap before it puts 7px of
@@ -326,7 +320,7 @@ function PilotTile({
   const identityEndsInText = !showTeamLogo && (showTeamText || !showHeadshot);
 
   return (
-    <div className={tileClass} style={{ "--pilot-accent": accent }}>
+    <div className={tileClass} style={identityStyle(entry)}>
       {/* The column down the tile's left edge: the identity pill, then the channel, the lap
           trend and any trap callouts, each a pill of its own. Stacked rather than placed,
           so whatever is switched off closes up and nothing can touch. */}
@@ -365,7 +359,7 @@ function PilotTile({
                         pilotId={entry.id}
                         headshotId={entry.headshotId}
                         name={entry.name}
-                        teamColor={entry.teamColor}
+                        teamColor={entry.color}
                         size={42}
                       />
                     </div>
@@ -672,7 +666,6 @@ export default function PilotGridWidget({
         code: null,
         nickname: null,
         headshotId: null,
-        teamColor: "#475569",
         teamId: null,
         teamName: null,
         videoFrequency: null,
@@ -751,7 +744,7 @@ export default function PilotGridWidget({
         code: (display.code || pilot.code || "").toUpperCase() || null,
         nickname: (display.nickname || pilot.nickname || "").toUpperCase() || null,
         headshotId: display.headshotId || pilot.headshotId || null,
-        teamColor: pilot.teamColor || pilot.color || "#7f5af0",
+        ...pilotColours(pilot),
         teamId: pilot.teamId || null,
         teamName: pilot.teamName || pilot.team || null,
         videoFrequency: Number.isFinite(videoFrequency) ? videoFrequency : null,

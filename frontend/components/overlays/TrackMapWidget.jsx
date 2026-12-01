@@ -4,6 +4,7 @@ import { PILOT_NAME_MODES, pilotDisplayName } from "@/lib/pilotName";
 import { fitOutline, pointAlong, trackOutline } from "@/lib/trackPath";
 import useBoxSize from "@/hooks/useBoxSize";
 import useTrackMotion from "@/hooks/useTrackMotion";
+import { identityStyle } from "@/lib/overlayColor";
 import { useRace } from "./RaceDataProvider";
 import TrackLine, { LINE_REACH_PX, START_REACH_PX } from "./TrackLine";
 
@@ -53,12 +54,12 @@ function TrackMarkers({ pilots, pilotName, outline, toPx, nodesRef }) {
     return (
       <div
         key={pilot.id}
-        className="track-map__marker"
+        className="overlay-identity track-map__marker"
         // Roster order keeps the stacking steady as places change; the stylesheet puts a
         // ghosted marker behind every racing one.
         style={{
           "--stack": idx + 1,
-          "--pilot-color": pilot.color,
+          ...identityStyle(pilot),
           transform: `translate(${x}px, ${y}px)`,
         }}
         ref={(el) => {

@@ -69,8 +69,8 @@
 /* Fixed code columns either side, the rail taking the rest, so every rail starts and ends
    at the same x: ragged rails would make the fills incomparable. */
 .track-lanes__lane {
-  /* From the inline `--pilot-color`, not set inline, so `--idle` can redefine it. */
-  --lane-color: var(--pilot-color, var(--overlay-channel-blue));
+  /* Code, fill and dot paint from this, so `--idle` can redefine it. */
+  --lane-color: var(--identity-color);
   display: grid;
   /* One width for every lane, set on the root from the label mode; sized to content, a
      long nickname would shift its rail. */

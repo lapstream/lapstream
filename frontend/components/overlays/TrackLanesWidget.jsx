@@ -2,6 +2,7 @@ import { useRef } from "react";
 import { getBoolParam } from "@/lib/overlayParams";
 import { pilotDisplayName, resolvePilotNameMode } from "@/lib/pilotName";
 import useTrackMotion from "@/hooks/useTrackMotion";
+import { identityStyle } from "@/lib/overlayColor";
 import { useRace } from "./RaceDataProvider";
 
 // One lane per pilot: a dot running left to right along a thin rail, trailing a fill in
@@ -62,7 +63,7 @@ function keep(map, pilotId) {
 // `nodes` are the widget's maps of lane, fill and dot nodes, which the frame loop writes to.
 function Lane({ pilot, label, labelpos, lap, nodes }) {
   return (
-    <div className="track-lanes__lane" style={{ "--pilot-color": pilot.color }} ref={keep(nodes.lanes, pilot.id)}>
+    <div className="overlay-identity track-lanes__lane" style={identityStyle(pilot)} ref={keep(nodes.lanes, pilot.id)}>
       {labelpos !== "off" && (
         <span className="track-lanes__code track-lanes__code--left">{pilotDisplayName(pilot, label)}</span>
       )}

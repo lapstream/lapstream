@@ -1,5 +1,5 @@
 import { formatPitStops, formatTopSpeed, parseColumns, pickFigures } from "@/lib/figureColumns";
-import { readableAccent } from "@/lib/overlayColor";
+import { identityStyle } from "@/lib/overlayColor";
 import { getBoolParam, getNumberParam } from "@/lib/overlayParams";
 import { shownPenalties } from "@/lib/penalties";
 import { DEFAULT_PILOT_NAME_MODE, PILOT_NAME_MODES, pilotDisplayName, resolvePilotNameMode } from "@/lib/pilotName";
@@ -170,10 +170,6 @@ function vocabularyFor(rankingMode) {
   return { lead: "Fastest in heat", gapLabel: "Off the pace", noTime: "No time" };
 }
 
-function accentFor(pilot) {
-  return readableAccent(pilot.teamColor || pilot.color || "#64748b");
-}
-
 // The hero: the winner, their cutout, and the figure the session was scored on.
 //
 // The cutout is a bare <img>, NOT the shared `.overlay-avatar` primitive. That primitive clips
@@ -198,9 +194,8 @@ function Cutout({ pilot, mediaBase, className }) {
 }
 
 function Winner({ pilot, mediaBase, scoringLabel, nameMode, vocab, showStanding, showPlaces }) {
-  const accent = accentFor(pilot);
   return (
-    <div className="recap-win" style={{ "--pilot-accent": accent }}>
+    <div className="overlay-identity recap-win" style={identityStyle(pilot)}>
       <Cutout pilot={pilot} mediaBase={mediaBase} className="recap-win__cutout" />
       <div className="recap-win__slot" />
       <div className="recap-win__identity">
@@ -247,7 +242,7 @@ function BoardStanding({ pilot, showPlaces, className = "" }) {
 // the race was close -- where six absolute times would need comparing to mean anything.
 function Rung({ pilot, mediaBase, nameMode, vocab, showStanding, showPlaces }) {
   return (
-    <div className="recap-rung" style={{ "--pilot-accent": accentFor(pilot) }}>
+    <div className="overlay-identity recap-rung" style={identityStyle(pilot)}>
       <Cutout pilot={pilot} mediaBase={mediaBase} className="recap-rung__cutout" />
       <div className="recap-rung__plinth">
         <div className="overlay-figure recap-rung__position">{pilot.position}</div>
@@ -274,7 +269,7 @@ function LapRow({ pilot, mediaBase, lapColumns, chipsOnly, figures, nameMode }) 
   const slots = Array.from({ length: lapColumns }, (unused, idx) => laps[idx] || null);
 
   return (
-    <div className="recap-row" style={{ "--pilot-accent": accentFor(pilot) }}>
+    <div className="overlay-identity recap-row" style={identityStyle(pilot)}>
       <div className="recap-row__identity">
         <div className="recap-row__spine" />
         <div
@@ -282,7 +277,7 @@ function LapRow({ pilot, mediaBase, lapColumns, chipsOnly, figures, nameMode }) 
         >
           {pilot.position}
         </div>
-        <div className="overlay-avatar recap-row__avatar" style={{ "--overlay-avatar-background": accentFor(pilot) }}>
+        <div className="overlay-avatar recap-row__avatar">
           <img
             key={pilot.pilotId}
             src={`${mediaBase}/media/headshot?id=${pilot.pilotId}`}

@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { readableAccent } from "@/lib/overlayColor";
+import { identityStyle } from "@/lib/overlayColor";
 import { useRace } from "./RaceDataProvider";
 import { buildTeamRows, placeholderTeamRows, selectTeamBoard, teamScoring } from "./eventBoardData";
 
@@ -26,9 +26,9 @@ export default function TeamStandingsCardWidget({ boardName = null, className = 
           {rows.map((team) => (
             // `display: contents` rows on one grid, so every column lines up down the card.
             <div
-              className="team-card__row"
+              className="overlay-identity team-card__row"
               key={team.teamId}
-              style={{ "--team-color": readableAccent(team.color, "var(--overlay-neutral)") }}
+              style={identityStyle({ teamColor: team.color })}
             >
               <span className="team-card__place">{team.tied ? `=${team.place}` : team.place}</span>
               <span className="team-card__swatch" />

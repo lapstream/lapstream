@@ -26,9 +26,6 @@
 }
 
 .pace-card {
-  /* The team's colour, set per card by PaceCardsWidget.jsx. */
-  --pace-card-accent: transparent;
-
   width: 100%;
   background: var(--overlay-surface-1);
   color: var(--overlay-text);
@@ -41,7 +38,7 @@
 .pace-card__header {
   display: flex;
   align-items: stretch;
-  border-bottom: var(--pace-accent-rule) solid var(--pace-card-accent);
+  border-bottom: var(--pace-accent-rule) solid var(--identity-color);
 }
 
 .pace-card__position {

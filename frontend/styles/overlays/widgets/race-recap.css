@@ -84,7 +84,7 @@
   bottom: -180px;
   width: 720px;
   height: 620px;
-  background: radial-gradient(closest-side, var(--pilot-accent) 0%, transparent 72%);
+  background: radial-gradient(closest-side, var(--identity-color) 0%, transparent 72%);
   opacity: 0.2;
   pointer-events: none;
 }
@@ -288,7 +288,7 @@
   width: 100%;
   padding: 10px 6px 12px;
   background: var(--overlay-surface-2);
-  border-top: 3px solid var(--pilot-accent);
+  border-top: 3px solid var(--identity-color);
   border-radius: 0 0 var(--overlay-radius-x-small) var(--overlay-radius-x-small);
 }
 
@@ -311,7 +311,7 @@
   font-size: var(--overlay-font-size-xx-large);
   font-weight: var(--overlay-font-weight-bold);
   line-height: 1;
-  color: var(--pilot-accent);
+  color: var(--identity-color);
 }
 
 .recap-rung__gap-label {
@@ -370,7 +370,7 @@
   align-self: stretch;
   margin: 8px 0;
   border-radius: var(--overlay-radius-x-small);
-  background: var(--pilot-accent);
+  background: var(--identity-color);
 }
 
 .recap-row__position {
@@ -394,6 +394,7 @@
 /* The board's one circular headshot: a row badge, not a cutout. */
 .recap-row__avatar {
   --overlay-avatar-size: 42px;
+  --overlay-avatar-background: var(--identity-color);
   flex: 0 0 auto;
 }
 

@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { readableAccent } from "@/lib/overlayColor";
+import { identityStyle } from "@/lib/overlayColor";
 import { DEFAULT_PILOT_NAME_MODE, pilotDisplayName, resolvePilotNameMode } from "@/lib/pilotName";
 import { ordinalSuffix } from "@/lib/raceUtils";
 import { useRace } from "./RaceDataProvider";
@@ -53,7 +53,7 @@ function TeamPilot({ pilot, mediaBase, pilotName, onPoints }) {
 // sits below teams with a bigger one.
 function TeamRow({ team, counting, mediaBase, pilotName, onPoints }) {
   return (
-    <div className="team-board__row" style={{ "--team-color": readableAccent(team.color, "var(--overlay-neutral)") }}>
+    <div className="overlay-identity team-board__row" style={identityStyle({ teamColor: team.color })}>
       <span className="overlay-figure team-board__place">{team.tied ? `=${team.place}` : team.place}</span>
       <div className="team-board__logo">
         {team.logoExt && (

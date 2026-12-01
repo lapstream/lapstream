@@ -21,17 +21,16 @@
 // that is what lets someone match the drone in the air to the row on the tower; a toned
 // red still reads as the red drone.
 //
-// So each band carries a themed accent, `ledHex` keeps the original for reference, and
-// the palette below is the same one the overlay stylesheet declares as
-// `--overlay-channel-*` in frontend/styles/overlays/tokens.css. THE TWO MUST MATCH -- change
-// one and change the other.
+// So each band carries a themed accent, and `ledHex` keeps the original for reference. This
+// is the only list: overlays and admin pages draw the hex they are sent, the same in every
+// overlay theme, since a channel colour identifies a quad (docs/overlays.md, "Styling").
 //
 // The set was chosen by search rather than by eye, against two tests: every accent clears
-// 3:1 against all five overlay surfaces, and no two are closer than dE 15.7 under normal
-// vision, protanopia, deuteranopia or tritanopia. That second test is why the accents
-// vary in LIGHTNESS as well as hue -- with eight hues around the wheel, red/green vision
-// deficiency collapses several of them together, and lightness is the only axis left that
-// still separates a blue channel from a violet one.
+// 3:1 against the default overlay theme's surfaces, and no two are closer than dE 15.7
+// under normal vision, protanopia, deuteranopia or tritanopia. That second test is why the
+// accents vary in LIGHTNESS as well as hue -- with eight hues around the wheel, red/green
+// vision deficiency collapses several of them together, and lightness is the only axis left
+// that still separates a blue channel from a violet one.
 //
 // FREQUENCY IS THE KEY, NOT THE BAND LABEL. R7 and F8 are both 5880 MHz — the same
 // channel under two names — so they must colour identically, and keying on the label

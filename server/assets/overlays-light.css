@@ -15,6 +15,12 @@
   --overlay-positive:         #186a3b;
   --overlay-warning:          #7d5208;
   --overlay-danger:           #a8302a;
+  --overlay-state-staging:    #6e4488;
+  --overlay-state-finished:   #285a96;
+
+  /* A team colour held dark enough to read on cream. */
+  --overlay-identity-lightness-minimum:  0;
+  --overlay-identity-lightness-maximum:  0.53;
 
   /* Personal-best green and record purple keep their meaning, darkened for a light ground. */
   --overlay-personal-best-background:   #23874a;

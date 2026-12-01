@@ -67,9 +67,8 @@
 /* The badge on a stalk above the rail; the stalk's foot is the pilot's position, crossing
    the rail rather than stopping on it. `left` is set per frame: no transition. */
 .track-bar__marker {
-  /* Ring and stalk paint from this. Derived from the inline `--pilot-color` rather than set
-     inline, so the `--stale` rule below can redefine it. */
-  --marker-color: var(--pilot-color, var(--overlay-neutral));
+  /* Ring and stalk paint from this, so the `--stale` rule below can redefine it. */
+  --marker-color: var(--identity-color);
   position: absolute;
   /* Roster order (`--stack`), so overlapping markers keep a steady order as places change. */
   z-index: calc(var(--stack, 0) + 100);

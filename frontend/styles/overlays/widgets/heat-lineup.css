@@ -222,7 +222,7 @@
   gap: 8px;
   padding: var(--lineup-padding) var(--lineup-padding) calc(var(--lineup-padding) + 4px);
   background: var(--overlay-surface-1);
-  border-top: 4px solid var(--pilot-accent, var(--overlay-border));
+  border-top: 4px solid var(--identity-color);
   border-radius: 0 0 var(--overlay-radius-x-small) var(--overlay-radius-x-small);
   min-width: 0;
 }
@@ -328,7 +328,7 @@
 .lineup-form__bar-fill {
   display: block;
   height: 100%;
-  background: var(--pilot-accent);
+  background: var(--identity-color);
   border-radius: var(--overlay-radius-x-small);
 }
 

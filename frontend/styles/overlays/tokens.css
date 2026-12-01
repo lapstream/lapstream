@@ -42,6 +42,18 @@
   --overlay-warning:          #fcd34d;    /* needs attention, not yet wrong */
   --overlay-danger:           #ec6469;    /* a penalty, a fault */
 
+  /* The race status card's two states with no other meaning to borrow. */
+  --overlay-state-staging:    #b67fca;
+  --overlay-state-finished:   #4d93ea;
+
+  /* ----- Team colours ----------------------------------------------------
+     The OKLCH lightness a team's own colour is held to, so it reads on this theme's surfaces:
+     a floor for a dark theme, a ceiling for a light one. Pure blue (on a dark theme) and pure
+     green (on a light one) are the hardest to bring to 3:1. A channel colour is drawn as
+     given. */
+  --overlay-identity-lightness-minimum:  0.65;
+  --overlay-identity-lightness-maximum:  1;
+
   /* ----- Race results ----------------------------------------------------
      Personal best, event record and an ordinary time, meaning the same on every graphic. */
   --overlay-personal-best-background:   #37c464;
@@ -137,20 +149,10 @@
   --overlay-penalty-pending:  var(--overlay-warning);
   --overlay-penalty-text:     var(--overlay-text-inverse);
 
-  /* ----- Channel colours -------------------------------------------------
-     One per video band, named for Betaflight's LED colours (betaflight.com/docs/wiki/guides/
-     current/LED-Strip-Functionality), so a pilot's colour on screen matches their quad's LEDs.
-     The same in every theme for that reason: a theme doesn't set them. Must match
-     server/services/channelColor.js, and are validated as a set (docs/overlays.md,
-     "Styling"); re-validate before changing one. */
-  --overlay-channel-white:    #ccd6e4;
-  --overlay-channel-red:      #dd4f55;
-  --overlay-channel-orange:   #d4803b;
-  --overlay-channel-yellow:   #f2b134;
-  --overlay-channel-green:    #65c19f;
-  --overlay-channel-blue:     #3987e5;
-  --overlay-channel-violet:   #b078c4;
-  --overlay-channel-pink:     #d55496;
+  /* ----- Team colours ----------------------------------------------------
+     The theme's range as one clamp on OKLCH lightness, for `oklch(from <colour> ... c h)`.
+     `l` is the colour's own lightness, resolved where this is used (.overlay-identity). */
+  --overlay-identity-lightness: clamp(var(--overlay-identity-lightness-minimum), l, var(--overlay-identity-lightness-maximum));
 
   /* ----- Marks -----------------------------------------------------------
      Colours with one job, used by one or two graphics. */
@@ -174,7 +176,7 @@
   --overlay-sector-empty:     #475569;
 
   /* The lineup board's lap-spread chart, worst lap to best: a scale, not identities, so
-     neighbours are meant to look alike. Anchored on the channel red, yellow and green. */
+     neighbours are meant to look alike: red through amber to green. */
   --overlay-consistency-band-1:   #dd4f55;
   --overlay-consistency-band-2:   #e2664e;
   --overlay-consistency-band-3:   #e77c47;

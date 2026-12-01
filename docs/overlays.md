@@ -323,10 +323,19 @@ transparent or pale row there would show the video under the shoulders.
   in every theme: they may be made brighter or more saturated, but never swapped for a
   theme's own. They are validated as a set: each clears 3:1 on the default theme's surfaces,
   and no two are closer than ΔE 15.7 under normal vision or any of the three
-  colour-blindnesses, which is why they differ in lightness as well as hue. The server sends
-  the same hex values (`server/services/channelColor.js`); the two lists must match. Being
-  identities, they are not a palette for other meanings. The pace-group colours are a
-  theme's own, validated for neighbouring groups only, so their order matters.
+  colour-blindnesses, which is why they differ in lightness as well as hue. They are listed
+  once, in `server/services/channelColor.js`, and reach the overlays and the admin pages in
+  the feed's pilot `color`; the stylesheets hold no copy. Being identities, they are not a
+  palette for other meanings. The pace-group colours are a theme's own, validated for
+  neighbouring groups only, so their order matters.
+- **A pilot's or team's colour** is drawn through `.overlay-identity` (`primitives.css`):
+  the JSX sets the raw `--team-color` and `--pilot-color` inline (`identityStyle()`) and
+  the stylesheet gives `--identity-color`. A team colour is held to the theme's OKLCH
+  lightness range (`--overlay-identity-lightness-minimum` and `-maximum`), with relative
+  colour syntax, so a navy team reads on a dark theme and a yellow one on a light theme;
+  a channel colour, the feed's `color` for a pilot with no team, is drawn as given. A
+  widget derives its own variable from `--identity-color` where a state must override it
+  (`--marker-color`, `--lane-color`), since an inline value would beat the state's rule.
 - `.overlay-root--composite` is the see-through skin for scenes keyed over something: the
   pilot grid scenes, and the between-heats boards over a photo. It makes only two surfaces
   see-through: panels (`--overlay-surface-1`, 78%) and table bodies (`--overlay-surface-data`, 86%).

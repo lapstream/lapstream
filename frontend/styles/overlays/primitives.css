@@ -77,6 +77,17 @@
   color: var(--overlay-text-dim);
 }
 
+/* ----- Identity -----------------------------------------------------------
+   A pilot's or team's colour as a graphic draws it, as `--identity-color`. The JSX sets the
+   raw values inline: `--team-color`, the team's own, held to the theme's lightness range;
+   and `--pilot-color`, the feed's `color` (the team's, else the video channel's), drawn as
+   given, since a channel colour is the same in every theme. */
+.overlay-identity {
+  /* Unusable with no `--team-color`, which hands --identity-color on to the next fallback. */
+  --identity-team-color: oklch(from var(--team-color) var(--overlay-identity-lightness) c h);
+  --identity-color: var(--identity-team-color, var(--pilot-color, var(--overlay-neutral)));
+}
+
 /* ----- Avatar -------------------------------------------------------------
    A headshot or team logo in a circle. The background is always painted, from
    `--overlay-avatar-background` or the neutral: the colour is the pilot's identity everywhere else, so
