@@ -338,6 +338,10 @@ worth planning. See [`docs/dev-notes.md`](docs/dev-notes.md), "Code health".
   installed running, the line is written a second before it and clears at 5 s, so a page that
   takes 4 s to load has cleared the band before the selector looks. Pause the clock until
   the line is up, then run it forward.
+- **P3** — **A race recap test runs at the edge of its timeout** (`e2e/raceRecap.spec.js`, "a
+  race keeps its lap times as long as they fit"): it opens the recap eight times, which took
+  17 s alone one evening and 28 to 35 s on another, against Playwright's 30 s default; 5 in 6
+  timed out at HEAD. Split it into one test per column set, or give it a stated timeout.
 - **P2** — RotorHazard adapter is a deliberate stub (a reminder to stay source-agnostic).
   Research, the recommended route and open questions are in
   [`docs/ideas/rotorhazard.md`](docs/ideas/rotorhazard.md). The race frame it needed is built,
