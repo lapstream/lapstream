@@ -332,6 +332,12 @@ worth planning. See [`docs/dev-notes.md`](docs/dev-notes.md), "Code health".
   when the spec ran alone. Nothing in that change touched the overlays, so most likely timing
   under the full run's load. If it happens again, keep the trace (`.playwright/`, cleared by the
   next run) and look at what the geometry check measured.
+- **P3** — **The ticker's clearing test races the page load** (`e2e/commentaryTicker.spec.js`,
+  "nothing new clears the band after the set time"): 2 in 12 fail on the dev server, at HEAD
+  as often as with a change, timing out in `openTicker`'s `waitForSelector`. The clock is
+  installed running, the line is written a second before it and clears at 5 s, so a page that
+  takes 4 s to load has cleared the band before the selector looks. Pause the clock until
+  the line is up, then run it forward.
 - **P2** — RotorHazard adapter is a deliberate stub (a reminder to stay source-agnostic).
   Research, the recommended route and open questions are in
   [`docs/ideas/rotorhazard.md`](docs/ideas/rotorhazard.md). The race frame it needed is built,
