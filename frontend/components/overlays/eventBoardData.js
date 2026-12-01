@@ -11,6 +11,7 @@
 // positions, gaps, deltas, totals -- and only selected, ordered and formatted for
 // display. See AGENTS.md: overlays are presentation-only.
 
+import { pilotColours } from "@/lib/overlayColor";
 import { getBoolParam } from "@/lib/overlayParams";
 import { PLACEHOLDER_NAME } from "@/lib/pilotName";
 
@@ -166,7 +167,7 @@ export function buildDrivers(board, normalized, getOrderIndex) {
     return {
       ...identity(pilotMap, pilotId),
       headshotId: display.headshotId || pilot.headshotId || null,
-      teamColor: pilot.color || "#777",
+      ...pilotColours(pilot),
       teamId: pilot.teamId || null,
       position: entry.position ?? 999,
       hasProgress: Boolean(entry.achieved) || (entry.laps ?? 0) > 0,
@@ -235,7 +236,6 @@ export function placeholderDrivers(count = 6) {
     code: "",
     nickname: "",
     headshotId: null,
-    teamColor: "#475569",
     teamId: null,
     position: null,
     hasProgress: false,

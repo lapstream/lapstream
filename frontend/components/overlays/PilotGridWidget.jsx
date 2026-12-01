@@ -60,34 +60,12 @@ const SPARKLINE_WINDOW = 5;
 
 // A lap's look, from the status the server gave it; any other timed lap is regular.
 const LAP_ROW_STATES = { "event-record": "record", "pilot-best": "personal-best" };
-const LAP_DOT_COLORS = { "event-record": "#A050D6", "pilot-best": "#37C464" };
 
-// Styling for a sector split, from the status the server gave it.
+// A sector split's tone (event, personal, regular or placeholder), which the stylesheet
+// colours, and its time.
 function sectorTone(sector) {
   const { tone, timeDisplay } = sectorDisplay(sector);
-  const toneMap = {
-    event: {
-      textColor: "#ffffff",
-      badge: { bg: "#A050D6", textColor: "#ffffff" },
-    },
-    personal: {
-      textColor: "#ffffff",
-      badge: { bg: "#37C464", textColor: "#000000" },
-    },
-    regular: {
-      textColor: "#ffffff",
-      badge: { bg: "#F4A732", textColor: "#000000" },
-    },
-    placeholder: {
-      textColor: "rgba(255, 255, 255, 0.7)",
-      badge: { bg: "#2C3440", textColor: "rgba(255, 255, 255, 0.7)" },
-    },
-  };
-  return {
-    ...toneMap[tone],
-    timeDisplay: timeDisplay || "-",
-    placeholder: tone === "placeholder",
-  };
+  return { tone, timeDisplay: timeDisplay || "-" };
 }
 
 // Tiny sparkline for recent lap times; requires numeric lap times.
@@ -116,7 +94,6 @@ function Sparkline({ laps }) {
     })
     .join(" ");
 
-  const dotColor = (lap) => LAP_DOT_COLORS[lap.status] || "#F4A732";
   return (
     <svg width={width} height={height} className="pilot-tile__sparkline-svg">
       <polyline
@@ -136,7 +113,7 @@ function Sparkline({ laps }) {
             ((lap.lapTimeMs - min) / range) * innerHeight
           }
           r="3"
-          fill={dotColor(lap)}
+          className={`pilot-tile__sparkline-dot pilot-tile__sparkline-dot--${LAP_ROW_STATES[lap.status] || "regular"}`}
         />
       ))}
     </svg>
@@ -165,16 +142,9 @@ function CalloutStack({ callouts }) {
 function SectorPill({ sector }) {
   const tone = sectorTone(sector);
   return (
-    <div className={`pilot-tile__sector ${tone.placeholder ? "pilot-tile__sector--placeholder" : ""}`}>
-      <span
-        className="pilot-tile__sector-index"
-        style={{ backgroundColor: tone.badge.bg, color: tone.badge.textColor }}
-      >
-        {sector.idx}
-      </span>
-      <span className="pilot-tile__sector-time" style={{ color: tone.textColor }}>
-        {tone.timeDisplay}
-      </span>
+    <div className={`pilot-tile__sector pilot-tile__sector--${tone.tone}`}>
+      <span className="pilot-tile__sector-index">{sector.idx}</span>
+      <span className="pilot-tile__sector-time">{tone.timeDisplay}</span>
     </div>
   );
 }
@@ -196,12 +166,11 @@ function SectorBand({ entry }) {
         <div className="pilot-tile__sector-strip">
           <div className="pilot-tile__sector-chips">
             {sectors.map((sector) => {
-              const { badge } = sectorTone(sector);
+              const { tone } = sectorTone(sector);
               return (
                 <span
                   key={sector.idx}
-                  className={`pilot-tile__sector-chip${sector.isCurrent ? " pilot-tile__sector-chip--current" : ""}`}
-                  style={{ backgroundColor: badge.bg, color: badge.textColor }}
+                  className={`pilot-tile__sector-chip pilot-tile__sector-chip--${tone}${sector.isCurrent ? " pilot-tile__sector-chip--current" : ""}`}
                 >
                   {sector.idx}
                 </span>

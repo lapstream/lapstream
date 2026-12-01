@@ -2,6 +2,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { useEffect, useRef, useMemo } from "react";
 import { HeadshotAvatar, TeamLogoAvatar, HEADSHOT_SIZE, LOGO_IMG_SIZE } from "./OverlayMedia";
 import { displayPosition } from "@/lib/raceUtils";
+import { identityStyle } from "@/lib/overlayColor";
 import { DEFAULT_PILOT_NAME_MODE, pilotDisplayName } from "@/lib/pilotName";
 import { placesChip } from "@/components/overlays/eventBoardData";
 import ReviewFlag from "@/components/overlays/ReviewFlag";
@@ -161,11 +162,7 @@ export default function TimingTower({
           {flaggedDrivers.map((d) => {
             const isLeader = d.hasProgress && d.position === 1;
             const places = showPlaces ? placesChip(d) : null;
-            const flashColor = d.justOvertook
-              ? "rgba(0,150,0,0.6)"
-              : d.justLostPlace
-              ? "rgba(150,0,0,0.6)"
-              : "rgba(0,0,0,0)";
+            const flash = d.justOvertook ? " timing-tower__row--gained" : d.justLostPlace ? " timing-tower__row--lost" : "";
 
             return (
               <motion.div
@@ -176,15 +173,10 @@ export default function TimingTower({
                 }}
                 layout
                 initial={{ opacity: 0, x: -20 }}
-                animate={{ opacity: 1, x: 0, backgroundColor: flashColor }}
-                transition={{
-                  type: "spring",
-                  stiffness: 200,
-                  damping: 30,
-                  backgroundColor: { duration: 0.6, ease: "easeOut" },
-                }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ type: "spring", stiffness: 200, damping: 30 }}
                 exit={{ opacity: 0, x: -20 }}
-                className="timing-tower__row"
+                className={`timing-tower__row${flash}`}
               >
                 {/* Position */}
                 <div
@@ -196,8 +188,8 @@ export default function TimingTower({
                 {/* Team Color Box */}
                 {showColor && (
                   <div
-                    className="timing-tower__color-dot"
-                    style={{ backgroundColor: teamColors[d.teamId] || d.teamColor || "#777" }}
+                    className="overlay-identity timing-tower__color-dot"
+                    style={identityStyle({ teamColor: teamColors[d.teamId] || d.teamColor, color: d.color })}
                   />
                 )}
 
@@ -216,7 +208,7 @@ export default function TimingTower({
                       pilotId={d.pilotId || d.id}
                       headshotId={d.headshotId}
                       name={d.name}
-                      teamColor={teamColors[d.teamId] || d.teamColor}
+                      teamColor={teamColors[d.teamId] || d.color}
                       size={HEADSHOT_SIZE}
                     />
                   </div>

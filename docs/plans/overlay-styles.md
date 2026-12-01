@@ -167,9 +167,13 @@ darkened, not yet re-validated for colour blindness.
      copy of the channel colours is gone; the bracket's next race and ironman star, and
      the tile's channel label, which borrowed them, use the accent and the place badge.
      The race status card's staging and finished accents are theme tokens.
-   - *The JSX's literal colours.* The pilot tile's lap dots and status pills
-     (`PilotGridWidget.jsx`) restate the result colours; the track line's (`TrackLine.jsx`)
-     assume a dark ground; the leaderboard's and tower's colour dots fall back to `#777`.
+   - *The JSX's literal colours.* *Done.* The pilot tile's sector pills and sparkline dots
+     take the result tokens by class (an ordinary sector moved from amber to the regular
+     result colour, as the tile's lap times have); the tower's and leaderboard's colour dots
+     are `.overlay-identity`; the tower's overtake flash is a class on positive and danger,
+     not framer animating fixed greens and reds. The track line (`TrackLine.jsx`) keeps its
+     own colours: the admin's tracing page draws it without the overlays' stylesheet, and a
+     light line inside a dark edge reads on cream as on navy.
 6. **The two demo themes**, as `overlays-<key>.css` beside the demo's other files in
    `server/assets/`, applied to the demo event. Any font a theme uses is openly licensed and
    ships with it (AGPL-compatible, credited per AGENTS.md 19). Open from phase 4: the demo's

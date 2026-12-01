@@ -2,6 +2,7 @@ import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { HeadshotAvatar, TeamLogoAvatar } from "@/components/OverlayMedia";
 import { formatPitStops, formatTopSpeed, parseColumns, pickFigures } from "@/lib/figureColumns";
 import { displayPosition } from "@/lib/raceUtils";
+import { identityStyle } from "@/lib/overlayColor";
 import { orderEntriesByFrequencyOrder } from "@/lib/overlayUtils";
 import { DEFAULT_PILOT_NAME_MODE, PILOT_NAME_MODES, pilotDisplayName, PLACEHOLDER_NAME, resolvePilotNameMode } from "@/lib/pilotName";
 import { useRace } from "./RaceDataProvider";
@@ -132,7 +133,6 @@ function placeholderRows() {
     code: "",
     leaderGapDisplay: "-",
     scoreTimeDisplay: "-",
-    teamColor: "#475569",
     teamId: null,
     teamName: null,
     logoExt: null,
@@ -257,10 +257,8 @@ export default function LeaderboardWidget({
                         {showColor && (
                           <td>
                             <div
-                              className="leaderboard-color-dot"
-                              style={{
-                                backgroundColor: teamColors[p.teamId] || p.teamColor || "#777",
-                              }}
+                              className="overlay-identity leaderboard-color-dot"
+                              style={identityStyle({ teamColor: teamColors[p.teamId] || p.teamColor, color: p.color })}
                             />
                           </td>
                         )}
@@ -281,7 +279,7 @@ export default function LeaderboardWidget({
                               pilotId={p.pilotId}
                               headshotId={p.headshotId}
                               name={p.name}
-                              teamColor={teamColors[p.teamId] || p.teamColor}
+                              teamColor={teamColors[p.teamId] || p.color}
                               size={GROUP_HEADSHOT_SIZE}
                             />
                           </td>

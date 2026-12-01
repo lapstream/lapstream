@@ -10,7 +10,8 @@ export default function useTeamColors() {
       try {
         const map = {};
         ((await api.get("/api/teams")) || []).forEach((team) => {
-          if (team?.id) map[team.id] = team.color || "#777";
+          // Only teams with a colour, so one without falls through to the feed's colour.
+          if (team?.id && team.color) map[team.id] = team.color;
         });
         if (active) setTeamColors(map);
       } catch (_) {

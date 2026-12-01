@@ -344,6 +344,19 @@
   opacity: 0.8;
 }
 
+/* A lap's dot on its result's colour; an ordinary lap's is the line's own. */
+.pilot-tile__sparkline-dot {
+  fill: currentColor;
+}
+
+.pilot-tile__sparkline-dot--record {
+  fill: var(--overlay-record-background);
+}
+
+.pilot-tile__sparkline-dot--personal-best {
+  fill: var(--overlay-personal-best-background);
+}
+
 .pilot-tile__traps {
   display: flex;
   flex-direction: column;
@@ -413,9 +426,6 @@
   background: var(--overlay-surface-2);
 }
 
-.pilot-tile__sector--placeholder {
-  background: var(--overlay-surface-2);
-}
 
 /* 14px, the readability floor: a split is a figure the viewer reads, not a label. */
 .pilot-tile__sector-index,
@@ -433,6 +443,37 @@
 .pilot-tile__sector-time {
   padding-right: 7px;
   font-size: var(--overlay-font-size-medium);
+  color: var(--overlay-text);
+}
+
+/* A sector's number on its result's colour, as the tile's lap times are: an event record, a
+   personal best, an ordinary split, or none yet. */
+.pilot-tile__sector--event .pilot-tile__sector-index,
+.pilot-tile__sector-chip--event {
+  background: var(--overlay-record-background);
+  color: var(--overlay-record-text);
+}
+
+.pilot-tile__sector--personal .pilot-tile__sector-index,
+.pilot-tile__sector-chip--personal {
+  background: var(--overlay-personal-best-background);
+  color: var(--overlay-personal-best-text);
+}
+
+.pilot-tile__sector--regular .pilot-tile__sector-index,
+.pilot-tile__sector-chip--regular {
+  background: var(--overlay-regular-background);
+  color: var(--overlay-regular-text);
+}
+
+.pilot-tile__sector--placeholder .pilot-tile__sector-index,
+.pilot-tile__sector-chip--placeholder {
+  background: var(--overlay-surface-3);
+  color: var(--overlay-text-dim);
+}
+
+.pilot-tile__sector--placeholder .pilot-tile__sector-time {
+  color: var(--overlay-text-dim);
 }
 
 /* Past SECTOR_PILL_LIMIT sectors: a chip per sector on its tone, then the freshest pill. */

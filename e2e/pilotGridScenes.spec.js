@@ -582,17 +582,20 @@ test("each lap row and trend dot shows the tone the server gave the lap", async 
     tile.evaluate((el) => ({
       rows: [...el.querySelectorAll(".pilot-tile__lap")].map((row) => row.className.replace("pilot-tile__lap ", "")),
       times: [...el.querySelectorAll(".pilot-tile__lap-time")].map((time) => getComputedStyle(time).backgroundColor),
-      dots: [...el.querySelectorAll(".pilot-tile__sparkline-svg circle")].map((dot) => dot.getAttribute("fill")),
+      dots: [...el.querySelectorAll(".pilot-tile__sparkline-svg circle")].map((dot) => getComputedStyle(dot).fill),
     }));
 
   const tiedLooks = await looks(tileOf(tied));
   expect(tiedLooks.rows).toEqual(["pilot-tile__lap--regular", "pilot-tile__lap--personal-best", "pilot-tile__lap--personal-best"]);
-  expect(tiedLooks.dots).toEqual(["#F4A732", "#37C464", "#37C464"]);
   const holderLooks = await looks(tileOf(recordHolder));
   expect(holderLooks.rows).toEqual(["pilot-tile__lap--regular", "pilot-tile__lap--record", "pilot-tile__lap--regular"]);
-  expect(holderLooks.dots).toEqual(["#F4A732", "#A050D6", "#F4A732"]);
   // Three tones, three different pills.
   expect(new Set([tiedLooks.times[0], tiedLooks.times[1], holderLooks.times[1]]).size).toBe(3);
+  // A best's dot is its pill's colour; an ordinary lap's is neither.
+  expect(tiedLooks.dots.slice(1), "personal-best dots").toEqual([tiedLooks.times[1], tiedLooks.times[1]]);
+  expect(holderLooks.dots[1], "the record's dot").toBe(holderLooks.times[1]);
+  expect(holderLooks.dots[2], "ordinary dots alike").toBe(holderLooks.dots[0]);
+  expect([tiedLooks.times[1], holderLooks.times[1]], "an ordinary dot is no best's colour").not.toContain(holderLooks.dots[0]);
 });
 
 // A race short of the grid's six cells draws the event's logo in each cell it leaves empty; an

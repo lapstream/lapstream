@@ -313,9 +313,11 @@ transparent or pale row there would show the video under the shoulders.
 - **The panel is opt-in.** A widget that draws on the shared surface puts `overlay-panel` on
   its root element; a board whose cards or groups are the surface leaves it off. The pilot
   grids' top strip clears panels, so the scene shows through behind the track bar.
-- **Colour and type rules.** A literal colour belongs in `tokens.css`, nowhere else. Text
-  colours are opaque, not white at an alpha, so their contrast can be checked; hairlines and
-  scrims are the exception, meant to take the colour beneath them. Type is in pixels: the
+- **Colour and type rules.** A literal colour belongs in `tokens.css`, nowhere else; the one
+  exception is the track line (`TrackLine.jsx`), which the admin's tracing page draws too and
+  which holds on any ground in its own light-in-dark colours. Text colours are opaque, not
+  white at an alpha, so their contrast can be checked; hairlines and scrims are the
+  exception, meant to take the colour beneath them. Type is in pixels: the
   canvas is scaled as a whole by OBS, so there is nothing for a relative unit to follow. The
   smaller and more uppercase the type, the wider it is tracked.
 - **Channel colours** follow Betaflight's LED colours (white, red, orange, yellow, green,

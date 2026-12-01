@@ -156,7 +156,7 @@
 
 /* A hairline under each row, not zebra banding: it states the boundary outright, has no
    parity to flip when the tower's header row comes and goes, and survives the overtake
-   flash's inline background. `box-shadow`, so the row stays 50px. */
+   flash's background. `box-shadow`, so the row stays 50px. */
 .leaderboard-row {
   box-shadow: inset 0 -1px 0 var(--overlay-hairline);
 }
@@ -171,6 +171,7 @@
 }
 
 .leaderboard-color-dot {
+  background: var(--identity-color);
   width: 16px;
   height: 16px;
   border-radius: 9999px;
