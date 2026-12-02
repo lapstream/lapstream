@@ -248,7 +248,7 @@ so the video is scaled, never stretched.
 ## Logos
 
 Each event has a logo and a list of sponsors, uploaded on the Overlays page's Branding tab
-(`components/overlays/EventLogosPanel.jsx`) and published on the feed as `event.logo` and
+(`components/events/EventLogosPanel.jsx`) and published on the feed as `event.logo` and
 `event.sponsors`. The logo sits in the title block on every scene and in any cell a pilot grid
 leaves empty; in the title block it takes the accent bar's height up to 4:1, and a wider logo
 shrinks to that width (`titleLogoBox`); the sponsors are the row along the foot of the scenes that carry it, each drawn at
