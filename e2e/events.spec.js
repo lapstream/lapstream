@@ -39,7 +39,7 @@ test("the bare address opens the active event, and choosing another in the list 
   expect(errors).toEqual([]);
 });
 
-test("an event's say-it-as words show, fit on the row and save", async ({ page }) => {
+test("an event's say-it-as words show, each beside the field it says, and save", async ({ page }) => {
   let saved = null;
   await page.route("**/api/events", (route) => route.fulfill({ json: { data: [{ ...EVENT, ...saved }], error: null } }));
   await page.route("**/api/events/1", async (route) => {
@@ -56,9 +56,13 @@ test("an event's say-it-as words show, fit on the row and save", async ({ page }
   await organiser.fill("B D R A");
   await location.fill("Buck Minster");
 
-  const boxes = await Promise.all([name, organiser, location].map((input) => input.boundingBox()));
-  expect(new Set(boxes.map((box) => box.y)).size, "one row").toBe(1);
-  boxes.forEach((box) => expect(box.width).toBeGreaterThan(120));
+  // Each beside the field it says, on its row.
+  for (const [label, spoken] of [["Event name", name], ["Organiser", organiser], ["Location", location]]) {
+    const [written, said] = await Promise.all([page.getByLabel(label, { exact: true }).boundingBox(), spoken.boundingBox()]);
+    expect(said.y, label).toBe(written.y);
+    expect(said.x, label).toBeGreaterThan(written.x + written.width);
+    expect(said.width, label).toBeGreaterThan(120);
+  }
   await shoot(page, "events/details");
 
   await page.getByRole("button", { name: "Save" }).click();
