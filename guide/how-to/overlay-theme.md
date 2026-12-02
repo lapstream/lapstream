@@ -8,18 +8,20 @@ keyline around the screen. There are three:
   the pilot grid's tiles.
 - **Light**: cream panels with deep navy text, rounder corners and no keyline.
 
-On top of the theme, an event can pick its own **theme colours** on the Overlays page, and
-have its own **overlay CSS**: a stylesheet for anything more, such as its own font.
+On top of the theme, an event can pick its own **theme colours**, and have its own **overlay
+CSS**: a stylesheet for anything more, such as its own font. All three are the event's own
+branding, with its logo and sponsors, so duplicating the event brings them with it.
 
 The overlays need OBS 31 or later.
 
 ## Choose a theme {#theme}
 
-1. Click **Events** in the top bar.
-2. Click the pencil on the event's card.
-3. Under **Overlays**, choose a **Theme**, then click **Save**.
+1. Click **Events** in the top bar and choose the event in the list.
+2. Click **Branding**.
+3. In the **Theme** card, choose a **Theme**. It saves straight away.
 
-If the event is active, overlays already open in OBS change straight away.
+If the event is active, overlays already open in OBS change straight away; if not, they change
+when you make it active.
 
 The event's name at the top left and the headings of the full-screen boards sit straight on
 the picture behind the overlays in your OBS scene, with no panel. Choose a picture the theme's
@@ -27,11 +29,12 @@ text reads on: a dark one for the two dark themes, a light one for Light.
 
 ## Pick the event's colours {#colours}
 
-1. Click **Overlays** in the top bar, then **Branding**.
-2. In the **Theme colours** card, pick a colour for any of the ground, panel, text, accent
-   and state colours, or set the keyline width or the corner radius.
+1. On the event's **Branding**, in the **Theme** card, pick a colour for any of the ground,
+   panel, text, accent and state colours, or set the keyline width or the corner radius.
+   The **i** beside each says where it shows.
 
-Each change saves straight away and every open overlay follows, so pick before the event.
+Each change saves straight away, and if the event is active every open overlay follows, so
+pick before the event.
 Anything you don't pick stays the theme's, and **Reset** puts one back; your picks stay if
 you change the theme later.
 
@@ -51,9 +54,8 @@ short, but doesn't stop you.
    }
    ```
 
-2. Click **Overlays** in the top bar.
-3. In the **Overlay CSS override** card, choose your file. It is saved for the active event
-   straight away, and every overlay loads it.
+2. On the event's **Branding**, in the **Overlay CSS override** card, choose your file. It is
+   saved for the event straight away, and every overlay loads it while the event is active.
 
 Anything the file doesn't set comes from your picked colours, then the theme. To go back to
 those alone, click **Remove override**.

@@ -6,9 +6,6 @@ import { ToastProvider } from "../../components/Toast";
 import AdminLayout from "../../components/AdminLayout";
 import { api } from "@/lib/api";
 import CommentaryPanel from "../../components/overlays/CommentaryPanel";
-import OverlayCssOverride from "../../components/events/OverlayCssOverride";
-import ThemeValuesPanel from "../../components/events/ThemeValuesPanel";
-import EventLogosPanel from "../../components/events/EventLogosPanel";
 import VideoSlotsPanel from "../../components/overlays/VideoSlotsPanel";
 import OverlaysViews from "../../components/overlays/OverlaysViews";
 import BattleConfigurator from "../../components/overlays/configurators/BattleConfigurator";
@@ -47,8 +44,8 @@ import TrackLanesConfigurator from "../../components/overlays/configurators/Trac
 import TrackMapConfigurator from "../../components/overlays/configurators/TrackMapConfigurator";
 
 // Overlay control page: pick an overlay, configure it, copy its URL into an OBS browser
-// source. Below them, the rest of what goes out to the audience: the commentary and its voice,
-// and the active event's overlay CSS override.
+// source. In its other views, the rest of what goes out to the audience: the video wall's slot
+// map, and the commentary and its voice. The event's branding is on the Events page.
 //
 // Overlay options deliberately live in component state and are NOT persisted: the URL is
 // the artifact. Once it is pasted into OBS that scene owns those settings, so a page
@@ -354,21 +351,8 @@ function GraphicsView() {
   );
 }
 
-// The Branding view: the event's logos, its theme colours, and its overlay CSS override.
-function BrandingView() {
-  return (
-    <div className="grid grid-cols-1 items-start gap-x-2 lg:grid-cols-[2fr_1fr]">
-      <EventLogosPanel />
-      <div>
-        <ThemeValuesPanel />
-        <OverlayCssOverride />
-      </div>
-    </div>
-  );
-}
-
 // Each view by its address after /overlays/; the bare /overlays is Graphics.
-const VIEW_CONTENT = { "video-wall": VideoSlotsPanel, branding: BrandingView, commentary: CommentaryPanel };
+const VIEW_CONTENT = { "video-wall": VideoSlotsPanel, commentary: CommentaryPanel };
 
 // The page: the tabs, and the view the address names. An address it doesn't know opens Graphics.
 function OverlaysPage() {

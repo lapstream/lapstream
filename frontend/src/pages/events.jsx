@@ -1,27 +1,28 @@
 import { useCallback, useEffect, useState } from "react";
-import { CheckCircle2, Edit3, Route } from "lucide-react";
-import { useNavigate } from "react-router-dom";
+import { Navigate, useParams } from "react-router-dom";
 import AdminLayout from "../../components/AdminLayout";
 import { ToastProvider, useToast } from "../../components/Toast";
-import { Button } from "../../components/ui/button";
-import { Eyebrow } from "../../components/ui/eyebrow";
-import CreateEventPanel from "../../components/events/CreateEventPanel";
-import EventCard from "../../components/events/EventCard";
-import EditEventDialog from "../../components/events/EditEventDialog";
+import { ViewSwitch } from "../../components/ui/view-switch";
+import EventBranding from "../../components/events/EventBranding";
+import EventDetails from "../../components/events/EventDetails";
+import EventHeader from "../../components/events/EventHeader";
+import EventList from "../../components/events/EventList";
+import TrackMapView from "../../components/track/TrackMapView";
 import { api } from "@/lib/api";
 
-// The Events page: the active event, with its settings and track map a click away, and the list
-// of events. Each panel owns its own state (components/events/); the page holds the list they all
-// reload.
+// Each view of an event by its address after /events/<id>/; the bare address is Details.
+const VIEW_CONTENT = { "": EventDetails, branding: EventBranding, track: TrackMapView };
+
+// The Events page: the list of events down the right, and the chosen one's settings on the left,
+// in views (/events/<id>, /events/<id>/branding, /events/<id>/track). Everything that belongs to
+// one event is set here, for any event, not only the active one; settings that are tied to a
+// task stay where it is done (the pads check on Timing, the penalty list on Judging's setup).
+// The bare /events opens the active event.
 function EventsPageContent() {
-  const [events, setEvents] = useState([]);
-  const [editing, setEditing] = useState(null);
+  const { id, view = "" } = useParams();
+  const [events, setEvents] = useState(null);
   const toast = useToast();
-  const navigate = useNavigate();
 
-  const activeEvent = events.find((e) => e.isActive);
-
-  // Fetch the list of events from the backend.
   const loadEvents = useCallback(async () => {
     try {
       setEvents((await api.get("/api/events")) || []);
@@ -34,54 +35,39 @@ function EventsPageContent() {
     loadEvents();
   }, [loadEvents]);
 
+  if (events === null) return <AdminLayout active="events" />;
+  const event = events.find((e) => e.id === Number(id));
+  if (!event) {
+    const opening = events.find((e) => e.isActive) || events[0];
+    if (opening) return <Navigate to={`/events/${opening.id}`} replace />;
+  } else if (!Object.hasOwn(VIEW_CONTENT, view)) {
+    return <Navigate to={`/events/${event.id}`} replace />;
+  }
+
+  const Content = VIEW_CONTENT[view];
   return (
     <AdminLayout active="events">
-      <div className="mb-2 grid grid-cols-1 gap-2 lg:grid-cols-3">
-        <div className="rounded-lg bg-card p-4 lg:col-span-2">
-          <div className="mb-3 flex items-center justify-between">
-            <div>
-              <Eyebrow>Active event</Eyebrow>
-              <div className="font-cond text-xl font-semibold">
-                {activeEvent ? activeEvent.name : "No active event yet"}
-              </div>
-            </div>
-            {activeEvent && (
-              <div className="flex items-center gap-2 rounded-full bg-ok/10 px-3 py-1 text-sm text-ok">
-                <CheckCircle2 size={16} />
-                <span>Active</span>
-              </div>
-            )}
-          </div>
-          <div className="space-y-2 text-sm text-muted-foreground">
-            <p>Only one event can be active at a time. Races and results attach to the active event's active session.</p>
-            <p>Use this page to prepare events ahead of time and switch when you start a new race day.</p>
-          </div>
-          {activeEvent && (
-            <div className="mt-3 flex flex-wrap gap-2">
-              <Button onClick={() => setEditing(activeEvent)}>
-                <Edit3 size={14} aria-hidden="true" />
-                Edit
-              </Button>
-              <Button onClick={() => navigate(`/events/${activeEvent.id}/track`)}>
-                <Route size={14} aria-hidden="true" />
-                Track map
-              </Button>
-            </div>
+      <div className="grid grid-cols-1 items-start gap-2 lg:grid-cols-3">
+        <div className="min-w-0 lg:col-span-2">
+          {event ? (
+            <>
+              <EventHeader event={event} onChanged={loadEvents} toast={toast} />
+              <ViewSwitch
+                label="Event settings"
+                views={[
+                  [`/events/${event.id}`, "Details"],
+                  [`/events/${event.id}/branding`, "Branding"],
+                  [`/events/${event.id}/track`, "Track map"],
+                ]}
+              />
+              <Content key={event.id} event={event} onChanged={loadEvents} toast={toast} />
+            </>
+          ) : (
+            <p className="rounded-lg bg-card p-4 text-muted-foreground">No events yet. Create one to start.</p>
           )}
         </div>
-
-        <CreateEventPanel onCreated={loadEvents} toast={toast} />
+        <EventList events={events} selectedId={event?.id} view={view} onCreated={loadEvents} toast={toast} />
       </div>
-
-      <div className="grid grid-cols-1 gap-2 md:grid-cols-2 lg:grid-cols-3">
-        {events.map((evt) => (
-          <EventCard key={evt.id} evt={evt} onEdit={setEditing} onChanged={loadEvents} toast={toast} />
-        ))}
-      </div>
-
-      {editing && (
-        <EditEventDialog key={editing.id} event={editing} onClose={() => setEditing(null)} onSaved={loadEvents} toast={toast} />
-      )}
     </AdminLayout>
   );
 }

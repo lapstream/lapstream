@@ -2,37 +2,26 @@ import { useEffect, useState } from "react";
 import { Card, CardHeader, CardTitle, CardContent } from "../ui/card";
 import { Button } from "../ui/button";
 import { fileClass } from "../ui/input";
-import { useToast } from "../Toast";
 import { api } from "@/lib/api";
 
-// The active event's overlay CSS override, on the Overlays page: whether it has one, uploading a
-// .css file to replace it, and removing it. Each saves straight away. It belongs to the event, so
-// Duplicate copies it, and an overlay loads the active event's (docs/overlays.md, "Styling").
-export default function OverlayCssOverride() {
-  const toast = useToast();
-  const [event, setEvent] = useState(null);
-  const [hasOverride, setHasOverride] = useState(false);
+// The event's overlay CSS override, on the Events page's Branding view: whether it has one,
+// uploading a .css file to replace it, and removing it. Each saves straight away. It belongs to the
+// event, so Duplicate copies it, and an overlay loads the active event's (docs/overlays.md,
+// "Styling").
+export default function OverlayCssOverride({ event, toast }) {
+  const [hasOverride, setHasOverride] = useState(null);
   const [saving, setSaving] = useState(false);
 
-  // The active event, and whether it has an override.
   useEffect(() => {
     let cancelled = false;
-    (async () => {
-      try {
-        const active = await api.get("/api/events/active");
-        if (cancelled || !active) return;
-        const data = await api.get(`/api/events/${active.id}/overlay-css`);
-        if (cancelled) return;
-        setEvent(active);
-        setHasOverride(Boolean(data?.css && data.css.trim().length));
-      } catch (err) {
-        if (!cancelled) toast(err.message, "error");
-      }
-    })();
+    api
+      .get(`/api/events/${event.id}/overlay-css`)
+      .then((data) => !cancelled && setHasOverride(Boolean(data?.css && data.css.trim().length)))
+      .catch((err) => !cancelled && toast(err.message, "error"));
     return () => {
       cancelled = true;
     };
-  }, [toast]);
+  }, [event.id, toast]);
 
   // Save the event's overlay CSS; empty removes the override.
   const save = async (cssText, message) => {
@@ -62,7 +51,7 @@ export default function OverlayCssOverride() {
         <CardTitle>Overlay CSS override</CardTitle>
       </CardHeader>
       <CardContent className="space-y-2 text-sm">
-        {!event ? (
+        {hasOverride === null ? (
           <p className="text-muted-foreground">Loading…</p>
         ) : (
           <>
@@ -85,8 +74,8 @@ export default function OverlayCssOverride() {
               className={fileClass}
             />
             <p className="text-xs text-muted-foreground">
-              For this event, {event.name}. Upload a .css file to change the overlays&apos; styling on top
-              of the event&apos;s theme (chosen in Edit event on the Events page); every overlay loads it.
+              Upload a .css file to change the overlays&apos; styling on top of the theme and its colours;
+              every overlay loads it.
             </p>
           </>
         )}

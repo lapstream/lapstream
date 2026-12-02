@@ -38,7 +38,7 @@ module.exports = function createBrandingRouter(deps) {
     return sponsor;
   };
 
-  // The event's logo and sponsors, as the Overlays page edits them.
+  // The event's logo and sponsors, as the Events page's Branding view edits them.
   router.get(
     "/api/events/:id/branding",
     byId("event", (id) => {

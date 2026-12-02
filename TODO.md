@@ -138,20 +138,10 @@ Follow-ups to the pre-alpha release on GitHub.
   planned in [`docs/plans/overlay-styles.md`](docs/plans/overlay-styles.md): comments, names,
   three kinds of variable, `color-mix()` derivation, theming outside the CSS, then the
   built-in themes, the style guide and last a theme customiser. All eight phases are done:
-  the three themes are chosen in the Edit event dialog, an event's picked colours and its
+  the three themes are chosen on an event's Branding view, its picked colours and its
   override CSS go on top, each theme has its own background picture, and the gallery and
   guide show how to write one. Left: the green and light pictures are stand-ins, re-tinted
   from the default's, for Karl to replace. Later: a background picture uploaded per event.
-- **P3** — **An event's settings in one place** (an open question, to design before building).
-  The overlay theme is chosen in the Events page's Edit event dialog, but the logos, sponsors,
-  picked colours and override CSS are on the Overlays page's Branding view, and the pads
-  check on Timing: the code's convention is to edit an event setting where it is used
-  (`EditEventDialog.jsx`). Karl's idea: the Events page as the list of events down the right
-  third and the chosen event's settings in the left two-thirds, in tabs or one long page.
-  Fixed: branding stays on the event, not shared or global. An organiser running events for
-  two clubs keeps each club's branding, and duplicating a past event is the quick way to
-  start the next, so the overlap between Events and Overlays comes with it. Karl is
-  thinking it over.
 - **P3** — **Before the push: screenshots of each overlay theme** for the README or the guide.
   Look then at the demo's event and sponsor logos, drawn for a dark ground, on the light
   theme's cream.

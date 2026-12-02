@@ -159,8 +159,8 @@ Notes:
   feed ticks. Past 10 laps both draw one lap (`session.trackAxis`), with the lead lap beside
   the rail and each pilot's lap on their badge or at the end of their lane; see
   [`track-map-calculations.md`](track-map-calculations.md), "Race format".
-- **The track map** draws the feed's `event.track`, traced on the event's Track map page
-  (Events, then the event's Track map button). The map draws only the fraction of the current
+- **The track map** draws the feed's `event.track`, traced on the event's Track map view
+  (Events, the event, then Track map). The map draws only the fraction of the current
   lap, so each lap winds round the loop again; a pilot who has finished leaves it once their
 marker reaches the line. Sector timers
   placed on the Track map page are red lines across the track. Where they match the timing's
@@ -247,8 +247,8 @@ so the video is scaled, never stretched.
 
 ## Logos
 
-Each event has a logo and a list of sponsors, uploaded on the Overlays page's Branding tab
-(`components/events/EventLogosPanel.jsx`) and published on the feed as `event.logo` and
+Each event has a logo and a list of sponsors, uploaded on the event's Branding view on the
+Events page (`components/events/EventLogosPanel.jsx`) and published on the feed as `event.logo` and
 `event.sponsors`. The logo sits in the title block on every scene and in any cell a pilot grid
 leaves empty; in the title block it takes the accent bar's height up to 4:1, and a wider logo
 shrinks to that width (`titleLogoBox`); the sponsors are the row along the foot of the scenes that carry it, each drawn at
@@ -282,7 +282,7 @@ transparent or pale row there would show the video under the shoulders.
 - **Themes.** A built-in theme sets theme tokens on
   `.overlay-root[data-overlay-theme="<key>"]`, in `styles/overlays/themes/<key>.css`, inside
   the `overlays.themes` layer: `green-and-gold` and `light`, with the default `tokens.css`
-  alone. Its key is listed in `raceStore/events.js` and the Edit event dialog too.
+  alone. Its key is listed in `raceStore/events.js` and `lib/overlayThemes.js` too.
   `e2e/themeContrast.spec.js` checks every one: text 4.5:1 on every surface and fill, and a
   mark whose colour is the message (a state, a result, a pace group) 3:1 on a panel.
 - **Decoration hooks.** `.pilot-tile::before` and `::after` are left free for a theme to
@@ -311,15 +311,15 @@ transparent or pale row there would show the video under the shoulders.
   merge. `resets` holds the `*` resets a widget needs to clear inherited type; it sits ahead
   of primitives so a reset can never undo a later decision. Scenes come last because placing
   a widget must beat the widget's own idea of its size.
-- **An event's theme and overlay CSS.** The theme is chosen in the Edit event dialog and
+- **An event's theme and overlay CSS.** The theme is chosen on the event's Branding view and
   reaches the overlays as `event.overlayTheme` in the feed, which `OverlayCanvas` puts on
   `.overlay-root` as `data-overlay-theme`, so a change shows without a reload. The overlay CSS,
-  uploaded on the Overlays page, is stored as `data/overlay-css/overlays-<eventId>.css` and
+  uploaded on the same view, is stored as `data/overlay-css/overlays-<eventId>.css` and
   linked by the canvas from `/media/overlayCss?key=<eventId>`. It is unlayered, so it beats
   every layer, the theme's included, without a more specific selector; it must not be wrapped
   in `@layer`, since inside one of ours its rules fall back under that layer's order. With
   none, the theme stands alone.
-- **The theme customiser** (the Overlays page's Branding view, `ThemeValuesPanel.jsx`) sits
+- **The theme customiser** (the Theme card on the event's Branding view, `ThemeValuesPanel.jsx`) sits
   between the two: the values an event picks reach the overlays as `event.overlayThemeValues`
   and the canvas writes them into the `overlays.customiser` layer, over the theme and under
   the overlay CSS. The server takes only the main colours, the keyline width and the radius,

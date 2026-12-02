@@ -111,8 +111,8 @@ the Pilots page's dialog, on the pilot routes). Moments carry names, not ids, so
 formats get a map from name to spoken name, built when a line is written: from each pilot's
 stored name and nickname, and from the name the live state gives their id, since the feed
 names a pilot by the timing system's callsign. The event's name, organiser and location have
-their own (`spokenName`, `spokenOrganiser`, `spokenLocation`, migration 59, in the event's edit
-dialog on the Events page), carried with the words on the welcome line itself rather than through that map, so a
+their own (`spokenName`, `spokenOrganiser`, `spokenLocation`, migration 59, in the event's Details
+on the Events page), carried with the words on the welcome line itself rather than through that map, so a
 pilot sharing a name with a town can't take its spelling.
 
 ### The speech feed

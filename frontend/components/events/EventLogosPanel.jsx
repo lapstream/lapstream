@@ -4,7 +4,6 @@ import { Card, CardHeader, CardTitle, CardContent } from "../ui/card";
 import { Button } from "../ui/button";
 import { inputClass } from "../ui/input";
 import { moveItem, useSortable } from "../ui/sortable";
-import { useToast } from "../Toast";
 import { api } from "@/lib/api";
 import { serverOrigin } from "@/lib/serverOrigin";
 import { logoToPng, nameFromFile } from "./logoImage";
@@ -207,38 +206,18 @@ function SponsorsSection({ event, sponsors, busy, act }) {
   );
 }
 
-// The active event's logo and sponsors, on the Overlays page. The logo is drawn in
-// every scene's title block and in a pilot grid's empty cells; the sponsors are the row along the
-// foot of the scenes that carry it, in this order. Each change saves straight away and reaches the
-// overlays at once. A chosen image is scaled down in the browser and sent as a PNG (logoImage.js).
-export default function EventLogosPanel() {
-  const toast = useToast();
-  const [event, setEvent] = useState(null);
-  const [logo, setLogo] = useState(null);
-  const [sponsors, setSponsors] = useState([]);
+// The event's logo and sponsors, on the Events page's Branding view. The logo is drawn in every
+// scene's title block and in a pilot grid's empty cells; the sponsors are the row along the foot
+// of the scenes that carry it, in this order. Each change saves straight away. A chosen image is
+// scaled down in the browser and sent as a PNG (logoImage.js).
+export default function EventLogosPanel({ event, toast }) {
+  const [branding, setBranding] = useState(null);
   const [busy, setBusy] = useState(false);
 
-  const load = useCallback(async (eventId) => {
-    const branding = await api.get(`/api/events/${eventId}/branding`);
-    setLogo(branding.logo);
-    setSponsors(branding.sponsors);
-  }, []);
+  const load = useCallback(async () => setBranding(await api.get(`/api/events/${event.id}/branding`)), [event.id]);
 
   useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      try {
-        const active = await api.get("/api/events/active");
-        if (cancelled || !active) return;
-        await load(active.id);
-        if (!cancelled) setEvent(active);
-      } catch (err) {
-        if (!cancelled) toast(err.message, "error");
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
+    load().catch((err) => toast(err.message, "error"));
   }, [load, toast]);
 
   // Runs one change, then reads the logos again, so the page shows what the server stored.
@@ -246,7 +225,7 @@ export default function EventLogosPanel() {
     setBusy(true);
     try {
       await change();
-      await load(event.id);
+      await load();
       toast(message, "success");
     } catch (err) {
       toast(err.message, "error");
@@ -255,31 +234,22 @@ export default function EventLogosPanel() {
     }
   };
 
-  if (!event) {
-    return (
-      <Card className="mb-2">
-        <CardHeader>
-          <CardTitle>Logos</CardTitle>
-        </CardHeader>
-        <CardContent className="text-sm text-muted-foreground">Loading…</CardContent>
-      </Card>
-    );
-  }
-
   return (
     <Card className="mb-2">
       <CardHeader>
         <CardTitle>Logos</CardTitle>
       </CardHeader>
-      <CardContent className="space-y-4 text-sm">
-        <p className="text-muted-foreground">
-          For this event, {event.name}. PNG, JPEG, WebP or SVG; each is scaled down to fit 800 pixels. Trim empty margins first: a logo is sized by its
-          whole image, margins included.
-        </p>
-
-        <EventLogoSection event={event} logo={logo} busy={busy} act={act} />
-        <SponsorsSection event={event} sponsors={sponsors} busy={busy} act={act} />
-      </CardContent>
+      {!branding ? (
+        <CardContent className="text-sm text-muted-foreground">Loading…</CardContent>
+      ) : (
+        <CardContent className="space-y-4 text-sm">
+          <p className="text-muted-foreground">
+            PNG, JPEG, WebP or SVG; each is scaled down to fit 800 pixels. Trim empty margins first: a logo is sized by its whole image, margins included.
+          </p>
+          <EventLogoSection event={event} logo={branding.logo} busy={busy} act={act} />
+          <SponsorsSection event={event} sponsors={branding.sponsors} busy={busy} act={act} />
+        </CardContent>
+      )}
     </Card>
   );
 }

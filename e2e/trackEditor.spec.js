@@ -1,4 +1,4 @@
-// The Track map page: tracing an event's track over its layout image, and its Preview
+// The Events page's Track map view: tracing an event's track over its layout image, and its Preview
 // (docs/track-map-calculations.md, "The graphics").
 //
 // The track's routes are answered here, not by the dev server, so nothing is written to the
@@ -9,7 +9,7 @@ const { signInAsAdmin } = require("./fixtures/signInAsAdmin");
 const { trackConsoleErrors } = require("./fixtures/trackConsoleErrors");
 const { shoot } = require("./fixtures/shoot");
 
-const EVENT = { id: 7, name: "British Championships 2026" };
+const EVENT = { id: 7, name: "British Championships 2026", isActive: 1 };
 const ASPECT = 1.6;
 // A loop round the layout below, in race order from the start/finish, and its sector timers.
 const LOOP = [
@@ -37,10 +37,11 @@ function layoutSvg() {
   </svg>`;
 }
 
-// Answers the page's track routes from `state`, which starts as `track` and takes every save.
-async function serveTrack(page, track) {
+// Answers the page's event list with `event` and its track routes from `state`, which starts as
+// `track` and takes every save.
+async function serveTrack(page, track, event = EVENT) {
   const state = { ...track, saves: [] };
-  await page.route(`**/api/events/${EVENT.id}`, (route) => route.fulfill({ json: { data: EVENT, error: null } }));
+  await page.route("**/api/events", (route) => route.fulfill({ json: { data: [event], error: null } }));
   await page.route(`**/api/events/${EVENT.id}/track`, async (route) => {
     if (route.request().method() === "PUT") {
       const body = route.request().postDataJSON();
@@ -177,12 +178,12 @@ test("a traced track over its layout, and its Preview with a lap run", async ({ 
 // Typed in seconds, saved on the event in milliseconds when the box loses focus.
 test("the estimated lap time saves on the event, in milliseconds", async ({ page }) => {
   const errors = trackConsoleErrors(page);
-  await serveTrack(page, { points: LOOP, sectorTimers: [], aspect: ASPECT, layout: false });
+  await serveTrack(page, { points: LOOP, sectorTimers: [], aspect: ASPECT, layout: false }, { ...EVENT, estimatedLapTimeMs: 28000 });
   const puts = [];
   await page.route(`**/api/events/${EVENT.id}`, async (route) => {
-    const put = route.request().method() === "PUT" ? route.request().postDataJSON() : null;
-    if (put) puts.push(put);
-    await route.fulfill({ json: { data: { ...EVENT, estimatedLapTimeMs: put ? put.estimatedLapTimeMs : 28000 }, error: null } });
+    const put = route.request().postDataJSON();
+    puts.push(put);
+    await route.fulfill({ json: { data: { ...EVENT, ...put }, error: null } });
   });
   await open(page);
 

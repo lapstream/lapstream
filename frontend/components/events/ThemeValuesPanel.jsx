@@ -1,8 +1,8 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { Card, CardHeader, CardTitle, CardContent } from "../ui/card";
 import { Button } from "../ui/button";
 import { HelpTip } from "../ui/help-tip";
-import { useToast } from "../Toast";
+import { inputClass } from "../ui/input";
 import { api } from "@/lib/api";
 import { OVERLAY_THEMES } from "@/lib/overlayThemes";
 import { CONTRAST_RULES, contrastFailures, contrastLabel, resolveColours } from "@/lib/overlayContrast";
@@ -77,45 +77,39 @@ function ValueRow({ name, label, help, maximum, value, own, onChange, onReset })
   );
 }
 
-// The active event and the theme values it has picked, with `pick` to replace them: the new set
-// shows at once and saves a moment after the last pick. A value left out is the theme's.
-function usePickedThemeValues() {
-  const toast = useToast();
-  const [event, setEvent] = useState(null);
-  const [values, setValues] = useState({});
+// The event's theme and the values it has picked over it, each with a setter that shows the
+// change at once and saves it: the theme straight away, the values a moment after the last pick.
+// A value left out is the theme's. Calls `onChanged` after the theme saves, so the page's copy of
+// the event follows.
+function useEventTheme(event, onChanged, toast) {
+  const [theme, setTheme] = useState(event.overlayTheme || "default");
+  const [values, setValues] = useState(event.overlayThemeValues || {});
   const saveTimer = useRef(null);
 
-  useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      try {
-        const active = await api.get("/api/events/active");
-        if (cancelled || !active) return;
-        setEvent(active);
-        setValues(active.overlayThemeValues || {});
-      } catch (err) {
-        if (!cancelled) toast(err.message, "error");
-      }
-    })();
-    return () => {
-      cancelled = true;
-      clearTimeout(saveTimer.current);
-    };
-  }, [toast]);
+  const save = async (change) => {
+    try {
+      await api.put(`/api/events/${event.id}`, change);
+      return true;
+    } catch (err) {
+      toast(err.message, "error");
+      return false;
+    }
+  };
 
+  const pickTheme = async (next) => {
+    setTheme(next);
+    if (await save({ overlayTheme: next })) await onChanged();
+  };
+
+  // The timer is left to run when the panel goes (another event or view chosen mid-pick), so the
+  // last pick still saves.
   const pick = (next) => {
     setValues(next);
     clearTimeout(saveTimer.current);
-    saveTimer.current = setTimeout(async () => {
-      try {
-        await api.put(`/api/events/${event.id}`, { overlayThemeValues: next });
-      } catch (err) {
-        toast(err.message, "error");
-      }
-    }, SAVE_DELAY_MS);
+    saveTimer.current = setTimeout(() => save({ overlayThemeValues: next }), SAVE_DELAY_MS);
   };
 
-  return { event, values, pick };
+  return { theme, pickTheme, values, pick };
 }
 
 // Whether the picks pass the contrast rules, and each pair that doesn't.
@@ -146,12 +140,12 @@ function ContrastSummary({ failures, onResetAll }) {
   );
 }
 
-// The theme customiser, on the Overlays page's Branding view: the active event's theme values
-// as pickers, starting from its theme, each saved as it is picked and laid over the theme for
-// every overlay (the event's overlay CSS still goes on top). Contrast is checked as you pick
-// against the overlays' rules, as a warning: the picks are the organiser's to make.
-export default function ThemeValuesPanel() {
-  const { event, values, pick } = usePickedThemeValues();
+// The event's overlay theme and the values it picks over it, on the Events page's Branding view:
+// the theme, then each value as a picker starting from it, laid over the theme for every overlay
+// (the event's overlay CSS still goes on top). Contrast is checked as you pick against the
+// overlays' rules, as a warning: the picks are the organiser's to make.
+export default function ThemeValuesPanel({ event, onChanged, toast }) {
+  const { theme, pickTheme, values, pick } = useEventTheme(event, onChanged, toast);
   const [themeValues, setThemeValues] = useState({});
   const [failures, setFailures] = useState([]);
   const themeRoot = useRef(null);
@@ -159,57 +153,57 @@ export default function ThemeValuesPanel() {
 
   // The theme's own values, read once its attribute is on the probe root.
   useLayoutEffect(() => {
-    if (!event) return;
     const style = getComputedStyle(themeRoot.current);
     setThemeValues(Object.fromEntries(VALUES.map(({ name }) => [name, style.getPropertyValue(`--overlay-${name}`).trim()])));
-  }, [event]);
+  }, [theme]);
 
   // The contrast of the theme with the picks laid over it, checked after each pick renders.
   useLayoutEffect(() => {
-    if (!event) return;
     setFailures(contrastFailures(resolveColours(pickedRoot.current, NAMES), RULES));
-  }, [event, values]);
+  }, [theme, values]);
 
-  const theme = event?.overlayTheme || "default";
-  const themeLabel = OVERLAY_THEMES.find(([key]) => key === theme)?.[1] || theme;
   const pickedStyle = Object.fromEntries(Object.entries(values).map(([name, value]) => [`--overlay-${name}`, value]));
 
   return (
     <Card className="mb-2">
       <CardHeader>
-        <CardTitle>Theme colours</CardTitle>
+        <CardTitle>Theme</CardTitle>
       </CardHeader>
       <CardContent className="space-y-3 text-sm">
         {/* Never shown: the theme's values, and the theme with the picks, for reading back. */}
         <div ref={themeRoot} className="overlay-root" data-overlay-theme={theme} hidden />
         <div ref={pickedRoot} className="overlay-root" data-overlay-theme={theme} style={pickedStyle} hidden />
-        {!event ? (
-          <p className="text-muted-foreground">Loading…</p>
-        ) : (
-          <>
-            <p className="text-xs text-muted-foreground">
-              For {event.name}, starting from its theme, {themeLabel} (chosen in Edit event on the Events page).
-              Each change saves straight away and every open overlay follows, so pick before the event. Overlay
-              CSS uploaded below still goes on top.
-            </p>
-            <div className="grid grid-cols-1 gap-y-1.5">
-              {VALUES.map(({ name, label, help, maximum }) => (
-                <ValueRow
-                  key={name}
-                  name={name}
-                  label={label}
-                  help={help}
-                  maximum={maximum}
-                  value={values[name] ?? themeValues[name]}
-                  own={values[name] !== undefined}
-                  onChange={(value) => pick({ ...values, [name]: value })}
-                  onReset={() => pick(Object.fromEntries(Object.entries(values).filter(([key]) => key !== name)))}
-                />
-              ))}
-            </div>
-            <ContrastSummary failures={failures} onResetAll={Object.keys(values).length > 0 ? () => pick({}) : null} />
-          </>
-        )}
+        <div className="flex items-center gap-2">
+          <label htmlFor="event-overlay-theme" className="w-32 shrink-0 text-muted-foreground">
+            Theme
+          </label>
+          <select id="event-overlay-theme" className={inputClass} value={theme} onChange={(e) => pickTheme(e.target.value)}>
+            {OVERLAY_THEMES.map(([key, label]) => (
+              <option key={key} value={key}>
+                {label}
+              </option>
+            ))}
+          </select>
+        </div>
+        <p className="text-xs text-muted-foreground">
+          The colours and shapes every overlay draws in. Change any of the values below to make it the event&apos;s own; each starts from the theme&apos;s.
+        </p>
+        <div className="grid grid-cols-1 gap-y-1.5">
+          {VALUES.map(({ name, label, help, maximum }) => (
+            <ValueRow
+              key={name}
+              name={name}
+              label={label}
+              help={help}
+              maximum={maximum}
+              value={values[name] ?? themeValues[name]}
+              own={values[name] !== undefined}
+              onChange={(value) => pick({ ...values, [name]: value })}
+              onReset={() => pick(Object.fromEntries(Object.entries(values).filter(([key]) => key !== name)))}
+            />
+          ))}
+        </div>
+        <ContrastSummary failures={failures} onResetAll={Object.keys(values).length > 0 ? () => pick({}) : null} />
       </CardContent>
     </Card>
   );

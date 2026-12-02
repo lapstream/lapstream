@@ -9,15 +9,16 @@ to the page that does it.
 
 ## Make the event {#event}
 
-1. Click **Events** in the top bar.
-2. Under **Create event**, type the event's name, leave **Set as active after creating** ticked,
-   and click **Add Event**.
+1. Click **Events** in the top bar. The list of events is down the right.
+2. Under **New event**, at the top of the list, type the event's name, leave **Make it the
+   active event** ticked, and click **Add**. Its **Details** open on the left.
 
 Only one event is active at a time, and races and results go to the active one. The demo stays as
-it is: to go back to it, click **Set Active** on its card.
+it is: to go back to it, choose it in the list and click **Make active**.
 
-A new install also comes with an event called Default Event. You can use it instead: rename it
-with the pencil on its card, then click **Set Active**.
+A new install also comes with an event called Default Event. You can use it instead: choose it in
+the list, change its **Event name** under **Details** and click **Save**, then click **Make
+active**.
 
 ## Add the pilots {#pilots}
 

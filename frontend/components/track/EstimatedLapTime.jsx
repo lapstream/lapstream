@@ -7,7 +7,7 @@ import { api } from "@/lib/api";
 // graphics, until a lap has been flown. Typed in seconds, as a race director thinks of a lap, and
 // stored in milliseconds like every other duration. Saved when the box loses focus; blank clears
 // it, and the server turns anything out of range into blank rather than refusing.
-export default function EstimatedLapTime({ event, toast }) {
+export default function EstimatedLapTime({ event, onSaved, toast }) {
   const shown = (ms) => (Number.isFinite(ms) ? String(ms / 1000) : "");
   const [typed, setTyped] = useState(shown(event.estimatedLapTimeMs));
   const [savedMs, setSavedMs] = useState(event.estimatedLapTimeMs ?? null);
@@ -19,6 +19,7 @@ export default function EstimatedLapTime({ event, toast }) {
       const updated = await api.put(`/api/events/${event.id}`, { estimatedLapTimeMs: ms });
       setSavedMs(updated.estimatedLapTimeMs ?? null);
       setTyped(shown(updated.estimatedLapTimeMs));
+      await onSaved();
       toast("Estimated lap time saved", "success");
     } catch (err) {
       toast(err.message, "error");

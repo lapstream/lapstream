@@ -1013,7 +1013,7 @@ paths:
     get:
       summary: The event's overlay stylesheet
       description: >
-        The CSS the Overlays page uploads, laid over the event's overlay theme when the event
+        The CSS uploaded on the event's Branding view (Events page), laid over the event's overlay theme when the event
         is active (overlays fetch it from `/media/overlayCss?key=<id>`). `data` is `{ css }`, an
         empty string when the event has none.
       parameters:
@@ -1077,7 +1077,7 @@ paths:
 
   /api/events/{id}/branding:
     get:
-      summary: The event's logo and sponsors, as the Overlays page edits them
+      summary: The event's logo and sponsors, as the Events page's Branding view edits them
       description: >
         `data` is `{ logo, sponsors }`: `logo` is `{ width, height, updatedAt }` or null, and
         `sponsors` lists `{ id, eventId, name, position, width, height, updatedAt }` in the order the
@@ -1218,7 +1218,7 @@ paths:
     get:
       summary: The event's track map
       description: >
-        What the Track map page traces: `data` is `{ points, sectorTimers, aspect, layout }`.
+        What the event's Track map view traces: `data` is `{ points, sectorTimers, aspect, layout }`.
         `points` are `[x, y]` fractions (0..1) of the drawing area, in race order from the
         start/finish line; `sectorTimers` are the spots on the same area where each sector timer
         was placed;
@@ -1284,7 +1284,7 @@ paths:
   /api/events/{id}/track/layout:
     get:
       summary: The image the event's track map is traced over
-      description: Only ever shown on the Track map page, never on air. Served uncached.
+      description: Only ever shown on the event's Track map view, never on air. Served uncached.
       parameters:
         - name: id
           in: path
@@ -3702,7 +3702,7 @@ components:
     OverlayThemeValues:
       type: object
       description: >-
-        Theme values picked on the Overlays page, laid over the event's theme and under its
+        Theme values picked on the event's Branding view, laid over the event's theme and under its
         overlay CSS. The whole set replaces the last; a value left out is the theme's. Any other
         key, or a value in another shape, is refused.
       properties:

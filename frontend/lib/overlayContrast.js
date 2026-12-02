@@ -1,5 +1,5 @@
 // The overlays' contrast rules, shared by the theme contrast test (e2e/themeContrast.spec.js)
-// and the theme customiser on the Overlays page, so both hold a theme to the same figures:
+// and the theme customiser on the Events page's Branding view, so both hold a theme to the same figures:
 // text 4.5:1 on every surface and fill, a mark whose colour is the message 3:1 on a panel
 // (WCAG's figures for text and for graphics). Names are tokens without `--overlay-`; a
 // `team:<colour>` is that colour as `.overlay-identity` draws it.

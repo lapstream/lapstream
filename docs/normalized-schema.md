@@ -512,13 +512,13 @@
   carries its own as `session.judging` (`off`, `advisory` or `judged`; see
   [`design/judging-penalties.md`](design/judging-penalties.md)). `organiser` and `location` are branding for
   the pilot grid's title block (rendered as `"<organiser> - <location>"`) and are edited on
-  the Events admin screen; both are null until set. `track` is the track map traced on the
-  event's Track map page: `{ points, sectorTimers, aspect }`, the points as `[x, y]` fractions
+  the Events page; both are null until set. `track` is the track map traced on the
+  event's Track map view: `{ points, sectorTimers, aspect }`, the points as `[x, y]` fractions
   of the drawing area in race order from the start/finish line, the sector timers as the spots on the
   same area where each was placed (drawn where they land on the line), and that area's width
   over its height. Null until it has three points, the fewest that make a loop. The track map overlay draws it
   (`frontend/lib/trackPath.js` makes the curve through the points).
-  `logo` (null with none) and `sponsors` are the images uploaded on the Overlays page, each
+  `logo` (null with none) and `sponsors` are the images uploaded on the event's Branding view, each
   `{ src, alt, w, h }`: `src` a path under the server's `/media`, versioned so a replaced image
   loads afresh, and `w` and `h` its natural size, read from the file when it was stored, so a
   layout can be sized before the image loads. The logo is drawn in the title block and in a
@@ -526,9 +526,9 @@
   `hasFormat` is whether the event has a format yet; the Dashboard offers the demo while it has
   none (`POST /api/demo`). `id` is the event's, the key its overlay CSS is fetched by
   (`/media/overlayCss?key=<id>`), null with no event. `overlayTheme` is the built-in theme the
-  overlays draw in (`default`, `green-and-gold` or `light`), set in the Edit event dialog; the
-  overlay CSS goes on top of it ([`overlays.md`](overlays.md), "Styling").
-  `overlayThemeValues` are the theme values picked on the Overlays page, laid over the theme
+  overlays draw in (`default`, `green-and-gold` or `light`), set on the event's Branding view;
+  the overlay CSS goes on top of it ([`overlays.md`](overlays.md), "Styling").
+  `overlayThemeValues` are the theme values picked on the same view, laid over the theme
   and under the overlay CSS: an object of token name (without `--overlay-`) to a `#rrggbb`
   colour or a whole-pixel length, `{}` with none.
   The figures deliberately emit **no** `event` block. The frame's `race.className` is the

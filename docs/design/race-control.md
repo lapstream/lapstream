@@ -274,7 +274,7 @@ settings save that changes nothing about the source leaves it running (`adapterM
   (`timing/padWatch.js`): their receiver's median over the last second stands at least 200 above
   its background. The 200 is a guess (the made-up pads stand 480 above). It is looked at with each
   batch of signal and published when it changes. It is **an opt-in on the event's setup, off by
-  default** (`events.checkPads`, the Edit event dialog), read when each race is
+  default** (`events.checkPads`, on the Timing page), read when each race is
   staged, so a race staged before the switch changed keeps the answer it was staged with. With it
   off the race bar says nothing of who is seen. Why: the timer's patch antennas point upwards and
   are highly directional, to narrow its detection window, so it barely sees the pads

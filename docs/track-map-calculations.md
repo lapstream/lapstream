@@ -8,8 +8,8 @@ doc remains the reference for SVG authoring and the sector editor).
 The server side is built: `derived.paceByPilot`, `derived.positionByPilot`,
 `derived.markerTrailMs` (measured from how late crossings arrive), exact gaps on a
 feed's path, and
-`events.estimatedLapTimeMs` (set on the event's Track map page). The distance bar (`track-bar`, plus
-`track-lanes`) is live, and so is the map (`track-map`, traced on the event's Track map page;
+`events.estimatedLapTimeMs` (set on the event's Track map view). The distance bar (`track-bar`, plus
+`track-lanes`) is live, and so is the map (`track-map`, traced on the event's Track map view;
 see [`overlays.md`](overlays.md)). Where the sector timers placed on the map match the
 timing's sectors, markers move sector by sector ("Sector timers" below).
 

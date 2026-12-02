@@ -21,13 +21,12 @@ function readImage(file) {
   });
 }
 
-// The Track map page's state: the event, its `trace` ({ points, sectorTimers }: the traced
+// The Track map view's state: the event's `trace` ({ points, sectorTimers }: the traced
 // points and the sector timers), the drawing area's shape and its layout image, saved as they change.
 // `edit(next, { save })` replaces the trace (a drag passes `save: false` until it ends);
 // `remember()` keeps the current trace for Undo before a change. `saveState` is "saved",
 // "saving", "unsaved" or "failed".
 export default function useTrackEditor(eventId, toast) {
-  const [event, setEvent] = useState(null);
   const [trace, setTrace] = useState({ points: [], sectorTimers: [] });
   const [aspect, setAspect] = useState(GRID_ASPECT);
   const [layoutUrl, setLayoutUrl] = useState(null);
@@ -40,10 +39,10 @@ export default function useTrackEditor(eventId, toast) {
 
   useEffect(() => {
     let live = true;
-    Promise.all([api.get(`/api/events/${eventId}`), api.get(`/api/events/${eventId}/track`)])
-      .then(([evt, track]) => {
+    api
+      .get(`/api/events/${eventId}/track`)
+      .then((track) => {
         if (!live) return;
-        setEvent(evt);
         setTrace({ points: track.points, sectorTimers: track.sectorTimers });
         setAspect(track.aspect ?? GRID_ASPECT);
         setLayoutUrl(track.layout ? `/api/events/${eventId}/track/layout?v=${Date.now()}` : null);
@@ -106,5 +105,5 @@ export default function useTrackEditor(eventId, toast) {
     [eventId, toast]
   );
 
-  return { event, trace, aspect, layoutUrl, saveState, canUndo, edit, remember, undo, chooseLayout };
+  return { trace, aspect, layoutUrl, saveState, canUndo, edit, remember, undo, chooseLayout };
 }

@@ -200,3 +200,27 @@ whether the link is open, recording's. The pill and the timer pill close the sam
 and Judging's: Graphics (the launchers, at `/overlays`), Video wall, Branding (the event's logos
 and overlay CSS) and Commentary, each at an address of its own. The Dashboard's commentary links
 open the Commentary tab (page key `commentary`), where they used to open the whole page.
+
+## An event's settings in one place
+
+The theme was chosen in the Events page's Edit event dialog, but the logos, sponsors, picked
+colours and override CSS were on the Overlays page's Branding tab, for the active event only.
+Branding belongs to the event, not to the app: an organiser running events for two clubs keeps
+each club's, and duplicating a past event is the quick way to start the next. So it moved to the
+event.
+
+**The Events page** is the list of events down the right third, with the new event form at its
+head, and the chosen event on the left: its name, whether it is active, and Make active,
+Duplicate and Delete, over three views, each at an address of its own:
+
+- **Details** (`/events/<id>`): name, organiser, location, how the voice says them, and the laps
+  counted. Saved with its button, since a half-typed name would otherwise reach the overlays.
+- **Branding** (`/events/<id>/branding`): logo and sponsors, the theme and its picked colours,
+  and the overlay CSS, each saved as it changes.
+- **Track map** (`/events/<id>/track`): the tracing and the estimated lap time, at the address
+  the separate Track map page had.
+
+Any event can be edited, not only the active one; the Branding view says when the overlays won't
+show it until the event is active. Choosing another event keeps the view, so two events'
+branding can be compared. The bare `/events` opens the active event. Settings tied to a task stay
+where it is done: the pads check on Timing, the penalty list on Judging's setup.

@@ -13,7 +13,6 @@ import ProgramPage from "./pages/program.jsx";
 import RaceControlPage from "./pages/race-control.jsx";
 import TeamsPage from "./pages/teams.jsx";
 import TimingPage from "./pages/timing.jsx";
-import TrackPage from "./pages/track.jsx";
 import OverlaysPage from "./pages/overlays.jsx";
 
 // Lazy so that the overlays' stylesheet, which it imports, stays off the admin pages.
@@ -29,8 +28,7 @@ export default function App() {
     <Routes>
       <Route element={<SessionGate />}>
         <Route path="/" element={<DashboardPage />} />
-        <Route path="/events" element={<EventsPage />} />
-        <Route path="/events/:id/track" element={<TrackPage />} />
+        <Route path="/events/:id?/:view?" element={<EventsPage />} />
         <Route path="/format/program" element={<ProgramPage />} />
         <Route path="/format/:layout?" element={<FormatPage />} />
         <Route path="/judge-panel" element={<JudgePanelPage />} />
