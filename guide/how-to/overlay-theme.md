@@ -23,9 +23,19 @@ The overlays need OBS 31 or later.
 If the event is active, overlays already open in OBS change straight away; if not, they change
 when you make it active.
 
-The event's name at the top left and the headings of the full-screen boards sit straight on
-the picture behind the overlays in your OBS scene, with no panel. Choose a picture the theme's
-text reads on: a dark one for the two dark themes, a light one for Light.
+Each theme brings its own picture, drawn behind the overlays. The event's name at the top left
+and the headings of the full-screen boards sit straight on it, with no panel.
+
+## Use your own picture {#picture}
+
+1. On the event's **Images**, under **Scene picture**, click **Upload a scene picture** and
+   choose a photo. It is scaled down to fit the 1920 by 1080 screen and saved straight away.
+2. Check the preview: the event's name is drawn on it in the theme's text colour. Choose a
+   picture that reads under it: a dark one for the two dark themes, a light one for Light.
+
+The picture stays the event's if you change the theme. **Use the theme's picture** goes back to
+the theme's own. A source keyed over live video doesn't draw a picture at all: untick **Show
+background image** in the overlay's settings on the **Broadcast** page.
 
 ## Pick the event's colours {#colours}
 

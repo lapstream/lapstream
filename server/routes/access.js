@@ -24,6 +24,7 @@ const RULES = [
   ["GET", "/media/teamLogo", "open"],
   ["GET", "/media/eventLogo", "open"],
   ["GET", "/media/sponsorLogo", "open"],
+  ["GET", "/media/eventScene", "open"],
   ["GET", "/media/overlayCss", "open"],
   ["GET", "/api/auth/session", "open"],
   ["POST", "/api/auth/sign-in", "open"],

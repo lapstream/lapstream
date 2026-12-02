@@ -71,6 +71,8 @@ const teamLogoDir = () => dataDir("team-logos");
 // Each event's logo and its sponsors' logos, for the overlays (routes/branding.js).
 const eventLogoDir = () => dataDir("event-logos");
 const sponsorLogoDir = () => dataDir("sponsor-logos");
+// Each event's own scene picture, drawn behind the overlays in place of its theme's.
+const eventSceneDir = () => dataDir("event-scenes");
 // Per-event overlay CSS overrides.
 const overlayCssDir = () => dataDir("overlay-css");
 // Per-race recordings, by event id.
@@ -364,6 +366,7 @@ const app = createApp({
   teamLogoDir,
   eventLogoDir,
   sponsorLogoDir,
+  eventSceneDir,
   overlayCssDir,
   raceRecordingDir,
   trackLayoutDir,

@@ -522,7 +522,9 @@
   `{ src, alt, w, h }`: `src` a path under the server's `/media`, versioned so a replaced image
   loads afresh, and `w` and `h` its natural size, read from the file when it was stored, so a
   layout can be sized before the image loads. The logo is drawn in the title block and in a
-  pilot grid's empty cells; the sponsors are the sponsor row, in this order.
+  pilot grid's empty cells; the sponsors are the sponsor row, in this order. `sceneImage` is the
+  event's own scene picture, also uploaded on its Images view, as `{ src }` (versioned the same
+  way): drawn behind every overlay in place of the theme's, null when the theme's is drawn.
   `hasFormat` is whether the event has a format yet; the Dashboard offers the demo while it has
   none (`POST /api/demo`). `id` is the event's, the key its overlay CSS is fetched by
   (`/media/overlayCss?key=<id>`), null with no event. `overlayTheme` is the built-in theme the

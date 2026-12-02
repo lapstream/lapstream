@@ -1,6 +1,7 @@
-// An event's logo and its sponsors, for the overlays (migration 73). The images themselves are
-// files the routes keep (routes/branding.js); these rows hold what the overlays lay out from:
-// each image's natural size, read from the file, and the sponsors' names and order.
+// An event's logo, its sponsors and its scene picture, for the overlays (migrations 73 and 78).
+// The images themselves are files the routes keep (routes/branding.js); these rows hold what the
+// overlays lay out from: each logo's natural size, read from the file, the sponsors' names and
+// order, and when the scene picture was stored.
 module.exports = (ctx) => {
   const { run, get, query, transaction } = ctx.db;
 
@@ -34,6 +35,25 @@ module.exports = (ctx) => {
 
   function removeEventLogo(eventId) {
     run("DELETE FROM event_logos WHERE eventId = @eventId", { eventId });
+  }
+
+  // The event's own scene picture ({ updatedAt }), or null when the overlays draw the theme's. No
+  // size: it is drawn to cover the canvas, whatever its shape.
+  function getEventSceneImage(eventId) {
+    if (!eventId) return null;
+    const row = get("SELECT sceneImageUpdatedAt AS updatedAt FROM events WHERE id = @eventId", { eventId });
+    return row?.updatedAt ? { updatedAt: row.updatedAt } : null;
+  }
+
+  // Records the event's scene picture as newly written.
+  function setEventSceneImage(eventId) {
+    if (!ctx.store.getEvent(eventId)) throw new Error("Event not found");
+    run("UPDATE events SET sceneImageUpdatedAt = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id = @eventId", { eventId });
+    return getEventSceneImage(eventId);
+  }
+
+  function removeEventSceneImage(eventId) {
+    run("UPDATE events SET sceneImageUpdatedAt = NULL WHERE id = @eventId", { eventId });
   }
 
   // The event's sponsors, in the order the overlays draw them.
@@ -83,11 +103,12 @@ module.exports = (ctx) => {
     return listSponsors(eventId);
   });
 
-  // Copies event `from`'s logo and sponsors to event `to`, in the same order (duplicating an
-  // event). Their files are the route's to copy.
+  // Copies event `from`'s logo, sponsors (in the same order) and scene picture to event `to`
+  // (duplicating an event). Their files are the route's to copy.
   function copyBranding(from, to) {
     const logo = getEventLogo(from);
     if (logo) setEventLogo(to, logo);
+    if (getEventSceneImage(from)) setEventSceneImage(to);
     listSponsors(from).forEach((sponsor) => createSponsor(to, sponsor));
   }
 
@@ -95,6 +116,9 @@ module.exports = (ctx) => {
     getEventLogo,
     setEventLogo,
     removeEventLogo,
+    getEventSceneImage,
+    setEventSceneImage,
+    removeEventSceneImage,
     listSponsors,
     getSponsor,
     createSponsor,

@@ -73,11 +73,13 @@ function createDatabaseState({ raceStore, judgingQueueState }) {
   // (null with none) and `sponsors` are the images the overlays draw, uploaded on the event's
   // Images view (routes/branding.js), each as { src, alt, w, h }: `src` a path under the server's
   // /media, versioned so a replaced image loads afresh, and `w` and `h` its natural size, read
-  // from the file, so a layout can be sized before the images arrive.
+  // from the file, so a layout can be sized before the images arrive. `sceneImage` is the event's
+  // own scene picture as { src }, null when the overlays draw the theme's.
   function eventState(event) {
     const judgingEnabled = raceStore.eventUsesJudging(event?.id);
     const track = raceStore.getEventTrack(event?.id);
     const logo = raceStore.getEventLogo(event?.id);
+    const scene = raceStore.getEventSceneImage(event?.id);
     const image = (kind, id, { width, height, updatedAt }, alt) => ({ src: `/media/${kind}?id=${id}&v=${encodeURIComponent(updatedAt)}`, alt, w: width, h: height });
     return {
       event: {
@@ -86,6 +88,7 @@ function createDatabaseState({ raceStore, judgingQueueState }) {
         track: track?.points.length >= 3 ? { points: track.points, sectorTimers: track.sectorTimers, aspect: track.aspect } : null,
         logo: logo ? image("eventLogo", event.id, logo, event.name) : null,
         sponsors: raceStore.listSponsors(event?.id).map((sponsor) => image("sponsorLogo", sponsor.id, sponsor, sponsor.name)),
+        sceneImage: scene ? { src: `/media/eventScene?id=${event.id}&v=${encodeURIComponent(scene.updatedAt)}` } : null,
         // The Dashboard offers the demo while the active event has none.
         hasFormat: event ? raceStore.getFormat(event.id) != null : false,
       },

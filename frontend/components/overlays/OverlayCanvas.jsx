@@ -22,13 +22,15 @@ function useOverrideStylesheet(mediaBase, eventId) {
   }, [mediaBase, eventId]);
 }
 
-// The theme values the event picked on its Colours view, as one style element in the head, in
-// the `overlays.customiser` layer: over the theme, under the event's overlay CSS. The server
-// accepts only plain colours and pixel lengths for known tokens, so they are written as given.
-function useThemeValuesStylesheet(values) {
-  const css = Object.entries(values || {})
-    .map(([name, value]) => `--overlay-${name}: ${value};`)
-    .join(" ");
+// The theme values the event picked on its Colours view, and its own scene picture (`sceneUrl`)
+// from its Images view, as one style element in the head, in the `overlays.customiser` layer:
+// over the theme, under the event's overlay CSS. The server accepts only plain colours and pixel
+// lengths for known tokens, and makes the picture's address itself, so they are written as given.
+function useThemeValuesStylesheet(values, sceneUrl) {
+  const css = [
+    ...Object.entries(values || {}).map(([name, value]) => `--overlay-${name}: ${value};`),
+    ...(sceneUrl ? [`--overlay-scene-image: url("${sceneUrl}");`] : []),
+  ].join(" ");
   useEffect(() => {
     if (!css) return undefined;
     const style = document.createElement("style");
@@ -74,11 +76,11 @@ export default function OverlayCanvas({
   useBodyBackground({ transparent: !bg });
   const event = data?.normalized?.event;
   useOverrideStylesheet(mediaBase, event?.id ?? null);
-  useThemeValuesStylesheet(event?.overlayThemeValues);
+  useThemeValuesStylesheet(event?.overlayThemeValues, event?.sceneImage ? `${mediaBase}${event.sceneImage.src}` : null);
 
   const hasData = Boolean(data?.normalized);
   const showChrome = frame && getBoolParam(getSearchParams(), "chrome", true);
-  // The theme's picture, so each theme can bring one its colours read on.
+  // The theme's picture, so each theme can bring one its colours read on, or the event's own.
   const background = bg
     ? { backgroundImage: "var(--overlay-scene-image)", backgroundSize: "cover", backgroundPosition: "center" }
     : { backgroundColor: "transparent" };

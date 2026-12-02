@@ -92,7 +92,7 @@ The routes' levels are the table in `server/routes/access.js`.
 - The live feed (WebSocket), without the judging queue or race control's status (see "The
   live feed").
 - `GET /healthz`, `/api/status`, `/api/events/active`, `/api/teams`, `/api/overlay-order`.
-- `GET /media/headshot`, `/media/teamLogo`, `/media/eventLogo`, `/media/sponsorLogo`, `/media/overlayCss`.
+- `GET /media/headshot`, `/media/teamLogo`, `/media/eventLogo`, `/media/sponsorLogo`, `/media/eventScene`, `/media/overlayCss`.
 - The speech feed, for a voice program, which signs in no more than OBS does:
   `GET /api/speech/stream` and `POST /api/speech/:id/done`. The most a stranger can do with
   "done" is quicken the pace.

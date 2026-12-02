@@ -78,7 +78,7 @@ async function openOnFrame(page, route, frame, readySelector, settleMs = 500) {
 }
 
 // Passes the live feed through with its event's theme set back to the default and no overlay
-// CSS or picked values, for a test measuring the shipped layout on whatever the dev server
+// CSS, picked values or scene picture, for a test measuring the shipped layout on whatever the dev server
 // runs: an event's theme and picks change the keyline, and with it where the scene sits.
 async function liveFeedInDefaultTheme(page) {
   await page.routeWebSocket(/^ws:\/\//, (ws) => {
@@ -87,7 +87,7 @@ async function liveFeedInDefaultTheme(page) {
     server.onMessage((message) => {
       const frame = JSON.parse(message);
       const event = frame.normalized?.event;
-      if (event) frame.normalized.event = { ...event, id: null, overlayTheme: "default", overlayThemeValues: {} };
+      if (event) frame.normalized.event = { ...event, id: null, overlayTheme: "default", overlayThemeValues: {}, sceneImage: null };
       ws.send(JSON.stringify(frame));
     });
   });

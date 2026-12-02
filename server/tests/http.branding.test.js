@@ -10,9 +10,9 @@ const { giveDemoLogos } = require("../routes/demo");
 const server = bootServer();
 const raceStore = require("../services/raceStore");
 
-// An event's logo and sponsors for the overlays (routes/branding.js): each image's natural size
-// read from the file, the sponsors' order, the active event's on the feed, and the files following
-// the event when it is duplicated or deleted.
+// An event's logo, sponsors and scene picture for the overlays (routes/branding.js): each logo's
+// natural size read from the file, the sponsors' order, the active event's on the feed, and the
+// files following the event when it is duplicated or deleted.
 
 // A PNG's signature and header chunk, giving it a natural size; all the server reads of it.
 function pngDataUrl(width, height) {
@@ -25,7 +25,10 @@ function pngDataUrl(width, height) {
   return `data:image/png;base64,${header.toString("base64")}`;
 }
 
-const mediaFile = (folder, id) => path.join(path.dirname(process.env.DB_PATH), folder, `${id}.png`);
+const mediaFile = (folder, id, ext = "png") => path.join(path.dirname(process.env.DB_PATH), folder, `${id}.${ext}`);
+
+// The start of a JPEG, all the server checks of a scene picture.
+const JPEG_DATA_URL = `data:image/jpeg;base64,${Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10]).toString("base64")}`;
 
 async function createEvent(name, isActive = false) {
   return (await request(server).post("/api/events").send({ name, isActive })).body.data.id;
@@ -98,11 +101,12 @@ test("sponsors are drawn in their order, which can be changed, and can be rename
   assert.strictEqual((await request(server).delete(`/api/sponsors/${first.id}`)).status, 404);
 });
 
-test("duplicating an event copies its logo and sponsors with their files; deleting one removes them", async () => {
+test("duplicating an event copies its logo, sponsors and scene picture with their files; deleting one removes them", async () => {
   const id = await createEvent("Branded Original");
   await request(server).put(`/api/events/${id}/logo`).send({ imageData: pngDataUrl(200, 200) }).expect(200);
   await addSponsor(id, "Alpha");
   await addSponsor(id, "Beta");
+  await request(server).put(`/api/events/${id}/scene-image`).send({ imageData: JPEG_DATA_URL }).expect(200);
 
   const copyId = (await request(server).post(`/api/events/${id}/duplicate`)).body.data.id;
   const copy = (await request(server).get(`/api/events/${copyId}/branding`)).body.data;
@@ -110,11 +114,42 @@ test("duplicating an event copies its logo and sponsors with their files; deleti
   assert.deepStrictEqual(copy.sponsors.map((s) => s.name), ["Alpha", "Beta"]);
   assert.ok(fs.existsSync(mediaFile("event-logos", copyId)));
   copy.sponsors.forEach((s) => assert.ok(fs.existsSync(mediaFile("sponsor-logos", s.id)), s.name));
+  assert.ok(copy.sceneImage && fs.existsSync(mediaFile("event-scenes", copyId, "jpg")), "the scene picture too");
 
   await request(server).delete(`/api/events/${copyId}`).expect(200);
   assert.ok(!fs.existsSync(mediaFile("event-logos", copyId)));
+  assert.ok(!fs.existsSync(mediaFile("event-scenes", copyId, "jpg")));
   copy.sponsors.forEach((s) => assert.ok(!fs.existsSync(mediaFile("sponsor-logos", s.id)), s.name));
   assert.ok(fs.existsSync(mediaFile("event-logos", id)), "the original keeps its own");
+});
+
+test("an event's scene picture is a JPEG on the feed, in place of the theme's, until it is removed", async () => {
+  const id = await createEvent("Scene Event", true);
+  assert.strictEqual((await feedEvent()).sceneImage, null, "none: the overlays draw the theme's");
+
+  const res = await request(server).put(`/api/events/${id}/scene-image`).send({ imageData: JPEG_DATA_URL });
+  assert.strictEqual(res.status, 200, res.body.error?.message);
+  assert.ok(fs.existsSync(mediaFile("event-scenes", id, "jpg")));
+  const { sceneImage } = await feedEvent();
+  assert.ok(sceneImage.src.startsWith(`/media/eventScene?id=${id}&v=`), "versioned, so a replaced picture loads afresh");
+  const served = await request(server).get(sceneImage.src);
+  assert.deepStrictEqual([served.status, served.headers["content-type"]], [200, "image/jpeg"]);
+  assert.deepStrictEqual((await request(server).get(`/api/events/${id}/branding`)).body.data.sceneImage, { updatedAt: res.body.data.updatedAt });
+  assert.strictEqual(requiredLevel("GET", "/media/eventScene"), "open");
+  assert.strictEqual(requiredLevel("PUT", `/api/events/${id}/scene-image`), "admin");
+
+  await request(server).delete(`/api/events/${id}/scene-image`).expect(200);
+  assert.strictEqual((await feedEvent()).sceneImage, null);
+  assert.ok(!fs.existsSync(mediaFile("event-scenes", id, "jpg")));
+});
+
+test("a scene picture must be a JPEG, as the page sends it", async () => {
+  const id = await createEvent("Refused Scenes");
+  for (const imageData of [pngDataUrl(1920, 1080), "data:image/jpeg;base64,bm90IGEganBlZw==", "nonsense", undefined]) {
+    const res = await request(server).put(`/api/events/${id}/scene-image`).send({ imageData });
+    assert.strictEqual(res.status, 400, String(imageData).slice(0, 40));
+  }
+  assert.strictEqual((await request(server).get(`/api/events/${id}/branding`)).body.data.sceneImage, null);
 });
 
 // Through the helper rather than POST /api/demo, which also starts race control's made-up timer.

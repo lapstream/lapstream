@@ -206,3 +206,45 @@ test("the Images view scales a chosen logo down to a PNG, names a sponsor from i
   await shoot(page, "events/images", { clip: await panel.boundingBox() });
   expect(errors).toEqual([]);
 });
+
+// The scene picture: the preview starts on the theme's, a chosen picture is scaled down to just
+// cover the 1920x1080 canvas, keeping its shape, and sent as a JPEG, and the theme's comes back.
+test("the Images view scales a scene picture to cover the canvas as a JPEG, and previews it", async ({ page }) => {
+  const errors = trackConsoleErrors(page);
+  await serveEvents(page, [CLUB_NIGHT]);
+  let sceneImage = null;
+  const sent = [];
+  await page.route("**/api/events/9/branding", (route) => route.fulfill({ json: { data: { logo: null, sponsors: [], sceneImage }, error: null } }));
+  await page.route("**/api/events/9/scene-image", (route) => {
+    const request = route.request();
+    sent.push({ method: request.method(), body: request.postDataJSON() });
+    sceneImage = request.method() === "PUT" ? { updatedAt: "2026-12-02T20:00:00.000Z" } : null;
+    route.fulfill({ json: { data: sceneImage || { success: true }, error: null } });
+  });
+  const demo = require("node:path").resolve(__dirname, "../server/assets/demo-logos");
+  await page.route(/\/media\/eventScene\?/, (route) => route.fulfill({ contentType: "image/png", path: `${demo}/northwind-props.png` }));
+  await page.goto("/events/9/images");
+
+  const preview = page.getByTestId("scene-preview");
+  const background = () => preview.evaluate((element) => getComputedStyle(element).backgroundImage);
+  await expect.poll(background, { timeout: 15_000 }).toContain("bg-green-and-gold.jpg");
+  await expect(preview).toContainText("Club night");
+
+  // 3840x2400 is 16:10: half size covers the width, and the height follows at 1200.
+  const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="3840" height="2400"><rect width="3840" height="2400" fill="#3f6f3a"/></svg>';
+  await page.getByLabel("Upload a scene picture").setInputFiles({ name: "field.svg", mimeType: "image/svg+xml", buffer: Buffer.from(svg) });
+  await expect.poll(() => sent.length).toBe(1);
+  expect(sent[0].body.imageData).toMatch(/^data:image\/jpeg;base64,/);
+  const size = await page.evaluate(
+    (src) => new Promise((resolve) => Object.assign(new Image(), { src, onload: ({ target }) => resolve([target.naturalWidth, target.naturalHeight]) })),
+    sent[0].body.imageData
+  );
+  expect(size).toEqual([1920, 1200]);
+  await expect.poll(background).toContain("/media/eventScene?id=9");
+  await shoot(page, "events/scene-picture");
+
+  await page.getByRole("button", { name: "Use the theme's picture" }).click();
+  await expect.poll(() => sent.at(-1).method).toBe("DELETE");
+  await expect.poll(background).toContain("bg-green-and-gold.jpg");
+  expect(errors).toEqual([]);
+});

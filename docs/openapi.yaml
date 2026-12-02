@@ -1077,18 +1077,19 @@ paths:
 
   /api/events/{id}/branding:
     get:
-      summary: The event's logo and sponsors, as the Events page's Images view edits them
+      summary: The event's logo, sponsors and scene picture, as the Events page's Images view edits them
       description: >
-        `data` is `{ logo, sponsors }`: `logo` is `{ width, height, updatedAt }` or null, and
+        `data` is `{ logo, sponsors, sceneImage }`: `logo` is `{ width, height, updatedAt }` or null,
         `sponsors` lists `{ id, eventId, name, position, width, height, updatedAt }` in the order the
-        overlays draw them. Each width and height is the image's natural size, read from the file
-        when it was stored. The active event's are on the feed as `event.logo` and
-        `event.sponsors`. Admin only.
+        overlays draw them, and `sceneImage` is `{ updatedAt }`, or null when the overlays draw the
+        theme's picture. Each width and height is the image's natural size, read from the file
+        when it was stored. The active event's are on the feed as `event.logo`, `event.sponsors`
+        and `event.sceneImage`. Admin only.
       parameters:
         - { name: id, in: path, required: true, schema: { type: integer } }
       responses:
         "200":
-          description: The logo and sponsors
+          description: The logo, sponsors and scene picture
           content:
             application/json:
               schema: { $ref: "#/components/schemas/DataResponse" }
@@ -1118,6 +1119,41 @@ paths:
         "404": { description: No event with this id }
     delete:
       summary: Remove the event's logo
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        "200":
+          description: Removed
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SuccessResponse" }
+        "404": { description: No event with this id }
+
+  /api/events/{id}/scene-image:
+    put:
+      summary: Store the event's scene picture
+      description: >
+        A JPEG (the page scales a chosen image down until it just covers 1920x1080 and sends it
+        as one), served at /media/eventScene?id=<id> and drawn behind every overlay in place of
+        the theme's picture, under the event's overlay CSS. Replaces any earlier one. `data` is
+        `{ updatedAt }`. Admin only.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ImageUpload" }
+      responses:
+        "200":
+          description: Stored
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DataResponse" }
+        "400": { description: Missing or malformed imageData, or not a JPEG }
+        "404": { description: No event with this id }
+    delete:
+      summary: Remove the event's scene picture, so the overlays draw the theme's again
       parameters:
         - { name: id, in: path, required: true, schema: { type: integer } }
       responses:
@@ -4452,6 +4488,15 @@ components:
           type: array
           items: { $ref: "#/components/schemas/OverlayLogo" }
           description: The event's sponsors, in the order the sponsor row draws them.
+        sceneImage:
+          type: object
+          nullable: true
+          description: >
+            The event's own scene picture, drawn behind every overlay in place of the theme's;
+            null when the theme's is drawn. `src` is a path under the server's /media, versioned
+            so a replaced picture loads afresh.
+          properties:
+            src: { type: string, example: "/media/eventScene?id=3&v=2026-12-02T20%3A00%3A00.000Z" }
         hasFormat: { type: boolean, description: "Whether the active event has a format. The Dashboard offers the demo while it has none." }
 
     OverlayLogo:

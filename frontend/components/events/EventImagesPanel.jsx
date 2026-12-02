@@ -5,7 +5,8 @@ import { inputClass } from "../ui/input";
 import { moveItem, useSortable } from "../ui/sortable";
 import { api } from "@/lib/api";
 import { serverOrigin } from "@/lib/serverOrigin";
-import { logoToPng, nameFromFile } from "./eventImages";
+import { logoToPng, nameFromFile, sceneToJpeg } from "./eventImages";
+import "@/styles/overlays/theme-tokens.css";
 
 const imageUrl = (kind, id, updatedAt) => `${serverOrigin()}/media/${kind}?id=${id}&v=${encodeURIComponent(updatedAt)}`;
 
@@ -134,6 +135,48 @@ function EventLogoSection({ event, logo, busy, act }) {
   );
 }
 
+// The picture the overlays draw behind everything, the event's own or else its theme's, shown at
+// 16:9 under the event's name in the theme's text colour (with the event's picked colours), as
+// the title block draws it, so whether one reads on the other can be judged. `act` runs a change
+// and reloads.
+function ScenePictureSection({ event, sceneImage, busy, act }) {
+  const picked = Object.fromEntries(Object.entries(event.overlayThemeValues || {}).map(([name, value]) => [`--overlay-${name}`, value]));
+  const picture = sceneImage ? `url("${imageUrl("eventScene", event.id, sceneImage.updatedAt)}")` : "var(--overlay-scene-image)";
+  return (
+    <section aria-label="Scene picture" className="space-y-2">
+      <h3 className="font-semibold">Scene picture</h3>
+      <p className="text-muted-foreground">
+        Behind every overlay, unless its address says <code>bg=0</code>. The event&apos;s name and the boards&apos; headings sit straight on it, so
+        choose one the theme&apos;s text reads on.
+      </p>
+      <div
+        data-testid="scene-preview"
+        className="overlay-root aspect-video w-full max-w-md rounded-md bg-cover bg-center p-3"
+        data-overlay-theme={event.overlayTheme || "default"}
+        style={{ ...picked, backgroundImage: picture }}
+      >
+        <span className="font-cond text-xl font-semibold" style={{ color: "var(--overlay-text)" }}>
+          {event.name}
+        </span>
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        <PickImage
+          label={sceneImage ? "Replace the scene picture" : "Upload a scene picture"}
+          disabled={busy}
+          onPick={(file) => act(async () => api.put(`/api/events/${event.id}/scene-image`, { imageData: await sceneToJpeg(file) }), "Scene picture saved")}
+        />
+        {sceneImage ? (
+          <Button size="sm" tone="danger" disabled={busy} onClick={() => act(() => api.del(`/api/events/${event.id}/scene-image`), "Back to the theme's picture")}>
+            Use the theme&apos;s picture
+          </Button>
+        ) : (
+          <span className="text-muted-foreground">The theme&apos;s own, for now.</span>
+        )}
+      </div>
+    </section>
+  );
+}
+
 // The sponsors in their order, two or three to a row, and adding one. A sponsor is dragged by its grip
 // to a new place, with a placeholder where it would land. `act` runs a change and reloads.
 function SponsorsSection({ event, sponsors, busy, act }) {
@@ -205,10 +248,10 @@ function SponsorsSection({ event, sponsors, busy, act }) {
   );
 }
 
-// The event's logo and sponsors, the Events page's Images view. The logo is drawn in every
-// scene's title block and in a pilot grid's empty cells; the sponsors are the row along the foot
-// of the scenes that carry it, in this order. Each change saves straight away. A chosen image is
-// scaled down in the browser and sent as a PNG (eventImages.js).
+// The event's images, the Events page's Images view: its logo, drawn in every scene's title block
+// and in a pilot grid's empty cells; its scene picture, behind every overlay; and its sponsors,
+// the row along the foot of the scenes that carry it, in this order. Each change saves straight
+// away. A chosen image is scaled down in the browser first (eventImages.js).
 export default function EventImagesPanel({ event, toast }) {
   const [branding, setBranding] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -219,7 +262,7 @@ export default function EventImagesPanel({ event, toast }) {
     load().catch((err) => toast(err.message, "error"));
   }, [load, toast]);
 
-  // Runs one change, then reads the logos again, so the page shows what the server stored.
+  // Runs one change, then reads the images again, so the page shows what the server stored.
   const act = async (change, message) => {
     setBusy(true);
     try {
@@ -237,10 +280,13 @@ export default function EventImagesPanel({ event, toast }) {
   return (
     <div className="space-y-6 text-sm">
       <p className="text-muted-foreground">
-        PNG, JPEG, WebP or SVG; each is scaled down to fit 800 pixels, and saved straight away. Trim empty margins first: a logo is sized by its whole
-        image, margins included.
+        PNG, JPEG, WebP or SVG, each scaled down and saved straight away. Trim a logo&apos;s empty margins first: it is sized by its whole image,
+        margins included.
       </p>
-      <EventLogoSection event={event} logo={branding.logo} busy={busy} act={act} />
+      <div className="grid items-start gap-6 lg:grid-cols-2">
+        <EventLogoSection event={event} logo={branding.logo} busy={busy} act={act} />
+        <ScenePictureSection event={event} sceneImage={branding.sceneImage} busy={busy} act={act} />
+      </div>
       <SponsorsSection event={event} sponsors={branding.sponsors} busy={busy} act={act} />
     </div>
   );

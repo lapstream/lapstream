@@ -11,13 +11,14 @@ const notFound = (res) =>
 
 // /media/* — ported from legacyRoutes.js (Phase 1.2), the last group.
 module.exports = function createMediaRouter(deps) {
-  const { headshotDir, teamLogoDir, eventLogoDir, sponsorLogoDir, overlayCssDir, raceRecordingDir } = deps;
+  const { headshotDir, teamLogoDir, eventLogoDir, sponsorLogoDir, eventSceneDir, overlayCssDir, raceRecordingDir } = deps;
   const router = express.Router();
 
   router.get("/media/headshot", (req, res) => sendImage(headshotDir(), req.query.id, res));
   router.get("/media/teamLogo", (req, res) => sendImage(teamLogoDir(), req.query.id, res));
   router.get("/media/eventLogo", (req, res) => sendImage(eventLogoDir(), req.query.id, res));
   router.get("/media/sponsorLogo", (req, res) => sendImage(sponsorLogoDir(), req.query.id, res));
+  router.get("/media/eventScene", (req, res) => sendImage(eventSceneDir(), req.query.id, res));
 
   router.get("/media/overlayCss", (req, res) => {
     const key = req.query.key;

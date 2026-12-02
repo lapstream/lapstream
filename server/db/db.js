@@ -2506,6 +2506,14 @@ const MIGRATIONS = [
       db.exec("ALTER TABLE events ADD COLUMN overlayThemeValues TEXT NOT NULL DEFAULT '{}'");
     },
   },
+  {
+    version: 78,
+    // When the event's own scene picture was last stored, null with none: the overlays then draw
+    // the theme's. The JPEG itself is a file beside the database (routes/branding.js).
+    up(db) {
+      db.exec("ALTER TABLE events ADD COLUMN sceneImageUpdatedAt TEXT");
+    },
+  },
 ];
 
 function resolveDbPath() {

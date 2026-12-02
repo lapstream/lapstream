@@ -70,6 +70,12 @@ function pngSize(buffer) {
   return { width: buffer.readUInt32BE(16), height: buffer.readUInt32BE(20) };
 }
 
+// Throws unless `buffer` starts as a JPEG does (its start-of-image marker), so only a picture the
+// browser can draw is stored.
+function assertJpeg(buffer) {
+  if (buffer.length < 3 || buffer[0] !== 0xff || buffer[1] !== 0xd8 || buffer[2] !== 0xff) throw new Error("Not a JPEG image");
+}
+
 // An Express handler that stores a base64 data-URL image (`{ imageData }`) as
 // `<dir>/<id>.<ext>` for the record at `:id`, replacing its image of any other type.
 // `kind` names the record in errors; `exists(id)` and `onSaved(id, ext, body)` tie it to the
@@ -105,4 +111,4 @@ function createImageUploadHandler({ kind, dir, exists, onSaved = () => {} }) {
   };
 }
 
-module.exports = { removeImages, copyImage, sendImage, decodeImageData, pngSize, createImageUploadHandler };
+module.exports = { removeImages, copyImage, sendImage, decodeImageData, pngSize, assertJpeg, createImageUploadHandler };

@@ -3,19 +3,19 @@
 const fs = require("fs");
 const path = require("path");
 const express = require("express");
-const { decodeImageData, pngSize, removeImages, copyImage } = require("./imageFiles");
+const { decodeImageData, pngSize, assertJpeg, removeImages, copyImage } = require("./imageFiles");
 const { byId } = require("./shared");
 
-// An event's logo and sponsors for the overlays (raceStore/branding.js), edited on the Events
-// page's Images view. Each image is a PNG the page has already scaled down
-// (frontend/components/events/eventImages.js); its
-// natural size is read from the file here, so the overlays' layout always matches it. The active
-// event's are on the feed as `event.logo` and `event.sponsors`, so a change to them republishes
-// the event. Admin only: no line in access.js, except the images under /media, which OBS reads.
+// An event's logo, sponsors and scene picture for the overlays (raceStore/branding.js), edited on
+// the Events page's Images view, which scales each image down first
+// (frontend/components/events/eventImages.js). A logo is a PNG whose natural size is read from
+// the file here, so the overlays' layout always matches it; the scene picture is a JPEG, being a
+// photo. The active event's are on the feed as `event.logo`, `event.sponsors` and
+// `event.sceneImage`, so a change to them republishes the event. Admin only: no line in access.js, except the images under /media, which OBS reads.
 module.exports = function createBrandingRouter(deps) {
-  const { raceStore, syncEventState, eventLogoDir, sponsorLogoDir } = deps;
+  const { raceStore, syncEventState, eventLogoDir, sponsorLogoDir, eventSceneDir } = deps;
   const router = express.Router();
-  router.use(["/api/events/:id/logo", "/api/events/:id/sponsors", "/api/sponsors"], express.json({ limit: "20mb" }));
+  router.use(["/api/events/:id/logo", "/api/events/:id/scene-image", "/api/events/:id/sponsors", "/api/sponsors"], express.json({ limit: "20mb" }));
 
   // Republishes the event when it is the active one, whose overlays draw these.
   const republish = (eventId) => {
@@ -39,14 +39,38 @@ module.exports = function createBrandingRouter(deps) {
     return sponsor;
   };
 
-  // The event's logo and sponsors, as the Events page's Images view edits them.
+  // The event's logo, sponsors and scene picture, as the Events page's Images view edits them.
   router.get(
     "/api/events/:id/branding",
     byId("event", (id) => {
       requireEvent(id);
-      return { logo: raceStore.getEventLogo(id), sponsors: raceStore.listSponsors(id) };
+      return { logo: raceStore.getEventLogo(id), sponsors: raceStore.listSponsors(id), sceneImage: raceStore.getEventSceneImage(id) };
     })
   );
+
+  // The picture the overlays draw behind everything, in place of the theme's.
+  router
+    .route("/api/events/:id/scene-image")
+    .put(
+      byId("event", (id, body) => {
+        requireEvent(id);
+        const { buffer } = decodeImageData(body.imageData, ["jpeg", "jpg"]);
+        assertJpeg(buffer);
+        fs.writeFileSync(path.join(eventSceneDir(), `${id}.jpg`), buffer);
+        const sceneImage = raceStore.setEventSceneImage(id);
+        republish(id);
+        return sceneImage;
+      })
+    )
+    .delete(
+      byId("event", (id) => {
+        requireEvent(id);
+        raceStore.removeEventSceneImage(id);
+        removeImages(eventSceneDir(), id);
+        republish(id);
+        return { success: true };
+      })
+    );
 
   router
     .route("/api/events/:id/logo")
@@ -118,16 +142,19 @@ module.exports = function createBrandingRouter(deps) {
   return router;
 };
 
-// Copies event `from`'s logo and sponsors' images to event `to`, whose rows duplicating the event
-// made in the same order (raceStore.copyBranding).
-module.exports.copyBrandingImages = ({ raceStore, eventLogoDir, sponsorLogoDir }, from, to) => {
+// Copies event `from`'s logo, sponsors' images and scene picture to event `to`, whose rows
+// duplicating the event made in the same order (raceStore.copyBranding).
+module.exports.copyBrandingImages = ({ raceStore, eventLogoDir, sponsorLogoDir, eventSceneDir }, from, to) => {
   copyImage(eventLogoDir(), from, to);
+  copyImage(eventSceneDir(), from, to);
   const copies = raceStore.listSponsors(to);
   raceStore.listSponsors(from).forEach((sponsor, idx) => copyImage(sponsorLogoDir(), sponsor.id, copies[idx].id));
 };
 
-// Removes a deleted event's logo and sponsors' images, given its sponsors from before the delete.
-module.exports.removeBrandingImages = ({ eventLogoDir, sponsorLogoDir }, eventId, sponsors) => {
+// Removes a deleted event's logo, sponsors' images and scene picture, given its sponsors from
+// before the delete.
+module.exports.removeBrandingImages = ({ eventLogoDir, sponsorLogoDir, eventSceneDir }, eventId, sponsors) => {
   removeImages(eventLogoDir(), eventId);
+  removeImages(eventSceneDir(), eventId);
   sponsors.forEach((sponsor) => removeImages(sponsorLogoDir(), sponsor.id));
 };
