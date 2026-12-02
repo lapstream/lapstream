@@ -284,6 +284,15 @@ Design: [`docs/track-map-calculations.md`](docs/track-map-calculations.md) (auth
   are used where placed, and the trail is measured (calculations doc, "Why the trail is
   measured": through an outside system's API the map ran 2.5-4 s behind).
 
+## Admin pages
+- **P3** — **Review the other tab rows** against the Events page's. There the tabs head the
+  surface whose content they switch (`ViewSwitch`'s `attached`), as Material's secondary tabs
+  do; Format, Judging and Broadcast keep their row as a card of its own under the race bar,
+  which reads as primary tabs under an app bar but leaves a gap between the tabs and what they
+  control. Look at each, and at the cards inside its views, and decide whether it should match
+  ([`docs/plans/dashboard-and-navigation.md`](docs/plans/dashboard-and-navigation.md), "An
+  event's settings in one place").
+
 ## Code structure
 Found by a code-health review. `eslint-suppressions.json` lists every function
 still over a size or complexity limit and `jscpd` lists every known copy; these are the ones
