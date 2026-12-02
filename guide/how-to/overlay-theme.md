@@ -21,12 +21,9 @@ The overlays need OBS 31 or later.
 
 If the event is active, overlays already open in OBS change straight away.
 
-::: warning The light theme and dark video
-The event's name at the top left and the headings of the full-screen boards are drawn straight
-onto the scene, with no panel behind them. Each theme's background picture is in tones its text
-reads on, but over live video the light theme's navy text is hard to read wherever the footage
-behind it is dark.
-:::
+The event's name at the top left and the headings of the full-screen boards sit straight on
+the picture behind the overlays in your OBS scene, with no panel. Choose a picture the theme's
+text reads on: a dark one for the two dark themes, a light one for Light.
 
 ## Change part of a theme {#override}
 
