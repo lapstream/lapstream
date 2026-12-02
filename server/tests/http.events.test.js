@@ -109,6 +109,21 @@ test("event organiser and location round-trip, and blank clears to null", async 
   await request(server).delete(`/api/events/${id}`);
 });
 
+// The overlays draw in the active event's theme, so a change reaches them without a reload.
+test("the active event's overlay theme reaches the feed when it changes, and an unknown one is refused", async () => {
+  const { id } = (await request(server).post("/api/events").send({ name: "Themed", isActive: true })).body.data;
+  const seen = [];
+  const unsubscribe = server.normalizedStore.subscribe((state) => seen.push(state));
+  const update = await request(server).put(`/api/events/${id}`).send({ overlayTheme: "light" });
+  unsubscribe();
+  assert.strictEqual(update.body.data.overlayTheme, "light");
+  assert.ok(seen.some((state) => state.event.id === id && state.event.overlayTheme === "light"), "the theme was published");
+
+  const unknown = await request(server).put(`/api/events/${id}`).send({ overlayTheme: "neon" });
+  assert.strictEqual(unknown.status, 400);
+  assert.strictEqual((await request(server).get(`/api/events/${id}`)).body.data.overlayTheme, "light");
+});
+
 test("an event's say-it-as words round-trip, and blank clears to null", async () => {
   const { id, spokenName } = (await request(server).post("/api/events").send({ name: "Sayable", spokenName: " Say Able " })).body.data;
   assert.strictEqual(spokenName, "Say Able");
@@ -128,7 +143,7 @@ test("a duplicated event has the original's setup, format and files, and none of
   ];
 
   const id = (await request(server).post("/api/events").send({ name: "Club night", organiser: "BDRA", location: "Hall", spokenName: "Club nite", scoringLaps: 2 })).body.data.id;
-  await request(server).put(`/api/events/${id}`).send({ checkPads: true });
+  await request(server).put(`/api/events/${id}`).send({ checkPads: true, overlayTheme: "light" });
   const [first] = raceStore.listSessions(id);
   raceStore.updateSession(first.id, { name: "Qualifying" });
   const finals = raceStore.createSession(id, { name: "Finals" });
@@ -152,8 +167,8 @@ test("a duplicated event has the original's setup, format and files, and none of
   assert.strictEqual(res.status, 200);
   const copy = res.body.data;
   assert.deepStrictEqual(
-    [copy.name, copy.organiser, copy.location, copy.spokenName, copy.scoringLaps, copy.checkPads, copy.isActive],
-    ["Club night (copy)", "BDRA", "Hall", "Club nite", 2, 1, 0]
+    [copy.name, copy.organiser, copy.location, copy.spokenName, copy.scoringLaps, copy.checkPads, copy.overlayTheme, copy.isActive],
+    ["Club night (copy)", "BDRA", "Hall", "Club nite", 2, 1, "light", 0]
   );
 
   const sessions = raceStore.listSessions(copy.id);

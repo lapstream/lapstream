@@ -2490,6 +2490,14 @@ const MIGRATIONS = [
       db.exec("DELETE FROM heat_versions WHERE heatId NOT IN (SELECT id FROM heats)");
     },
   },
+  {
+    version: 76,
+    // The built-in overlay theme an event uses, with its overlay CSS laid over it. No CHECK on
+    // the key, so a new theme needs no table rebuild; raceStore.updateEvent refuses an unknown one.
+    up(db) {
+      db.exec("ALTER TABLE events ADD COLUMN overlayTheme TEXT NOT NULL DEFAULT 'default'");
+    },
+  },
 ];
 
 function resolveDbPath() {

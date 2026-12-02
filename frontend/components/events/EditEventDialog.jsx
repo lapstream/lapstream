@@ -5,8 +5,16 @@ import { Eyebrow } from "../ui/eyebrow";
 import { inputClass } from "../ui/input";
 import { api } from "@/lib/api";
 
+// The built-in overlay themes, as [key, label]: the keys raceStore/events.js accepts, each but the
+// default a sheet in styles/overlays/themes/.
+const OVERLAY_THEMES = [
+  ["default", "Default (navy)"],
+  ["green-and-gold", "Green and gold"],
+  ["light", "Light"],
+];
+
 // The Events page's "Edit event" dialog, in two columns as the screen allows: the event itself on
-// the left, its laps counted on the right. The event's other settings are
+// the left, its laps counted and overlay theme on the right. The event's other settings are
 // edited where they are used, for the active event: the pads check on Timing, the estimated lap
 // time on its Track map, the penalty list on Judging's setup, and the overlay CSS on Overlays.
 // Calls `onSaved` after the settings save, so the page reloads its list, then `onClose`.
@@ -18,6 +26,7 @@ export default function EditEventDialog({ event, onClose, onSaved, toast }) {
   const [spokenOrganiser, setSpokenOrganiser] = useState(event.spokenOrganiser || "");
   const [spokenLocation, setSpokenLocation] = useState(event.spokenLocation || "");
   const [scoringLaps, setScoringLaps] = useState(Number.isFinite(event.scoringLaps) ? String(event.scoringLaps) : "");
+  const [overlayTheme, setOverlayTheme] = useState(event.overlayTheme || "default");
   const [saving, setSaving] = useState(false);
 
   // Save the event's settings.
@@ -34,6 +43,7 @@ export default function EditEventDialog({ event, onClose, onSaved, toast }) {
         // Blank falls back to the club standard of 3 rather than clearing it: there is
         // no "no scoring window" state, so the chain always ends in a usable number.
         scoringLaps: scoringLaps.trim() === "" ? null : Number(scoringLaps),
+        overlayTheme,
       });
       await onSaved();
       toast("Event updated", "success");
@@ -141,6 +151,31 @@ export default function EditEventDialog({ event, onClose, onSaved, toast }) {
                 </p>
               </div>
             </div>
+          </section>
+          <section className="space-y-3">
+            <Eyebrow>Overlays</Eyebrow>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label htmlFor="event-overlay-theme" className="mb-1 block text-sm text-muted-foreground">Theme</label>
+                <select
+                  id="event-overlay-theme"
+                  className={inputClass}
+                  value={overlayTheme}
+                  onChange={(e) => setOverlayTheme(e.target.value)}
+                  disabled={saving}
+                >
+                  {OVERLAY_THEMES.map(([key, label]) => (
+                    <option key={key} value={key}>
+                      {label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+            <p className="text-xs text-faint-foreground">
+              The colours and shapes every overlay draws in. Overlay CSS uploaded on the Overlays
+              page goes on top, for anything the event changes.
+            </p>
           </section>
         </div>
       </div>

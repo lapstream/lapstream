@@ -85,7 +85,8 @@ export default function OverlayCssOverride() {
               className={fileClass}
             />
             <p className="text-xs text-muted-foreground">
-              For this event, {event.name}. Upload a .css file to replace the overlay styling; every overlay loads it.
+              For this event, {event.name}. Upload a .css file to change the overlays&apos; styling on top
+              of the event&apos;s theme (chosen in Edit event on the Events page); every overlay loads it.
             </p>
           </>
         )}

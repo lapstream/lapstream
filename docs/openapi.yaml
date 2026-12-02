@@ -1013,9 +1013,9 @@ paths:
     get:
       summary: The event's overlay stylesheet
       description: >
-        The CSS the Events page edits, loaded over the default overlay styles when the event
-        is active (overlays fetch it from `/media/overlayCss`). `data` is `{ css }`, an empty
-        string when the event has none.
+        The CSS the Overlays page uploads, laid over the event's overlay theme when the event
+        is active (overlays fetch it from `/media/overlayCss?key=<id>`). `data` is `{ css }`, an
+        empty string when the event has none.
       parameters:
         - name: id
           in: path
@@ -3626,6 +3626,10 @@ components:
           description: >-
             1 when race control checks each pilot is seen on their channel before a race
             starts, else 0. Off for a new event: a LapRF barely sees an outdoor event's pads.
+        overlayTheme:
+          type: string
+          enum: [default, green-and-gold, light]
+          description: The built-in theme the overlays draw in; the event's overlay CSS goes on top of it.
         judgingEnabled:
           type: boolean
           description: On the events list only. Whether any race of the event's format is judged; the mode is set per format group.
@@ -3689,6 +3693,7 @@ components:
             are actually flown. Anything not a positive integer falls back to 3.
         isActive: { type: boolean }
         checkPads: { type: boolean, description: "Whether race control checks each pilot is seen on their channel before a race starts. Read at each race's staging." }
+        overlayTheme: { type: string, enum: [default, green-and-gold, light], description: "The built-in theme the overlays draw in. An unknown key is refused." }
 
     EventResponse:
       type: object

@@ -1,89 +1,25 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect } from "react";
 import OverlayLiveSignal from "@/components/OverlayLiveSignal";
 import useBodyBackground from "@/hooks/useBodyBackground";
 import SceneFrame from "./SceneFrame";
 import { getBoolParam, getSearchParams } from "@/lib/overlayParams";
 import { useRace } from "./RaceDataProvider";
-import { api } from "@/lib/api";
 
-// Normalize a string into a safe overlay override key for CSS loading.
-function normalizeOverrideKey(value) {
-  if (!value && value !== 0) return null;
-  const normalized = String(value)
-    .toLowerCase()
-    .replace(/[^a-z0-9_-]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .replace(/--+/g, "-");
-  return normalized || null;
-}
-
-// Inject or remove a per-event override stylesheet from the media server.
-function applyOverrideStylesheet(mediaBase, overrideKey) {
-  if (typeof document === "undefined") return () => {};
-  const linkId = "overlay-css-override";
-  const removeLink = () => {
-    const existing = document.getElementById(linkId);
-    if (existing) existing.remove();
-  };
-  removeLink();
-  if (!overrideKey) return removeLink;
-
-  const link = document.createElement("link");
-  link.rel = "stylesheet";
-  link.id = linkId;
-  link.href = `${mediaBase}/media/overlayCss?key=${encodeURIComponent(overrideKey)}`;
-  link.onerror = () => link.remove();
-  document.head.appendChild(link);
-  return removeLink;
-}
-
-// The per-event branding stylesheet, resolved and injected once per page.
-//
-// It lives on the CANVAS, not on a widget. There is exactly one `<link id="overlay-css-
-// override">` in the document, so two widgets each claiming it would remove and re-add
-// each other's on every render. A page has one canvas; the canvas owns the document.
-//
-// It used to sit inside the pilot grid, which meant per-event CSS applied only there.
-// Hoisting it means every overlay -- solo widget or scene -- picks up an
-// event's branding, which is what "per-event branding" was always supposed to mean.
-function useOverrideStylesheet(mediaBase, session) {
-  const [urlOverrideKey] = useState(() => normalizeOverrideKey(getSearchParams().get("theme")));
-  const [activeEventKey, setActiveEventKey] = useState(null);
-
-  const overrideKey = useMemo(() => {
-    if (urlOverrideKey) return urlOverrideKey;
-    if (activeEventKey) return activeEventKey;
-    const s = session || {};
-    return (
-      normalizeOverrideKey(s.eventSlug || s.eventId || s.event || s.eventName || s.name) || null
-    );
-  }, [urlOverrideKey, activeEventKey, session]);
-
-  // Only asked for when neither the URL nor the feed has named an event, so a page that
-  // was told which branding to use never makes the request.
+// The active event's overlay CSS, as one stylesheet link in the document head, swapped when the
+// event changes. On the canvas, not a widget: two widgets each claiming the one link would
+// remove and re-add each other's on every render.
+function useOverrideStylesheet(mediaBase, eventId) {
   useEffect(() => {
-    if (urlOverrideKey || activeEventKey) return undefined;
-    let aborted = false;
-    (async () => {
-      try {
-        const active = await api.get("/api/events/active");
-        if (aborted) return;
-        const id = active?.id || active?.eventId || null;
-        const normalizedId = normalizeOverrideKey(id);
-        if (normalizedId) setActiveEventKey(normalizedId);
-      } catch {
-        // ignore: branding is optional, and an overlay must render without it
-      }
-    })();
-    return () => {
-      aborted = true;
-    };
-  }, [urlOverrideKey, activeEventKey]);
-
-  useEffect(
-    () => applyOverrideStylesheet(mediaBase, overrideKey),
-    [mediaBase, overrideKey]
-  );
+    if (eventId == null) return undefined;
+    const link = document.createElement("link");
+    link.rel = "stylesheet";
+    link.id = "overlay-css-override";
+    link.href = `${mediaBase}/media/overlayCss?key=${eventId}`;
+    // An event with no overlay CSS answers 404; the theme then stands alone.
+    link.onerror = () => link.remove();
+    document.head.appendChild(link);
+    return () => link.remove();
+  }, [mediaBase, eventId]);
 }
 
 // The fixed 1920x1080 broadcast canvas that overlay pages sit on.
@@ -120,7 +56,8 @@ export default function OverlayCanvas({
 }) {
   const { data, serverAge, connectionStatus, mediaBase } = useRace();
   useBodyBackground({ transparent: !bg });
-  useOverrideStylesheet(mediaBase, data?.normalized?.session);
+  const event = data?.normalized?.event;
+  useOverrideStylesheet(mediaBase, event?.id ?? null);
 
   const hasData = Boolean(data?.normalized);
   const showChrome = frame && getBoolParam(getSearchParams(), "chrome", true);
@@ -150,7 +87,7 @@ export default function OverlayCanvas({
   const rootClass = `overlay-root${composite ? " overlay-root--composite" : ""} ${className}`;
 
   return (
-    <div className={rootClass.trim()} style={style}>
+    <div className={rootClass.trim()} style={style} data-overlay-theme={event?.overlayTheme || "default"}>
       {live && (
         <OverlayLiveSignal
           ageMs={serverAge}

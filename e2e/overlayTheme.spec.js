@@ -1,0 +1,48 @@
+// An overlay draws in the theme its event names in the feed, and the event's overlay CSS
+// beats the theme whatever its selectors: the theme is layered, the overlay CSS is not.
+const { test, expect } = require("@playwright/test");
+const { buildFeedFrame } = require("./fixtures/buildFeedFrame");
+const { openOnFrame } = require("./fixtures/openOverlay");
+
+// The relative luminance of `token` as drawn on the overlay's root.
+async function rootLuminance(page, token) {
+  return page.evaluate((token) => {
+    const probe = document.createElement("div");
+    probe.style.color = `var(${token})`;
+    document.querySelector(".overlay-root").append(probe);
+    const context = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
+    context.fillStyle = getComputedStyle(probe).color;
+    context.fillRect(0, 0, 1, 1);
+    const [r, g, b] = context.getImageData(0, 0, 1, 1).data;
+    probe.remove();
+    const linear = (c) => (c / 255 <= 0.04045 ? c / 255 / 12.92 : ((c / 255 + 0.055) / 1.055) ** 2.4);
+    return 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b);
+  }, token);
+}
+
+// The fixture frame with its event's id and theme set.
+function frameFor(event) {
+  const frame = buildFeedFrame();
+  frame.normalized.event = { ...frame.normalized.event, ...event };
+  return frame;
+}
+
+test("an overlay draws in its event's theme: the light one puts dark text on a light panel", async ({ page }) => {
+  await page.route(/:3001\/|\/api\//, (route) => route.fulfill({ status: 404, body: "" }));
+  await openOnFrame(page, "/overlay/solo/session-title?bg=0", frameFor({ overlayTheme: "default" }));
+  expect(await rootLuminance(page, "--overlay-panel")).toBeLessThan(await rootLuminance(page, "--overlay-text"));
+
+  await openOnFrame(page, "/overlay/solo/session-title?bg=0", frameFor({ overlayTheme: "light" }));
+  await expect(page.locator(".overlay-root")).toHaveAttribute("data-overlay-theme", "light");
+  expect(await rootLuminance(page, "--overlay-panel")).toBeGreaterThan(await rootLuminance(page, "--overlay-text"));
+});
+
+test("the event's overlay CSS beats its theme with a plainer selector", async ({ page }) => {
+  await page.route(/:3001\/|\/api\//, (route) => {
+    const css = ".overlay-root { --overlay-panel: #000000; }";
+    if (route.request().url().includes("/media/overlayCss?key=9")) return route.fulfill({ status: 200, contentType: "text/css", body: css });
+    return route.fulfill({ status: 404, body: "" });
+  });
+  await openOnFrame(page, "/overlay/solo/session-title?bg=0", frameFor({ id: 9, overlayTheme: "light" }));
+  await expect.poll(() => rootLuminance(page, "--overlay-panel")).toBe(0);
+});

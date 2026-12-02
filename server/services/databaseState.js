@@ -54,6 +54,14 @@ function createDatabaseState({ raceStore, judgingQueueState }) {
     };
   }
 
+  // The event row's own fields the overlays read. `id` is the key its overlay CSS is stored
+  // under (/media/overlayCss), and `overlayTheme` the built-in theme that CSS is laid over.
+  function eventFields(event) {
+    if (!event) return { id: null, name: null, organiser: null, location: null, overlayTheme: "default" };
+    const { id, name, organiser, location, overlayTheme } = event;
+    return { id, name: name || null, organiser: organiser || null, location: location || null, overlayTheme };
+  }
+
   // The active event as a store patch.
   //
   // `event` describes the EVENT and is owned entirely by the database -- the timing feed
@@ -73,9 +81,7 @@ function createDatabaseState({ raceStore, judgingQueueState }) {
     return {
       event: {
         judgingEnabled,
-        name: event?.name || null,
-        organiser: event?.organiser || null,
-        location: event?.location || null,
+        ...eventFields(event),
         track: track?.points.length >= 3 ? { points: track.points, sectorTimers: track.sectorTimers, aspect: track.aspect } : null,
         logo: logo ? image("eventLogo", event.id, logo, event.name) : null,
         sponsors: raceStore.listSponsors(event?.id).map((sponsor) => image("sponsorLogo", sponsor.id, sponsor, sponsor.name)),

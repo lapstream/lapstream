@@ -25,8 +25,8 @@ hand. Overlays only select and format fields; every value is calculated on the s
   screenshots happen far more than a live show, and the photo makes them look like the OBS
   scene and keeps text readable. A source keyed over live video needs `?bg=0`: the Overlays
   page's "Show background image" box, unticked.
-- `?theme=<key>` loads `data/overlay-css/overlays-<key>.css` over the default; without it the
-  active event's sheet loads (the Overlays page's Overlay CSS override card edits it).
+- **Every overlay draws in the active event's theme**, with the event's overlay CSS on top
+  ("Styling", below). Neither is in the URL: both belong to the event, not the scene.
 - **A pilot's name follows one setting per overlay:** `?pilotname=` (`?name=` on the lineup
   boards, bracket, leaderboard and race recap) is `full`, `nickname` or `code`, resolved by
   `lib/pilotName.js`, and defaults to the nickname (`DEFAULT_PILOT_NAME_MODE`), the name a pilot
@@ -303,8 +303,14 @@ transparent or pale row there would show the video under the shoulders.
   merge. `resets` holds the `*` resets a widget needs to clear inherited type; it sits ahead
   of primitives so a reset can never undo a later decision. Scenes come last because placing
   a widget must beat the widget's own idea of its size.
-- **A per-event sheet is unlayered**, so it beats every layer without needing a more
-  specific selector.
+- **An event's theme and overlay CSS.** The theme is chosen in the Edit event dialog and
+  reaches the overlays as `event.overlayTheme` in the feed, which `OverlayCanvas` puts on
+  `.overlay-root` as `data-overlay-theme`, so a change shows without a reload. The overlay CSS,
+  uploaded on the Overlays page, is stored as `data/overlay-css/overlays-<eventId>.css` and
+  linked by the canvas from `/media/overlayCss?key=<eventId>`. It is unlayered, so it beats
+  every layer, the theme's included, without a more specific selector; it must not be wrapped
+  in `@layer`, since inside one of ours its rules fall back under that layer's order. With
+  none, the theme stands alone.
 - **How a widget sizes** is declared in `registry.js` as `size`, and `scenes.css` lists each
   widget under one of four: *fill* (takes its slot and clips; the default, so a growing tower
   can't push its neighbours), *band* (the slot's width, its own height: lower thirds),
@@ -345,7 +351,7 @@ transparent or pale row there would show the video under the shoulders.
   (`--overlay-surface-2`, `-3`), which are solid on every scene so they stay readable.
   Borders become hairlines. No backdrop blur: it costs a GPU pass per panel per frame in OBS.
 - Tokens are declared on `.overlay-root` as well as `:root`, so a token built from another
-  follows the skin. A per-event branding sheet must set its tokens on `.overlay-root`; a
+  follows the skin. An event's overlay CSS must set its tokens on `.overlay-root`; a
   value set only on `:root` never reaches an overlay.
 - Readability: overlays get watched on phones, where text becomes readable at about 14px.
   Text a viewer must read (values, stat labels, identity codes) should be ≥14px; decorative

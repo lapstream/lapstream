@@ -27,6 +27,31 @@ function normalizeScoringLaps(value) {
   return Number.isInteger(n) && n > 0 ? n : DEFAULT_SCORING_LAPS;
 }
 
+// The built-in overlay themes an event can use: frontend/styles/overlays/themes/<key>.css, and
+// "default", which is tokens.css alone. The Edit event dialog offers the same keys.
+const OVERLAY_THEMES = ["default", "green-and-gold", "light"];
+
+function checkOverlayTheme(value) {
+  if (!OVERLAY_THEMES.includes(value)) throw new Error(`Unknown overlay theme: ${value}`);
+  return value;
+}
+
+const trimmedOrNull = (value) => (value || "").trim() || null;
+
+// The event's settings updateEvent writes as given, each through its own normalising.
+const EVENT_FIELDS = {
+  // Whether race control checks each pilot is seen on their channel before the start.
+  checkPads: (value) => (value ? 1 : 0),
+  overlayTheme: checkOverlayTheme,
+  estimatedLapTimeMs: normalizeEstimatedLapTimeMs,
+  scoringLaps: normalizeScoringLaps,
+  organiser: trimmedOrNull,
+  location: trimmedOrNull,
+  spokenName: trimmedOrNull,
+  spokenOrganiser: trimmedOrNull,
+  spokenLocation: trimmedOrNull,
+};
+
 module.exports = (ctx) => {
   const { transaction, run, get, query } = ctx.db;
 
@@ -47,7 +72,7 @@ module.exports = (ctx) => {
     if (!id) return null;
     return get(
       `
-        SELECT id, name, spokenName, organiser, spokenOrganiser, location, spokenLocation, estimatedLapTimeMs, scoringLaps, isActive, checkPads, createdAt
+        SELECT id, name, spokenName, organiser, spokenOrganiser, location, spokenLocation, estimatedLapTimeMs, scoringLaps, isActive, checkPads, overlayTheme, createdAt
         FROM events
         WHERE id = @id
       `,
@@ -60,7 +85,7 @@ module.exports = (ctx) => {
   function listEvents() {
     return query(
       `
-        SELECT id, name, spokenName, organiser, spokenOrganiser, location, spokenLocation, estimatedLapTimeMs, scoringLaps, isActive, checkPads, createdAt,
+        SELECT id, name, spokenName, organiser, spokenOrganiser, location, spokenLocation, estimatedLapTimeMs, scoringLaps, isActive, checkPads, overlayTheme, createdAt,
           COALESCE((SELECT json_array_length(pointsJson) FROM event_tracks WHERE eventId = events.id), 0) AS trackPoints
         FROM events
         ORDER BY isActive DESC, createdAt DESC
@@ -146,23 +171,10 @@ module.exports = (ctx) => {
     } else if (payload.isActive === false) {
       updates.push("isActive = 0");
     }
-    if (payload.checkPads !== undefined) {
-      // Whether race control checks each pilot is seen on their channel before the start.
-      updates.push("checkPads = @checkPads");
-      params.checkPads = payload.checkPads ? 1 : 0;
-    }
-    if (payload.estimatedLapTimeMs !== undefined) {
-      updates.push("estimatedLapTimeMs = @estimatedLapTimeMs");
-      params.estimatedLapTimeMs = normalizeEstimatedLapTimeMs(payload.estimatedLapTimeMs);
-    }
-    if (payload.scoringLaps !== undefined) {
-      updates.push("scoringLaps = @scoringLaps");
-      params.scoringLaps = normalizeScoringLaps(payload.scoringLaps);
-    }
-    ["organiser", "location", "spokenName", "spokenOrganiser", "spokenLocation"].forEach((field) => {
+    Object.entries(EVENT_FIELDS).forEach(([field, normalize]) => {
       if (payload[field] === undefined) return;
       updates.push(`${field} = @${field}`);
-      params[field] = (payload[field] || "").trim() || null;
+      params[field] = normalize(payload[field]);
     });
 
     if (updates.length) {
@@ -217,9 +229,9 @@ module.exports = (ctx) => {
   const duplicateEvent = transaction((id) => {
     const from = getEvent(id);
     if (!from) throw new Error("Event not found");
-    const { name, organiser, location, spokenName, spokenOrganiser, spokenLocation, estimatedLapTimeMs, scoringLaps, checkPads } = from;
+    const { name, organiser, location, spokenName, spokenOrganiser, spokenLocation, estimatedLapTimeMs, scoringLaps, checkPads, overlayTheme } = from;
     const copy = createEvent({ name: `${name} (copy)`, organiser, location, spokenName, spokenOrganiser, spokenLocation, estimatedLapTimeMs, scoringLaps });
-    updateEvent(copy.id, { checkPads: Boolean(checkPads) });
+    updateEvent(copy.id, { checkPads: Boolean(checkPads), overlayTheme });
 
     // The session createEvent makes takes the first's place, so the copy's sessions are the
     // original's, in its order.
