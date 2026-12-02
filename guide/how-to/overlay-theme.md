@@ -8,8 +8,8 @@ keyline around the screen. There are three:
   the pilot grid's tiles.
 - **Light**: cream panels with deep navy text, rounder corners and no keyline.
 
-On top of the theme, an event can have its own **overlay CSS**: a stylesheet that changes
-only what that event wants different, such as its own colour or font.
+On top of the theme, an event can pick its own **theme colours** on the Overlays page, and
+have its own **overlay CSS**: a stylesheet for anything more, such as its own font.
 
 The overlays need OBS 31 or later.
 
@@ -25,7 +25,21 @@ The event's name at the top left and the headings of the full-screen boards sit 
 the picture behind the overlays in your OBS scene, with no panel. Choose a picture the theme's
 text reads on: a dark one for the two dark themes, a light one for Light.
 
-## Change part of a theme {#override}
+## Pick the event's colours {#colours}
+
+1. Click **Overlays** in the top bar, then **Branding**.
+2. In the **Theme colours** card, pick a colour for any of the ground, panel, text, accent
+   and state colours, or set the keyline width or the corner radius.
+
+Each change saves straight away and every open overlay follows, so pick before the event.
+Anything you don't pick stays the theme's, and **Reset** puts one back; your picks stay if
+you change the theme later.
+
+The card checks each pick as you make it: text must stand out from what it's drawn on by at
+least 4.5 to 1, and a colour that carries a meaning by 3 to 1. It lists anything that falls
+short, but doesn't stop you.
+
+## Change part of a theme with CSS {#override}
 
 1. Write a `.css` file that sets the values you want to change on `.overlay-root`. For
    example, a red accent and no keyline:
@@ -41,8 +55,8 @@ text reads on: a dark one for the two dark themes, a light one for Light.
 3. In the **Overlay CSS override** card, choose your file. It is saved for the active event
    straight away, and every overlay loads it.
 
-Anything the file doesn't set comes from the theme. To go back to the theme alone, click
-**Remove override**.
+Anything the file doesn't set comes from your picked colours, then the theme. To go back to
+those alone, click **Remove override**.
 
 Some things to know:
 

@@ -227,6 +227,38 @@ test("the overlay CSS override names the active event and saves an uploaded file
   expect(errors).toEqual([]);
 });
 
+// The theme customiser starts from the event's theme, saves a pick as the event's values, warns
+// when a pick fails the contrast rules, and resets to the theme. The saves are answered here.
+test("the theme colours card starts from the event's theme, saves a pick, and warns of poor contrast", async ({ page }) => {
+  const errors = trackConsoleErrors(page);
+  const event = { id: 9, name: "Club night", isActive: 1, overlayTheme: "green-and-gold", overlayThemeValues: {} };
+  await page.route("**/api/events/active", (route) => route.fulfill({ json: { data: event, error: null } }));
+  const puts = [];
+  await page.route("**/api/events/9", async (route) => {
+    if (route.request().method() === "PUT") puts.push(route.request().postDataJSON());
+    await route.fulfill({ json: { data: event, error: null } });
+  });
+  await page.goto("/overlays/branding");
+
+  const panel = page.locator("[data-slot=card]", { has: page.locator("[data-slot=card-title]", { hasText: /^Theme colours$/ }) });
+  await expect(panel.getByText("starting from its theme, Green and gold", { exact: false })).toBeVisible({ timeout: 15_000 });
+  await expect(panel.getByText("Contrast passes")).toBeVisible();
+
+  // An accent as dark as the panel: drawn as text on it, it can no longer be read.
+  const accent = panel.getByLabel("Accent");
+  const themeAccent = await accent.inputValue();
+  await accent.fill("#1a2a24");
+  await expect(panel.getByText(/contrast problem/)).toBeVisible();
+  await shoot(page, "overlays-admin/theme-colours");
+  await expect.poll(() => puts.at(-1)).toEqual({ overlayThemeValues: { accent: "#1a2a24" } });
+
+  await panel.getByRole("button", { name: "Reset all to the theme" }).click();
+  await expect.poll(() => puts.at(-1)).toEqual({ overlayThemeValues: {} });
+  await expect(accent).toHaveValue(themeAccent);
+  await expect(panel.getByText("Contrast passes")).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
 // The active event's logo and sponsors: each chosen image is scaled down in the browser and sent
 // as a PNG, a sponsor is named from its file, and the arrows send the new order. Every write is
 // answered here, never sent.

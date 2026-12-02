@@ -1,0 +1,8 @@
+/* The overlays' tokens and the built-in themes: imported by styles/overlays.css, and by the
+   Overlays page's theme customiser, which reads a theme's values and checks their contrast.
+   Every token is `--overlay-` and every rule is inside an `.overlay-root`, so in the admin they
+   touch nothing of the admin's own. */
+
+@import "./tokens.css";
+@import "./themes/green-and-gold.css";
+@import "./themes/light.css";

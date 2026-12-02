@@ -11,7 +11,7 @@ const defaultState = {
     channels: false,
     judging: false,
   },
-  event: { judgingEnabled: false, name: null, organiser: null, location: null, track: null, logo: null, sponsors: [], hasFormat: false, id: null, overlayTheme: "default" },
+  event: { judgingEnabled: false, name: null, organiser: null, location: null, track: null, logo: null, sponsors: [], hasFormat: false, id: null, overlayTheme: "default", overlayThemeValues: {} },
   pilots: [],
   session: { id: null, dbId: null, heatDbId: null, programName: null, raceType: "individual", rankingMode: "consecutive", startType: "lap_only", scoringLaps: 3, raceDistance: null, distanceOpen: true, judging: "off", trackLaps: 3, trackAxis: "race", inProgress: false, finished: false, lapCount: null, scoringProblems: [] },
   laps: [],

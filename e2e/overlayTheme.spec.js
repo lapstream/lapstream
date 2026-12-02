@@ -46,3 +46,15 @@ test("the event's overlay CSS beats its theme with a plainer selector", async ({
   await openOnFrame(page, "/overlay/solo/session-title?bg=0", frameFor({ id: 9, overlayTheme: "light" }));
   await expect.poll(() => rootLuminance(page, "--overlay-panel")).toBe(0);
 });
+
+test("a picked theme value beats the theme, and the event's overlay CSS beats a picked value", async ({ page }) => {
+  await page.route(/:3001\/|\/api\//, (route) => {
+    const css = ".overlay-root { --overlay-text: #000000; }";
+    if (route.request().url().includes("/media/overlayCss?key=9")) return route.fulfill({ status: 200, contentType: "text/css", body: css });
+    return route.fulfill({ status: 404, body: "" });
+  });
+  const overlayThemeValues = { panel: "#ffffff", text: "#ffffff" };
+  await openOnFrame(page, "/overlay/solo/session-title?bg=0", frameFor({ id: 9, overlayTheme: "green-and-gold", overlayThemeValues }));
+  await expect.poll(() => rootLuminance(page, "--overlay-panel")).toBe(1);
+  await expect.poll(() => rootLuminance(page, "--overlay-text")).toBe(0);
+});

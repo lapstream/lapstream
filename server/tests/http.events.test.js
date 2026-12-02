@@ -124,6 +124,25 @@ test("the active event's overlay theme reaches the feed when it changes, and an 
   assert.strictEqual((await request(server).get(`/api/events/${id}`)).body.data.overlayTheme, "light");
 });
 
+// The customiser's values are written into the overlays' stylesheet, so only the tokens it
+// offers, in a colour's or a length's shape, may be stored.
+test("an event's picked theme values reach the feed, and anything that isn't a plain value is refused", async () => {
+  const { id } = (await request(server).post("/api/events").send({ name: "Picked", isActive: true })).body.data;
+  const seen = [];
+  const unsubscribe = server.normalizedStore.subscribe((state) => seen.push(state));
+  const values = { accent: "#d62839", "keyline-width": "0px" };
+  const saved = await request(server).put(`/api/events/${id}`).send({ overlayThemeValues: values });
+  unsubscribe();
+  assert.deepStrictEqual(saved.body.data.overlayThemeValues, values);
+  assert.ok(seen.some((state) => state.event.id === id && state.event.overlayThemeValues.accent === "#d62839"), "the values were published");
+
+  for (const refused of [{ accent: "#fff; } body { color: red" }, { font: "Comic Sans" }, { radius: "999px" }, ["#d62839"]]) {
+    const res = await request(server).put(`/api/events/${id}`).send({ overlayThemeValues: refused });
+    assert.strictEqual(res.status, 400, JSON.stringify(refused));
+  }
+  assert.deepStrictEqual((await request(server).get(`/api/events/${id}`)).body.data.overlayThemeValues, values);
+});
+
 test("an event's say-it-as words round-trip, and blank clears to null", async () => {
   const { id, spokenName } = (await request(server).post("/api/events").send({ name: "Sayable", spokenName: " Say Able " })).body.data;
   assert.strictEqual(spokenName, "Say Able");
@@ -143,7 +162,7 @@ test("a duplicated event has the original's setup, format and files, and none of
   ];
 
   const id = (await request(server).post("/api/events").send({ name: "Club night", organiser: "BDRA", location: "Hall", spokenName: "Club nite", scoringLaps: 2 })).body.data.id;
-  await request(server).put(`/api/events/${id}`).send({ checkPads: true, overlayTheme: "light" });
+  await request(server).put(`/api/events/${id}`).send({ checkPads: true, overlayTheme: "light", overlayThemeValues: { accent: "#d62839" } });
   const [first] = raceStore.listSessions(id);
   raceStore.updateSession(first.id, { name: "Qualifying" });
   const finals = raceStore.createSession(id, { name: "Finals" });
@@ -167,8 +186,8 @@ test("a duplicated event has the original's setup, format and files, and none of
   assert.strictEqual(res.status, 200);
   const copy = res.body.data;
   assert.deepStrictEqual(
-    [copy.name, copy.organiser, copy.location, copy.spokenName, copy.scoringLaps, copy.checkPads, copy.overlayTheme, copy.isActive],
-    ["Club night (copy)", "BDRA", "Hall", "Club nite", 2, 1, "light", 0]
+    [copy.name, copy.organiser, copy.location, copy.spokenName, copy.scoringLaps, copy.checkPads, copy.overlayTheme, copy.overlayThemeValues, copy.isActive],
+    ["Club night (copy)", "BDRA", "Hall", "Club nite", 2, 1, "light", { accent: "#d62839" }, 0]
   );
 
   const sessions = raceStore.listSessions(copy.id);

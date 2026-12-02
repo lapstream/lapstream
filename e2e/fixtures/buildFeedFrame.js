@@ -567,7 +567,7 @@ function buildFeedFrame({
       pilots,
       standings,
       // The database's active event, which the title block names. There always is one.
-      event: { id: null, name: "Regional Qualifier", organiser: null, location: null, judgingEnabled: false, track: TRACK, logo: FIXTURE_LOGO, sponsors: FIXTURE_SPONSORS, hasFormat: true, overlayTheme: "default" },
+      event: { id: null, name: "Regional Qualifier", organiser: null, location: null, judgingEnabled: false, track: TRACK, logo: FIXTURE_LOGO, sponsors: FIXTURE_SPONSORS, hasFormat: true, overlayTheme: "default", overlayThemeValues: {} },
       totalsByPilot: raceTotalsByPilot,
       // A started race, so the distance graphics have an anchor to place markers against;
       // without `startTime` they hold every marker where it was last timed and say so.

@@ -3630,6 +3630,8 @@ components:
           type: string
           enum: [default, green-and-gold, light]
           description: The built-in theme the overlays draw in; the event's overlay CSS goes on top of it.
+        overlayThemeValues:
+          $ref: "#/components/schemas/OverlayThemeValues"
         judgingEnabled:
           type: boolean
           description: On the events list only. Whether any race of the event's format is judged; the mode is set per format group.
@@ -3694,6 +3696,28 @@ components:
         isActive: { type: boolean }
         checkPads: { type: boolean, description: "Whether race control checks each pilot is seen on their channel before a race starts. Read at each race's staging." }
         overlayTheme: { type: string, enum: [default, green-and-gold, light], description: "The built-in theme the overlays draw in. An unknown key is refused." }
+        overlayThemeValues:
+          $ref: "#/components/schemas/OverlayThemeValues"
+
+    OverlayThemeValues:
+      type: object
+      description: >-
+        Theme values picked on the Overlays page, laid over the event's theme and under its
+        overlay CSS. The whole set replaces the last; a value left out is the theme's. Any other
+        key, or a value in another shape, is refused.
+      properties:
+        ground: { type: string, pattern: "^#[0-9a-f]{6}$" }
+        panel: { type: string, pattern: "^#[0-9a-f]{6}$" }
+        text: { type: string, pattern: "^#[0-9a-f]{6}$" }
+        accent: { type: string, pattern: "^#[0-9a-f]{6}$" }
+        positive: { type: string, pattern: "^#[0-9a-f]{6}$" }
+        warning: { type: string, pattern: "^#[0-9a-f]{6}$" }
+        danger: { type: string, pattern: "^#[0-9a-f]{6}$" }
+        state-staging: { type: string, pattern: "^#[0-9a-f]{6}$" }
+        state-finished: { type: string, pattern: "^#[0-9a-f]{6}$" }
+        keyline-width: { type: string, pattern: "^[0-9]{1,2}px$", description: "0 to 12px" }
+        radius: { type: string, pattern: "^[0-9]{1,2}px$", description: "0 to 24px" }
+      additionalProperties: false
 
     EventResponse:
       type: object

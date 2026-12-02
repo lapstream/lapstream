@@ -22,6 +22,23 @@ function useOverrideStylesheet(mediaBase, eventId) {
   }, [mediaBase, eventId]);
 }
 
+// The theme values the event picked on the Overlays page, as one style element in the head, in
+// the `overlays.customiser` layer: over the theme, under the event's overlay CSS. The server
+// accepts only plain colours and pixel lengths for known tokens, so they are written as given.
+function useThemeValuesStylesheet(values) {
+  const css = Object.entries(values || {})
+    .map(([name, value]) => `--overlay-${name}: ${value};`)
+    .join(" ");
+  useEffect(() => {
+    if (!css) return undefined;
+    const style = document.createElement("style");
+    style.id = "overlay-theme-values";
+    style.textContent = `@layer overlays.customiser { .overlay-root { ${css} } }`;
+    document.head.appendChild(style);
+    return () => style.remove();
+  }, [css]);
+}
+
 // The fixed 1920x1080 broadcast canvas that overlay pages sit on.
 //
 // Every overlay page repeats the same five things: make the body transparent when the
@@ -57,6 +74,7 @@ export default function OverlayCanvas({
   useBodyBackground({ transparent: !bg });
   const event = data?.normalized?.event;
   useOverrideStylesheet(mediaBase, event?.id ?? null);
+  useThemeValuesStylesheet(event?.overlayThemeValues);
 
   const hasData = Boolean(data?.normalized);
   const showChrome = frame && getBoolParam(getSearchParams(), "chrome", true);

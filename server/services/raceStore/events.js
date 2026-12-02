@@ -31,6 +31,41 @@ function normalizeScoringLaps(value) {
 // "default", which is tokens.css alone. frontend/lib/overlayThemes.js lists the same keys.
 const OVERLAY_THEMES = ["default", "green-and-gold", "light"];
 
+const COLOUR = /^#[0-9a-f]{6}$/;
+const lengthUpTo = (maximum) => (value) => {
+  const pixels = /^(\d{1,2})px$/.exec(value)?.[1];
+  return pixels != null && Number(pixels) <= maximum;
+};
+
+// The theme values the Overlays page's customiser may set (tokens.css's `--overlay-<name>`), each
+// with its check. Only these reach the overlays' stylesheet, and only in these shapes, so a value
+// can't carry CSS of its own. Results and pace groups are validated sets, left to the theme.
+const OVERLAY_THEME_VALUES = {
+  ground: (value) => COLOUR.test(value),
+  panel: (value) => COLOUR.test(value),
+  text: (value) => COLOUR.test(value),
+  accent: (value) => COLOUR.test(value),
+  positive: (value) => COLOUR.test(value),
+  warning: (value) => COLOUR.test(value),
+  danger: (value) => COLOUR.test(value),
+  "state-staging": (value) => COLOUR.test(value),
+  "state-finished": (value) => COLOUR.test(value),
+  "keyline-width": lengthUpTo(12),
+  radius: lengthUpTo(24),
+};
+
+// The picked values as stored: the whole set replaces the last, so a value left out goes back
+// to the theme's.
+function checkOverlayThemeValues(values) {
+  if (!values || typeof values !== "object" || Array.isArray(values)) throw new Error("Overlay theme values must be an object");
+  Object.entries(values).forEach(([name, value]) => {
+    const check = OVERLAY_THEME_VALUES[name];
+    if (!check) throw new Error(`Not a theme value the overlays take: ${name}`);
+    if (typeof value !== "string" || !check(value.toLowerCase())) throw new Error(`Not a usable value for ${name}: ${value}`);
+  });
+  return JSON.stringify(Object.fromEntries(Object.entries(values).map(([name, value]) => [name, value.toLowerCase()])));
+}
+
 function checkOverlayTheme(value) {
   if (!OVERLAY_THEMES.includes(value)) throw new Error(`Unknown overlay theme: ${value}`);
   return value;
@@ -43,6 +78,7 @@ const EVENT_FIELDS = {
   // Whether race control checks each pilot is seen on their channel before the start.
   checkPads: (value) => (value ? 1 : 0),
   overlayTheme: checkOverlayTheme,
+  overlayThemeValues: checkOverlayThemeValues,
   estimatedLapTimeMs: normalizeEstimatedLapTimeMs,
   scoringLaps: normalizeScoringLaps,
   organiser: trimmedOrNull,
@@ -68,15 +104,20 @@ module.exports = (ctx) => {
     return active?.id || null;
   }
 
+  // The row with its stored JSON read back.
+  const withThemeValues = (event) => event && { ...event, overlayThemeValues: JSON.parse(event.overlayThemeValues) };
+
   function getEvent(id) {
     if (!id) return null;
-    return get(
-      `
-        SELECT id, name, spokenName, organiser, spokenOrganiser, location, spokenLocation, estimatedLapTimeMs, scoringLaps, isActive, checkPads, overlayTheme, createdAt
-        FROM events
-        WHERE id = @id
-      `,
-      { id }
+    return withThemeValues(
+      get(
+        `
+          SELECT id, name, spokenName, organiser, spokenOrganiser, location, spokenLocation, estimatedLapTimeMs, scoringLaps, isActive, checkPads, overlayTheme, overlayThemeValues, createdAt
+          FROM events
+          WHERE id = @id
+        `,
+        { id }
+      )
     );
   }
 
@@ -85,12 +126,12 @@ module.exports = (ctx) => {
   function listEvents() {
     return query(
       `
-        SELECT id, name, spokenName, organiser, spokenOrganiser, location, spokenLocation, estimatedLapTimeMs, scoringLaps, isActive, checkPads, overlayTheme, createdAt,
+        SELECT id, name, spokenName, organiser, spokenOrganiser, location, spokenLocation, estimatedLapTimeMs, scoringLaps, isActive, checkPads, overlayTheme, overlayThemeValues, createdAt,
           COALESCE((SELECT json_array_length(pointsJson) FROM event_tracks WHERE eventId = events.id), 0) AS trackPoints
         FROM events
         ORDER BY isActive DESC, createdAt DESC
       `
-    ).map((event) => ({ ...event, judgingEnabled: ctx.store.eventUsesJudging(event.id) }));
+    ).map((event) => ({ ...withThemeValues(event), judgingEnabled: ctx.store.eventUsesJudging(event.id) }));
   }
 
   const setActiveEvent = transaction((id) => {
@@ -229,9 +270,9 @@ module.exports = (ctx) => {
   const duplicateEvent = transaction((id) => {
     const from = getEvent(id);
     if (!from) throw new Error("Event not found");
-    const { name, organiser, location, spokenName, spokenOrganiser, spokenLocation, estimatedLapTimeMs, scoringLaps, checkPads, overlayTheme } = from;
+    const { name, organiser, location, spokenName, spokenOrganiser, spokenLocation, estimatedLapTimeMs, scoringLaps, checkPads, overlayTheme, overlayThemeValues } = from;
     const copy = createEvent({ name: `${name} (copy)`, organiser, location, spokenName, spokenOrganiser, spokenLocation, estimatedLapTimeMs, scoringLaps });
-    updateEvent(copy.id, { checkPads: Boolean(checkPads), overlayTheme });
+    updateEvent(copy.id, { checkPads: Boolean(checkPads), overlayTheme, overlayThemeValues });
 
     // The session createEvent makes takes the first's place, so the copy's sessions are the
     // original's, in its order.

@@ -55,11 +55,12 @@ function createDatabaseState({ raceStore, judgingQueueState }) {
   }
 
   // The event row's own fields the overlays read. `id` is the key its overlay CSS is stored
-  // under (/media/overlayCss), and `overlayTheme` the built-in theme that CSS is laid over.
+  // under (/media/overlayCss), `overlayTheme` the built-in theme that CSS is laid over, and
+  // `overlayThemeValues` the values picked on the Overlays page, between the two.
   function eventFields(event) {
-    if (!event) return { id: null, name: null, organiser: null, location: null, overlayTheme: "default" };
-    const { id, name, organiser, location, overlayTheme } = event;
-    return { id, name: name || null, organiser: organiser || null, location: location || null, overlayTheme };
+    if (!event) return { id: null, name: null, organiser: null, location: null, overlayTheme: "default", overlayThemeValues: {} };
+    const { id, name, organiser, location, overlayTheme, overlayThemeValues } = event;
+    return { id, name: name || null, organiser: organiser || null, location: location || null, overlayTheme, overlayThemeValues };
   }
 
   // The active event as a store patch.

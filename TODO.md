@@ -137,12 +137,14 @@ Follow-ups to the pre-alpha release on GitHub.
 - **P3** — **The overlay stylesheet: themeable, with three built-in themes.** Reviewed and
   planned in [`docs/plans/overlay-styles.md`](docs/plans/overlay-styles.md): comments, names,
   three kinds of variable, `color-mix()` derivation, theming outside the CSS, then the
-  built-in themes, the style guide and last a theme customiser. Phases 1 to 7 are done: the
-  three themes are chosen in the Edit event dialog, with the event's override CSS on top,
-  each has its own background picture, and the gallery and guide show how to write one.
-  Left in phase 6: the green and light pictures are stand-ins, re-tinted from the default's,
-  for Karl to replace; the demo's event and sponsor logos on cream. Next, phase 8, the theme
-  customiser, which needs designing first. Later: a background picture uploaded per event.
+  built-in themes, the style guide and last a theme customiser. All eight phases are done:
+  the three themes are chosen in the Edit event dialog, an event's picked colours and its
+  override CSS go on top, each theme has its own background picture, and the gallery and
+  guide show how to write one. Left: the green and light pictures are stand-ins, re-tinted
+  from the default's, for Karl to replace. Later: a background picture uploaded per event.
+- **P3** — **Before the push: screenshots of each overlay theme** for the README or the guide.
+  Look then at the demo's event and sponsor logos, drawn for a dark ground, on the light
+  theme's cream.
 
 ## Data model & ingest
 - **P3** — **Fitting a feed's races to slots, and a final's runs** (decided,

@@ -24,7 +24,7 @@
   (`server/services/feedView.js`); the overlays show the race as the feed's race.
 
 ## Core Entities
-- `event`: `{ id, name, organiser, location, judgingEnabled, track, logo, sponsors, hasFormat, overlayTheme }` — from the database, never the feed (see below).
+- `event`: `{ id, name, organiser, location, judgingEnabled, track, logo, sponsors, hasFormat, overlayTheme, overlayThemeValues }` — from the database, never the feed (see below).
 - `pilots`: `[{ id, name, nickname?, code?, headshotId?, display?: { name?, nickname?, code?, headshotId? }, number?, team?, teamName?, teamId?, teamColor?, logoExt?, videoFrequency?, color?, meta? }]`
   - **`name` is the full name,** as on every other list of pilots the feed publishes: a pilot
     matched to our records carries the record's name, nickname and code
@@ -506,7 +506,7 @@
     against published results): total time, average lap (divides by timed laps), best lap
     and the consecutive window all exclude it.
 - `event`: **owned entirely by the database, never by the timing feed.**
-  `{ id, name, organiser, location, judgingEnabled, track, logo, sponsors, hasFormat, overlayTheme }`, built by `eventState()` in
+  `{ id, name, organiser, location, judgingEnabled, track, logo, sponsors, hasFormat, overlayTheme, overlayThemeValues }`, built by `eventState()` in
   `server/services/databaseState.js` from the active event row. `judgingEnabled` is whether any race of the
   event's format is judged: the mode is set per format group, and the race on the feed
   carries its own as `session.judging` (`off`, `advisory` or `judged`; see
@@ -528,6 +528,9 @@
   (`/media/overlayCss?key=<id>`), null with no event. `overlayTheme` is the built-in theme the
   overlays draw in (`default`, `green-and-gold` or `light`), set in the Edit event dialog; the
   overlay CSS goes on top of it ([`overlays.md`](overlays.md), "Styling").
+  `overlayThemeValues` are the theme values picked on the Overlays page, laid over the theme
+  and under the overlay CSS: an object of token name (without `--overlay-`) to a `#rrggbb`
+  colour or a whole-pixel length, `{}` with none.
   The figures deliberately emit **no** `event` block. The frame's `race.className` is the
   race's class, not the event, so publishing it here would
   overwrite the real event name on every frame — it lives on `session.name` instead.
@@ -1323,7 +1326,7 @@ here, so a rule kept here holds for all of them.
   "status": { "state": "connected", "lastUpdateMs": 1732531205123 },
   "clock": { "now": 1732531205123 },
   "capabilities": { "laps": true, "rounds": true, "teams": false, "channels": true, "sectors": false, "judging": false },
-  "event": { "name": "Club Race", "organiser": "Example FPV", "location": "Somewhere", "judgingEnabled": false, "track": null, "logo": null, "sponsors": [], "hasFormat": true, "id": 1, "overlayTheme": "default" },
+  "event": { "name": "Club Race", "organiser": "Example FPV", "location": "Somewhere", "judgingEnabled": false, "track": null, "logo": null, "sponsors": [], "hasFormat": true, "id": 1, "overlayTheme": "default", "overlayThemeValues": {} },
   "pilots": [
     { "id": "p1", "name": "Pilot One", "number": 11, "videoFrequency": 5658, "color": "#ff8800" },
     { "id": "p2", "name": "Pilot Two", "number": 22, "videoFrequency": 5732, "color": "#00aaff" }

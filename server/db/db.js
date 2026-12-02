@@ -2498,6 +2498,14 @@ const MIGRATIONS = [
       db.exec("ALTER TABLE events ADD COLUMN overlayTheme TEXT NOT NULL DEFAULT 'default'");
     },
   },
+  {
+    version: 77,
+    // The theme values an event picks on the Overlays page, laid over its theme: a JSON object
+    // of token to value, checked by raceStore.updateEvent.
+    up(db) {
+      db.exec("ALTER TABLE events ADD COLUMN overlayThemeValues TEXT NOT NULL DEFAULT '{}'");
+    },
+  },
 ];
 
 function resolveDbPath() {

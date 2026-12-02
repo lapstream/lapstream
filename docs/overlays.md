@@ -306,7 +306,7 @@ transparent or pale row there would show the video under the shoulders.
   widget's classes are BEM under its own block. Long names are kept readable with spacing,
   grouping and comments.
 - **Layers** (`styles/overlays.css`), each beating the one before whatever the selectors:
-  tokens, themes, base, resets, primitives, widgets, scenes. All are nested under one `overlays`
+  tokens, themes, customiser, base, resets, primitives, widgets, scenes. All are nested under one `overlays`
   layer, because the admin's Tailwind declares a `base` layer too and same-named layers
   merge. `resets` holds the `*` resets a widget needs to clear inherited type; it sits ahead
   of primitives so a reset can never undo a later decision. Scenes come last because placing
@@ -319,6 +319,14 @@ transparent or pale row there would show the video under the shoulders.
   every layer, the theme's included, without a more specific selector; it must not be wrapped
   in `@layer`, since inside one of ours its rules fall back under that layer's order. With
   none, the theme stands alone.
+- **The theme customiser** (the Overlays page's Branding view, `ThemeValuesPanel.jsx`) sits
+  between the two: the values an event picks reach the overlays as `event.overlayThemeValues`
+  and the canvas writes them into the `overlays.customiser` layer, over the theme and under
+  the overlay CSS. The server takes only the main colours, the keyline width and the radius,
+  as `#rrggbb` or whole pixels, so a value can't carry CSS. The card imports
+  `styles/overlays/theme-tokens.css` (the tokens and the themes, nothing else) to read the
+  theme's own values and check contrast with `lib/overlayContrast.js`, the rules
+  `e2e/themeContrast.spec.js` holds the built-in themes to.
 - **How a widget sizes** is declared in `registry.js` as `size`, and `scenes.css` lists each
   widget under one of four: *fill* (takes its slot and clips; the default, so a growing tower
   can't push its neighbours), *band* (the slot's width, its own height: lower thirds),

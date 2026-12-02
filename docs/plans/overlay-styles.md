@@ -221,5 +221,23 @@ darkened, checked for colour blindness in phase 6.
    scene and photo backdrops from the theme, and opens with the theme tokens as swatches and
    the decoration hooks named. The guide's "Choosing the overlays' look" ends with writing
    a whole theme: each token, the contrast it needs, and the hooks.
-8. **Theme customiser:** a colour picker per theme token on the Overlays page, writing the
-   event's override CSS. Not designed yet; ask before building it.
+8. **Theme customiser.** *Done.* Decided with Karl:
+   - **Its own values, in its own layer.** The picked values are saved on the event
+     (`events.overlayThemeValues`, JSON, token to value), published in the feed's event
+     block, and applied by the canvas in an `overlays.customiser` layer after the themes:
+     theme, then picked values, then the override CSS, which stays unlayered and is never
+     rewritten. Writing into the override file was turned down: it holds hand-written CSS a
+     picker would clobber.
+   - **The main values only:** ground, panel, text, accent, positive, warning, danger, the
+     two race-status states, keyline width and corner radius. Results and pace groups are
+     validated sets and stay the theme's; override CSS can still set them.
+   - **Saved as you pick,** like the Branding view's other cards: the open overlays are the
+     preview, so it is meant for before the event.
+   - The server accepts only those tokens, a colour as `#rrggbb` and a length as whole
+     pixels in a range, so the values are safe to write into a stylesheet.
+   - A card on the Overlays page's Branding view, for the active event: a picker per value
+     starting from the event's theme, a reset for each and for all, and the contrast test's
+     rules checked as you pick (text 4.5:1, marks 3:1), warning rather than refusing. The
+     values stay when the theme changes. The card reads the theme's own values from
+     `tokens.css` and the theme sheets, which it imports; their names are all `--overlay-`,
+     so they don't touch the admin's own tokens.

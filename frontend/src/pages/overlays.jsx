@@ -7,6 +7,7 @@ import AdminLayout from "../../components/AdminLayout";
 import { api } from "@/lib/api";
 import CommentaryPanel from "../../components/overlays/CommentaryPanel";
 import OverlayCssOverride from "../../components/overlays/OverlayCssOverride";
+import ThemeValuesPanel from "../../components/overlays/ThemeValuesPanel";
 import EventLogosPanel from "../../components/overlays/EventLogosPanel";
 import VideoSlotsPanel from "../../components/overlays/VideoSlotsPanel";
 import OverlaysViews from "../../components/overlays/OverlaysViews";
@@ -353,12 +354,15 @@ function GraphicsView() {
   );
 }
 
-// The Branding view: the event's logos, and its overlay CSS override.
+// The Branding view: the event's logos, its theme colours, and its overlay CSS override.
 function BrandingView() {
   return (
     <div className="grid grid-cols-1 items-start gap-x-2 lg:grid-cols-[2fr_1fr]">
       <EventLogosPanel />
-      <OverlayCssOverride />
+      <div>
+        <ThemeValuesPanel />
+        <OverlayCssOverride />
+      </div>
     </div>
   );
 }

@@ -1,13 +1,11 @@
 /* Broadcast overlays: the layer order and the imports, and no rules of their own.
    Why the layers are in this order: docs/overlays.md, "Styling". */
 
-@layer overlays.tokens, overlays.themes, overlays.base, overlays.resets, overlays.primitives,
+@layer overlays.tokens, overlays.themes, overlays.customiser, overlays.base, overlays.resets, overlays.primitives,
   overlays.widgets, overlays.scenes;
 @layer overlays.widgets.components;
 
-@import "./overlays/tokens.css";
-@import "./overlays/themes/green-and-gold.css";
-@import "./overlays/themes/light.css";
+@import "./overlays/theme-tokens.css";
 @import "./overlays/base.css";
 @import "./overlays/primitives.css";
 
