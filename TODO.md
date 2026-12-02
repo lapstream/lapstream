@@ -142,6 +142,12 @@ Follow-ups to the pre-alpha release on GitHub.
   override CSS go on top, each theme has its own background picture, and the gallery and
   guide show how to write one. Left: the green and light pictures are stand-ins, re-tinted
   from the default's, for Karl to replace. Later: a background picture uploaded per event.
+- **P3** — **An event's settings in one place** (an open question, to design before building).
+  The overlay theme is chosen in the Events page's Edit event dialog, but the logos, sponsors,
+  picked colours and override CSS are on the Overlays page's Branding view, and the pads
+  check on Timing: the code's convention is to edit an event setting where it is used
+  (`EditEventDialog.jsx`). Karl's idea: the Events page as the list of events down the right
+  third and the chosen event's settings in the left two-thirds, in tabs or one long page.
 - **P3** — **Before the push: screenshots of each overlay theme** for the README or the guide.
   Look then at the demo's event and sponsor logos, drawn for a dark ground, on the light
   theme's cream.
