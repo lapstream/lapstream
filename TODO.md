@@ -148,6 +148,10 @@ Follow-ups to the pre-alpha release on GitHub.
   check on Timing: the code's convention is to edit an event setting where it is used
   (`EditEventDialog.jsx`). Karl's idea: the Events page as the list of events down the right
   third and the chosen event's settings in the left two-thirds, in tabs or one long page.
+  Fixed: branding stays on the event, not shared or global. An organiser running events for
+  two clubs keeps each club's branding, and duplicating a past event is the quick way to
+  start the next, so the overlap between Events and Overlays comes with it. Karl is
+  thinking it over.
 - **P3** — **Before the push: screenshots of each overlay theme** for the README or the guide.
   Look then at the demo's event and sponsor logos, drawn for a dark ground, on the light
   theme's cream.
