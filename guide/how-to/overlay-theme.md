@@ -48,10 +48,7 @@ Some things to know:
 
 - **Don't wrap the file in `@layer`.** The overlays' own styles are in layers, and plain CSS
   outside them always wins. Inside a layer, your rules can lose to the theme.
-- **The values a theme sets** are listed at the top of `frontend/styles/overlays/tokens.css`,
-  under THEME: the ground, panel and text colours, the accent, the state and result colours,
-  the font, the keyline width and the corner radius. Set ground, panel and text, and the
-  surfaces, borders and dimmer text are worked out from them.
+- **The values you can set** are listed under [Write a whole theme](#write-a-theme), below.
 - **A font of your own:** install it on the computer that runs OBS, then name it in the file:
 
   ```css
@@ -62,3 +59,57 @@ Some things to know:
 
 - **Pilots' channel colours** stay the same in every theme. They follow Betaflight's LED
   colours, so a pilot's colour on screen matches their quad.
+
+## Write a whole theme {#write-a-theme}
+
+A theme of your own is overlay CSS that sets every value below. Upload it as in
+[Change part of a theme](#override); the built-in theme underneath then shows only where your
+file leaves something out.
+
+| Value | What it is |
+| --- | --- |
+| `--overlay-ground` | The colour behind everything |
+| `--overlay-panel` | The surface most graphics draw on |
+| `--overlay-text` | The main text colour |
+| `--overlay-accent` | The show's own colour: the keyline, badges, small labels |
+| `--overlay-positive`, `--overlay-warning`, `--overlay-danger` | A gain or a good state, something needing attention, a penalty or a fault |
+| `--overlay-state-staging`, `--overlay-state-finished` | The race status card's two states with no other meaning |
+| `--overlay-identity-lightness-minimum`, `-maximum` | How light a team's colour may be drawn, from 0 to 1: a floor for a dark theme, a ceiling for a light one |
+| `--overlay-personal-best-background`, `--overlay-record-background`, `--overlay-regular-background` | A personal best, an event record and an ordinary time, each with a `-text` colour drawn on it |
+| `--overlay-pace-group-c1` to `-c8`, `--overlay-pace-group-none` | The pace groups, in this order, and a pilot with no time yet |
+| `--overlay-font` | The typeface |
+| `--overlay-keyline-width` | The keyline around the screen; `0` for none |
+| `--overlay-radius` | The corners of a panel; smaller parts take a fraction of it |
+| `--overlay-scene-image` | The picture behind an overlay page when it shows one, as `url("...")` |
+
+Set ground, panel and text, and the raised surfaces, borders, hairlines, dimmer text and
+shadows are worked out from them, darker or lighter to suit.
+
+Each colour should read on what it's drawn on:
+
+- **Text**, and the accent and state colours, which are also drawn as text: at least 4.5 to 1
+  against the ground and every surface.
+- **A mark read by colour alone**, such as a pace group or a result: at least 3 to 1 against
+  the panel.
+- **Neighbouring pace groups** stay apart for colour-blind viewers. Keep a built-in theme's
+  order and change only lightness, as the light theme does.
+
+To check a theme, open `/overlay/_gallery` in the app: it shows every graphic, and the
+theme's colours as swatches at the top. Your overlay CSS doesn't load there, so look at the
+graphics themselves, on the Overlays page or in OBS, too.
+
+The pilot grid's tiles also leave `.pilot-tile::before` and `::after` free for decoration.
+Green and gold draws its gold corner marks there:
+
+```css
+.overlay-root .pilot-tile::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 24px;
+  height: 24px;
+  background: var(--overlay-accent);
+  clip-path: polygon(0 0, 0 100%, 100% 100%);
+}
+```

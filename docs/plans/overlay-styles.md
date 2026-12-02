@@ -217,7 +217,9 @@ darkened, checked for colour blindness in phase 6.
      the organiser's; the guide says so.
    - Open: the demo's event logo has a white wordmark, unreadable on the light picture, as
      the sponsor logos are.
-7. **Style guide:** the gallery (`/overlay/_gallery`) shows the theme tokens and the
-   decoration hooks; a guide page says how to write a theme.
+7. **Style guide.** *Done.* The gallery (`/overlay/_gallery`) has a theme switch, draws its
+   scene and photo backdrops from the theme, and opens with the theme tokens as swatches and
+   the decoration hooks named. The guide's "Choosing the overlays' look" ends with writing
+   a whole theme: each token, the contrast it needs, and the hooks.
 8. **Theme customiser:** a colour picker per theme token on the Overlays page, writing the
    event's override CSS. Not designed yet; ask before building it.
