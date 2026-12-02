@@ -30,8 +30,8 @@
   --overlay-regular-background:         #2d4a3f;
   --overlay-regular-text:               #f6f2e9;
 
-  /* The default set in its order, with c6 and "none" lightened to clear 3:1 on green. Not yet
-     re-validated for colour blindness. */
+  /* The default set in its order, with c6 and "none" lightened to clear 3:1 on green.
+     Neighbours stay as far apart as the default's under colour blindness. */
   --overlay-pace-group-c1:    #3987e5;
   --overlay-pace-group-c2:    #d95926;
   --overlay-pace-group-c3:    #199e70;

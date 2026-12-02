@@ -66,8 +66,9 @@
 
   /* ----- Pace groups -----------------------------------------------------
      In this fixed order and never cycled. Each clears 3:1 on a panel and neighbouring
-     groups pass the colour-blind test (worst pair ΔE 8.4, protanopia); the ORDER is what
-     makes that true, so re-validate before reordering or extending. */
+     groups stay apart under colour blindness (worst pair ΔE2000 10.2, tritanopia, simulated
+     after Machado 2009); the ORDER is what makes that true, so re-validate before reordering
+     or extending. */
   --overlay-pace-group-c1:    #3987e5;
   --overlay-pace-group-c2:    #d95926;
   --overlay-pace-group-c3:    #199e70;

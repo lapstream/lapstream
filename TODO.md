@@ -141,8 +141,8 @@ Follow-ups to the pre-alpha release on GitHub.
   most of phase 6: the three themes are chosen in the Edit event dialog, with the event's
   override CSS on top, and each theme has its own background picture. Left in phase 6: the
   green and light pictures are stand-ins, re-tinted from the default's, for Karl to replace;
-  the demo's event and sponsor logos on cream; both new themes' pace groups re-validated
-  for colour blindness. Later: a background picture uploaded per event.
+  the demo's event and sponsor logos on cream. Later: a background picture uploaded per
+  event.
 
 ## Data model & ingest
 - **P3** — **Fitting a feed's races to slots, and a final's runs** (decided,

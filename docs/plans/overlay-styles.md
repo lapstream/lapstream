@@ -137,7 +137,7 @@ What building it in phase 4 showed: the accent and state colours are drawn as te
 as fills, so on cream they must be dark enough to read as text. Its accent is plum, not
 marigold, and its green, amber and red are deep; text on them is the cream ground. Its
 colours are in `frontend/styles/overlays/themes/light.css`; its pace groups are the default's hues
-darkened, not yet re-validated for colour blindness.
+darkened, checked for colour blindness in phase 6.
 
 ## Phases
 
@@ -195,7 +195,12 @@ darkened, not yet re-validated for colour blindness.
      theme layer and selected by an attribute on the root. The light theme moves out of
      `server/assets/`, which holds the demo's files. `e2e/themeContrast.spec.js` checks all
      three. Green and gold keeps the default pace groups (c6 and "none" lightened for a green
-     ground), not yet re-validated for colour blindness.
+     ground).
+   - *Done.* Both new themes' pace groups checked for colour blindness against the default:
+     worst neighbouring pair, ΔE2000 under Machado 2009 simulation, 10.2 for the default and
+     green and gold, 10.1 for light (under Viénot 1999: 14.7, 14.7 and 13.0). The 8.4 once
+     recorded for the default couldn't be reproduced by either method, so tokens.css now
+     gives the Machado figure.
    - *Done.* The theme as an event setting: a column on the event, a picker in the Edit
      event dialog, and the overlays reading it from the feed's event block.
    - *Done.* `?theme=` removed, with the code and docs that mention it.
@@ -203,8 +208,7 @@ darkened, not yet re-validated for colour blindness.
      default for now.
    - *Done.* The guide: choosing a theme, and writing override CSS on top of one (no
      `@layer`; a font installed on the OBS machine), in `guide/how-to/overlay-theme.md`.
-   - Open from phase 4: the demo's sponsor logos are drawn for a dark ground; the light
-     theme's pace groups need re-validating for colour blindness.
+   - Open from phase 4: the demo's sponsor logos are drawn for a dark ground.
    - *Done.* Each theme has its own background picture, `--overlay-scene-image`: the title
      block and the boards' headings sit on it with no panel, so the light theme's navy text
      needs a light picture. The green and light ones are the default's photo re-tinted, as

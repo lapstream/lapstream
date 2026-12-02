@@ -31,7 +31,8 @@
   --overlay-regular-background:         #dcd7ca;
   --overlay-regular-text:               #182446;
 
-  /* The default set's hues in the same order, darkened to clear 3:1 on cream. */
+  /* The default set's hues in the same order, darkened to clear 3:1 on cream. Neighbours
+     stay about as far apart as the default's under colour blindness. */
   --overlay-pace-group-c1:    #2f6fbf;
   --overlay-pace-group-c2:    #b84a1c;
   --overlay-pace-group-c3:    #12795a;
