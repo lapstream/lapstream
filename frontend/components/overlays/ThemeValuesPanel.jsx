@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Card, CardHeader, CardTitle, CardContent } from "../ui/card";
 import { Button } from "../ui/button";
+import { HelpTip } from "../ui/help-tip";
 import { useToast } from "../Toast";
 import { api } from "@/lib/api";
 import { OVERLAY_THEMES } from "@/lib/overlayThemes";
@@ -8,19 +9,20 @@ import { CONTRAST_RULES, contrastFailures, contrastLabel, resolveColours } from 
 import "@/styles/overlays/theme-tokens.css";
 
 // The values the customiser offers, as the server accepts them (raceStore/events.js,
-// OVERLAY_THEME_VALUES): a colour, or a length in whole pixels up to `maximum`.
+// OVERLAY_THEME_VALUES): a colour, or a length in whole pixels up to `maximum`. `help` says
+// where each shows, from the overlay stylesheets' use of it.
 const VALUES = [
-  { name: "ground", label: "Ground" },
-  { name: "panel", label: "Panel" },
-  { name: "text", label: "Text" },
-  { name: "accent", label: "Accent" },
-  { name: "positive", label: "Positive" },
-  { name: "warning", label: "Warning" },
-  { name: "danger", label: "Danger" },
-  { name: "state-staging", label: "Staging" },
-  { name: "state-finished", label: "Finished" },
-  { name: "keyline-width", label: "Keyline width", maximum: 12 },
-  { name: "radius", label: "Corner radius", maximum: 24 },
+  { name: "ground", label: "Ground", help: "The colour behind everything: the boards' backgrounds, the borders between pilot tiles, and the text on accent and state badges." },
+  { name: "panel", label: "Panel", help: "The surface most graphics draw on: tables, cards, the tower. Raised rows, borders and dimmer text are mixed from it and the text colour." },
+  { name: "text", label: "Text", help: "The main text on every graphic. Hairlines, borders and the dimmer labels are mixed from it too." },
+  { name: "accent", label: "Accent", help: "The show's own colour: the keyline round the screen, the line-up and race recap badges, the bracket's next race, and record cards." },
+  { name: "positive", label: "Positive", help: "A gain or a good state: places gained, the leader's place badge, a race under way, a healthy live signal, and the session bar in the title block and ticker." },
+  { name: "warning", label: "Warning", help: "Needs attention, not yet wrong: places lost, a penalty still to be applied, a race arming, a late live signal." },
+  { name: "danger", label: "Danger", help: "A penalty or a fault: a penalty applied, a disqualification, a lost live signal, and the tower leader's place." },
+  { name: "state-staging", label: "Staging", help: "The race status card while pilots are staging." },
+  { name: "state-finished", label: "Finished", help: "The race status card once the race has finished." },
+  { name: "keyline-width", label: "Keyline width", maximum: 12, help: "The frame drawn round the whole screen in the accent colour. 0 for none, and the graphics take back its margin." },
+  { name: "radius", label: "Corner radius", maximum: 24, help: "How round the corners of panels and cards are. Chips, bars and swatches take a fraction of it." },
 ];
 
 // The contrast rules without the team colours: those are drawn through `.overlay-identity`,
@@ -34,13 +36,16 @@ const SAVE_DELAY_MS = 400;
 
 // One value's row: its picker (a colour, or a length in pixels up to `maximum`), what it is now,
 // and a reset to the theme's when it has been picked.
-function ValueRow({ name, label, maximum, value, own, onChange, onReset }) {
+function ValueRow({ name, label, help, maximum, value, own, onChange, onReset }) {
   const id = `theme-value-${name}`;
   return (
     <div className="flex h-8 items-center gap-2">
-      <label htmlFor={id} className="w-28 shrink-0 text-muted-foreground">
-        {label}
-      </label>
+      <span className="flex w-32 shrink-0 items-center gap-1">
+        <label htmlFor={id} className="text-muted-foreground">
+          {label}
+        </label>
+        <HelpTip label={`About ${label}`}>{help}</HelpTip>
+      </span>
       {maximum === undefined ? (
         <input
           id={id}
@@ -188,11 +193,12 @@ export default function ThemeValuesPanel() {
               CSS uploaded below still goes on top.
             </p>
             <div className="grid grid-cols-1 gap-y-1.5">
-              {VALUES.map(({ name, label, maximum }) => (
+              {VALUES.map(({ name, label, help, maximum }) => (
                 <ValueRow
                   key={name}
                   name={name}
                   label={label}
+                  help={help}
                   maximum={maximum}
                   value={values[name] ?? themeValues[name]}
                   own={values[name] !== undefined}

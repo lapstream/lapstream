@@ -245,7 +245,12 @@ test("the theme colours card starts from the event's theme, saves a pick, and wa
   await expect(panel.getByText("Contrast passes")).toBeVisible();
 
   // An accent as dark as the panel: drawn as text on it, it can no longer be read.
-  const accent = panel.getByLabel("Accent");
+  // Each value says where it shows.
+  await panel.getByRole("button", { name: "About Accent" }).focus();
+  await expect(page.getByRole("tooltip")).toContainText("keyline");
+  await shoot(page, "overlays-admin/theme-colours-help");
+
+  const accent = panel.getByLabel("Accent", { exact: true });
   const themeAccent = await accent.inputValue();
   await accent.fill("#1a2a24");
   await expect(panel.getByText(/contrast problem/)).toBeVisible();
