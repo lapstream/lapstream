@@ -205,12 +205,13 @@ darkened, not yet re-validated for colour blindness.
      `@layer`; a font installed on the OBS machine), in `guide/how-to/overlay-theme.md`.
    - Open from phase 4: the demo's sponsor logos are drawn for a dark ground; the light
      theme's pace groups need re-validating for colour blindness.
-   - Found building it: the title block and the full-screen boards' headings are drawn
-     straight onto the scene with no panel, in `--overlay-text`, so in the light theme they
-     are navy on dark video. They need a surface of their own, or a text colour that holds
-     on the scene; the guide warns of it meanwhile. And the timing tower's leader row is
-     mixed from `--overlay-danger`, so green and gold's red-orange, kept for what has gone
-     wrong, marks the leader.
+   - *Done.* Each theme has its own background picture, `--overlay-scene-image`: the title
+     block and the boards' headings sit on it with no panel, so the light theme's navy text
+     needs a light picture. The green and light ones are the default's photo re-tinted, as
+     stand-ins until Karl makes his own. Uploading one per event can come later. Over live
+     video (`?bg=0`) that text still takes the theme's colour, which the guide warns of.
+   - Open: the demo's event logo has a white wordmark, unreadable on the light picture, as
+     the sponsor logos are.
 7. **Style guide:** the gallery (`/overlay/_gallery`) shows the theme tokens and the
    decoration hooks; a guide page says how to write a theme.
 8. **Theme customiser:** a colour picker per theme token on the Overlays page, writing the

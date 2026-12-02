@@ -37,7 +37,6 @@ export default function SoloOverlay() {
         // On unless asked not to: testing and screenshots happen far more than a live show,
         // and against the photo they look like the OBS scene. A live source sets `?bg=0`.
         bg={getBoolParam(params, "bg", true)}
-        bgUrl="/img/bg.jpg"
         live={getBoolParam(params, "live", true)}
         // Defaults to what the widget declares in the registry, which is where "this
         // graphic is keyed over something" has always been recorded -- the gallery

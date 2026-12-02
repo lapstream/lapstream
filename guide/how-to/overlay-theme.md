@@ -23,8 +23,9 @@ If the event is active, overlays already open in OBS change straight away.
 
 ::: warning The light theme and dark video
 The event's name at the top left and the headings of the full-screen boards are drawn straight
-onto the scene, with no panel behind them. In the light theme they are navy, so over dark
-video or a dark photo they are hard to read.
+onto the scene, with no panel behind them. Each theme's background picture is in tones its text
+reads on, but over live video the light theme's navy text is hard to read wherever the footage
+behind it is dark.
 :::
 
 ## Change part of a theme {#override}

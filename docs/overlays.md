@@ -24,7 +24,9 @@ hand. Overlays only select and format fields; every value is calculated on the s
 - **Every overlay page draws the background photo unless the URL says `?bg=0`.** Testing and
   screenshots happen far more than a live show, and the photo makes them look like the OBS
   scene and keeps text readable. A source keyed over live video needs `?bg=0`: the Overlays
-  page's "Show background image" box, unticked.
+  page's "Show background image" box, unticked. The photo is the theme's
+  `--overlay-scene-image`, in its own tones (`public/img/bg-<theme>.jpg`, `bg.jpg` for the
+  default), since the title block and the boards' headings sit on it with no panel.
 - **Every overlay draws in the active event's theme**, with the event's overlay CSS on top
   ("Styling", below). Neither is in the URL: both belong to the event, not the scene.
 - **A pilot's name follows one setting per overlay:** `?pilotname=` (`?name=` on the lineup

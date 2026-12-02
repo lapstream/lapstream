@@ -29,7 +29,6 @@ export default function PilotGridScene({ className, tiles, grid, maxPilots, chil
     <RaceDataProvider>
       <OverlayCanvas
         bg={getBoolParam(params, "bg", true)}
-        bgUrl="/img/bg.jpg"
         live={getBoolParam(params, "live", true)}
         // OBS lays these scenes over a background image and the video feeds, cropped to
         // the tiles. The tiles stay solid; the strip and the record cards read through to

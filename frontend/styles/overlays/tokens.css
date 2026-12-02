@@ -78,6 +78,11 @@
   --overlay-pace-group-c8:    #e66767;
   --overlay-pace-group-none:  #64748b;    /* no time yet: not a place on the pace axis */
 
+  /* ----- Scene ------------------------------------------------------------
+     The picture behind a page drawn with its background (`?bg=1`, the default): a stand-in
+     for the video, in the theme's own tones so its text reads on it. */
+  --overlay-scene-image:      url("/img/bg.jpg");
+
   /* ----- Type, keyline and corners ---------------------------------------- */
   --overlay-font: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
     sans-serif;

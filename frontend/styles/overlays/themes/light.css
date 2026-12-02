@@ -42,6 +42,8 @@
   --overlay-pace-group-c8:    #bb4040;
   --overlay-pace-group-none:  #6b7280;
 
+  --overlay-scene-image:      url("/img/bg-light.jpg");
+
   --overlay-keyline-width:    0;
   --overlay-radius:           10px;
 }

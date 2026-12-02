@@ -54,7 +54,6 @@ export default function QuadOverlay() {
       <OverlayCanvas
         // On unless asked not to, as on every overlay page: see solo.jsx.
         bg={getBoolParam(params, "bg", true)}
-        bgUrl="/img/bg.jpg"
         live={getBoolParam(params, "live", true)}
         frame={false}
         className="overlay-root--quad"

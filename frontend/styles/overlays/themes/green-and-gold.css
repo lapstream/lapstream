@@ -42,6 +42,8 @@
   --overlay-pace-group-c8:    #e66767;
   --overlay-pace-group-none:  #7b8794;
 
+  --overlay-scene-image:      url("/img/bg-green-and-gold.jpg");
+
   --overlay-keyline-width:    3px;
   --overlay-radius:           3px;
 }

@@ -39,7 +39,6 @@ function useOverrideStylesheet(mediaBase, eventId) {
 // the same scenes drive standalone boards around the site.
 export default function OverlayCanvas({
   bg = false,
-  bgUrl = null,
   live = true,
   composite = false,
   // The show's chrome -- keyline, brand marks, sponsor row. On by default: every scene
@@ -61,14 +60,10 @@ export default function OverlayCanvas({
 
   const hasData = Boolean(data?.normalized);
   const showChrome = frame && getBoolParam(getSearchParams(), "chrome", true);
-  const background =
-    bg && bgUrl
-      ? {
-          backgroundImage: `url(${bgUrl})`,
-          backgroundSize: "cover",
-          backgroundPosition: "center",
-        }
-      : { backgroundColor: bg ? "var(--overlay-surface-1)" : "transparent" };
+  // The theme's picture, so each theme can bring one its colours read on.
+  const background = bg
+    ? { backgroundImage: "var(--overlay-scene-image)", backgroundSize: "cover", backgroundPosition: "center" }
+    : { backgroundColor: "transparent" };
 
   // What the title block takes out of the top-left, so a scene can keep clear of it. A
   // fixed width rather than a measured one: the block holds an event name, which is the

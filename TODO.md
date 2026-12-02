@@ -139,10 +139,10 @@ Follow-ups to the pre-alpha release on GitHub.
   three kinds of variable, `color-mix()` derivation, theming outside the CSS, then the
   built-in themes, the style guide and last a theme customiser. Phases 1 to 5 are done, and
   most of phase 6: the three themes are chosen in the Edit event dialog, with the event's
-  override CSS on top. Left in phase 6: the light theme's text drawn straight on the scene
-  (the title block, the boards' headings) is navy on dark video; the tower's leader row
-  takes the danger colour; the demo's sponsor logos on cream; both new themes' pace groups
-  re-validated for colour blindness.
+  override CSS on top, and each theme has its own background picture. Left in phase 6: the
+  green and light pictures are stand-ins, re-tinted from the default's, for Karl to replace;
+  the demo's event and sponsor logos on cream; both new themes' pace groups re-validated
+  for colour blindness. Later: a background picture uploaded per event.
 
 ## Data model & ingest
 - **P3** — **Fitting a feed's races to slots, and a final's runs** (decided,
