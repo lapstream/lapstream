@@ -2440,7 +2440,7 @@ const MIGRATIONS = [
     version: 73,
     // An event's logo, drawn in the overlays' title block and in a pilot grid's empty cells, and
     // its sponsors, the row along the overlays' foot in `position` order (per event,
-    // uploaded on the Events page's Logos view, in place of files fixed in the code). Each image is a PNG
+    // uploaded on the Events page's Images view, in place of files fixed in the code). Each image is a PNG
     // beside the database (event-logos/<eventId>.png, sponsor-logos/<id>.png); its natural size is
     // read from the file when it is stored, so a layout sized from it can't drift from the image.
     up(db) {
@@ -2500,7 +2500,7 @@ const MIGRATIONS = [
   },
   {
     version: 77,
-    // The theme values an event picks on its Theme view, laid over its theme: a JSON object
+    // The theme values an event picks on its Colours view, laid over its theme: a JSON object
     // of token to value, checked by raceStore.updateEvent.
     up(db) {
       db.exec("ALTER TABLE events ADD COLUMN overlayThemeValues TEXT NOT NULL DEFAULT '{}'");

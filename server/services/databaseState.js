@@ -56,7 +56,7 @@ function createDatabaseState({ raceStore, judgingQueueState }) {
 
   // The event row's own fields the overlays read. `id` is the key its overlay CSS is stored
   // under (/media/overlayCss), `overlayTheme` the built-in theme that CSS is laid over, and
-  // `overlayThemeValues` the values picked on its Theme view, between the two.
+  // `overlayThemeValues` the values picked on its Colours view, between the two.
   function eventFields(event) {
     if (!event) return { id: null, name: null, organiser: null, location: null, overlayTheme: "default", overlayThemeValues: {} };
     const { id, name, organiser, location, overlayTheme, overlayThemeValues } = event;
@@ -70,8 +70,8 @@ function createDatabaseState({ raceStore, judgingQueueState }) {
   // Organiser and location are branding for the pilot grid's title block and are edited on
   // the Events admin screen; both are null until someone fills them in. `track` is the traced
   // track map with its sector timers, null until it has the three points a loop needs. `logo`
-  // (null with none) and `sponsors` are the images the overlays draw, uploaded on the Overlays
-  // page (routes/branding.js), each as { src, alt, w, h }: `src` a path under the server's
+  // (null with none) and `sponsors` are the images the overlays draw, uploaded on the event's
+  // Images view (routes/branding.js), each as { src, alt, w, h }: `src` a path under the server's
   // /media, versioned so a replaced image loads afresh, and `w` and `h` its natural size, read
   // from the file, so a layout can be sized before the images arrive.
   function eventState(event) {

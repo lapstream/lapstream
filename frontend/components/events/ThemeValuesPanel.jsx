@@ -162,7 +162,7 @@ function ContrastSummary({ failures, onResetAll }) {
   );
 }
 
-// The event's overlay theme and the values it picks over it, the Events page's Theme view:
+// The event's overlay theme and the values it picks over it, the Events page's Colours view:
 // the theme, then each value as a picker starting from it, laid over the theme for every overlay
 // (the event's overlay CSS still goes on top). Contrast is checked as you pick against the
 // overlays' rules, as a warning: the picks are the organiser's to make.

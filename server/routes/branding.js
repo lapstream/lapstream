@@ -6,8 +6,9 @@ const express = require("express");
 const { decodeImageData, pngSize, removeImages, copyImage } = require("./imageFiles");
 const { byId } = require("./shared");
 
-// An event's logo and sponsors for the overlays (raceStore/branding.js), edited on the Overlays
-// page. Each image is a PNG the page has already scaled down (frontend/components/overlays/logoImage.js); its
+// An event's logo and sponsors for the overlays (raceStore/branding.js), edited on the Events
+// page's Images view. Each image is a PNG the page has already scaled down
+// (frontend/components/events/eventImages.js); its
 // natural size is read from the file here, so the overlays' layout always matches it. The active
 // event's are on the feed as `event.logo` and `event.sponsors`, so a change to them republishes
 // the event. Admin only: no line in access.js, except the images under /media, which OBS reads.
@@ -38,7 +39,7 @@ module.exports = function createBrandingRouter(deps) {
     return sponsor;
   };
 
-  // The event's logo and sponsors, as the Events page's Logos view edits them.
+  // The event's logo and sponsors, as the Events page's Images view edits them.
   router.get(
     "/api/events/:id/branding",
     byId("event", (id) => {

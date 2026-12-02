@@ -1,5 +1,5 @@
 // The Events page: the chosen event and the list of events down the right, and the event's views
-// on the left (Details, Logos, Theme, Overlay CSS, Track map: the last in trackEditor.spec.js). Every write is answered in the
+// on the left (Details, Images, Colours, Overlay CSS, Track map: the last in trackEditor.spec.js). Every write is answered in the
 // test, never sent.
 const { test, expect } = require("@playwright/test");
 const { signInAsAdmin } = require("./fixtures/signInAsAdmin");
@@ -26,13 +26,13 @@ test("the bare address opens the active event, and choosing another in the list 
   await expect(page.getByRole("heading", { name: "BDRA Champs" })).toBeVisible();
   await expect(page.getByLabel("Event name")).toHaveValue("BDRA Champs");
 
-  await page.getByRole("navigation", { name: "Event settings" }).getByRole("link", { name: "Theme" }).click();
-  await expect(page).toHaveURL(/\/events\/1\/theme$/);
+  await page.getByRole("navigation", { name: "Event settings" }).getByRole("link", { name: "Colours" }).click();
+  await expect(page).toHaveURL(/\/events\/1\/colours$/);
   await page.getByRole("navigation", { name: "Events" }).getByRole("link", { name: /Spring Cup/ }).click();
-  await expect(page).toHaveURL(/\/events\/2\/theme$/);
+  await expect(page).toHaveURL(/\/events\/2\/colours$/);
   await expect(page.getByRole("heading", { name: "Spring Cup" })).toBeVisible();
   await expect(page.getByText("until you make it active")).toBeVisible();
-  await shoot(page, "events/theme-not-active");
+  await shoot(page, "events/colours-not-active");
 
   await page.goto("/events/2/nonsense");
   await expect(page).toHaveURL(/\/events\/2$/);
@@ -101,9 +101,9 @@ test("the overlay CSS override saves an uploaded file on the event", async ({ pa
   expect(errors).toEqual([]);
 });
 
-// The Theme view: the event's theme, the values starting from it, a pick saved as the event's
+// The Colours view: the event's theme, the values starting from it, a pick saved as the event's
 // own, a warning when a pick fails the contrast rules, a reset to the theme, and a new theme.
-test("the Theme view starts from the event's theme, saves a pick, warns of poor contrast, and changes theme", async ({ page }) => {
+test("the Colours view starts from the event's theme, saves a pick, warns of poor contrast, and changes theme", async ({ page }) => {
   const errors = trackConsoleErrors(page);
   await serveEvents(page, [CLUB_NIGHT]);
   const puts = [];
@@ -111,7 +111,7 @@ test("the Theme view starts from the event's theme, saves a pick, warns of poor 
     puts.push(route.request().postDataJSON());
     await route.fulfill({ json: { data: CLUB_NIGHT, error: null } });
   });
-  await page.goto("/events/9/theme");
+  await page.goto("/events/9/colours");
 
   const panel = viewPanel(page);
   await expect(panel.getByLabel("Theme")).toHaveValue("green-and-gold", { timeout: 15_000 });
@@ -120,14 +120,14 @@ test("the Theme view starts from the event's theme, saves a pick, warns of poor 
   // Each value says where it shows.
   await panel.getByRole("button", { name: "About Accent" }).focus();
   await expect(page.getByRole("tooltip")).toContainText("keyline");
-  await shoot(page, "events/theme-help");
+  await shoot(page, "events/colours-help");
 
   // An accent as dark as the panel: drawn as text on it, it can no longer be read.
   const accent = panel.getByLabel("Accent", { exact: true });
   const themeAccent = await accent.inputValue();
   await accent.fill("#1a2a24");
   await expect(panel.getByText(/contrast problem/)).toBeVisible();
-  await shoot(page, "events/theme");
+  await shoot(page, "events/colours");
   await expect.poll(() => puts.at(-1)).toEqual({ overlayThemeValues: { accent: "#1a2a24" } });
 
   await panel.getByRole("button", { name: "Reset all to the theme" }).click();
@@ -145,7 +145,7 @@ test("the Theme view starts from the event's theme, saves a pick, warns of poor 
 // The event's logo and sponsors: each chosen image is scaled down in the browser and sent as a
 // PNG, a sponsor is named from its file, and dragging one by its grip, or its grip's arrow keys,
 // sends the new order.
-test("the Logos view scales a chosen logo down to a PNG, names a sponsor from its file, and reorders", async ({ page }) => {
+test("the Images view scales a chosen logo down to a PNG, names a sponsor from its file, and reorders", async ({ page }) => {
   const errors = trackConsoleErrors(page);
   await serveEvents(page, [CLUB_NIGHT]);
   const stamp = "2026-11-24T20:00:00.000Z";
@@ -166,7 +166,7 @@ test("the Logos view scales a chosen logo down to a PNG, names a sponsor from it
   });
   const demo = require("node:path").resolve(__dirname, "../server/assets/demo-logos");
   await page.route(/\/media\/(eventLogo|sponsorLogo)\?/, (route) => route.fulfill({ contentType: "image/png", path: `${demo}/northwind-props.png` }));
-  await page.goto("/events/9/logos");
+  await page.goto("/events/9/images");
 
   const panel = viewPanel(page);
   await expect(panel.getByLabel("Name of Alpha")).toHaveValue("Alpha", { timeout: 15_000 });
@@ -193,7 +193,7 @@ test("the Logos view scales a chosen logo down to a PNG, names a sponsor from it
   await page.mouse.down();
   await page.mouse.move(target.x, target.y + target.height / 2, { steps: 8 });
   await expect(panel.locator("li[aria-hidden=true]")).toHaveCount(1);
-  await shoot(page, "events/logos-dragging", { clip: await panel.boundingBox() });
+  await shoot(page, "events/images-dragging", { clip: await panel.boundingBox() });
   await page.mouse.up();
   await expect.poll(() => sent.length).toBe(3);
   expect(sent[2]).toEqual({ method: "PUT", path: "/api/events/9/sponsors/order", body: { ids: [2, 1] } });
@@ -203,6 +203,6 @@ test("the Logos view scales a chosen logo down to a PNG, names a sponsor from it
   await panel.getByRole("button", { name: /^Move Alpha/ }).press("ArrowRight");
   await expect.poll(() => sent.length).toBe(4);
   expect(sent[3]).toEqual({ method: "PUT", path: "/api/events/9/sponsors/order", body: { ids: [2, 1] } });
-  await shoot(page, "events/logos", { clip: await panel.boundingBox() });
+  await shoot(page, "events/images", { clip: await panel.boundingBox() });
   expect(errors).toEqual([]);
 });

@@ -1,5 +1,5 @@
 // Sizing the event's logo and its sponsors' logos on the overlays. The logos themselves are the
-// active event's, uploaded on its Logos view and on the feed as `event.logo` and
+// active event's, uploaded on its Images view and on the feed as `event.logo` and
 // `event.sponsors`, each `{ src, alt, w, h }` with its natural size read from the file by the
 // server, so a layout can be sized before the images load: a row that sized itself as they
 // arrived would visibly reflow on air.

@@ -17,7 +17,7 @@ The overlays need OBS 31 or later.
 ## Choose a theme {#theme}
 
 1. Click **Events** in the top bar and choose the event in the list.
-2. Click **Theme**.
+2. Click **Colours**.
 3. Choose a **Theme**. It saves straight away.
 
 If the event is active, overlays already open in OBS change straight away; if not, they change
@@ -29,7 +29,7 @@ text reads on: a dark one for the two dark themes, a light one for Light.
 
 ## Pick the event's colours {#colours}
 
-1. On the event's **Theme**, pick a colour for any of the ground,
+1. On the event's **Colours**, pick a colour for any of the ground,
    panel, text, accent and state colours, or set the keyline width or the corner radius.
    The **i** beside each says where it shows.
 

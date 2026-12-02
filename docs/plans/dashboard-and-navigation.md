@@ -216,8 +216,9 @@ its top, each at an address of its own:
 
 - **Details** (`/events/<id>`): name, organiser, location, how the voice says them, and the laps
   counted. Saved with its button, since a half-typed name would otherwise reach the overlays.
-- **Logos** (`/events/<id>/logos`), **Theme** (`/theme`: the theme and its picked colours) and
-  **Overlay CSS** (`/overlay-css`): the event's branding, each saved as it changes.
+- **Images** (`/events/<id>/images`: logo and sponsors), **Colours** (`/colours`: the theme
+  and its picked colours) and **Overlay CSS** (`/overlay-css`): the event's branding, each
+  saved as it changes.
 - **Track map** (`/events/<id>/track`): the tracing and the estimated lap time, at the address
   the separate Track map page had.
 

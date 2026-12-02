@@ -54,7 +54,7 @@ export function SessionTitle({ session, event, className = "" }) {
 
   return (
     <div className={`${className} session-title`.trim()}>
-      {/* The event's logo (`event.logo`, uploaded on its Logos view), part of the title
+      {/* The event's logo (`event.logo`, uploaded on its Images view), part of the title
           rather than a graphic pinned to a corner of its own: logo, organiser, event and
           session as one block. Drawn to the same height as the accent bar beside it so the two
           share a top and a bottom edge, which is what makes this read as one block rather than

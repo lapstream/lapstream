@@ -1,3 +1,5 @@
+// Preparing an event's images for upload, in the browser.
+
 // The longest side a logo is kept at. The largest an overlay draws one is the event logo in a
 // pilot grid's empty cell, about 300px on the 1920x1080 canvas, so this leaves room to spare.
 const MAX_SIDE = 800;

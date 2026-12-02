@@ -15,7 +15,7 @@ import { SessionTitle } from "./SessionTitleWidget";
 // measure against, and the backgrounds go back to being photographs.
 //
 // The keyline is the same on every frame of the broadcast. The title block and the sponsor row
-// read the feed (the active event's logo and sponsors, uploaded on its Logos view), which is
+// read the feed (the active event's logo and sponsors, uploaded on its Images view), which is
 // the point of them being here: they have to say the same thing in the same place on every
 // scene, and a scene that had to place them for itself is a scene that could place them
 // differently.

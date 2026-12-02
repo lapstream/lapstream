@@ -5,7 +5,7 @@ import { inputClass } from "../ui/input";
 import { moveItem, useSortable } from "../ui/sortable";
 import { api } from "@/lib/api";
 import { serverOrigin } from "@/lib/serverOrigin";
-import { logoToPng, nameFromFile } from "./logoImage";
+import { logoToPng, nameFromFile } from "./eventImages";
 
 const imageUrl = (kind, id, updatedAt) => `${serverOrigin()}/media/${kind}?id=${id}&v=${encodeURIComponent(updatedAt)}`;
 
@@ -205,11 +205,11 @@ function SponsorsSection({ event, sponsors, busy, act }) {
   );
 }
 
-// The event's logo and sponsors, the Events page's Logos view. The logo is drawn in every
+// The event's logo and sponsors, the Events page's Images view. The logo is drawn in every
 // scene's title block and in a pilot grid's empty cells; the sponsors are the row along the foot
 // of the scenes that carry it, in this order. Each change saves straight away. A chosen image is
-// scaled down in the browser and sent as a PNG (logoImage.js).
-export default function EventLogosPanel({ event, toast }) {
+// scaled down in the browser and sent as a PNG (eventImages.js).
+export default function EventImagesPanel({ event, toast }) {
   const [branding, setBranding] = useState(null);
   const [busy, setBusy] = useState(false);
 
