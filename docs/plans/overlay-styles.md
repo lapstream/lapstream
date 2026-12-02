@@ -199,11 +199,18 @@ darkened, not yet re-validated for colour blindness.
    - *Done.* The theme as an event setting: a column on the event, a picker in the Edit
      event dialog, and the overlays reading it from the feed's event block.
    - *Done.* `?theme=` removed, with the code and docs that mention it.
-   - The demo event sets a theme and can be switched to any of the three.
-   - The guide: choosing a theme, and writing override CSS on top of one (no `@layer`; a
-     font installed on the OBS machine).
+   - The demo event sets a theme and can be switched to any of the three. It is left on the
+     default for now.
+   - *Done.* The guide: choosing a theme, and writing override CSS on top of one (no
+     `@layer`; a font installed on the OBS machine), in `guide/how-to/overlay-theme.md`.
    - Open from phase 4: the demo's sponsor logos are drawn for a dark ground; the light
      theme's pace groups need re-validating for colour blindness.
+   - Found building it: the title block and the full-screen boards' headings are drawn
+     straight onto the scene with no panel, in `--overlay-text`, so in the light theme they
+     are navy on dark video. They need a surface of their own, or a text colour that holds
+     on the scene; the guide warns of it meanwhile. And the timing tower's leader row is
+     mixed from `--overlay-danger`, so green and gold's red-orange, kept for what has gone
+     wrong, marks the leader.
 7. **Style guide:** the gallery (`/overlay/_gallery`) shows the theme tokens and the
    decoration hooks; a guide page says how to write a theme.
 8. **Theme customiser:** a colour picker per theme token on the Overlays page, writing the

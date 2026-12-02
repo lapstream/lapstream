@@ -1,7 +1,7 @@
 # How-to guides
 
-::: info Not written yet
-Each guide will cover one job, for someone who already knows what they want to do.
+::: info Most not written yet
+Each guide covers one job, for someone who already knows what they want to do. The ones linked below are written.
 :::
 
 ## Formats
@@ -22,6 +22,10 @@ One guide per built-in format, starting from its preset and saying why each node
 - Taking races from another timing system
 - Fixing a lap after a race
 - Recovering after a restart
+
+## Overlays
+
+- [Choosing the overlays' look](overlay-theme): a theme for the event, and overlay CSS on top
 
 ## By role
 

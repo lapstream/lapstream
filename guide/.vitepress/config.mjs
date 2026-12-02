@@ -69,7 +69,10 @@ export default defineConfig({
       },
       {
         text: 'How-to guides',
-        items: [{ text: 'All how-to guides', link: '/how-to/' }],
+        items: [
+          { text: 'All how-to guides', link: '/how-to/' },
+          { text: "Choosing the overlays' look", link: '/how-to/overlay-theme' },
+        ],
       },
       {
         text: 'Reference',
