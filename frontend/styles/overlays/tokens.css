@@ -1,7 +1,8 @@
 /* The overlays' design tokens, in two tiers:
 
      THEME     What a theme sets: the colours, the font, the keyline, the corner radius. A
-               per-event sheet sets these on `.overlay-root`, and nothing else.
+               built-in theme (themes/) or an event's overlay CSS sets these on
+               `.overlay-root`.
      DERIVED   Built from the theme with color-mix(), or the same for every theme. A theme
                leaves these alone.
 

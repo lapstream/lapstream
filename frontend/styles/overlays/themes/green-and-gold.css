@@ -1,0 +1,73 @@
+/* Green and gold: a racing car's livery, a very dark racing green body, carbon black, champagne
+   gold decals in angular facets, and a single red-orange point for what has gone wrong.
+   Small radii and hard angles.
+
+   A theme sets the theme tokens (tokens.css, THEME), and may draw on the decoration hooks;
+   this one puts a gold facet in each pilot tile's free corner. Every colour here is checked by
+   e2e/themeContrast.spec.js: text 4.5:1 on every surface, marks 3:1 on a panel. */
+
+@layer overlays.themes {
+
+.overlay-root[data-overlay-theme="green-and-gold"] {
+  --overlay-ground:           #0d1613;    /* near-black green */
+  --overlay-panel:            #142620;    /* racing green */
+  --overlay-text:             #f6f2e9;    /* warm off-white */
+
+  --overlay-accent:           #d6bc8a;    /* champagne gold: the keyline, badges, eyebrows */
+  --overlay-positive:         #36b371;
+  --overlay-warning:          #f0b84a;
+  --overlay-danger:           #ff8a63;    /* the livery's one red-orange point */
+  --overlay-state-staging:    #a9cbbd;    /* pale sage */
+  --overlay-state-finished:   #92b8de;
+
+  --overlay-identity-lightness-minimum:  0.7;
+  --overlay-identity-lightness-maximum:  1;
+
+  --overlay-personal-best-background:   #37c464;
+  --overlay-personal-best-text:         #000000;
+  --overlay-record-background:          #b277e6;
+  --overlay-record-text:                #000000;
+  --overlay-regular-background:         #2d4a3f;
+  --overlay-regular-text:               #f6f2e9;
+
+  /* The default set in its order, with c6 and "none" lightened to clear 3:1 on green. Not yet
+     re-validated for colour blindness. */
+  --overlay-pace-group-c1:    #3987e5;
+  --overlay-pace-group-c2:    #d95926;
+  --overlay-pace-group-c3:    #199e70;
+  --overlay-pace-group-c4:    #c98500;
+  --overlay-pace-group-c5:    #d55181;
+  --overlay-pace-group-c6:    #3aa845;
+  --overlay-pace-group-c7:    #9085e9;
+  --overlay-pace-group-c8:    #e66767;
+  --overlay-pace-group-none:  #7b8794;
+
+  --overlay-keyline-width:    3px;
+  --overlay-radius:           3px;
+}
+
+/* The decals: a solid gold facet in the tile's lower left, the one corner the tile's graphics
+   leave to the video, with a fainter, larger one behind it. */
+.overlay-root[data-overlay-theme="green-and-gold"] .pilot-tile::before,
+.overlay-root[data-overlay-theme="green-and-gold"] .pilot-tile::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  pointer-events: none;
+  clip-path: polygon(0 0, 0 100%, 100% 100%);
+}
+
+.overlay-root[data-overlay-theme="green-and-gold"] .pilot-tile::before {
+  width: 44px;
+  height: 44px;
+  background: color-mix(in oklab, var(--overlay-accent) 35%, transparent);
+}
+
+.overlay-root[data-overlay-theme="green-and-gold"] .pilot-tile::after {
+  width: 24px;
+  height: 24px;
+  background: var(--overlay-accent);
+}
+
+}

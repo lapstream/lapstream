@@ -276,11 +276,16 @@ transparent or pale row there would show the video under the shoulders.
   hairlines, scrims and outlines the text at an alpha; muted and dim text the text mixed
   into the panel; shadows the ground darkened. So a theme that sets ground, panel and text
   gets a consistent set of everything else.
-- **Themes.** A built-in theme sets theme tokens, and nothing else, on
+- **Themes.** A built-in theme sets theme tokens on
   `.overlay-root[data-overlay-theme="<key>"]`, in `styles/overlays/themes/<key>.css`, inside
-  the `overlays.themes` layer. The default is `tokens.css` alone. `e2e/themeContrast.spec.js`
-  checks every one: text 4.5:1 on every surface and fill, and a mark whose colour is the
-  message (a state, a result, a pace group) 3:1 on a panel.
+  the `overlays.themes` layer: `green-and-gold` and `light`, with the default `tokens.css`
+  alone. Its key is listed in `raceStore/events.js` and the Edit event dialog too.
+  `e2e/themeContrast.spec.js` checks every one: text 4.5:1 on every surface and fill, and a
+  mark whose colour is the message (a state, a result, a pace group) 3:1 on a panel.
+- **Decoration hooks.** `.pilot-tile::before` and `::after` are left free for a theme to
+  draw on, outside the markup so no tidy of the tile can remove them. Green and gold puts
+  its gold facets there, in the tile's lower left, the one corner its graphics leave to
+  the video.
 - **Text on a coloured fill.** The accent and the state colours are drawn as text as well
   as fills, so they must read on the ground; text drawn on them is
   `--overlay-text-inverse`, the ground colour, which then reads on them in either kind of

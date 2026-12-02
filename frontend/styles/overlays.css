@@ -6,6 +6,7 @@
 @layer overlays.widgets.components;
 
 @import "./overlays/tokens.css";
+@import "./overlays/themes/green-and-gold.css";
 @import "./overlays/themes/light.css";
 @import "./overlays/base.css";
 @import "./overlays/primitives.css";

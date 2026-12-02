@@ -191,13 +191,14 @@ darkened, not yet re-validated for colour blindness.
      own colours: the admin's tracing page draws it without the overlays' stylesheet, and a
      light line inside a dark edge reads on cream as on navy.
 6. **The built-in themes, chosen per event** (see "Decided"):
-   - The green-and-gold and light sheets bundled with the overlay CSS, each in a theme layer
-     and selected by an attribute on the root. The light theme moves out of
+   - *Done.* The green-and-gold and light sheets bundled with the overlay CSS, each in a
+     theme layer and selected by an attribute on the root. The light theme moves out of
      `server/assets/`, which holds the demo's files. `e2e/themeContrast.spec.js` checks all
-     three.
-   - The theme as an event setting: a column on the event, a picker on the Events page, and
-     the overlays reading it with the active event.
-   - `?theme=` removed, with the code and docs that mention it.
+     three. Green and gold keeps the default pace groups (c6 and "none" lightened for a green
+     ground), not yet re-validated for colour blindness.
+   - *Done.* The theme as an event setting: a column on the event, a picker in the Edit
+     event dialog, and the overlays reading it from the feed's event block.
+   - *Done.* `?theme=` removed, with the code and docs that mention it.
    - The demo event sets a theme and can be switched to any of the three.
    - The guide: choosing a theme, and writing override CSS on top of one (no `@layer`; a
      font installed on the OBS machine).
