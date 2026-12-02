@@ -10,7 +10,7 @@
 // an image baseline would fail for reasons that have nothing to do with the layout. Each
 // test also writes a PNG so the scene can be looked at.
 const { test, expect } = require("@playwright/test");
-const { openOnFrame, openOverlay } = require("./fixtures/openOverlay");
+const { liveFeedInDefaultTheme, openOnFrame, openOverlay } = require("./fixtures/openOverlay");
 const { shoot } = require("./fixtures/shoot");
 
 // The canvas, and the two tile blocks it is divided into. These are the numbers in
@@ -50,6 +50,7 @@ const box = (page, selector) => page.locator(selector).first().boundingBox();
 test.describe("six-pilot grid scene", () => {
   test("tiles fill the canvas width and leave a band along the foot", async ({ page }) => {
     const errors = trackConsoleErrors(page);
+    await liveFeedInDefaultTheme(page);
     await openOverlay(page, "/overlay/pilot-grid-6", ".pilot-tile");
     await shoot(page, "pilot-grid-6");
 
@@ -107,6 +108,7 @@ test.describe("six-pilot grid scene", () => {
 test.describe("four-pilot grid scene", () => {
   test("tiles reach the strip, and the rail starts where they stop", async ({ page }) => {
     const errors = trackConsoleErrors(page);
+    await liveFeedInDefaultTheme(page);
     await openOverlay(page, "/overlay/pilot-grid-4", ".pilot-tile");
     await shoot(page, "pilot-grid-4");
 
@@ -146,6 +148,7 @@ test.describe("four-pilot grid scene", () => {
 
   test("nothing in the header band runs under the title block", async ({ page }) => {
     const errors = trackConsoleErrors(page);
+    await liveFeedInDefaultTheme(page);
     await openOverlay(page, "/overlay/pilot-grid-4", ".timing-tower__row");
 
     // The status card and the tower used to share the right-hand column exactly, and this
@@ -189,6 +192,7 @@ test.describe("four-pilot grid scene", () => {
     // which is exactly what the frame is there to prevent.
     for (const route of ["/overlay/pilot-grid-4", "/overlay/pilot-grid-6"]) {
       const errors = trackConsoleErrors(page);
+      await liveFeedInDefaultTheme(page);
       await openOverlay(page, route, ".pilot-tile");
 
       const keyline = await box(page, ".scene-frame");
@@ -207,6 +211,7 @@ test.describe("four-pilot grid scene", () => {
 
   test("the slimmed tower fits the rail and keeps a readable name column", async ({ page }) => {
     const errors = trackConsoleErrors(page);
+    await liveFeedInDefaultTheme(page);
     await openOverlay(page, "/overlay/pilot-grid-4", ".timing-tower__row");
 
     const rail = await box(page, ".overlay-rail");
