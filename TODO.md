@@ -134,14 +134,12 @@ Follow-ups to the pre-alpha release on GitHub.
     triple elimination"). The published gap (`derived.throughGap`) covers it from the cut.
   - A team race calls teams or pilots depending on the context, as both are useful. Which lines name which is still to work out, when a relay event is planned. Naming
     the pilot flying needs the relay stints (see "No page sets relay stints").
-- **P3** — **The overlay stylesheet: themeable, with two demo themes.** Reviewed and planned
-  in [`docs/plans/overlay-styles.md`](docs/plans/overlay-styles.md): comments, names, three
-  kinds of variable, `color-mix()` derivation, then a green-and-gold and a light theme, the
-  style guide and last a theme customiser. The mechanism exists: `?theme=<key>` loads
-  `data/overlay-css/overlays-<key>.css` over the default (`OverlayCanvas.jsx`,
-  `/media/overlayCss`). Phases 1 to 4 (comments, names, structure, derivation) are done,
-  with the light theme's colours in `server/assets/overlays-light.css`; next is phase 5,
-  theming outside the CSS.
+- **P3** — **The overlay stylesheet: themeable, with three built-in themes.** Reviewed and
+  planned in [`docs/plans/overlay-styles.md`](docs/plans/overlay-styles.md): comments, names,
+  three kinds of variable, `color-mix()` derivation, theming outside the CSS, then the
+  built-in themes, the style guide and last a theme customiser. Phases 1 to 5 are done. Next
+  is phase 6: a green-and-gold and a light theme beside the default, chosen per event as an
+  event setting, with the event's override CSS on top; `?theme=` goes.
 
 ## Data model & ingest
 - **P3** — **Fitting a feed's races to slots, and a final's runs** (decided,

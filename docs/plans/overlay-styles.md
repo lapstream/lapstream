@@ -1,7 +1,8 @@
 # Overlay stylesheet: review and plan
 
 The overlays' CSS (`frontend/styles/overlays/`) reworked so an organiser with moderate CSS can
-theme it, two demo themes ship with the app, and a theme customiser can follow. Phases 1–3
+theme it, three built-in themes ship with the app for an event to choose from, and a theme
+customiser can follow. Phases 1–3
 change no pixels; the golden images (`e2e/goldenImages.spec.js`) are the check that they
 didn't. Each phase is its own commit, or several.
 
@@ -53,9 +54,25 @@ didn't. Each phase is its own commit, or several.
   decoration (a flash of colour in a corner); they have gone. Proposed: `.pilot-tile::before`
   and `::after`, which nothing uses today and no markup tidy can remove, used by the
   green-and-gold theme and shown in the gallery, so they are seen to be in use.
-- **Two demo themes:** a green and gold one (named for its colours, not a team) and a light
-  one. The light theme is the structural test: a faint border or a white hairline that only
-  works on navy shows up there and nowhere else. See "The two themes" below.
+- **Three built-in themes:** the default navy, a green and gold one (named for its colours,
+  not a team) and a light one. The light theme is the structural test: a faint border or a
+  white hairline that only works on navy shows up there and nowhere else. See "The built-in
+  themes" below.
+- **The theme is an event setting; the override CSS goes on top.** An event picks one of the
+  built-in themes, saved on the event and read by the overlays with the active event; with
+  no active event they use the default. The event's override CSS, uploaded as now, applies
+  over the theme and holds only what the event changes; with none, the theme applies as it
+  is. A theme is branding for the whole event, like the override CSS, so it is not an
+  overlay option in the URL.
+- **Themes sit in a cascade layer; the override CSS sits in none.** Every overlay rule is
+  already in an `overlays.*` layer, and unlayered CSS beats any layered rule whatever its
+  selector, so the override CSS wins without matching the theme's specificity. The guide
+  says not to wrap the override CSS in `@layer`: inside one of our layer names its rules
+  would fall back under that layer's order.
+- **`?theme=` goes.** It loaded any `overlays-<key>.css` in `data/overlay-css/` in place of
+  the event's override CSS; the event setting replaces it.
+- **No theme ships a font.** The font stays a theme token. An event that wants its own font
+  installs it on the OBS machine and names it in its override CSS; the guide says how.
 - **`color-mix()` is fine.** Race directors keep OBS current, and OBS 31 onwards has a
   browser source well past Chromium 111. The guide states OBS 31 as the minimum. No
   on-screen notice for a browser without it.
@@ -85,9 +102,9 @@ didn't. Each phase is its own commit, or several.
   read on its own ground.
 - The admin's `globals.css` and `tokens.css` are out of scope.
 
-## The two themes
+## The built-in themes
 
-Reference images are Karl's own collection and stay out of the repo; only the colours are
+The default is the navy the overlays have today. The other two are below. Reference images are Karl's own collection and stay out of the repo; only the colours are
 taken from them.
 
 **Green and gold (dark)**, from a racing car's livery rather than its team's website: a very
@@ -149,8 +166,7 @@ darkened, not yet re-validated for colour blindness.
    because each changes pixels: the literal colours in the widget files, which are mostly
    near-duplicate white alphas and shadows better merged than named one by one; merging
    `--overlay-ok` and `--overlay-warn` into positive and warning, whose values differ; and a
-   radius token, since the radii run from 2 to 14px. A display font comes with the first
-   theme that sets one (phase 6).
+   radius token, since the radii run from 2 to 14px.
 4. **Derivation.** *Done.* A theme sets ground, panel and text (`--overlay-surface-1-rgb`
    is gone); surfaces, borders, hairlines, muted and dim text, shadows and the composite
    skin are mixed from them in oklab. The widget files' literal colours are derived tokens,
@@ -174,12 +190,20 @@ darkened, not yet re-validated for colour blindness.
      not framer animating fixed greens and reds. The track line (`TrackLine.jsx`) keeps its
      own colours: the admin's tracing page draws it without the overlays' stylesheet, and a
      light line inside a dark edge reads on cream as on navy.
-6. **The two demo themes**, as `overlays-<key>.css` beside the demo's other files in
-   `server/assets/`, applied to the demo event. Any font a theme uses is openly licensed and
-   ships with it (AGPL-compatible, credited per AGENTS.md 19). Open from phase 4: the demo's
-   sponsor logos are drawn for a dark ground; the light theme's pace groups need
-   re-validating for colour blindness.
+6. **The built-in themes, chosen per event** (see "Decided"):
+   - The green-and-gold and light sheets bundled with the overlay CSS, each in a theme layer
+     and selected by an attribute on the root. The light theme moves out of
+     `server/assets/`, which holds the demo's files. `e2e/themeContrast.spec.js` checks all
+     three.
+   - The theme as an event setting: a column on the event, a picker on the Events page, and
+     the overlays reading it with the active event.
+   - `?theme=` removed, with the code and docs that mention it.
+   - The demo event sets a theme and can be switched to any of the three.
+   - The guide: choosing a theme, and writing override CSS on top of one (no `@layer`; a
+     font installed on the OBS machine).
+   - Open from phase 4: the demo's sponsor logos are drawn for a dark ground; the light
+     theme's pace groups need re-validating for colour blindness.
 7. **Style guide:** the gallery (`/overlay/_gallery`) shows the theme tokens and the
    decoration hooks; a guide page says how to write a theme.
 8. **Theme customiser:** a colour picker per theme token on the Overlays page, writing the
-   event's sheet through the existing override. Not designed yet; ask before building it.
+   event's override CSS. Not designed yet; ask before building it.
