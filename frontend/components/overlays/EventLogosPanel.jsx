@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ArrowDown, ArrowUp } from "lucide-react";
+import { GripVertical } from "lucide-react";
 import { Card, CardHeader, CardTitle, CardContent } from "../ui/card";
 import { Button } from "../ui/button";
 import { inputClass } from "../ui/input";
+import { moveItem, useSortable } from "../ui/sortable";
 import { useToast } from "../Toast";
 import { api } from "@/lib/api";
 import { serverOrigin } from "@/lib/serverOrigin";
@@ -45,18 +46,36 @@ function PickImage({ label, disabled, onPick, size = "sm" }) {
   );
 }
 
-// One sponsor in the row: its logo, its name (saved on leaving the box), moving it along the row,
-// a new logo, and removing it.
-function SponsorRow({ sponsor, first, last, busy, onRename, onMove, onReplace, onRemove }) {
+// One sponsor in the row: its place, its logo, its name (saved on leaving the box), a new logo,
+// and removing it. The grip moves it along the row: dragged, or by the left and right arrow keys.
+function SponsorCard({ sponsor, place, busy, itemRef, gripRef, onGripPointerDown, onStep, onRename, onReplace, onRemove }) {
   const [name, setName] = useState(sponsor.name);
   useEffect(() => setName(sponsor.name), [sponsor.name]);
   const save = () => {
     if (name.trim() && name.trim() !== sponsor.name) onRename(name);
     else setName(sponsor.name);
   };
+  const step = (event) => {
+    const by = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
+    if (!by) return;
+    event.preventDefault();
+    onStep(by);
+  };
   return (
-    <li className="flex flex-col gap-2 rounded-md bg-muted p-2">
+    <li ref={itemRef} className="flex min-w-0 flex-col gap-2 rounded-md bg-muted p-2">
       <div className="flex items-center gap-2">
+        <button
+          ref={gripRef}
+          type="button"
+          aria-label={`Move ${sponsor.name}: drag, or press the left and right arrow keys`}
+          disabled={busy}
+          className="flex h-8 w-5 shrink-0 cursor-grab touch-none items-center justify-center rounded text-faint-foreground hover:text-foreground focus-visible:text-foreground active:cursor-grabbing"
+          onPointerDown={onGripPointerDown}
+          onKeyDown={step}
+        >
+          <GripVertical size={16} aria-hidden="true" />
+        </button>
+        <span className="w-4 shrink-0 text-center text-xs text-muted-foreground">{place}</span>
         <Thumb src={imageUrl("sponsorLogo", sponsor.id, sponsor.updatedAt)} alt={sponsor.name} />
         <input
           className={`${inputClass} min-w-0 flex-1`}
@@ -66,12 +85,6 @@ function SponsorRow({ sponsor, first, last, busy, onRename, onMove, onReplace, o
           onBlur={save}
           onKeyDown={(event) => event.key === "Enter" && event.currentTarget.blur()}
         />
-        <Button size="sm" tone="quiet" aria-label={`Move ${sponsor.name} earlier`} disabled={busy || first} onClick={() => onMove(-1)}>
-          <ArrowUp size={14} aria-hidden="true" />
-        </Button>
-        <Button size="sm" tone="quiet" aria-label={`Move ${sponsor.name} later`} disabled={busy || last} onClick={() => onMove(1)}>
-          <ArrowDown size={14} aria-hidden="true" />
-        </Button>
       </div>
       <div className="flex flex-wrap items-center gap-2">
         <PickImage label="New logo" disabled={busy} onPick={onReplace} />
@@ -80,6 +93,21 @@ function SponsorRow({ sponsor, first, last, busy, onRename, onMove, onReplace, o
         </Button>
       </div>
     </li>
+  );
+}
+
+// The sponsor being dragged, following the pointer from where it was picked up.
+function DraggedSponsor({ sponsor, drag }) {
+  return (
+    <div
+      aria-hidden="true"
+      className="pointer-events-none fixed z-50 flex items-center gap-2 rounded-md bg-muted p-2 opacity-90 shadow-2xl ring-1 ring-primary"
+      style={{ left: drag.x - drag.offsetX, top: drag.y - drag.offsetY, width: drag.width, height: drag.height }}
+    >
+      <GripVertical size={16} aria-hidden="true" className="shrink-0 text-foreground" />
+      <Thumb src={imageUrl("sponsorLogo", sponsor.id, sponsor.updatedAt)} alt="" />
+      <span className="truncate">{sponsor.name}</span>
+    </div>
   );
 }
 
@@ -108,36 +136,63 @@ function EventLogoSection({ event, logo, busy, act }) {
   );
 }
 
-// The sponsors in their order, and adding one. `act` runs a change and reloads.
+// The sponsors in their order, two to a row, and adding one. A sponsor is dragged by its grip
+// to a new place, with a placeholder where it would land. `act` runs a change and reloads.
 function SponsorsSection({ event, sponsors, busy, act }) {
-  const move = (idx, step) => {
-    const ids = sponsors.map((s) => s.id);
-    [ids[idx], ids[idx + step]] = [ids[idx + step], ids[idx]];
+  const grips = useRef(new Map());
+  const refocus = useRef(null);
+  const reorder = (from, to) => {
+    const ids = moveItem(sponsors.map((s) => s.id), from, to);
     return act(() => api.put(`/api/events/${event.id}/sponsors/order`, { ids }), "Sponsors reordered");
   };
+  const { drag, register, orderOf, start } = useSortable(reorder);
+
+  // A grip moved by the keyboard keeps the focus once its card has moved.
+  useEffect(() => {
+    if (refocus.current == null) return;
+    grips.current.get(refocus.current)?.focus();
+    refocus.current = null;
+  }, [sponsors]);
+  const step = (index, by) => {
+    const to = index + by;
+    if (to < 0 || to >= sponsors.length) return;
+    refocus.current = sponsors[index].id;
+    reorder(index, to);
+  };
+
   return (
     <section aria-label="Sponsors" className="space-y-2">
       <h3 className="font-semibold">Sponsors</h3>
-      <p className="text-muted-foreground">The row along the foot of the scenes, left to right in this order, each drawn at the same visual size.</p>
+      <p className="text-muted-foreground">
+        The row along the foot of the scenes, left to right in this order, each drawn at the same visual size. Drag a
+        sponsor by its grip to move it.
+      </p>
       {sponsors.length > 0 ? (
-        <ol className="space-y-2">
-          {sponsors.map((sponsor, idx) => (
-            <SponsorRow
-              key={sponsor.id}
-              sponsor={sponsor}
-              first={idx === 0}
-              last={idx === sponsors.length - 1}
-              busy={busy}
-              onRename={(name) => act(() => api.put(`/api/sponsors/${sponsor.id}`, { name }), "Sponsor renamed")}
-              onMove={(step) => move(idx, step)}
-              onReplace={(file) => act(async () => api.put(`/api/sponsors/${sponsor.id}`, { imageData: await logoToPng(file) }), "Sponsor logo saved")}
-              onRemove={() => act(() => api.del(`/api/sponsors/${sponsor.id}`), `${sponsor.name} removed`)}
-            />
-          ))}
+        <ol className="grid grid-cols-1 gap-2 md:grid-cols-2">
+          {orderOf(sponsors).map((sponsor, slot) =>
+            sponsor ? (
+              <SponsorCard
+                key={sponsor.id}
+                sponsor={sponsor}
+                place={slot + 1}
+                busy={busy}
+                itemRef={register(slot)}
+                gripRef={(element) => (element ? grips.current.set(sponsor.id, element) : grips.current.delete(sponsor.id))}
+                onGripPointerDown={(pointer) => start(pointer, sponsors.indexOf(sponsor))}
+                onStep={(by) => step(sponsors.indexOf(sponsor), by)}
+                onRename={(name) => act(() => api.put(`/api/sponsors/${sponsor.id}`, { name }), "Sponsor renamed")}
+                onReplace={(file) => act(async () => api.put(`/api/sponsors/${sponsor.id}`, { imageData: await logoToPng(file) }), "Sponsor logo saved")}
+                onRemove={() => act(() => api.del(`/api/sponsors/${sponsor.id}`), `${sponsor.name} removed`)}
+              />
+            ) : (
+              <li key="placeholder" ref={register(slot)} aria-hidden="true" className="rounded-md border-2 border-dashed border-muted-foreground/40" style={{ height: drag.height }} />
+            )
+          )}
         </ol>
       ) : (
         <p className="text-muted-foreground">None yet.</p>
       )}
+      {drag && <DraggedSponsor sponsor={sponsors[drag.from]} drag={drag} />}
       <div className="flex flex-wrap items-center gap-2">
         <PickImage
           label="Add a sponsor"

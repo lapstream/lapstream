@@ -265,8 +265,8 @@ test("the theme colours card starts from the event's theme, saves a pick, and wa
 });
 
 // The active event's logo and sponsors: each chosen image is scaled down in the browser and sent
-// as a PNG, a sponsor is named from its file, and the arrows send the new order. Every write is
-// answered here, never sent.
+// as a PNG, a sponsor is named from its file, and dragging one by its grip, or its grip's arrow
+// keys, sends the new order. Every write is answered here, never sent.
 test("the logos card scales a chosen logo down to a PNG, names a sponsor from its file, and reorders", async ({ page }) => {
   const errors = trackConsoleErrors(page);
   await page.route("**/api/events/active", (route) => route.fulfill({ json: { data: { id: 9, name: "Club night", isActive: 1 }, error: null } }));
@@ -306,10 +306,26 @@ test("the logos card scales a chosen logo down to a PNG, names a sponsor from it
   await expect.poll(() => sent.length).toBe(2);
   expect([sent[1].method, sent[1].path, sent[1].body.name]).toEqual(["POST", "/api/events/9/sponsors", "gamma frames v2"]);
 
-  await panel.getByRole("button", { name: "Move Beta earlier" }).click();
+  // Beta dragged by its grip onto Alpha's place: mid-drag, a placeholder holds the slot it
+  // would land in and the card follows the pointer.
+  await panel.scrollIntoViewIfNeeded();
+  const grip = panel.getByRole("button", { name: /^Move Beta/ });
+  const target = await panel.getByLabel("Name of Alpha").boundingBox();
+  const from = await grip.boundingBox();
+  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(target.x, target.y + target.height / 2, { steps: 8 });
+  await expect(panel.locator("li[aria-hidden=true]")).toHaveCount(1);
+  await shoot(page, "overlays-admin/logos-dragging", { clip: await panel.boundingBox() });
+  await page.mouse.up();
   await expect.poll(() => sent.length).toBe(3);
   expect(sent[2]).toEqual({ method: "PUT", path: "/api/events/9/sponsors/order", body: { ids: [2, 1] } });
-  await panel.scrollIntoViewIfNeeded();
+  await expect(panel.locator("li[aria-hidden=true]")).toHaveCount(0);
+
+  // The same from the keyboard: Alpha's grip, the right arrow.
+  await panel.getByRole("button", { name: /^Move Alpha/ }).press("ArrowRight");
+  await expect.poll(() => sent.length).toBe(4);
+  expect(sent[3]).toEqual({ method: "PUT", path: "/api/events/9/sponsors/order", body: { ids: [2, 1] } });
   await shoot(page, "overlays-admin/logos", { clip: await panel.boundingBox() });
   expect(errors).toEqual([]);
 });
