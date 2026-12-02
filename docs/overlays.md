@@ -247,7 +247,7 @@ so the video is scaled, never stretched.
 
 ## Logos
 
-Each event has a logo and a list of sponsors, uploaded on the event's Branding view on the
+Each event has a logo and a list of sponsors, uploaded on the event's Logos view on the
 Events page (`components/events/EventLogosPanel.jsx`) and published on the feed as `event.logo` and
 `event.sponsors`. The logo sits in the title block on every scene and in any cell a pilot grid
 leaves empty; in the title block it takes the accent bar's height up to 4:1, and a wider logo
@@ -311,15 +311,15 @@ transparent or pale row there would show the video under the shoulders.
   merge. `resets` holds the `*` resets a widget needs to clear inherited type; it sits ahead
   of primitives so a reset can never undo a later decision. Scenes come last because placing
   a widget must beat the widget's own idea of its size.
-- **An event's theme and overlay CSS.** The theme is chosen on the event's Branding view and
+- **An event's theme and overlay CSS.** The theme is chosen on the event's Theme view and
   reaches the overlays as `event.overlayTheme` in the feed, which `OverlayCanvas` puts on
   `.overlay-root` as `data-overlay-theme`, so a change shows without a reload. The overlay CSS,
-  uploaded on the same view, is stored as `data/overlay-css/overlays-<eventId>.css` and
+  uploaded on its Overlay CSS view, is stored as `data/overlay-css/overlays-<eventId>.css` and
   linked by the canvas from `/media/overlayCss?key=<eventId>`. It is unlayered, so it beats
   every layer, the theme's included, without a more specific selector; it must not be wrapped
   in `@layer`, since inside one of ours its rules fall back under that layer's order. With
   none, the theme stands alone.
-- **The theme customiser** (the Theme card on the event's Branding view, `ThemeValuesPanel.jsx`) sits
+- **The theme customiser** (the event's Theme view, `ThemeValuesPanel.jsx`) sits
   between the two: the values an event picks reach the overlays as `event.overlayThemeValues`
   and the canvas writes them into the `overlays.customiser` layer, over the theme and under
   the overlay CSS. The server takes only the main colours, the keyline width and the radius,

@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { GripVertical } from "lucide-react";
-import { Card, CardHeader, CardTitle, CardContent } from "../ui/card";
 import { Button } from "../ui/button";
 import { inputClass } from "../ui/input";
 import { moveItem, useSortable } from "../ui/sortable";
@@ -135,7 +134,7 @@ function EventLogoSection({ event, logo, busy, act }) {
   );
 }
 
-// The sponsors in their order, two to a row, and adding one. A sponsor is dragged by its grip
+// The sponsors in their order, two or three to a row, and adding one. A sponsor is dragged by its grip
 // to a new place, with a placeholder where it would land. `act` runs a change and reloads.
 function SponsorsSection({ event, sponsors, busy, act }) {
   const grips = useRef(new Map());
@@ -167,7 +166,7 @@ function SponsorsSection({ event, sponsors, busy, act }) {
         sponsor by its grip to move it.
       </p>
       {sponsors.length > 0 ? (
-        <ol className="grid grid-cols-1 gap-2 md:grid-cols-2">
+        <ol className="grid grid-cols-1 gap-2 md:grid-cols-2 2xl:grid-cols-3">
           {orderOf(sponsors).map((sponsor, slot) =>
             sponsor ? (
               <SponsorCard
@@ -206,7 +205,7 @@ function SponsorsSection({ event, sponsors, busy, act }) {
   );
 }
 
-// The event's logo and sponsors, on the Events page's Branding view. The logo is drawn in every
+// The event's logo and sponsors, the Events page's Logos view. The logo is drawn in every
 // scene's title block and in a pilot grid's empty cells; the sponsors are the row along the foot
 // of the scenes that carry it, in this order. Each change saves straight away. A chosen image is
 // scaled down in the browser and sent as a PNG (logoImage.js).
@@ -234,22 +233,15 @@ export default function EventLogosPanel({ event, toast }) {
     }
   };
 
+  if (!branding) return <p className="text-sm text-muted-foreground">Loading…</p>;
   return (
-    <Card className="mb-2">
-      <CardHeader>
-        <CardTitle>Logos</CardTitle>
-      </CardHeader>
-      {!branding ? (
-        <CardContent className="text-sm text-muted-foreground">Loading…</CardContent>
-      ) : (
-        <CardContent className="space-y-4 text-sm">
-          <p className="text-muted-foreground">
-            PNG, JPEG, WebP or SVG; each is scaled down to fit 800 pixels. Trim empty margins first: a logo is sized by its whole image, margins included.
-          </p>
-          <EventLogoSection event={event} logo={branding.logo} busy={busy} act={act} />
-          <SponsorsSection event={event} sponsors={branding.sponsors} busy={busy} act={act} />
-        </CardContent>
-      )}
-    </Card>
+    <div className="space-y-6 text-sm">
+      <p className="text-muted-foreground">
+        PNG, JPEG, WebP or SVG; each is scaled down to fit 800 pixels, and saved straight away. Trim empty margins first: a logo is sized by its whole
+        image, margins included.
+      </p>
+      <EventLogoSection event={event} logo={branding.logo} busy={busy} act={act} />
+      <SponsorsSection event={event} sponsors={branding.sponsors} busy={busy} act={act} />
+    </div>
   );
 }

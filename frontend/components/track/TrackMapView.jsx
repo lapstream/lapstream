@@ -28,7 +28,7 @@ export default function TrackMapView({ event, onChanged, toast }) {
   return (
     <>
       <TrackHeader count={count} saveState={track.saveState} mode={mode} onMode={setMode} />
-      <section className="mt-2 flex flex-col gap-2 rounded-lg bg-card p-3">
+      <section className="mt-3 flex flex-col gap-2">
         {mode === "edit" ? (
           <>
             <TraceToolbar track={track} tool={tool} onTool={setTool} fade={fade} onFade={setFade} />
@@ -57,7 +57,7 @@ export default function TrackMapView({ event, onChanged, toast }) {
           </>
         )}
       </section>
-      <section className="mt-2 rounded-lg bg-card p-3">
+      <section className="mt-6">
         <EstimatedLapTime event={event} onSaved={onChanged} toast={toast} />
       </section>
     </>

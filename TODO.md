@@ -138,7 +138,7 @@ Follow-ups to the pre-alpha release on GitHub.
   planned in [`docs/plans/overlay-styles.md`](docs/plans/overlay-styles.md): comments, names,
   three kinds of variable, `color-mix()` derivation, theming outside the CSS, then the
   built-in themes, the style guide and last a theme customiser. All eight phases are done:
-  the three themes are chosen on an event's Branding view, its picked colours and its
+  the three themes are chosen on an event's Theme view, its picked colours and its
   override CSS go on top, each theme has its own background picture, and the gallery and
   guide show how to write one. Left: the green and light pictures are stand-ins, re-tinted
   from the default's, for Karl to replace. Later: a background picture uploaded per event.

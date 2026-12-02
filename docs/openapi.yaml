@@ -1013,7 +1013,7 @@ paths:
     get:
       summary: The event's overlay stylesheet
       description: >
-        The CSS uploaded on the event's Branding view (Events page), laid over the event's overlay theme when the event
+        The CSS uploaded on the event's Overlay CSS view (Events page), laid over the event's overlay theme when the event
         is active (overlays fetch it from `/media/overlayCss?key=<id>`). `data` is `{ css }`, an
         empty string when the event has none.
       parameters:
@@ -1077,7 +1077,7 @@ paths:
 
   /api/events/{id}/branding:
     get:
-      summary: The event's logo and sponsors, as the Events page's Branding view edits them
+      summary: The event's logo and sponsors, as the Events page's Logos view edits them
       description: >
         `data` is `{ logo, sponsors }`: `logo` is `{ width, height, updatedAt }` or null, and
         `sponsors` lists `{ id, eventId, name, position, width, height, updatedAt }` in the order the
@@ -3702,7 +3702,7 @@ components:
     OverlayThemeValues:
       type: object
       description: >-
-        Theme values picked on the event's Branding view, laid over the event's theme and under its
+        Theme values picked on the event's Theme view, laid over the event's theme and under its
         overlay CSS. The whole set replaces the last; a value left out is the theme's. Any other
         key, or a value in another shape, is refused.
       properties:

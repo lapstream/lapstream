@@ -7,10 +7,10 @@ const MODES = [
 ];
 
 // The Track map view's top bar: how many points and whether they are saved, and the Edit/Preview
-// switch. The event's name is in the page's header above.
+// switch. The event's name heads the page's right-hand column.
 export default function TrackHeader({ count, saveState, mode, onMode }) {
   return (
-    <header className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg bg-card px-3 py-2">
+    <header className="flex flex-wrap items-center gap-x-4 gap-y-1">
       <span className="text-sm text-muted-foreground">
         {count} {count === 1 ? "point" : "points"} · {SAVE_WORDS[saveState]}
       </span>

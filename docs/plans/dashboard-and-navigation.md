@@ -209,19 +209,26 @@ Branding belongs to the event, not to the app: an organiser running events for t
 each club's, and duplicating a past event is the quick way to start the next. So it moved to the
 event.
 
-**The Events page** is the list of events down the right third, with the new event form at its
-head, and the chosen event on the left: its name, whether it is active, and Make active,
-Duplicate and Delete, over three views, each at an address of its own:
+**The Events page** is split as the Format page is. Down the right (340px), the chosen event
+(its name, whether it is active, and Make active, Duplicate and Delete) over the new event form
+and the list of events. On the left, one surface with the chosen event's views as tabs across
+its top, each at an address of its own:
 
 - **Details** (`/events/<id>`): name, organiser, location, how the voice says them, and the laps
   counted. Saved with its button, since a half-typed name would otherwise reach the overlays.
-- **Branding** (`/events/<id>/branding`): logo and sponsors, the theme and its picked colours,
-  and the overlay CSS, each saved as it changes.
+- **Logos** (`/events/<id>/logos`), **Theme** (`/theme`: the theme and its picked colours) and
+  **Overlay CSS** (`/overlay-css`): the event's branding, each saved as it changes.
 - **Track map** (`/events/<id>/track`): the tracing and the estimated lap time, at the address
   the separate Track map page had.
 
-Any event can be edited, not only the active one; the Branding view says when the overlays won't
-show it until the event is active. Choosing another event keeps the view, so two events'
+The tabs head the surface whose content they switch, as Material's secondary tabs do, rather
+than sitting on a card of their own: a card between them cut the tabs off from what they
+control. Inside, sections are told apart by headings, not more cards. A page's own views
+(Format, Judging, Broadcast) keep their tab row as a card under the race bar, as primary tabs
+under the app bar.
+
+Any event can be edited, not only the active one; the event's header says when the overlays
+won't show it until it is active. Choosing another event keeps the view, so two events'
 branding can be compared. The bare `/events` opens the active event. Settings tied to a task stay
 where it is done: the pads check on Timing, the penalty list on Judging's setup.
 

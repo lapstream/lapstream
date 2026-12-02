@@ -518,7 +518,7 @@
   same area where each was placed (drawn where they land on the line), and that area's width
   over its height. Null until it has three points, the fewest that make a loop. The track map overlay draws it
   (`frontend/lib/trackPath.js` makes the curve through the points).
-  `logo` (null with none) and `sponsors` are the images uploaded on the event's Branding view, each
+  `logo` (null with none) and `sponsors` are the images uploaded on the event's Logos view, each
   `{ src, alt, w, h }`: `src` a path under the server's `/media`, versioned so a replaced image
   loads afresh, and `w` and `h` its natural size, read from the file when it was stored, so a
   layout can be sized before the image loads. The logo is drawn in the title block and in a
@@ -526,7 +526,7 @@
   `hasFormat` is whether the event has a format yet; the Dashboard offers the demo while it has
   none (`POST /api/demo`). `id` is the event's, the key its overlay CSS is fetched by
   (`/media/overlayCss?key=<id>`), null with no event. `overlayTheme` is the built-in theme the
-  overlays draw in (`default`, `green-and-gold` or `light`), set on the event's Branding view;
+  overlays draw in (`default`, `green-and-gold` or `light`), set on the event's Theme view;
   the overlay CSS goes on top of it ([`overlays.md`](overlays.md), "Styling").
   `overlayThemeValues` are the theme values picked on the same view, laid over the theme
   and under the overlay CSS: an object of token name (without `--overlay-`) to a `#rrggbb`

@@ -17,8 +17,8 @@ The overlays need OBS 31 or later.
 ## Choose a theme {#theme}
 
 1. Click **Events** in the top bar and choose the event in the list.
-2. Click **Branding**.
-3. In the **Theme** card, choose a **Theme**. It saves straight away.
+2. Click **Theme**.
+3. Choose a **Theme**. It saves straight away.
 
 If the event is active, overlays already open in OBS change straight away; if not, they change
 when you make it active.
@@ -29,7 +29,7 @@ text reads on: a dark one for the two dark themes, a light one for Light.
 
 ## Pick the event's colours {#colours}
 
-1. On the event's **Branding**, in the **Theme** card, pick a colour for any of the ground,
+1. On the event's **Theme**, pick a colour for any of the ground,
    panel, text, accent and state colours, or set the keyline width or the corner radius.
    The **i** beside each says where it shows.
 
@@ -54,7 +54,7 @@ short, but doesn't stop you.
    }
    ```
 
-2. On the event's **Branding**, in the **Overlay CSS override** card, choose your file. It is
+2. On the event's **Overlay CSS**, choose your file. It is
    saved for the event straight away, and every overlay loads it while the event is active.
 
 Anything the file doesn't set comes from your picked colours, then the theme. To go back to

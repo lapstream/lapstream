@@ -28,7 +28,7 @@ function Field({ id, label, value, onChange, disabled, ...input }) {
 }
 
 // The Events page's Details view: the event's name, where and by whom, how the commentary voice
-// says them, and the laps it scores on. Saved with its button, unlike the Branding view's
+// says them, and the laps it scores on. Saved with its button, unlike the branding views'
 // pickers: a half-typed name would otherwise reach the overlays. Calls `onChanged` after a save,
 // so the page reloads its list.
 export default function EventDetails({ event, onChanged, toast }) {
@@ -59,7 +59,7 @@ export default function EventDetails({ event, onChanged, toast }) {
 
   return (
     <form
-      className="space-y-6 rounded-lg bg-card p-4"
+      className="max-w-3xl space-y-6"
       onSubmit={(e) => {
         e.preventDefault();
         save();

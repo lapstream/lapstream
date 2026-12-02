@@ -56,7 +56,7 @@ function createDatabaseState({ raceStore, judgingQueueState }) {
 
   // The event row's own fields the overlays read. `id` is the key its overlay CSS is stored
   // under (/media/overlayCss), `overlayTheme` the built-in theme that CSS is laid over, and
-  // `overlayThemeValues` the values picked on its Branding view, between the two.
+  // `overlayThemeValues` the values picked on its Theme view, between the two.
   function eventFields(event) {
     if (!event) return { id: null, name: null, organiser: null, location: null, overlayTheme: "default", overlayThemeValues: {} };
     const { id, name, organiser, location, overlayTheme, overlayThemeValues } = event;

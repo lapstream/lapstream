@@ -1,5 +1,4 @@
 import { useLayoutEffect, useRef, useState } from "react";
-import { Card, CardHeader, CardTitle, CardContent } from "../ui/card";
 import { Button } from "../ui/button";
 import { HelpTip } from "../ui/help-tip";
 import { inputClass } from "../ui/input";
@@ -140,7 +139,7 @@ function ContrastSummary({ failures, onResetAll }) {
   );
 }
 
-// The event's overlay theme and the values it picks over it, on the Events page's Branding view:
+// The event's overlay theme and the values it picks over it, the Events page's Theme view:
 // the theme, then each value as a picker starting from it, laid over the theme for every overlay
 // (the event's overlay CSS still goes on top). Contrast is checked as you pick against the
 // overlays' rules, as a warning: the picks are the organiser's to make.
@@ -165,11 +164,7 @@ export default function ThemeValuesPanel({ event, onChanged, toast }) {
   const pickedStyle = Object.fromEntries(Object.entries(values).map(([name, value]) => [`--overlay-${name}`, value]));
 
   return (
-    <Card className="mb-2">
-      <CardHeader>
-        <CardTitle>Theme</CardTitle>
-      </CardHeader>
-      <CardContent className="space-y-3 text-sm">
+    <div className="max-w-xl space-y-3 text-sm">
         {/* Never shown: the theme's values, and the theme with the picks, for reading back. */}
         <div ref={themeRoot} className="overlay-root" data-overlay-theme={theme} hidden />
         <div ref={pickedRoot} className="overlay-root" data-overlay-theme={theme} style={pickedStyle} hidden />
@@ -186,7 +181,7 @@ export default function ThemeValuesPanel({ event, onChanged, toast }) {
           </select>
         </div>
         <p className="text-xs text-muted-foreground">
-          The colours and shapes every overlay draws in. Change any of the values below to make it the event&apos;s own; each starts from the theme&apos;s.
+          The colours and shapes every overlay draws in. Change any of the values below to make it the event&apos;s own; each starts from the theme&apos;s, and every change saves straight away.
         </p>
         <div className="grid grid-cols-1 gap-y-1.5">
           {VALUES.map(({ name, label, help, maximum }) => (
@@ -204,7 +199,6 @@ export default function ThemeValuesPanel({ event, onChanged, toast }) {
           ))}
         </div>
         <ContrastSummary failures={failures} onResetAll={Object.keys(values).length > 0 ? () => pick({}) : null} />
-      </CardContent>
-    </Card>
+    </div>
   );
 }

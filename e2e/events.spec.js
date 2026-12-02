@@ -1,5 +1,5 @@
-// The Events page: the list of events down the right, and the chosen one's views on the left
-// (Details, Branding, Track map: the last in trackEditor.spec.js). Every write is answered in the
+// The Events page: the chosen event and the list of events down the right, and the event's views
+// on the left (Details, Logos, Theme, Overlay CSS, Track map: the last in trackEditor.spec.js). Every write is answered in the
 // test, never sent.
 const { test, expect } = require("@playwright/test");
 const { signInAsAdmin } = require("./fixtures/signInAsAdmin");
@@ -12,8 +12,8 @@ const CLUB_NIGHT = { id: 9, name: "Club night", isActive: 1, overlayTheme: "gree
 // Answers the page's list of events with `events`.
 const serveEvents = (page, events) => page.route("**/api/events", (route) => route.fulfill({ json: { data: events, error: null } }));
 
-// A card on the Branding view, by its title.
-const card = (page, title) => page.locator("[data-slot=card]", { has: page.locator("[data-slot=card-title]", { hasText: title }) });
+// The surface the event's tabs head, holding the open view.
+const viewPanel = (page) => page.locator("section", { has: page.getByRole("navigation", { name: "Event settings" }) });
 
 test.beforeEach(({ page }) => signInAsAdmin(page));
 
@@ -21,19 +21,18 @@ test("the bare address opens the active event, and choosing another in the list 
   const errors = trackConsoleErrors(page);
   const other = { ...CLUB_NIGHT, id: 2, name: "Spring Cup", isActive: 0 };
   await serveEvents(page, [other, EVENT]);
-  await page.route(/\/api\/events\/\d+\/(branding|overlay-css)$/, (route) => route.fulfill({ json: { data: { logo: null, sponsors: [], css: "" }, error: null } }));
   await page.goto("/events");
   await expect(page).toHaveURL(/\/events\/1$/, { timeout: 15_000 });
   await expect(page.getByRole("heading", { name: "BDRA Champs" })).toBeVisible();
   await expect(page.getByLabel("Event name")).toHaveValue("BDRA Champs");
 
-  await page.getByRole("navigation", { name: "Event settings" }).getByRole("link", { name: "Branding" }).click();
-  await expect(page).toHaveURL(/\/events\/1\/branding$/);
+  await page.getByRole("navigation", { name: "Event settings" }).getByRole("link", { name: "Theme" }).click();
+  await expect(page).toHaveURL(/\/events\/1\/theme$/);
   await page.getByRole("navigation", { name: "Events" }).getByRole("link", { name: /Spring Cup/ }).click();
-  await expect(page).toHaveURL(/\/events\/2\/branding$/);
+  await expect(page).toHaveURL(/\/events\/2\/theme$/);
   await expect(page.getByRole("heading", { name: "Spring Cup" })).toBeVisible();
-  await expect(page.getByText("once it is the active event")).toBeVisible();
-  await shoot(page, "events/branding");
+  await expect(page.getByText("until you make it active")).toBeVisible();
+  await shoot(page, "events/theme-not-active");
 
   await page.goto("/events/2/nonsense");
   await expect(page).toHaveURL(/\/events\/2$/);
@@ -92,9 +91,9 @@ test("the overlay CSS override saves an uploaded file on the event", async ({ pa
     if (route.request().method() === "PUT") puts.push(route.request().postDataJSON());
     await route.fulfill({ json: { data: { css: puts.at(-1)?.css || "" }, error: null } });
   });
-  await page.goto("/events/9/branding");
+  await page.goto("/events/9/overlay-css");
 
-  const panel = card(page, /^Overlay CSS override$/);
+  const panel = viewPanel(page);
   await expect(panel.getByText("No override file")).toBeVisible({ timeout: 15_000 });
   await panel.getByLabel("Overlay CSS file").setInputFiles({ name: "club.css", mimeType: "text/css", buffer: Buffer.from(".overlay-root { --accent: red; }") });
   await expect.poll(() => puts).toEqual([{ css: ".overlay-root { --accent: red; }" }]);
@@ -102,9 +101,9 @@ test("the overlay CSS override saves an uploaded file on the event", async ({ pa
   expect(errors).toEqual([]);
 });
 
-// The theme card: the event's theme, the values starting from it, a pick saved as the event's
+// The Theme view: the event's theme, the values starting from it, a pick saved as the event's
 // own, a warning when a pick fails the contrast rules, a reset to the theme, and a new theme.
-test("the theme card starts from the event's theme, saves a pick, warns of poor contrast, and changes theme", async ({ page }) => {
+test("the Theme view starts from the event's theme, saves a pick, warns of poor contrast, and changes theme", async ({ page }) => {
   const errors = trackConsoleErrors(page);
   await serveEvents(page, [CLUB_NIGHT]);
   const puts = [];
@@ -112,10 +111,9 @@ test("the theme card starts from the event's theme, saves a pick, warns of poor 
     puts.push(route.request().postDataJSON());
     await route.fulfill({ json: { data: CLUB_NIGHT, error: null } });
   });
-  await page.route(/\/api\/events\/9\/(branding|overlay-css)$/, (route) => route.fulfill({ json: { data: { logo: null, sponsors: [], css: "" }, error: null } }));
-  await page.goto("/events/9/branding");
+  await page.goto("/events/9/theme");
 
-  const panel = card(page, /^Theme$/);
+  const panel = viewPanel(page);
   await expect(panel.getByLabel("Theme")).toHaveValue("green-and-gold", { timeout: 15_000 });
   await expect(panel.getByText("Contrast passes")).toBeVisible();
 
@@ -147,7 +145,7 @@ test("the theme card starts from the event's theme, saves a pick, warns of poor 
 // The event's logo and sponsors: each chosen image is scaled down in the browser and sent as a
 // PNG, a sponsor is named from its file, and dragging one by its grip, or its grip's arrow keys,
 // sends the new order.
-test("the logos card scales a chosen logo down to a PNG, names a sponsor from its file, and reorders", async ({ page }) => {
+test("the Logos view scales a chosen logo down to a PNG, names a sponsor from its file, and reorders", async ({ page }) => {
   const errors = trackConsoleErrors(page);
   await serveEvents(page, [CLUB_NIGHT]);
   const stamp = "2026-11-24T20:00:00.000Z";
@@ -168,9 +166,9 @@ test("the logos card scales a chosen logo down to a PNG, names a sponsor from it
   });
   const demo = require("node:path").resolve(__dirname, "../server/assets/demo-logos");
   await page.route(/\/media\/(eventLogo|sponsorLogo)\?/, (route) => route.fulfill({ contentType: "image/png", path: `${demo}/northwind-props.png` }));
-  await page.goto("/events/9/branding");
+  await page.goto("/events/9/logos");
 
-  const panel = card(page, /^Logos$/);
+  const panel = viewPanel(page);
   await expect(panel.getByLabel("Name of Alpha")).toHaveValue("Alpha", { timeout: 15_000 });
 
   // A 1600x400 SVG, twice the longest side kept: it arrives as an 800x200 PNG.

@@ -37,7 +37,7 @@ const lengthUpTo = (maximum) => (value) => {
   return pixels != null && Number(pixels) <= maximum;
 };
 
-// The theme values the Branding view's customiser may set (tokens.css's `--overlay-<name>`), each
+// The theme values the Theme view's customiser may set (tokens.css's `--overlay-<name>`), each
 // with its check. Only these reach the overlays' stylesheet, and only in these shapes, so a value
 // can't carry CSS of its own. Results and pace groups are validated sets, left to the theme.
 const OVERLAY_THEME_VALUES = {

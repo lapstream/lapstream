@@ -22,7 +22,7 @@ function useOverrideStylesheet(mediaBase, eventId) {
   }, [mediaBase, eventId]);
 }
 
-// The theme values the event picked on its Branding view, as one style element in the head, in
+// The theme values the event picked on its Theme view, as one style element in the head, in
 // the `overlays.customiser` layer: over the theme, under the event's overlay CSS. The server
 // accepts only plain colours and pixel lengths for known tokens, so they are written as given.
 function useThemeValuesStylesheet(values) {

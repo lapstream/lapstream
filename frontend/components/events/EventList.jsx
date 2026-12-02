@@ -2,12 +2,12 @@ import { NavLink } from "react-router-dom";
 import { CheckCircle2 } from "lucide-react";
 import CreateEventPanel from "./CreateEventPanel";
 
-// The Events page's list of events, down its right side, with a new event's form at its head.
-// Choosing an event keeps the view open on the left (`view`), so one event's branding can be
-// compared with another's.
+// The Events page's list of events, in its right-hand column under the chosen event, with a new
+// event's form at its head. Choosing an event keeps the view open on the left (`view`), so one
+// event's branding can be compared with another's.
 export default function EventList({ events, selectedId, view, onCreated, toast }) {
   return (
-    <aside className="rounded-lg bg-card p-3">
+    <div>
       <CreateEventPanel onCreated={onCreated} toast={toast} />
       <nav aria-label="Events" className="mt-3">
         <ul className="space-y-1">
@@ -35,6 +35,6 @@ export default function EventList({ events, selectedId, view, onCreated, toast }
           ))}
         </ul>
       </nav>
-    </aside>
+    </div>
   );
 }
