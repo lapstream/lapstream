@@ -28,7 +28,7 @@ function normalizeScoringLaps(value) {
 }
 
 // The built-in overlay themes an event can use: frontend/styles/overlays/themes/<key>.css, and
-// "default", which is tokens.css alone. The Edit event dialog offers the same keys.
+// "default", which is tokens.css alone. frontend/lib/overlayThemes.js lists the same keys.
 const OVERLAY_THEMES = ["default", "green-and-gold", "light"];
 
 function checkOverlayTheme(value) {

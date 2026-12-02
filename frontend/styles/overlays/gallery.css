@@ -63,6 +63,16 @@
   color: #ffffff;
 }
 
+.gallery-select {
+  padding: 0.3rem 0.5rem;
+  border: 1px solid #3a4150;
+  border-radius: 4px;
+  background: #262b34;
+  color: #c2c8d4;
+  font: inherit;
+  font-size: 0.8rem;
+}
+
 .gallery-bar__zoom {
   display: flex;
   align-items: center;
@@ -156,16 +166,16 @@
   height: 100%;
 }
 
-/* The default backdrop draws nothing: the graphics are opaque, so a specimen that looks
-   wrong here is wrong. */
-.gallery-stage--scene {
-  background: #0b0e14;
+/* The scene and photo backdrops are the chosen theme's ground and picture, drawn on the
+   specimen's own `.overlay-root` so they follow the theme: the one place the gallery takes an
+   overlay token, since the backdrop stands in for the scene. On the ground the graphics are
+   opaque, so a specimen that looks wrong here is wrong. */
+.gallery-stage--scene .gallery-stage__canvas {
+  background: var(--overlay-ground);
 }
 
-.gallery-stage--photo {
-  background-image: url("/img/bg.jpg");
-  background-size: cover;
-  background-position: bottom center;
+.gallery-stage--photo .gallery-stage__canvas {
+  background: var(--overlay-scene-image) bottom center / cover;
 }
 
 /* Diagnostic: a magenta check nothing in a broadcast palette comes near, so any of it
@@ -177,4 +187,88 @@
     linear-gradient(45deg, #0b0e14 25%, transparent 25%, transparent 75%, #0b0e14 75%);
   background-size: 24px 24px;
   background-position: 0 0, 12px 12px;
+}
+
+/* ----- Theme tokens ------------------------------------------------------ */
+/* On the theme's own ground, in its text colour, so each swatch is seen where it is drawn;
+   the labels keep the gallery's type. */
+.gallery-tokens {
+  border: 1px solid #303541;
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+/* Sized to its swatches, not to the broadcast canvas every `.overlay-root` takes (scenes.css). */
+.gallery-tokens__canvas {
+  width: auto;
+  height: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  padding: 1.25rem 1.5rem;
+  background: var(--overlay-ground);
+  color: var(--overlay-text);
+  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-size: 0.75rem;
+}
+
+.gallery-tokens__title {
+  margin: 0 0 0.6rem;
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--overlay-text-muted);
+}
+
+.gallery-tokens__swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.gallery-swatch {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  width: 9.5rem;
+  margin: 0;
+}
+
+/* Outlined, so a swatch the colour of the ground still shows. */
+.gallery-swatch__colour {
+  height: 2.5rem;
+  border-radius: 4px;
+  outline: 1px solid var(--overlay-hairline-strong);
+}
+
+.gallery-swatch figcaption {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+}
+
+.gallery-swatch__value {
+  color: var(--overlay-text-muted);
+}
+
+.gallery-tokens__list {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.25rem 1rem;
+  margin: 0;
+}
+
+.gallery-tokens__list div {
+  display: contents;
+}
+
+.gallery-tokens__list dd {
+  margin: 0;
+  color: var(--overlay-text-muted);
+}
+
+.gallery-tokens__note {
+  margin: 0.75rem 0 0;
+  color: var(--overlay-text-muted);
 }

@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { RaceDataProvider } from "@/components/overlays/RaceDataProvider";
 import { OVERLAY_WIDGETS } from "@/components/overlays/registry";
+import { OVERLAY_THEMES } from "@/lib/overlayThemes";
 import "@/styles/overlays/gallery.css";
 
 // The widget gallery: every graphic in the registry, on one page, at once.
@@ -24,6 +25,9 @@ import "@/styles/overlays/gallery.css";
 // image backdrop -- on the plain scene it stays opaque. That is the honest rendering of
 // how it actually ships: the same tower is see-through on the pilot grid and solid on a pit
 // display, because the SCENE decides, not the widget.
+
+// The theme switch puts every specimen, and the tokens panel at the top, in one of the
+// built-in themes, as an event's choice does; an event's overlay CSS is not loaded here.
 
 // Backdrops. The first is the new default -- an opaque scene, consumed wholesale by OBS or
 // shown as a standalone board. The image backdrop is the remaining composite case,
@@ -59,7 +63,74 @@ const GALLERY_PROPS = {
 
 const COLUMN_WIDTH = 1180;
 
-function Specimen({ name, entry, backdrop, zoom }) {
+// The tokens panel's swatches, by group. `values` shows each token's value as the theme sets
+// it; a derived token's would be the color-mix() it is built from, so those show only the
+// colour.
+const TOKEN_GROUPS = [
+  { title: "Ground, panel and text", values: true, tokens: ["ground", "panel", "text"] },
+  { title: "Accent and states", values: true, tokens: ["accent", "positive", "warning", "danger", "state-staging", "state-finished"] },
+  { title: "Results", values: true, tokens: ["personal-best-background", "record-background", "regular-background"] },
+  { title: "Pace groups", values: true, tokens: ["c1", "c2", "c3", "c4", "c5", "c6", "c7", "c8", "none"].map((group) => `pace-group-${group}`) },
+  { title: "Derived: surfaces, borders and text", values: false, tokens: ["surface-2", "surface-3", "border", "border-strong", "text-muted", "text-dim"] },
+];
+const SHAPE_TOKENS = ["radius", "keyline-width", "scene-image"];
+
+// The theme tokens as swatches on the theme's own ground, with the decoration hooks named:
+// what a theme sets, and what it comes to, without reading the stylesheet.
+function ThemeTokens({ theme }) {
+  const root = useRef(null);
+  const [values, setValues] = useState({});
+
+  // Read after the theme's attribute is on the root, so the values are this theme's.
+  useLayoutEffect(() => {
+    const style = getComputedStyle(root.current);
+    const names = [...TOKEN_GROUPS.filter((group) => group.values).flatMap((group) => group.tokens), ...SHAPE_TOKENS];
+    setValues(Object.fromEntries(names.map((name) => [name, style.getPropertyValue(`--overlay-${name}`).trim()])));
+  }, [theme]);
+
+  return (
+    <section className="gallery-tokens">
+      <div ref={root} className="overlay-root gallery-tokens__canvas" data-overlay-theme={theme}>
+        {TOKEN_GROUPS.map((group) => (
+          <div key={group.title} className="gallery-tokens__group">
+            <h2 className="gallery-tokens__title">{group.title}</h2>
+            <div className="gallery-tokens__swatches">
+              {group.tokens.map((name) => (
+                <figure key={name} className="gallery-swatch">
+                  <span className="gallery-swatch__colour" style={{ background: `var(--overlay-${name})` }} />
+                  <figcaption>
+                    <code>--overlay-{name}</code>
+                    {group.values && <span className="gallery-swatch__value">{values[name]}</span>}
+                  </figcaption>
+                </figure>
+              ))}
+            </div>
+          </div>
+        ))}
+        <div className="gallery-tokens__group">
+          <h2 className="gallery-tokens__title">Shape and scene</h2>
+          <dl className="gallery-tokens__list">
+            {SHAPE_TOKENS.map((name) => (
+              <div key={name}>
+                <dt>
+                  <code>--overlay-{name}</code>
+                </dt>
+                <dd>{values[name]}</dd>
+              </div>
+            ))}
+          </dl>
+          <p className="gallery-tokens__note">
+            Decoration hooks: <code>.pilot-tile::before</code> and <code>::after</code> are left
+            free for a theme to draw on. Green and gold puts its gold facets there, in each tile&apos;s
+            lower left (Pilot grid, below).
+          </p>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function Specimen({ name, entry, backdrop, theme, zoom }) {
   const { Component, label, size, composite } = entry;
   const stage = STAGE_OVERRIDES[name] || STAGE[size];
   const props = GALLERY_PROPS[name] || {};
@@ -102,6 +173,7 @@ function Specimen({ name, entry, backdrop, zoom }) {
             className={`overlay-root gallery-stage__canvas${
               composite && backdrop !== "scene" ? " overlay-root--composite" : ""
             }`}
+            data-overlay-theme={theme}
           >
             <Component {...props} />
           </div>
@@ -113,6 +185,7 @@ function Specimen({ name, entry, backdrop, zoom }) {
 
 export default function OverlayGalleryPage() {
   const [backdrop, setBackdrop] = useState("scene");
+  const [theme, setTheme] = useState("default");
   const [zoom, setZoom] = useState(1);
   const entries = Object.entries(OVERLAY_WIDGETS);
 
@@ -138,6 +211,17 @@ export default function OverlayGalleryPage() {
             ))}
           </div>
 
+          <label className="gallery-bar__group">
+            <span className="gallery-bar__count">Theme</span>
+            <select className="gallery-select" value={theme} onChange={(e) => setTheme(e.target.value)}>
+              {OVERLAY_THEMES.map(([key, label]) => (
+                <option key={key} value={key}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </label>
+
           <label className="gallery-bar__zoom">
             Zoom
             <input
@@ -155,8 +239,9 @@ export default function OverlayGalleryPage() {
         <p className="gallery-hint">{BACKDROPS[backdrop].hint}</p>
 
         <main className="gallery-list">
+          <ThemeTokens theme={theme} />
           {entries.map(([name, entry]) => (
-            <Specimen key={name} name={name} entry={entry} backdrop={backdrop} zoom={zoom} />
+            <Specimen key={name} name={name} entry={entry} backdrop={backdrop} theme={theme} zoom={zoom} />
           ))}
         </main>
       </div>

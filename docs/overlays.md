@@ -20,7 +20,8 @@ hand. Overlays only select and format fields; every value is calculated on the s
   - `/overlay/quad` puts four widgets in 945x525 quadrants, for a TV at the venue, not the
     broadcast: no title block, sponsor row or keyline. Editing `quad.jsx` *is* the layout.
   - `/overlay/pilot-grid-6` and `/overlay/pilot-grid-4` are the two composed pilot-grid scenes.
-  - `/overlay/_gallery` shows every widget; `/overlay/normalized` is a debug dump of the feed.
+  - `/overlay/_gallery` shows every widget, in any built-in theme, with the theme's tokens as
+    swatches at the top; `/overlay/normalized` is a debug dump of the feed.
 - **Every overlay page draws the background photo unless the URL says `?bg=0`.** Testing and
   screenshots happen far more than a live show, and the photo makes them look like the OBS
   scene and keeps text readable. A source keyed over live video needs `?bg=0`: the Overlays

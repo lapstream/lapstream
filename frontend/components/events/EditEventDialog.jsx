@@ -4,14 +4,7 @@ import { Dialog } from "../ui/dialog";
 import { Eyebrow } from "../ui/eyebrow";
 import { inputClass } from "../ui/input";
 import { api } from "@/lib/api";
-
-// The built-in overlay themes, as [key, label]: the keys raceStore/events.js accepts, each but the
-// default a sheet in styles/overlays/themes/.
-const OVERLAY_THEMES = [
-  ["default", "Default (navy)"],
-  ["green-and-gold", "Green and gold"],
-  ["light", "Light"],
-];
+import { OVERLAY_THEMES } from "@/lib/overlayThemes";
 
 // The Events page's "Edit event" dialog, in two columns as the screen allows: the event itself on
 // the left, its laps counted and overlay theme on the right. The event's other settings are
