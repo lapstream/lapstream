@@ -224,3 +224,9 @@ Any event can be edited, not only the active one; the Branding view says when th
 show it until the event is active. Choosing another event keeps the view, so two events'
 branding can be compared. The bare `/events` opens the active event. Settings tied to a task stay
 where it is done: the pads check on Timing, the penalty list on Judging's setup.
+
+**Overlays became Broadcast** (`/broadcast`). With the branding gone, what was left (the graphics'
+launchers, the video wall and the commentary) is what goes out to the audience rather than all
+overlays: the commentary is a voice and a log as much as a ticker. Its views keep their
+addresses under the new name; the overlays themselves stay at `/overlay/...`, so no OBS scene
+changes.

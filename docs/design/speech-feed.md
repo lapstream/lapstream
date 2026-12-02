@@ -1,7 +1,7 @@
 # Speech feed and the voice
 
 Built: the voice of [`race-commentary.md`](race-commentary.md) ("The voice"), on top
-of the commentary log, its panel on the Overlays page, the phrase library and the ticker
+of the commentary log, its panel on the Broadcast page, the phrase library and the ticker
 ([`race-commentary-log.md`](race-commentary-log.md)). Setting the voice up is
 [`../../voice/README.md`](../../voice/README.md).
 
@@ -161,10 +161,10 @@ that way.
   stranger on the venue network can do is make the pace a little quicker.
 - **A text file**, `speech.txt` in the app's data folder (beside the database), overwritten
   with each released line's spoken text, for tools that watch a file (Streamer.bot's file
-  watcher into Speaker.bot, OBS plugins). Its path is on the Overlays page's Commentary panel, to copy. These tools
+  watcher into Speaker.bot, OBS plugins). Its path is on the Broadcast page's Commentary panel, to copy. These tools
   can't say "done", so they get the estimate.
 
-**On the Overlays page** (step 6; it was on the Dashboard before), the Commentary panel says whether a voice is listening and
+**On the Broadcast page** (step 6; it was on the Dashboard before), the Commentary panel says whether a voice is listening and
 where the speech file is (with a Copy button), and under each recent line what the voice did:
 "said 0.4s after", "not said: too old by its turn", "not said: a newer call replaced it",
 "not said: a new event" or "waiting to be said". Older lines, from the whole log, have no note.

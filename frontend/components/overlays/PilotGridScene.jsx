@@ -57,7 +57,7 @@ export default function PilotGridScene({ className, tiles, grid, maxPilots, chil
         )}
 
         {/* The tile options come from the URL over the scene's setup -- a bare URL shows
-            the setup exactly, and the Overlays page's configurator writes a parameter only
+            the setup exactly, and the Broadcast page's configurator writes a parameter only
             for an option it changes. The layout, the tile count and the header reservation
             come AFTER the spread, so no URL can move them. Header space is reserved even
             with `?strip=0`, because the video wall behind the grid starts at the same y

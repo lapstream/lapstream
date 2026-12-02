@@ -2,7 +2,7 @@
 // /overlay/pilot-grid-4.
 //
 // These are DEFAULTS. The scene pages read the tile options from the query string over
-// them (PilotGridWidget's paramsToProps), and the Overlays page's configurator starts from
+// them (PilotGridWidget's paramsToProps), and the Broadcast page's configurator starts from
 // them and writes only what differs (tileSearchParams) -- so a scene copied without
 // touching anything is a bare URL that shows exactly what is written here, and the page
 // and its configurator cannot disagree about what "unchanged" means.

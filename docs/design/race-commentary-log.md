@@ -16,13 +16,13 @@ code. The voice that speaks the log is [`speech-feed.md`](speech-feed.md).
   correction is a new line. Deleting the event deletes its log, as it does the event's races
   and results.
 - **The recent lines** (`derived.commentary`): the latest 20 lines of the log, copied into
-  the store so the ticker and the Overlays page's Commentary panel can show them live. It is a display copy,
+  the store so the ticker and the Broadcast page's Commentary panel can show them live. It is a display copy,
   replaced whole from the log each time, and it never changes the log.
 
 ## What the log is
 
 Steps 1 to 3 of the idea's order. The server writes and keeps a log of plain sentences about
-the event, the Overlays page shows it live, and an overlay shows the latest line as a ticker. The
+the event, the Broadcast page shows it live, and an overlay shows the latest line as a ticker. The
 sentences come from a phrase library file shipped with the app.
 
 **In:**
@@ -30,8 +30,8 @@ sentences come from a phrase library file shipped with the app.
 - The moments decided (listed under "The moments" below).
 - The log stored with the event.
 - An admin route that returns an event's log.
-- A live log panel on the Overlays page.
-- The ticker overlay and its configurator on the Overlays page.
+- A live log panel on the Broadcast page.
+- The ticker overlay and its configurator on the Broadcast page.
 - A default phrase library in English, built from the mined lines.
 
 **Out, for later:**
@@ -75,7 +75,7 @@ Corrections are the exception. The race they correct may no longer be in the sto
 compare the database with what the log already said (see "Corrections").
 
 This keeps the architecture rule. The server decides what happened and writes the sentence;
-the ticker and the Overlays page only show it.
+the ticker and the Broadcast page only show it.
 
 ## Server
 
@@ -557,9 +557,9 @@ Being admin-only, it needs no line in `server/routes/access.js`. It goes in
 
 ## Frontend
 
-### Overlays page: the live log
+### Broadcast page: the live log
 
-A Commentary panel on the Overlays page, under the overlay list. It was first on the Dashboard,
+A Commentary panel on the Broadcast page, under the overlay list. It was first on the Dashboard,
 beside the current race, as live status; it moved when the Dashboard became an overview of
 whether the event is ready ([`../plans/dashboard-and-navigation.md`](../plans/dashboard-and-navigation.md)),
 because the commentary is something the event puts out to its audience, as the overlays are.

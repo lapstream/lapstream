@@ -1,4 +1,4 @@
-// Renders the preview images on the Overlays page's launchers, into
+// Renders the preview images on the Broadcast page's launchers, into
 // frontend/public/img/overlay-previews/<launcher key>.jpg. Run it after changing how an overlay
 // looks, or adding one, with the dev server up:
 //

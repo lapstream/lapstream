@@ -1,7 +1,7 @@
 # Overlays
 
 Broadcast graphics served by the frontend (port 3000 in dev) and composited in OBS. Configure
-them and copy their URLs from the **Overlays** page (`/overlays`) rather than building URLs by
+them and copy their URLs from the **Broadcast** page's Graphics (`/broadcast`) rather than building URLs by
 hand. Overlays only select and format fields; every value is calculated on the server (see
 [`architecture.md`](architecture.md#where-calculations-belong)).
 
@@ -39,9 +39,9 @@ hand. Overlays only select and format fields; every value is calculated on the s
   keeps its own default, the code.
 - `e2e/widgetRegistry.spec.js` loads every registered widget, so a new one is covered
   automatically.
-- **Offering one on the Overlays page** takes a configurator in
+- **Offering one on the Broadcast page** takes a configurator in
   `frontend/components/overlays/configurators/` (its options, defaults and the URL they write;
-  copy a neighbour) and an entry in `SCENES` or `OVERLAYS` in `src/pages/overlays.jsx`. Write
+  copy a neighbour) and an entry in `SCENES` or `OVERLAYS` in `src/pages/broadcast.jsx`. Write
   only what differs from the overlay's own defaults, so an untouched copy is a bare URL;
   `baseParams` in `OverlayControls.jsx` does that for the background and live signal. Add
   its launcher to `e2e/overlaysAdmin.spec.js`.
@@ -81,7 +81,7 @@ so a source at another size crops rather than scales. Scale it in the OBS scene 
 Notes:
 - **The four ranking overlays show a board**: `timing-tower`, `leaderboard`, `pace-spread` and
   `form-chart`. By default that is the live board, the ranking the race in progress counts
-  towards; `?board=<name>` shows a board the event's format names instead (the Overlays page
+  towards; `?board=<name>` shows a board the event's format names instead (the Broadcast page
   lists them). A name the format doesn't have shows nothing rather than a different board.
   See `derived.liveBoard` in [`normalized-schema.md`](normalized-schema.md).
 - **The bracket** draws `derived.brackets` (the first, or `?bracket=<id>`). `?side=winners` or

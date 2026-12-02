@@ -1,7 +1,7 @@
 # Race commentary
 
 The first decisions are under "Decisions" below. Built in two parts: the log, its phrase library, the
-corrections, the Commentary panel on the Overlays page and the ticker ([`race-commentary-log.md`](race-commentary-log.md));
+corrections, the Commentary panel on the Broadcast page and the ticker ([`race-commentary-log.md`](race-commentary-log.md));
 and the words for the ear, the speech feed and the voice program
 ([`speech-feed.md`](speech-feed.md)). What is not built yet is in [`TODO.md`](../../TODO.md),
 under Overlays ("Race commentary: what is left").

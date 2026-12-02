@@ -112,7 +112,7 @@ Each colour should read on what it's drawn on:
 
 To check a theme, open `/overlay/_gallery` in the app: it shows every graphic, and the
 theme's colours as swatches at the top. Your overlay CSS doesn't load there, so look at the
-graphics themselves, on the Overlays page or in OBS, too.
+graphics themselves, on the Broadcast page or in OBS, too.
 
 The pilot grid's tiles also leave `.pilot-tile::before` and `::after` free for decoration.
 Green and gold draws its gold corner marks there:

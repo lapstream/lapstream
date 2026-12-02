@@ -11,7 +11,7 @@ import {
   formatFrequencyLabel,
 } from "../../lib/frequencyCatalog";
 
-// The Overlays page's panel for the video wall's slot map: which channel sits in which cell.
+// The Broadcast page's panel for the video wall's slot map: which channel sits in which cell.
 // The map is server-side state several overlays read, so it is loaded rather than assumed,
 // and saved through its own endpoint rather than the general settings save, so moving a
 // channel does not restart the ingest source mid-event.

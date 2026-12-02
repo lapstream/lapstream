@@ -26,7 +26,7 @@ test("the pages run in the order an event is set up and run, with the reference 
 
   const nav = pages(page);
   await expect(nav.getByRole("listitem")).toHaveText(
-    ["Dashboard", "Events", /^Pilots\s*2$/, "Format", "Timing", "Race control", "Overlays", "Judging"],
+    ["Dashboard", "Events", /^Pilots\s*2$/, "Format", "Timing", "Race control", "Broadcast", "Judging"],
     { timeout: 15_000 }
   );
   const menuButton = nav.getByRole("button", { name: /Pilots/ });

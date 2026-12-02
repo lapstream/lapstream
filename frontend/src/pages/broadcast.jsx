@@ -5,9 +5,9 @@ import { ExperimentalTag } from "../../components/ui/experimental-tag";
 import { ToastProvider } from "../../components/Toast";
 import AdminLayout from "../../components/AdminLayout";
 import { api } from "@/lib/api";
-import CommentaryPanel from "../../components/overlays/CommentaryPanel";
-import VideoSlotsPanel from "../../components/overlays/VideoSlotsPanel";
-import OverlaysViews from "../../components/overlays/OverlaysViews";
+import BroadcastViews from "../../components/broadcast/BroadcastViews";
+import CommentaryPanel from "../../components/broadcast/CommentaryPanel";
+import VideoSlotsPanel from "../../components/broadcast/VideoSlotsPanel";
 import BattleConfigurator from "../../components/overlays/configurators/BattleConfigurator";
 import BracketConfigurator from "../../components/overlays/configurators/BracketConfigurator";
 import CommentaryTickerConfigurator from "../../components/overlays/configurators/CommentaryTickerConfigurator";
@@ -43,9 +43,9 @@ import TimingTowerConfigurator from "../../components/overlays/configurators/Tim
 import TrackLanesConfigurator from "../../components/overlays/configurators/TrackLanesConfigurator";
 import TrackMapConfigurator from "../../components/overlays/configurators/TrackMapConfigurator";
 
-// Overlay control page: pick an overlay, configure it, copy its URL into an OBS browser
-// source. In its other views, the rest of what goes out to the audience: the video wall's slot
-// map, and the commentary and its voice. The event's branding is on the Events page.
+// The Broadcast page, what goes out to the audience: pick an overlay, configure it, copy its URL
+// into an OBS browser source (Graphics); the video wall's slot map; and the commentary and its
+// voice. The event's branding is on the Events page.
 //
 // Overlay options deliberately live in component state and are NOT persisted: the URL is
 // the artifact. Once it is pasted into OBS that scene owns those settings, so a page
@@ -351,29 +351,29 @@ function GraphicsView() {
   );
 }
 
-// Each view by its address after /overlays/; the bare /overlays is Graphics.
+// Each view by its address after /broadcast/; the bare /broadcast is Graphics.
 const VIEW_CONTENT = { "video-wall": VideoSlotsPanel, commentary: CommentaryPanel };
 
 // The page: the tabs, and the view the address names. An address it doesn't know opens Graphics.
-function OverlaysPage() {
+function BroadcastPage() {
   const { view } = useParams();
-  if (view && !VIEW_CONTENT[view]) return <Navigate to="/overlays" replace />;
+  if (view && !VIEW_CONTENT[view]) return <Navigate to="/broadcast" replace />;
   const Content = view ? VIEW_CONTENT[view] : GraphicsView;
   return (
-    <AdminLayout active="overlays">
-      <OverlaysViews />
+    <AdminLayout active="broadcast">
+      <BroadcastViews />
       <Content />
     </AdminLayout>
   );
 }
 
 // Wrap in the toast provider so copy and save feedback works.
-function OverlaysPageWithToast() {
+function BroadcastPageWithToast() {
   return (
     <ToastProvider>
-      <OverlaysPage />
+      <BroadcastPage />
     </ToastProvider>
   );
 }
 
-export default OverlaysPageWithToast;
+export default BroadcastPageWithToast;

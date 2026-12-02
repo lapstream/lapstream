@@ -934,7 +934,7 @@ export function paramsToProps(params, defaults = {}) {
 }
 
 // The inverse of `paramsToProps`: the query parameters for a set of tile options, written
-// only where an option differs from `defaults`. The Overlays page builds its copied URLs
+// only where an option differs from `defaults`. The Broadcast page builds its copied URLs
 // with this, against the same scene defaults the page reads them with, so a scene left as
 // set up copies as a bare URL.
 export function tileSearchParams(options, defaults = {}, params = new URLSearchParams()) {

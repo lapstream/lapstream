@@ -38,8 +38,8 @@
       "count": 2
     }
   },
-  "frontend/components/events/EditEventDialog.jsx": {
-    "max-lines-per-function": {
+  "frontend/components/broadcast/CommentaryPanel.jsx": {
+    "complexity": {
       "count": 1
     }
   },
@@ -96,11 +96,6 @@
       "count": 2
     },
     "max-lines-per-function": {
-      "count": 1
-    }
-  },
-  "frontend/components/overlays/CommentaryPanel.jsx": {
-    "complexity": {
       "count": 1
     }
   },

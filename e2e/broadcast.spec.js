@@ -1,4 +1,4 @@
-// The /overlays admin page: the only place overlay URLs are built.
+// The /broadcast admin page: the only place overlay URLs are built.
 //
 // Worth a test because it is pure wiring. Each launcher opens a configurator, each
 // configurator writes a URL, and nothing about a launcher pointing at the wrong modal --
@@ -51,7 +51,7 @@ const launcher = (page, name) => page.locator("button", { has: page.getByText(na
 
 test("both groups render with every launcher", async ({ page }) => {
   const errors = trackConsoleErrors(page);
-  await page.goto("/overlays");
+  await page.goto("/broadcast");
   await page.waitForSelector("text=Scenes", { timeout: 15_000 });
 
   for (const name of [...SCENES, ...OVERLAYS]) {
@@ -63,7 +63,7 @@ test("both groups render with every launcher", async ({ page }) => {
 // The leaderboard's figure columns: picked in order, written as `cols` only once they differ
 // from the defaults, and no more selects than the cap.
 test("the leaderboard's column picker writes the columns in order, up to three", async ({ page }) => {
-  await page.goto("/overlays");
+  await page.goto("/broadcast");
   await page.waitForSelector("text=Scenes", { timeout: 15_000 });
   await launcher(page, "Leaderboard").click();
   const url = page.locator("input[readonly]").first();
@@ -72,7 +72,7 @@ test("the leaderboard's column picker writes the columns in order, up to three",
   expect(new URL(await url.inputValue()).searchParams.has("cols")).toBe(false);
   await column(3).selectOption("speed");
   await expect(column(4)).toHaveCount(0);
-  await shoot(page, "overlays-admin/leaderboard-columns");
+  await shoot(page, "broadcast/leaderboard-columns");
   expect(new URL(await url.inputValue()).searchParams.get("cols")).toBe("score,behind,speed");
 
   await column(1).selectOption("");
@@ -80,12 +80,12 @@ test("the leaderboard's column picker writes the columns in order, up to three",
 });
 
 test("the race recap's column picker takes a fourth column", async ({ page }) => {
-  await page.goto("/overlays");
+  await page.goto("/broadcast");
   await page.waitForSelector("text=Scenes", { timeout: 15_000 });
   await launcher(page, "Race Recap").click();
   await page.getByLabel("Column 4").selectOption("pits");
   await expect(page.getByLabel("Column 5")).toHaveCount(0);
-  await shoot(page, "overlays-admin/race-recap-columns");
+  await shoot(page, "broadcast/race-recap-columns");
   const url = await page.locator("input[readonly]").first().inputValue();
   expect(new URL(url).searchParams.get("cols")).toBe("best,avg,score,pits");
 });
@@ -93,7 +93,7 @@ test("the race recap's column picker takes a fourth column", async ({ page }) =>
 // A preview is a file named by the launcher's key, so a launcher added or renamed without running
 // `npm run overlay:previews` shows a broken image, which nothing else would notice. In order too.
 test("every launcher has a preview image, and each group is in alphabetical order", async ({ page }) => {
-  await page.goto("/overlays");
+  await page.goto("/broadcast");
   await page.waitForSelector("text=Scenes", { timeout: 15_000 });
   // The launcher groups only: the race bar is a section too while a source runs.
   const groups = page.locator("section").filter({ has: page.locator("[data-slot=launcher-title]") });
@@ -108,13 +108,13 @@ test("every launcher has a preview image, and each group is in alphabetical orde
       await expect.poll(() => image.evaluate((el) => el.naturalWidth), { message: await image.getAttribute("src") }).toBeGreaterThan(0);
     }
   }
-  await shoot(page, "overlays-admin/launchers");
+  await shoot(page, "broadcast/launchers");
 });
 
 // The ticker's two options: written only where they differ from the page's own defaults, so an
 // untouched copy is a bare URL, with the background on like every other overlay.
 test("the commentary ticker writes its lines and clear time", async ({ page }) => {
-  await page.goto("/overlays");
+  await page.goto("/broadcast");
   await page.waitForSelector("text=Scenes", { timeout: 15_000 });
   await launcher(page, "Commentary Ticker").click();
   const params = async () => new URL(await page.locator("input[readonly]").first().inputValue()).searchParams;
@@ -123,7 +123,7 @@ test("the commentary ticker writes its lines and clear time", async ({ page }) =
   expect(Object.fromEntries(await params())).toEqual({});
   await page.getByLabel("Lines shown").selectOption("3");
   await page.getByLabel("Clear after (seconds)").fill("0");
-  await shoot(page, "overlays-admin/commentary-ticker");
+  await shoot(page, "broadcast/commentary-ticker");
   expect(Object.fromEntries(await params())).toEqual({ lines: "3", clear: "0" });
 });
 
@@ -133,7 +133,7 @@ test("the commentary ticker writes its lines and clear time", async ({ page }) =
 for (const name of [...SCENES, ...OVERLAYS]) {
   test(`${name} opens a configurator with a URL`, async ({ page }) => {
     const errors = trackConsoleErrors(page);
-    await page.goto("/overlays");
+    await page.goto("/broadcast");
     await page.waitForSelector("text=Scenes", { timeout: 15_000 });
 
     await launcher(page, name).click();
@@ -164,7 +164,7 @@ test("the commentary panel says whether a voice is listening, and what it did wi
     ],
   };
   await page.routeWebSocket(/^ws:\/\//, (ws) => ws.send(JSON.stringify(frame)));
-  await page.goto("/overlays/commentary");
+  await page.goto("/broadcast/commentary");
 
   const panel = page.locator("[data-slot=card]", { has: page.locator("[data-slot=card-title]", { hasText: /^Commentary$/ }) });
   await expect(panel.getByText("Voice: 1 listening")).toBeVisible({ timeout: 15_000 });
@@ -173,29 +173,29 @@ test("the commentary panel says whether a voice is listening, and what it did wi
   await expect(panel.getByText("race-start · not said: too old by its turn")).toBeVisible();
   await expect(panel.getByText("consec-record · waiting to be said")).toBeVisible();
   await panel.scrollIntoViewIfNeeded();
-  await shoot(page, "overlays-admin/commentary-speech", { clip: await panel.boundingBox() });
+  await shoot(page, "broadcast/commentary-speech", { clip: await panel.boundingBox() });
   expect(errors).toEqual([]);
 });
 
-// The page's views as tabs: Graphics at /overlays, the rest each at an address of its own, which
+// The page's views as tabs: Graphics at /broadcast, the rest each at an address of its own, which
 // the Dashboard's commentary links open directly.
-test("the Overlays page's views are tabs: graphics, video wall and commentary", async ({ page }) => {
+test("the Broadcast page's views are tabs: graphics, video wall and commentary", async ({ page }) => {
   const errors = trackConsoleErrors(page);
-  await page.goto("/overlays");
-  const views = page.getByRole("navigation", { name: "Overlays" });
+  await page.goto("/broadcast");
+  const views = page.getByRole("navigation", { name: "Broadcast" });
   await expect(views.getByRole("link")).toHaveText(["Graphics", "Video wall", "Commentary"], { timeout: 15_000 });
   await expect(views.getByRole("link", { name: "Graphics" })).toHaveAttribute("aria-current", "page");
   await expect(page.getByRole("heading", { name: "Scenes" })).toBeVisible();
-  await shoot(page, "overlays-admin/graphics");
+  await shoot(page, "broadcast/graphics");
 
   await views.getByRole("link", { name: "Video wall" }).click();
-  await expect(page).toHaveURL(/\/overlays\/video-wall$/);
+  await expect(page).toHaveURL(/\/broadcast\/video-wall$/);
   await expect(page.getByRole("heading", { name: "Video Slots" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Scenes" })).toHaveCount(0);
 
-  await expect(page.getByRole("banner").getByRole("link", { name: "Overlays", exact: true })).toHaveAttribute("aria-current", "page");
+  await expect(page.getByRole("banner").getByRole("link", { name: "Broadcast", exact: true })).toHaveAttribute("aria-current", "page");
 
-  await page.goto("/overlays/nonsense");
-  await expect(page).toHaveURL(/\/overlays$/);
+  await page.goto("/broadcast/nonsense");
+  await expect(page).toHaveURL(/\/broadcast$/);
   expect(errors).toEqual([]);
 });

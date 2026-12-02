@@ -42,7 +42,7 @@ export default function HeaderBar({ active = "dashboard", race }) {
     { href: "/timing", key: "timing", label: "Timing" },
     // Our own timing only: at an event another race system runs, its race director runs the race.
     !isFeedSource(normalized?.source?.type) && { href: "/race-control", key: "race-control", label: "Race control" },
-    { href: "/overlays", key: "overlays", label: "Overlays" },
+    { href: "/broadcast", key: "broadcast", label: "Broadcast" },
     // One tab for the queue, the judge panel and the setup (components/judging/JudgingViews.jsx).
     { href: session?.level === "judge" ? "/judge-panel" : "/judging", key: "judging", label: "Judging" },
   ].filter((entry) => entry && (entry.items ? entry.items.length > 0 : opens(entry.href)));

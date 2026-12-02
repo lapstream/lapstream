@@ -6,7 +6,7 @@ change it during an event.
 ## Admin pages
 
 - [Format](./format): the event's format, as a graph of races and results
-- Dashboard, Timing, Events, Program, Overlays, Pilots, Aliases and Teams: not written yet
+- Dashboard, Timing, Events, Program, Broadcast, Pilots, Aliases and Teams: not written yet
 - Judging (its queue, the Judge Panel and its setup): not written yet
 
 ## Words

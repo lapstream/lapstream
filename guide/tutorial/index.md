@@ -172,7 +172,7 @@ The overlays are the graphics for the stream: timing towers, leaderboards, brack
 and more. Each one is a web page that OBS shows as a browser source, and they all update live,
 from the same figures.
 
-1. Click **Overlays** in the top bar. The **Graphics** tab lists the scenes and the overlays, each
+1. Click **Broadcast** in the top bar. The **Graphics** tab lists the scenes and the overlays, each
    with a picture of it.
 2. Click **Timing Tower**. Its settings open, with the address to give OBS at the bottom.
 3. Click **Copy**. To see the overlay in a browser tab first, click **Open**.

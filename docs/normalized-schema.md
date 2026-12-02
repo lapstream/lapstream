@@ -461,7 +461,7 @@
     each place goes.
 - `derived.commentary`: `{ lines: [{ id, atMs, heatId, kind, text }] }`, the latest 20 lines of
   the active event's race commentary log, newest first, written ready to show. The ticker and the
-  Overlays page's Commentary panel read it; nothing formats or rewords it. `kind` says what the line is about
+  Broadcast page's Commentary panel read it; nothing formats or rewords it. `kind` says what the line is about
   (`server/services/commentary/kinds.js`) and `atMs` is the server's clock. A snapshot path,
   replaced whole from the log each time, and part of the database republish, so it follows an
   event switch and survives a source starting or stopping. The whole log, with each line's
