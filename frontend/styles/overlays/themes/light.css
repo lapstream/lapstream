@@ -1,11 +1,12 @@
 /* Light: warm cream, deep navy and a few saturated mid-tones, after a retro dashboard design.
    Panels sit on the ground by tone rather than a keyline.
 
-   A theme sets only the theme tokens (frontend/styles/overlays/tokens.css, THEME), on
-   `.overlay-root`. Every colour here is checked by e2e/themeContrast.spec.js: text 4.5:1 on
-   every surface, marks 3:1 on a panel. */
+   A theme sets only the theme tokens (tokens.css, THEME). Every colour here is checked by
+   e2e/themeContrast.spec.js: text 4.5:1 on every surface, marks 3:1 on a panel. */
 
-.overlay-root {
+@layer overlays.themes {
+
+.overlay-root[data-overlay-theme="light"] {
   --overlay-ground:           #e9e6dd;
   --overlay-panel:            #f4f2ec;
   --overlay-text:             #182446;
@@ -43,4 +44,6 @@
 
   --overlay-keyline-width:    0;
   --overlay-radius:           10px;
+}
+
 }

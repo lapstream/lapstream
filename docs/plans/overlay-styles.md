@@ -136,7 +136,7 @@ can't change, so on cream they are as they are (see "Decided").
 What building it in phase 4 showed: the accent and state colours are drawn as text as well
 as fills, so on cream they must be dark enough to read as text. Its accent is plum, not
 marigold, and its green, amber and red are deep; text on them is the cream ground. Its
-colours are in `server/assets/overlays-light.css`; its pace groups are the default's hues
+colours are in `frontend/styles/overlays/themes/light.css`; its pace groups are the default's hues
 darkened, not yet re-validated for colour blindness.
 
 ## Phases

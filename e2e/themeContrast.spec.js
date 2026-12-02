@@ -3,19 +3,19 @@
 // for text and for graphics). The derived tokens are color-mix()es of a theme's own, so
 // only a browser can say what a theme's surfaces and dimmer text come to.
 //
-// The default theme is tokens.css alone; the others are server/assets/overlays-<key>.css,
-// laid over it unlayered as an event's sheet is.
+// The default theme is tokens.css alone; the others are frontend/styles/overlays/themes/,
+// each chosen by `data-overlay-theme` on the root, as an event's theme is.
 const fs = require("node:fs");
 const path = require("node:path");
 const { test, expect } = require("@playwright/test");
 
-const ASSETS = path.resolve(__dirname, "../server/assets");
+const THEME_DIRECTORY = path.resolve(__dirname, "../frontend/styles/overlays/themes");
 const THEMES = [
-  { name: "default", css: null },
+  "default",
   ...fs
-    .readdirSync(ASSETS)
-    .filter((file) => /^overlays-.+\.css$/.test(file))
-    .map((file) => ({ name: file.slice("overlays-".length, -".css".length), css: fs.readFileSync(path.join(ASSETS, file), "utf8") })),
+    .readdirSync(THEME_DIRECTORY)
+    .filter((file) => file.endsWith(".css"))
+    .map((file) => file.slice(0, -".css".length)),
 ];
 
 const SURFACES = ["ground", "surface-1", "surface-2", "surface-3"];
@@ -66,13 +66,14 @@ function contrast(a, b) {
 
 const label = (name) => (name.startsWith("team:") ? `team colour ${name.slice(5)}` : `--overlay-${name}`);
 
-// Each named token as the RGBA it paints, on an `.overlay-root` of the test's own, and each
-// `team:<colour>` as `.overlay-identity` draws it. A canvas does the conversion, since a mixed
-// colour comes back from getComputedStyle as oklab().
-async function resolveTokens(page, names) {
-  return page.evaluate((names) => {
+// Each named token as the RGBA it paints, on an `.overlay-root` of the test's own in `theme`,
+// and each `team:<colour>` as `.overlay-identity` draws it. A canvas does the conversion, since
+// a mixed colour comes back from getComputedStyle as oklab().
+async function resolveTokens(page, theme, names) {
+  return page.evaluate(([theme, names]) => {
     const root = document.createElement("div");
     root.className = "overlay-root";
+    root.dataset.overlayTheme = theme;
     const probe = document.createElement("div");
     root.append(probe);
     document.body.append(root);
@@ -90,16 +91,15 @@ async function resolveTokens(page, names) {
     }
     root.remove();
     return out;
-  }, names);
+  }, [theme, names]);
 }
 
-async function openTheme(page, css) {
+async function openOverlay(page) {
   await page.route(/:3001\/|\/api\//, (route) => route.fulfill({ status: 404, body: "" }));
   await page.goto("/overlay/solo/session-title?bg=0");
   await expect
     .poll(() => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--overlay-panel").trim()))
     .not.toBe("");
-  if (css) await page.addStyleTag({ content: css });
 }
 
 // Every pair below `minimum`, as lines for the assertion's message.
@@ -117,18 +117,29 @@ function failures(colours, pairs, minimum) {
 
 const pairsOf = (foregrounds, backgrounds) => foregrounds.flatMap((f) => backgrounds.map((b) => [f, b]));
 
+for (const theme of THEMES.filter((name) => name !== "default")) {
+  // A sheet in themes/ but not imported by styles/overlays.css would leave the checks below
+  // testing the default under another name.
+  test(`${theme} theme is bundled with the overlays`, async ({ page }) => {
+    await openOverlay(page);
+    const { ground } = await resolveTokens(page, theme, ["ground"]);
+    const { ground: defaultGround } = await resolveTokens(page, "default", ["ground"]);
+    expect(ground).not.toEqual(defaultGround);
+  });
+}
+
 for (const theme of THEMES) {
-  test(`${theme.name} theme: text clears 4.5:1 on every surface and fill`, async ({ page }) => {
-    await openTheme(page, theme.css);
+  test(`${theme} theme: text clears 4.5:1 on every surface and fill`, async ({ page }) => {
+    await openOverlay(page);
     const pairs = [...pairsOf(TEXT, SURFACES), ...ON_FILLS];
-    const colours = await resolveTokens(page, [...new Set(pairs.flat())]);
+    const colours = await resolveTokens(page, theme, [...new Set(pairs.flat())]);
     expect(failures(colours, pairs, 4.5)).toEqual([]);
   });
 
-  test(`${theme.name} theme: marks clear 3:1 on a panel, and team colours on every surface`, async ({ page }) => {
-    await openTheme(page, theme.css);
+  test(`${theme} theme: marks clear 3:1 on a panel, and team colours on every surface`, async ({ page }) => {
+    await openOverlay(page);
     const pairs = [...pairsOf(MARKS, MARK_SURFACES), ...pairsOf(TEAM_COLOURS, SURFACES)];
-    const colours = await resolveTokens(page, [...new Set(pairs.flat())]);
+    const colours = await resolveTokens(page, theme, [...new Set(pairs.flat())]);
     expect(failures(colours, pairs, 3)).toEqual([]);
   });
 }

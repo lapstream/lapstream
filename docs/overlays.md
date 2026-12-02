@@ -276,11 +276,11 @@ transparent or pale row there would show the video under the shoulders.
   hairlines, scrims and outlines the text at an alpha; muted and dim text the text mixed
   into the panel; shadows the ground darkened. So a theme that sets ground, panel and text
   gets a consistent set of everything else.
-- **Themes.** A theme is an unlayered sheet setting theme tokens on `.overlay-root`, and
-  nothing else. The shipped ones are `server/assets/overlays-<key>.css`; `light` is the
-  first. `e2e/themeContrast.spec.js` checks every one, and the default: text 4.5:1 on every
-  surface and fill, and a mark whose colour is the message (a state, a result, a pace group)
-  3:1 on a panel.
+- **Themes.** A built-in theme sets theme tokens, and nothing else, on
+  `.overlay-root[data-overlay-theme="<key>"]`, in `styles/overlays/themes/<key>.css`, inside
+  the `overlays.themes` layer. The default is `tokens.css` alone. `e2e/themeContrast.spec.js`
+  checks every one: text 4.5:1 on every surface and fill, and a mark whose colour is the
+  message (a state, a result, a pace group) 3:1 on a panel.
 - **Text on a coloured fill.** The accent and the state colours are drawn as text as well
   as fills, so they must read on the ground; text drawn on them is
   `--overlay-text-inverse`, the ground colour, which then reads on them in either kind of
@@ -298,7 +298,7 @@ transparent or pale row there would show the video under the shoulders.
   widget's classes are BEM under its own block. Long names are kept readable with spacing,
   grouping and comments.
 - **Layers** (`styles/overlays.css`), each beating the one before whatever the selectors:
-  tokens, base, resets, primitives, widgets, scenes. All are nested under one `overlays`
+  tokens, themes, base, resets, primitives, widgets, scenes. All are nested under one `overlays`
   layer, because the admin's Tailwind declares a `base` layer too and same-named layers
   merge. `resets` holds the `*` resets a widget needs to clear inherited type; it sits ahead
   of primitives so a reset can never undo a later decision. Scenes come last because placing
