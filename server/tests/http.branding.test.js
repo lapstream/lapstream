@@ -155,11 +155,18 @@ test("a scene picture must be a JPEG, as the page sends it", async () => {
 // Through the helper rather than POST /api/demo, which also starts race control's made-up timer.
 test("the demo event gets the demo's logo and sponsors", async () => {
   const id = await createEvent("Demo Logos");
-  const dataDir = (folder) => () => path.join(path.dirname(process.env.DB_PATH), folder);
+  // Made on first use, as the server's own are (index.js).
+  const dataDir = (folder) => () => {
+    const dir = path.join(path.dirname(process.env.DB_PATH), folder);
+    fs.mkdirSync(dir, { recursive: true });
+    return dir;
+  };
   giveDemoLogos({ raceStore, eventLogoDir: dataDir("event-logos"), sponsorLogoDir: dataDir("sponsor-logos") }, id);
   const { logo, sponsors } = (await request(server).get(`/api/events/${id}/branding`)).body.data;
   assert.ok(logo.width > 0 && logo.height > 0);
-  assert.deepStrictEqual(sponsors.map((s) => s.name), ["Northwind Props", "Copperline Cells", "Skyhook Frames", "Fieldfare Motors"]);
+  // Every sponsor the demo's manifest names, in its order.
+  const manifest = JSON.parse(fs.readFileSync(path.join(__dirname, "../assets/demo-logos/logos.json"), "utf8"));
+  assert.deepStrictEqual(sponsors.map((s) => s.name), manifest.sponsors.map((s) => s.name));
   assert.ok(fs.existsSync(mediaFile("event-logos", id)));
   sponsors.forEach((s) => assert.ok(fs.existsSync(mediaFile("sponsor-logos", s.id)), s.name));
 });
