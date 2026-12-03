@@ -101,6 +101,9 @@ function isPlainObject(value) {
 // partial patches elsewhere in the app (judging queue sync, capability flags) keep
 // working. Add a path here only when its producer rebuilds the whole value each time.
 const SNAPSHOT_PATHS = new Set([
+  // The event's picked theme values, saved whole. Merged, a pick reset on the Colours view
+  // would stay on every overlay.
+  "event.overlayThemeValues",
   "totalsByPilot",
   "lastLapsByPilot",
   "standings.totalsByPilot",

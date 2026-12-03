@@ -143,6 +143,19 @@ test("an event's picked theme values reach the feed, and anything that isn't a p
   assert.deepStrictEqual((await request(server).get(`/api/events/${id}`)).body.data.overlayThemeValues, values);
 });
 
+// The store merges plain objects, so a pick reset on the Colours view would otherwise stay on
+// every overlay until the server restarted.
+test("a picked theme value reset, or all of them, leaves the feed too", async () => {
+  const { id } = (await request(server).post("/api/events").send({ name: "Reset", isActive: true })).body.data;
+  const feedValues = () => server.normalizedStore.getState().event.overlayThemeValues;
+  await request(server).put(`/api/events/${id}`).send({ overlayThemeValues: { panel: "#ff00ff", accent: "#d62839" } });
+  assert.deepStrictEqual(feedValues(), { panel: "#ff00ff", accent: "#d62839" });
+  await request(server).put(`/api/events/${id}`).send({ overlayThemeValues: { accent: "#d62839" } });
+  assert.deepStrictEqual(feedValues(), { accent: "#d62839" });
+  await request(server).put(`/api/events/${id}`).send({ overlayThemeValues: {} });
+  assert.deepStrictEqual(feedValues(), {});
+});
+
 test("an event's say-it-as words round-trip, and blank clears to null", async () => {
   const { id, spokenName } = (await request(server).post("/api/events").send({ name: "Sayable", spokenName: " Say Able " })).body.data;
   assert.strictEqual(spokenName, "Say Able");
