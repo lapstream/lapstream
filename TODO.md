@@ -374,7 +374,11 @@ worth planning. See [`docs/dev-notes.md`](docs/dev-notes.md), "Code health".
   delay of crossings under race control and review the track map's timing
   (`docs/track-map-calculations.md`, "Why the trail is measured"): the measured trail follows a
   faster source by itself, but other choices made around an outside system's 2.5-4 s may no longer hold.
-- **P3** — **`npm audit` in `electron/` reports a moderate `minimatch` advisory**
-  (GHSA-g3hv-75wg-m249) through electron-builder 26. It is build tooling running on our own
-  glob patterns, not shipped in the app, and `npm audit fix --force` would drop electron-builder
-  to 24. Look again when electron-builder next updates its `minimatch`.
+- **P2** — **Soon: electron-builder's own dependencies, and what holds them back.** `npm audit` in
+  `electron/` reports `tar` (high: symlink escapes on extraction, among others) and `minimatch`
+  (moderate, GHSA-g3hv-75wg-m249) inside electron-builder 26's chain. Build tooling on our own
+  machine, not shipped (`npm audit --omit=dev` is clean), but electron-builder is already its
+  latest 26.x and `npm audit fix --force` would drop it to 24. Karl remembers a newer version
+  once not working with something else early on, details lost: find what that was, then try
+  npm `overrides` for `tar` and `minimatch`, or whatever electron-builder's next release brings,
+  and check `npm run dist` and `npm run test:packaged` still pass.
