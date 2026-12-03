@@ -259,7 +259,9 @@ image is scaled down in the browser to fit 800 pixels and stored as a PNG; the s
 size from the file, so the layout can't drift from the image. Duplicating an event copies them.
 "Try the demo" gives the demo event Lapstream's logo and made-up sponsors (`server/assets/demo-logos`, drawn by
 `e2e/renderDemoImages.js`, `npm run demo:images`), which the overlay tests' fixture feed carries too, and its
-made-up teams and pilots their logos and headshots. The headshots (`server/assets/demo-headshots`) are
+made-up teams and pilots their logos and headshots. Their words are white, for the dark themes; the script
+also draws each with dark words for the light theme's screenshots (`docs/screenshots/demo-logos-on-light`),
+since an event holds one logo each. The headshots (`server/assets/demo-headshots`) are
 photographs of people who don't exist, generated with ChatGPT, their backgrounds removed with `rembg`
 (`isnet-general-use`). Each is a 512-pixel square as wide as the shoulders at its foot, so its bottom row is
 clothing from corner to corner: the pilot grid stands a headshot on a tile's foot with nothing behind it, and a
