@@ -211,8 +211,8 @@ darkened, checked for colour blindness in phase 6.
    - Open from phase 4: the demo's sponsor logos are drawn for a dark ground.
    - *Done.* Each theme has its own background picture, `--overlay-scene-image`: the title
      block and the boards' headings sit on it with no panel, so the light theme's navy text
-     needs a light picture. The green and light ones are the default's photo re-tinted, as
-     stand-ins until Karl makes his own. Uploading one per event can come later. In OBS the
+     needs a light picture. Each is a photo of Karl's own, toned for its theme. An event can
+     upload its own on its Images view. In OBS the
      scene's own picture is behind the overlays, and choosing one that suits the theme is
      the organiser's; the guide says so.
    - Open: the demo's event logo has a white wordmark, unreadable on the light picture, as
