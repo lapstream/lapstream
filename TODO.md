@@ -141,10 +141,11 @@ Follow-ups to the pre-alpha release on GitHub.
   the three themes are chosen on an event's Colours view, its picked colours and its
   override CSS go on top, each theme has its own background picture, and the gallery and
   guide show how to write one. An event can upload its own picture on its Images view.
-- **P3** — **Before the push: screenshots of each overlay theme** for the README or the guide.
-  Look then at the demo's event and sponsor logos, drawn for a dark ground, on the light
-  theme's cream. Karl is grabbing fresh FPV stills without MultiGP gate banners, to re-do
-  the README's `docs/screenshots/overlay-scene.jpg` (six stills, one per tile) with them.
+- **P3** — **Screenshots of each overlay theme for the guide?** The README's scene is re-shot
+  in the default theme over stills with no gate banners. The other two themes can be shot the
+  same way, the light one with the demo's logos drawn for light grounds
+  (`docs/screenshots/demo-logos-on-light`). The guide has no pictures yet: decide whether
+  "Choosing the overlays' look" should show one per theme.
 
 ## Data model & ingest
 - **P3** — **Fitting a feed's races to slots, and a final's runs** (decided,

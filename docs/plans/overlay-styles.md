@@ -208,15 +208,14 @@ darkened, checked for colour blindness in phase 6.
      default for now.
    - *Done.* The guide: choosing a theme, and writing override CSS on top of one (no
      `@layer`; a font installed on the OBS machine), in `guide/how-to/overlay-theme.md`.
-   - Open from phase 4: the demo's sponsor logos are drawn for a dark ground.
+   - *Done.* The demo's logos, drawn for a dark ground, have light-ground versions for the
+     light theme's screenshots only (`docs/screenshots/demo-logos-on-light`).
    - *Done.* Each theme has its own background picture, `--overlay-scene-image`: the title
      block and the boards' headings sit on it with no panel, so the light theme's navy text
      needs a light picture. Each is a photo of Karl's own, toned for its theme. An event can
      upload its own on its Images view. In OBS the
      scene's own picture is behind the overlays, and choosing one that suits the theme is
      the organiser's; the guide says so.
-   - Open: the demo's event logo has a white wordmark, unreadable on the light picture, as
-     the sponsor logos are.
 7. **Style guide.** *Done.* The gallery (`/overlay/_gallery`) has a theme switch, draws its
    scene and photo backdrops from the theme, and opens with the theme tokens as swatches and
    the decoration hooks named. The guide's "Choosing the overlays' look" ends with writing
