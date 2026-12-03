@@ -142,9 +142,9 @@ Follow-ups to the pre-alpha release on GitHub.
   override CSS go on top, each theme has its own background picture, and the gallery and
   guide show how to write one. An event can upload its own picture on its Images view.
 - **P3** — **Screenshots of each overlay theme for the guide?** The README's scene is re-shot
-  in the default theme over stills with no gate banners. The other two themes can be shot the
-  same way, the light one with the demo's logos drawn for light grounds
-  (`docs/screenshots/demo-logos-on-light`). The guide has no pictures yet: decide whether
+  over stills with no gate banners, an animated WebP turning through the three themes (the light
+  one with the demo's logos drawn for light grounds, `docs/screenshots/demo-logos-on-light`).
+  The guide has no pictures yet: decide whether
   "Choosing the overlays' look" should show one per theme.
 
 ## Data model & ingest

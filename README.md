@@ -17,7 +17,7 @@
   <img alt="License: AGPL-3.0-or-later" src="https://img.shields.io/badge/license-AGPL--3.0--or--later-FFB547?style=flat-square">
 </p>
 
-![The six-pilot overlay scene over race video: each pilot's tile with their place, laps and gap, the race's progress and status along the top, and the fastest laps, a battle and the sponsors along the foot](docs/screenshots/overlay-scene.jpg)
+![The six-pilot overlay scene over race video, turning through the three built-in themes (default navy, green and gold, light): each pilot's tile with their place, laps and gap, the race's progress and status along the top, and the fastest laps, a battle and the sponsors along the foot](docs/screenshots/overlay-scene.webp)
 
 <p align="center">
   <a href="#what-it-does">What it does</a> ·
