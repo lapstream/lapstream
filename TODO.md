@@ -143,7 +143,8 @@ Follow-ups to the pre-alpha release on GitHub.
   guide show how to write one. An event can upload its own picture on its Images view.
 - **P3** — **Before the push: screenshots of each overlay theme** for the README or the guide.
   Look then at the demo's event and sponsor logos, drawn for a dark ground, on the light
-  theme's cream.
+  theme's cream. Karl is grabbing fresh FPV stills without MultiGP gate banners, to re-do
+  the README's `docs/screenshots/overlay-scene.jpg` (six stills, one per tile) with them.
 
 ## Data model & ingest
 - **P3** — **Fitting a feed's races to slots, and a final's runs** (decided,
