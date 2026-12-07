@@ -232,6 +232,14 @@ beside the controls that change the view, as tabs sit at the foot of an app bar.
 its row as a card under the race bar until it is decided (`TODO.md`, "Review the other tab
 rows").
 
+**Pilots ▾ became the Roster** (`/roster`, `/roster/teams`, `/roster/aliases`): the three
+reference lists as tabs heading one surface, as Broadcast's, rather than a menu of three pages.
+Its name names the area, as Format and Broadcast do, where "Pilots" would have named its first
+tab too. The top bar's Roster and its Aliases tab both carry the count of feed names to match.
+Pilots and teams are tiles on the surface, a card each since each opens its own dialog, and the
+headshots let a pilot be spotted by face. They become a table when a tile needs more fields than
+it can show at a glance, or people sort and filter the list rather than search it.
+
 Any event can be edited, not only the active one; the event's header says when the overlays
 won't show it until it is active. Choosing another event keeps the view, so two events'
 branding can be compared. The bare `/events` opens the active event. Settings tied to a task stay

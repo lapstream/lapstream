@@ -288,8 +288,8 @@ Design: [`docs/track-map-calculations.md`](docs/track-map-calculations.md) (auth
 
 ## Admin pages
 - **P3** — **Review the other tab rows** against the Events page's. There the tabs head the
-  surface whose content they switch (`ViewSwitch`'s `attached`), as Material's secondary tabs
-  do. Broadcast matches, and Format's tabs sit in its header bar, as its views span two columns.
+  surface whose content they switch (`ViewSwitch`'s `attached` look), as Material's secondary
+  tabs do. Broadcast and the Roster match, and Format's tabs sit in its header bar, as its views span two columns.
   Judging keeps its row as a card of its own under the race bar, leaving a gap between the tabs
   and what they control
   ([`docs/plans/dashboard-and-navigation.md`](docs/plans/dashboard-and-navigation.md), "An
@@ -297,10 +297,8 @@ Design: [`docs/track-map-calculations.md`](docs/track-map-calculations.md) (auth
   - Judging, when it is picked up again: the queue and its review as one surface; Setup's two
     cards as headed sections that say whose each is (the event's penalties, this computer's
     recording); one Experimental tag for the area rather than one per card.
-  - Pilots, Teams and Aliases as one tabbed page under a new name (Roster?), the pilots and
-    teams as tiles inside one surface; a table when the tiles need more fields than they show
-    at a glance, or people sort and filter rather than search. Aliases' quick-create card is
-    a card away from the "Create & assign" that reads it.
+  - The Roster's Aliases view: its quick-create card is a card away from the "Create & assign"
+    that reads it.
 
 ## Code structure
 Found by a code-health review. `eslint-suppressions.json` lists every function

@@ -1,10 +1,9 @@
 import { useEffect, useState } from "react";
 import { RefreshCw, Save, Plus, Trash2 } from "lucide-react";
-import AdminLayout from "../../components/AdminLayout";
-import { ToastProvider, useToast } from "../../components/Toast";
+import { useToast } from "../Toast";
 import { cn } from "@/lib/utils";
-import { Button } from "../../components/ui/button";
-import { inputClass } from "../../components/ui/input";
+import { Button } from "../ui/button";
+import { inputClass } from "../ui/input";
 import { api } from "@/lib/api";
 
 // When the feed last sent an alias's name, or it was last edited, as a short date.
@@ -13,7 +12,9 @@ function lastSeen(alias) {
   return Number.isNaN(date.getTime()) ? "-" : date.toLocaleDateString([], { day: "numeric", month: "short", year: "numeric" });
 }
 
-function PilotAliasesPageContent() {
+// The Roster's Aliases view: the names the timing feed has sent, each matched to a pilot, those
+// it couldn't match first, waiting for someone to choose who they are.
+export default function AliasesView() {
   const [aliases, setAliases] = useState([]);
   const [pilots, setPilots] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -111,7 +112,7 @@ function PilotAliasesPageContent() {
   };
 
   return (
-    <AdminLayout active="aliases">
+    <>
       <div className="mb-2 grid grid-cols-1 gap-2 lg:grid-cols-4">
         <div className="rounded-lg bg-card flex flex-wrap items-center gap-3 p-4 lg:col-span-3">
             <label className="flex items-center gap-2 text-sm">
@@ -241,15 +242,7 @@ function PilotAliasesPageContent() {
             </table>
           </div>
         </div>
-    </AdminLayout>
-  );
-}
-
-export default function PilotAliasesPage() {
-  return (
-    <ToastProvider>
-      <PilotAliasesPageContent />
-    </ToastProvider>
+    </>
   );
 }
 

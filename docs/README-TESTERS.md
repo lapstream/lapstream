@@ -17,7 +17,7 @@ What to test
   LapRF 8-Way, race frames from a file or a URL, a replay of a recorded event (NDJSON), and
   the mock race. Race control and the mock race need a format, as they race the running order.
 - Overlays render and update (Leaderboard, Timing Tower, Pace Cards, Pilot Grid).
-- The Pilot Aliases page shows unmatched aliases for review (race-frame sources only; the
+- The Roster's Aliases tab shows unmatched aliases for review (race-frame sources only; the
   mock races real pilot records, so it never produces aliases). Each can be assigned to a
   pilot or deleted, and one goes by itself when a pilot is saved with that nickname.
 

@@ -7,11 +7,9 @@ import FormatPage from "./pages/format.jsx";
 import JudgePanelPage from "./pages/judge-panel.jsx";
 import JudgingPage from "./pages/judging.jsx";
 import JudgingSetupPage from "./pages/judging-setup.jsx";
-import PilotAliasesPage from "./pages/pilot-aliases.jsx";
-import PilotsPage from "./pages/pilots.jsx";
 import ProgramPage from "./pages/program.jsx";
 import RaceControlPage from "./pages/race-control.jsx";
-import TeamsPage from "./pages/teams.jsx";
+import RosterPage from "./pages/roster.jsx";
 import TimingPage from "./pages/timing.jsx";
 import BroadcastPage from "./pages/broadcast.jsx";
 
@@ -35,10 +33,8 @@ export default function App() {
         <Route path="/judge-panel" element={<JudgePanelPage />} />
         <Route path="/judging" element={<JudgingPage />} />
         <Route path="/judging/setup" element={<JudgingSetupPage />} />
-        <Route path="/pilot-aliases" element={<PilotAliasesPage />} />
-        <Route path="/pilots" element={<PilotsPage />} />
         <Route path="/race-control" element={<RaceControlPage />} />
-        <Route path="/teams" element={<TeamsPage />} />
+        <Route path="/roster/:view?" element={<RosterPage />} />
         <Route path="/timing" element={<TimingPage />} />
       </Route>
       {/* Nothing while it loads: an overlay page is transparent in OBS until it has drawn. */}

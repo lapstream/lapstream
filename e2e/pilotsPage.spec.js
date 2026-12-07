@@ -1,4 +1,4 @@
-// The Pilots page's edit dialog: a pilot's "say it as", how the commentary voice says their name
+// The Roster's pilot dialog: a pilot's "say it as", how the commentary voice says their name
 // (docs/design/speech-feed.md). The pilot routes are answered here, not by the dev server,
 // so nothing is written to the database it runs on; the save is caught and checked instead.
 // Writes a PNG to .screenshots/pilots/.
@@ -27,7 +27,7 @@ test.beforeEach(({ page }) => signInAsAdmin(page));
 test("a pilot's \"say it as\" is typed in their dialog and saved with them", async ({ page }) => {
   const errors = trackConsoleErrors(page);
   const saves = await answer(page);
-  await page.goto("/pilots");
+  await page.goto("/roster");
   await page.getByRole("button", { name: /SuPeRNoVa/ }).click();
   const sayAs = page.getByLabel("Say it as");
   await expect(sayAs).toHaveValue("");

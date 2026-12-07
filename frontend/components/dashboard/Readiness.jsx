@@ -17,8 +17,8 @@ const LEVELS = {
 // event's own page.
 const PAGES = {
   format: { href: () => "/format", name: "Format" },
-  pilots: { href: () => "/pilots", name: "Pilots" },
-  aliases: { href: () => "/pilot-aliases", name: "Aliases" },
+  pilots: { href: () => "/roster", name: "Pilots" },
+  aliases: { href: () => "/roster/aliases", name: "Aliases" },
   track: { href: (eventId) => `/events/${eventId}/track`, name: "Track map" },
   timing: { href: () => "/timing", name: "Timing" },
   judging: { href: () => "/judging", name: "Judging" },

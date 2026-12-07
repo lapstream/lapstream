@@ -27,7 +27,7 @@ after. The demo's twelve are already in the list, and you can use them for this 
 
 To add a pilot:
 
-1. Click **Pilots** in the top bar, then **Add pilot**.
+1. Click **Roster** in the top bar. The **Pilots** tab lists every pilot; click **Add pilot**.
 2. Fill in their **Full name** and their **Nickname**, the name they race under. Race control
    and the Dashboard show the nickname, and most overlays let you choose which name to show.
 3. Give them a **Short code** of 3 letters, for overlays with no room for a whole name. No two

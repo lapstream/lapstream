@@ -237,6 +237,21 @@
       "count": 1
     }
   },
+  "frontend/components/roster/AliasesView.jsx": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "frontend/components/roster/PilotsView.jsx": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "frontend/components/roster/TeamsView.jsx": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
   "frontend/components/timing/TimerSetupPanel.jsx": {
     "max-lines-per-function": {
       "count": 1
@@ -276,25 +291,10 @@
       "count": 1
     }
   },
-  "frontend/src/pages/pilot-aliases.jsx": {
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
-  "frontend/src/pages/pilots.jsx": {
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
   "frontend/src/pages/program.jsx": {
     "complexity": {
       "count": 2
     },
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
-  "frontend/src/pages/teams.jsx": {
     "max-lines-per-function": {
       "count": 1
     }

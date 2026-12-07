@@ -107,7 +107,7 @@ then and in the replays, for step 4:
   running order, so nothing is said between a result and the next start.
 
 **Say it as** (built, step 5). Pilots have an optional `spokenName` (migration 57, typed in
-the Pilots page's dialog, on the pilot routes). Moments carry names, not ids, so the spoken
+the Roster's pilot dialog, on the pilot routes). Moments carry names, not ids, so the spoken
 formats get a map from name to spoken name, built when a line is written: from each pilot's
 stored name and nickname, and from the name the live state gives their id, since the feed
 names a pilot by the timing system's callsign. The event's name, organiser and location have

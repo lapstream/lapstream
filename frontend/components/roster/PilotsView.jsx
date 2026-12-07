@@ -1,18 +1,17 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Plus } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { ToastProvider, useToast } from "../../components/Toast";
-import AdminLayout from "../../components/AdminLayout";
-import { Button } from "../../components/ui/button";
-import { inputClass } from "../../components/ui/input";
-import PilotCard from "../../components/pilots/PilotCard";
-import PilotDialog from "../../components/pilots/PilotDialog";
+import { useToast } from "../Toast";
+import { Button } from "../ui/button";
+import { inputClass } from "../ui/input";
+import PilotCard from "../pilots/PilotCard";
+import PilotDialog from "../pilots/PilotDialog";
 import { api } from "@/lib/api";
 import { serverOrigin } from "@/lib/serverOrigin";
 
-// The Pilots page: every pilot, searchable, and a dialog to add or edit one
-// (components/pilots/). The page holds the list and the teams the dialog offers.
-function PilotsPageContent() {
+// The Roster's Pilots view: every pilot, searchable, as tiles, and a dialog to add or edit one
+// (components/pilots/). The view holds the list and the teams the dialog offers.
+export default function PilotsView() {
   const [pilots, setPilots] = useState([]);
   const [editing, setEditing] = useState(null);
   const [teams, setTeams] = useState([]);
@@ -75,8 +74,8 @@ function PilotsPageContent() {
   };
 
   return (
-    <AdminLayout active="pilots">
-      <div className="mb-2 flex flex-col gap-2 rounded-lg bg-card p-2 md:flex-row md:items-center md:justify-between">
+    <>
+      <div className="mb-3 flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
         <input
           type="text"
           placeholder="Search pilots by name, nickname, team, or code"
@@ -114,14 +113,6 @@ function PilotsPageContent() {
           toast={toast}
         />
       )}
-    </AdminLayout>
-  );
-}
-
-export default function PilotsPage() {
-  return (
-    <ToastProvider>
-      <PilotsPageContent />
-    </ToastProvider>
+    </>
   );
 }

@@ -91,7 +91,7 @@ What a frame has to get right:
   starts each time it goes to `racing`, so after a false start or a restart, send `racing` again.
   `finished` records the result.
 - **Entrants are matched to Lapstream's pilots by `callsign`,** then by an alias someone has
-  settled on the Pilots page. An entrant who matches nobody is shown but not recorded until then.
+  settled on the Roster's Aliases tab. An entrant who matches nobody is shown but not recorded until then.
 - **`race.ref` holds your round and heat numbers,** which tell one race from the next, and
   `entrants[].ref` your id for the pilot. Lapstream's own ids never appear in a frame.
 - **`race` null says your system is on no race,** between heats, say.

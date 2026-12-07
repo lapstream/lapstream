@@ -10,26 +10,28 @@ const LOOKS = {
   bar: "self-end",
 };
 
-// The views of one tab of the navigation, as a row of tabs: `views` are [href, label] pairs,
-// `label` names the row for screen readers, `look` is where it sits (LOOKS). Sized and lit to be
-// seen at a glance, as the small switch it replaced was easy to miss. Nothing for fewer than two,
-// as one view has nothing to switch to.
+// The views of one tab of the navigation, as a row of tabs: `views` are [href, label] pairs, with
+// an optional third, drawn after the label (a CountBadge), `label` names the row for screen
+// readers, `look` is where it sits (LOOKS). Sized and lit to be seen at a glance, as the small
+// switch it replaced was easy to miss. Nothing for fewer than two, as one view has nothing to
+// switch to.
 export function ViewSwitch({ label, views, look = "card" }) {
   if (views.length < 2) return null;
   return (
     <nav aria-label={label} className={`flex gap-1 overflow-x-auto ${LOOKS[look]}`}>
-      {views.map(([href, text]) => (
+      {views.map(([href, text, after]) => (
         <NavLink
           key={href}
           to={href}
           end
           className={({ isActive }) =>
-            `inline-flex h-11 shrink-0 items-center whitespace-nowrap rounded-t-md border-b-[3px] px-5 text-base font-semibold ${
+            `inline-flex h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-t-md border-b-[3px] px-5 text-base font-semibold ${
               isActive ? "border-primary bg-secondary text-foreground" : "border-transparent text-muted-foreground hover:bg-muted hover:text-foreground"
             }`
           }
         >
           {text}
+          {after}
         </NavLink>
       ))}
     </nav>

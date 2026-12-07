@@ -1,12 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { Pencil, Plus } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { ToastProvider, useToast } from "../../components/Toast";
-import AdminLayout from "../../components/AdminLayout";
-import ImageCropperModal from "../../components/ImageCropperModal";
-import { Button } from "../../components/ui/button";
-import { Dialog } from "../../components/ui/dialog";
-import { inputClass } from "../../components/ui/input";
+import { useToast } from "../Toast";
+import ImageCropperModal from "../ImageCropperModal";
+import { Button } from "../ui/button";
+import { Dialog } from "../ui/dialog";
+import { inputClass } from "../ui/input";
 import { api } from "@/lib/api";
 import { serverOrigin } from "@/lib/serverOrigin";
 
@@ -15,10 +14,10 @@ function TeamCard({ team, onEdit, logoBase, cacheBust }) {
 
   return (
     <button
-      className="flex w-full items-center gap-3 rounded-lg bg-card p-3 text-left hover:bg-muted"
+      className="flex w-full items-center gap-3 rounded-lg bg-muted p-3 text-left hover:bg-secondary"
       onClick={() => onEdit(team)}
     >
-      <div className="flex aspect-square h-14 w-14 flex-shrink-0 items-center justify-center overflow-hidden rounded-full bg-muted">
+      <div className="flex aspect-square h-14 w-14 flex-shrink-0 items-center justify-center overflow-hidden rounded-full bg-secondary">
         <img
           src={logoUrl}
           alt={team.name}
@@ -43,15 +42,9 @@ function TeamCard({ team, onEdit, logoBase, cacheBust }) {
   );
 }
 
-export default function TeamsPage() {
-  return (
-    <ToastProvider>
-      <TeamsPageContent />
-    </ToastProvider>
-  );
-}
-
-function TeamsPageContent() {
+// The Roster's Teams view: every team, searchable, as tiles, and a dialog to add or edit one with
+// its logo and colour.
+export default function TeamsView() {
   const [teams, setTeams] = useState([]);
   const [filtered, setFiltered] = useState([]);
   const [form, setForm] = useState({});
@@ -209,8 +202,8 @@ function TeamsPageContent() {
     editing && editing.id !== "new" ? `${mediaBase}/media/teamLogo?id=${editing.id}&v=${cacheBust}` : null;
 
   return (
-    <AdminLayout active="teams">
-      <div className="mb-2 flex items-center gap-2 rounded-lg bg-card p-2">
+    <>
+      <div className="mb-3 flex items-center gap-2">
         <input
           type="text"
           placeholder="Search teams by name"
@@ -323,7 +316,7 @@ function TeamsPageContent() {
         title="Crop logo"
         aspect={1}
       />
-    </AdminLayout>
+    </>
   );
 }
 

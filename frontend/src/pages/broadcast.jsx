@@ -1,10 +1,8 @@
 import { useEffect, useState } from "react";
-import { Navigate, useParams } from "react-router-dom";
 import { ExperimentalTag } from "../../components/ui/experimental-tag";
 import { ToastProvider } from "../../components/Toast";
-import AdminLayout from "../../components/AdminLayout";
+import TabbedPage from "../../components/TabbedPage";
 import { api } from "@/lib/api";
-import BroadcastViews from "../../components/broadcast/BroadcastViews";
 import CommentaryPanel from "../../components/broadcast/CommentaryPanel";
 import VideoSlotsPanel from "../../components/broadcast/VideoSlotsPanel";
 import BattleConfigurator from "../../components/overlays/configurators/BattleConfigurator";
@@ -348,32 +346,19 @@ function GraphicsView() {
   );
 }
 
-// Each view by its address after /broadcast/; the bare /broadcast is Graphics.
-const VIEW_CONTENT = { "video-wall": VideoSlotsPanel, commentary: CommentaryPanel };
-
-// The page: one surface, its tabs across the top and the view the address names under them. An
-// address it doesn't know opens Graphics.
-function BroadcastPage() {
-  const { view } = useParams();
-  if (view && !VIEW_CONTENT[view]) return <Navigate to="/broadcast" replace />;
-  const Content = view ? VIEW_CONTENT[view] : GraphicsView;
-  return (
-    <AdminLayout active="broadcast">
-      <section className="rounded-lg bg-card">
-        <BroadcastViews />
-        <div className="p-4">
-          <Content />
-        </div>
-      </section>
-    </AdminLayout>
-  );
-}
+// The page's views: the graphics (the launchers that build each overlay's URL) at /broadcast, the
+// video wall's slot map, and the commentary.
+const VIEWS = [
+  ["", "Graphics", GraphicsView],
+  ["video-wall", "Video wall", VideoSlotsPanel],
+  ["commentary", "Commentary", CommentaryPanel],
+];
 
 // Wrap in the toast provider so copy and save feedback works.
 function BroadcastPageWithToast() {
   return (
     <ToastProvider>
-      <BroadcastPage />
+      <TabbedPage active="broadcast" label="Broadcast" base="/broadcast" views={VIEWS} />
     </ToastProvider>
   );
 }

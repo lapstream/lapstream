@@ -1,5 +1,5 @@
 // The top bar's pages, in setup order (docs/plans/dashboard-and-navigation.md): their order, the
-// Pilots menu with its count of feed names to match, and Judging's views for an admin and a judge.
+// Roster with its count of feed names to match, and Judging's views for an admin and a judge.
 const { test, expect } = require("@playwright/test");
 const { signInAsAdmin } = require("./fixtures/signInAsAdmin");
 const { trackConsoleErrors } = require("./fixtures/trackConsoleErrors");
@@ -15,31 +15,34 @@ async function answerJudgingSetup(page) {
   await page.route("**/api/events/4/penalty-types", (route) => route.fulfill({ json: { data: [], error: null } }));
 }
 
-test("the pages run in the order an event is set up and run, with the reference lists in one menu", async ({ page }) => {
+test("the pages run in the order an event is set up and run, with the reference lists as the Roster's tabs", async ({ page }) => {
   await signInAsAdmin(page);
   const errors = trackConsoleErrors(page);
   await page.route(
     (url) => url.pathname === "/api/pilot-aliases" && url.searchParams.get("needsReview") === "true",
     (route) => route.fulfill({ json: { data: [{ id: 1 }, { id: 2 }], error: null } })
   );
+  await page.route("**/api/pilots", (route) => route.fulfill({ json: { data: [], error: null } }));
   await page.goto("/");
 
   const nav = pages(page);
   await expect(nav.getByRole("listitem")).toHaveText(
-    ["Dashboard", "Events", /^Pilots\s*2$/, "Format", "Timing", "Race control", "Broadcast", "Judging"],
+    ["Dashboard", "Events", /^Roster\s*2$/, "Format", "Timing", "Race control", "Broadcast", "Judging"],
     { timeout: 15_000 }
   );
-  const menuButton = nav.getByRole("button", { name: /Pilots/ });
-  await expect(menuButton.getByLabel("2 feed names to match")).toBeVisible();
-  await menuButton.click();
-  const menu = page.getByRole("menu", { name: "Pilots" });
-  await expect(menu.getByRole("menuitem")).toHaveText(["Pilots", "Teams", /^Aliases\s*2$/]);
-  await shoot(page, "navigation/pilots-menu");
+  const roster = nav.getByRole("link", { name: /^Roster/ });
+  await expect(roster.getByLabel("2 feed names to match")).toBeVisible();
+  await roster.click();
+  await expect(page).toHaveURL(/\/roster$/);
+  const views = page.getByRole("navigation", { name: "Roster" });
+  await expect(views.getByRole("link")).toHaveText(["Pilots", "Teams", /^Aliases\s*2$/]);
+  await expect(views.getByLabel("2 feed names to match")).toBeVisible();
+  await shoot(page, "navigation/roster");
 
-  await menu.getByRole("menuitem", { name: "Teams" }).click();
-  await expect(page).toHaveURL(/\/teams$/);
-  await expect(menu).toHaveCount(0);
-  await expect(pages(page).getByRole("button", { name: /Pilots/ })).toHaveClass(/bg-secondary/);
+  await views.getByRole("link", { name: "Teams" }).click();
+  await expect(page).toHaveURL(/\/roster\/teams$/);
+  await expect(views.getByRole("link", { name: "Teams" })).toHaveAttribute("aria-current", "page");
+  await expect(roster).toHaveAttribute("aria-current", "page");
   expect(errors).toEqual([]);
 });
 

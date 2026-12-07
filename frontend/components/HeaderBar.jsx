@@ -6,7 +6,7 @@ import { canOpen } from "@/lib/access";
 import { isFeedSource } from "@/lib/raceBar";
 import useAliasesToReview from "../hooks/useAliasesToReview";
 import AccountMenu from "./auth/AccountMenu";
-import NavMenu, { CountBadge } from "./NavMenu";
+import { CountBadge } from "./ui/count-badge";
 import { useSession } from "./auth/SessionGate";
 import ScoringProblems from "./ScoringProblems";
 import HealthPill from "./HealthPill";
@@ -22,22 +22,13 @@ export default function HeaderBar({ active = "dashboard", race }) {
   const aliasesToReview = useAliasesToReview(session?.level === "admin");
   const opens = (href) => !session || canOpen(session.level, href);
   // The pages in the order an event is set up and then run (docs/plans/dashboard-and-navigation.md):
-  // the event, who races, what they race, the timing, then the race day itself. An entry with
-  // `items` is a menu, lit while any of its pages (`keys`) is open, and listed only with the pages
-  // the sign-in can open.
+  // the event, who races, what they race, the timing, then the race day itself. An entry's `count`
+  // is how many things there wait for someone.
   const entries = [
     { href: "/", key: "dashboard", label: "Dashboard" },
     { href: "/events", key: "events", label: "Events" },
-    {
-      key: "pilots",
-      label: "Pilots",
-      keys: ["pilots", "teams", "aliases"],
-      items: [
-        { href: "/pilots", label: "Pilots" },
-        { href: "/teams", label: "Teams" },
-        { href: "/pilot-aliases", label: "Aliases", count: aliasesToReview, countWhat: "feed names to match" },
-      ].filter((item) => opens(item.href)),
-    },
+    // Its Aliases tab counts the feed names waiting to be matched (pages/roster.jsx).
+    { href: "/roster", key: "roster", label: "Roster", count: aliasesToReview, countWhat: "feed names to match" },
     { href: "/format", key: "format", label: "Format" },
     { href: "/timing", key: "timing", label: "Timing" },
     // Our own timing only: at an event another race system runs, its race director runs the race.
@@ -45,8 +36,8 @@ export default function HeaderBar({ active = "dashboard", race }) {
     { href: "/broadcast", key: "broadcast", label: "Broadcast" },
     // One tab for the queue, the judge panel and the setup (components/judging/JudgingViews.jsx).
     { href: session?.level === "judge" ? "/judge-panel" : "/judging", key: "judging", label: "Judging" },
-  ].filter((entry) => entry && (entry.items ? entry.items.length > 0 : opens(entry.href)));
-  const isActive = (entry) => (entry.keys ? entry.keys.includes(active) : entry.key === active);
+  ].filter((entry) => entry && opens(entry.href));
+  const isActive = (entry) => entry.key === active;
 
   const tabClasses = (isActive) =>
     `inline-flex h-8 items-center gap-2 whitespace-nowrap rounded-md px-3 text-sm font-medium ${
@@ -65,13 +56,10 @@ export default function HeaderBar({ active = "dashboard", race }) {
           <ul className="flex flex-wrap items-center gap-0.5">
             {entries.map((entry) => (
               <li key={entry.key}>
-                {entry.items ? (
-                  <NavMenu entry={entry} active={isActive(entry)} tabClasses={tabClasses} />
-                ) : (
-                  <Link to={entry.href} aria-current={isActive(entry) ? "page" : undefined} className={tabClasses(isActive(entry))}>
-                    {entry.label}
-                  </Link>
-                )}
+                <Link to={entry.href} aria-current={isActive(entry) ? "page" : undefined} className={tabClasses(isActive(entry))}>
+                  {entry.label}
+                  <CountBadge count={entry.count} what={entry.countWhat} />
+                </Link>
               </li>
             ))}
           </ul>
@@ -128,31 +116,15 @@ export default function HeaderBar({ active = "dashboard", race }) {
             <ul className="flex flex-col gap-0.5">
               {entries.map((entry) => (
                 <li key={entry.key}>
-                  {entry.items ? (
-                    <>
-                      <div className="px-3 pt-2 text-[13px] text-faint-foreground">{entry.label}</div>
-                      {entry.items.map((item) => (
-                        <Link
-                          key={item.href}
-                          to={item.href}
-                          className={cn(tabClasses(false), "h-10 w-full pl-6")}
-                          onClick={() => setIsMenuOpen(false)}
-                        >
-                          {item.label}
-                          <CountBadge count={item.count} what={item.countWhat} />
-                        </Link>
-                      ))}
-                    </>
-                  ) : (
-                    <Link
-                      to={entry.href}
-                      aria-current={isActive(entry) ? "page" : undefined}
-                      className={cn(tabClasses(isActive(entry)), "h-10 w-full")}
-                      onClick={() => setIsMenuOpen(false)}
-                    >
-                      {entry.label}
-                    </Link>
-                  )}
+                  <Link
+                    to={entry.href}
+                    aria-current={isActive(entry) ? "page" : undefined}
+                    className={cn(tabClasses(isActive(entry)), "h-10 w-full")}
+                    onClick={() => setIsMenuOpen(false)}
+                  >
+                    {entry.label}
+                    <CountBadge count={entry.count} what={entry.countWhat} />
+                  </Link>
                 </li>
               ))}
             </ul>
