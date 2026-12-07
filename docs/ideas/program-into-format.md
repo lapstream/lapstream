@@ -83,8 +83,13 @@ every race, where this shows one, and the strip does the navigating.
   slot whose race was re-run is one item; its replaced runs are listed in the race below.
 - **An item shows the race's code alone** ("H3", "Run 2"). The mock-up tried the winner under it,
   and the code was enough.
-- **The strip heads the main column only**, never both columns, whether or not the side column
-  stays: it switches what is under it, as the tabs do.
+- **The strip heads the main column only**, never both columns: it switches what is under it, as
+  the tabs do.
+- **The side column stays**, as under Sessions and Canvas: the format's header over the chosen
+  race's slot (which result counts, Enter results by hand, Move…, Not a race). A mock-up without it
+  put the format's header and buttons above the tabs, and the two read as different contexts
+  stacked together; with it, the page reads top to bottom, and switching tabs doesn't change the
+  layout.
 - **Each item is coloured by a state the server assigns**: run, running or next, still to run,
   needs a look. The same states as the chips' marks.
 - **Jump to now**, to the race running or due next, which the server names as it does for the race
@@ -200,10 +205,6 @@ settled:
   panel's actions.
 
 ## Open questions
-
-- **Does the Races view keep the side column?** It would hold the format's header and the chosen
-  race's slot: which result counts, Enter results by hand, Move…, Not a race. Without it, the race
-  takes the whole width, and those need a place in the race below.
 
 - Apart from a final's runs, can the same line-up meet twice in a bracket, for example in double
   elimination? If so, matching by line-up needs a tie-break: the running order. Check against the
