@@ -11,9 +11,22 @@ RotorHazard is an open-source lap timer: a Raspberry Pi running a Python (Flask)
 one RF receiver ("node", or "seat") per video channel. The operator runs it from its own web
 pages. It can also be a timing source for other timing software, so one event may have both.
 
-## Getting data out
+There are two ways to use it, named for who runs the race
+([`../design/timing-paths.md`](../design/timing-paths.md)). How the data travels is a separate
+choice, made for each:
 
-Nothing is documented as a public API. There are three routes.
+| | Who runs the race and decides the laps | How we connect |
+|---|---|---|
+| **Delegated timing** ("Reading its races") | RotorHazard; we follow | Its Socket.IO and JSON API, nothing installed |
+| **Direct timing** ("Its receivers under our race control") | Our race control; RotorHazard reports crossings | A plugin on the timer |
+
+Direct timing is suggested first: it is the one a club can adopt without running two race
+programs side by side. A mix of the two, our race control starting the race while RotorHazard
+decides the laps, is not offered ("Not the connector's way", below).
+
+## Reading its races (delegated timing)
+
+Nothing is documented as a public API. There are three ways to connect.
 
 ### 1. The HTTP JSON API
 
@@ -58,7 +71,7 @@ messages that matter, sent from `src/server/RHUI.py`:
 Undocumented, so they can change between versions. The UI emits have kept their shape since
 early 2023.
 
-### 3. A plugin of our own
+### 3. A plugin on the timer
 
 Python in the timer's plugins folder, written against RHAPI (`doc/RHAPI.md`). It has the
 richest events: `RACE_LAP_RECORDED` carries the lap, the results and the gaps, and
@@ -66,8 +79,109 @@ richest events: `RACE_LAP_RECORDED` carries the lap, the results and the gaps, a
 its own HTTP routes. The cost is installing Python code on someone else's timer and keeping it
 matched to their RotorHazard version.
 
-**Recommended:** Socket.IO for the live race, the JSON API for setup data and saved races,
-nothing installed on the timer. Write a plugin only if something we need has no message.
+**Recommended for delegated timing:** Socket.IO for the live race, the JSON API for setup data
+and saved races, nothing installed on the timer. Write a plugin only if something we need has
+no message. Direct timing needs one (next section).
+
+## Its receivers under our race control
+
+Running Lapstream beside RotorHazard, each with its own race director's screen, is a hard sell
+to a club. Used as a timer, RotorHazard runs on the Pi as before, but nobody opens its pages
+once the plugin is set up. Race control stages, starts and stops races, and the Pi is a box of
+receivers, as the LapRF is.
+
+### The precedent: FPVTrackSide's connector
+
+[Connector-FPVTrackSide](https://github.com/RotorHazard/Connector-FPVTrackSide), in
+RotorHazard's own organisation, does this for the FPVTrackSide race program. It is a plugin
+that adds Socket.IO messages through RHAPI's UI calls, and no HTTP routes. The race program
+connects to the timer:
+
+| Sent to the timer | What it does |
+|---|---|
+| `ts_server_info`, `ts_server_time` | The timer's name and versions; its monotonic clock, for the clock offset |
+| `ts_frequency_setup` | Writes the frequencies into the current frequency set |
+| `ts_race_stage` | Clears any earlier race, puts the pilots in a heat and stages it, with an optional start time |
+| `ts_race_stop`, `ts_race_abort` | Stops and saves the race; or clears it and deletes its heat |
+| `ts_race_marshal_update` | A lap, enter or exit correction to a saved race |
+| `ts_race_marshal_waveform` | A pilot's signal history, calibration and race start, on the monotonic clock |
+| `ts_set_lean_mode` | Lean mode: one heat reused, no race saved, so no marshalling or adaptive calibration on the timer |
+
+Back from the timer come `ts_lap_data` (seat, frequency, peak signal, lap time in seconds) on
+`RACE_LAP_RECORDED`, and `ts_race_marshal` when a saved race's laps are edited.
+
+Its shape is close to our driver interface
+([`../design/timing-paths.md`](../design/timing-paths.md), "The driver interface and the race
+log"): frequencies, start and stop down, signal up. Lean mode matches our model, in which race
+control owns the results. What comes up is the difference: RotorHazard's laps, not crossings.
+
+### Not the connector's way: our control, its laps
+
+With the connector, the race program starts and stops the race, but RotorHazard still decides
+the laps: `ts_lap_data` is sent on `RACE_LAP_RECORDED`, after its minimum lap time, its
+double-crossing filter and its format's win condition. We don't offer that mix, as a mode or
+as a prototype speaking the connector's `ts_*` messages:
+
+- The lap rules would live in two programs, a minimum lap time set on each that could
+  disagree, with no one place to look when a lap goes missing.
+- Race control's corrections on the timeline, and re-scoring a race later, work from every
+  crossing in the race log. A crossing RotorHazard dropped never reaches it.
+- It gains nothing over direct timing for a club, which still installs a plugin, and nothing
+  over delegated timing for an event run on RotorHazard, which still has two race programs.
+
+So our plugin sends crossings, and RotorHazard's own race logic is set to stay out of the way
+(Open questions, below).
+
+### Community Plugins: installing it, and being found
+
+Since 4.x a RotorHazard user installs a plugin from Settings → Plugins → Community Plugins, in
+one click and a restart. The list is kept in
+[RotorHazard/community-plugins](https://github.com/RotorHazard/community-plugins). Being listed
+needs a `manifest.json` in the plugin's folder (name, author, licence, version,
+`required_rhapi_version`, pip dependencies; `doc/Plugins.md`), published releases, and passing
+RotorHazard's checks on them (RHFest). It also puts Lapstream in front of every RotorHazard user
+who opens that list. The list already has an overlays plugin served from the timer itself,
+Dutch Drone Racing's [RH-Plugin-Overlays](https://github.com/Dutch-Drone-Racing/RH-Plugin-Overlays),
+so RotorHazard users want overlays.
+
+### A plugin of our own
+
+Modelled on the connector's shape, with a contract we version, but sending crossings. Written
+from RHAPI's documentation, not by copying the connector's code. Like the flag buttons' firmware
+([`../design/logins.md`](../design/logins.md), "Flag buttons"), it is code that runs on someone
+else's device; whether it lives in this repo or its own is to decide, though Community Plugins
+wants a repository with releases.
+
+The driver on our side is small: one more device behind the driver interface, brought up with
+[`../timing-hardware-testing.md`](../timing-hardware-testing.md), and tried first against
+RotorHazard's simulated receivers ("Testing without hardware", below).
+
+### What it costs
+
+- Python on someone else's timer, kept working across RotorHazard versions
+  (`required_rhapi_version`).
+- Installing from the list needs internet, so a club sets it up before going to the field.
+- Two devices on the field's network, the laptop and the Pi, and the Pi's clock measured
+  against ours (Clocks, below), as the connector does with `ts_server_time`.
+
+### Open questions
+
+- **Where to take the crossings from.** `RACE_LAP_RECORDED` is too late (above). `pass_record`
+  is closer to a raw crossing but carries no peak and stamps the wall clock. Which event, or
+  which hook in RHAPI, gives each crossing with its peak on the monotonic clock, including one
+  RotorHazard would itself discard?
+- **Whose detection levels?** RotorHazard has an enter and an exit level per receiver, and
+  adaptive calibration, which learns from saved races and needs pilots on the timer (the
+  connector imports them for it). Pilots never come from the timer to us, but we may have to
+  send them down. Does calibration still work in lean mode, or do we set the levels ourselves,
+  as with FPVGate?
+- **What race does it run?** Staging a race on the timer runs RotorHazard's race format too.
+  Which format, set by the plugin, keeps it out of the way: no laps limit, no win condition,
+  no minimum lap time beyond ours?
+- **Health:** what tells us a receiver or the Pi has stopped, beyond the connection dropping?
+- **Signal for the race timeline:** the connector serves a saved race's history on request.
+  Can the plugin stream signal strength during a race, as `rhRssi` does on FPVGate?
+- **Where the plugin lives,** and who maintains it once listed.
 
 ## How its data differs from a race frame
 

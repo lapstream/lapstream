@@ -91,8 +91,12 @@ with a receiver per channel). Our race control overlaps the software, not the ha
 - **For direct timing**, sending its receivers' crossings into our race control through a
   RotorHazard plugin: useful for a club that has RotorHazard hardware but wants our race control.
 
-Suggested: keep the stub adapter as the reminder of source independence it was meant to be, and
-build neither until an event needs it. The two paths keep both open.
+Suggested: build direct timing first. Delegated timing means running two race programs side
+by side, a hard sell to a club. A plugin from RotorHazard's Community Plugins list makes the Pi a
+box of receivers under our race control, and FPVTrackSide's connector already does this for
+another race program (`rotorhazard.md`, "Its receivers under our race control"). The list is
+also where RotorHazard's users would find Lapstream. Keep the stub adapter, the reminder of
+source independence it was meant to be, until an event run on RotorHazard needs its races read.
 
 ## FPVGate
 
@@ -145,7 +149,7 @@ With the race frame and race control built:
 | FPVGate races | Delegated | An adapter; little of its race data is offered to other software yet | Unknown |
 | LapRF | Direct | Built and checked on a V1; the separate process (step 5) is not | Done, but for step 5 |
 | FPVGate | Direct | A driver for the interface it already has | Small |
-| RotorHazard receivers | Direct | A plugin forwarding crossings | Small |
+| RotorHazard receivers | Direct | A plugin on the timer, listed in Community Plugins, and a driver for it | Small, plus publishing the plugin |
 | Made-up timer and playback | Direct | A LapRF with no hardware behind it, and captures and race logs played back | Done |
 
 The hard part was never the number of sources. It was that one outside system's shape was the
@@ -241,5 +245,7 @@ The design for seeing and correcting a race's laps, built as the Race control pa
    timer from it ([`laprf.md`](laprf.md), "Listening beside another timing program"), and
    comparing every race. The slot model already holds two results side by side, so the comparison
    costs little.
-8. **RotorHazard and FPVGate races for delegated timing, and RotorHazard's receivers for direct
-   timing**, when an event needs them.
+8. **RotorHazard's receivers for direct timing**, through a plugin on the timer
+   ([`rotorhazard.md`](rotorhazard.md), "Its receivers under our race control"), tried first on
+   its simulated receivers. Then RotorHazard and FPVGate races for delegated timing, when an
+   event needs them.

@@ -189,7 +189,8 @@ Follow-ups to the pre-alpha release on GitHub.
   one's delay, a timer that drops out mid-race, and how a course's timers are set up and saved
   on the Timing page.
   - **Then timers of different types in one race**, such as a LapRF on the timing line and
-    FPVGate gates for the sectors. Each type keeps its own driver behind the driver interface
+    FPVGate or RotorHazard gates for the sectors (RotorHazard through its plugin; see "RotorHazard's receivers under our race control",
+    below). Each type keeps its own driver behind the driver interface
     ([`docs/design/timing-paths.md`](docs/design/timing-paths.md)); what changes is that their
     clocks, delays and receiver slots differ, and each pilot's channel has to be found on each
     timer.
@@ -355,12 +356,19 @@ worth planning. See [`docs/dev-notes.md`](docs/dev-notes.md), "Code health".
   race keeps its lap times as long as they fit"): it opens the recap eight times, which took
   17 s alone one evening and 28 to 35 s on another, against Playwright's 30 s default; 5 in 6
   timed out at HEAD. Split it into one test per column set, or give it a stated timeout.
-- **P2** — RotorHazard adapter is a deliberate stub (a reminder to stay source-agnostic).
-  Research, the recommended route and open questions are in
-  [`docs/ideas/rotorhazard.md`](docs/ideas/rotorhazard.md). The race frame it needed is built,
-  so for delegated timing it is one more frame producer; that doc maps RotorHazard onto
-  the frame ("What it means for the app's structure"). Listing its deleted laps as not counting
-  would first need the figures to read a lap's `counts`, which nothing does yet.
+- **P2** — **RotorHazard's receivers under our race control** (direct timing), so a club with
+  RotorHazard hardware runs only Lapstream: a plugin of our own on the timer, listed in
+  RotorHazard's Community Plugins, sending each crossing, and a driver for it behind the driver
+  interface. FPVTrackSide's connector is the precedent; ours sends crossings, not RotorHazard's
+  laps, and the mix of our control with its laps is not offered. Design, costs and open
+  questions: [`docs/ideas/rotorhazard.md`](docs/ideas/rotorhazard.md), "Its receivers under our
+  race control". Can be built at a desk against RotorHazard's simulated receivers.
+  - **Then reading its races** (delegated timing), when an event run on RotorHazard needs it.
+    The adapter is still a deliberate stub (a reminder to stay source-agnostic); for delegated
+    timing it is one more frame producer, mapped in that doc ("What it means for the app's
+    structure"). Its races fill slots only once a feed's races are fitted to slots ("Fitting a
+    feed's races to slots", above). Listing its deleted laps as not counting would first need
+    the figures to read a lap's `counts`, which nothing does yet.
 - **P2** — **FPVGate**, a home-built timer whose developer approached the project. For direct
   timing it needs only a driver for the interface it already serves; questions for its developer
   are in [`docs/ideas/timing-system.md`](docs/ideas/timing-system.md), "FPVGate". Waits for its
