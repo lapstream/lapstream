@@ -54,6 +54,9 @@ Follow-ups to the pre-alpha release on GitHub.
   gone (steps 3 and 4 of
   [`docs/ideas/program-into-format.md`](docs/ideas/program-into-format.md)). Until then
   Program is a link from the format's side column and its template picker; the link goes with it.
+  Being weighed: the strip of races on Race control rather than a Races view on Format (the ideas
+  doc, "Or the strip on Race control"). Look first at editing a past race's results there, and at
+  a 50-lap endurance race.
 
 ---
 

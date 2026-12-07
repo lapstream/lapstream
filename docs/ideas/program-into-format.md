@@ -111,6 +111,41 @@ switches, as tabs head what they switch, and doesn't read as a second bar for th
 **Reuse.** Judging and Race control also pick a race. One strip on all three would give the app one
 way of saying "this race".
 
+## Or the strip on Race control
+
+A later thought, looking strong but not yet decided: what the Races view shows reads as the
+event's race history, which has less to do with the format than with Race control. Race control
+already shows one race at a time, the one running or one it ran (`?heat=<id>`), reached from
+Program's "Open on Race control" and the link after Finalise. With the strip above its race:
+
+- **Now is the live race**, its lanes filling in. Any other race shows its lanes as recorded, with
+  a way back to the live race in the side panel in place of "Back to the race being run".
+- **One place shows a race.** A race on our own timing has two detailed views today, Program's
+  results panel and Race control's timeline and table; this leaves one.
+- **Each page answers its own question.** Format says what is meant to run (Sessions and Canvas);
+  Race control what ran and what is running. A chip on Format links to its race there, and Format
+  grows no Races view.
+- **The race's actions** (which result counts, Move…, Not a race) sit in the side panel under the
+  race's heading.
+- **Under another timing system** the page has no lanes, as that system sends laps, not signal
+  strength: the race below is its results table, corrected by typing. Race control is hidden from
+  the nav under a feed today, so the page would need to show then, perhaps named Races.
+
+Mock-ups of both settled two worries: the three bands stacked above a race (the strip of races,
+the time axis, the whole-race overview) read clearly enough, and the page changing between a live
+race, a past one and one not yet run is fine.
+
+**First, when this is picked up again:**
+
+- **How easy results are to edit** on a past race, among the lanes and the table, compared with
+  Program's results panel today.
+- **A 50-lap endurance race**: how its lanes and the side panel's results look and work at that
+  length.
+
+If this is chosen, step 3 of the order below builds the strip on Race control rather than a Races
+view on Format, and step 4 still moves sessions to Format, with Program's list of races going to
+Race control.
+
 ## Fitting a feed's races to slots
 
 Decided, not built. Race control carries its slot from the start
