@@ -34,11 +34,9 @@ remaining job, showing what didn't fit, is a check.
   recorded (with any replaced runs listed underneath), any typed-in result, and which of these the
   race is scored from, with a short finishing order (position, pilot, laps, time), which fits the
   340px panel.
-- **Full results open in a wide sheet.** A "Full results" button opens a sheet over the main area
-  holding today's results panel unchanged: lap times, typing results in, the history, penalties.
-  Its table has eight columns, too wide for the side panel. A sheet works the same from the canvas,
-  so both views keep one side panel.
-  [A Races view](#a-races-view) is an alternative to the sheet.
+- **Full results open in the Races view** ([below](#a-races-view)), at that race: today's
+  results panel, lap times, typing results in, the history, penalties. Its table has eight
+  columns, too wide for the side panel.
 - **Warnings become marks on chips.** Program's row badges (check laps, penalties to enter) become
   small marks on the chip, so a race that needs attention stands out.
 - **Every session is a format session.** Every race should run under a format, even on a casual
@@ -49,7 +47,7 @@ remaining job, showing what didn't fit, is a check.
   two years, so Program goes without waiting for one. Race type stays a session setting, so a relay
   event still runs live: the team shown under the pilot flying, relay stints, the overlays. Until
   relays are designed, their races count nowhere: on record, viewable from the leftovers panel and
-  the full-results sheet, with no standings. The relay design is a TODO item.
+  the Races view, with no standings. The relay design is a TODO item.
 - **Results are typed in from the chip.** "Enter results by hand" saves a typed-in result on the
   slot, replacing Program's Add race. It needs no round or race number, because it belongs to the
   slot.
@@ -72,23 +70,28 @@ doesn't manage.
 
 ## A Races view
 
-An alternative to the full-results sheet, suggested by the strip of captures above the timing
-screen: a third view on Format, Races, with a strip of the event's races across the top and the
-chosen race in full below it. Sessions is the plan, Canvas the graph, Races what happened. It is not
-the third view set aside above: that listed every race, where this shows one, and the strip does the
-navigating.
+Chosen over a full-results sheet opening over the sessions, after clickable mock-ups of both.
+Suggested by the strip of captures above the timing screen: a third view on Format, Races, with a
+strip of the event's races across the top and the chosen race in full below it. Sessions is the
+plan, Canvas the graph, Races what happened. It is not the third view set aside above: that listed
+every race, where this shows one, and the strip does the navigating.
 
 - **The strip goes by race order, not the clock.** Races still to run have no time, and the breaks
   between sessions would spend width saying nothing. It is grouped by session, with a mark at each
   round, and covers the whole event, those still to run included.
 - **One item per slot**, a set width, so labels stay readable and a long event scrolls sideways. A
   slot whose race was re-run is one item; its replaced runs are listed in the race below.
+- **An item shows the race's code alone** ("H3", "Run 2"). The mock-up tried the winner under it,
+  and the code was enough.
+- **The strip heads the main column only**, never both columns, whether or not the side column
+  stays: it switches what is under it, as the tabs do.
 - **Each item is coloured by a state the server assigns**: run, running or next, still to run,
   needs a look. The same states as the chips' marks.
 - **Jump to now**, to the race running or due next, which the server names as it does for the race
   bar. The strip opens there. The current session's name stays pinned at the strip's left edge
   while it scrolls.
 - **Left and right arrows step through the races**, for going through results one after another.
+  In the mock-up this held up over long runs of results.
 - **The race below gets the whole width**, so the eight-column results table needs no sheet over
   the page.
 
@@ -198,6 +201,10 @@ settled:
 
 ## Open questions
 
+- **Does the Races view keep the side column?** It would hold the format's header and the chosen
+  race's slot: which result counts, Enter results by hand, Move…, Not a race. Without it, the race
+  takes the whole width, and those need a place in the race below.
+
 - Apart from a final's runs, can the same line-up meet twice in a bracket, for example in double
   elimination? If so, matching by line-up needs a tie-break: the running order. Check against the
   FAI and MultiGP charts.
@@ -213,9 +220,8 @@ settled:
    the event.
 2. **The fitting rule** above, with its checks.
 3. **The slot's panel**: the feed's race, a typed-in result and which counts; a final's runs;
-   moving a race to any session, with an offer to move those after it; the full-results sheet, or
-   [A Races view](#a-races-view) in its place; marks on chips; the leftovers panel with "Not a
-   race".
+   moving a race to any session, with an offer to move those after it; the
+   [Races view](#a-races-view); marks on chips; the leftovers panel with "Not a race".
 4. **Sessions edited only on Format**, then Program removed. Best landed soon after step 3, so
    races aren't shown in two places for long.
 
