@@ -16,7 +16,7 @@ import SessionOverview from "../../components/format/SessionOverview";
 import DryRunBar from "../../components/format/DryRunBar";
 import TemplatesPanel from "../../components/format/TemplatesPanel";
 import FormatHeader from "../../components/format/FormatHeader";
-import FormatViews from "../../components/format/FormatViews";
+import FormatBar from "../../components/format/FormatBar";
 import FeedGap from "../../components/format/FeedGap";
 import useFormatView from "../../components/format/useFormatView";
 import useDryRun from "../../components/format/useDryRun";
@@ -96,15 +96,21 @@ function FormatEditor({ layout }) {
   );
   const pilotName = useCallback((id) => names.get(id) || `Pilot ${id}`, [names]);
 
-  if (loadError && live === undefined) return <p className="p-4 text-sm text-destructive">Couldn't load the format: {loadError}</p>;
-  if (event === undefined) return <p className="p-4 text-sm text-muted-foreground">Loading...</p>;
-  if (!event) return <p className="p-4 text-sm text-muted-foreground">There's no active event. Choose one on the Events page.</p>;
+  // Before there is a format to show: the bar, with the tabs, over what there is instead.
+  const withBar = (content) => (
+    <div className="flex flex-col gap-2">
+      <FormatBar title={event?.name} />
+      {content}
+    </div>
+  );
+  if (loadError && live === undefined) return withBar(<p className="p-4 text-sm text-destructive">Couldn't load the format: {loadError}</p>);
+  if (event === undefined) return withBar(<p className="p-4 text-sm text-muted-foreground">Loading...</p>);
+  if (!event) return withBar(<p className="p-4 text-sm text-muted-foreground">There's no active event. Choose one on the Events page.</p>);
 
   const base = `/api/events/${event.id}/format`;
   if (!live) {
-    return (
+    return withBar(
       <TemplateForm
-        event={event}
         pilots={pilots}
         presets={presets}
         templates={templates}
@@ -359,7 +365,6 @@ export default function FormatPage() {
   return (
     <ToastProvider>
       <AdminLayout active="format">
-        <FormatViews />
         <LiveScoringProvider>
           <FormatEditor layout={layout} />
         </LiveScoringProvider>

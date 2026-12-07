@@ -10,5 +10,5 @@ const VIEWS = [
 
 // The switch between the Broadcast tab's views, heading the surface they share.
 export default function BroadcastViews() {
-  return <ViewSwitch attached label="Broadcast" views={VIEWS} />;
+  return <ViewSwitch look="attached" label="Broadcast" views={VIEWS} />;
 }

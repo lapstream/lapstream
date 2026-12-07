@@ -62,7 +62,7 @@ function EventsPageContent() {
           {event ? (
             <>
               <ViewSwitch
-                attached
+                look="attached"
                 label="Event settings"
                 views={VIEWS.map(([key, label]) => [`/events/${event.id}${key ? `/${key}` : ""}`, label])}
               />

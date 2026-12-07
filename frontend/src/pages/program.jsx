@@ -18,7 +18,7 @@ import { Button } from "../../components/ui/button";
 import { Eyebrow } from "../../components/ui/eyebrow";
 import SessionBlock from "../../components/program/SessionBlock";
 import SessionForm from "../../components/program/SessionForm";
-import FormatViews from "../../components/format/FormatViews";
+import FormatBar from "../../components/format/FormatBar";
 import HeatForm from "../../components/program/HeatForm";
 import { api } from "@/lib/api";
 
@@ -168,8 +168,8 @@ function ProgramPageContent() {
 
   return (
     <AdminLayout active="format">
-      <FormatViews />
-      <section className="grid grid-cols-[minmax(0,65fr)_minmax(0,35fr)] items-start gap-2">
+      <FormatBar title={activeEvent?.name} />
+      <section className="mt-2 grid grid-cols-[minmax(0,65fr)_minmax(0,35fr)] items-start gap-2">
         <aside className="max-h-[calc(100vh-76px)] min-w-[360px] overflow-y-auto rounded-lg bg-card">
           <div className="px-4 py-3">
             <Eyebrow>Program tree</Eyebrow>
