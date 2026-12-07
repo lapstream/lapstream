@@ -4,7 +4,7 @@ Ideas for review, from the maintainer noting friction between three admin pages:
 Events, Program and Format. Two parts are built: results hang off the format's slot
 ([`../design/results-on-slots.md`](../design/results-on-slots.md)), and the navigation
 ([`../plans/dashboard-and-navigation.md`](../plans/dashboard-and-navigation.md)), where Program is
-for now the third of Format's tabs, beside Sessions and Canvas. The rest is below. The parts kept
+for now a link from the format's side column. The rest is below. The parts kept
 after review become a plan.
 
 ## Why

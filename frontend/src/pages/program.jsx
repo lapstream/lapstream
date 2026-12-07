@@ -12,13 +12,13 @@
 // Each part owns its own state (components/program/): a session block its round filter and
 // open results, each editor its form. The page holds the tree and what is selected.
 import { useCallback, useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import AdminLayout from "../../components/AdminLayout";
 import { ToastProvider, useToast } from "../../components/Toast";
 import { Button } from "../../components/ui/button";
 import { Eyebrow } from "../../components/ui/eyebrow";
 import SessionBlock from "../../components/program/SessionBlock";
 import SessionForm from "../../components/program/SessionForm";
-import FormatBar from "../../components/format/FormatBar";
 import HeatForm from "../../components/program/HeatForm";
 import { api } from "@/lib/api";
 
@@ -168,10 +168,14 @@ function ProgramPageContent() {
 
   return (
     <AdminLayout active="format">
-      <FormatBar title={activeEvent?.name} />
-      <section className="mt-2 grid grid-cols-[minmax(0,65fr)_minmax(0,35fr)] items-start gap-2">
+      <section className="grid grid-cols-[minmax(0,65fr)_minmax(0,35fr)] items-start gap-2">
         <aside className="max-h-[calc(100vh-76px)] min-w-[360px] overflow-y-auto rounded-lg bg-card">
           <div className="px-4 py-3">
+            {/* Reached from the format's side column until it folds into Format
+                (docs/ideas/program-into-format.md). */}
+            <Link to="/format" className="mb-2 inline-block text-sm text-link hover:underline">
+              ‹ Back to the format
+            </Link>
             <Eyebrow>Program tree</Eyebrow>
             <p className="text-sm text-muted-foreground">
               Navigate sessions and races. New races attach to the active session. Open a race to

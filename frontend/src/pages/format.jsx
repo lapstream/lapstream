@@ -16,7 +16,7 @@ import SessionOverview from "../../components/format/SessionOverview";
 import DryRunBar from "../../components/format/DryRunBar";
 import TemplatesPanel from "../../components/format/TemplatesPanel";
 import FormatHeader from "../../components/format/FormatHeader";
-import FormatBar from "../../components/format/FormatBar";
+import { ViewSwitch } from "../../components/ui/view-switch";
 import FeedGap from "../../components/format/FeedGap";
 import useFormatView from "../../components/format/useFormatView";
 import useDryRun from "../../components/format/useDryRun";
@@ -31,6 +31,11 @@ const FormatCanvas = lazy(() => import("../../components/format/FormatCanvas"));
 // last opened is remembered per browser for /format, the top bar's link; storage can be missing
 // or refuse, and the page then just opens on the session list.
 const LAYOUTS = new Set(["sessions", "canvas"]);
+// Their tabs, heading the main column they switch; the side column is the same under both.
+const VIEWS = [
+  ["/format/sessions", "Sessions"],
+  ["/format/canvas", "Canvas"],
+];
 const LAYOUT_KEY = "format.layout";
 const readLayout = () => {
   try {
@@ -96,21 +101,15 @@ function FormatEditor({ layout }) {
   );
   const pilotName = useCallback((id) => names.get(id) || `Pilot ${id}`, [names]);
 
-  // Before there is a format to show: the bar, with the tabs, over what there is instead.
-  const withBar = (content) => (
-    <div className="flex flex-col gap-2">
-      <FormatBar title={event?.name} />
-      {content}
-    </div>
-  );
-  if (loadError && live === undefined) return withBar(<p className="p-4 text-sm text-destructive">Couldn't load the format: {loadError}</p>);
-  if (event === undefined) return withBar(<p className="p-4 text-sm text-muted-foreground">Loading...</p>);
-  if (!event) return withBar(<p className="p-4 text-sm text-muted-foreground">There's no active event. Choose one on the Events page.</p>);
+  if (loadError && live === undefined) return <p className="p-4 text-sm text-destructive">Couldn't load the format: {loadError}</p>;
+  if (event === undefined) return <p className="p-4 text-sm text-muted-foreground">Loading...</p>;
+  if (!event) return <p className="p-4 text-sm text-muted-foreground">There's no active event. Choose one on the Events page.</p>;
 
   const base = `/api/events/${event.id}/format`;
   if (!live) {
-    return withBar(
+    return (
       <TemplateForm
+        event={event}
         pilots={pilots}
         presets={presets}
         templates={templates}
@@ -199,28 +198,19 @@ function FormatEditor({ layout }) {
     if (data?.edit?.frameId) setSelected({ kind: "session", id: data.edit.frameId });
   };
 
+  // Split as the Events page is: the views under their tabs, and down the side the format itself
+  // over the side panel.
   return (
     <div className="flex flex-col gap-2">
-      <FormatHeader
-        event={event}
-        view={view}
-        checks={checks}
-        selected={selected}
-        onToggle={toggle}
-        dry={Boolean(dry)}
-        onDry={dry ? leaveDry : startDry}
-        editing={editing}
-        onEditing={toggleEditing}
-        onChecks={() => setSelected(null)}
-      />
       {!dry && view.feedGap && <FeedGap gap={view.feedGap} busy={locked} onDismiss={() => act(() => api.del(`${base}/feed-gap`))} />}
 
       <div className="grid gap-2 lg:grid-cols-[minmax(0,1fr)_340px]">
-        <main ref={mainRef} className="flex min-w-0 flex-col gap-2">
+        <main ref={mainRef} className="min-w-0 self-start rounded-lg bg-card">
+          <ViewSwitch look="attached" label="Format" views={VIEWS} />
           {dry && (
             // Stuck to the top on a wide screen, so the buttons stay in reach of a race far down
             // the page; the side panel sticks in its own column. Too tall to stick on a phone.
-            <div ref={dryBarRef} className="z-20 rounded-lg bg-background lg:sticky lg:top-0">
+            <div ref={dryBarRef} className="z-20 bg-card px-3 pb-2 pt-3 lg:sticky lg:top-0">
               <DryRunBar
                 dryRun={dry.view.dryRun}
                 slots={slots}
@@ -239,24 +229,26 @@ function FormatEditor({ layout }) {
             </div>
           )}
           {layout === "canvas" ? (
-            <Suspense fallback={<p className="p-4 text-sm text-muted-foreground">Loading the canvas...</p>}>
-              <FormatCanvas
-                view={view}
-                pilotName={pilotName}
-                selectedNode={selectedNode ? selectedNode.id : null}
-                onSelectNode={(id) => setSelected(id ? { kind: "node", id } : null)}
-                editing={editing && !dry}
-                onEdit={editStructure}
-                onMove={moveNodes}
-                onAddSession={addSession}
-                onSelectSession={(id) => toggle({ kind: "session", id })}
-                selectedSession={selected?.kind === "session" ? selected.id : null}
-                focus={focus}
-                duplicateAsk={duplicateAsk}
-                scope={scope}
-                onScope={setScope}
-              />
-            </Suspense>
+            <div className={dry ? "pt-3" : ""}>
+              <Suspense fallback={<p className="p-4 text-sm text-muted-foreground">Loading the canvas...</p>}>
+                <FormatCanvas
+                  view={view}
+                  pilotName={pilotName}
+                  selectedNode={selectedNode ? selectedNode.id : null}
+                  onSelectNode={(id) => setSelected(id ? { kind: "node", id } : null)}
+                  editing={editing && !dry}
+                  onEdit={editStructure}
+                  onMove={moveNodes}
+                  onAddSession={addSession}
+                  onSelectSession={(id) => toggle({ kind: "session", id })}
+                  selectedSession={selected?.kind === "session" ? selected.id : null}
+                  focus={focus}
+                  duplicateAsk={duplicateAsk}
+                  scope={scope}
+                  onScope={setScope}
+                />
+              </Suspense>
+            </div>
           ) : (view.graph.frames || [])
             .filter((f) => sessionFor(f.id))
             .map((frame) => (
@@ -276,7 +268,20 @@ function FormatEditor({ layout }) {
                 </SessionPanel>
               ))}
         </main>
-        <aside className="self-start rounded-lg bg-card p-3 lg:sticky lg:top-3">
+        {/* Scrolls on its own when taller than the screen, as it stays in view down a long page. */}
+        <aside className="flex flex-col gap-4 self-start rounded-lg bg-card p-3 lg:sticky lg:top-3 lg:max-h-[calc(100vh-1.5rem)] lg:overflow-y-auto">
+          <FormatHeader
+            event={event}
+            view={view}
+            checks={checks}
+            selected={selected}
+            onToggle={toggle}
+            dry={Boolean(dry)}
+            onDry={dry ? leaveDry : startDry}
+            editing={editing}
+            onEditing={toggleEditing}
+            onChecks={() => setSelected(null)}
+          />
           {selected?.kind === "history" ? (
             <HistoryPanel
               base={base}

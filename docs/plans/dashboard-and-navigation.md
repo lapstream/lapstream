@@ -3,7 +3,7 @@
 Agreed for the release item "The Dashboard page and the navigation" in
 `TODO.md`, and built (steps 1 to 6 below). The Program fold into Format
 ([`../ideas/program-into-format.md`](../ideas/program-into-format.md)) is not part of this
-plan; Program keeps its tab until that lands.
+plan; Program stays under Format, reached by a link, until that lands.
 
 ## Why
 
@@ -182,7 +182,8 @@ Sessions and Canvas sit side by side because they are one page sharing its side 
 an address of its own (`/format/sessions`, `/format/canvas`), switched without leaving the page,
 and `/format` opens the one used last. Program is its own page (`/format/program`), so opening it
 ends a dry run or editing; accepted, as it lasts only until the fold. The fold itself, removing
-Program, moved after the release.
+Program, moved after the release. Program later left the tabs for a link (below, "An event's
+settings in one place").
 
 **The health pill**. The top bar's readings (Source, WS, Updates, Error, Judging,
 Recording) became one pill, `components/HealthPill.jsx`, worked out in `lib/health.js`. It shows
@@ -225,12 +226,21 @@ its top, each at an address of its own:
 The tabs head the surface whose content they switch, as Material's secondary tabs do, rather
 than sitting on a card of their own: a card between them cut the tabs off from what they
 control. Inside, sections are told apart by headings, not more cards. Broadcast's views
-followed: each is one surface, so its tabs head it. Format's views span two columns, so there
-is no one surface for its tabs to head; they sit in the bar across the top of each view (the
-event, then the tabs, then the version and the Template, Dry run, Edit and checks buttons),
-beside the controls that change the view, as tabs sit at the foot of an app bar. Judging keeps
-its row as a card under the race bar until it is decided (`TODO.md`, "Review the other tab
-rows").
+followed: each is one surface, so its tabs head it.
+
+**Format is split as Events is.** Its tabs were Sessions, Canvas and Program, but they weren't
+one kind of thing: Sessions and Canvas are two views of the format that switch the main column
+and share the side panel, while Program is another page with a layout of its own. No place for
+the row suited all three; a bar across the top of both columns, tried first, claimed the whole
+page for tabs that change half of it. Program became a link ("Program: the races that have
+run", with "Back to the format" on its page), from the format's side column and from the
+template picker, until it folds in. Sessions and Canvas then head the main column, one surface
+with the sessions divided by lines in it, and the side column holds the format itself (the
+event, the version, the Template, Dry run, Edit and checks buttons) over the side panel, as
+Events' holds the event over its list.
+
+Judging keeps its row as a card under the race bar until it is decided (`TODO.md`, "Review the
+other tab rows").
 
 **Pilots ▾ became the Roster** (`/roster`, `/roster/teams`, `/roster/aliases`): the three
 reference lists as tabs heading one surface, as Broadcast's, rather than a menu of three pages.

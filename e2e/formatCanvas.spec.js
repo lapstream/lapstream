@@ -344,7 +344,10 @@ test("a session opens the same side panel from either view, with a bracket liste
   await finals.click();
   await expect(panel).not.toContainText("In this session");
 
-  await page.getByRole("navigation", { name: "Format" }).getByRole("link", { name: "Canvas" }).click();
+  // The tabs switch the main column only: Program is a link, not a third tab.
+  const views = page.getByRole("navigation", { name: "Format" });
+  await expect(views.getByRole("link")).toHaveText(["Sessions", "Canvas"]);
+  await views.getByRole("link", { name: "Canvas" }).click();
   await nodeOf(page, "frame:finals").locator(".frame-handle").click();
   await expect(panel).toContainText("In this session");
   expect(await panel.innerText()).toBe(fromSessions);

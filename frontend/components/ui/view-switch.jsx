@@ -2,12 +2,10 @@ import { NavLink } from "react-router-dom";
 
 // Where the row sits, which decides its frame: on its own under the race bar, a card of its own;
 // heading the surface whose content it switches, as Material's tabs do, no card and a line under
-// the row drawn as an inset shadow, since the admin draws no borders; in a page's header bar, beside
-// the bar's other contents, neither, the open tab's underline resting on the bar's lower edge.
+// the row drawn as an inset shadow, since the admin draws no borders.
 const LOOKS = {
   card: "mb-2 rounded-lg bg-card px-2 pt-1.5",
   attached: "px-2 pt-1.5 shadow-[inset_0_-1px_0_var(--secondary)]",
-  bar: "self-end",
 };
 
 // The views of one tab of the navigation, as a row of tabs: `views` are [href, label] pairs, with

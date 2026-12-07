@@ -1,7 +1,7 @@
 # Format page
 
 The Format page says what is meant to run at the event: which races there are, and how pilots move from
-one to the next. Program, the third tab on the Format page, answers a different question, which is what
+one to the next. Program, reached from the Format page, answers a different question, which is what
 has already run.
 
 This page explains each setting on the Format page: what it does, why you might change it, and what
@@ -797,7 +797,10 @@ Use this for a race counted in the wrong place, or one that finished while the t
 page warns you after a gap in the feed, because a race may be missing, and the warning stays until you
 press **Checked**.
 
-## The top bar {#top-bar}
+## The format's controls {#format-controls}
+
+At the top of the right-hand column, above the side panel: the event's name, the version, and the
+buttons below. The Sessions and Canvas tabs head the main column.
 
 ### Version {#version}
 
@@ -810,7 +813,7 @@ with fewer rounds than it has raced.
 
 ### Sessions and Canvas {#views}
 
-Two views of the same format, the first two tabs under the race bar. **Sessions** shows the running order
+Two views of the same format, the tabs at the top of the main column. **Sessions** shows the running order
 with its line-ups, and is the one to use while racing. **Canvas** shows the graph of nodes and wires, and
 is the one to use while building. Clicking Format in the top bar opens whichever of the two you used
 last.
@@ -818,8 +821,9 @@ last.
 The side panel is the same in both. A session, a node or a race shows the same panel whichever view you
 clicked it in, and it stays open when you switch between them.
 
-The third tab, **Program**, lists the races that have run, with their results. It is a page of its own,
-so opening it ends a dry run and switches Edit off.
+**Program: the races that have run**, a link under the buttons at the top of the right-hand column, lists
+the races that have run, with their results. It is a page of its own, so opening it ends a dry run and switches Edit
+off; **Back to the format** at its top returns.
 
 ### Save as template {#save-as-template}
 

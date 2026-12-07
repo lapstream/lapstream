@@ -85,12 +85,13 @@ export function SessionControls({ session, onActivate, onStop, onResume, busy })
 
 // One session frame: its name, its running controls, and its races by round, with `children`
 // (the line-ups that feed it) below. Clicking the name opens the session's side panel, and
-// clicking a race opens the race's, as the canvas does.
+// clicking a race opens the race's, as the canvas does. Sessions share the Sessions view's
+// surface, a line between each.
 export default function SessionPanel({ session, slots, selected, onSelectSession, selectedSlot, onSelect, onActivate, onStop, onResume, onUnpin, busy, children }) {
   const rows = roundsOf(slots);
   const pinned = session.pinned && slots.find((s) => s.id === session.pinned);
   return (
-    <section className="rounded-lg bg-card">
+    <section className="not-first:shadow-[inset_0_1px_0_var(--secondary)]">
       <header className="flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2">
         <h2 className="font-cond text-lg font-semibold uppercase tracking-[0.06em]">
           <button

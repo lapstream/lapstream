@@ -64,9 +64,10 @@ test("Judging is one tab, with its queue, judge panel and setup as views", async
   expect(errors).toEqual([]);
 });
 
-// Program sits under Format until it folds in (docs/ideas/program-into-format.md); the top
-// bar's Format opens whichever of Sessions or Canvas was used last. Reads only.
-test("Format is one tab, with its sessions, canvas and Program as views", async ({ page }) => {
+// Program sits under Format until it folds in (docs/ideas/program-into-format.md), reached by a
+// link and left by one; the top bar's Format opens whichever of Sessions or Canvas was used last.
+// An event with no format yet, so the page is the template picker. Reads only.
+test("Format is one tab, with Program reached from it, and it reopens the view used last", async ({ page }) => {
   await signInAsAdmin(page);
   const errors = trackConsoleErrors(page);
   // An event with no format and no sessions yet, which is all these views need to draw.
@@ -80,19 +81,17 @@ test("Format is one tab, with its sessions, canvas and Program as views", async 
   await page.goto("/format");
   await expect(page).toHaveURL(/\/format\/sessions$/);
 
-  const views = page.getByRole("navigation", { name: "Format" });
-  await expect(views.getByRole("link")).toHaveText(["Sessions", "Canvas", "Program"], { timeout: 15_000 });
-  await expect(views.getByRole("link", { name: "Sessions" })).toHaveAttribute("aria-current", "page");
   await expect(pages(page).getByRole("link", { name: "Format", exact: true })).toHaveAttribute("aria-current", "page");
 
-  await views.getByRole("link", { name: "Program" }).click();
+  await page.getByRole("link", { name: /^Program: the races that have run/ }).click({ timeout: 15_000 });
   await expect(page).toHaveURL(/\/format\/program$/);
   await expect(page.getByText("Program tree")).toBeVisible();
   await expect(pages(page).getByRole("link", { name: "Format", exact: true })).toHaveAttribute("aria-current", "page");
   await shoot(page, "navigation/format-program");
+  await page.getByRole("link", { name: /Back to the format/ }).click();
+  await expect(page).toHaveURL(/\/format\/sessions$/);
 
-  await views.getByRole("link", { name: "Canvas" }).click();
-  await expect(page).toHaveURL(/\/format\/canvas$/);
+  await page.goto("/format/canvas");
   await pages(page).getByRole("link", { name: "Format", exact: true }).click();
   await expect(page).toHaveURL(/\/format\/canvas$/);
   expect(errors).toEqual([]);

@@ -807,7 +807,7 @@ function Canvas({ view, pilotName, selectedNode, onSelectNode, selectedSession, 
 // `scope` is the node group open on the canvas, or null for the top level.
 export default function FormatCanvas(props) {
   return (
-    <div className="h-[calc(100vh-230px)] min-h-[520px] overflow-hidden rounded-lg bg-canvas">
+    <div className="h-[calc(100vh-176px)] min-h-[520px] overflow-hidden rounded-b-lg bg-canvas">
       <ReactFlowProvider>
         <Canvas {...props} />
       </ReactFlowProvider>

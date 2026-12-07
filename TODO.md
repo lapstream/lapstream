@@ -53,7 +53,7 @@ Follow-ups to the pre-alpha release on GitHub.
   that count nowhere opened from Format, race type in Format's session settings, then Program
   gone (steps 3 and 4 of
   [`docs/ideas/program-into-format.md`](docs/ideas/program-into-format.md)). Until then
-  Program is the third of Format's tabs, beside Sessions and Canvas.
+  Program is a link from the format's side column and its template picker; the link goes with it.
 
 ---
 
@@ -289,8 +289,8 @@ Design: [`docs/track-map-calculations.md`](docs/track-map-calculations.md) (auth
 ## Admin pages
 - **P3** — **Review the other tab rows** against the Events page's. There the tabs head the
   surface whose content they switch (`ViewSwitch`'s `attached` look), as Material's secondary
-  tabs do. Broadcast and the Roster match, and Format's tabs sit in its header bar, as its
-  views span two columns. Judging keeps its row as a card of its own under the race bar,
+  tabs do. Broadcast, the Roster and Format match, Format split as Events is, with Program a
+  link rather than a tab. Judging keeps its row as a card of its own under the race bar,
   leaving a gap between the tabs and what they control
   ([`docs/plans/dashboard-and-navigation.md`](docs/plans/dashboard-and-navigation.md), "An
   event's settings in one place"). Proposed for when Judging is picked up again, not decided:
