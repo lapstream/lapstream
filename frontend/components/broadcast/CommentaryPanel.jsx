@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import useRaceData from "../../hooks/useRaceData";
-import { Card, CardHeader, CardTitle, CardContent } from "../ui/card";
 import { Button } from "../ui/button";
 import { api } from "@/lib/api";
 import { formatClock } from "@/lib/timeUtils";
@@ -45,31 +44,26 @@ export default function CommentaryPanel() {
 
   const lines = mergeLines(latest, log);
   return (
-    <Card className="mb-2">
-      <CardHeader>
-        <div className="flex items-center justify-between gap-3">
-          <CardTitle>Commentary</CardTitle>
-          {eventId !== null && log === null && (
-            <Button size="sm" onClick={showAll} disabled={loading}>
-              {loading ? "Loading…" : "Show the whole log"}
-            </Button>
-          )}
-        </div>
-      </CardHeader>
-      <CardContent className="text-sm">
+    <div className="text-sm">
+      <div className="mb-3 flex flex-wrap items-center gap-3">
         {speech && <VoiceStatus speech={speech} />}
-        {error && <div className="mb-2 text-xs text-destructive">Could not load the log: {error}</div>}
-        {lines.length ? (
-          <ol className="max-h-80 space-y-1.5 overflow-y-auto pr-1">
-            {lines.map((line) => (
-              <CommentaryLine key={line.id} line={line} decision={decisions.get(line.id)} />
-            ))}
-          </ol>
-        ) : (
-          <div className="text-xs text-faint-foreground">Nothing said yet at this event.</div>
+        {eventId !== null && log === null && (
+          <Button size="sm" className="ml-auto" onClick={showAll} disabled={loading}>
+            {loading ? "Loading…" : "Show the whole log"}
+          </Button>
         )}
-      </CardContent>
-    </Card>
+      </div>
+      {error && <div className="mb-2 text-xs text-destructive">Could not load the log: {error}</div>}
+      {lines.length ? (
+        <ol className="space-y-1.5">
+          {lines.map((line) => (
+            <CommentaryLine key={line.id} line={line} decision={decisions.get(line.id)} />
+          ))}
+        </ol>
+      ) : (
+        <div className="text-xs text-faint-foreground">Nothing said yet at this event.</div>
+      )}
+    </div>
   );
 }
 
@@ -82,7 +76,7 @@ function VoiceStatus({ speech }) {
     setTimeout(() => setCopied(false), 1200);
   };
   return (
-    <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+    <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
       <span>{voiceStatus(speech)}</span>
       <span className="min-w-0 truncate" title={speech.file}>
         Speech file: {speech.file}

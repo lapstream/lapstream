@@ -8,7 +8,7 @@ const VIEWS = [
   ["/broadcast/commentary", "Commentary"],
 ];
 
-// The switch between the Broadcast tab's views, at the top of each.
+// The switch between the Broadcast tab's views, heading the surface they share.
 export default function BroadcastViews() {
-  return <ViewSwitch label="Broadcast" views={VIEWS} />;
+  return <ViewSwitch attached label="Broadcast" views={VIEWS} />;
 }

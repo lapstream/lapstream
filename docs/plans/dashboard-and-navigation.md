@@ -224,9 +224,10 @@ its top, each at an address of its own:
 
 The tabs head the surface whose content they switch, as Material's secondary tabs do, rather
 than sitting on a card of their own: a card between them cut the tabs off from what they
-control. Inside, sections are told apart by headings, not more cards. A page's own views
-(Format, Judging, Broadcast) keep their tab row as a card under the race bar, as primary tabs
-under the app bar.
+control. Inside, sections are told apart by headings, not more cards. Broadcast's views
+followed: each is one surface, so its tabs head it. Format's and Judging's views span two
+columns, so their tabs can't head one surface; they keep their row as a card under the race
+bar until that is decided (`TODO.md`, "Review the other tab rows").
 
 Any event can be edited, not only the active one; the event's header says when the overlays
 won't show it until it is active. Choosing another event keeps the view, so two events'

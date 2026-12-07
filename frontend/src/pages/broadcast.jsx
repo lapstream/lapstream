@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import { Navigate, useParams } from "react-router-dom";
-import { Card, CardContent } from "../../components/ui/card";
 import { ExperimentalTag } from "../../components/ui/experimental-tag";
 import { ToastProvider } from "../../components/Toast";
 import AdminLayout from "../../components/AdminLayout";
@@ -318,22 +317,20 @@ function GraphicsView() {
 
   return (
     <>
-      <Card>
-        <CardContent className="flex flex-col gap-5">
-          <LauncherSection
-            title="Scenes"
-            blurb="Several widgets composited onto one 1920x1080 canvas, taken into OBS as a single browser source."
-            items={SCENES}
-            onOpen={setOpenKey}
-          />
-          <LauncherSection
-            title="Overlays"
-            blurb="One graphic per source. Each is a single widget on its own canvas, so any of them can also be dropped into a scene slot."
-            items={OVERLAYS}
-            onOpen={setOpenKey}
-          />
-        </CardContent>
-      </Card>
+      <div className="flex flex-col gap-5">
+        <LauncherSection
+          title="Scenes"
+          blurb="Several widgets composited onto one 1920x1080 canvas, taken into OBS as a single browser source."
+          items={SCENES}
+          onOpen={setOpenKey}
+        />
+        <LauncherSection
+          title="Overlays"
+          blurb="One graphic per source. Each is a single widget on its own canvas, so any of them can also be dropped into a scene slot."
+          items={OVERLAYS}
+          onOpen={setOpenKey}
+        />
+      </div>
 
       {/* Every configurator stays mounted and draws its dialog only while open, so an
           overlay's options survive the dialog being closed and reopened. */}
@@ -354,15 +351,20 @@ function GraphicsView() {
 // Each view by its address after /broadcast/; the bare /broadcast is Graphics.
 const VIEW_CONTENT = { "video-wall": VideoSlotsPanel, commentary: CommentaryPanel };
 
-// The page: the tabs, and the view the address names. An address it doesn't know opens Graphics.
+// The page: one surface, its tabs across the top and the view the address names under them. An
+// address it doesn't know opens Graphics.
 function BroadcastPage() {
   const { view } = useParams();
   if (view && !VIEW_CONTENT[view]) return <Navigate to="/broadcast" replace />;
   const Content = view ? VIEW_CONTENT[view] : GraphicsView;
   return (
     <AdminLayout active="broadcast">
-      <BroadcastViews />
-      <Content />
+      <section className="rounded-lg bg-card">
+        <BroadcastViews />
+        <div className="p-4">
+          <Content />
+        </div>
+      </section>
     </AdminLayout>
   );
 }

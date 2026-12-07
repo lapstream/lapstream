@@ -47,15 +47,12 @@ export default function VideoSlotsPanel() {
   };
 
   return (
-    <div className="flex max-w-3xl flex-col gap-3 rounded-lg bg-card p-4">
-      <div>
-        <h2 className="font-cond text-lg font-semibold">Video Slots</h2>
-        <div className="mt-1 text-sm text-muted-foreground">
-          Assign each channel to its cell of the 3x3 video wall. The pilot grids place
-          tiles by slot, and a pilot on a channel with no slot is left off. Overlays
-          using manual ordering list channels in slot order.
-        </div>
-      </div>
+    <div className="flex max-w-3xl flex-col gap-3">
+      <p className="text-sm text-muted-foreground">
+        Assign each channel to its cell of the 3x3 video wall. The pilot grids place
+        tiles by slot, and a pilot on a channel with no slot is left off. Overlays
+        using manual ordering list channels in slot order.
+      </p>
       {slots ? (
         <VideoSlotsEditor slots={slots} onSave={save} />
       ) : error ? (

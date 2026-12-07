@@ -49,6 +49,9 @@ const OVERLAYS = [
 // its classes, so a restyle of the page does not break it.
 const launcher = (page, name) => page.locator("button", { has: page.getByText(name, { exact: true }) });
 
+// The surface the page's tabs head, which holds the view they switch.
+const viewPanel = (page) => page.locator("section", { has: page.getByRole("navigation", { name: "Broadcast" }) });
+
 test("both groups render with every launcher", async ({ page }) => {
   const errors = trackConsoleErrors(page);
   await page.goto("/broadcast");
@@ -95,8 +98,9 @@ test("the race recap's column picker takes a fourth column", async ({ page }) =>
 test("every launcher has a preview image, and each group is in alphabetical order", async ({ page }) => {
   await page.goto("/broadcast");
   await page.waitForSelector("text=Scenes", { timeout: 15_000 });
-  // The launcher groups only: the race bar is a section too while a source runs.
-  const groups = page.locator("section").filter({ has: page.locator("[data-slot=launcher-title]") });
+  // The launcher groups only, inside the view: the race bar and the view's own surface are
+  // sections too.
+  const groups = viewPanel(page).locator("section").filter({ has: page.locator("[data-slot=launcher-title]") });
   await expect(groups).toHaveCount(2);
   for (const section of await groups.all()) {
     const titles = await section.locator("[data-slot=launcher-title]").allInnerTexts();
@@ -166,7 +170,7 @@ test("the commentary panel says whether a voice is listening, and what it did wi
   await page.routeWebSocket(/^ws:\/\//, (ws) => ws.send(JSON.stringify(frame)));
   await page.goto("/broadcast/commentary");
 
-  const panel = page.locator("[data-slot=card]", { has: page.locator("[data-slot=card-title]", { hasText: /^Commentary$/ }) });
+  const panel = viewPanel(page);
   await expect(panel.getByText("Voice: 1 listening")).toBeVisible({ timeout: 15_000 });
   await expect(panel.getByText(/Speech file: C:\\Users\\Organiser/)).toBeVisible();
   await expect(panel.getByText("up-next · said 0.4s after")).toBeVisible();
@@ -177,21 +181,22 @@ test("the commentary panel says whether a voice is listening, and what it did wi
   expect(errors).toEqual([]);
 });
 
-// The page's views as tabs: Graphics at /broadcast, the rest each at an address of its own, which
-// the Dashboard's commentary links open directly.
+// The page's views as tabs heading the surface they switch: Graphics at /broadcast, the rest each
+// at an address of its own, which the Dashboard's commentary links open directly.
 test("the Broadcast page's views are tabs: graphics, video wall and commentary", async ({ page }) => {
   const errors = trackConsoleErrors(page);
   await page.goto("/broadcast");
   const views = page.getByRole("navigation", { name: "Broadcast" });
   await expect(views.getByRole("link")).toHaveText(["Graphics", "Video wall", "Commentary"], { timeout: 15_000 });
   await expect(views.getByRole("link", { name: "Graphics" })).toHaveAttribute("aria-current", "page");
-  await expect(page.getByRole("heading", { name: "Scenes" })).toBeVisible();
+  await expect(viewPanel(page).getByRole("heading", { name: "Scenes" })).toBeVisible();
   await shoot(page, "broadcast/graphics");
 
   await views.getByRole("link", { name: "Video wall" }).click();
   await expect(page).toHaveURL(/\/broadcast\/video-wall$/);
-  await expect(page.getByRole("heading", { name: "Video Slots" })).toBeVisible();
+  await expect(viewPanel(page).getByText(/^Assign each channel to its cell/)).toBeVisible();
   await expect(page.getByRole("heading", { name: "Scenes" })).toHaveCount(0);
+  await shoot(page, "broadcast/video-wall");
 
   await expect(page.getByRole("banner").getByRole("link", { name: "Broadcast", exact: true })).toHaveAttribute("aria-current", "page");
 
