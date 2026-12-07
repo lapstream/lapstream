@@ -38,6 +38,7 @@ remaining job, showing what didn't fit, is a check.
   holding today's results panel unchanged: lap times, typing results in, the history, penalties.
   Its table has eight columns, too wide for the side panel. A sheet works the same from the canvas,
   so both views keep one side panel.
+  [A Races view](#a-races-view) is an alternative to the sheet.
 - **Warnings become marks on chips.** Program's row badges (check laps, penalties to enter) become
   small marks on the chip, so a race that needs attention stands out.
 - **Every session is a format session.** Every race should run under a format, even on a casual
@@ -68,6 +69,39 @@ Program's other jobs:
 Considered and set aside: a third view on Format listing every race that ran, like Program's tree.
 The chips already are that list, and a hundred of them fit on one screen, which Program's tree
 doesn't manage.
+
+## A Races view
+
+An alternative to the full-results sheet, suggested by the strip of captures above the timing
+screen: a third view on Format, Races, with a strip of the event's races across the top and the
+chosen race in full below it. Sessions is the plan, Canvas the graph, Races what happened. It is not
+the third view set aside above: that listed every race, where this shows one, and the strip does the
+navigating.
+
+- **The strip goes by race order, not the clock.** Races still to run have no time, and the breaks
+  between sessions would spend width saying nothing. It is grouped by session, with a mark at each
+  round, and covers the whole event, those still to run included.
+- **One item per slot**, a set width, so labels stay readable and a long event scrolls sideways. A
+  slot whose race was re-run is one item; its replaced runs are listed in the race below.
+- **Each item is coloured by a state the server assigns**: run, running or next, still to run,
+  needs a look. The same states as the chips' marks.
+- **Jump to now**, to the race running or due next, which the server names as it does for the race
+  bar. The strip opens there. The current session's name stays pinned at the strip's left edge
+  while it scrolls.
+- **Left and right arrows step through the races**, for going through results one after another.
+- **The race below gets the whole width**, so the eight-column results table needs no sheet over
+  the page.
+
+**What it gives up.** One row of items can't show line-ups or session settings the way the Sessions
+view's chips do, so it adds a view rather than replacing one.
+
+**It is not the race bar.** The race bar is the app's controls, on every page so a race can be
+stopped or re-run from wherever the race director is, mid-edit on a pilot's callsign, say. The strip
+only chooses what its page shows, so it sits on the page's own surface, heading the race it
+switches, as tabs head what they switch, and doesn't read as a second bar for the whole app.
+
+**Reuse.** Judging and Race control also pick a race. One strip on all three would give the app one
+way of saying "this race".
 
 ## Fitting a feed's races to slots
 
@@ -179,8 +213,9 @@ settled:
    the event.
 2. **The fitting rule** above, with its checks.
 3. **The slot's panel**: the feed's race, a typed-in result and which counts; a final's runs;
-   moving a race to any session, with an offer to move those after it; the full-results sheet;
-   marks on chips; the leftovers panel with "Not a race".
+   moving a race to any session, with an offer to move those after it; the full-results sheet, or
+   [A Races view](#a-races-view) in its place; marks on chips; the leftovers panel with "Not a
+   race".
 4. **Sessions edited only on Format**, then Program removed. Best landed soon after step 3, so
    races aren't shown in two places for long.
 
