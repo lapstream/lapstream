@@ -49,14 +49,15 @@ Follow-ups to the pre-alpha release on GitHub.
 - **A V2 LapRF,** brought up with [`docs/timing-hardware-testing.md`](docs/timing-hardware-testing.md).
 - **A website,** perhaps on GitHub Pages.
 - **A real-world trial at a race.**
-- **Program folding into Format:** sessions edited only on Format, a race's results and the races
-  that count nowhere opened from Format, race type in Format's session settings, then Program
-  gone (steps 3 and 4 of
+- **Program folding into Format:** sessions edited only on Format, the races that count nowhere
+  in their own panel on Race control, a race's results on Race control under a strip of the event's
+  races, race type in Format's session settings, Moira 2025 and Abu Dhabi 2025 given formats or
+  deleted, then Program gone; then Format's views as Canvas first and Preview, which only shows,
+  with the running controls on Race control (steps 4 to 6 of
   [`docs/ideas/program-into-format.md`](docs/ideas/program-into-format.md)). Until then
   Program is a link from the format's side column and its template picker; the link goes with it.
-  Being weighed: the strip of races on Race control rather than a Races view on Format (the ideas
-  doc, "Or the strip on Race control"). Look first at editing a past race's results there, and at
-  a 50-lap endurance race.
+  Still to try in a mock-up: editing a past race's results on Race control, and a 50-lap
+  endurance race.
 
 ---
 
@@ -151,11 +152,12 @@ Follow-ups to the pre-alpha release on GitHub.
   "Choosing the overlays' look" should show one per theme.
 
 ## Data model & ingest
-- **P3** — **Fitting a feed's races to slots, and a final's runs** (decided,
-  [`docs/ideas/program-into-format.md`](docs/ideas/program-into-format.md), steps 1 and 2): the
-  check on a final's re-runs, then one rule fitting another timing system's races to slots, pilots
-  first. Results already hang off the slot
-  ([`docs/design/results-on-slots.md`](docs/design/results-on-slots.md)).
+- **P3** — **A slot's races, re-runs and fitting a feed's races to slots** (decided,
+  [`docs/ideas/program-into-format.md`](docs/ideas/program-into-format.md), steps 1 to 3): a slot
+  keeping every race with one counting, typed-in results moved from the slot onto races (reversing
+  part of [`docs/design/results-on-slots.md`](docs/design/results-on-slots.md)), re-runs
+  recognised by slot with the check on a final's re-runs, then one rule fitting another timing
+  system's races to slots, pilots first.
 - **P2** — **Next** — **Running our own timing** (the current focus;
   [`docs/ideas/timing-system.md`](docs/ideas/timing-system.md)). The app as the timing system at
   club events, and race frames from another system for events others run. Step 1, the race frame, is built and
