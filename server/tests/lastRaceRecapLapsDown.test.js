@@ -32,10 +32,7 @@ test("seed a race-scored heat with a pilot a lap down", async () => {
   const sessions = await request(server).get(`/api/sessions?eventId=${eventId}`);
   const sessionId = sessions.body.data[0].id;
 
-  const heat = await request(server)
-    .post("/api/heats")
-    .send({ eventId, sessionId, source: "feed", label: "D1 Mains", heatNumber: 1 });
-  const heatId = heat.body.data.id;
+  const heatId = raceStore.createHeat({ eventId, sessionId, source: "feed", label: "D1 Mains", heatNumber: 1 }).id;
   formatWithRaces(raceStore, eventId, sessionId, [heatId], { rankingMode: "race_result", raceDistance: 3 });
 
   for (const [name, laps] of Object.entries(LAPS)) {

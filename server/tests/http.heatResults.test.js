@@ -35,10 +35,7 @@ test("seed a heat carrying a credited lap", async () => {
   const sessions = await request(server).get(`/api/sessions?eventId=${eventId}`);
   const sessionId = sessions.body.data[0].id;
 
-  const heat = await request(server)
-    .post("/api/heats")
-    .send({ eventId, sessionId, label: "Bracket (Losers) 2-2", heatNumber: 1 });
-  heatId = heat.body.data.id;
+  heatId = raceStore.createHeat({ eventId, sessionId, label: "Bracket (Losers) 2-2", heatNumber: 1 }).id;
   formatWithRaces(raceStore, eventId, sessionId, [heatId], { rankingMode: "race_result", raceDistance: 3 });
 
   for (const name of Object.keys(LAPS)) {

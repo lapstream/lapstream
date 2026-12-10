@@ -37,11 +37,8 @@ const pilotIds = {};
 
 const server = require("../index.js");
 
-async function makeHeat(sessionId, label, heatNumber) {
-  const res = await request(server)
-    .post("/api/heats")
-    .send({ eventId, sessionId, source: "feed", label, heatNumber });
-  return res.body.data.id;
+function makeHeat(sessionId, label, heatNumber) {
+  return raceStore.createHeat({ eventId, sessionId, source: "feed", label, heatNumber }).id;
 }
 
 test("seed an event with two sessions and three heats", async () => {

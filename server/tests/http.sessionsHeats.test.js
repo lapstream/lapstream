@@ -93,9 +93,7 @@ test("deleting a session takes its heats with it", async () => {
   const raceStore = require("../services/raceStore");
   const eventId = await createEvent("Cascade Delete Event");
   const junk = (await request(server).post("/api/sessions").send({ eventId, name: "Junk" })).body.data;
-  const heat = (
-    await request(server).post("/api/heats").send({ eventId, sessionId: junk.id, heatNumber: 1, label: "H1" })
-  ).body.data;
+  const heat = raceStore.createHeat({ eventId, sessionId: junk.id, heatNumber: 1, label: "H1" });
   const pilot = raceStore.createPilot({ name: "Casualty" });
   raceStore.recordLaps(
     pilot.id,
@@ -147,14 +145,12 @@ test("standings pilots carry the nickname, not just the short code", async () =>
   const sessionRes = await request(server)
     .post("/api/sessions")
     .send({ eventId, name: "Quals" });
-  const heatRes = await request(server)
-    .post("/api/heats")
-    .send({ eventId, sessionId: sessionRes.body.data.id, source: "feed", heatNumber: 1, label: "H1" });
+  const heat = raceStore.createHeat({ eventId, sessionId: sessionRes.body.data.id, source: "feed", heatNumber: 1, label: "H1" });
 
   const pilot = raceStore.createPilot({ name: "Marco Vidal", code: "VIN", nickname: "Squall" });
   raceStore.recordLaps(
     pilot.id,
-    heatRes.body.data.id,
+    heat.id,
     { laps: [30, 30, 30].map((t, i) => ({ number: i + 1, seconds: t })) }
   );
 
@@ -177,7 +173,7 @@ test("a race result ranks finishers by total time, non-finishers last", async ()
   const raceStore = require("../services/raceStore");
   const eventId = await createEvent("Race Position Event");
   const sessionId = (await request(server).post("/api/sessions").send({ eventId, name: "Final" })).body.data.id;
-  const heatId = (await request(server).post("/api/heats").send({ eventId, sessionId, heatNumber: 1, label: "H1" })).body.data.id;
+  const heatId = raceStore.createHeat({ eventId, sessionId, heatNumber: 1, label: "H1" }).id;
   formatWithRaces(raceStore, eventId, sessionId, [heatId], { rankingMode: "race_result", raceDistance: 3 });
 
   const fast = raceStore.createPilot({ name: "Fast" });
@@ -208,7 +204,7 @@ test("a qualifying heat ranks pilots short of the window by laps then total time
   const raceStore = require("../services/raceStore");
   const eventId = await createEvent("Short Window Event");
   const sessionId = (await request(server).post("/api/sessions").send({ eventId, name: "Quals" })).body.data.id;
-  const heatId = (await request(server).post("/api/heats").send({ eventId, sessionId, heatNumber: 1, label: "H1" })).body.data.id;
+  const heatId = raceStore.createHeat({ eventId, sessionId, heatNumber: 1, label: "H1" }).id;
   formatWithRaces(raceStore, eventId, sessionId, [heatId], { scoringLaps: 3 });
 
   const lapsData = (times) => ({ laps: times.map((t, i) => ({ number: i + 1, seconds: t })) });
