@@ -169,12 +169,10 @@ switches, as tabs head what they switch, and doesn't read as a second bar for th
 **Reuse.** Judging also picks a race. The same strip there would give the app one way of saying
 "this race".
 
-**Still to try in a mock-up before it is built:**
-
-- **How easy results are to edit** on a past race, among the lanes and the table, compared with
-  Program's results panel today.
-- **A 50-lap endurance race**: how its lanes and the side panel's results look and work at that
-  length.
+**Tried in the app before Program goes**, in place of two more mock-ups: editing a past race's
+results, under our own timing and under a feed, and a 50-lap race on the made-up LapRF. The page
+reuses views that exist, Race control's timeline and table and Program's results panel, so the
+real thing is the better test, and anything that doesn't work well is fixed before step 5.
 
 ## Format's views: Canvas and Preview
 
@@ -494,7 +492,17 @@ settled:
   the page listing every slot that can take the race, closest line-ups first or in running order,
   with a search by race or pilot. Each row shows the slot's line-up with the pilots in common
   picked out, and Put here. "Bring the races after it too" covers a late start. **Match** on a
-  leftover's best guess puts it in that slot in one click, with Undo. Set aside after a second
+  leftover's best guess puts it in that slot in one click, with Undo.
+- **A move can change what counts, and says so first.** A slot a moved race goes into may already
+  hold a race that isn't moving, such as one typed in. The moved race joins it, and the newest
+  counts as usual: the move is the race director's own choice, unlike the app changing a pick by
+  itself. Before Put here, the picker lists what the move would change, worked out on the server:
+  each race that moves ("Heat 3/6: R1 H3 → R2 H3"), each slot whose counting race changes or
+  doesn't ("R2 H3: the moved race will count in place of the race typed in"), where the running
+  order goes on ("Next race becomes R3 H1, was R2 H4"), and a pick by hand dropped because the slot
+  joined has its own. A move has Undo, putting every race back with its pick and the marker. Set
+  aside: refusing a move into a slot holding a race that isn't moving, which would make the race
+  director clear each one first. Set aside after a second
   mock-up: Move… taking the race to Format's chips, held there with the other sessions folded, as it
   left the page the race is on, and Format's chips now only show.
 - **Races and rounds are not dragged.** A handle on a chip or a round label looks like it moves the
@@ -505,6 +513,20 @@ settled:
 - **A best guess shows its evidence**: the pilots in common, the race times place by place, and the
   two finishing orders side by side. The table must use the matcher's own tolerance for "same time",
   or it will highlight a difference the matcher accepted.
+- **Best guesses are the top of Move…'s list**, its first three, so Match and Move… never disagree
+  on which slot is likeliest. One ranking, among the slots that can take the race (their pilots
+  known), by in turn: the pilots in common with the slot's line-up, an exact match first; an empty
+  slot, or one holding only a typed-in race, before one holding a timed race, which is likely its
+  own flight; a typed-in race in the slot that agrees with this one, the race director having
+  typed in this very flight during an outage, which tells apart rounds whose line-ups repeat; and
+  nearness in the running order to where the race flew, by the races flown just before and after
+  it.
+- **A typed-in race agrees with a timed one** when they have the same finishing order, each pilot
+  the same number of laps (none for a pilot who didn't start), and each pilot's race time within
+  0.1 s. Typed-in times are copied from a screen or the pit board to the hundredth or tenth, and two
+  different flights of the same pilots don't land every pilot within a tenth. Lap times aren't
+  compared, as a typed-in race may have credited laps with no time. The evidence table marks a time
+  as different by the same rule, as the server sends it.
 - **The shared switch component needs a ring.** Its track is the sheet's colour, so on a sheet or
   dialog the unselected option looks like plain text.
 - **A right-click menu was considered and dropped.** At most it would be a shortcut built from the
@@ -527,7 +549,8 @@ settled:
 6. **[Format's views](#formats-views-canvas-and-preview)**: Canvas first, Sessions renamed Preview
    and only showing, its running controls on Race control. Needs the strip from step 4.
 
-Independent of these: [what a race is called](#what-a-race-is-called), as its own change.
+Before step 2: [what a race is called](#what-a-race-is-called), as its own change. The re-run rule
+compares labels, so a race's label must first hold only what the timing system sent.
 
 ## What removing Program touches
 

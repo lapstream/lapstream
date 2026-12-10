@@ -5,8 +5,8 @@ That doc keeps the reasons for each decision and its terms (slot, race, typed-in
 race, leftover, marker, run); this one says what each step changes, in which order, and how it is
 checked. Once every step is built, the decisions move into `design/` and both docs go.
 
-The steps are the ideas doc's "Suggested order". Each lands as the commits listed under it, and
-each commit leaves the app working.
+The steps are the ideas doc's "Suggested order", with what a race is called moved in before step 2.
+Each lands as the commits listed under it, and each commit leaves the app working.
 
 ## Step 1: a slot's races, and typed-in results on races
 
@@ -142,7 +142,9 @@ already finished could have its laps written onto a race made by Add race.
   marker rule. Refused for a slot whose pilots aren't known, or that won't run.
 - **Program's Add race goes here**, not in step 5, as Enter results by hand replaces it (AGENTS.md
   rule 12): `POST /api/heats` and the add mode of `program/HeatForm.jsx`. The race form's edit,
-  `PUT /api/heats/:id`, stays until step 5.
+  `PUT /api/heats/:id`, stays until step 5. Three test files make their races with `POST
+  /api/heats` and switch to the store's own functions first (step 5 lists them); the tests of the
+  route itself, in `http.sessionsHeats.test.js`, go in a commit of their own listing each.
 - **The two checks**, in `formatEngine/checks.js`, from each slot's races, which `loadState` now
   passes as `slotRaces` (per slot: each race's id, whether typed in, arrival order and finishing
   order, and the pick):
@@ -187,6 +189,30 @@ and views; `openapi.yaml`; the guide's pages on typing results in.
 - **The maintainer's database** may hold a case the fixture doesn't, which the run on its copy
   shows before the migration lands.
 
+## Before step 2: what a race is called
+
+Its own commit, as the ideas doc's "What a race is called" has it, landing before step 2, which
+needs `heats.label` to hold only the timing system's label.
+
+- **The server names every race**, in a short and a spoken form, from one function in the store:
+  - a feed race with a label: the label; spoken, with "/" as "of" ("Heat 3 of 6");
+  - a race control race, a typed-in race, or a feed race whose label hasn't come yet: its slot's
+    name, "R1 H3", spoken "Round 1, Heat 3 of 6", a bracket's from its group's title and stage;
+  - a leftover with no label: its start time, "the 15:42 race".
+
+  Each slot in the running order carries its spoken name beside `name`.
+- **`heats.label` holds only the label the timing system sent**, null when it sent none:
+  `createFeedRun`'s " (run N)" and `baseLabelFromRace`'s stand-ins (the class name, "Heat N") go,
+  and race control writes none, as its race is named by its slot. A migration strips " (run N)"
+  from the labels already stored; an older stand-in can't be told from a real label and stays.
+- **Every reader uses the name sent**, pages the short form and commentary the spoken one:
+  commentary's result, up-next and correction lines (`moments.js`, `corrections.js` through
+  `heatOrders`); the race recap (`getLastRaceRecap`); the race bar (`RaceBar.jsx`); Judging's
+  decision panel; Race control's side panel and its link to the race before (`race-control.jsx`);
+  Format's race panel; and the unassigned check. None reads `heats.label` itself.
+- **Tests**: the commentary tests that assert a race's name, `e2e/heatNaming.spec.js`, and the
+  golden images of the overlays that show one, looked at rather than updated blindly.
+
 ## Step 2: re-runs
 
 One commit. A feed race's slot is decided by one function, live and at the finish, so the two
@@ -206,10 +232,8 @@ the same pilots (`matchedLiveSlot`), and joins R1 H3 only at the finish.
      that slot.
   3. Otherwise fitting, `slotForRace` (step 3; until then today's rule, in the session's frame).
 - **`isRerunOfSameRound`** goes (`heats.js`; `slotForFinishedRace` is its only reader).
-- **`heats.label` is the label as the timing system sent it**, null when it sent none, so two can be
-  compared: the " (run N)" that `createFeedRun` adds to a re-run's label, and the class name or
-  "Heat N" that `baseLabelFromRace` stands in with, go. Names shown for a race come from what a race
-  is called (below), which therefore lands before this step.
+- **Labels are compared as `heats.label` holds them**, the timing system's own since what a race
+  is called (above), with no " (run N)" or stand-in of ours to spoil the comparison.
 - **Race control names its own slot**, live and at the finish: `getBoardInputs` and `liveScoring`
   take the resolved race's `slotKey` when there is one, in place of matching its pilots, so none of
   this applies to race control's races.
@@ -267,74 +291,135 @@ One commit, in `formatEngine/schedule.js` and the function above.
 
 ## Step 4: the slot's panel, on Race control
 
-Waits on the two mock-ups still to try: editing a past race's results on Race control, and a
-50-lap race. The server parts below don't, and can land first.
+The server parts land first, each its own commit with its tests; the page then builds on them.
 
-- **The strip**: the server publishes the running order for the whole event as the strip reads it,
-  each slot with its state and its checks' marks, and **repeat items**, which `runningOrder` adds
-  after a group that repeats until it is decided or stopped; Format's chips end with them too. "Now"
-  is the race the race bar names. The page only renders it (`raceControl/`, a new `RaceStrip`).
-- **The race under the strip**: the live race, a past race as recorded (today's `?heat=<id>`), or
-  one still to run (its line-up, or what it waits on). Under a feed, the race's results table from
-  `HeatResultsPanel.jsx`, corrected by typing.
-- **The side panel holds the slot**: its races with Counts and Count this, Correct, Enter results
-  by hand, Move…, Take out, Not a race, its checks with Dismiss, the counting race's short finishing
-  order, and its changes. A final's panel lists every run in order with its winner and the other
-  races in each slot.
-- **Move…**: `GET /api/heats/:id/places` gives the slots that can take a race, each with its
-  line-up and the pilots in common worked out on the server; `PUT /api/heats/:id/slot` `{ slotKey,
-  bringAfter }` puts it there, and with `bringAfter`, each race after it the same number of places
-  in the running order, each slot's races together. Replaces `PUT` and `DELETE
-  /api/events/:eventId/format/slots/:slotKey`.
+### 4a. The server
+
+- **A race is fitted once, at its first finish.** Today `crossReference.js` works out the slot at
+  every finish the feed sends, so a race taken out by hand, or marked Not a race, would be fitted
+  again when the feed amends it. Fitting is skipped for a race that had finished before.
 - **Take out**: `DELETE /api/heats/:id/slot`. The race becomes a leftover with its corrections.
-- **Not a race**: a `heats.notARace` column (migration 80), `POST` and `DELETE
+- **Move…**: `GET /api/heats/:id/places` gives the slots that can take a race, ranked (below), each
+  with its line-up and its evidence. `PUT /api/heats/:id/slot` `{ slotKey, bringAfter, preview }`
+  puts it there. With `bringAfter`, the timed races in the slots after it in its session move the
+  same number of places in the running order, each slot's races together; typed-in races stay. A
+  moved race joins whatever its slot holds, keeping its pick unless the slot has its own. With
+  `preview`, nothing changes and the answer lists what would: the races moving, each slot whose
+  counting race changes or doesn't, the next race before and after, and the picks dropped. Refused,
+  with the reason, when a race would move past the end of a session of fixed rounds. Undo: the
+  answer carries the placements before, and `PUT /api/events/:eventId/format/placements` puts them
+  back, picks and marker with them (a race's `seq` moves with it). Replaces `PUT` and `DELETE
+  /api/events/:eventId/format/slots/:slotKey`.
+- **One ranking for Move…'s list and the best guesses** (its first three), in `formats.js`, as the
+  ideas doc's "The mock-up" has it: pilots in common, exact first; what the slot holds; a typed-in
+  race in it that agrees (the same finishing order, laps, and each pilot's time within 0.1 s);
+  nearness in the running order. Each slot's evidence is worked out on the server, including which
+  times it took as the same, so the page applies no tolerance of its own.
+- **Not a race**: a `heats.notARace` column (migration 80), and `POST` and `DELETE
   /api/heats/:id/not-a-race`, refused for the race being flown. It takes the race out of its slot.
-  Readers that list races skip it; checked when built: the race recap, Judging's lists, the
-  lap-time prediction's lap 1 allowance.
-- **Leftovers**: `listUnslottedRaces` drops its session filter and skips races marked Not a race.
-  The panel lists them by time with each winner; a leftover's side panel shows its best guesses,
-  their evidence from the server's matcher (including which times it took as the same, so the
-  page applies no tolerance of its own), Match with Undo, Move… and Not a race. A folded "Not races"
+  Readers that score races or learn from them read the slot views, which it has left, so they need
+  nothing. Readers that list races from `heats` skip it: `getLastFinishedHeatId` and
+  `laterRaceStarted` (`history.js`), by the same test that skips typed-in races there (step 1a), a
+  flown race being one neither typed in nor marked Not a race, written once; `listUnslottedRaces`;
+  and Judging's queue, for flags raised on it.
+- **Leftovers**: `listUnslottedRaces` drops its session filter. The format view lists them, each
+  with its time and winner.
+- **Repeat items**: `runningOrder` returns them in a list of their own, `repeats`, each with the
+  slot it follows and what repeats (a final run until someone has won twice, or an open session),
+  so nothing that walks the slots changes. One goes when its group is decided or its session
+  stopped.
+- **Marks**: each slot in the format view carries the codes of the checks about it, for chips and
+  the strip.
+
+### 4b. The page
+
+- **The page works under any timing source.** Today it needs race control running:
+  `useRaceControl.js` opens race control's stream, and reads a past race from its race log. A new
+  shell holds the strip, the race under it, and the side panel. The race is one of three views:
+  - a race our timing ran, live or past: today's timeline and table (`Race` in
+    `race-control.jsx`);
+  - any other race, a feed's or a typed-in one: the results table and editor from
+    `HeatResultsPanel.jsx`, read from `/api/heats/:id/results`; the live race under a feed from the
+    overlays' WebSocket (`useRaceData`), as the race bar reads it;
+  - a slot still to run: its line-up, or what it waits on.
+- **The strip** (`raceControl/RaceStrip.jsx`) reads the running order from the format view
+  (`useFormatView`), which carries each slot's state and reloads while the page is open: grouped
+  by session, a mark at each round, one item per slot, repeat items, the current session's name
+  pinned at the left, Jump to now, and Previous, Next and the arrow keys. "Now" is the race the
+  race bar names. Format's chips end with the repeat items too.
+- **The side panel holds the slot**: its races with Counts and Count this, Correct, Enter results
+  by hand, Move…, Take out, Not a race, its checks with Dismiss, the counting race's short
+  finishing order, and its changes. For a line-up that races more than once, every run of it in
+  order with its winner and the other races in each slot.
+- **Leftovers** have a panel in the side column while there are any. A leftover's side panel shows
+  its best guesses with their evidence, Match with Undo, Move… and Not a race; a folded "Not races"
   list under it, with Undo.
-- **Marks on chips** on Format, from the same checks.
-- **Race control shows in the nav under a feed** too, where it is hidden today.
+- **Move…** opens over the page: the ranked slots, a search by race or pilot, each slot's line-up
+  with the pilots in common picked out, "Bring the races after it too", the preview of what the
+  move changes, and Put here.
+- **Race control shows in the nav under a feed** too: `HeaderBar.jsx` hides it for a feed source
+  today.
+- **e2e**: the strip and side panel under race control and under a feed (`npm run test:e2e`), Move…
+  with its preview and Undo, and a leftover matched; the race control specs run unchanged.
 
 ## Step 5: sessions edited only on Format, then Program removed
 
 Lands soon after step 4, so races aren't shown in two places for long.
 
-- **Race type** moves to Format's session settings (`format/SessionSettings.jsx`, through
-  `formatService.js`).
+- **First, tried in the app**, in place of two more mock-ups: editing a past race's results on
+  Race control, under our own timing and under a feed, and a 50-lap race on the made-up LapRF.
+  Anything that doesn't work well is fixed before Program goes.
+- **Race type** moves to Format's session settings: `raceType` joins the session's own fields in
+  `setSessionOwnFields` (`formatService.js`), beside its name and place, and
+  `format/SessionSettings.jsx` gets the choice. Its readers (`judgingService.js`,
+  `normalizedStore.js`, `raceIngest.js`) read the session row as now.
 - **Moira 2025 and Abu Dhabi 2025** given formats or deleted, whichever is less work; they are in
   the maintainer's database, not the repo.
-- **`session.programName` becomes `session.sessionName`**: its own rename commit, with no change
-  in behaviour.
-- **Program removed**, by the ideas doc's list "What removing Program touches": the page, its
-  links, the routes only it calls (out of `access.js`, `logins.md` and `openapi.yaml` too), its
-  helpers in `raceStore/heats.js`, and the docs. Removing the tests of the removed routes and
-  Program's e2e test is a commit of its own listing each.
+- **`session.programName` becomes `session.sessionName`**, its own commit with no change in
+  behaviour: `databaseState.js`, `normalizedStore.js`, the six overlays that read it
+  (`FormChartWidget`, `GapGraphWidget`, `HeatLineupWidget`, `NextHeatLineupWidget`,
+  `PaceSpreadWidget`, `SessionTitleWidget`), `e2e/heatNaming.spec.js` and `normalized-schema.md`.
+  The golden images don't change, as the name shown doesn't.
+- **Program removed**, by the ideas doc's list "What removing Program touches", with what the
+  audit added:
+  - The routes only Program calls, more than that list names: `GET`, `POST` `/api/sessions` and
+    `PUT`, `DELETE` `/api/sessions/:id`; `GET /api/heats`, `PUT` and `DELETE /api/heats/:id`, and
+    `POST /api/heats/:id/pilots` (`POST /api/heats` went in step 1c). `POST
+    /api/sessions/:id/activate` stays for Format, and `GET /api/heats/:id/results` for Judging.
+    None is in `access.js`, being admin only by default; each goes from `logins.md` and
+    `openapi.yaml`.
+  - Their store functions that nothing else calls, found with `knip` once the routes are gone.
+  - The page, `frontend/components/program/`, `PenaltyChecklist.jsx` (its job is in Race control's
+    side panel from step 4), and the links and text naming Program.
+  - The docs and the guide's pages, as listed there.
+- **Tests**: `http.sessionsHeats.test.js` tests the removed routes and goes, with Program's test in
+  `e2e/navigation.spec.js`, as a commit of their own listing each test. Five others use the routes
+  to set up their data and switch to the store's own functions first, a commit with no change in
+  what they test: `http.formatFinish.test.js` (8 calls), `http.events.test.js`, and, for `POST
+  /api/heats` in step 1c, `http.heatResults.test.js`, `lastRaceRecap.test.js` and
+  `lastRaceRecapLapsDown.test.js`.
 
 ## Step 6: Format's views
 
 Needs the strip from step 4.
 
-- **Canvas first; Sessions renamed Preview**, `/format/sessions` to `/format/preview`, the guide
-  and the tests with it. Preview only shows: sessions, rounds and chips in running order, a race's
+- **Canvas first; Sessions renamed Preview**: `/format/sessions` becomes `/format/preview` in
+  `format.jsx` (its layout key and the address), `e2e/formatLineups.spec.js` and the guide's
+  `reference/format.md`. Preview only shows: sessions, rounds and chips in running order, a race's
   line-up, and the dry run.
 - **Running controls go to Race control's side panel**: Run this next and Put it back in order on
-  a race still to run; on a session opened from its name in the strip, Set active, Stop after this
-  round, Stop now and Carry on. The routes are today's; only where they are called from moves.
-- **A locked line-up whose arriving pilots changed** is settled on Race control (Use the new
-  line-up, Keep this one, through today's routes); the canvas and Preview say "Changed since it was
-  locked" as text, and Format's check links to Race control.
+  a race still to run (`onPin`, `onUnpin` in `format.jsx` today); on a session opened from its name
+  in the strip, Set active, Stop after this round, Stop now and Carry on (`onActivate`, `onStop`,
+  `onResume`). The routes are today's; only where they are called from moves. Preview and the
+  canvas's session panel say which session is active and where one stopped, as text.
+- **A locked line-up whose arriving pilots changed** is settled on Race control: Use the new
+  line-up and Keep this one (`onKeep`, `onUseNew` in the draw panel today, through today's routes)
+  move to the side panel of the race still to run that uses it, which gets a check mark in the
+  strip. The canvas's draw panel and Preview say "Changed since it was locked" as text, and Format's
+  check links to Race control. The rest of line-up work stays in the draw panel.
 - **AGENTS.md's rule** on Format and Race control gets its "and runs it".
-
-## Alongside: what a race is called
-
-Its own change, before step 2, which needs `heats.label` to hold only the timing system's label.
-The server publishes each race's and slot's name in a short and a
-spoken form (feed label, else slot name, else start time; a label's "/" spoken as "of"), and every
-reader in the ideas doc's list uses it instead of reading `heats.label`.
+- **e2e**: the running controls and the line-up decision on Race control; Preview showing without
+  controls.
 
 ## Checks for every step
 

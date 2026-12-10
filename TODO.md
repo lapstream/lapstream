@@ -56,7 +56,7 @@ Follow-ups to the pre-alpha release on GitHub.
   with the running controls on Race control (steps 4 to 6 of
   [`docs/ideas/program-into-format.md`](docs/ideas/program-into-format.md)). Until then
   Program is a link from the format's side column and its template picker; the link goes with it.
-  Still to try in a mock-up: editing a past race's results on Race control, and a 50-lap
+  Tried in the app before Program goes: editing a past race's results on Race control, and a 50-lap
   endurance race.
 
 ---
