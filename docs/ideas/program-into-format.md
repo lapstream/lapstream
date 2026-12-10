@@ -4,8 +4,8 @@ Ideas for review, from the maintainer noting friction between three admin pages:
 Events, Program and Format. Two parts are built: results hang off the format's slot
 ([`../design/results-on-slots.md`](../design/results-on-slots.md)), and the navigation
 ([`../plans/dashboard-and-navigation.md`](../plans/dashboard-and-navigation.md)), where Program is
-for now a link from the format's side column. The rest is below. The parts kept
-after review become a plan.
+for now a link from the format's side column. The rest is below, and
+[`../plans/program-into-format.md`](../plans/program-into-format.md) is how it gets built.
 
 ## Terms
 
@@ -293,15 +293,35 @@ is a change.
 
 ### Re-runs
 
-A race is a re-run when its round and race numbers match those of a race already in a slot, and
-its pilots match that slot's line-up. It then joins that slot, whichever session it was stored
-under. A typed-in race carries its slot's round and race numbers, so when the timing's own record
-of a race typed in during a feed outage arrives late, it joins the slot the same way. The line-up compared is the slot's, not the earlier attempt's, so a race started
-without a pilot who had just been moved into it, then flown again with them, is taken as the
-re-run it is. Numbers that match with pilots that don't make an ordinary race, fitted by the rule
-above, with a check offering the fix: "Numbered like R1 H3, which has run, but the pilots differ.
-Count it as a re-run of R1 H3?" Our own race control knows when a race is flown again and needs
-none of this.
+Re-runs are rare, one or two races in a hundred, so the running order and fitting come first, and a
+race is taken as a re-run only when it comes straight after its attempt. A race is a re-run of the
+race before it, the newest race in a slot, timed or typed in, when its pilots are that slot's
+line-up and either:
+
+- they aren't the next slot's line-up, or
+- they are, and its round and race numbers are the race before's: the timing system flew the same
+  race again.
+
+It then joins that slot, whichever session it was stored under, so a race director who switches
+session between an attempt and its re-run still gets one slot. Anything else is fitted by the rule
+above. The line-up compared is the slot's, not the attempt's, so a race started without a pilot who
+had just been moved into it, then flown again with them, is taken as the re-run it is.
+
+The pilots are both the race before's and the next slot's in a qualifying of one heat, in a final's
+runs ([below](#a-finals-runs)), and when the last qualifying heat and the first final have the same
+pilots. The numbers decide then, and a race with no numbers is the next race. A typed-in race
+carries its slot's round and race numbers, so the timing's own record of a race typed in during a
+feed outage, arriving straight after it, joins its slot.
+
+Other signs of a re-run raise a check and move nothing: a race numbered like a race already in a
+slot in the session both were stored under, such as a re-run flown after other races, or a late
+record of a race typed in earlier: "Numbered like R1 H3, which has run. Count it as a re-run of R1
+H3?" Numbers are compared only within a session, as a timing system may number each session from
+1. Our own race control knows when a race is flown again and needs none of this.
+
+Set aside: taking any race whose numbers and pilots match a race already in a slot, in any session,
+as its re-run. Under a timing system that numbers each session from 1, an A final with exactly the
+pilots of qualifying heat 1 would replace that heat's first result.
 
 Today's rule compares the numbers within the stored session and ignores the pilots. A race
 director who switches session between an attempt and its re-run gets two races in one slot's
@@ -316,11 +336,13 @@ Results are never typed into a slot. They always belong to a race, and a race to
 race. By default the newest counts, by when it arrived: when the timing sent it, or when a typed-in
 race was saved. Count this on another race picks it by hand, and the slot shows that the default
 has been overridden. A pick by hand holds: a newer race joins the slot without taking Counts, with a
-check: "A newer race arrived for R1 H3. The race picked by hand still counts." When the counting
-race leaves the slot (moved, taken out or marked Not a race), the default takes over again, and the
-newest race left counts. The panel lists the counting race first, then the rest newest first. So
-the designed fix for a final's next run taken as a re-run, moving it on, brings back the race it
-replaced.
+check: "A newer race arrived for R1 H3. The race picked by hand still counts." Count this on the
+newest race is a pick by hand too, and holds the same way: the race director may be expecting a
+race that then doesn't come in the way they thought, and the app doesn't second-guess what they
+chose. When the counting race leaves the slot (moved, taken out or marked Not a race), the default
+takes over again, and the newest race left counts. The panel lists the counting race first, then
+the rest newest first. So the designed fix for a final's next run taken as a re-run, moving it on,
+brings back the race it replaced.
 
 **Two ways to type results:**
 
@@ -445,7 +467,8 @@ again is a re-run. Either mistake changes who wins:
 
 What it needs: the final's panel lists every run in order, with each run's winner and the other races in
 its slot, so a wrong count of wins shows at a glance; and a check whenever a run of a final replaces
-another as a re-run, since a mistake there decides the event.
+another as a re-run, since a mistake there decides the event. A run re-flown on purpose needs no
+fix, so the check has Dismiss, as the two under [A slot's races](#a-slots-races) do.
 
 ## The mock-up
 
