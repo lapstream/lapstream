@@ -186,8 +186,9 @@ and views; `openapi.yaml`; the guide's pages on typing results in.
   `v_counting_races` adds a subquery per slot. Timed on the British Championships fixture before
   and after; if it is slower, the counting race becomes a column on `slot_races` written on every
   change, read by a plain join.
-- **The maintainer's database** may hold a case the fixture doesn't, which the run on its copy
-  shows before the migration lands.
+- **The maintainer's database** holds no case the fixture lacks, as the fixture is one of its
+  events. The others add 42 races in slots with no versions, copied across as they are, and no
+  typed-in races. The migration itself still runs on a copy before it lands.
 
 ## Before step 2: what a race is called
 
