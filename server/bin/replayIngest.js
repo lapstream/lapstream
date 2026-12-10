@@ -34,7 +34,7 @@ const { handDrawnFormat } = require("../tests/formatFixture");
 const MODES = ["ndjson", "file", "url"];
 // Differ between any two runs: SQLite's own clock and the scratch file paths.
 const ALWAYS_IGNORED = "createdAt|updatedAt|filledAt|adapterMeta\\.path";
-const TABLES = ["heats", "laps", "results", "pilots", "slots", "commentary_lines"];
+const TABLES = ["heats", "laps", "results", "pilots", "slot_races", "commentary_lines"];
 // The mock's tick, as on the server; its races' length where the format sets none, about a
 // two-minute qualifier; and how long a session may run before the run gives up on it.
 const MOCK_TICK_MS = 1500;

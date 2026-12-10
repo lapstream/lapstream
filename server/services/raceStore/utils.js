@@ -15,13 +15,12 @@ function normalizeToken(value) {
 }
 
 // Lap rows (`{ heatId, pilotId, lapNumber, lapTime }`, seconds, as `v_laps` gives them) grouped
-// by `"race:pilotId"`, in lap order, each with `lapTimeMs` and `timed`: a credited lap has
-// no time, counts toward the lap count and nothing else. A row's race is its heat id unless
-// `raceOf` says otherwise.
-function lapsByHeatPilot(rows, raceOf = (row) => row.heatId) {
+// by `"heatId:pilotId"`, in lap order, each with `lapTimeMs` and `timed`: a credited lap has
+// no time, counts toward the lap count and nothing else.
+function lapsByHeatPilot(rows) {
   const byKey = new Map();
   rows.forEach((row) => {
-    const key = `${raceOf(row)}:${row.pilotId}`;
+    const key = `${row.heatId}:${row.pilotId}`;
     if (!byKey.has(key)) byKey.set(key, []);
     const lapTimeMs = Number.isFinite(row.lapTime) ? row.lapTime * 1000 : null;
     byKey.get(key).push({ ...row, lapNumber: toSafeNumber(row.lapNumber, null), lapTimeMs, timed: lapTimeMs !== null });

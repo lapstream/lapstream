@@ -313,18 +313,19 @@ module.exports = (ctx) => {
     return adjustments;
   }
 
-  // The race a counted row belongs to, which keys every per-race figure: its heat, or for a
-  // slot the site filled alone, which has none, the slot.
-  const raceOf = (row) => (row.heatId != null ? String(row.heatId) : `slot ${row.slotKey}`);
-
-  // The race being flown: the event's newest race, until it finishes. A race fills its slot at
-  // the checkered, so this is how the race in progress counts in the event's figures as it
+  // The race being flown: the event's newest timed race, until it finishes. A race fills its slot
+  // at the checkered, so this is how the race in progress counts in the event's figures as it
   // runs. A race left unfinished stops counting once a later one starts, as a restart does.
-  // Null when the newest race has finished or already fills a slot.
+  // Typed-in races are passed over: one saved during a live race would otherwise be the newest,
+  // and the live race would stop counting until it ended. Null when the newest timed race has
+  // finished or is already in a slot.
   function raceBeingFlown(eventId) {
-    const newest = get("SELECT id, finishedAt FROM heats WHERE eventId = @eventId ORDER BY id DESC LIMIT 1", { eventId });
+    const newest = get(
+      "SELECT id, finishedAt FROM heats WHERE eventId = @eventId AND source IS NOT 'manual' ORDER BY id DESC LIMIT 1",
+      { eventId }
+    );
     if (!newest || newest.finishedAt) return null;
-    return get("SELECT 1 AS filled FROM slots WHERE heatId = @heatId", { heatId: newest.id }) ? null : newest.id;
+    return get("SELECT 1 AS filled FROM slot_races WHERE heatId = @heatId", { heatId: newest.id }) ? null : newest.id;
   }
 
   // Every pilot's figures across the event: laps, best lap and best window, lap times and
@@ -372,6 +373,7 @@ module.exports = (ctx) => {
           l.heatId,
           l.slotKey,
           h.sessionId,
+          h.source,
           l.lapTime,
           l.lapNumber,
           p.name,
@@ -389,15 +391,16 @@ module.exports = (ctx) => {
         LEFT JOIN heats h ON h.id = l.heatId
         JOIN pilots p ON p.id = l.pilotId
         LEFT JOIN teams t ON t.id = p.teamId
-        ORDER BY l.heatId, l.slotKey, l.pilotId, l.lapNumber
+        ORDER BY h.source IS NOT 'manual', l.heatId, l.pilotId, l.lapNumber
       `,
       counted
     );
-    // A slot the site filled alone has no race to say its session; the format says which runs it.
-    if (rows.some((row) => row.heatId == null)) {
+    // A counted race's session is the one its slot runs in, which the format says; only the race
+    // being flown, in no slot yet, goes by its own.
+    if (rows.some((row) => row.slotKey != null)) {
       const sessions = ctx.store.slotSessions(resolvedEventId);
       rows.forEach((row) => {
-        if (row.heatId == null) row.sessionId = sessions.get(row.slotKey) ?? null;
+        if (row.slotKey != null) row.sessionId = sessions.get(row.slotKey) ?? null;
       });
     }
 
@@ -492,7 +495,7 @@ module.exports = (ctx) => {
       const pilotId = String(row.pilotId);
       ensurePilotEntry(row, pilotId);
       if (!resultsByPilot.has(pilotId)) resultsByPilot.set(pilotId, new Map());
-      resultsByPilot.get(pilotId).set(raceOf(row), {
+      resultsByPilot.get(pilotId).set(row.heatId, {
         creditedLaps: toSafeNumber(row.scoredLaps, null),
         totalTimeMs: Number.isFinite(row.totalTime) ? row.totalTime * 1000 : null,
       });
@@ -501,7 +504,7 @@ module.exports = (ctx) => {
     rows.forEach((row) => ensurePilotEntry(row, String(row.pilotId)));
 
     // Grouped as getHeatResults groups them, so the event's figures and each race's agree.
-    const lapsByKey = lapsByHeatPilot(rows, raceOf);
+    const lapsByKey = lapsByHeatPilot(rows);
     // The laps the event's figures count: a judged race's struck laps are out, and a pilot it
     // disqualified has none from it -- that race counts for nothing.
     const adjustments = judgedAdjustments(resolvedEventId, lapsByKey);
@@ -518,7 +521,7 @@ module.exports = (ctx) => {
       }
       const bucket = lapsByPilot.get(pilotId);
       bucket.all.push(...laps);
-      bucket.byHeat.set(raceOf(laps[0]), laps);
+      bucket.byHeat.set(laps[0].heatId, laps);
     });
 
     const splits = splitsOf(resolvedEventId, countedByKey);
@@ -590,9 +593,8 @@ module.exports = (ctx) => {
 
       const { bestConsecMs, bestConsecLaps, bestFastestAvgMs } = bestRaceFigures(lapsEntry?.byHeat, pilotId, adjustments, scoringLaps);
 
-      timedLapsByPilot[pilotId] = allLaps.map(({ heatId, slotKey, sessionId, lapNumber, lapTimeMs }) => ({
+      timedLapsByPilot[pilotId] = allLaps.map(({ heatId, sessionId, lapNumber, lapTimeMs }) => ({
         heatId,
-        ...(heatId == null ? { slotKey } : {}),
         sessionId,
         lapNumber,
         lapTimeMs,
@@ -638,10 +640,13 @@ module.exports = (ctx) => {
       // This used to compare a per-lap `timestamp` first. That was a heat-level write time,
       // so every lap of a heat tied on it, the comparison never fired, and the reduce kept
       // lap 1 of the latest heat and called it the pilot's last. The column is gone.
+      //
+      // A typed-in race ranks below every timed one: its id says when it was saved, not flown.
+      const flownOrder = (lap) => (lap.source === "manual" ? 0 : toSafeNumber(lap.heatId, 0));
       const lastLap = allLaps.reduce((latest, lap) => {
         if (!latest) return lap;
-        const lapHeat = toSafeNumber(lap.heatId, 0);
-        const latestHeat = toSafeNumber(latest.heatId, 0);
+        const lapHeat = flownOrder(lap);
+        const latestHeat = flownOrder(latest);
         if (lapHeat !== latestHeat) return lapHeat > latestHeat ? lap : latest;
         return toSafeNumber(lap.lapNumber, 0) > toSafeNumber(latest.lapNumber, 0) ? lap : latest;
       }, null);

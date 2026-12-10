@@ -18,6 +18,7 @@ function eventWithFinishedRace(judging) {
   const session = raceStore.getActiveSession(event.id);
   const heat = raceStore.createHeat({
     sessionId: session.id,
+    source: "feed",
     roundNumber: 1,
     heatInRound: 1,
     startedAt: "2026-10-27T10:00:00.000Z",
@@ -30,7 +31,7 @@ function eventWithFinishedRace(judging) {
 
 // The next race going green: its row is made with the timing system's start time.
 function nextRaceGoesGreen({ session }) {
-  return raceStore.createHeat({ sessionId: session.id, roundNumber: 2, heatInRound: 1, startedAt: "2026-10-27T10:06:00.000Z" });
+  return raceStore.createHeat({ sessionId: session.id, source: "feed", roundNumber: 2, heatInRound: 1, startedAt: "2026-10-27T10:06:00.000Z" });
 }
 
 const statusOf = ({ event }) => raceStore.getLastRaceRecap(event.id).resultStatus;

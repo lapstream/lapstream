@@ -5,10 +5,6 @@ const { adjustPilot, published, countedLaps, countedLapCount, penaltyOn, fastest
 const { raceBoard, roundBoard } = require("../boards");
 const { finalDecided } = require("../finals");
 
-// Where a result's rows are read from: what a race shows, or what a slot counts (migration 67).
-const RACE_ROWS = { laps: "v_laps", results: "v_results", match: (t) => `${t}.heatId = @heatId` };
-const SLOT_ROWS = { laps: "v_slot_laps", results: "v_slot_results", match: (t) => `${t}.eventId = @eventId AND ${t}.slotKey = @slotKey` };
-
 // The best lap and the best window of `scoringLaps` among timed laps, with the window's laps.
 function lapFigures(timed, scoringLaps) {
   const bestLap = timed.reduce(
@@ -145,7 +141,7 @@ module.exports = (ctx) => {
     if (!heat) return null;
 
     format = format || ctx.store.resolveHeatFormat(heat);
-    const { results, penalties, provenance } = rankedResults(heat, format);
+    const { results, penalties, official } = rankedResults(heat, format);
 
     return {
       heat,
@@ -153,24 +149,21 @@ module.exports = (ctx) => {
       results,
       // Whether this heat is scored from a result typed in by hand rather than the live capture,
       // how old it is, and any rows of it matched to nobody.
-      ...provenance,
-      // Every version of the result of the slot this race fills, newest first, and the timing
-      // feed's own changes; only the latter for a race in no slot.
-      history: provenance.slot ? ctx.store.getResultHistory(provenance.slot) : ctx.store.getFeedHistory(id),
+      official,
+      // Every version of the race's result, newest first, and the timing feed's own changes.
+      history: ctx.store.getResultHistory(id),
       // What the head judge decided in this race, withdrawn penalties included.
       penalties,
     };
   }
 
-  // The rows ranked as `format` counts them, a judged race's `penalties` applied once it has
-  // `finished`. `rows` says where they are: RACE_ROWS, what race `{ heatId }` shows (its slot's
-  // counting rows, else its feed record), or SLOT_ROWS, what slot `{ eventId, slotKey }` counts,
-  // which needs no race.
-  function rankedRows(rows, params, format, { penalties = [], finished = true } = {}) {
+  // The rows race `heatId` shows (`v_laps`, `v_results`) ranked as `format` counts them, a judged
+  // race's `penalties` applied once it has `finished`.
+  function rankedRows(heatId, format, { penalties = [], finished = true } = {}) {
     // Grouped as getStandings groups them, so a race's figures and the event's agree.
     const lapsByPilot = new Map();
     lapsByHeatPilot(
-      query(`SELECT l.pilotId, l.heatId, l.lapNumber, l.lapTime FROM ${rows.laps} l WHERE ${rows.match("l")}`, params)
+      query("SELECT l.pilotId, l.heatId, l.lapNumber, l.lapTime FROM v_laps l WHERE l.heatId = @heatId", { heatId })
     ).forEach((laps) => lapsByPilot.set(String(laps[0].pilotId), laps));
 
     // LEFT JOIN from results, then union in any pilot who has laps but no result row --
@@ -191,12 +184,12 @@ module.exports = (ctx) => {
           r.sourcePosition,
           r.didNotStart
         FROM pilots p
-        LEFT JOIN ${rows.results} r ON r.pilotId = p.id AND ${rows.match("r")}
+        LEFT JOIN v_results r ON r.pilotId = p.id AND r.heatId = @heatId
         LEFT JOIN teams t ON t.id = p.teamId
-        WHERE ${rows.match("r")}
-           OR p.id IN (SELECT DISTINCT l.pilotId FROM ${rows.laps} l WHERE ${rows.match("l")})
+        WHERE r.heatId = @heatId
+           OR p.id IN (SELECT DISTINCT l.pilotId FROM v_laps l WHERE l.heatId = @heatId)
       `,
-      params
+      { heatId }
     );
 
     const adjustmentOf = (pilotId, laps) =>
@@ -220,19 +213,10 @@ module.exports = (ctx) => {
     // A judged race's penalties change its figures; seconds wait until it has run, by the
     // checkered or by an official result.
     const penalties = ctx.store.listPenalties(id);
-    // Saved results belong to the slot the race fills; a race in no slot has only its feed record.
-    const slot = ctx.store.slotOfHeat(id);
-    const provenance = { slot, official: slot ? ctx.store.getOfficialSummary(slot) : null };
-    const finished = Boolean(heat.finishedAt) || Boolean(provenance.official);
-    const results = rankedRows(RACE_ROWS, { heatId: id }, format, { penalties, finished });
-    return { results, penalties, provenance };
-  }
-
-  // A slot's counting result ranked by its group's `format`, for a slot the site filled alone:
-  // with no race there are no penalties, and the result has run. A slot a race fills is scored
-  // through that race (getHeatResults), which applies its penalties.
-  function getSlotResults(slot, format) {
-    return { results: rankedRows(SLOT_ROWS, { eventId: slot.eventId, slotKey: slot.slotKey }, format) };
+    const official = ctx.store.getOfficialSummary(id);
+    const finished = Boolean(heat.finishedAt) || Boolean(official);
+    const results = rankedRows(id, format, { penalties, finished });
+    return { results, penalties, official };
   }
 
   // Each heat's finishing order as it counts now, by heat id: `{ label, rankingMode, pilots:
@@ -274,6 +258,9 @@ module.exports = (ctx) => {
   // Program order would show the wrong race the moment a round is run out of sequence or
   // a re-fly is slotted in, and it deliberately crosses session boundaries: the last race
   // flown is the last race flown, even if the next session has already been activated.
+  //
+  // A typed-in race is left out: it wasn't flown at a time we know, and its `finishedAt` is
+  // when it was saved.
   function getLastFinishedHeatId(eventId = null) {
     let resolvedEventId = ctx.store.resolveEventId(eventId);
     if (!resolvedEventId) {
@@ -286,7 +273,7 @@ module.exports = (ctx) => {
       `
         SELECT id
         FROM heats
-        WHERE eventId = @eventId AND finishedAt IS NOT NULL
+        WHERE eventId = @eventId AND finishedAt IS NOT NULL AND source IS NOT 'manual'
         ORDER BY finishedAt DESC, id DESC
         LIMIT 1
       `,
@@ -313,10 +300,12 @@ module.exports = (ctx) => {
   // Whether a race of the event after this one has started. Heat rows are made at the green
   // flag, so a later id is a later race; one set up in advance has no start until its green.
   // Not a time comparison: `startedAt` is the timing system's clock, `finishedAt` the server's.
+  // A typed-in race doesn't count: its row is made when it is saved, not at a green.
   function laterRaceStarted(heat) {
     return Boolean(
       ctx.db.get(
-        "SELECT 1 AS n FROM heats WHERE eventId = @eventId AND id > @id AND (startedAt IS NOT NULL OR finishedAt IS NOT NULL) LIMIT 1",
+        `SELECT 1 AS n FROM heats WHERE eventId = @eventId AND id > @id AND source IS NOT 'manual'
+            AND (startedAt IS NOT NULL OR finishedAt IS NOT NULL) LIMIT 1`,
         { eventId: heat.eventId, id: heat.id }
       )
     );
@@ -551,7 +540,6 @@ module.exports = (ctx) => {
 
   return {
     getHeatResults,
-    getSlotResults,
     heatOrders,
     getLastFinishedHeatId,
     getMovementHeatId,

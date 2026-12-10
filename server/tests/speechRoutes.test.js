@@ -58,7 +58,7 @@ test("the stream sends a line as it goes out, and a voice's done sends the next,
   formatWithRaces(raceStore, event.id, session.id, [], { rankingMode: "race_result", raceDistance: 3 });
   // A race run `n`-th and finished in the pilots' order, by typing its result in.
   const race = async (n) => {
-    const heat = raceStore.createHeat({ sessionId: session.id, roundNumber: n, heatInRound: 1, label: `Race ${n}`, startedAt: `2026-10-29T10:0${n}:00.000Z` });
+    const heat = raceStore.createHeat({ sessionId: session.id, source: "feed", roundNumber: n, heatInRound: 1, label: `Race ${n}`, startedAt: `2026-10-29T10:0${n}:00.000Z` });
     raceStore.fillSlot(event.id, `group:${n}:0`, heat.id);
     run("UPDATE heats SET finishedAt = @at WHERE id = @id", { id: heat.id, at: `2026-10-29T10:0${n}:59.000Z` });
     await request(server)

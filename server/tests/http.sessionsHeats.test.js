@@ -149,7 +149,7 @@ test("standings pilots carry the nickname, not just the short code", async () =>
     .send({ eventId, name: "Quals" });
   const heatRes = await request(server)
     .post("/api/heats")
-    .send({ eventId, sessionId: sessionRes.body.data.id, heatNumber: 1, label: "H1" });
+    .send({ eventId, sessionId: sessionRes.body.data.id, source: "feed", heatNumber: 1, label: "H1" });
 
   const pilot = raceStore.createPilot({ name: "Marco Vidal", code: "VIN", nickname: "Squall" });
   raceStore.recordLaps(
@@ -364,6 +364,7 @@ test("a live race lands on a heat set up in advance for the same round and heat"
   liveRace(raceStore, raceOf({ round: 7, heat: 3 }));
   const heats = raceStore.listHeats(eventId, sessionId);
   assert.deepStrictEqual(heats.map((h) => h.id), [planned.id], "same key, same heat -- no second row");
+  assert.strictEqual(raceStore.getHeat(planned.id).source, "feed", "flown, it is a timed race, no longer one set up by hand");
 });
 
 test("a restart part way through a race carries on with the same run", async () => {

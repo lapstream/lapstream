@@ -81,7 +81,9 @@ with the highest ids:
 time, then by session and numbers (`latestRun`). When that finds a typed-in race, it makes the
 next run instead, as `startHeatRun` already does for a finished one; skipping typed-in races
 instead would break the unique index on session, numbers and run. Today a feed race first seen
-already finished could have its laps written onto a race made by Add race.
+already finished could have its laps written onto a race made by Add race. A race set up by hand
+with no result yet is still landed on, as before, and becomes a timed race (`source = 'feed'`), or
+the readers above would pass over a race that flew.
 
 **The store and routes, keyed by race.**
 
@@ -184,8 +186,8 @@ and views; `openapi.yaml`; the guide's pages on typing results in.
 
 - **The speed of the slot views.** Event figures read `v_slot_results` on every feed tick, and
   `v_counting_races` adds a subquery per slot. Timed on the British Championships fixture before
-  and after; if it is slower, the counting race becomes a column on `slot_races` written on every
-  change, read by a plain join.
+  and after migration 79: no slower (about 1.5 ms for `v_slot_results`, 17 ms for the event's
+  standings), so the counting race needs no column of its own.
 - **The maintainer's database** holds no case the fixture lacks, as the fixture is one of its
   events. The others add 42 races in slots with no versions, copied across as they are, and no
   typed-in races. The migration itself still runs on a copy before it lands.

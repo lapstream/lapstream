@@ -131,9 +131,8 @@ test("a void the feed can't place keeps both laps, and the heat is marked", () =
   assert.deepStrictEqual(changesFor(heat.id), []);
   assert.strictEqual(raceStore.getHeat(heat.id).lapCountMismatches, 1);
 
-  // A published result is the answer, so the mark goes. It belongs to the slot the race fills.
-  raceStore.fillSlot(raceStore.getHeat(heat.id).eventId, "quals:1:0", heat.id);
-  raceStore.saveResultVersion(raceStore.slotOfHeat(heat.id), {
+  // A published result is the answer, so the mark goes.
+  raceStore.saveResultVersion(heat.id, {
     source: "manual",
     entries: [{ pilotId: 187, scoredLaps: 1, laps: [{ lapTime: 22.502 }] }],
   });

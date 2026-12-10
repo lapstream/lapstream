@@ -5,12 +5,11 @@
 // Two sources, in the words the page uses:
 //   Manual edit   typed in here
 //   Timing feed   what the timing system sent during the race
-// A race is scored from the newest saved result of the race of the format it fills (its slot)
-// -- a manual edit, or a switch back to the timing feed -- and from the timing feed
-// when that has none. Changes go to the slot (server/routes/slotResults.js); a race counted as
-// none of the format's races counts nowhere, and is shown read-only. Every save is kept, and
+// A race shows its newest saved result -- a manual edit, or a switch back to the timing feed --
+// and the timing feed when that has none. Changes go to the race
+// (server/routes/raceResults.js), whether or not it counts in a slot. Every save is kept, and
 // the history under the results restores any of them. Nothing touches the timing-feed data.
-// See server/services/raceStore/official.js.
+// See docs/design/slot-races.md.
 // Times are milliseconds, except in the editor, which works in the seconds they are typed in;
 // the server never sends a formatted string.
 import { useEffect, useRef, useState } from "react";
@@ -479,9 +478,7 @@ export default function HeatResultsPanel({ data, loading, error, onRetry, onChan
   const official = data.official || null;
   const unmatched = official?.unmatched || [];
 
-  // The saved result of the race of the format this race fills; null for a race that fills
-  // none, whose result can't be changed.
-  const resultPath = data.slot ? `/api/events/${data.slot.eventId}/format/slots/${data.slot.slotKey}/result` : null;
+  const resultPath = `/api/heats/${data.heat.id}/result`;
 
   async function revertToLive() {
     setReverting(true);
@@ -525,12 +522,7 @@ export default function HeatResultsPanel({ data, loading, error, onRetry, onChan
     <div className="flex items-center gap-2 flex-wrap">
       <SourceLine data={data} />
       <span className="flex-1" />
-      {!resultPath && (
-        <span className="text-[13px] text-faint-foreground">
-          Not counted as one of the format&apos;s races, so its result can&apos;t be changed.
-        </span>
-      )}
-      {resultPath && !editing && (
+      {!editing && (
         <Button size="sm" onClick={() => setEditing({})}>
           {results.length ? "Edit results" : "Enter results"}
         </Button>
@@ -690,7 +682,7 @@ export default function HeatResultsPanel({ data, loading, error, onRetry, onChan
                       <StartMark
                         row={row}
                         busy={markingPilot === row.pilotId}
-                        onSet={resultPath ? (value) => setDidNotStart(row, value) : null}
+                        onSet={(value) => setDidNotStart(row, value)}
                       />
                       {(row.lapList || []).map((lap, lapIndex) => {
                         const isHeatBest = Number.isFinite(heatBestMs) && lap.lapTimeMs === heatBestMs;
@@ -704,7 +696,7 @@ export default function HeatResultsPanel({ data, loading, error, onRetry, onChan
                             isHeatBest={isHeatBest}
                             inWindow={inWindow}
                             windowName={scoreName(onFastest, scoringLaps)}
-                            onEdit={resultPath ? () => setEditing({ pilotId: row.pilotId, lapIndex }) : null}
+                            onEdit={() => setEditing({ pilotId: row.pilotId, lapIndex })}
                           />
                         );
                       })}
@@ -720,8 +712,7 @@ export default function HeatResultsPanel({ data, loading, error, onRetry, onChan
       <p className="text-[13px] leading-relaxed text-faint-foreground">
         <span className="text-fastest">Violet</span> is the fastest lap of the heat,{" "}
         <span className="text-ok">green</span> a pilot&apos;s own best, and a blue
-        outline marks the laps making up their {scoreName(onFastest, scoringLaps)}.
-        {resultPath && " Click a lap to edit it."}
+        outline marks the laps making up their {scoreName(onFastest, scoringLaps)}. Click a lap to edit it.
       </p>
 
       <PenaltyChecklist penalties={data.penalties} judging={data.format?.judging} onChanged={onChanged} />

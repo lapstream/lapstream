@@ -15,7 +15,7 @@ const ENTRANT = { laps: [lap(1, 30.5, [10.1, 10.2, 10.2]), lap(2, 29.9, [9.9, nu
 function setup(name) {
   const event = raceStore.createEvent({ name: `Sectors ${name}`, isActive: true });
   const pilot = raceStore.createPilot({ name: `Sector Pilot ${name}` });
-  const heat = raceStore.createHeat({ eventId: event.id, label: "Heat 1/1", roundNumber: 1, heatInRound: 1 });
+  const heat = raceStore.createHeat({ eventId: event.id, source: "feed", label: "Heat 1/1", roundNumber: 1, heatInRound: 1 });
   return { pilotId: pilot.id, heatId: heat.id };
 }
 
@@ -88,7 +88,7 @@ test("the event's best split per sector comes from the stored splits of laps tha
   // Lap 2's sector 1 was the record. A typed-in result that credits lap 2 with no time --
   // the cut-gate case -- takes its splits with it.
   raceStore.fillSlot(eventId, "quals:1:0", heatId);
-  raceStore.saveResultVersion({ eventId, slotKey: "quals:1:0" }, { source: "manual", entries: [{ pilotId, laps: [{ lapTime: 30.5 }, { lapTime: null }] }] });
+  raceStore.saveResultVersion(heatId, { source: "manual", entries: [{ pilotId, laps: [{ lapTime: 30.5 }, { lapTime: null }] }] });
   assert.deepStrictEqual(bests(), { 1: [10100, holder], 2: [10200, holder], 3: [10200, holder] });
 });
 

@@ -25,6 +25,119 @@ function editSavedNodes(db, edit) {
   editSavedGraphs(db, (graph) => Object.values(graph.nodes || {}).forEach((n) => edit(n, graph)));
 }
 
+// Migration 79: the race each slot's saved results move onto, by "eventId|slotKey". A slot with
+// no race gets a typed-in one, filled with no `seq`; a key whose group the current format no
+// longer has gets one in no slot.
+function raceForEachSlotResult(db) {
+  const graphs = new Map(
+    db
+      .prepare("SELECT eventId, graph FROM format_versions f WHERE version = (SELECT MAX(version) FROM format_versions WHERE eventId = f.eventId)")
+      .all()
+      .map((row) => [row.eventId, JSON.parse(row.graph)])
+  );
+  const sessionOfGroup = (eventId, groupId) => {
+    const frame = (graphs.get(eventId)?.frames || []).find((f) => f.sessionId != null && (f.nodes || []).includes(groupId));
+    const sessionId = frame ? Number(frame.sessionId) : null;
+    return sessionId && db.prepare("SELECT 1 FROM sessions WHERE id = ? AND eventId = ?").get(sessionId, eventId) ? sessionId : null;
+  };
+  const addRace = db.prepare(
+    `INSERT INTO heats (eventId, sessionId, heatNumber, sortOrder, finishedAt, source)
+     VALUES (@eventId, @sessionId, @heatNumber, @heatNumber, @finishedAt, 'manual')`
+  );
+  const addFill = db.prepare("INSERT INTO slot_races (heatId, eventId, slotKey, seq, filledAt) VALUES (?, ?, ?, NULL, ?)");
+  const raceOfSlot = new Map();
+  db.prepare(
+    `SELECT v.eventId, v.slotKey, sr.heatId, MIN(v.savedAt) AS firstAt, MAX(v.savedAt) AS lastAt
+       FROM result_versions v LEFT JOIN slot_races sr ON sr.eventId = v.eventId AND sr.slotKey = v.slotKey
+      GROUP BY v.eventId, v.slotKey ORDER BY MIN(v.id)`
+  )
+    .all()
+    .forEach((slot) => {
+      let heatId = slot.heatId;
+      if (heatId == null) {
+        const groupId = slot.slotKey.split(":")[0];
+        const inFormat = Boolean(graphs.get(slot.eventId)?.nodes?.[groupId]);
+        const sessionId = inFormat ? sessionOfGroup(slot.eventId, groupId) : null;
+        const heatNumber = db.prepare("SELECT COALESCE(MAX(heatNumber), 0) + 1 AS n FROM heats WHERE sessionId IS ?").get(sessionId).n;
+        heatId = Number(addRace.run({ eventId: slot.eventId, sessionId, heatNumber, finishedAt: slot.lastAt }).lastInsertRowid);
+        if (inFormat) addFill.run(heatId, slot.eventId, slot.slotKey, slot.firstAt);
+      }
+      raceOfSlot.set(`${slot.eventId}|${slot.slotKey}`, heatId);
+    });
+  return raceOfSlot;
+}
+
+// Migration 79: `result_versions` rebuilt keyed by race, its ids kept, with triggers bumping the
+// race's `heat_versions` as before migration 65.
+function keyResultVersionsByRace(db, raceOfSlot) {
+  db.exec(`
+    CREATE TABLE result_versions_new (
+      id           INTEGER PRIMARY KEY AUTOINCREMENT,
+      heatId       INTEGER NOT NULL,
+      source       TEXT NOT NULL CHECK (source IN ('manual', 'feed')),
+      restoredFrom INTEGER,
+      savedAt      TEXT DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+      FOREIGN KEY(heatId) REFERENCES heats(id) ON DELETE CASCADE
+    );
+  `);
+  const moveVersion = db.prepare(
+    "INSERT INTO result_versions_new (id, heatId, source, restoredFrom, savedAt) VALUES (@id, @heatId, @source, @restoredFrom, @savedAt)"
+  );
+  db.prepare("SELECT * FROM result_versions ORDER BY id")
+    .all()
+    .forEach((v) => moveVersion.run({ ...v, heatId: raceOfSlot.get(`${v.eventId}|${v.slotKey}`) }));
+
+  const bump = (heatId) =>
+    `INSERT INTO heat_versions (heatId, version) SELECT ${heatId}, 1 WHERE ${heatId} IS NOT NULL
+       ON CONFLICT(heatId) DO UPDATE SET version = version + 1;`;
+  db.exec(`
+    DROP TABLE result_versions;
+    ALTER TABLE result_versions_new RENAME TO result_versions;
+    CREATE INDEX idx_result_versions_heat ON result_versions(heatId, id);
+    CREATE TRIGGER result_versions_version_insert AFTER INSERT ON result_versions BEGIN ${bump("NEW.heatId")} END;
+    CREATE TRIGGER result_versions_version_delete AFTER DELETE ON result_versions BEGIN ${bump("OLD.heatId")} END;
+    -- A row relinked to a pilot after an alias was added changes what its race scores.
+    CREATE TRIGGER official_results_version_update AFTER UPDATE ON official_results BEGIN
+      INSERT INTO heat_versions (heatId, version) SELECT heatId, 1 FROM result_versions WHERE id = NEW.versionId
+        ON CONFLICT(heatId) DO UPDATE SET version = version + 1;
+    END;
+  `);
+}
+
+// Migration 79: a typed-in race in no slot and holding nothing goes. Foreign keys are off while
+// migrations run, so every table naming it is cleared by hand, as in migration 67. The rest are
+// given a finish, as a typed-in race is a result, not a race still to fly.
+function tidyTypedInRaces(db) {
+  const empty = db
+    .prepare(
+      `SELECT id FROM heats h WHERE source = 'manual'
+          AND NOT EXISTS (SELECT 1 FROM slot_races WHERE heatId = h.id)
+          AND NOT EXISTS (SELECT 1 FROM result_versions WHERE heatId = h.id)
+          AND NOT EXISTS (SELECT 1 FROM laps WHERE heatId = h.id)
+          AND NOT EXISTS (SELECT 1 FROM results WHERE heatId = h.id)`
+    )
+    .all()
+    .map((row) => row.id);
+  if (empty.length) {
+    const races = empty.join(", ");
+    db.exec(`
+      DELETE FROM speed_traps WHERE heatId IN (${races});
+      DELETE FROM pit_stops WHERE heatId IN (${races});
+      DELETE FROM feed_lap_changes WHERE heatId IN (${races});
+      DELETE FROM penalties WHERE heatId IN (${races});
+      DELETE FROM heat_versions WHERE heatId IN (${races});
+      UPDATE judging_events SET heatId = NULL WHERE heatId IN (${races});
+      UPDATE commentary_lines SET heatId = NULL WHERE heatId IN (${races});
+      DELETE FROM heats WHERE id IN (${races});
+    `);
+  }
+  db.exec(`
+    UPDATE heats SET finishedAt = COALESCE(
+        (SELECT MAX(savedAt) FROM result_versions WHERE heatId = heats.id), strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+     WHERE source = 'manual' AND finishedAt IS NULL;
+  `);
+}
+
 const MIGRATIONS = [
   {
     version: 1,
@@ -2090,7 +2203,7 @@ const MIGRATIONS = [
   {
     version: 65,
     // Saved results and results-site pages belong to a slot of the format, not to a race
-    // (docs/design/results-on-slots.md). A race keeps only the feed's record; a
+    // (docs/design/slot-races.md). A race keeps only the feed's record; a
     // slot holds its versions (typed in, imported, or the feed chosen again) and its site page,
     // and they stay with the slot when a race moves out of it. Every version and bound page was
     // on a race filling a slot when this was written; any that isn't has no slot to go to, and
@@ -2261,7 +2374,7 @@ const MIGRATIONS = [
   },
   {
     version: 66,
-    // What counts is a slot's (docs/design/results-on-slots.md). `v_slot_results`
+    // What counts is a slot's (docs/design/slot-races.md). `v_slot_results`
     // and `v_slot_laps` give each slot's counting rows: its newest saved version's, else its
     // race's feed record. Event figures read these, so a race in no slot counts for nothing.
     // `v_results` and `v_laps` still answer what a race shows, now built on the slot views: its
@@ -2308,7 +2421,7 @@ const MIGRATIONS = [
   },
   {
     version: 67,
-    // A slot's saved result needs no race (docs/design/results-on-slots.md), so
+    // A slot's saved result needs no race (docs/design/slot-races.md), so
     // `v_official_results` reaches the slot's race, when it has one, by a LEFT JOIN, and the
     // race views keep to races. The races importing made only to hold a site result
     // (`heats.source = 'scrape'`) go; their slots keep their versions and pages. What they held
@@ -2512,6 +2625,87 @@ const MIGRATIONS = [
     // the theme's. The JPEG itself is a file beside the database (routes/branding.js).
     up(db) {
       db.exec("ALTER TABLE events ADD COLUMN sceneImageUpdatedAt TEXT");
+    },
+  },
+  {
+    version: 79,
+    // A slot keeps its races and a race keeps its result (docs/design/slot-races.md): `slots`
+    // becomes `slot_races`, a row per race, and saved results move off slots onto races, a slot
+    // with none getting a typed-in race to hold them (raceForEachSlotResult).
+    up(db) {
+      db.exec(`
+        DROP VIEW IF EXISTS v_results;
+        DROP VIEW IF EXISTS v_laps;
+        DROP VIEW IF EXISTS v_slot_results;
+        DROP VIEW IF EXISTS v_slot_laps;
+        DROP VIEW IF EXISTS v_official_results;
+        DROP VIEW IF EXISTS v_current_versions;
+        DROP TRIGGER IF EXISTS result_versions_slot_insert;
+        DROP TRIGGER IF EXISTS result_versions_slot_delete;
+        DROP TRIGGER IF EXISTS official_results_slot_update;
+        DROP TABLE slot_versions;
+
+        CREATE TABLE slot_races (
+          heatId       INTEGER PRIMARY KEY,
+          eventId      INTEGER NOT NULL,
+          slotKey      TEXT NOT NULL,
+          seq          INTEGER,
+          countsByHand INTEGER NOT NULL DEFAULT 0,
+          filledAt     TEXT DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+          FOREIGN KEY(heatId) REFERENCES heats(id) ON DELETE CASCADE,
+          FOREIGN KEY(eventId) REFERENCES events(id) ON DELETE CASCADE
+        );
+        INSERT INTO slot_races (heatId, eventId, slotKey, seq, filledAt)
+          SELECT heatId, eventId, slotKey, seq, filledAt FROM slots;
+        DROP TABLE slots;
+        CREATE INDEX idx_slot_races_slot ON slot_races(eventId, slotKey);
+        CREATE UNIQUE INDEX idx_slot_races_pick ON slot_races(eventId, slotKey) WHERE countsByHand = 1;
+      `);
+
+      keyResultVersionsByRace(db, raceForEachSlotResult(db));
+      tidyTypedInRaces(db);
+
+      db.exec(`
+        CREATE VIEW v_current_versions AS
+          SELECT v.* FROM result_versions v
+           WHERE v.id = (SELECT MAX(id) FROM result_versions WHERE heatId = v.heatId);
+        CREATE VIEW v_official_results AS
+          SELECT o.*, cv.heatId FROM official_results o JOIN v_current_versions cv ON cv.id = o.versionId;
+        -- What a race shows: its current version's rows, else (none, or a switch back to the
+        -- feed, which has no rows) its own record.
+        CREATE VIEW v_laps AS
+          SELECT l.id, l.pilotId, l.heatId, l.lapTime, l.lapNumber
+            FROM laps l
+           WHERE NOT EXISTS (SELECT 1 FROM v_official_results o WHERE o.heatId = l.heatId)
+          UNION ALL
+          SELECT -ol.id, o.pilotId, o.heatId, ol.lapTime, ol.lapNumber
+            FROM official_laps ol
+            JOIN v_official_results o ON o.id = ol.resultId
+           WHERE o.pilotId IS NOT NULL;
+        CREATE VIEW v_results AS
+          SELECT r.id, r.pilotId, r.heatId, r.totalTime, r.bestLap, r.scoredLaps, r.feedPosition AS sourcePosition,
+                 r.didNotStart
+            FROM results r
+           WHERE NOT EXISTS (SELECT 1 FROM v_official_results o WHERE o.heatId = r.heatId)
+          UNION ALL
+          SELECT -o.id, o.pilotId, o.heatId, o.totalTime, o.bestLap, o.scoredLaps, o.position, o.didNotStart
+            FROM v_official_results o
+           WHERE o.pilotId IS NOT NULL;
+        -- Each slot's counting race: the race picked by hand, else its newest.
+        CREATE VIEW v_counting_races AS
+          SELECT sr.eventId, sr.slotKey, sr.heatId
+            FROM slot_races sr
+           WHERE sr.heatId = COALESCE(
+                   (SELECT p.heatId FROM slot_races p WHERE p.eventId = sr.eventId AND p.slotKey = sr.slotKey AND p.countsByHand = 1),
+                   (SELECT MAX(n.heatId) FROM slot_races n WHERE n.eventId = sr.eventId AND n.slotKey = sr.slotKey));
+        CREATE VIEW v_slot_laps AS
+          SELECT l.id, c.eventId, c.slotKey, l.pilotId, l.heatId, l.lapTime, l.lapNumber
+            FROM v_counting_races c JOIN v_laps l ON l.heatId = c.heatId;
+        CREATE VIEW v_slot_results AS
+          SELECT r.id, c.eventId, c.slotKey, r.pilotId, r.heatId, r.totalTime, r.bestLap, r.scoredLaps, r.sourcePosition,
+                 r.didNotStart
+            FROM v_counting_races c JOIN v_results r ON r.heatId = c.heatId;
+      `);
     },
   },
 ];

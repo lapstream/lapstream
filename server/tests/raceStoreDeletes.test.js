@@ -187,10 +187,7 @@ test("an event with aliases, results, feed changes and a format still deletes", 
   });
   raceStore.saveFormatVersion(doomed.id, { nodes: {}, frames: [] });
   raceStore.fillSlot(doomed.id, "qualifying:1:0", heat.id);
-  raceStore.saveResultVersion(
-    { eventId: doomed.id, slotKey: "qualifying:1:0" },
-    { source: "manual", entries: [{ pilotId, laps: [{ lapTime: 30.4 }] }] }
-  );
+  raceStore.saveResultVersion(heat.id, { source: "manual", entries: [{ pilotId, laps: [{ lapTime: 30.4 }] }] });
   run("INSERT INTO feed_lap_changes (heatId, pilotId, lapNumber, fromMs, toMs) VALUES (@h, @p, 1, 30600, 30500)", {
     h: heat.id,
     p: pilotId,
@@ -208,13 +205,14 @@ test("an event with aliases, results, feed changes and a format still deletes", 
     query("SELECT id FROM pilot_aliases WHERE eventId = @id", { id: doomed.id }).length,
     0
   );
-  ["format_versions", "slots", "lineup_locks", "result_versions"].forEach((table) =>
+  ["format_versions", "slot_races", "lineup_locks"].forEach((table) =>
     assert.strictEqual(
       query(`SELECT eventId FROM ${table} WHERE eventId = @id`, { id: doomed.id }).length,
       0,
       `${table} goes with its event`
     )
   );
+  assert.strictEqual(query("SELECT id FROM result_versions WHERE heatId = @id", { id: heat.id }).length, 0, "its race's results go with it");
   assert.deepStrictEqual(getDb().pragma("foreign_key_check"), [], "nothing left orphaned");
 });
 

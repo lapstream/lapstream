@@ -43,7 +43,7 @@ section below.
 | Formats, running order, line-ups, seeding, brackets, ranking | Built |
 | Judging and penalties | Built |
 | Overlays, commentary, track map | Built; the track map gets a faster source from our own timing |
-| Results, history, corrections | Built; results on slots ([`../design/results-on-slots.md`](../design/results-on-slots.md)) |
+| Results, history, corrections | Built; results on races, counted in slots ([`../design/slot-races.md`](../design/slot-races.md)) |
 | Race control: staging, start, tones, finish, restarts | Built |
 | Lap rules: holeshot, minimum lap time, double crossings, when a pilot has finished | Built |
 | Radio setup: frequencies per race, gain, thresholds, calibration | Built, apart from calibration ([`laprf.md`](laprf.md), "Calibration, to explore") |

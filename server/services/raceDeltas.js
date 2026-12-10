@@ -1379,19 +1379,17 @@ function weightedMedian(values, weights) {
   return null;
 }
 
-// Each pilot's event laps as heats, in the order the standings list them, oldest first,
-// leaving out the race in progress (`liveHeatId`): its laps are persisted as it runs, and the
-// race's own laps already stand for it. A slot the site filled alone has no heat, and is told
-// apart by its slot key.
+// Each pilot's event laps as heats, in the order the standings list them, oldest first (typed-in
+// races, not flown at a time we know, before the rest), leaving out the race in progress
+// (`liveHeatId`): its laps are persisted as it runs, and the race's own laps already stand for it.
 function historyByPilot(eventLapsByPilot, liveHeatId) {
   const byPilot = new Map();
   Object.entries(eventLapsByPilot || {}).forEach(([pilotId, laps]) => {
     const heats = new Map();
     (laps || []).forEach((lap) => {
       if ((liveHeatId != null && lap.heatId === liveHeatId) || !Number.isFinite(lap.lapTimeMs)) return;
-      const race = lap.heatId ?? lap.slotKey;
-      if (!heats.has(race)) heats.set(race, []);
-      heats.get(race).push(lap);
+      if (!heats.has(lap.heatId)) heats.set(lap.heatId, []);
+      heats.get(lap.heatId).push(lap);
     });
     byPilot.set(String(pilotId), [...heats.values()]);
   });

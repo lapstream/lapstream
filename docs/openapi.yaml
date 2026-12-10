@@ -2005,40 +2005,42 @@ paths:
         "200": { $ref: "#/components/responses/FormatView" }
         "404": { description: No race fills that slot }
 
-  /api/events/{eventId}/format/slots/{slotKey}/result/copy:
+  /api/heats/{id}/result/copy:
     get:
-      summary: What a race of the format counts now, to type a result in from
+      summary: What a race shows now, to type a result in from
       description: >-
-        The slot's counting result -- its current saved version, else the feed record of the
-        race filling it -- in the body PUT .../result takes, so a result typed in from it
-        changes only what was edited. A lap credited with no time is a null lap. Pilots are in
-        the order the source placed them; a row matched to nobody on the roster is left out.
-        `data` is `{ results: [{ pilotId, laps, didNotStart }] }`, empty for a slot nothing
-        fills yet.
+        The race's current result -- its newest saved version, else its own record -- in the body
+        PUT .../result takes, so a result typed in from it changes only what was edited. A lap
+        credited with no time is a null lap. Pilots are in the order the source placed them; a row
+        matched to nobody on the roster is left out. `data` is `{ results: [{ pilotId, laps,
+        didNotStart }] }`, empty for a race with no result yet. Admin only.
       parameters:
-        - $ref: "#/components/parameters/FormatEventId"
-        - $ref: "#/components/parameters/FormatSlotKey"
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
       responses:
         "200":
           description: The copy
           content:
             application/json:
               schema: { $ref: "#/components/schemas/DataResponse" }
-        "400": { description: "The key isn't a race of the event's format (BAD_REQUEST)" }
-        "404": { description: No such event (NOT_FOUND) }
+        "400": { description: "The id is not a number (BAD_REQUEST)" }
+        "404": { description: No such race (NOT_FOUND) }
 
-  /api/events/{eventId}/format/slots/{slotKey}/result:
+  /api/heats/{id}/result:
     put:
-      summary: Type in a result for a race of the format
+      summary: Type in a race's result
       description: >-
-        Saved as a new version of the slot's result, which the slot then counts, whether a race
-        of ours fills it or the site filled it alone; what it had before stays in its history.
-        The feed's record is never touched. Rows are in finishing order. A null lap is a
-        credited lap with no time. Admin only. `data` is `{ eventId, slotKey, versionId,
-        matched, unmatched }`.
+        Saved as a new version of the race's result, which the race then shows, and its slot
+        counts when it is the slot's counting race; what it had before stays in its history. The
+        feed's record is never touched. Rows are in finishing order. A null lap is a credited lap
+        with no time. Admin only. `data` is `{ heatId, versionId, matched, unmatched }`.
       parameters:
-        - $ref: "#/components/parameters/FormatEventId"
-        - $ref: "#/components/parameters/FormatSlotKey"
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
       requestBody:
         required: true
         content:
@@ -2065,38 +2067,42 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/DataResponse" }
-        "400": { description: "A row has no pilot or a lap time that isn't a positive number, or the key isn't a race of the event's format (BAD_REQUEST)" }
-        "404": { description: No such event (NOT_FOUND) }
+        "400": { description: "A row has no pilot or a lap time that isn't a positive number, or the id is not a number (BAD_REQUEST)" }
+        "404": { description: No such race (NOT_FOUND) }
 
-  /api/events/{eventId}/format/slots/{slotKey}/result/use-feed:
+  /api/heats/{id}/result/use-feed:
     post:
-      summary: Score a race of the format from the timing feed again
+      summary: Score a race from the timing feed again
       description: >-
-        Saves a switch to the feed record of the race filling the slot as a new version, so the
-        result it had stays in its history and can be restored. `data` is `{ eventId, slotKey,
-        versionId, matched, unmatched }`.
+        Saves a switch to the race's feed record as a new version, so the result it had stays in
+        its history and can be restored. Admin only. `data` is `{ heatId, versionId, matched,
+        unmatched }`.
       parameters:
-        - $ref: "#/components/parameters/FormatEventId"
-        - $ref: "#/components/parameters/FormatSlotKey"
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
       responses:
         "200":
           description: Switched
           content:
             application/json:
               schema: { $ref: "#/components/schemas/DataResponse" }
-        "400": { description: "Already on the timing feed, no race of ours fills the slot (the site filled it alone), or the key isn't a race of the event's format (BAD_REQUEST)" }
-        "404": { description: No such event (NOT_FOUND) }
+        "400": { description: "Already on the timing feed, or a typed-in race, which has no feed record (BAD_REQUEST)" }
+        "404": { description: No such race (NOT_FOUND) }
 
-  /api/events/{eventId}/format/slots/{slotKey}/result/restore:
+  /api/heats/{id}/result/restore:
     post:
-      summary: Make an earlier version of a race of the format's result current again
+      summary: Make an earlier version of a race's result current again
       description: >-
         Saves that version again as a new one, so the history keeps both. Restoring a switch to
-        the timing feed switches to the feed. `data` is `{ eventId, slotKey, versionId,
+        the timing feed switches to the feed. Admin only. `data` is `{ heatId, versionId,
         matched, unmatched }`.
       parameters:
-        - $ref: "#/components/parameters/FormatEventId"
-        - $ref: "#/components/parameters/FormatSlotKey"
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
       requestBody:
         required: true
         content:
@@ -2112,20 +2118,22 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/DataResponse" }
-        "400": { description: "No such version of this slot's result, it is already current, or the key isn't a race of the event's format (BAD_REQUEST)" }
-        "404": { description: No such event (NOT_FOUND) }
+        "400": { description: "No such version of this race's result, or it is already current (BAD_REQUEST)" }
+        "404": { description: No such race (NOT_FOUND) }
 
-  /api/events/{eventId}/format/slots/{slotKey}/result/dns:
+  /api/heats/{id}/result/dns:
     post:
-      summary: Mark a pilot as not starting a race of the format, or not
+      summary: Mark a pilot as not starting a race, or not
       description: >-
-        Saves a new version of the slot's result: a copy of what it counts now, with that
-        pilot's mark changed, so it is in the history and can be restored. A pilot who did not
-        start scores nothing and is listed last. `data` is `{ eventId, slotKey, versionId,
-        matched, unmatched }`.
+        Saves a new version of the race's result: a copy of what it shows now, with that pilot's
+        mark changed, so it is in the history and can be restored. A pilot who did not start
+        scores nothing and is listed last. Admin only. `data` is `{ heatId, versionId, matched,
+        unmatched }`.
       parameters:
-        - $ref: "#/components/parameters/FormatEventId"
-        - $ref: "#/components/parameters/FormatSlotKey"
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
       requestBody:
         required: true
         content:
@@ -2142,8 +2150,8 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/DataResponse" }
-        "400": { description: "The pilot isn't in the race, flew a lap, or is already marked that way, or the key isn't a race of the event's format (BAD_REQUEST)" }
-        "404": { description: No such event (NOT_FOUND) }
+        "400": { description: "The pilot isn't in the race, flew a lap, or is already marked that way (BAD_REQUEST)" }
+        "404": { description: No such race (NOT_FOUND) }
 
   /api/heats:
     get:
@@ -2365,16 +2373,16 @@ paths:
       summary: A heat's results, lap by lap, in finishing order
       description: >
         What the Program page's results panel shows. `data` is `{ heat, format, results,
-        slot, official, history, penalties }`: the heat, the format it is scored by
+        official, history, penalties }`: the heat, the format it is scored by
         (its slot's group, else the defaults), each pilot's row (`pilotId`, names, `laps` as
         `lapList`, `lapsTimed`, `lapsCredited`, `discrepancy`, `totalTimeMs`, `bestLapMs`,
         `bestConsecMs`, `fastestAvgMs` (the average of the N fastest laps) with `fastestLapsMs`
         (every timed lap's time, fastest first) and `fastestLapNumbers`, `avgLapMs`,
         `didNotStart`, ...), where the current official result
-        came from (`official`: `{ versionId, source, savedAt, unmatched, ... }`, null on the
-        timing feed). Saved results belong to `slot`, the race of the format this race counts as (`{ eventId, slotKey }`);
-        a race that counts as none of them has `slot` null and only its feed record.
-        `history` is every saved version, newest first, then the timing feed itself:
+        came from (`official`: `{ versionId, source, savedAt, unmatched, ... }`, null when the race
+        shows its own record). Saved results belong to the race (PUT /api/heats/{id}/result).
+        `history` is every saved version, newest first, then the timing feed itself, which a
+        typed-in race has none of:
         `{ versionId, source (manual | feed), savedAt, restoredFrom,
         current, restorable, changes }`; the feed entry has `versionId` null and `finishedAt`.
         `changes` say what each entry changed from the one before, as `{ name, kind, ... }`:

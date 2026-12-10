@@ -27,7 +27,7 @@ const linesOf = (kind) => raceStore.listCommentaryLines(event.id).filter((line) 
 
 // A race of the event's advisory group, run `n`-th, not yet finished.
 function startHeat(n) {
-  const heat = raceStore.createHeat({ sessionId: session.id, roundNumber: n, heatInRound: 1, label: `Heat ${n}`, startedAt: `2026-10-27T10:0${n}:00.000Z` });
+  const heat = raceStore.createHeat({ sessionId: session.id, source: "feed", roundNumber: n, heatInRound: 1, label: `Heat ${n}`, startedAt: `2026-10-27T10:0${n}:00.000Z` });
   raceStore.fillSlot(event.id, `group:${n}:0`, heat.id);
   return heat;
 }
@@ -146,7 +146,7 @@ test("a result reads on from the winner its race called, and names one nobody ca
   const racing = raceStore.getActiveSession(headsUp.id);
   formatWithRaces(raceStore, headsUp.id, racing.id, [], { rankingMode: "race_result", raceDistance: 3 });
   const race = (n) => {
-    const heat = raceStore.createHeat({ sessionId: racing.id, roundNumber: n, heatInRound: 1, label: `Race ${n}`, startedAt: `2026-10-27T11:0${n}:00.000Z` });
+    const heat = raceStore.createHeat({ sessionId: racing.id, source: "feed", roundNumber: n, heatInRound: 1, label: `Race ${n}`, startedAt: `2026-10-27T11:0${n}:00.000Z` });
     raceStore.fillSlot(headsUp.id, `group:${n}:0`, heat.id);
     return heat;
   };

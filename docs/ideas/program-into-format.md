@@ -1,8 +1,8 @@
 # Program folds into Format
 
 Ideas for review, from the maintainer noting friction between three admin pages:
-Events, Program and Format. Two parts are built: results hang off the format's slot
-([`../design/results-on-slots.md`](../design/results-on-slots.md)), and the navigation
+Events, Program and Format. Two parts were built first: results hanging off the format's slot,
+since moved onto races ([`../design/slot-races.md`](../design/slot-races.md)), and the navigation
 ([`../plans/dashboard-and-navigation.md`](../plans/dashboard-and-navigation.md)), where Program is
 for now a link from the format's side column. The rest is below, and
 [`../plans/program-into-format.md`](../plans/program-into-format.md) is how it gets built.
@@ -385,8 +385,8 @@ Today a slot holds one race, and "replaced" is worked out from matching numbers.
 leaves its slot empty, as if never flown, and the race it replaced counts nowhere and is missing
 from the leftovers, as a race with its numbers still fills a slot.
 
-**Today typed-in results belong to the slot**
-([`../design/results-on-slots.md`](../design/results-on-slots.md)), and stay there when a race moves
+**Typed-in results belonged to the slot** until step 1a of the plan moved them onto races
+([`../design/slot-races.md`](../design/slot-races.md)), and stayed there when a race moved
 out. That was built so a result imported from the results website could fill a slot no race of ours
 reached, without a placeholder race; the import has left the public app, and a typed-in race covers
 a missed race. Moving results onto races re-keys `result_versions` to races, rebuilds the `v_slot_*`
@@ -600,6 +600,6 @@ Step 5's list, so nothing is left pointing at a page that is gone.
 - Re-runs: `isRerunOfSameRound` in `server/services/raceStore/heats.js`. Counting a race by hand:
   `assignSlot` and `unassignSlot` in `server/services/formatService.js`, and `SlotRace` in the race
   panel. The feed-gap warning: `server/services/feedOutage.js`.
-- Saved results: the `result_versions` table and the `v_current_versions`, `v_official_results`
-  and `v_slot_*` views (migrations 44 and 65-67 in `server/db/db.js`);
-  `server/services/raceStore/official.js`; the routes in `server/routes/slotResults.js`.
+- Saved results: the `slot_races` and `result_versions` tables and the views over them (migration
+  79 in `server/db/db.js`); `server/services/raceStore/official.js`; the routes in
+  `server/routes/raceResults.js`.

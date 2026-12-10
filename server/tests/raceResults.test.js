@@ -2,15 +2,15 @@ const test = require("node:test");
 const assert = require("node:assert");
 const request = require("supertest");
 const { bootServer, resultRoute } = require("./testHarness");
-const { formatWithRaces, handDrawnFormat } = require("./formatFixture");
+const { formatWithRaces } = require("./formatFixture");
 
 const server = bootServer();
 const raceStore = require("../services/raceStore");
 const { run, query } = require("../db/db");
 
-// A slot's result over HTTP (routes/slotResults.js): every hand change is a typed-in result on
-// the slot, started from a copy of what counts, and the feed's record is never changed
-// (docs/design/results-on-slots.md).
+// A race's result over HTTP (routes/raceResults.js): every hand change is a typed-in result on
+// the race, started from a copy of what it shows, and the feed's record is never changed
+// (docs/design/slot-races.md).
 
 // A finished race in its slot. Ace flew three timed laps; Bee two, and the race director
 // credited a third with no time, so the feed's count for both is 3.
@@ -69,35 +69,42 @@ test("a typed-in result starts from a copy of what counts, so a one-lap fix chan
   );
 });
 
-test("a slot a typed-in result filled alone is typed over and restored, and has no timing feed to go back to", async () => {
-  const event = raceStore.createEvent({ name: "Typed alone" });
+test("a typed-in race is typed over and restored, and has no timing feed to go back to", async () => {
+  const event = raceStore.createEvent({ name: "Typed in" });
   const session = raceStore.listSessions(event.id)[0];
-  const pilot = raceStore.createPilot({ name: "Typed alone Ace" });
-  raceStore.saveFormatVersion(event.id, handDrawnFormat(session.id, [[pilot.id]]));
-  const slot = { eventId: event.id, slotKey: "group:1:0" };
-  const first = raceStore.saveResultVersion(slot, { source: "manual", entries: [{ pilotId: pilot.id, laps: [{ lapTime: 30 }, { lapTime: 31 }] }] });
-  const route = `/api/events/${event.id}/format/slots/group:1:0/result`;
+  const pilot = raceStore.createPilot({ name: "Typed in Ace" });
+  const heat = raceStore.createHeat({ eventId: event.id, sessionId: session.id, source: "manual" });
+  const first = raceStore.saveResultVersion(heat.id, { source: "manual", entries: [{ pilotId: pilot.id, laps: [{ lapTime: 30 }, { lapTime: 31 }] }] });
+  const route = resultRoute(heat.id);
 
   const copy = await request(server).get(`${route}/copy`);
   assert.deepStrictEqual(copy.body.data.results, [{ pilotId: pilot.id, laps: [30, 31], didNotStart: false }]);
   const feed = await request(server).post(`${route}/use-feed`);
   assert.strictEqual(feed.status, 400);
   assert.match(feed.body.error.message, /timing feed has no record/);
+  assert.ok(raceStore.getHeatResults(heat.id).history.every((entry) => entry.source === "manual"), "its history has no timing feed entry");
 
   assert.strictEqual((await request(server).put(route).send({ results: [{ pilotId: pilot.id, laps: [30, 30] }] })).status, 200);
-  assert.notStrictEqual(raceStore.currentVersion(slot).id, first.versionId);
+  assert.notStrictEqual(raceStore.currentVersion(heat.id).id, first.versionId);
   assert.strictEqual((await request(server).post(`${route}/restore`).send({ versionId: first.versionId })).status, 200);
-  assert.strictEqual(raceStore.currentVersion(slot).restoredFrom, first.versionId, "the first result counts again");
+  assert.strictEqual(raceStore.currentVersion(heat.id).restoredFrom, first.versionId, "the first result counts again");
   const restored = await request(server).get(`${route}/copy`);
   assert.deepStrictEqual(restored.body.data.results, [{ pilotId: pilot.id, laps: [30, 31], didNotStart: false }]);
 });
 
-test("a result is saved only on a race of the event's format", async () => {
-  const { event, ace } = creditedRace("Refused");
+test("a race in no slot keeps its corrections, and they count nowhere", async () => {
+  const { event, heat, ace } = creditedRace("Unslotted");
+  run("DELETE FROM slot_races WHERE heatId = @id", { id: heat.id });
+  const before = raceStore.getStandings(event.id).totalsByPilot[String(ace.id)];
+  const saved = await request(server).put(resultRoute(heat.id)).send({ results: [{ pilotId: ace.id, laps: [25, 25, 25, 25] }] });
+  assert.strictEqual(saved.status, 200, JSON.stringify(saved.body));
+  assert.strictEqual(raceStore.getHeatResults(heat.id).results[0].laps, 4, "the race shows its correction");
+  assert.deepStrictEqual(raceStore.getStandings(event.id).totalsByPilot[String(ace.id)], before, "and the event's figures don't take it");
+});
+
+test("a result is saved only on a race that exists", async () => {
+  const { ace } = creditedRace("Refused");
   const typed = { results: [{ pilotId: ace.id, laps: [30] }] };
-  const madeUp = await request(server).put(`/api/events/${event.id}/format/slots/nowhere:1:0/result`).send(typed);
-  assert.strictEqual(madeUp.status, 400);
-  assert.match(madeUp.body.error.message, /isn't a race of this event's format/);
-  assert.strictEqual(raceStore.currentVersion({ eventId: event.id, slotKey: "nowhere:1:0" }), null, "nothing saved");
-  assert.strictEqual((await request(server).put("/api/events/999999/format/slots/group:1:0/result").send(typed)).status, 404);
+  assert.strictEqual((await request(server).put("/api/heats/999999/result").send(typed)).status, 404);
+  assert.strictEqual((await request(server).put("/api/heats/nope/result").send(typed)).status, 400);
 });

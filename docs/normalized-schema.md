@@ -174,9 +174,10 @@
     `server/services/raceStore/standings.js`. **Not a ranking**: the format's groups rank
     pilots, on the boards (`derived.liveBoard` / `derived.boards`). The records, the
     personal-best deltas and the boards' consistency figures read these.
-  - What counts is each slot of the format's result (its saved result, else its race's feed
-    record; `v_slot_laps` / `v_slot_results`, migration 66), plus the race being flown: the
-    event's newest race until it finishes, which takes its slot at the checkered. A finished
+  - What counts is each slot's counting race (the race picked by hand, else its newest) as that
+    race shows it: its saved result, else its own record (`v_slot_laps` / `v_slot_results`,
+    migration 79; [`design/slot-races.md`](design/slot-races.md)). Plus the race being flown: the
+    event's newest timed race until it finishes, which takes its slot at the checkered. A finished
     race in no slot counts for nothing, so an event without a format has only the race being
     flown.
   - `totalsByPilot[id]`: `{ laps, lapsTimed, bestLapMs, bestLapNumber, bestConsecMs,
@@ -205,9 +206,9 @@
     Null without an event. `session.scoringProblems` is worked out from it.
   - `timedLapsByPilot`: `{ [pilotId]: [{ heatId, sessionId, lapNumber, lapTimeMs, sectorsMs }] }` —
     every timed lap the pilot has flown this event, with the heat, session and lap number it
-    was, oldest race first. A lap of a slot a typed-in result filled alone has no heat: its
-    `heatId` is null and it carries the `slotKey` instead, listed ahead of every race we hold;
-    its session is the one that runs the slot. `getStandings()` already loads these rows to build the aggregates above; the lap
+    was, oldest race first. A typed-in race's laps come ahead of every race flown, as it wasn't
+    flown at a time we know. A lap's session is the one its race's slot runs in. `getStandings()`
+    already loads these rows to build the aggregates above; the lap
     prediction (`derived.paceByPilot`) weighs recent heats more, leaves lap 1 out of a
     pilot's usual lap and measures each session's lap 1, so it needs all three. Kept rather
     than queried a second time elsewhere. `sectorsMs` is the lap's stored splits in sector

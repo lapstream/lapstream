@@ -128,17 +128,18 @@ module.exports = (ctx) => {
     return format.version;
   });
 
-  // The event's filled slots, in the order their races filled them.
+  // The event's races in slots, in the order they filled them; a fill that didn't move the
+  // running order (no `seq`) first.
   function listSlots(eventId) {
-    return query("SELECT slotKey, heatId, seq, filledAt FROM slots WHERE eventId = @eventId ORDER BY seq", { eventId });
+    return query("SELECT slotKey, heatId, seq, filledAt FROM slot_races WHERE eventId = @eventId ORDER BY seq", { eventId });
   }
 
-  // Puts a race in a slot. A race fills one slot at most, so moving it frees its old one; a
+  // Puts a race in a slot. A race is in one slot at most, so moving it frees its old one; a
   // slot holds one race, so a re-run replaces the race before it.
   const fillSlot = transaction((eventId, slotKey, heatId) => {
-    run("DELETE FROM slots WHERE heatId = @heatId OR (eventId = @eventId AND slotKey = @slotKey)", { eventId, slotKey, heatId });
-    const next = get("SELECT COALESCE(MAX(seq), 0) + 1 AS seq FROM slots WHERE eventId = @eventId", { eventId }).seq;
-    run("INSERT INTO slots (eventId, slotKey, heatId, seq) VALUES (@eventId, @slotKey, @heatId, @seq)", { eventId, slotKey, heatId, seq: next });
+    run("DELETE FROM slot_races WHERE heatId = @heatId OR (eventId = @eventId AND slotKey = @slotKey)", { eventId, slotKey, heatId });
+    const next = get("SELECT COALESCE(MAX(seq), 0) + 1 AS seq FROM slot_races WHERE eventId = @eventId", { eventId }).seq;
+    run("INSERT INTO slot_races (eventId, slotKey, heatId, seq) VALUES (@eventId, @slotKey, @heatId, @seq)", { eventId, slotKey, heatId, seq: next });
     // A pin is spent once its race has run, whether the feed or the operator put it here.
     run("UPDATE sessions SET pinnedSlot = NULL WHERE eventId = @eventId AND pinnedSlot = @slotKey", { eventId, slotKey });
   });
@@ -186,7 +187,7 @@ module.exports = (ctx) => {
 
   // Empties a slot. The race stays in the record; it just stops counting for the format.
   function clearSlot(eventId, slotKey) {
-    run("DELETE FROM slots WHERE eventId = @eventId AND slotKey = @slotKey", { eventId, slotKey });
+    run("DELETE FROM slot_races WHERE eventId = @eventId AND slotKey = @slotKey", { eventId, slotKey });
   }
 
   // Finished races in the given sessions that fill no slot, for the check that says so. A race
@@ -198,9 +199,9 @@ module.exports = (ctx) => {
          FROM heats h JOIN sessions s ON s.id = h.sessionId
         WHERE h.eventId = ? AND h.sessionId IN (${sessionIds.map(() => "?").join(",")})
           AND h.finishedAt IS NOT NULL
-          AND NOT EXISTS (SELECT 1 FROM slots sl WHERE sl.heatId = h.id)
+          AND NOT EXISTS (SELECT 1 FROM slot_races sl WHERE sl.heatId = h.id)
           AND NOT EXISTS (
-            SELECT 1 FROM heats later JOIN slots sl ON sl.heatId = later.id
+            SELECT 1 FROM heats later JOIN slot_races sl ON sl.heatId = later.id
              WHERE later.sessionId = h.sessionId AND later.roundNumber = h.roundNumber
                AND later.heatInRound = h.heatInRound AND later.id > h.id)
         ORDER BY h.id`,
@@ -304,14 +305,11 @@ module.exports = (ctx) => {
     run("UPDATE sessions SET pinnedSlot = @slotKey WHERE id = @sessionId", { sessionId, slotKey: slotKey || null });
   }
 
-  // Everyone who has raced at an event, in its races or in slots the site filled alone, for
-  // building an entrants list from a finished event.
+  // Everyone who has raced at an event, for building an entrants list from a finished event.
   function listRacedPilotIds(eventId) {
     return query(
-      `SELECT r.pilotId FROM v_results r JOIN heats h ON h.id = r.heatId
+      `SELECT DISTINCT r.pilotId FROM v_results r JOIN heats h ON h.id = r.heatId
         WHERE h.eventId = @eventId AND r.pilotId IS NOT NULL
-       UNION
-       SELECT pilotId FROM v_slot_results WHERE eventId = @eventId AND heatId IS NULL
        ORDER BY 1`,
       { eventId }
     ).map((row) => row.pilotId);
@@ -352,20 +350,17 @@ module.exports = (ctx) => {
   // The session frame of a graph that a session runs in, or null.
   const sessionFrame = (graph, sessionId) => (graph.frames || []).find((f) => f.sessionId != null && Number(f.sessionId) === Number(sessionId)) || null;
 
-  // Each filled slot's scored entries: through the race filling it (`heatId`), or from the slot's
-  // own saved result when the site filled it alone (`heatId` null). Kept until `version` (its
-  // slot, its heat's version and its slot's saved-result version, all bumped by triggers:
-  // migrations 37, 47 and 65) or its group's rules change, judging among them: a judged race is
-  // scored with its penalties. Scoring a race is about 7 ms and the format is evaluated on every
-  // feed tick. Not kept from inside a transaction, which could still roll back to the version it
-  // was scored at.
+  // A slot's counting race's scored entries. Kept until `version` (its slot and its race's
+  // version, bumped by triggers: migrations 37, 47 and 79) or its group's rules change, judging
+  // among them: a judged race is scored with its penalties. Scoring a race is about 7 ms and the
+  // format is evaluated on every feed tick. Not kept from inside a transaction, which could still
+  // roll back to the version it was scored at.
   const scoredRaces = new Map();
-  function scoredEntries(slot, heatId, version, format) {
-    const id = `${slot.eventId}|${slot.slotKey}|${heatId ?? ""}`;
+  function scoredEntries(heatId, version, format) {
     const key = `${version}|${format.rankingMode}|${format.scoringLaps}|${format.raceDistance}|${format.judging}`;
-    const kept = scoredRaces.get(id);
+    const kept = scoredRaces.get(heatId);
     if (kept && kept.key === key) return kept.entries;
-    const results = heatId ? ctx.store.getHeatResults(heatId, format) : ctx.store.getSlotResults(slot, format);
+    const results = ctx.store.getHeatResults(heatId, format);
     const entries = results
       ? results.results.map((r) => ({
           pilotId: r.pilotId,
@@ -382,7 +377,7 @@ module.exports = (ctx) => {
           disqualified: r.disqualified,
         }))
       : null;
-    if (!ctx.db.getDb().inTransaction) scoredRaces.set(id, { key, entries });
+    if (!ctx.db.getDb().inTransaction) scoredRaces.set(heatId, { key, entries });
     return entries;
   }
 
@@ -406,29 +401,22 @@ module.exports = (ctx) => {
     }));
   }
 
-  // The engine's input for an event: every filled slot's race scored by its group's rules,
+  // The engine's input for an event: every slot's counting race scored by its group's rules,
   // plus locks, stops, the live session's pin, the races in its sessions that fill no slot,
   // each entrant's team, and the event's scoring window. The rules come from `graph`, which may be an edit not saved yet.
   function loadState(eventId, graph) {
     const runs = {};
-    // A slot scores its saved result if it has one, else its race's feed record, so the kept
-    // score is good while neither the race (`heat_versions`) nor the slot's saved results
-    // (`slot_versions`) change, and the race stays in the same slot. A slot the site filled
-    // alone (a saved result counting, no race) is a run with no `seq`: `seq` is the order the
-    // feed filled slots in, which the running order goes on from, and a site fill mustn't move it.
+    // A race's saved results bump its `heat_versions` too, so the kept score is good while the
+    // race doesn't change and stays in the same slot. A run's `seq` is its slot's newest that
+    // moved the running order, which goes on from the highest; a slot none of whose fills moved
+    // it (a typed-in result) has none.
     const slots = query(
-      `SELECT sl.slotKey, sl.heatId, sl.seq,
-              sl.slotKey || '|' || IFNULL(hv.version, 0) || '|' || IFNULL(sv.version, 0) AS version
-         FROM slots sl
-         LEFT JOIN heat_versions hv ON hv.heatId = sl.heatId
-         LEFT JOIN slot_versions sv ON sv.eventId = sl.eventId AND sv.slotKey = sl.slotKey
-        WHERE sl.eventId = @eventId
-       UNION ALL
-       SELECT cv.slotKey, NULL, NULL, cv.slotKey || '|0|' || IFNULL(sv.version, 0)
-         FROM v_current_versions cv
-         LEFT JOIN slot_versions sv ON sv.eventId = cv.eventId AND sv.slotKey = cv.slotKey
-        WHERE cv.eventId = @eventId AND cv.source != 'feed'
-          AND NOT EXISTS (SELECT 1 FROM slots sl WHERE sl.eventId = cv.eventId AND sl.slotKey = cv.slotKey)
+      `SELECT c.slotKey, c.heatId,
+              (SELECT MAX(seq) FROM slot_races s WHERE s.eventId = c.eventId AND s.slotKey = c.slotKey) AS seq,
+              c.slotKey || '|' || IFNULL(hv.version, 0) AS version
+         FROM v_counting_races c
+         LEFT JOIN heat_versions hv ON hv.heatId = c.heatId
+        WHERE c.eventId = @eventId
         ORDER BY 3`,
       { eventId }
     );
@@ -437,7 +425,7 @@ module.exports = (ctx) => {
       const group = graph.nodes[slot.slotKey.split(":")[0]];
       if (!group || group.type !== "rankingGroup") return;
       if (!formats.has(group.id)) formats.set(group.id, ctx.store.resolveGroupFormat(eventId, group));
-      const entries = scoredEntries({ eventId, slotKey: slot.slotKey }, slot.heatId, slot.version, formats.get(group.id));
+      const entries = scoredEntries(slot.heatId, slot.version, formats.get(group.id));
       if (entries) runs[slot.slotKey] = { heatId: slot.heatId, seq: slot.seq, entries };
     });
     const locks = {};
@@ -478,14 +466,14 @@ module.exports = (ctx) => {
   // a later round is that heat coming round again, the normal shape of every qualifying session.
   // Null when the format doesn't run the race's session.
   function slotForFinishedRace(heat, pilotIds = []) {
-    const filled = get("SELECT slotKey FROM slots WHERE heatId = @heatId", { heatId: heat.id });
+    const filled = get("SELECT slotKey FROM slot_races WHERE heatId = @heatId", { heatId: heat.id });
     if (filled) return filled.slotKey;
     const format = heat.sessionId ? getFormat(heat.eventId) : null;
     const frame = format && sessionFrame(format.graph, heat.sessionId);
     if (!frame) return null;
     if (ctx.store.isRerunOfSameRound(heat)) {
       const original = get(
-        `SELECT sl.slotKey FROM slots sl
+        `SELECT sl.slotKey FROM slot_races sl
            JOIN heats h ON h.id = sl.heatId
            JOIN heats me ON me.id = @heatId
           WHERE sl.eventId = @eventId AND h.sessionId = me.sessionId AND h.roundNumber = me.roundNumber
@@ -505,7 +493,7 @@ module.exports = (ctx) => {
   // and its line-up is frozen as raced. Nothing changes when the race is in the slot already.
   // A savepoint of its own, so a fault here can't take the race record down with it.
   const fillRaceSlot = transaction((heat, slotKey) => {
-    const holder = get("SELECT heatId FROM slots WHERE eventId = @eventId AND slotKey = @slotKey", { eventId: heat.eventId, slotKey });
+    const holder = get("SELECT heatId FROM slot_races WHERE eventId = @eventId AND slotKey = @slotKey", { eventId: heat.eventId, slotKey });
     if (holder && holder.heatId === heat.id) return;
     if (holder) {
       fillSlot(heat.eventId, slotKey, heat.id);
@@ -639,20 +627,18 @@ module.exports = (ctx) => {
   }
 
   // What decides which race is next, leaving out the race results: the saved version, the
-  // filled slots, the saved results (one can fill a slot alone), the locks, and each session's
-  // stop, pin and live flag. Null without a format.
+  // races in slots, the locks, and each session's stop, pin and live flag. Null without a format.
   function orderMark(eventId) {
     const row = get(
       `SELECT (SELECT MAX(version) FROM format_versions WHERE eventId = @eventId) AS version,
-              (SELECT COUNT(*) || ':' || IFNULL(MAX(seq), 0) FROM slots WHERE eventId = @eventId) AS slots,
-              (SELECT IFNULL(SUM(version), 0) FROM slot_versions WHERE eventId = @eventId) AS saved,
+              (SELECT COUNT(*) || ':' || IFNULL(MAX(seq), 0) FROM slot_races WHERE eventId = @eventId) AS slots,
               (SELECT COUNT(*) || ':' || IFNULL(MAX(lockedAt), '') FROM lineup_locks WHERE eventId = @eventId) AS locks,
               (SELECT group_concat(id || '/' || IFNULL(stopAfterRound, '') || '/' || IFNULL(stopMode, '') || '/' ||
                       IFNULL(pinnedSlot, '') || '/' || isActive, ',')
                  FROM sessions WHERE eventId = @eventId) AS sessions`,
       { eventId }
     );
-    return row.version == null ? null : `${row.version}|${row.slots}|${row.saved}|${row.locks}|${row.sessions}`;
+    return row.version == null ? null : `${row.version}|${row.slots}|${row.locks}|${row.sessions}`;
   }
 
   // The slot the race running in a session frame is taken to be: the race the running order
@@ -678,7 +664,7 @@ module.exports = (ctx) => {
 
   // What the overlays' boards are built from (services/boards.js): the format with its scored
   // races, the slot a race running now would fill, the group the live board shows, and the
-  // slot of the movement heat when it fills one. `livePilotIds` are the pilots on the feed:
+  // slot of the movement heat when it counts in one. `livePilotIds` are the pilots on the feed:
   // a race they fit is the one running (matchedLiveSlot). Null for an event without a format,
   // and for one that can't be evaluated, which is reported once rather than stopping the
   // feed. Built on every feed tick; a few milliseconds once the races are scored.
@@ -699,6 +685,8 @@ module.exports = (ctx) => {
     const next = matched || (frame && result.order.next && result.order.next.frame === frame.id ? result.order.next : null);
     const shown = matched || (frame ? liveSlotOf(result, frame) : null);
     const movementSlot = Object.keys(result.state.runs).find((key) => result.state.runs[key].heatId === movementHeatId) || null;
+    const movementSlotted =
+      movementHeatId != null && Boolean(get("SELECT 1 AS n FROM slot_races WHERE heatId = @heatId", { heatId: movementHeatId }));
     const formats = {};
     Object.values(result.graph.nodes)
       .filter((n) => n.type === "rankingGroup")
@@ -718,9 +706,9 @@ module.exports = (ctx) => {
       liveSlot: next ? { id: next.id, group: next.group } : null,
       liveGroupId: shown ? shown.group : null,
       movementSlot,
-      // The movement heat is the race running now, else the last to finish; once it fills a
-      // slot, the race on the feed is already counted and must not be added again live.
-      liveRaceSlotted: movementSlot !== null,
+      // The movement heat is the race running now, else the last to finish; once it is in a slot,
+      // the race on the feed is already there, counting or not, and must not be added again live.
+      liveRaceSlotted: movementSlotted,
       formats,
       // The entrants as the overlays' cards read them, for a bracket naming pilots who have
       // not raced yet and so are not on the event roster.
@@ -760,7 +748,7 @@ module.exports = (ctx) => {
   // The format a race is scored by: its slot's group when it fills one, else the defaults of a
   // race outside the format (resolveSessionFormat).
   function resolveHeatFormat(heat) {
-    const slot = get("SELECT slotKey FROM slots WHERE heatId = @heatId", { heatId: heat.id });
+    const slot = get("SELECT slotKey FROM slot_races WHERE heatId = @heatId", { heatId: heat.id });
     const format = slot ? getFormat(heat.eventId) : null;
     const group = format && format.graph.nodes[slot.slotKey.split(":")[0]];
     if (group && group.type === "rankingGroup") return ctx.store.resolveGroupFormat(heat.eventId, group);

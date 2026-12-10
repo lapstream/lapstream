@@ -154,8 +154,8 @@ Follow-ups to the pre-alpha release on GitHub.
 ## Data model & ingest
 - **P3** — **A slot's races, re-runs and fitting a feed's races to slots** (decided,
   [`docs/ideas/program-into-format.md`](docs/ideas/program-into-format.md), steps 1 to 3): a slot
-  keeping every race with one counting, typed-in results moved from the slot onto races (reversing
-  part of [`docs/design/results-on-slots.md`](docs/design/results-on-slots.md)), re-runs
+  keeping every race with one counting, typed-in results moved from the slot onto races (built:
+  [`docs/design/slot-races.md`](docs/design/slot-races.md)), re-runs
   recognised with a check on every re-run, then one rule fitting another timing
   system's races to slots, pilots first.
 - **P2** — **Next** — **Running our own timing** (the current focus;

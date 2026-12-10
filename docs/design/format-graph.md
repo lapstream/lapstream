@@ -121,7 +121,7 @@ Later, as they are needed: combined points across events, and team relays (below
 - **Storage.** The graph is one versioned JSON document per event: nodes, wires, group rules,
   hand edits, frames and layout (`format_versions`). Layout is the exception to versioning: a
   move rewrites the current version instead of adding one. New tables join it to the race record:
-  `slots` (race <-> group, round, line-up) and `lineup_locks`, which also records a late change the
+  `slot_races` (race <-> group, round, line-up) and `lineup_locks`, which also records a late change the
   operator chose to keep. Heats, results, laps, corrections, pilots and teams are unchanged.
   `sessions` stays as the name and live flag behind each session frame, and holds its stop and
   the race pinned to run next. Its `orderNumber` (Program's S1, S2...) is the one order the

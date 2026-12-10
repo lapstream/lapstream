@@ -43,8 +43,7 @@ const HEAT_COLUMNS = `
           COALESCE(stats.pilotCount, 0) as pilotCount,
           COALESCE(stats.lapCount, 0) as lapCount,
           COALESCE(mismatch.lapCountMismatches, 0) as lapCountMismatches,
-          (SELECT cv.source FROM slots sl JOIN v_current_versions cv ON cv.eventId = sl.eventId AND cv.slotKey = sl.slotKey
-            WHERE sl.heatId = h.id AND cv.source != 'feed') as officialSource,
+          (SELECT cv.source FROM v_current_versions cv WHERE cv.heatId = h.id AND cv.source != 'feed') as officialSource,
           s.name as sessionName,
           s.orderNumber as sessionOrder,
           e.name as eventName`;
@@ -192,6 +191,15 @@ module.exports = (ctx) => {
     return Boolean(get("SELECT 1 FROM v_official_results WHERE heatId = @heatId LIMIT 1", { heatId }));
   }
 
+  // A race set up by hand (`source = 'manual'`, Program's Add race) that the feed lands on is the
+  // race flown, so it becomes a timed race. The feed lands only on one with no result yet: a
+  // typed-in race has its result, and a green or a frame for it makes the next run.
+  function claimForFeed(heat) {
+    if (heat.source !== "manual") return heat;
+    run("UPDATE heats SET source = 'feed' WHERE id = @id", { id: heat.id });
+    return heatRow(heat.id);
+  }
+
   function heatRow(id) {
     return id ? get(`${HEAT_ROW} WHERE id = @id`, { id }) || null : null;
   }
@@ -290,6 +298,30 @@ module.exports = (ctx) => {
     return heatRow(id);
   }
 
+  // The heat a feed race is written to: the one it was already written to, else run 1 of its
+  // heat if that has never run, else what `fromLatest(latest, context)` makes of the latest run.
+  // Null with no active event and session to put it in.
+  function feedRun(race, fromLatest) {
+    const context = buildHeatContext(race);
+    if (!context) return null;
+    // Every green stamps a new start time, so a match is this same race seen again -- the
+    // adapter restarted, or the feed came back -- never a new run.
+    const seen = heatByFeedStart(context);
+    if (seen) return seen;
+    const latest = latestRun(context.sessionId, context.key, context.label);
+    return latest ? fromLatest(latest, context) : createFeedRun(race, context, 1);
+  }
+
+  // A heat with an official result has been run and published, whether or not we saw its
+  // checkered flag, so the feed showing it again is the heat run again.
+  function hasBeenRun(heat) {
+    return Boolean(heat.finishedAt) || hasOfficialResult(heat.id);
+  }
+
+  function nextRun(race, context, latest) {
+    return createFeedRun(race, context, (latest.runNumber || 1) + 1);
+  }
+
   // The green flag.
   //
   // `inProgress` is whether this frame already shows laps flown -- the adapter passes it.
@@ -299,32 +331,22 @@ module.exports = (ctx) => {
   //   - the frame has none: a fresh start. If the unfinished run has no laps either it was
   //     a false start (or a heat set up in advance): re-arm it. If it HAS laps the race was
   //     red-flagged and restarted, and the partial run is kept as its own row.
-  // A finished latest run -- or one with an official result -- means the heat is being run
-  // again: a new run.
+  // A latest run that has been run means the heat is being run again: a new run, never a
+  // re-arm.
   function startHeatRun(race, { inProgress = false } = {}) {
-    const context = buildHeatContext(race);
-    if (!context) return null;
+    return feedRun(race, (latest, context) => {
+      if (hasBeenRun(latest)) return nextRun(race, context, latest);
+      if (inProgress) return claimForFeed(latest);
+      const lapsFlown =
+        get("SELECT COUNT(*) AS n FROM laps WHERE heatId = @heatId", { heatId: latest.id })?.n || 0;
+      return lapsFlown > 0 ? nextRun(race, context, latest) : rearm(race, context, latest);
+    });
+  }
 
-    // Every green stamps a new start time, so a match is this same green seen again -- the
-    // adapter restarted, or the feed came back -- never a new run.
-    const seen = heatByFeedStart(context);
-    if (seen) return seen;
-
-    const latest = latestRun(context.sessionId, context.key, context.label);
-    if (!latest) return createFeedRun(race, context, 1);
-    // A heat with an official result has been run and published, whether or not we saw its
-    // checkered flag -- so a green for it is the heat being run again, never a re-arm.
-    if (latest.finishedAt || hasOfficialResult(latest.id)) {
-      return createFeedRun(race, context, (latest.runNumber || 1) + 1);
-    }
-    if (inProgress) return latest;
-
-    const lapsFlown =
-      get("SELECT COUNT(*) AS n FROM laps WHERE heatId = @heatId", { heatId: latest.id })?.n || 0;
-    if (lapsFlown > 0) return createFeedRun(race, context, (latest.runNumber || 1) + 1);
-
-    // Re-arm. `startedAt` is refreshed: an aborted green is early by however long staging
-    // took, and the corrected time only arrives with the second green.
+  // A green for a run that never got going. `startedAt` is refreshed: an aborted green is early
+  // by however long staging took, and the corrected time only arrives with the second green. A
+  // race set up by hand becomes a timed race (claimForFeed).
+  function rearm(race, context, latest) {
     run(
       `
         UPDATE heats SET
@@ -332,7 +354,8 @@ module.exports = (ctx) => {
           feedStartUtc = COALESCE(@feedStart, feedStartUtc),
           raceName = COALESCE(NULLIF(@raceName, ''), raceName),
           roundName = COALESCE(roundName, @roundName),
-          eventId = @eventId
+          eventId = @eventId,
+          source = 'feed'
         WHERE id = @id
       `,
       {
@@ -393,13 +416,12 @@ module.exports = (ctx) => {
   // Creating here, not only at the green flag, is deliberate: a race whose green we never
   // saw (the internet was down, the laptop asleep) is still recorded at its checkered.
   function resolveHeatForLive(race) {
-    const context = buildHeatContext(race);
-    if (!context) return null;
-    return (
-      heatByFeedStart(context) ||
-      latestRun(context.sessionId, context.key, context.label) ||
-      createFeedRun(race, context, 1)
-    );
+    return feedRun(race, (latest, context) => {
+      if (latest.source !== "manual") return latest;
+      // The feed never writes to a typed-in race: one with these numbers makes the next run, as
+      // a finished one does in startHeatRun.
+      return hasBeenRun(latest) ? nextRun(race, context, latest) : claimForFeed(latest);
+    });
   }
 
   // Is this finished heat the same heat run AGAIN in its round, as opposed to the first
@@ -636,8 +658,7 @@ ${HEAT_MISMATCH_JOIN}
     const existing = getHeat(id);
     if (!existing) throw new Error("Race not found");
 
-    // Saved results and results-site pages belong to the slot the race fills, not to the race
-    // (migration 65), so they stay; the race leaves its slot through the slots table's cascade.
+    // Its saved results and its place in a slot go through their tables' cascades.
     run("DELETE FROM feed_lap_changes WHERE heatId = @heatId", { heatId: id });
     run("DELETE FROM speed_traps WHERE heatId = @heatId", { heatId: id });
     run("DELETE FROM pit_stops WHERE heatId = @heatId", { heatId: id });
@@ -656,7 +677,7 @@ ${HEAT_MISMATCH_JOIN}
   //
   // A run is removed only when NOTHING would be lost: every lap it holds (pilot, lap number,
   // time) and every pilot it has a result for also exist in a run of the same heat that is
-  // being kept, and it fills no slot with a saved result (any version).
+  // being kept, and it has no saved result (any version).
   // Anything else is left for a person to judge and reported.
   //
   // Which run is kept: a finished one, then the one holding the most, then the oldest. Survivors
@@ -669,8 +690,7 @@ ${HEAT_MISMATCH_JOIN}
       `
         SELECT h.id, h.sessionId, h.roundNumber, h.heatInRound, h.runNumber, h.label, h.roundName,
                h.finishedAt,
-               EXISTS (SELECT 1 FROM slots sl JOIN result_versions v ON v.eventId = sl.eventId AND v.slotKey = sl.slotKey
-                        WHERE sl.heatId = h.id) AS hasVersions,
+               EXISTS (SELECT 1 FROM result_versions v WHERE v.heatId = h.id) AS hasVersions,
                (SELECT COUNT(*) FROM laps WHERE heatId = h.id) AS lapRows
         FROM heats h
         WHERE h.eventId = @eventId AND h.roundNumber IS NOT NULL AND h.heatInRound IS NOT NULL

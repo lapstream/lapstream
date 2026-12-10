@@ -35,7 +35,7 @@ each machine's own settings; without it the server runs on the defaults.
   but line-up locks and a session's stop stay. So emptying British Championships 2026 for a
   replay leaves its line-ups locked as they raced and qualifying stopped after round 14, and
   the replayed races fill the same slots again. To start it truly fresh, delete its rows in
-  `slots`, `lineup_locks` and the sessions' `stopAfterRound` / `stopMode` too.
+  `slot_races`, `lineup_locks` and the sessions' `stopAfterRound` / `stopMode` too.
 - No source starts on boot: `readSettings()` forces `sourceEnabled` off on every read, so a
   fresh server shows placeholder overlays until a source is started.
 - `server/nodemon.json` ignores `config.json`, otherwise every settings save restarted the
@@ -341,9 +341,8 @@ Build a trial event on a scratch server (see "Working with the database and conf
 than on British Championships 2026, which is fully raced and only shows finished states:
 create an event, make it active, and build its format from the page's template form. With no
 feed running, a race can still be made to happen through the API: create a heat
-(`POST /api/heats`), count it in its slot (`PUT /api/events/{eventId}/format/slots/{slotKey}`),
-and type in its results (`PUT /api/events/{eventId}/format/slots/{slotKey}/result`; a result
-belongs to the slot, so the race has to count first). Editing a counted result then shows
+(`POST /api/heats`), type in its results (`PUT /api/heats/{id}/result`), and count it in its slot
+(`PUT /api/events/{eventId}/format/slots/{slotKey}`). Editing a counted result then shows
 a late change on any locked line-up downstream. To see later states without writing anything,
 use the page's Dry run (`GET /api/events/{eventId}/format/dry-run`), which plays the format
 forward with made-up results.

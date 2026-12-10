@@ -40,7 +40,7 @@ const server = require("../index.js");
 async function makeHeat(sessionId, label, heatNumber) {
   const res = await request(server)
     .post("/api/heats")
-    .send({ eventId, sessionId, label, heatNumber });
+    .send({ eventId, sessionId, source: "feed", label, heatNumber });
   return res.body.data.id;
 }
 

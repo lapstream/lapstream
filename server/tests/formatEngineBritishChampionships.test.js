@@ -30,9 +30,10 @@ test("the format is clean: every pilot placed once, every race in its slot, the 
   const { checks, order } = raceStore.evaluateEventFormat(eventId);
   assert.deepStrictEqual(checks.filter((c) => c.level === "warn" || c.level === "bad"), []);
   // 70 qualifying heats and 12 finals; the three aborted finals count for nothing. 18 of the
-  // heats the feed missed are filled from the site alone, with no race of ours.
+  // heats the feed missed are typed-in races, made by migration 79 from the site's results.
   assert.strictEqual(order.slots.filter((slot) => slot.state === "done").length, 82);
-  assert.strictEqual(raceStore.listSlots(eventId).length, 64);
+  const typedIn = query("SELECT COUNT(*) AS n FROM slot_races sr JOIN heats h ON h.id = sr.heatId WHERE sr.eventId = @eventId AND h.source = 'manual'", { eventId });
+  assert.deepStrictEqual([raceStore.listSlots(eventId).length, typedIn[0].n], [82, 18]);
 });
 
 test("the event result reproduces the published A final table", () => {

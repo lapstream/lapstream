@@ -14,7 +14,7 @@ const { run, raceStore } = scratchStore("judged-");
 function race(name, lapsByPilot, rules = {}, { finished = true } = {}) {
   const event = raceStore.createEvent({ name });
   const session = raceStore.listSessions(event.id)[0];
-  const heat = raceStore.createHeat({ eventId: event.id, sessionId: session.id, label: "Heat 1" });
+  const heat = raceStore.createHeat({ eventId: event.id, sessionId: session.id, source: "feed", label: "Heat 1" });
   if (finished) run("UPDATE heats SET finishedAt = '2026-10-11T12:00:00Z' WHERE id = @id", { id: heat.id });
   formatWithRaces(raceStore, event.id, session.id, [heat.id], { judging: "judged", ...rules });
   const pilots = {};
@@ -155,7 +155,7 @@ test("a penalty strikes its lap in a typed-in result when that is what the race'
   const r = race("Typed", { ace: [20, 19, 20], bee: [21, 21, 21] }, { ...headsUp, combine: "points", points: [10, 5] });
   penalise(r, "ace", "lap", { lapNumber: 2 });
   const laps = (times) => times.map((lapTime) => ({ lapTime }));
-  raceStore.saveResultVersion(raceStore.slotOfHeat(r.heat.id), {
+  raceStore.saveResultVersion(r.heat.id, {
     source: "manual",
     entries: [
       { pilotId: r.pilots.ace.id, laps: laps([20, 19, 19.5]) },

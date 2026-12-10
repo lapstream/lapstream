@@ -1,16 +1,14 @@
 const { toSafeNumber } = require("./utils");
 
-// Saved results: what an operator typed in by hand for a slot of the format. They belong to the SLOT, not to the race filling it
-// (migration 65; docs/design/results-on-slots.md): a race keeps only the feed's record in
-// `laps`/`results`, which nothing here ever writes. The read side scores a slot from its current
-// saved result when it has one, and from its race's feed record otherwise, through the
-// `v_slot_laps`/`v_slot_results` views (migration 66).
+// Saved results: what an operator typed in by hand for a race (migration 79;
+// docs/design/slot-races.md). A timed race keeps the feed's record in `laps`/`results`, which
+// nothing here ever writes; a typed-in race (`source = 'manual'`) has only its saved results.
+// What a race shows is its current saved result when it has one, else its own record (`v_laps`,
+// `v_results`).
 //
 // Every save is a version (migration 44): typed in, or a switch back to the timing feed. A
-// slot's current result is its newest version. Nothing is overwritten, so any edit or switch is
+// race's current result is its newest version. Nothing is overwritten, so any edit or switch is
 // undone by restoring the version before it.
-//
-// A slot is `{ eventId, slotKey }`.
 const SOURCES = new Set(["manual", "feed"]);
 
 const round3 = (n) => (Number.isFinite(n) ? Math.round(n * 1000) / 1000 : null);
@@ -75,23 +73,17 @@ module.exports = (ctx) => {
     return pilot ? pilot.nickname || pilot.name : `Pilot ${pilotId}`;
   };
 
-  // `{ eventId, slotKey }` from anything carrying them, checked.
-  function slotRef(slot) {
-    const eventId = toSafeNumber(slot?.eventId, null);
-    const slotKey = slot?.slotKey ? String(slot.slotKey) : null;
-    if (!eventId || !slotKey) throw new Error("A result belongs to a race of the format, and none was given");
-    return { eventId, slotKey };
+  // The race `heatId` names, refused when there is none.
+  function raceOf(heatId) {
+    const race = get("SELECT id, source FROM heats WHERE id = @id", { id: toSafeNumber(heatId, null) });
+    if (!race) throw new Error("Race not found");
+    return race;
   }
 
-  // The race filling a slot, whose feed record the slot falls back on; null when none does.
-  function raceOf(slot) {
-    return get("SELECT heatId FROM slots WHERE eventId = @eventId AND slotKey = @slotKey", slotRef(slot))?.heatId ?? null;
-  }
-
-  // The slot's newest version of its result, or null when it has only ever been scored from
-  // the timing feed.
-  function currentVersion(slot) {
-    return get("SELECT * FROM v_current_versions WHERE eventId = @eventId AND slotKey = @slotKey", slotRef(slot)) || null;
+  // The race's newest version of its result, or null when it has none: a timed race scored from
+  // the timing feed, or a typed-in race not typed in yet.
+  function currentVersion(heatId) {
+    return get("SELECT * FROM v_current_versions WHERE heatId = @heatId", { heatId: raceOf(heatId).id }) || null;
   }
 
   // Writes one version's rows. A pilot listed twice keeps the first row; the second is stored
@@ -159,45 +151,35 @@ module.exports = (ctx) => {
     return { matched, unmatched };
   }
 
-  // Saves a new version of a slot's result, which becomes its current one. `entries` are
+  // Saves a new version of a race's result, which becomes its current one. `entries` are
   //   { pilotId?, driverName?, carNumber?, position?, scoredLaps?, totalTime?, bestLap?,
   //     didNotStart?, laps: [{ lapNumber?, lapTime }] }
   // with times in SECONDS; a lap with no time is a credited lap, which counts but is not
-  // timed. `manual` needs at least one entry; `feed` has none and puts the slot
-  // back on its race's feed record. `restoredFrom` is the version a restore copies.
+  // timed. `manual` needs at least one entry; `feed` has none and puts the race
+  // back on its feed record. `restoredFrom` is the version a restore copies.
   const saveResultVersion = transaction(
-    (slot, { source, entries = [], restoredFrom = null } = {}) => {
-      const { eventId, slotKey } = slotRef(slot);
-      if (!ctx.store.getEvent(eventId)) throw new Error("Event not found");
+    (heatId, { source, entries = [], restoredFrom = null } = {}) => {
+      const race = raceOf(heatId);
       if (!SOURCES.has(source)) throw new Error(`Unknown result source "${source}"`);
       if (source === "feed" && entries.length) throw new Error("A switch to the timing feed carries no results");
       if (source !== "feed" && !entries.length) throw new Error("A result needs at least one pilot");
 
       const versionId = run(
-        `
-          INSERT INTO result_versions (eventId, slotKey, source, restoredFrom)
-          VALUES (@eventId, @slotKey, @source, @restoredFrom)
-        `,
-        {
-          eventId,
-          slotKey,
-          source,
-          restoredFrom: toSafeNumber(restoredFrom, null),
-        }
+        "INSERT INTO result_versions (heatId, source, restoredFrom) VALUES (@heatId, @source, @restoredFrom)",
+        { heatId: race.id, source, restoredFrom: toSafeNumber(restoredFrom, null) }
       ).lastInsertRowid;
       const written = source === "feed" ? { matched: 0, unmatched: [] } : writeRows(versionId, entries);
-      return { eventId, slotKey, versionId, ...written };
+      return { heatId: race.id, versionId, ...written };
     }
   );
 
-  // Puts a slot back on its race's feed record. What it was scored from stays in its history.
-  // Refused for a slot filled by a typed-in result alone: with no race there is no feed record, and the
-  // switch would quietly empty it.
-  function useTimingFeed(slot) {
-    if (!raceOf(slot)) throw new Error("The timing feed has no record of this race");
-    const current = currentVersion(slot);
+  // Puts a race back on its feed record. What it was scored from stays in its history. Refused
+  // for a typed-in race: it has no feed record, and the switch would quietly empty it.
+  function useTimingFeed(heatId) {
+    if (raceOf(heatId).source === "manual") throw new Error("The timing feed has no record of this race");
+    const current = currentVersion(heatId);
     if (!current || current.source === "feed") throw new Error("This race is already scored from the timing feed");
-    return saveResultVersion(slot, { source: "feed" });
+    return saveResultVersion(heatId, { source: "feed" });
   }
 
   // One version's rows, in `saveResultVersion`'s entry shape.
@@ -215,15 +197,15 @@ module.exports = (ctx) => {
   }
 
   // Saves an earlier version again: it becomes current, and the history keeps both.
-  const restoreResultVersion = transaction((slot, versionId) => {
-    const version = get(
-      "SELECT * FROM result_versions WHERE id = @versionId AND eventId = @eventId AND slotKey = @slotKey",
-      { versionId: Number(versionId), ...slotRef(slot) }
-    );
+  const restoreResultVersion = transaction((heatId, versionId) => {
+    const version = get("SELECT * FROM result_versions WHERE id = @versionId AND heatId = @heatId", {
+      versionId: Number(versionId),
+      heatId: raceOf(heatId).id,
+    });
     if (!version) throw new Error("No such version of this race's result");
-    if (version.source === "feed") return useTimingFeed(slot);
-    if (version.id === currentVersion(slot)?.id) throw new Error("That version is already the current one");
-    return saveResultVersion(slot, {
+    if (version.source === "feed") return useTimingFeed(heatId);
+    if (version.id === currentVersion(heatId)?.id) throw new Error("That version is already the current one");
+    return saveResultVersion(heatId, {
       source: version.source,
       entries: versionEntries(version.id),
       restoredFrom: version.id,
@@ -257,19 +239,18 @@ module.exports = (ctx) => {
     return [...byPilot.values()];
   }
 
-  // What a slot is scored from now, as entries: its current saved version's, else its race's
-  // feed record (none without a race). The copy a hand change starts from.
-  function countingEntries(slot) {
-    const current = currentVersion(slot);
+  // What a race shows now, as entries: its current saved version's, else its own record. The
+  // copy a hand change starts from.
+  function currentEntries(heatId) {
+    const current = currentVersion(heatId);
     if (current && current.source !== "feed") return versionEntries(current.id);
-    const heatId = raceOf(slot);
-    return heatId ? feedEntries(heatId) : [];
+    return feedEntries(raceOf(heatId).id);
   }
 
-  // Marks a pilot as not starting the race, or not, as a new version of the slot's result: a
-  // copy of what it is scored from now, with that one change. A pilot who flew a lap started.
-  const setDidNotStart = transaction((slot, pilotId, didNotStart) => {
-    const entries = countingEntries(slot);
+  // Marks a pilot as not starting the race, or not, as a new version of its result: a copy of
+  // what it shows now, with that one change. A pilot who flew a lap started.
+  const setDidNotStart = transaction((heatId, pilotId, didNotStart) => {
+    const entries = currentEntries(heatId);
     const entry = entries.find((e) => Number(e.pilotId) === Number(pilotId));
     if (!entry) throw new Error("That pilot isn't in this race");
     if (Boolean(entry.didNotStart) === Boolean(didNotStart)) {
@@ -277,13 +258,13 @@ module.exports = (ctx) => {
     }
     if (didNotStart && entry.laps.length) throw new Error("That pilot flew a lap in this race, so they started");
     entry.didNotStart = Boolean(didNotStart);
-    return saveResultVersion(slot, { source: "manual", entries });
+    return saveResultVersion(heatId, { source: "manual", entries });
   });
 
   // A version's result as compared in the history: a switch to the feed compares as the
-  // feed record of race `heatId` (nothing without one).
+  // feed record of race `heatId`.
   const stateOf = (heatId, version) =>
-    resultState(version.source === "feed" ? (heatId ? feedEntries(heatId) : []) : versionEntries(version.id), pilotName);
+    resultState(version.source === "feed" ? feedEntries(heatId) : versionEntries(version.id), pilotName);
 
   // The timing feed's own entry in a history: what the race was scored from before any
   // version, with the laps the feed changed while it ran (`feed_lap_changes`).
@@ -298,27 +279,19 @@ module.exports = (ctx) => {
     return { versionId: null, source: "feed", finishedAt: heat.finishedAt || null, current, restorable, changes };
   }
 
-  // A race's history when it fills no slot: only the feed's record, which counts nowhere.
-  function getFeedHistory(heatId) {
-    const heat = ctx.store.getHeat(Number(heatId));
-    return heat ? [feedHistoryEntry(heat, { current: true, restorable: false })] : [];
-  }
-
-  // Everything that changed a slot's result, newest first, for the Program page. One entry
-  // per version, saying what it changed from the result before it, then the timing feed's
-  // record of the race filling the slot. `restorable` is false on the current entry and, while
-  // the slot is on the feed, on every feed entry.
-  function getResultHistory(slot) {
-    const ref = slotRef(slot);
-    const heatId = raceOf(ref);
-    const heat = heatId ? ctx.store.getHeat(heatId) : null;
-    const versions = query("SELECT * FROM result_versions WHERE eventId = @eventId AND slotKey = @slotKey ORDER BY id", ref);
+  // Everything that changed a race's result, newest first, for its results panel. One entry per
+  // version, saying what it changed from the result before it, then the timing feed's record,
+  // which a typed-in race has none of. `restorable` is false on the current entry and, while the
+  // race is on the feed, on every feed entry.
+  function getResultHistory(heatId) {
+    const heat = ctx.store.getHeat(raceOf(heatId).id);
+    const versions = query("SELECT * FROM result_versions WHERE heatId = @heatId ORDER BY id", { heatId: heat.id });
     const onFeed = !versions.length || versions.at(-1).source === "feed";
     const versionById = new Map(versions.map((v) => [v.id, v]));
 
-    let before = resultState(heatId ? feedEntries(heatId) : [], pilotName);
+    let before = resultState(feedEntries(heat.id), pilotName);
     const entries = versions.map((version, idx) => {
-      const after = stateOf(heatId, version);
+      const after = stateOf(heat.id, version);
       const changes = diffResults(before, after);
       before = after;
       const current = idx === versions.length - 1;
@@ -334,14 +307,14 @@ module.exports = (ctx) => {
       };
     });
 
-    const feed = heat ? [feedHistoryEntry(heat, { current: !versions.length, restorable: !onFeed })] : [];
+    const feed = heat.source === "manual" ? [] : [feedHistoryEntry(heat, { current: !versions.length, restorable: !onFeed })];
     return [...entries.reverse(), ...feed];
   }
 
-  // Where a slot's current saved result came from, plus every row that is not linked to a
-  // pilot (and therefore not scoring). Null when the slot is scored from the timing feed.
-  function getOfficialSummary(slot) {
-    const version = currentVersion(slot);
+  // Where a race's current saved result came from, plus every row that is not linked to a
+  // pilot (and therefore not scoring). Null when the race shows its own record.
+  function getOfficialSummary(heatId) {
+    const version = currentVersion(heatId);
     if (!version || version.source === "feed") return null;
     const rows = query(
       `
@@ -384,7 +357,8 @@ module.exports = (ctx) => {
       `
         SELECT o.id, o.versionId, o.driverName, o.carNumber FROM official_results o
           JOIN result_versions v ON v.id = o.versionId
-         WHERE v.eventId = @eventId AND o.pilotId IS NULL AND o.driverName IS NOT NULL
+          JOIN heats h ON h.id = v.heatId
+         WHERE h.eventId = @eventId AND o.pilotId IS NULL AND o.driverName IS NOT NULL
       `,
       { eventId: resolvedEventId }
     );
@@ -403,23 +377,15 @@ module.exports = (ctx) => {
     return { linked };
   });
 
-  // The slot a race fills, as `{ eventId, slotKey }`, or null when it fills none: the slot its
-  // saved results belong to.
-  function slotOfHeat(heatId) {
-    return get("SELECT eventId, slotKey FROM slots WHERE heatId = @heatId", { heatId: Number(heatId) }) || null;
-  }
-
   return {
     currentVersion,
     saveResultVersion,
     useTimingFeed,
     restoreResultVersion,
-    countingEntries,
+    currentEntries,
     setDidNotStart,
     getResultHistory,
-    getFeedHistory,
     getOfficialSummary,
     relinkOfficialResults,
-    slotOfHeat,
   };
 };

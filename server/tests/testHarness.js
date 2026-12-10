@@ -63,12 +63,9 @@ function scratchStore(prefix = "race-store-") {
   return { ...db, raceStore };
 }
 
-// The route to the saved result of the slot race `heatId` fills, for a test that changes a
-// result over HTTP. Call it after bootServer, which picks the database.
+// The route to race `heatId`'s saved result, for a test that changes a result over HTTP.
 function resultRoute(heatId) {
-  const slot = require("../services/raceStore").slotOfHeat(heatId);
-  if (!slot) throw new Error(`Race ${heatId} fills no race of the format`);
-  return `/api/events/${slot.eventId}/format/slots/${slot.slotKey}/result`;
+  return `/api/heats/${heatId}/result`;
 }
 
 module.exports = { bootServer, scratchStore, resultRoute };

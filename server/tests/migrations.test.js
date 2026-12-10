@@ -1049,3 +1049,65 @@ test("migration 75 clears the version rows of deleted races and keeps the rest",
   ]);
   tmp.done(db);
 });
+
+test("migration 79 moves saved results onto races, making a typed-in race for a slot that had none", () => {
+  const tmp = tempDb();
+  const seed = tmp.at(78);
+  const graph = { nodes: { q: { id: "q", type: "rankingGroup" } }, frames: [{ id: "f", sessionId: 930, nodes: ["q"] }] };
+  seed.exec(`
+    INSERT INTO events (id, name) VALUES (930, 'Races');
+    INSERT INTO sessions (id, eventId, name, orderNumber) VALUES (930, 930, 'Quals', 1);
+    INSERT INTO format_versions (eventId, version, graph) VALUES (930, 1, '${JSON.stringify(graph)}');
+    INSERT INTO heats (id, eventId, sessionId, heatNumber, source, finishedAt) VALUES
+      (931, 930, 930, 1, 'feed', '2026-11-09T12:00:00.000Z'), (933, 930, 930, 3, 'manual', NULL), (934, 930, 930, 4, 'manual', NULL);
+    INSERT INTO pilots (id, name, code) VALUES (68, 'BigSplash', 'BSQ');
+    INSERT INTO laps (pilotId, heatId, lapTime, lapNumber) VALUES (68, 931, 31.0, 1), (68, 934, 32.0, 1);
+    INSERT INTO commentary_lines (id, eventId, heatId, atMs, kind, text, valuesJson) VALUES (930, 930, 933, 0, 'heat', 'Heat 3 is on', '{}');
+    INSERT INTO slots (eventId, slotKey, heatId, seq) VALUES (930, 'q:1:0', 931, 1);
+    INSERT INTO result_versions (id, eventId, slotKey, source, savedAt) VALUES
+      (1, 930, 'q:1:0', 'manual', '2026-11-09T12:10:00.000Z'), (2, 930, 'q:1:0', 'feed', '2026-11-09T12:20:00.000Z'),
+      (3, 930, 'q:1:1', 'manual', '2026-11-09T13:00:00.000Z'), (4, 930, 'q:1:1', 'manual', '2026-11-09T13:30:00.000Z'),
+      (5, 930, 'gone:1:0', 'manual', '2026-11-09T14:00:00.000Z');
+    INSERT INTO official_results (id, versionId, pilotId, scoredLaps) VALUES (1, 1, 68, 1), (3, 3, 68, 1), (4, 4, 68, 2), (5, 5, 68, 1);
+    INSERT INTO official_laps (resultId, lapNumber, lapTime) VALUES (1, 1, 29.9), (3, 1, 28.0), (4, 1, 28.0), (4, 2, 27.5), (5, 1, 26.0);
+  `);
+  seed.close();
+  const db = tmp.at(79);
+
+  const typedIn = db.prepare("SELECT id, sessionId, heatNumber, roundNumber, heatInRound, finishedAt FROM heats WHERE source = 'manual' AND id > 934 ORDER BY id").all();
+  assert.deepStrictEqual(
+    typedIn.map(({ id, ...race }) => race),
+    [
+      { sessionId: 930, heatNumber: 5, roundNumber: null, heatInRound: null, finishedAt: "2026-11-09T13:30:00.000Z" },
+      { sessionId: null, heatNumber: 1, roundNumber: null, heatInRound: null, finishedAt: "2026-11-09T14:00:00.000Z" },
+    ],
+    "a typed-in race for the slot in its frame's session, and one for the group gone from the format"
+  );
+  const [slotRace, goneRace] = typedIn.map((race) => race.id);
+  assert.deepStrictEqual(db.prepare("SELECT heatId, slotKey, seq, countsByHand FROM slot_races WHERE eventId = 930 ORDER BY slotKey").all(), [
+    { heatId: 931, slotKey: "q:1:0", seq: 1, countsByHand: 0 },
+    { heatId: slotRace, slotKey: "q:1:1", seq: null, countsByHand: 0 },
+  ]);
+  assert.deepStrictEqual(db.prepare("SELECT id, heatId FROM result_versions ORDER BY id").all(), [
+    { id: 1, heatId: 931 },
+    { id: 2, heatId: 931 },
+    { id: 3, heatId: slotRace },
+    { id: 4, heatId: slotRace },
+    { id: 5, heatId: goneRace },
+  ]);
+  assert.deepStrictEqual(db.prepare("SELECT id, finishedAt IS NOT NULL AS finished FROM heats WHERE id IN (933, 934)").all(), [{ id: 934, finished: 1 }], "the empty typed-in race goes, the one with laps stays, finished");
+  assert.strictEqual(db.prepare("SELECT heatId FROM commentary_lines WHERE id = 930").get().heatId, null);
+  assert.deepStrictEqual(
+    db.prepare("SELECT slotKey, heatId, lapTime FROM v_slot_laps WHERE eventId = 930 ORDER BY slotKey, lapNumber").all(),
+    [
+      { slotKey: "q:1:0", heatId: 931, lapTime: 31.0 },
+      { slotKey: "q:1:1", heatId: slotRace, lapTime: 28.0 },
+      { slotKey: "q:1:1", heatId: slotRace, lapTime: 27.5 },
+    ],
+    "the timed race back on its feed counts its own laps; the typed-in race its newest version"
+  );
+  const tables = db.prepare("SELECT name FROM sqlite_master WHERE name IN ('slots', 'slot_versions')").all();
+  assert.deepStrictEqual(tables, []);
+  assert.deepStrictEqual(db.pragma("foreign_key_check"), []);
+  tmp.done(db);
+});

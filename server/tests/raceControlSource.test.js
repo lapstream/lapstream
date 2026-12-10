@@ -147,7 +147,7 @@ test("a race flown by the made-up timer is recorded as it runs, and only Finalis
     [303, 3],
   ]);
   assert.strictEqual(query("SELECT COUNT(*) AS n FROM results WHERE heatId = @id", { id: heat.id })[0].n, 0, "no result before Finalise");
-  assert.deepStrictEqual(query("SELECT slotKey FROM slots"), []);
+  assert.deepStrictEqual(query("SELECT slotKey FROM slot_races"), []);
   assert.strictEqual(store.getState().derived.lastRace ?? null, null, "the results board waits for Finalise");
 
   later(3000);
@@ -162,7 +162,7 @@ test("a race flown by the made-up timer is recorded as it runs, and only Finalis
       [303, 3],
     ]
   );
-  assert.deepStrictEqual(query("SELECT slotKey, heatId FROM slots"), [{ slotKey: "group:1:0", heatId: heat.id }]);
+  assert.deepStrictEqual(query("SELECT slotKey, heatId FROM slot_races"), [{ slotKey: "group:1:0", heatId: heat.id }]);
   const next = source.raceControl();
   assert.deepStrictEqual([next.state, next.race.slotKey], ["staged", "group:2:0"]);
   assert.strictEqual(next.upNext, null, "the last race of the session has none after it");
@@ -209,7 +209,7 @@ test("a change after Finalise goes in the race's log, and the race is scored and
   assert.deepStrictEqual(changed.changes.map(({ by, ops }) => [by, ops]), [["Robin", [{ op: "stop", crossingId: finishing }]]]);
   const log = path.join(logDir, raceStore.raceLogOf(heat.id));
   assert.deepStrictEqual(readNdjson(log).lines.slice(-2).map((line) => line.kind), ["finalised", "change"]);
-  assert.deepStrictEqual(query("SELECT slotKey, heatId FROM slots WHERE slotKey = 'group:1:0'"), [{ slotKey: "group:1:0", heatId: heat.id }], "still its slot");
+  assert.deepStrictEqual(query("SELECT slotKey, heatId FROM slot_races WHERE slotKey = 'group:1:0'"), [{ slotKey: "group:1:0", heatId: heat.id }], "still its slot");
 
   finished.change(heat.id, { undo: true, by: "Robin" });
   assert.strictEqual(total(), was);
@@ -242,7 +242,7 @@ test("a re-run is the same race: one heat, with only the laps flown after it", (
     [302, 3],
     [303, 3],
   ]);
-  assert.deepStrictEqual(query("SELECT slotKey FROM slots ORDER BY slotKey").map((r) => r.slotKey), ["group:1:0", "group:2:0"]);
+  assert.deepStrictEqual(query("SELECT slotKey FROM slot_races ORDER BY slotKey").map((r) => r.slotKey), ["group:1:0", "group:2:0"]);
 });
 
 test("with the running order run out, race control says there's no race to stage", () => {
