@@ -156,7 +156,7 @@ Follow-ups to the pre-alpha release on GitHub.
   [`docs/ideas/program-into-format.md`](docs/ideas/program-into-format.md), steps 1 to 3): a slot
   keeping every race with one counting, typed-in results moved from the slot onto races (reversing
   part of [`docs/design/results-on-slots.md`](docs/design/results-on-slots.md)), re-runs
-  recognised by slot with the check on a final's re-runs, then one rule fitting another timing
+  recognised with a check on every re-run, then one rule fitting another timing
   system's races to slots, pilots first.
 - **P2** — **Next** — **Running our own timing** (the current focus;
   [`docs/ideas/timing-system.md`](docs/ideas/timing-system.md)). The app as the timing system at

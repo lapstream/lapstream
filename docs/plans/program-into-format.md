@@ -10,140 +10,260 @@ each commit leaves the app working.
 
 ## Step 1: a slot's races, and typed-in results on races
 
-Everything else stands on this. Nothing an event has recorded counts differently afterwards, as
-every slot holds one race today; the migration test and the server tests carry the new rules.
+Everything else stands on this. Three commits, each leaving the app working. After 1a nothing
+counts differently, as every slot still holds one race; 1b lets a slot hold more, and 1c adds
+typing a race in.
 
-### 1a. The tables (migration 79)
+### 1a. Results on races (migration 79)
 
-- **`slots` becomes `slot_races`**, one row per race in a slot: `heatId` (primary key, as a race
-  is in one slot at most; cascades from `heats`), `eventId`, `slotKey`, `seq`, `filledAt`, and
-  `countsByHand` (0 or 1, with a partial unique index on `(eventId, slotKey) WHERE countsByHand =
-  1`, so a slot has one pick at most). Indexed on `(eventId, slotKey)`. The new name says what a
-  row is, now that a slot has several.
-- **`seq` orders only the fills that move the marker**, and is null for the rest (below, 1b). A
-  moved race keeps its `seq`, so the marker follows it.
-- **`result_versions` is keyed by `heatId` again**, as before migration 65: `eventId` and
+**The tables.**
+
+- **`slots` becomes `slot_races`**, one row per race in a slot, its rows copied across:
+
+  | Column | |
+  |---|---|
+  | `heatId` | Primary key, cascading from `heats`: a race is in one slot at most |
+  | `eventId`, `slotKey` | The slot, indexed together |
+  | `seq` | Set when this fill moved the marker (1b), else null |
+  | `countsByHand` | 1 on the race picked by hand; a partial unique index on `(eventId, slotKey) WHERE countsByHand = 1` allows one per slot |
+  | `filledAt` | When it went in |
+
+- **`result_versions` is rebuilt keyed by `heatId`**, cascading from `heats`. `eventId` and
   `slotKey` go, and `source` loses `'scrape'` (migration 74 left it only to avoid this rebuild).
-  Saving a version bumps `heat_versions`, and `slot_versions` goes.
-- **Views**, rebuilt so the counting rule is written once:
-  - `v_results` and `v_laps`, what a race shows: its newest version's rows, else its own record.
-    No longer built on slots.
-  - `v_counting_races (eventId, slotKey, heatId)`: per slot, the race counted by hand, else the
-    newest. Newest is by when the race arrived, which is its row's `id`: a feed race's row is made
-    when the feed first sends it, a typed-in race's when it is saved.
-  - `v_slot_results` and `v_slot_laps`: `v_results` and `v_laps` of each slot's counting race.
-    Event figures keep reading these.
-- **What the migration does with what is there.** Every slot holds at most one race today, so it
-  counts as before.
-  - Versions on a slot holding a race move onto that race: a typed-in race's (Program's Add race)
-    makes it complete; a timed race's are its corrections.
-  - Versions on a slot holding no race become a typed-in race: a `manual` row under the slot's
-    session, with its round and race numbers, `finishedAt` its newest version's `savedAt`, put in
-    the slot with a null `seq` (a typed-in result doesn't move the order today either).
-  - A slot key whose group the event's current format no longer has: the race goes in no slot,
-    and becomes a leftover. The migration reads the format's JSON for this; it can't evaluate it.
-  - A `manual` race in no slot with no results is deleted, with every row naming it (as migration
-    67 does); one with results stays, given a `finishedAt` if it has none, and becomes a leftover.
-- **Checked against a copy of the real database** before it lands, reporting how many races each
-  case touched; `server/tests/migrations.test.js` builds a version-78 database with each case.
+  Ids are kept, so `official_results.versionId` still points right. Its triggers bump
+  `heat_versions`, as before migration 65; `slot_versions` and its triggers go.
+- **The views**, so the counting rule is written once:
+  - `v_current_versions`: each race's newest version. `v_official_results`: their rows, with
+    the `heatId`.
+  - `v_results`, `v_laps`, what a race shows: its current version's rows unless that version is
+    `feed`, else its own record. No slot is involved.
+  - `v_counting_races (eventId, slotKey, heatId)`: each slot's race picked by hand, else its
+    newest, the highest `heatId` (a feed race's row is made when the feed first sends it, a
+    typed-in race's when it is saved).
+  - `v_slot_results`, `v_slot_laps`: `v_results` and `v_laps` of each counting race, with
+    `eventId` and `slotKey`. Their columns don't change, so event figures read them as before.
 
-### 1b. Several races to a slot
+**Moving what is there.** A JS migration, as it reads each event's current format to find a
+slot's session. Every slot holds at most one race today.
 
-- **`fillSlot` adds a race to a slot** and leaves the others there; `fillRaceSlot` no longer
-  treats a filled slot as a re-run taking over. The line-up is marked raced on the slot's first
-  race, as today.
-- **Count this**: `PUT /api/events/:eventId/format/slots/:slotKey/counting` `{ heatId }` sets the
-  pick by hand, on any race, the newest included: it holds until another race is picked or that
-  race leaves the slot, and nothing else clears it. Admin only, like the other slot routes.
-- **The marker** (`formatEngine/schedule.js` reads `seq` as today). A fill gets a `seq` when it
-  moves the marker: a timed race, unless it is the session's pinned slot, which is a detour; a
-  typed-in race, when no slot after it in the running order holds a race. A pin is still spent
-  when its slot fills.
-- **`loadState`** scores each slot's counting race. Its cache key becomes slot, counting race and
-  that race's `heat_versions`. The second query, for a typed-in result filling a slot alone, goes:
-  that is a typed-in race now, so a slot holding any race counts as raced, and the format edits
-  refused over a raced slot cover it without change.
-- **Readers that assumed one race per slot**: `slotsByHeat`, `raceBeingFlown` and `raceOf` in
-  `standings.js`, the `v_current_versions` join in `heats.js` (the race list's source), the
-  deletes in `heats.js`, and `listUnslottedRaces`, which drops its clause about a race replaced
-  by a re-run (that race is now in the slot). It keeps its session filter until step 4.
+- A version on a slot holding a race moves onto that race. For a typed-in race (Program's Add
+  race), that makes it complete; for a timed race, the versions are its corrections.
+- A slot with versions and no race gets a typed-in race: `source = 'manual'`, the session of the
+  frame holding the slot's group, the session's next `heatNumber`, `finishedAt` its newest
+  version's `savedAt`, and no round or race number. Working out a race's number in its round
+  needs the format evaluated, and no timing record will now arrive to match it. It goes in the
+  slot with a null `seq`, as a typed-in result doesn't move the order today.
+- A slot key whose group the current format no longer has: its versions still move onto a race,
+  made as above when there is none (with no session), and that race goes in no slot, a
+  leftover.
+- A `manual` race in no slot with neither results nor versions is deleted, every table naming it
+  cleared by hand as migration 67 does (foreign keys are off while migrations run). One with
+  results stays, given a `finishedAt` if it has none.
 
-### 1c. Results typed in on races
+The British Championships fixture (`server/tests/fixtures/british-championships-2026.sqlite`, at
+migration 73) covers the two main cases: 18 slots filled by a typed-in result alone become
+typed-in races, and 45 versions move onto the races filling their slots. Its standings in
+`formatEngineBritishChampionships.test.js` must not change. `migrations.test.js` builds a
+version-78 database with every case above. Before it lands, the migration is run on a copy of the
+maintainer's database, and the number of races in each case reported.
 
-- **The result routes move from slots to races**: `server/routes/slotResults.js` becomes
-  `/api/heats/:id/result` (the copy, saving a version, back to the timing's record, not started,
-  restore, history). `official.js` is keyed by race. Admin only, as now.
-- **Enter results by hand**: `POST /api/events/:eventId/format/slots/:slotKey/races` with the
-  results makes a typed-in race in that slot, under the slot's session with its round and race
-  numbers, finished when saved. Refused for a slot whose pilots aren't known, as filling one is.
-- **A late timing record joins, never overwrites.** The feed finds a race's row by session and
-  numbers (`latestRun`, `heatByFeedStart` in `heats.js`); both skip typed-in races, so the
-  timing's record gets its own row, and arriving straight after the typed-in race, joins its slot
-  as a re-run (step 2; until then, today's rule does it within the session). Fitting never moves a
-  typed-in race.
-- **On a race our timing ran**, the race director's changes on the timeline stay as they are
-  (`timing/raceChanges.js`), and a typed-in correction overrides them, as a typed-in result on its
-  slot does today.
-- **The two checks with Dismiss**, worked out after every change in `formatEngine/checks.js`,
-  which `loadState` now gives each slot's races, not only its counting one:
-  - "A newer race arrived for R1 H3. The race picked by hand still counts."
-  - A slot holding a typed-in race and a timed race whose finishing orders differ.
-- **Dismiss** is kept on the server in a table of its own, `(eventId, checkKey, slotState)`,
-  where `slotState` is the slot's race ids and its counting race. The check shows unless a
-  dismissal with the slot's current state exists, so it comes back when the slot changes.
-  `POST /api/events/:eventId/format/checks/:key/dismiss`. The feed-gap warning's "Checked"
-  becomes "Dismiss" (`format/FeedGap.jsx`).
+**Typed-in races weren't flown at a time we know.** Readers asking what flew last skip them
+(`source = 'manual'`), each with a test. This lands in 1a, as the migration makes typed-in races
+with the highest ids:
+
+- `raceBeingFlown` (`standings.js`): otherwise a typed-in race saved during a live race is the
+  newest row, finished, and the live race stops counting in the standings until it ends.
+- `getLastFinishedHeatId` (`history.js`): the race recap and the boards' movement.
+- `laterRaceStarted` (`history.js`): otherwise saving one makes every earlier race's result final.
+- A pilot's last lap in the standings, picked by the highest race id (`standings.js`).
+
+**The feed never writes to a typed-in race.** `resolveHeatForLive` finds a race's row by its start
+time, then by session and numbers (`latestRun`). When that finds a typed-in race, it makes the
+next run instead, as `startHeatRun` already does for a finished one; skipping typed-in races
+instead would break the unique index on session, numbers and run. Today a feed race first seen
+already finished could have its laps written onto a race made by Add race.
+
+**The store and routes, keyed by race.**
+
+- `official.js`: every function takes a race id in place of a slot, and `slotRef` and `raceOf` go.
+  `getFeedHistory` folds into `getResultHistory`, as a race's history is its versions then its
+  timing record; a typed-in race has no timing entry. `useTimingFeed` is refused for a typed-in
+  race. `relinkOfficialResults` finds an event's versions through `heats`.
+- `routes/slotResults.js` becomes `routes/raceResults.js`: `GET /api/heats/:id/result/copy`,
+  `PUT /api/heats/:id/result`, and `POST` `.../use-feed`, `.../dns` and `.../restore`. Admin only,
+  as now.
+- `history.js`: `rankedResults` reads the race's own current version for its provenance.
+  `getSlotResults` goes, with `loadState`'s second query (a result filling a slot alone), as every
+  filled slot now has a race.
+- `formats.js`: every `slots` query reads `slot_races`. `orderMark` drops its `slot_versions`
+  term, as a saved result no longer fills a slot alone. `getBoardInputs` finds the movement race's
+  slot through `slot_races`, not the slot's counting race, so a race in a slot that doesn't
+  count is still known as slotted (`liveRaceSlotted`) and isn't added to the boards a second time.
+- `standings.js`: a counted row's session is its slot's (`slotSessions`) for every row, not only
+  a slot with no race, as the ideas doc's "A race's session" has it; step 3 fits races across
+  sessions.
+- `heats.js`: the race list's version join and the deletes go by race.
+- `raceDeltas.js`: `historyByPilot` drops its fallback to the slot key for a slot with no race.
+- `server/bin/replayIngest.js` records `slot_races` in place of `slots`.
+- `HeatResultsPanel.jsx`: `resultPath` is the race's.
+
+### 1b. A slot keeps every race
+
+- **`fillSlot`** adds a race to a slot and leaves the others there. A race already in another
+  slot leaves it, with its pick. `fillRaceSlot` drops its branch for a slot already filled: the
+  line-up is marked raced when the slot gets its first race, as now.
+- **Count this**: `PUT /api/events/:eventId/format/slots/:slotKey/counting` `{ heatId }`, refused
+  for a race not in that slot. It sets `countsByHand` on that race and clears it on the slot's
+  others. On any race, the newest included, it holds until another race is picked or that race
+  leaves the slot, and nothing else clears it.
+- **The marker.** `runningOrder` already goes on from the highest `seq`; what changes is which
+  fills get one, decided in `fillRaceSlot`:
+  - a timed race gets the next `seq`, unless its slot is the session's pinned slot, a detour;
+  - a typed-in race (1c) gets the next `seq` when no slot after it in the running order holds a
+    race.
+
+  A pin is spent when its slot fills, as now. `raceAfter`'s pretend fill follows the same rule,
+  so for a pinned race, race control's "race after" is the race after the marker.
+- **The rest read it unchanged**: `liveSlotOf` follows `seq`; the format edits refused over a
+  raced slot read the slots with races, which now include typed-in ones.
+- **`listUnslottedRaces`** drops its clause for a race that a re-run replaced, as that race is now
+  in the slot. It keeps its session filter until step 4.
+- **Tests**: a re-run (today's rule, within its round) leaves both races in the slot, the newer
+  counting; Count this holds against a newer race, and on the newest; a pinned race leaves the
+  marker where it was. `raceControlSource.test.js`'s tests of Run this next change with it,
+  listed in the commit.
+
+### 1c. Typing a race in, and the checks with Dismiss
+
+- **Enter results by hand**: `POST /api/events/:eventId/format/slots/:slotKey/races` with the body
+  `PUT .../result` takes. In one transaction: a `manual` row in the slot's session with the round
+  and race numbers race control would give that slot (as `nextInSession` works them out), the
+  next free run number for them, and `finishedAt` now; its first version; and the fill, by 1b's
+  marker rule. Refused for a slot whose pilots aren't known, or that won't run.
+- **Program's Add race goes here**, not in step 5, as Enter results by hand replaces it (AGENTS.md
+  rule 12): `POST /api/heats` and the add mode of `program/HeatForm.jsx`. The race form's edit,
+  `PUT /api/heats/:id`, stays until step 5.
+- **The two checks**, in `formatEngine/checks.js`, from each slot's races, which `loadState` now
+  passes as `slotRaces` (per slot: each race's id, whether typed in, arrival order and finishing
+  order, and the pick):
+  - `newer-race`: a slot with a pick by hand and a race newer than it. "A newer race arrived for
+    R1 H3. The race picked by hand still counts."
+  - `typed-and-timed-differ`: a slot holding a typed-in race and a timed race whose finishing
+    orders differ.
+- **Dismiss**, on every check whose cause can rightly stand; a check with a fix has none. These two,
+  and steps 2 and 3's `rerun`, `numbered-like`, `other-session` and `races-skipped`; not
+  `different-pilots` (corrected in the line-up) or `unassigned` (placed, or Not a race).
+  - A table `check_dismissals (eventId, code, subject, state, dismissedAt)`, keyed by the first
+    three. `subject` is the slot the check is about. `state` is what the check depends on: for most,
+    the slot's races in order and the counting one (`"412,415>415"`).
+  - `computeChecks` leaves out a check whose dismissal's `state` is its subject's now, so a change
+    brings it back.
+  - `POST /api/events/:eventId/format/checks/dismiss` `{ code, subject }`. A check that can be
+    dismissed carries its `subject`, and `ChecksPanel.jsx` shows the button.
+  - The feed-gap warning's "Checked" becomes "Dismiss" (`FeedGap.jsx`).
+- **The format view carries each slot's races** for the race panel: id, typed in or timed, name,
+  winner, whether it counts, and whether by hand.
 
 ### Step 1 on screen
 
-Kept small, as step 4 moves it to Race control: Format's race panel (`format/RacePanel.jsx`) lists
-the slot's races with Counts and Count this, and has Enter results by hand, which opens the results
-editor from `HeatResultsPanel.jsx` on a new typed-in race. Program's results panel calls the race
-routes. Program's Add race stays until step 5.
+Kept small, as step 4 moves it to Race control. Format's race panel (`format/RacePanel.jsx`, where
+`SlotRace` is) lists the slot's races, the counting one first and the rest newest first, each with
+Counts or Count this, and "Picked by hand" on a pick. Enter results by hand opens
+`HeatResultsPanel.jsx`'s `ResultsEditor` on a blank sheet with the line-up. The picker for counting
+a different race, and Take it out, stay until Move… and Take out replace them in step 4. A new e2e
+spec covers Count this and Enter results by hand.
 
 ### Step 1 docs
 
-`docs/design/results-on-slots.md` rewritten as the slot's races; `normalized-schema.md`'s
-tables and views; `openapi.yaml`; the guide's pages on typing results in.
+`docs/design/results-on-slots.md` rewritten as a slot's races; `normalized-schema.md`'s tables
+and views; `openapi.yaml`; the guide's pages on typing results in.
 
-## Step 2: re-runs by slot, and the check on a final's re-runs
+### What could still surprise us in step 1
 
-- **The re-run rule** replaces `isRerunOfSameRound` and the re-run branch of
-  `slotForFinishedRace`, as the ideas doc's "Re-runs" has it: a finished feed race joins the slot
-  of the race before it (the newest race in a slot, timed or typed in) when its pilots are that
-  slot's line-up and either they aren't the running order's next slot's line-up, or they are and
-  its round and race numbers are that race's. Anything else is fitted (`slotForRace`, step 3).
-  Race control's races skip it, as race control starts a re-run on the same row.
-- **"Numbered like R1 H3, which has run. Count it as a re-run of R1 H3?"**: a race in a slot whose
-  round and race numbers match a race in another slot, both stored under the same session. Worked
-  out from the slots and races like the other checks; its action puts the race in that slot
-  (Move…'s route, step 4; until then the existing `PUT /api/events/:eventId/format/slots/:slotKey`).
-- **The check on a final's re-runs**: a run of a final (a group whose line-up races more than once,
-  in either running order) holding more than one timed race. A run re-flown on purpose needs no
-  fix, so it has Dismiss, kept as in step 1.
-- **Checked by** `npm --prefix server run replay:ingest` before and after, diffed, and server tests
-  driving the adapter into a real `normalizedStore`: an attempt and its re-run in one session and
-  across a session switch; a pilot moved into the heat before its re-run; a qualifying of one heat;
-  a final's runs; the last qualifying heat and the first final with the same pilots; an A final
-  with qualifying heat 1's pilots under a timing system numbering each session from 1; a re-run
-  flown after other races (the check); and a timing record arriving straight after its race was
-  typed in.
+- **The speed of the slot views.** Event figures read `v_slot_results` on every feed tick, and
+  `v_counting_races` adds a subquery per slot. Timed on the British Championships fixture before
+  and after; if it is slower, the counting race becomes a column on `slot_races` written on every
+  change, read by a plain join.
+- **The maintainer's database** may hold a case the fixture doesn't, which the run on its copy
+  shows before the migration lands.
+
+## Step 2: re-runs
+
+One commit. A feed race's slot is decided by one function, live and at the finish, so the two
+agree. Today a re-run of R1 H3 flown in qualifying shows live as R2 H3, the next round's slot with
+the same pilots (`matchedLiveSlot`), and joins R1 H3 only at the finish.
+
+- **`slotForFeedRace(race, pilotIds)`** in `formats.js` replaces `slotForFinishedRace`'s branches
+  and `matchedLiveSlot`'s call to `slotForRace`. `race` is a race row, or the race being flown
+  with its numbers from the frame. In order:
+  1. A race already in a slot keeps it, as the checkered comes again whenever the source amends a
+     race.
+  2. **The re-run rule**, as the ideas doc's "Re-runs" has it. The race before is the race in a
+     slot with the highest id, not this one. When the pilots who flew are its slot's line-up, and
+     either the running order's next slot (`order.next`, a pin included) has another line-up, or
+     the timing system shows this race as the race before (the same label and the same round and
+     race numbers, each compared where both have one, and at least one compared), the race joins
+     that slot.
+  3. Otherwise fitting, `slotForRace` (step 3; until then today's rule, in the session's frame).
+- **`isRerunOfSameRound`** goes (`heats.js`; `slotForFinishedRace` is its only reader).
+- **`heats.label` is the label as the timing system sent it**, null when it sent none, so two can be
+  compared: the " (run N)" that `createFeedRun` adds to a re-run's label, and the class name or
+  "Heat N" that `baseLabelFromRace` stands in with, go. Names shown for a race come from what a race
+  is called (below), which therefore lands before this step.
+- **Race control names its own slot**, live and at the finish: `getBoardInputs` and `liveScoring`
+  take the resolved race's `slotKey` when there is one, in place of matching its pilots, so none of
+  this applies to race control's races.
+- **The `numbered-like` check**, with Dismiss, as the timing system may number races differently
+  from the format: a race in a slot whose stored session, round and race numbers equal those of a
+  race in another slot. "Heat 3/6 is numbered like R1 H3, which has run. Count it as a re-run of
+  R1 H3?", with an action putting it in that slot (today's `PUT
+  /api/events/:eventId/format/slots/:slotKey` until Move…, step 4).
+- **The `rerun` check**, with Dismiss, on every re-run: a slot holding more than one timed race.
+  Re-runs are one or two races in a hundred, so it costs a click or two an event, and it needs no
+  idea of a final, which is only a label in the graph. It catches the next run taken as a re-run,
+  which the timing system can make look exactly like one.
+- **Tests**, driving the adapter into a real `normalizedStore`: an attempt and its re-run in one
+  session, and across a session switch; a pilot moved into the heat before its re-run; a
+  qualifying of one heat; a final's runs, numbered as a new race and as the same race; the last
+  qualifying heat and the first final with the same pilots; an A final with qualifying heat 1's
+  pilots under a timing system numbering each session from 1; a re-run flown after other races
+  (the check); a timing record arriving straight after its race was typed in; and each of these
+  showing in the same slot live as at the finish.
+- **The replay**: `npm --prefix server run replay:ingest` before and after, diffed. A capture
+  with no re-run should be IDENTICAL; each difference is explained in the commit.
 
 ## Step 3: the fitting rule
 
-- **`slotForRace` searches every session** for a slot still to run whose pilots are known (ready,
-  or next) and whose line-up is the pilots who flew. Several: the round number picks where it tells
-  them apart, else the first in the running order. None: the running order's next, with the
-  pilots-differ check, as today. Today's first try, the running order's next when its pilots fit,
-  goes.
-- **Its checks are worked out from the slots and races** after every change, not stored at
-  fitting, so each goes when its cause is fixed:
-  - "R5 ran while Qualifying was active": the race's stored session isn't its slot's.
-  - "R2 H1 ran when R1 H1 was due. Round 1 has no races, so the app may have started late": a round
-    with no races before one that has raced.
-- **Checked by** the replay diff, and server tests for a bracket race flown while qualifying was
-  active, a late start, qualifying's repeated line-ups, and the A final whose provisional line-up
-  equals heat 1's (never searched, as its pilots aren't known).
+One commit, in `formatEngine/schedule.js` and the function above.
+
+- **`slotForRace(order, ev, pilotIds, { roundNumber, frameId })`** searches the whole event:
+  1. The slots still to run whose pilots are known (`ready`, or `next`) and whose line-up is the
+     pilots who flew. Provisional line-ups are `wait`, so never searched.
+  2. Several: those in the race's round, when that leaves any; then the first in the running
+     order.
+  3. None: the running order's next, when it is in the race's session (`frameId`), with the
+     `different-pilots` check, as today; otherwise no slot, and the race is a leftover. A race
+     whose pilots fit nothing doesn't go to another session's slot on no evidence.
+
+  Today's first try, the next slot when its pilots fit, goes: it is the case where the next slot
+  is the only candidate, or the first of several in the running order.
+- **Live as at the finish**: `matchedLiveSlot`, `liveScoring` and `getBoardInputs` call it through
+  `slotForFeedRace`, so a bracket race flown while qualifying is active is scored live by the
+  bracket's rules, not qualifying's.
+- **Its checks**, worked out from the slots and races after every change:
+  - `other-session`, with Dismiss, as the session a race was stored under can't be changed: a
+    timed race in a slot of a session other than the one it was stored under. "R5 ran while
+    Qualifying was active."
+  - `races-skipped`, with Dismiss, as a skip can be deliberate: slots the order moved past, after
+    the race that moved the marker beyond them. "R2 H1 ran when R1 H1 was due: 6 races are now
+    skipped." Its subject is that race's slot, and its state the skipped slots, so skipping more
+    brings it back. It catches a late start, and a race whose pilots happen to fit a slot far
+    ahead, which would otherwise leave the race really due unable to find its own slot.
+- **Tests**: a bracket race flown while qualifying is active; a late start (R2 H1 first, with the
+  check); a race fitting a slot far ahead, with the check, then moved back, restoring the marker;
+  qualifying's repeated line-ups picked by round number; the A final's provisional line-up equal
+  to heat 1's, never searched; a race with no line-up match outside the active session's frame,
+  left a leftover; live and finish agreeing for each. The replay diff, as in step 2.
 
 ## Step 4: the slot's panel, on Race control
 
@@ -211,7 +331,8 @@ Needs the strip from step 4.
 
 ## Alongside: what a race is called
 
-Its own change, at any point. The server publishes each race's and slot's name in a short and a
+Its own change, before step 2, which needs `heats.label` to hold only the timing system's label.
+The server publishes each race's and slot's name in a short and a
 spoken form (feed label, else slot name, else start time; a label's "/" spoken as "of"), and every
 reader in the ideas doc's list uses it instead of reading `heats.label`.
 

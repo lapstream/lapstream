@@ -288,7 +288,8 @@ follows one path through a bracket, so the later race takes those pilots from th
 results and waits on it.
 
 Race names ("Heat 3/6", "Bracket (Winners) 1-1") are never used to fit: a timing system's pattern
-for them can't be relied on, especially in brackets. Today the feed goes by position first, so this
+for them can't be relied on, especially in brackets. The re-run rule only asks whether a race's name
+is the same as the race before's, which needs no pattern. Today the feed goes by position first, so this
 is a change.
 
 ### Re-runs
@@ -299,8 +300,9 @@ race before it, the newest race in a slot, timed or typed in, when its pilots ar
 line-up and either:
 
 - they aren't the next slot's line-up, or
-- they are, and its round and race numbers are the race before's: the timing system flew the same
-  race again.
+- they are, and the timing system shows it as the same race as the race before: the same label
+  and the same round and race numbers, each compared where both races have one. With neither to
+  compare, it is the next race.
 
 It then joins that slot, whichever session it was stored under, so a race director who switches
 session between an attempt and its re-run still gets one slot. Anything else is fitted by the rule
@@ -309,8 +311,9 @@ had just been moved into it, then flown again with them, is taken as the re-run 
 
 The pilots are both the race before's and the next slot's in a qualifying of one heat, in a final's
 runs ([below](#a-finals-runs)), and when the last qualifying heat and the first final have the same
-pilots. The numbers decide then, and a race with no numbers is the next race. A typed-in race
-carries its slot's round and race numbers, so the timing's own record of a race typed in during a
+pilots. The label and numbers decide then. The label is the timing system's own, as it sent it:
+"A Final Race 1" flown again keeps its name, and the next run is "A Final Race 2". A typed-in race
+has no label and carries its slot's round and race numbers, so the timing's own record of a race typed in during a
 feed outage, arriving straight after it, joins its slot.
 
 Other signs of a re-run raise a check and move nothing: a race numbered like a race already in a
@@ -362,10 +365,13 @@ orders, gets a check, as they should be two records of one flight. Two timed rac
 an attempt and its re-run, which are expected to differ, so they raise none.
 
 **Checks that may need no fix.** Most checks go when their cause is fixed, as the server works them
-out again after every change, and they stay that way. The two above may need no fix: the race
-director looks, and the counting race is right. They get a **Dismiss** button, recorded on the
-server against the slot, so the check goes in every browser; it comes back if the slot changes
-again, such as another race arriving or a different race counting. The feed-gap warning's
+out again after every change, and they stay that way. A check whose cause can rightly stand gets a
+**Dismiss** button. The two above are such checks: the race director looks, and the counting race
+is right. So is a race that ran while another session was active, which stays history once the
+race is in its slot. A check with a fix has no Dismiss: pilots who differ from the line-up go when
+the line-up is corrected, and a leftover goes when it is placed or marked Not a race. A dismissal is
+recorded on the server against what the check is about, so the check goes in every browser; it
+comes back if that changes again, such as another race arriving or a different race counting. The feed-gap warning's
 "Checked" button becomes Dismiss to match, as a button names its action.
 
 **The marker.** Next is the first empty slot after the marker. A typed-in race counts as raced
@@ -429,10 +435,17 @@ own slot by its line-up.
 
 **Prevention: the pilots, then the round number.** With the rule above, the late race's pilots match
 H1 in every round, and the feed's round number picks Round 2, so it fills R2 H1. The running order
-expected R1 H1, so a check says so: "R2 H1 ran when R1 H1 was due. Round 1 has no races, so the app
-may have started late." Round 1 shows as skipped, for its results to be typed in. If the timing
-system numbers rounds differently from the format, the same check fires on the first race, so the
-offset shows at once instead of every race quietly landing a round out.
+expected R1 H1, so a check says so: "R2 H1 ran when R1 H1 was due: 6 races are now skipped." Round
+1 shows as skipped, for its results to be typed in. If the timing system numbers rounds differently
+from the format, the same check fires on the first race, so the offset shows at once instead of
+every race quietly landing a round out.
+
+The check fires whenever the order skips races, however it came about: a late start, or a race whose
+pilots happen to be the line-up of a slot far ahead, which would otherwise leave every race between
+skipped, and the race really due, flown next, unable to find its own slot. It has Dismiss, as a skip
+can be deliberate. A race moved back, or marked Not a race, takes the marker with it, so the order
+goes on from where it was. Set aside: limiting how far fitting looks, such as the current round only,
+which would rule out the late start it is for.
 
 **Correction.** One race is moved from its slot's panel (Move…, below). A whole session out by a
 round would take a dozen such moves while racing carries on, so moving one race should offer to move
@@ -466,9 +479,11 @@ again is a re-run. Either mistake changes who wins:
   called before the race was finished never counts, so this only happens to a race stopped late.
 
 What it needs: the final's panel lists every run in order, with each run's winner and the other races in
-its slot, so a wrong count of wins shows at a glance; and a check whenever a run of a final replaces
-another as a re-run, since a mistake there decides the event. A run re-flown on purpose needs no
-fix, so the check has Dismiss, as the two under [A slot's races](#a-slots-races) do.
+its slot, so a wrong count of wins shows at a glance; and a check on every re-run, whenever a slot
+gets a second timed race, since a mistake in a final decides the event. It is raised on every
+re-run, not only a final's, as a final is only a label in the format graph, and re-runs are rare
+enough that a check on each costs little. A race re-flown on purpose needs no fix, so the check has
+Dismiss, as the two under [A slot's races](#a-slots-races) do.
 
 ## The mock-up
 
@@ -501,8 +516,7 @@ settled:
    and a pick by hand holding, Correct and Enter results by hand, typed-in races, the marker rule
    with a pinned race as a detour, a slot holding any race counting as raced, and the two checks
    with Dismiss. The rest stands on this.
-2. **Re-runs by slot, and the check on a final's re-runs**, which guards the race that decides the
-   event.
+2. **Re-runs, and the check on every re-run**, which guards the race that decides the event.
 3. **The fitting rule** above, with its checks.
 4. **The slot's panel**: which race counts and its corrections; a final's runs; moving a race to any
    session, with an offer to move those after it; Take out; the
