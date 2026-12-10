@@ -449,7 +449,8 @@ timing feed (race frames, the mock) is the source.
 - **The side panel:** the selection, the checks (below), the results (place, laps, time, best
   lap), the next race with each pilot's channel, the race director's changes with who made them,
   and the keys. The next race is there for the pilots who come to ask their channel: it is the running order worked out again as though this race were filled
-  (`raceStore.getRaceAfter`), so it follows a pin or a skip as the real order will. Only a race
+  (`raceStore.getRaceAfter`), so it follows a pin or a skip as the real order will; after a
+  pinned race, a detour, that is the race after the last race the order went on from. Only a race
   to a number of laps has DNFs. In a race with a time limit alone, a pilot still on a lap when
   the window closes is timed to their last lap, as "The clock runs out mid-lap" says
   ([`race-situations.md`](race-situations.md)), and so is everyone in a race with neither.

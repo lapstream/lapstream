@@ -647,8 +647,9 @@ function createFormatService({ raceStore }) {
     raceStore.setSessionPin(session.id, slotKey);
   }
 
-  // Puts a race in a slot by hand: one counted in the wrong place, or not counted at all. The
-  // race keeps its results; whatever filled the slot before stops counting.
+  // Puts a race in a slot by hand, and counts it there: one counted in the wrong place, or not
+  // counted at all. The race keeps its results and joins the slot's other races, and counting it
+  // is a pick by hand (countRace), which a newer race doesn't take over.
   function assignSlot(eventId, slotKey, heatId) {
     const result = raceStore.evaluateEventFormat(eventId);
     if (!result) throw new FormatError("This event has no format yet.", 404, "NO_FORMAT");
@@ -660,15 +661,28 @@ function createFormatService({ raceStore }) {
     const heat = Number.isInteger(heatId) ? raceStore.getHeat(heatId) : null;
     if (!heat || heat.eventId !== eventId) throw new FormatError("That race isn't part of this event.", 400, "BAD_HEAT");
     const previous = raceStore.listSlots(eventId).find((s) => s.heatId === heat.id);
-    raceStore.fillSlot(eventId, slotKey, heat.id);
-    raceStore.markLineupRaced(eventId, slot.group, slot.li, seats.map((s) => Number(s.p)));
-    if (previous && previous.slotKey !== slotKey) unraceIfEmpty(eventId, previous.slotKey);
+    if (previous?.slotKey !== slotKey) {
+      raceStore.fillSlot(eventId, slotKey, heat.id);
+      raceStore.markLineupRaced(eventId, slot.group, slot.li, seats.map((s) => Number(s.p)));
+      if (previous) unraceIfEmpty(eventId, previous.slotKey);
+    }
+    raceStore.pickCountingRace(eventId, slotKey, heat.id);
   }
 
-  // Takes a race out of its slot by hand. The race keeps its results; it just stops counting.
+  // Count this: one of a slot's races counts there, whichever is newest, until another is picked
+  // or it leaves the slot.
+  function countRace(eventId, slotKey, heatId) {
+    const inSlot = raceStore.listSlots(eventId).some((s) => s.slotKey === slotKey && s.heatId === heatId);
+    if (!inSlot) throw new FormatError("That race isn't in this slot.", 400, "NOT_IN_SLOT");
+    raceStore.pickCountingRace(eventId, slotKey, heatId);
+  }
+
+  // Takes the race a slot counts out of it by hand, the race the panel names. The race keeps its
+  // results and stops counting; the slot's newest race left counts in its place.
   function unassignSlot(eventId, slotKey) {
-    if (!raceStore.listSlots(eventId).some((s) => s.slotKey === slotKey)) throw new FormatError("No race fills that slot.", 404, "NOT_FOUND");
-    raceStore.clearSlot(eventId, slotKey);
+    const heatId = raceStore.countingRaceOf(eventId, slotKey);
+    if (heatId == null) throw new FormatError("No race fills that slot.", 404, "NOT_FOUND");
+    raceStore.takeOutOfSlot(heatId);
     unraceIfEmpty(eventId, slotKey);
   }
 
@@ -707,6 +721,7 @@ function createFormatService({ raceStore }) {
     pinSlot,
     unpin,
     assignSlot,
+    countRace,
     unassignSlot,
   };
 }

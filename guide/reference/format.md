@@ -767,6 +767,9 @@ time for a repair. **Put it back in order** undoes it.
 The running order doesn't go back for a race it has moved past. That race shows **Skipped**, and only
 runs if you choose **Run this next** on it.
 
+A race moved up is a detour. Once it has run, the order carries on from where it was, and any other race
+it had moved past stays **Skipped**.
+
 ### Lock line-ups {#lock-line-ups}
 
 Until a line-up is locked, it follows the ranking above it, so its pilots can change. Locking fixes them,
@@ -787,11 +790,14 @@ If the line-up has already raced, its pilots can't change, so only **Keep this o
 ### Race that ran {#race-that-ran}
 
 The app counts each finished race as the next one in the running order, or as the race whose pilots match
-exactly. If that goes wrong, this section of a race's panel lets you correct it. It shows which race from
-the timing system counts as this one, and you can change that:
+exactly. A race flown again joins the first attempt, and the newer one counts. If that goes wrong, this
+section of a race's panel lets you correct it. It shows which race from the timing system counts as this
+one, and you can change that:
 
-- **Count it as** puts a different race in.
-- **Take it out of** removes the race, so that it stops counting here. It stays on Program.
+- **Count it as** puts a different race in and counts it. It keeps counting even if a newer race joins
+  later, until you choose another.
+- **Take it out of** removes the race that counts, so that it stops counting here. It stays on Program.
+  If other attempts at the race are still there, the newest of them counts instead.
 
 Use this for a race counted in the wrong place, or one that finished while the timing feed was down. The
 page warns you after a gap in the feed, because a race may be missing, and the warning stays until you

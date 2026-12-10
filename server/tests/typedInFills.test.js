@@ -4,9 +4,10 @@ const { scratchStore } = require("./testHarness");
 const { handDrawnFormat } = require("./formatFixture");
 
 // A typed-in race (`source = 'manual'`): a result typed in by hand, as when the feed missed the
-// race. In its slot it counts in the format and the event's figures, but the running order goes
-// on from the slot a timed race filled last, so a typed-in result can't skip the races ahead. It
-// wasn't flown at a time we know, so whatever asks what flew last passes over it.
+// race. In its slot it counts in the format and the event's figures. One migration 79 put in its
+// slot didn't move the running order, so the order goes on from the slot a timed race filled
+// last. It wasn't flown at a time we know, so whatever asks what flew last passes over it. When a
+// typed-in race moves the order is in http.formatFinish.test.js.
 
 const { run, raceStore } = scratchStore("typed-in-fills-");
 
@@ -60,7 +61,7 @@ test("a typed-in race counts in the format and the event", () => {
   assert.deepStrictEqual(raceStore.listRacedPilotIds(event.id), [1, 2]);
 });
 
-test("a typed-in race leaves what runs next where it was", () => {
+test("a typed-in race migration 79 put in its slot leaves what runs next where it was", () => {
   assert.strictEqual(nextSlot(), "group:1:1", "the order still goes on from the last timed race");
   feedRace(2, [3, 4], "group:1:1");
   assert.strictEqual(nextSlot(), "group:2:1", "and passes over the slot the typed-in race filled");

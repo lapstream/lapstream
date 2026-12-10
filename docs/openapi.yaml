@@ -1971,12 +1971,13 @@ paths:
         "200": { $ref: "#/components/responses/FormatView" }
   /api/events/{eventId}/format/slots/{slotKey}:
     put:
-      summary: Put a race in a slot by hand
+      summary: Put a race in a slot by hand, and count it there
       description: >-
         For a race counted in the wrong place, or not counted at all (the `unassigned` check).
-        The race keeps its results; whatever filled the slot before stops counting. Refused
-        while the slot's pilots aren't known (400 NOT_READY) or when its session was stopped
-        short of it (400 NOT_PENDING).
+        The race keeps its results and joins the slot's other races, leaving any slot it was in,
+        and is picked by hand to count, as `PUT .../counting` does. Refused while the slot's
+        pilots aren't known (400 NOT_READY) or when its session was stopped short of it (400
+        NOT_PENDING).
       parameters:
         - $ref: "#/components/parameters/FormatEventId"
         - $ref: "#/components/parameters/FormatSlotKey"
@@ -1994,16 +1995,39 @@ paths:
         "400": { description: "The slot can't take a race, or the race isn't part of this event" }
         "404": { description: That slot isn't in the running order }
     delete:
-      summary: Take a race out of its slot
+      summary: Take the race a slot counts out of it
       description: >-
-        The race keeps its results and stops counting. A line-up no race has run in any more
-        stays locked by hand, so its pilots don't move.
+        The race keeps its results and stops counting, and the slot's newest race left counts in
+        its place. A line-up no race has run in any more stays locked by hand, so its pilots
+        don't move.
       parameters:
         - $ref: "#/components/parameters/FormatEventId"
         - $ref: "#/components/parameters/FormatSlotKey"
       responses:
         "200": { $ref: "#/components/responses/FormatView" }
         "404": { description: No race fills that slot }
+  /api/events/{eventId}/format/slots/{slotKey}/counting:
+    put:
+      summary: Count this race in its slot
+      description: >-
+        Picks one of the slot's races by hand to count there. A slot counts its newest race
+        unless one is picked; a pick holds when a newer race joins, until another race is
+        picked or the picked race leaves the slot.
+      parameters:
+        - $ref: "#/components/parameters/FormatEventId"
+        - $ref: "#/components/parameters/FormatSlotKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [heatId]
+              properties:
+                heatId: { type: integer }
+      responses:
+        "200": { $ref: "#/components/responses/FormatView" }
+        "400": { description: "The race isn't in that slot (NOT_IN_SLOT)" }
 
   /api/heats/{id}/result/copy:
     get:
@@ -4067,7 +4091,9 @@ components:
         slot:
           type: object
           nullable: true
-          description: On the heats list only. The slot of the event's format this race fills, or null.
+          description: >-
+            On the heats list only. The slot of the event's format this race counts in, or null,
+            also for a race in a slot that counts another of its races.
           properties:
             key: { type: string, description: "groupId:round:lineupIndex" }
             name: { type: string, description: 'e.g. "R2 H3" or "A2".' }

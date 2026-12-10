@@ -110,8 +110,9 @@ function runningOrder(graph, ev, state = {}) {
     else if (ev.info[sl.group] && ev.info[sl.group].cond === "pending") sl.state = "if-needed";
     else sl.state = sl.runnable ? "ready" : "wait";
   });
-  // The order goes on from the slot the feed filled last: a slot the site filled alone has no
-  // `seq`, so a site result can't skip the races ahead.
+  // The order goes on from the slot whose fill last moved the marker. A fill that didn't (a
+  // pinned race, a typed-in race with races after it) has no `seq`, so it can't skip the races
+  // ahead or bring back the races before.
   let lastIndex = -1;
   let lastSeq = -Infinity;
   slots.forEach((sl, i) => {

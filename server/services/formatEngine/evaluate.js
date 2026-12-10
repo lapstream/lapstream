@@ -118,10 +118,10 @@ function groupFilledBy(graph, draw) {
 // Whether a group's slot key is filled. Slot keys are "groupId:round:lineupIndex".
 const slotKey = (groupId, round, lineupIndex) => `${groupId}:${round}:${lineupIndex}`;
 
-// Runs as they ran: by round, then `seq`, the order the feed filled their slots. A slot the site
-// filled alone has no `seq`; when it ran isn't known, so it comes after the feed's runs of its
-// round. Round first changes nothing for the feed's runs: order only counts in a final (its
-// opener, and the latest run), whose runs are its rounds, run in order.
+// Runs as they ran: by round, then `seq`, the order their fills moved the marker. A slot none of
+// whose fills moved it (a pinned race, a typed-in race with races after it) has no `seq`, and
+// comes after the other runs of its round. Round first changes nothing for the rest: order only
+// counts in a final (its opener, and the latest run), whose runs are its rounds, run in order.
 function byRunOrder(a, b) {
   const roundOf = (run) => Number(run.key.split(":")[1]);
   const seqOf = (run) => (run.seq == null ? Number.MAX_SAFE_INTEGER : run.seq);

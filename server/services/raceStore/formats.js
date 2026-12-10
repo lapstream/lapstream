@@ -134,15 +134,28 @@ module.exports = (ctx) => {
     return query("SELECT slotKey, heatId, seq, filledAt FROM slot_races WHERE eventId = @eventId ORDER BY seq", { eventId });
   }
 
-  // Puts a race in a slot. A race is in one slot at most, so moving it frees its old one; a
-  // slot holds one race, so a re-run replaces the race before it.
-  const fillSlot = transaction((eventId, slotKey, heatId) => {
-    run("DELETE FROM slot_races WHERE heatId = @heatId OR (eventId = @eventId AND slotKey = @slotKey)", { eventId, slotKey, heatId });
-    const next = get("SELECT COALESCE(MAX(seq), 0) + 1 AS seq FROM slot_races WHERE eventId = @eventId", { eventId }).seq;
-    run("INSERT INTO slot_races (eventId, slotKey, heatId, seq) VALUES (@eventId, @slotKey, @heatId, @seq)", { eventId, slotKey, heatId, seq: next });
+  // Puts a race in a slot, beside the races already there. A race is in one slot at most, so
+  // moving it takes it out of its old one, and its pick with it. `movesMarker` gives the fill the
+  // next `seq`, so the running order goes on from this slot.
+  const fillSlot = transaction((eventId, slotKey, heatId, { movesMarker = true } = {}) => {
+    run("DELETE FROM slot_races WHERE heatId = @heatId", { heatId });
+    const seq = movesMarker ? get("SELECT COALESCE(MAX(seq), 0) + 1 AS seq FROM slot_races WHERE eventId = @eventId", { eventId }).seq : null;
+    run("INSERT INTO slot_races (eventId, slotKey, heatId, seq) VALUES (@eventId, @slotKey, @heatId, @seq)", { eventId, slotKey, heatId, seq });
     // A pin is spent once its race has run, whether the feed or the operator put it here.
     run("UPDATE sessions SET pinnedSlot = NULL WHERE eventId = @eventId AND pinnedSlot = @slotKey", { eventId, slotKey });
   });
+
+  // Count this: the race counts in its slot until another race there is picked or it leaves the
+  // slot. A newer race joining doesn't take it over; nothing else clears a pick.
+  const pickCountingRace = transaction((eventId, slotKey, heatId) => {
+    run("UPDATE slot_races SET countsByHand = 0 WHERE eventId = @eventId AND slotKey = @slotKey AND heatId != @heatId", { eventId, slotKey, heatId });
+    run("UPDATE slot_races SET countsByHand = 1 WHERE eventId = @eventId AND slotKey = @slotKey AND heatId = @heatId", { eventId, slotKey, heatId });
+  });
+
+  // The race a slot counts, or null for a slot holding none.
+  function countingRaceOf(eventId, slotKey) {
+    return get("SELECT heatId FROM v_counting_races WHERE eventId = @eventId AND slotKey = @slotKey", { eventId, slotKey })?.heatId ?? null;
+  }
 
   // The slots of an event's running order, each with the session it runs in (`sessionId`): none
   // for an event without a format, or with one that can't be evaluated.
@@ -185,13 +198,13 @@ module.exports = (ctx) => {
     return new Map(orderedSlots(eventId).map((sl) => [sl.id, sl.sessionId]));
   }
 
-  // Empties a slot. The race stays in the record; it just stops counting for the format.
-  function clearSlot(eventId, slotKey) {
-    run("DELETE FROM slot_races WHERE eventId = @eventId AND slotKey = @slotKey", { eventId, slotKey });
+  // Takes a race out of its slot, and its pick with it, so the slot's newest race left counts.
+  // The race stays in the record, a leftover.
+  function takeOutOfSlot(heatId) {
+    run("DELETE FROM slot_races WHERE heatId = @heatId", { heatId });
   }
 
-  // Finished races in the given sessions that fill no slot, for the check that says so. A race
-  // a re-run has since replaced in its slot isn't one of them.
+  // Finished races in the given sessions that fill no slot, for the check that says so.
   function listUnslottedRaces(eventId, sessionIds) {
     if (!sessionIds.length) return [];
     return query(
@@ -200,10 +213,6 @@ module.exports = (ctx) => {
         WHERE h.eventId = ? AND h.sessionId IN (${sessionIds.map(() => "?").join(",")})
           AND h.finishedAt IS NOT NULL
           AND NOT EXISTS (SELECT 1 FROM slot_races sl WHERE sl.heatId = h.id)
-          AND NOT EXISTS (
-            SELECT 1 FROM heats later JOIN slot_races sl ON sl.heatId = later.id
-             WHERE later.sessionId = h.sessionId AND later.roundNumber = h.roundNumber
-               AND later.heatInRound = h.heatInRound AND later.id > h.id)
         ORDER BY h.id`,
       [eventId, ...sessionIds]
     );
@@ -409,7 +418,7 @@ module.exports = (ctx) => {
     // A race's saved results bump its `heat_versions` too, so the kept score is good while the
     // race doesn't change and stays in the same slot. A run's `seq` is its slot's newest that
     // moved the running order, which goes on from the highest; a slot none of whose fills moved
-    // it (a typed-in result) has none.
+    // it (a pinned race, a typed-in race with races after it) has none.
     const slots = query(
       `SELECT c.slotKey, c.heatId,
               (SELECT MAX(seq) FROM slot_races s WHERE s.eventId = c.eventId AND s.slotKey = c.slotKey) AS seq,
@@ -488,23 +497,31 @@ module.exports = (ctx) => {
     return choice ? choice.slot.id : null;
   }
 
-  // Counts a finished race in its slot. A slot holding another run of the race is a re-run
-  // taking it over, whose line-up has raced already; in any other the race is the first to run,
-  // and its line-up is frozen as raced. Nothing changes when the race is in the slot already.
-  // A savepoint of its own, so a fault here can't take the race record down with it.
+  // Whether a race filling `slotKey` moves the marker to it. A timed race does, so after a race
+  // flown out of turn the next one flown brings the order back, unless it is the pinned race: a
+  // detour, after which the order goes on from where it was. A typed-in race does only when no
+  // slot after it in the running order holds a race, so a missed race typed in late doesn't bring
+  // back races skipped on purpose.
+  function movesMarker(eventId, result, slotKey, typedIn) {
+    if (!typedIn) return result.state.pinned !== slotKey;
+    const filled = new Set(listSlots(eventId).map((sl) => sl.slotKey));
+    const at = result.order.slots.findIndex((sl) => sl.id === slotKey);
+    return !result.order.slots.slice(at + 1).some((sl) => filled.has(sl.id));
+  }
+
+  // Counts a finished race in its slot, beside any races there already, such as the attempt a
+  // re-run follows. The slot's first race freezes its line-up as raced. Nothing changes when
+  // the race is in the slot already. A savepoint of its own, so a fault here can't take the race
+  // record down with it.
   const fillRaceSlot = transaction((heat, slotKey) => {
-    const holder = get("SELECT heatId FROM slot_races WHERE eventId = @eventId AND slotKey = @slotKey", { eventId: heat.eventId, slotKey });
-    if (holder && holder.heatId === heat.id) return;
-    if (holder) {
-      fillSlot(heat.eventId, slotKey, heat.id);
-      return;
-    }
+    const holds = (sql) => Boolean(get(sql, { eventId: heat.eventId, slotKey, heatId: heat.id }));
+    if (holds("SELECT 1 AS n FROM slot_races WHERE heatId = @heatId AND slotKey = @slotKey")) return;
+    const first = !holds("SELECT 1 AS n FROM slot_races WHERE eventId = @eventId AND slotKey = @slotKey");
     const result = evaluateEventFormat(heat.eventId);
     const slot = result && result.order.slots.find((sl) => sl.id === slotKey);
     if (!slot) return;
-    const seats = result.ev.info[slot.group].lus[slot.li].seats;
-    fillSlot(heat.eventId, slotKey, heat.id);
-    markLineupRaced(heat.eventId, slot.group, slot.li, seats.map((s) => Number(s.p)));
+    fillSlot(heat.eventId, slotKey, heat.id, { movesMarker: movesMarker(heat.eventId, result, slotKey, heat.source === "manual") });
+    if (first) markLineupRaced(heat.eventId, slot.group, slot.li, result.ev.info[slot.group].lus[slot.li].seats.map((s) => Number(s.p)));
   });
 
   // The running order's next race in a session: the evaluated format, the slot and the seats of
@@ -583,7 +600,8 @@ module.exports = (ctx) => {
 
   // The race after `slotKey` in its session, for the pilots who will ask the race director their
   // channel while `slotKey` runs: the running order worked out again as though `slotKey` were
-  // filled, so it follows a pin or a skip as the real order will. Its slot, name and round,
+  // filled, so it follows a pin or a skip as the real order will; after the pinned race, that is
+  // the race after the marker. Its slot, name and round,
   // whether it can run yet (`waiting`, for one waiting on a result, or a race run only if needed),
   // and each seat's pilot, or where they will come from (`label`), with the seat's channel. Null
   // when nothing after it runs in the session. Race control asks on every update, so the answer
@@ -608,7 +626,8 @@ module.exports = (ctx) => {
     const result = evaluateEventFormat(session.eventId);
     const frame = result && sessionFrame(result.graph, session.id);
     if (!frame) return null;
-    const runs = { ...result.state.runs, [slotKey]: { heatId: null, seq: Number.MAX_SAFE_INTEGER } };
+    const seq = movesMarker(session.eventId, result, slotKey, false) ? Number.MAX_SAFE_INTEGER : null;
+    const runs = { ...result.state.runs, [slotKey]: { heatId: null, seq } };
     const order = runningOrder(result.graph, result.ev, { ...result.state, runs });
     const after = order.next || order.blocked;
     if (!after || after.frame !== frame.id) return null;
@@ -776,11 +795,13 @@ module.exports = (ctx) => {
     deleteFormatTemplate,
     listSlots,
     fillSlot,
+    pickCountingRace,
+    countingRaceOf,
     slotNames,
     requireFormatSlot,
     slotSessions,
     slotsByHeat,
-    clearSlot,
+    takeOutOfSlot,
     listUnslottedRaces,
     listLineupLocks,
     lockLineup,

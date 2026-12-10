@@ -1,7 +1,7 @@
 # A slot's races
 
-How a race's result is stored, and which race counts in a slot, as decided and built. The work
-still to come, a slot keeping every race and re-runs among them, is in
+How a race's result is stored, which race counts in a slot, and which fills move the running
+order, as decided and built. The work still to come is in
 [`../plans/program-into-format.md`](../plans/program-into-format.md).
 
 ## The model
@@ -19,22 +19,40 @@ A race holds its saved versions (`result_versions`, keyed by race): `manual` (ty
 `feed` (the feed's record chosen again). **What a race shows** is its newest version, else its
 own record.
 
-A slot holds the races put in it (`slot_races`) and says which one counts:
+A slot keeps every race put in it (`slot_races`) and says which one counts:
 
 ```
 Slot R2 H1
  ├─ the 11:50 race   timed; one lap corrected by hand
- └─ Counts           the 11:50 race, as it shows: with the correction
+ ├─ the 11:58 race   timed; its re-run
+ └─ Counts           the 11:58 race, as it shows
 ```
 
 **What a slot counts** is its counting race, as that race shows it. The counting race is the race
-picked by hand (`countsByHand`), else the slot's newest. A slot holds one race until step 1b of
-the plan keeps every race, so for now its newest is its only one.
+picked by hand (`countsByHand`), else the slot's newest, the highest race id: a timed race's row
+is made when the timing first sends it, a typed-in race's when it is saved.
 
 ## The rules, and why
 
 - **A race keeps its result.** A correction belongs to the race it corrects, and goes with it if
   the race moves to another slot.
+- **A slot keeps every race that filled it.** A re-run joins the slot of the race it re-ran and,
+  as the newest, counts; the attempt stays beside it rather than becoming a leftover. A race is in
+  one slot at most, so putting it in another takes it out of the first.
+- **Count this holds.** A race picked by hand counts, on an older race or on the newest, until
+  another race in the slot is picked or it leaves the slot. A newer race joins without counting;
+  nothing else clears a pick, as the race director may be waiting for a race that then doesn't
+  come the way they thought. Putting a race in a slot by hand, from the race panel, picks it.
+- **Taking a race out** takes the race the slot counts, with its pick, and the newest race left
+  counts in its place.
+- **Which fills move the running order.** Next is the first empty slot after the marker, the
+  fill with the highest `seq`. A timed race moves the marker to itself, so after a race flown out
+  of turn the next race flown brings the order back. A pinned race (Run this next) is a detour:
+  it gets no `seq`, and the order goes on from where it was, so a missed R1 H3 flown when R3 H4
+  was due is followed by R3 H5, and race control's race after it says so. A typed-in race moves
+  the marker only when no slot after it in the running order holds a race: results typed in as a
+  dead timer's races fly keep the order going, and a missed race typed in late doesn't bring back
+  races skipped on purpose.
 - **The feed's record is never changed.** Nothing writes to a race's `results` or `laps` once the
   feed has finished it. Every hand change, from one lap to a whole result, is a `manual` version
   on the race, typed from a copy of what it shows. That keeps an audit trail, and the original
@@ -81,6 +99,7 @@ race views, so the rule for what a race shows is written once.
 | Commentary's result checks | per race |
 | Judged scoring | the race's penalties on what it shows |
 | Program's results panel | the race, whose result can be changed whether it counts or not |
+| The running order | which slots hold a race, and the highest `seq` |
 | The live race | the race itself |
 
 ## Where it is in the code
@@ -88,5 +107,7 @@ race views, so the rule for what a race shows is written once.
 The `slot_races` and `result_versions` tables and the `v_current_versions`, `v_official_results`,
 `v_results`, `v_laps`, `v_counting_races` and `v_slot_*` views (migration 79 in
 `server/db/db.js`); `server/services/raceStore/official.js`; the routes in
-`server/routes/raceResults.js`; `fillSlot`, `slotForFinishedRace` and `fillRaceSlot` in
-`server/services/raceStore/formats.js`.
+`server/routes/raceResults.js`; `fillSlot`, `pickCountingRace`, `takeOutOfSlot`,
+`slotForFinishedRace`, `movesMarker` and `fillRaceSlot` in `server/services/raceStore/formats.js`;
+Count this, and putting a race in its slot or taking it out by hand, in
+`server/services/formatService.js` (`countRace`, `assignSlot`, `unassignSlot`).

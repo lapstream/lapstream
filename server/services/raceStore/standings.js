@@ -531,11 +531,10 @@ module.exports = (ctx) => {
     const totalsByPilot = {};
     const lastLapsByPilot = {};
     // Every timed lap the pilot has flown this event, kept rather than reduced away, with
-    // the heat, session and lap number it was, and its splits; a lap of a slot the site filled
-    // alone has no heat, so it names the slot instead. Oldest race first, the site's alone
-    // ahead of every race we hold. The query above already loads these rows; the live-graphics
-    // pace estimator weighs recent heats more, leaves lap 1 out of a pilot's usual lap,
-    // measures each session's lap 1 and splits a lap into sectors.
+    // the heat, session and lap number it was, and its splits. Oldest race first, typed-in races
+    // ahead of every timed one, as when they flew isn't known. The query above already loads
+    // these rows; the live-graphics pace estimator weighs recent heats more, leaves lap 1 out of
+    // a pilot's usual lap, measures each session's lap 1 and splits a lap into sectors.
     const timedLapsByPilot = {};
 
     pilotsById.forEach((pilot, pilotId) => {

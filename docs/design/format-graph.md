@@ -177,8 +177,9 @@ Later, as they are needed: combined points across events, and team relays (below
   flew are exactly another race still to run in that session, which the operator ran out of
   turn. Skipped races only come back by a pin, so a match never rewinds the order. A race whose
   pilots fit neither still counts as the next one and is flagged; one with no race to fill is
-  flagged as not counting, and can be put in its slot by hand. A re-run takes over its race's
-  slot.
+  flagged as not counting, and can be put in its slot by hand. A re-run joins its race's slot
+  and counts in its place ([`slot-races.md`](slot-races.md)). A pinned race is a detour: the
+  order goes on from where it was.
 - **With no board named, a leaderboard shows what's racing now.** The event result was the
   plan, but during qualifying it is only placeholders ("A · 1st"), so existing scenes would
   have gone blank for the whole of qualifying.

@@ -8,7 +8,8 @@ const { NUMERIC_ID, ok, fail } = require("./shared");
 // version), build it from a template, edit its structure one change at a time, move its nodes,
 // play it forward with made-up results, save it as a template (/api/format-templates), and
 // the live controls on it: line-up edits, locking, keep or take a late change, stop a
-// session, pin the next race, put a race in its slot by hand, and clear the feed-gap warning.
+// session, pin the next race, put a race in its slot by hand or take it out, pick which of a
+// slot's races counts, and clear the feed-gap warning.
 // See docs/design/format-graph.md.
 module.exports = function createFormatRouter(deps) {
   const { raceStore, formatService, syncDatabaseState, feedOutage } = deps;
@@ -231,6 +232,13 @@ module.exports = function createFormatRouter(deps) {
     "/api/events/:eventId/format/slots/:slotKey",
     write((eventId, body, params) => {
       formatService.unassignSlot(eventId, params.slotKey);
+    })
+  );
+
+  router.put(
+    "/api/events/:eventId/format/slots/:slotKey/counting",
+    write((eventId, body, params) => {
+      formatService.countRace(eventId, params.slotKey, body.heatId);
     })
   );
 

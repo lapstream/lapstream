@@ -381,9 +381,11 @@ turn by mistake the next race flown brings the order back. The exception is a pi
 next): it is a detour, filling its slot and leaving the marker where it was, so a missed R1 H3
 flown again on R3 H4 is followed by R3 H5.
 
-Today a slot holds one race, and "replaced" is worked out from matching numbers. Moving a re-run on
-leaves its slot empty, as if never flown, and the race it replaced counts nowhere and is missing
-from the leftovers, as a race with its numbers still fills a slot.
+A slot held one race until step 1b of the plan, with "replaced" worked out from matching numbers,
+so moving a re-run on left its slot empty, as if never flown, and the race it replaced counted
+nowhere and was missing from the leftovers. The slot now keeps every race, the newest counting
+unless one is picked, and the marker rule above is built
+([`../design/slot-races.md`](../design/slot-races.md)).
 
 **Typed-in results belonged to the slot** until step 1a of the plan moved them onto races
 ([`../design/slot-races.md`](../design/slot-races.md)), and stayed there when a race moved
@@ -398,9 +400,9 @@ saved on the slot it is counted in. The migration moves a slot's typed-in result
 typed-in race in it, making it complete. A typed-in race in no slot holds no results, so it is
 deleted; one that does hold results becomes a leftover instead. Every `manual` race is handled
 alike: an earlier migration also marked `manual` the older races with no start time, a feed race
-announced and never flown among them, and none of them has a timing record either. A typed-in result today doesn't move the
-running order, and a pinned race moves the marker to itself, so the first empty slot after it
-comes next, a race skipped on purpose included.
+announced and never flown among them, and none of them has a timing record either. Until step 1b
+a typed-in result didn't move the running order, and a pinned race moved the marker to itself, so
+the first empty slot after it came next, a race skipped on purpose included.
 
 ### A format edit that would empty a slot
 

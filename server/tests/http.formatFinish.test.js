@@ -61,6 +61,19 @@ async function qualifyThenFinals({ eventId, pilots, finals }) {
 
 const viewOf = async (eventId) => (await request(server).get(`/api/events/${eventId}/format`)).body.data;
 const slotKeys = (eventId) => raceStore.listSlots(eventId).map((s) => s.slotKey);
+const slotState = (view, slotKey) => view.evaluation.runningOrder.slots.find((s) => s.id === slotKey).state;
+// The race the format engine counts in a slot.
+const countedIn = (eventId, slotKey) => raceStore.evaluateEventFormat(eventId).state.runs[slotKey].heatId;
+
+// A race typed in for `slotKey`, a lap each for `pilots`, filling its slot as a finished race does.
+function typeIn(sessionId, slotKey, pilots) {
+  const heat = raceStore.createHeat({ sessionId, source: "manual" });
+  raceStore.saveResultVersion(heat.id, {
+    source: "manual",
+    entries: pilots.map((p, i) => ({ pilotId: p.id, position: i + 1, laps: [{ lapNumber: 1, lapTime: 30 + i }] })),
+  });
+  raceStore.fillRaceSlot(raceStore.getHeat(heat.id), slotKey);
+}
 
 async function readNextHeat() {
   const res = await request(server).get("/api/feed");
@@ -103,14 +116,83 @@ test("pilots who fit no race still count as the next one, and it is flagged", as
   assert.match(flag.text, /^H1 in round 1: 1 pilot who wasn't in its line-up flew, and 1 in it didn't fly\.$/);
 });
 
-test("a re-run takes over the slot of the race it re-ran", async () => {
+test("a re-run joins the slot of the race it re-ran, and the newer counts", async () => {
   const { eventId, pilots } = await buildEvent("Finish Rerun Event", "RRN");
   const first = runRace(heatRace(1, 2, 1), pilots.slice(0, 3));
   const rerun = runRace(heatRace(1, 2, 1), pilots.slice(0, 3));
   assert.notStrictEqual(rerun.id, first.id);
-  assert.deepStrictEqual(raceStore.listSlots(eventId).map((s) => [s.slotKey, s.heatId]), [["qualifying:1:0", rerun.id]]);
+  assert.deepStrictEqual(raceStore.listSlots(eventId).map((s) => [s.slotKey, s.heatId]), [["qualifying:1:0", first.id], ["qualifying:1:0", rerun.id]]);
+  assert.strictEqual(countedIn(eventId, "qualifying:1:0"), rerun.id);
   const checks = (await viewOf(eventId)).evaluation.checks;
-  assert.ok(!checks.some((c) => c.code === "unassigned"), "the race the re-run replaced is not left over");
+  assert.ok(!checks.some((c) => c.code === "unassigned"), "the attempt stays in its slot, not left over");
+});
+
+test("Count this holds when a newer race joins the slot, on an older race and on the newest", async () => {
+  const { eventId, pilots } = await buildEvent("Finish Count Event", "CNT");
+  const flyH1 = () => runRace(heatRace(1, 2, 1), pilots.slice(0, 3));
+  const countThis = (heatId) => request(server).put(`/api/events/${eventId}/format/slots/qualifying:1:0/counting`).send({ heatId });
+  const first = flyH1();
+  flyH1();
+  let res = await countThis(first.id);
+  assert.strictEqual(res.status, 200, JSON.stringify(res.body));
+  flyH1();
+  assert.strictEqual(countedIn(eventId, "qualifying:1:0"), first.id, "a newer race doesn't take over a pick");
+
+  const newest = flyH1();
+  await countThis(newest.id);
+  flyH1();
+  assert.strictEqual(countedIn(eventId, "qualifying:1:0"), newest.id, "a pick on the newest race holds too");
+
+  const elsewhere = runRace(heatRace(2, 2, 1), pilots.slice(3));
+  res = await countThis(elsewhere.id);
+  assert.deepStrictEqual([res.status, res.body.error.code], [400, "NOT_IN_SLOT"]);
+});
+
+test("Take it out takes out the race the slot counts, and a race put back by hand counts", async () => {
+  const { eventId, pilots } = await buildEvent("Finish Take Out Event", "TKO");
+  const flyH1 = () => runRace(heatRace(1, 2, 1), pilots.slice(0, 3));
+  const first = flyH1();
+  const rerun = flyH1();
+  let res = await request(server).delete(`/api/events/${eventId}/format/slots/qualifying:1:0`);
+  assert.strictEqual(res.status, 200, JSON.stringify(res.body));
+  assert.deepStrictEqual(raceStore.listSlots(eventId).map((s) => s.heatId), [first.id]);
+  assert.strictEqual(countedIn(eventId, "qualifying:1:0"), first.id, "the race left counts");
+  assert.strictEqual(res.body.data.evaluation.checks.find((c) => c.code === "unassigned").heatId, rerun.id);
+
+  // Counting it as the slot by hand is a pick, so the next re-run doesn't take it over.
+  res = await request(server).put(`/api/events/${eventId}/format/slots/qualifying:1:0`).send({ heatId: rerun.id });
+  assert.strictEqual(res.status, 200, JSON.stringify(res.body));
+  flyH1();
+  assert.strictEqual(countedIn(eventId, "qualifying:1:0"), rerun.id);
+});
+
+test("a pinned race is a detour: the order goes on from where it was, as race control's race after it says", async () => {
+  const { eventId, pilots, qualifying } = await buildEvent("Finish Detour Event", "DTR");
+  // H1's pilots fly three rounds running, so R1 H2 and R2 H2 are skipped.
+  [1, 2, 3].forEach((round) => runRace(heatRace(1, 2, round), pilots.slice(0, 3)));
+  assert.strictEqual(raceStore.getNextHeat(qualifying).slot, "qualifying:3:1");
+
+  await request(server).put(`/api/events/${eventId}/format/next`).send({ slot: "qualifying:1:1" });
+  assert.strictEqual(raceStore.getRaceAfter(qualifying, "qualifying:1:1").slotKey, "qualifying:3:1");
+  runRace(heatRace(2, 2, 1), pilots.slice(3));
+  assert.ok(slotKeys(eventId).includes("qualifying:1:1"));
+  assert.strictEqual(raceStore.getNextHeat(qualifying).slot, "qualifying:3:1", "R2 H2 stays skipped");
+  assert.strictEqual(slotState(await viewOf(eventId), "qualifying:2:1"), "skipped");
+});
+
+test("a typed-in race moves the order on only when no race after it has run", async () => {
+  const { eventId, pilots, qualifying } = await buildEvent("Finish Typed Event", "TYP");
+  const [h1, h2] = [pilots.slice(0, 3), pilots.slice(3)];
+  runRace(heatRace(1, 2, 1), h1);
+  // The timer fails, and the next races are typed in as they fly; H1's pilots fly twice running.
+  typeIn(qualifying, "qualifying:2:0", h1);
+  typeIn(qualifying, "qualifying:3:0", h1);
+  assert.strictEqual(raceStore.getNextHeat(qualifying).slot, "qualifying:3:1");
+
+  // R1 H2 typed in late: races after it have run, so R2 H2, skipped on purpose, stays skipped.
+  typeIn(qualifying, "qualifying:1:1", h2);
+  assert.strictEqual(raceStore.getNextHeat(qualifying).slot, "qualifying:3:1");
+  assert.strictEqual(slotState(await viewOf(eventId), "qualifying:2:1"), "skipped");
 });
 
 test("a race in a session the format doesn't run is left alone", async () => {
