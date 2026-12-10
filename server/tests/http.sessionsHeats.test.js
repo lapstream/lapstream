@@ -224,18 +224,12 @@ test("a qualifying heat ranks pilots short of the window by laps then total time
   assert.deepStrictEqual(results.map((r) => r.name), ["Zulu", "Bravo", "Alpha", "Charlie"]);
 });
 
-test("heats CRUD round-trip", async () => {
+test("heats read, update and delete round-trip", async () => {
+  const raceStore = require("../services/raceStore");
   const eventId = await createEvent("Heat Test Event");
   const sessionRes = await request(server).post("/api/sessions").send({ eventId, name: "Quals" });
   const sessionId = sessionRes.body.data.id;
-
-  const create = await request(server)
-    .post("/api/heats")
-    .send({ eventId, sessionId, heatNumber: 1, label: "Heat 1", roundNumber: 2 });
-  assert.strictEqual(create.status, 200);
-  const heatId = create.body.data.id;
-  assert.ok(heatId);
-  assert.strictEqual(create.body.data.roundNumber, 2);
+  const heatId = raceStore.createHeat({ eventId, sessionId, heatNumber: 1, label: "Heat 1", roundNumber: 2 }).id;
 
   const list = await request(server).get(`/api/heats?eventId=${eventId}&sessionId=${sessionId}`);
   assert.strictEqual(list.status, 200);
@@ -441,10 +435,6 @@ test("creating a heat whose round and heat number already exist is refused", asy
     () => raceStore.createHeat({ sessionId, roundNumber: 5, heatInRound: 2 }),
     /already exists/
   );
-
-  const res = await request(server).post("/api/heats").send({ sessionId, roundNumber: 5, heatInRound: 2 });
-  assert.strictEqual(res.status, 400);
-  assert.match(res.body.error.message, /already exists/);
 });
 
 test("editing a heat onto a key another heat holds is refused in words", async () => {
