@@ -375,6 +375,11 @@ runs the race, and the page lists the races and places them.
   detection that doesn't as a ring, and now as a red line. Lanes stay in seat order, so nothing
   moves mid-race; each pilot's place is a badge. Every lane
   has the same signal scale, so the heights compare.
+- **A pilot's place on this page is their position on track** in every race: most laps, then
+  whoever crossed the line first, as the overlays' badge has it (`resolvedRace.js`,
+  `inRaceOrder`). It is not the result, which is the slot's ranking and, in a qualifying race,
+  can differ: the slot's "won by" says who ranked first. The table's column is headed **Track**,
+  and it and the badge say so on hover (`ON_TRACK_TITLE`, `lib/raceLanes.js`).
 - **A pilot moved to a spare** (above, "Swapping a receiver"): while racing, the receiver in
   their label is a drop-down of the spares still free ("Rx 3"; "Move to receiver 6", or "No
   spare receiver"), a narrow chip so the name keeps its room. Their lane draws each receiver's
@@ -423,7 +428,7 @@ runs the race, and the page lists the races and places them.
   crossing at 0:12.40 counting" or "End the move of KPV to receiver 3".
 - **The table** (`RaceTable.jsx`, `lib/raceTable.js`) is the other layout, picked
   above the race (Timeline | Table) and sharing the timeline's selection and side panel. It has
-  a row per pilot in seat order, as the lanes are, with their place, laps, time and best lap,
+  a row per pilot in seat order, as the lanes are, with their place (Track), laps, time and best lap,
   then a column per crossing, the holeshot's (HS) first; no Gap column, as a gap means nothing in
   a lap_only race. A race to a number of laps has a
   column for each lap; any other race has one empty column past the longest row, for a missed
@@ -499,8 +504,10 @@ under any timing source; `lib/raceStrip.js` holds its rules, `raceControl/RaceSt
   in the strip, as in tabs, since the timeline and the table take the arrow keys for the race. The
   strip stays mounted as the race under it changes (`PageGrid`), so it keeps its scroll and focus.
 - **Under the strip**, one of four views: race control's race, live or past, in the timeline and
-  table; the race on a feed while it runs, each pilot's place, laps, last and best lap from the
-  live feed (`LiveFeedRace`), as that system sends laps, not signal; any other race, a feed's
+  table; the race on a feed while it runs, each pilot by position on track
+  (`derived.positionByPilot`'s `trackPosition`, not the place the feed sends, which may be that
+  system's ranking), with laps, last and best lap from the live feed (`LiveFeedRace`), as that
+  system sends laps, not signal; any other race, a feed's
   recorded or a typed-in one, as its results, with editing them and their history
   (`HeatResultsPanel`, from `GET /api/heats/:id/results`, whose `heat.ranOnRaceControl` picks the
   timeline instead); and a slot still to run, what it waits on and its line-up.

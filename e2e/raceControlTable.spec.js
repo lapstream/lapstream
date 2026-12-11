@@ -29,7 +29,7 @@ for (const size of [LAPTOP, WIDE]) {
     const errors = trackConsoleErrors(page);
     const { race } = await openTable(page, { size });
     const region = page.getByRole("region", { name: "The race table" });
-    await expect(region.locator("thead th")).toHaveText(["#", "Pilot", "Laps", "Time", "Best", "HS", "L1", "L2", "L3"]);
+    await expect(region.locator("thead th")).toHaveText(["Track", "Pilot", "Laps", "Time", "Best", "HS", "L1", "L2", "L3"]);
     const [holeshot, first] = passesOf(race, 1);
     await expect(cell(page, 1, 1)).toHaveText(((first - holeshot) / 1000).toFixed(2));
     await expect(cell(page, 1, 0)).toHaveText((holeshot / 1000).toFixed(2));

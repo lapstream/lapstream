@@ -92,8 +92,10 @@ async function openUnderFeed(page, view, onWrite = () => view) {
   frame.normalized.source = { id: "race-frame-url", type: "race-frame-url" };
   frame.normalized.session = { ...frame.normalized.session, name: "FPV", information: "Heat 2/2", slotKey: "q:1:1", heatDbId: 30 };
   frame.normalized.pilots = [{ id: "3", name: "Cal" }, { id: "4", name: "Dee" }];
-  frame.normalized.totalsByPilot = { 3: { laps: 1, position: 2, bestLapMs: 32100 }, 4: { laps: 2, position: 1, bestLapMs: 30800 } };
-  frame.normalized.lastLapsByPilot = { 3: { lapTimeMs: 32100 }, 4: { lapTimeMs: 31200 } };
+  // The feed places Dee first, as its own ranking can; on track Cal is ahead, a lap up.
+  frame.normalized.totalsByPilot = { 3: { laps: 2, position: 2, bestLapMs: 32100 }, 4: { laps: 1, position: 1, bestLapMs: 30800 } };
+  frame.normalized.derived = { ...frame.normalized.derived, positionByPilot: { 3: { trackPosition: 1 }, 4: { trackPosition: 2 } } };
+  frame.normalized.lastLapsByPilot = { 3: { lapTimeMs: 32100 }, 4: { lapTimeMs: 30800 } };
   await page.routeWebSocket(/^ws:\/\//, (ws) => ws.send(JSON.stringify(frame)));
   const writes = [];
   let current = view;
@@ -135,7 +137,7 @@ test("it opens on the race on the feed, live, and the strip goes to a race that 
   await openUnderFeed(page, viewOf());
   await expect(lit(page)).toHaveAttribute("data-slot", "q:1:1", { timeout: 15_000 });
   await expect(theRace(page)).toContainText("Heat 2/2");
-  await expect(theRace(page).getByRole("row").nth(1)).toContainText("Dee");
+  await expect(theRace(page).getByRole("row").nth(1), "by position on track, not the feed's place").toContainText("Cal");
   await expect(side(page)).toContainText("Being run now: the race joins this slot as it finishes.");
   await expect(side(page).getByRole("button", { name: "Enter results by hand" }), "nothing to type in for a race being run").toHaveCount(0);
   await shoot(page, "race-control/strip-feed-live");

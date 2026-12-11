@@ -2,6 +2,7 @@ import HeatResultsPanel from "../HeatResultsPanel";
 import { Pilots } from "../format/RacePanel";
 import { slotLook } from "../format/SlotChip";
 import { FEED_STATES, feedSourceName } from "@/lib/raceBar";
+import { ON_TRACK_TITLE } from "@/lib/raceLanes";
 import { seconds } from "../format/words";
 
 // The races the Race control page shows that race control's own timeline and table don't: the
@@ -27,12 +28,15 @@ function RaceTitle({ eyebrow, name, tag }) {
 }
 
 // The race on a feed from another timing system as it runs, from the live feed the race bar reads
-// (`normalized`): each pilot by the place the feed gives them, with their laps, last lap and best.
-// That system sends laps, not signal, so there are no lanes; its record opens here once it ends.
+// (`normalized`): each pilot by position on track, as the overlays' badge has it and race control's
+// own lanes do, not the place the feed sends, which may be that system's ranking; with their laps,
+// last lap and best. That system sends laps, not signal, so there are no lanes; its record opens
+// here once it ends.
 export function LiveFeedRace({ normalized }) {
   const totals = normalized.totalsByPilot || {};
   const last = normalized.lastLapsByPilot || {};
-  const place = (pilot) => totals[pilot.id]?.position ?? Infinity;
+  const onTrack = normalized.derived?.positionByPilot || {};
+  const place = (pilot) => onTrack[pilot.id]?.trackPosition ?? Infinity;
   const pilots = [...(normalized.pilots || [])].sort((a, b) => place(a) - place(b));
   const state = FEED_STATES[normalized.raceFlags?.state] || FEED_STATES.idle;
   return (
@@ -41,7 +45,9 @@ export function LiveFeedRace({ normalized }) {
       <table className="w-full max-w-2xl text-[13px] tabular-nums">
         <thead>
           <tr className="text-left text-faint-foreground">
-            <th className="py-1 pr-2 font-normal">#</th>
+            <th className="py-1 pr-2 font-normal" title={ON_TRACK_TITLE}>
+              Track
+            </th>
             <th className="py-1 pr-2 font-normal">Pilot</th>
             <th className="py-1 pr-2 text-right font-normal">Laps</th>
             <th className="py-1 pr-2 text-right font-normal">Last</th>
@@ -51,7 +57,7 @@ export function LiveFeedRace({ normalized }) {
         <tbody>
           {pilots.map((pilot) => (
             <tr key={pilot.id}>
-              <td className="py-1 pr-2 font-mono">{totals[pilot.id]?.position ?? "–"}</td>
+              <td className="py-1 pr-2 font-mono">{onTrack[pilot.id]?.trackPosition ?? "–"}</td>
               <td className="py-1 pr-2">{pilot.display?.name || pilot.nickname || pilot.name}</td>
               <td className="py-1 pr-2 text-right font-mono">{totals[pilot.id]?.laps ?? 0}</td>
               <td className="py-1 pr-2 text-right font-mono">{seconds(last[pilot.id]?.lapTimeMs)}</td>

@@ -1,5 +1,5 @@
 import { cn } from "@/lib/utils";
-import { laneStatus } from "@/lib/raceLanes";
+import { laneStatus, ON_TRACK_TITLE } from "@/lib/raceLanes";
 import { Button } from "../ui/button";
 import ChannelChip from "../ChannelChip";
 
@@ -99,7 +99,9 @@ export default function LaneLabel({ lane, page, editable, movable, onMove, pendi
         <ChannelChip frequencyMhz={seat.frequencyMhz} />
         <ReceiverControl lane={lane} movable={movable} spares={page.race.spares} onMove={onMove} />
         {lane.result?.position && page.toneAtMs !== null && (
-          <span className="rounded bg-primary px-1 py-0.5 font-mono text-[13px] leading-none font-bold text-primary-foreground">P{lane.result.position}</span>
+          <span title={ON_TRACK_TITLE} className="rounded bg-primary px-1 py-0.5 font-mono text-[13px] leading-none font-bold text-primary-foreground">
+            P{lane.result.position}
+          </span>
         )}
         <span className="truncate font-cond text-[17px] leading-tight font-semibold">{seat.callsign || seat.name || `Pilot ${seat.pilotId}`}</span>
       </div>

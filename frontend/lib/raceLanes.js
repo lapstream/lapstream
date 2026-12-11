@@ -6,6 +6,10 @@ import { formatRaceTime, formatSpan } from "./raceTimeline";
 // that don't, with why; and the pilot's place and progress. Which crossings count is race
 // control's answer (scoreRace.js); nothing here decides it.
 
+// What a lane's place is, for its heading and badge: position on track, as the overlays' badge has
+// it, not the race's result, which is its slot's ranking and can differ (a qualifying race's).
+export const ON_TRACK_TITLE = "Position on track: most laps, then whoever crossed the line first. The result is the slot's ranking.";
+
 // Why a crossing doesn't count, by its status, as the side panel says it.
 const REASONS = {
   "before-start": "it came before the start tone",

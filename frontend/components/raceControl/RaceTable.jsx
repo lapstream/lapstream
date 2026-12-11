@@ -3,7 +3,7 @@ import { cn } from "@/lib/utils";
 import { typesText } from "@/lib/raceBar";
 import { flaggedLaps } from "@/lib/raceChecks";
 import { editUntilMs } from "@/lib/raceEdits";
-import { bestText, focusOf, resultTime, rulesText } from "@/lib/raceLanes";
+import { bestText, focusOf, ON_TRACK_TITLE, resultTime, rulesText } from "@/lib/raceLanes";
 import { cellOf, columnCount, columnName, cursorOf, detectionColumn, parseTyped, stepCell, typedTime, typingProblem } from "@/lib/raceTable";
 import { formatRaceTime } from "@/lib/raceTimeline";
 import { Button } from "../ui/button";
@@ -15,7 +15,7 @@ const CELLS = [
   ["race", "Race times"],
 ];
 // The sticky columns' widths: a cell scrolled to stops clear of them.
-const PLACE_PX = 44;
+const PLACE_PX = 56;
 const PILOT_PX = 180;
 // The sticky cells need a ground of their own, as the lap cells scroll under them: the lane
 // labels' shade on the timeline, made solid.
@@ -353,7 +353,9 @@ export default function RaceTable({ page, lanes, selected, onSelect, cell, onCel
           <table className="border-separate border-spacing-0 text-[13px] tabular-nums">
             <thead>
               <tr>
-                <th className={cn(HEAD, STICKY, "left-0")}>#</th>
+                <th className={cn(HEAD, STICKY, "left-0")} title={ON_TRACK_TITLE}>
+                  Track
+                </th>
                 <th className={cn(HEAD, STICKY, "text-left")} style={{ left: PLACE_PX }}>
                   Pilot
                 </th>

@@ -24,11 +24,17 @@ that repeats ends with a circling-arrows item, standing for the runs or rounds s
 What shows under the strip depends on the race:
 
 - **A race race control runs or ran:** its timeline, one lane per pilot, or the table of its laps.
-- **Another timing system's race while it runs:** each pilot's place, laps, last lap and best lap, as
-  that system sends them. Once it finishes, its results show instead.
+- **Another timing system's race while it runs:** each pilot's position on track, laps, last lap and
+  best lap. Once it finishes, its results show instead.
 - **Any other race that has run,** from another timing system or typed in: its results, lap by lap.
   **Edit results** corrects them, and the history under them brings back any earlier version.
 - **A race still to run:** what it waits on, and who flies it.
+
+A pilot's place on this page, the **Track** column and the badge on a lane, is their **position on
+track**: most laps, then whoever crossed the line first, as the overlays' badge shows it. It isn't the
+result. In a race to a number of laps the two agree at the flag; in qualifying they can differ, as a
+pilot flying more laps leads on track without having the best laps. The result is the slot's ranking:
+its **won by** names who ranked first.
 
 ## A race's slot {#slot}
 
