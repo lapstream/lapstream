@@ -51,7 +51,7 @@
   - Resolved from the live frequency on every tick, so reseating a pilot onto a different
     channel between heats changes their colour with no stored state to go stale, and
     assigning them to a team later takes over automatically.
-- `session`: `{ id, dbId?, heatDbId?: number|null, slotKey?: string|null, programName?: string|null, raceType?: individual|team, rankingMode?: consecutive|fastest_laps|race_result, startType?: lap_only|heads_up, scoringLaps?: number, raceDistance?: number|null, distanceOpen?: bool, judging?: off|advisory|judged, lapCount?: number|null, type: practice|qual|race|final, startTime?, inProgress: bool, finished: bool, timingMode?: live|sim, round?: number, heat?: number, heatId?: string, scoringProblems: [{ code, level, text, node }] }`
+- `session`: `{ id, dbId?, heatDbId?: number|null, slotKey?: string|null, sessionName?: string|null, raceType?: individual|team, rankingMode?: consecutive|fastest_laps|race_result, startType?: lap_only|heads_up, scoringLaps?: number, raceDistance?: number|null, distanceOpen?: bool, judging?: off|advisory|judged, lapCount?: number|null, type: practice|qual|race|final, startTime?, inProgress: bool, finished: bool, timingMode?: live|sim, round?: number, heat?: number, heatId?: string, scoringProblems: [{ code, level, text, node }] }`
   - `rankingMode` is the race format: `consecutive` (qualifying — a timed window, each
     pilot's clock starts at their own first crossing, ranked on the best N laps flown back
     to back), `fastest_laps` (qualifying the same way, ranked on the average of the N
@@ -547,16 +547,16 @@
   `race.className`, the class label (`"FPV"`); `information` is its `race.label`, the heat
   identity the overlays actually want (`"Bracket (Winners) 1-1"`, `"Semi-Final A"`). The
   title block's third line
-  is `<programName> - Round n - <heat> - <n> Laps`, with any missing part dropped
+  is `<sessionName> - Round n - <heat> - <n> Laps`, with any missing part dropped
   rather than leaving a stray separator. Every overlay names the round and heat through the
   same helpers (`roundLabel`, `heatLabel`, `heatIdentity` in `frontend/lib/overlayUtils.js`):
   the heat is `information`, else `Heat <session.heat>`, and never `session.name`.
-- `session.programName`: the **program's** name for this block of racing — `"Qualifying"`,
-  `"Finals"` — read from the active `sessions` row and built by `programState()` in
-  `server/index.js`. A different field from `session.name` on purpose: that one is the
-  feed's race/class, this one is the operator's, typed on the Program screen. Together they
-  make the title block's detail line read `"Qualifying - Round 6 - Heat 6/6"`.
-  Pushed on a program or event change, never per tick — it is stable for hours, so a DB
+- `session.sessionName`: the **session's** name for this block of racing — `"Qualifying"`,
+  `"Finals"` — read from the active `sessions` row and built by `sessionState()` in
+  `server/services/databaseState.js`. A different field from `session.name` on purpose: that
+  one is the feed's race/class, this one is the operator's, set on the Format page. Together
+  they make the title block's detail line read `"Qualifying - Round 6 - Heat 6/6"`.
+  Pushed on a session or event change, never per tick — it is stable for hours, so a DB
   read on every frame would be paying a per-second cost for nothing. `session` is
   merged key-by-key by the store, so the field survives the figures' per-frame `session`
   patch (which never mentions it). Every path that can change or rename the active session
@@ -1311,7 +1311,7 @@ here, so a rule kept here holds for all of them.
   are scored comes from the event's format.
 - `session.round` / `session.heat` in the normalized payload still come straight from the
   timing feed (`Race.RoundOrderNumber` / `Race.OrderNumber`) for the overlay title block;
-  they are not read from the DB. `session.programName` is the opposite — the DB's active
+  they are not read from the DB. `session.sessionName` is the opposite — the DB's active
   session name, pushed on change. The `round-heat` widget shows the feed's pair; the title
   block's detail line shows both together.
 - `session.heatId` can carry the canonical heat identity.

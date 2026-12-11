@@ -96,18 +96,18 @@ function createDatabaseState({ raceStore, judgingQueueState }) {
     };
   }
 
-  // The active PROGRAM session's name, `session.programName`, and the next heat it runs, as
-  // a store patch.
+  // The active session's name, `session.sessionName`, and the next heat it runs, as a store
+  // patch.
   //
   // This is the operator's own name for the block of racing -- "Qualifying", "Finals" --
-  // typed on the Program screen and held in the `sessions` table. It is deliberately a
+  // set on the Format page and held in the `sessions` table. It is deliberately a
   // different field from `session.name`, which is the timing feed's `Race.Name` (the
   // race/class label, "FPV" or "Pro"). Both are names, but they answer different questions,
   // so neither can stand in for the other: the title block's detail line reads
   // "Qualifying - Round 6 - Heat 6/6", where only the first part comes from here.
   //
-  // Pushed on a program or event change rather than resolved per tick, because it changes
-  // when an operator edits the program and at no other time -- a database read on every
+  // Pushed on a session or event change rather than resolved per tick, because it changes
+  // when an operator edits the sessions and at no other time -- a database read on every
   // frame would be paying a per-second cost for a value that is stable for hours.
   // `session` is merged key-by-key by the store (it is not a SNAPSHOT_PATH), so the field
   // survives the figures' per-frame `session` patch, which never mentions it.
@@ -115,13 +115,13 @@ function createDatabaseState({ raceStore, judgingQueueState }) {
   // Publish it from every path that can change which session is active, or rename one:
   // event activation, and the session create/update/activate/delete routes. Miss one and
   // the overlays keep showing the previous name until the server restarts.
-  function programState() {
+  function sessionState() {
     const eventId = raceStore.resolveEventId();
     const session = eventId ? raceStore.getActiveSession(eventId) : null;
     return {
-      session: { programName: session?.name || null },
+      session: { sessionName: session?.name || null },
       // Which session is active decides whose running order the next-heat graphic reads, so
-      // this changes with the program even though no race has run.
+      // this changes with the sessions even though no race has run.
       derived: { nextHeat: activeNextHeat() },
     };
   }
@@ -140,13 +140,13 @@ function createDatabaseState({ raceStore, judgingQueueState }) {
   }
 
   // Everything the feed takes from the database for the active event, as store patches: the
-  // event, its judging queue, the program, the standings and the latest commentary.
+  // event, its judging queue, the active session, the standings and the latest commentary.
   function databaseState() {
     const activeId = raceStore.resolveEventId();
     return [
       eventState(activeId ? raceStore.getEvent(activeId) : null),
       judgingQueueState(activeId),
-      programState(),
+      sessionState(),
       standingsState(),
       { derived: { commentary: recentLines(raceStore, activeId) } },
     ];

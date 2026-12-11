@@ -69,7 +69,7 @@ test("an event switch reaches the feed as one change", async () => {
 
   const switched = seen.filter((state) => state.event.name === "Switch Target");
   assert.ok(switched.length > 0, "the switch was published");
-  switched.forEach((state) => assert.strictEqual(state.session.programName, "Target Qualifying"));
+  switched.forEach((state) => assert.strictEqual(state.session.sessionName, "Target Qualifying"));
 });
 
 test("PUT /api/events without a valid id returns 400", async () => {

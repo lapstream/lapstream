@@ -228,7 +228,7 @@ export default function FormChartWidget({
   const medianPct = Number.isFinite(spread?.medianPct) ? yAt(spread.medianPct) : null;
 
   const detail = [
-    normalized?.session?.programName,
+    normalized?.session?.sessionName,
     boardLabel(board),
   ]
     .filter(Boolean)

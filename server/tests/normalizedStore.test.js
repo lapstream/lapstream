@@ -25,7 +25,7 @@ test("subscriber receives merged state updates", () => {
   // Whole-shape comparison on purpose: the patch supplies only id/type/round/heat, so
   // every other key here is a default the merge must have preserved. Add new session
   // defaults to this object when defaultState gains them.
-  assert.deepStrictEqual(lastState.session, { id: "sess-1", dbId: null, heatDbId: null, programName: null, raceType: "individual", rankingMode: "consecutive", startType: "lap_only", scoringLaps: 3, raceDistance: null, distanceOpen: true, judging: "off", trackLaps: 3, trackAxis: "race", type: "qual", round: 1, heat: 2, inProgress: false, finished: false, lapCount: null, scoringProblems: [] });
+  assert.deepStrictEqual(lastState.session, { id: "sess-1", dbId: null, heatDbId: null, sessionName: null, raceType: "individual", rankingMode: "consecutive", startType: "lap_only", scoringLaps: 3, raceDistance: null, distanceOpen: true, judging: "off", trackLaps: 3, trackAxis: "race", type: "qual", round: 1, heat: 2, inProgress: false, finished: false, lapCount: null, scoringProblems: [] });
   assert.strictEqual(lastState.status.state, "connected");
 });
 
@@ -172,12 +172,12 @@ test("several patches merge in turn and tell listeners once", () => {
 
   store.setState(
     { event: { name: "Club round" }, derived: { judgingQueueAll: [{ id: "j1" }] } },
-    { session: { programName: "Qualifying" }, derived: { nextHeat: { slot: "g:1:0" } } }
+    { session: { sessionName: "Qualifying" }, derived: { nextHeat: { slot: "g:1:0" } } }
   );
 
   assert.strictEqual(seen.length, 1);
   assert.strictEqual(seen[0].event.name, "Club round");
-  assert.strictEqual(seen[0].session.programName, "Qualifying");
+  assert.strictEqual(seen[0].session.sessionName, "Qualifying");
   assert.deepStrictEqual(seen[0].derived.judgingQueueAll, [{ id: "j1" }]);
   assert.deepStrictEqual(seen[0].derived.nextHeat, { slot: "g:1:0" });
 });

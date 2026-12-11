@@ -214,7 +214,7 @@ export default function GapGraphWidget({ pilotName = DEFAULT_PILOT_NAME_MODE, cl
   if (normalized && !history) notice = "Heads-up races only";
   else if (history && !lines.length) notice = "Waiting for the first lap";
 
-  const detail = [session?.programName, heatLabel(session)].filter(Boolean).join(" · ");
+  const detail = [session?.sessionName, heatLabel(session)].filter(Boolean).join(" · ");
   const foot = [
     `Seconds behind whoever reached each ${pointsPerLap > 1 ? "timing point" : "lap line"} first`,
     pinned ? `▲ more than ${seconds(axis.top)} behind` : null,

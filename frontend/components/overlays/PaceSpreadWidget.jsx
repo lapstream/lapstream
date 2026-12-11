@@ -126,7 +126,7 @@ export default function PaceSpreadWidget({
   // worded as the tower and leaderboard head their metric columns. Deliberately not "at the
   // end of" a heat, as the leaderboard says -- this graph merges the race in progress.
   const boardDetail = [
-    normalized?.session?.programName,
+    normalized?.session?.sessionName,
     boardLabel(shown),
   ]
     .filter(Boolean)

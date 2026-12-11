@@ -10,7 +10,7 @@ const { openOnFrame } = require("./fixtures/openOverlay");
 
 async function openWithSession(page, route, session, readySelector) {
   const frame = buildFeedFrame();
-  frame.normalized.session = { ...frame.normalized.session, programName: "Qualifying", ...session };
+  frame.normalized.session = { ...frame.normalized.session, sessionName: "Qualifying", ...session };
   await openOnFrame(page, route, frame, readySelector, 600);
 }
 

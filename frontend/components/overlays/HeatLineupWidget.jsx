@@ -40,7 +40,7 @@ export default function HeatLineupWidget({
   }, [normalized, ordering, frequencyOrder]);
 
   const detail = [
-    session?.programName || null,
+    session?.sessionName || null,
     roundLabel(session?.round),
     Number.isFinite(session?.lapCount) ? `${session.lapCount} Laps` : null,
   ]

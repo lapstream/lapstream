@@ -17,9 +17,9 @@ import { useRace } from "./RaceDataProvider";
 // absent for a race that is not lap-limited. An empty line renders nothing rather than
 // leaving a gap or a stray separator.
 //
-// The detail line opens with the PROGRAM's session name -- "Qualifying", "Finals" -- so it
-// reads "Qualifying - Round 6 - Heat 6/6". That name is the operator's, typed on the
-// Program screen, and arrives as `session.programName`; it is emphatically not
+// The detail line opens with the session's name -- "Qualifying", "Finals" -- so it reads
+// "Qualifying - Round 6 - Heat 6/6". That name is the operator's, set on the Format page, and
+// arrives as `session.sessionName`; it is emphatically not
 // `session.name`, which is the feed's `Race.Name` (the race/class, "Pro" or "FPV").
 //
 // Split out of the session ribbon, which used to carry this AND the flag state in one
@@ -32,11 +32,11 @@ function joinParts(parts, separator) {
   return parts.filter((part) => part !== null && part !== undefined && part !== "").join(separator);
 }
 
-// The third line: programme, round, heat and lap count, each dropped when unknown.
+// The third line: session, round, heat and lap count, each dropped when unknown.
 function sessionDetail(session) {
   return joinParts(
     [
-      session?.programName || null,
+      session?.sessionName || null,
       roundLabel(session?.round),
       heatLabel(session),
       Number.isFinite(session?.lapCount) ? `${session.lapCount} Laps` : null,

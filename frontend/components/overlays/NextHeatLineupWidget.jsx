@@ -101,7 +101,7 @@ export default function NextHeatLineupWidget({
   if (normalized && !nextHeat) return null;
 
   const detail = [
-    session?.programName || null,
+    session?.sessionName || null,
     roundLabel(nextHeat?.roundNumber),
   ]
     .filter(Boolean)
