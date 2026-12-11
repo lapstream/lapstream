@@ -152,12 +152,6 @@ Follow-ups to the pre-alpha release on GitHub.
   "Choosing the overlays' look" should show one per theme.
 
 ## Data model & ingest
-- **P3** — **A slot's races, re-runs and fitting a feed's races to slots** (decided,
-  [`docs/ideas/program-into-format.md`](docs/ideas/program-into-format.md), steps 1 to 3): a slot
-  keeping every race with one counting, typed-in results moved from the slot onto races (built:
-  [`docs/design/slot-races.md`](docs/design/slot-races.md)), re-runs
-  recognised with a check on every re-run, then one rule fitting another timing
-  system's races to slots, pilots first.
 - **P2** — **Next** — **Running our own timing** (the current focus;
   [`docs/ideas/timing-system.md`](docs/ideas/timing-system.md)). The app as the timing system at
   club events, and race frames from another system for events others run. Step 1, the race frame, is built and
@@ -381,9 +375,8 @@ worth planning. See [`docs/dev-notes.md`](docs/dev-notes.md), "Code health".
   - **Then reading its races** (delegated timing), when an event run on RotorHazard needs it.
     The adapter is still a deliberate stub (a reminder to stay source-agnostic); for delegated
     timing it is one more frame producer, mapped in that doc ("What it means for the app's
-    structure"). Its races fill slots only once a feed's races are fitted to slots ("Fitting a
-    feed's races to slots", above). Listing its deleted laps as not counting would first need
-    the figures to read a lap's `counts`, which nothing does yet.
+    structure"). Listing its deleted laps as not counting would first need the figures to read a
+    lap's `counts`, which nothing does yet.
 - **P2** — **FPVGate**, a home-built timer whose developer approached the project. For direct
   timing it needs only a driver for the interface it already serves; questions for its developer
   are in [`docs/ideas/timing-system.md`](docs/ideas/timing-system.md), "FPVGate". Waits for its

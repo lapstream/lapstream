@@ -2059,7 +2059,8 @@ paths:
       description: >-
         For a check whose cause can rightly stand: those that carry a `subject`. It stays
         dismissed while its subject is as it was, for a slot's checks its races and which one
-        counts, and comes back when that changes.
+        counts, and comes back when that changes; races-skipped stays dismissed until it skips a
+        race it didn't skip then.
       parameters:
         - $ref: "#/components/parameters/FormatEventId"
       requestBody:
@@ -3436,8 +3437,9 @@ components:
                     type: string
                     description: >-
                       What a check that can be dismissed is about, the slot for newer-race,
-                      typed-and-timed-differ, rerun and numbered-like; absent on a check that
-                      can't be.
+                      typed-and-timed-differ, rerun, numbered-like, other-session and
+                      races-skipped (the race that moved the running order past the races it
+                      lists); absent on a check that can't be.
                   heatId: { type: integer, description: "The race it is about, for unassigned and numbered-like." }
                   countAs:
                     type: object
@@ -3448,6 +3450,10 @@ components:
                       slot: { type: string }
                       name: { type: string, description: "The slot's name." }
                       heatId: { type: integer }
+                  skipped:
+                    type: array
+                    items: { type: string }
+                    description: For races-skipped, the slots skipped, in running order.
         sessions:
           type: array
           description: The session behind each session frame.

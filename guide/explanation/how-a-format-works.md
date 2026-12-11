@@ -106,15 +106,20 @@ its races runs only once. It isn't a [round](../reference/glossary#round) in the
 The format says what is meant to run, and Program records what did. When a race runs in the timing
 system, the app has to work out which race of the format it was:
 
-1. The race counts towards whichever session is [active](../reference/glossary#active).
-2. The app counts it as the next race in that session's running order. There is one exception: if the
-   pilots are exactly those of another race still to run, it counts as that race instead. So a race you
-   ran out of turn still lands in the right place.
-3. If it landed in the wrong place, or never arrived, you can correct it under [Races that
+1. The race is recorded under whichever session is [active](../reference/glossary#active).
+2. The app counts it as the race still to run, in any session, whose pilots are exactly those who flew.
+   So a race you ran out of turn, or before switching session, still lands in the right place, and a
+   check tells you. When several races have those pilots, as qualifying's heats do every round, the
+   timing system's round number picks.
+3. If the pilots match no race, it counts as the next race in the running order, and a check says the
+   pilots differ.
+4. If it landed in the wrong place, or never arrived, you can correct it under [Races that
    ran](../reference/format#races-that-ran).
 
-A session that the format doesn't run, such as practice, ranks nothing. Its races still appear on
-Program.
+Races run on the app's own race control skip all this: race control knows which race it is running.
+
+A session that the format doesn't run, such as practice, ranks nothing, even when its races have the
+qualifying heats' pilots. Its races still appear on Program.
 
 ## Why changing a rule is safe {#why-changing-a-rule-is-safe}
 

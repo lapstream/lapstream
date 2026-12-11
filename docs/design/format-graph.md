@@ -134,8 +134,8 @@ Later, as they are needed: combined points across events, and team relays (below
   order, the running order itself, and node states. Overlays and admin pages only display them.
 - **Live format.** A finished race is scored by its slot's group. The race in progress has no
   slot yet, so it takes its distance and scoring window from the group of the slot its checkered
-  will fill, placed as the checkered places it (`slotForFeedRace`), so a race run out of turn or
-  flown again is scored as itself; race control's race, and the mock's, from the slot it carries;
+  will fill, placed as the checkered places it (`slotForFeedRace`), so a race run out of turn,
+  flown again or flown before its session was made active is scored as itself; race control's race, and the mock's, from the slot it carries;
   before any pilots are on the feed, from the race the running order says is next in its session.
   The live board joins it to the same group. That is read on every feed tick, so it is remembered
   until the race on the feed or the order changes. `resolveSessionFormat()` stays the
@@ -174,14 +174,15 @@ Later, as they are needed: combined points across events, and team relays (below
   is on the tokens, built from the shared pieces in `frontend/components/ui/`.
 - **The tool does not manage the schedule.** There are no times, breaks or day plan. The running
   order, and the warning when a pilot flies twice in a row, stay.
-- **Which race a finished race was.** The next race in the running order, unless the pilots who
-  flew are exactly another race still to run in that session, which the operator ran out of
-  turn. Skipped races only come back by a pin, so a match never rewinds the order. A race whose
-  pilots fit neither still counts as the next one and is flagged; one with no race to fill is
-  flagged as not counting, and can be put in its slot by hand. A re-run joins its race's slot
-  and counts in its place ([`slot-races.md`](slot-races.md), "A race from another timing
-  system", which comes first). A pinned race is a detour: the
-  order goes on from where it was.
+- **Which race a finished race was.** The race still to run, in any session, whose line-up is
+  exactly the pilots who flew, told apart by the race's round where several are; so a race run
+  out of turn, or in a session that wasn't made active, lands where it belongs, with a check
+  when the order skipped races or the session differs. Skipped races only come back by a pin, so
+  a match never rewinds the order. A race whose pilots fit none counts as the next one when that
+  is in its session, and is flagged; one with no race to fill is flagged as not counting, and
+  can be put in its slot by hand. A re-run joins its race's slot and counts in its place
+  ([`slot-races.md`](slot-races.md), "A race from another timing system", which has the rule in
+  full). A pinned race is a detour: the order goes on from where it was.
 - **With no board named, a leaderboard shows what's racing now.** The event result was the
   plan, but during qualifying it is only placeholders ("A · 1st"), so existing scenes would
   have gone blank for the whole of qualifying.

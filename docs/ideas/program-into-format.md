@@ -256,7 +256,8 @@ place of the round.
 
 ## Fitting a feed's races to slots
 
-Decided, not built. Race control carries its slot from the start
+Built ([`../design/slot-races.md`](../design/slot-races.md), "A race from another timing system").
+Race control carries its slot from the start
 ([`../design/timing-paths.md`](../design/timing-paths.md)), so this is for races from another
 timing system. Line-ups at an event are copied from that system's, so the pilots in a race should
 match one of ours exactly, which makes them the strongest evidence.
@@ -417,6 +418,9 @@ Today a slot filled by a typed-in result alone doesn't count as raced, so its gr
 orphaning the result where nothing shows it.
 
 ### A race in the wrong slot
+
+The prevention and its check are built ([`../design/slot-races.md`](../design/slot-races.md));
+the correction, Move… with the races after it, is step 4.
 
 **How it happens.** Say the app is started late, and the first race it sees is Round 2 Race 1. The
 running order expects Round 1 Race 1. In qualifying the line-ups are the same every round, so the

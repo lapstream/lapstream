@@ -39,10 +39,10 @@ function fullSlotName(group, lineupName, round, open) {
 }
 
 // The planned slots of one session frame, in running order. An open session runs its heats
-// round after round; a fixed one runs each group its set number of times, interleaved
-// (D1 C1 B1 A1 D2...) or one group at a time. A final run until someone has won has the rounds
-// so far, plus one more until `ev` says it is decided.
-function sessionSlots(graph, frame, state, ev = null) {
+// round after round, at least to round `reach` unless stopped; a fixed one runs each group its
+// set number of times, interleaved (D1 C1 B1 A1 D2...) or one group at a time. A final run until
+// someone has won has the rounds so far, plus one more until `ev` says it is decided.
+function sessionSlots(graph, frame, state, ev = null, reach = 0) {
   const runs = state.runs || {};
   const stop = (state.stops || {})[frame.id] || null;
   const groups = frameGroups(graph, frame);
@@ -70,7 +70,7 @@ function sessionSlots(graph, frame, state, ev = null) {
   };
   if (!groups.length) return slots;
   if (groups.every((g) => g.repeats === "open")) {
-    const rounds = Math.max(...groups.map((g) => openRounds(g, runs, stop)));
+    const rounds = Math.max(stop ? 0 : reach, ...groups.map((g) => openRounds(g, runs, stop)));
     for (let r = 1; r <= rounds; r++) {
       groups.forEach((g) => g.lineups.forEach((lu, li) => make(g, r, li, lu.code || `H${li + 1}`, `R${r}`, true, `Round ${r}`)));
     }
@@ -112,12 +112,14 @@ function sessionSlots(graph, frame, state, ev = null) {
 // is `if-needed` until that is known, then `not-needed` or ready to run. Next is the pinned slot when it
 // can run, otherwise the first empty
 // slot after the most recently filled one. A slot the order moved past is `skipped` and is not
-// offered again until pinned, so a catch-up is always a deliberate choice.
-function runningOrder(graph, ev, state = {}) {
+// offered again until pinned, so a catch-up is always a deliberate choice. With `reach`, each
+// open session not stopped lists rounds at least that far, for fitting a race numbered in a round
+// not listed yet (slotForRace).
+function runningOrder(graph, ev, state = {}, { reach = 0 } = {}) {
   const runs = state.runs || {};
   const frames = (graph.frames || []).filter((f) => f.sessionId != null);
   const slots = [];
-  frames.forEach((f) => sessionSlots(graph, f, state, ev).forEach((sl) => slots.push(sl)));
+  frames.forEach((f) => sessionSlots(graph, f, state, ev, reach).forEach((sl) => slots.push(sl)));
   slots.forEach((sl) => {
     const stop = (state.stops || {})[sl.frame];
     const lu = ev.info[sl.group] && ev.info[sl.group].lus && ev.info[sl.group].lus[sl.li];
@@ -167,18 +169,20 @@ function isLineupOf(ev, sl, pilotIds) {
   return seats.length === flown.size && seats.every((p) => flown.has(p));
 }
 
-// The slot a finished race fills in its session frame: the race the running order says is
-// next, unless the pilots who flew are exactly another race still to run there, which means
-// the operator ran it out of turn. Skipped races only come back by a pin, so a match never
-// rewinds the order. `matched` is false when the pilots fit neither; the race still counts as
-// the next one, and the checks flag it. Null when nothing in the frame can take the race.
-function slotForRace(order, ev, frameId, pilotIds) {
-  const fits = (sl) => isLineupOf(ev, sl, pilotIds);
-  const next = order.next && order.next.frame === frameId ? order.next : null;
-  if (next && fits(next)) return { slot: next, matched: true };
-  const other = order.slots.find((sl) => sl.frame === frameId && sl.state === "ready" && fits(sl));
-  if (other) return { slot: other, matched: true };
-  return next ? { slot: next, matched: false } : null;
+// The slot a race from another timing system fills by its pilots, searched across the whole
+// event (docs/design/slot-races.md, "A race from another timing system"): a race still to run
+// whose pilots are known and are the pilots who flew; of several, those in the race's round
+// (`roundNumber`) when that leaves any, then the first in the running order. A provisional
+// line-up waits, so is never searched, and a skipped race only comes back by a pin, so a match
+// never rewinds the order. When the pilots fit none, the running order's next if it is in the
+// race's session frame (`frameId`), with `matched` false for the checks to flag; else null, a
+// leftover, as a race doesn't go to another session's slot on no evidence.
+function slotForRace(order, ev, pilotIds, { roundNumber = null, frameId = null } = {}) {
+  const fits = order.slots.filter((sl) => (sl.state === "ready" || sl.state === "next") && isLineupOf(ev, sl, pilotIds));
+  const inRound = fits.filter((sl) => sl.round === roundNumber);
+  const [slot] = inRound.length ? inRound : fits;
+  if (slot) return { slot, matched: true };
+  return order.next && order.next.frame === frameId ? { slot: order.next, matched: false } : null;
 }
 
 // The ids of the other session frames `frame`'s races wait for: those holding a ranking group

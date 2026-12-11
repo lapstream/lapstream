@@ -108,9 +108,27 @@ live in the slot its checkered then fills. In order:
    session between an attempt and its re-run still gets one slot. The slot's line-up is compared,
    not the attempt's pilots, so a race started without a pilot just moved into it, then flown
    again with them, is the re-run it is.
-3. **Otherwise the pilots pick the slot,** in the frame of the session the race was stored under:
-   the next race when they are its line-up, else a race still to run with their line-up, else the
-   next race, with the `different-pilots` check.
+3. **Otherwise the pilots pick the slot, anywhere in the event.** The races searched are those
+   still to run whose pilots are known (ready, or next), and the race goes to the one whose line-up
+   is the pilots who flew. Of several, those in the race's round, when that leaves any, then the
+   first in the running order. When the pilots fit none, the race takes the next race, with the
+   `different-pilots` check, if that is in the session the race was stored under; otherwise it
+   fills no slot and is a leftover, as a race doesn't go to another session's slot on no evidence.
+
+A race fitted across sessions is how a race director who forgot to switch session is caught: a
+final flown while Qualifying is still active finds the final, and is scored by its rules while it
+flies, with the `other-session` check (below). A provisional line-up, still following a ranking,
+is never searched: with eight pilots in two fixed heats, the A final's provisional line-up can be
+exactly heat 1's. Skipped races aren't searched either, as they only come back by a pin, so a
+match never rewinds the order. A race stored under a session the format doesn't run, such as a
+practice flown in the qualifying heats, is fitted to nothing.
+
+The round number tells apart qualifying's line-ups, which come round every round. An open session
+lists only the rounds run so far and the next, so fitting looks as far as the race's round: the
+first race seen after a late start, R2 H1, fills R2 H1 rather than R1 H1, and the `races-skipped`
+check says round 1 was skipped. A timing system that numbers rounds differently from the format
+raises the same check on its first race, so the offset shows at once instead of every race
+quietly landing a round out.
 
 The pilots are both the race before's and the next race's in a qualifying of one heat, in a
 final's runs, and when the last qualifying heat and the first final have the same pilots, so the
@@ -126,7 +144,7 @@ in another slot raises the `numbered-like` check instead (below).
 
 ## Checks on a slot's races
 
-Four of the Format page's checks are about a slot's races, as warnings, since each can be right:
+Six of the Format page's checks are about a slot's races, as warnings, since each can be right:
 
 - `newer-race`: a race is picked by hand and a newer race has joined the slot. The pick holds
   (Count this holds, above), so the race director is told rather than overruled.
@@ -139,13 +157,24 @@ Four of the Format page's checks are about a slot's races, as warnings, since ea
   slot: a re-run flown after other races, or the late record of a race typed in earlier. "Heat 3/6
   is numbered like R1 H3, which has run. Count it as a re-run of R1 H3?" Besides Dismiss it has
   Count it as, which puts the race in that slot (`countAs`), as putting it there by hand does.
+- `other-session`: a timed race is in a slot of another session than the one it was stored under.
+  "B ran while Qualifying was active." The stored session can't be changed, so the check is told
+  and dismissed rather than fixed.
+- `races-skipped`: the running order moved past races still to run. It is about the race that
+  moved it past them, the first of the later races to move the marker, and lists them
+  (`skipped`). "R2 H1 ran when R1 H1 was due: 6 races are now skipped." It catches a late start,
+  and a race whose pilots happen to fit a race far ahead, which would leave the race really due
+  unable to find its own slot. A skip can be deliberate, hence Dismiss. Moved back by hand, the
+  race takes the marker with it, and the order goes on from it.
 
 Each can be dismissed, as can every check whose cause can rightly stand; a check with a fix, such
 as a pilot in the wrong line-up, has no Dismiss. A dismissal (`check_dismissals`, keyed by event,
 check and subject, the slot) stores the state the check was dismissed in: the slot's race ids in
 order and the counting race, `"412,415>415"`. The check stays hidden while the slot is in that
 state, so a race joining, leaving or being picked brings it back, rather than a dismissal hiding
-something it was never shown.
+something it was never shown. For `races-skipped` the state is the slots it skips, and it stays
+hidden while it skips none it didn't then: typing a skipped race in keeps it away, and skipping
+more brings it back.
 
 ## What a race is called
 
@@ -209,12 +238,14 @@ The `slot_races` and `result_versions` tables and the `v_current_versions`, `v_o
 `server/routes/raceResults.js`; `fillSlot`, `pickCountingRace`, `takeOutOfSlot`,
 `movesMarker`, `fillRaceSlot`, `typeInRace` and `dismissCheck` in
 `server/services/raceStore/formats.js`; a race from another timing system is placed by
-`slotForFeedRace` there (the re-run rule is `rerunSlot`), at the finish through
+`slotForFeedRace` there (the re-run rule is `rerunSlot`, fitting `slotForRace` in
+`server/services/formatEngine/schedule.js`, over the order `orderReaching` its round), at the finish through
 `server/services/adapters/crossReference.js` and live through `liveRaceSlot`, from the race
 `liveRaceOf` in `server/services/raceIngest.js` gives; Count this, putting a race in its slot or taking it out by
 hand, typing one in and dismissing a check, in `server/services/formatService.js` (`countRace`,
-`assignSlot`, `unassignSlot`, `enterResults`, `dismissCheck`). The checks are `slotRaceChecks` in
-`server/services/formatEngine/checks.js`; `check_dismissals` is migration 80. A race's names are
+`assignSlot`, `unassignSlot`, `enterResults`, `dismissCheck`). The checks are `slotRaceChecks` and
+`skippedChecks` in `server/services/formatEngine/checks.js`, with `stillDismissed`;
+`check_dismissals` is migration 80. A race's names are
 `server/services/raceNames.js`, a slot's are made in `server/services/formatEngine/schedule.js`
 (`fullSlotName`), and the store names its races in `nameRaces` and `nameOfRace` in
 `server/services/raceStore/formats.js`; migration 81 cleared the labels.

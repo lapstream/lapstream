@@ -1,7 +1,7 @@
 const test = require("node:test");
 const assert = require("node:assert");
 
-const { evaluateFormat, rankRuns, deal, bracketOrder, slotForRace, dryRun } = require("../services/formatEngine");
+const { evaluateFormat, runningOrder, rankRuns, deal, bracketOrder, slotForRace, dryRun } = require("../services/formatEngine");
 const { championship: buildChampionship, DRAWN_ENTRANTS: ENTRANTS, DRAWN_HEATS: HAND } = require("./formatFixture");
 const { mulberry32 } = require("../services/formatEngine/deal");
 const { validateGraph } = require("../services/formatEngine/validate");
@@ -214,18 +214,29 @@ test("running order: stopping now leaves the round's other heats unused and move
   assert.strictEqual(order.next.id, "final-D:1:0");
 });
 
-test("slotForRace: a race fills the next one, or the race still to run that its pilots match", () => {
+test("slotForRace: a race fills the race still to run that its pilots are, anywhere in the event, else the next one", () => {
   const pick = (choice) => [choice.slot.id, choice.matched];
   const graph = championship();
+  const fit = (order, ev, pilotIds, race = {}) => slotForRace(order, ev, pilotIds, { frameId: "qualifying", ...race });
   let { ev, order } = evaluateFormat(graph, { runs: {} });
-  assert.deepStrictEqual(pick(slotForRace(order, ev, "qualifying", HAND.H1)), ["qualifying:1:0", true]);
-  assert.deepStrictEqual(pick(slotForRace(order, ev, "qualifying", HAND.H3)), ["qualifying:1:2", true], "run out of turn");
-  assert.deepStrictEqual(pick(slotForRace(order, ev, "qualifying", [1, 2, 6, 7, 8])), ["qualifying:1:0", false]);
-  assert.strictEqual(slotForRace(order, ev, "finals", [1, 2, 3, 4, 5, 6]), null, "the finals' pilots aren't known yet");
+  assert.deepStrictEqual(pick(fit(order, ev, HAND.H1)), ["qualifying:1:0", true]);
+  assert.deepStrictEqual(pick(fit(order, ev, HAND.H3)), ["qualifying:1:2", true], "run out of turn");
+  assert.deepStrictEqual(pick(fit(order, ev, [1, 2, 6, 7, 8])), ["qualifying:1:0", false]);
+  assert.strictEqual(fit(order, ev, [1, 2, 6, 7, 8], { frameId: "finals" }), null, "the next race is in another session");
+  assert.strictEqual(fit(order, ev, [1, 2, 3, 4, 5, 6], { frameId: "finals" }), null, "the finals' pilots aren't known yet");
 
   // H1 was skipped when H3 ran, and only a pin brings it back: its pilots don't rewind the order.
   ({ ev, order } = evaluateFormat(graph, { runs: { "qualifying:1:2": qualifyingRun(HAND.H3, 1) } }));
-  assert.deepStrictEqual(pick(slotForRace(order, ev, "qualifying", HAND.H1)), ["qualifying:1:3", false]);
+  assert.deepStrictEqual(pick(fit(order, ev, HAND.H1)), ["qualifying:1:3", false]);
+
+  // Before any race only round 1 is listed; the order reaching a race's round lists round 2 too,
+  // and the race's round picks between H1's two races.
+  ({ ev, order } = evaluateFormat(graph, { runs: {} }));
+  assert.ok(!order.slots.some((sl) => sl.id === "qualifying:2:0"));
+  const reaching = runningOrder(graph, ev, { runs: {} }, { reach: 2 });
+  assert.deepStrictEqual(pick(fit(reaching, ev, HAND.H1, { roundNumber: 2 })), ["qualifying:2:0", true]);
+  assert.deepStrictEqual(pick(fit(reaching, ev, HAND.H1, { roundNumber: 1 })), ["qualifying:1:0", true]);
+  assert.deepStrictEqual(pick(fit(reaching, ev, HAND.H1)), ["qualifying:1:0", true], "no round: the first in the running order");
 });
 
 test("a slot is named on its own, in full for commentary, and as a graphic shows it beside its round", () => {
@@ -290,8 +301,33 @@ test("checks: a slot flown again, and a race numbered like one in another slot",
     [like.code, like.subject, like.countAs, like.text],
     ["numbered-like", "qualifying:1:4", { slot: "qualifying:1:2", name: "R1 H3", heatId: 3 }, "Heat 3/6 is numbered like R1 H3, which has run. Count it as a re-run of R1 H3?"]
   );
-  assert.deepStrictEqual(checksOf({ ...later, "qualifying:1:4": [race(3, { ...r1h3, sessionId: 2 })] }), [], "another session's numbers are its own");
+  const numberedLike = (slotRaces) => checksOf(slotRaces).filter((c) => c.code === "numbered-like");
+  assert.deepStrictEqual(numberedLike({ ...later, "qualifying:1:4": [race(3, { ...r1h3, sessionId: 2 })] }), [], "another session's numbers are its own");
   assert.deepStrictEqual(checksOf({ ...later, "qualifying:1:4": [race(3, { sessionId: 1 })] }), [], "a race without numbers is numbered like nothing");
+});
+
+test("checks: races the order moved past, each about the race that moved it, dismissed until more are skipped", () => {
+  const graph = championship();
+  const skips = (runs, dismissals = {}) =>
+    evaluateFormat(graph, { runs, dismissals })
+      .checks.filter((c) => c.code === "races-skipped")
+      .map((c) => [c.subject, c.skipped, c.text]);
+  // H3 run out of turn, then R2 H1 when R1 H4 was due.
+  const runs = { "qualifying:1:2": qualifyingRun(HAND.H3, 1), "qualifying:2:0": qualifyingRun(HAND.H1, 2) };
+  assert.deepStrictEqual(skips(runs), [
+    ["qualifying:1:2", ["qualifying:1:0", "qualifying:1:1"], "R1 H3 ran when R1 H1 was due: 2 races are now skipped."],
+    ["qualifying:2:0", ["qualifying:1:3", "qualifying:1:4"], "R2 H1 ran when R1 H4 was due: 2 races are now skipped."],
+  ]);
+
+  const dismissed = { "races-skipped|qualifying:1:2": "qualifying:1:0,qualifying:1:1" };
+  assert.deepStrictEqual(skips(runs, dismissed).map(([subject]) => subject), ["qualifying:2:0"]);
+  const typedIn = { ...runs, "qualifying:1:0": qualifyingRun(HAND.H1, null) };
+  assert.deepStrictEqual(skips(typedIn, dismissed).map(([subject]) => subject), ["qualifying:2:0"], "a skipped race typed in keeps it away");
+  assert.deepStrictEqual(
+    skips(runs, { "races-skipped|qualifying:1:2": "qualifying:1:1" }).map(([subject]) => subject),
+    ["qualifying:1:2", "qualifying:2:0"],
+    "skipping more than when it was dismissed brings it back"
+  );
 });
 
 test("checks: a clean championship passes; one final at a time warns about back-to-back races", () => {

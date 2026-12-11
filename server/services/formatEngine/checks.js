@@ -110,6 +110,22 @@ function slotDismissState(races = []) {
   return `${races.map((race) => race.heatId).join(",")}>${counting ? counting.heatId : ""}`;
 }
 
+// What a dismissal of `check` holds: for races-skipped, the slots it skips; for the rest, its
+// slot's races (slotDismissState).
+function dismissState(check, slotRaces) {
+  return check.code === "races-skipped" ? check.skipped.join(",") : slotDismissState(slotRaces[check.subject]);
+}
+
+// Whether a dismissal made at `state` still holds for `check`. One on a slot's races holds while
+// they are as they were; one on races-skipped while it skips no slot it didn't then, so typing a
+// skipped race in keeps it away and skipping more brings it back.
+function stillDismissed(check, state, slotRaces) {
+  if (state == null) return false;
+  if (check.code !== "races-skipped") return state === dismissState(check, slotRaces);
+  const then = new Set(state.split(","));
+  return check.skipped.every((id) => then.has(id));
+}
+
 // The first race in another slot than `sl` that `race` is numbered like: stored under the same
 // session, with the same round and race numbers, and older. `numbered` holds every slot's races
 // by "session:round:race". Null when there is none, or `race` lacks a number.
@@ -126,9 +142,12 @@ function numberedLike(numbered, race, sl) {
 //   records of one flight (two timed races are an attempt and its re-run, expected to differ);
 // - a re-run, a slot with more than one timed race, which may be the next race taken for one;
 // - a race numbered like a race in another slot, a re-run flown after other races perhaps, with
-//   `countAs`, the slot to count it in instead.
-function slotRaceChecks(order, slotRaces) {
+//   `countAs`, the slot to count it in instead;
+// - a timed race in a slot of another session than the one it was stored under: the session
+//   wasn't switched, or a re-run was flown after it was.
+function slotRaceChecks(graph, order, slotRaces) {
   const found = [];
+  const sessionOf = new Map((graph.frames || []).map((f) => [f.id, f.sessionId == null ? null : Number(f.sessionId)]));
   const sameOrder = (a, b) => a.finish.join(",") === b.finish.join(",");
   const numbered = new Map();
   order.slots.forEach((sl) =>
@@ -163,16 +182,44 @@ function slotRaceChecks(order, slotRaces) {
         text: `${name} is numbered like ${like.slot.name}, which has run. Count it as a re-run of ${like.slot.name}?`,
       });
     });
+    const elsewhere = timed.filter((race) => race.sessionId != null && race.sessionId !== sessionOf.get(sl.frame)).pop();
+    if (elsewhere) {
+      found.push({ ...about, code: "other-session", text: `${sl.name} ran while ${elsewhere.sessionName} was active.` });
+    }
   });
   return found;
 }
 
+// Races the running order moved past, each check about the race that moved it past them: the
+// first, by `seq`, of the races after them to move the marker (`runs`). A late start, a race whose
+// pilots fit a race far ahead, or one deliberately skipped, hence Dismiss; `skipped` lists them.
+function skippedChecks(order, runs) {
+  const bySkipper = new Map();
+  order.slots.forEach((sl, i) => {
+    if (sl.state !== "skipped") return;
+    const skipper = order.slots
+      .slice(i + 1)
+      .filter((later) => runs[later.id] && runs[later.id].seq != null)
+      .sort((a, b) => runs[a.id].seq - runs[b.id].seq)[0];
+    bySkipper.set(skipper, [...(bySkipper.get(skipper) || []), sl]);
+  });
+  return [...bySkipper].map(([skipper, skipped]) => ({
+    level: "warn",
+    code: "races-skipped",
+    node: skipper.group,
+    slot: skipper.id,
+    subject: skipper.id,
+    skipped: skipped.map((sl) => sl.id),
+    text: `${skipper.name} ran when ${skipped[0].name} was due: ${skipped.length === 1 ? "1 race is" : `${skipped.length} races are`} now skipped.`,
+  }));
+}
+
 // Everything the graph can be checked for before anyone flies, and again as results arrive.
-// From `state`: `unslotted`, finished races in its sessions that fill no slot; `slotRaces`, each
-// slot's races (loadState); `dismissals`, the state each dismissed check was dismissed at, by
-// "code|subject", which leaves it out while its subject is still in that state. Ordered worst
-// first: bad, warn, info, ok.
-function computeChecks(graph, ev, order, entrantCount, { unslotted = [], slotRaces = {}, dismissals = {} } = {}) {
+// From `state`: `runs`, the counting races with their `seq`; `unslotted`, finished races in its
+// sessions that fill no slot; `slotRaces`, each slot's races (loadState); `dismissals`, the state
+// each dismissed check was dismissed at, by "code|subject", which leaves it out while it still
+// holds (stillDismissed). Ordered worst first: bad, warn, info, ok.
+function computeChecks(graph, ev, order, entrantCount, { runs = {}, unslotted = [], slotRaces = {}, dismissals = {} } = {}) {
   const nodes = graph.nodes;
   const checks = [];
   const consumers = {};
@@ -335,7 +382,8 @@ function computeChecks(graph, ev, order, entrantCount, { unslotted = [], slotRac
       text: `${race.name} in ${race.session} doesn't count for anything yet: put it in the race it was.`,
     })
   );
-  checks.push(...slotRaceChecks(order, slotRaces));
+  checks.push(...slotRaceChecks(graph, order, slotRaces));
+  checks.push(...skippedChecks(order, runs));
   if (!forks.length) checks.push({ level: "ok", code: "fork", text: "No output sends pilots to two places." });
   const pairs = backToBack(graph, ev, order);
   if (pairs.length) checks.push(...pairs);
@@ -346,8 +394,8 @@ function computeChecks(graph, ev, order, entrantCount, { unslotted = [], slotRac
     checks.push({ level: "ok", code: "loop", text: "No loops." });
   }
   const rank = { bad: 0, warn: 1, info: 2, ok: 3 };
-  const dismissed = (check) => check.subject != null && dismissals[`${check.code}|${check.subject}`] === slotDismissState(slotRaces[check.subject]);
+  const dismissed = (check) => check.subject != null && stillDismissed(check, dismissals[`${check.code}|${check.subject}`], slotRaces);
   return checks.filter((check) => !dismissed(check)).sort((a, b) => rank[a.level] - rank[b.level]);
 }
 
-module.exports = { computeChecks, slotDismissState };
+module.exports = { computeChecks, dismissState };

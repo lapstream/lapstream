@@ -313,9 +313,10 @@ test("a race is scored by its group's rules, and the race in progress by the nex
 
 test("a race that fits nowhere is flagged, and can be put in its slot by hand", async () => {
   const { eventId, pilots, qualifying, finals } = await buildEvent("Finish Assign Event", "ASG");
-  // The finals can't take a race while qualifying is still open.
+  // Pilots who are no line-up, flown under the finals, which can't take a race while qualifying
+  // is still open; the next race is in qualifying, another session.
   await request(server).post(`/api/sessions/${finals}/activate`);
-  const heat = runRace(heatRace(1, 1, 1), pilots.slice(0, 3));
+  const heat = runRace(heatRace(1, 1, 1), [pilots[0], pilots[1], pilots[3]]);
   assert.deepStrictEqual(slotKeys(eventId), []);
   let checks = (await viewOf(eventId)).evaluation.checks;
   assert.strictEqual(checks.find((c) => c.code === "unassigned").heatId, heat.id);

@@ -789,8 +789,11 @@ If the line-up has already raced, its pilots can't change, so only **Keep this o
 
 ### Races that ran {#races-that-ran}
 
-The app counts each finished race as the next one in the running order, or as the race whose pilots match
-exactly. A race flown again straight after the first attempt, by the same pilots, joins that attempt, and
+The app counts each finished race as the race still to run whose pilots match exactly, in any session, so
+a race run out of turn, or flown before you switched session, still lands where it belongs. Qualifying's
+heats come round every round with the same pilots, so the timing system's round number picks between
+them. A race whose pilots match no race counts as the next one in the running order, with a check. A race
+flown again straight after the first attempt, by the same pilots, joins that attempt, and
 the newer one counts. When the next race has the same pilots too, as a final's runs do, the timing
 system's name and numbers for the race decide: the same race flown again is a re-run, and a new race is
 the next one. A race is shown live in the place it will count. This section of a race's
@@ -812,6 +815,11 @@ with its winner. If something went wrong, correct it here:
 Two more checks watch for re-runs. One is raised on every race flown again, in case it was really the
 next race. The other is raised on a race numbered like a race that has already run in another place,
 such as a re-run flown after other races; its **Count it as** button makes it that race's re-run.
+
+Two say where a race went. One is raised on a race that counts in a different session from the one that
+was active when it flew: the session wasn't switched. The other is raised when a race skipped races still
+to run, such as the first race after a late start, R2 H1 when R1 H1 was due. If the race went too far
+ahead by mistake, count it as the race it really was, and the running order carries on from there.
 
 The page warns you after a gap in the feed, because a race may be missing, and the warning stays until you
 press **Dismiss**.
@@ -905,4 +913,5 @@ checks that every entrant reaches the event result once, that no line-up gets mo
 that nobody flies twice in a row. A check about one node takes you to that node on the canvas.
 
 A check about a race's [races that ran](#races-that-ran) has **Dismiss**, for when what it points out is
-as it should be. It stays dismissed until that race's races change, then comes back.
+as it should be. It stays dismissed until that race's races change, then comes back. A check that races
+were skipped comes back only if more are skipped, so typing the skipped races in doesn't bring it back.

@@ -3,7 +3,7 @@
 const { dryRun, evaluateFormat } = require("./formatEngine");
 const { MAX_RACES } = require("./formatEngine/dryRun");
 const { framesWaitedOn } = require("./formatEngine/schedule");
-const { slotDismissState } = require("./formatEngine/checks");
+const { dismissState } = require("./formatEngine/checks");
 const { raceNameOf } = require("./raceNames");
 const { validateGraph } = require("./formatEngine/validate");
 const { serializeEvaluation } = require("./formatEngine/serialize");
@@ -711,7 +711,7 @@ function createFormatService({ raceStore }) {
     const result = raceStore.evaluateEventFormat(eventId);
     const check = result && result.checks.find((c) => c.code === code && c.subject != null && c.subject === subject);
     if (!check) throw new FormatError("There's no such check to dismiss.", 404, "NOT_FOUND");
-    raceStore.dismissCheck(eventId, code, subject, slotDismissState(result.state.slotRaces[subject]));
+    raceStore.dismissCheck(eventId, code, subject, dismissState(check, result.state.slotRaces));
   }
 
   // Count this: one of a slot's races counts there, whichever is newest, until another is picked

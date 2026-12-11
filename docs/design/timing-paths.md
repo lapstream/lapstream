@@ -84,8 +84,8 @@ What follows from that:
   call can be traced and a race can be re-scored later with a different minimum lap time. That
   re-scoring isn't built yet: a change after the race uses the rules the race was run with.
 - **A race carries its slot from the start.** Race control knows which race it is running (the
-  running order's next, or the one moved up). The fitting rule in
-  [`../ideas/program-into-format.md`](../ideas/program-into-format.md) is only needed for
+  running order's next, or the one moved up). Fitting a race to a slot by its pilots
+  ([`slot-races.md`](slot-races.md), "A race from another timing system") is only needed for
   delegated timing.
 - **Frequencies come from the format.** Heats keep the same pilots and channels for a whole session,
   so race control sends the line-up's channels to the timer when a race is staged: each format

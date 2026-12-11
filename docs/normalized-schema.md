@@ -1226,7 +1226,8 @@ entrants[]
   from the next frame); the heat found by the race's start, then its round and heat numbers, a
   green flag's leading edge starting, re-arming or re-running one (`startHeatRun`); and, on the
   frame that records the finish, the slot: the one the heat already fills, the race before's when
-  this is its re-run, or the running order's pick from the pilots who flew (`slotForFeedRace`,
+  this is its re-run, or the race still to run, in any session, whose line-up is the pilots who
+  flew (`slotForFeedRace`,
   which places the race being flown the same way, so it is scored live in that slot).
 - **The race ingest records by our ids only**: the laps of each matched entrant while the race is
   under way (`recordRaceProgress`), and with `finishing` the result, which also fills `slotKey`
