@@ -1,14 +1,15 @@
 const request = require("supertest");
 const assert = require("node:assert");
-const { makePilots } = require("./testHarness");
+const { bootServer, makePilots } = require("./testHarness");
 const { championshipFor } = require("./formatFixture");
 const { raceFrame, entrant } = require("./raceFrameFixture");
 
 // Races from another timing system, each sent through an adapter's frame ingest into the real
 // store and a real normalizedStore, as a race-frame source sends it: the events they fly in, and
-// where each race showed live and where its finish went. `server` is the test file's
-// bootServer(), which has to come first, so the store is required here and not above.
-function feedFixture(server) {
+// where each race showed live and where its finish went. It boots the test file's server, which
+// has to come before anything requires the store, so call it before requiring the store.
+function feedFixture() {
+  const server = bootServer();
   const raceStore = require("../services/raceStore");
   const { createFrameIngest } = require("../services/adapters/frameIngest");
   const { createStore } = require("../services/normalizedStore");
@@ -70,25 +71,33 @@ function feedFixture(server) {
       state: { getLatest: () => latest, setLatest: (message) => (latest = message) },
     });
     let frames = 0;
-    const send = (frame) => ingest.frame(frame, { contentKey: ++frames, lastUpdateMs: Date.now(), isActive: true, adapterMeta: {} });
-    const entrants = (pilots, laps, pace) => pilots.map((p, i) => entrant(90000 + p.id, p.nickname, Array(laps).fill(pace + i)));
+    // One frame of `race` (its state and start among its fields), `laps` each for `pilots`, each
+    // pilot a second a lap slower than the one before, from `pace` seconds.
+    const frame = (race, pilots, { laps, pace = 30 }) =>
+      ingest.frame(
+        raceFrame(
+          race,
+          pilots.map((p, i) => entrant(90000 + p.id, p.nickname, Array(laps).fill(pace + i)))
+        ),
+        { contentKey: ++frames, lastUpdateMs: Date.now(), isActive: true, adapterMeta: {} }
+      );
 
     function fly(race, pilots, { pace = 30 } = {}) {
       const startedAtMs = START + frames * 60000;
       liveSlot = null;
-      send(raceFrame({ ...race, state: "racing", startedAtMs }, entrants(pilots, 1, pace)));
+      frame({ ...race, state: "racing", startedAtMs }, pilots, { laps: 1, pace });
       const live = liveSlot;
-      send(raceFrame({ ...race, state: "finished", startedAtMs }, entrants(pilots, 3, pace)));
+      frame({ ...race, state: "finished", startedAtMs }, pilots, { laps: 3, pace });
       const filled = raceStore.listSlots(finished.eventId).find((s) => s.heatId === finished.id);
       return { live, slot: filled ? filled.slotKey : null, heatId: finished.id };
     }
-    return { fly, send, entrants, normalizedStore };
+    return { fly, frame, normalizedStore };
   }
 
   const where = ({ live, slot }) => [live, slot];
   const checksOf = async (eventId) => (await request(server).get(`/api/events/${eventId}/format`)).body.data.evaluation.checks;
 
-  return { START, buildEvent, heatRace, qualify, adapter, where, checksOf };
+  return { server, raceStore, START, buildEvent, heatRace, qualify, adapter, where, checksOf };
 }
 
 module.exports = { feedFixture };

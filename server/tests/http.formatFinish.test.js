@@ -350,6 +350,24 @@ test("a race that fits nowhere is flagged, and can be put in its slot by hand", 
   assert.strictEqual(res.status, 404);
 });
 
+test("a race in a session the format doesn't run is a leftover, listed with its time and winner", async () => {
+  const { eventId, pilots } = await buildEvent("Finish Leftover Event", "LFT");
+  const practice = (await request(server).post("/api/sessions").send({ eventId, name: "Practice" })).body.data.id;
+  await request(server).post(`/api/sessions/${practice}/activate`);
+  const heat = runRaceInOrder({ ...heatRace(1, 2, 1), startedAtMs: Date.UTC(2026, 5, 6, 9, 30) }, [pilots[1], pilots[0], pilots[2]]);
+  assert.deepStrictEqual(slotKeys(eventId), [], "a practice ranks nothing");
+
+  const view = await viewOf(eventId);
+  const [leftover] = view.leftovers;
+  assert.deepStrictEqual(
+    [leftover.heatId, leftover.name, leftover.session, leftover.typedIn, leftover.winner],
+    [heat.id, "Heat 1/2", "Practice", false, pilots[1].id]
+  );
+  assert.strictEqual(Date.parse(leftover.startedAt), Date.UTC(2026, 5, 6, 9, 30));
+  assert.ok(leftover.finishedAt);
+  assert.match(view.evaluation.checks.find((c) => c.code === "unassigned").text, /^Heat 1\/2 in Practice doesn't count/);
+});
+
 test("the next heat reaches the published feed, and a pin is spent when its race runs", async () => {
   // Checked against the real normalizedStore through /api/feed, not a stub: `setState` merges,
   // so a value that never landed would keep its old one instead of failing.

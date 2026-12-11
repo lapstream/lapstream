@@ -3505,6 +3505,21 @@ components:
                 counts: { type: boolean }
                 countsByHand: { type: boolean, description: "It counts because it was picked by hand." }
                 winner: { type: integer, nullable: true, description: "The pilot it shows first, of those who did a lap." }
+        leftovers:
+          type: array
+          description: >-
+            The races that count nowhere, oldest first: every finished race at the event in no
+            slot, whatever session it was stored under.
+          items:
+            type: object
+            properties:
+              heatId: { type: integer }
+              name: { type: string, description: 'Its label, else its start ("15:42 race"), else "Race 412".' }
+              session: { type: string, nullable: true, description: "The session it was stored under; none for a typed-in race whose slot went." }
+              startedAt: { type: string, nullable: true, description: "None for a typed-in race." }
+              finishedAt: { type: string }
+              typedIn: { type: boolean }
+              winner: { type: integer, nullable: true, description: "The pilot it shows first, of those who did a lap." }
         brackets:
           type: array
           description: The brackets a node group can be built as, each [key, name], for its settings.

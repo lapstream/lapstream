@@ -215,8 +215,8 @@ function skippedChecks(order, runs) {
 }
 
 // Everything the graph can be checked for before anyone flies, and again as results arrive.
-// From `state`: `runs`, the counting races with their `seq`; `unslotted`, finished races in its
-// sessions that fill no slot; `slotRaces`, each slot's races (loadState); `dismissals`, the state
+// From `state`: `runs`, the counting races with their `seq`; `unslotted`, the leftovers, finished
+// races in no slot; `slotRaces`, each slot's races (loadState); `dismissals`, the state
 // each dismissed check was dismissed at, by "code|subject", which leaves it out while it still
 // holds (stillDismissed). Ordered worst first: bad, warn, info, ok.
 function computeChecks(graph, ev, order, entrantCount, { runs = {}, unslotted = [], slotRaces = {}, dismissals = {} } = {}) {
@@ -379,7 +379,7 @@ function computeChecks(graph, ev, order, entrantCount, { runs = {}, unslotted = 
       level: "warn",
       code: "unassigned",
       heatId: race.heatId,
-      text: `${race.name} in ${race.session} doesn't count for anything yet: put it in the race it was.`,
+      text: `${race.name}${race.session ? ` in ${race.session}` : ""} doesn't count for anything yet: put it in the race it was.`,
     })
   );
   checks.push(...slotRaceChecks(graph, order, slotRaces));

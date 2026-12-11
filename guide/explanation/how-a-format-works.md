@@ -119,7 +119,8 @@ system, the app has to work out which race of the format it was:
 Races run on the app's own race control skip all this: race control knows which race it is running.
 
 A session that the format doesn't run, such as practice, ranks nothing, even when its races have the
-qualifying heats' pilots. Its races still appear on Program.
+qualifying heats' pilots. Its races still appear on Program, and the format's checks list each one as
+not counting for anything.
 
 ## Why changing a rule is safe {#why-changing-a-rule-is-safe}
 

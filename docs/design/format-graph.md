@@ -187,7 +187,9 @@ Later, as they are needed: combined points across events, and team relays (below
   when the order skipped races or the session differs. Skipped races only come back by a pin, so
   a match never rewinds the order. A race whose pilots fit none counts as the next one when that
   is in its session, and is flagged; one with no race to fill is flagged as not counting, and
-  can be put in its slot by hand. A re-run joins its race's slot and counts in its place
+  can be put in its slot by hand. Every finished race in no slot is such a leftover, whatever
+  session it was stored under, a practice the format doesn't run included; the format view lists
+  them (`leftovers`), each with when it ran and who won. A re-run joins its race's slot and counts in its place
   ([`slot-races.md`](slot-races.md), "A race from another timing system", which has the rule in
   full). A pinned race is a detour: the order goes on from where it was.
 - **With no board named, a leaderboard shows what's racing now.** The event result was the

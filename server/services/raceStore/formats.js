@@ -228,18 +228,31 @@ module.exports = (ctx) => {
     run("DELETE FROM slot_races WHERE heatId = @heatId", { heatId });
   }
 
-  // Finished races in the given sessions that fill no slot, for the check that says so.
-  function listUnslottedRaces(eventId, sessionIds) {
-    if (!sessionIds.length) return [];
+  // The event's leftovers: every finished race in no slot, whatever session it was stored under,
+  // as fitting and moving a race reach any session (docs/ideas/program-into-format.md, "A race
+  // that counts nowhere"). A typed-in race left out of its slot may have no session.
+  function listUnslottedRaces(eventId) {
     return query(
-      `SELECT h.id, h.label, h.startedAt, s.name AS sessionName
-         FROM heats h JOIN sessions s ON s.id = h.sessionId
-        WHERE h.eventId = ? AND h.sessionId IN (${sessionIds.map(() => "?").join(",")})
+      `SELECT h.id, h.label, h.startedAt, h.finishedAt, h.source, s.name AS sessionName
+         FROM heats h LEFT JOIN sessions s ON s.id = h.sessionId
+        WHERE h.eventId = @eventId
           AND h.finishedAt IS NOT NULL
           AND NOT EXISTS (SELECT 1 FROM slot_races sl WHERE sl.heatId = h.id)
         ORDER BY h.id`,
-      [eventId, ...sessionIds]
+      { eventId }
     );
+  }
+
+  // Who won a leftover, scored as its results show it (resolveHeatFormat): the first of its
+  // finishing order who flew a lap, or null. Kept as a slot's races are (scoredEntries), as the
+  // format view lists every leftover each time it is read.
+  function leftoverWinner(heatId) {
+    const heat = ctx.store.getHeat(heatId);
+    if (!heat) return null;
+    const version = get("SELECT version FROM heat_versions WHERE heatId = @heatId", { heatId })?.version ?? 0;
+    const entries = scoredEntries(heatId, `leftover|${version}`, resolveHeatFormat(heat)) || [];
+    const first = entries.find((entry) => !entry.didNotStart && entry.laps > 0);
+    return first ? Number(first.pilotId) : null;
   }
 
   // Every locked line-up at the event, with the pilot ids it was locked with.
@@ -463,9 +476,15 @@ module.exports = (ctx) => {
       if (session.stopAfterRound != null) stops[frame.id] = { round: session.stopAfterRound, mode: session.stopMode || "round" };
       if (session.isActive && session.pinnedSlot) pinned = session.pinnedSlot;
     });
-    const frameSessions = (graph.frames || []).filter((f) => f.sessionId != null).map((f) => Number(f.sessionId));
     // In no slot, so named by its label or its start.
-    const unslotted = listUnslottedRaces(eventId, frameSessions).map((race) => ({ heatId: race.id, name: raceNameOf(race).name, session: race.sessionName }));
+    const unslotted = listUnslottedRaces(eventId).map((race) => ({
+      heatId: race.id,
+      name: raceNameOf(race).name,
+      session: race.sessionName || null,
+      startedAt: race.startedAt || null,
+      finishedAt: race.finishedAt,
+      typedIn: race.source === "manual",
+    }));
     return {
       runs,
       locks,
@@ -967,6 +986,7 @@ module.exports = (ctx) => {
     typeInRace,
     dismissCheck,
     listUnslottedRaces,
+    leftoverWinner,
     listLineupLocks,
     lockLineup,
     markLineupRaced,

@@ -1,18 +1,13 @@
 const test = require("node:test");
 const assert = require("node:assert");
 const request = require("supertest");
-const { bootServer } = require("./testHarness");
-
-const server = bootServer();
-const raceStore = require("../services/raceStore");
-const { raceFrame } = require("./raceFrameFixture");
 const { feedFixture } = require("./feedRaceFixture");
 
 // Races from another timing system fitted to slots by their pilots, searched across the whole
 // event, live and at the finish (docs/design/slot-races.md, "A race from another timing system"),
 // and the checks on where they went: other-session and races-skipped.
 
-const { buildEvent, heatRace, qualify, adapter, where, checksOf } = feedFixture(server);
+const { server, raceStore, buildEvent, heatRace, qualify, adapter, where, checksOf } = feedFixture();
 
 const viewOf = async (eventId) => (await request(server).get(`/api/events/${eventId}/format`)).body.data;
 const checkOf = async (eventId, code) => (await checksOf(eventId)).filter((c) => c.code === code);
@@ -111,7 +106,7 @@ test("a race taken out by hand stays out when the timing system amends it", asyn
 
   // The same race sent again with a lap more, as a timing system sends a correction.
   const startedAtMs = Date.parse(raceStore.getHeat(race.heatId).startedAt);
-  feed.send(raceFrame({ ...heatRace(1, 2, 1), state: "finished", startedAtMs }, feed.entrants(heat(1), 4, 30)));
+  feed.frame({ ...heatRace(1, 2, 1), state: "finished", startedAtMs }, heat(1), { laps: 4 });
   assert.ok(!raceStore.listSlots(eventId).some((s) => s.heatId === race.heatId), "not fitted again");
   assert.deepStrictEqual((await checkOf(eventId, "unassigned")).map((c) => c.heatId), [race.heatId]);
 });

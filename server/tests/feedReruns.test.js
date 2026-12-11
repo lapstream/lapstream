@@ -1,17 +1,12 @@
 const test = require("node:test");
 const assert = require("node:assert");
 const request = require("supertest");
-const { bootServer } = require("./testHarness");
-
-const server = bootServer();
-const raceStore = require("../services/raceStore");
-const { raceFrame } = require("./raceFrameFixture");
 const { feedFixture } = require("./feedRaceFixture");
 
 // Races from another timing system finding their slot, live and at the finish: the re-run rule
 // (docs/design/slot-races.md, "A race from another timing system") and the checks on re-runs.
 
-const { START, buildEvent, heatRace, qualify, adapter, where, checksOf } = feedFixture(server);
+const { server, raceStore, START, buildEvent, heatRace, qualify, adapter, where, checksOf } = feedFixture();
 
 test("a re-run straight after its attempt joins its slot live and at the finish, with a check", async () => {
   const { eventId, heat } = await buildEvent("Reruns One Session", "ROS");
@@ -139,6 +134,6 @@ test("a re-run replaces its attempt on the live board as it flies", async () => 
   // laps would still stand if the re-run were taken for round 2.
   const scoring = () => feed.normalizedStore.getState().derived.liveBoard.rows.find((row) => row.pilotId === String(pilots[0].id)).scoringMs;
   const before = scoring();
-  feed.send(raceFrame({ ...heatRace(1, 2, 1), state: "racing", startedAtMs: START + 3600000 }, feed.entrants(heat(1), 3, 40)));
+  feed.frame({ ...heatRace(1, 2, 1), state: "racing", startedAtMs: START + 3600000 }, heat(1), { laps: 3, pace: 40 });
   assert.ok(scoring() > before, "the re-run's slower laps, in the attempt's place");
 });
