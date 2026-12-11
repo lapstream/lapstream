@@ -364,6 +364,7 @@ function FormatEditor({ layout }) {
               nodes={view.graph.nodes}
               onShowNode={showNode}
               onDismiss={dry ? null : (check) => act(() => api.post(`${base}/checks/dismiss`, { code: check.code, subject: check.subject }), "Dismissed")}
+              onCountAs={dry ? null : (check) => act(() => api.put(`${base}/slots/${check.countAs.slot}`, { heatId: check.countAs.heatId }), "Race counted")}
               busy={locked}
             />
           )}

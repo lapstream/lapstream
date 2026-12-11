@@ -544,5 +544,3 @@ function normalizeRace(resolved, options = {}) {
 }
 
 module.exports = normalizeRace;
-module.exports.inPositionOrder = inPositionOrder;
-module.exports.figureIdOf = figureIdOf;

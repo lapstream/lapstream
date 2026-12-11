@@ -1,6 +1,7 @@
-// A race's Races that ran on the Format page, and Dismiss on a check: what the buttons send and
-// how the panel shows what comes back. Which race counts, typing a race in and dismissing are the
-// server's (http.formatFinish.test.js), so the format is answered here.
+// A race's Races that ran on the Format page, and Dismiss and Count it as on a check: what the
+// buttons send and how the panel shows what comes back. Which race counts, typing a race in,
+// dismissing and the re-run checks are the server's (http.formatFinish.test.js,
+// feedReruns.test.js), so the format is answered here.
 const { test, expect } = require("@playwright/test");
 const { signInAsAdmin } = require("./fixtures/signInAsAdmin");
 const { trackConsoleErrors } = require("./fixtures/trackConsoleErrors");
@@ -126,4 +127,20 @@ test("a check that can be dismissed has Dismiss, which sends what it is about; o
 
   await expect(checkRow("A newer race arrived")).toHaveCount(0);
   expect(writes).toEqual([{ path: "/api/events/1/format/checks/dismiss", body: { code: "newer-race", subject: SLOT } }]);
+});
+
+test("a race numbered like another has Count it as, which puts it in that race's slot", async ({ page }) => {
+  const errors = trackConsoleErrors(page);
+  const text = "Heat 1/2 is numbered like R1 H1, which has run. Count it as a re-run of R1 H1?";
+  const like = { level: "warn", code: "numbered-like", text, node: "quali", slot: "quali:2:0", subject: "quali:2:0", heatId: 12, countAs: { slot: SLOT, name: "R1 H1", heatId: 12 } };
+  const writes = await answer(page, viewOf({ checks: [like] }), () => viewOf());
+  await page.goto("/format/sessions");
+
+  const checkRow = page.getByRole("listitem").filter({ hasText: "numbered like" });
+  await expect(checkRow.getByRole("button", { name: "Dismiss" })).toBeVisible();
+  await checkRow.getByRole("button", { name: "Count it as R1 H1" }).click();
+
+  await expect(checkRow).toHaveCount(0);
+  expect(writes).toEqual([{ path: `/api/events/1/format/slots/${SLOT}`, body: { heatId: 12 } }]);
+  expect(errors).toEqual([]);
 });

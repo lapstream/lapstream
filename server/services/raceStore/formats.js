@@ -1,4 +1,4 @@
-const { evaluateFormat, slotForRace } = require("../formatEngine");
+const { evaluateFormat, slotForRace, isLineupOf } = require("../formatEngine");
 const { runningOrder } = require("../formatEngine/schedule");
 const { channelOfSeat } = require("../formatEngine/raceRules");
 const { pooledSources } = require("../formatEngine/evaluate");
@@ -507,13 +507,13 @@ module.exports = (ctx) => {
 
   // Each slot's races in the order they arrived, for the checks and the race panel: whether it
   // is typed in, counts, or was picked by hand, what names it (its label and start, which the
-  // view names it by with its slot), and its finishing order as its group scores it, by pilot
-  // id, of the pilots who flew a lap. Scored as countingRuns scores a slot's counting race, so
-  // that one is scored once.
+  // view names it by with its slot), the session it was stored under and its round and race
+  // numbers, and its finishing order as its group scores it, by pilot id, of the pilots who flew
+  // a lap. Scored as countingRuns scores a slot's counting race, so that one is scored once.
   function slotRacesOf(eventId, rulesOf) {
     const bySlot = {};
     query(
-      `SELECT sr.slotKey, sr.heatId, sr.countsByHand, h.source, h.label, h.startedAt,
+      `SELECT sr.slotKey, sr.heatId, sr.countsByHand, h.source, h.label, h.startedAt, h.sessionId, h.roundNumber, h.heatInRound,
               EXISTS (SELECT 1 FROM v_counting_races c WHERE c.heatId = sr.heatId) AS counts,
               sr.slotKey || '|' || IFNULL(hv.version, 0) AS version
          FROM slot_races sr
@@ -530,6 +530,9 @@ module.exports = (ctx) => {
         heatId: row.heatId,
         label: row.label,
         startedAt: row.startedAt,
+        sessionId: row.sessionId,
+        roundNumber: row.roundNumber,
+        heatInRound: row.heatInRound,
         typedIn: row.source === "manual",
         counts: row.counts === 1,
         countsByHand: row.countsByHand === 1,
@@ -550,33 +553,58 @@ module.exports = (ctx) => {
     return { format, graph: g, state, ...evaluateFormat(g, state) };
   }
 
-  // The slot a race system's finished race fills, as the cross-reference works it out from the
-  // pilots who flew it: the slot it already fills, as the checkered comes again whenever the
-  // source amends it; for a re-run within its round, the slot of the race it re-ran; else the one
-  // `slotForRace` picks. Only a re-run WITHIN THE SAME ROUND takes a slot over: the same heat in
-  // a later round is that heat coming round again, the normal shape of every qualifying session.
-  // Null when the format doesn't run the race's session.
-  function slotForFinishedRace(heat, pilotIds = []) {
-    const filled = get("SELECT slotKey FROM slot_races WHERE heatId = @heatId", { heatId: heat.id });
-    if (filled) return filled.slotKey;
-    const format = heat.sessionId ? getFormat(heat.eventId) : null;
-    const frame = format && sessionFrame(format.graph, heat.sessionId);
+  // Whether the timing system shows `race` as the race `before`: the same label and the same
+  // round and race numbers, each compared where both races have one, and at least one compared.
+  function shownAsSameRace(race, before) {
+    const compared = ["label", "roundNumber", "heatInRound"]
+      .map((key) => [race[key], before[key]])
+      .filter(([mine, theirs]) => mine != null && mine !== "" && theirs != null && theirs !== "");
+    return compared.length > 0 && compared.every(([mine, theirs]) => mine === theirs);
+  }
+
+  // The re-run rule (docs/design/slot-races.md, "A race from another timing system"): the slot of
+  // the race before, the race in a slot with the highest id, when `race` is its re-run. The
+  // pilots who flew must be that slot's line-up as it stands, not the attempt's pilots, and
+  // either the running order's next race has another line-up or the timing system shows `race`
+  // as the race before. Null when it isn't a re-run.
+  function rerunSlot(eventId, result, race, pilotIds) {
+    const before = get(
+      `SELECT sr.slotKey, h.label, h.roundNumber, h.heatInRound
+         FROM slot_races sr JOIN heats h ON h.id = sr.heatId
+        WHERE sr.eventId = @eventId AND sr.heatId != @heatId
+        ORDER BY sr.heatId DESC LIMIT 1`,
+      { eventId, heatId: race.id ?? 0 }
+    );
+    const slot = before && result.order.slots.find((sl) => sl.id === before.slotKey);
+    if (!slot || !isLineupOf(result.ev, slot, pilotIds)) return null;
+    const next = result.order.next;
+    return !next || !isLineupOf(result.ev, next, pilotIds) || shownAsSameRace(race, before) ? slot : null;
+  }
+
+  // The slot a race from another timing system fills, decided by this one rule live and at the
+  // finish, so the two agree. `race` is a race row, or the race being flown with what its frame
+  // says ({ id, sessionId, label, roundNumber, heatInRound }, `id` null until it has a row), and
+  // `pilotIds` the pilots matched on it. In order: a race already in a slot keeps it, as the
+  // checkered comes again whenever the source amends a race; a re-run joins the slot of the race
+  // it re-ran (rerunSlot), whichever session either was stored under; else the race its pilots
+  // fit in its session's frame (slotForRace). Null when the format doesn't run its session.
+  function feedRaceSlot(eventId, result, race, pilotIds) {
+    const filled = race.id != null && get("SELECT slotKey FROM slot_races WHERE heatId = @heatId", { heatId: race.id });
+    if (filled) return result.order.slots.find((sl) => sl.id === filled.slotKey) || null;
+    const frame = sessionFrame(result.graph, race.sessionId);
     if (!frame) return null;
-    if (ctx.store.isRerunOfSameRound(heat)) {
-      const original = get(
-        `SELECT sl.slotKey FROM slot_races sl
-           JOIN heats h ON h.id = sl.heatId
-           JOIN heats me ON me.id = @heatId
-          WHERE sl.eventId = @eventId AND h.sessionId = me.sessionId AND h.roundNumber = me.roundNumber
-            AND h.heatInRound = me.heatInRound AND h.id != me.id
-          ORDER BY sl.seq DESC LIMIT 1`,
-        { eventId: heat.eventId, heatId: heat.id }
-      );
-      if (original) return original.slotKey;
-    }
-    const result = evaluateEventFormat(heat.eventId);
+    const rerun = pilotIds.length ? rerunSlot(eventId, result, race, pilotIds) : null;
+    if (rerun) return rerun;
     const choice = slotForRace(result.order, result.ev, frame.id, pilotIds);
-    return choice ? choice.slot.id : null;
+    return choice ? choice.slot : null;
+  }
+
+  // The slot a finished race from another timing system fills, by key (feedRaceSlot): the
+  // cross-reference asks at the checkered. Null when it fills none.
+  function slotForFeedRace(heat, pilotIds = []) {
+    const result = evaluateEventFormat(heat.eventId);
+    const slot = result && feedRaceSlot(heat.eventId, result, heat, pilotIds);
+    return slot ? slot.id : null;
   }
 
   // Whether a race filling `slotKey` moves the marker to it. A timed race does, so after a race
@@ -784,24 +812,26 @@ module.exports = (ctx) => {
     return own(result.order.next) || own(result.order.blocked) || lastRan || inFrame[0] || null;
   }
 
-  // The race still to run in a session frame whose line-up is exactly the pilots on the feed,
-  // as the checkered will decide it (slotForRace): a race run out of turn is scored and
-  // ranked as itself while it runs, not as the race the order expected. Null when the pilots
-  // fit none, or there are none yet.
-  function matchedLiveSlot(result, frame, pilotIds) {
-    if (!pilotIds.length) return null;
-    const choice = slotForRace(result.order, result.ev, frame.id, pilotIds);
-    return choice && choice.matched ? choice.slot : null;
+  // The slot of the race on the feed (`liveRace`, raceIngest's liveRaceOf) in `session`: its
+  // `slotKey` when it has one (race control's race, and the mock's, each the race it staged),
+  // else the slot its checkered will fill (feedRaceSlot), so a race run out of turn or flown again
+  // is scored and ranked as itself while it runs. Null with no race on the feed, or no pilots on
+  // it yet.
+  function liveRaceSlot(result, session, liveRace) {
+    if (!liveRace) return null;
+    if (liveRace.slotKey) return result.order.slots.find((sl) => sl.id === liveRace.slotKey) || null;
+    if (!liveRace.pilotIds.length) return null;
+    return feedRaceSlot(session.eventId, result, { ...liveRace, sessionId: liveRace.sessionId ?? session.id }, liveRace.pilotIds);
   }
 
   // What the overlays' boards are built from (services/boards.js): the format with its scored
   // races, the slot a race running now would fill, the group the live board shows, and the
-  // slot of the movement heat when it counts in one. `livePilotIds` are the pilots on the feed:
-  // a race they fit is the one running (matchedLiveSlot). Null for an event without a format,
-  // and for one that can't be evaluated, which is reported once rather than stopping the
-  // feed. Built on every feed tick; a few milliseconds once the races are scored.
+  // slot of the movement heat when it counts in one. `liveRace` is the race on the feed, whose
+  // slot is the one running (liveRaceSlot). Null for an event without a format, and for one
+  // that can't be evaluated, which is reported once rather than stopping the feed. Built on
+  // every feed tick; a few milliseconds once the races are scored.
   let boardFault = null;
-  function getBoardInputs({ eventId = null, sessionId = null, movementHeatId = null, livePilotIds = [] } = {}) {
+  function getBoardInputs({ eventId = null, sessionId = null, movementHeatId = null, liveRace = null } = {}) {
     const resolvedEventId = ctx.store.resolveEventId(eventId);
     let result = null;
     try {
@@ -813,9 +843,9 @@ module.exports = (ctx) => {
     if (!result) return null;
     const session = sessionId ? ctx.store.getSession(sessionId) : ctx.store.getActiveSession(resolvedEventId);
     const frame = session && session.eventId === resolvedEventId ? sessionFrame(result.graph, session.id) : null;
-    const matched = frame ? matchedLiveSlot(result, frame, livePilotIds) : null;
-    const next = matched || (frame && result.order.next && result.order.next.frame === frame.id ? result.order.next : null);
-    const shown = matched || (frame ? liveSlotOf(result, frame) : null);
+    const placed = frame ? liveRaceSlot(result, session, liveRace) : null;
+    const next = placed || (frame && result.order.next && result.order.next.frame === frame.id ? result.order.next : null);
+    const shown = placed || (frame ? liveSlotOf(result, frame) : null);
     const movementSlot = Object.keys(result.state.runs).find((key) => result.state.runs[key].heatId === movementHeatId) || null;
     const movementSlotted =
       movementHeatId != null && Boolean(get("SELECT 1 AS n FROM slot_races WHERE heatId = @heatId", { heatId: movementHeatId }));
@@ -850,24 +880,25 @@ module.exports = (ctx) => {
     };
   }
 
-  // What scores the race running in a session: `group`, the group of the race the pilots on
-  // the feed fit (`livePilotIds`, matchedLiveSlot), else of `liveSlotOf`; null when the event
-  // has no format (`hasFormat` false), the format doesn't run the session, or the format can't
-  // be evaluated (`fault`, its message). Without a group the race gets the default rules.
-  // Asked on every feed tick, so the answer is kept until the pilots or something that moves
-  // the running order changes; the laps of the race in progress don't.
+  // What scores the race running in a session: `group`, the group of the slot of the race on
+  // the feed (`liveRace`, liveRaceSlot), else of `liveSlotOf`; null when the event has no format
+  // (`hasFormat` false), the format doesn't run the session, or the format can't be evaluated
+  // (`fault`, its message). Without a group the race gets the default rules. Asked on every feed
+  // tick, so the answer is kept until the race on the feed or something that moves the running
+  // order changes; the laps of the race in progress don't.
   const liveAnswers = new Map();
-  function liveScoring(session, livePilotIds = []) {
+  function liveScoring(session, liveRace = null) {
     const order = orderMark(session.eventId);
     if (order == null) return { hasFormat: false, group: null, fault: null };
-    const mark = `${order}|${livePilotIds.map(String).sort().join(",")}`;
+    const { slotKey, id, label, roundNumber, heatInRound, pilotIds = [] } = liveRace || {};
+    const mark = `${order}|${JSON.stringify([slotKey, id, label, roundNumber, heatInRound, pilotIds.map(String).sort()])}`;
     const kept = liveAnswers.get(session.id);
     if (kept && kept.mark === mark) return kept.answer;
     const answer = { hasFormat: true, group: null, fault: null };
     try {
       const result = evaluateEventFormat(session.eventId);
       const frame = sessionFrame(result.graph, session.id);
-      const slot = frame ? matchedLiveSlot(result, frame, livePilotIds) || liveSlotOf(result, frame) : null;
+      const slot = frame ? liveRaceSlot(result, session, liveRace) || liveSlotOf(result, frame) : null;
       answer.group = slot ? result.graph.nodes[slot.group] : null;
     } catch (error) {
       console.warn("[format] could not work out the live race's rules:", error.message);
@@ -934,7 +965,7 @@ module.exports = (ctx) => {
     pilotIdentities,
     teamIdentities,
     evaluateEventFormat,
-    slotForFinishedRace,
+    slotForFeedRace,
     fillRaceSlot,
     getNextHeat,
     getRaceToStage,

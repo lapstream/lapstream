@@ -18,7 +18,7 @@ function judgedIngest(penalties) {
     syncLivePilots: () => null,
     startHeatRun: () => null,
     resolveHeatForLive: () => ({ id: RACE_ID, sessionId: 1 }),
-    slotForFinishedRace: () => null,
+    slotForFeedRace: () => null,
     recordRaceProgress: () => {},
     recordRaceFinish: () => null,
     getPilot: () => null,

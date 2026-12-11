@@ -60,7 +60,7 @@ function createRaceStoreStub(store) {
     },
     resolveHeatForLive: heatOf,
     // The format isn't modelled here: a finished race fills no slot.
-    slotForFinishedRace: () => null,
+    slotForFeedRace: () => null,
     recordRaceProgress: (race) => {
       if (race.race.heatId) store.progress.push({ heatId: race.race.heatId, state: race.race.state, entrants: race.entrants });
     },

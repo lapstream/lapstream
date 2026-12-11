@@ -11,8 +11,9 @@ export const CHECK_LOOK = {
 
 // The server's checks on the format, worst first as the server sends them. A check about one
 // node is a link that shows that node on the canvas. One whose cause can rightly stand carries the
-// `subject` it is about, and Dismiss, which `onDismiss` sends; none in a dry run.
-export default function ChecksPanel({ checks, nodes, onShowNode, onDismiss = null, busy = false }) {
+// `subject` it is about, and Dismiss, which `onDismiss` sends; one with `countAs`, a race and the
+// slot it may be, has Count it as, which `onCountAs` sends. Neither in a dry run.
+export default function ChecksPanel({ checks, nodes, onShowNode, onDismiss = null, onCountAs = null, busy = false }) {
   return (
     <div className="flex flex-col gap-2">
       <Eyebrow>Checks</Eyebrow>
@@ -41,6 +42,11 @@ export default function ChecksPanel({ checks, nodes, onShowNode, onDismiss = nul
                 </button>
               ) : (
                 <div className="flex min-w-0 flex-1 gap-2 rounded-md bg-muted px-2.5 py-2 text-sm">{body}</div>
+              )}
+              {check.countAs && onCountAs && (
+                <Button size="sm" disabled={busy} onClick={() => onCountAs(check)}>
+                  Count it as {check.countAs.name}
+                </Button>
               )}
               {check.subject && onDismiss && (
                 <Button size="sm" disabled={busy} onClick={() => onDismiss(check)}>

@@ -133,11 +133,12 @@ Later, as they are needed: combined points across events, and team relays (below
   and adds the per-group aggregation. It publishes named boards, `nextHeat` from the running
   order, the running order itself, and node states. Overlays and admin pages only display them.
 - **Live format.** A finished race is scored by its slot's group. The race in progress has no
-  slot yet, so it takes its distance and scoring window from the group of the race its pilots
-  fit, matched as the checkered matches them (`slotForRace`), so a race run out of turn is
-  scored as itself; while the pilots fit no race, from the race the running order says is next
-  in its session. The live board joins it to the same group. That is read on every feed tick,
-  so it is remembered until the pilots or the order change. `resolveSessionFormat()` stays the
+  slot yet, so it takes its distance and scoring window from the group of the slot its checkered
+  will fill, placed as the checkered places it (`slotForFeedRace`), so a race run out of turn or
+  flown again is scored as itself; race control's race, and the mock's, from the slot it carries;
+  before any pilots are on the feed, from the race the running order says is next in its session.
+  The live board joins it to the same group. That is read on every feed tick, so it is remembered
+  until the race on the feed or the order changes. `resolveSessionFormat()` stays the
   one place a race's format is resolved; its source is the group, and a session the format
   doesn't run gets the defaults, with a warning banner on every admin page and among the
   Format page's checks. So does a race the timing system starts differently from how its
@@ -178,7 +179,8 @@ Later, as they are needed: combined points across events, and team relays (below
   turn. Skipped races only come back by a pin, so a match never rewinds the order. A race whose
   pilots fit neither still counts as the next one and is flagged; one with no race to fill is
   flagged as not counting, and can be put in its slot by hand. A re-run joins its race's slot
-  and counts in its place ([`slot-races.md`](slot-races.md)). A pinned race is a detour: the
+  and counts in its place ([`slot-races.md`](slot-races.md), "A race from another timing
+  system", which comes first). A pinned race is a detour: the
   order goes on from where it was.
 - **With no board named, a leaderboard shows what's racing now.** The event result was the
   plan, but during qualifying it is only placeholders ("A · 1st"), so existing scenes would

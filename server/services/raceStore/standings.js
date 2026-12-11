@@ -80,9 +80,9 @@ module.exports = (ctx) => {
   // standings and everything downstream of them (raceDeltas, the figures, every
   // overlay). Nothing else may re-derive any of it.
   //
-  // The rules are the event format's: the group of the race the pilots on the feed
-  // (`livePilotIds`) fit, else of the race the running order says is next in the session
-  // (`liveScoring`). A session the format doesn't run, or an event without a
+  // The rules are the event format's: the group of the slot the race on the feed (`liveRace`)
+  // fills, as its checkered will fill it, else of the race the running order says is next in
+  // the session (`liveScoring`). A session the format doesn't run, or an event without a
   // format, gets the defaults: a consecutive window at the event's scoring laps, open
   // distance. `rulesFrom` says which: the session's name, the group (`{ id, title }`, null
   // for the defaults), whether the event has a format, and why it couldn't be evaluated if
@@ -94,14 +94,14 @@ module.exports = (ctx) => {
   // not stored, so the two cannot drift -- but it stays a distinct value because the code
   // that consumes it is asking a timing question ("does this race have a common start
   // instant?"), not a ranking one. See docs/design/ranking-modes.md.
-  function resolveSessionFormat(eventId, sessionId = null, livePilotIds = []) {
+  function resolveSessionFormat(eventId, sessionId = null, liveRace = null) {
     let session = sessionId ? ctx.store.getSession(sessionId) : null;
     if (!session) {
       const sessions = ctx.store.listSessions(eventId);
       session = sessions[0] || null;
     }
     if (!session) return { sessionId: null, ...formatFrom(eventId, null), rulesFrom: null };
-    const { group, hasFormat, fault } = ctx.store.liveScoring(session, livePilotIds);
+    const { group, hasFormat, fault } = ctx.store.liveScoring(session, liveRace);
     return {
       sessionId: session.id,
       ...formatFrom(eventId, group),
@@ -333,7 +333,8 @@ module.exports = (ctx) => {
   // result and the race being flown; a race in no slot counts for nothing. Not a ranking -- the format's
   // groups rank pilots (services/boards.js). The records, the personal-best deltas and the
   // consistency charts read these, so they stay event-wide whichever board is on screen.
-  function getStandings(eventId = null, sessionId = null, livePilotIds = []) {
+  // `liveRace` is the race on the feed, whose slot's rules score it (resolveSessionFormat).
+  function getStandings(eventId = null, sessionId = null, liveRace = null) {
     const resolvedEventId = resolveEventId(eventId);
     if (!resolvedEventId) {
       return {
@@ -363,7 +364,7 @@ module.exports = (ctx) => {
       distanceOpen,
       judging,
       rulesFrom,
-    } = resolveSessionFormat(resolvedEventId, sessionId, livePilotIds);
+    } = resolveSessionFormat(resolvedEventId, sessionId, liveRace);
 
     const counted = { eventId: resolvedEventId, flownId: raceBeingFlown(resolvedEventId) };
     const rows = query(

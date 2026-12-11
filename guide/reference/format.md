@@ -790,7 +790,10 @@ If the line-up has already raced, its pilots can't change, so only **Keep this o
 ### Races that ran {#races-that-ran}
 
 The app counts each finished race as the next one in the running order, or as the race whose pilots match
-exactly. A race flown again joins the first attempt, and the newer one counts. This section of a race's
+exactly. A race flown again straight after the first attempt, by the same pilots, joins that attempt, and
+the newer one counts. When the next race has the same pilots too, as a final's runs do, the timing
+system's name and numbers for the race decide: the same race flown again is a re-run, and a new race is
+the next one. A race is shown live in the place it will count. This section of a race's
 panel lists every race in it, the one that counts first and the rest newest first, each timed or typed in,
 with its winner. If something went wrong, correct it here:
 
@@ -805,6 +808,10 @@ with its winner. If something went wrong, correct it here:
   race it counts, unless a race is picked by hand. It's offered once the race's pilots are known, and not
   for a race that won't run. If the race was timed too, a check warns when the two finish in different
   orders.
+
+Two more checks watch for re-runs. One is raised on every race flown again, in case it was really the
+next race. The other is raised on a race numbered like a race that has already run in another place,
+such as a re-run flown after other races; its **Count it as** button makes it that race's re-run.
 
 The page warns you after a gap in the feed, because a race may be missing, and the warning stays until you
 press **Dismiss**.

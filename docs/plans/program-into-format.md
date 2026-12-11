@@ -281,8 +281,8 @@ One commit, in `formatEngine/schedule.js` and the function above.
 
   Today's first try, the next slot when its pilots fit, goes: it is the case where the next slot
   is the only candidate, or the first of several in the running order.
-- **Live as at the finish**: `matchedLiveSlot`, `liveScoring` and `getBoardInputs` call it through
-  `slotForFeedRace`, so a bracket race flown while qualifying is active is scored live by the
+- **Live as at the finish**: `liveRaceSlot`, which `liveScoring` and `getBoardInputs` use, calls
+  it through `slotForFeedRace`, so a bracket race flown while qualifying is active is scored live by the
   bracket's rules, not qualifying's.
 - **Its checks**, worked out from the slots and races after every change:
   - `other-session`, with Dismiss, as the session a race was stored under can't be changed: a

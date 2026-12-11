@@ -52,7 +52,7 @@ test("raceStore exposes the methods the server and adapters rely on", () => {
     "recordRaceFinish",
     "recordRaceProgress",
     "resolveHeatForLive",
-    "slotForFinishedRace",
+    "slotForFeedRace",
     "syncLivePilots",
     "startHeatRun",
     "getNextHeat",

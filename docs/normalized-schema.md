@@ -57,8 +57,9 @@
     to back), `fastest_laps` (qualifying the same way, ranked on the average of the N
     fastest laps wherever they fell: FAI's option 2) or `race_result` (standing grid, common
     start tone, ranked on laps then total race time). It is the rule of the format group the race counts towards (the group of
-    the race whose line-up the pilots on the feed fit, else of the race the running order
-    says is next in the session); a race outside the format defaults to `consecutive`.
+    slot the race on the feed will fill, placed as its checkered is, else of the race the
+    running order says is next in the session); a race outside the format defaults to
+    `consecutive`.
   - `heatDbId` is the race being recorded (our `heats.id`), null between races. `heatId` is
     the timing feed's own name for it. `judging` is how that race is judged, from its
     format group.
@@ -1224,8 +1225,9 @@ entrants[]
   (when the race changes, and on every frame that records, so an alias settled mid-race counts
   from the next frame); the heat found by the race's start, then its round and heat numbers, a
   green flag's leading edge starting, re-arming or re-running one (`startHeatRun`); and, on the
-  frame that records the finish, the slot: the one the heat already fills, a same-round re-run's
-  original, or the running order's pick from the pilots who flew (`slotForFinishedRace`).
+  frame that records the finish, the slot: the one the heat already fills, the race before's when
+  this is its re-run, or the running order's pick from the pilots who flew (`slotForFeedRace`,
+  which places the race being flown the same way, so it is scored live in that slot).
 - **The race ingest records by our ids only**: the laps of each matched entrant while the race is
   under way (`recordRaceProgress`), and with `finishing` the result, which also fills `slotKey`
   and freezes its line-up as raced (`recordRaceFinish`). An unmatched entrant is shown but never

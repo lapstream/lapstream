@@ -160,17 +160,20 @@ function runningOrder(graph, ev, state = {}) {
   return { slots, next, blocked, pinned };
 }
 
+// Whether `pilotIds` are exactly the line-up of the slot `sl`, as `ev` seats it now.
+function isLineupOf(ev, sl, pilotIds) {
+  const flown = new Set((pilotIds || []).map(String));
+  const seats = ev.info[sl.group].lus[sl.li].seats.map((s) => s.p);
+  return seats.length === flown.size && seats.every((p) => flown.has(p));
+}
+
 // The slot a finished race fills in its session frame: the race the running order says is
 // next, unless the pilots who flew are exactly another race still to run there, which means
 // the operator ran it out of turn. Skipped races only come back by a pin, so a match never
 // rewinds the order. `matched` is false when the pilots fit neither; the race still counts as
 // the next one, and the checks flag it. Null when nothing in the frame can take the race.
 function slotForRace(order, ev, frameId, pilotIds) {
-  const flown = new Set((pilotIds || []).map(String));
-  const fits = (sl) => {
-    const seats = ev.info[sl.group].lus[sl.li].seats.map((s) => s.p);
-    return seats.length === flown.size && seats.every((p) => flown.has(p));
-  };
+  const fits = (sl) => isLineupOf(ev, sl, pilotIds);
   const next = order.next && order.next.frame === frameId ? order.next : null;
   if (next && fits(next)) return { slot: next, matched: true };
   const other = order.slots.find((sl) => sl.frame === frameId && sl.state === "ready" && fits(sl));
@@ -201,4 +204,4 @@ function framesWaitedOn(graph, frame) {
   return waited;
 }
 
-module.exports = { runningOrder, frameGroups, slotForRace, framesWaitedOn };
+module.exports = { runningOrder, frameGroups, slotForRace, isLineupOf, framesWaitedOn };

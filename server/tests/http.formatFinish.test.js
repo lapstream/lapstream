@@ -1,7 +1,7 @@
 const test = require("node:test");
 const assert = require("node:assert");
 const request = require("supertest");
-const { bootServer } = require("./testHarness");
+const { bootServer, makePilots } = require("./testHarness");
 
 const server = bootServer();
 const raceStore = require("../services/raceStore");
@@ -12,16 +12,6 @@ const { finishFrame } = require("./frameRecorder");
 // Races finishing into an event's format: which slot a checkered fills, what the next-heat
 // graphic shows afterwards, and whose rules score the race. Driven through the store's finish
 // path, the one every timing source but race control uses.
-
-// Pilots need a nickname, because that is what the feed's drivers are matched on.
-async function makePilots(names) {
-  const out = [];
-  for (const name of names) {
-    const res = await request(server).post("/api/pilots").send({ name, nickname: name, code: name.slice(0, 6) });
-    out.push(res.body.data);
-  }
-  return out;
-}
 
 const driverFor = (pilot) => entrant(90000 + pilot.id, pilot.nickname, [], { scoredLaps: null, totalSeconds: null });
 
@@ -39,7 +29,7 @@ function runRace(race, pilots) {
 async function buildEvent(name, prefix) {
   const eventId = (await request(server).post("/api/events").send({ name })).body.data.id;
   await request(server).post(`/api/events/${eventId}/activate`);
-  const pilots = await makePilots(["A", "B", "C", "D", "E", "F"].map((letter) => `${prefix}_${letter}`));
+  const pilots = await makePilots(server, ["A", "B", "C", "D", "E", "F"].map((letter) => `${prefix}_${letter}`));
   const ids = pilots.map((p) => p.id);
   const graph = championshipFor(raceStore, eventId, { entrants: ids, heats: 2, seatsPerHeat: 3, hand: { H1: ids.slice(0, 3), H2: ids.slice(3) }, finals: { names: ["A", "B"], seats: 3, repeats: 1 } });
   const res = await request(server).put(`/api/events/${eventId}/format`).send({ graph });
@@ -267,16 +257,19 @@ test("Take it out takes out the race the slot counts, and a race put back by han
 
 test("a pinned race is a detour: the order goes on from where it was, as race control's race after it says", async () => {
   const { eventId, pilots, qualifying } = await buildEvent("Finish Detour Event", "DTR");
-  // H1's pilots fly three rounds running, so R1 H2 and R2 H2 are skipped.
-  [1, 2, 3].forEach((round) => runRace(heatRace(1, 2, round), pilots.slice(0, 3)));
-  assert.strictEqual(raceStore.getNextHeat(qualifying).slot, "qualifying:3:1");
+  const [h1, h2] = [pilots.slice(0, 3), pilots.slice(3)];
+  // H2's pilots fly first, so R1 H1 is skipped; then H1's fly round 2.
+  runRace(heatRace(2, 2, 1), h2);
+  runRace(heatRace(1, 2, 2), h1);
+  assert.strictEqual(raceStore.getNextHeat(qualifying).slot, "qualifying:2:1");
 
-  await request(server).put(`/api/events/${eventId}/format/next`).send({ slot: "qualifying:1:1" });
-  assert.strictEqual(raceStore.getRaceAfter(qualifying, "qualifying:1:1").slotKey, "qualifying:3:1");
-  runRace(heatRace(2, 2, 1), pilots.slice(3));
-  assert.ok(slotKeys(eventId).includes("qualifying:1:1"));
-  assert.strictEqual(raceStore.getNextHeat(qualifying).slot, "qualifying:3:1", "R2 H2 stays skipped");
-  assert.strictEqual(slotState(await viewOf(eventId), "qualifying:2:1"), "skipped");
+  // R3 H1 moved up: H1's pilots again, but numbered as a race of their own, not a re-run of R2 H1.
+  await request(server).put(`/api/events/${eventId}/format/next`).send({ slot: "qualifying:3:0" });
+  assert.strictEqual(raceStore.getRaceAfter(qualifying, "qualifying:3:0").slotKey, "qualifying:2:1");
+  runRace(heatRace(1, 2, 3), h1);
+  assert.ok(slotKeys(eventId).includes("qualifying:3:0"));
+  assert.strictEqual(raceStore.getNextHeat(qualifying).slot, "qualifying:2:1", "back where the order was");
+  assert.strictEqual(slotState(await viewOf(eventId), "qualifying:1:0"), "skipped", "R1 H1 stays skipped");
 });
 
 test("a typed-in race moves the order on only when no race after it has run", async () => {
@@ -408,14 +401,15 @@ test("the race in progress is scored by the race its pilots fit, even run out of
   view = await viewOf(eventId);
   const seats = (group) => view.evaluation.nodes[group].lineups[0].seats.map((s) => s.pilotId);
 
-  const distance = (livePilotIds) => raceStore.resolveSessionFormat(eventId, finals, livePilotIds).raceDistance;
+  const flying = (pilotIds) => ({ id: null, sessionId: finals, slotKey: null, label: null, roundNumber: null, heatInRound: null, pilotIds });
+  const distance = (pilotIds) => raceStore.resolveSessionFormat(eventId, finals, flying(pilotIds)).raceDistance;
   assert.strictEqual(distance([]), 5, "before anyone is on the feed, the race the order expects");
   assert.strictEqual(distance(seats(expected)), 5);
   assert.strictEqual(distance(seats(other)), 3, "the other final's pilots: its own distance");
   assert.strictEqual(distance([seats(other)[0], seats(expected)[1], seats(expected)[2]]), 5, "pilots who fit no race: the race the order expects");
 
   // The live board follows it too: the race joins the group it is.
-  const inputs = raceStore.getBoardInputs({ eventId, sessionId: finals, livePilotIds: seats(other) });
+  const inputs = raceStore.getBoardInputs({ eventId, sessionId: finals, liveRace: flying(seats(other)) });
   assert.deepStrictEqual([inputs.liveSlot.group, inputs.liveGroupId], [other, other]);
 });
 

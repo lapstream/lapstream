@@ -292,6 +292,7 @@ is a change.
 
 ### Re-runs
 
+Built ([`../design/slot-races.md`](../design/slot-races.md), "A race from another timing system").
 Re-runs are rare, one or two races in a hundred, so the running order and fitting come first, and a
 race is taken as a re-run only when it comes straight after its attempt. A race is a re-run of the
 race before it, the newest race in a slot, timed or typed in, when its pilots are that slot's
@@ -323,11 +324,6 @@ H3?" Numbers are compared only within a session, as a timing system may number e
 Set aside: taking any race whose numbers and pilots match a race already in a slot, in any session,
 as its re-run. Under a timing system that numbers each session from 1, an A final with exactly the
 pilots of qualifying heat 1 would replace that heat's first result.
-
-Today's rule compares the numbers within the stored session and ignores the pilots. A race
-director who switches session between an attempt and its re-run gets two races in one slot's
-place; one who forgets to switch, on a timing system that numbers each session from 1, has a
-final replace a qualifying result with no warning.
 
 ### A slot's races
 
@@ -483,7 +479,8 @@ its slot, so a wrong count of wins shows at a glance; and a check on every re-ru
 gets a second timed race, since a mistake in a final decides the event. It is raised on every
 re-run, not only a final's, as a final is only a label in the format graph, and re-runs are rare
 enough that a check on each costs little. A race re-flown on purpose needs no fix, so the check has
-Dismiss, as the two under [A slot's races](#a-slots-races) do.
+Dismiss, as the two under [A slot's races](#a-slots-races) do. The check is built (`rerun`); the
+final's panel is not.
 
 ## The mock-up
 
@@ -595,11 +592,11 @@ Step 5's list, so nothing is left pointing at a page that is gone.
 - Format's Sessions view and panels: `frontend/src/pages/format.jsx` and
   `frontend/components/format/` (`SessionPanel`, `SessionOverview`, `SessionSettings`, `RacePanel`,
   `ChecksPanel`).
-- Slots: the `slots` table; `fillSlot`, `slotForFinishedRace`, `fillRaceSlot` and
+- Slots: the `slots` table; `fillSlot`, `slotForFeedRace`, `fillRaceSlot` and
   `listUnslottedRaces` in `server/services/raceStore/formats.js`; `slotForRace` in
   `server/services/formatEngine/schedule.js`; the counts-nowhere check in
   `server/services/formatEngine/checks.js`.
-- Re-runs: `isRerunOfSameRound` in `server/services/raceStore/heats.js`. Counting a race by hand:
+- Re-runs: `rerunSlot` in `server/services/raceStore/formats.js`. Counting a race by hand:
   `assignSlot` and `unassignSlot` in `server/services/formatService.js`, and `SlotRace` in the race
   panel. The feed-gap warning: `server/services/feedOutage.js`.
 - Saved results: the `slot_races` and `result_versions` tables and the views over them (migration

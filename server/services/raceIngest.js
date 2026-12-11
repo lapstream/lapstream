@@ -1,5 +1,4 @@
 const normalizeRace = require("./normalizeRace");
-const { inPositionOrder, figureIdOf } = require("./normalizeRace");
 const { createCalloutTracker } = require("./adapters/calloutTracker");
 const { enrichPilots } = require("./adapters/adapterUtils");
 const { createRaceAnchor } = require("./raceAnchor");
@@ -8,10 +7,20 @@ const { createMarkerTrail } = require("./markerTrail");
 // Whether any entrant has scored a lap: a race under way, or one we joined part way through.
 const lapsFlown = (entrants) => (entrants || []).some((entrant) => (entrant.scoredLaps ?? 0) > 0);
 
+// The race on the feed as the format places it (raceStore's liveRaceSlot), or null between
+// races: race control's own slot, else its row, the label and numbers its timing system sent,
+// and the pilots matched on it, which its checkered will be placed by too.
+function liveRaceOf(race) {
+  if (!race) return null;
+  const { heatId = null, sessionId = null, slotKey = null, label = null, roundNumber = null, heatInRound = null } = race.race;
+  const pilotIds = race.entrants.filter((entrant) => entrant.pilotId != null).map((entrant) => entrant.pilotId);
+  return { id: heatId, sessionId, slotKey, label: label || null, roundNumber, heatInRound, pilotIds };
+}
+
 // Where the race sits in the event: its session, standings and boards, the event's lap
-// estimate, and the race's penalties when it is judged. `livePilotIds` are the pilots on the
-// feed, which say which race of the format is running. Reads only.
-function raceContext(raceStore, progressHeat, livePilotIds) {
+// estimate, and the race's penalties when it is judged. `liveRace` (liveRaceOf) says which race
+// of the format is running. Reads only.
+function raceContext(raceStore, progressHeat, liveRace) {
   // The session is the active event's active session -- chosen by the operator on
   // the Program screen, never derived from the feed's RoundType fields.
   let sessionRecord = progressHeat?.sessionId ? raceStore.getSession(progressHeat.sessionId) : null;
@@ -23,13 +32,13 @@ function raceContext(raceStore, progressHeat, livePilotIds) {
   }
   // The rules of the session being raced, or of the active one between races, which the
   // boards and the warnings read too.
-  const standings = raceStore.getStandings(null, sessionRecord?.id, livePilotIds);
+  const standings = raceStore.getStandings(null, sessionRecord?.id, liveRace);
   // The same moment's format, for the boards. They are also evaluated WITHOUT the
   // movement heat, which is what the overlays' "places gained" figure is measured
   // against: this heat while one is running, else the last to finish, so a heat's
   // movement holds until the next one starts.
   const movementHeatId = raceStore.getMovementHeatId(progressHeat?.id ?? null);
-  const boardInputs = raceStore.getBoardInputs({ sessionId: sessionRecord?.id, movementHeatId, livePilotIds });
+  const boardInputs = raceStore.getBoardInputs({ sessionId: sessionRecord?.id, movementHeatId, liveRace });
   // Last resort of the live-graphics pace cascade, used only until someone has
   // flown a lap. Read from the event row rather than ensureActiveEvent() so a
   // tick never has the side effect of creating a default event.
@@ -114,9 +123,8 @@ function createRaceIngest({ normalizedStore, raceStore, ws, state }) {
   // Turns one race into the normalized state, with `finish` (the finish's result) in the
   // same update. A null race (the source on no race) publishes an idle race with no one in it.
   function processRace(race, { lastUpdateMs, isActive, adapterMeta, producedAt }, finish = null) {
-    const livePilotIds = inPositionOrder(race?.entrants || []).map(figureIdOf);
     const progressHeat = recordProgress(race);
-    const context = raceContext(raceStore, progressHeat, livePilotIds);
+    const context = raceContext(raceStore, progressHeat, liveRaceOf(race));
     const statusState = isActive ? "connected" : "stale";
     const normalizedRaw = normalizeRace(race, {
       producedAt,

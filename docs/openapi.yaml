@@ -3435,9 +3435,19 @@ components:
                   subject:
                     type: string
                     description: >-
-                      What a check that can be dismissed is about, the slot for newer-race and
-                      typed-and-timed-differ; absent on a check that can't be.
-                  heatId: { type: integer, description: "The race it is about, for unassigned." }
+                      What a check that can be dismissed is about, the slot for newer-race,
+                      typed-and-timed-differ, rerun and numbered-like; absent on a check that
+                      can't be.
+                  heatId: { type: integer, description: "The race it is about, for unassigned and numbered-like." }
+                  countAs:
+                    type: object
+                    description: >-
+                      For numbered-like: the slot of the race it is numbered like, to count it
+                      in as that race's re-run with PUT .../format/slots/{slotKey} and `heatId`.
+                    properties:
+                      slot: { type: string }
+                      name: { type: string, description: "The slot's name." }
+                      heatId: { type: integer }
         sessions:
           type: array
           description: The session behind each session frame.

@@ -89,14 +89,56 @@ This is the reason behind AGENTS.md's "The format and Program answer different q
 races are the record and are never changed, while the slots are a view of them that can change,
 plus the choice of which counts.
 
+## A race from another timing system
+
+Race control's race carries its slot from the start ([`timing-paths.md`](timing-paths.md)). A
+race from another timing system is placed by one rule, live and at the finish, so it is scored
+live in the slot its checkered then fills. In order:
+
+1. **A race already in a slot keeps it,** as the checkered comes again whenever the timing system
+   amends a race.
+2. **A re-run joins the race before.** The race before is the newest race in a slot, timed or
+   typed in, the highest race id but this one. A race is its re-run when its pilots are that
+   slot's line-up, as the slot stands now, and either:
+   - they aren't the next race's line-up, or
+   - they are, and the timing system shows it as the race before: the same label, and the same
+     round and race numbers, each compared where both races have one, with at least one compared.
+
+   It joins that slot whichever session it was stored under, so a race director who switches
+   session between an attempt and its re-run still gets one slot. The slot's line-up is compared,
+   not the attempt's pilots, so a race started without a pilot just moved into it, then flown
+   again with them, is the re-run it is.
+3. **Otherwise the pilots pick the slot,** in the frame of the session the race was stored under:
+   the next race when they are its line-up, else a race still to run with their line-up, else the
+   next race, with the `different-pilots` check.
+
+The pilots are both the race before's and the next race's in a qualifying of one heat, in a
+final's runs, and when the last qualifying heat and the first final have the same pilots, so the
+label and numbers decide. A final's run set up in the timing system as a new race is the next run;
+the same race flown again is a re-run. Labels are compared as `heats.label` holds them, as the
+timing system sent them. A typed-in race has no label and carries its slot's numbers, so the
+timing system's record of a race typed in during an outage, arriving straight after it, joins its
+slot.
+
+Numbers alone never place a race, as a timing system may number each session from 1: an A final
+with exactly qualifying heat 1's pilots would take that heat's place. A race numbered like a race
+in another slot raises the `numbered-like` check instead (below).
+
 ## Checks on a slot's races
 
-Two of the Format page's checks are about a slot's races, as warnings, since either can be right:
+Four of the Format page's checks are about a slot's races, as warnings, since each can be right:
 
 - `newer-race`: a race is picked by hand and a newer race has joined the slot. The pick holds
   (Count this holds, above), so the race director is told rather than overruled.
 - `typed-and-timed-differ`: a slot holds a typed-in race and a timed race, and some typed-in race
   finishes in an order no timed race does: one of the two may be wrong.
+- `rerun`: a slot holds more than one timed race. The timing system can make the next race look
+  exactly like a re-run (a final's next run flown as the same race again), which would lose a
+  race's result, and re-runs are one or two races in a hundred, so every one is shown.
+- `numbered-like`: a race has the session, round and race numbers of an older race in another
+  slot: a re-run flown after other races, or the late record of a race typed in earlier. "Heat 3/6
+  is numbered like R1 H3, which has run. Count it as a re-run of R1 H3?" Besides Dismiss it has
+  Count it as, which puts the race in that slot (`countAs`), as putting it there by hand does.
 
 Each can be dismissed, as can every check whose cause can rightly stand; a check with a fix, such
 as a pilot in the wrong line-up, has no Dismiss. A dismissal (`check_dismissals`, keyed by event,
@@ -165,8 +207,11 @@ The `slot_races` and `result_versions` tables and the `v_current_versions`, `v_o
 `v_results`, `v_laps`, `v_counting_races` and `v_slot_*` views (migration 79 in
 `server/db/db.js`); `server/services/raceStore/official.js`; the routes in
 `server/routes/raceResults.js`; `fillSlot`, `pickCountingRace`, `takeOutOfSlot`,
-`slotForFinishedRace`, `movesMarker`, `fillRaceSlot`, `typeInRace` and `dismissCheck` in
-`server/services/raceStore/formats.js`; Count this, putting a race in its slot or taking it out by
+`movesMarker`, `fillRaceSlot`, `typeInRace` and `dismissCheck` in
+`server/services/raceStore/formats.js`; a race from another timing system is placed by
+`slotForFeedRace` there (the re-run rule is `rerunSlot`), at the finish through
+`server/services/adapters/crossReference.js` and live through `liveRaceSlot`, from the race
+`liveRaceOf` in `server/services/raceIngest.js` gives; Count this, putting a race in its slot or taking it out by
 hand, typing one in and dismissing a check, in `server/services/formatService.js` (`countRace`,
 `assignSlot`, `unassignSlot`, `enterResults`, `dismissCheck`). The checks are `slotRaceChecks` in
 `server/services/formatEngine/checks.js`; `check_dismissals` is migration 80. A race's names are

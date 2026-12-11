@@ -5,7 +5,7 @@
 // comes out. See docs/design/format-graph.md.
 
 const { evaluate } = require("./evaluate");
-const { runningOrder, slotForRace } = require("./schedule");
+const { runningOrder, slotForRace, isLineupOf } = require("./schedule");
 const { computeChecks } = require("./checks");
 const { rankRuns } = require("./rank");
 const { deal, bracketOrder } = require("./deal");
@@ -28,4 +28,4 @@ function evaluateFormat(graph, state = {}) {
   return { ev, order, checks };
 }
 
-module.exports = { entrantIds, evaluateFormat, evaluate, runningOrder, slotForRace, rankRuns, deal, bracketOrder, dryRun };
+module.exports = { entrantIds, evaluateFormat, evaluate, runningOrder, slotForRace, isLineupOf, rankRuns, deal, bracketOrder, dryRun };

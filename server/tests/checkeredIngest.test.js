@@ -18,7 +18,7 @@ function ingestWithStore() {
     syncLivePilots: () => null,
     startHeatRun: () => null,
     resolveHeatForLive: () => ({ id: HEAT, sessionId: 1 }),
-    slotForFinishedRace: () => null,
+    slotForFeedRace: () => null,
     recordRaceProgress: () => {},
     recordRaceFinish: () => ({ id: HEAT, sessionId: 1 }),
     getPilot: () => null,

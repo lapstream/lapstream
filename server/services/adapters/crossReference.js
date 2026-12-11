@@ -53,12 +53,12 @@ function createCrossReference({ raceStore }) {
     return recording ? raceStore.resolveHeatForLive(raceFrame.race) : null;
   }
 
-  // The slot a finished race fills, from the pilots who flew it. Never lets the format stop the
-  // race being recorded: a race that fills no slot shows in the format's checks, for the
-  // operator to place by hand.
+  // The slot a finished race fills (raceStore.slotForFeedRace), from the pilots who flew it, as
+  // the live race was placed. Never lets the format stop the race being recorded: a race that
+  // fills no slot shows in the format's checks, for the operator to place by hand.
   function slotOf(heat, entrants) {
     try {
-      return raceStore.slotForFinishedRace(heat, entrants.filter((e) => e.pilotId != null).map((e) => e.pilotId));
+      return raceStore.slotForFeedRace(heat, entrants.filter((e) => e.pilotId != null).map((e) => e.pilotId));
     } catch (error) {
       console.warn("[format] could not find the race's slot:", error.message);
       return null;

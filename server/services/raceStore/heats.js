@@ -438,26 +438,6 @@ module.exports = (ctx) => {
     });
   }
 
-  // Is this finished heat the same heat run AGAIN in its round, as opposed to the first
-  // time it ran? Only that must leave the running order where it is.
-  function isRerunOfSameRound(heat) {
-    const row = heatRow(heat?.id);
-    if (!row) return false;
-    if (row.roundNumber == null || row.heatInRound == null) return (row.runNumber || 1) > 1;
-    return Boolean(
-      get(
-        `
-          SELECT id FROM heats
-           WHERE sessionId = @sessionId AND roundNumber = @roundNumber AND heatInRound = @heatInRound
-             AND id != @id
-             AND (finishedAt IS NOT NULL OR EXISTS (SELECT 1 FROM v_official_results o WHERE o.heatId = heats.id))
-           LIMIT 1
-        `,
-        { sessionId: row.sessionId, roundNumber: row.roundNumber, heatInRound: row.heatInRound, id: row.id }
-      )
-    );
-  }
-
   // getHeat returns a single heat with session name and aggregated pilot/lap counts.
   // `roundOrder` is kept as an alias of `roundNumber` for older callers.
   function getHeat(id) {
@@ -982,7 +962,6 @@ ${HEAT_MISMATCH_JOIN}
     createTypedInRace,
     raceLogOf,
     resolveHeatForLive,
-    isRerunOfSameRound,
     getHeat,
     listHeats,
     findHeatByKey,

@@ -107,7 +107,7 @@ function createMockAdapter({ normalizedStore, raceStore, ws, state, options = {}
     const next = sessionId ? raceStore.getNextHeat(sessionId) : null;
     const roster = next ? rosterOf(next.pilots.map((p) => p.pilotId)) : [];
     if (!roster.length) return false;
-    const rules = raceStore.resolveSessionFormat(event.id, sessionId, roster.map((p) => p.id));
+    const rules = raceStore.resolveSessionFormat(event.id, sessionId, { slotKey: next.slot, pilotIds: roster.map((p) => p.id) });
     race = {
       ref: { round: next.roundNumber, heat: next.heatInRound },
       // As a timing system labels its race: the line-up's own name, beside its round.

@@ -1,6 +1,7 @@
 "use strict";
 
 const { groupBehind, pooledSources } = require("./evaluate");
+const { raceNameOf } = require("../raceNames");
 
 // Nodes that show pilots and pass none on: a board, and the teams ranked from them.
 const PUBLISHERS = new Set(["board", "teamStandings"]);
@@ -109,13 +110,33 @@ function slotDismissState(races = []) {
   return `${races.map((race) => race.heatId).join(",")}>${counting ? counting.heatId : ""}`;
 }
 
+// The first race in another slot than `sl` that `race` is numbered like: stored under the same
+// session, with the same round and race numbers, and older. `numbered` holds every slot's races
+// by "session:round:race". Null when there is none, or `race` lacks a number.
+function numberedLike(numbered, race, sl) {
+  if (race.roundNumber == null || race.heatInRound == null) return null;
+  const same = numbered.get(`${race.sessionId}:${race.roundNumber}:${race.heatInRound}`) || [];
+  return same.find((other) => other.slot.id !== sl.id && other.race.heatId < race.heatId) || null;
+}
+
 // Checks on a slot's races whose cause can rightly stand, so each carries its `subject`, the
-// slot, to be dismissed by: a race picked by hand with a newer race beside it, and a typed-in race
-// whose finishing order no timed race in its slot shares, as they should be two records of one
-// flight. Two timed races are an attempt and its re-run, expected to differ.
+// slot, to be dismissed by:
+// - a race picked by hand with a newer race beside it;
+// - a typed-in race whose finishing order no timed race in its slot shares, as they should be two
+//   records of one flight (two timed races are an attempt and its re-run, expected to differ);
+// - a re-run, a slot with more than one timed race, which may be the next race taken for one;
+// - a race numbered like a race in another slot, a re-run flown after other races perhaps, with
+//   `countAs`, the slot to count it in instead.
 function slotRaceChecks(order, slotRaces) {
   const found = [];
   const sameOrder = (a, b) => a.finish.join(",") === b.finish.join(",");
+  const numbered = new Map();
+  order.slots.forEach((sl) =>
+    (slotRaces[sl.id] || []).forEach((race) => {
+      const key = `${race.sessionId}:${race.roundNumber}:${race.heatInRound}`;
+      numbered.set(key, [...(numbered.get(key) || []), { race, slot: sl }].sort((a, b) => a.race.heatId - b.race.heatId));
+    })
+  );
   order.slots.forEach((sl) => {
     const races = slotRaces[sl.id] || [];
     const about = { level: "warn", node: sl.group, slot: sl.id, subject: sl.id };
@@ -127,6 +148,21 @@ function slotRaceChecks(order, slotRaces) {
     if (timed.length && races.some((race) => race.typedIn && !timed.some((t) => sameOrder(race, t)))) {
       found.push({ ...about, code: "typed-and-timed-differ", text: `${sl.name}: its typed-in race and its timed race finish in different orders.` });
     }
+    if (timed.length > 1) {
+      found.push({ ...about, code: "rerun", text: `${sl.name} was flown again: check it was a re-run and not the next race.` });
+    }
+    races.forEach((race) => {
+      const like = numberedLike(numbered, race, sl);
+      if (!like) return;
+      const name = raceNameOf({ id: race.heatId, label: race.label, startedAt: race.startedAt }, sl).name;
+      found.push({
+        ...about,
+        code: "numbered-like",
+        heatId: race.heatId,
+        countAs: { slot: like.slot.id, name: like.slot.name, heatId: race.heatId },
+        text: `${name} is numbered like ${like.slot.name}, which has run. Count it as a re-run of ${like.slot.name}?`,
+      });
+    });
   });
   return found;
 }

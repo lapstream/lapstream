@@ -68,4 +68,16 @@ function resultRoute(heatId) {
   return `/api/heats/${heatId}/result`;
 }
 
-module.exports = { bootServer, scratchStore, resultRoute };
+// Pilots made through `server`'s API, one for each of `names`, each name their nickname too,
+// because a feed's entrants are matched on it.
+async function makePilots(server, names) {
+  const request = require("supertest");
+  const out = [];
+  for (const name of names) {
+    const res = await request(server).post("/api/pilots").send({ name, nickname: name, code: name.slice(0, 6) });
+    out.push(res.body.data);
+  }
+  return out;
+}
+
+module.exports = { bootServer, scratchStore, resultRoute, makePilots };
