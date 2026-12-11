@@ -884,6 +884,9 @@ After every change, the server tests the format and lists what it found, worst f
 checks that every entrant reaches the event result once, that no line-up gets more pilots than seats, and
 that nobody flies twice in a row. A check about one node takes you to that node on the canvas.
 
+When races count nowhere, one check says how many, and opens the oldest on the Race control page,
+where they are listed and [put in the race they were](./race-control#race-in-no-slot).
+
 A check about a race's [races that ran](./race-control#races-that-ran) has **Dismiss**, for when what it points out is
 as it should be. It stays dismissed until that race's races change, then comes back. A check that races
 were skipped comes back only if more are skipped, so typing the skipped races in doesn't bring it back.

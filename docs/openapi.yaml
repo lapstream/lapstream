@@ -3605,7 +3605,7 @@ components:
                       typed-and-timed-differ, rerun, numbered-like, other-session and
                       races-skipped (the race that moved the running order past the races it
                       lists); absent on a check that can't be.
-                  heatId: { type: integer, description: "The race it is about, for unassigned and numbered-like." }
+                  heatId: { type: integer, description: "The race it is about, for numbered-like; for unassigned, one check for every race that counts nowhere, the oldest of them." }
                   countAs:
                     type: object
                     description: >-

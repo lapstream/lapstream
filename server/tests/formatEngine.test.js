@@ -269,7 +269,18 @@ test("checks: a race flown by other pilots than its line-up, and one that fills 
   assert.strictEqual(swap.text, "H1 in round 1: 1 pilot who wasn't in its line-up flew, and 1 in it didn't fly.");
   const loose = checks.find((c) => c.code === "unassigned");
   assert.strictEqual(loose.heatId, 9);
-  assert.match(loose.text, /^Heat 3 in Qualifying doesn't count for anything yet/);
+  assert.match(loose.text, /^Heat 3 in Qualifying counts nowhere/);
+});
+
+test("checks: the races that fill no slot are one check, linking to the oldest, as Race control places them", () => {
+  const unslotted = [
+    { heatId: 9, name: "Heat 3", session: "Qualifying" },
+    { heatId: 12, name: "Heat 4", session: "Qualifying" },
+  ];
+  const loose = evaluateFormat(championship(), { runs: {}, unslotted }).checks.filter((c) => c.code === "unassigned");
+  assert.strictEqual(loose.length, 1);
+  assert.strictEqual(loose[0].heatId, 9);
+  assert.match(loose[0].text, /^2 races/);
 });
 
 test("checks: a slot's races, and a dismissal that holds only while they stay as they were", () => {

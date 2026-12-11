@@ -543,7 +543,7 @@ test("a race in a session the format doesn't run is a leftover, listed with its 
   );
   assert.strictEqual(Date.parse(leftover.startedAt), Date.UTC(2026, 5, 6, 9, 30));
   assert.ok(leftover.finishedAt);
-  assert.match(view.evaluation.checks.find((c) => c.code === "unassigned").text, /^Heat 1\/2 in Practice doesn't count/);
+  assert.match(view.evaluation.checks.find((c) => c.code === "unassigned").text, /^Heat 1\/2 in Practice counts nowhere/);
 });
 
 test("the next heat reaches the published feed, and a pin is spent when its race runs", async () => {

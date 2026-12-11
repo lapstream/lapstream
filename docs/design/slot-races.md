@@ -88,7 +88,9 @@ is made when the timing first sends it, a typed-in race's when it is saved.
   flown: a race fills its slot at the checkered, so the event's newest timed race counts until it
   finishes, or the live figures would lose it while it runs. A race left unfinished stops counting
   once a later one starts. Two events predate formats and count nowhere: Moira 2025, made only to
-  test the track map editor, and Abu Dhabi 2025, a team relay the graph can't run yet.
+  test the track map editor, and Abu Dhabi 2025, a team relay the graph can't run yet. Race
+  control lists the races in no slot and places them; Format's checks hold one for all of them,
+  `unassigned`, saying how many and linking to the oldest there.
 - **Penalties stay on the race,** as they are about what happened in it; judged scoring applies
   them to what the race shows.
 - **Slots must stay stable when the graph is edited.** A slot is named from its group, round and

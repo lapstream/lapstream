@@ -1,6 +1,6 @@
 // A race's panel on the Format page leading to its races on Race control, the chips' marks and
-// repeat items, and Dismiss and Count it as on a check: what the buttons send and how the page
-// shows what comes back. Counting, taking out and typing in a race are on Race control
+// repeat items, Dismiss and Count it as on a check, and the check that races count nowhere
+// leading to them there: what the buttons send and how the page shows what comes back. Counting, taking out and typing in a race are on Race control
 // (raceControlStrip.spec.js); dismissing and the re-run checks are the server's
 // (http.formatFinish.test.js, feedReruns.test.js), so the format is answered here.
 const { test, expect } = require("@playwright/test");
@@ -134,5 +134,15 @@ test("a check about a race marks its chip, and a session of open rounds ends in 
   const item = page.getByRole("img", { name: more.text });
   await expect(item).toBeVisible();
   expect((await item.boundingBox()).x).toBeGreaterThan((await chip.boundingBox()).x);
+  expect(errors).toEqual([]);
+});
+
+test("the check that races count nowhere opens the oldest of them on Race control, where they are placed", async ({ page }) => {
+  const errors = trackConsoleErrors(page);
+  const nowhere = { level: "warn", code: "unassigned", heatId: 9, text: "2 races count nowhere: put each in the race it was, on Race control." };
+  await answer(page, viewOf({ checks: [nowhere] }), () => viewOf());
+  await page.goto("/format/sessions");
+
+  await expect(page.getByRole("link", { name: /2 races count nowhere/ })).toHaveAttribute("href", "/race-control?heat=9");
   expect(errors).toEqual([]);
 });

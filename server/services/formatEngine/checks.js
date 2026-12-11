@@ -219,6 +219,15 @@ function skippedChecks(order, runs) {
 // races in no slot; `slotRaces`, each slot's races (loadState); `dismissals`, the state
 // each dismissed check was dismissed at, by "code|subject", which leaves it out while it still
 // holds (stillDismissed). Ordered worst first: bad, warn, info, ok.
+// One check for the races that count nowhere (`unslotted`, oldest first): Race control lists and
+// places them, so Format only says there are some, linking there by the oldest's `heatId`.
+function unassignedCheck(unslotted) {
+  const [first] = unslotted;
+  const one = unslotted.length === 1;
+  const what = one ? `${first.name}${first.session ? ` in ${first.session}` : ""} counts nowhere` : `${unslotted.length} races count nowhere`;
+  return { level: "warn", code: "unassigned", heatId: first.heatId, text: `${what}: put ${one ? "it" : "each"} in the race it was, on Race control.` };
+}
+
 function computeChecks(graph, ev, order, entrantCount, { runs = {}, unslotted = [], slotRaces = {}, dismissals = {} } = {}) {
   const nodes = graph.nodes;
   const checks = [];
@@ -374,14 +383,7 @@ function computeChecks(graph, ev, order, entrantCount, { runs = {}, unslotted = 
     const name = sl.open ? `${sl.code} in round ${sl.round}` : sl.code;
     checks.push({ level: "warn", code: "different-pilots", node: sl.group, slot: sl.id, text: `${name}: ${parts.join(", and ")}.` });
   });
-  unslotted.forEach((race) =>
-    checks.push({
-      level: "warn",
-      code: "unassigned",
-      heatId: race.heatId,
-      text: `${race.name}${race.session ? ` in ${race.session}` : ""} doesn't count for anything yet: put it in the race it was.`,
-    })
-  );
+  if (unslotted.length) checks.push(unassignedCheck(unslotted));
   checks.push(...slotRaceChecks(graph, order, slotRaces));
   checks.push(...skippedChecks(order, runs));
   if (!forks.length) checks.push({ level: "ok", code: "fork", text: "No output sends pilots to two places." });
