@@ -5,6 +5,7 @@ const { bootServer } = require("./testHarness");
 
 const server = bootServer();
 const raceStore = require("../services/raceStore");
+const { raceFrame } = require("./raceFrameFixture");
 const { feedFixture } = require("./feedRaceFixture");
 
 // Races from another timing system fitted to slots by their pilots, searched across the whole
@@ -100,4 +101,17 @@ test("a race whose pilots fit no line-up, flown in a session whose next race is 
   assert.deepStrictEqual(where(race), [null, null]);
   const [check] = await checkOf(eventId, "unassigned");
   assert.strictEqual(check.heatId, race.heatId);
+});
+
+test("a race taken out by hand stays out when the timing system amends it", async () => {
+  const { eventId, heat } = await buildEvent("Fitting Taken Out", "FTO");
+  const feed = adapter();
+  const race = feed.fly(heatRace(1, 2, 1), heat(1));
+  raceStore.takeOutOfSlot(race.heatId);
+
+  // The same race sent again with a lap more, as a timing system sends a correction.
+  const startedAtMs = Date.parse(raceStore.getHeat(race.heatId).startedAt);
+  feed.send(raceFrame({ ...heatRace(1, 2, 1), state: "finished", startedAtMs }, feed.entrants(heat(1), 4, 30)));
+  assert.ok(!raceStore.listSlots(eventId).some((s) => s.heatId === race.heatId), "not fitted again");
+  assert.deepStrictEqual((await checkOf(eventId, "unassigned")).map((c) => c.heatId), [race.heatId]);
 });

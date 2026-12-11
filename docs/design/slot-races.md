@@ -96,7 +96,8 @@ race from another timing system is placed by one rule, live and at the finish, s
 live in the slot its checkered then fills. In order:
 
 1. **A race already in a slot keeps it,** as the checkered comes again whenever the timing system
-   amends a race.
+   amends a race. A race is fitted only at its first finish: one that finished before and is in no
+   slot stays out, so a race taken out by hand isn't put back when the timing system amends it.
 2. **A re-run joins the race before.** The race before is the newest race in a slot, timed or
    typed in, the highest race id but this one. A race is its re-run when its pilots are that
    slot's line-up, as the slot stands now, and either:

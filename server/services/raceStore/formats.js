@@ -594,14 +594,17 @@ module.exports = (ctx) => {
   // finish, so the two agree. `race` is a race row, or the race being flown with what its frame
   // says ({ id, sessionId, label, roundNumber, heatInRound }, `id` null until it has a row), and
   // `pilotIds` the pilots matched on it. In order: a race already in a slot keeps it, as the
-  // checkered comes again whenever the source amends a race; a re-run joins the slot of the race
-  // it re-ran (rerunSlot); else the race its pilots fit anywhere in the event (slotForRace).
-  // Either can be in another session than the one the race was stored under. Null for a race
-  // stored under a session the format doesn't run, such as a practice flown in the qualifying
-  // heats, which ranks nothing.
+  // checkered comes again whenever the source amends a race, and a race that finished before is
+  // fitted no more, so one taken out by hand stays out; a re-run joins the slot of the race it
+  // re-ran (rerunSlot); else the race its pilots fit anywhere in the event (slotForRace). Either
+  // can be in another session than the one the race was stored under. Null for a race stored
+  // under a session the format doesn't run, such as a practice flown in the qualifying heats,
+  // which ranks nothing.
   function feedRaceSlot(eventId, result, race, pilotIds) {
-    const filled = race.id != null && get("SELECT slotKey FROM slot_races WHERE heatId = @heatId", { heatId: race.id });
-    if (filled) return result.order.slots.find((sl) => sl.id === filled.slotKey) || null;
+    const known =
+      race.id != null && get("SELECT h.finishedAt, sr.slotKey FROM heats h LEFT JOIN slot_races sr ON sr.heatId = h.id WHERE h.id = @heatId", { heatId: race.id });
+    if (known && known.slotKey) return result.order.slots.find((sl) => sl.id === known.slotKey) || null;
+    if (known && known.finishedAt) return null;
     const frame = sessionFrame(result.graph, race.sessionId);
     if (!frame) return null;
     const rerun = pilotIds.length ? rerunSlot(eventId, result, race, pilotIds) : null;
@@ -611,7 +614,8 @@ module.exports = (ctx) => {
   }
 
   // The slot a finished race from another timing system fills, by key (feedRaceSlot): the
-  // cross-reference asks at the checkered. Null when it fills none.
+  // cross-reference asks at the checkered, before it stamps the race finished. Null when it fills
+  // none.
   function slotForFeedRace(heat, pilotIds = []) {
     const result = evaluateEventFormat(heat.eventId);
     const slot = result && feedRaceSlot(heat.eventId, result, heat, pilotIds);
