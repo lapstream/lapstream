@@ -91,7 +91,9 @@ function feedFixture() {
       const filled = raceStore.listSlots(finished.eventId).find((s) => s.heatId === finished.id);
       return { live, slot: filled ? filled.slotKey : null, heatId: finished.id };
     }
-    return { fly, frame, normalizedStore };
+    // The source on no race, between races.
+    const noRace = () => ingest.frame(null, { contentKey: ++frames, lastUpdateMs: Date.now(), isActive: true, adapterMeta: {} });
+    return { fly, frame, noRace, normalizedStore };
   }
 
   const where = ({ live, slot }) => [live, slot];

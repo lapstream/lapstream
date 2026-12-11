@@ -51,7 +51,7 @@
   - Resolved from the live frequency on every tick, so reseating a pilot onto a different
     channel between heats changes their colour with no stored state to go stale, and
     assigning them to a team later takes over automatically.
-- `session`: `{ id, dbId?, heatDbId?: number|null, programName?: string|null, raceType?: individual|team, rankingMode?: consecutive|fastest_laps|race_result, startType?: lap_only|heads_up, scoringLaps?: number, raceDistance?: number|null, distanceOpen?: bool, judging?: off|advisory|judged, lapCount?: number|null, type: practice|qual|race|final, startTime?, inProgress: bool, finished: bool, timingMode?: live|sim, round?: number, heat?: number, heatId?: string, scoringProblems: [{ code, level, text, node }] }`
+- `session`: `{ id, dbId?, heatDbId?: number|null, slotKey?: string|null, programName?: string|null, raceType?: individual|team, rankingMode?: consecutive|fastest_laps|race_result, startType?: lap_only|heads_up, scoringLaps?: number, raceDistance?: number|null, distanceOpen?: bool, judging?: off|advisory|judged, lapCount?: number|null, type: practice|qual|race|final, startTime?, inProgress: bool, finished: bool, timingMode?: live|sim, round?: number, heat?: number, heatId?: string, scoringProblems: [{ code, level, text, node }] }`
   - `rankingMode` is the race format: `consecutive` (qualifying — a timed window, each
     pilot's clock starts at their own first crossing, ranked on the best N laps flown back
     to back), `fastest_laps` (qualifying the same way, ranked on the average of the N
@@ -61,7 +61,10 @@
     running order says is next in the session); a race outside the format defaults to
     `consecutive`.
   - `heatDbId` is the race being recorded (our `heats.id`), null between races. `heatId` is
-    the timing feed's own name for it. `judging` is how that race is judged, from its
+    the timing feed's own name for it. `slotKey` is the format slot of the race on the feed:
+    race control's race from staging on, or a feed's race where its checkered will put it, and
+    the slot it filled once it has finished. Null between races, for a race that fits no slot,
+    and without a format; never the race next, which `derived.nextHeat` names. `judging` is how that race is judged, from its
     format group.
   - `scoringProblems` is what the operator has to know about how the race on the feed is
     scored, shaped as a Format page check (`node` is the scoring group, when there is one).

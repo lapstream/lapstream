@@ -1023,7 +1023,8 @@ module.exports = (ctx) => {
   // What the overlays' boards are built from (services/boards.js): the format with its scored
   // races, the slot a race running now would fill, the group the live board shows, and the
   // slot of the movement heat when it counts in one. `liveRace` is the race on the feed, whose
-  // slot is the one running (liveRaceSlot). Null for an event without a format, and for one
+  // slot is the one running (liveRaceSlot); `raceSlot` is that slot alone, without the next race
+  // `liveSlot` falls back to, for the feed to say which race is on it. Null for an event without a format, and for one
   // that can't be evaluated, which is reported once rather than stopping the feed. Built on
   // every feed tick; a few milliseconds once the races are scored.
   let boardFault = null;
@@ -1062,6 +1063,7 @@ module.exports = (ctx) => {
       graph: result.graph,
       state: result.state,
       liveSlot: next ? { id: next.id, group: next.group } : null,
+      raceSlot: placed ? placed.id : null,
       liveGroupId: shown ? shown.group : null,
       movementSlot,
       // The movement heat is the race running now, else the last to finish; once it is in a slot,

@@ -110,3 +110,17 @@ test("a race taken out by hand stays out when the timing system amends it", asyn
   assert.ok(!raceStore.listSlots(eventId).some((s) => s.heatId === race.heatId), "not fitted again");
   assert.deepStrictEqual((await checkOf(eventId, "unassigned")).map((c) => c.heatId), [race.heatId]);
 });
+
+test("the feed names the slot of the race on it, out of turn too, and none between races", async () => {
+  const { heat } = await buildEvent("Fitting Slot Published", "FSP");
+  const feed = adapter();
+  const slotKey = () => feed.normalizedStore.getState().session.slotKey;
+  const race = { ...heatRace(2, 2, 1), startedAtMs: Date.now() };
+  feed.frame({ ...race, state: "racing" }, heat(2), { laps: 1 });
+  assert.strictEqual(slotKey(), "qualifying:1:1", "heat 2 flown first is heat 2, not the race next");
+  feed.frame({ ...race, state: "finished" }, heat(2), { laps: 3 });
+  assert.strictEqual(slotKey(), "qualifying:1:1", "and once it has finished");
+
+  feed.noRace();
+  assert.strictEqual(slotKey(), null, "not the race next, which no race on the feed is yet");
+});

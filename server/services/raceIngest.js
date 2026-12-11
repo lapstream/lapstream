@@ -54,25 +54,33 @@ function raceContext(raceStore, progressHeat, liveRace) {
   return { sessionRecord, standings, boardInputs, estimatedLapTimeMs, timersPlaced, penalties };
 }
 
-// The session block the overlays read: the feed's, plus our session and the race format.
-// Race format comes off the resolved standings, not the session row: it is resolved once
-// in raceStore.resolveSessionFormat() and nothing may re-derive it (startType in
-// particular is derived there and is not a stored column). `heatDbId` is the race being
-// recorded, null between races.
-function sessionBlock(feedSession, sessionRecord, standings, progressHeat) {
-  const ours = sessionRecord || {};
+// The race format as the session block carries it, off the resolved standings, not the session
+// row: it is resolved once in raceStore.resolveSessionFormat() and nothing may re-derive it
+// (startType in particular is derived there and is not a stored column).
+function formatOf(standings) {
   const format = standings || {};
   return {
-    ...(feedSession || {}),
-    dbId: ours.id || null,
-    heatDbId: progressHeat?.id ?? null,
-    raceType: ours.raceType || "individual",
     rankingMode: format.rankingMode || "consecutive",
     startType: format.startType || "lap_only",
     scoringLaps: format.scoringLaps ?? 3,
     raceDistance: format.raceDistance ?? null,
     distanceOpen: format.distanceOpen ?? true,
     judging: format.judging || "off",
+  };
+}
+
+// The session block the overlays read: the feed's, plus our session and the race format.
+// `heatDbId` is the race being recorded, null between races; `slotKey` the slot of the race on
+// the feed (getBoardInputs' `raceSlot`).
+function sessionBlock(feedSession, { sessionRecord, standings, boardInputs }, progressHeat) {
+  const ours = sessionRecord || {};
+  return {
+    ...(feedSession || {}),
+    dbId: ours.id || null,
+    heatDbId: progressHeat?.id ?? null,
+    slotKey: boardInputs?.raceSlot ?? null,
+    raceType: ours.raceType || "individual",
+    ...formatOf(standings),
   };
 }
 
@@ -146,7 +154,7 @@ function createRaceIngest({ normalizedStore, raceStore, ws, state }) {
     });
     normalizedStore.setState({
       ...normalizedRaw,
-      session: sessionBlock(normalizedRaw.session, context.sessionRecord, context.standings, progressHeat),
+      session: sessionBlock(normalizedRaw.session, context, progressHeat),
       pilots: enrichPilots(normalizedRaw.pilots, pilotRecords(race)),
       standings: context.standings,
       derived: {
