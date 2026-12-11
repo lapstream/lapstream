@@ -512,10 +512,18 @@ under any timing source; `lib/raceStrip.js` holds its rules, `raceControl/RaceSt
   heat's rounds), every run in order with its winner and how many other races it holds. These
   are the only place a slot's races are changed: Format's race panel says how many ran and links
   here.
-- **A race in no slot**, opened by `?heat=`, lights nothing in the strip; its block
-  (`raceControl/RaceInNoSlot.jsx`) says when it ran and who won, and that it counts nowhere,
-  with Move… and Not a race; a race marked Not a race has Undo, which leaves it a leftover
+- **The races in no slot** are in the side column while there are any, whatever race is open
+  (`raceControl/RaceInNoSlot.jsx`, `RacesInNoSlot`): the leftovers, each by when it ran and its
+  winner, opening it, so none hides at either end of a long strip, which stays one item per slot;
+  then, folded, those marked Not a race, each with Undo, which leaves it a leftover
   ([`slot-races.md`](slot-races.md)).
+- **A race in no slot**, opened by `?heat=`, lights nothing in the strip. A leftover's block says
+  when it ran and who won, and shows its best guesses, the first three of its places, so they
+  never disagree with Move…: each with its line-up, its nearness to where the race flew, and
+  beside a typed-in race in it, the two place by place with the server's `samePilot`,
+  `sameLaps` and `sameTime`, so the page marks no difference the server's tolerance accepted.
+  **Match** moves it there and keeps the Undo in the Moved block, as Put here does; Move… and Not
+  a race follow. A race marked Not a race has Undo.
 - **Move…** (`raceControl/MoveRace.jsx`) opens a dialog over the page: the race's places as the
   server ranks them (`GET /api/heats/:id/places`), each with its line-up and the race's pilots
   in it picked out, a search by race or pilot, Bring the races after it too (off for a race in no

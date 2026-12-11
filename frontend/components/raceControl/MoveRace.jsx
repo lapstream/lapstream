@@ -9,7 +9,8 @@ import { moveLines, placeMatches } from "@/lib/raceMoves";
 
 // Move… on the Race control page (docs/design/slot-races.md, "Moving a race"): a dialog over the
 // page listing the slots a race can go in as the server ranks them, the preview of what putting
-// it in one changes, and Put here; then a block in the side panel with the move's Undo.
+// it in one changes, and Put here; then a block in the side panel with the move's Undo. A
+// leftover's best guesses (Leftovers.jsx) share its places and its Undo.
 
 const HOLDS = { empty: "Empty.", typedIn: "Holds a typed-in race.", timed: "Holds a timed race." };
 
@@ -31,10 +32,51 @@ function useAnswer(key, read) {
   return key != null && answer.key === key ? answer : null;
 }
 
+// The slots race `heatId` can go in, best first (GET /api/heats/:id/places): `{ value }`, the
+// places, or `{ error }`, and null while asking.
+export const usePlaces = (heatId) => useAnswer(heatId, () => api.get(`/api/heats/${heatId}/places`).then((data) => data.places));
+
+// What a move did, for the Moved block: the race, where it went, and how many races after it
+// went too (`placements`, the move's Undo, holds the race's and theirs).
+export function movedNote(race, to, placements) {
+  const after = placements.length - 1;
+  return `${race.name} moved to ${to}${after ? `, with ${after} race${after === 1 ? "" : "s"} after it` : ""}.`;
+}
+
+// What a place is: its race, where it stands, what it holds, and how many of the race's pilots
+// are in its line-up.
+export function PlaceSummary({ place }) {
+  return (
+    <span className="flex flex-wrap items-baseline gap-x-2">
+      <span className="font-mono font-semibold">{place.name}</span>
+      <span className="text-muted-foreground">
+        {slotLook(place.state).text} {HOLDS[place.holds]}
+      </span>
+      <span className={place.exact ? "text-ok" : "text-muted-foreground"}>
+        {place.exact ? "Same pilots" : `${place.common.length} of ${place.lineup.length} pilots in common`}
+      </span>
+    </span>
+  );
+}
+
+// A place's line-up, the race's pilots in it picked out.
+export function Lineup({ place, pilotName }) {
+  const common = new Set(place.common);
+  return (
+    <span>
+      {place.lineup.map((id, i) => (
+        <span key={id}>
+          {i > 0 && ", "}
+          <span className={common.has(id) ? "font-semibold text-foreground" : "text-faint-foreground"}>{pilotName(id)}</span>
+        </span>
+      ))}
+    </span>
+  );
+}
+
 // One place in the list: its race, where it stands and what it holds, and its line-up with the
 // race's pilots in it picked out.
 function PlaceRow({ place, chosen, onChoose, pilotName }) {
-  const common = new Set(place.common);
   return (
     <li>
       <button
@@ -43,23 +85,8 @@ function PlaceRow({ place, chosen, onChoose, pilotName }) {
         onClick={() => onChoose(place.slotKey)}
         className="flex w-full flex-col gap-0.5 rounded-md px-2 py-1.5 text-left text-[13px] hover:bg-secondary aria-pressed:bg-secondary aria-pressed:ring-1 aria-pressed:ring-primary"
       >
-        <span className="flex flex-wrap items-baseline gap-x-2">
-          <span className="font-mono font-semibold">{place.name}</span>
-          <span className="text-muted-foreground">
-            {slotLook(place.state).text} {HOLDS[place.holds]}
-          </span>
-          <span className={place.exact ? "text-ok" : "text-muted-foreground"}>
-            {place.exact ? "Same pilots" : `${place.common.length} of ${place.lineup.length} pilots in common`}
-          </span>
-        </span>
-        <span>
-          {place.lineup.map((id, i) => (
-            <span key={id}>
-              {i > 0 && ", "}
-              <span className={common.has(id) ? "font-semibold text-foreground" : "text-faint-foreground"}>{pilotName(id)}</span>
-            </span>
-          ))}
-        </span>
+        <PlaceSummary place={place} />
+        <Lineup place={place} pilotName={pilotName} />
       </button>
     </li>
   );
@@ -87,7 +114,7 @@ export function MoveDialog({ race, pilotName, actions, busy, onMoved, onClose })
   const [query, setQuery] = useState("");
   const [chosen, setChosen] = useState(null);
   const [bringAfter, setBringAfter] = useState(false);
-  const places = useAnswer(race.heatId, () => api.get(`/api/heats/${race.heatId}/places`).then((data) => data.places));
+  const places = usePlaces(race.heatId);
   const previewKey = chosen && `${chosen}|${bringAfter}`;
   const preview = useAnswer(previewKey, () => api.put(`/api/heats/${race.heatId}/slot`, { slotKey: chosen, bringAfter, preview: true }));
   const listed = places?.value?.filter((place) => placeMatches(place, query, pilotName)) ?? [];
@@ -95,8 +122,7 @@ export function MoveDialog({ race, pilotName, actions, busy, onMoved, onClose })
     const data = await actions.move(race.heatId, { slotKey: chosen, bringAfter });
     if (!data) return;
     const to = places.value.find((place) => place.slotKey === chosen).name;
-    const after = data.undo.placements.length - 1;
-    onMoved({ heatId: race.heatId, text: `${race.name} moved to ${to}${after ? `, with ${after} race${after === 1 ? "" : "s"} after it` : ""}.`, placements: data.undo.placements });
+    onMoved({ heatId: race.heatId, text: movedNote(race, to, data.undo.placements), placements: data.undo.placements });
   };
   const footer = (
     <>

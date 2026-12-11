@@ -88,10 +88,17 @@ ahead by mistake, move it to the race it really was, and the running order carri
 ## A race in no slot {#race-in-no-slot}
 
 A race taken out of its slot, or one that fitted none, **counts nowhere**: nothing scores it until it is
-put in the race it was. Opened, it lights no race in the strip, and the side panel says when it ran and
-who won it. **Move…** puts it in the race it was, as for a race in a slot, but brings no races after
-it.
+put in the race it was. While any race counts nowhere, the side panel lists them under **Races that
+count nowhere**, whichever race is open, each with when it ran and who won it. Click one to open it.
+
+Opened, it lights no race in the strip, and the side panel shows its **best guesses**: the three slots
+likeliest to be the race it was, in the order Move… lists them. Each shows the evidence for it: its
+pilots, those who flew this race in bold, and how far it is from where the race flew. A slot that holds
+a race typed in, say during an outage, shows the two side by side, place by place, with any pilot, laps
+or time that differs marked. **Match** puts the race in that slot, with **Undo** as for a move.
+**Move…** puts it anywhere else, as for a race in a slot, but brings no races after it.
 
 **Not a race** keeps a race on record but out of everything: nothing lists it, scores it or learns from
-it, and Judging's queue skips it. The race being run can't be marked. **Undo** on a race marked Not a
-race makes it a race again, counting nowhere until it is moved to its slot.
+it, and Judging's queue skips it. The race being run can't be marked. The races marked Not a race are
+folded away in the side panel under **Not races**. **Undo** on one makes it a race again, counting
+nowhere until it is moved to its slot.

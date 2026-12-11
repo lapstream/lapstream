@@ -101,6 +101,11 @@ async function openUnderFeed(page, view, onWrite = () => view) {
   await page.route("**/api/events/active", reply({ id: 1, name: "Test Event" }));
   await page.route("**/api/pilots", reply(PILOTS));
   await page.route("**/api/events/1/format", (route) => reply(current)(route));
+  // A race in no slot asks where it can go; a test that looks at the answer gives its own.
+  await page.route(/\/api\/heats\/\d+\/places$/, (route) => {
+    const id = Number(new URL(route.request().url()).pathname.split("/")[3]);
+    return reply({ heatId: id, slotKey: null, places: [] })(route);
+  });
   await page.route(/\/api\/heats\/\d+\/results$/, (route) => {
     const id = Number(new URL(route.request().url()).pathname.split("/")[3]);
     return reply(resultsOf(id, NAMES[id]))(route);
@@ -298,4 +303,60 @@ test("a leftover's Move… can't bring races after it, as it has none", async ({
 
   await expect(page.getByRole("dialog")).toContainText("It is in no slot");
   await expect(page.getByRole("dialog").getByLabel("Bring the races after it too")).toBeDisabled();
+});
+
+test("a race that counts nowhere is listed, and Match puts it in its best guess, with Undo", async ({ page }) => {
+  const errors = trackConsoleErrors(page);
+  const leftover = { heatId: 19, name: "Heat 1/2", session: "Qualifying", startedAt: null, finishedAt: null, typedIn: false, winner: 2 };
+  const leftoverView = viewOf({ races: [race(20, "Heat 1/2 (2)", true)], leftovers: [leftover] });
+  const movedView = viewOf({ races: [race(20, "Heat 1/2 (2)", true)], slotRaces: { "q:2:0": [race(19, "Heat 1/2", true)] } });
+  const placements = [{ heatId: 19, slotKey: null, seq: null, countsByHand: false }];
+  // R2 H1 holds a race typed in during an outage, Ash's time in it 0.3 s out.
+  const typedInRace = {
+    heatId: 22,
+    agrees: false,
+    places: [
+      { timed: { pilotId: 2, laps: 3, timeMs: 93400 }, typedIn: { pilotId: 2, laps: 3, timeMs: 93450 }, samePilot: true, sameLaps: true, sameTime: true },
+      { timed: { pilotId: 1, laps: 3, timeMs: 95100 }, typedIn: { pilotId: 1, laps: 3, timeMs: 95400 }, samePilot: true, sameLaps: true, sameTime: false },
+    ],
+  };
+  const places = { ...PLACES, slotKey: null, places: [{ ...PLACES.places[0], holds: "typedIn", typedInRace }, PLACES.places[1]] };
+  const writes = await openUnderFeed(page, leftoverView, ({ path }) => (path === "/api/heats/19/slot" ? { ...movedView, undo: { placements } } : leftoverView));
+  await page.route("**/api/heats/19/places", (route) => route.fulfill({ json: { data: places, error: null } }));
+
+  await side(page).getByRole("link", { name: "Heat 1/2", exact: true }).click({ timeout: 15_000 });
+  await expect(page).toHaveURL(/\?heat=19$/);
+  const guesses = side(page).getByRole("list", { name: "Best guesses" }).getByRole("listitem").filter({ has: page.getByRole("button", { name: "Match" }) });
+  await expect(guesses).toHaveCount(2);
+  await expect(guesses.first()).toContainText("Differs from the race typed in there.");
+  await expect(guesses.first().getByText("95.400s")).toHaveClass(/text-warn/);
+  await expect(guesses.first().getByText("93.450s")).not.toHaveClass(/text-warn/);
+  await shoot(page, "race-control/leftover-best-guesses");
+
+  await guesses.first().getByRole("button", { name: "Match" }).click();
+  await expect(lit(page)).toHaveAttribute("data-slot", "q:2:0");
+  await expect(side(page)).toContainText("Heat 1/2 moved to R2 H1.");
+  await expect(side(page)).not.toContainText("Races that count nowhere");
+  await side(page).getByRole("button", { name: "Undo" }).click();
+  await expect(side(page)).toContainText("Races that count nowhere");
+  await expect(lit(page)).toHaveCount(0);
+  expect(writes).toEqual([
+    { method: "PUT", path: "/api/heats/19/slot", body: { slotKey: "q:2:0", bringAfter: false } },
+    { method: "PUT", path: "/api/events/1/format/placements", body: { placements } },
+  ]);
+  expect(errors).toEqual([]);
+});
+
+test("the races marked Not a race are folded away in the side panel, each with Undo", async ({ page }) => {
+  const listed = { heatId: 19, name: "Heat 1/2", session: "Qualifying", startedAt: null, finishedAt: null, typedIn: false };
+  const writes = await openUnderFeed(page, viewOf({ races: [race(20, "Heat 1/2 (2)", true)], notRaces: [listed] }), () => viewOf({ races: [race(20, "Heat 1/2 (2)", true)], leftovers: [{ ...listed, winner: 2 }] }));
+  await page.goto("/race-control?slot=q:1:0");
+
+  const folded = side(page).locator("details");
+  await expect(folded.getByRole("button", { name: "Undo" })).toBeHidden({ timeout: 15_000 });
+  await folded.getByText("Not races (1)").click();
+  await folded.getByRole("button", { name: "Undo" }).click();
+  await expect(side(page)).toContainText("Races that count nowhere");
+  await expect(folded).toHaveCount(0);
+  expect(writes).toEqual([{ method: "DELETE", path: "/api/heats/19/not-a-race", body: null }]);
 });
