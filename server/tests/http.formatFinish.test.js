@@ -121,9 +121,12 @@ test("pilots who fit no race still count as the next one, and it is flagged", as
   const { eventId, pilots } = await buildEvent("Finish Swap Event", "SWP");
   runRace(heatRace(1, 2, 1), [pilots[0], pilots[1], pilots[3]]);
   assert.deepStrictEqual(slotKeys(eventId), ["qualifying:1:0"]);
-  const flag = (await viewOf(eventId)).evaluation.checks.find((c) => c.code === "different-pilots");
+  const view = await viewOf(eventId);
+  const flag = view.evaluation.checks.find((c) => c.code === "different-pilots");
   assert.strictEqual(flag.slot, "qualifying:1:0");
   assert.match(flag.text, /^H1 in round 1: 1 pilot who wasn't in its line-up flew, and 1 in it didn't fly\.$/);
+  const marks = (slotKey) => view.evaluation.runningOrder.slots.find((s) => s.id === slotKey).checks;
+  assert.deepStrictEqual([marks("qualifying:1:0"), marks("qualifying:1:1")], [["different-pilots"], []], "a mark on the race's chip");
 });
 
 test("a re-run joins the slot of the race it re-ran, and the newer counts", async () => {

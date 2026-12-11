@@ -3414,6 +3414,7 @@ components:
                       state: { type: string, enum: [done, next, ready, wait, skipped, unused] }
                       runnable: { type: boolean, description: "Its pilots are known and final." }
                       heatId: { type: integer, nullable: true, description: "The race that counts in it; slotRaces lists them all." }
+                      checks: { type: array, items: { type: string }, description: "The codes of the checks about it (their `slot`), for a mark on its chip." }
                 next: { type: string, nullable: true, description: "The slot that runs next." }
                 blocked:
                   type: object

@@ -147,6 +147,9 @@ function serializeEvaluation(graph, { ev, order, checks }) {
     }
     nodes[n.id] = view;
   });
+  // The codes of the checks about each slot, for the marks on its chip.
+  const marks = new Map();
+  checks.filter((c) => c.slot).forEach((c) => marks.set(c.slot, [...new Set([...(marks.get(c.slot) || []), c.code])]));
   const slotView = (s) => ({
     id: s.id,
     frame: s.frame,
@@ -160,6 +163,7 @@ function serializeEvaluation(graph, { ev, order, checks }) {
     state: s.state,
     runnable: s.runnable,
     heatId: s.heatId ?? null,
+    checks: marks.get(s.id) || [],
   });
   const blocked = order.blocked;
   const blockedLineup = blocked && ev.info[blocked.group] && ev.info[blocked.group].lus[blocked.li];

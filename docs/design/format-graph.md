@@ -104,7 +104,9 @@ Later, as they are needed: combined points across events, and team relays (below
   the `practice` built-in format below). A ranking group's outputs may
   overlap, so the "goes nowhere" check works by place, not by output: an output wired only to a
   board is a fault only for places no other output takes onward. That lets a board
-  show the whole ranking beside outputs that split it for racing.
+  show the whole ranking beside outputs that split it for racing. A check about one race names
+  its slot, and that slot in the view's running order carries the check's code (`checks`), for
+  a mark on its chip.
 - **A qualifying ranking is a wire, and only read**. The two Knockout places rules
   that use qualifying read the ranking wired into the Standings node's `qualifying` input. Naming
   a draw and reading what went into it hid the link from the canvas. The checks ignore this wire,
