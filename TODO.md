@@ -59,6 +59,13 @@ Follow-ups to the pre-alpha release on GitHub.
 ---
 
 ## Ranking & scoring
+- **P2** — **A running race whose slot can't be found still takes the next slot's rules.** A race
+  in no slot has no ranking (`docs/design/format-graph.md`, "A race in no slot has no ranking"),
+  but a race on the feed that fits no slot while it runs, such as one whose pilots match no
+  line-up, is still scored live on the rules of its session's next slot (`liveScoring`, falling
+  back to `liveSlotOf`). The rules also decide what the overlays show mid-race: the live board,
+  the finish ("Finished 4th", only in a race-result race) and judging. **Needs a decision:** what
+  the overlays show for a running race that has no rules.
 - **P2** — **Review how pilots get their channels over an event, above all from qualifying into
   finals.** Today a channel belongs to a seat, not a pilot: each ranking group and bracket lists a
   channel per seat (`channelsMhz`), and the Draw that seats a line-up decides who sits where. So a

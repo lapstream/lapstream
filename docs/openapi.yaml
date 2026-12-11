@@ -2408,8 +2408,10 @@ paths:
       description: >
         A race's results, as Race control shows a race that ran and Judging's decision panel
         reads them. `data` is `{ heat, format, results, official, history, penalties }`: the
-        heat, with `name` (what the race is called, raceNames.js), the format it is scored by
-        (its slot's group, else the defaults), each pilot's row (`pilotId`, names, `laps` as
+        heat, with `name` (what the race is called, raceNames.js), the format it is ranked by
+        (its slot's group's rules; null for a race in no slot, which has no ranking: its rows have
+        a null `position`, `bestConsecMs` and `fastestAvgMs`, are listed by callsign, and aren't
+        judged), each pilot's row (`pilotId`, `position`, names, `laps` as
         `lapList`, `lapsTimed`, `lapsCredited`, `discrepancy`, `totalTimeMs`, `bestLapMs`,
         `bestConsecMs`, `fastestAvgMs` (the average of the N fastest laps) with `fastestLapsMs`
         (every timed lap's time, fastest first) and `fastestLapNumbers`, `avgLapMs`,
@@ -3476,7 +3478,8 @@ components:
           type: array
           description: >-
             The races that count nowhere, oldest first: every finished race at the event in no
-            slot and not marked Not a race, whatever session it was stored under.
+            slot and not marked Not a race, whatever session it was stored under. None has a
+            winner: a race in no slot has no ranking.
           items:
             type: object
             properties:
@@ -3486,12 +3489,11 @@ components:
               startedAt: { type: string, nullable: true, description: "None for a typed-in race." }
               finishedAt: { type: string }
               typedIn: { type: boolean }
-              winner: { type: integer, nullable: true, description: "The pilot it shows first, of those who did a lap." }
         notRaces:
           type: array
           description: >-
             The races marked Not a race, oldest first, for the list that undoes it. Each as a
-            leftover is, without its winner.
+            leftover is.
           items:
             type: object
             properties:

@@ -278,7 +278,8 @@ module.exports = (ctx) => {
     });
   }
 
-  // The adjustments of each pilot penalised in a judged race of the event (judgedScoring.js),
+  // The adjustments of each pilot penalised in a judged race of the event (judgedScoring.js; a race
+  // in no slot isn't judged, so its penalties wait until it is in one),
   // by "heatId:pilotId", from the laps as flown (`lapsByKey`), each with its race's
   // `rankingMode`, which says which figure its seconds go on (penaltyOn). A race's format is
   // only resolved when it has a penalty, which is rare.
@@ -300,7 +301,7 @@ module.exports = (ctx) => {
         formats.set(row.heatId, ctx.store.resolveHeatFormat({ id: row.heatId, eventId: row.eventId, sessionId: row.sessionId }));
       }
       const format = formats.get(row.heatId);
-      if (format.judging !== "judged") return;
+      if (format?.judging !== "judged") return;
       const key = `${row.heatId}:${row.pilotId}`;
       if (!byKey.has(key)) byKey.set(key, { penalties: [], finished: Boolean(row.finished), rankingMode: format.rankingMode });
       byKey.get(key).penalties.push(row);

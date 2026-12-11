@@ -22,9 +22,9 @@ function ranAt(iso) {
 // flew.
 const whenRan = (race) => (race.typedIn ? "typed in" : ranAt(race.finishedAt || race.startedAt) || "timed");
 
-// The races that count nowhere, while there are any, each by when it ran and who won it, opening
-// it; then, folded, those marked Not a race, each with Undo. Both lists are the format view's.
-export function RacesInNoSlot({ view, shownHeatId, pilotName, actions, busy }) {
+// The races that count nowhere, while there are any, each by when it ran, opening it; then,
+// folded, those marked Not a race, each with Undo. Both lists are the format view's.
+export function RacesInNoSlot({ view, shownHeatId, actions, busy }) {
   const { leftovers, notRaces } = view;
   return (
     <>
@@ -36,11 +36,7 @@ export function RacesInNoSlot({ view, shownHeatId, pilotName, actions, busy }) {
                 <Link to={`/race-control?heat=${race.heatId}`} aria-current={race.heatId === shownHeatId ? "page" : undefined} className="text-link hover:underline aria-[current=page]:font-semibold aria-[current=page]:text-foreground">
                   {race.name}
                 </Link>
-                <span className="text-muted-foreground">
-                  {" "}
-                  · {whenRan(race)}
-                  {race.winner ? ` · won by ${pilotName(race.winner)}` : ""}
-                </span>
+                <span className="text-muted-foreground"> · {whenRan(race)}</span>
               </li>
             ))}
           </ul>
@@ -153,10 +149,11 @@ function BestGuesses({ race, pilotName, actions, busy, onMoved }) {
   );
 }
 
-// Where and when it ran, and who won it, from the format view's listing of it.
-function RanLine({ race, pilotName }) {
+// Where and when it ran, from the format view's listing of it. No winner: a race in no slot
+// has no ranking.
+function RanLine({ race }) {
   const at = ranAt(race.finishedAt || race.startedAt);
-  const parts = [race.session && `in ${race.session}`, at && `at ${at}`, race.typedIn ? "typed in" : "timed", race.winner && `won by ${pilotName(race.winner)}`];
+  const parts = [race.session && `in ${race.session}`, at && `at ${at}`, race.typedIn ? "typed in" : "timed"];
   return <p className="text-[13px] text-muted-foreground">Ran {parts.filter(Boolean).join(", ")}.</p>;
 }
 
@@ -168,7 +165,7 @@ export default function RaceInNoSlot({ race, notRace, live, pilotName, actions, 
   if (!notRace) {
     return (
       <Block title={race.name} aside={<span className="text-[13px] text-warn">Counts nowhere</span>}>
-        <RanLine race={race} pilotName={pilotName} />
+        <RanLine race={race} />
         <p className="text-[13px]">It is in no slot, so nothing scores it until it is put in the race it was. The likeliest:</p>
         <BestGuesses race={race} pilotName={pilotName} actions={actions} busy={busy} onMoved={onMoved} />
         <div className="flex flex-wrap gap-1.5">
@@ -184,7 +181,7 @@ export default function RaceInNoSlot({ race, notRace, live, pilotName, actions, 
   }
   return (
     <Block title={race.name} aside={<span className="text-[13px] text-faint-foreground">Not a race</span>}>
-      <RanLine race={race} pilotName={pilotName} />
+      <RanLine race={race} />
       <p className="text-[13px]">Kept on record: nothing lists, scores or learns from it.</p>
       <div className="flex flex-wrap gap-1.5">
         <Button size="sm" disabled={busy} onClick={() => actions.undoNotARace(heatId)} title="It becomes a race again, counting nowhere until it is put in its slot">

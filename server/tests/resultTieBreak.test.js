@@ -7,6 +7,7 @@ const server = bootServer();
 const raceStore = require("../services/raceStore");
 const { raceFrame, entrant } = require("./raceFrameFixture");
 const { finishFrame } = require("./frameRecorder");
+const { formatWithRaces } = require("./formatFixture");
 
 // Two pilots with no laps are level on every figure we store. The timing system has seen who
 // crossed the start line and we haven't, so the feed's finishing position decides between them. That
@@ -25,6 +26,8 @@ test("pilots level on everything are ordered by the feed's finishing position, n
   const race = { className: "FPV", label: "Heat 1/1" };
   raceStore.startHeatRun(raceFrame(race).race);
   const heat = finishFrame(raceStore, raceFrame(race, [driverFor(winner, 1, [30, 30, 30]), driverFor(zulu, 2, []), driverFor(alpha, 3, [])]));
+  // In a slot, as only a race in one is ranked.
+  formatWithRaces(raceStore, eventId, heat.sessionId, [heat.id]);
 
   const { results } = raceStore.getHeatResults(heat.id);
   assert.deepStrictEqual(

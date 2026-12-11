@@ -7,9 +7,9 @@ graph, orders the races, runs the checks, applies structural edits and dry-runs 
 checkered; `server/services/formatService.js` serves it, with the live controls, on
 `/api/events/{eventId}/format`, and saved templates on `/api/format-templates` (see
 [`../openapi.yaml`](../openapi.yaml)). A session the format runs gets its next heat from the
-running order, and the overlays read boards (`server/services/boards.js`). A race is scored on
-its group's rules. Races outside the format are scored on the defaults and rank nothing: an
-event without one has no boards. The Format page (`frontend/src/pages/format.jsx`, parts in
+running order, and the overlays read boards (`server/services/boards.js`). A race is ranked by
+its slot's group's rules and nothing else: a race in no slot has no ranking (below, "Decided"),
+and an event without a format has no boards. The Format page (`frontend/src/pages/format.jsx`, parts in
 `frontend/components/format/`) builds a format from a template and runs it, as a session list
 or a canvas. With Edit on, the canvas and side panel change its structure and settings; a dry
 run plays it forward with made-up results.
@@ -166,8 +166,8 @@ Later, as they are needed: combined points across events, and team relays (below
   on (`computeEventRanking`), and the ranking inside `getStandings`, which now holds each
   pilot's event figures only; the race recap reads the board its heat counted towards. And the
   `rankingMode`, `scoringLaps` and `raceDistance` columns on `sessions` (migration 39), now
-  set on group nodes; the event default scoring window stays, and a race outside the format
-  is scored on the defaults.
+  set on group nodes; the event default scoring window stays, and a race in no slot isn't
+  ranked at all ("Decided", below).
 
 ## Decided
 
@@ -190,7 +190,7 @@ Later, as they are needed: combined points across events, and team relays (below
   is in its session, and is flagged; one with no race to fill is flagged as not counting, and
   can be put in its slot by hand. Every finished race in no slot is such a leftover, whatever
   session it was stored under, a practice the format doesn't run included; the format view lists
-  them (`leftovers`), each with when it ran and who won. A re-run joins its race's slot and counts in its place
+  them (`leftovers`), each with when it ran. A re-run joins its race's slot and counts in its place
   ([`slot-races.md`](slot-races.md), "A race from another timing system", which has the rule in
   full). A pinned race is a detour: the order goes on from where it was.
 - **With no board named, a leaderboard shows what's racing now.** The event result was the
@@ -203,6 +203,15 @@ Later, as they are needed: combined points across events, and team relays (below
   Championships 2026 is rebuilt, as its championship format with its races in their slots;
   the other three stay without one. Rebuilt, the finals seeded from its qualifying
   ranking are the finals the race director drew, pilot for pilot, with no hand edits.
+- **A race in no slot has no ranking** (replacing "scored on the defaults"). A race is its
+  pilots and their times; the slot it fills gives it rules, so it can be moved to a slot with
+  other rules and be ranked by those. In no slot it has no place, winner or scored figure (a
+  window is N laps, and N is a rule), isn't judged, so its penalties wait until it is in a slot,
+  gets no result from commentary, and isn't recapped: the recap stays on the last race in a
+  slot. Its results list its pilots by callsign, so the order doesn't read as a ranking. It used
+  to borrow the rules of its session's next slot, which aren't its own. Position on track is
+  not a ranking and still shows, from the times. A race still running whose slot can't be found
+  still takes the next slot's rules live, which is open (TODO.md).
 - **Knockout places follow the rule books** (replacing what had been remembered,
   which had them the other way round). FAI ranks the 3rds and 4ths of every race in a stage
   together, "according to provisional ranking after qualifying stage", and only uses race

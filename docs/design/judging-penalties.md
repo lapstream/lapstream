@@ -18,7 +18,9 @@ Judging never edits the timing system's record.
 ## Modes
 
 Set on the format group, beside the race's other rules, so one event can run advisory
-qualifying and a judged endurance final.
+qualifying and a judged endurance final. A finished race takes the mode of the slot it fills; a
+race in no slot has no rules, so it isn't judged, and penalties already decided on it wait until
+it is in a slot ([`format-graph.md`](format-graph.md), "A race in no slot has no ranking").
 
 | | Off | Advisory | Judged |
 |---|---|---|---|

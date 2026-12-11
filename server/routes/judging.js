@@ -77,13 +77,13 @@ module.exports = function createJudgingRouter(deps) {
   // The race a press at `pressedAtMs` (the server's clock) is about, as { heat, pilots }: the one
   // running then, or that stopped within the grace before (services/flagWindow.js). Refused
   // unless it is judged. The race on the feed is judged as its session block says -- what the
-  // overlays show -- and a finished one as the slot it filled says.
+  // overlays show -- and a finished one as the slot it filled says; one in no slot isn't.
   function judgedRaceAt(pressedAtMs) {
     const race = flagWindow.raceAt(pressedAtMs);
     const heat = raceStore.getHeat(race.heatId);
     if (!heat) throw refusal("No race is running", "NO_RACE");
     const session = normalizedStore.getState()?.session || {};
-    const judging = heat.id === session.heatDbId ? session.judging : raceStore.resolveHeatFormat(heat).judging;
+    const judging = heat.id === session.heatDbId ? session.judging : raceStore.resolveHeatFormat(heat)?.judging;
     if (judging !== "advisory" && judging !== "judged") throw refusal("This race isn't judged", "NOT_JUDGED");
     return { heat, pilots: race.pilots };
   }

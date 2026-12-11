@@ -2,7 +2,7 @@
 
 Design record for how a race is scored. Built in migration 20 on the session; since migration
 39 the three fields are settings on a Ranking Group node of the event's format
-([`format-graph.md`](format-graph.md)), and a race outside the format takes the defaults. The
+([`format-graph.md`](format-graph.md)), and a race in no slot has none, so isn't ranked. The
 rules under "What the race director confirmed" are authoritative; the rest is our design.
 
 *Who* is ranked against whom, and how several runs of one race combine into a placing, is a

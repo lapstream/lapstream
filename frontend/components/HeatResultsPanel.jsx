@@ -39,12 +39,12 @@ const RANKING_LABELS = {
 // The scored figure's column heading: the N-lap window, or the N fastest laps' average. N
 // follows the race rather than assuming 3 -- a format group can set its own.
 function scoreLabel(onFastest, scoringLaps) {
-  return onFastest ? `Avg ${scoringLaps ?? 3}` : `Best ${scoringLaps ?? 3}`;
+  return onFastest ? `Avg ${scoringLaps}` : `Best ${scoringLaps}`;
 }
 
 // The laps that figure is made of, in words.
 function scoreName(onFastest, scoringLaps) {
-  return onFastest ? `${scoringLaps ?? 3} fastest laps` : `best ${scoringLaps ?? 3} window`;
+  return onFastest ? `${scoringLaps} fastest laps` : `best ${scoringLaps} window`;
 }
 
 // Sits against the LAP COUNT rather than the pilot name -- it is a statement about the
@@ -586,6 +586,8 @@ export default function HeatResultsPanel({ data, loading, error, onRetry, onChan
     );
   }
 
+  // A race in no slot has no rules (server: resolveHeatFormat), so no place and no scored figure.
+  const ranked = Boolean(data.format);
   const scoringLaps = data.format?.scoringLaps;
   // Scored on the average of the N fastest laps: that figure and its laps take the window's place.
   const onFastest = data.format?.rankingMode === "fastest_laps";
@@ -605,8 +607,9 @@ export default function HeatResultsPanel({ data, loading, error, onRetry, onChan
       <div className="flex items-center justify-between gap-2 text-[13px] uppercase tracking-[0.08em] text-faint-foreground">
         <span>Results</span>
         <span>
-          {RANKING_LABELS[data.format?.rankingMode] || RANKING_LABELS.consecutive}
-          {data.format?.raceDistance ? ` · ${data.format.raceDistance} laps` : " · open"}
+          {ranked
+            ? `${RANKING_LABELS[data.format.rankingMode]}${data.format.raceDistance ? ` · ${data.format.raceDistance} laps` : " · open"}`
+            : "In no slot, so not ranked"}
         </span>
       </div>
 
@@ -617,13 +620,13 @@ export default function HeatResultsPanel({ data, loading, error, onRetry, onChan
         <table className="w-full text-[13px] border-collapse">
           <thead>
             <tr className="text-left text-faint-foreground">
-              <th className="font-normal py-1 pr-2 w-8">Pos</th>
+              {ranked && <th className="font-normal py-1 pr-2 w-8">Pos</th>}
               <th className="font-normal py-1 pr-2 w-32">Pilot</th>
               <th className="font-normal py-1 pr-2 text-right w-16">Laps</th>
               <th className="font-normal py-1 pr-2 text-right w-20">Time</th>
               <th className="font-normal py-1 pr-2 text-right w-16">Best</th>
               <th className="font-normal py-1 pr-2 text-right w-16">Avg</th>
-              <th className="font-normal py-1 pr-3 text-right w-20">{scoreLabel(onFastest, scoringLaps)}</th>
+              {ranked && <th className="font-normal py-1 pr-3 text-right w-20">{scoreLabel(onFastest, scoringLaps)}</th>}
               <th className="font-normal py-1">Lap times</th>
             </tr>
           </thead>
@@ -633,7 +636,7 @@ export default function HeatResultsPanel({ data, loading, error, onRetry, onChan
               const pilotName = row.nickname || row.name;
               return (
                 <tr key={row.pilotId} className="align-top">
-                  <td className="py-1.5 pr-2 tabular-nums text-faint-foreground">{row.position}</td>
+                  {ranked && <td className="py-1.5 pr-2 tabular-nums text-faint-foreground">{row.position}</td>}
                   <td className="py-1.5 pr-2">
                     <span className="flex items-center gap-1.5 flex-wrap">
                       {row.teamColor && (
@@ -672,9 +675,7 @@ export default function HeatResultsPanel({ data, loading, error, onRetry, onChan
                   <td className="py-1.5 pr-2 text-right tabular-nums text-muted-foreground">
                     {formatMs(row.avgLapMs)}
                   </td>
-                  <td className="py-1.5 pr-3 text-right tabular-nums">
-                    {formatMs(onFastest ? row.fastestAvgMs : row.bestConsecMs)}
-                  </td>
+                  {ranked && <td className="py-1.5 pr-3 text-right tabular-nums">{formatMs(onFastest ? row.fastestAvgMs : row.bestConsecMs)}</td>}
                   <td className="py-1.5">
                     {/* Wraps rather than scrolling the table sideways -- a long heat
                         should cost this one cell two lines, not push every summary
@@ -698,7 +699,7 @@ export default function HeatResultsPanel({ data, loading, error, onRetry, onChan
                             isPilotBest={isPilotBest}
                             isHeatBest={isHeatBest}
                             inWindow={inWindow}
-                            windowName={scoreName(onFastest, scoringLaps)}
+                            windowName={ranked ? scoreName(onFastest, scoringLaps) : null}
                             onEdit={() => setEditing({ pilotId: row.pilotId, lapIndex })}
                           />
                         );
@@ -714,8 +715,9 @@ export default function HeatResultsPanel({ data, loading, error, onRetry, onChan
 
       <p className="text-[13px] leading-relaxed text-faint-foreground">
         <span className="text-fastest">Violet</span> is the fastest lap of the heat,{" "}
-        <span className="text-ok">green</span> a pilot&apos;s own best, and a blue
-        outline marks the laps making up their {scoreName(onFastest, scoringLaps)}. Click a lap to edit it.
+        <span className="text-ok">green</span> a pilot&apos;s own best
+        {ranked ? `, and a blue outline marks the laps making up their ${scoreName(onFastest, scoringLaps)}` : ""}. Click a lap
+        to edit it.
       </p>
 
       <PenaltyChecklist penalties={data.penalties} judging={data.format?.judging} onChanged={onChanged} />

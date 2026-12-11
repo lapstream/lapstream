@@ -637,9 +637,11 @@
     (`syncDatabaseState`). Operator writes push immediately rather than waiting for the next
     frame — during a staging gap nothing is ticking, so "the next frame will carry it" means
     "after it stopped mattering".
-- `derived.lastRace`: the last **finished** heat of the active event, flown (neither typed in
-  nor marked Not a race), shaped for the race recap board and ready to render, or `null` before the first heat of an event finishes
-  (the overlay renders nothing at all in that state rather than an empty frame).
+- `derived.lastRace`: the last **finished** heat of the active event in a slot, flown (neither
+  typed in nor marked Not a race), shaped for the race recap board and ready to render, or
+  `null` before the first such heat finishes (the overlay renders nothing at all in that state
+  rather than an empty frame). A race in no slot has no ranking to recap, so the board stays on
+  the last one in a slot.
   `{ heatId, eventId, sessionId, sessionName, className, roundName, name, fullName,
   nameInRound, heatNumber, finishedAt, resultStatus, judging, rankingMode, scoringLaps, scoringLabel, fastestLap, hasTopSpeed,
   hasPitStops, pilots }`. `name`, `fullName` and `nameInRound` are what the race is called, as

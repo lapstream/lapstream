@@ -351,3 +351,15 @@ test("a later, slower heat does not claim a personal best", async () => {
     ]
   );
 });
+
+// A race in no slot has no ranking (docs/design/format-graph.md), so it has nothing to recap: the
+// board keeps the last race in a slot rather than show one it can't rank.
+test("a race in no slot is never recapped", async () => {
+  const shown = raceStore.getLastRaceRecap(eventId).heatId;
+  const loose = await makeHeat(sessionOne, "Q-4", 4);
+  run("INSERT INTO laps (pilotId, heatId, lapTime, lapNumber) VALUES (@pilotId, @heatId, 33.1, 1)", { pilotId: pilotIds.VYPER, heatId: loose });
+  run("UPDATE heats SET finishedAt = @f WHERE id = @id", { id: loose, f: "2026-09-07T13:00:00.000Z" });
+  assert.strictEqual(raceStore.getLastFinishedHeatId(eventId), loose, "it is the last race to finish");
+
+  assert.strictEqual(raceStore.getLastRaceRecap(eventId).heatId, shown, "the recap stays on the last race in a slot");
+});

@@ -100,14 +100,10 @@ function createFormatService({ raceStore }) {
       singleBrackets: SINGLE_BRACKETS,
       teams: raceStore.teamIdentities([...new Set(Object.values(result.state.teamOf || {}))]),
       slotRaces: slotRacesView(result),
-      leftovers: leftoversView(result),
+      // The races that count nowhere, oldest first. None has a winner: a race in no slot has no ranking.
+      leftovers: result.state.unslotted || [],
       notRaces: raceStore.listNotRaces(eventId),
     };
-  }
-
-  // The races that count nowhere, oldest first, each with when it ran and who won it.
-  function leftoversView(result) {
-    return (result.state.unslotted || []).map((race) => ({ ...race, winner: raceStore.leftoverWinner(race.heatId) }));
   }
 
   // Each slot's races for its race panel, the counting one first and the rest newest first, each

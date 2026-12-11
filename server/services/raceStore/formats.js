@@ -263,17 +263,6 @@ module.exports = (ctx) => {
     if (marked) takeOutOfSlot(heatId);
   });
 
-  // Who won a leftover, scored as its results show it (resolveHeatFormat): the first of its
-  // finishing order who flew a lap, or null. Kept as a slot's races are (scoredEntries), as the
-  // format view lists every leftover each time it is read.
-  function leftoverWinner(heatId) {
-    const heat = ctx.store.getHeat(heatId);
-    if (!heat) return null;
-    const entries = scoredEntries(heatId, `leftover|${raceVersion(heatId)}`, resolveHeatFormat(heat)) || [];
-    const first = entries.find((entry) => !entry.didNotStart && entry.laps > 0);
-    return first ? Number(first.pilotId) : null;
-  }
-
   // A race's result version, bumped whenever what it shows changes (scoredEntries).
   const raceVersion = (heatId) => get("SELECT version FROM heat_versions WHERE heatId = @heatId", { heatId })?.version ?? 0;
 
@@ -1103,14 +1092,14 @@ module.exports = (ctx) => {
     return answer;
   }
 
-  // The format a race is scored by: its slot's group when it fills one, else the defaults of a
-  // race outside the format (resolveSessionFormat).
+  // The rules a race is ranked by: its slot's group's. Null for a race in no slot, which has no
+  // ranking -- it is its pilots and their times, ranked by whichever slot's rules it is moved into
+  // (docs/design/format-graph.md). Not the session's next slot's: they aren't this race's.
   function resolveHeatFormat(heat) {
     const slot = get("SELECT slotKey FROM slot_races WHERE heatId = @heatId", { heatId: heat.id });
     const format = slot ? getFormat(heat.eventId) : null;
     const group = format && format.graph.nodes[slot.slotKey.split(":")[0]];
-    if (group && group.type === "rankingGroup") return ctx.store.resolveGroupFormat(heat.eventId, group);
-    return ctx.store.resolveSessionFormat(heat.eventId, heat.sessionId);
+    return group && group.type === "rankingGroup" ? ctx.store.resolveGroupFormat(heat.eventId, group) : null;
   }
 
   // Whether any race of the event's format is judged (advisory or judged). Judging is set on
@@ -1154,7 +1143,6 @@ module.exports = (ctx) => {
     placeRaces,
     tryPlacing,
     seqForPlacing,
-    leftoverWinner,
     listLineupLocks,
     lockLineup,
     markLineupRaced,

@@ -6,6 +6,7 @@ const os = require("os");
 const path = require("path");
 const { spawnSync } = require("child_process");
 const { scratchStore } = require("./testHarness");
+const { handDrawnFormat } = require("./formatFixture");
 
 // The replay harness (bin/replayIngest.js). With `--db` it replays into the active event of a
 // copy of the database given, commentary and all, and never writes to the database it copied:
@@ -17,7 +18,9 @@ const event = raceStore.createEvent({ name: "Copied", isActive: true });
 raceStore.setActiveEvent(event.id);
 const session = raceStore.createSession(event.id, { name: "Qualifying" });
 raceStore.setActiveSession(session.id);
-raceStore.createPilot({ name: "Ace", nickname: "Ace" });
+const acePilot = raceStore.createPilot({ name: "Ace", nickname: "Ace" });
+// Ace's heat fills a slot, so it is ranked and its result announced: a race in no slot has neither.
+raceStore.saveFormatVersion(event.id, handDrawnFormat(session.id, [[acePilot.id]]));
 
 const SCRIPT = path.join(__dirname, "..", "bin", "replayIngest.js");
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "replay-test-"));
@@ -64,6 +67,8 @@ test("record --db replays into the copied event, with its commentary, and leaves
       [event.id, "welcome"],
       [event.id, "race-start"],
       [event.id, "result"],
+      [event.id, "round-start"],
+      [event.id, "up-next"],
     ]
   );
   assert.deepStrictEqual(fingerprint(), before);
@@ -94,8 +99,11 @@ test("log prints the copied event's commentary", () => {
   const run = replay("log", capture);
   assert.strictEqual(run.status, 0, run.stderr);
   const lines = run.stdout.trim().split(/\r?\n/);
-  assert.strictEqual(lines[0], "Copied: 3 lines");
-  assert.match(lines[1], /^\d\d:\d\d:\d\d {2}welcome {5}\S/);
-  assert.match(lines[2], /^\d\d:\d\d:\d\d {2}race-start {2}\S/);
-  assert.match(lines[3], /^\d\d:\d\d:\d\d {2}result {6}\S/);
+  assert.strictEqual(lines[0], "Copied: 5 lines");
+  // The kinds are padded to the longest, round-start's, and two spaces.
+  assert.match(lines[1], /^\d\d:\d\d:\d\d {2}welcome {6}\S/);
+  assert.match(lines[2], /^\d\d:\d\d:\d\d {2}race-start {3}\S/);
+  assert.match(lines[3], /^\d\d:\d\d:\d\d {2}result {7}\S/);
+  assert.match(lines[4], /^\d\d:\d\d:\d\d {2}round-start {2}\S/);
+  assert.match(lines[5], /^\d\d:\d\d:\d\d {2}up-next {6}\S/);
 });

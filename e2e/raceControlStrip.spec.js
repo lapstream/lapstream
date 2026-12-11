@@ -190,7 +190,7 @@ test("Dismiss sends what the check is about", async ({ page }) => {
 
 test("Take out makes the race open a leftover, which says it counts nowhere", async ({ page }) => {
   const errors = trackConsoleErrors(page);
-  const leftover = { heatId: 20, name: "Heat 1/2 (2)", session: "Qualifying", startedAt: null, finishedAt: null, typedIn: false, winner: 2 };
+  const leftover = { heatId: 20, name: "Heat 1/2 (2)", session: "Qualifying", startedAt: null, finishedAt: null, typedIn: false };
   const writes = await openUnderFeed(page, viewOf(), () => viewOf({ races: [race(19, "Heat 1/2", true)], leftovers: [leftover] }));
   await page.goto("/race-control?heat=20");
   await side(page).getByRole("button", { name: "Take out" }).click();
@@ -205,7 +205,7 @@ test("Not a race takes the race out of its slot, and its Undo makes it a leftove
   const errors = trackConsoleErrors(page);
   const listed = { heatId: 19, name: "Heat 1/2", session: "Qualifying", startedAt: null, finishedAt: null, typedIn: false };
   const after = ({ method }) =>
-    method === "POST" ? viewOf({ races: [race(20, "Heat 1/2 (2)", true)], notRaces: [listed] }) : viewOf({ races: [race(20, "Heat 1/2 (2)", true)], leftovers: [{ ...listed, winner: 2 }] });
+    method === "POST" ? viewOf({ races: [race(20, "Heat 1/2 (2)", true)], notRaces: [listed] }) : viewOf({ races: [race(20, "Heat 1/2 (2)", true)], leftovers: [listed] });
   const writes = await openUnderFeed(page, viewOf(), after);
   await page.goto("/race-control?heat=19");
   await side(page).getByRole("button", { name: "Not a race" }).click();
@@ -298,7 +298,7 @@ test("Move… lists where the race can go, previews the move chosen, and its Und
 });
 
 test("a leftover's Move… can't bring races after it, as it has none", async ({ page }) => {
-  const leftover = { heatId: 19, name: "Heat 1/2", session: "Qualifying", startedAt: null, finishedAt: null, typedIn: false, winner: 2 };
+  const leftover = { heatId: 19, name: "Heat 1/2", session: "Qualifying", startedAt: null, finishedAt: null, typedIn: false };
   await openUnderFeed(page, viewOf({ races: [race(20, "Heat 1/2 (2)", true)], leftovers: [leftover] }));
   await page.route("**/api/heats/19/places", (route) => route.fulfill({ json: { data: { ...PLACES, slotKey: null }, error: null } }));
   await page.goto("/race-control?heat=19");
@@ -310,7 +310,7 @@ test("a leftover's Move… can't bring races after it, as it has none", async ({
 
 test("a race that counts nowhere is listed, and Match puts it in its best guess, with Undo", async ({ page }) => {
   const errors = trackConsoleErrors(page);
-  const leftover = { heatId: 19, name: "Heat 1/2", session: "Qualifying", startedAt: null, finishedAt: null, typedIn: false, winner: 2 };
+  const leftover = { heatId: 19, name: "Heat 1/2", session: "Qualifying", startedAt: null, finishedAt: null, typedIn: false };
   const leftoverView = viewOf({ races: [race(20, "Heat 1/2 (2)", true)], leftovers: [leftover] });
   const movedView = viewOf({ races: [race(20, "Heat 1/2 (2)", true)], slotRaces: { "q:2:0": [race(19, "Heat 1/2", true)] } });
   const placements = [{ heatId: 19, slotKey: null, seq: null, countsByHand: false }];
@@ -352,7 +352,7 @@ test("a race that counts nowhere is listed, and Match puts it in its best guess,
 
 test("the races marked Not a race are folded away in the side panel, each with Undo", async ({ page }) => {
   const listed = { heatId: 19, name: "Heat 1/2", session: "Qualifying", startedAt: null, finishedAt: null, typedIn: false };
-  const writes = await openUnderFeed(page, viewOf({ races: [race(20, "Heat 1/2 (2)", true)], notRaces: [listed] }), () => viewOf({ races: [race(20, "Heat 1/2 (2)", true)], leftovers: [{ ...listed, winner: 2 }] }));
+  const writes = await openUnderFeed(page, viewOf({ races: [race(20, "Heat 1/2 (2)", true)], notRaces: [listed] }), () => viewOf({ races: [race(20, "Heat 1/2 (2)", true)], leftovers: [listed] }));
   await page.goto("/race-control?slot=q:1:0");
 
   const folded = side(page).locator("details");

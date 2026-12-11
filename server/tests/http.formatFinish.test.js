@@ -544,22 +544,31 @@ test("a race that fits nowhere is flagged, and can be put in its slot by hand", 
   assert.strictEqual(res.status, 404);
 });
 
-test("a race in a session the format doesn't run is a leftover, listed with its time and winner", async () => {
+// A race ranks only by its slot's rules, so one in no slot is its pilots and their times: it can
+// be moved into a slot with any rules and be ranked by them there (docs/design/format-graph.md).
+test("a race in a session the format doesn't run is a leftover, listed with its time and no ranking", async () => {
   const { eventId, pilots } = await buildEvent("Finish Leftover Event", "LFT");
   const practice = raceStore.createSession(eventId, { name: "Practice" }).id;
   await request(server).post(`/api/sessions/${practice}/activate`);
-  const heat = runRaceInOrder({ ...heatRace(1, 2, 1), startedAtMs: Date.UTC(2026, 5, 6, 9, 30) }, [pilots[1], pilots[0], pilots[2]]);
+  const flown = [pilots[1], pilots[0], pilots[2]];
+  const heat = runRaceInOrder({ ...heatRace(1, 2, 1), startedAtMs: Date.UTC(2026, 5, 6, 9, 30) }, flown);
   assert.deepStrictEqual(slotKeys(eventId), [], "a practice ranks nothing");
 
   const view = await viewOf(eventId);
   const [leftover] = view.leftovers;
-  assert.deepStrictEqual(
-    [leftover.heatId, leftover.name, leftover.session, leftover.typedIn, leftover.winner],
-    [heat.id, "Heat 1/2", "Practice", false, pilots[1].id]
-  );
+  assert.deepStrictEqual([leftover.heatId, leftover.name, leftover.session, leftover.typedIn], [heat.id, "Heat 1/2", "Practice", false]);
+  assert.ok(!("winner" in leftover), "nothing ranks it, so no one won it");
   assert.strictEqual(Date.parse(leftover.startedAt), Date.UTC(2026, 5, 6, 9, 30));
   assert.ok(leftover.finishedAt);
   assert.match(view.evaluation.checks.find((c) => c.code === "unassigned").text, /^Heat 1\/2 in Practice counts nowhere/);
+
+  const results = (await request(server).get(`/api/heats/${heat.id}/results`)).body.data;
+  assert.strictEqual(results.format, null, "no rules to rank it by");
+  assert.ok(results.results.every((row) => row.laps === 3 && row.totalTimeMs > 0 && row.bestLapMs > 0), "what each pilot flew is all there");
+  assert.ok(results.results.every((row) => row.position === null && row.bestConsecMs === null && row.fastestAvgMs === null), "no place, and no figure a rule decides");
+  const byCallsign = [...flown].sort((a, b) => a.nickname.localeCompare(b.nickname)).map((p) => String(p.id));
+  assert.notDeepStrictEqual(byCallsign, flown.map((p) => String(p.id)), "the callsigns aren't in the order they flew");
+  assert.deepStrictEqual(results.results.map((row) => row.pilotId), byCallsign, "listed by callsign, not in an order that reads as a ranking");
 });
 
 test("the next heat reaches the published feed, and a pin is spent when its race runs", async () => {

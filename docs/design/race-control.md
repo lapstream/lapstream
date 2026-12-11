@@ -510,7 +510,9 @@ under any timing source; `lib/raceStrip.js` holds its rules, `raceControl/RaceSt
   system sends laps, not signal; any other race, a feed's
   recorded or a typed-in one, as its results, with editing them and their history
   (`HeatResultsPanel`, from `GET /api/heats/:id/results`, whose `heat.ranOnRaceControl` picks the
-  timeline instead); and a slot still to run, what it waits on and its line-up.
+  timeline instead), ranked by its slot's rules, or for a race in no slot "In no slot, so not
+  ranked", with no Pos and no scored figure, its pilots by callsign; and a slot still to run,
+  what it waits on and its line-up.
 - **The side panel holds the slot** (`raceControl/SlotPanel.jsx`), among race control's own
   blocks for its race: the slot's races, the counting one first, each opening its own results,
   with Counts or Count this; Move…, Take out and Not a race for the race open, the last refused
@@ -521,12 +523,13 @@ under any timing source; `lib/raceStrip.js` holds its rules, `raceControl/RaceSt
   are the only place a slot's races are changed: Format's race panel says how many ran and links
   here.
 - **The races in no slot** are in the side column while there are any, whatever race is open
-  (`raceControl/RaceInNoSlot.jsx`, `RacesInNoSlot`): the leftovers, each by when it ran and its
-  winner, opening it, so none hides at either end of a long strip, which stays one item per slot;
+  (`raceControl/RaceInNoSlot.jsx`, `RacesInNoSlot`): the leftovers, each by when it ran (none has
+  a winner: a race in no slot has no ranking), opening it, so none hides at either end of a long
+  strip, which stays one item per slot;
   then, folded, those marked Not a race, each with Undo, which leaves it a leftover
   ([`slot-races.md`](slot-races.md)).
 - **A race in no slot**, opened by `?heat=`, lights nothing in the strip. A leftover's block says
-  when it ran and who won, and shows its best guesses, the first three of its places, so they
+  when it ran, and shows its best guesses, the first three of its places, so they
   never disagree with Move…: each with its line-up, its nearness to where the race flew, and
   beside a typed-in race in it, the two place by place with the server's `samePilot`,
   `sameLaps` and `sameTime`, so the page marks no difference the server's tolerance accepted.

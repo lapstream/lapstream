@@ -11,10 +11,12 @@ function lapFigures(timed, scoringLaps) {
     (best, lap) => (best === null || lap.lapTimeMs < best.lapTimeMs ? lap : best),
     null
   );
-  const window = bestConsecutiveWindow(
-    timed.filter((lap) => Number.isFinite(lap.lapNumber)).sort((a, b) => a.lapNumber - b.lapNumber),
-    scoringLaps
-  );
+  const window = scoringLaps
+    ? bestConsecutiveWindow(
+        timed.filter((lap) => Number.isFinite(lap.lapNumber)).sort((a, b) => a.lapNumber - b.lapNumber),
+        scoringLaps
+      )
+    : null;
   return { bestLap, windowMs: Number.isFinite(window?.totalMs) ? window.totalMs : null, windowLaps: window?.laps || [] };
 }
 
@@ -27,7 +29,8 @@ function recapScoringLabel(format) {
 
 // One pilot's row of a race's results, from their result row and laps, before ranking. In a
 // judged race `adjustment` is their penalties applied (judgedScoring.js): the figures are the
-// judged ones, with the timing system's alongside in `adjustments`.
+// judged ones, with the timing system's alongside in `adjustments`. With no `format` (a race in
+// no slot) the figures a rule decides -- the window, the average of the fastest -- are null.
 function resultEntry(row, laps, adjustment, format) {
   const timed = laps.filter((lap) => lap.timed);
   const lapsTimed = timed.length;
@@ -44,7 +47,7 @@ function resultEntry(row, laps, adjustment, format) {
     : Number.isFinite(row.totalTime)
       ? row.totalTime * 1000
       : null;
-  const timing = lapFigures(timed, format.scoringLaps);
+  const timing = lapFigures(timed, format?.scoringLaps);
 
   // Judged: struck laps out of the best lap, the window and the averages; seconds on the
   // total, and on the figure a lap-scored race ranks on. A struck lap's time stays in the
@@ -77,13 +80,15 @@ function resultEntry(row, laps, adjustment, format) {
     bestConsecMs: figures.windowMs !== null ? figures.windowMs + penaltyOn(format, "consecutive", addedMs) : null,
     // `fastestAvgMs` and the lap times it is drawn from, fastest first: what a `fastest_laps`
     // race ranks on, and what a group pools across its races (formatEngine/rank.js).
-    ...fastestScore(counted, format, addedMs),
+    ...(format ? fastestScore(counted, format, addedMs) : { fastestAvgMs: null, fastestLapsMs: [] }),
     // Which laps the N-fastest average is made of, for the view to mark as it marks the window.
-    fastestLapNumbers: counted
-      .slice()
-      .sort((a, b) => a.lapTimeMs - b.lapTimeMs)
-      .slice(0, format.scoringLaps)
-      .map((lap) => lap.lapNumber),
+    fastestLapNumbers: format
+      ? counted
+          .slice()
+          .sort((a, b) => a.lapTimeMs - b.lapTimeMs)
+          .slice(0, format.scoringLaps)
+          .map((lap) => lap.lapNumber)
+      : [],
     // Which laps the scoring window is made of, so the view can mark them. Kept
     // rather than reduced away for the same reason `getStandings` keeps it: the
     // alternative is running the window search a second time in the browser.
@@ -101,7 +106,8 @@ function resultEntry(row, laps, adjustment, format) {
     sourcePosition: toSafeNumber(row.sourcePosition, null),
     // What a judged race's penalties changed, with the timing system's own figures. Null for
     // a pilot with none, and in a race that isn't judged.
-    adjustments: published(adjustment, {
+    // Only built for a pilot with penalties, which only a race with rules can have.
+    adjustments: adjustment && published(adjustment, {
       laps: lapCount,
       totalTimeMs: timingTotalMs,
       bestLapMs: timing.bestLap ? timing.bestLap.lapTimeMs : null,
@@ -133,8 +139,9 @@ module.exports = (ctx) => {
   //   `voided`    the count is BELOW our laps: a lap was voided. Position cannot say
   //               which one, so nothing here guesses; the row is flagged for a human.
   //
-  // Read-only. Scored by the heat's slot group in the event's format, else on the defaults; see
-  // resolveHeatFormat. `format` overrides both, for evaluating a format edit not saved yet.
+  // Read-only. Ranked by the rules of the heat's slot (resolveHeatFormat); a race in no slot has
+  // none, so `format` is null and nothing is ranked. A `format` passed in overrides the slot's,
+  // for evaluating a format edit not saved yet.
   function getHeatResults(heatId, format = null) {
     const id = toSafeNumber(heatId, null);
     if (!id) return null;
@@ -159,7 +166,8 @@ module.exports = (ctx) => {
   }
 
   // The rows race `heatId` shows (`v_laps`, `v_results`) ranked as `format` counts them, a judged
-  // race's `penalties` applied once it has `finished`.
+  // race's `penalties` applied once it has `finished`. With no `format` (a race in no slot) nothing
+  // ranks them: no place, listed by callsign so the order doesn't read as one.
   function rankedRows(heatId, format, { penalties = [], finished = true } = {}) {
     // Grouped as getStandings groups them, so a race's figures and the event's agree.
     const lapsByPilot = new Map();
@@ -194,16 +202,16 @@ module.exports = (ctx) => {
     );
 
     const adjustmentOf = (pilotId, laps) =>
-      format.judging === "judged"
+      format?.judging === "judged"
         ? adjustPilot(laps, penalties.filter((penalty) => String(penalty.pilotId) === pilotId), { finished })
         : null;
-    return rankRace(
-      resultRows.map((row) => {
-        const laps = lapsByPilot.get(String(row.pilotId)) || [];
-        return resultEntry(row, laps, adjustmentOf(String(row.pilotId), laps), format);
-      }),
-      format
-    );
+    const entries = resultRows.map((row) => {
+      const laps = lapsByPilot.get(String(row.pilotId)) || [];
+      return resultEntry(row, laps, adjustmentOf(String(row.pilotId), laps), format);
+    });
+    if (format) return rankRace(entries, format);
+    const callsign = (entry) => entry.nickname || entry.name;
+    return entries.map((entry) => ({ ...entry, position: null })).sort((a, b) => callsign(a).localeCompare(callsign(b)));
   }
 
   // A heat's results ranked as they count: its laps and result rows, a judged race's penalties
@@ -223,7 +231,8 @@ module.exports = (ctx) => {
   // Each heat's finishing order as it counts now, by heat id: `{ fullName, rankingMode, pilots:
   // [{ pilotId, name, nickname }] }`, best first, with the race in full (raceNames.js). What
   // commentary checks the results it announced against, so it reads only the order:
-  // getHeatResults would take seconds over an event's heats.
+  // getHeatResults would take seconds over an event's heats. A race in no slot has no order, so
+  // it isn't listed.
   function heatOrders(heatIds) {
     const ids = heatIds.map(Number).filter(Number.isInteger);
     if (!ids.length) return new Map();
@@ -233,12 +242,14 @@ module.exports = (ctx) => {
       ctx.store.nameRaces(eventId, heats.filter((heat) => heat.eventId === eventId)).forEach((named, id) => names.set(id, named))
     );
     return new Map(
-      heats.map((heat) => {
-        const format = ctx.store.resolveHeatFormat(heat);
-        const { results } = rankedResults(heat, format);
-        const pilots = results.map((r) => ({ pilotId: String(r.pilotId), name: r.name, nickname: r.nickname || null }));
-        return [heat.id, { fullName: names.get(heat.id).fullName, rankingMode: format.rankingMode, pilots }];
-      })
+      heats
+        .map((heat) => [heat, ctx.store.resolveHeatFormat(heat)])
+        .filter(([, format]) => format)
+        .map(([heat, format]) => {
+          const { results } = rankedResults(heat, format);
+          const pilots = results.map((r) => ({ pilotId: String(r.pilotId), name: r.name, nickname: r.nickname || null }));
+          return [heat.id, { fullName: names.get(heat.id).fullName, rankingMode: format.rankingMode, pilots }];
+        })
     );
   }
 
@@ -266,8 +277,9 @@ module.exports = (ctx) => {
   // flown is the last race flown, even if the next session has already been activated.
   //
   // Only a flown race counts (flownRace): a typed-in race wasn't flown at a time we know, and
-  // its `finishedAt` is when it was saved.
-  function getLastFinishedHeatId(eventId = null) {
+  // its `finishedAt` is when it was saved. With `inSlot`, only a race in a slot: the recap's
+  // question, as a race in no slot has no ranking to show.
+  function getLastFinishedHeatId(eventId = null, { inSlot = false } = {}) {
     let resolvedEventId = ctx.store.resolveEventId(eventId);
     if (!resolvedEventId) {
       const active = ctx.store.ensureActiveEvent();
@@ -280,6 +292,7 @@ module.exports = (ctx) => {
         SELECT id
         FROM heats
         WHERE eventId = @eventId AND finishedAt IS NOT NULL AND ${flownRace("heats")}
+          ${inSlot ? "AND EXISTS (SELECT 1 FROM slot_races sr WHERE sr.heatId = heats.id)" : ""}
         ORDER BY finishedAt DESC, id DESC
         LIMIT 1
       `,
@@ -336,10 +349,11 @@ module.exports = (ctx) => {
   // Built on `getHeatResults`, so a heat counts exactly as it does in its results on Race
   // control, and a new version of its result changes the board with it.
   //
-  // Returns null when no heat has finished yet -- the normal state before the first race
-  // of an event, which the overlay renders as nothing at all rather than an empty frame.
+  // The last race in a slot: one in no slot has no ranking to show. Returns null when none has
+  // finished yet -- the normal state before the first race of an event, which the overlay
+  // renders as nothing at all rather than an empty frame.
   function getLastRaceRecap(eventId = null) {
-    const heatId = getLastFinishedHeatId(eventId);
+    const heatId = getLastFinishedHeatId(eventId, { inSlot: true });
     if (!heatId) return null;
 
     const detail = getHeatResults(heatId);

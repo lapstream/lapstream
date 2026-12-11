@@ -26,8 +26,9 @@ What shows under the strip depends on the race:
 - **A race race control runs or ran:** its timeline, one lane per pilot, or the table of its laps.
 - **Another timing system's race while it runs:** each pilot's position on track, laps, last lap and
   best lap. Once it finishes, its results show instead.
-- **Any other race that has run,** from another timing system or typed in: its results, lap by lap.
-  **Edit results** corrects them, and the history under them brings back any earlier version.
+- **Any other race that has run,** from another timing system or typed in: its results, lap by lap,
+  ranked by its slot's rules. **Edit results** corrects them, and the history under them brings back
+  any earlier version.
 - **A race still to run:** what it waits on, and who flies it.
 
 A pilot's place on this page, the **Track** column and the badge on a lane, is their **position on
@@ -101,7 +102,12 @@ ahead by mistake, move it to the race it really was, and the running order carri
 
 A race taken out of its slot, or one that fitted none, **counts nowhere**: nothing scores it until it is
 put in the race it was. While any race counts nowhere, the side panel lists them under **Races that
-count nowhere**, whichever race is open, each with when it ran and who won it. Click one to open it.
+count nowhere**, whichever race is open, each with when it ran. Click one to open it.
+
+A race in no slot has **no ranking**: a race is its pilots and their times, and the slot it fills
+gives it the rules it's ranked by. So its results list its pilots by callsign, with no place and no
+best-laps figure, it isn't judged, and the race recap overlay stays on the last race in a slot. Put in
+a slot, it's ranked by that slot's rules, whatever rules the slot it came from had.
 
 Opened, it lights no race in the strip, and the side panel shows its **best guesses**: the three slots
 likeliest to be the race it was, in the order Move… lists them. Each shows the evidence for it: its
