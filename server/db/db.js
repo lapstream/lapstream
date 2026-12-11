@@ -2726,6 +2726,24 @@ const MIGRATIONS = [
       `);
     },
   },
+  {
+    version: 81,
+    // `heats.label` holds only the label the timing system sent, as raceNames.js names every race
+    // from it: the " (run N)" a re-run was given goes, matched to its own run number so a label
+    // sent with such words stays; race control's labels go, its line-ups' names, as its races
+    // are named by their slots; and an empty label is none. An older stand-in (a class name,
+    // "Heat N") can't be told from a label sent, and stays.
+    up(db) {
+      const strip = db.prepare("UPDATE heats SET label = @label WHERE id = @id");
+      db.prepare("SELECT id, label, runNumber FROM heats WHERE runNumber > 1 AND label LIKE '% (run %)'")
+        .all()
+        .forEach((row) => {
+          const suffix = ` (run ${row.runNumber})`;
+          if (row.label.endsWith(suffix)) strip.run({ id: row.id, label: row.label.slice(0, -suffix.length) });
+        });
+      db.exec("UPDATE heats SET label = NULL WHERE raceLog IS NOT NULL OR label = ''");
+    },
+  },
 ];
 
 function resolveDbPath() {

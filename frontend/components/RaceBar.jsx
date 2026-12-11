@@ -234,7 +234,7 @@ function ControlBar({ status, serverNow, isAdmin }) {
   return (
     <>
       <StateAndClock look={look} word={word} clock={formatRaceClock(controlClockMs(status, now))} live={status.toneAtMs !== null} />
-      {race ? <RaceName eyebrow={race.rulesNode.title} name={race.label} /> : <RaceName eyebrow="Race control" name="Nothing staged" />}
+      {race ? <RaceName eyebrow={race.rulesNode.title} name={race.name} /> : <RaceName eyebrow="Race control" name="Nothing staged" />}
       <ControlNote status={status} />
       <CheckNote status={status} isAdmin={isAdmin} />
       <TimerPill timer={status.timer} seats={race?.seats} serverNow={serverNow} isAdmin={isAdmin} />

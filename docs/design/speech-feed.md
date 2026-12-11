@@ -71,9 +71,9 @@ English spoken formats, a first set to tune by listening (built, `phrases.js`):
 
 - `time`: "1 minute 30.4" for "1:30.4"; "28 seconds" for "28.0 seconds" (no trailing zeros,
   to as many places as the written line).
-- `race`: after the written format's "Heat 3/6" to "Heat 3", no brackets ("Bracket
-  Winners 1-3"). Heard aloud, it sounds fine as it is, "1-3"
-  and all.
+- `race`: the race in full, as the server names it ([`slot-races.md`](slot-races.md), "What a
+  race is called"), with "/" as "of" ("Heat 3 of 6" for a feed's "Heat 3/6") and no brackets
+  ("Bracket Winners 1-3"). Heard aloud, "1-3" sounds fine as it is.
 - `name`: the pilot's "say it as" spelling where one is set (step 5); otherwise the name with
   underscores and brackets as spaces ("Moxie_FPV" as "Moxie FPV"). `text` (a ranking's
   name) loses its brackets too.

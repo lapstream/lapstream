@@ -185,7 +185,7 @@ export default function LeaderboardWidget({
   const picked = pickFigures(LEADERBOARD_FIGURES, columns, LEADERBOARD_MAX_COLUMNS);
   const hasReadings = (figure) => !figure.shownOn || figure.shownOn(board);
   const groups = useMemo(() => groupRows(displayRows, groupSize), [displayRows, groupSize]);
-  const asAt = [lastRace?.label, lastRace?.roundName].filter(Boolean).join(", ");
+  const asAt = [lastRace?.nameInRound, lastRace?.roundName].filter(Boolean).join(", ");
   const groupsRef = useRef(null);
   const fit = useFitStep(
     groupsRef,

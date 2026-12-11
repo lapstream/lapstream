@@ -110,7 +110,8 @@ function createMockAdapter({ normalizedStore, raceStore, ws, state, options = {}
     const rules = raceStore.resolveSessionFormat(event.id, sessionId, roster.map((p) => p.id));
     race = {
       ref: { round: next.roundNumber, heat: next.heatInRound },
-      label: next.label,
+      // As a timing system labels its race: the line-up's own name, beside its round.
+      label: next.nameInRound,
       headsUp: rules.startType === "heads_up",
       // The last lap anyone is started on: the distance the format's group sets, or
       // `mockRaceLaps` for an open one, which has no finish and would otherwise run forever.

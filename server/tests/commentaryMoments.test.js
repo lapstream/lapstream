@@ -139,6 +139,7 @@ test("a heads-up race at an event with pit stops is called off the pace from com
 test("the green flag starts the race, once", () => {
   const [start, ...rest] = detect(race({ raceFlags: { state: "arming" } }), race());
   assert.strictEqual(rest.length, 0);
+  // The live race by the label its timing sent, said with "/" as "of".
   assert.deepStrictEqual(start, { kind: "race-start", heatId: 10, values: { race: "Heat 3/6", pilots: ["Hawk", "Spark", "Ziggy"] } });
   assert.deepStrictEqual(detect(race(), race()), [], "still racing");
 });
@@ -294,7 +295,9 @@ test("qualifying: every slow lap as it is completed, and never a pilot who has l
 // The last race as the recap publishes it: a heads-up race, scored on its finishing order.
 const recap = (heatId, extra = {}) => ({
   heatId,
-  label: "Heat 3/6",
+  name: "Heat 3/6",
+  fullName: "Heat 3/6",
+  nameInRound: "Heat 3/6",
   resultStatus: "provisional",
   judging: "off",
   rankingMode: "race_result",
@@ -441,7 +444,9 @@ test("a bracket race that has run lists its seats by place, which is no change o
 test("up next, and what a bracket race decides", () => {
   const nextHeat = {
     slot: "bracket.R7:1:0",
-    label: "Race 7",
+    name: "R7",
+    fullName: "Race 7, winners round 1",
+    nameInRound: "Race 7",
     roundNumber: 1,
     pilots: [{ pilotId: "1", name: "Hawk" }, { pilotId: "2", name: "Spark" }],
     stakes: {
@@ -452,17 +457,17 @@ test("up next, and what a bracket race decides", () => {
     },
   };
   assert.deepStrictEqual(detect(race(), race({ derived: { nextHeat } })), [
-    { kind: "up-next", heatId: null, values: { race: "Race 7", pilots: ["Hawk", "Spark"] } },
+    { kind: "up-next", heatId: null, values: { race: "Race 7, winners round 1", pilots: ["Hawk", "Spark"] } },
     { kind: "stakes-through", heatId: null, values: { places: [1, 2], race: "Race 12" } },
     { kind: "stakes-out", heatId: null, values: { places: [3, 4], finishes: { from: 9, to: 12 } } },
   ]);
 });
 
 test("a round is said once, when the next race is in a later round than the one named before it", () => {
-  const heat = (slot, roundNumber) => ({ derived: { nextHeat: { slot, label: "Heat 1", roundNumber, pilots: [] } } });
+  const heat = (slot, roundNumber) => ({ derived: { nextHeat: { slot, name: `R${roundNumber} H1`, fullName: `Round ${roundNumber}, Heat 1 of 6`, roundNumber, pilots: [] } } });
   assert.deepStrictEqual(detect(race(heat("q:3:5", 3)), race(heat("q:4:0", 4))).slice(0, 2), [
     { kind: "round-start", heatId: null, values: { round: 4 } },
-    { kind: "up-next", heatId: null, values: { race: "Heat 1", pilots: [] } },
+    { kind: "up-next", heatId: null, values: { race: "Round 4, Heat 1 of 6", pilots: [] } },
   ]);
   assert.deepStrictEqual(kinds(detect(race(heat("q:4:0", 4)), race(heat("q:4:1", 4)))), ["up-next"], "the same round");
   assert.deepStrictEqual(kinds(detect(race(), race(heat("f:1:0", 1)))), ["up-next"], "a new session");
@@ -525,7 +530,7 @@ test("the post-race block comes in order: result, where pilots go, the round's e
       lastRace: recap(10, { roundEnd }),
       brackets: bracket(true),
       seeding: seeding(true),
-      nextHeat: { slot: "x", label: "A Final", roundNumber: 2, pilots: [] },
+      nextHeat: { slot: "x", name: "A2", fullName: "A Final, race 2", roundNumber: 2, pilots: [] },
     },
   });
   const said = kinds(detect(prev, next));
@@ -587,7 +592,7 @@ test("a pass into the last place through has its own line; other passes don't", 
 const afterHeat = (behind, complete = false) =>
   race({
     derived: {
-      lastRace: { heatId: 11, label: "Heat 1", rankingMode: "consecutive", pilots: [{ pilotId: 1, name: "Hawk" }, { pilotId: 2, name: "Spark" }] },
+      lastRace: { heatId: 11, name: "R1 H1", fullName: "Round 1, Heat 1 of 6", rankingMode: "consecutive", pilots: [{ pilotId: 1, name: "Hawk" }, { pilotId: 2, name: "Spark" }] },
       seeding: [{ ranking: "q", title: "Qualifying", complete, races: [], out: [], cuts: [{ race: "final-A", title: "A Final", place: 6, pilotId: 9, behind }, { race: "final-B", title: "B Final", place: 12, pilotId: 8, behind: [] }] }],
     },
   });

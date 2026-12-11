@@ -73,6 +73,17 @@ test("every bracket builds a sound format and places every pilot once when playe
   });
 });
 
+test("a bracket's race is named in full by its title then its stage, and a final run until won by its race", () => {
+  const full = (graph) => Object.fromEntries(evaluateFormat(graph, {}).order.slots.map((sl) => [sl.name, sl.fullName]));
+  const double = full(bracketEvent("multigp16"));
+  assert.strictEqual(double.R5, "Race 5, losers round 1");
+  assert.strictEqual(double.R11, "Race 11, winners final");
+  assert.strictEqual(double.F1, "Final, race 1");
+  const single = full(bracketEvent("fai16", { doubleElimination: false, smallFinal: true }));
+  assert.strictEqual(single.S1, "Semi 1, semi-final");
+  assert.strictEqual(single.SF, "Small final", "a race whose stage is its title names it once");
+});
+
 test("FAI 16 is Annex C.3: its seeding, its double elimination sequence and its classification", () => {
   const graph = bracketEvent("fai16");
   const nodes = graph.nodes;

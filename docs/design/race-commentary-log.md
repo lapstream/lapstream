@@ -141,7 +141,7 @@ differs (a result under review, a pilot well off the pace).
 | `event-won`, `final-won` | the same, when the race decided a final: the one that decides the event, with second and third from the event result, or a lower final's winner alone. However many races it took, only the outcome | `lastRace.finalDecided` |
 | `round-board`, `round-climbers` | the same, when the race completed a round of a group whose board is more than that race: the board's top 5, each with how the round moved them, then the 3 who climbed most from below them | `lastRace.roundEnd` |
 | `round-start` | `derived.nextHeat` is in a later round than the next heat named before it: said once, before `up-next` | `nextHeat.roundNumber` |
-| `up-next`, `stakes-through`, `stakes-drop`, `stakes-out` | `derived.nextHeat.slot` changes: then what a bracket race decides | `nextHeat` (`label`, `pilots`, `stakes`) |
+| `up-next`, `stakes-through`, `stakes-drop`, `stakes-out` | `derived.nextHeat.slot` changes: then what a bracket race decides | `nextHeat` (`fullName`, `pilots`, `stakes`) |
 | `result-stands` | a heat announced as under review has no flag waiting any more, none was upheld, and its order is what was said | the correction check, see "Corrections" |
 | `result-changed` | a heat already announced now finishes in a different order. Both corrections name a winner only for a race scored on its finishing order, as the result does, and a changed result only when first place changed | the correction check |
 
@@ -366,9 +366,10 @@ figures, not inside the commentary service.
 - **Lists of pilots** ("Hawk, Spark and Ziggy") are joined by the library code, since the
   joining word depends on the language. Ordinals, ranges of places and times are written the
   same way, from each placeholder's type.
-- **Race names are said as people say them.** A race's name is kept as the format or the
-  feed gives it, and written by the language: a feed's "Heat 3/6" (the third of six) is said
-  "Heat 3". The overlays keep the feed's name.
+- **A race is named in full, as the server names it** ([`slot-races.md`](slot-races.md), "What a
+  race is called"): its `fullName`, "Round 1, Heat 3 of 6" by its slot, or a feed's label as the
+  pit board shows it, "Heat 3/6", which the language says as people say it ("Heat 3 of 6"). A
+  format group's title in a line, such as the final a race decided, is `text`, not a race.
 - **Times are said to tenths,** which is quick to say, unless two different times in a line
   would then sound the same; then the whole line goes to as many places as tell them apart.
   The stored value stays in ms.

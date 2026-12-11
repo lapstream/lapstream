@@ -33,7 +33,7 @@ function RaceHeading({ page, live }) {
   if (live) {
     return page.previous ? (
       <Link to={`/race-control?heat=${page.previous.heatId}`} className="px-0.5 text-[13px] text-link hover:underline">
-        The race before: {page.previous.label}
+        The race before: {page.previous.name}
       </Link>
     ) : null;
   }
@@ -41,7 +41,7 @@ function RaceHeading({ page, live }) {
     <div className="flex flex-col gap-1 px-0.5">
       <span className="font-cond text-[13px] font-semibold tracking-[0.08em] text-faint-foreground uppercase">{race.rulesNode?.title ?? "Race control"}</span>
       <span className="font-cond text-lg leading-tight font-semibold">
-        {race.label}
+        {race.name}
         <span className="ml-2 rounded bg-done px-1.5 py-0.5 align-middle font-sans text-[13px] font-normal text-done-foreground">{page.finalised ? "Finalised" : "Ended"}</span>
       </span>
       <Link to="/race-control" className="text-[13px] text-link hover:underline">
@@ -216,7 +216,7 @@ function UpNext({ upNext }) {
     );
   }
   return (
-    <Block title="Next race" aside={<span className="text-[13px] text-muted-foreground">{upNext.label}</span>}>
+    <Block title="Next race" aside={<span className="text-[13px] text-muted-foreground">{upNext.name}</span>}>
       {upNext.waiting && <p className="text-[13px] text-muted-foreground">Waiting on a result before it can run.</p>}
       <ul className="flex flex-col gap-1 text-[13px]">
         {upNext.seats.map((seat, i) => (

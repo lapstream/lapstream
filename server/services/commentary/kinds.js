@@ -12,18 +12,20 @@
 // Types: `name` a pilot's name; `names` a list of them, joined by the language; `number`; `laps`
 // a count of laps, said with its noun ("1 lap");
 // `ordinal` a place; `ordinals` a list of places; `places` a range of places in the event,
-// `{ from, to }`; `time` in ms; `speed` in kph; `race` a race's name as the format or the feed gives it ("A
-// Final", "Heat 3/6"), which the language says as people do; `text` any other label from the
-// format ("Qualifying"); `part` a piece of the line worded by its own section of the library,
-// `{ kind, values }`; `parts` a list of them, joined by the language; `sayable` the event's own
-// words, `{ written, spoken }`, spoken being its "say it as" or null.
+// `{ from, to }`; `time` in ms; `speed` in kph; `race` a race that is run or to run, in full as
+// the server calls it (raceNames.js): "Heat 3/6" as its timing system sent it, "Round 1, Heat 3
+// of 6" by its slot; `text` any other label from the format ("Qualifying", "A Final"); `part` a
+// piece of the line worded by its own section of the library, `{ kind, values }`; `parts` a list
+// of them, joined by the language; `sayable` the event's own words, `{ written, spoken }`, spoken
+// being its "say it as" or null.
 
 const OFF_PACE = { pilot: "name", lap: "number" };
 // A race scored on its finishing order is told by it, with no `winner` once the race has called
 // them (the service's readOn); one scored on laps, pilot by pilot.
 const RESULT = { race: "race", winner: "name", second: "name", third: "name", order: "names", reviewed: "names", pilots: "parts" };
-const RACE_PLACE = { pilot: "name", place: "ordinal", race: "race" };
-const STAKES = { places: "ordinals", race: "race" };
+// Where a place goes: a race of the format, by its group's title.
+const RACE_PLACE = { pilot: "name", place: "ordinal", race: "text" };
+const STAKES = { places: "ordinals", race: "text" };
 // A qualifier's part of a result, and where the race leaves them on the board (`board`, a part).
 // A pilot with no score from the race has no board part: their place is not the race's doing.
 const HEAT_PILOT = { pilot: "name", laps: "laps", time: "time", board: "part" };
@@ -76,15 +78,15 @@ const KINDS = {
   "bracket-drop": RACE_PLACE,
   "bracket-out": { pilot: "name", place: "ordinal", finishes: "places" },
   // A final decided: the one that decides the event, with second and third, or a lower one.
-  "event-won": { pilot: "name", second: "name", third: "name", final: "race" },
-  "final-won": { pilot: "name", final: "race" },
+  "event-won": { pilot: "name", second: "name", third: "name", final: "text" },
+  "final-won": { pilot: "name", final: "text" },
   // A ranking that seeds later races complete, then the races it seeds and who goes no further.
   "ranking-complete": { ranking: "text" },
-  rundown: { race: "race", pilots: "names" },
+  rundown: { race: "text", pilots: "names" },
   "rundown-out": { pilots: "names", finishes: "places" },
-  "rundown-changed": { race: "race", pilots: "names" },
+  "rundown-changed": { race: "text", pilots: "names" },
   // After a heat: the first pilot outside a final's seats, close to the last of them, as it stands.
-  "seat-edge": { pilot: "name", final: "race", time: "time", place: "ordinal" },
+  "seat-edge": { pilot: "name", final: "text", time: "time", place: "ordinal" },
   // A round's last race run: the top of its group's board, then who climbed most below it.
   "round-board": { round: "number", board: "text", pilots: "parts" },
   "round-climbers": { round: "number", pilots: "parts" },

@@ -101,7 +101,7 @@ function Standings({ normalized }) {
 function UpNext({ normalized, ownTiming, finished }) {
   const next = normalized?.derived?.nextHeat;
   return (
-    <DashCard title={next ? `Up next · ${next.label}` : "Up next"} aside={ownTiming && <PageLink page="race-control" className="ml-auto" />}>
+    <DashCard title={next ? `Up next · ${next.name}` : "Up next"} aside={ownTiming && <PageLink page="race-control" className="ml-auto" />}>
       {next ? (
         <ul className="grid grid-cols-[repeat(auto-fill,minmax(170px,1fr))] gap-2">
           {next.pilots.map((pilot) => (

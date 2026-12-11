@@ -78,8 +78,8 @@ every round) let a live race take over heats created by hand at an event, and ev
 checkered flag left an empty duplicate.
 
 - `heats.source` (`feed` / `manual`) stops the feed's one fallback (a race with no round or
-  heat number) claiming a heat a person made. A typed-in result makes no race: it fills its
-  slot of the format alone.
+  heat number, found by its label, else by its class when it was sent none) claiming a heat a
+  person made. The feed never writes to a typed-in race, which is `manual`.
 - When data "vanishes", look for background writers (live adapters, race control) and
   reproduce on a scratch DB before concluding it was operator error.
 

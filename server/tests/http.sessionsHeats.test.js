@@ -298,8 +298,9 @@ test("a genuine re-run of a finished heat still gets its own row", async () => {
   assert.deepStrictEqual(
     heats.map((h) => [h.label, h.roundNumber, h.heatInRound, h.runNumber]),
     [
+      // The label as the timing sent it: the run is told by its number.
       ["Heat 3/6", 6, 3, 1],
-      ["Heat 3/6 (run 2)", 6, 3, 2],
+      ["Heat 3/6", 6, 3, 2],
     ]
   );
 });

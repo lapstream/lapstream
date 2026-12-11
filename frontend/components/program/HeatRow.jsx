@@ -27,7 +27,7 @@ export default function HeatRow({ heat, selected, expanded, results, deleting, o
           onClick={onToggle}
         >
           <span className="w-3 shrink-0 text-faint-foreground">{expanded ? "▾" : "▸"}</span>
-          <span className="font-semibold">{heat.label || heat.raceName || "Heat"}</span>
+          <span className="font-semibold">{heat.name}</span>
           {roundLabel && (
             <span className="rounded px-1.5 py-0.5 text-[13px] uppercase tracking-[0.06em] text-muted-foreground">
               {roundLabel}

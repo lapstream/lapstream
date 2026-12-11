@@ -1,7 +1,7 @@
 # A slot's races
 
-How a race's result is stored, which race counts in a slot, and which fills move the running
-order, as decided and built. The work still to come is in
+How a race's result is stored, which race counts in a slot, which fills move the running order,
+and what a race is called, as decided and built. The work still to come is in
 [`../plans/program-into-format.md`](../plans/program-into-format.md).
 
 ## The model
@@ -82,6 +82,12 @@ is made when the timing first sends it, a typed-in race's when it is saved.
   test the track map editor, and Abu Dhabi 2025, a team relay the graph can't run yet.
 - **Penalties stay on the race,** as they are about what happened in it; judged scoring applies
   them to what the race shows.
+- **Slots must stay stable when the graph is edited.** A slot is named from its group, round and
+  line-up, and its races hang on that name.
+
+This is the reason behind AGENTS.md's "The format and Program answer different questions": the
+races are the record and are never changed, while the slots are a view of them that can change,
+plus the choice of which counts.
 
 ## Checks on a slot's races
 
@@ -98,12 +104,43 @@ check and subject, the slot) stores the state the check was dismissed in: the sl
 order and the counting race, `"412,415>415"`. The check stays hidden while the slot is in that
 state, so a race joining, leaving or being picked brings it back, rather than a dismissal hiding
 something it was never shown.
-- **Slots must stay stable when the graph is edited.** A slot is named from its group, round and
-  line-up, and its races hang on that name.
 
-This is the reason behind AGENTS.md's "The format and Program answer different questions": the
-races are the record and are never changed, while the slots are a view of them that can change,
-plus the choice of which counts.
+## What a race is called
+
+The server names every race (`raceNameOf` in `server/services/raceNames.js`), in three forms, so
+no page, overlay or line of commentary works a name out for itself:
+
+| Form | For | By its label | By its slot |
+|---|---|---|---|
+| `name` | On its own: pages and the race bar | "Heat 3/6" | "R1 H3", "A2" |
+| `fullName` | Commentary, written and said | "Heat 3/6" | "Round 1, Heat 3 of 6", "A Final, race 2" |
+| `nameInRound` | Beside the round a graphic shows | "Heat 3/6" | "Heat 3", "A Final" |
+
+A race is named by the first of these it has:
+
+- **The label its timing system sent.** At such an event that system's names are what the pilots
+  see on its screens and hear from its race director, so ours match them. Commentary's voice says
+  its "/" as "of" (`phrases.js`), so "Heat 3/6" isn't read as a fraction.
+- **Its slot**, for a race control race, a typed-in race and a feed race whose label hasn't come.
+  In full, an open round's race is "Round 1, Heat 3 of 6"; a group run more than once adds its
+  race, "A Final, race 2", as each run is a race; and a bracket race adds its stage after its
+  title, "Race 5, winners round 2", or names it once when the two are the same, "Small final".
+  Beside the round, a graphic shows the line-up's own name: "Round 2 · A Final".
+- **Its start**, in the server's time zone, the venue's: "15:42 race", in full "the 15:42 race".
+- **"Race" and its id**, for a race with none of these: a typed-in race taken out of its slot.
+
+Before the feed has sent the next race, commentary has only its slot's name, so one race can be
+"Up next: Round 2, Heat 1 of 6" and then "Heat 3/6: ZAP wins". Both are right, and the second
+matches the pit board.
+
+`heats.label` holds only the label the timing system sent, null when it sent none. A re-run keeps
+its race's label, its run being `runNumber`, and race control writes none. Migration 81 took the
+" (run N)" an older version added off the labels stored, and cleared race control's; a stand-in an
+older version stored for a race sent with no label (its class, or "Heat N") can't be told from a
+real label and stays.
+
+The race being flown is named from the frame (`session.information`), as the timing system sent
+it. Race control sends its race's `nameInRound` there, as a timing system sends its label.
 
 ## Who reads it
 
@@ -132,4 +169,7 @@ The `slot_races` and `result_versions` tables and the `v_current_versions`, `v_o
 `server/services/raceStore/formats.js`; Count this, putting a race in its slot or taking it out by
 hand, typing one in and dismissing a check, in `server/services/formatService.js` (`countRace`,
 `assignSlot`, `unassignSlot`, `enterResults`, `dismissCheck`). The checks are `slotRaceChecks` in
-`server/services/formatEngine/checks.js`; `check_dismissals` is migration 80.
+`server/services/formatEngine/checks.js`; `check_dismissals` is migration 80. A race's names are
+`server/services/raceNames.js`, a slot's are made in `server/services/formatEngine/schedule.js`
+(`fullSlotName`), and the store names its races in `nameRaces` and `nameOfRace` in
+`server/services/raceStore/formats.js`; migration 81 cleared the labels.

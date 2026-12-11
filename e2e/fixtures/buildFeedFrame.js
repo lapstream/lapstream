@@ -151,7 +151,9 @@ function buildLastRace(pilots, totalsByPilot, scoringLaps, nowMs, recapLaps) {
     sessionName: "Qualifying",
     className: "Open Class",
     roundName: "Round 7",
-    label: "Heat 3",
+    name: "R7 H3",
+    fullName: "Round 7, Heat 3 of 5",
+    nameInRound: "Heat 3",
     heatNumber: 3,
     finishedAt: new Date(nowMs).toISOString(),
     rankingMode: "consecutive",
@@ -252,7 +254,9 @@ function buildNextHeat(pilots, raceOrder) {
   if (!field.length) return null;
   return {
     slot: "qualifying:7:3",
-    label: "Heat 4",
+    name: "R7 H4",
+    fullName: "Round 7, Heat 4 of 5",
+    nameInRound: "Heat 4",
     roundNumber: 7,
     source: "order",
     pilots: field.map((pilot) => ({

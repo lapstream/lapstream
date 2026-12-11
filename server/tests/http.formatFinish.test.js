@@ -108,7 +108,11 @@ test("a checkered fills the next race once, and the next heat moves on", async (
   assert.deepStrictEqual(raceStore.listSlots(eventId).map((s) => [s.slotKey, s.heatId]), [["qualifying:1:0", heat.id]]);
 
   const next = raceStore.getNextHeat(qualifying);
-  assert.deepStrictEqual([next.slot, next.label, next.roundNumber, next.source], ["qualifying:1:1", "Heat 2", 1, "order"]);
+  // Named by its slot: on its own, as commentary says it, and beside its round on a graphic.
+  assert.deepStrictEqual(
+    [next.slot, next.name, next.fullName, next.nameInRound, next.roundNumber, next.source],
+    ["qualifying:1:1", "R1 H2", "Round 1, Heat 2 of 2", "Heat 2", 1, "order"]
+  );
   assert.deepStrictEqual(next.pilots.map((p) => p.name), pilots.slice(3).map((p) => p.name));
   const view = await viewOf(eventId);
   assert.strictEqual(view.evaluation.nodes.qualifying.lineups[0].locked, true, "a line-up that has raced is frozen");
@@ -184,6 +188,21 @@ test("Enter results by hand makes a typed-in race in its slot, numbered as race 
     ],
     "the counting race first, then the rest newest first"
   );
+});
+
+test("a race is named by the label its timing sent, else by its slot, wherever it is listed", async () => {
+  const { eventId, pilots, qualifying } = await buildEvent("Finish Names Event", "NAM");
+  const timed = runRace(heatRace(1, 2, 1), pilots.slice(0, 3));
+  const res = await enter(eventId, "qualifying:1:0", pilots.slice(0, 3));
+  const typedIn = res.body.data.heatId;
+  const listed = () => new Map(raceStore.listHeats(eventId, qualifying).map((heat) => [heat.id, heat.name]));
+  assert.deepStrictEqual(res.body.data.slotRaces["qualifying:1:0"].map((race) => race.name), ["R1 H1", "Heat 1/2"], "the race panel");
+  assert.deepStrictEqual([listed().get(typedIn), listed().get(timed.id)], ["R1 H1", "Heat 1/2"], "the races list");
+  const recap = raceStore.getLastRaceRecap(eventId);
+  assert.deepStrictEqual([recap.heatId, recap.name, recap.fullName], [timed.id, "Heat 1/2", "Heat 1/2"], "the recap, of the last timed race");
+
+  raceStore.takeOutOfSlot(typedIn);
+  assert.strictEqual(listed().get(typedIn), `Race ${typedIn}`, "out of its slot, a typed-in race has nothing else to be named by");
 });
 
 test("Enter results by hand is refused for a race whose pilots aren't known, and a result refused leaves no race", async () => {
@@ -339,7 +358,7 @@ test("the next heat reaches the published feed, and a pin is spent when its race
   // so a value that never landed would keep its old one instead of failing.
   const { eventId, pilots, qualifying } = await buildEvent("Finish Publish Event", "PUB");
   let published = await readNextHeat();
-  assert.deepStrictEqual([published.slot, published.label, published.source], ["qualifying:1:0", "Heat 1", "order"]);
+  assert.deepStrictEqual([published.slot, published.name, published.source], ["qualifying:1:0", "R1 H1", "order"]);
 
   await request(server).put(`/api/events/${eventId}/format/next`).send({ slot: "qualifying:1:1" });
   published = await readNextHeat();

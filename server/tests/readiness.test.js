@@ -176,7 +176,7 @@ const READY = {
   sessions: [{ name: "Practice" }, { name: "Finals" }],
   evaluation: formatWith([1, 2], [{ level: "ok" }]),
   settings: { source: "mock", sourceEnabled: true },
-  feed: { status: { state: "connected" }, derived: { nextHeat: { label: "Heat 1", pilots: [{ nickname: "VOLT" }, { name: "Nova Smith" }] } } },
+  feed: { status: { state: "connected" }, derived: { nextHeat: { name: "R1 H1", pilots: [{ nickname: "VOLT" }, { name: "Nova Smith" }] } } },
 };
 
 test("the setup steps: the first not done is current, with what to do next, and those after it to do", () => {
@@ -214,7 +214,7 @@ test("the timing step asks for the source started, or the timer's backgrounds me
 test("with everything set up, the first race is current: started on Race control, or by the timing system", () => {
   const feed = summaryOf(READY);
   assert.deepStrictEqual(feed.steps.map((step) => step.state), ["done", "done", "done", "done", "current"]);
-  assert.deepStrictEqual(feed.steps[4], { key: "race", title: "First race", state: "current", text: "First up: Heat 1", detail: "VOLT, Nova Smith", page: null, next: "Start the first race on the timing system" });
+  assert.deepStrictEqual(feed.steps[4], { key: "race", title: "First race", state: "current", text: "First up: R1 H1", detail: "VOLT, Nova Smith", page: null, next: "Start the first race on the timing system" });
   assert.deepStrictEqual(feed.steps[0].text, "Northfield FPV, Sports hall");
   const own = summaryOf({ ...READY, settings: { source: "race-control", raceControlTimer: "made-up", sourceEnabled: true }, setup: setupOf(5 * MINUTE) });
   assert.deepStrictEqual([own.steps[4].page, own.steps[4].next], ["race-control", "Start the first race"]);

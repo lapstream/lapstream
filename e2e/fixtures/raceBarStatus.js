@@ -36,7 +36,7 @@ function controlStatus(fields = {}) {
     ended: null,
     finaliseFromMs: null,
     heatId: null,
-    race: { slotKey: "group:1:0", label: "Heat 3", roundNumber: 2, rulesNode: { id: "qualifying", title: "Qualifying" }, countdown: "random", seats: SEATS },
+    race: { slotKey: "group:1:0", name: "R2 H3", roundNumber: 2, rulesNode: { id: "qualifying", title: "Qualifying" }, countdown: "random", seats: SEATS },
     checks: [],
     allSeen: null,
     timer: timerStatus(),

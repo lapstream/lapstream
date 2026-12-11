@@ -61,8 +61,7 @@ const speakable = (v) => v.replace(/[_()[\]{}]/g, " ").replace(/\s+/g, " ").trim
 const joinEn = (items) => (items.length < 2 ? items.join("") : `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`);
 const placesEn = (word) => (v) => (v.from === v.to ? word(v.from) : `${word(v.from)} to ${word(v.to)}`);
 const WRITTEN_EN = {
-  // A feed may name a qualifying heat "Heat 3/6", the third of six; it is said "Heat 3".
-  race: (v) => v.replace(/^Heat (\d+)\/\d+/, "Heat $1"),
+  race: (v) => v,
   name: (v) => v,
   names: joinEn,
   // A part can have commas of its own.
@@ -81,10 +80,11 @@ const FORMATS = {
   en: {
     written: WRITTEN_EN,
     // Tuned by listening: a feed's "Bracket (Winners) 1-3" is said "Bracket Winners 1-3", and
-    // "1 minute 34.2", as they are. Names are said as `sayName` says them.
+    // "1 minute 34.2", as they are. A feed's "Heat 3/6" is said "Heat 3 of 6", not as a fraction.
+    // Names are said as `sayName` says them.
     spoken: (sayName) => ({
       ...WRITTEN_EN,
-      race: (v) => speakable(WRITTEN_EN.race(v)),
+      race: (v) => speakable(v.replace(/\s*\/\s*/g, " of ")),
       name: sayName,
       names: (v) => joinEn(v.map(sayName)),
       ordinal: ordinalWord,

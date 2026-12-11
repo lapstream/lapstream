@@ -43,7 +43,7 @@ export default function HeatForm({ heat, session, sessions, deleting, onSaved, o
       <div className="min-h-[200px] space-y-4">
         <div className="space-y-1">
           <Eyebrow>Race</Eyebrow>
-          <h2 className="font-cond text-xl font-semibold">{heat.label || heat.raceName || "Heat"}</h2>
+          <h2 className="font-cond text-xl font-semibold">{heat.name}</h2>
           <p className="text-sm text-muted-foreground">{session.name}</p>
         </div>
         <label className="block text-sm text-muted-foreground">

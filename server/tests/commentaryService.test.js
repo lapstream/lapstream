@@ -176,7 +176,7 @@ test("a result reads on from the winner its race called, and names one nobody ca
   createCommentaryService({ raceStore, normalizedStore: fresh });
   const race4 = race(4);
   fresh.setState({ session: { heatDbId: race4.id, startType: "heads_up" } });
-  const recap = { heatId: race4.id, label: "Race 4", rankingMode: "race_result", judging: "off", pilots: [hawk, spark].map((p) => ({ pilotId: String(p.id), name: p.name })) };
+  const recap = { heatId: race4.id, name: "Race 4", fullName: "Race 4", nameInRound: "Race 4", rankingMode: "race_result", judging: "off", pilots: [hawk, spark].map((p) => ({ pilotId: String(p.id), name: p.name })) };
   fresh.setState({ derived: { finishByPilot: { [hawk.id]: { place: 1, ms: 90000, dnf: false } }, lastRace: recap } });
   const race4Lines = raceStore.listCommentaryLines(headsUp.id).filter((line) => line.heatId === race4.id);
   assert.deepStrictEqual(race4Lines.map((line) => [line.kind, line.values.winner ?? null]), [["winner", null], ["result", null]]);

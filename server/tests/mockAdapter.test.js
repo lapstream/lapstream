@@ -450,7 +450,7 @@ test("mock adapter starts the next race after the results hold, and holds the la
   assert.strictEqual(store.finishes.length, 2);
 
   const firstFlag = frames.findIndex((frame) => frame.session.finished);
-  assert.strictEqual(frames[firstFlag].derived.nextHeat?.label, "Heat 2", "the next race is named at the flag");
+  assert.strictEqual(frames[firstFlag].derived.nextHeat?.name, "R1 H2", "the next race is named at the flag");
   const second = frames.findIndex((frame) => frame.session.information === "Heat 2");
   // 15 seconds of results at 1.5 seconds a tick.
   assert.strictEqual(second - firstFlag, 10);

@@ -156,6 +156,7 @@ function serializeEvaluation(graph, { ev, order, checks }) {
     round: s.round,
     label: s.label,
     name: s.name,
+    fullName: s.fullName,
     state: s.state,
     runnable: s.runnable,
     heatId: s.heatId ?? null,

@@ -112,13 +112,6 @@ module.exports = (ctx) => {
 
   const isCompleteKey = (key) => key?.roundNumber != null && key?.heatInRound != null;
 
-  // The race's name as the source gives it, else its class, else its number.
-  function baseLabelFromRace(race) {
-    if (race?.label) return race.label;
-    if (race?.className) return race.className;
-    return race?.ref?.heat ? `Heat ${race.ref.heat}` : "Heat";
-  }
-
   // The race's start as an ISO instant, null while staging, when a feed clears it.
   function feedStartOf(race) {
     return Number.isFinite(race?.startedAtMs) ? new Date(race.startedAtMs).toISOString() : null;
@@ -163,9 +156,10 @@ module.exports = (ctx) => {
   // The latest run of a heat.
   //
   // Keyed whenever the key is complete. The one fallback -- a feed race that states no
-  // round or no heat position -- matches the latest heat with the same label in the same
-  // round that the FEED created, and never one a person made.
-  function latestRun(sessionId, key, label) {
+  // round or no heat position -- matches the latest heat in the same round that the FEED
+  // created, and never one a person made: by its label, else, for a race sent with none, by its
+  // class (`raceName`).
+  function latestRun(sessionId, key, label = null, className = "") {
     if (isCompleteKey(key)) {
       return (
         get(
@@ -180,9 +174,9 @@ module.exports = (ctx) => {
       get(
         `${HEAT_ROW}
           WHERE sessionId = @sessionId AND roundNumber IS @roundNumber AND heatInRound IS NULL
-            AND label = @label AND source = 'feed'
+            AND label IS @label AND (@label IS NOT NULL OR raceName = @className) AND source = 'feed'
           ORDER BY id DESC LIMIT 1`,
-        { sessionId, roundNumber: key?.roundNumber ?? null, label: label || "" }
+        { sessionId, roundNumber: key?.roundNumber ?? null, label, className }
       ) || null
     );
   }
@@ -238,7 +232,7 @@ module.exports = (ctx) => {
           heatInRound: fields.heatInRound ?? null,
           runNumber: fields.runNumber ?? 1,
           source: fields.source || "manual",
-          label: fields.label || "",
+          label: fields.label || null,
           raceName: fields.raceName || "",
           roundName: fields.roundName ?? null,
           roundNumber: fields.roundNumber ?? null,
@@ -255,7 +249,7 @@ module.exports = (ctx) => {
 
   // Resolve the event + session a feed heat belongs to. The session is the event's
   // ACTIVE session -- the feed no longer picks one. The source's round number is carried on
-  // the heat, and names it.
+  // the heat, and its label as sent, null when it sent none (raceNames.js names the race).
   function buildHeatContext(race) {
     const event = ctx.store.ensureActiveEvent();
     const eventId = event?.id || null;
@@ -273,7 +267,8 @@ module.exports = (ctx) => {
       key,
       roundNumber: key.roundNumber,
       roundName,
-      label: baseLabelFromRace(race),
+      label: race?.label || null,
+      className: race?.className || "",
       feedStart: feedStartOf(race),
     };
   }
@@ -287,9 +282,7 @@ module.exports = (ctx) => {
       heatInRound: key.heatInRound,
       runNumber,
       source: "feed",
-      // The feed's own label for the first run; a re-run says so rather than minting a
-      // session-wide "(4)" suffix that meant nothing to anyone.
-      label: runNumber > 1 && isCompleteKey(key) ? `${label} (run ${runNumber})` : label,
+      label,
       raceName: race?.className || "",
       roundName,
       startedAt: feedStart,
@@ -308,7 +301,7 @@ module.exports = (ctx) => {
     // adapter restarted, or the feed came back -- never a new run.
     const seen = heatByFeedStart(context);
     if (seen) return seen;
-    const latest = latestRun(context.sessionId, context.key, context.label);
+    const latest = latestRun(context.sessionId, context.key, context.label, context.className);
     return latest ? fromLatest(latest, context) : createFeedRun(race, context, 1);
   }
 
@@ -375,8 +368,9 @@ module.exports = (ctx) => {
   // timing feed's are, and the next run of that race when it has run before. A re-run before
   // the race is finalised is the same row (`heatId`), started again. Race control knows which
   // race it is, so nothing is inferred as startHeatRun must. Its source is the timing, as a
-  // feed's is. `raceLog` is the race log's file name, for re-scoring it later.
-  function startControlledRun({ heatId = null, sessionId, roundNumber, heatInRound, label, className, startedAtMs, raceLog }) {
+  // feed's is, but it has no label: its slot names it. `raceLog` is the race log's file name,
+  // for re-scoring it later.
+  function startControlledRun({ heatId = null, sessionId, roundNumber, heatInRound, className, startedAtMs, raceLog }) {
     const startedAt = new Date(startedAtMs).toISOString();
     if (heatId) {
       run("UPDATE heats SET startedAt = @startedAt, feedStartUtc = @startedAt WHERE id = @id", { id: heatId, startedAt });
@@ -384,7 +378,7 @@ module.exports = (ctx) => {
     }
     const session = ctx.store.getSession(sessionId);
     if (!session) throw new Error("The race's session has gone");
-    const latest = latestRun(sessionId, { roundNumber, heatInRound }, label);
+    const latest = latestRun(sessionId, { roundNumber, heatInRound });
     const runNumber = (latest?.runNumber || 0) + 1;
     const id = insertHeat({
       eventId: session.eventId,
@@ -393,7 +387,6 @@ module.exports = (ctx) => {
       heatInRound,
       runNumber,
       source: "feed",
-      label: runNumber > 1 ? `${label} (run ${runNumber})` : label,
       raceName: className || "",
       roundName: `Round ${roundNumber}`,
       startedAt,
@@ -484,8 +477,8 @@ ${HEAT_MISMATCH_JOIN}
   }
 
   // listHeats returns heats for an event, optionally filtered by session, in program
-  // order: round, heat within the round, run. Each carries the slot of the event's format it
-  // fills, or null.
+  // order: round, heat within the round, run. Each carries its name (raceNames.js) and the slot
+  // of the event's format it fills, or null.
   function listHeats(eventId = null, sessionId = null) {
     const resolvedEventId = ctx.store.resolveEventId(eventId);
     if (!resolvedEventId) return [];
@@ -499,7 +492,7 @@ ${HEAT_MISMATCH_JOIN}
 
     const slots = ctx.store.slotsByHeat(resolvedEventId);
     const toEnter = penaltiesToEnter(resolvedEventId);
-    return query(
+    const heats = query(
       `
         SELECT ${HEAT_COLUMNS}
         FROM heats h
@@ -512,7 +505,9 @@ ${HEAT_MISMATCH_JOIN}
                  COALESCE(h.heatInRound, h.sortOrder, h.heatNumber) ASC, h.runNumber ASC, h.id ASC
       `,
       params
-    ).map((heat) => ({ ...heat, slot: slots.get(heat.id) || null, penaltiesToEnter: toEnter(heat) }));
+    );
+    const names = ctx.store.nameRaces(resolvedEventId, heats);
+    return heats.map((heat) => ({ ...heat, name: names.get(heat.id).name, slot: slots.get(heat.id) || null, penaltiesToEnter: toEnter(heat) }));
   }
 
   // How many of a race's penalties the race director still has to enter in the timing system and
@@ -583,7 +578,7 @@ ${HEAT_MISMATCH_JOIN}
       roundNumber,
       heatInRound,
       source: payload.source || "manual",
-      label: payload.label || (heatInRound ? `Heat ${heatInRound}` : ""),
+      label: payload.label || null,
       raceName: payload.raceName || "",
       roundName,
       startedAt: payload.startedAt || null,
@@ -662,6 +657,8 @@ ${HEAT_MISMATCH_JOIN}
         params[key] = payload[key];
       }
     });
+    // A race with no label is null, as one the timing system sent none for is, not "".
+    if (params.label === "") params.label = null;
 
     if (!updates.length) return existing;
 

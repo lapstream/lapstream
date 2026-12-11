@@ -29,8 +29,9 @@ module.exports = function createHeatsRouter(deps) {
 
   router.get("/api/heats", listHandler);
 
-  // The heat's results, lap by lap, in finishing order -- the Program page's results
-  // accordion. Declared before /api/heats/:id so "results" is never taken for an id.
+  // The heat's results, lap by lap, in finishing order, and what the race is called -- the
+  // Program page's results accordion and Judging's decision panel. Declared before
+  // /api/heats/:id so "results" is never taken for an id.
   router.get("/api/heats/:id/results", (req, res) => {
     try {
       if (!NUMERIC_ID.test(req.params.id)) throw new Error("Missing race id");
@@ -39,7 +40,7 @@ module.exports = function createHeatsRouter(deps) {
         heatNotFound(res);
         return;
       }
-      ok(res, data);
+      ok(res, { ...data, heat: { ...data.heat, name: raceStore.nameOfRace(data.heat.id).name } });
     } catch (error) {
       fail(res, error);
     }

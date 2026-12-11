@@ -23,6 +23,21 @@ function frameGroups(graph, frame) {
   return ids.map((id) => graph.nodes[id]).filter((n) => n && n.type === "rankingGroup");
 }
 
+// A slot's race in full, as commentary calls it. An open round's is its round and line-up,
+// "Round 1, Heat 3 of 6"; any other's is its group's title, with a bracket race's stage after it
+// ("Race 5, winners round 2"), the race of a group run more than once ("A Final, race 2"), and
+// the line-up when the group has several.
+function fullSlotName(group, lineupName, round, open) {
+  const count = group.lineups.length;
+  if (open) return `Round ${round}, ${lineupName}${count > 1 ? ` of ${count}` : ""}`;
+  const title = group.title || group.code;
+  const parts = [title];
+  if (group.stage && group.stage !== title) parts.push(group.stage.charAt(0).toLowerCase() + group.stage.slice(1));
+  if (group.repeats !== 1) parts.push(`race ${round}`);
+  if (count > 1) parts.push(lineupName);
+  return parts.join(", ");
+}
+
 // The planned slots of one session frame, in running order. An open session runs its heats
 // round after round; a fixed one runs each group its set number of times, interleaved
 // (D1 C1 B1 A1 D2...) or one group at a time. A final run until someone has won has the rounds
@@ -33,9 +48,11 @@ function sessionSlots(graph, frame, state, ev = null) {
   const groups = frameGroups(graph, frame);
   const slots = [];
   // `name` says which race it is on its own: an open round's code ("H3") needs its round.
-  // `roundName` names the round it is in, which the row `label` doesn't when one group's
-  // rounds share a row.
-  const make = (group, round, li, code, label, open, roundName) =>
+  // `fullName` is the race in full, for commentary, and `nameInRound` the line-up's own name,
+  // which a graphic shows beside the round. `roundName` names the round it is in, which the row
+  // `label` doesn't when one group's rounds share a row.
+  const make = (group, round, li, code, label, open, roundName) => {
+    const nameInRound = group.lineups[li].label || code;
     slots.push({
       id: slotKey(group.id, round, li),
       frame: frame.id,
@@ -47,7 +64,10 @@ function sessionSlots(graph, frame, state, ev = null) {
       roundName,
       open,
       name: open ? `${label} ${code}` : code,
+      fullName: fullSlotName(group, nameInRound, round, open),
+      nameInRound,
     });
+  };
   if (!groups.length) return slots;
   if (groups.every((g) => g.repeats === "open")) {
     const rounds = Math.max(...groups.map((g) => openRounds(g, runs, stop)));

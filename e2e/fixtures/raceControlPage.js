@@ -126,7 +126,7 @@ function raceControlPage({
       heatId,
       race: {
         slotKey: "qualifying:2:0",
-        label: "Heat 3",
+        name: "R2 H3",
         roundNumber: 2,
         rulesNode: { id: "qualifying", title: "Qualifying" },
         countdown: "random",

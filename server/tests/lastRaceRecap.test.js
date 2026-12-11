@@ -137,7 +137,7 @@ test("picks the chronologically last finished heat, across session boundaries", 
   const recap = raceStore.getLastRaceRecap(eventId);
   assert.ok(recap, "a recap was produced");
   assert.strictEqual(recap.heatId, heats.lastFlown);
-  assert.strictEqual(recap.label, "Q-2");
+  assert.strictEqual(recap.name, "Q-2", "named by the label its timing sent");
   // Session 2's F-1 sits later in the program but finished an hour earlier.
   assert.strictEqual(recap.sessionId, sessionOne);
 });

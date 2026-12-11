@@ -7,6 +7,8 @@
 // The store sends a change for every update, heartbeats included, so each check reads only its
 // own part of the state and returns as soon as that part is the same object as before.
 
+const { namedByLabel } = require("../raceNames");
+
 const OFF_PACE = { off: "off-pace", far: "far-off-pace", way: "way-off-pace" };
 
 const moment = (kind, heatId, values) => ({ kind, heatId: heatId ?? null, values });
@@ -47,12 +49,18 @@ function namer(state) {
 
 const namesOf = (ids, name) => ids.map(name).filter(Boolean);
 
+// A `race` value (kinds.js) from what the server calls the race (raceNames.js), or null.
+const raceValue = (named) => named?.fullName || null;
+
+// The race on the feed, by the label it was sent: the live race has no slot yet to be named by.
+const liveRace = (state) => (state.session?.information ? raceValue(namedByLabel(state.session.information)) : null);
+
 // The green flag.
 function raceStart(prev, next) {
   if (next.raceFlags?.state !== "racing" || prev.raceFlags?.state === "racing") return [];
   return [
     moment("race-start", raceOf(next), {
-      race: next.session?.information || null,
+      race: liveRace(next),
       pilots: (next.pilots || []).map(raceName).filter(Boolean),
     }),
   ];
@@ -64,7 +72,7 @@ function calledBack(prev, next) {
   if (prev.raceFlags?.state !== "racing" || next.raceFlags?.state !== "staging") return [];
   const sameRace = ["round", "heat"].every((key) => prev.session?.[key] != null && prev.session[key] === next.session?.[key]);
   if (!sameRace) return [];
-  return [moment("race-called-back", raceOf(prev), { race: prev.session?.information || null })];
+  return [moment("race-called-back", raceOf(prev), { race: liveRace(prev) })];
 }
 
 // The one pilot in first place on track, or null (none yet, or two level).
@@ -449,7 +457,7 @@ function result(prev, next) {
   else if (judged) kind = "result-provisional";
   return [
     moment(kind, race.heatId, {
-      race: race.label,
+      race: raceValue(race),
       winner: byOrder ? order[0] : null,
       second: byOrder ? order[1] ?? null : null,
       third: byOrder ? order[2] ?? null : null,
@@ -611,7 +619,7 @@ function upNext(prev, next, name) {
   const out = laterRound ? [moment("round-start", null, { round: heat.roundNumber })] : [];
   out.push(
     moment("up-next", null, {
-      race: heat.label,
+      race: raceValue(heat),
       pilots: namesOf((heat.pilots || []).map((p) => p.pilotId ?? p.id), name),
     })
   );
@@ -657,4 +665,4 @@ function detectMoments(prev, next) {
   ];
 }
 
-module.exports = { detectMoments, pilotNames, raceName };
+module.exports = { detectMoments, pilotNames, raceName, raceValue };

@@ -339,6 +339,13 @@ worth planning. See [`docs/dev-notes.md`](docs/dev-notes.md), "Code health".
   of its phase. An online copy can follow with the website.
 
 ## Build, packaging & tests
+- **P2** — **Needs data** — **The ingest replay has no race frames to replay.** The recorded
+  events' captures are in another timing system's own shape, which the race-frame sources don't
+  read, so `replay:ingest record` races nothing, writes no race, and every diff comes out
+  IDENTICAL whatever the change. It needs race-frame captures of real events, converted or
+  recorded anew and kept outside the repo, and `record` should refuse a capture with no race
+  frame in it rather than pass. Until then, `replay:ingest mock` races a built-in format
+  through the feed ingest and commentary, with made-up races.
 - **P3** — **"the demo event gets the demo's logo and sponsors" fails on a fresh scratch
   folder** (`server/tests/http.branding.test.js`): `ENOENT` opening
   `<scratch>/event-logos/2.png`, alone or in the full run, with or without other changes.

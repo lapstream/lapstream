@@ -296,7 +296,7 @@ function computeChecks(graph, ev, order, entrantCount, { unslotted = [], slotRac
       level: "warn",
       code: "unassigned",
       heatId: race.heatId,
-      text: `${race.label || `Race ${race.heatId}`} in ${race.session} doesn't count for anything yet: put it in the race it was.`,
+      text: `${race.name} in ${race.session} doesn't count for anything yet: put it in the race it was.`,
     })
   );
   checks.push(...slotRaceChecks(order, slotRaces));

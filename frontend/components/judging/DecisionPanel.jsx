@@ -50,7 +50,7 @@ export default function DecisionPanel({ flag, pilotName, flaggedAt }) {
   };
 
   const busy = result.status === "loading";
-  const raceName = race ? race.heat.label || `Race ${race.heat.id}` : null;
+  const raceName = race ? race.heat.name : null;
   return (
     <div className="space-y-3">
       <Eyebrow>Decision</Eyebrow>

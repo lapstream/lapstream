@@ -24,16 +24,16 @@ function resultOf(entrant) {
 
 // The race as the Race control page shows it (docs/design/race-control.md, "The Race control
 // page"), live or read back from its log: race control's `status`; the race as staged (`race`,
-// as race control was given it), with each seat's pilot as our records name them now
-// (`pilotOf`), the receiver they are on and its background, and each stretch of the race they
-// were on one receiver, and the spares still free for a swap; each pilot's result as it stands, from the resolved
-// race the race ingest records, so the page and the record agree; and the race's checks
-// (raceChecks.js), with `seen` before the tone and whether every pilot is (`allSeen`). No results
-// before the tone.
-function racePageOf({ status, race, pilotOf, heatId, seen = null }) {
+// as race control was given it) and called (`name`), with each seat's pilot as our records name
+// them now (`pilotOf`), the receiver they are on and its background, and each stretch of the
+// race they were on one receiver, and the spares still free for a swap; each pilot's result as it
+// stands, from the resolved race the race ingest records, so the page and the record agree; and
+// the race's checks (raceChecks.js), with `seen` before the tone and whether every pilot is
+// (`allSeen`). No results before the tone.
+function racePageOf({ status, race, name, pilotOf, heatId, seen = null }) {
   if (!race) return { ...status, heatId, race: null, results: [], checks: [], allSeen: null };
   const staged = stagedFrom(race, pilotOf);
-  const { slotKey, label, roundNumber, rulesNode, countdown, startType, rules } = race;
+  const { slotKey, roundNumber, rulesNode, countdown, startType, rules } = race;
   // Each seat on the receiver it is on now, with every stretch on one receiver (seating.js): a
   // swap is made at the moment it is made, so the last is now's, live or read back.
   const seating = seatsOfRace(race, status.changes, Infinity);
@@ -42,7 +42,7 @@ function racePageOf({ status, race, pilotOf, heatId, seen = null }) {
   return {
     ...status,
     heatId,
-    race: { slotKey, label, roundNumber, rulesNode, countdown, startType, rules, seats, spares: sparesNow(race, status.changes, Infinity) },
+    race: { slotKey, name, roundNumber, rulesNode, countdown, startType, rules, seats, spares: sparesNow(race, status.changes, Infinity) },
     results,
     checks: checksOf({ status, race, seen }),
     allSeen: allSeenOf(seen),

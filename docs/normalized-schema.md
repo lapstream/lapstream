@@ -581,10 +581,12 @@
   Both figures are **read back off `derived.eventRecords`** rather than derived a second
   time, so the benchmark and the record graphic that names its holder cannot disagree.
 - `derived.nextHeat`: the heat that runs NEXT, off the running order of the event's format,
-  or `null` whenever that cannot be answered. `{ slot, label, roundNumber, heatInRound,
-  pilots, source, stakes }`, where `slot` is the slot key (`groupId:round:lineupIndex`), `label` the
-  line-up's name ("Heat 3", "A Final"), and `heatInRound` its place among that round's races
-  in the session (the B final is heat 3 of round 1 when the D and C finals run before it).
+  or `null` whenever that cannot be answered. `{ slot, name, fullName, nameInRound,
+  roundNumber, heatInRound, pilots, source, stakes }`, where `slot` is the slot key
+  (`groupId:round:lineupIndex`); `name`, `fullName` and `nameInRound` what the race is called
+  ("R1 H3", "Round 1, Heat 3 of 6", and the line-up's name beside its round, "Heat 3": see
+  [`design/slot-races.md`](design/slot-races.md), "What a race is called"); and `heatInRound`
+  its place among that round's races in the session (the B final is heat 3 of round 1 when the D and C finals run before it).
   - `stakes`: what a bracket race decides, `null` for any other race (`stakesOf` in
     `bracketBoards.js`, the rule the bracket graphic marks a run race's places with).
     `{ places, final, smallFinal }`, two of them null. `places`: the race's places in order, those going
@@ -633,9 +635,10 @@
 - `derived.lastRace`: the last **finished** heat of the active event, shaped for the race
   recap board and ready to render, or `null` before the first heat of an event finishes
   (the overlay renders nothing at all in that state rather than an empty frame).
-  `{ heatId, eventId, sessionId, sessionName, className, roundName, label, heatNumber,
-  finishedAt, resultStatus, judging, rankingMode, scoringLaps, scoringLabel, fastestLap, hasTopSpeed,
-  hasPitStops, pilots }`. `hasTopSpeed` / `hasPitStops` say whether anyone in this race has
+  `{ heatId, eventId, sessionId, sessionName, className, roundName, name, fullName,
+  nameInRound, heatNumber, finishedAt, resultStatus, judging, rankingMode, scoringLaps, scoringLabel, fastestLap, hasTopSpeed,
+  hasPitStops, pilots }`. `name`, `fullName` and `nameInRound` are what the race is called, as
+  on `nextHeat`. `hasTopSpeed` / `hasPitStops` say whether anyone in this race has
   a reading, as on a board. A snapshot path: every producer rebuilds it whole, so a field
   one heat leaves out never keeps the previous heat's value.
   - `judging` is how this race is judged (`off`, `advisory` or `judged`), from its own format

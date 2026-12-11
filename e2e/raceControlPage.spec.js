@@ -83,14 +83,16 @@ test("the side panel lists the next race, each pilot with their channel, for pil
   const seat = (pilotId, callsign, frequencyMhz) => ({ pilotId, label: null, frequencyMhz, callsign, name: callsign });
   const upNext = {
     slotKey: "qualifying:2:1",
-    label: "Heat 4",
+    name: "R2 H4",
+    fullName: "Round 2, Heat 4 of 4",
+    nameInRound: "Heat 4",
     roundNumber: 2,
     waiting: false,
     seats: [seat(21, "Sparky", 5658), seat(22, "KTo", 5732), { pilotId: null, label: "Q · 9th", frequencyMhz: 5843, callsign: null, name: null }, seat(24, "Nine_Lives", null)],
   };
   await openPage(page, { upNext });
   const block = page.getByRole("complementary", { name: "The race's details" }).locator("section", { has: page.getByRole("heading", { name: "Next race" }) });
-  await expect(block).toContainText("Heat 4");
+  await expect(block).toContainText("R2 H4");
   await expect(block.getByRole("listitem")).toHaveText(["R1Sparky", "R3KTo", "R6Q · 9th", "No channelNine_Lives"]);
   await block.scrollIntoViewIfNeeded();
   await shoot(page, "race-control/next-race");

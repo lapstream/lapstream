@@ -624,7 +624,7 @@ paths:
         all-finished), `finaliseFromMs`, `crossings` (`{ id, receiver, crossedAtMs, peak }`),
         `score` (each pilot's passes and every crossing's status), `changes`, `thresholds` (each
         receiver's, `[{ atMs, value }]` in the order sent), `heatId`; `race`, the race staged:
-        `{ slotKey, label, roundNumber, rulesNode: { id, title }, countdown, startType, rules,
+        `{ slotKey, name, roundNumber, rulesNode: { id, title }, countdown, startType, rules,
         seats: [{ pilotId, receiver, frequencyMhz, callsign, name, number, background, stints }],
         spares }`, or null (`rulesNode` is the format node its rules and countdown are set on;
         `receiver` the one the pilot is on now and `background` its level with nothing on, or
@@ -635,13 +635,15 @@ paths:
         `bestLap` is which lap was the best, the first if tied, as the resolved race counts laps);
         `checks` (what needs a look, worst first: `{ key, level, kind, pilotId, ... }`, with
         `fine: { by, atMs }` once marked fine); `allSeen` (before the tone, whether every pilot is
-        seen on their channel, or null); `previous` (`{ heatId, label }`, the race last
+        seen on their channel, or null); `previous` (`{ heatId, name }`, the race last
         finalised); `problem`, why nothing is staged; and `upNext`, the race after the one
         staged in the session's running order, for pilots asking their channel: `{ slotKey,
-        label, roundNumber, waiting, seats: [{ pilotId, label, frequencyMhz, callsign, name }] }`
-        or null (`waiting` while it waits on a result or runs only if needed; a seat's `label`
+        name, fullName, nameInRound, roundNumber, waiting, seats: [{ pilotId, label,
+        frequencyMhz, callsign, name }] }` or null. A race's `name`, `fullName` and
+        `nameInRound` are what it is called (docs/design/slot-races.md, "What a race is called");
+        `waiting` while it waits on a result or runs only if needed; a seat's `label`
         says where a pilot not yet known comes from; `frequencyMhz` is null for a seat its group
-        has no channel for). Admin only.
+        has no channel for. Admin only.
       responses:
         "200":
           description: The status
@@ -2412,7 +2414,7 @@ paths:
       summary: A heat's results, lap by lap, in finishing order
       description: >
         What the Program page's results panel shows. `data` is `{ heat, format, results,
-        official, history, penalties }`: the heat, the format it is scored by
+        official, history, penalties }`: the heat, with `name` (as on the heats list), the format it is scored by
         (its slot's group, else the defaults), each pilot's row (`pilotId`, names, `laps` as
         `lapList`, `lapsTimed`, `lapsCredited`, `discrepancy`, `totalTimeMs`, `bestLapMs`,
         `bestConsecMs`, `fastestAvgMs` (the average of the N fastest laps) with `fastestLapsMs`
@@ -3407,6 +3409,7 @@ components:
                       round: { type: integer }
                       label: { type: string, description: 'e.g. "R2" for an open round, "Round 2" for interleaved finals.' }
                       name: { type: string, description: 'Names the race on its own, e.g. "R2 H3" or "A2".' }
+                      fullName: { type: string, description: 'Names the race in full, for commentary, e.g. "Round 2, Heat 3 of 6" or "A Final, race 2".' }
                       state: { type: string, enum: [done, next, ready, wait, skipped, unused] }
                       runnable: { type: boolean, description: "Its pilots are known and final." }
                       heatId: { type: integer, nullable: true, description: "The race that counts in it; slotRaces lists them all." }
@@ -3467,7 +3470,7 @@ components:
               type: object
               properties:
                 heatId: { type: integer }
-                name: { type: string }
+                name: { type: string, description: 'What the race is called, e.g. "Heat 3/6" or "R2 H3" (see Heat).' }
                 typedIn: { type: boolean }
                 counts: { type: boolean }
                 countsByHand: { type: boolean, description: "It counts because it was picked by hand." }
@@ -4097,7 +4100,13 @@ components:
         eventId: { type: integer }
         sessionId: { type: integer }
         heatNumber: { type: integer }
-        label: { type: string }
+        label: { type: string, nullable: true, description: "The label the timing system sent, null when it sent none. Pages show `name`." }
+        name:
+          type: string
+          description: >-
+            On the heats list only. What the race is called on its own: its label, else its
+            slot's name ("R2 H3"), else its start ("15:42 race"), else "Race" and its id
+            (docs/design/slot-races.md, "What a race is called").
         raceName: { type: string }
         roundName: { type: string, nullable: true, description: "Label only, carried from the feed" }
         roundNumber: { type: integer, nullable: true }
@@ -4157,7 +4166,7 @@ components:
       properties:
         sessionId: { type: integer }
         heatNumber: { type: integer }
-        label: { type: string }
+        label: { type: string, description: "The timing system's label; empty clears it." }
         raceName: { type: string }
         roundName: { type: string }
         roundNumber: { type: integer }

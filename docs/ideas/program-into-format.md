@@ -225,7 +225,8 @@ above would need it back in another form.
 
 ## What a race is called
 
-Decided, not built. A race is named by the timing that ran it:
+Built ([`../design/slot-races.md`](../design/slot-races.md), "What a race is called"). A race is
+named by the timing that ran it:
 
 - **Under the feed**, by its label from the other timing system ("Heat 3/6"), in commentary,
   overlays and admin pages alike. At such an event that system's names are what the pilots see,
@@ -235,24 +236,23 @@ Decided, not built. A race is named by the timing that ran it:
 - **A leftover with no label**, by its start time ("the 15:42 race").
 
 The chips and the strip show slot codes, as they show slots, not races. The server publishes a
-slot's name in two forms: the short form ("R1 H3") for chips, the strip and overlays short of
-space, and the spoken form ("Round 1, Heat 3 of 6") for commentary, brackets likewise from the
-group's title and stage. A feed label's spoken form turns "/" into "of", so the voice doesn't read
-"Heat 3/6" as a fraction. Pages show the name the server sends and never read `heats.label`
-themselves.
+race's name in three forms: the short form ("R1 H3") for pages, the full form ("Round 1, Heat 3
+of 6") for commentary, and the line-up's own name ("Heat 3", "A Final") for graphics, which show it
+beside the round as they did before. A group run more than once is named in full with its race ("A Final,
+race 2"), as each run is a race, and a bracket race with its stage after its title ("Race 5,
+winners round 2"): one rule for finals and brackets. A feed label is said with "/" as "of", so
+the voice doesn't read "Heat 3/6" as a fraction. Pages show the name the server sends and
+never read `heats.label` themselves.
 
 Before the feed has sent the next race, commentary has only its slot's name, so one race can be
 "Up next, Round 2, Heat 1 of 6" and then "Heat 3/6: ZAP wins". Both are right, and the second
 matches the pit board.
 
 Set aside: naming every race by its slot, which would announce names the pilots can't match to
-what their timing system shows; and a setting to choose, a switch nobody knows to look for over a
-choice the rule makes.
-
-Today a finished race is named by `heats.label` and the next race by its slot, in commentary
-(`moments.js`, `corrections.js`), the race recap, leaderboard and team standings overlays, the
-race bar, Judging's decision panel and Race control's side panel. A leftover with no label has no
-name. This lands as its own change.
+what their timing system shows; a setting to choose, a switch nobody knows to look for over a
+choice the rule makes; saying a final's runs "round 2", as the Format page's rows call them, and
+a bracket race's stage before its number; and graphics showing the slot's short or full name in
+place of the round.
 
 ## Fitting a feed's races to slots
 

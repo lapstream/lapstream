@@ -32,6 +32,7 @@ test("a library that names what its kind does not supply is refused when it load
   assert.deepStrictEqual(problems("[lead-change]\n{pilot leads"), ["line 2: a brace that is not part of a {placeholder}"]);
 });
 
+
 test("values are written in the language: lists, places, ranges and times", () => {
   const book = createPhrasebook(
     "[rundown-out]\n{pilots} finish {finishes}\n[stakes-through]\n{places} through to {race}\n[winner]\n{pilot} wins, {time}"
@@ -57,7 +58,7 @@ test("values are said for the ear: names and races without brackets or underscor
   assert.strictEqual(spoken("rundown-out", { pilots: ["Moxie_FPV", "(SpiralS)", "Ziggy"], finishes: { from: 13, to: 16 } }), "Moxie FPV, SpiralS and Ziggy finish thirteenth to sixteenth");
   assert.strictEqual(spoken("rundown-out", { pilots: ["Hawk"], finishes: { from: 30, to: 30 } }), "Hawk finish thirtieth");
   assert.strictEqual(spoken("stakes-through", { places: [1, 2, 21], race: "Bracket (Winners) 1-3" }), "first, second and twenty-first through to Bracket Winners 1-3");
-  assert.strictEqual(spoken("stakes-through", { places: [100], race: "Heat 3/6" }), "100th through to Heat 3");
+  assert.strictEqual(spoken("stakes-through", { places: [100], race: "A Final" }), "100th through to A Final");
   assert.strictEqual(spoken("winner", { pilot: "Spark", time: 23481 }), "Spark wins, 23.5 seconds");
   assert.strictEqual(spoken("winner", { pilot: "Spark", time: 28000 }), "Spark wins, 28 seconds");
   assert.strictEqual(spoken("winner", { pilot: "Spark", time: 91234 }), "Spark wins, 1 minute 31.2");
@@ -83,7 +84,9 @@ test("a line is said with the template it is written with, its parts' too", () =
   );
   const moment = { kind: "result", values: { race: "Heat 1/6", pilots: ["P_1", "P_2"].map((pilot, i) => ({ kind: "heat-pilot", values: { pilot, laps: 3, time: 82612 + i * 13500 } })) } };
   const lines = [...Array(12).keys()].map((seed) => book.render(moment, seed));
-  lines.forEach(({ text, spoken }) => assert.strictEqual(spoken, text.replaceAll("P_", "P ").replace(/(\d):(\d\d\.\d)/g, "$1 minute $2")));
+  lines.forEach(({ text, spoken }) =>
+    assert.strictEqual(spoken, text.replace("Heat 1/6", "Heat 1 of 6").replaceAll("P_", "P ").replace(/(\d):(\d\d\.\d)/g, "$1 minute $2"))
+  );
   assert.ok(new Set(lines.map((line) => line.text)).size > 2, "the picks vary");
 });
 
@@ -99,10 +102,10 @@ const resultBook = () => createPhrasebook("[result]\n{race}: {winner} wins\n{rac
 
 test("a line's times are said to tenths, or to as many places as tell them apart", () => {
   const book = resultBook();
-  assert.strictEqual(book.render(heatResult(82612, 96140), 1).text, "Heat 1 results: P1 with 3 laps in 1:22.6; P2 with 3 laps in 1:36.1");
-  assert.strictEqual(book.render(heatResult(82612, 82641), 1).text, "Heat 1 results: P1 with 3 laps in 1:22.61; P2 with 3 laps in 1:22.64");
-  assert.strictEqual(book.render(heatResult(82612, 82614), 1).text, "Heat 1 results: P1 with 3 laps in 1:22.612; P2 with 3 laps in 1:22.614");
-  assert.strictEqual(book.render(heatResult(82612, 82612), 1).text, "Heat 1 results: P1 with 3 laps in 1:22.6; P2 with 3 laps in 1:22.6", "a tie sounds like one");
+  assert.strictEqual(book.render(heatResult(82612, 96140), 1).text, "Heat 1/6 results: P1 with 3 laps in 1:22.6; P2 with 3 laps in 1:36.1");
+  assert.strictEqual(book.render(heatResult(82612, 82641), 1).text, "Heat 1/6 results: P1 with 3 laps in 1:22.61; P2 with 3 laps in 1:22.64");
+  assert.strictEqual(book.render(heatResult(82612, 82614), 1).text, "Heat 1/6 results: P1 with 3 laps in 1:22.612; P2 with 3 laps in 1:22.614");
+  assert.strictEqual(book.render(heatResult(82612, 82612), 1).text, "Heat 1/6 results: P1 with 3 laps in 1:22.6; P2 with 3 laps in 1:22.6", "a tie sounds like one");
 });
 
 test("parts are worded from their own sections, and one that can't be worded is left out", () => {
@@ -111,7 +114,7 @@ test("parts are worded from their own sections, and one that can't be worded is 
   const moment = heatResult(82612, 96140);
   moment.values.pilots[0].values.board = up;
   moment.values.pilots.push({ kind: "heat-pilot-none", values: { pilot: "P3", board: null } });
-  assert.strictEqual(book.render(moment, 1).text, "Heat 1: P1 in 1:22.6, up 3 to 2nd; P2 in 1:36.1");
+  assert.strictEqual(book.render(moment, 1).text, "Heat 1/6: P1 in 1:22.6, up 3 to 2nd; P2 in 1:36.1");
 });
 
 test("of the templates the values can fill, those that say the most are used", () => {
@@ -120,13 +123,12 @@ test("of the templates the values can fill, those that say the most are used", (
   assert.deepStrictEqual(new Set(lines), new Set(["Heat 1: Hawk wins from Spark"]));
 });
 
-test("a race is named as people say it: a feed's heat of a count is just the heat", () => {
+test("a race is written as it is named and said with / as of, without brackets", () => {
   const book = createPhrasebook("[result-stands]\n{race}: {winner}");
-  const said = (race) => book.render({ kind: "result-stands", values: { race, winner: "Hawk" } }, 1).text;
-  assert.strictEqual(said("Heat 3/6"), "Heat 3: Hawk");
-  assert.strictEqual(said("Heat 4/6 (run 2)"), "Heat 4 (run 2): Hawk");
-  assert.strictEqual(said("Heat 3"), "Heat 3: Hawk", "a format's name stays as it is");
-  assert.strictEqual(said("Bracket (Winners) 1-1"), "Bracket (Winners) 1-1: Hawk");
+  const line = (race) => book.render({ kind: "result-stands", values: { race, winner: "Hawk" } }, 1);
+  assert.deepStrictEqual(line("Heat 3/6"), { text: "Heat 3/6: Hawk", spoken: "Heat 3 of 6: Hawk" }, "as the pit board shows it, and not said as a fraction");
+  assert.deepStrictEqual(line("Round 1, Heat 3 of 6"), { text: "Round 1, Heat 3 of 6: Hawk", spoken: "Round 1, Heat 3 of 6: Hawk" });
+  assert.deepStrictEqual(line("Bracket (Winners) 1-1"), { text: "Bracket (Winners) 1-1: Hawk", spoken: "Bracket Winners 1-1: Hawk" });
 });
 
 test("only templates the values can fill are used, and none at all says nothing", () => {

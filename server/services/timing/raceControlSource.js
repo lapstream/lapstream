@@ -147,7 +147,7 @@ function createRaceControlSource({ normalizedStore, raceStore, ws, state, raceLo
       ended: status.ended,
       finaliseFromMs: status.finaliseFromMs,
       heatId,
-      race: race && { slotKey: race.slotKey, label: race.label, roundNumber: race.roundNumber, rulesNode: race.rulesNode, countdown: race.countdown, seats },
+      race: race && { slotKey: race.slotKey, name: race.name, roundNumber: race.roundNumber, rulesNode: race.rulesNode, countdown: race.countdown, seats },
       checks: checks.map(({ key, level, kind, pilotId }) => ({ key, level, kind, pilotId })),
       allSeen: allSeenOf(seen),
       timer: timerOf(status),
@@ -159,7 +159,7 @@ function createRaceControlSource({ normalizedStore, raceStore, ws, state, raceLo
   // The race at `status` as the Race control page shows it (racePage.js), with the race last
   // finalised and the one after this (upNextOf).
   const pageOf = (status) => ({
-    ...racePageOf({ status, race, pilotOf: raceStore.getPilot, heatId, seen: seenOf(status) }),
+    ...racePageOf({ status, race, name: race?.name, pilotOf: raceStore.getPilot, heatId, seen: seenOf(status) }),
     previous,
     problem,
     upNext: upNextOf(),
@@ -224,7 +224,7 @@ function createRaceControlSource({ normalizedStore, raceStore, ws, state, raceLo
       if (message.kind === "status" && staged && message.status.state !== "idle") statusChanged(message.status);
       if (message.kind === "finalised") {
         publish(message.status, { finishing: true });
-        previous = { heatId, label: race.label };
+        previous = { heatId, name: race.name };
       }
     },
   });
@@ -268,16 +268,18 @@ function createRaceControlSource({ normalizedStore, raceStore, ws, state, raceLo
     const { event, sessionId, next } = upcoming();
     if (!next) throw new Error("No race to stage: race control runs the next race in the active session's running order.");
     const format = raceStore.resolveGroupFormat(event.id, next.group);
-    const { slotKey, label, roundNumber, heatInRound, group, rulesNode } = next;
+    const { slotKey, name, nameInRound, roundNumber, heatInRound, group, rulesNode } = next;
     // Everything a change after the race needs to score and record it again goes in the log, and
-    // what the Race control page shows of it.
+    // what the Race control page shows of it. `label` is what race control sends the overlays as
+    // a timing system would, the line-up's own name beside its round; `name` what pages call it.
     return {
       id: raceIdOf(clock.now(), slotKey),
       slotKey,
       sessionId,
       roundNumber,
       heatInRound,
-      label,
+      name,
+      label: nameInRound,
       rulesNode,
       startType: format.startType,
       ...seatingOf(next),

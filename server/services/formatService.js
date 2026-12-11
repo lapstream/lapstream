@@ -4,6 +4,7 @@ const { dryRun, evaluateFormat } = require("./formatEngine");
 const { MAX_RACES } = require("./formatEngine/dryRun");
 const { framesWaitedOn } = require("./formatEngine/schedule");
 const { slotDismissState } = require("./formatEngine/checks");
+const { raceNameOf } = require("./raceNames");
 const { validateGraph } = require("./formatEngine/validate");
 const { serializeEvaluation } = require("./formatEngine/serialize");
 const { consumerLineups } = require("./formatEngine/evaluate");
@@ -94,18 +95,26 @@ function createFormatService({ raceStore }) {
       ironmanBrackets: IRONMAN_BRACKETS,
       singleBrackets: SINGLE_BRACKETS,
       teams: raceStore.teamIdentities([...new Set(Object.values(result.state.teamOf || {}))]),
-      slotRaces: slotRacesView(result.state.slotRaces),
+      slotRaces: slotRacesView(result),
     };
   }
 
   // Each slot's races for its race panel, the counting one first and the rest newest first, each
-  // with its winner's pilot id.
-  function slotRacesView(slotRaces = {}) {
-    const listed = (races) =>
+  // named (raceNames.js, by its label or its slot) and with its winner's pilot id.
+  function slotRacesView(result) {
+    const slots = new Map(result.order.slots.map((sl) => [sl.id, sl]));
+    const listed = (races, slot) =>
       [...races]
         .sort((a, b) => Number(b.counts) - Number(a.counts) || b.heatId - a.heatId)
-        .map((race) => ({ heatId: race.heatId, name: race.name, typedIn: race.typedIn, counts: race.counts, countsByHand: race.countsByHand, winner: race.finish[0] ?? null }));
-    return Object.fromEntries(Object.entries(slotRaces).map(([slotKey, races]) => [slotKey, listed(races)]));
+        .map((race) => ({
+          heatId: race.heatId,
+          name: raceNameOf({ id: race.heatId, label: race.label, startedAt: race.startedAt }, slot).name,
+          typedIn: race.typedIn,
+          counts: race.counts,
+          countsByHand: race.countsByHand,
+          winner: race.finish[0] ?? null,
+        }));
+    return Object.fromEntries(Object.entries(result.state.slotRaces || {}).map(([slotKey, races]) => [slotKey, listed(races, slots.get(slotKey) || null)]));
   }
 
   // A whole number from a query string within [min, max], or `fallback` when it is missing.

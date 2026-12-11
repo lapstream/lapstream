@@ -32,7 +32,7 @@ test("before the first race: the steps, the next one as the page's button, what 
   await expect(page.getByRole("img", { name: "3 of 5 steps done" })).toBeVisible();
   await expect(steps.nth(3)).toHaveAttribute("aria-current", "step");
   await expect(steps.nth(3).getByRole("img", { name: /^Each receiver's background: 1 843, .*4 not measured, .*7 set aside/ })).toBeVisible();
-  await expect(steps.nth(4)).toContainText("First up: Heat 1");
+  await expect(steps.nth(4)).toContainText("First up: R1 H1");
 
   const audience = page.getByRole("list", { name: "For the audience" });
   await expect(audience.getByRole("listitem")).toHaveCount(3);
@@ -108,7 +108,7 @@ test("once racing: readiness as one strip, the day's figures, the running order 
   await expect(place(2)).toHaveCSS("color", "rgb(201, 204, 210)");
   await expect(place(3)).toHaveCSS("color", "rgb(211, 144, 88)");
   await expect(place(4)).toHaveCSS("color", "rgb(224, 225, 228)");
-  await expect(card(page, /^Up next/).getByRole("listitem")).toHaveCount(frame.normalized.derived.nextHeat.pilots.length);
+  await expect(card(page, /^Up next · R7 H4$/).getByRole("listitem")).toHaveCount(frame.normalized.derived.nextHeat.pilots.length);
   await expect(card(page, /^Just said$/).getByRole("listitem")).toHaveCount(3);
 
   // Cards side by side end level, however much each holds, so no gap opens under the shorter.

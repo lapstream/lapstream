@@ -197,22 +197,29 @@ and views; `openapi.yaml`; the guide's pages on typing results in.
 Its own commit, as the ideas doc's "What a race is called" has it, landing before step 2, which
 needs `heats.label` to hold only the timing system's label.
 
-- **The server names every race**, in a short and a spoken form, from one function in the store:
-  - a feed race with a label: the label; spoken, with "/" as "of" ("Heat 3 of 6");
+- **The server names every race** (`raceNames.js`), in three forms: `name` on its own, for
+  pages; `fullName`, for commentary; and `nameInRound`, beside the round on a graphic:
+  - a feed race with a label: the label; the voice says "/" as "of" ("Heat 3 of 6");
   - a race control race, a typed-in race, or a feed race whose label hasn't come yet: its slot's
-    name, "R1 H3", spoken "Round 1, Heat 3 of 6", a bracket's from its group's title and stage;
-  - a leftover with no label: its start time, "the 15:42 race".
+    names, "R1 H3", "Round 1, Heat 3 of 6" and "Heat 3". Decided while building it: a group run
+    more than once is named in full with its race ("A Final, race 2"), a bracket race with its
+    stage after its title ("Race 5, winners round 2"), and graphics keep the line-up's own name
+    beside the round ("Round 2 · A Final");
+  - a leftover with no label: its start time, "the 15:42 race"; with none, "Race" and its id.
 
-  Each slot in the running order carries its spoken name beside `name`.
+  Each slot in the running order carries its full name and its name in its round beside
+  `name`.
 - **`heats.label` holds only the label the timing system sent**, null when it sent none:
   `createFeedRun`'s " (run N)" and `baseLabelFromRace`'s stand-ins (the class name, "Heat N") go,
-  and race control writes none, as its race is named by its slot. A migration strips " (run N)"
-  from the labels already stored; an older stand-in can't be told from a real label and stays.
-- **Every reader uses the name sent**, pages the short form and commentary the spoken one:
+  and race control writes none, as its race is named by its slot. Migration 81 strips " (run N)"
+  from the labels already stored and clears race control's; an older stand-in can't be told from
+  a real label and stays.
+- **Every reader uses the name sent**, pages the short form and commentary the full one:
   commentary's result, up-next and correction lines (`moments.js`, `corrections.js` through
   `heatOrders`); the race recap (`getLastRaceRecap`); the race bar (`RaceBar.jsx`); Judging's
   decision panel; Race control's side panel and its link to the race before (`race-control.jsx`);
-  Format's race panel; and the unassigned check. None reads `heats.label` itself.
+  Format's race panel; the unassigned check; and the race recap, leaderboard, team standings
+  and next heat overlays, through `nameInRound`. None reads `heats.label` itself.
 - **Tests**: the commentary tests that assert a race's name, `e2e/heatNaming.spec.js`, and the
   golden images of the overlays that show one, looked at rather than updated blindly.
 
@@ -318,7 +325,7 @@ The server parts land first, each its own commit with its tests; the page then b
   race in it that agrees (the same finishing order, laps, and each pilot's time within 0.1 s);
   nearness in the running order. Each slot's evidence is worked out on the server, including which
   times it took as the same, so the page applies no tolerance of its own.
-- **Not a race**: a `heats.notARace` column (migration 81), and `POST` and `DELETE
+- **Not a race**: a `heats.notARace` column (migration 82), and `POST` and `DELETE
   /api/heats/:id/not-a-race`, refused for the race being flown. It takes the race out of its slot.
   Readers that score races or learn from them read the slot views, which it has left, so they need
   nothing. Readers that list races from `heats` skip it: `getLastFinishedHeatId` and

@@ -172,7 +172,7 @@ test("a race flown by the made-up timer is recorded as it runs, and only Finalis
   const { lines } = readNdjson(path.join(logDir, logs.find((name) => name.endsWith("group_1_0.ndjson"))));
   assert.deepStrictEqual([lines[0].kind, lines.at(-1).kind], ["race", "finalised"]);
   assert.ok(lines.some((line) => line.kind === "crossing" && line.raw));
-  assert.deepStrictEqual(next.previous, { heatId: heat.id, label: "Line-up 1" }, "the page links back to the race just finalised");
+  assert.deepStrictEqual(next.previous, { heatId: heat.id, name: "R1" }, "the page links back to the race just finalised, named by its slot");
 });
 
 test("a Race control page listening is sent the race on every change, and the signal five times a second", () => {
@@ -218,7 +218,7 @@ test("a change after Finalise goes in the race's log, and the race is scored and
   // Read back for the Race control page: the race as it showed live, and its signal from 15
   // seconds before the tone, or from its staging, 12 seconds before it here.
   const page = finished.get(heat.id);
-  assert.deepStrictEqual([page.finalised, page.race.label, page.race.seats.length, page.results.length], [true, "Line-up 1", 3, 3]);
+  assert.deepStrictEqual([page.finalised, page.race.name, page.race.seats.length, page.results.length], [true, "R1", 3, 3]);
   const { readings } = finished.signal(heat.id);
   assert.ok(Math.abs(readings[0][0] - (page.toneAtMs - 12000)) <= 50, `from ${page.toneAtMs - readings[0][0]} ms before the tone`);
   assert.ok(readings.at(-1)[0] > page.ended.atMs, "to the end of the log");

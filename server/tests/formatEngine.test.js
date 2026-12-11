@@ -228,10 +228,20 @@ test("slotForRace: a race fills the next one, or the race still to run that its 
   assert.deepStrictEqual(pick(slotForRace(order, ev, "qualifying", HAND.H1)), ["qualifying:1:3", false]);
 });
 
+test("a slot is named on its own, in full for commentary, and as a graphic shows it beside its round", () => {
+  const { order } = evaluateFormat(championship(), {});
+  const named = (id) => {
+    const slot = order.slots.find((sl) => sl.id === id);
+    return [slot.name, slot.fullName, slot.nameInRound];
+  };
+  assert.deepStrictEqual(named("qualifying:1:2"), ["R1 H3", "Round 1, Heat 3 of 5", "Heat 3"]);
+  assert.deepStrictEqual(named("final-A:2:0"), ["A2", "A Final, race 2", "A Final"], "a group run more than once says its race");
+});
+
 test("checks: a race flown by other pilots than its line-up, and one that fills no slot, are flagged", () => {
   const graph = championship();
   const runs = { "qualifying:1:0": qualifyingRun([1, 2, 3, 4, 6], 1) };
-  const unslotted = [{ heatId: 9, label: "Heat 3", session: "Qualifying" }];
+  const unslotted = [{ heatId: 9, name: "Heat 3", session: "Qualifying" }];
   const { checks } = evaluateFormat(graph, { runs, unslotted });
   const swap = checks.find((c) => c.code === "different-pilots");
   assert.strictEqual(swap.slot, "qualifying:1:0");

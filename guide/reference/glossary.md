@@ -241,6 +241,10 @@ One flight by one line-up. Its name comes from the group's and line-up's [short 
 the round, so Q2/H1 is group Q, round 2, line-up H1. A race that runs only once goes by the group's short
 name alone, such as R5.
 
+A race timed by another timing system goes by the name that system gave it, such as "Heat 3/6", since
+that is what the pilots see on its screens. Commentary says the name in full: "Heat 3 of 6", "Round 1,
+Heat 3 of 6", or "A Final, race 2" for a final's second race.
+
 ## Race distance {#race-distance}
 
 The most laps a pilot may fly in a race. [Race result](#race-result) and every race in a bracket need

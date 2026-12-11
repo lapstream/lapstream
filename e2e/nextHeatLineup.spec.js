@@ -23,7 +23,9 @@ function withNextHeat(pilots, overrides = {}) {
   const frame = buildFeedFrame();
   frame.normalized.derived.nextHeat = {
     slot: "qualifying:7:3",
-    label: "Heat 4",
+    name: "R7 H4",
+    fullName: "Round 7, Heat 4 of 5",
+    nameInRound: "Heat 4",
     roundNumber: 7,
     source: "order",
     pilots,
@@ -74,7 +76,9 @@ test("shows the form of a pilot who HAS flown, and placeholders for one who has 
   const known = String(frame.normalized.derived.liveBoard.rows[0].pilotId);
   frame.normalized.derived.nextHeat = {
     slot: "qualifying:3:1",
-    label: "Heat 2",
+    name: "R3 H2",
+    fullName: "Round 3, Heat 2 of 5",
+    nameInRound: "Heat 2",
     roundNumber: 3,
     source: "pinned",
     pilots: [

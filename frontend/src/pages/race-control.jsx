@@ -122,7 +122,7 @@ function RaceControlView({ heatId }) {
           <>
             {" "}
             <Link to={`/race-control?heat=${page.previous.heatId}`} className="text-link hover:underline">
-              The race before: {page.previous.label}
+              The race before: {page.previous.name}
             </Link>
           </>
         )}

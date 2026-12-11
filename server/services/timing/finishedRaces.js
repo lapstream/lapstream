@@ -26,9 +26,11 @@ function createFinishedRaces({ raceStore, raceLogDir, now = () => Date.now() }) 
     return { file, lines, read: raceFromLog(lines) };
   }
 
-  // The race as the Race control page shows it (racePage.js), scored with every change made.
+  // The race as the Race control page shows it (racePage.js), scored with every change made, and
+  // named as the store names it now: a log keeps the race as it was staged, and the race may have
+  // been put in another slot since.
   const pageOf = (read, heatId, changes = read.changes) => ({
-    ...racePageOf({ status: statusOf({ ...read, changes }), race: read.race, pilotOf: raceStore.getPilot, heatId }),
+    ...racePageOf({ status: statusOf({ ...read, changes }), race: read.race, name: raceStore.nameOfRace(heatId)?.name, pilotOf: raceStore.getPilot, heatId }),
     finalised: read.finalised,
   });
 

@@ -366,7 +366,7 @@ export default function RaceRecapWidget({
     isFastestLap: fastestPilotId !== null && String(pilot.pilotId) === String(fastestPilotId),
   }));
 
-  const heading = [recap.roundName, recap.label].filter(Boolean).join(" · ");
+  const heading = [recap.roundName, recap.nameInRound].filter(Boolean).join(" · ");
   const vocab = vocabularyFor(recap.rankingMode);
   // The standing is the qualifying story. A heads-up final is its own result.
   const showStanding = recap.rankingMode !== "race_result";

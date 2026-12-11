@@ -123,7 +123,7 @@ function ProgramPageContent() {
         : null;
     const sessionHeatCount = sessionForDelete?.heats?.length ?? sessionForDelete?.heatCount ?? 0;
     const heatDescriptor = heatForDelete
-      ? `"${heatForDelete.label || heatForDelete.raceName || "Race"}"` +
+      ? `"${heatForDelete.name}"` +
         (heatForDelete.roundName ? ` (${heatForDelete.roundName})` : "") +
         ` in ${sessionForDelete?.name || "this session"} — ` +
         `${heatForDelete.pilots ?? heatForDelete.pilotCount ?? 0} pilot(s), ` +

@@ -22,7 +22,7 @@ function readinessSummary(over = {}) {
       { key: "pilots", title: "Pilots", state: "done", text: "24 pilots in the list", detail: null, page: "pilots", next: null },
       { key: "format", title: "Format", state: "done", text: "24 entered; passes its checks", detail: "Qualifying → Finals", page: "format", next: null },
       { key: "timing", title: "Timing", state: "current", text: "Race control on the LapRF at 192.168.1.10, running", detail: "Backgrounds not measured yet", page: "timing", next: "Measure the timer's backgrounds" },
-      { key: "race", title: "First race", state: "todo", text: "First up: Heat 1", detail: "VOLT, NOVA, ORBIT, RAZR", page: "race-control", next: null },
+      { key: "race", title: "First race", state: "todo", text: "First up: R1 H1", detail: "VOLT, NOVA, ORBIT, RAZR", page: "race-control", next: null },
     ],
     receivers: [843, 969, 908, null, 859, 954, 1009, 947].map((background, idx) => ({ inUse: idx !== 6, background })),
     ...over,

@@ -219,19 +219,24 @@ module.exports = (ctx) => {
     return { results, penalties, official };
   }
 
-  // Each heat's finishing order as it counts now, by heat id: `{ label, rankingMode, pilots:
-  // [{ pilotId, name, nickname }] }`, best first. What commentary checks the results it announced against, so it reads
-  // only the order: getHeatResults would take seconds over an event's heats.
+  // Each heat's finishing order as it counts now, by heat id: `{ fullName, rankingMode, pilots:
+  // [{ pilotId, name, nickname }] }`, best first, with the race in full (raceNames.js). What
+  // commentary checks the results it announced against, so it reads only the order:
+  // getHeatResults would take seconds over an event's heats.
   function heatOrders(heatIds) {
     const ids = heatIds.map(Number).filter(Number.isInteger);
     if (!ids.length) return new Map();
-    const heats = query(`SELECT id, eventId, sessionId, label, finishedAt FROM heats WHERE id IN (${ids.join(", ")})`);
+    const heats = query(`SELECT id, eventId, sessionId, label, startedAt, finishedAt FROM heats WHERE id IN (${ids.join(", ")})`);
+    const names = new Map();
+    [...new Set(heats.map((heat) => heat.eventId))].forEach((eventId) =>
+      ctx.store.nameRaces(eventId, heats.filter((heat) => heat.eventId === eventId)).forEach((named, id) => names.set(id, named))
+    );
     return new Map(
       heats.map((heat) => {
         const format = ctx.store.resolveHeatFormat(heat);
         const { results } = rankedResults(heat, format);
         const pilots = results.map((r) => ({ pilotId: String(r.pilotId), name: r.name, nickname: r.nickname || null }));
-        return [heat.id, { label: heat.label || null, rankingMode: format.rankingMode, pilots }];
+        return [heat.id, { fullName: names.get(heat.id).fullName, rankingMode: format.rankingMode, pilots }];
       })
     );
   }
@@ -514,7 +519,9 @@ module.exports = (ctx) => {
       // `raceName` is the CLASS, not the heat: a frame's `className`.
       className: heat.raceName || null,
       roundName: heat.roundName || null,
-      label: heat.label || null,
+      // What the race is called: `name` on its own, `fullName` for commentary, `nameInRound` for
+      // a graphic beside `roundName` (raceNames.js).
+      ...ctx.store.nameRaces(heat.eventId, [heat]).get(heat.id),
       heatNumber: heat.heatNumber ?? null,
       finishedAt: heat.finishedAt || null,
       resultStatus: resultStatusOf(heat, format.judging),

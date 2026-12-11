@@ -62,16 +62,16 @@ function raceFirstRound(raceStore, eventId, paceById) {
   for (let i = 0; i < LINEUPS; i += 1) {
     const next = raceStore.getRaceToStage(sessionId);
     if (!next) return;
-    const { slotKey, label, roundNumber, heatInRound, group, seats } = next;
+    const { slotKey, nameInRound, roundNumber, heatInRound, group, seats } = next;
     const { startType } = raceStore.resolveGroupFormat(eventId, group);
     const toneAtMs = Date.now() - (LINEUPS - i) * HEAT_GAP_MS;
-    const heat = raceStore.startControlledRun({ sessionId, roundNumber, heatInRound, label, className: null, startedAtMs: toneAtMs, raceLog: null });
+    const heat = raceStore.startControlledRun({ sessionId, roundNumber, heatInRound, className: null, startedAtMs: toneAtMs, raceLog: null });
     const staged = {
       slotKey,
       sessionId,
       roundNumber,
       heatInRound,
-      label,
+      label: nameInRound,
       className: null,
       startType,
       seats: seats.map(({ pilotId }) => {

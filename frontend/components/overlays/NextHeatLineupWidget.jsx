@@ -111,7 +111,7 @@ export default function NextHeatLineupWidget({
     <LineupBoard
       className={`overlay-widget--next-heat-lineup ${className}`.trim()}
       eyebrow="Up next"
-      heading={nextHeat?.label || null}
+      heading={nextHeat?.nameInRound || null}
       detail={detail}
       band={<StakesBand stakes={nextHeat?.stakes} />}
       drivers={drivers}

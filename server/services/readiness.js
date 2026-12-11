@@ -166,7 +166,7 @@ function stepsFrom({ event, ready, evaluation, pilotCount, sessionNames, nextHea
       title: "First race",
       page: ownTiming ? "race-control" : null,
       next: ownTiming ? "Start the first race" : "Start the first race on the timing system",
-      text: nextHeat ? `First up: ${nextHeat.label}` : "Nothing in the running order is ready to race",
+      text: nextHeat ? `First up: ${nextHeat.name}` : "Nothing in the running order is ready to race",
       detail: nextHeat ? nextHeat.pilots.map((p) => p.nickname || p.name).join(", ") : null,
     },
   ];

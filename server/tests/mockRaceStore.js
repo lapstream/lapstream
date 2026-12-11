@@ -12,7 +12,15 @@ function nextHeat(store) {
   const n = store.finishes.length;
   const pilots = store.lineups[n];
   if (!pilots) return null;
-  return { slot: `group:${n + 1}:0`, label: `Heat ${n + 1}`, roundNumber: 1, heatInRound: n + 1, pilots: pilots.map((id) => ({ id, pilotId: id })) };
+  return {
+    slot: `group:${n + 1}:0`,
+    name: `R1 H${n + 1}`,
+    fullName: `Round 1, Heat ${n + 1}`,
+    nameInRound: `Heat ${n + 1}`,
+    roundNumber: 1,
+    heatInRound: n + 1,
+    pilots: pilots.map((id) => ({ id, pilotId: id })),
+  };
 }
 
 // The stub, over `store`: `{ activeEvent, sessionId, pilots, standings, boardInputs,

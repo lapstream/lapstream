@@ -85,7 +85,7 @@ function headDetail(normalized, board, rows) {
   if (!board) return "No team standings in the format";
   if (!rows) return "Awaiting results";
   const lastRace = normalized.derived?.lastRace;
-  const asAt = [lastRace?.label, lastRace?.roundName].filter(Boolean).join(", ");
+  const asAt = [lastRace?.nameInRound, lastRace?.roundName].filter(Boolean).join(", ");
   return asAt ? `At the end of ${asAt}` : null;
 }
 

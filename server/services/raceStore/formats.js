@@ -3,6 +3,7 @@ const { runningOrder } = require("../formatEngine/schedule");
 const { channelOfSeat } = require("../formatEngine/raceRules");
 const { pooledSources } = require("../formatEngine/evaluate");
 const { stakesOf } = require("../bracketBoards");
+const { namedBySlot, raceNameOf } = require("../raceNames");
 
 // Format graphs and the runtime state around them: versions, slots, line-up locks, and each
 // session's stop and pin.
@@ -180,6 +181,29 @@ module.exports = (ctx) => {
     return byHeat;
   }
 
+  // What each of an event's `races` (heat rows with `id`, `label` and `startedAt`) is called, by
+  // heat id (raceNames.js): the label its timing system sent, else the slot it is in, counting or
+  // not, else its start. The format is evaluated only when one of them has no label.
+  function nameRaces(eventId, races) {
+    const unlabelled = races.filter((race) => !race.label);
+    const slotOf = new Map();
+    if (unlabelled.length) {
+      const keys = query(
+        `SELECT heatId, slotKey FROM slot_races WHERE heatId IN (${unlabelled.map(() => "?").join(",")})`,
+        unlabelled.map((race) => race.id)
+      );
+      const slots = new Map(orderedSlots(eventId).map((sl) => [sl.id, sl]));
+      keys.forEach((row) => slotOf.set(row.heatId, slots.get(row.slotKey) || null));
+    }
+    return new Map(races.map((race) => [race.id, raceNameOf(race, slotOf.get(race.id) || null)]));
+  }
+
+  // What the race `heatId` is called (nameRaces), or null when there is no such race.
+  function nameOfRace(heatId) {
+    const heat = get("SELECT id, eventId, label, startedAt FROM heats WHERE id = @heatId", { heatId });
+    return heat ? nameRaces(heat.eventId, [heat]).get(heat.id) : null;
+  }
+
   // Each slot of an event's format by key, with its name, whether or not anything fills it.
   function slotNames(eventId) {
     return new Map(orderedSlots(eventId).map((sl) => [sl.id, sl.name]));
@@ -208,7 +232,7 @@ module.exports = (ctx) => {
   function listUnslottedRaces(eventId, sessionIds) {
     if (!sessionIds.length) return [];
     return query(
-      `SELECT h.id, h.label, s.name AS sessionName
+      `SELECT h.id, h.label, h.startedAt, s.name AS sessionName
          FROM heats h JOIN sessions s ON s.id = h.sessionId
         WHERE h.eventId = ? AND h.sessionId IN (${sessionIds.map(() => "?").join(",")})
           AND h.finishedAt IS NOT NULL
@@ -440,7 +464,8 @@ module.exports = (ctx) => {
       if (session.isActive && session.pinnedSlot) pinned = session.pinnedSlot;
     });
     const frameSessions = (graph.frames || []).filter((f) => f.sessionId != null).map((f) => Number(f.sessionId));
-    const unslotted = listUnslottedRaces(eventId, frameSessions).map((race) => ({ heatId: race.id, label: race.label, session: race.sessionName }));
+    // In no slot, so named by its label or its start.
+    const unslotted = listUnslottedRaces(eventId, frameSessions).map((race) => ({ heatId: race.id, name: raceNameOf(race).name, session: race.sessionName }));
     return {
       runs,
       locks,
@@ -480,14 +505,15 @@ module.exports = (ctx) => {
     return runs;
   }
 
-  // Each slot's races in the order they arrived, for the checks and the race panel: its name,
-  // whether it is typed in, counts, or was picked by hand, and its finishing order as its group
-  // scores it, by pilot id, of the pilots who flew a lap. Scored as countingRuns scores a slot's
-  // counting race, so that one is scored once.
+  // Each slot's races in the order they arrived, for the checks and the race panel: whether it
+  // is typed in, counts, or was picked by hand, what names it (its label and start, which the
+  // view names it by with its slot), and its finishing order as its group scores it, by pilot
+  // id, of the pilots who flew a lap. Scored as countingRuns scores a slot's counting race, so
+  // that one is scored once.
   function slotRacesOf(eventId, rulesOf) {
     const bySlot = {};
     query(
-      `SELECT sr.slotKey, sr.heatId, sr.countsByHand, h.source, h.label,
+      `SELECT sr.slotKey, sr.heatId, sr.countsByHand, h.source, h.label, h.startedAt,
               EXISTS (SELECT 1 FROM v_counting_races c WHERE c.heatId = sr.heatId) AS counts,
               sr.slotKey || '|' || IFNULL(hv.version, 0) AS version
          FROM slot_races sr
@@ -502,7 +528,8 @@ module.exports = (ctx) => {
       const entries = scoredEntries(row.heatId, row.version, rules) || [];
       (bySlot[row.slotKey] = bySlot[row.slotKey] || []).push({
         heatId: row.heatId,
-        name: row.label || `Race ${row.heatId}`,
+        label: row.label,
+        startedAt: row.startedAt,
         typedIn: row.source === "manual",
         counts: row.counts === 1,
         countsByHand: row.countsByHand === 1,
@@ -597,12 +624,10 @@ module.exports = (ctx) => {
     }
     const next = result.order.next;
     if (!next || next.frame !== frame.id) return null;
-    const lineup = result.graph.nodes[next.group].lineups[next.li];
     return {
       result,
       next,
       seats: result.ev.info[next.group].lus[next.li].seats,
-      label: lineup.label || next.code,
       ...raceNumbers(result, next),
     };
   }
@@ -644,16 +669,16 @@ module.exports = (ctx) => {
     );
   }
 
-  // The next heat for the overlays, in the shape `derived.nextHeat` publishes. Null whenever
-  // nextInSession is: the graphic shows nothing rather than a guess, and the checkered that asks
-  // carries on.
+  // The next heat for the overlays and commentary, in the shape `derived.nextHeat` publishes,
+  // named by its slot. Null whenever nextInSession is: the graphic shows nothing rather than a
+  // guess, and the checkered that asks carries on.
   function getNextHeat(sessionId) {
     const found = nextInSession(sessionId);
     if (!found) return null;
-    const { result, next, seats, label, roundNumber, heatInRound } = found;
+    const { result, next, seats, roundNumber, heatInRound } = found;
     return {
       slot: next.id,
-      label,
+      ...namedBySlot(next),
       roundNumber,
       heatInRound,
       pilots: pilotIdentities(seats.map((s) => Number(s.p))),
@@ -664,20 +689,20 @@ module.exports = (ctx) => {
   }
 
   // The next race in a session as race control stages it (docs/design/race-control.md): its
-  // slot, name and numbers, the group whose rules it runs by and the node they are set on (its
+  // slot, names and numbers, the group whose rules it runs by and the node they are set on (its
   // bracket, for a bracket's race), and each seat's pilot with the seat's place in the line-up,
   // which gives it its channel. An empty seat is left out, and the seats after it keep their
   // places. Null whenever nextInSession is.
   function getRaceToStage(sessionId) {
     const found = nextInSession(sessionId);
     if (!found) return null;
-    const { result, next, seats, label, roundNumber, heatInRound } = found;
+    const { result, next, seats, roundNumber, heatInRound } = found;
     const group = result.graph.nodes[next.group];
     // A bracket's races take their rules from the bracket, so its settings are set there.
     const rulesNode = group.parent ? result.graph.nodes[group.parent] : group;
     return {
       slotKey: next.id,
-      label,
+      ...namedBySlot(next),
       roundNumber,
       heatInRound,
       group,
@@ -689,7 +714,7 @@ module.exports = (ctx) => {
   // The race after `slotKey` in its session, for the pilots who will ask the race director their
   // channel while `slotKey` runs: the running order worked out again as though `slotKey` were
   // filled, so it follows a pin or a skip as the real order will; after the pinned race, that is
-  // the race after the marker. Its slot, name and round,
+  // the race after the marker. Its slot, names and round,
   // whether it can run yet (`waiting`, for one waiting on a result, or a race run only if needed),
   // and each seat's pilot, or where they will come from (`label`), with the seat's channel. Null
   // when nothing after it runs in the session. Race control asks on every update, so the answer
@@ -722,7 +747,7 @@ module.exports = (ctx) => {
     const group = result.graph.nodes[after.group];
     return {
       slotKey: after.id,
-      label: group.lineups[after.li].label || after.code,
+      ...namedBySlot(after),
       roundNumber: after.round,
       waiting: after !== order.next,
       seats: result.ev.info[after.group].lus[after.li].seats.map((s, seatIndex) => ({
@@ -889,6 +914,8 @@ module.exports = (ctx) => {
     requireFormatSlot,
     slotSessions,
     slotsByHeat,
+    nameRaces,
+    nameOfRace,
     takeOutOfSlot,
     typeInRace,
     dismissCheck,

@@ -1111,3 +1111,33 @@ test("migration 79 moves saved results onto races, making a typed-in race for a 
   assert.deepStrictEqual(db.pragma("foreign_key_check"), []);
   tmp.done(db);
 });
+
+// Migration 81: `heats.label` holds only the label the timing system sent.
+test("migration 81 leaves each race only the label its timing sent", () => {
+  const tmp = tempDb();
+  const seed = tmp.at(80);
+  seed.exec(`
+    INSERT INTO events (id, name) VALUES (940, 'Labels');
+    INSERT INTO sessions (id, eventId, name, orderNumber) VALUES (940, 940, 'Quals', 1);
+  `);
+  const heat = seed.prepare("INSERT INTO heats (id, eventId, sessionId, heatNumber, runNumber, source, label, raceLog) VALUES (?, 940, 940, ?, ?, ?, ?, ?)");
+  heat.run(941, 1, 2, "feed", "Heat 3/6 (run 2)", null);
+  heat.run(942, 2, 1, "feed", "Final (run 2)", null);
+  heat.run(943, 3, 3, "feed", "A1 Mains (run 2)", null);
+  heat.run(944, 4, 2, "feed", "Heat 3 (run 2)", "race.ndjson");
+  heat.run(945, 5, 1, "manual", "", null);
+  heat.run(946, 6, 1, "feed", "Pro", null);
+  seed.close();
+  const db = tmp.open();
+
+  assert.deepStrictEqual(db.prepare("SELECT label FROM heats WHERE eventId = 940 ORDER BY id").all().map((row) => row.label), [
+    "Heat 3/6",
+    "Final (run 2)",
+    "A1 Mains (run 2)",
+    null,
+    null,
+    "Pro",
+  ], "a re-run's own suffix goes, not words a label was sent with; race control's labels and empty ones go; a stand-in stays");
+
+  tmp.done(db);
+});

@@ -90,7 +90,7 @@ function CountOther({ slot, races, session, eventId, onAssign, busy }) {
           <option value="">Choose a race...</option>
           {choices.map((h) => (
             <option key={h.id} value={h.id}>
-              {h.label || `Race ${h.id}`} ({h.slot ? `counts as ${h.slot.name}` : "not counted"})
+              {h.name} ({h.slot ? `counts as ${h.slot.name}` : "not counted"})
             </option>
           ))}
         </select>
