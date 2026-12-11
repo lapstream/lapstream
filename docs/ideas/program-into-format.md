@@ -496,6 +496,12 @@ settled:
   with a search by race or pilot. Each row shows the slot's line-up with the pilots in common
   picked out, and Put here. "Bring the races after it too" covers a late start. **Match** on a
   leftover's best guess puts it in that slot in one click, with Undo.
+- **A move can reach a round not listed yet.** An open session lists only the rounds run so far
+  and the next, so for one the picker also offers the round after the last listed, and the race's
+  own round when that is further. A race moved there lists that round, so moves can go on one
+  round at a time. Set aside: clicking the repeat item to add a round of slots, which would have to
+  be stored, would leave an empty round showing as to run until the session is stopped and need a
+  way to take it off again, and would turn the repeat item from a marker into a control.
 - **A move can change what counts, and says so first.** A slot a moved race goes into may already
   hold a race that isn't moving, such as one typed in. The moved race joins it, and the newest
   counts as usual: the move is the race director's own choice, unlike the app changing a pick by

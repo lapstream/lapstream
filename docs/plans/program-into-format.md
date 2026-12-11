@@ -310,7 +310,10 @@ The server parts land first, each its own commit with its tests; the page then b
   again when the feed amends it. Fitting is skipped for a race that had finished before.
 - **Take out**: `DELETE /api/heats/:id/slot`. The race becomes a leftover with its corrections.
 - **Move…**: `GET /api/heats/:id/places` gives the slots that can take a race, ranked (below), each
-  with its line-up and its evidence. `PUT /api/heats/:id/slot` `{ slotKey, bringAfter, preview }`
+  with its line-up and its evidence. For an open session that isn't stopped, they include the round
+  after the last one listed, and the race's own round when that is further, from the order reaching
+  it (`orderReaching`, step 3), so a race can go to a round not listed yet; once it is there, that
+  round is listed and the next move can reach the round after. `PUT /api/heats/:id/slot` `{ slotKey, bringAfter, preview }`
   puts it there. With `bringAfter`, the timed races in the slots after it in its session move the
   same number of places in the running order, each slot's races together; typed-in races stay. A
   moved race joins whatever its slot holds, keeping its pick unless the slot has its own. With
