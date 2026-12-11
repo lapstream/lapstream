@@ -12,8 +12,8 @@ const SLOT = "quali:1:0";
 const timed = (heatId, name, winner) => ({ heatId, name, typedIn: false, counts: false, countsByHand: false, winner });
 
 // The format view for one qualifying heat of Ash and Bex, `races` its races (the counting one
-// first, as the server lists them) and `checks` the checks.
-function viewOf({ races = [], checks = [] } = {}) {
+// first, as the server lists them), `checks` the checks and `repeats` the repeat items.
+function viewOf({ races = [], checks = [], repeats = [] } = {}) {
   const seats = [1, 2].map((pilotId) => ({ pilotId, state: "final" }));
   return {
     eventId: 1,
@@ -30,8 +30,23 @@ function viewOf({ races = [], checks = [] } = {}) {
     evaluation: {
       checks,
       runningOrder: {
-        slots: [{ id: SLOT, frame: "f1", group: "quali", lineup: 0, code: "H1", round: 1, label: "R1", name: "R1 H1", state: races.length ? "done" : "next", runnable: true }],
+        slots: [
+          {
+            id: SLOT,
+            frame: "f1",
+            group: "quali",
+            lineup: 0,
+            code: "H1",
+            round: 1,
+            label: "R1",
+            name: "R1 H1",
+            state: races.length ? "done" : "next",
+            runnable: true,
+            checks: checks.filter((check) => check.slot === SLOT).map((check) => check.code),
+          },
+        ],
         next: races.length ? null : SLOT,
+        repeats,
       },
       nodes: { quali: { lineups: [{ seats, locked: true, runnable: true, waitingOn: [], raced: races.length > 0 }] } },
     },
@@ -158,5 +173,21 @@ test("a race numbered like another has Count it as, which moves it to that race'
     { path: "/api/heats/12/slot", body: { slotKey: SLOT } },
     { path: `/api/events/1/format/slots/${SLOT}/counting`, body: { heatId: 12 } },
   ]);
+  expect(errors).toEqual([]);
+});
+
+test("a check about a race marks its chip, and a session of open rounds ends in its repeat item", async ({ page }) => {
+  const errors = trackConsoleErrors(page);
+  const rerun = { level: "warn", code: "rerun", text: "R1 H1 was flown again: check it was a re-run and not the next race.", node: "quali", slot: SLOT, subject: SLOT };
+  const more = { after: SLOT, frame: "f1", group: null, repeats: "open", text: "More rounds until the session is stopped" };
+  await answer(page, viewOf({ races: [{ ...timed(12, "Race 2", 1), counts: true }], checks: [rerun], repeats: [more] }), () => viewOf());
+  await page.goto("/format/sessions");
+
+  const chip = page.locator(`[data-slot="${SLOT}"]`);
+  await expect(chip.getByLabel("needs a look")).toBeVisible();
+  await expect(chip).toHaveAttribute("title", /flown again/);
+  const item = page.getByRole("img", { name: more.text });
+  await expect(item).toBeVisible();
+  expect((await item.boundingBox()).x).toBeGreaterThan((await chip.boundingBox()).x);
   expect(errors).toEqual([]);
 });

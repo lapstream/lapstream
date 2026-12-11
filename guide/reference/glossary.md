@@ -268,6 +268,11 @@ The chip for each race in the running order shows one of these states:
 - **Runs only if needed:** the race before it decides.
 - **Not needed:** the race before it settled it.
 
+A warning mark on the chip's corner means a check is about that race; hover over the chip to read it. A
+group that repeats ends with a circling-arrows item after its last race, standing for the races still to
+be added: more runs until someone has won twice, or more rounds until the session is stopped. It goes
+once the final is decided or the session stopped.
+
 ## Races that ran {#races-that-ran}
 
 Every race flown as this one: a re-run joins the first attempt, and the newest counts unless you pick

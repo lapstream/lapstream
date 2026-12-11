@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Lock } from "lucide-react";
-import { SLOT_STATES } from "./SessionPanel";
+import { SlotChip } from "./SlotChip";
 import { Button } from "../ui/button";
 import { Eyebrow } from "../ui/eyebrow";
 import NodeSettings from "./NodeSettings";
@@ -53,15 +53,7 @@ function GroupDetail({ n, v, slots, pilotName, onSelectRace }) {
       {slots.length > 0 && (
         <div className="flex flex-wrap gap-1">
           {slots.map((slot) => (
-            <button
-              key={slot.id}
-              type="button"
-              onClick={() => onSelectRace(slot.id)}
-              title={SLOT_STATES[slot.state]?.text}
-              className={`h-7 min-w-10 rounded px-1.5 font-mono text-[13px] font-semibold ${(SLOT_STATES[slot.state] || SLOT_STATES.ready).chip}`}
-            >
-              {slot.name}
-            </button>
+            <SlotChip key={slot.id} slot={slot} label={slot.name} onClick={() => onSelectRace(slot.id)} className="h-7 min-w-10 px-1.5" />
           ))}
         </div>
       )}

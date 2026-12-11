@@ -1,32 +1,7 @@
+import { Fragment } from "react";
 import { Pin } from "lucide-react";
 import { Button } from "../ui/button";
-
-// How each running-order state looks on a race chip, and what it means in words.
-export const SLOT_STATES = {
-  done: { chip: "bg-done text-done-foreground", text: "Raced." },
-  next: { chip: "bg-primary text-primary-foreground", text: "Runs next." },
-  ready: { chip: "bg-secondary text-foreground", text: "Ready: its pilots are known." },
-  wait: {
-    chip: "text-faint-foreground bg-[repeating-linear-gradient(135deg,#2c2e32_0_5px,#26282c_5px_10px)]",
-    text: "Waiting: its pilots aren't known yet.",
-  },
-  skipped: {
-    chip: "text-faint-foreground line-through",
-    text: "Skipped: a later race in the running order has already run.",
-  },
-  unused: {
-    chip: "text-faint-foreground line-through",
-    text: "Won't run: the session was stopped before it.",
-  },
-  "if-needed": {
-    chip: "text-muted-foreground",
-    text: "Runs only if needed: the race before it decides.",
-  },
-  "not-needed": {
-    chip: "text-faint-foreground line-through",
-    text: "Not needed: the race before it settled it.",
-  },
-};
+import { RepeatItem, SlotChip } from "./SlotChip";
 
 // The slots of a session split into its rounds (qualifying and finals) or stages
 // (brackets), in running order. Each is contiguous in the order and the server labels it, so
@@ -40,6 +15,8 @@ function roundsOf(slots) {
   });
   return rows;
 }
+
+const NO_MARKS = new Map();
 
 // Where a stopped session stopped, in words.
 const stopText = (stop) => {
@@ -83,11 +60,12 @@ export function SessionControls({ session, onActivate, onStop, onResume, busy })
   );
 }
 
-// One session frame: its name, its running controls, and its races by round, with `children`
-// (the line-ups that feed it) below. Clicking the name opens the session's side panel, and
-// clicking a race opens the race's, as the canvas does. Sessions share the Sessions view's
-// surface, a line between each.
-export default function SessionPanel({ session, slots, selected, onSelectSession, selectedSlot, onSelect, onActivate, onStop, onResume, onUnpin, busy, children }) {
+// One session frame: its name, its running controls, and its races by round, each with a mark
+// when a check is about it (`marks`, the checks' texts by slot), a group that repeats ending in
+// its repeat item (`repeats`), and `children` (the line-ups that feed it) below. Clicking the name
+// opens the session's side panel, and clicking a race opens the race's, as the canvas does.
+// Sessions share the Sessions view's surface, a line between each.
+export default function SessionPanel({ session, slots, repeats = [], marks = NO_MARKS, selected, onSelectSession, selectedSlot, onSelect, onActivate, onStop, onResume, onUnpin, busy, children }) {
   const rows = roundsOf(slots);
   const pinned = session.pinned && slots.find((s) => s.id === session.pinned);
   return (
@@ -124,28 +102,20 @@ export default function SessionPanel({ session, slots, selected, onSelectSession
           <div key={`${row.round}-${row.label}-${row.slots[0].id}`} className="contents">
             <div className="whitespace-nowrap font-mono text-[13px] text-faint-foreground">{row.label}</div>
             <div className="flex flex-wrap gap-1">
-              {row.slots.map((slot) => {
-                const look = SLOT_STATES[slot.state] || SLOT_STATES.ready;
-                const isSelected = selectedSlot === slot.id;
-                return (
-                  <button
-                    key={slot.id}
-                    type="button"
-                    data-slot={slot.id}
+              {row.slots.map((slot) => (
+                <Fragment key={slot.id}>
+                  <SlotChip
+                    slot={slot}
+                    marks={marks.get(slot.id)}
+                    pinned={session.pinned === slot.id}
+                    selected={selectedSlot === slot.id}
                     onClick={() => onSelect(slot.id)}
-                    title={`${slot.code}: ${look.text}`}
-                    aria-pressed={isSelected}
-                    className={`relative h-8 min-w-11 rounded px-2 font-mono text-[13px] font-semibold ${look.chip} ${
-                      isSelected ? "outline-2 outline-offset-1 outline-selected" : ""
-                    }`}
-                  >
-                    {slot.code}
-                    {session.pinned === slot.id && (
-                      <Pin size={11} className="absolute -right-1 -top-1 rounded-full bg-card text-link" aria-label="moved up" />
-                    )}
-                  </button>
-                );
-              })}
+                  />
+                  {repeats.filter((item) => item.after === slot.id).map((item) => (
+                    <RepeatItem key={`${item.after}-${item.repeats}`} item={item} />
+                  ))}
+                </Fragment>
+              ))}
             </div>
           </div>
         ))}

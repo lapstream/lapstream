@@ -4,6 +4,7 @@ import AdminLayout from "../../components/AdminLayout";
 import { ToastProvider, useToast } from "../../components/Toast";
 import { api } from "@/lib/api";
 import SessionPanel from "../../components/format/SessionPanel";
+import { checkTextsBySlot } from "../../components/format/SlotChip";
 import RacePanel from "../../components/format/RacePanel";
 import ChecksPanel from "../../components/format/ChecksPanel";
 import { LiveScoringProvider, useLiveScoringProblems } from "../../components/format/liveScoring";
@@ -149,6 +150,7 @@ function FormatEditor({ layout }) {
     };
   };
   const checks = [...liveProblems, ...view.evaluation.checks];
+  const marks = checkTextsBySlot(view.evaluation.checks);
   const unpin = () => act(() => api.del(`${base}/next`), "Back in running order");
   // Count it as, from the race panel or a check: the race moves to the slot (Move…) and is picked
   // there, so a newer race joining it doesn't count in its place.
@@ -263,6 +265,8 @@ function FormatEditor({ layout }) {
                   key={frame.id}
                   session={sessionFor(frame.id)}
                   slots={slots.filter((s) => s.frame === frame.id)}
+                  repeats={view.evaluation.runningOrder.repeats}
+                  marks={marks}
                   selected={selected?.kind === "session" && selected.id === frame.id}
                   onSelectSession={() => toggle({ kind: "session", id: frame.id })}
                   selectedSlot={selectedSlot}

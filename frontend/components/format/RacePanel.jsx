@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { SLOT_STATES } from "./SessionPanel";
+import { slotLook } from "./SlotChip";
 import { Button } from "../ui/button";
 import { Eyebrow } from "../ui/eyebrow";
 import ChannelChip from "../ChannelChip";
@@ -200,7 +200,7 @@ export default function RacePanel({ slot, view, session, pilotName, onPin, onUnp
         <p className="text-sm text-muted-foreground">{context.join(" · ")}</p>
       </div>
       <p className="text-sm">
-        {(SLOT_STATES[slot.state] || SLOT_STATES.ready).text}
+        {slotLook(slot.state).text}
         {isPinned && " It was moved up by hand."}
         {waitingOn.length > 0 && ` Waiting on ${waitingOn.join(", ")}.`}
       </p>
