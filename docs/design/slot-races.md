@@ -61,10 +61,14 @@ is made when the timing first sends it, a typed-in race's when it is saved.
   and `finishedAt` say nothing about when it flew. Whatever asks what flew last passes it over:
   the race being flown, the last race to finish, whether a later race has started, a pilot's last
   lap, and the order of a pilot's races for the lap prediction, where typed-in races come first.
+- **A race the timing missed is typed in on its slot** (Enter results by hand), never as a
+  loose race: it gets the round and race numbers race control would give the slot, the next run
+  number for them, and its result as its first version, and it joins the slot as its newest race.
+  Typing in is refused for a slot whose pilots aren't known, or that won't run.
 - **The feed never writes to a typed-in race.** A timing record with the same session and numbers
-  makes the next run, as it does after a finished race. A race set up by hand with no result yet
-  (Program's Add race) is different: the feed lands on it, and it becomes a timed race, so what
-  flew counts as flown.
+  makes the next run, as it does after a finished race. A race set up by hand with no result yet,
+  which Program's Add race made and a database may still hold, is different: the feed lands on
+  it, and it becomes a timed race, so what flew counts as flown.
 - **A typed-in race has no timing feed** to go back to, so "use the timing feed" is refused for
   one, and its history has no feed entry.
 - **A slot's results that had no race got a typed-in race** in migration 79, in the session of the
@@ -78,6 +82,22 @@ is made when the timing first sends it, a typed-in race's when it is saved.
   test the track map editor, and Abu Dhabi 2025, a team relay the graph can't run yet.
 - **Penalties stay on the race,** as they are about what happened in it; judged scoring applies
   them to what the race shows.
+
+## Checks on a slot's races
+
+Two of the Format page's checks are about a slot's races, as warnings, since either can be right:
+
+- `newer-race`: a race is picked by hand and a newer race has joined the slot. The pick holds
+  (Count this holds, above), so the race director is told rather than overruled.
+- `typed-and-timed-differ`: a slot holds a typed-in race and a timed race, and some typed-in race
+  finishes in an order no timed race does: one of the two may be wrong.
+
+Each can be dismissed, as can every check whose cause can rightly stand; a check with a fix, such
+as a pilot in the wrong line-up, has no Dismiss. A dismissal (`check_dismissals`, keyed by event,
+check and subject, the slot) stores the state the check was dismissed in: the slot's race ids in
+order and the counting race, `"412,415>415"`. The check stays hidden while the slot is in that
+state, so a race joining, leaving or being picked brings it back, rather than a dismissal hiding
+something it was never shown.
 - **Slots must stay stable when the graph is edited.** A slot is named from its group, round and
   line-up, and its races hang on that name.
 
@@ -108,6 +128,8 @@ The `slot_races` and `result_versions` tables and the `v_current_versions`, `v_o
 `v_results`, `v_laps`, `v_counting_races` and `v_slot_*` views (migration 79 in
 `server/db/db.js`); `server/services/raceStore/official.js`; the routes in
 `server/routes/raceResults.js`; `fillSlot`, `pickCountingRace`, `takeOutOfSlot`,
-`slotForFinishedRace`, `movesMarker` and `fillRaceSlot` in `server/services/raceStore/formats.js`;
-Count this, and putting a race in its slot or taking it out by hand, in
-`server/services/formatService.js` (`countRace`, `assignSlot`, `unassignSlot`).
+`slotForFinishedRace`, `movesMarker`, `fillRaceSlot`, `typeInRace` and `dismissCheck` in
+`server/services/raceStore/formats.js`; Count this, putting a race in its slot or taking it out by
+hand, typing one in and dismissing a check, in `server/services/formatService.js` (`countRace`,
+`assignSlot`, `unassignSlot`, `enterResults`, `dismissCheck`). The checks are `slotRaceChecks` in
+`server/services/formatEngine/checks.js`; `check_dismissals` is migration 80.

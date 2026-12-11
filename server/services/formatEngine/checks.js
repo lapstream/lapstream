@@ -102,10 +102,41 @@ function channelChecks(graph) {
   }));
 }
 
+// What a dismissal of a check on a slot holds: the slot's races in the order they arrived and the
+// one that counts ("412,415>415"). A dismissed check comes back when either changes.
+function slotDismissState(races = []) {
+  const counting = races.find((race) => race.counts);
+  return `${races.map((race) => race.heatId).join(",")}>${counting ? counting.heatId : ""}`;
+}
+
+// Checks on a slot's races whose cause can rightly stand, so each carries its `subject`, the
+// slot, to be dismissed by: a race picked by hand with a newer race beside it, and a typed-in race
+// whose finishing order no timed race in its slot shares, as they should be two records of one
+// flight. Two timed races are an attempt and its re-run, expected to differ.
+function slotRaceChecks(order, slotRaces) {
+  const found = [];
+  const sameOrder = (a, b) => a.finish.join(",") === b.finish.join(",");
+  order.slots.forEach((sl) => {
+    const races = slotRaces[sl.id] || [];
+    const about = { level: "warn", node: sl.group, slot: sl.id, subject: sl.id };
+    const picked = races.find((race) => race.countsByHand);
+    if (picked && races.some((race) => race.heatId > picked.heatId)) {
+      found.push({ ...about, code: "newer-race", text: `A newer race arrived for ${sl.name}. The race picked by hand still counts.` });
+    }
+    const timed = races.filter((race) => !race.typedIn);
+    if (timed.length && races.some((race) => race.typedIn && !timed.some((t) => sameOrder(race, t)))) {
+      found.push({ ...about, code: "typed-and-timed-differ", text: `${sl.name}: its typed-in race and its timed race finish in different orders.` });
+    }
+  });
+  return found;
+}
+
 // Everything the graph can be checked for before anyone flies, and again as results arrive.
-// `unslotted` are finished races in its sessions that fill no slot. Ordered worst first: bad,
-// warn, info, ok.
-function computeChecks(graph, ev, order, entrantCount, unslotted = []) {
+// From `state`: `unslotted`, finished races in its sessions that fill no slot; `slotRaces`, each
+// slot's races (loadState); `dismissals`, the state each dismissed check was dismissed at, by
+// "code|subject", which leaves it out while its subject is still in that state. Ordered worst
+// first: bad, warn, info, ok.
+function computeChecks(graph, ev, order, entrantCount, { unslotted = [], slotRaces = {}, dismissals = {} } = {}) {
   const nodes = graph.nodes;
   const checks = [];
   const consumers = {};
@@ -268,6 +299,7 @@ function computeChecks(graph, ev, order, entrantCount, unslotted = []) {
       text: `${race.label || `Race ${race.heatId}`} in ${race.session} doesn't count for anything yet: put it in the race it was.`,
     })
   );
+  checks.push(...slotRaceChecks(order, slotRaces));
   if (!forks.length) checks.push({ level: "ok", code: "fork", text: "No output sends pilots to two places." });
   const pairs = backToBack(graph, ev, order);
   if (pairs.length) checks.push(...pairs);
@@ -278,7 +310,8 @@ function computeChecks(graph, ev, order, entrantCount, unslotted = []) {
     checks.push({ level: "ok", code: "loop", text: "No loops." });
   }
   const rank = { bad: 0, warn: 1, info: 2, ok: 3 };
-  return checks.sort((a, b) => rank[a.level] - rank[b.level]);
+  const dismissed = (check) => check.subject != null && dismissals[`${check.code}|${check.subject}`] === slotDismissState(slotRaces[check.subject]);
+  return checks.filter((check) => !dismissed(check)).sort((a, b) => rank[a.level] - rank[b.level]);
 }
 
-module.exports = { computeChecks };
+module.exports = { computeChecks, slotDismissState };

@@ -110,8 +110,8 @@ system, the app has to work out which race of the format it was:
 2. The app counts it as the next race in that session's running order. There is one exception: if the
    pilots are exactly those of another race still to run, it counts as that race instead. So a race you
    ran out of turn still lands in the right place.
-3. If it landed in the wrong place, or never arrived, you can correct it under [Race that
-   ran](../reference/format#race-that-ran).
+3. If it landed in the wrong place, or never arrived, you can correct it under [Races that
+   ran](../reference/format#races-that-ran).
 
 A session that the format doesn't run, such as practice, ranks nothing. Its races still appear on
 Program.

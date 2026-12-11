@@ -171,7 +171,7 @@ enough.
 a number renames the races, for example from H1 in the row R1 to Q1/H1.
 
 You can't lower it below a round that has raced. To drop those rounds, first use **Take it out of** on
-each of their races (see [Race that ran](#race-that-ran)). Those races then stop counting, and the
+each of their races (see [Races that ran](#races-that-ran)). Those races then stop counting, and the
 ranking goes back to the rounds that remain.
 
 ### Rounds combine by {#group-rounds-combine-by}
@@ -787,21 +787,27 @@ says who is now in and who is now out, and offers two choices:
 
 If the line-up has already raced, its pilots can't change, so only **Keep this one** works.
 
-### Race that ran {#race-that-ran}
+### Races that ran {#races-that-ran}
 
 The app counts each finished race as the next one in the running order, or as the race whose pilots match
-exactly. A race flown again joins the first attempt, and the newer one counts. If that goes wrong, this
-section of a race's panel lets you correct it. It shows which race from the timing system counts as this
-one, and you can change that:
+exactly. A race flown again joins the first attempt, and the newer one counts. This section of a race's
+panel lists every race in it, the one that counts first and the rest newest first, each timed or typed in,
+with its winner. If something went wrong, correct it here:
 
-- **Count it as** puts a different race in and counts it. It keeps counting even if a newer race joins
-  later, until you choose another.
+- **Count this** makes a race count, marked **Picked by hand**. It keeps counting even if a newer race
+  joins later, until you choose another; a check tells you when one does.
 - **Take it out of** removes the race that counts, so that it stops counting here. It stays on Program.
   If other attempts at the race are still there, the newest of them counts instead.
+- **Count it as** puts a race from elsewhere in the session in and counts it, for a race counted in the
+  wrong place.
+- **Enter results by hand** is for a race the timing missed. It opens a blank sheet with the race's
+  pilots; saving makes a typed-in race here, numbered as race control would number it. As the newest
+  race it counts, unless a race is picked by hand. It's offered once the race's pilots are known, and not
+  for a race that won't run. If the race was timed too, a check warns when the two finish in different
+  orders.
 
-Use this for a race counted in the wrong place, or one that finished while the timing feed was down. The
-page warns you after a gap in the feed, because a race may be missing, and the warning stays until you
-press **Checked**.
+The page warns you after a gap in the feed, because a race may be missing, and the warning stays until you
+press **Dismiss**.
 
 ## The format's controls {#format-controls}
 
@@ -890,3 +896,6 @@ final, and the pilots they carry move on to the next stage.
 After every change, the server tests the format and lists what it found, worst first. For example, it
 checks that every entrant reaches the event result once, that no line-up gets more pilots than seats, and
 that nobody flies twice in a row. A check about one node takes you to that node on the canvas.
+
+A check about a race's [races that ran](#races-that-ran) has **Dismiss**, for when what it points out is
+as it should be. It stays dismissed until that race's races change, then comes back.

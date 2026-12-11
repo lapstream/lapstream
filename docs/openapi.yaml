@@ -1960,7 +1960,7 @@ paths:
         "200": { $ref: "#/components/responses/FormatView" }
   /api/events/{eventId}/format/feed-gap:
     delete:
-      summary: Clear the feed-gap warning
+      summary: Dismiss the feed-gap warning
       description: >-
         The operator has checked the running order after the timing feed dropped out. A race
         that finished while the feed was down never reached a slot, so the order still offers
@@ -2028,6 +2028,51 @@ paths:
       responses:
         "200": { $ref: "#/components/responses/FormatView" }
         "400": { description: "The race isn't in that slot (NOT_IN_SLOT)" }
+  /api/events/{eventId}/format/slots/{slotKey}/races:
+    post:
+      summary: Enter results by hand, as a typed-in race in a slot
+      description: >-
+        For a race the timing missed. Makes a typed-in race (`source` manual) in the slot's
+        session, with the round and race numbers race control would give the slot, the next run
+        number for them and `finishedAt` now; saves the results as its first version; and puts
+        it in the slot, where as the newest race it counts unless a race is picked by hand. It
+        moves the running order on only when no later slot holds a race. Refused while the slot's
+        pilots aren't known (400 NOT_READY) or when it won't run (400 NOT_PENDING). Answers the
+        view, with the new race's `heatId`.
+      parameters:
+        - $ref: "#/components/parameters/FormatEventId"
+        - $ref: "#/components/parameters/FormatSlotKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/TypedResults" }
+      responses:
+        "200": { $ref: "#/components/responses/FormatView" }
+        "400": { description: "The slot can't take a race (NOT_READY, NOT_PENDING), or a row is invalid (BAD_REQUEST)" }
+        "404": { description: "The event has no format (NO_FORMAT), or that slot isn't in the running order (NOT_FOUND)" }
+  /api/events/{eventId}/format/checks/dismiss:
+    post:
+      summary: Dismiss a check
+      description: >-
+        For a check whose cause can rightly stand: those that carry a `subject`. It stays
+        dismissed while its subject is as it was, for a slot's checks its races and which one
+        counts, and comes back when that changes.
+      parameters:
+        - $ref: "#/components/parameters/FormatEventId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code, subject]
+              properties:
+                code: { type: string }
+                subject: { type: string }
+      responses:
+        "200": { $ref: "#/components/responses/FormatView" }
+        "404": { description: There's no such check to dismiss }
 
   /api/heats/{id}/result/copy:
     get:
@@ -2069,22 +2114,7 @@ paths:
         required: true
         content:
           application/json:
-            schema:
-              type: object
-              required: [results]
-              properties:
-                results:
-                  type: array
-                  items:
-                    type: object
-                    required: [pilotId]
-                    properties:
-                      pilotId: { type: integer }
-                      laps:
-                        type: array
-                        description: Lap times in seconds, each positive or null.
-                        items: { type: number, nullable: true }
-                      didNotStart: { type: boolean, description: Did not start; such a row has no laps. }
+            schema: { $ref: "#/components/schemas/TypedResults" }
       responses:
         "200":
           description: Saved
@@ -2196,21 +2226,6 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HeatListResponse"
-    post:
-      summary: Create heat
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/HeatCreate"
-      responses:
-        "200":
-          description: Heat created
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/HeatResponse"
 
   /api/heats/{id}:
     get:
@@ -3394,7 +3409,7 @@ components:
                       name: { type: string, description: 'Names the race on its own, e.g. "R2 H3" or "A2".' }
                       state: { type: string, enum: [done, next, ready, wait, skipped, unused] }
                       runnable: { type: boolean, description: "Its pilots are known and final." }
-                      heatId: { type: integer, nullable: true, description: "The race that fills it." }
+                      heatId: { type: integer, nullable: true, description: "The race that counts in it; slotRaces lists them all." }
                 next: { type: string, nullable: true, description: "The slot that runs next." }
                 blocked:
                   type: object
@@ -3413,7 +3428,12 @@ components:
                   text: { type: string }
                   node: { type: string, description: "The node it is about, when there is one." }
                   out: { type: string, description: "The output it is about, for leak and fork." }
-                  slot: { type: string, description: "The slot it is about, for different-pilots." }
+                  slot: { type: string, description: "The slot it is about, for different-pilots and a slot's races." }
+                  subject:
+                    type: string
+                    description: >-
+                      What a check that can be dismissed is about, the slot for newer-race and
+                      typed-and-timed-differ; absent on a check that can't be.
                   heatId: { type: integer, description: "The race it is about, for unassigned." }
         sessions:
           type: array
@@ -3436,6 +3456,22 @@ components:
                   mode: { type: string, enum: [round, now] }
               stoppable: { type: boolean, description: "It runs open rounds, so it can be stopped." }
               pinned: { type: string, nullable: true, description: "The slot pinned to run next; only the live session has one." }
+        slotRaces:
+          type: object
+          description: >-
+            Each slot's races, keyed by slot key: the counting race first, then the rest newest
+            first. A slot with no race has no key.
+          additionalProperties:
+            type: array
+            items:
+              type: object
+              properties:
+                heatId: { type: integer }
+                name: { type: string }
+                typedIn: { type: boolean }
+                counts: { type: boolean }
+                countsByHand: { type: boolean, description: "It counts because it was picked by hand." }
+                winner: { type: integer, nullable: true, description: "The pilot it shows first, of those who did a lap." }
         brackets:
           type: array
           description: The brackets a node group can be built as, each [key, name], for its settings.
@@ -4098,18 +4134,23 @@ components:
             key: { type: string, description: "groupId:round:lineupIndex" }
             name: { type: string, description: 'e.g. "R2 H3" or "A2".' }
 
-    HeatCreate:
+    TypedResults:
       type: object
+      description: A race's result as typed in, rows in finishing order.
+      required: [results]
       properties:
-        eventId: { type: integer }
-        sessionId: { type: integer, description: "Defaults to the event's active session" }
-        roundName: { type: string }
-        roundNumber: { type: integer }
-        heatNumber: { type: integer, description: "Defaults to the next number in the session" }
-        label: { type: string }
-        raceName: { type: string }
-        startedAt: { type: string }
-        finishedAt: { type: string }
+        results:
+          type: array
+          items:
+            type: object
+            required: [pilotId]
+            properties:
+              pilotId: { type: integer }
+              laps:
+                type: array
+                description: Lap times in seconds, each positive or null.
+                items: { type: number, nullable: true }
+              didNotStart: { type: boolean, description: Did not start; such a row has no laps. }
 
     HeatUpdate:
       type: object

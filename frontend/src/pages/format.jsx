@@ -349,11 +349,23 @@ function FormatEditor({ layout }) {
               onUnpin={unpin}
               onAssign={(key, heatId) => act(() => api.put(`${base}/slots/${key}`, { heatId }), "Race counted")}
               onUnassign={(key) => act(() => api.del(`${base}/slots/${key}`), "Race taken out")}
+              onCount={(key, heatId) => act(() => api.put(`${base}/slots/${key}/counting`, { heatId }), "Counts now")}
+              onEnterResults={(key, body) =>
+                act(() => api.post(`${base}/slots/${key}/races`, body), "Race typed in").then((data) => {
+                  if (!data) throw new Error("The race wasn't saved.");
+                })
+              }
               madeUp={dry ? dry.view.dryRun.results[slot.id] || null : undefined}
               busy={locked}
             />
           ) : (
-            <ChecksPanel checks={checks} nodes={view.graph.nodes} onShowNode={showNode} />
+            <ChecksPanel
+              checks={checks}
+              nodes={view.graph.nodes}
+              onShowNode={showNode}
+              onDismiss={dry ? null : (check) => act(() => api.post(`${base}/checks/dismiss`, { code: check.code, subject: check.subject }), "Dismissed")}
+              busy={locked}
+            />
           )}
         </aside>
       </div>

@@ -2708,6 +2708,24 @@ const MIGRATIONS = [
       `);
     },
   },
+  {
+    version: 80,
+    // A format check dismissed by hand, against what it was about (`subject`, a slot) in the
+    // state it was dismissed at, so it comes back when that changes (formatEngine/checks.js).
+    up(db) {
+      db.exec(`
+        CREATE TABLE check_dismissals (
+          eventId     INTEGER NOT NULL,
+          code        TEXT NOT NULL,
+          subject     TEXT NOT NULL,
+          state       TEXT NOT NULL,
+          dismissedAt TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+          PRIMARY KEY (eventId, code, subject),
+          FOREIGN KEY(eventId) REFERENCES events(id) ON DELETE CASCADE
+        );
+      `);
+    },
+  },
 ];
 
 function resolveDbPath() {

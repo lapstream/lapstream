@@ -10,7 +10,7 @@ import { RowActions } from "./actions";
 // its heats with their results. It owns the round filter, and which heats' results are open
 // with what they loaded: fetched on a heat's first open and then kept, since nothing on this
 // page changes a heat's results but a retry or an edit inside them.
-export default function SessionBlock({ session, selection, activating, deleting, onActivate, onEdit, onDelete, onEditHeat, onDeleteHeat, onAddHeat, onReload }) {
+export default function SessionBlock({ session, selection, activating, deleting, onActivate, onEdit, onDelete, onEditHeat, onDeleteHeat, onReload }) {
   const [roundFilter, setRoundFilter] = useState("");
   const [expandedHeats, setExpandedHeats] = useState(() => new Set());
   const [heatResults, setHeatResults] = useState({});
@@ -103,9 +103,6 @@ export default function SessionBlock({ session, selection, activating, deleting,
             onDelete={() => onDeleteHeat(heat.id)}
           />
         ))}
-        <Button size="sm" className="mx-auto flex" onClick={onAddHeat}>
-          + Add race
-        </Button>
       </div>
     </div>
   );

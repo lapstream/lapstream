@@ -241,6 +241,27 @@ test("checks: a race flown by other pilots than its line-up, and one that fills 
   assert.match(loose.text, /^Heat 3 in Qualifying doesn't count for anything yet/);
 });
 
+test("checks: a slot's races, and a dismissal that holds only while they stay as they were", () => {
+  const graph = championship();
+  const race = (heatId, finish, more = {}) => ({ heatId, typedIn: false, counts: false, countsByHand: false, finish, ...more });
+  const found = (slotRaces, dismissals = {}) =>
+    evaluateFormat(graph, { runs: {}, slotRaces, dismissals })
+      .checks.filter((c) => c.subject)
+      .map((c) => c.code);
+  const slot = (races) => ({ "qualifying:1:0": races });
+
+  assert.deepStrictEqual(found(slot([race(1, [1, 2]), race(2, [2, 1], { counts: true })])), [], "an attempt and its re-run may differ");
+  assert.deepStrictEqual(found(slot([race(1, [1, 2]), race(2, [2, 1]), race(3, [2, 1], { typedIn: true, counts: true })])), [], "typed in as one timed race finished");
+  const differ = slot([race(1, [1, 2]), race(3, [2, 1], { typedIn: true, counts: true })]);
+  assert.deepStrictEqual(found(differ), ["typed-and-timed-differ"]);
+
+  const picked = slot([race(1, [1, 2], { counts: true, countsByHand: true }), race(2, [1, 2])]);
+  assert.deepStrictEqual(found(picked), ["newer-race"]);
+  assert.deepStrictEqual(found(picked, { "newer-race|qualifying:1:0": "1,2>1" }), [], "dismissed with the slot as it is");
+  const another = slot([race(1, [1, 2], { counts: true, countsByHand: true }), race(2, [1, 2]), race(4, [1, 2])]);
+  assert.deepStrictEqual(found(another, { "newer-race|qualifying:1:0": "1,2>1" }), ["newer-race"], "another race brings it back");
+});
+
 test("checks: a clean championship passes; one final at a time warns about back-to-back races", () => {
   const graph = championship();
   let { checks } = evaluateFormat(graph, { runs: {} });

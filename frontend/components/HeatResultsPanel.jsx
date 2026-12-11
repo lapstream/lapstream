@@ -268,14 +268,16 @@ const lapsToText = (laps = []) => laps.map((lap) => (lap === null ? "x" : lap.to
 
 const blankRow = () => ({ pilotId: "", lapsText: "", didNotStart: false });
 
-// Typing in a race's result: one row per pilot, laps as a line of times, starting from the
-// server's copy of what the race counts now -- not the table above, which shows a lap credited
-// with no time as a count, not a lap. `focus` ({ pilotId, lapIndex }) opens it on one lap,
-// selected, as clicking a lap chip does.
-function ResultsEditor({ resultPath, focus, onCancel, onSaved }) {
+// Typing in a race's result: one row per pilot, laps as a line of times. It starts from the
+// server's copy of what a race shows now (`copyPath`) -- not the table above, which shows a lap
+// credited with no time as a count, not a lap -- or, for a race typed in from nothing, a blank
+// row for each of `blankFor`'s pilot ids. `onSave(body)` sends the body PUT
+// /api/heats/:id/result takes; `note` says what saving does. `focus` ({ pilotId, lapIndex })
+// opens it on one lap, selected, as clicking a lap chip does.
+export function ResultsEditor({ copyPath = null, blankFor = null, onSave, note, saveLabel = "Save manual result", focus, onCancel, onSaved }) {
   const [pilots, setPilots] = useState([]);
-  // Null until the copy has arrived.
-  const [rows, setRows] = useState(null);
+  // Null until the copy has arrived; a blank sheet has its rows from the start.
+  const [rows, setRows] = useState(() => (blankFor ? blankFor.map((pilotId) => ({ ...blankRow(), pilotId: String(pilotId) })) : null));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(null);
   const lapInputs = useRef([]);
@@ -283,10 +285,11 @@ function ResultsEditor({ resultPath, focus, onCancel, onSaved }) {
 
   useEffect(() => {
     let cancelled = false;
-    Promise.all([api.get("/api/pilots"), api.get(`${resultPath}/copy`)])
+    Promise.all([api.get("/api/pilots"), copyPath ? api.get(copyPath) : null])
       .then(([list, copy]) => {
         if (cancelled) return;
         setPilots(list || []);
+        if (!copy) return;
         const copied = copy.results.map((row) => ({
           pilotId: String(row.pilotId),
           lapsText: lapsToText(row.laps),
@@ -300,7 +303,7 @@ function ResultsEditor({ resultPath, focus, onCancel, onSaved }) {
     return () => {
       cancelled = true;
     };
-  }, [resultPath]);
+  }, [copyPath]);
 
   // Once, when the copy has arrived: after that the rows are being typed into.
   useEffect(() => {
@@ -343,7 +346,7 @@ function ResultsEditor({ resultPath, focus, onCancel, onSaved }) {
     }
     setSaving(true);
     try {
-      await api.put(resultPath, {
+      await onSave({
         results: rows.map((row, idx) => ({
           pilotId: Number(row.pilotId),
           laps: parsed[idx].laps,
@@ -363,9 +366,7 @@ function ResultsEditor({ resultPath, focus, onCancel, onSaved }) {
       <p className="text-[13px] leading-relaxed text-muted-foreground">
         Lap times in seconds, separated by spaces — e.g.{" "}
         <span className="font-mono text-foreground">31.204 30.991 32.1</span>. Use{" "}
-        <span className="font-mono text-foreground">x</span> for a lap credited with no time. Saving stores
-        this as a manual edit and the race is scored from it. What it replaces stays in the
-        race's history, and can be restored.
+        <span className="font-mono text-foreground">x</span> for a lap credited with no time. {note}
       </p>
       <table className="w-full text-[13px] border-collapse">
         <thead>
@@ -445,7 +446,7 @@ function ResultsEditor({ resultPath, focus, onCancel, onSaved }) {
           Cancel
         </Button>
         <Button tone="primary" size="sm" onClick={save} disabled={saving || !rows.length}>
-          {saving ? "Saving…" : "Save manual result"}
+          {saving ? "Saving…" : saveLabel}
         </Button>
       </div>
     </div>
@@ -561,7 +562,9 @@ export default function HeatResultsPanel({ data, loading, error, onRetry, onChan
         {toolbar}
         {unmatchedNotice}
         <ResultsEditor
-          resultPath={resultPath}
+          copyPath={`${resultPath}/copy`}
+          onSave={(body) => api.put(resultPath, body)}
+          note="Saving stores this as a manual edit and the race is scored from it. What it replaces stays in the race's history, and can be restored."
           focus={editing.pilotId ? editing : null}
           onCancel={() => setEditing(null)}
           onSaved={() => {

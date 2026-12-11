@@ -3,6 +3,7 @@
 const { dryRun, evaluateFormat } = require("./formatEngine");
 const { MAX_RACES } = require("./formatEngine/dryRun");
 const { framesWaitedOn } = require("./formatEngine/schedule");
+const { slotDismissState } = require("./formatEngine/checks");
 const { validateGraph } = require("./formatEngine/validate");
 const { serializeEvaluation } = require("./formatEngine/serialize");
 const { consumerLineups } = require("./formatEngine/evaluate");
@@ -93,7 +94,18 @@ function createFormatService({ raceStore }) {
       ironmanBrackets: IRONMAN_BRACKETS,
       singleBrackets: SINGLE_BRACKETS,
       teams: raceStore.teamIdentities([...new Set(Object.values(result.state.teamOf || {}))]),
+      slotRaces: slotRacesView(result.state.slotRaces),
     };
+  }
+
+  // Each slot's races for its race panel, the counting one first and the rest newest first, each
+  // with its winner's pilot id.
+  function slotRacesView(slotRaces = {}) {
+    const listed = (races) =>
+      [...races]
+        .sort((a, b) => Number(b.counts) - Number(a.counts) || b.heatId - a.heatId)
+        .map((race) => ({ heatId: race.heatId, name: race.name, typedIn: race.typedIn, counts: race.counts, countsByHand: race.countsByHand, winner: race.finish[0] ?? null }));
+    return Object.fromEntries(Object.entries(slotRaces).map(([slotKey, races]) => [slotKey, listed(races)]));
   }
 
   // A whole number from a query string within [min, max], or `fallback` when it is missing.
@@ -651,13 +663,7 @@ function createFormatService({ raceStore }) {
   // counted at all. The race keeps its results and joins the slot's other races, and counting it
   // is a pick by hand (countRace), which a newer race doesn't take over.
   function assignSlot(eventId, slotKey, heatId) {
-    const result = raceStore.evaluateEventFormat(eventId);
-    if (!result) throw new FormatError("This event has no format yet.", 404, "NO_FORMAT");
-    const slot = result.order.slots.find((s) => s.id === slotKey);
-    if (!slot) throw new FormatError("That race isn't in the running order.", 404, "NOT_FOUND");
-    if (slot.state === "unused") throw new FormatError(`${slot.code} won't run: its session was stopped.`, 400, "NOT_PENDING");
-    const seats = result.ev.info[slot.group].lus[slot.li].seats;
-    if (!seats.every((s) => s.p)) throw new FormatError(`${slot.code} can't take a race yet: its pilots aren't known.`, 400, "NOT_READY");
+    const { slot, seats } = slotTakingRace(raceStore.evaluateEventFormat(eventId), slotKey);
     const heat = Number.isInteger(heatId) ? raceStore.getHeat(heatId) : null;
     if (!heat || heat.eventId !== eventId) throw new FormatError("That race isn't part of this event.", 400, "BAD_HEAT");
     const previous = raceStore.listSlots(eventId).find((s) => s.heatId === heat.id);
@@ -667,6 +673,36 @@ function createFormatService({ raceStore }) {
       if (previous) unraceIfEmpty(eventId, previous.slotKey);
     }
     raceStore.pickCountingRace(eventId, slotKey, heat.id);
+  }
+
+  // The slot a race is to go in by hand, with its line-up's seats. Refused for a slot not in the
+  // running order, one its session was stopped short of, or one whose pilots aren't known.
+  function slotTakingRace(result, slotKey) {
+    if (!result) throw new FormatError("This event has no format yet.", 404, "NO_FORMAT");
+    const slot = result.order.slots.find((s) => s.id === slotKey);
+    if (!slot) throw new FormatError("That race isn't in the running order.", 404, "NOT_FOUND");
+    if (slot.state === "unused") throw new FormatError(`${slot.code} won't run: its session was stopped.`, 400, "NOT_PENDING");
+    const seats = result.ev.info[slot.group].lus[slot.li].seats;
+    if (!seats.length || !seats.every((s) => s.p)) throw new FormatError(`${slot.code} can't take a race yet: its pilots aren't known.`, 400, "NOT_READY");
+    return { slot, seats };
+  }
+
+  // Enter results by hand: a typed-in race in a slot, for a race the timing recorded nothing
+  // for, or recorded the wrong race in its place. Refused, as putting a race in by hand is, and
+  // for a race that runs only if needed and isn't. Answers the new race's id.
+  function enterResults(eventId, slotKey, entries) {
+    const { slot } = slotTakingRace(raceStore.evaluateEventFormat(eventId), slotKey);
+    if (slot.state === "not-needed") throw new FormatError(`${slot.code} won't run: it isn't needed.`, 400, "NOT_PENDING");
+    return { heatId: raceStore.typeInRace(eventId, slotKey, entries) };
+  }
+
+  // Dismiss, on a check whose cause can rightly stand: it stays away until what it is about
+  // changes (formatEngine/checks.js).
+  function dismissCheck(eventId, code, subject) {
+    const result = raceStore.evaluateEventFormat(eventId);
+    const check = result && result.checks.find((c) => c.code === code && c.subject != null && c.subject === subject);
+    if (!check) throw new FormatError("There's no such check to dismiss.", 404, "NOT_FOUND");
+    raceStore.dismissCheck(eventId, code, subject, slotDismissState(result.state.slotRaces[subject]));
   }
 
   // Count this: one of a slot's races counts there, whichever is newest, until another is picked
@@ -721,6 +757,8 @@ function createFormatService({ raceStore }) {
     pinSlot,
     unpin,
     assignSlot,
+    enterResults,
+    dismissCheck,
     countRace,
     unassignSlot,
   };

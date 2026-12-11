@@ -414,29 +414,16 @@ module.exports = (ctx) => {
   // plus locks, stops, the live session's pin, the races in its sessions that fill no slot,
   // each entrant's team, and the event's scoring window. The rules come from `graph`, which may be an edit not saved yet.
   function loadState(eventId, graph) {
-    const runs = {};
-    // A race's saved results bump its `heat_versions` too, so the kept score is good while the
-    // race doesn't change and stays in the same slot. A run's `seq` is its slot's newest that
-    // moved the running order, which goes on from the highest; a slot none of whose fills moved
-    // it (a pinned race, a typed-in race with races after it) has none.
-    const slots = query(
-      `SELECT c.slotKey, c.heatId,
-              (SELECT MAX(seq) FROM slot_races s WHERE s.eventId = c.eventId AND s.slotKey = c.slotKey) AS seq,
-              c.slotKey || '|' || IFNULL(hv.version, 0) AS version
-         FROM v_counting_races c
-         LEFT JOIN heat_versions hv ON hv.heatId = c.heatId
-        WHERE c.eventId = @eventId
-        ORDER BY 3`,
-      { eventId }
-    );
     const formats = new Map();
-    slots.forEach((slot) => {
-      const group = graph.nodes[slot.slotKey.split(":")[0]];
-      if (!group || group.type !== "rankingGroup") return;
+    // A slot's group's rules, or null for a slot of no ranking group the graph has.
+    const rulesOf = (slotKey) => {
+      const group = graph.nodes[slotKey.split(":")[0]];
+      if (!group || group.type !== "rankingGroup") return null;
       if (!formats.has(group.id)) formats.set(group.id, ctx.store.resolveGroupFormat(eventId, group));
-      const entries = scoredEntries(slot.heatId, slot.version, formats.get(group.id));
-      if (entries) runs[slot.slotKey] = { heatId: slot.heatId, seq: slot.seq, entries };
-    });
+      return formats.get(group.id);
+    };
+    const runs = countingRuns(eventId, rulesOf);
+    const slotRaces = slotRacesOf(eventId, rulesOf);
     const locks = {};
     const acks = {};
     listLineupLocks(eventId).forEach((lock) => {
@@ -454,7 +441,75 @@ module.exports = (ctx) => {
     });
     const frameSessions = (graph.frames || []).filter((f) => f.sessionId != null).map((f) => Number(f.sessionId));
     const unslotted = listUnslottedRaces(eventId, frameSessions).map((race) => ({ heatId: race.id, label: race.label, session: race.sessionName }));
-    return { runs, locks, acks, stops, pinned, unslotted, seed: graph.seed || 0, teamOf: teamsOfEntrants(graph), scoringLaps: ctx.store.resolveGroupFormat(eventId, null).scoringLaps };
+    return {
+      runs,
+      locks,
+      acks,
+      stops,
+      pinned,
+      unslotted,
+      slotRaces,
+      dismissals: listDismissals(eventId),
+      seed: graph.seed || 0,
+      teamOf: teamsOfEntrants(graph),
+      scoringLaps: ctx.store.resolveGroupFormat(eventId, null).scoringLaps,
+    };
+  }
+
+  // Every slot's counting race scored by its group's rules (`rulesOf`), as the engine's `runs`.
+  // A race's saved results bump its `heat_versions` too, so the kept score is good while the race
+  // doesn't change and stays in the same slot. A run's `seq` is its slot's newest that moved the
+  // running order, which goes on from the highest; a slot none of whose fills moved it (a pinned
+  // race, a typed-in race with races after it) has none.
+  function countingRuns(eventId, rulesOf) {
+    const runs = {};
+    query(
+      `SELECT c.slotKey, c.heatId,
+              (SELECT MAX(seq) FROM slot_races s WHERE s.eventId = c.eventId AND s.slotKey = c.slotKey) AS seq,
+              c.slotKey || '|' || IFNULL(hv.version, 0) AS version
+         FROM v_counting_races c
+         LEFT JOIN heat_versions hv ON hv.heatId = c.heatId
+        WHERE c.eventId = @eventId
+        ORDER BY 3`,
+      { eventId }
+    ).forEach((slot) => {
+      const rules = rulesOf(slot.slotKey);
+      const entries = rules && scoredEntries(slot.heatId, slot.version, rules);
+      if (entries) runs[slot.slotKey] = { heatId: slot.heatId, seq: slot.seq, entries };
+    });
+    return runs;
+  }
+
+  // Each slot's races in the order they arrived, for the checks and the race panel: its name,
+  // whether it is typed in, counts, or was picked by hand, and its finishing order as its group
+  // scores it, by pilot id, of the pilots who flew a lap. Scored as countingRuns scores a slot's
+  // counting race, so that one is scored once.
+  function slotRacesOf(eventId, rulesOf) {
+    const bySlot = {};
+    query(
+      `SELECT sr.slotKey, sr.heatId, sr.countsByHand, h.source, h.label,
+              EXISTS (SELECT 1 FROM v_counting_races c WHERE c.heatId = sr.heatId) AS counts,
+              sr.slotKey || '|' || IFNULL(hv.version, 0) AS version
+         FROM slot_races sr
+         JOIN heats h ON h.id = sr.heatId
+         LEFT JOIN heat_versions hv ON hv.heatId = sr.heatId
+        WHERE sr.eventId = @eventId
+        ORDER BY sr.heatId`,
+      { eventId }
+    ).forEach((row) => {
+      const rules = rulesOf(row.slotKey);
+      if (!rules) return;
+      const entries = scoredEntries(row.heatId, row.version, rules) || [];
+      (bySlot[row.slotKey] = bySlot[row.slotKey] || []).push({
+        heatId: row.heatId,
+        name: row.label || `Race ${row.heatId}`,
+        typedIn: row.source === "manual",
+        counts: row.counts === 1,
+        countsByHand: row.countsByHand === 1,
+        finish: entries.filter((entry) => !entry.didNotStart && entry.laps > 0).map((entry) => Number(entry.pilotId)),
+      });
+    });
+    return bySlot;
   }
 
   // Evaluates an event's format, or `graph` in its place: `{ format, graph, state, ev, order,
@@ -543,17 +598,50 @@ module.exports = (ctx) => {
     const next = result.order.next;
     if (!next || next.frame !== frame.id) return null;
     const lineup = result.graph.nodes[next.group].lineups[next.li];
-    const round = result.order.slots.filter((sl) => sl.frame === frame.id && sl.round === next.round);
     return {
       result,
       next,
       seats: result.ev.info[next.group].lus[next.li].seats,
       label: lineup.label || next.code,
-      roundNumber: next.round,
-      // Its place among its round's races in this session. With the round it names the heat:
-      // the A and B finals are both their own group's first run.
-      heatInRound: round.findIndex((sl) => sl.id === next.id) + 1,
+      ...raceNumbers(result, next),
     };
+  }
+
+  // The round and race numbers a slot's race is given: its round, and its place among its
+  // round's races in its session. With the round it names the race: the A and B finals are both
+  // their own group's first run.
+  function raceNumbers(result, slot) {
+    const round = result.order.slots.filter((sl) => sl.frame === slot.frame && sl.round === slot.round);
+    return { roundNumber: slot.round, heatInRound: round.findIndex((sl) => sl.id === slot.id) + 1 };
+  }
+
+  // Enter results by hand, once formatService.enterResults has checked the slot can take them: a
+  // typed-in race in the slot's session, numbered as race control numbers the slot's race, its
+  // results its first version, filling the slot as a finished race does. One transaction, so a
+  // result refused leaves no race behind. Answers the race's id.
+  const typeInRace = transaction((eventId, slotKey, entries) => {
+    const result = evaluateEventFormat(eventId);
+    const slot = result.order.slots.find((sl) => sl.id === slotKey);
+    const frame = result.graph.frames.find((f) => f.id === slot.frame);
+    const heat = ctx.store.createTypedInRace({ sessionId: Number(frame.sessionId), ...raceNumbers(result, slot) });
+    ctx.store.saveResultVersion(heat.id, { source: "manual", entries });
+    fillRaceSlot(heat, slotKey);
+    return heat.id;
+  });
+
+  // Each dismissed check of an event, by "code|subject", with the state it was dismissed at.
+  function listDismissals(eventId) {
+    const rows = query("SELECT code, subject, state FROM check_dismissals WHERE eventId = @eventId", { eventId });
+    return Object.fromEntries(rows.map((row) => [`${row.code}|${row.subject}`, row.state]));
+  }
+
+  // Records a check dismissed at `state`, what its subject is now (formatEngine/checks.js).
+  function dismissCheck(eventId, code, subject, state) {
+    run(
+      `INSERT INTO check_dismissals (eventId, code, subject, state) VALUES (@eventId, @code, @subject, @state)
+       ON CONFLICT(eventId, code, subject) DO UPDATE SET state = excluded.state, dismissedAt = excluded.dismissedAt`,
+      { eventId, code, subject, state }
+    );
   }
 
   // The next heat for the overlays, in the shape `derived.nextHeat` publishes. Null whenever
@@ -802,6 +890,8 @@ module.exports = (ctx) => {
     slotSessions,
     slotsByHeat,
     takeOutOfSlot,
+    typeInRace,
+    dismissCheck,
     listUnslottedRaces,
     listLineupLocks,
     lockLineup,

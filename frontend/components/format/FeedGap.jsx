@@ -19,7 +19,7 @@ export default function FeedGap({ gap, onDismiss, busy }) {
       </p>
       {!gap.ongoing && (
         <button type="button" className="text-link hover:underline disabled:opacity-45" disabled={busy} onClick={onDismiss}>
-          Checked
+          Dismiss
         </button>
       )}
     </div>

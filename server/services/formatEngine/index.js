@@ -24,7 +24,7 @@ function entrantIds(graph) {
 function evaluateFormat(graph, state = {}) {
   const ev = evaluate(graph, state);
   const order = runningOrder(graph, ev, state);
-  const checks = computeChecks(graph, ev, order, entrantIds(graph).length, state.unslotted);
+  const checks = computeChecks(graph, ev, order, entrantIds(graph).length, state);
   return { ev, order, checks };
 }
 

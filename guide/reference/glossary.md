@@ -264,10 +264,10 @@ The chip for each race in the running order shows one of these states:
 - **Runs only if needed:** the race before it decides.
 - **Not needed:** the race before it settled it.
 
-## Race that ran {#race-that-ran}
+## Races that ran {#races-that-ran}
 
-The race from the timing system that counts as this one. You can change it by hand, for a race counted in
-the wrong place, or one that finished while the timing feed was down.
+Every race flown as this one: a re-run joins the first attempt, and the newest counts unless you pick
+another by hand. You can put in a race counted in the wrong place, or type in one the timing missed.
 
 ## Random draw {#random-draw}
 

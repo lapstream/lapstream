@@ -2,14 +2,14 @@
 
 const express = require("express");
 const { FormatError } = require("../services/formatService");
-const { NUMERIC_ID, ok, fail } = require("./shared");
+const { NUMERIC_ID, ok, fail, typedEntries } = require("./shared");
 
 // /api/events/:eventId/format -- an event's format graph. Read it, save it (every save is a new
 // version), build it from a template, edit its structure one change at a time, move its nodes,
 // play it forward with made-up results, save it as a template (/api/format-templates), and
 // the live controls on it: line-up edits, locking, keep or take a late change, stop a
 // session, pin the next race, put a race in its slot by hand or take it out, pick which of a
-// slot's races counts, and clear the feed-gap warning.
+// slot's races counts, type a race in, dismiss a check, and clear the feed-gap warning.
 // See docs/design/format-graph.md.
 module.exports = function createFormatRouter(deps) {
   const { raceStore, formatService, syncDatabaseState, feedOutage } = deps;
@@ -239,6 +239,20 @@ module.exports = function createFormatRouter(deps) {
     "/api/events/:eventId/format/slots/:slotKey/counting",
     write((eventId, body, params) => {
       formatService.countRace(eventId, params.slotKey, body.heatId);
+    })
+  );
+
+  // Enter results by hand: a typed-in race in the slot, its results the body PUT
+  // /api/heats/:id/result takes. Answers the view with the new race's `heatId`.
+  router.post(
+    "/api/events/:eventId/format/slots/:slotKey/races",
+    write((eventId, body, params) => formatService.enterResults(eventId, params.slotKey, typedEntries(body)))
+  );
+
+  router.post(
+    "/api/events/:eventId/format/checks/dismiss",
+    write((eventId, body) => {
+      formatService.dismissCheck(eventId, String(body.code || ""), String(body.subject || ""));
     })
   );
 

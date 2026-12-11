@@ -191,9 +191,9 @@ module.exports = (ctx) => {
     return Boolean(get("SELECT 1 FROM v_official_results WHERE heatId = @heatId LIMIT 1", { heatId }));
   }
 
-  // A race set up by hand (`source = 'manual'`, Program's Add race) that the feed lands on is the
-  // race flown, so it becomes a timed race. The feed lands only on one with no result yet: a
-  // typed-in race has its result, and a green or a frame for it makes the next run.
+  // A race set up by hand with no result yet (`source = 'manual'`), which Program's Add race made
+  // and a database may still hold, is the race flown when the feed lands on it, so it becomes a
+  // timed race. A typed-in race has its result, and a green or a frame for it makes the next run.
   function claimForFeed(heat) {
     if (heat.source !== "manual") return heat;
     run("UPDATE heats SET source = 'feed' WHERE id = @id", { id: heat.id });
@@ -400,6 +400,27 @@ module.exports = (ctx) => {
       feedStartUtc: startedAt,
     });
     run("UPDATE heats SET raceLog = @raceLog WHERE id = @id", { id, raceLog });
+    return heatRow(id);
+  }
+
+  // A typed-in race for a slot (Enter results by hand), numbered as race control numbers the
+  // slot's race, the next run of those numbers when one has run. Its row is made as its results
+  // are saved, so it is finished now and says nothing about when it flew; it has no label, as a
+  // label is the timing system's own (docs/design/slot-races.md).
+  function createTypedInRace({ sessionId, roundNumber, heatInRound }) {
+    const session = ctx.store.getSession(sessionId);
+    if (!session) throw new Error("The race's session has gone");
+    const latest = latestRun(sessionId, { roundNumber, heatInRound });
+    const id = insertHeat({
+      eventId: session.eventId,
+      sessionId,
+      roundNumber,
+      heatInRound,
+      runNumber: (latest?.runNumber || 0) + 1,
+      source: "manual",
+      roundName: `Round ${roundNumber}`,
+      finishedAt: new Date().toISOString(),
+    });
     return heatRow(id);
   }
 
@@ -961,6 +982,7 @@ ${HEAT_MISMATCH_JOIN}
   return {
     startHeatRun,
     startControlledRun,
+    createTypedInRace,
     raceLogOf,
     resolveHeatForLive,
     isRerunOfSameRound,

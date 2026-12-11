@@ -1,4 +1,5 @@
 import { CircleCheck, CircleX, Info, TriangleAlert } from "lucide-react";
+import { Button } from "../ui/button";
 import { Eyebrow } from "../ui/eyebrow";
 
 export const CHECK_LOOK = {
@@ -9,8 +10,9 @@ export const CHECK_LOOK = {
 };
 
 // The server's checks on the format, worst first as the server sends them. A check about one
-// node is a link that shows that node on the canvas.
-export default function ChecksPanel({ checks, nodes, onShowNode }) {
+// node is a link that shows that node on the canvas. One whose cause can rightly stand carries the
+// `subject` it is about, and Dismiss, which `onDismiss` sends; none in a dry run.
+export default function ChecksPanel({ checks, nodes, onShowNode, onDismiss = null, busy = false }) {
   return (
     <div className="flex flex-col gap-2">
       <Eyebrow>Checks</Eyebrow>
@@ -27,18 +29,23 @@ export default function ChecksPanel({ checks, nodes, onShowNode }) {
             </>
           );
           return (
-            <li key={`${check.code}-${i}`}>
+            <li key={`${check.code}-${i}`} className="flex items-start gap-1">
               {linked ? (
                 <button
                   type="button"
                   onClick={() => onShowNode(check.node)}
                   title={`Show ${linked.title || "it"} on the canvas`}
-                  className="flex w-full gap-2 rounded-md bg-muted px-2.5 py-2 text-left text-sm hover:bg-secondary"
+                  className="flex min-w-0 flex-1 gap-2 rounded-md bg-muted px-2.5 py-2 text-left text-sm hover:bg-secondary"
                 >
                   {body}
                 </button>
               ) : (
-                <div className="flex gap-2 rounded-md bg-muted px-2.5 py-2 text-sm">{body}</div>
+                <div className="flex min-w-0 flex-1 gap-2 rounded-md bg-muted px-2.5 py-2 text-sm">{body}</div>
+              )}
+              {check.subject && onDismiss && (
+                <Button size="sm" disabled={busy} onClick={() => onDismiss(check)}>
+                  Dismiss
+                </Button>
               )}
             </li>
           );

@@ -157,8 +157,8 @@ the readers above would pass over a race that flew.
 - **Dismiss**, on every check whose cause can rightly stand; a check with a fix has none. These two,
   and steps 2 and 3's `rerun`, `numbered-like`, `other-session` and `races-skipped`; not
   `different-pilots` (corrected in the line-up) or `unassigned` (placed, or Not a race).
-  - A table `check_dismissals (eventId, code, subject, state, dismissedAt)`, keyed by the first
-    three. `subject` is the slot the check is about. `state` is what the check depends on: for most,
+  - A table `check_dismissals (eventId, code, subject, state, dismissedAt)` (migration 80), keyed
+    by the first three. `subject` is the slot the check is about. `state` is what the check depends on: for most,
     the slot's races in order and the counting one (`"412,415>415"`).
   - `computeChecks` leaves out a check whose dismissal's `state` is its subject's now, so a change
     brings it back.
@@ -318,7 +318,7 @@ The server parts land first, each its own commit with its tests; the page then b
   race in it that agrees (the same finishing order, laps, and each pilot's time within 0.1 s);
   nearness in the running order. Each slot's evidence is worked out on the server, including which
   times it took as the same, so the page applies no tolerance of its own.
-- **Not a race**: a `heats.notARace` column (migration 80), and `POST` and `DELETE
+- **Not a race**: a `heats.notARace` column (migration 81), and `POST` and `DELETE
   /api/heats/:id/not-a-race`, refused for the race being flown. It takes the race out of its slot.
   Readers that score races or learn from them read the slot views, which it has left, so they need
   nothing. Readers that list races from `heats` skip it: `getLastFinishedHeatId` and

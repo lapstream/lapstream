@@ -65,6 +65,22 @@ const slotState = (view, slotKey) => view.evaluation.runningOrder.slots.find((s)
 // The race the format engine counts in a slot.
 const countedIn = (eventId, slotKey) => raceStore.evaluateEventFormat(eventId).state.runs[slotKey].heatId;
 
+// As runRace, with three laps each, so the pilots finish in the order given.
+function runRaceInOrder(race, pilots) {
+  raceStore.startHeatRun(raceFrame(race).race);
+  const flown = pilots.map((p, i) => entrant(90000 + p.id, p.nickname, [30 + i, 30 + i, 30 + i]));
+  return finishFrame(raceStore, raceFrame(race, flown));
+}
+
+// Enter results by hand for `slotKey`: `pilots` finishing in the order given.
+const enter = (eventId, slotKey, pilots) =>
+  request(server)
+    .post(`/api/events/${eventId}/format/slots/${slotKey}/races`)
+    .send({ results: pilots.map((p, i) => ({ pilotId: p.id, laps: [30 + i, 30 + i, 30 + i] })) });
+const countThis = (eventId, slotKey, heatId) => request(server).put(`/api/events/${eventId}/format/slots/${slotKey}/counting`).send({ heatId });
+const dismiss = (eventId, code, subject) => request(server).post(`/api/events/${eventId}/format/checks/dismiss`).send({ code, subject });
+const checksOf = async (eventId) => (await viewOf(eventId)).evaluation.checks;
+
 // A race typed in for `slotKey`, a lap each for `pilots`, filling its slot as a finished race does.
 function typeIn(sessionId, slotKey, pilots) {
   const heat = raceStore.createHeat({ sessionId, source: "manual" });
@@ -130,22 +146,86 @@ test("a re-run joins the slot of the race it re-ran, and the newer counts", asyn
 test("Count this holds when a newer race joins the slot, on an older race and on the newest", async () => {
   const { eventId, pilots } = await buildEvent("Finish Count Event", "CNT");
   const flyH1 = () => runRace(heatRace(1, 2, 1), pilots.slice(0, 3));
-  const countThis = (heatId) => request(server).put(`/api/events/${eventId}/format/slots/qualifying:1:0/counting`).send({ heatId });
   const first = flyH1();
   flyH1();
-  let res = await countThis(first.id);
+  let res = await countThis(eventId, "qualifying:1:0", first.id);
   assert.strictEqual(res.status, 200, JSON.stringify(res.body));
   flyH1();
   assert.strictEqual(countedIn(eventId, "qualifying:1:0"), first.id, "a newer race doesn't take over a pick");
 
   const newest = flyH1();
-  await countThis(newest.id);
+  await countThis(eventId, "qualifying:1:0", newest.id);
   flyH1();
   assert.strictEqual(countedIn(eventId, "qualifying:1:0"), newest.id, "a pick on the newest race holds too");
 
   const elsewhere = runRace(heatRace(2, 2, 1), pilots.slice(3));
-  res = await countThis(elsewhere.id);
+  res = await countThis(eventId, "qualifying:1:0", elsewhere.id);
   assert.deepStrictEqual([res.status, res.body.error.code], [400, "NOT_IN_SLOT"]);
+});
+
+test("Enter results by hand makes a typed-in race in its slot, numbered as race control would, and it counts", async () => {
+  const { eventId, pilots, qualifying } = await buildEvent("Finish Enter Event", "ENT");
+  const timed = runRace(heatRace(1, 2, 1), pilots.slice(0, 3));
+  const res = await enter(eventId, "qualifying:1:0", pilots.slice(0, 3));
+  assert.strictEqual(res.status, 200, JSON.stringify(res.body));
+  const heat = raceStore.getHeat(res.body.data.heatId);
+  assert.deepStrictEqual(
+    [heat.source, heat.sessionId, heat.roundNumber, heat.heatInRound, heat.runNumber],
+    ["manual", qualifying, 1, 1, 2],
+    "the run after the timed race with those numbers"
+  );
+  assert.ok(heat.finishedAt);
+  assert.strictEqual(countedIn(eventId, "qualifying:1:0"), heat.id, "the newest counts");
+  assert.deepStrictEqual(
+    res.body.data.slotRaces["qualifying:1:0"].map((r) => [r.heatId, r.typedIn, r.counts, r.winner]),
+    [
+      [heat.id, true, true, pilots[0].id],
+      [timed.id, false, false, null],
+    ],
+    "the counting race first, then the rest newest first"
+  );
+});
+
+test("Enter results by hand is refused for a race whose pilots aren't known, and a result refused leaves no race", async () => {
+  const { eventId, pilots, qualifying } = await buildEvent("Finish Enter Refused Event", "ENR");
+  let res = await enter(eventId, "final-A:1:0", pilots.slice(0, 3));
+  assert.deepStrictEqual([res.status, res.body.error.code], [400, "NOT_READY"]);
+  res = await enter(eventId, "qualifying:1:0", []);
+  assert.strictEqual(res.status, 400);
+  assert.deepStrictEqual(raceStore.listHeats(eventId, qualifying), [], "no race behind");
+  res = await enter(eventId, "qualifying:9:9", pilots.slice(0, 3));
+  assert.strictEqual(res.status, 404);
+});
+
+test("a race picked by hand with a newer race beside it is a check, dismissed until the slot changes", async () => {
+  const { eventId, pilots } = await buildEvent("Finish Newer Event", "NWR");
+  const flyH1 = () => runRace(heatRace(1, 2, 1), pilots.slice(0, 3));
+  const first = flyH1();
+  await countThis(eventId, "qualifying:1:0", first.id);
+  assert.ok(!(await checksOf(eventId)).some((c) => c.code === "newer-race"), "no newer race yet");
+  flyH1();
+  const newer = (await checksOf(eventId)).find((c) => c.code === "newer-race");
+  assert.deepStrictEqual([newer.subject, newer.text], ["qualifying:1:0", "A newer race arrived for R1 H1. The race picked by hand still counts."]);
+
+  let res = await dismiss(eventId, "newer-race", "qualifying:1:0");
+  assert.strictEqual(res.status, 200, JSON.stringify(res.body));
+  assert.ok(!res.body.data.evaluation.checks.some((c) => c.code === "newer-race"));
+  flyH1();
+  assert.ok((await checksOf(eventId)).some((c) => c.code === "newer-race"), "another race arriving brings it back");
+
+  res = await dismiss(eventId, "different-pilots", "qualifying:1:0");
+  assert.deepStrictEqual([res.status, res.body.error.code], [404, "NOT_FOUND"]);
+});
+
+test("a typed-in race no timed race in its slot agrees with is a check", async () => {
+  const { eventId, pilots } = await buildEvent("Finish Differ Event", "DIF");
+  const h1 = pilots.slice(0, 3);
+  runRaceInOrder(heatRace(1, 2, 1), h1);
+  await enter(eventId, "qualifying:1:0", h1);
+  assert.ok(!(await checksOf(eventId)).some((c) => c.code === "typed-and-timed-differ"), "the same order: two records of one flight");
+  const res = await enter(eventId, "qualifying:1:0", [...h1].reverse());
+  const differ = res.body.data.evaluation.checks.find((c) => c.code === "typed-and-timed-differ");
+  assert.deepStrictEqual([differ.subject, differ.text], ["qualifying:1:0", "R1 H1: its typed-in race and its timed race finish in different orders."]);
 });
 
 test("Take it out takes out the race the slot counts, and a race put back by hand counts", async () => {

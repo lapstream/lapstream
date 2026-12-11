@@ -178,9 +178,9 @@ function ProgramPageContent() {
             </Link>
             <Eyebrow>Program tree</Eyebrow>
             <p className="text-sm text-muted-foreground">
-              Navigate sessions and races. New races attach to the active session. Open a race to
-              see its results, where they came from and how old they are, or to enter them by
-              hand.
+              Navigate sessions and races. Open a race to see its results, where they came from
+              and how old they are, or to correct them. A race the timing missed is typed in on
+              Format: Enter results by hand, on its race.
             </p>
           </div>
           <div className="space-y-3 p-3">
@@ -196,7 +196,6 @@ function ProgramPageContent() {
                 onDelete={() => deleteSelection({ type: "session", sessionId: session.id })}
                 onEditHeat={(heatId) => toggleSelection({ type: "heat", sessionId: String(session.id), heatId: String(heatId), isNew: false })}
                 onDeleteHeat={(heatId) => deleteSelection({ type: "heat", sessionId: session.id, heatId })}
-                onAddHeat={() => setSelection({ type: "heat", sessionId: String(session.id), heatId: "", isNew: true })}
                 onReload={loadData}
               />
             ))}
@@ -221,13 +220,12 @@ function ProgramPageContent() {
               onDelete={() => deleteSelection()}
               toast={toast}
             />
-          ) : selection.type === "heat" && selectedSession ? (
+          ) : selection.type === "heat" && selectedHeat ? (
             <HeatForm
               key={editorKey}
-              heat={selection.isNew ? null : selectedHeat}
+              heat={selectedHeat}
               session={selectedSession}
               sessions={sessions}
-              eventId={activeEvent?.id}
               deleting={deleting}
               onSaved={afterSave}
               onCancel={clearSelection}

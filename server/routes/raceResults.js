@@ -1,30 +1,7 @@
 "use strict";
 
 const express = require("express");
-const { NUMERIC_ID, ok, fail } = require("./shared");
-
-// A result typed in by hand, as official-result entries. Body:
-// { results: [{ pilotId, laps: [seconds | null, ...], didNotStart? }] } in finishing order,
-// where a null lap is a credited lap with no time.
-function typedEntries(body) {
-  const rows = Array.isArray(body.results) ? body.results : null;
-  if (!rows) throw new Error("results must be a list");
-  return rows.map((row, idx) => {
-    if (!row?.pilotId) throw new Error(`Row ${idx + 1} has no pilot`);
-    const laps = Array.isArray(row.laps) ? row.laps : [];
-    laps.forEach((lap) => {
-      if (lap !== null && !(Number.isFinite(Number(lap)) && Number(lap) > 0)) {
-        throw new Error(`Row ${idx + 1} has a lap time that is not a positive number: ${lap}`);
-      }
-    });
-    return {
-      pilotId: Number(row.pilotId),
-      position: idx + 1,
-      didNotStart: row.didNotStart === true,
-      laps: laps.map((lap, lapIdx) => ({ lapNumber: lapIdx + 1, lapTime: lap === null ? null : Number(lap) })),
-    };
-  });
-}
+const { NUMERIC_ID, ok, fail, typedEntries } = require("./shared");
 
 // The other way: what a race shows now (raceStore currentEntries) as the body PUT takes, so
 // a result typed in from it changes only what was edited, credited laps included. Pilots are in

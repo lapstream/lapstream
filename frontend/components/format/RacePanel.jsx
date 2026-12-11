@@ -5,12 +5,64 @@ import { Eyebrow } from "../ui/eyebrow";
 import ChannelChip from "../ChannelChip";
 import { seconds } from "./words";
 import { api } from "@/lib/api";
+import { ResultsEditor } from "../HeatResultsPanel";
 
 const PENDING = new Set(["ready", "wait", "skipped"]);
 
-// Which race that ran fills a slot, and putting one in or taking it out by hand: for a race
-// counted in the wrong place, or one that finished while the feed was down and never counted.
-function SlotRace({ slot, lineup, session, eventId, onAssign, onUnassign, busy }) {
+// A slot's races, the counting one first and the rest newest first, as the server lists them,
+// each counting or with Count this.
+function RaceList({ slot, races, pilotName, onCount, busy }) {
+  if (!races.length) return <p className="text-muted-foreground">None yet.</p>;
+  return (
+    <ul className="flex flex-col gap-1.5">
+      {races.map((race) => (
+        <li key={race.heatId} className="flex items-center gap-2">
+          <span className="min-w-0 flex-1">
+            {race.name}
+            <span className="text-muted-foreground">
+              {" "}
+              · {race.typedIn ? "typed in" : "timed"}
+              {race.winner ? ` · won by ${pilotName(race.winner)}` : ""}
+            </span>
+          </span>
+          {race.counts ? (
+            <span className="text-[13px] text-ok">{race.countsByHand ? "Counts · Picked by hand" : "Counts"}</span>
+          ) : (
+            <Button size="sm" disabled={busy} onClick={() => onCount(slot.id, race.heatId)}>
+              Count this
+            </Button>
+          )}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+// Enter results by hand: a typed-in race for the slot, from a blank sheet with its line-up.
+function EnterResults({ slot, lineup, onEnterResults, busy }) {
+  const [entering, setEntering] = useState(false);
+  if (!entering) {
+    return (
+      <Button disabled={busy} onClick={() => setEntering(true)}>
+        Enter results by hand
+      </Button>
+    );
+  }
+  return (
+    <ResultsEditor
+      blankFor={lineup.seats.map((s) => s.pilotId)}
+      onSave={(body) => onEnterResults(slot.id, body)}
+      note={`Saving makes a typed-in race in ${slot.name}. As the newest race it counts, unless a race is picked by hand.`}
+      saveLabel="Save typed-in race"
+      onCancel={() => setEntering(false)}
+      onSaved={() => setEntering(false)}
+    />
+  );
+}
+
+// Counting a race from elsewhere in the session as this slot's, by hand: one counted in the wrong
+// place, or one that finished while the feed was down and never counted.
+function CountOther({ slot, races, session, eventId, onAssign, busy }) {
   const [heats, setHeats] = useState(null);
   const [choice, setChoice] = useState("");
   useEffect(() => {
@@ -23,49 +75,77 @@ function SlotRace({ slot, lineup, session, eventId, onAssign, onUnassign, busy }
     return () => {
       live = false;
     };
-  }, [eventId, session?.sessionId, slot.id, slot.heatId]);
+  }, [eventId, session?.sessionId, slot.id, races.length]);
 
-  const filling = heats && slot.heatId ? heats.find((h) => h.id === slot.heatId) : null;
-  const seated = lineup.seats.length > 0 && lineup.seats.every((s) => s.pilotId);
-  const choices = (heats || []).filter((h) => h.id !== slot.heatId);
-  if (slot.state === "unused" || (!slot.heatId && !seated)) return null;
-
+  const inSlot = new Set(races.map((race) => race.heatId));
+  const choices = (heats || []).filter((h) => !inSlot.has(h.id));
+  if (!choices.length) return null;
   return (
-    <div className="rounded-md bg-muted px-3 py-2 text-sm">
-      <h3 className="font-semibold">Race that ran</h3>
-      {slot.heatId ? (
-        <div className="mt-1 flex flex-col gap-2">
-          <p>{filling ? filling.label || `Race ${filling.id}` : `Race ${slot.heatId}`} counts as {slot.name}.</p>
-          <Button disabled={busy} onClick={() => onUnassign(slot.id)}>
-            Take it out of {slot.name}
-          </Button>
-        </div>
-      ) : (
-        <p className="mt-1 text-muted-foreground">None yet.</p>
+    <div className="flex flex-col gap-2">
+      <label className="flex flex-col gap-1">
+        <span className="text-[13px] text-muted-foreground">
+          {races.length ? "Or count a different race as" : "Count a race as"} {slot.name}
+        </span>
+        <select value={choice} onChange={(e) => setChoice(e.target.value)} className="h-8 rounded-md bg-field px-2 text-foreground">
+          <option value="">Choose a race...</option>
+          {choices.map((h) => (
+            <option key={h.id} value={h.id}>
+              {h.label || `Race ${h.id}`} ({h.slot ? `counts as ${h.slot.name}` : "not counted"})
+            </option>
+          ))}
+        </select>
+      </label>
+      <Button disabled={busy || !choice} onClick={() => onAssign(slot.id, Number(choice))}>
+        Count it as {slot.name}
+      </Button>
+    </div>
+  );
+}
+
+// The races that ran in a slot, and what can be done with them by hand. Enter results by hand
+// needs the slot's pilots, and a race that will run.
+function SlotRace({ slot, races, lineup, session, eventId, pilotName, onAssign, onUnassign, onCount, onEnterResults, busy }) {
+  const seated = lineup.seats.length > 0 && lineup.seats.every((s) => s.pilotId);
+  if (slot.state === "unused" || (!races.length && !seated)) return null;
+  return (
+    <div className="flex flex-col gap-2 rounded-md bg-muted px-3 py-2 text-sm">
+      <h3 className="font-semibold">Races that ran</h3>
+      <RaceList slot={slot} races={races} pilotName={pilotName} onCount={onCount} busy={busy} />
+      {races.some((race) => race.counts) && (
+        <Button disabled={busy} onClick={() => onUnassign(slot.id)}>
+          Take it out of {slot.name}
+        </Button>
       )}
-      {choices.length > 0 && (
-        <div className="mt-2 flex flex-col gap-2">
-          <label className="flex flex-col gap-1">
-            <span className="text-[13px] text-muted-foreground">
-              {slot.heatId ? "Or count a different race as" : "Count a race as"} {slot.name}
-            </span>
-            <select
-              value={choice}
-              onChange={(e) => setChoice(e.target.value)}
-              className="h-8 rounded-md bg-field px-2 text-foreground"
-            >
-              <option value="">Choose a race...</option>
-              {choices.map((h) => (
-                <option key={h.id} value={h.id}>
-                  {h.label || `Race ${h.id}`} ({h.slot ? `counts as ${h.slot.name}` : "not counted"})
-                </option>
-              ))}
-            </select>
-          </label>
-          <Button disabled={busy || !choice} onClick={() => onAssign(slot.id, Number(choice))}>
-            Count it as {slot.name}
-          </Button>
-        </div>
+      {seated && slot.state !== "not-needed" && <EnterResults slot={slot} lineup={lineup} onEnterResults={onEnterResults} busy={busy} />}
+      <CountOther slot={slot} races={races} session={session} eventId={eventId} onAssign={onAssign} busy={busy} />
+    </div>
+  );
+}
+
+// Who flies a race, each on their channel when race control is the timing, and which names are
+// provisional.
+function Pilots({ lineup, ownTiming, pilotName }) {
+  const provisional = lineup.seats.some((s) => s.state === "prov");
+  return (
+    <div className="rounded-md bg-muted">
+      <h3 className="px-3 py-1.5 text-sm font-semibold">Pilots</h3>
+      <ul className="flex flex-col gap-1 px-3 py-2">
+        {lineup.seats.map((seat, i) => (
+          <li key={seat.pilotId ?? `seat-${i}`} className="flex items-center gap-2 text-sm">
+            {ownTiming && <ChannelChip frequencyMhz={seat.frequencyMhz} />}
+            {seat.pilotId ? (
+              <span className={seat.state === "prov" ? "italic text-muted-foreground" : ""}>{pilotName(seat.pilotId)}</span>
+            ) : (
+              <span className="font-mono text-[13px] text-faint-foreground">{seat.label || "To be decided"}</span>
+            )}
+          </li>
+        ))}
+        {lineup.seats.length === 0 && <li className="text-sm text-muted-foreground">Nobody yet.</li>}
+      </ul>
+      {provisional && (
+        <p className="px-3 py-2 text-[13px] text-muted-foreground">
+          Names in italics are provisional: they follow the ranking until the line-up is locked or its first race starts.
+        </p>
       )}
     </div>
   );
@@ -94,10 +174,10 @@ function MadeUpResult({ entries, pilotName }) {
 }
 
 // The side panel for one race of the running order: which race it is, where it stands, who
-// flies it, moving it up to run next, and which race that ran fills it. In a dry run,
+// flies it, moving it up to run next, and the races that ran in it. In a dry run,
 // `madeUp` is the race's made-up result (null before it is played), and nothing real can be
 // done from here.
-export default function RacePanel({ slot, view, session, pilotName, onPin, onUnpin, onAssign, onUnassign, busy, madeUp }) {
+export default function RacePanel({ slot, view, session, pilotName, onPin, onUnpin, onAssign, onUnassign, onCount, onEnterResults, busy, madeUp }) {
   const dry = madeUp !== undefined;
   const group = view.graph.nodes[slot.group];
   const groupView = view.evaluation.nodes[slot.group];
@@ -106,7 +186,6 @@ export default function RacePanel({ slot, view, session, pilotName, onPin, onUnp
   const isPinned = session?.pinned === slot.id;
   const canPin = session?.active && !isPinned && (slot.state === "ready" || slot.state === "skipped") && slot.runnable;
   const waitingOn = slot.state === "wait" ? lineup.waitingOn.map((id) => view.graph.nodes[id]?.title || id) : [];
-  const provisional = lineup.seats.some((s) => s.state === "prov");
   // "Qualifying · Qualifying" says nothing twice: only the names that add something.
   const context = [...new Set([group.title, session?.name])].filter((name) => name && name !== lineupLabel);
 
@@ -125,27 +204,7 @@ export default function RacePanel({ slot, view, session, pilotName, onPin, onUnp
         {waitingOn.length > 0 && ` Waiting on ${waitingOn.join(", ")}.`}
       </p>
 
-      <div className="rounded-md bg-muted">
-        <h3 className="px-3 py-1.5 text-sm font-semibold">Pilots</h3>
-        <ul className="flex flex-col gap-1 px-3 py-2">
-          {lineup.seats.map((seat, i) => (
-            <li key={seat.pilotId ?? `seat-${i}`} className="flex items-center gap-2 text-sm">
-              {view.ownTiming && <ChannelChip frequencyMhz={seat.frequencyMhz} />}
-              {seat.pilotId ? (
-                <span className={seat.state === "prov" ? "italic text-muted-foreground" : ""}>{pilotName(seat.pilotId)}</span>
-              ) : (
-                <span className="font-mono text-[13px] text-faint-foreground">{seat.label || "To be decided"}</span>
-              )}
-            </li>
-          ))}
-          {lineup.seats.length === 0 && <li className="text-sm text-muted-foreground">Nobody yet.</li>}
-        </ul>
-        {provisional && (
-          <p className="px-3 py-2 text-[13px] text-muted-foreground">
-            Names in italics are provisional: they follow the ranking until the line-up is locked or its first race starts.
-          </p>
-        )}
-      </div>
+      <Pilots lineup={lineup} ownTiming={view.ownTiming} pilotName={pilotName} />
 
       {dry ? (
         madeUp && <MadeUpResult entries={madeUp} pilotName={pilotName} />
@@ -169,11 +228,15 @@ export default function RacePanel({ slot, view, session, pilotName, onPin, onUnp
       {!dry && (
         <SlotRace
           slot={slot}
+          races={view.slotRaces[slot.id] || []}
           lineup={lineup}
           session={session}
           eventId={view.eventId}
+          pilotName={pilotName}
           onAssign={onAssign}
           onUnassign={onUnassign}
+          onCount={onCount}
+          onEnterResults={onEnterResults}
           busy={busy}
         />
       )}

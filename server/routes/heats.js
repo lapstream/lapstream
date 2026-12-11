@@ -27,18 +27,7 @@ module.exports = function createHeatsRouter(deps) {
     }
   }
 
-  router
-    .route("/api/heats")
-    .get(listHandler)
-    .post((req, res) => {
-      try {
-        const payload = req.body || {};
-        const data = raceStore.createHeat(payload);
-        ok(res, data);
-      } catch (error) {
-        fail(res, error);
-      }
-    });
+  router.get("/api/heats", listHandler);
 
   // The heat's results, lap by lap, in finishing order -- the Program page's results
   // accordion. Declared before /api/heats/:id so "results" is never taken for an id.
