@@ -7,6 +7,8 @@ const { raceFrame } = require("./raceFrameFixture");
 const { createFrameRecorder } = require("./frameRecorder");
 
 const server = bootServer();
+const raceStore = require("../services/raceStore");
+const { run } = require("../db/db");
 
 async function createEvent(name) {
   const res = await request(server).post("/api/events").send({ name });
@@ -15,10 +17,9 @@ async function createEvent(name) {
 
 test("a new event comes with one active default session", async () => {
   const eventId = await createEvent("Default Session Event");
-  const list = await request(server).get(`/api/sessions?eventId=${eventId}`);
-  assert.strictEqual(list.status, 200);
-  assert.strictEqual(list.body.data.length, 1);
-  assert.strictEqual(list.body.data[0].isActive, 1);
+  const list = raceStore.listSessions(eventId);
+  assert.strictEqual(list.length, 1);
+  assert.strictEqual(list[0].isActive, 1);
 });
 
 test("sessions CRUD round-trip", async () => {
@@ -63,19 +64,16 @@ test("sessions CRUD round-trip", async () => {
 
 test("exactly one session is active per event and activating one deactivates the rest", async () => {
   const eventId = await createEvent("Active Session Event");
-  const first = (await request(server).get(`/api/sessions?eventId=${eventId}`)).body.data[0];
+  const first = raceStore.listSessions(eventId)[0];
 
-  const second = (
-    await request(server).post("/api/sessions").send({ eventId, name: "Finals" })
-  ).body.data;
+  const second = raceStore.createSession(eventId, { name: "Finals" });
   assert.strictEqual(second.isActive, 0, "a second session does not steal active status");
 
   const activate = await request(server).post(`/api/sessions/${second.id}/activate`);
   assert.strictEqual(activate.status, 200);
   assert.strictEqual(activate.body.data.isActive, 1);
 
-  const list = (await request(server).get(`/api/sessions?eventId=${eventId}`)).body.data;
-  const active = list.filter((s) => s.isActive);
+  const active = raceStore.listSessions(eventId).filter((s) => s.isActive);
   assert.strictEqual(active.length, 1);
   assert.strictEqual(active[0].id, second.id);
 
@@ -90,7 +88,6 @@ test("exactly one session is active per event and activating one deactivates the
 });
 
 test("deleting a session takes its heats with it", async () => {
-  const raceStore = require("../services/raceStore");
   const eventId = await createEvent("Cascade Delete Event");
   const junk = (await request(server).post("/api/sessions").send({ eventId, name: "Junk" })).body.data;
   const heat = raceStore.createHeat({ eventId, sessionId: junk.id, heatNumber: 1, label: "H1" });
@@ -112,9 +109,8 @@ test("deleting a session takes its heats with it", async () => {
 // A race outside the format is scored on the defaults; one the format runs, on its group's
 // rules. startType is derived from the ranking mode, never stored.
 test("a session is scored by the format's group, else on the defaults", async () => {
-  const raceStore = require("../services/raceStore");
   const eventId = await createEvent("Standings Format Event");
-  const sessionId = (await request(server).post("/api/sessions").send({ eventId, name: "Final" })).body.data.id;
+  const sessionId = raceStore.createSession(eventId, { name: "Final" }).id;
   const format = () => {
     const f = raceStore.getStandings(eventId, sessionId);
     return [f.rankingMode, f.startType, f.scoringLaps, f.raceDistance, f.distanceOpen];
@@ -140,12 +136,9 @@ test("a session is scored by the format's group, else on the defaults", async ()
 // design when there is no nickname, so nothing errored and nothing looked broken in the
 // source -- the fallback was simply being handed an incomplete row.
 test("standings pilots carry the nickname, not just the short code", async () => {
-  const raceStore = require("../services/raceStore");
   const eventId = await createEvent("Nickname Event");
-  const sessionRes = await request(server)
-    .post("/api/sessions")
-    .send({ eventId, name: "Quals" });
-  const heat = raceStore.createHeat({ eventId, sessionId: sessionRes.body.data.id, source: "feed", heatNumber: 1, label: "H1" });
+  const sessionId = raceStore.createSession(eventId, { name: "Quals" }).id;
+  const heat = raceStore.createHeat({ eventId, sessionId, source: "feed", heatNumber: 1, label: "H1" });
 
   const pilot = raceStore.createPilot({ name: "Marco Vidal", code: "VIN", nickname: "Squall" });
   raceStore.recordLaps(
@@ -154,9 +147,7 @@ test("standings pilots carry the nickname, not just the short code", async () =>
     { laps: [30, 30, 30].map((t, i) => ({ number: i + 1, seconds: t })) }
   );
 
-  const row = raceStore
-    .getStandings(eventId, sessionRes.body.data.id)
-    .pilots.find((p) => String(p.id) === String(pilot.id));
+  const row = raceStore.getStandings(eventId, sessionId).pilots.find((p) => String(p.id) === String(pilot.id));
 
   assert.ok(row, "the pilot is on the event board");
   assert.strictEqual(row.name, "Marco Vidal");
@@ -170,9 +161,8 @@ test("standings pilots carry the nickname, not just the short code", async () =>
 // first, on the figure the heat is scored by, then everyone else by laps and time. The heat's
 // rules come from the format group whose slot it fills.
 test("a race result ranks finishers by total time, non-finishers last", async () => {
-  const raceStore = require("../services/raceStore");
   const eventId = await createEvent("Race Position Event");
-  const sessionId = (await request(server).post("/api/sessions").send({ eventId, name: "Final" })).body.data.id;
+  const sessionId = raceStore.createSession(eventId, { name: "Final" }).id;
   const heatId = raceStore.createHeat({ eventId, sessionId, heatNumber: 1, label: "H1" }).id;
   formatWithRaces(raceStore, eventId, sessionId, [heatId], { rankingMode: "race_result", raceDistance: 3 });
 
@@ -201,9 +191,8 @@ test("a race result ranks finishers by total time, non-finishers last", async ()
 // through to a name comparison, so the order below was alphabetical -- Alpha ahead of Bravo
 // despite Bravo being 10s quicker over the same two laps.
 test("a qualifying heat ranks pilots short of the window by laps then total time, not by name", async () => {
-  const raceStore = require("../services/raceStore");
   const eventId = await createEvent("Short Window Event");
-  const sessionId = (await request(server).post("/api/sessions").send({ eventId, name: "Quals" })).body.data.id;
+  const sessionId = raceStore.createSession(eventId, { name: "Quals" }).id;
   const heatId = raceStore.createHeat({ eventId, sessionId, heatNumber: 1, label: "H1" }).id;
   formatWithRaces(raceStore, eventId, sessionId, [heatId], { scoringLaps: 3 });
 
@@ -225,7 +214,6 @@ test("a qualifying heat ranks pilots short of the window by laps then total time
 });
 
 test("heats read, update and delete round-trip", async () => {
-  const raceStore = require("../services/raceStore");
   const eventId = await createEvent("Heat Test Event");
   const sessionRes = await request(server).post("/api/sessions").send({ eventId, name: "Quals" });
   const sessionId = sessionRes.body.data.id;
@@ -263,10 +251,9 @@ const raceOf = (overrides = {}) => ({ round: 6, heat: 3, className: "Pro", label
 const raceFrameOf = (race) => raceFrame(race).race;
 
 test("a false start re-arms the heat instead of creating a second one", async () => {
-  const raceStore = require("../services/raceStore");
   const eventId = await createEvent("False Start Event");
   await request(server).post(`/api/events/${eventId}/activate`);
-  const sessionId = (await request(server).get(`/api/sessions?eventId=${eventId}`)).body.data[0].id;
+  const sessionId = raceStore.listSessions(eventId)[0].id;
 
   raceStore.startHeatRun(raceFrameOf(raceOf({ startedAtMs: Date.parse("2026-08-29T15:02:06.016Z") })));
   // ...staging, then racing again with the corrected start time.
@@ -280,10 +267,9 @@ test("a false start re-arms the heat instead of creating a second one", async ()
 });
 
 test("a genuine re-run of a finished heat still gets its own row", async () => {
-  const raceStore = require("../services/raceStore");
   const eventId = await createEvent("Re-run Event");
   await request(server).post(`/api/events/${eventId}/activate`);
-  const sessionId = (await request(server).get(`/api/sessions?eventId=${eventId}`)).body.data[0].id;
+  const sessionId = raceStore.listSessions(eventId)[0].id;
 
   raceStore.startHeatRun(raceFrameOf(raceOf({ startedAtMs: Date.parse("2026-08-29T15:02:25.764Z") })));
   // A frame states no finish time, so recording the finish is what stamps `finishedAt`.
@@ -314,7 +300,7 @@ test("a genuine re-run of a finished heat still gets its own row", async () => {
 async function activeSession(name) {
   const eventId = await createEvent(name);
   await request(server).post(`/api/events/${eventId}/activate`);
-  const sessionId = (await request(server).get(`/api/sessions?eventId=${eventId}`)).body.data[0].id;
+  const sessionId = raceStore.listSessions(eventId)[0].id;
   return { eventId, sessionId };
 }
 
@@ -328,7 +314,6 @@ function liveRace(raceStore, race) {
 }
 
 test("a live race leaves exactly one heat behind -- no duplicate at the checkered flag", async () => {
-  const raceStore = require("../services/raceStore");
   const { eventId, sessionId } = await activeSession("Identity One Heat");
   liveRace(raceStore, raceOf({ round: 7, heat: 3 }));
   const heats = raceStore.listHeats(eventId, sessionId);
@@ -337,7 +322,6 @@ test("a live race leaves exactly one heat behind -- no duplicate at the checkere
 });
 
 test("a live race never takes over a heat from another round", async () => {
-  const raceStore = require("../services/raceStore");
   const { eventId, sessionId } = await activeSession("Identity Other Round");
   const handMade = raceStore.createHeat({ sessionId, roundNumber: 3, heatInRound: 3, label: "Heat 3/6" });
 
@@ -349,7 +333,6 @@ test("a live race never takes over a heat from another round", async () => {
 });
 
 test("a live race lands on a heat set up in advance for the same round and heat", async () => {
-  const raceStore = require("../services/raceStore");
   const { eventId, sessionId } = await activeSession("Identity Pre-created");
   const planned = raceStore.createHeat({ sessionId, roundNumber: 7, heatInRound: 3, label: "Heat 3/6" });
   liveRace(raceStore, raceOf({ round: 7, heat: 3 }));
@@ -359,7 +342,6 @@ test("a live race lands on a heat set up in advance for the same round and heat"
 });
 
 test("a restart part way through a race carries on with the same run", async () => {
-  const raceStore = require("../services/raceStore");
   const { eventId, sessionId } = await activeSession("Identity Restart");
   const race = raceOf({ round: 2, heat: 1 });
   const first = raceStore.startHeatRun(raceFrameOf(race));
@@ -378,17 +360,14 @@ test("a restart part way through a race carries on with the same run", async () 
 // of it still carries laps. On 13 Sep 2026 the operator activated Finals in that window,
 // and the feed copied the last qualifier into Finals as a new heat.
 async function secondSession(eventId, name) {
-  const created = await request(server)
-    .post("/api/sessions")
-    .send({ eventId, name, orderNumber: 2 });
-  await request(server).post(`/api/sessions/${created.body.data.id}/activate`);
-  return created.body.data.id;
+  const created = raceStore.createSession(eventId, { name, orderNumber: 2 });
+  await request(server).post(`/api/sessions/${created.id}/activate`);
+  return created.id;
 }
 
 const START = "2026-09-13T10:38:10.704862Z";
 
 test("switching session with a finished race on screen does not copy it into the new session", async () => {
-  const raceStore = require("../services/raceStore");
   const { eventId, sessionId } = await activeSession("Start Identity Switch");
   const race = raceOf({ round: 14, heat: 5, startedAtMs: Date.parse(START) });
   liveRace(raceStore, race);
@@ -404,7 +383,6 @@ test("switching session with a finished race on screen does not copy it into the
 });
 
 test("a race renumbered by the timing system part way through stays one heat", async () => {
-  const raceStore = require("../services/raceStore");
   const { eventId, sessionId } = await activeSession("Start Identity Renumber");
   const start = "2026-09-12T13:25:00.570111Z";
   const first = raceStore.startHeatRun(raceFrameOf(raceOf({ round: 1, heat: 3, startedAtMs: Date.parse(start) })));
@@ -416,7 +394,6 @@ test("a race renumbered by the timing system part way through stays one heat", a
 });
 
 test("a race whose green was missed is still recorded at its checkered", async () => {
-  const raceStore = require("../services/raceStore");
   const { eventId, sessionId } = await activeSession("Start Identity Outage");
   // The feed was down from staging to the finish: the first frame seen is the checkered.
   const race = raceOf({ round: 3, heat: 2, startedAtMs: Date.parse(START), state: "finished" });
@@ -429,7 +406,6 @@ test("a race whose green was missed is still recorded at its checkered", async (
 });
 
 test("creating a heat whose round and heat number already exist is refused", async () => {
-  const raceStore = require("../services/raceStore");
   const { sessionId } = await activeSession("Identity Duplicate");
   raceStore.createHeat({ sessionId, roundNumber: 5, heatInRound: 2 });
   assert.throws(
@@ -439,7 +415,6 @@ test("creating a heat whose round and heat number already exist is refused", asy
 });
 
 test("editing a heat onto a key another heat holds is refused in words", async () => {
-  const raceStore = require("../services/raceStore");
   const { sessionId } = await activeSession("Identity Edit Clash");
   raceStore.createHeat({ sessionId, roundNumber: 1, heatInRound: 1 });
   const other = raceStore.createHeat({ sessionId, roundNumber: 1, heatInRound: 2 });
@@ -449,18 +424,22 @@ test("editing a heat onto a key another heat holds is refused in words", async (
 });
 
 test("duplicate runs whose data is held by another run are tidied; distinct runs are kept", async () => {
-  const raceStore = require("../services/raceStore");
   const { eventId, sessionId } = await activeSession("Identity Tidy");
   const pilot = raceStore.createPilot({ name: "Tidy Pilot" });
   const laps = (heatId, times) =>
     raceStore.recordLaps(pilot.id, heatId, { laps: times.map((t, i) => ({ number: i + 1, seconds: t })) });
-  // Another run of the same heat, as the feed makes one.
-  const nextRun = (runNumber) => raceStore.updateHeat(raceStore.createHeat({ sessionId }).id, { roundNumber: 8, heatInRound: 4, runNumber });
+  // Another run of the same heat, as the feed makes one, keyed in the database as createHeat
+  // refuses to.
+  const nextRun = (runNumber) => {
+    const { id } = raceStore.createHeat({ sessionId });
+    run("UPDATE heats SET roundNumber = 8, heatInRound = 4, runNumber = @runNumber WHERE id = @id", { id, runNumber });
+    return { id };
+  };
 
   // The race, finished...
   const real = raceStore.createHeat({ sessionId, roundNumber: 8, heatInRound: 4 });
   laps(real.id, [30, 31, 32]);
-  raceStore.updateHeat(real.id, { finishedAt: new Date().toISOString() });
+  run("UPDATE heats SET finishedAt = @at WHERE id = @id", { id: real.id, at: new Date().toISOString() });
   // ...the copy the old checkered path left behind (a subset of its laps)...
   const shadow = nextRun(2);
   laps(shadow.id, [30, 31]);

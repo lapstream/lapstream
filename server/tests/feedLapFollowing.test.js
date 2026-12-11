@@ -129,13 +129,14 @@ test("a void the feed can't place keeps both laps, and the heat is marked", () =
 
   assert.strictEqual(savedLaps(heat.id, 187).length, 2, "no lap is guessed at");
   assert.deepStrictEqual(changesFor(heat.id), []);
-  assert.strictEqual(raceStore.getHeat(heat.id).lapCountMismatches, 1);
+  const mismatches = () => raceStore.lapCountMismatches(event.id).get(heat.id) ?? 0;
+  assert.strictEqual(mismatches(), 1);
 
   // A published result is the answer, so the mark goes.
   raceStore.saveResultVersion(heat.id, {
     source: "manual",
     entries: [{ pilotId: 187, scoredLaps: 1, laps: [{ lapTime: 22.502 }] }],
   });
-  assert.strictEqual(raceStore.getHeat(heat.id).lapCountMismatches, 0);
+  assert.strictEqual(mismatches(), 0);
 });
 

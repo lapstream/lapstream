@@ -170,11 +170,11 @@ test("the head judge upholds a flag with a penalty; the race director ticks it o
   assert.deepStrictEqual(await underReview(), []);
 
   const toEnter = async () =>
-    (await request(server).get(`/api/heats?eventId=${eventId}`)).body.data.find((h) => h.id === heat.id).penaltiesToEnter;
-  assert.strictEqual(await toEnter(), 1);
+    (await request(server).get(`/api/events/${eventId}/format`)).body.data.evaluation.checks.find((c) => c.code === "penalties-to-enter" && c.heatId === heat.id)?.text ?? null;
+  assert.match(await toEnter(), /1 penalty to enter/);
   const entered = await request(server).post(`/api/penalties/${penalty.body.data.id}/entered`).send({ entered: true });
   assert.ok(entered.body.data.enteredAt);
-  assert.strictEqual(await toEnter(), 0);
+  assert.strictEqual(await toEnter(), null);
 
   const locked = await request(server).patch(`/api/judging/flags/${flag.body.data.id}`).send({ status: "rejected" });
   assert.strictEqual(locked.status, 400);
