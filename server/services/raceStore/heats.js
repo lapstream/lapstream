@@ -1,28 +1,6 @@
 const { toSafeNumber } = require("./utils");
 
-// Pilot/lap counts for the Program tree, read through the `v_*` views (migration 32), so a
-// heat with an official result counts ITS pilots and laps and a heat without one counts the
-// live capture.
-//
-// `isLap` keeps a pilot who has only a result row (no laps) inside `pilotCount` without
-// inflating `lapCount`.
-const HEAT_STATS_JOIN = `
-        LEFT JOIN (
-          SELECT heatId, COUNT(DISTINCT pilotId) as pilotCount, SUM(isLap) as lapCount
-          FROM (
-            SELECT l.heatId, l.pilotId, 1 as isLap
-            FROM v_laps l
-            UNION ALL
-            SELECT r.heatId, r.pilotId, 0 as isLap
-            FROM v_results r
-            WHERE NOT EXISTS (SELECT 1 FROM v_laps l2 WHERE l2.heatId = r.heatId AND l2.pilotId = r.pilotId)
-          ) counted
-          GROUP BY heatId
-        ) stats ON stats.heatId = h.id`;
-
-// The columns every heat read returns. `officialSource` is where the heat's current official
-// result came from (`manual`, typed in), null while it is scored from the timing feed; the
-// Program tree badges it.
+// The columns every heat read returns.
 const HEAT_COLUMNS = `
           h.id,
           h.eventId,
@@ -41,10 +19,6 @@ const HEAT_COLUMNS = `
           h.finishedAt,
           h.notARace,
           (h.raceLog IS NOT NULL) as ranOnRaceControl,
-          COALESCE(stats.pilotCount, 0) as pilotCount,
-          COALESCE(stats.lapCount, 0) as lapCount,
-          COALESCE(mismatch.lapCountMismatches, 0) as lapCountMismatches,
-          (SELECT cv.source FROM v_current_versions cv WHERE cv.heatId = h.id AND cv.source != 'feed') as officialSource,
           s.name as sessionName,
           s.orderNumber as sessionOrder,
           e.name as eventName`;
@@ -60,15 +34,6 @@ const MISMATCHED_RESULTS = `
             AND r.scoredLaps <> (
               SELECT COUNT(*) FROM laps l WHERE l.heatId = r.heatId AND l.pilotId = r.pilotId
             )`;
-
-// MISMATCHED_RESULTS counted for each heat, for the Program tree's mark. Shared by getHeat and
-// listHeats.
-const HEAT_MISMATCH_JOIN = `
-        LEFT JOIN (
-          SELECT r.heatId, COUNT(*) as lapCountMismatches
-${MISMATCHED_RESULTS}
-          GROUP BY r.heatId
-        ) mismatch ON mismatch.heatId = h.id`;
 
 // Where an entrant's speed traps and pit stops are stored (recordSpans): each spans laps, and
 // has a number and one measurement.
@@ -96,7 +61,7 @@ module.exports = (ctx) => {
   // --- Heat identity (migration 31) ----------------------------------------------------
   //
   // A heat IS its key: session + round number + heat-within-round + run number. Every
-  // path that creates or finds a heat -- the live feed, race control, the Program page --
+  // path that creates or finds a heat -- the live feed, race control, a race typed in --
   // goes through the key, and the unique index on it makes a duplicate impossible.
   //
   // The live feed's races arrive as race frames (docs/normalized-schema.md, "Sources and the race frame"): `race` below
@@ -190,8 +155,8 @@ module.exports = (ctx) => {
     return Boolean(get("SELECT 1 FROM v_official_results WHERE heatId = @heatId LIMIT 1", { heatId }));
   }
 
-  // A race set up by hand with no result yet (`source = 'manual'`), which Program's Add race made
-  // and a database may still hold, is the race flown when the feed lands on it, so it becomes a
+  // A race set up by hand with no result yet (`source = 'manual'`), as the old Add race made and
+  // a database may still hold, is the race flown when the feed lands on it, so it becomes a
   // timed race. A typed-in race has its result, and a green or a frame for it makes the next run.
   function claimForFeed(heat) {
     if (heat.source !== "manual") return heat;
@@ -453,17 +418,14 @@ module.exports = (ctx) => {
         FROM heats h
         JOIN sessions s ON s.id = h.sessionId
         LEFT JOIN events e ON e.id = h.eventId
-${HEAT_STATS_JOIN}
-${HEAT_MISMATCH_JOIN}
         WHERE h.id = @id
       `,
       { id }
     );
   }
 
-  // listHeats returns heats for an event, optionally filtered by session, in program
-  // order: round, heat within the round, run. Each carries its name (raceNames.js) and the slot
-  // of the event's format it fills, or null.
+  // An event's heats, or one session's, in the order they were run: session, round, heat within
+  // the round, run.
   function listHeats(eventId = null, sessionId = null) {
     const resolvedEventId = ctx.store.resolveEventId(eventId);
     if (!resolvedEventId) return [];
@@ -475,25 +437,18 @@ ${HEAT_MISMATCH_JOIN}
       params.sessionId = Number(sessionId);
     }
 
-    const slots = ctx.store.slotsByHeat(resolvedEventId);
-    const open = openPenaltyCounts(resolvedEventId);
-    const toEnter = (heat) => (open.has(heat.id) && ctx.store.resolveHeatFormat(heat).judging === "advisory" ? open.get(heat.id) : 0);
-    const heats = query(
+    return query(
       `
         SELECT ${HEAT_COLUMNS}
         FROM heats h
         JOIN sessions s ON s.id = h.sessionId
         LEFT JOIN events e ON e.id = h.eventId
-${HEAT_STATS_JOIN}
-${HEAT_MISMATCH_JOIN}
         ${whereClause}
         ORDER BY s.orderNumber ASC, h.roundNumber ASC,
                  COALESCE(h.heatInRound, h.sortOrder, h.heatNumber) ASC, h.runNumber ASC, h.id ASC
       `,
       params
     );
-    const names = ctx.store.nameRaces(resolvedEventId, heats);
-    return heats.map((heat) => ({ ...heat, name: names.get(heat.id).name, slot: slots.get(heat.id) || null, penaltiesToEnter: toEnter(heat) }));
   }
 
   // How many of each of an event's races' penalties are neither entered in the timing system nor
@@ -529,7 +484,8 @@ ${MISMATCHED_RESULTS}
     return latestRun(Number(sessionId), { roundNumber: Number(roundNumber), heatInRound: Number(heatInRound) });
   }
 
-  // Create a heat by hand (Program page).
+  // Make a heat directly, as the tests and fixtures do: the app's races come from the timing,
+  // race control and Enter results by hand.
   //
   // With a round and heat number, the key must be free: asking for Round 3 Heat 2 when it
   // already exists is refused, not silently merged. Without them the heat is unkeyed (a
@@ -583,89 +539,6 @@ ${MISMATCHED_RESULTS}
       startedAt: payload.startedAt || null,
       finishedAt: payload.finishedAt || null,
     });
-
-    return getHeat(id);
-  });
-
-  // Attaches pilots to a heat that holds no data for them yet -- a blank `results` row
-  // each, same shape `recordResult` writes for a normal finish, just with nothing filled in.
-  const addPilotsToHeat = transaction((heatId, pilotIds = []) => {
-    const heat = getHeat(Number(heatId));
-    if (!heat) throw new Error("Race not found");
-
-    const ids = [...new Set((pilotIds || []).map((id) => toSafeNumber(id, null)).filter(Boolean))];
-    if (!ids.length) throw new Error("At least one pilot id is required");
-
-    ids.forEach((pilotId) => {
-      const pilot = get("SELECT id FROM pilots WHERE id = @id", { id: pilotId });
-      if (!pilot) throw new Error(`Pilot ${pilotId} not found`);
-      run(
-        `
-          INSERT INTO results (pilotId, heatId, totalTime, bestLap, scoredLaps)
-          VALUES (@pilotId, @heatId, NULL, NULL, NULL)
-          ON CONFLICT(pilotId, heatId) DO NOTHING
-        `,
-        { pilotId, heatId: heat.id }
-      );
-    });
-
-    return ctx.store.getHeatResults(heat.id);
-  });
-
-  const updateHeat = transaction((id, payload = {}) => {
-    if (!id) throw new Error("Race id is required");
-    const existing = getHeat(id);
-    if (!existing) throw new Error("Race not found");
-
-    const updates = [];
-    const params = { id };
-    if (payload.sessionId !== undefined && Number(payload.sessionId) !== Number(existing.sessionId)) {
-      const session = payload.sessionId ? ctx.store.getSession(Number(payload.sessionId)) : null;
-      if (!session) throw new Error("Session not found for this race");
-      updates.push("sessionId = @sessionId");
-      updates.push("eventId = @eventId");
-      // The internal slot is per session; a moved heat takes a free one in its new session.
-      updates.push("heatNumber = @heatNumber");
-      params.sessionId = session.id;
-      params.eventId = session.eventId;
-      params.heatNumber = nextHeatNumber(session.id);
-    }
-
-    [
-      ["roundNumber", existing.roundNumber],
-      ["heatInRound", existing.heatInRound],
-      ["runNumber", existing.runNumber],
-    ].forEach(([key, fallback]) => {
-      if (payload[key] === undefined) return;
-      updates.push(`${key} = @${key}`);
-      params[key] =
-        payload[key] === null || payload[key] === ""
-          ? key === "runNumber"
-            ? 1
-            : null
-          : toSafeNumber(payload[key], fallback);
-    });
-    if (params.heatInRound !== undefined) {
-      updates.push("sortOrder = @sortOrder");
-      params.sortOrder = params.heatInRound ?? existing.heatNumber;
-    }
-
-    ["label", "raceName", "roundName", "startedAt", "finishedAt"].forEach((key) => {
-      if (payload[key] !== undefined) {
-        updates.push(`${key} = @${key}`);
-        params[key] = payload[key];
-      }
-    });
-    // A race with no label is null, as one the timing system sent none for is, not "".
-    if (params.label === "") params.label = null;
-
-    if (!updates.length) return existing;
-
-    try {
-      run(`UPDATE heats SET ${updates.join(", ")} WHERE id = @id`, params);
-    } catch (error) {
-      throw friendlyHeatError(error);
-    }
 
     return getHeat(id);
   });
@@ -988,8 +861,6 @@ ${MISMATCHED_RESULTS}
     findHeatByKey,
     tidyDuplicateHeats,
     createHeat,
-    addPilotsToHeat,
-    updateHeat,
     deleteHeat,
     recordRaceFinish,
     recordRaceProgress,

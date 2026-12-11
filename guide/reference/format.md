@@ -1,8 +1,8 @@
 # Format page
 
 The Format page says what is meant to run at the event: which races there are, and how pilots move from
-one to the next. Program, reached from the Format page, answers a different question, which is what
-has already run.
+one to the next. The [Race control page](./race-control) answers a different question: what has run, and
+what is running.
 
 This page explains each setting on the Format page: what it does, why you might change it, and what
 happens if you change it once racing has started. If you are new to formats, read [How a format
@@ -669,8 +669,8 @@ needed, or the grand final's if it wasn't.
 
 ## Session settings {#session}
 
-A session is a block of the event, such as Qualifying or Finals. It is the same session you see on
-Program. Click its name, in either view, to open it in the side panel. The panel has the session's
+A session is a block of the event, such as Qualifying or Finals. Click its name, in either view, to open
+it in the side panel. The panel has the session's
 running controls, such as **Set active** and **Stop after this round**. It also lists what is in the
 session, as the canvas shows it, with a bracket listed once rather than stage by stage. Click any of
 them to open its own panel. While **Edit** is on, the session's settings, described below, appear
@@ -685,7 +685,7 @@ because the box stretches to follow; use the **Session** setting in its panel fo
 
 ### Name {#session-name}
 
-The session's name, shown both here and on Program.
+The session's name, shown here, in the strip of races on Race control, and in the overlays' title.
 
 **During an event:** you can rename it at any time. No results change, and it doesn't make a new version.
 
@@ -719,8 +719,8 @@ it move this session up or down one place, and the list shows what it moves past
 bracket and a Sport bracket each have a session of their own, move Sport Brackets above Pro Brackets so
 that the top bracket runs last.
 
-This is the same order Program numbers as S1, S2 and so on, so changing it here changes it there, and
-the other way round. Moving a session doesn't make a new version.
+This is the order the strip of races on Race control shows the sessions in. Moving a session doesn't make
+a new version.
 
 A session can't move above one whose results it waits for. Brackets seeded from qualifying can't run
 before Qualifying, for instance, because nobody knows who is in them until qualifying is over.
@@ -743,7 +743,7 @@ move the sessions instead, with [Sessions, in running order](#session-order).
 ### Take out of the format {#session-remove}
 
 Removes the session from the format, for example if you decide not to run it. Its nodes stay on the
-canvas and the session stays on Program, but its groups won't run until you put them in a session again.
+canvas, but its groups won't run until you put them in a session again.
 
 **During an event:** this is refused once one of its groups has raced.
 
@@ -754,8 +754,7 @@ These controls are used while racing, and work whether or not **Edit** is on.
 ### Set active {#set-active}
 
 Makes this the session that races count towards. When a race finishes in the timing system, it goes into
-the active session. One session is active at a time, so setting a new one replaces the last. Program sets
-the same thing.
+the active session. One session is active at a time, so setting a new one replaces the last.
 
 ### Stop after this round, Stop now and Carry on {#stopping}
 
@@ -827,10 +826,6 @@ last.
 
 The side panel is the same in both. A session, a node or a race shows the same panel whichever view you
 clicked it in, and it stays open when you switch between them.
-
-**Program: the races that have run**, a link under the buttons at the top of the right-hand column, lists
-the races that have run, with their results. It is a page of its own, so opening it ends a dry run and switches Edit
-off; **Back to the format** at its top returns.
 
 ### Save as template {#save-as-template}
 

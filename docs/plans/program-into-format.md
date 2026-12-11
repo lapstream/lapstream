@@ -380,7 +380,24 @@ a second order by running order.
 
 ## Step 5: sessions edited only on Format, then Program removed
 
-Lands soon after step 4, so races aren't shown in two places for long.
+Built, but for Moira 2025 and Abu Dhabi 2025, which are the maintainer's to do (TODO.md).
+Departures from the list below:
+
+- **Program's row warnings became checks.** "Check laps" and "N penalties to enter" had no other
+  place at a glance, and the ideas doc has them become marks on the chips, which this plan left
+  out. They are two checks on the race's slot, `check-laps` and `penalties-to-enter`
+  ([`../design/slot-races.md`](../design/slot-races.md), "Checks on a slot's races"), which the
+  chip's mark, the slot panel and Format's checks show.
+- **`http.sessionsHeats.test.js` stays.** Most of its tests guard ingest and scoring, using the
+  routes only to set up; those switched to the store, and only the tests of the routes went.
+- **`PenaltyChecklist.jsx` stays.** Its job is not in the side panel: it lists a race's penalties
+  under the race's results, which Race control shows for a race that ran.
+- **`GET /api/heats/:id` and `GET /api/sessions/:id` went too**, read by nothing once Program had
+  gone. `createHeat` stays, as the tests and fixtures make their races with it.
+- **The trial** found three things, fixed before Program went: the slot panel said race control's
+  race joins its slot as it finishes, where it joins once finalised; it offered Enter results by
+  hand for the race being run; and a race's results changed on the page reached its slot's blocks
+  only at the format view's next reload.
 
 - **First, tried in the app**, in place of two more mock-ups: editing a past race's results on
   Race control, under our own timing and under a feed, and a 50-lap race on the made-up LapRF.

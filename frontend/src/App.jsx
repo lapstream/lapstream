@@ -7,7 +7,6 @@ import FormatPage from "./pages/format.jsx";
 import JudgePanelPage from "./pages/judge-panel.jsx";
 import JudgingPage from "./pages/judging.jsx";
 import JudgingSetupPage from "./pages/judging-setup.jsx";
-import ProgramPage from "./pages/program.jsx";
 import RaceControlPage from "./pages/race-control.jsx";
 import RosterPage from "./pages/roster.jsx";
 import TimingPage from "./pages/timing.jsx";
@@ -28,7 +27,6 @@ export default function App() {
         <Route path="/" element={<DashboardPage />} />
         <Route path="/broadcast/:view?" element={<BroadcastPage />} />
         <Route path="/events/:id?/:view?" element={<EventsPage />} />
-        <Route path="/format/program" element={<ProgramPage />} />
         <Route path="/format/:layout?" element={<FormatPage />} />
         <Route path="/judge-panel" element={<JudgePanelPage />} />
         <Route path="/judging" element={<JudgingPage />} />

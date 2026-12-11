@@ -7,8 +7,8 @@ const server = bootServer();
 const raceStore = require("../services/raceStore");
 const { formatWithRaces } = require("./formatFixture");
 
-// `GET /api/heats/:id/results` is the read path behind the Program page's results
-// accordion, and the only place individual laps are exposed over HTTP.
+// `GET /api/heats/:id/results` is the read path behind a race's results on Race control and
+// Judging's decision panel, and the only place individual laps are exposed over HTTP.
 //
 // The case it exists for: the race director credits a pilot a lap the timing system
 // missed. The feed reports that only as a bumped `Drivers[].Laps`, with no lap object and
@@ -113,9 +113,7 @@ test("a missing heat is a 404, not an empty result set", async () => {
   assert.strictEqual(res.body.error.code, "NOT_FOUND");
 });
 
-test("'results' is not mistaken for a heat id", async () => {
-  // /api/heats/:id/results is declared before /api/heats/:id; a non-numeric id on the
-  // results route must be rejected rather than falling through to the list handler.
+test("a race id that isn't a number is refused", async () => {
   const res = await request(server).get("/api/heats/notanid/results");
   assert.strictEqual(res.status, 400);
 });

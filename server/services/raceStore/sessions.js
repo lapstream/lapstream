@@ -215,31 +215,6 @@ module.exports = (ctx) => {
     sessionIds.forEach((id, i) => run("UPDATE sessions SET orderNumber = @orderNumber WHERE id = @id", { id, orderNumber: sorted[i] }));
   });
 
-  // Deleting a session takes its heats (and their laps / results / traps / stops) with
-  // it -- the same cascade `deleteEvent` and `deleteHeat` already do. The active session
-  // is protected: activate another first. Callers that care about data loss should warn
-  // the user; `getSession(id).heatCount`-style info is on `listSessions`.
-  const deleteSession = transaction((id) => {
-    if (!id) throw new Error("Session id is required");
-    const existing = getSession(id);
-    if (!existing) throw new Error("Session not found");
-
-    if (existing.isActive) {
-      throw new Error("Cannot delete the active session. Activate another session first.");
-    }
-    // The event's format would be left naming a session that no longer exists.
-    const format = ctx.store.getFormat(existing.eventId);
-    if (format && (format.graph.frames || []).some((frame) => Number(frame.sessionId) === existing.id)) {
-      throw new Error("This session runs part of the event's format. Take it out of the format first.");
-    }
-
-    // Through deleteHeat, the one list of what belongs to a heat.
-    query("SELECT id FROM heats WHERE sessionId = @sessionId", { sessionId: id }).forEach((h) => ctx.store.deleteHeat(h.id));
-
-    run("DELETE FROM sessions WHERE id = @id", { id });
-    return true;
-  });
-
   return {
     getSession,
     getSessionByOrder,
@@ -252,6 +227,5 @@ module.exports = (ctx) => {
     createSession,
     updateSession,
     reorderSessions,
-    deleteSession,
   };
 };

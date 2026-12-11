@@ -122,11 +122,11 @@ The routes' levels are the table in `server/routes/access.js`.
   [judging design](judging-system.md).
 
 **Admin:** everything else. That includes:
-- every other read: pilots, events, sessions, heats, formats, settings, scraping. It also
+- every other read: pilots, events, formats, settings, scraping. It also
   includes `GET /api/feed`, which returns the whole state, judging queue and all.
 - every other write, including the event's penalty list (`/api/penalty-types`) and
-  `POST /api/penalties/:id/entered`, where the race director ticks off advisory penalties on
-  Program.
+  `POST /api/penalties/:id/entered`, where the race director ticks off advisory penalties
+  under a race's results on Race control.
 - the Passwords dialog's `GET /api/auth/passwords` and `PUT /api/auth/passwords/:level`.
 
 ## The live feed

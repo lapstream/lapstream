@@ -131,7 +131,7 @@ Later, as they are needed: combined points across events, and team relays (below
   `slot_races` (race <-> group, round, line-up) and `lineup_locks`, which also records a late change the
   operator chose to keep. Heats, results, laps, corrections, pilots and teams are unchanged.
   `sessions` stays as the name, race type and live flag behind each session frame, and holds its
-  stop and the race pinned to run next. Its `orderNumber` (Program's S1, S2...) is the one order the
+  stop and the race pinned to run next. Its `orderNumber` is the one order the
   sessions run in: `getFormat` hands the engine the frames sorted by it, so the order frames
   were added to the graph means nothing. The session panel moves a session through
   `updateSession` `set.place`, which renumbers the format's sessions and is not a version.
@@ -150,8 +150,9 @@ Later, as they are needed: combined points across events, and team relays (below
   doesn't run gets the defaults, with a warning banner on every admin page and among the
   Format page's checks. So does a race the timing system starts differently from how its
   rules score it (`session.scoringProblems`); the rules stay as the format says.
-- **Admin.** A Format page replaces Running Order in the nav. Program stays as the record of
-  what ran and gains slot labels such as "A2". The canvas uses React Flow (`@xyflow/react`, MIT).
+- **Admin.** A Format page replaces Running Order in the nav. Race control is the record of what
+  ran, its strip naming each race by its slot, such as "A2". The canvas uses React Flow
+  (`@xyflow/react`, MIT).
   The page never calculates: edits go to the server, and the results come back on the feed.
 - **Overlays.** A leaderboard picks a board by name in its URL (`?board=`); with no board it
   shows what's racing now: the ranking the race in progress counts towards, qualifying while

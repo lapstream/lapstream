@@ -116,8 +116,9 @@ function resultEntry(row, laps, adjustment, format) {
 module.exports = (ctx) => {
   const { query } = ctx.db;
 
-  // One heat, lap by lap, in finishing order -- what the Program page's results accordion
-  // renders and the only read path that exposes individual laps over HTTP.
+  // One heat, lap by lap, in finishing order -- the results Race control shows for a race that
+  // ran, and Judging's decision panel, and the only read path that exposes individual laps
+  // over HTTP.
   //
   // The point of it is `discrepancy`. `lapsCredited` is the official scored count the feed
   // published (`results.scoredLaps`); `lapsTimed` is how many laps we actually hold a time
@@ -257,10 +258,10 @@ module.exports = (ctx) => {
   // stamp and excludes itself with no special case -- and there is never a window where
   // a heat reads as finished but has no results behind it.
   //
-  // Ordered on that stamp rather than on program order (session, round, heat number).
+  // Ordered on that stamp rather than on running order (session, round, heat number).
   // A race frame states no finish time at all, so the stamp is ingest
   // wall-clock and therefore genuinely chronological.
-  // Program order would show the wrong race the moment a round is run out of sequence or
+  // Running order would show the wrong race the moment a round is run out of sequence or
   // a re-fly is slotted in, and it deliberately crosses session boundaries: the last race
   // flown is the last race flown, even if the next session has already been activated.
   //
@@ -332,8 +333,8 @@ module.exports = (ctx) => {
   // the overlay maps a status onto a colour token and does not work out which lap was
   // anybody's best. That is the rule in AGENTS.md: a classification is a calculation.
   //
-  // Built on `getHeatResults`, so a heat counts exactly as it does on the Program page's
-  // results accordion, and a new version of its result changes the board with it.
+  // Built on `getHeatResults`, so a heat counts exactly as it does in its results on Race
+  // control, and a new version of its result changes the board with it.
   //
   // Returns null when no heat has finished yet -- the normal state before the first race
   // of an event, which the overlay renders as nothing at all rather than an empty frame.
@@ -486,7 +487,7 @@ module.exports = (ctx) => {
         avgLapMs: entry.avgLapMs,
         avgLapDisplay: formatRaceTime(entry.avgLapMs) || "-",
         ...trapsAndStopsRow(trapsAndStops[String(entry.pilotId)]),
-        // Flagged for a human on the Program page; carried here so a board can choose to
+        // Flagged for a human in the race's results; carried here so a board can choose to
         // mark a result that is still under question rather than showing it as settled.
         discrepancy: entry.discrepancy,
         // A judged race's penalties: the pilot's adjustments and timing figures, null for none.

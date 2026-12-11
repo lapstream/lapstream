@@ -78,7 +78,7 @@ Timing lap count 37, adjustments −1 (lap 12) and −1 (lap 23): judged laps 35
 - A `lap` penalty stores the lap's time as well as its number, so it still finds its lap if
   the feed renumbers: the lap with that time, the nearest to its number if two share it. If
   the feed has changed that lap's time since, the penalty strikes nothing and says so
-  (`lap-not-found`); the Program page flags it for the head judge to give again.
+  (`lap-not-found`); the race's results flag it for the head judge to give again.
 - In a judged race the live positions always come from the rule the result is declared by
   (`server/services/raceRanking.js`), with the feed's position breaking ties, penalties or
   not, so a penalty never switches the rule mid-race. Gaps compare a penalised pilot at the

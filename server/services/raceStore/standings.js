@@ -607,8 +607,8 @@ module.exports = (ctx) => {
         laps: totalLaps,
         // Laps we hold a time for, alongside the laps that count. They differ only when
         // the race director credited a lap the timing system never recorded, which makes
-        // the pair the cheapest correction signal there is -- the program view badges a
-        // heat on exactly this.
+        // the pair the cheapest correction signal there is -- a race's results flag a pilot on
+        // exactly this (`discrepancy`).
         lapsTimed,
         bestLapMs: bestLap ? bestLap.lapTimeMs : null,
         bestLapNumber: bestLap?.lapNumber ?? null,

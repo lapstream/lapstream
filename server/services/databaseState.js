@@ -113,7 +113,7 @@ function createDatabaseState({ raceStore, judgingQueueState }) {
   // survives the figures' per-frame `session` patch, which never mentions it.
   //
   // Publish it from every path that can change which session is active, or rename one:
-  // event activation, and the session create/update/activate/delete routes. Miss one and
+  // event activation, session activation and the format's edits. Miss one and
   // the overlays keep showing the previous name until the server restarts.
   function sessionState() {
     const eventId = raceStore.resolveEventId();

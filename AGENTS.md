@@ -158,9 +158,11 @@ Details: [`docs/dev-notes.md`](docs/dev-notes.md), "Working with the database an
   Teams and Aliases), Format, Timing, Race control, Broadcast, Judging. A card goes on the page of
   its theme, not the Dashboard. Every admin page has the race bar
   (`frontend/components/RaceBar.jsx`) under its header.
-- **The format and Program answer different questions:** the format
+- **Format and Race control answer different questions:** Format
   ([`docs/design/format-graph.md`](docs/design/format-graph.md)) says what is meant to run;
-  Program lists the heats that have run. A race meets the format by filling a slot.
+  Race control shows what ran and what is running. A race counts by filling a slot, and one in
+  no slot is a leftover on Race control. Each race is shown in one place, so two pages never
+  show it differently.
 - **Overlay options are not saved:** the copied URL is the setting, and the OBS scene owns it.
   The video wall's slot map is the one exception (`/api/overlay-order`). Overlay configurators
   are in `frontend/components/overlays/configurators/`.

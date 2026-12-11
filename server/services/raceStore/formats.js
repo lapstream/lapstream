@@ -20,7 +20,7 @@ module.exports = (ctx) => {
   const parseVersion = (row) => (row ? { eventId: row.eventId, version: row.version, graph: JSON.parse(row.graph), note: row.note, createdAt: row.createdAt } : null);
 
   // `graph` with its session frames in the order their sessions run, which is the sessions' own
-  // orderNumber (Program's S1, S2...), not the order the frames were added. The engine runs
+  // orderNumber, not the order the frames were added. The engine runs
   // frames in array order, so this is the one place that order is decided. A frame without a
   // session goes last.
   function inSessionOrder(eventId, graph) {
@@ -172,15 +172,6 @@ module.exports = (ctx) => {
     if (!result) return [];
     const sessionOf = new Map((result.graph.frames || []).map((f) => [f.id, f.sessionId == null ? null : Number(f.sessionId)]));
     return result.order.slots.map((sl) => ({ ...sl, sessionId: sessionOf.get(sl.frame) ?? null }));
-  }
-
-  // Which slot each race of an event fills, by heat id, with the slot's name ("R2 H3", "A2").
-  function slotsByHeat(eventId) {
-    const byHeat = new Map();
-    orderedSlots(eventId).forEach((sl) => {
-      if (sl.heatId != null) byHeat.set(sl.heatId, { key: sl.id, name: sl.name });
-    });
-    return byHeat;
   }
 
   // What each of an event's `races` (heat rows with `id`, `label` and `startedAt`) is called, by
@@ -1148,7 +1139,6 @@ module.exports = (ctx) => {
     slotNames,
     requireFormatSlot,
     slotSessions,
-    slotsByHeat,
     nameRaces,
     nameOfRace,
     takeOutOfSlot,

@@ -1,4 +1,3 @@
-import { Link } from "react-router-dom";
 import { FlaskConical, LayoutTemplate, Pencil } from "lucide-react";
 import { Button } from "../ui/button";
 import { Eyebrow } from "../ui/eyebrow";
@@ -10,10 +9,9 @@ const savedAt = (iso) => {
 };
 
 // The format itself, heading the Format page's side column as the event heads the Events page's:
-// the event, the version on screen (which opens the history), the Template, Dry run, Edit and
-// checks buttons, and the way to Program until it folds into Format
-// (docs/ideas/program-into-format.md). `selected` is the side panel's selection, for showing
-// which of its buttons is open.
+// the event, the version on screen (which opens the history), and the Template, Dry run, Edit and
+// checks buttons. `selected` is the side panel's selection, for showing which of its buttons is
+// open.
 export default function FormatHeader({ event, view, checks, selected, onToggle, dry, onDry, editing, onEditing, onChecks }) {
   const problems = checks.filter((c) => c.level === "bad" || c.level === "warn");
   const worst = CHECK_LOOK[problems.some((c) => c.level === "bad") ? "bad" : problems.length ? "warn" : "ok"];
@@ -71,9 +69,6 @@ export default function FormatHeader({ event, view, checks, selected, onToggle, 
           {problems.length ? `${problems.length} to look at` : "Checks pass"}
         </Button>
       </div>
-      <Link to="/format/program" className="block text-sm text-link hover:underline">
-        Program: the races that have run ›
-      </Link>
     </header>
   );
 }

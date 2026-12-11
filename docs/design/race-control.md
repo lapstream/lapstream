@@ -366,9 +366,9 @@ header. It is in the nav for admins under any timing source: under a feed, the o
 runs the race, and the page lists the races and places them.
 
 - **What it shows,** the race race control is running, live, or one it ran
-  (`/race-control?heat=<id>`), opened from the strip, from Program ("Open on Race control" on
-  each race race control ran, `ranOnRaceControl` on the heats list) or from the link to the race
-  just finalised, as Finalise moves the page on to the next.
+  (`/race-control?heat=<id>`), opened from the strip, from a check about it or from the link to
+  the race just finalised, as Finalise moves the page on to the next. A race race control ran
+  (`ranOnRaceControl`) opens as its timeline; one from another timing system, as its results.
 - **Each lane** has the pilot's channel, place and name, where they are in the race, and their
   threshold; then their receiver's signal, the threshold as a dotted line, each pass that counts
   as a flag (HS, L1...; a hand-timed one purple and starred) with the lap times between, each

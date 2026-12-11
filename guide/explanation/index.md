@@ -7,7 +7,7 @@ The reasoning behind how the app works.
 
 ## Not written yet
 
-- Why Program and the format are separate questions
+- Why the format and Race control are separate questions
 - How the ranking modes differ, and when each suits
 - Bracket seeding, and how pilots knocked out together are placed
 - Why the timing feed has the final say on laps while a race is on it

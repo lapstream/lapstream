@@ -148,7 +148,7 @@ const { flagWindow, judgingQueueState, syncJudgingQueue, syncRelayDisplay } = cr
 const { databaseState, standingsState, eventState } = createDatabaseState({ raceStore, judgingQueueState });
 
 // Republishes everything the feed takes from the database, as one change: no listener sees
-// a new event with the last one's program or boards. For the active event switched, created
+// a new event with the last one's sessions or boards. For the active event switched, created
 // or edited, a format edit, and boot.
 //
 // Pushed straight out: a format edit is made in the staging gap, when nothing is ticking, and

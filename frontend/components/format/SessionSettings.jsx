@@ -90,7 +90,7 @@ export default function SessionSettings({ frame, session, view, onEdit, onRemove
         >
           Take {session.name} out of the format
         </Button>
-        <p className="mt-1 text-[13px] text-faint-foreground">Its nodes stay on the canvas, and the session stays on Program.</p>
+        <p className="mt-1 text-[13px] text-faint-foreground">Its nodes stay on the canvas.</p>
       </div>
     </>
   );

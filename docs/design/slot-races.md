@@ -76,7 +76,7 @@ is made when the timing first sends it, a typed-in race's when it is saved.
   Typing in is refused for a slot whose pilots aren't known, or that won't run.
 - **The feed never writes to a typed-in race.** A timing record with the same session and numbers
   makes the next run, as it does after a finished race. A race set up by hand with no result yet,
-  which Program's Add race made and a database may still hold, is different: the feed lands on
+  as the old Add race made and a database may still hold, is different: the feed lands on
   it, and it becomes a timed race, so what flew counts as flown.
 - **A typed-in race has no timing feed** to go back to, so "use the timing feed" is refused for
   one, and its history has no feed entry.
@@ -96,7 +96,7 @@ is made when the timing first sends it, a typed-in race's when it is saved.
 - **Slots must stay stable when the graph is edited.** A slot is named from its group, round and
   line-up, and its races hang on that name.
 
-This is the reason behind AGENTS.md's "The format and Program answer different questions": the
+This is the reason behind AGENTS.md's "Format and Race control answer different questions": the
 races are the record and are never changed, while the slots are a view of them that can change,
 plus the choice of which counts.
 
@@ -302,7 +302,7 @@ race views, so the rule for what a race shows is written once.
 | The race recap | the last timed race to finish, as it shows |
 | Commentary's result checks | per race |
 | Judged scoring | the race's penalties on what it shows |
-| Program's results panel | the race, whose result can be changed whether it counts or not |
+| A race's results on Race control | the race, whose result can be changed whether it counts or not |
 | The running order | which slots hold a race, and the highest `seq` |
 | The live race | the race itself |
 

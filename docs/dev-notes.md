@@ -72,8 +72,8 @@ Everything but the overlays' reads needs a sign-in ([`design/logins.md`](design/
 ## Heat identity is round + heat number
 
 Since migration 31 a heat is keyed by session + `roundNumber` + `heatInRound` + `runNumber`,
-with a unique index. The live feed (`RoundOrderNumber` / `OrderNumber`), race control and the
-Program page all find heats by that key. Before it, matching on label text ("Heat 2/5" repeats
+with a unique index. The live feed (`RoundOrderNumber` / `OrderNumber`), race control and a race
+typed in all find heats by that key. Before it, matching on label text ("Heat 2/5" repeats
 every round) let a live race take over heats created by hand at an event, and every
 checkered flag left an empty duplicate.
 

@@ -560,9 +560,8 @@
   read on every frame would be paying a per-second cost for nothing. `session` is
   merged key-by-key by the store, so the field survives the figures' per-frame `session`
   patch (which never mentions it). Every path that can change or rename the active session
-  has to republish it: event activation (`syncDatabaseState()`), and the session
-  create/update/activate/delete routes (`syncProgramState()`). Miss one and the overlays
-  show the previous name until the server restarts.
+  has to republish it (`syncDatabaseState()`): event activation, session activation and the
+  format's edits. Miss one and the overlays show the previous name until the server restarts.
 - `derived.pilotDelta[pilotId].pbDeltaMs` / `pbMs` / `pbStatus` (and the single-lap
   `lapPbDeltaMs` / `lapPbMs` / `lapPbStatus`): the "TO PB" delta — this race's best against
   **that pilot's own best across the whole event**. Every other delta measures against the
@@ -635,7 +634,7 @@
     is owned by the database rather than by the frame: the checkered flag (the frame
     ingest, beside `derived.lastRace`), any write to
     `/api/events/{eventId}/format`, and any change to which session is active
-    (`syncProgramState`). Operator writes push immediately rather than waiting for the next
+    (`syncDatabaseState`). Operator writes push immediately rather than waiting for the next
     frame — during a staging gap nothing is ticking, so "the next frame will carry it" means
     "after it stopped mattering".
 - `derived.lastRace`: the last **finished** heat of the active event, flown (neither typed in

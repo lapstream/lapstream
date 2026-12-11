@@ -49,14 +49,12 @@ Follow-ups to the pre-alpha release on GitHub.
 - **A V2 LapRF,** brought up with [`docs/timing-hardware-testing.md`](docs/timing-hardware-testing.md).
 - **A website,** perhaps on GitHub Pages.
 - **A real-world trial at a race.**
-- **Program folding into Format:** sessions edited only on Format, race type in Format's session
-  settings, Moira 2025 and Abu Dhabi 2025 given formats or deleted, then Program gone; then
-  Format's views as Canvas first and Preview, which only shows, with the running controls on Race
-  control (steps 5 and 6 of
-  [`docs/ideas/program-into-format.md`](docs/ideas/program-into-format.md)). Until then
-  Program is a link from the format's side column and its template picker; the link goes with it.
-  Tried in the app before Program goes: editing a past race's results on Race control, and a 50-lap
-  endurance race.
+- **Program folding into Format:** Format's views as Canvas first and Preview, which only shows,
+  with the running controls on Race control (step 6 of
+  [`docs/plans/program-into-format.md`](docs/plans/program-into-format.md)).
+- **Moira 2025 and Abu Dhabi 2025,** the two events in the maintainer's database from before
+  formats: given formats or deleted. Program, the only page that showed an event's races without
+  a format, is gone.
 
 ---
 
@@ -287,9 +285,8 @@ Design: [`docs/track-map-calculations.md`](docs/track-map-calculations.md) (auth
 ## Admin pages
 - **P3** — **Review the other tab rows** against the Events page's. There the tabs head the
   surface whose content they switch (`ViewSwitch`'s `attached` look), as Material's secondary
-  tabs do. Broadcast, the Roster and Format match, Format split as Events is, with Program a
-  link rather than a tab. Judging keeps its row as a card of its own under the race bar,
-  leaving a gap between the tabs and what they control
+  tabs do. Broadcast, the Roster and Format match, Format split as Events is. Judging keeps its
+  row as a card of its own under the race bar, leaving a gap between the tabs and what they control
   ([`docs/plans/dashboard-and-navigation.md`](docs/plans/dashboard-and-navigation.md), "An
   event's settings in one place"). Proposed for when Judging is picked up again, not decided:
   the queue and its review as one surface; Setup's two cards as headed sections that say whose

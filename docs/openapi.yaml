@@ -1363,91 +1363,6 @@ paths:
         "400": { description: "A missing or malformed data URL, an unsupported image type, or a bad aspect" }
         "404": { description: No event with that id (NOT_FOUND) }
 
-  /api/sessions:
-    get:
-      summary: List sessions
-      parameters:
-        - name: eventId
-          in: query
-          schema:
-            type: integer
-      responses:
-        "200":
-          description: Sessions list
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/SessionListResponse"
-    post:
-      summary: Create session
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/SessionCreate"
-      responses:
-        "200":
-          description: Session created
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/SessionResponse"
-
-  /api/sessions/{id}:
-    get:
-      summary: Get session by id
-      parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: integer
-      responses:
-        "200":
-          description: Session
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/SessionResponse"
-        "404": { description: No session with that id (NOT_FOUND) }
-    put:
-      summary: Update session
-      parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: integer
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/SessionUpdate"
-      responses:
-        "200":
-          description: Updated session
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/SessionResponse"
-    delete:
-      summary: Delete session
-      parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: integer
-      responses:
-        "200":
-          description: Deleted
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/SuccessResponse"
-
   /api/sessions/{id}/activate:
     post:
       summary: Make a session the active one for its event (deactivates the event's others)
@@ -2361,80 +2276,6 @@ paths:
         "400": { description: "The pilot isn't in the race, flew a lap, or is already marked that way (BAD_REQUEST)" }
         "404": { description: No such race (NOT_FOUND) }
 
-  /api/heats:
-    get:
-      summary: List heats
-      parameters:
-        - name: eventId
-          in: query
-          schema:
-            type: integer
-        - name: sessionId
-          in: query
-          schema:
-            type: integer
-      responses:
-        "200":
-          description: Heats list
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/HeatListResponse"
-
-  /api/heats/{id}:
-    get:
-      summary: Get heat by id
-      parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: integer
-      responses:
-        "200":
-          description: Heat
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/HeatResponse"
-        "404": { description: No heat with that id (NOT_FOUND) }
-    put:
-      summary: Update heat
-      parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: integer
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/HeatUpdate"
-      responses:
-        "200":
-          description: Updated heat
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/HeatResponse"
-    delete:
-      summary: Delete heat
-      parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: integer
-      responses:
-        "200":
-          description: Deleted
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/SuccessResponse"
-
   /api/events/{id}/penalty-types:
     get:
       summary: An event's penalty list
@@ -2565,8 +2406,9 @@ paths:
     get:
       summary: A heat's results, lap by lap, in finishing order
       description: >
-        What the Program page's results panel shows. `data` is `{ heat, format, results,
-        official, history, penalties }`: the heat, with `name` (as on the heats list), the format it is scored by
+        A race's results, as Race control shows a race that ran and Judging's decision panel
+        reads them. `data` is `{ heat, format, results, official, history, penalties }`: the
+        heat, with `name` (what the race is called, raceNames.js), the format it is scored by
         (its slot's group, else the defaults), each pilot's row (`pilotId`, names, `laps` as
         `lapList`, `lapsTimed`, `lapsCredited`, `discrepancy`, `totalTimeMs`, `bestLapMs`,
         `bestConsecMs`, `fastestAvgMs` (the average of the N fastest laps) with `fastestLapsMs`
@@ -2606,33 +2448,6 @@ paths:
               schema: { $ref: "#/components/schemas/DataResponse" }
         "400": { description: The id is not a number (BAD_REQUEST) }
         "404": { description: No heat with that id (NOT_FOUND) }
-
-  /api/heats/{id}/pilots:
-    post:
-      summary: Add pilots to a heat that has no data for them
-      description: >
-        Blank result rows, not laps: for a heat the live feed never caught. `data` is the
-        heat's results, as
-        `GET /api/heats/{id}/results` returns them.
-      parameters:
-        - name: id
-          in: path
-          required: true
-          schema: { type: integer }
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                pilotIds: { type: array, items: { type: integer } }
-      responses:
-        "200":
-          description: The heat's results with the pilots added
-          content:
-            application/json:
-              schema: { $ref: "#/components/schemas/DataResponse" }
 
   /api/teams:
     get:
@@ -4241,8 +4056,9 @@ components:
     Session:
       type: object
       description: >-
-        A session names part of the programme and holds the live flag. How its races are
-        scored comes from the event's format (see FormatView), not from the session.
+        A session runs part of the event's format, made and named on the Format page, and holds
+        the live flag. How its races are scored comes from the format (see FormatView), not from
+        the session.
       properties:
         id: { type: integer }
         eventId: { type: integer }
@@ -4256,27 +4072,6 @@ components:
         isActive: { type: integer, description: "1 for the event's active session (exactly one per event)" }
         heatCount: { type: integer }
 
-    SessionCreate:
-      type: object
-      properties:
-        eventId: { type: integer }
-        name: { type: string }
-        orderNumber: { type: integer }
-        raceType:
-          type: string
-          enum: [individual, team]
-        isActive: { type: boolean }
-
-    SessionUpdate:
-      type: object
-      properties:
-        name: { type: string }
-        orderNumber: { type: integer }
-        raceType:
-          type: string
-          enum: [individual, team]
-        isActive: { type: boolean, description: "true activates this session and deactivates the event's others" }
-
     SessionResponse:
       type: object
       properties:
@@ -4285,24 +4080,6 @@ components:
           allOf:
             - $ref: "#/components/schemas/ErrorInfo"
           nullable: true
-
-    SessionListResponse:
-      type: object
-      properties:
-        data:
-          type: array
-          items: { $ref: "#/components/schemas/Session" }
-        error:
-          allOf:
-            - $ref: "#/components/schemas/ErrorInfo"
-          nullable: true
-
-
-
-
-
-
-
 
     Placements:
       type: object
@@ -4318,59 +4095,6 @@ components:
               slotKey: { type: string, nullable: true }
               seq: { type: integer, nullable: true }
               countsByHand: { type: boolean }
-    Heat:
-      type: object
-      properties:
-        id: { type: integer }
-        eventId: { type: integer }
-        sessionId: { type: integer }
-        heatNumber: { type: integer }
-        label: { type: string, nullable: true, description: "The label the timing system sent, null when it sent none. Pages show `name`." }
-        name:
-          type: string
-          description: >-
-            On the heats list only. What the race is called on its own: its label, else its
-            slot's name ("R2 H3"), else its start ("15:42 race"), else "Race" and its id
-            (docs/design/slot-races.md, "What a race is called").
-        raceName: { type: string }
-        roundName: { type: string, nullable: true, description: "Label only, carried from the feed" }
-        roundNumber: { type: integer, nullable: true }
-        roundOrder: { type: integer, nullable: true, description: "Alias of roundNumber" }
-        startedAt: { type: string }
-        finishedAt: { type: string }
-        sessionName: { type: string }
-        sessionOrder: { type: integer }
-        eventName: { type: string }
-        lapCountMismatches:
-          type: integer
-          description: >
-            On a heat scored from the timing feed, the pilots whose scored lap count disagrees
-            with the laps the feed listed: a lap was voided or credited without saying which.
-            Always 0 on a heat with an official result. The Program tree marks the heat.
-        notARace:
-          type: integer
-          description: 1 when the race is marked Not a race (POST /api/heats/{id}/not-a-race).
-        ranOnRaceControl:
-          type: integer
-          description: >
-            1 when race control ran the race (it has a race log), so Program can open it on the
-            Race control page.
-        penaltiesToEnter:
-          type: integer
-          description: >
-            On the heats list only. Penalties in a race judged in advisory mode that the race
-            director has not yet ticked off as entered in the timing system (withdrawn ones aside).
-            Always 0 for a race judged here.
-        slot:
-          type: object
-          nullable: true
-          description: >-
-            On the heats list only. The slot of the event's format this race counts in, or null,
-            also for a race in a slot that counts another of its races.
-          properties:
-            key: { type: string, description: "groupId:round:lineupIndex" }
-            name: { type: string, description: 'e.g. "R2 H3" or "A2".' }
-
     TypedResults:
       type: object
       description: A race's result as typed in, rows in finishing order.
@@ -4388,38 +4112,6 @@ components:
                 description: Lap times in seconds, each positive or null.
                 items: { type: number, nullable: true }
               didNotStart: { type: boolean, description: Did not start; such a row has no laps. }
-
-    HeatUpdate:
-      type: object
-      properties:
-        sessionId: { type: integer }
-        heatNumber: { type: integer }
-        label: { type: string, description: "The timing system's label; empty clears it." }
-        raceName: { type: string }
-        roundName: { type: string }
-        roundNumber: { type: integer }
-        startedAt: { type: string }
-        finishedAt: { type: string }
-
-    HeatResponse:
-      type: object
-      properties:
-        data: { $ref: "#/components/schemas/Heat" }
-        error:
-          allOf:
-            - $ref: "#/components/schemas/ErrorInfo"
-          nullable: true
-
-    HeatListResponse:
-      type: object
-      properties:
-        data:
-          type: array
-          items: { $ref: "#/components/schemas/Heat" }
-        error:
-          allOf:
-            - $ref: "#/components/schemas/ErrorInfo"
-          nullable: true
 
     Team:
       type: object

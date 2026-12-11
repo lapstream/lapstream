@@ -1,6 +1,7 @@
 // A race's penalties under its results (docs/design/judging-penalties.md). In a race judged in
 // advisory mode it is the race director's list: each penalty to enter in the timing system, ticked
-// off once entered; the Program row counts those not yet ticked. Withdrawn penalties stay, greyed.
+// off once entered; the format's penalties-to-enter check counts those not yet ticked. Withdrawn
+// penalties stay, greyed.
 // Nothing for a race without penalties.
 import { useState } from "react";
 import { api } from "@/lib/api";

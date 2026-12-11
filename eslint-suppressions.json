@@ -206,27 +206,6 @@
       "count": 1
     }
   },
-  "frontend/components/program/HeatForm.jsx": {
-    "complexity": {
-      "count": 1
-    },
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
-  "frontend/components/program/HeatRow.jsx": {
-    "complexity": {
-      "count": 1
-    },
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
-  "frontend/components/program/SessionBlock.jsx": {
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
   "frontend/components/raceControl/RaceTable.jsx": {
     "complexity": {
       "count": 1
@@ -286,14 +265,6 @@
   "frontend/src/pages/judging.jsx": {
     "complexity": {
       "count": 1
-    },
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
-  "frontend/src/pages/program.jsx": {
-    "complexity": {
-      "count": 2
     },
     "max-lines-per-function": {
       "count": 1
@@ -545,7 +516,7 @@
   },
   "server/services/raceStore/heats.js": {
     "complexity": {
-      "count": 2
+      "count": 1
     },
     "max-lines": {
       "count": 1

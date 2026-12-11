@@ -16,8 +16,8 @@ So a group with 6 line-ups and 3 repeats has 3 rounds and 18 races.
 ## Active {#active}
 
 The session that races currently count towards. When a race finishes in the timing system, it goes into
-the active session. Only one session is active at a time, and you can set it on the Format page or on
-Program. See [Set active](./format#set-active).
+the active session. Only one session is active at a time, and you set it on the Format page. See [Set
+active](./format#set-active).
 
 ## Average of fastest laps {#average-of-fastest-laps}
 
@@ -354,8 +354,8 @@ seeding](#bracket-seeding) and [Random draw](#random-draw).
 
 ## Session {#session}
 
-A block of the event that runs the groups put in it, the same session you see on Program. Races count
-towards the [Active](#active) one as they run.
+A block of the event that runs the groups put in it. Races count towards the [Active](#active) one as
+they run.
 
 ## Short name {#short-name}
 

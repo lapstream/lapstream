@@ -1,5 +1,4 @@
 import { useMemo, useState } from "react";
-import { Link } from "react-router-dom";
 import { Button } from "../ui/button";
 import { Eyebrow } from "../ui/eyebrow";
 import PilotPicker from "./PilotPicker";
@@ -69,11 +68,6 @@ export default function TemplateForm({ event, pilots, presets, templates, onBuil
           races count towards nothing. Start from one of these, then change line-ups, seats and finals on the canvas to fit the
           field.
         </p>
-        {/* Races can have run before there is a format; until Program folds into Format they are
-            listed there (docs/ideas/program-into-format.md). */}
-        <Link to="/format/program" className="mt-2 inline-block text-sm text-link hover:underline">
-          Program: the races that have run ›
-        </Link>
       </div>
 
       <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">

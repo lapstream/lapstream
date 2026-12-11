@@ -17,7 +17,7 @@ Judging.
   event's list, naming the lap for a "lap doesn't count" one, or reject the flag. Withdrawing a
   penalty reopens its flag. Judging never edits the timing record.
 - **Race director**, at an advisory race, enters each penalty in the timing system and ticks it off under
-  the race's results on the Program page.
+  the race's results on Race control.
 - **Relay**: the head judge sets which pilot is flying for a team (`relay_stints`); the overlays
   show the team under that pilot's name.
 - Every decision is kept: who flagged and when, who decided, and withdrawn penalties.

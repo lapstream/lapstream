@@ -21,8 +21,8 @@ function liveRaceOf(race) {
 // estimate, and the race's penalties when it is judged. `liveRace` (liveRaceOf) says which race
 // of the format is running. Reads only.
 function raceContext(raceStore, progressHeat, liveRace) {
-  // The session is the active event's active session -- chosen by the operator on
-  // the Program screen, never derived from the feed's RoundType fields.
+  // The session is the active event's active session -- the one the operator made active,
+  // never derived from the feed's RoundType fields.
   let sessionRecord = progressHeat?.sessionId ? raceStore.getSession(progressHeat.sessionId) : null;
   if (!sessionRecord) {
     const activeEvent = raceStore.ensureActiveEvent();

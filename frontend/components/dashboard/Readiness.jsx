@@ -25,7 +25,6 @@ const PAGES = {
   "judging-setup": { href: () => "/judging/setup", name: "Judging setup" },
   commentary: { href: () => "/broadcast/commentary", name: "Commentary" },
   events: { href: () => "/events", name: "Events" },
-  program: { href: () => "/format/program", name: "Program" },
   "race-control": { href: () => "/race-control", name: "Race control" },
 };
 

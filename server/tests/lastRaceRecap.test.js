@@ -10,9 +10,9 @@ bootServer();
 // by the race recap overlay.
 //
 // The behaviour worth pinning is which heat it picks. "The last race" is a chronological
-// question, not a program-order one: heats are ordered on `finishedAt`, which
+// question, not a running-order one: heats are ordered on `finishedAt`, which
 // `recordRaceFinish` stamps from the ingest clock because a race frame states no finish time of
-// its own. Program order (session, round, heat number) would answer differently the moment
+// its own. Running order (session, round, heat number) would answer differently the moment
 // a round is run out of sequence, a re-fly is slotted in, or the next session is activated
 // before the previous one's last heat is recapped — all of which happen at a club event.
 
@@ -54,9 +54,9 @@ test("seed an event with two sessions and three heats", async () => {
   assert.ok(sessionTwo, "second session was created");
 
   heats.early = await makeHeat(sessionOne, "Q-1", 1);
-  // Later in the PROGRAM (session 2) but finished first in wall-clock terms.
-  heats.laterProgram = await makeHeat(sessionTwo, "F-1", 1);
-  // Earlier in the program (session 1) but the last one actually flown.
+  // Later in the running order (session 2) but finished first in wall-clock terms.
+  heats.laterInOrder = await makeHeat(sessionTwo, "F-1", 1);
+  // Earlier in the running order (session 1) but the last one actually flown.
   heats.lastFlown = await makeHeat(sessionOne, "Q-2", 2);
   // Still running: no finish stamp, so it must exclude itself.
   heats.running = await makeHeat(sessionTwo, "F-2", 2);
@@ -99,12 +99,12 @@ test("seed laps, results and the typed-in fix", async () => {
   run(
     `INSERT INTO laps (pilotId, heatId, lapTime, lapNumber)
      VALUES (@pilotId, @heatId, 33.5, 1)`,
-    { pilotId: pilotIds.VYPER, heatId: heats.laterProgram }
+    { pilotId: pilotIds.VYPER, heatId: heats.laterInOrder }
   );
 
   // Finish stamps, deliberately out of program order.
   const stamps = {
-    [heats.laterProgram]: "2026-09-07T10:00:00.000Z",
+    [heats.laterInOrder]: "2026-09-07T10:00:00.000Z",
     [heats.early]: "2026-09-07T10:30:00.000Z",
     [heats.lastFlown]: "2026-09-07T11:00:00.000Z",
   };

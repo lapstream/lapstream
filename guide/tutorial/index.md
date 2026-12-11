@@ -191,10 +191,10 @@ address again. Start the next race and watch the tower follow it.
 Click **Dashboard**. The cards and the **Qualifying** standings now include your race. The
 standings rank pilots on their best 3 consecutive laps, the way this format scores qualifying.
 
-To look at one race again, open **Format** and click **Program: the races that have run**, under
-the buttons on the right. It lists every race that has run, by session and round. Open a race to
-see its results and where they came from, or to correct them. A race that wasn't timed is typed in
-on **Race control**: click the race in the strip of races and use **Enter results by hand**.
+To look at one race again, open **Race control** and click the race in the strip of races along
+the top: the strip has every race of the event, by session and round. The race opens below it, to
+see its results or correct them. A race that wasn't timed is typed in there too: click the race in
+the strip and use **Enter results by hand**.
 
 ## Next {#next}
 

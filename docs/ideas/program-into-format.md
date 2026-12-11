@@ -569,7 +569,8 @@ compares labels, so a race's label must first hold only what the timing system s
 
 ## What removing Program touches
 
-Step 5's list, so nothing is left pointing at a page that is gone.
+Step 5's list, so nothing is left pointing at a page that is gone. Done; the plan's step 5 says
+where it departed.
 
 - **The page:** `frontend/src/pages/program.jsx`, its route in `App.jsx`, and
   `frontend/components/program/`. `HeatResultsPanel.jsx` and `PenaltyChecklist.jsx`, whose jobs

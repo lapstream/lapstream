@@ -103,7 +103,7 @@ its races runs only once. It isn't a [round](../reference/glossary#round) in the
 
 ## How a race finds its place {#how-a-race-finds-its-place}
 
-The format says what is meant to run, and Program records what did. When a race runs in the timing
+The format says what is meant to run, and Race control shows what did. When a race runs in the timing
 system, the app has to work out which race of the format it was:
 
 1. The race is recorded under whichever session is [active](../reference/glossary#active).
@@ -119,8 +119,8 @@ system, the app has to work out which race of the format it was:
 Races run on the app's own race control skip all this: race control knows which race it is running.
 
 A session that the format doesn't run, such as practice, ranks nothing, even when its races have the
-qualifying heats' pilots. Its races still appear on Program, and the format's checks list each one as
-not counting for anything.
+qualifying heats' pilots. Its races are listed on Race control as counting nowhere, and a check on the
+Format page says so.
 
 ## Why changing a rule is safe {#why-changing-a-rule-is-safe}
 
