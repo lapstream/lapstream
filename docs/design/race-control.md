@@ -361,8 +361,8 @@ One row under the header on every admin page, staying in view as the page scroll
 `/race-control`: the strip of the event's races ("The strip of races", below), and under it the
 race it has lit beside a side panel. For a race race control runs or ran, that is the race
 timeline ("The race timeline", below): one lane per pilot on one time axis. The race bar is its
-header. It is in the nav for admins, except while a timing feed (race frames, the mock) is the
-source.
+header. It is in the nav for admins under any timing source: under a feed, the other system
+runs the race, and the page lists the races and places them.
 
 - **What it shows,** the race race control is running, live, or one it ran
   (`/race-control?heat=<id>`), opened from the strip, from Program ("Open on Race control" on

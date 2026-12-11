@@ -99,15 +99,14 @@ test("the side panel lists the next race, each pilot with their channel, for pil
   expect(errors).toEqual([]);
 });
 
-test("the Race control tab is in the nav for our own timing, and not at an event another timing system runs", async ({ page }) => {
+test("the Race control tab is in the nav at an event another timing system runs, as for our own timing", async ({ page }) => {
   await signInAsAdmin(page);
   const frame = buildFeedFrame();
   frame.normalized.source = { id: "race-frame-url", type: "race-frame-url" };
   await page.routeWebSocket(/^ws:\/\//, (ws) => ws.send(JSON.stringify(frame)));
   await page.goto("/");
   const nav = page.getByRole("navigation", { name: "Pages" }).first();
-  await expect(nav.getByRole("link", { name: "Timing" })).toBeVisible({ timeout: 15_000 });
-  await expect(nav.getByRole("link", { name: "Race control" })).toHaveCount(0);
+  await expect(nav.getByRole("link", { name: "Race control" })).toBeVisible({ timeout: 15_000 });
 
   await openPage(page);
   await expect(page.getByRole("navigation", { name: "Pages" }).first().getByRole("link", { name: "Race control" })).toHaveAttribute("aria-current", "page");

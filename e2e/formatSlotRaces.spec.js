@@ -1,8 +1,9 @@
 // A race's panel on the Format page leading to its races on Race control, the chips' marks and
 // repeat items, Dismiss and Count it as on a check, and the check that races count nowhere
-// leading to them there: what the buttons send and how the page shows what comes back. Counting, taking out and typing in a race are on Race control
-// (raceControlStrip.spec.js); dismissing and the re-run checks are the server's
-// (http.formatFinish.test.js, feedReruns.test.js), so the format is answered here.
+// leading to them there: what the buttons send and how the page shows what comes back.
+// Counting, taking out and typing in a race are on Race control (raceControlStrip.spec.js);
+// dismissing and the re-run checks are the server's (http.formatFinish.test.js,
+// feedReruns.test.js), so the format is answered here.
 const { test, expect } = require("@playwright/test");
 const { signInAsAdmin } = require("./fixtures/signInAsAdmin");
 const { trackConsoleErrors } = require("./fixtures/trackConsoleErrors");

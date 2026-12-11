@@ -3,7 +3,6 @@ import { useState } from "react";
 import { BookOpen, Menu, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { canOpen } from "@/lib/access";
-import { isFeedSource } from "@/lib/raceBar";
 import useAliasesToReview from "../hooks/useAliasesToReview";
 import AccountMenu from "./auth/AccountMenu";
 import { CountBadge } from "./ui/count-badge";
@@ -31,12 +30,13 @@ export default function HeaderBar({ active = "dashboard", race }) {
     { href: "/roster", key: "roster", label: "Roster", count: aliasesToReview, countWhat: "feed names to match" },
     { href: "/format", key: "format", label: "Format" },
     { href: "/timing", key: "timing", label: "Timing" },
-    // Our own timing only: at an event another race system runs, its race director runs the race.
-    !isFeedSource(normalized?.source?.type) && { href: "/race-control", key: "race-control", label: "Race control" },
+    // Under any timing: another timing system runs its races, and the page still lists the races
+    // and places them (docs/design/race-control.md, "The strip of races").
+    { href: "/race-control", key: "race-control", label: "Race control" },
     { href: "/broadcast", key: "broadcast", label: "Broadcast" },
     // One tab for the queue, the judge panel and the setup (components/judging/JudgingViews.jsx).
     { href: session?.level === "judge" ? "/judge-panel" : "/judging", key: "judging", label: "Judging" },
-  ].filter((entry) => entry && opens(entry.href));
+  ].filter((entry) => opens(entry.href));
   const isActive = (entry) => entry.key === active;
 
   const tabClasses = (isActive) =>
