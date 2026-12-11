@@ -169,6 +169,7 @@ function serializeEvaluation(graph, { ev, order, checks }) {
       slots: order.slots.map(slotView),
       next: order.next ? order.next.id : null,
       blocked: blocked ? { slot: blocked.id, waitingOn: blockedLineup ? blockedLineup.waitingOn : [] } : null,
+      repeats: order.repeats,
     },
     checks,
   };

@@ -3422,6 +3422,19 @@ components:
                   properties:
                     slot: { type: string }
                     waitingOn: { type: array, items: { type: string } }
+                repeats:
+                  type: array
+                  description: >-
+                    Where the order goes on past its last slot, not slots themselves: an open
+                    session not stopped, and a final run until someone has won that isn't decided.
+                  items:
+                    type: object
+                    properties:
+                      after: { type: string, description: "The slot it follows." }
+                      frame: { type: string }
+                      group: { type: string, nullable: true, description: "The final, for untilWon; null for an open session." }
+                      repeats: { type: string, enum: [open, untilWon] }
+                      text: { type: string, description: 'e.g. "More rounds until the session is stopped".' }
             checks:
               type: array
               items:

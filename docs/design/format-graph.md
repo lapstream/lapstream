@@ -71,6 +71,11 @@ Later, as they are needed: combined points across events, and team relays (below
   drops down, knocked out); line style shows state (final, provisional, not known yet).
 - **The running order is generated, never wired.** It comes from the dependencies plus the
   frame's order (linear, interleave, by stage). A race never runs before the races that feed it.
+  An open session lists the rounds run so far and the next, and a final run until someone has won
+  its runs so far and the next, so nothing is guessed ahead. Where either goes on, a repeat item
+  follows its last slot ("More rounds until the session is stopped"), in a list of its own
+  (`repeats`) so nothing that walks the slots meets it, until the session is stopped or the final
+  decided.
 - **Line-ups are live until locked.** They follow the ranking above them while it changes,
   and lock by hand or when their first race starts. If the pilots arriving at a locked
   line-up change, it flags the change (use the new line-up, or keep this one) instead of

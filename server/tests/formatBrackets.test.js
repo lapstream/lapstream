@@ -137,6 +137,16 @@ test("finals: MultiGP's is Chase the Ace, FAI's one race or first to two wins", 
   assert.strictEqual(final.ranking[0].wins, 2);
 });
 
+test("running order: a final run until someone has won ends with a repeat item until it is decided", () => {
+  const graph = bracketEvent("multigp16");
+  const { order } = evaluateFormat(graph, {});
+  const finalRuns = order.slots.filter((sl) => sl.group === "bracket.final");
+  assert.deepStrictEqual(order.repeats, [
+    { after: finalRuns[finalRuns.length - 1].id, frame: "bracket", group: "bracket.final", repeats: "untilWon", text: "More runs until someone has won twice" },
+  ]);
+  assert.deepStrictEqual(playOut(graph).result.order.repeats, [], "decided");
+});
+
 // Plays a bracket to the end with chosen results: `order(slot, seats)` lists a race's pilots
 // best first, and `short(slot)` says whether nobody finishes it.
 function playWith(graph, order, short = () => false) {

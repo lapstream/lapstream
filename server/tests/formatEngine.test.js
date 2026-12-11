@@ -205,6 +205,16 @@ test("running order: a heat the order moves past is skipped until pinned", () =>
   assert.strictEqual(order.next.id, "qualifying:1:1");
 });
 
+test("running order: an open session ends with a repeat item until it is stopped", () => {
+  const graph = championship();
+  const { order } = evaluateFormat(graph, { runs: roundOne() });
+  const qualifying = order.slots.filter((sl) => sl.frame === "qualifying");
+  assert.deepStrictEqual(order.repeats, [
+    { after: qualifying[qualifying.length - 1].id, frame: "qualifying", group: null, repeats: "open", text: "More rounds until the session is stopped" },
+  ]);
+  assert.deepStrictEqual(evaluateFormat(graph, { runs: roundOne(), stops: { qualifying: { round: 1, mode: "round" } } }).order.repeats, [], "stopped");
+});
+
 test("running order: stopping now leaves the round's other heats unused and moves to the finals", () => {
   const graph = championship();
   const runs = roundOne();

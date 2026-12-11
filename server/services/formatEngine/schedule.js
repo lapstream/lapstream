@@ -159,7 +159,42 @@ function runningOrder(graph, ev, state = {}, { reach = 0 } = {}) {
     else if (upcoming) blocked = upcoming;
   }
   if (next) next.state = "next";
-  return { slots, next, blocked, pinned };
+  return { slots, next, blocked, pinned, repeats: repeatItems(graph, ev, state, slots) };
+}
+
+// Where the running order goes on past its last slot: an open session not stopped ("More rounds
+// until the session is stopped"), and a final run until someone has won that isn't decided ("More
+// runs until someone has won twice"). Not slots, so nothing that walks the slots meets them; each
+// names the slot it follows (`after`).
+function repeatItems(graph, ev, state, slots) {
+  const items = [];
+  (graph.frames || [])
+    .filter((f) => f.sessionId != null)
+    .forEach((frame) => {
+      const inFrame = slots.filter((sl) => sl.frame === frame.id);
+      if (!inFrame.length) return;
+      if (inFrame.every((sl) => sl.open)) {
+        if (!(state.stops || {})[frame.id]) {
+          items.push({ after: inFrame[inFrame.length - 1].id, frame: frame.id, group: null, repeats: "open", text: "More rounds until the session is stopped" });
+        }
+        return;
+      }
+      frameGroups(graph, frame)
+        .filter((g) => g.repeats === "untilWon" && ev.info[g.id] && !["final", "skip"].includes(ev.info[g.id].status))
+        .forEach((g) => {
+          const own = inFrame.filter((sl) => sl.group === g.id);
+          if (!own.length) return;
+          const wins = g.wins || 2;
+          items.push({
+            after: own[own.length - 1].id,
+            frame: frame.id,
+            group: g.id,
+            repeats: "untilWon",
+            text: `More runs until someone has won ${wins === 2 ? "twice" : `${wins} times`}`,
+          });
+        });
+    });
+  return items;
 }
 
 // Whether `pilotIds` are exactly the line-up of the slot `sl`, as `ev` seats it now.
