@@ -49,11 +49,10 @@ Follow-ups to the pre-alpha release on GitHub.
 - **A V2 LapRF,** brought up with [`docs/timing-hardware-testing.md`](docs/timing-hardware-testing.md).
 - **A website,** perhaps on GitHub Pages.
 - **A real-world trial at a race.**
-- **Program folding into Format:** sessions edited only on Format, the races that count nowhere
-  in their own panel on Race control, a race's results on Race control under a strip of the event's
-  races, race type in Format's session settings, Moira 2025 and Abu Dhabi 2025 given formats or
-  deleted, then Program gone; then Format's views as Canvas first and Preview, which only shows,
-  with the running controls on Race control (steps 4 to 6 of
+- **Program folding into Format:** sessions edited only on Format, race type in Format's session
+  settings, Moira 2025 and Abu Dhabi 2025 given formats or deleted, then Program gone; then
+  Format's views as Canvas first and Preview, which only shows, with the running controls on Race
+  control (steps 5 and 6 of
   [`docs/ideas/program-into-format.md`](docs/ideas/program-into-format.md)). Until then
   Program is a link from the format's side column and its template picker; the link goes with it.
   Tried in the app before Program goes: editing a past race's results on Race control, and a 50-lap

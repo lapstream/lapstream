@@ -301,7 +301,10 @@ One commit, in `formatEngine/schedule.js` and the function above.
 
 ## Step 4: the slot's panel, on Race control
 
-The server parts land first, each its own commit with its tests; the page then builds on them.
+Built ([`../design/race-control.md`](../design/race-control.md), "The strip of races"). The
+server parts land first, each its own commit with its tests; the page then builds on them. One
+departure in 4b from the ideas doc's mock-up: Move…'s list has the server's ranking only, without
+a second order by running order.
 
 ### 4a. The server
 

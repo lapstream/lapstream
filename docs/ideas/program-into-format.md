@@ -87,8 +87,9 @@ Program's other jobs:
   empty is to run again. It is neither a leftover nor a race a re-run can match. The race being
   flown can't be marked; what already happened live, a commentary line or an overlay, stays
   happened. Undo is in a folded "Not races" list under the leftovers on Race control, and makes the
-  race a leftover again rather than putting it back in its slot. Built on the server
-  ([`../design/slot-races.md`](../design/slot-races.md)), its page to come: the race recap and
+  race a leftover again rather than putting it back in its slot. Built
+  ([`../design/slot-races.md`](../design/slot-races.md), and on Race control
+  [`../design/race-control.md`](../design/race-control.md)): the race recap and
   Judging's queue skip it, and the lap-time prediction's lap 1 allowance learns from the slots,
   which it has left.
 - **Moving a race can reach any session.** Fitting already searches every session; Move… covers the
@@ -104,7 +105,7 @@ doesn't manage.
 
 ## The strip of races on Race control
 
-Chosen after clickable mock-ups of three ways to reach a race: full results in a sheet over
+Built ([`../design/race-control.md`](../design/race-control.md), "The strip of races"). Chosen after clickable mock-ups of three ways to reach a race: full results in a sheet over
 Format's sessions, a third view on Format (Races) with a strip of the event's races over one race,
 and that strip on Race control. Race control already shows one race at a time, the one running or
 one it ran (`?heat=<id>`), reached today from Program's "Open on Race control" and the link after
@@ -533,7 +534,8 @@ settled:
   typed in this very flight during an outage, which tells apart rounds whose line-ups repeat; and
   nearness in the running order to where the race flew, by the races flown just before and after
   it. Built, with the rule below ([`../design/slot-races.md`](../design/slot-races.md), "Where a
-  race can go by hand"); the page is to come.
+  race can go by hand"), and on Race control's Move… and best guesses
+  ([`../design/race-control.md`](../design/race-control.md)).
 - **A typed-in race agrees with a timed one** when they have the same finishing order, each pilot
   the same number of laps (none for a pilot who didn't start), and each pilot's race time within
   0.1 s. Typed-in times are copied from a screen or the pit board to the hundredth or tenth, and two
