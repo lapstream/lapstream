@@ -53,8 +53,9 @@ function useCheckParam(page, goTo) {
 // (a pass or a detection, or the table's cursor on an empty cell) and the side panel, which drops
 // below on a narrow screen; and the race director's changes to it. The layout, and what the
 // table's cells show, last from race to race; a new race, or a re-run, starts each layout afresh.
-// `slot` is its slot's blocks for the side panel.
-function Race({ page, setPage, store, serverNow, live, slot }) {
+// `slot` is its slot's blocks for the side panel, and `onEdited` tells the page a change was saved,
+// as the race's slot shows its finishing order.
+function Race({ page, setPage, store, serverNow, live, slot, onEdited }) {
   const [selected, setSelected] = useState(null);
   const [cell, setCell] = useState(null);
   const [layout, setLayout] = useState("timeline");
@@ -64,7 +65,11 @@ function Race({ page, setPage, store, serverNow, live, slot }) {
   const [focus, setFocus] = useState(null);
   const raceKey = `${page.race.slotKey}:${page.attempt}`;
   const lanes = useMemo(() => lanesOf(page), [page]);
-  const edits = useRaceEdits({ page, setPage, live, lanes, store, serverNow, selected, onSelect: setSelected });
+  const saved = (race) => {
+    setPage(race);
+    onEdited?.();
+  };
+  const edits = useRaceEdits({ page, setPage: saved, live, lanes, store, serverNow, selected, onSelect: setSelected });
   useChangeKeys({ edits, selected });
   const show = (view) => setFocus((was) => ({ raceKey, view, seq: (was?.seq ?? 0) + 1 }));
   // A check gone to: its lap selected, or the cell after a pilot's last lap, and shown.
@@ -109,8 +114,8 @@ function Race({ page, setPage, store, serverNow, live, slot }) {
 const NoticeLayout = ({ slot, children }) => <RaceLayout main={<Notice>{children}</Notice>} side={slot && <SideColumn>{slot}</SideColumn>} />;
 
 // What the page shows for the race race control is running, or, with `heatId`, one it ran,
-// with `slot` (its slot's blocks) in the side panel.
-function RaceControlView({ heatId, slot }) {
+// with `slot` (its slot's blocks) in the side panel. `onEdited` as Race's.
+function RaceControlView({ heatId, slot, onEdited }) {
   const { page, setPage, store, serverNow, problem, live } = useRaceControl(heatId);
   const notice = (children) => <NoticeLayout slot={slot}>{children}</NoticeLayout>;
   if (problem && !page?.race) {
@@ -141,26 +146,27 @@ function RaceControlView({ heatId, slot }) {
       </>
     );
   }
-  return <Race page={page} setPage={setPage} store={store} serverNow={serverNow} live={live} slot={slot} />;
+  return <Race page={page} setPage={setPage} store={store} serverNow={serverNow} live={live} slot={slot} onEdited={onEdited} />;
 }
 
 // A race that has run, `heatId`: race control's own in its timeline and table, any other, from
-// a feed or typed in, as its results.
-function PastRace({ heatId, slot }) {
+// a feed or typed in, as its results. `onChanged` is told when its results are changed, so its
+// slot's blocks show them at once rather than at the format view's next reload.
+function PastRace({ heatId, slot, onChanged }) {
   const results = useHeatResults(heatId);
   if (results.loading) return <NoticeLayout slot={slot}>Loading the race...</NoticeLayout>;
-  if (results.data?.heat.ranOnRaceControl) return <RaceControlView heatId={heatId} slot={slot} />;
-  return <RaceLayout main={<RecordedRace results={results} />} side={slot && <SideColumn>{slot}</SideColumn>} />;
+  if (results.data?.heat.ranOnRaceControl) return <RaceControlView heatId={heatId} slot={slot} onEdited={onChanged} />;
+  return <RaceLayout main={<RecordedRace results={results} onChanged={onChanged} />} side={slot && <SideColumn>{slot}</SideColumn>} />;
 }
 
 // What goes under the strip for `shown` (lib/raceStrip.js): race control's race live; the race on
 // a feed live; a race that has run; or a slot still to run, its line-up. `notice` says why there
-// is none. `side` is the slot's blocks.
-function Shown({ shown, normalized, view, slot, side, pilotName, notice }) {
+// is none. `side` is the slot's blocks, and `onChanged` is told of a past race's results changed.
+function Shown({ shown, normalized, view, slot, side, pilotName, notice, onChanged }) {
   const column = side && <SideColumn>{side}</SideColumn>;
   if (shown.live && normalized?.raceControl) return <RaceControlView key="live" heatId={null} slot={side} />;
   if (shown.live) return <RaceLayout main={<LiveFeedRace normalized={normalized} />} side={column} />;
-  if (shown.heatId != null) return <PastRace key={shown.heatId} heatId={shown.heatId} slot={side} />;
+  if (shown.heatId != null) return <PastRace key={shown.heatId} heatId={shown.heatId} slot={side} onChanged={onChanged} />;
   if (slot) return <RaceLayout main={<SlotToRun slot={slot} view={view} pilotName={pilotName} />} side={column} />;
   return <NoticeLayout>{notice}</NoticeLayout>;
 }
@@ -208,7 +214,7 @@ function useShownRace() {
 // it opens on now, the race the race bar names. A race moved, or moved back, is opened where it
 // went.
 function RacesView() {
-  const { event, view, pilots, busy, act, normalized, order, now, shown, slot, loose } = useShownRace();
+  const { event, view, pilots, busy, act, refresh, normalized, order, now, shown, slot, loose } = useShownRace();
   const navigate = useNavigate();
   const pilotName = usePilotName(pilots);
   const move = useMoves();
@@ -230,7 +236,7 @@ function RacesView() {
     open(done.heatId);
   };
   const panel = slot ? (
-    <SlotPanel slot={slot} view={view} shownHeatId={shown.heatId} live={shown.live} onMove={move.start} {...shared} />
+    <SlotPanel slot={slot} view={view} shownHeatId={shown.heatId} live={shown.live} raceControl={Boolean(normalized?.raceControl)} onMove={move.start} {...shared} />
   ) : (
     loose && <RaceInNoSlot {...loose} live={shown.live} onMove={move.start} onMoved={moved} {...shared} />
   );
@@ -255,7 +261,7 @@ function RacesView() {
   );
   return (
     <PageGrid strip={strip}>
-      <Shown shown={shown} normalized={normalized} view={view} slot={slot} side={side} pilotName={pilotName} notice={noticeOf(event, view)} />
+      <Shown shown={shown} normalized={normalized} view={view} slot={slot} side={side} pilotName={pilotName} notice={noticeOf(event, view)} onChanged={refresh} />
       {move.moving && (
         <MoveDialog
           race={move.moving}

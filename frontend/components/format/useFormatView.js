@@ -11,7 +11,8 @@ const REFRESH_MS = 5000;
 // it answers with is shown. `event` is undefined while loading and null with no active event;
 // `live` is null when the event has no format, and `presets` and `templates` then list the
 // built-in formats and the saved templates it can start from, unless `starts` is false, for a
-// page that doesn't build formats.
+// page that doesn't build formats. `refresh` reloads it now, for a change made through another
+// route, such as a race's results.
 export default function useFormatView({ starts: offerStarts = true } = {}) {
   const toast = useToast();
   const [event, setEvent] = useState(undefined);
@@ -95,5 +96,5 @@ export default function useFormatView({ starts: offerStarts = true } = {}) {
     return next;
   };
 
-  return { event, live, pilots, presets, templates, busy, loadError, act, actInTurn };
+  return { event, live, pilots, presets, templates, busy, loadError, act, actInTurn, refresh };
 }

@@ -183,9 +183,10 @@ function Runs({ slot, view, pilotName }) {
 
 // The slot's blocks: its name and session, where it stands, its races and what can be done to
 // the one open, typing one in, its checks, what counts when another race is open, and its runs.
-// `shownHeatId` is the race open under the strip, and `live` says it is the race on the timing,
-// which joins the slot as it finishes. `onMove` opens Move… for a race.
-export default function SlotPanel({ slot, view, shownHeatId, live, pilotName, actions, busy, onMove }) {
+// `shownHeatId` is the race open under the strip, and `live` says it is the race on the timing:
+// race control's (`raceControl`) joins the slot once it is finalised, a feed's as it finishes.
+// A race being run has no results to type in. `onMove` opens Move… for a race.
+export default function SlotPanel({ slot, view, shownHeatId, live, raceControl, pilotName, actions, busy, onMove }) {
   const races = view.slotRaces[slot.id] || [];
   const counting = races.find((race) => race.counts);
   const session = view.sessions.find((s) => s.frame === slot.frame);
@@ -193,10 +194,10 @@ export default function SlotPanel({ slot, view, shownHeatId, live, pilotName, ac
   return (
     <>
       <Block title={slot.name} aside={<span className="text-[13px] text-faint-foreground">{session?.name}</span>}>
-        <p className="text-[13px] text-muted-foreground">{live ? "Being run now: the race joins this slot as it finishes." : slotLook(slot.state).text}</p>
+        <p className="text-[13px] text-muted-foreground">{live ? `Being run now: the race joins this slot ${raceControl ? "once it is finalised" : "as it finishes"}.` : slotLook(slot.state).text}</p>
         <Races slot={slot} races={races} shownHeatId={shownHeatId} pilotName={pilotName} actions={actions} busy={busy} />
         <RaceActions slot={slot} race={races.find((race) => race.heatId === shownHeatId)} live={live} actions={actions} busy={busy} onMove={onMove} />
-        <EnterResults key={slot.id} slot={slot} lineup={lineup} actions={actions} busy={busy} />
+        {!live && <EnterResults key={slot.id} slot={slot} lineup={lineup} actions={actions} busy={busy} />}
       </Block>
       <SlotChecks checks={view.evaluation.checks.filter((check) => check.slot === slot.id)} actions={actions} busy={busy} />
       {counting && counting.heatId !== shownHeatId && <CountingOrder heatId={counting.heatId} />}

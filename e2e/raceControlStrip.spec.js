@@ -136,7 +136,8 @@ test("it opens on the race on the feed, live, and the strip goes to a race that 
   await expect(lit(page)).toHaveAttribute("data-slot", "q:1:1", { timeout: 15_000 });
   await expect(theRace(page)).toContainText("Heat 2/2");
   await expect(theRace(page).getByRole("row").nth(1)).toContainText("Dee");
-  await expect(side(page)).toContainText("Being run now");
+  await expect(side(page)).toContainText("Being run now: the race joins this slot as it finishes.");
+  await expect(side(page).getByRole("button", { name: "Enter results by hand" }), "nothing to type in for a race being run").toHaveCount(0);
   await shoot(page, "race-control/strip-feed-live");
 
   await strip(page).locator("[data-slot='q:1:0']").click();
