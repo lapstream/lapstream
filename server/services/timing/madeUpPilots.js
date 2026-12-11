@@ -11,9 +11,9 @@ const { DEFAULT_TIMER, between, planRace, nearbyBumps } = require("./madeUpRace"
 // timer sees whichever transmitters its receivers are tuned to. A LapRF is never told to start,
 // and its driver tunes it again on every connection, so neither can stand for the pilots.
 
-// How many laps each made-up pilot flies: about three and a half minutes at the mock's 35-second
-// laps, past a two-minute race and its window, and past a race to a few laps with some to spare,
-// as pilots fly on after the flag.
+// How many laps each made-up pilot flies at least: about three and a half minutes at the mock's
+// 35-second laps, past a two-minute race and its window, and past a race to a few laps with some
+// to spare, as pilots fly on after the flag. A race to more laps is flown to them and one more.
 const LAPS_EACH = 6;
 // A transmitter on the start pads, above its receiver's background: about a third of a pass's
 // bump, as the mock-up drew it.
@@ -71,6 +71,7 @@ function padAt(pilot, atMs) {
 function createMadeUpPilots({ clock, random = Math.random, dropShare = DROP_SHARE }) {
   // Each channel's pilot: { onAtMs, flight: { fromMs, untilMs } | null }.
   const pilots = new Map();
+  let lapsEach = LAPS_EACH;
   const flightTimers = waitingOn(clock);
   let timer = null;
   let nearby = () => [];
@@ -87,7 +88,7 @@ function createMadeUpPilots({ clock, random = Math.random, dropShare = DROP_SHAR
     const troubles = troublesFor(flying, random);
     const seed = Math.floor(random() * 2 ** 31);
     const { passes, bumps } = planRace({
-      pilots: flying.map((receiver) => ({ pilotId: receiver, receiver, laps: LAPS_EACH })),
+      pilots: flying.map((receiver) => ({ pilotId: receiver, receiver, laps: lapsEach })),
       script: [{ atMs: startAtMs, action: "start" }],
       troubles,
       timer: { ...DEFAULT_TIMER, thresholds },
@@ -110,9 +111,10 @@ function createMadeUpPilots({ clock, random = Math.random, dropShare = DROP_SHAR
     },
     // A staged race's pilots, one on each of `channelsMhz`: each transmitter comes on a little
     // later. A pilot already on one of the channels is the last race's, and makes way; those on
-    // other channels leave.
-    stage(channelsMhz) {
+    // other channels leave. `laps` is the race's, as pilots are told at the briefing.
+    stage(channelsMhz, laps = null) {
       pilots.clear();
+      lapsEach = Math.max(LAPS_EACH, (laps ?? 0) + 1);
       for (const mhz of channelsMhz) {
         const late = random() < LATE_SHARE;
         pilots.set(mhz, { onAtMs: clock.now() + between(random, late ? LATE_POWER_ON_MS : POWER_ON_MS), flight: null });

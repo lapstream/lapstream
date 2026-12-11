@@ -248,7 +248,8 @@ settings save that changes nothing about the source leaves it running (`adapterM
   them flying. So that the timeline has something to show and fix:
   - each channel of the race staged has a made-up pilot, whose transmitter comes on 1 to 6
     seconds later (one pilot in six, 12 to 30 seconds) and shows on the pads until the start;
-  - at the tone every pilot whose transmitter is on flies six laps, as a made-up race
+  - at the tone every pilot whose transmitter is on flies the race's laps and one more, at least
+    six laps, as a made-up race
     ([`race-log.md`](race-log.md), "Made-up races"); a pilot not on yet misses the start;
   - each receiver sees the transmitters on the channel it is tuned to, so a spare receiver tuned
     to a pilot's channel mid-race times them from then;

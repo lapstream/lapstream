@@ -25,10 +25,10 @@ function madeUp(random, { pilotsRandom = random, ...options } = {}) {
   const later = (ms) => clock.runUntil(clock.now() + ms);
   const crossings = (receiver) => lines.filter((line) => line.kind === "crossing" && line.receiver === receiver);
   const levelAt = (receiver, atMs) => lines.findLast((line) => line.kind === "signal" && line.atMs <= atMs).levels[receiver - 1];
-  // A race staged as race control stages one: its pilots onto the channels, and receiver n tuned
-  // to the nth.
-  const stage = (channels) => {
-    pilots.stage(channels);
+  // A race staged as race control stages one: its pilots onto the channels, told its `laps`, and
+  // receiver n tuned to the nth.
+  const stage = (channels, laps) => {
+    pilots.stage(channels, laps);
     channels.forEach((mhz, idx) => timer.setFrequency(idx + 1, mhz));
   };
   return { clock, timer, pilots, lines, later, crossings, levelAt, stage };
@@ -69,6 +69,17 @@ test("at the tone every pilot whose transmitter is on flies, and one not on yet 
     [1, 2, 3, 4, 5, 6, 7],
     "numbered as the timer sent them"
   );
+  timer.close();
+});
+
+test("a race to more laps than the pilots fly by default is flown to its laps and one more", () => {
+  // 0.5 every time: on 3.5 s after staging, and no trouble.
+  const { timer, pilots, later, crossings, stage } = madeUp(() => 0.5);
+  stage([5658], 10);
+  later(5000);
+  pilots.fly();
+  later(15 * 60000);
+  assert.strictEqual(crossings(1).length, 12, "a holeshot and eleven laps");
   timer.close();
 });
 

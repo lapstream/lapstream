@@ -332,7 +332,10 @@ function createRaceControlSource({ normalizedStore, raceStore, ws, state, raceLo
       ({ race, staged, raceLog, heatId, toneAtMs, problem } = was);
       return refused(error);
     }
-    pilots?.stage(next.lineup.map((entry) => entry.frequencyMhz));
+    pilots?.stage(
+      next.lineup.map((entry) => entry.frequencyMhz),
+      next.rules?.laps
+    );
   }
 
   // Whether a race is staged and hasn't run: one whose tone has sounded is being re-run, and is
