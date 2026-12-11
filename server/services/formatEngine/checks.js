@@ -190,6 +190,30 @@ function slotRaceChecks(graph, order, slotRaces) {
   return found;
 }
 
+// Checks on a slot's races that each have a fix, so no Dismiss: pilots whose lap count disagrees
+// with their laps, fixed by editing the race's results, and penalties still to enter in the timing
+// system, by ticking them off. About the race (`heatId`) and no node, so Format's panel opens it
+// on Race control, where both are done.
+function raceFixChecks(order, slotRaces) {
+  const found = [];
+  const plural = (n, one, many) => (n === 1 ? `1 ${one}` : `${n} ${many}`);
+  order.slots.forEach((sl) =>
+    (slotRaces[sl.id] || []).forEach((race) => {
+      const about = { level: "warn", slot: sl.id, heatId: race.heatId };
+      const name = raceNameOf({ id: race.heatId, label: race.label, startedAt: race.startedAt }, sl).name;
+      if (race.lapCountMismatches > 0) {
+        const who = plural(race.lapCountMismatches, "pilot", "pilots");
+        found.push({ ...about, code: "check-laps", text: `${name}: for ${who}, the timing system's lap count doesn't match the laps it listed. Edit its results to get the times right.` });
+      }
+      if (race.penaltiesToEnter > 0) {
+        const what = plural(race.penaltiesToEnter, "penalty", "penalties");
+        found.push({ ...about, code: "penalties-to-enter", text: `${name}: ${what} to enter in the timing system, ticked off under its results.` });
+      }
+    })
+  );
+  return found;
+}
+
 // Races the running order moved past, each check about the race that moved it past them: the
 // first, by `seq`, of the races after them to move the marker (`runs`). A late start, a race whose
 // pilots fit a race far ahead, or one deliberately skipped, hence Dismiss; `skipped` lists them.
@@ -385,6 +409,7 @@ function computeChecks(graph, ev, order, entrantCount, { runs = {}, unslotted = 
   });
   if (unslotted.length) checks.push(unassignedCheck(unslotted));
   checks.push(...slotRaceChecks(graph, order, slotRaces));
+  checks.push(...raceFixChecks(order, slotRaces));
   checks.push(...skippedChecks(order, runs));
   if (!forks.length) checks.push({ level: "ok", code: "fork", text: "No output sends pilots to two places." });
   const pairs = backToBack(graph, ev, order);

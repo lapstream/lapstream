@@ -117,23 +117,24 @@ test("withdrawing a penalty keeps it on the record and reopens its flag", () => 
   assert.throws(() => raceStore.setPenaltyEntered(penalty.id), /withdrawn/);
 });
 
-test("the Program counts an advisory race's penalties until the race director ticks them off", () => {
+test("an advisory race's penalties are a check on its slot until the race director ticks them off", () => {
   const advisory = judgedRace("Advisory count", "advisory");
   const judged = judgedRace("Judged count", "judged");
-  const toEnter = (race) => raceStore.listHeats(race.event.id).find((h) => h.id === race.heat.id).penaltiesToEnter;
+  const toEnter = (race) =>
+    raceStore.evaluateEventFormat(race.event.id).checks.find((check) => check.code === "penalties-to-enter" && check.heatId === race.heat.id)?.text ?? null;
   [advisory, judged].forEach((race) => {
     const type = raceStore.createPenaltyType(race.event.id, { name: "Cut a gate", kind: "laps", amount: 1 });
     raceStore.confirmFlag(flag(race).id, { typeId: type.id });
   });
 
-  assert.strictEqual(toEnter(advisory), 1);
-  assert.strictEqual(toEnter(judged), 0, "a judged race's penalties are applied here, not entered in the timing system");
+  assert.match(toEnter(advisory), /1 penalty to enter/);
+  assert.strictEqual(toEnter(judged), null, "a judged race's penalties are applied here, not entered in the timing system");
 
   const [penalty] = raceStore.listPenalties(advisory.heat.id);
   assert.ok(raceStore.setPenaltyEntered(penalty.id).enteredAt);
-  assert.strictEqual(toEnter(advisory), 0);
+  assert.strictEqual(toEnter(advisory), null);
   assert.strictEqual(raceStore.setPenaltyEntered(penalty.id, false).enteredAt, null, "an untick puts it back");
-  assert.strictEqual(toEnter(advisory), 1);
+  assert.match(toEnter(advisory), /1 penalty to enter/);
 });
 
 test("a race's results carry its penalties", () => {

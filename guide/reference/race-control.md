@@ -80,6 +80,12 @@ again, in case it was really the next race. The other is raised on a race number
 already run in another place, such as a re-run flown after other races; its **Count it as** button
 makes it that race's re-run.
 
+Two checks have a fix rather than Dismiss, and go once it is done. One is raised when, for some pilots,
+the timing system's lap count doesn't match the laps it listed: it voided or credited a lap without
+saying which, so edit the race's results to get the times right. The other is raised while a race judged
+in advisory mode has penalties to enter in the timing system: tick each off under the race's results once
+it's entered.
+
 Two say where a race went. One is raised on a race that counts in a different session from the one that
 was active when it flew: the session wasn't switched. The other is raised when a race skipped races still
 to run, such as the first race after a late start, R2 H1 when R1 H1 was due. If the race went too far

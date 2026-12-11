@@ -51,18 +51,22 @@ const HEAT_COLUMNS = `
 
 // Pilots in a heat scored from the timing feed whose scored lap count disagrees with the laps
 // it listed: the timing system voided or credited a lap without saying which, so their times
-// can't be trusted until the race is imported or edited. The Program tree marks the heat.
-// Shared by getHeat and listHeats. A heat scored from an official result is never counted:
-// its count is the published answer.
-const HEAT_MISMATCH_JOIN = `
-        LEFT JOIN (
-          SELECT r.heatId, COUNT(*) as lapCountMismatches
+// can't be trusted until the race is imported or edited. A heat scored from an official result
+// is never counted: its count is the published answer.
+const MISMATCHED_RESULTS = `
           FROM results r
           WHERE r.scoredLaps IS NOT NULL
             AND NOT EXISTS (SELECT 1 FROM v_official_results o WHERE o.heatId = r.heatId)
             AND r.scoredLaps <> (
               SELECT COUNT(*) FROM laps l WHERE l.heatId = r.heatId AND l.pilotId = r.pilotId
-            )
+            )`;
+
+// MISMATCHED_RESULTS counted for each heat, for the Program tree's mark. Shared by getHeat and
+// listHeats.
+const HEAT_MISMATCH_JOIN = `
+        LEFT JOIN (
+          SELECT r.heatId, COUNT(*) as lapCountMismatches
+${MISMATCHED_RESULTS}
           GROUP BY r.heatId
         ) mismatch ON mismatch.heatId = h.id`;
 
@@ -472,7 +476,8 @@ ${HEAT_MISMATCH_JOIN}
     }
 
     const slots = ctx.store.slotsByHeat(resolvedEventId);
-    const toEnter = penaltiesToEnter(resolvedEventId);
+    const open = openPenaltyCounts(resolvedEventId);
+    const toEnter = (heat) => (open.has(heat.id) && ctx.store.resolveHeatFormat(heat).judging === "advisory" ? open.get(heat.id) : 0);
     const heats = query(
       `
         SELECT ${HEAT_COLUMNS}
@@ -491,18 +496,31 @@ ${HEAT_MISMATCH_JOIN}
     return heats.map((heat) => ({ ...heat, name: names.get(heat.id).name, slot: slots.get(heat.id) || null, penaltiesToEnter: toEnter(heat) }));
   }
 
-  // How many of a race's penalties the race director still has to enter in the timing system and
-  // tick off: those neither entered nor withdrawn, in a race judged in advisory mode. A judged
-  // race's penalties are applied here, so it has none to enter.
-  function penaltiesToEnter(eventId) {
-    const open = new Map(
+  // How many of each of an event's races' penalties are neither entered in the timing system nor
+  // withdrawn, by heat id. Only a race judged in advisory mode has any to enter: a judged race's
+  // penalties are applied here, which the caller decides by the race's judging.
+  function openPenaltyCounts(eventId) {
+    return new Map(
       query(
         `SELECT pe.heatId, COUNT(*) AS n FROM penalties pe JOIN heats h ON h.id = pe.heatId
           WHERE h.eventId = @eventId AND pe.enteredAt IS NULL AND pe.withdrawnAt IS NULL GROUP BY pe.heatId`,
         { eventId }
       ).map((row) => [row.heatId, row.n])
     );
-    return (heat) => (open.has(heat.id) && ctx.store.resolveHeatFormat(heat).judging === "advisory" ? open.get(heat.id) : 0);
+  }
+
+  // How many pilots in each of an event's races have a lap count that disagrees with their laps
+  // (MISMATCHED_RESULTS), by heat id.
+  function lapCountMismatches(eventId) {
+    return new Map(
+      query(
+        `SELECT r.heatId, COUNT(*) AS n
+${MISMATCHED_RESULTS}
+            AND r.heatId IN (SELECT id FROM heats WHERE eventId = @eventId)
+          GROUP BY r.heatId`,
+        { eventId }
+      ).map((row) => [row.heatId, row.n])
+    );
   }
 
   // The heat with this key in this session, latest run first. Null when there is none.
@@ -965,6 +983,8 @@ ${HEAT_MISMATCH_JOIN}
     resolveHeatForLive,
     getHeat,
     listHeats,
+    openPenaltyCounts,
+    lapCountMismatches,
     findHeatByKey,
     tidyDuplicateHeats,
     createHeat,

@@ -691,11 +691,15 @@ module.exports = (ctx) => {
   // Each slot's races in the order they arrived, for the checks and the race panel: whether it
   // is typed in, counts, or was picked by hand, what names it (its label and start, which the
   // view names it by with its slot), the session it was stored under, by id and name, and its
-  // round and race numbers, and its finishing order as its group scores it, by pilot id, of the
-  // pilots who flew a lap. Scored as countingRuns scores a slot's counting race, so that one is
+  // round and race numbers, its finishing order as its group scores it, by pilot id, of the
+  // pilots who flew a lap, and what still needs doing to it: pilots whose lap count disagrees
+  // with their laps, and penalties to enter in the timing system, which only a race judged in
+  // advisory mode has. Scored as countingRuns scores a slot's counting race, so that one is
   // scored once.
   function slotRacesOf(eventId, rulesOf) {
     const bySlot = {};
+    const mismatches = ctx.store.lapCountMismatches(eventId);
+    const openPenalties = ctx.store.openPenaltyCounts(eventId);
     query(
       `SELECT sr.slotKey, sr.heatId, sr.countsByHand, h.source, h.label, h.startedAt, h.sessionId, s.name AS sessionName,
               h.roundNumber, h.heatInRound,
@@ -724,6 +728,8 @@ module.exports = (ctx) => {
         counts: row.counts === 1,
         countsByHand: row.countsByHand === 1,
         finish: entries.filter((entry) => !entry.didNotStart && entry.laps > 0).map((entry) => Number(entry.pilotId)),
+        lapCountMismatches: mismatches.get(row.heatId) || 0,
+        penaltiesToEnter: rules.judging === "advisory" ? openPenalties.get(row.heatId) || 0 : 0,
       });
     });
     return bySlot;

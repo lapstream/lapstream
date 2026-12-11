@@ -56,8 +56,9 @@ viewer sees, such as "Missed gate"), a kind and an amount:
    reaction time can put the incident on the lap before, so it is a starting point. Withdrawing
    a penalty keeps it in the history.
 4. **Advisory:** confirmed penalties go on the race director's list for that race. They enter
-   each one in the timing system and tick it off. A race with confirmed penalties not yet ticked is
-   marked in the Program list. Every figure here is the timing system's; the race director's
+   each one in the timing system and tick it off. A race with confirmed penalties not yet ticked
+   raises the `penalties-to-enter` check on its slot, which marks its chip on Race control.
+   Every figure here is the timing system's; the race director's
    edit comes back through the feed.
 5. **Judged:** confirmed penalties apply as adjustments (below). The timing system is never changed for
    them, and this system declares the result.

@@ -507,8 +507,8 @@
     `getStandings()` (`totalsByPilot.laps` vs `lapsTimed`). Handles **awards**; never acts on
     a count below the laps we hold.
   - The official result of the format slot the heat fills (migrations 32, 44 and 65) —
-    typed in, which says which lap went. A heat whose count disagrees with its laps is
-    marked in the Program tree (`lapCountMismatches`).
+    typed in, which says which lap went. A heat whose count disagrees with its laps raises
+    the `check-laps` check on its slot (`lapCountMismatches` in `raceStore/heats.js`).
   - **An untimed credited lap counts toward the lap count and nothing else** (verified
     against published results): total time, average lap (divides by timed laps), best lap
     and the consecutive window all exclude it.

@@ -242,6 +242,16 @@ something it was never shown. For `races-skipped` the state is the slots it skip
 hidden while it skips none it didn't then: typing a skipped race in keeps it away, and skipping
 more brings it back.
 
+Two more are about one race in a slot and have a fix, so no Dismiss. Each carries the race
+(`heatId`) and no node, so Format's checks panel opens it on Race control, where both are done, and
+its chip in the strip has the warning mark:
+
+- `check-laps`: for some pilots the timing system's lap count doesn't match the laps it listed (it
+  voided or credited a lap without saying which). Editing the race's results is the answer, as an
+  edited result is never counted.
+- `penalties-to-enter`: a race judged in advisory mode has penalties the race director hasn't yet
+  ticked off as entered in the timing system.
+
 ## What a race is called
 
 The server names every race (`raceNameOf` in `server/services/raceNames.js`), in three forms, so

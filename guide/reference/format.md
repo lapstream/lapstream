@@ -893,7 +893,9 @@ checks that every entrant reaches the event result once, that no line-up gets mo
 that nobody flies twice in a row. A check about one node takes you to that node on the canvas.
 
 When races count nowhere, one check says how many, and opens the oldest on the Race control page,
-where they are listed and [put in the race they were](./race-control#race-in-no-slot).
+where they are listed and [put in the race they were](./race-control#race-in-no-slot). A check about
+a race to put right, one whose lap counts don't match its laps or one with penalties still to enter in
+the timing system, opens [that race](./race-control#races-that-ran) there too.
 
 A check about a race's [races that ran](./race-control#races-that-ran) has **Dismiss**, for when what it points out is
 as it should be. It stays dismissed until that race's races change, then comes back. A check that races

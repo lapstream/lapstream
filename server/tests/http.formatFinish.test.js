@@ -243,6 +243,23 @@ test("a typed-in race no timed race in its slot agrees with is a check", async (
   assert.deepStrictEqual([differ.subject, differ.text], ["qualifying:1:0", "R1 H1: its typed-in race and its timed race finish in different orders."]);
 });
 
+test("a race whose lap count disagrees with its laps marks its slot until its results are edited", async () => {
+  const { eventId, pilots } = await buildEvent("Finish Laps Event", "LAP");
+  const h1 = pilots.slice(0, 3);
+  raceStore.startHeatRun(raceFrame(heatRace(1, 2, 1)).race);
+  const flown = h1.map((p, i) => entrant(90000 + p.id, p.nickname, [30, 31, 32], i === 0 ? { scoredLaps: 2 } : {}));
+  const heat = finishFrame(raceStore, raceFrame(heatRace(1, 2, 1), flown));
+
+  const view = await viewOf(eventId);
+  const check = view.evaluation.checks.find((c) => c.code === "check-laps");
+  assert.deepStrictEqual([check.slot, check.heatId, check.subject], ["qualifying:1:0", heat.id, undefined], "it has a fix, so no Dismiss");
+  assert.match(check.text, /for 1 pilot,/);
+  assert.ok(view.evaluation.runningOrder.slots.find((s) => s.id === "qualifying:1:0").checks.includes("check-laps"), "its chip is marked");
+
+  raceStore.saveResultVersion(heat.id, { source: "manual", entries: h1.map((p) => ({ pilotId: p.id, scoredLaps: 3, laps: [30, 31, 32].map((lapTime) => ({ lapTime })) })) });
+  assert.ok(!(await checksOf(eventId)).some((c) => c.code === "check-laps"), "an edited result is the answer");
+});
+
 test("Take out takes a race out of its slot, and a race put back by hand counts", async () => {
   const { eventId, pilots } = await buildEvent("Finish Take Out Event", "TKO");
   const flyH1 = () => runRace(heatRace(1, 2, 1), pilots.slice(0, 3));
