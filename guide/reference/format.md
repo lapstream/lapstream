@@ -689,6 +689,14 @@ The session's name, shown both here and on Program.
 
 **During an event:** you can rename it at any time. No results change, and it doesn't make a new version.
 
+### Race type {#session-race-type}
+
+**Individual** for races of pilots, or **Team (relay)** for a relay, where the timing system sends one row
+for each team and the pages show each team by the pilot flying its stint. A relay's races count nowhere
+for now, as a format can't line up teams yet.
+
+**During an event:** you can change it at any time. It doesn't make a new version.
+
 ### Running order {#session-running-order}
 
 This decides the order the session's races run in, when it has more than one group. Take a session of A,

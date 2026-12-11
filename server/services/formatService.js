@@ -31,6 +31,9 @@ const isMap = (v) => Boolean(v) && typeof v === "object" && !Array.isArray(v);
 // The most stand-ins a dry run enters.
 const MAX_FIELD = 256;
 
+// A session's race types: a team race is a relay, each row of the feed a team (judgingService.js).
+const RACE_TYPES = ["individual", "team"];
+
 // A copy of a format with its pilots left out: no entrants or classes, and no hand draws or
 // hand edits, since those name pilots. A hand draw becomes a random one.
 function withoutPilots(graph) {
@@ -178,9 +181,9 @@ function createFormatService({ raceStore }) {
     return { ...viewOf(eventId, played), dryRun: { ...progress, rounds, field, standIns, results } };
   }
 
-  // Each session frame's session: its name, whether races attach to it now, its stop, whether
-  // it can be stopped (only open rounds can), and the race pinned to run next. A pin only
-  // counts in the live session, and only while its race is still to run.
+  // Each session frame's session: its name and race type, whether races attach to it now, its
+  // stop, whether it can be stopped (only open rounds can), and the race pinned to run next. A
+  // pin only counts in the live session, and only while its race is still to run.
   function sessionsView(eventId, result) {
     const sessions = new Map(raceStore.listSessions(eventId).map((s) => [s.id, s]));
     return (result.graph.frames || [])
@@ -192,6 +195,7 @@ function createFormatService({ raceStore }) {
           frame: f.id,
           sessionId: session.id,
           name: session.name,
+          raceType: session.raceType,
           active: Boolean(session.isActive),
           stop: result.state.stops[f.id] || null,
           stoppable: slots.length > 0 && slots.every((s) => s.open),
@@ -296,10 +300,10 @@ function createFormatService({ raceStore }) {
   }
 
   // The settings of updateSession that belong to the session itself rather than the format:
-  // its name and its `place` in the event's running order. Saved on the session straight away,
-  // not as a version. Answers the rest of `set`, for the format, or null when nothing is left.
+  // its name, its race type and its `place` in the event's running order. Saved on the session
+  // straight away, not as a version. Answers the rest of `set`, for the format, or null when nothing is left.
   function setSessionOwnFields(eventId, graph, edit, sessionOf) {
-    const own = ["name", "place"].filter((key) => key in edit.set);
+    const own = ["name", "place", "raceType"].filter((key) => key in edit.set);
     if (!own.length) return edit.set;
     const frame = (graph.frames || []).find((f) => f.id === edit.session && f.sessionId != null);
     if (!frame || !sessionOf(frame)) throw new FormatError("That session isn't in the format.", 404, "NOT_FOUND");
@@ -307,6 +311,10 @@ function createFormatService({ raceStore }) {
       const name = typeof edit.set.name === "string" ? edit.set.name.trim() : "";
       if (!name) throw new FormatError("A session needs a name.", 400, "BAD_VALUE");
       raceStore.updateSession(Number(frame.sessionId), { name });
+    }
+    if ("raceType" in edit.set) {
+      if (!RACE_TYPES.includes(edit.set.raceType)) throw new FormatError(`A session's race type is ${RACE_TYPES.join(" or ")}.`, 400, "BAD_VALUE");
+      raceStore.updateSession(Number(frame.sessionId), { raceType: edit.set.raceType });
     }
     if ("place" in edit.set) moveSession(eventId, graph, frame, edit.set.place, sessionOf);
     const rest = { ...edit.set };

@@ -130,8 +130,8 @@ Later, as they are needed: combined points across events, and team relays (below
   move rewrites the current version instead of adding one. New tables join it to the race record:
   `slot_races` (race <-> group, round, line-up) and `lineup_locks`, which also records a late change the
   operator chose to keep. Heats, results, laps, corrections, pilots and teams are unchanged.
-  `sessions` stays as the name and live flag behind each session frame, and holds its stop and
-  the race pinned to run next. Its `orderNumber` (Program's S1, S2...) is the one order the
+  `sessions` stays as the name, race type and live flag behind each session frame, and holds its
+  stop and the race pinned to run next. Its `orderNumber` (Program's S1, S2...) is the one order the
   sessions run in: `getFormat` hands the engine the frames sorted by it, so the order frames
   were added to the graph means nothing. The session panel moves a session through
   `updateSession` `set.place`, which renumbers the format's sessions and is not a version.

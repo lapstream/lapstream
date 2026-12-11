@@ -1671,11 +1671,11 @@ paths:
         heat for heat too (its `fills`), wired, in the same version.
         `setSession` { node, session } puts a ranking group, bracket or draw in a session frame (null for none; any other node is refused, 400 NOT_FOR_SESSION);
         `addSession` { name } adds a frame for a session of that name, made if the event has
-        none spare; `updateSession` { session, set: { order, sequence, name, place } } sets its
+        none spare; `updateSession` { session, set: { order, sequence, name, raceType, place } } sets its
         running order (a bracket moves as one in `sequence`, its races in the bracket's own
-        order, else 400 BRACKET_ORDER). `name` renames the session and `place` (1 for first)
-        moves it among the format's sessions by renumbering their `orderNumber`; neither makes a
-        version. A move is refused with 422 RACED if the session, or one it would pass, has
+        order, else 400 BRACKET_ORDER). `name` renames the session, `raceType` is `individual`
+        or `team` (a relay; else 400 BAD_VALUE), and `place` (1 for first) moves it among the
+        format's sessions by renumbering their `orderNumber`; none makes a version. A move is refused with 422 RACED if the session, or one it would pass, has
         raced, and with 422 WAITS if a session would run before one whose results it waits for;
         `removeSession` { session } takes the frame out, leaving its nodes.
         `setResult` { node } picks the Standings node that is the event result.
@@ -3628,6 +3628,7 @@ components:
               frame: { type: string }
               sessionId: { type: integer }
               name: { type: string }
+              raceType: { type: string, enum: [individual, team], description: "A team race is a relay." }
               active: { type: boolean, description: "Races attach to this session now." }
               stop:
                 type: object

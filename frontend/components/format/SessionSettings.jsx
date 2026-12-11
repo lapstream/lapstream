@@ -20,9 +20,14 @@ function MoveButtons({ name, first, last, onMove }) {
   );
 }
 
-// A session's settings, in its side panel while editing: its name and its place among the
-// event's sessions (both the session's own, so changing them isn't a version), how its groups
-// take turns, their order, and taking it out of the format. The groups themselves join and
+const RACE_TYPES = [
+  ["individual", "Individual"],
+  ["team", "Team (relay)"],
+];
+
+// A session's settings, in its side panel while editing: its name, its race type and its place
+// among the event's sessions (each the session's own, so changing them isn't a version), how its
+// groups take turns, their order, and taking it out of the format. The groups themselves join and
 // leave from their own settings. A bracket is one entry in the order, since its races run in
 // the bracket's own order (the server refuses anything else). Every session is listed beside
 // this one's arrows, so a move always shows what it passes.
@@ -41,6 +46,9 @@ export default function SessionSettings({ frame, session, view, onEdit, onRemove
       <Section title="Settings">
         <Field label="Name">
           <TextInput label="Session name" value={session.name} onCommit={(name) => update({ name })} />
+        </Field>
+        <Field label="Race type" hint="A relay: each of the timing system's rows is a team, shown by the pilot flying its stint">
+          <SelectInput label="Race type" value={session.raceType} options={RACE_TYPES} onCommit={(raceType) => update({ raceType })} />
         </Field>
         <Field label="Running order" hint="Open rounds always run line-up by line-up, round after round">
           <SelectInput label="Running order" value={frame.running?.order === "linear" ? "linear" : "interleave"} options={Object.entries(ORDERS)} onCommit={(order) => update({ order })} />

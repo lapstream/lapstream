@@ -438,6 +438,11 @@ test("sessions are added, renamed and removed through the format, and a group th
   res = await call("post", edits, { op: "updateSession", session: "semis", set: { name: "Semi-finals" } });
   assert.strictEqual(res.body.data.version, version, "renaming a session isn't a version");
   assert.ok(raceStore.listSessions(eventId).some((s) => s.name === "Semi-finals"));
+  res = await call("post", edits, { op: "updateSession", session: "semis", set: { raceType: "team" } });
+  assert.strictEqual(res.body.data.version, version, "a session's race type isn't a version either");
+  assert.strictEqual(res.body.data.sessions.find((s) => s.frame === "semis").raceType, "team");
+  res = await call("post", edits, { op: "updateSession", session: "semis", set: { raceType: "pairs" } });
+  assert.strictEqual(res.body.error.code, "BAD_VALUE");
 
   res = await call("post", edits, { op: "setSession", node: "final-B", session: "semis" });
   assert.strictEqual(res.body.data.note, "Put B Final in Semi-finals");
