@@ -22,8 +22,9 @@ function RanLine({ race, pilotName }) {
 }
 
 // The block for a race in no slot (lib/raceStrip.js, raceInNoSlot): `race` as the format view
-// lists it, and `notRace` for one marked Not a race.
-export default function RaceInNoSlot({ race, notRace, live, pilotName, actions, busy }) {
+// lists it, and `notRace` for one marked Not a race, which must be undone before it can move.
+// `onMove` opens Move… for it.
+export default function RaceInNoSlot({ race, notRace, live, pilotName, actions, busy, onMove }) {
   const { heatId } = race;
   if (!notRace) {
     return (
@@ -31,6 +32,9 @@ export default function RaceInNoSlot({ race, notRace, live, pilotName, actions, 
         <RanLine race={race} pilotName={pilotName} />
         <p className="text-[13px]">It is in no slot, so nothing scores it until it is put in the race it was.</p>
         <div className="flex flex-wrap gap-1.5">
+          <Button size="sm" disabled={busy} onClick={() => onMove({ heatId, name: race.name, from: null })} title="Put it in the slot of the race it was">
+            Move…
+          </Button>
           <Button size="sm" disabled={busy || live} onClick={() => actions.notARace(heatId)} title="Test laps and the like: kept on record, and nothing lists, scores or learns from it">
             Not a race
           </Button>

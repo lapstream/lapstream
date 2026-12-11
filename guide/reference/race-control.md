@@ -53,6 +53,16 @@ shows the counting race's finishing order. If something went wrong, correct it h
 
 - **Count this** makes a race count, marked **Picked by hand**. It keeps counting even if a newer race
   joins later, until you choose another; a check tells you when one does.
+- **Move…** puts the race that is open in another slot, for a race counted in the wrong place. It
+  lists the slots that can take it, likeliest first: by how many of its pilots they share, then those
+  holding no timed race, then one holding a typed-in race that agrees with it, then those nearest where
+  it flew. Each shows its pilots, those who flew this
+  race in bold, and you can search by a race's name or a pilot's. Choosing one shows what the move
+  would change: the races that move, which race counts in each slot it touches, and which race is
+  next. **Bring the races after it too** is for a session out by a round, such as after a late start:
+  the timed races after it in its session move the same number of places, and typed-in races stay.
+  **Put here** makes the move and opens the race where it went. **Undo**, in the side panel, puts
+  every race back as it was, until you close it.
 - **Take out** takes the race that is open out of the slot. It then counts nowhere, with its
   corrections, until it is put in a slot. If other attempts at the race are still there, the newest of
   them counts instead.
@@ -72,14 +82,16 @@ makes it that race's re-run.
 
 Two say where a race went. One is raised on a race that counts in a different session from the one that
 was active when it flew: the session wasn't switched. The other is raised when a race skipped races still
-to run, such as the first race after a late start, R2 H1 when R1 H1 was due.
+to run, such as the first race after a late start, R2 H1 when R1 H1 was due. If the race went too far
+ahead by mistake, move it to the race it really was, and the running order carries on from there.
 
 ## A race in no slot {#race-in-no-slot}
 
 A race taken out of its slot, or one that fitted none, **counts nowhere**: nothing scores it until it is
 put in the race it was. Opened, it lights no race in the strip, and the side panel says when it ran and
-who won it.
+who won it. **Move…** puts it in the race it was, as for a race in a slot, but brings no races after
+it.
 
 **Not a race** keeps a race on record but out of everything: nothing lists it, scores it or learns from
 it, and Judging's queue skips it. The race being run can't be marked. **Undo** on a race marked Not a
-race makes it a race again, counting nowhere until it is put in its slot.
+race makes it a race again, counting nowhere until it is moved to its slot.

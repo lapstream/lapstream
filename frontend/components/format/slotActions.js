@@ -22,6 +22,11 @@ export function slotActions(act, base) {
       act(() => api.post(`${base}/slots/${slotKey}/races`, body), "Race typed in").then((data) => {
         if (!data) throw new Error("The race wasn't saved.");
       }),
+    // Move…: the race into a slot, with the timed races after it when `bringAfter`. Answers the
+    // view with `undo`, the placements before, or null when refused.
+    move: (heatId, { slotKey, bringAfter }) => act(() => api.put(`/api/heats/${heatId}/slot`, { slotKey, bringAfter }), "Race moved"),
+    // A move's Undo: each race back where `placements` say, with its pick and the marker.
+    undoMove: (placements) => act(() => api.put(`${base}/placements`, { placements }), "Move undone"),
     // Take out: the race leaves its slot, a leftover with its corrections.
     takeOut: (heatId) => act(() => api.del(`/api/heats/${heatId}/slot`), "Race taken out"),
     // Not a race, and its Undo, which makes it a leftover again.

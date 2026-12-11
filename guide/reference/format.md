@@ -790,7 +790,7 @@ If the line-up has already raced, its pilots can't change, so only **Keep this o
 ### Races that ran {#races-that-ran}
 
 A race's panel says how many races ran in it. **Open on Race control** opens them on the Race control
-page, which shows each race and is where you count, take out or type in one: see [Races that
+page, which shows each race and is where you count, move, take out or type in one: see [Races that
 ran](./race-control#races-that-ran) there.
 
 The page warns you after a gap in the feed, because a race may be missing, and the warning stays until you

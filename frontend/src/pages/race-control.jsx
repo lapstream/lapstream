@@ -9,6 +9,7 @@ import RaceStrip from "../../components/raceControl/RaceStrip";
 import RaceTable from "../../components/raceControl/RaceTable";
 import { LiveFeedRace, Notice, RecordedRace, SlotToRun } from "../../components/raceControl/RaceViews";
 import RaceInNoSlot from "../../components/raceControl/RaceInNoSlot";
+import { MoveDialog, MovedBlock, useMoves } from "../../components/raceControl/MoveRace";
 import SlotPanel from "../../components/raceControl/SlotPanel";
 import Timeline from "../../components/raceControl/Timeline";
 import useChangeKeys from "../../components/raceControl/useChangeKeys";
@@ -202,12 +203,15 @@ function useShownRace() {
 }
 
 // The page under the race bar: the strip of the event's races; the race it has lit, or the one
-// the address asks for; and beside it the slot's blocks, or a race's in no slot. With nothing
-// asked it opens on now, the race the race bar names.
+// the address asks for; and beside it the slot's blocks, or a race's in no slot, under the last
+// move while its Undo is kept. With nothing asked it opens on now, the race the race bar names.
+// A race moved, or moved back, is opened where it went.
 function RacesView() {
   const { event, view, pilots, busy, act, normalized, order, now, shown, slot, loose } = useShownRace();
   const navigate = useNavigate();
   const pilotName = usePilotName(pilots);
+  const move = useMoves();
+  const open = (heatId) => navigate(`/race-control?heat=${heatId}`);
   const strip = order && (
     <RaceStrip
       order={order}
@@ -220,14 +224,42 @@ function RacesView() {
     />
   );
   const shared = { pilotName, actions: view && slotActions(act, `/api/events/${event.id}/format`), busy };
-  const side = slot ? (
-    <SlotPanel slot={slot} view={view} shownHeatId={shown.heatId} live={shown.live} {...shared} />
+  const panel = slot ? (
+    <SlotPanel slot={slot} view={view} shownHeatId={shown.heatId} live={shown.live} onMove={move.start} {...shared} />
   ) : (
-    loose && <RaceInNoSlot {...loose} live={shown.live} {...shared} />
+    loose && <RaceInNoSlot {...loose} live={shown.live} onMove={move.start} {...shared} />
+  );
+  const moved = move.moved && (
+    <MovedBlock
+      moved={move.moved}
+      {...shared}
+      onClose={move.close}
+      onUndone={({ heatId }) => {
+        move.close();
+        open(heatId);
+      }}
+    />
+  );
+  const side = (moved || panel) && (
+    <>
+      {moved}
+      {panel}
+    </>
   );
   return (
     <PageGrid strip={strip}>
       <Shown shown={shown} normalized={normalized} view={view} slot={slot} side={side} pilotName={pilotName} notice={noticeOf(event, view)} />
+      {move.moving && (
+        <MoveDialog
+          race={move.moving}
+          {...shared}
+          onClose={move.cancel}
+          onMoved={(done) => {
+            move.done(done);
+            open(done.heatId);
+          }}
+        />
+      )}
     </PageGrid>
   );
 }

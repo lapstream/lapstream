@@ -1,9 +1,11 @@
 // The strip of races on the Race control page under another timing system (docs/design/
 // race-control.md, "The strip of races"): it opens on the race on the feed, live; a race that
-// ran shows its results and a race to run its line-up; the arrow keys and Jump to now; and the
-// slot's panel sending Count this and Dismiss. The race under our own timing, with the strip over
-// it, is raceControlPage.spec.js's. The format and the race are answered here; which race counts
-// and the checks are the server's (http.formatFinish.test.js).
+// ran shows its results and a race to run its line-up; the arrow keys and Jump to now; and what
+// the side panel sends: Count this, Dismiss, Take out, Not a race, a race typed in, and Move…
+// with its preview and Undo. The race under our own timing, with the strip over it, is
+// raceControlPage.spec.js's. The format and the race are answered here; which race counts, the
+// checks, a race's places and what a move changes are the server's (http.formatFinish.test.js,
+// formatPlaces.test.js).
 const { test, expect } = require("@playwright/test");
 const { signInAsAdmin } = require("./fixtures/signInAsAdmin");
 const { trackConsoleErrors } = require("./fixtures/trackConsoleErrors");
@@ -59,9 +61,31 @@ const resultsOf = (id = 20, name = "Heat 1/2 (2)") => ({
   penalties: [],
 });
 
+// Where Heat 1/2, in R1 H1 and not counting, can go, as GET /api/heats/19/places ranks them.
+const PLACES = {
+  heatId: 19,
+  slotKey: "q:1:0",
+  places: [
+    { slotKey: "q:2:0", name: "R2 H1", state: "ready", lineup: [1, 2], common: [1, 2], exact: true, holds: "empty", typedInRace: null, distance: 2 },
+    { slotKey: "q:2:1", name: "R2 H2", state: "ready", lineup: [3, 4], common: [], exact: false, holds: "empty", typedInRace: null, distance: 3 },
+  ],
+};
+
+// What moving Heat 1/2 to R2 H1 would change, as the server previews it.
+const MOVE_PREVIEW = {
+  moves: [{ race: { heatId: 19, name: "Heat 1/2" }, from: { slotKey: "q:1:0", name: "R1 H1" }, to: { slotKey: "q:2:0", name: "R2 H1" } }],
+  slots: [
+    { slot: { slotKey: "q:1:0", name: "R1 H1" }, before: { heatId: 20, name: "Heat 1/2 (2)" }, after: { heatId: 20, name: "Heat 1/2 (2)" } },
+    { slot: { slotKey: "q:2:0", name: "R2 H1" }, before: null, after: { heatId: 19, name: "Heat 1/2" } },
+  ],
+  next: { before: { slotKey: "q:1:1", name: "R1 H2" }, after: { slotKey: "q:1:1", name: "R1 H2" } },
+  picksDropped: [],
+};
+
 // The page opened under another timing system with heat 2 of round 1 racing on its feed: the
-// format answered with `view`, each race's results with `resultsOf`, and each write with the view
-// `onWrite(write)` gives, the writes kept in order as `{ method, path, body }`.
+// format answered with `view`, each race's results with `resultsOf`, and each write with what
+// `onWrite(write)` gives, the writes kept in order as `{ method, path, body }`. A view a write
+// answers with is the format from then on, as the page reloads it while open.
 async function openUnderFeed(page, view, onWrite = () => view) {
   await signInAsAdmin(page);
   const frame = buildFeedFrame();
@@ -72,10 +96,11 @@ async function openUnderFeed(page, view, onWrite = () => view) {
   frame.normalized.lastLapsByPilot = { 3: { lapTimeMs: 32100 }, 4: { lapTimeMs: 31200 } };
   await page.routeWebSocket(/^ws:\/\//, (ws) => ws.send(JSON.stringify(frame)));
   const writes = [];
+  let current = view;
   const reply = (data) => (route) => route.fulfill({ json: { data, error: null } });
   await page.route("**/api/events/active", reply({ id: 1, name: "Test Event" }));
   await page.route("**/api/pilots", reply(PILOTS));
-  await page.route("**/api/events/1/format", reply(view));
+  await page.route("**/api/events/1/format", (route) => reply(current)(route));
   await page.route(/\/api\/heats\/\d+\/results$/, (route) => {
     const id = Number(new URL(route.request().url()).pathname.split("/")[3]);
     return reply(resultsOf(id, NAMES[id]))(route);
@@ -86,7 +111,9 @@ async function openUnderFeed(page, view, onWrite = () => view) {
       const request = route.request();
       const write = { method: request.method(), path: decodeURIComponent(new URL(request.url()).pathname), body: request.postDataJSON() };
       writes.push(write);
-      return reply(onWrite(write))(route);
+      const answer = onWrite(write);
+      if (answer?.graph) current = answer;
+      return reply(answer)(route);
     }
   );
   await page.goto("/race-control");
@@ -214,4 +241,61 @@ test("Enter results by hand starts from the race's pilots, sends the rows in the
     },
   ]);
   expect(errors).toEqual([]);
+});
+
+test("Move… lists where the race can go, previews the move chosen, and its Undo puts the race back", async ({ page }) => {
+  const errors = trackConsoleErrors(page);
+  const placements = [{ heatId: 19, slotKey: "q:1:0", seq: 2, countsByHand: false }];
+  const movedView = viewOf({ races: [race(20, "Heat 1/2 (2)", true)], slotRaces: { "q:2:0": [race(19, "Heat 1/2", true)] } });
+  const answer = ({ path, body }) => {
+    if (path === "/api/heats/19/slot") return body.preview ? MOVE_PREVIEW : { ...movedView, undo: { placements } };
+    return viewOf();
+  };
+  const writes = await openUnderFeed(page, viewOf(), answer);
+  await page.route("**/api/heats/19/places", (route) => route.fulfill({ json: { data: PLACES, error: null } }));
+  await page.goto("/race-control?heat=19");
+  await side(page).getByRole("button", { name: "Move…" }).click();
+
+  const dialog = page.getByRole("dialog");
+  const places = dialog.getByRole("list", { name: "Where it can go" }).getByRole("button");
+  await expect(places).toHaveCount(2);
+  await expect(places.first()).toContainText("Same pilots");
+  await dialog.getByLabel("Search by race or pilot").fill("dee");
+  await expect(places).toHaveCount(1);
+  await expect(places.first()).toContainText("R2 H2");
+  await dialog.getByLabel("Search by race or pilot").fill("");
+
+  await places.filter({ hasText: "R2 H1" }).click();
+  const changes = dialog.getByRole("list", { name: "What the move changes" });
+  await expect(changes).toContainText("R2 H1: Heat 1/2 will count.");
+  await expect(changes).toContainText("R1 H1: Heat 1/2 (2) still counts.");
+  await dialog.getByLabel("Bring the races after it too").check();
+  await expect.poll(() => writes.length).toBe(2);
+  await shoot(page, "race-control/move-dialog");
+  await dialog.getByRole("button", { name: "Put here" }).click();
+
+  await expect(dialog).toBeHidden();
+  await expect(lit(page)).toHaveAttribute("data-slot", "q:2:0");
+  await expect(side(page)).toContainText("Heat 1/2 moved to R2 H1.");
+  await side(page).getByRole("button", { name: "Undo" }).click();
+  await expect(lit(page)).toHaveAttribute("data-slot", "q:1:0");
+  await expect(side(page)).not.toContainText("moved to");
+  expect(writes).toEqual([
+    { method: "PUT", path: "/api/heats/19/slot", body: { slotKey: "q:2:0", bringAfter: false, preview: true } },
+    { method: "PUT", path: "/api/heats/19/slot", body: { slotKey: "q:2:0", bringAfter: true, preview: true } },
+    { method: "PUT", path: "/api/heats/19/slot", body: { slotKey: "q:2:0", bringAfter: true } },
+    { method: "PUT", path: "/api/events/1/format/placements", body: { placements } },
+  ]);
+  expect(errors).toEqual([]);
+});
+
+test("a leftover's Move… can't bring races after it, as it has none", async ({ page }) => {
+  const leftover = { heatId: 19, name: "Heat 1/2", session: "Qualifying", startedAt: null, finishedAt: null, typedIn: false, winner: 2 };
+  await openUnderFeed(page, viewOf({ races: [race(20, "Heat 1/2 (2)", true)], leftovers: [leftover] }));
+  await page.route("**/api/heats/19/places", (route) => route.fulfill({ json: { data: { ...PLACES, slotKey: null }, error: null } }));
+  await page.goto("/race-control?heat=19");
+  await side(page).getByRole("button", { name: "Move…" }).click();
+
+  await expect(page.getByRole("dialog")).toContainText("It is in no slot");
+  await expect(page.getByRole("dialog").getByLabel("Bring the races after it too")).toBeDisabled();
 });

@@ -46,14 +46,17 @@ function Races({ slot, races, shownHeatId, pilotName, actions, busy }) {
   );
 }
 
-// What can be done to the race open under the strip, one of the slot's: Take out makes it a
-// leftover, and Not a race takes it out of everything, which can't be done to the race on the
-// timing. Gone with no race of the slot's open.
-function RaceActions({ race, live, actions, busy }) {
+// What can be done to the race open under the strip, one of the slot's: Move… puts it in another
+// slot (`onMove` opens the dialog), Take out makes it a leftover, and Not a race takes it out of
+// everything, which can't be done to the race on the timing. Gone with no race of the slot's open.
+function RaceActions({ slot, race, live, actions, busy, onMove }) {
   if (!race) return null;
   return (
     <div className="flex flex-wrap items-center gap-1.5 text-[13px]">
       <span className="text-muted-foreground">{race.name}:</span>
+      <Button size="sm" disabled={busy} onClick={() => onMove({ heatId: race.heatId, name: race.name, from: slot.name })} title="Put it in another slot, if it counted in the wrong one">
+        Move…
+      </Button>
       <Button size="sm" disabled={busy} onClick={() => actions.takeOut(race.heatId)} title="It stops counting here and counts nowhere, with its corrections, until it is put somewhere">
         Take out
       </Button>
@@ -181,8 +184,8 @@ function Runs({ slot, view, pilotName }) {
 // The slot's blocks: its name and session, where it stands, its races and what can be done to
 // the one open, typing one in, its checks, what counts when another race is open, and its runs.
 // `shownHeatId` is the race open under the strip, and `live` says it is the race on the timing,
-// which joins the slot as it finishes.
-export default function SlotPanel({ slot, view, shownHeatId, live, pilotName, actions, busy }) {
+// which joins the slot as it finishes. `onMove` opens Move… for a race.
+export default function SlotPanel({ slot, view, shownHeatId, live, pilotName, actions, busy, onMove }) {
   const races = view.slotRaces[slot.id] || [];
   const counting = races.find((race) => race.counts);
   const session = view.sessions.find((s) => s.frame === slot.frame);
@@ -192,7 +195,7 @@ export default function SlotPanel({ slot, view, shownHeatId, live, pilotName, ac
       <Block title={slot.name} aside={<span className="text-[13px] text-faint-foreground">{session?.name}</span>}>
         <p className="text-[13px] text-muted-foreground">{live ? "Being run now: the race joins this slot as it finishes." : slotLook(slot.state).text}</p>
         <Races slot={slot} races={races} shownHeatId={shownHeatId} pilotName={pilotName} actions={actions} busy={busy} />
-        <RaceActions race={races.find((race) => race.heatId === shownHeatId)} live={live} actions={actions} busy={busy} />
+        <RaceActions slot={slot} race={races.find((race) => race.heatId === shownHeatId)} live={live} actions={actions} busy={busy} onMove={onMove} />
         <EnterResults key={slot.id} slot={slot} lineup={lineup} actions={actions} busy={busy} />
       </Block>
       <SlotChecks checks={view.evaluation.checks.filter((check) => check.slot === slot.id)} actions={actions} busy={busy} />
