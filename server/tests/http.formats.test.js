@@ -229,7 +229,7 @@ test("locking, stop and pin steer the running order, and a raced line-up can't b
   assert.strictEqual(slotView("final-B:1:0").heatId, null);
   const heats = (await call("get", `/api/heats?eventId=${eventId}`)).body.data;
   assert.deepStrictEqual(heats.find((h) => h.id === pinnedRace).slot, { key: "final-A:1:0", name: "A1" });
-  res = await call("delete", `/api/events/${eventId}/format/slots/final-A:1:0`);
+  res = await call("delete", `/api/heats/${pinnedRace}/slot`);
   assert.strictEqual(res.status, 200, JSON.stringify(res.body));
 
   const aSeats = idsIn(res.body.data, "final-A");
@@ -274,10 +274,15 @@ test("repeats can't stop short of a round that has raced, until its races are ta
   runQualifyingRound(eventId, view, pilots);
   await call("post", `${base}/frames/qualifying/stop`, { mode: "round" });
   const finals = view.graph.frames.find((f) => f.id === "finals").sessionId;
-  const flown = (round) => raceStore.fillSlot(eventId, `final-A:${round}:0`, seedRace(eventId, finals, pilots.slice(0, 6), (id) => 30 + pilots.indexOf(id) * 0.1));
+  // A race of the A final's `round`, filling its slot; answers the race's id.
+  const flown = (round) => {
+    const heatId = seedRace(eventId, finals, pilots.slice(0, 6), (id) => 30 + pilots.indexOf(id) * 0.1);
+    raceStore.fillSlot(eventId, `final-A:${round}:0`, heatId);
+    return heatId;
+  };
   const setFinal = (set) => call("post", `${base}/edits`, { op: "updateNode", node: "final-A", set });
   flown(1);
-  flown(2);
+  const second = flown(2);
   const scoreOf = (current, pilotId) => current.evaluation.nodes["final-A"].ranking.find((r) => r.pilotId === pilotId).points;
   const both = scoreOf((await call("get", base)).body.data, pilots[0]);
 
@@ -290,14 +295,14 @@ test("repeats can't stop short of a round that has raced, until its races are ta
 
   // Going back to a version with fewer rounds is the same change.
   assert.strictEqual((await setFinal({ repeats: 3 })).status, 200);
-  flown(3);
+  const third = flown(3);
   res = await call("post", `${base}/versions/1/restore`, {});
   assert.strictEqual(res.status, 422);
   assert.match(res.body.error.message, /raced in round 3/);
 
   // Taken out, the later race stops counting and the lower number is accepted.
-  assert.strictEqual((await call("delete", `${base}/slots/final-A:3:0`)).status, 200);
-  assert.strictEqual((await call("delete", `${base}/slots/final-A:2:0`)).status, 200);
+  assert.strictEqual((await call("delete", `/api/heats/${third}/slot`)).status, 200);
+  assert.strictEqual((await call("delete", `/api/heats/${second}/slot`)).status, 200);
   res = await setFinal({ repeats: 1 });
   assert.strictEqual(res.status, 200, JSON.stringify(res.body));
   assert.strictEqual(scoreOf(res.body.data, pilots[0]), both / 2);

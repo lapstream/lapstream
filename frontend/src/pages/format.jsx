@@ -348,7 +348,7 @@ function FormatEditor({ layout }) {
               onPin={(id) => act(() => api.put(`${base}/next`, { slot: id }), "Moved up to run next")}
               onUnpin={unpin}
               onAssign={(key, heatId) => act(() => api.put(`${base}/slots/${key}`, { heatId }), "Race counted")}
-              onUnassign={(key) => act(() => api.del(`${base}/slots/${key}`), "Race taken out")}
+              onUnassign={(heatId) => act(() => api.del(`/api/heats/${heatId}/slot`), "Race taken out")}
               onCount={(key, heatId) => act(() => api.put(`${base}/slots/${key}/counting`, { heatId }), "Counts now")}
               onEnterResults={(key, body) =>
                 act(() => api.post(`${base}/slots/${key}/races`, body), "Race typed in").then((data) => {

@@ -728,13 +728,17 @@ function createFormatService({ raceStore }) {
     raceStore.pickCountingRace(eventId, slotKey, heatId);
   }
 
-  // Takes the race a slot counts out of it by hand, the race the panel names. The race keeps its
-  // results and stops counting; the slot's newest race left counts in its place.
-  function unassignSlot(eventId, slotKey) {
-    const heatId = raceStore.countingRaceOf(eventId, slotKey);
-    if (heatId == null) throw new FormatError("No race fills that slot.", 404, "NOT_FOUND");
-    raceStore.takeOutOfSlot(heatId);
-    unraceIfEmpty(eventId, slotKey);
+  // Take out: a race leaves its slot by hand and becomes a leftover, keeping its results and
+  // corrections. The slot's newest race left counts in its place, and the marker goes back with
+  // the race's own move of it. Answers the race's event.
+  function takeOut(heatId) {
+    const heat = raceStore.getHeat(heatId);
+    if (!heat) throw new FormatError("Race not found", 404, "NOT_FOUND");
+    const slot = raceStore.listSlots(heat.eventId).find((s) => s.heatId === heat.id);
+    if (!slot) throw new FormatError("That race isn't in a slot.", 400, "NOT_IN_SLOT");
+    raceStore.takeOutOfSlot(heat.id);
+    unraceIfEmpty(heat.eventId, slot.slotKey);
+    return heat.eventId;
   }
 
   // A line-up no race has run in any more goes back to being locked by hand.
@@ -775,7 +779,7 @@ function createFormatService({ raceStore }) {
     enterResults,
     dismissCheck,
     countRace,
-    unassignSlot,
+    takeOut,
   };
 }
 

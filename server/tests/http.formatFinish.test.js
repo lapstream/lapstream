@@ -240,12 +240,12 @@ test("a typed-in race no timed race in its slot agrees with is a check", async (
   assert.deepStrictEqual([differ.subject, differ.text], ["qualifying:1:0", "R1 H1: its typed-in race and its timed race finish in different orders."]);
 });
 
-test("Take it out takes out the race the slot counts, and a race put back by hand counts", async () => {
+test("Take out takes a race out of its slot, and a race put back by hand counts", async () => {
   const { eventId, pilots } = await buildEvent("Finish Take Out Event", "TKO");
   const flyH1 = () => runRace(heatRace(1, 2, 1), pilots.slice(0, 3));
   const first = flyH1();
   const rerun = flyH1();
-  let res = await request(server).delete(`/api/events/${eventId}/format/slots/qualifying:1:0`);
+  let res = await request(server).delete(`/api/heats/${rerun.id}/slot`);
   assert.strictEqual(res.status, 200, JSON.stringify(res.body));
   assert.deepStrictEqual(raceStore.listSlots(eventId).map((s) => s.heatId), [first.id]);
   assert.strictEqual(countedIn(eventId, "qualifying:1:0"), first.id, "the race left counts");
@@ -256,6 +256,13 @@ test("Take it out takes out the race the slot counts, and a race put back by han
   assert.strictEqual(res.status, 200, JSON.stringify(res.body));
   flyH1();
   assert.strictEqual(countedIn(eventId, "qualifying:1:0"), rerun.id);
+
+  res = await request(server).delete(`/api/heats/${rerun.id}/slot`);
+  assert.strictEqual(res.status, 200, JSON.stringify(res.body));
+  res = await request(server).delete(`/api/heats/${rerun.id}/slot`);
+  assert.deepStrictEqual([res.status, res.body.error.code], [400, "NOT_IN_SLOT"]);
+  res = await request(server).delete("/api/heats/999999/slot");
+  assert.strictEqual(res.status, 404);
 });
 
 test("a pinned race is a detour: the order goes on from where it was, as race control's race after it says", async () => {
@@ -339,7 +346,7 @@ test("a race that fits nowhere is flagged, and can be put in its slot by hand", 
   assert.ok(!res.body.data.evaluation.checks.some((c) => c.code === "unassigned"));
   assert.strictEqual(res.body.data.evaluation.nodes["final-A"].lineups[0].locked, true);
 
-  res = await request(server).delete(`/api/events/${eventId}/format/slots/final-A:1:0`);
+  res = await request(server).delete(`/api/heats/${heat.id}/slot`);
   assert.strictEqual(res.status, 200, JSON.stringify(res.body));
   assert.deepStrictEqual(slotKeys(eventId), ["qualifying:1:0", "qualifying:1:1"]);
   checks = res.body.data.evaluation.checks;

@@ -106,13 +106,14 @@ function CountOther({ slot, races, session, eventId, onAssign, busy }) {
 // needs the slot's pilots, and a race that will run.
 function SlotRace({ slot, races, lineup, session, eventId, pilotName, onAssign, onUnassign, onCount, onEnterResults, busy }) {
   const seated = lineup.seats.length > 0 && lineup.seats.every((s) => s.pilotId);
+  const counting = races.find((race) => race.counts);
   if (slot.state === "unused" || (!races.length && !seated)) return null;
   return (
     <div className="flex flex-col gap-2 rounded-md bg-muted px-3 py-2 text-sm">
       <h3 className="font-semibold">Races that ran</h3>
       <RaceList slot={slot} races={races} pilotName={pilotName} onCount={onCount} busy={busy} />
-      {races.some((race) => race.counts) && (
-        <Button disabled={busy} onClick={() => onUnassign(slot.id)}>
+      {counting && (
+        <Button disabled={busy} onClick={() => onUnassign(counting.heatId)}>
           Take it out of {slot.name}
         </Button>
       )}

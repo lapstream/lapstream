@@ -1996,18 +1996,6 @@ paths:
         "200": { $ref: "#/components/responses/FormatView" }
         "400": { description: "The slot can't take a race, or the race isn't part of this event" }
         "404": { description: That slot isn't in the running order }
-    delete:
-      summary: Take the race a slot counts out of it
-      description: >-
-        The race keeps its results and stops counting, and the slot's newest race left counts in
-        its place. A line-up no race has run in any more stays locked by hand, so its pilots
-        don't move.
-      parameters:
-        - $ref: "#/components/parameters/FormatEventId"
-        - $ref: "#/components/parameters/FormatSlotKey"
-      responses:
-        "200": { $ref: "#/components/responses/FormatView" }
-        "404": { description: No race fills that slot }
   /api/events/{eventId}/format/slots/{slotKey}/counting:
     put:
       summary: Count this race in its slot
@@ -2077,6 +2065,24 @@ paths:
         "200": { $ref: "#/components/responses/FormatView" }
         "404": { description: There's no such check to dismiss }
 
+  /api/heats/{id}/slot:
+    delete:
+      summary: Take a race out of its slot
+      description: >-
+        Take out: the race leaves its slot and becomes a leftover, keeping its results and
+        corrections. The slot's newest race left counts in its place, and the running order goes
+        on as if the race had never filled it. A line-up no race has run in any more stays locked
+        by hand, so its pilots don't move. A race the timing system sends again isn't put back,
+        as a race is fitted only at its first finish. Admin only.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "200": { $ref: "#/components/responses/FormatView" }
+        "400": { description: "The race isn't in a slot (NOT_IN_SLOT)" }
+        "404": { description: No such race }
   /api/heats/{id}/result/copy:
     get:
       summary: What a race shows now, to type a result in from

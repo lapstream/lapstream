@@ -244,7 +244,7 @@ The `slot_races` and `result_versions` tables and the `v_current_versions`, `v_o
 `server/services/adapters/crossReference.js` and live through `liveRaceSlot`, from the race
 `liveRaceOf` in `server/services/raceIngest.js` gives; Count this, putting a race in its slot or taking it out by
 hand, typing one in and dismissing a check, in `server/services/formatService.js` (`countRace`,
-`assignSlot`, `unassignSlot`, `enterResults`, `dismissCheck`). The checks are `slotRaceChecks` and
+`assignSlot`, `takeOut`, `enterResults`, `dismissCheck`), Take out on `DELETE /api/heats/:id/slot`. The checks are `slotRaceChecks` and
 `skippedChecks` in `server/services/formatEngine/checks.js`, with `stillDismissed`;
 `check_dismissals` is migration 80. A race's names are
 `server/services/raceNames.js`, a slot's are made in `server/services/formatEngine/schedule.js`

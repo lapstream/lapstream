@@ -607,7 +607,7 @@ Step 5's list, so nothing is left pointing at a page that is gone.
   `server/services/formatEngine/schedule.js`; the counts-nowhere check in
   `server/services/formatEngine/checks.js`.
 - Re-runs: `rerunSlot` in `server/services/raceStore/formats.js`. Counting a race by hand:
-  `assignSlot` and `unassignSlot` in `server/services/formatService.js`, and `SlotRace` in the race
+  `assignSlot` and `takeOut` in `server/services/formatService.js`, and `SlotRace` in the race
   panel. The feed-gap warning: `server/services/feedOutage.js`.
 - Saved results: the `slot_races` and `result_versions` tables and the views over them (migration
   79 in `server/db/db.js`); `server/services/raceStore/official.js`; the routes in

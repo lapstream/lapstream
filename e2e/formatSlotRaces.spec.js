@@ -39,7 +39,7 @@ function viewOf({ races = [], checks = [] } = {}) {
 }
 
 // Answers the page's reads with `view`, and each write with `onWrite(body)`'s view, recording the
-// writes' bodies by the path they went to.
+// writes' methods and bodies by the path they went to.
 async function answer(page, view, onWrite) {
   const writes = [];
   const reply = (route, data) => route.fulfill({ json: { data, error: null } });
@@ -48,10 +48,11 @@ async function answer(page, view, onWrite) {
   await page.route("**/api/heats?*", (route) => reply(route, []));
   await page.route("**/api/events/1/format", (route) => reply(route, view));
   await page.route(
-    (url) => url.pathname.startsWith("/api/events/1/format/") && !url.pathname.endsWith("/dry-run"),
+    (url) => (url.pathname.startsWith("/api/events/1/format/") && !url.pathname.endsWith("/dry-run")) || /^\/api\/heats\/\d+\/slot$/.test(url.pathname),
     (route) => {
       const body = route.request().postDataJSON();
-      writes.push({ path: decodeURIComponent(new URL(route.request().url()).pathname), body });
+      const method = route.request().method();
+      writes.push({ path: decodeURIComponent(new URL(route.request().url()).pathname), ...(method === "DELETE" ? { method } : { body }) });
       return reply(route, onWrite(body));
     }
   );
@@ -80,6 +81,18 @@ test("Count this sends the race chosen, and the panel shows it counting, picked 
   await expect(raceRow(page, "Race 1")).toContainText("Counts · Picked by hand");
   await expect(raceRow(page, "Race 2").getByRole("button", { name: "Count this" })).toBeVisible();
   expect(writes).toEqual([{ path: `/api/events/1/format/slots/${SLOT}/counting`, body: { heatId: 11 } }]);
+  expect(errors).toEqual([]);
+});
+
+test("Take it out takes the counting race out of its slot", async ({ page }) => {
+  const errors = trackConsoleErrors(page);
+  const before = [{ ...timed(12, "Race 2", 1), counts: true }, timed(11, "Race 1", 2)];
+  const writes = await answer(page, viewOf({ races: before }), () => viewOf({ races: [{ ...timed(11, "Race 1", 2), counts: true }] }));
+  await openRace(page);
+
+  await page.getByRole("button", { name: "Take it out of R1 H1" }).click();
+  await expect(raceRow(page, "Race 1")).toContainText("Counts");
+  expect(writes).toEqual([{ path: "/api/heats/12/slot", method: "DELETE" }]);
   expect(errors).toEqual([]);
 });
 

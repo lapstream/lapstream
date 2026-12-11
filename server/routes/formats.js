@@ -8,8 +8,9 @@ const { NUMERIC_ID, ok, fail, typedEntries } = require("./shared");
 // version), build it from a template, edit its structure one change at a time, move its nodes,
 // play it forward with made-up results, save it as a template (/api/format-templates), and
 // the live controls on it: line-up edits, locking, keep or take a late change, stop a
-// session, pin the next race, put a race in its slot by hand or take it out, pick which of a
-// slot's races counts, type a race in, dismiss a check, and clear the feed-gap warning.
+// session, pin the next race, put a race in its slot by hand, pick which of a slot's races
+// counts, type a race in, dismiss a check, and clear the feed-gap warning. A race's own place:
+// take it out of its slot (/api/heats/:id/slot).
 // See docs/design/format-graph.md.
 module.exports = function createFormatRouter(deps) {
   const { raceStore, formatService, syncDatabaseState, feedOutage } = deps;
@@ -42,6 +43,19 @@ module.exports = function createFormatRouter(deps) {
       const extra = fn(eventId, req.body || {}, req.params);
       syncDatabaseState();
       ok(res, { ...pageView(eventId), ...(extra || {}) });
+    } catch (error) {
+      fail(res, error);
+    }
+  };
+
+  // A write on one race's place in the format, which answers its event's view as `write` does.
+  // `fn` takes the race's id and the body, and answers the race's event.
+  const raceWrite = (fn) => (req, res) => {
+    try {
+      if (!NUMERIC_ID.test(String(req.params.id))) throw new FormatError("Missing race id");
+      const eventId = fn(Number(req.params.id), req.body || {});
+      syncDatabaseState();
+      ok(res, pageView(eventId));
     } catch (error) {
       fail(res, error);
     }
@@ -228,11 +242,10 @@ module.exports = function createFormatRouter(deps) {
     })
   );
 
+  // Take out: the race leaves its slot, a leftover. Answers its event's view.
   router.delete(
-    "/api/events/:eventId/format/slots/:slotKey",
-    write((eventId, body, params) => {
-      formatService.unassignSlot(eventId, params.slotKey);
-    })
+    "/api/heats/:id/slot",
+    raceWrite((heatId) => formatService.takeOut(heatId))
   );
 
   router.put(
