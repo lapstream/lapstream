@@ -294,6 +294,45 @@ test("Not a race takes a race out of its slot and every list, and undoing it lea
   assert.deepStrictEqual(slotKeys(eventId), ["qualifying:1:0"]);
 });
 
+test("a race's places put first the slot whose typed-in race agrees with it, then the nearest", async () => {
+  const { eventId, pilots } = await buildEvent("Finish Places Event", "PLC");
+  const heat1 = pilots.slice(0, 3);
+  const round1 = runRaceInOrder(heatRace(1, 2, 1), heat1);
+  runRaceInOrder(heatRace(2, 2, 1), pilots.slice(3));
+  // Round 2 typed in during an outage, R2 H1's first time a few hundredths off the timing's.
+  const typed = await request(server)
+    .post(`/api/events/${eventId}/format/slots/qualifying:2:0/races`)
+    .send({ results: heat1.map((p, i) => ({ pilotId: p.id, laps: [30 + i + (i === 0 ? 0.04 : 0), 30 + i, 30 + i] })) });
+  assert.strictEqual(typed.status, 200, JSON.stringify(typed.body));
+  assert.strictEqual((await enter(eventId, "qualifying:2:1", pilots.slice(3))).status, 200);
+  runRaceInOrder(heatRace(1, 2, 3), heat1);
+  // The timing's record of R2 H1 arrives late, numbered round 6, and is taken out: a leftover.
+  const flight = runRaceInOrder(heatRace(1, 2, 6), heat1);
+  assert.strictEqual((await request(server).delete(`/api/heats/${flight.id}/slot`)).status, 200);
+
+  const res = await request(server).get(`/api/heats/${flight.id}/places`);
+  assert.strictEqual(res.status, 200, JSON.stringify(res.body));
+  const { slotKey, places } = res.body.data;
+  assert.strictEqual(slotKey, null);
+  assert.deepStrictEqual(
+    places.slice(0, 4).map((place) => place.slotKey),
+    ["qualifying:2:0", "qualifying:4:0", "qualifying:5:0", "qualifying:6:0"],
+    "the slot whose typed-in race agrees, though further from where it flew; then the empty ones, its own round 6 among them"
+  );
+  const [best] = places;
+  assert.deepStrictEqual([best.exact, best.holds, best.typedInRace.heatId, best.typedInRace.agrees], [true, "typedIn", typed.body.data.heatId, true]);
+  const [first] = best.typedInRace.places;
+  assert.ok(first.sameTime && first.timed.timeMs !== first.typedIn.timeMs, "a time within a tenth is the same");
+  const at = (key) => places.findIndex((place) => place.slotKey === key);
+  assert.ok(at("qualifying:3:0") > at("qualifying:6:0"), "a slot holding a timed race comes after the empty ones, however near");
+  assert.ok(places.every((place) => place.slotKey.startsWith("qualifying:")), "the finals' line-ups aren't known yet");
+
+  const own = (await request(server).get(`/api/heats/${round1.id}/places`)).body.data;
+  assert.strictEqual(own.slotKey, "qualifying:1:0");
+  assert.ok(!own.places.some((place) => place.slotKey === own.slotKey), "a race's own slot isn't one of its places");
+  assert.strictEqual((await request(server).get("/api/heats/999999/places")).status, 404);
+});
+
 test("Not a race is refused for the race being flown", async () => {
   await buildEvent("Finish Not A Race Live Event", "NRL");
   const live = raceStore.startHeatRun(raceFrame(heatRace(1, 2, 1)).race);

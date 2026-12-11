@@ -112,14 +112,14 @@ function sessionSlots(graph, frame, state, ev = null, reach = 0) {
 // is `if-needed` until that is known, then `not-needed` or ready to run. Next is the pinned slot when it
 // can run, otherwise the first empty
 // slot after the most recently filled one. A slot the order moved past is `skipped` and is not
-// offered again until pinned, so a catch-up is always a deliberate choice. With `reach`, each
-// open session not stopped lists rounds at least that far, for fitting a race numbered in a round
-// not listed yet (slotForRace).
-function runningOrder(graph, ev, state = {}, { reach = 0 } = {}) {
+// offered again until pinned, so a catch-up is always a deliberate choice. With `reach(frameId)`,
+// each open session not stopped lists rounds at least that far, for a race numbered in a round
+// not listed yet (slotForRace) or moved to one.
+function runningOrder(graph, ev, state = {}, { reach = () => 0 } = {}) {
   const runs = state.runs || {};
   const frames = (graph.frames || []).filter((f) => f.sessionId != null);
   const slots = [];
-  frames.forEach((f) => sessionSlots(graph, f, state, ev, reach).forEach((sl) => slots.push(sl)));
+  frames.forEach((f) => sessionSlots(graph, f, state, ev, reach(f.id)).forEach((sl) => slots.push(sl)));
   slots.forEach((sl) => {
     const stop = (state.stops || {})[sl.frame];
     const lu = ev.info[sl.group] && ev.info[sl.group].lus && ev.info[sl.group].lus[sl.li];

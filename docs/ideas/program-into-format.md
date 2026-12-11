@@ -531,7 +531,8 @@ settled:
   own flight; a typed-in race in the slot that agrees with this one, the race director having
   typed in this very flight during an outage, which tells apart rounds whose line-ups repeat; and
   nearness in the running order to where the race flew, by the races flown just before and after
-  it.
+  it. Built, with the rule below ([`../design/slot-races.md`](../design/slot-races.md), "Where a
+  race can go by hand"); the page is to come.
 - **A typed-in race agrees with a timed one** when they have the same finishing order, each pilot
   the same number of laps (none for a pilot who didn't start), and each pilot's race time within
   0.1 s. Typed-in times are copied from a screen or the pit board to the hundredth or tenth, and two

@@ -1,9 +1,11 @@
 const { evaluateFormat, slotForRace, isLineupOf } = require("../formatEngine");
 const { runningOrder } = require("../formatEngine/schedule");
+const { canTakeRace, agreement, distanceFrom, rankPlaces } = require("../formatEngine/places");
 const { channelOfSeat } = require("../formatEngine/raceRules");
 const { pooledSources } = require("../formatEngine/evaluate");
 const { stakesOf } = require("../bracketBoards");
 const { namedBySlot, raceNameOf } = require("../raceNames");
+const { flownRace } = require("./utils");
 
 // Format graphs and the runtime state around them: versions, slots, line-up locks, and each
 // session's stop and pin.
@@ -276,10 +278,82 @@ module.exports = (ctx) => {
   function leftoverWinner(heatId) {
     const heat = ctx.store.getHeat(heatId);
     if (!heat) return null;
-    const version = get("SELECT version FROM heat_versions WHERE heatId = @heatId", { heatId })?.version ?? 0;
-    const entries = scoredEntries(heatId, `leftover|${version}`, resolveHeatFormat(heat)) || [];
+    const entries = scoredEntries(heatId, `leftover|${raceVersion(heatId)}`, resolveHeatFormat(heat)) || [];
     const first = entries.find((entry) => !entry.didNotStart && entry.laps > 0);
     return first ? Number(first.pilotId) : null;
+  }
+
+  // A race's result version, bumped whenever what it shows changes (scoredEntries).
+  const raceVersion = (heatId) => get("SELECT version FROM heat_versions WHERE heatId = @heatId", { heatId })?.version ?? 0;
+
+  // The slots race `heatId` can go in by hand, ranked for Move… and a leftover's best guesses,
+  // each with its evidence (formatEngine/places.js): its line-up and the race's pilots in common
+  // with it, what it holds, a typed-in race in it beside this one, and how far it is from where
+  // the race flew. An open session not stopped lists the round after its last, and the race's own
+  // round when that is further, so a race can go to a round not listed yet. Its own slot isn't
+  // one. Null when there is no such race or its event has no format.
+  function racePlaces(heatId) {
+    const heat = ctx.store.getHeat(heatId);
+    const result = heat && evaluateEventFormat(heat.eventId);
+    if (!result) return null;
+    const lastRound = new Map();
+    result.order.slots.filter((sl) => sl.open).forEach((sl) => lastRound.set(sl.frame, Math.max(lastRound.get(sl.frame) || 0, sl.round)));
+    const order = runningOrder(result.graph, result.ev, result.state, { reach: (frameId) => Math.max((lastRound.get(frameId) || 0) + 1, heat.roundNumber || 0) });
+    const own = get("SELECT slotKey FROM slot_races WHERE heatId = @heatId", { heatId: heat.id })?.slotKey ?? null;
+    const pilots = query("SELECT DISTINCT pilotId FROM v_results WHERE heatId = @heatId AND pilotId IS NOT NULL", { heatId: heat.id }).map((row) => row.pilotId);
+    const index = new Map(order.slots.map((sl, i) => [sl.id, i]));
+    const typedIn = heat.source === "manual";
+    const flewAt = typedIn ? {} : slotsFlownAround(heat);
+    const distance = (sl) => distanceFrom(index.get(sl.id), index.get(flewAt.before) ?? null, index.get(flewAt.after) ?? null);
+    const places = order.slots
+      .filter((sl) => sl.id !== own && canTakeRace(result.ev, sl))
+      .map((sl) => {
+        const lineup = result.ev.info[sl.group].lus[sl.li].seats.map((seat) => Number(seat.p));
+        const common = pilots.filter((id) => lineup.includes(id));
+        const races = (result.state.slotRaces || {})[sl.id] || [];
+        return {
+          index: index.get(sl.id),
+          slotKey: sl.id,
+          name: sl.name,
+          state: sl.state,
+          lineup,
+          common,
+          exact: common.length === lineup.length && common.length === pilots.length,
+          holds: !races.length ? "empty" : races.every((race) => race.typedIn) ? "typedIn" : "timed",
+          typedInRace: typedIn ? null : beside(heat, races.filter((race) => race.typedIn), sl, result.graph),
+          distance: distance(sl),
+        };
+      });
+    return { heatId: heat.id, slotKey: own, places: rankPlaces(places).map(({ index: _index, ...place }) => place) };
+  }
+
+  // The slots of the races flown just before and after `heat` that are in one, as `{ before,
+  // after }` slot keys, for where in the running order it flew. A race's row is made at its green,
+  // so a later id is a later race; a typed-in race's isn't, so none is one of them.
+  function slotsFlownAround(heat) {
+    const nearest = (direction) =>
+      get(
+        `SELECT sr.slotKey FROM slot_races sr JOIN heats h ON h.id = sr.heatId
+          WHERE sr.eventId = @eventId AND h.id ${direction === "before" ? "<" : ">"} @heatId AND ${flownRace("h")}
+          ORDER BY h.id ${direction === "before" ? "DESC" : "ASC"} LIMIT 1`,
+        { eventId: heat.eventId, heatId: heat.id }
+      )?.slotKey;
+    return { before: nearest("before"), after: nearest("after") };
+  }
+
+  // Timed race `heat` beside slot `sl`'s typed-in races (`typedIn`, oldest first), each scored by
+  // the slot's group's rules (formatEngine/places.js, agreement): the one that agrees, else the
+  // newest, with its `heatId`; null when the slot has none.
+  function beside(heat, typedIn, sl, graph) {
+    if (!typedIn.length) return null;
+    const rules = ctx.store.resolveGroupFormat(heat.eventId, graph.nodes[sl.group]);
+    const finish = (heatId, version) =>
+      [...(scoredEntries(heatId, version, rules) || [])]
+        .sort((a, b) => a.position - b.position)
+        .map((entry) => ({ pilotId: Number(entry.pilotId), laps: entry.laps, timeMs: entry.didNotStart ? null : entry.totalTimeMs ?? null }));
+    const flown = finish(heat.id, `place|${sl.id}|${raceVersion(heat.id)}`);
+    const compared = [...typedIn].reverse().map((race) => ({ heatId: race.heatId, ...agreement(flown, finish(race.heatId, `${sl.id}|${raceVersion(race.heatId)}`)) }));
+    return compared.find((c) => c.agrees) || compared[0];
   }
 
   // Every locked line-up at the event, with the pilot ids it was locked with.
@@ -625,7 +699,7 @@ module.exports = (ctx) => {
   // The running order with each open session listing rounds as far as `round`, as a race from
   // another timing system can be numbered in a round it doesn't list yet: a late start's first
   // race, R2 H1, before round 1 has run (slotForRace).
-  const orderReaching = (result, round) => (round > 0 ? runningOrder(result.graph, result.ev, result.state, { reach: round }) : result.order);
+  const orderReaching = (result, round) => (round > 0 ? runningOrder(result.graph, result.ev, result.state, { reach: () => round }) : result.order);
 
   // The slot a race from another timing system fills, decided by this one rule live and at the
   // finish, so the two agree. `race` is a race row, or the race being flown with what its frame
@@ -1006,6 +1080,7 @@ module.exports = (ctx) => {
     listUnslottedRaces,
     listNotRaces,
     markNotARace,
+    racePlaces,
     leftoverWinner,
     listLineupLocks,
     lockLineup,

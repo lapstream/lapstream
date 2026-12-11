@@ -47,7 +47,12 @@ function eventListFilter(eventId, filters, { ids = [], text = [] } = {}) {
   return { where, params };
 }
 
+// A race that was flown, as a condition on `heats` under `alias`: timed, not typed in, and not
+// marked Not a race (test laps and the like, which nothing that lists races reads).
+const flownRace = (alias) => `${alias}.source IS NOT 'manual' AND ${alias}.notARace = 0`;
+
 module.exports = {
+  flownRace,
   toSafeNumber,
   eventListFilter,
   normalizeToken,

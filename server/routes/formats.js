@@ -248,6 +248,17 @@ module.exports = function createFormatRouter(deps) {
     raceWrite((heatId) => formatService.takeOut(heatId))
   );
 
+  // Move…'s list: the slots a race can go in, ranked, each with its evidence. Its first three are
+  // a leftover's best guesses.
+  router.get("/api/heats/:id/places", (req, res) => {
+    try {
+      if (!NUMERIC_ID.test(String(req.params.id))) throw new FormatError("Missing race id");
+      ok(res, formatService.places(Number(req.params.id)));
+    } catch (error) {
+      fail(res, error);
+    }
+  });
+
   // Not a race, and its undo. Each answers the race's event's view.
   router.post(
     "/api/heats/:id/not-a-race",

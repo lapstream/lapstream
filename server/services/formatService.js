@@ -756,6 +756,15 @@ function createFormatService({ raceStore }) {
     return heat.eventId;
   }
 
+  // Where a race can go by hand, ranked, for Move… and a leftover's best guesses, each with its
+  // evidence (raceStore.racePlaces).
+  function places(heatId) {
+    if (!raceStore.getHeat(heatId)) throw new FormatError("Race not found", 404, "NOT_FOUND");
+    const answer = raceStore.racePlaces(heatId);
+    if (!answer) throw new FormatError("This event has no format yet.", 404, "NO_FORMAT");
+    return answer;
+  }
+
   // A line-up no race has run in any more goes back to being locked by hand.
   function unraceIfEmpty(eventId, slotKey) {
     const [groupId, , li] = slotKey.split(":");
@@ -796,6 +805,7 @@ function createFormatService({ raceStore }) {
     countRace,
     takeOut,
     markNotARace,
+    places,
   };
 }
 

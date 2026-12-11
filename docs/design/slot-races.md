@@ -152,6 +152,35 @@ Numbers alone never place a race, as a timing system may number each session fro
 with exactly qualifying heat 1's pilots would take that heat's place. A race numbered like a race
 in another slot raises the `numbered-like` check instead (below).
 
+## Where a race can go by hand
+
+A race's places are the slots it can be moved to, ranked, so Move… lists the likeliest first and a
+leftover's best guesses are the first three: the two never disagree. A slot can take a race put in
+by hand when it will run and its pilots are known. A provisional line-up, still following a
+ranking, can't, as the race would count for pilots the ranking may yet change. A race's own slot
+isn't one of its places. An open session not stopped offers the round after the last it lists,
+and the race's own round when that is further, so a race can go to a round not listed yet; once
+it is there, that round is listed, and the next move can reach the one after.
+
+The ranking, by in turn:
+
+1. **The pilots in common** with the slot's line-up, an exact match first.
+2. **What the slot holds**: an empty slot, or one holding only typed-in races, before one holding
+   a timed race, which is likely its own flight.
+3. **A typed-in race in it that agrees** with this one: the race director typed in this very
+   flight during an outage. It tells apart rounds whose line-ups repeat, which the pilots can't.
+4. **Nearness to where the race flew**, between the slots of the races flown just before and after
+   it, by race id, as a race's row is made at its green. A typed-in race wasn't flown at a time we
+   know, so it has no nearness.
+5. **The running order.**
+
+A typed-in race **agrees** with a timed one when they have the same finishing order, each pilot
+the same number of laps, and each pilot's race time within 0.1 s, both scored by the slot's rules.
+Typed-in times are copied from a screen or the pit board to the hundredth or tenth, and two
+different flights of the same pilots don't land every pilot within a tenth. Lap times aren't
+compared, as a typed-in race may credit laps with no time. Each place says whether its pilot, laps
+and time are the same, so the page marks a time different by this rule, not one of its own.
+
 ## Checks on a slot's races
 
 Six of the Format page's checks are about a slot's races, as warnings, since each can be right:
@@ -254,10 +283,12 @@ The `slot_races` and `result_versions` tables and the `v_current_versions`, `v_o
 `liveRaceOf` in `server/services/raceIngest.js` gives; Count this, putting a race in its slot or taking it out by
 hand, marking it Not a race, typing one in and dismissing a check, in `server/services/formatService.js` (`countRace`,
 `assignSlot`, `takeOut`, `markNotARace`, `enterResults`, `dismissCheck`), Take out on `DELETE
-/api/heats/:id/slot` and Not a race on `/api/heats/:id/not-a-race`. The checks are `slotRaceChecks`
+/api/heats/:id/slot` and Not a race on `/api/heats/:id/not-a-race`. A race's places are
+`racePlaces` in `server/services/raceStore/formats.js`, ranked in
+`server/services/formatEngine/places.js`, on `GET /api/heats/:id/places`. The checks are `slotRaceChecks`
 and `skippedChecks` in `server/services/formatEngine/checks.js`, with `stillDismissed`;
 `check_dismissals` is migration 80, `heats.notARace` migration 82, and a flown race, neither typed
-in nor Not a race, is `FLOWN_RACE` in `server/services/raceStore/history.js`. A race's names are
+in nor Not a race, is `flownRace` in `server/services/raceStore/utils.js`. A race's names are
 `server/services/raceNames.js`, a slot's are made in `server/services/formatEngine/schedule.js`
 (`fullSlotName`), and the store names its races in `nameRaces` and `nameOfRace` in
 `server/services/raceStore/formats.js`; migration 81 cleared the labels.

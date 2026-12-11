@@ -243,7 +243,7 @@ test("slotForRace: a race fills the race still to run that its pilots are, anywh
   // and the race's round picks between H1's two races.
   ({ ev, order } = evaluateFormat(graph, { runs: {} }));
   assert.ok(!order.slots.some((sl) => sl.id === "qualifying:2:0"));
-  const reaching = runningOrder(graph, ev, { runs: {} }, { reach: 2 });
+  const reaching = runningOrder(graph, ev, { runs: {} }, { reach: () => 2 });
   assert.deepStrictEqual(pick(fit(reaching, ev, HAND.H1, { roundNumber: 2 })), ["qualifying:2:0", true]);
   assert.deepStrictEqual(pick(fit(reaching, ev, HAND.H1, { roundNumber: 1 })), ["qualifying:1:0", true]);
   assert.deepStrictEqual(pick(fit(reaching, ev, HAND.H1)), ["qualifying:1:0", true], "no round: the first in the running order");
