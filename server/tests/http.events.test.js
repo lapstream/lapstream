@@ -60,8 +60,7 @@ test("activating an event makes it active", async () => {
 test("an event switch reaches the feed as one change", async () => {
   const create = await request(server).post("/api/events").send({ name: "Switch Target" });
   const id = create.body.data.id;
-  const sessions = await request(server).get(`/api/sessions?eventId=${id}`);
-  await request(server).put(`/api/sessions/${sessions.body.data[0].id}`).send({ name: "Target Qualifying" });
+  raceStore.updateSession(raceStore.listSessions(id)[0].id, { name: "Target Qualifying" });
 
   const seen = [];
   const unsubscribe = server.normalizedStore.subscribe((state) => seen.push(state));

@@ -470,7 +470,7 @@ test("a typed-in race moves the order on only when no race after it has run", as
 
 test("a race in a session the format doesn't run is left alone", async () => {
   const { eventId, pilots } = await buildEvent("Finish Practice Event", "PRC");
-  const practice = (await request(server).post("/api/sessions").send({ eventId, name: "Practice" })).body.data.id;
+  const practice = raceStore.createSession(eventId, { name: "Practice" }).id;
   await request(server).post(`/api/sessions/${practice}/activate`);
   runRace(heatRace(1, 2, 1), pilots.slice(0, 3));
   assert.deepStrictEqual(slotKeys(eventId), []);
@@ -530,7 +530,7 @@ test("a race that fits nowhere is flagged, and can be put in its slot by hand", 
 
 test("a race in a session the format doesn't run is a leftover, listed with its time and winner", async () => {
   const { eventId, pilots } = await buildEvent("Finish Leftover Event", "LFT");
-  const practice = (await request(server).post("/api/sessions").send({ eventId, name: "Practice" })).body.data.id;
+  const practice = raceStore.createSession(eventId, { name: "Practice" }).id;
   await request(server).post(`/api/sessions/${practice}/activate`);
   const heat = runRaceInOrder({ ...heatRace(1, 2, 1), startedAtMs: Date.UTC(2026, 5, 6, 9, 30) }, [pilots[1], pilots[0], pilots[2]]);
   assert.deepStrictEqual(slotKeys(eventId), [], "a practice ranks nothing");
@@ -617,10 +617,10 @@ test("the live rules say where they come from: a group, a session outside the fo
   const { eventId, qualifying } = await buildEvent("Finish Source Event", "SRC");
   const from = (sessionId) => raceStore.resolveSessionFormat(eventId, sessionId).rulesFrom;
   assert.deepStrictEqual(from(qualifying), { session: "Qualifying", group: { id: "qualifying", title: "Qualifying" }, hasFormat: true, fault: null });
-  const practice = (await request(server).post("/api/sessions").send({ eventId, name: "Practice" })).body.data.id;
+  const practice = raceStore.createSession(eventId, { name: "Practice" }).id;
   assert.deepStrictEqual(from(practice), { session: "Practice", group: null, hasFormat: true, fault: null });
 
   const bare = (await request(server).post("/api/events").send({ name: "Finish No Format Event" })).body.data.id;
-  const session = (await request(server).post("/api/sessions").send({ eventId: bare, name: "Open practice" })).body.data.id;
+  const session = raceStore.createSession(bare, { name: "Open practice" }).id;
   assert.deepStrictEqual(raceStore.resolveSessionFormat(bare, session).rulesFrom, { session: "Open practice", group: null, hasFormat: false, fault: null });
 });

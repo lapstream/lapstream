@@ -4,6 +4,7 @@ const request = require("supertest");
 const { bootServer } = require("./testHarness");
 
 const server = bootServer();
+const raceStore = require("../services/raceStore");
 
 // The Dashboard's "Try the demo": an active event of twelve made-up pilots in four teams and two
 // qualifying line-ups of six, qualifying's first round already raced, race control started on the
@@ -41,8 +42,7 @@ test("the demo makes an event ready to race, and a second one reuses its pilots"
       view.evaluation.nodes.qualifying.lineups.map((lineup) => lineup.seats.length),
       [6, 6]
     );
-    const heats = await get(`/api/heats?eventId=${event.id}`);
-    assert.strictEqual(heats.length, 2, "qualifying's first round raced");
+    assert.strictEqual(raceStore.listHeats(event.id).length, 2, "qualifying's first round raced");
 
     const settings = await get("/api/settings");
     assert.deepStrictEqual([settings.source, settings.raceControlTimer, settings.sourceEnabled], ["race-control", "made-up", true]);

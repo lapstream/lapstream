@@ -22,7 +22,7 @@ const driverFor = (pilot, position, laps, extra = {}) => entrant(60000 + pilot.i
 async function finalOfFour(name, extra = {}) {
   const eventId = (await request(server).post("/api/events").send({ name })).body.data.id;
   await request(server).post(`/api/events/${eventId}/activate`);
-  const sessionId = (await request(server).get(`/api/sessions?eventId=${eventId}`)).body.data[0].id;
+  const sessionId = raceStore.listSessions(eventId)[0].id;
   const pilots = {};
   for (const nick of ["Ace", "Bee", "Cee", "Dee"]) {
     pilots[nick] = (await request(server).post("/api/pilots").send({ name: `${name} ${nick}`, nickname: `${name}-${nick}` })).body.data;

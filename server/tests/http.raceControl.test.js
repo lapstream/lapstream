@@ -43,7 +43,7 @@ test("race control's buttons", async () => {
 
   const eventId = (await request(server).post("/api/events").send({ name: "Race control" })).body.data.id;
   await request(server).post(`/api/events/${eventId}/activate`);
-  const sessionId = (await request(server).get(`/api/sessions?eventId=${eventId}`)).body.data[0].id;
+  const sessionId = raceStore.listSessions(eventId)[0].id;
   const pilots = [];
   for (const nick of ["Ace", "Bee"]) pilots.push((await request(server).post("/api/pilots").send({ name: `RC ${nick}`, nickname: `RC-${nick}` })).body.data.id);
   raceStore.saveFormatVersion(eventId, handDrawnFormat(sessionId, [pilots], { rankingMode: "race_result", raceDistance: 3 }));

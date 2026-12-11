@@ -16,7 +16,7 @@ test("POST /api/ffmpeg/devices refuses at an event without judging", async () =>
 test("POST /api/ffmpeg/devices responds without hanging at a judging event (200 if ffmpeg is on PATH, 400 otherwise)", async () => {
   // Judging is set on the format's groups; activating the event publishes it.
   const eventId = (await request(server).get("/api/events/active")).body.data.id;
-  const sessionId = (await request(server).get(`/api/sessions?eventId=${eventId}`)).body.data[0].id;
+  const sessionId = raceStore.listSessions(eventId)[0].id;
   formatWithRaces(raceStore, eventId, sessionId, [], { judging: "advisory" });
   await request(server).post(`/api/events/${eventId}/activate`).expect(200);
 

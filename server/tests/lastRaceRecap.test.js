@@ -49,13 +49,8 @@ test("seed an event with two sessions and three heats", async () => {
   // a recap once this event is the one being run.
   await request(server).post(`/api/events/${eventId}/activate`);
 
-  const sessions = await request(server).get(`/api/sessions?eventId=${eventId}`);
-  sessionOne = sessions.body.data[0].id;
-
-  const created = await request(server)
-    .post("/api/sessions")
-    .send({ eventId, name: "Session 2", orderNumber: 2 });
-  sessionTwo = created.body.data.id;
+  sessionOne = raceStore.listSessions(eventId)[0].id;
+  sessionTwo = raceStore.createSession(eventId, { name: "Session 2", orderNumber: 2 }).id;
   assert.ok(sessionTwo, "second session was created");
 
   heats.early = await makeHeat(sessionOne, "Q-1", 1);
