@@ -22,50 +22,8 @@ test("a new event comes with one active default session", async () => {
   assert.strictEqual(list[0].isActive, 1);
 });
 
-test("sessions CRUD round-trip", async () => {
-  const eventId = await createEvent("Session Test Event");
-
-  const create = await request(server).post("/api/sessions").send({ eventId, name: "Quals" });
-  assert.strictEqual(create.status, 200);
-  const sessionId = create.body.data.id;
-  assert.ok(sessionId);
-
-  const list = await request(server).get(`/api/sessions?eventId=${eventId}`);
-  assert.strictEqual(list.status, 200);
-  assert.ok(list.body.data.some((s) => s.id === sessionId));
-
-  const getOne = await request(server).get(`/api/sessions/${sessionId}`);
-  assert.strictEqual(getOne.status, 200);
-  assert.strictEqual(getOne.body.data.name, "Quals");
-  assert.strictEqual(getOne.body.data.raceType, "individual");
-  // How its races are scored belongs to the event's format, not the session.
-  assert.strictEqual(getOne.body.data.rankingMode, undefined);
-
-  const update = await request(server)
-    .put(`/api/sessions/${sessionId}`)
-    .send({ name: "Finals", raceType: "team" });
-  assert.strictEqual(update.status, 200);
-  assert.strictEqual(update.body.data.name, "Finals");
-  assert.strictEqual(update.body.data.raceType, "team");
-
-  // A bogus value is coerced, not stored raw.
-  const bad = await request(server).put(`/api/sessions/${sessionId}`).send({ raceType: "nonsense" });
-  assert.strictEqual(bad.body.data.raceType, "individual");
-
-  const del = await request(server).delete(`/api/sessions/${sessionId}`);
-  assert.strictEqual(del.status, 200);
-  assert.strictEqual(del.body.data.success, true);
-
-  const gone = await request(server).get(`/api/sessions/${sessionId}`);
-  assert.strictEqual(gone.status, 404);
-  assert.strictEqual(gone.body.data, null);
-  assert.strictEqual(gone.body.error.code, "NOT_FOUND");
-});
-
 test("exactly one session is active per event and activating one deactivates the rest", async () => {
   const eventId = await createEvent("Active Session Event");
-  const first = raceStore.listSessions(eventId)[0];
-
   const second = raceStore.createSession(eventId, { name: "Finals" });
   assert.strictEqual(second.isActive, 0, "a second session does not steal active status");
 
@@ -76,34 +34,6 @@ test("exactly one session is active per event and activating one deactivates the
   const active = raceStore.listSessions(eventId).filter((s) => s.isActive);
   assert.strictEqual(active.length, 1);
   assert.strictEqual(active[0].id, second.id);
-
-  // The active session cannot be deleted out from under the event.
-  const del = await request(server).delete(`/api/sessions/${second.id}`);
-  assert.strictEqual(del.status, 400);
-
-  // Re-activate the original so it can be removed.
-  await request(server).post(`/api/sessions/${first.id}/activate`);
-  const delSecond = await request(server).delete(`/api/sessions/${second.id}`);
-  assert.strictEqual(delSecond.status, 200);
-});
-
-test("deleting a session takes its heats with it", async () => {
-  const eventId = await createEvent("Cascade Delete Event");
-  const junk = (await request(server).post("/api/sessions").send({ eventId, name: "Junk" })).body.data;
-  const heat = raceStore.createHeat({ eventId, sessionId: junk.id, heatNumber: 1, label: "H1" });
-  const pilot = raceStore.createPilot({ name: "Casualty" });
-  raceStore.recordLaps(
-    pilot.id,
-    heat.id,
-    { laps: [{ number: 1, seconds: 30 }] }
-  );
-
-  const del = await request(server).delete(`/api/sessions/${junk.id}`);
-  assert.strictEqual(del.status, 200);
-
-  const heatsLeft = await request(server).get(`/api/heats?eventId=${eventId}&sessionId=${junk.id}`);
-  assert.deepStrictEqual(heatsLeft.body.data, []);
-  assert.strictEqual(raceStore.getHeat(heat.id), undefined);
 });
 
 // A race outside the format is scored on the defaults; one the format runs, on its group's
@@ -211,33 +141,6 @@ test("a qualifying heat ranks pilots short of the window by laps then total time
   // sorts last despite holding the quickest total.
   const { results } = raceStore.getHeatResults(heatId);
   assert.deepStrictEqual(results.map((r) => r.name), ["Zulu", "Bravo", "Alpha", "Charlie"]);
-});
-
-test("heats read, update and delete round-trip", async () => {
-  const eventId = await createEvent("Heat Test Event");
-  const sessionRes = await request(server).post("/api/sessions").send({ eventId, name: "Quals" });
-  const sessionId = sessionRes.body.data.id;
-  const heatId = raceStore.createHeat({ eventId, sessionId, heatNumber: 1, label: "Heat 1", roundNumber: 2 }).id;
-
-  const list = await request(server).get(`/api/heats?eventId=${eventId}&sessionId=${sessionId}`);
-  assert.strictEqual(list.status, 200);
-  assert.ok(list.body.data.some((h) => h.id === heatId));
-
-  const one = await request(server).get(`/api/heats/${heatId}`);
-  assert.strictEqual(one.status, 200);
-  assert.strictEqual(one.body.data.label, "Heat 1");
-
-  const update = await request(server).put(`/api/heats/${heatId}`).send({ label: "Heat 1 Renamed" });
-  assert.strictEqual(update.status, 200);
-  assert.strictEqual(update.body.data.label, "Heat 1 Renamed");
-
-  const del = await request(server).delete(`/api/heats/${heatId}`);
-  assert.strictEqual(del.status, 200);
-  assert.strictEqual(del.body.data.success, true);
-
-  const gone = await request(server).get(`/api/heats/${heatId}`);
-  assert.strictEqual(gone.status, 404);
-  assert.strictEqual(gone.body.error.code, "NOT_FOUND");
 });
 
 // --- False starts -------------------------------------------------------------------
@@ -412,15 +315,6 @@ test("creating a heat whose round and heat number already exist is refused", asy
     () => raceStore.createHeat({ sessionId, roundNumber: 5, heatInRound: 2 }),
     /already exists/
   );
-});
-
-test("editing a heat onto a key another heat holds is refused in words", async () => {
-  const { sessionId } = await activeSession("Identity Edit Clash");
-  raceStore.createHeat({ sessionId, roundNumber: 1, heatInRound: 1 });
-  const other = raceStore.createHeat({ sessionId, roundNumber: 1, heatInRound: 2 });
-  const res = await request(server).put(`/api/heats/${other.id}`).send({ heatInRound: 1 });
-  assert.strictEqual(res.status, 400);
-  assert.match(res.body.error.message, /already exist/);
 });
 
 test("duplicate runs whose data is held by another run are tidied; distinct runs are kept", async () => {

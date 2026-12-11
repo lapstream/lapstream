@@ -107,12 +107,6 @@ test("a credited lap counts for position and for nothing else", async () => {
   assert.strictEqual(spirals.discrepancy, null);
 });
 
-test("the heat carries the mismatch count so the tree need not fetch every heat", async () => {
-  const list = await request(server).get(`/api/heats/${heatId}`);
-  assert.strictEqual(list.status, 200);
-  assert.strictEqual(list.body.data.lapCountMismatches, 1, "one pilot's scored count disagrees with their laps");
-});
-
 test("a missing heat is a 404, not an empty result set", async () => {
   const res = await request(server).get("/api/heats/999999/results");
   assert.strictEqual(res.status, 404);

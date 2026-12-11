@@ -222,13 +222,11 @@ test("locking, stop and pin steer the running order, and a raced line-up can't b
   assert.strictEqual(sessionOf(res.body.data, "finals").pinned, null);
   assert.strictEqual(raceStore.listSessions(eventId).find((s) => s.id === finals.id).pinnedSlot, null);
 
-  // Each slot names itself and the race that fills it, and the heats list says the same.
+  // Each slot names itself and the race that fills it.
   const slotView = (key) => res.body.data.evaluation.runningOrder.slots.find((s) => s.id === key);
   assert.deepStrictEqual([slotView("final-A:1:0").name, slotView("final-A:1:0").heatId], ["A1", pinnedRace]);
   assert.strictEqual(slotView("qualifying:1:0").name, "R1 H1");
   assert.strictEqual(slotView("final-B:1:0").heatId, null);
-  const heats = (await call("get", `/api/heats?eventId=${eventId}`)).body.data;
-  assert.deepStrictEqual(heats.find((h) => h.id === pinnedRace).slot, { key: "final-A:1:0", name: "A1" });
   res = await call("delete", `/api/heats/${pinnedRace}/slot`);
   assert.strictEqual(res.status, 200, JSON.stringify(res.body));
 
@@ -368,13 +366,9 @@ test("a hand edit leaves a flagged line-up for the operator to settle", async ()
   assert.deepStrictEqual(idsIn(res.body.data, "final-A"), pilots.slice(0, 6));
 });
 
-test("a session or pilot the format names can't be deleted from under it", async () => {
-  const { pilots, view } = await buildChampionship("Format Delete Event", "DEL");
-  const finals = view.graph.frames.find((frame) => frame.id === "finals").sessionId;
-  let res = await call("delete", `/api/sessions/${finals}`);
-  assert.strictEqual(res.status, 400);
-  assert.match(res.body.error.message, /runs part of the event's format/);
-  res = await call("delete", `/api/pilots/${pilots[0]}`);
+test("a pilot the format names can't be deleted from under it", async () => {
+  const { pilots } = await buildChampionship("Format Delete Event", "DEL");
+  const res = await call("delete", `/api/pilots/${pilots[0]}`);
   assert.strictEqual(res.status, 400);
   assert.match(res.body.error.message, /entrant in an event's format/);
 });

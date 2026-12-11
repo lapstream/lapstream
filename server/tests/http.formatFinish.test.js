@@ -187,18 +187,17 @@ test("Enter results by hand makes a typed-in race in its slot, numbered as race 
 });
 
 test("a race is named by the label its timing sent, else by its slot, wherever it is listed", async () => {
-  const { eventId, pilots, qualifying } = await buildEvent("Finish Names Event", "NAM");
+  const { eventId, pilots } = await buildEvent("Finish Names Event", "NAM");
   const timed = runRace(heatRace(1, 2, 1), pilots.slice(0, 3));
   const res = await enter(eventId, "qualifying:1:0", pilots.slice(0, 3));
   const typedIn = res.body.data.heatId;
-  const listed = () => new Map(raceStore.listHeats(eventId, qualifying).map((heat) => [heat.id, heat.name]));
   assert.deepStrictEqual(res.body.data.slotRaces["qualifying:1:0"].map((race) => race.name), ["R1 H1", "Heat 1/2"], "the race panel");
-  assert.deepStrictEqual([listed().get(typedIn), listed().get(timed.id)], ["R1 H1", "Heat 1/2"], "the races list");
   const recap = raceStore.getLastRaceRecap(eventId);
   assert.deepStrictEqual([recap.heatId, recap.name, recap.fullName], [timed.id, "Heat 1/2", "Heat 1/2"], "the recap, of the last timed race");
 
   raceStore.takeOutOfSlot(typedIn);
-  assert.strictEqual(listed().get(typedIn), `Race ${typedIn}`, "out of its slot, a typed-in race has nothing else to be named by");
+  const leftover = (await viewOf(eventId)).leftovers.find((race) => race.heatId === typedIn);
+  assert.strictEqual(leftover.name, `Race ${typedIn}`, "out of its slot, a typed-in race has nothing else to be named by");
 });
 
 test("Enter results by hand is refused for a race whose pilots aren't known, and a result refused leaves no race", async () => {

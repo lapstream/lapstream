@@ -64,10 +64,9 @@ test("Judging is one tab, with its queue, judge panel and setup as views", async
   expect(errors).toEqual([]);
 });
 
-// Program sits under Format until it folds in (docs/ideas/program-into-format.md), reached by a
-// link and left by one; the top bar's Format opens whichever of Sessions or Canvas was used last.
-// An event with no format yet, so the page is the template picker. Reads only.
-test("Format is one tab, with Program reached from it, and it reopens the view used last", async ({ page }) => {
+// The top bar's Format opens whichever of Sessions or Canvas was used last. An event with no
+// format yet, so the page is the template picker. Reads only.
+test("Format is one tab, and it reopens the view used last", async ({ page }) => {
   await signInAsAdmin(page);
   const errors = trackConsoleErrors(page);
   // An event with no format and no sessions yet, which is all these views need to draw.
@@ -77,19 +76,10 @@ test("Format is one tab, with Program reached from it, and it reopens the view u
   await page.route("**/api/events/1/format", reply(null));
   await page.route("**/api/format-presets", reply([]));
   await page.route("**/api/format-templates", reply([]));
-  await page.route("**/api/sessions?eventId=1", reply([]));
   await page.goto("/format");
   await expect(page).toHaveURL(/\/format\/sessions$/);
 
   await expect(pages(page).getByRole("link", { name: "Format", exact: true })).toHaveAttribute("aria-current", "page");
-
-  await page.getByRole("link", { name: /^Program: the races that have run/ }).click({ timeout: 15_000 });
-  await expect(page).toHaveURL(/\/format\/program$/);
-  await expect(page.getByText("Program tree")).toBeVisible();
-  await expect(pages(page).getByRole("link", { name: "Format", exact: true })).toHaveAttribute("aria-current", "page");
-  await shoot(page, "navigation/format-program");
-  await page.getByRole("link", { name: /Back to the format/ }).click();
-  await expect(page).toHaveURL(/\/format\/sessions$/);
 
   await page.goto("/format/canvas");
   await pages(page).getByRole("link", { name: "Format", exact: true }).click();
