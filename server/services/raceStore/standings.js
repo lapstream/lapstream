@@ -317,8 +317,9 @@ module.exports = (ctx) => {
   // at the checkered, so this is how the race in progress counts in the event's figures as it
   // runs. A race left unfinished stops counting once a later one starts, as a restart does.
   // Typed-in races are passed over: one saved during a live race would otherwise be the newest,
-  // and the live race would stop counting until it ended. Null when the newest timed race has
-  // finished or is already in a slot.
+  // and the live race would stop counting until it ended. A race marked Not a race isn't passed
+  // over: it has finished, so a race left unfinished before it stays out. Null when the newest
+  // timed race has finished or is already in a slot.
   function raceBeingFlown(eventId) {
     const newest = get(
       "SELECT id, finishedAt FROM heats WHERE eventId = @eventId AND source IS NOT 'manual' ORDER BY id DESC LIMIT 1",

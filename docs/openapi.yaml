@@ -2083,6 +2083,38 @@ paths:
         "200": { $ref: "#/components/responses/FormatView" }
         "400": { description: "The race isn't in a slot (NOT_IN_SLOT)" }
         "404": { description: No such race }
+  /api/heats/{id}/not-a-race:
+    post:
+      summary: Mark a race Not a race
+      description: >-
+        For test laps the timing system recorded during setup and the like. The race stays on
+        record, out of its slot, and nothing that lists, scores or learns from races reads it: it
+        is no leftover, not the last race's recap, and its flags leave Judging's queue. The slot's
+        newest race left counts in its place, and the running order goes on as if the race had
+        never filled it. The view lists it under `notRaces`. Marking a race already marked changes
+        nothing. Admin only.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "200": { $ref: "#/components/responses/FormatView" }
+        "400": { description: "The race hasn't finished: the race being flown can't be marked (NOT_FINISHED)" }
+        "404": { description: No such race (NOT_FOUND) }
+    delete:
+      summary: Undo Not a race
+      description: >-
+        The race is read again, as a leftover: it doesn't go back to the slot it left. Undoing a
+        race not marked changes nothing. Admin only.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "200": { $ref: "#/components/responses/FormatView" }
+        "404": { description: No such race (NOT_FOUND) }
   /api/heats/{id}/result/copy:
     get:
       summary: What a race shows now, to type a result in from
@@ -3515,7 +3547,7 @@ components:
           type: array
           description: >-
             The races that count nowhere, oldest first: every finished race at the event in no
-            slot, whatever session it was stored under.
+            slot and not marked Not a race, whatever session it was stored under.
           items:
             type: object
             properties:
@@ -3526,6 +3558,20 @@ components:
               finishedAt: { type: string }
               typedIn: { type: boolean }
               winner: { type: integer, nullable: true, description: "The pilot it shows first, of those who did a lap." }
+        notRaces:
+          type: array
+          description: >-
+            The races marked Not a race, oldest first, for the list that undoes it. Each as a
+            leftover is, without its winner.
+          items:
+            type: object
+            properties:
+              heatId: { type: integer }
+              name: { type: string }
+              session: { type: string, nullable: true }
+              startedAt: { type: string, nullable: true }
+              finishedAt: { type: string }
+              typedIn: { type: boolean }
         brackets:
           type: array
           description: The brackets a node group can be built as, each [key, name], for its settings.

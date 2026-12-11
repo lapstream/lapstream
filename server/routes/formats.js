@@ -248,6 +248,16 @@ module.exports = function createFormatRouter(deps) {
     raceWrite((heatId) => formatService.takeOut(heatId))
   );
 
+  // Not a race, and its undo. Each answers the race's event's view.
+  router.post(
+    "/api/heats/:id/not-a-race",
+    raceWrite((heatId) => formatService.markNotARace(heatId, true))
+  );
+  router.delete(
+    "/api/heats/:id/not-a-race",
+    raceWrite((heatId) => formatService.markNotARace(heatId, false))
+  );
+
   router.put(
     "/api/events/:eventId/format/slots/:slotKey/counting",
     write((eventId, body, params) => {

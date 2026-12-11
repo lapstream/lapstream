@@ -97,6 +97,7 @@ function createFormatService({ raceStore }) {
       teams: raceStore.teamIdentities([...new Set(Object.values(result.state.teamOf || {}))]),
       slotRaces: slotRacesView(result),
       leftovers: leftoversView(result),
+      notRaces: raceStore.listNotRaces(eventId),
     };
   }
 
@@ -741,6 +742,20 @@ function createFormatService({ raceStore }) {
     return heat.eventId;
   }
 
+  // Not a race, for test laps the timing system recorded and the like: the race stays on record,
+  // out of its slot, and nothing that lists, scores or learns from races reads it. `marked`
+  // false undoes it, leaving a leftover. The race being flown can't be marked, as what it did
+  // live already happened. Answers the race's event.
+  function markNotARace(heatId, marked) {
+    const heat = raceStore.getHeat(heatId);
+    if (!heat) throw new FormatError("Race not found", 404, "NOT_FOUND");
+    if (marked && !heat.finishedAt) throw new FormatError("That race hasn't finished.", 400, "NOT_FINISHED");
+    const slot = raceStore.listSlots(heat.eventId).find((s) => s.heatId === heat.id);
+    raceStore.markNotARace(heat.id, marked);
+    if (marked && slot) unraceIfEmpty(heat.eventId, slot.slotKey);
+    return heat.eventId;
+  }
+
   // A line-up no race has run in any more goes back to being locked by hand.
   function unraceIfEmpty(eventId, slotKey) {
     const [groupId, , li] = slotKey.split(":");
@@ -780,6 +795,7 @@ function createFormatService({ raceStore }) {
     dismissCheck,
     countRace,
     takeOut,
+    markNotARace,
   };
 }
 

@@ -45,6 +45,14 @@ is made when the timing first sends it, a typed-in race's when it is saved.
   come the way they thought. Putting a race in a slot by hand, from the race panel, picks it.
 - **Taking a race out** takes the race the slot counts, with its pick, and the newest race left
   counts in its place.
+- **Not a race** (`heats.notARace`) is for a race that wasn't one, such as test laps the timing
+  system recorded during setup. The race stays on record and leaves its slot as when taken out,
+  and nothing that lists races reads it: it is no leftover, nor the last race to finish, nor a
+  later race that has started, and flags raised on it leave Judging's queue. Whatever scores
+  races or learns from them reads the slots, which it has left. The race being flown can't be
+  marked, as what it did live already happened; the race being flown, in turn, isn't passed over
+  for a newer race marked Not a race, as that one has finished. Undo leaves it a leftover rather
+  than putting it back in its slot.
 - **Which fills move the running order.** Next is the first empty slot after the marker, the
   fill with the highest `seq`. A timed race moves the marker to itself, so after a race flown out
   of turn the next race flown brings the order back. A pinned race (Run this next) is a detour:
@@ -97,7 +105,8 @@ live in the slot its checkered then fills. In order:
 
 1. **A race already in a slot keeps it,** as the checkered comes again whenever the timing system
    amends a race. A race is fitted only at its first finish: one that finished before and is in no
-   slot stays out, so a race taken out by hand isn't put back when the timing system amends it.
+   slot stays out, so a race taken out by hand, or marked Not a race, isn't put back when the
+   timing system amends it.
 2. **A re-run joins the race before.** The race before is the newest race in a slot, timed or
    typed in, the highest race id but this one. A race is its re-run when its pilots are that
    slot's line-up, as the slot stands now, and either:
@@ -243,10 +252,12 @@ The `slot_races` and `result_versions` tables and the `v_current_versions`, `v_o
 `server/services/formatEngine/schedule.js`, over the order `orderReaching` its round), at the finish through
 `server/services/adapters/crossReference.js` and live through `liveRaceSlot`, from the race
 `liveRaceOf` in `server/services/raceIngest.js` gives; Count this, putting a race in its slot or taking it out by
-hand, typing one in and dismissing a check, in `server/services/formatService.js` (`countRace`,
-`assignSlot`, `takeOut`, `enterResults`, `dismissCheck`), Take out on `DELETE /api/heats/:id/slot`. The checks are `slotRaceChecks` and
-`skippedChecks` in `server/services/formatEngine/checks.js`, with `stillDismissed`;
-`check_dismissals` is migration 80. A race's names are
+hand, marking it Not a race, typing one in and dismissing a check, in `server/services/formatService.js` (`countRace`,
+`assignSlot`, `takeOut`, `markNotARace`, `enterResults`, `dismissCheck`), Take out on `DELETE
+/api/heats/:id/slot` and Not a race on `/api/heats/:id/not-a-race`. The checks are `slotRaceChecks`
+and `skippedChecks` in `server/services/formatEngine/checks.js`, with `stillDismissed`;
+`check_dismissals` is migration 80, `heats.notARace` migration 82, and a flown race, neither typed
+in nor Not a race, is `FLOWN_RACE` in `server/services/raceStore/history.js`. A race's names are
 `server/services/raceNames.js`, a slot's are made in `server/services/formatEngine/schedule.js`
 (`fullSlotName`), and the store names its races in `nameRaces` and `nameOfRace` in
 `server/services/raceStore/formats.js`; migration 81 cleared the labels.

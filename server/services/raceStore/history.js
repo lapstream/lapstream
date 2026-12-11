@@ -5,6 +5,10 @@ const { adjustPilot, published, countedLaps, countedLapCount, penaltyOn, fastest
 const { raceBoard, roundBoard } = require("../boards");
 const { finalDecided } = require("../finals");
 
+// A race that was flown, as a condition on `heats`: timed, not typed in, and not marked Not a
+// race (test laps and the like, which nothing that lists races reads).
+const FLOWN_RACE = "source IS NOT 'manual' AND notARace = 0";
+
 // The best lap and the best window of `scoringLaps` among timed laps, with the window's laps.
 function lapFigures(timed, scoringLaps) {
   const bestLap = timed.reduce(
@@ -264,8 +268,8 @@ module.exports = (ctx) => {
   // a re-fly is slotted in, and it deliberately crosses session boundaries: the last race
   // flown is the last race flown, even if the next session has already been activated.
   //
-  // A typed-in race is left out: it wasn't flown at a time we know, and its `finishedAt` is
-  // when it was saved.
+  // Only a flown race counts (FLOWN_RACE): a typed-in race wasn't flown at a time we know, and
+  // its `finishedAt` is when it was saved.
   function getLastFinishedHeatId(eventId = null) {
     let resolvedEventId = ctx.store.resolveEventId(eventId);
     if (!resolvedEventId) {
@@ -278,7 +282,7 @@ module.exports = (ctx) => {
       `
         SELECT id
         FROM heats
-        WHERE eventId = @eventId AND finishedAt IS NOT NULL AND source IS NOT 'manual'
+        WHERE eventId = @eventId AND finishedAt IS NOT NULL AND ${FLOWN_RACE}
         ORDER BY finishedAt DESC, id DESC
         LIMIT 1
       `,
@@ -305,11 +309,12 @@ module.exports = (ctx) => {
   // Whether a race of the event after this one has started. Heat rows are made at the green
   // flag, so a later id is a later race; one set up in advance has no start until its green.
   // Not a time comparison: `startedAt` is the timing system's clock, `finishedAt` the server's.
-  // A typed-in race doesn't count: its row is made when it is saved, not at a green.
+  // Only a flown race counts (FLOWN_RACE): a typed-in race's row is made when it is saved, not
+  // at a green.
   function laterRaceStarted(heat) {
     return Boolean(
       ctx.db.get(
-        `SELECT 1 AS n FROM heats WHERE eventId = @eventId AND id > @id AND source IS NOT 'manual'
+        `SELECT 1 AS n FROM heats WHERE eventId = @eventId AND id > @id AND ${FLOWN_RACE}
             AND (startedAt IS NOT NULL OR finishedAt IS NOT NULL) LIMIT 1`,
         { eventId: heat.eventId, id: heat.id }
       )

@@ -42,11 +42,13 @@ module.exports = (ctx) => {
     );
   }
 
-  // List judging events for the active event with optional filters.
+  // List judging events for the active event with optional filters. A flag raised on a race
+  // marked Not a race is left out, as nothing reads that race.
   function listJudgingEvents(filters = {}) {
     const resolvedEventId = ctx.store.resolveEventId(filters.eventId);
     if (!resolvedEventId) return [];
     const { where, params } = eventListFilter(resolvedEventId, filters, { ids: ["sessionId", "heatId", "pilotId"], text: ["status"] });
+    where.push("NOT EXISTS (SELECT 1 FROM heats h WHERE h.id = judging_events.heatId AND h.notARace = 1)");
 
     return query(
       `

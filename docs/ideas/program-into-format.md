@@ -87,8 +87,10 @@ Program's other jobs:
   empty is to run again. It is neither a leftover nor a race a re-run can match. The race being
   flown can't be marked; what already happened live, a commentary line or an overlay, stays
   happened. Undo is in a folded "Not races" list under the leftovers on Race control, and makes the
-  race a leftover again rather than putting it back in its slot. Readers to check when it is built:
-  the race recap, Judging's lists, the lap-time prediction's lap 1 allowance.
+  race a leftover again rather than putting it back in its slot. Built on the server
+  ([`../design/slot-races.md`](../design/slot-races.md)), its page to come: the race recap and
+  Judging's queue skip it, and the lap-time prediction's lap 1 allowance learns from the slots,
+  which it has left.
 - **Moving a race can reach any session.** Fitting already searches every session; Move… covers the
   rare race that still lands in the wrong one.
 - **A race that counts nowhere**, a leftover, is any finished race at the event that is in no

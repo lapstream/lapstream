@@ -138,6 +138,7 @@
 ## Judging (optional)
 - `capabilities.judging`: true when the active event has judging enabled.
 - `derived.judgingQueueAll`: `[{ id, heatId?, pilotId?, lapIdx?, timestamp, reason, status, createdBy, resolvedBy?, resolvedAt?, note?, recordingId?, markerOffsetMs?, mine }]` ordered FIFO by `createdAt`.
+  A flag raised on a race marked Not a race is left out.
   **Not every connection gets it** (`server/services/feedView.js`, [`design/logins.md`](design/logins.md)):
   an open connection (an overlay, OBS) gets no queue at all, a judge's sign-in gets only the
   flags it raised, and the head judge's or an admin's gets every flag. `mine` marks the
@@ -633,8 +634,8 @@
     (`syncProgramState`). Operator writes push immediately rather than waiting for the next
     frame — during a staging gap nothing is ticking, so "the next frame will carry it" means
     "after it stopped mattering".
-- `derived.lastRace`: the last **finished** heat of the active event, shaped for the race
-  recap board and ready to render, or `null` before the first heat of an event finishes
+- `derived.lastRace`: the last **finished** heat of the active event, flown (neither typed in
+  nor marked Not a race), shaped for the race recap board and ready to render, or `null` before the first heat of an event finishes
   (the overlay renders nothing at all in that state rather than an empty frame).
   `{ heatId, eventId, sessionId, sessionName, className, roundName, name, fullName,
   nameInRound, heatNumber, finishedAt, resultStatus, judging, rankingMode, scoringLaps, scoringLabel, fastestLap, hasTopSpeed,

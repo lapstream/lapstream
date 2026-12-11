@@ -2744,6 +2744,14 @@ const MIGRATIONS = [
       db.exec("UPDATE heats SET label = NULL WHERE raceLog IS NOT NULL OR label = ''");
     },
   },
+  {
+    version: 82,
+    // Not a race: a race kept on record that nothing lists, scores or learns from, such as test
+    // laps the timing system recorded during setup (docs/ideas/program-into-format.md).
+    up(db) {
+      db.exec("ALTER TABLE heats ADD COLUMN notARace INTEGER NOT NULL DEFAULT 0");
+    },
+  },
 ];
 
 function resolveDbPath() {

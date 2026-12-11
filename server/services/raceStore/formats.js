@@ -228,20 +228,47 @@ module.exports = (ctx) => {
     run("DELETE FROM slot_races WHERE heatId = @heatId", { heatId });
   }
 
-  // The event's leftovers: every finished race in no slot, whatever session it was stored under,
-  // as fitting and moving a race reach any session (docs/ideas/program-into-format.md, "A race
-  // that counts nowhere"). A typed-in race left out of its slot may have no session.
-  function listUnslottedRaces(eventId) {
+  // The event's finished races in no slot, oldest first, marked Not a race or not (`notARace`),
+  // whatever session each was stored under. In no slot, so each is named by its label or its
+  // start. A typed-in race left out of its slot may have no session.
+  function racesInNoSlot(eventId, notARace) {
     return query(
       `SELECT h.id, h.label, h.startedAt, h.finishedAt, h.source, s.name AS sessionName
          FROM heats h LEFT JOIN sessions s ON s.id = h.sessionId
         WHERE h.eventId = @eventId
           AND h.finishedAt IS NOT NULL
+          AND h.notARace = @notARace
           AND NOT EXISTS (SELECT 1 FROM slot_races sl WHERE sl.heatId = h.id)
         ORDER BY h.id`,
-      { eventId }
-    );
+      { eventId, notARace: notARace ? 1 : 0 }
+    ).map((race) => ({
+      heatId: race.id,
+      name: raceNameOf(race).name,
+      session: race.sessionName || null,
+      startedAt: race.startedAt || null,
+      finishedAt: race.finishedAt,
+      typedIn: race.source === "manual",
+    }));
   }
+
+  // The event's leftovers: every finished race in no slot and not marked Not a race, as fitting
+  // and moving a race reach any session (docs/ideas/program-into-format.md, "A race that counts
+  // nowhere").
+  function listUnslottedRaces(eventId) {
+    return racesInNoSlot(eventId, false);
+  }
+
+  // The races marked Not a race, for the list that undoes it.
+  function listNotRaces(eventId) {
+    return racesInNoSlot(eventId, true);
+  }
+
+  // Marks a race Not a race, taking it out of its slot, or unmarks it (`marked` false), which
+  // leaves it a leftover rather than putting it back.
+  const markNotARace = transaction((heatId, marked) => {
+    run("UPDATE heats SET notARace = @marked WHERE id = @heatId", { heatId, marked: marked ? 1 : 0 });
+    if (marked) takeOutOfSlot(heatId);
+  });
 
   // Who won a leftover, scored as its results show it (resolveHeatFormat): the first of its
   // finishing order who flew a lap, or null. Kept as a slot's races are (scoredEntries), as the
@@ -448,8 +475,8 @@ module.exports = (ctx) => {
   }
 
   // The engine's input for an event: every slot's counting race scored by its group's rules,
-  // plus locks, stops, the live session's pin, the races in its sessions that fill no slot,
-  // each entrant's team, and the event's scoring window. The rules come from `graph`, which may be an edit not saved yet.
+  // plus locks, stops, the live session's pin, the leftovers, each entrant's team, and the
+  // event's scoring window. The rules come from `graph`, which may be an edit not saved yet.
   function loadState(eventId, graph) {
     const formats = new Map();
     // A slot's group's rules, or null for a slot of no ranking group the graph has.
@@ -476,22 +503,13 @@ module.exports = (ctx) => {
       if (session.stopAfterRound != null) stops[frame.id] = { round: session.stopAfterRound, mode: session.stopMode || "round" };
       if (session.isActive && session.pinnedSlot) pinned = session.pinnedSlot;
     });
-    // In no slot, so named by its label or its start.
-    const unslotted = listUnslottedRaces(eventId).map((race) => ({
-      heatId: race.id,
-      name: raceNameOf(race).name,
-      session: race.sessionName || null,
-      startedAt: race.startedAt || null,
-      finishedAt: race.finishedAt,
-      typedIn: race.source === "manual",
-    }));
     return {
       runs,
       locks,
       acks,
       stops,
       pinned,
-      unslotted,
+      unslotted: listUnslottedRaces(eventId),
       slotRaces,
       dismissals: listDismissals(eventId),
       seed: graph.seed || 0,
@@ -986,6 +1004,8 @@ module.exports = (ctx) => {
     typeInRace,
     dismissCheck,
     listUnslottedRaces,
+    listNotRaces,
+    markNotARace,
     leftoverWinner,
     listLineupLocks,
     lockLineup,

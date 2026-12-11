@@ -81,11 +81,14 @@ function typeIn(sessionId, slotKey, pilots) {
   raceStore.fillRaceSlot(raceStore.getHeat(heat.id), slotKey);
 }
 
-async function readNextHeat() {
+// The published feed's `derived`.
+async function readDerived() {
   const res = await request(server).get("/api/feed");
   const normalized = res.body?.data?.normalized || res.body?.normalized || res.body?.data || res.body;
-  return normalized?.derived?.nextHeat ?? null;
+  return normalized?.derived || {};
 }
+
+const readNextHeat = async () => (await readDerived()).nextHeat ?? null;
 
 test("a checkered fills the next race once, and the next heat moves on", async () => {
   const { eventId, pilots, qualifying } = await buildEvent("Finish Next Event", "NXT");
@@ -262,6 +265,41 @@ test("Take out takes a race out of its slot, and a race put back by hand counts"
   res = await request(server).delete(`/api/heats/${rerun.id}/slot`);
   assert.deepStrictEqual([res.status, res.body.error.code], [400, "NOT_IN_SLOT"]);
   res = await request(server).delete("/api/heats/999999/slot");
+  assert.strictEqual(res.status, 404);
+});
+
+test("Not a race takes a race out of its slot and every list, and undoing it leaves a leftover", async () => {
+  const { eventId, pilots } = await buildEvent("Finish Not A Race Event", "NAR");
+  const first = runRace(heatRace(1, 2, 1), pilots.slice(0, 3));
+  const testLaps = runRace(heatRace(2, 2, 1), pilots.slice(3));
+  raceStore.createJudgingEvent({ eventId, heatId: testLaps.id, pilotId: pilots[3].id, reason: "Cut" });
+
+  let res = await request(server).post(`/api/heats/${testLaps.id}/not-a-race`);
+  assert.strictEqual(res.status, 200, JSON.stringify(res.body));
+  assert.deepStrictEqual(slotKeys(eventId), ["qualifying:1:0"]);
+  assert.strictEqual(slotState(res.body.data, "qualifying:1:1"), "next", "the order goes back with it");
+  assert.deepStrictEqual(res.body.data.leftovers, []);
+  assert.ok(!res.body.data.evaluation.checks.some((c) => c.code === "unassigned"));
+  assert.deepStrictEqual(res.body.data.notRaces.map((race) => [race.heatId, race.name]), [[testLaps.id, "Heat 2/2"]]);
+  assert.deepStrictEqual(raceStore.listJudgingEvents({ eventId }), [], "its flags leave Judging's queue");
+
+  // The recap is the race before, still provisional: no race has started since that was one.
+  const { lastRace } = await readDerived();
+  assert.deepStrictEqual([lastRace.heatId, lastRace.resultStatus], [first.id, "provisional"]);
+
+  res = await request(server).delete(`/api/heats/${testLaps.id}/not-a-race`);
+  assert.strictEqual(res.status, 200, JSON.stringify(res.body));
+  assert.deepStrictEqual(res.body.data.leftovers.map((race) => race.heatId), [testLaps.id], "a leftover, not back in its slot");
+  assert.deepStrictEqual(res.body.data.notRaces, []);
+  assert.deepStrictEqual(slotKeys(eventId), ["qualifying:1:0"]);
+});
+
+test("Not a race is refused for the race being flown", async () => {
+  await buildEvent("Finish Not A Race Live Event", "NRL");
+  const live = raceStore.startHeatRun(raceFrame(heatRace(1, 2, 1)).race);
+  let res = await request(server).post(`/api/heats/${live.id}/not-a-race`);
+  assert.deepStrictEqual([res.status, res.body.error.code], [400, "NOT_FINISHED"]);
+  res = await request(server).post("/api/heats/999999/not-a-race");
   assert.strictEqual(res.status, 404);
 });
 
