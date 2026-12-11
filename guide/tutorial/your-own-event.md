@@ -79,3 +79,7 @@ The made-up timer flies a made-up pilot on each of the race's channels, so the r
 demo's did. When the pilots have landed, click **End Race** twice, check the laps, and click
 **Finalise**. Race control then gets the same line-up ready again, for as many races as the
 practice night has time for.
+
+The strip across the top of the Race control page lists every race of the event in running order.
+Click one that has run to see its laps, or one still to run to see who flies it; the arrow keys step
+through them, and **Jump to now** brings back the race being run.

@@ -64,7 +64,8 @@
     the timing feed's own name for it. `slotKey` is the format slot of the race on the feed:
     race control's race from staging on, or a feed's race where its checkered will put it, and
     the slot it filled once it has finished. Null between races, for a race that fits no slot,
-    and without a format; never the race next, which `derived.nextHeat` names. `judging` is how that race is judged, from its
+    and without a format; never the race next, which `derived.nextHeat` names. The Race control
+    page's strip opens on it as "now" ([`design/race-control.md`](design/race-control.md)). `judging` is how that race is judged, from its
     format group.
   - `scoringProblems` is what the operator has to know about how the race on the feed is
     scored, shaped as a Format page check (`node` is the scoring group, when there is one).

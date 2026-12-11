@@ -5,6 +5,7 @@ import { ToastProvider, useToast } from "../../components/Toast";
 import { api } from "@/lib/api";
 import SessionPanel from "../../components/format/SessionPanel";
 import { checkTextsBySlot } from "../../components/format/SlotChip";
+import { slotActions } from "../../components/format/slotActions";
 import RacePanel from "../../components/format/RacePanel";
 import ChecksPanel from "../../components/format/ChecksPanel";
 import { LiveScoringProvider, useLiveScoringProblems } from "../../components/format/liveScoring";
@@ -152,13 +153,7 @@ function FormatEditor({ layout }) {
   const checks = [...liveProblems, ...view.evaluation.checks];
   const marks = checkTextsBySlot(view.evaluation.checks);
   const unpin = () => act(() => api.del(`${base}/next`), "Back in running order");
-  // Count it as, from the race panel or a check: the race moves to the slot (Move…) and is picked
-  // there, so a newer race joining it doesn't count in its place.
-  const countAs = (key, heatId) =>
-    act(async () => {
-      await api.put(`/api/heats/${heatId}/slot`, { slotKey: key });
-      return api.put(`${base}/slots/${key}/counting`, { heatId });
-    }, "Race counted");
+  const slotChanges = slotActions(act, base);
   const lineupsFor = (draw) => (
     <LineupsBlock
       key={draw.id}
@@ -358,9 +353,9 @@ function FormatEditor({ layout }) {
               pilotName={pilotName}
               onPin={(id) => act(() => api.put(`${base}/next`, { slot: id }), "Moved up to run next")}
               onUnpin={unpin}
-              onAssign={countAs}
+              onAssign={slotChanges.countAs}
               onUnassign={(heatId) => act(() => api.del(`/api/heats/${heatId}/slot`), "Race taken out")}
-              onCount={(key, heatId) => act(() => api.put(`${base}/slots/${key}/counting`, { heatId }), "Counts now")}
+              onCount={slotChanges.count}
               onEnterResults={(key, body) =>
                 act(() => api.post(`${base}/slots/${key}/races`, body), "Race typed in").then((data) => {
                   if (!data) throw new Error("The race wasn't saved.");
@@ -374,8 +369,8 @@ function FormatEditor({ layout }) {
               checks={checks}
               nodes={view.graph.nodes}
               onShowNode={showNode}
-              onDismiss={dry ? null : (check) => act(() => api.post(`${base}/checks/dismiss`, { code: check.code, subject: check.subject }), "Dismissed")}
-              onCountAs={dry ? null : (check) => countAs(check.countAs.slot, check.countAs.heatId)}
+              onDismiss={dry ? null : slotChanges.dismiss}
+              onCountAs={dry ? null : (check) => slotChanges.countAs(check.countAs.slot, check.countAs.heatId)}
               busy={locked}
             />
           )}

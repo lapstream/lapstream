@@ -125,7 +125,7 @@ function raceControlPage({
       thresholds,
       heatId,
       race: {
-        slotKey: "qualifying:2:0",
+        slotKey: "qualifying:2:2",
         name: "R2 H3",
         roundNumber: 2,
         rulesNode: { id: "qualifying", title: "Qualifying" },
@@ -146,9 +146,41 @@ function raceControlPage({
   };
 }
 
+// The event's format as the page's strip reads it (GET /api/events/:id/format): a qualifying of
+// two rounds of three heats, the race (`race`, raceControlPage's) R2 H3, the rest raced before it
+// by its pilots, and it raced too once `finalised`.
+function formatView(race, { finalised }) {
+  const pilotIds = race.race.seats.map((seat) => seat.pilotId);
+  const keys = [1, 2].flatMap((round) => [0, 1, 2].map((li) => `qualifying:${round}:${li}`));
+  const raced = keys.slice(0, finalised ? 6 : 5);
+  const slot = (key) => {
+    const [, round, li] = key.split(":").map(Number);
+    const state = raced.includes(key) ? "done" : "next";
+    return { id: key, frame: "qualifying", group: "qualifying", lineup: li, code: `H${li + 1}`, round, label: `R${round}`, name: `R${round} H${li + 1}`, fullName: `Round ${round}, Heat ${li + 1}`, state, runnable: true, heatId: null, checks: [] };
+  };
+  const heatOf = (key) => (key === race.race.slotKey ? race.heatId : 7 + keys.indexOf(key));
+  const seats = pilotIds.map((pilotId, idx) => ({ pilotId, state: "final", frequencyMhz: race.race.seats[idx].frequencyMhz }));
+  return {
+    eventId: 1,
+    version: 1,
+    ownTiming: true,
+    graph: { nodes: { qualifying: { id: "qualifying", type: "rankingGroup", title: "Qualifying", lineups: [0, 1, 2].map((li) => ({ key: `H${li + 1}`, label: `Heat ${li + 1}` })) } }, frames: [{ id: "qualifying", nodes: ["qualifying"] }] },
+    sessions: [{ frame: "qualifying", sessionId: 1, name: "Qualifying", active: true }],
+    slotRaces: Object.fromEntries(raced.map((key) => [key, [{ heatId: heatOf(key), name: key === race.race.slotKey ? "R2 H3" : `Race ${heatOf(key)}`, typedIn: false, counts: true, countsByHand: false, winner: pilotIds[0] }]])),
+    leftovers: [],
+    notRaces: [],
+    evaluation: {
+      checks: [],
+      nodes: { qualifying: { lineups: [0, 1, 2].map(() => ({ seats, locked: true, runnable: true, waitingOn: [] })) } },
+      runningOrder: { slots: keys.map(slot), next: finalised ? null : race.race.slotKey, repeats: [] },
+    },
+  };
+}
+
 // The Race control page opened on a made-up race (raceControlPage's `options`, with `size` and
 // `heat`): race control as the source on the feed, for the race bar; the race on the page's
-// stream (or, with `heat`, read back as finalised); its signal from the race's log; and every
+// stream (or, with `heat`, read back as finalised, race control having moved on from it); its
+// signal from the race's log; the event, its format and its pilots for the strip; and every
 // command and change answered with the race as it was, and kept in `sent`.
 async function openRaceControl(page, { size = { width: 1280, height: 720 }, heat = false, ...options } = {}) {
   await page.setViewportSize(size);
@@ -158,8 +190,13 @@ async function openRaceControl(page, { size = { width: 1280, height: 720 }, heat
   frame.normalized.source = { id: "race-control", type: "race-control" };
   const { state, attempt, toneAtMs, ended, finaliseFromMs, heatId, checks } = race.page;
   const waiting = checks.filter((check) => !check.fine).map(({ key, level, kind, pilotId }) => ({ key, level, kind, pilotId }));
-  frame.normalized.raceControl = controlStatus({ state, attempt, toneAtMs, ended, finaliseFromMs, heatId, race: race.page.race, checks: waiting, timer: timerStatus(race.page.race.seats) });
+  frame.normalized.raceControl = controlStatus({ state, attempt, toneAtMs, ended, finaliseFromMs, heatId: heat ? null : heatId, race: race.page.race, checks: waiting, timer: timerStatus(race.page.race.seats) });
   await page.routeWebSocket(/^ws:\/\//, (ws) => ws.send(JSON.stringify(frame)));
+  const reply = (data) => (route) => route.fulfill({ json: { data, error: null } });
+  await page.route("**/api/events/active", reply({ id: 1, name: "Test Event" }));
+  await page.route("**/api/events/1/format", reply(formatView(race.page, { finalised: heat })));
+  await page.route("**/api/pilots", reply(race.page.race.seats.map((seat) => ({ id: seat.pilotId, name: seat.name, nickname: seat.callsign }))));
+  await page.route(`**/api/heats/${heatId}/results`, reply({ heat: { id: heatId, name: race.page.race.name, source: "feed", ranOnRaceControl: 1 }, results: [], history: [] }));
   await page.route("**/api/race-control/stream", (route) =>
     route.fulfill({ status: 200, headers: { "Content-Type": "text/event-stream" }, body: `event: race\ndata: ${JSON.stringify(race.page)}\n\n` })
   );

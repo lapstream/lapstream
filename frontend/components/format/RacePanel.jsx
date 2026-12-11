@@ -125,7 +125,7 @@ function SlotRace({ slot, races, lineup, session, eventId, pilotName, onAssign, 
 
 // Who flies a race, each on their channel when race control is the timing, and which names are
 // provisional.
-function Pilots({ lineup, ownTiming, pilotName }) {
+export function Pilots({ lineup, ownTiming, pilotName }) {
   const provisional = lineup.seats.some((s) => s.state === "prov");
   return (
     <div className="rounded-md bg-muted">

@@ -7,23 +7,11 @@ import { HAND_HOW, bestText, changeText, lapMs, resultTime } from "@/lib/raceLan
 import { formatRaceTime, formatSpan } from "@/lib/raceTimeline";
 import { Button } from "../ui/button";
 import ChannelChip from "../ChannelChip";
+import Block, { SideColumn } from "./Block";
 
 // A key's name as the panel shows it.
 function Key({ children }) {
   return <span className="rounded bg-black/25 px-1.5 font-mono font-semibold whitespace-nowrap">{children}</span>;
-}
-
-// One block of the side panel, with its heading and, on the right, anything beside it.
-function Block({ title, aside, className, children }) {
-  return (
-    <section className={cn("flex flex-col gap-2 rounded-md bg-muted p-2.5", className)}>
-      <div className="flex items-baseline justify-between gap-2">
-        <h3 className="font-cond text-[15px] font-semibold tracking-[0.06em] uppercase">{title}</h3>
-        {aside}
-      </div>
-      {children}
-    </section>
-  );
 }
 
 // Which race this is and where else to look: the race just finalised while this one is live, or
@@ -344,16 +332,17 @@ const KEYS = {
   },
 };
 
-// The side panel beside the race's layout (`layout`, the timeline or the table): the race, what
-// is selected, the checks (a click going to one with `onCheck`), the results, the changes and the
-// keys. It stays in view as the page scrolls on a wide screen.
-export default function RaceSidePanel({ page, lanes, live, selected, onSelect, edits, layout, onCheck }) {
+// The side panel beside the race's layout (`layout`, the timeline or the table): the race, its
+// slot (`slot`, the format's blocks for it), what is selected, the checks (a click going to one
+// with `onCheck`), the results, the changes and the keys.
+export default function RaceSidePanel({ page, lanes, live, selected, onSelect, edits, layout, onCheck, slot }) {
   const { look, change } = KEYS[layout];
   const keys = edits.editable ? [...look, ...change] : look;
   return (
-    <aside aria-label="The race's details" className="flex flex-col gap-3 rounded-lg bg-card p-3 min-[1020px]:sticky min-[1020px]:top-2 min-[1020px]:max-h-[calc(100vh-16px)] min-[1020px]:overflow-auto">
+    <SideColumn>
       <RaceHeading page={page} live={live} />
       {selected && <Selected page={page} lanes={lanes} selected={selected} onClose={() => onSelect(null)} edits={edits} layout={layout} />}
+      {slot}
       <Checks page={page} lanes={lanes} edits={edits} onCheck={onCheck} />
       <Results page={page} lanes={lanes} />
       {live && <UpNext upNext={page.upNext} />}
@@ -368,6 +357,6 @@ export default function RaceSidePanel({ page, lanes, live, selected, onSelect, e
           ))}
         </div>
       </Block>
-    </aside>
+    </SideColumn>
   );
 }

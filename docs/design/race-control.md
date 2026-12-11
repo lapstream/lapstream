@@ -358,14 +358,16 @@ One row under the header on every admin page, staying in view as the page scroll
 
 ## The Race control page
 
-`/race-control`, the race timeline ("The race timeline", below): one lane per pilot on one time axis,
-beside a side panel. The race bar is its header. It is in the nav for admins, except while a
-timing feed (race frames, the mock) is the source.
+`/race-control`: the strip of the event's races ("The strip of races", below), and under it the
+race it has lit beside a side panel. For a race race control runs or ran, that is the race
+timeline ("The race timeline", below): one lane per pilot on one time axis. The race bar is its
+header. It is in the nav for admins, except while a timing feed (race frames, the mock) is the
+source.
 
 - **What it shows,** the race race control is running, live, or one it ran
-  (`/race-control?heat=<id>`), opened from Program ("Open on Race control" on each race race
-  control ran, `ranOnRaceControl` on the heats list) or from the link to the race just
-  finalised, as Finalise moves the page on to the next.
+  (`/race-control?heat=<id>`), opened from the strip, from Program ("Open on Race control" on
+  each race race control ran, `ranOnRaceControl` on the heats list) or from the link to the race
+  just finalised, as Finalise moves the page on to the next.
 - **Each lane** has the pilot's channel, place and name, where they are in the race, and their
   threshold; then their receiver's signal, the threshold as a dotted line, each pass that counts
   as a flag (HS, L1...; a hand-timed one purple and starred) with the lap times between, each
@@ -474,6 +476,39 @@ What it is fed (`timing/racePage.js` builds one shape, live or from a log):
   `checks` (below), and `allSeen` before the start.
 - **`GET /api/race-control/races/:heatId/signal`:** the signal of a race's last attempt from 15
   seconds before its tone, read from its log, for a race read back or a page opened mid-race.
+
+## The strip of races
+
+The event's races over the race on the page, choosing which one it is, as tabs do
+([`../ideas/program-into-format.md`](../ideas/program-into-format.md), "The strip of races on Race
+control"). Built from the format view (`useFormatView`, reloaded every five seconds), so it works
+under any timing source; `lib/raceStrip.js` holds its rules, `raceControl/RaceStrip.jsx` the strip.
+
+- **One item per slot of the running order**, a set width, in the chip's look for its state, with
+  the chip's mark for a check about it (`format/SlotChip.jsx`, shared with Format), grouped by
+  session with a mark and label at each round; a group that repeats ends in its repeat item, which
+  opens nothing. The session's name stays pinned at the strip's left edge while its races scroll.
+- **Now** is the race the race bar names: race control's race while one is staged, live; else
+  the race on a feed (`session.slotKey` and `session.heatDbId` on the feed), live until it
+  finishes and then as recorded; else the race the running order says is next. With nothing in
+  the address the page opens on it, and **Jump to now** comes back to it.
+- **The address picks the race**: `?slot=<key>` a slot and the race counting in it,
+  `?heat=<id>` a race, lighting the slot that holds it. Now's own slot or race shows as now, live.
+- **Previous and Next** step through the slots; so do the left and right arrow keys while focus is
+  in the strip, as in tabs, since the timeline and the table take the arrow keys for the race. The
+  strip stays mounted as the race under it changes (`PageGrid`), so it keeps its scroll and focus.
+- **Under the strip**, one of four views: race control's race, live or past, in the timeline and
+  table; the race on a feed while it runs, each pilot's place, laps, last and best lap from the
+  live feed (`LiveFeedRace`), as that system sends laps, not signal; any other race, a feed's
+  recorded or a typed-in one, as its results, with editing them and their history
+  (`HeatResultsPanel`, from `GET /api/heats/:id/results`, whose `heat.ranOnRaceControl` picks the
+  timeline instead); and a slot still to run, what it waits on and its line-up.
+- **The side panel holds the slot** (`raceControl/SlotPanel.jsx`), among race control's own
+  blocks for its race: the slot's races, the counting one first, each opening its own results,
+  with Counts or Count this; the checks about it, with Dismiss and Count it as; the counting
+  race's short finishing order while another of its races is open; and, for a line-up that races
+  more than once (a final's runs, a heat's rounds), every run in order with its winner and how
+  many other races it holds.
 
 ## The race timeline
 

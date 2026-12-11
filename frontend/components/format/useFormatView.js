@@ -10,8 +10,9 @@ const REFRESH_MS = 5000;
 // while the page is visible, and the way to change it: every change is a request, and the view
 // it answers with is shown. `event` is undefined while loading and null with no active event;
 // `live` is null when the event has no format, and `presets` and `templates` then list the
-// built-in formats and the saved templates it can start from.
-export default function useFormatView() {
+// built-in formats and the saved templates it can start from, unless `starts` is false, for a
+// page that doesn't build formats.
+export default function useFormatView({ starts: offerStarts = true } = {}) {
   const toast = useToast();
   const [event, setEvent] = useState(undefined);
   const [live, setLive] = useState(undefined);
@@ -43,7 +44,7 @@ export default function useFormatView() {
           if (error.code !== "NO_FORMAT") throw error;
         }
       }
-      const starts = active && !next ? await Promise.all([api.get("/api/format-presets"), api.get("/api/format-templates")]) : null;
+      const starts = offerStarts && active && !next ? await Promise.all([api.get("/api/format-presets"), api.get("/api/format-templates")]) : null;
       if (startedAt !== writes.current) return;
       if (starts) {
         setPresets(starts[0]);
@@ -56,7 +57,7 @@ export default function useFormatView() {
     } catch (error) {
       setLoadError(error.message);
     }
-  }, [show]);
+  }, [show, offerStarts]);
 
   useEffect(() => {
     refresh();

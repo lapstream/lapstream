@@ -1,25 +1,31 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import AdminLayout from "../../components/AdminLayout";
+import { ToastProvider } from "../../components/Toast";
+import { useSharedRaceData } from "../../components/raceDataContext";
+import { PageGrid, RaceLayout, SideColumn } from "../../components/raceControl/Block";
 import RaceSidePanel from "../../components/raceControl/RaceSidePanel";
+import RaceStrip from "../../components/raceControl/RaceStrip";
 import RaceTable from "../../components/raceControl/RaceTable";
+import { LiveFeedRace, Notice, RecordedRace, SlotToRun } from "../../components/raceControl/RaceViews";
+import SlotPanel from "../../components/raceControl/SlotPanel";
 import Timeline from "../../components/raceControl/Timeline";
 import useChangeKeys from "../../components/raceControl/useChangeKeys";
+import useHeatResults from "../../components/raceControl/useHeatResults";
 import useRaceControl from "../../components/raceControl/useRaceControl";
 import useRaceEdits from "../../components/raceControl/useRaceEdits";
+import { checkTextsBySlot } from "../../components/format/SlotChip";
+import { slotActions } from "../../components/format/slotActions";
+import useFormatView from "../../components/format/useFormatView";
 import { Segmented } from "../../components/ui/segmented";
 import { checkFocus } from "@/lib/raceChecks";
 import { lanesOf } from "@/lib/raceLanes";
+import { nowOf, selectionOf } from "@/lib/raceStrip";
 
 const LAYOUTS = [
   ["timeline", "Timeline"],
   ["table", "Table"],
 ];
-
-// A message where the race would be, with a way on.
-function Notice({ children }) {
-  return <section className="rounded-lg bg-card p-4 text-sm text-muted-foreground">{children}</section>;
-}
 
 // The check the race bar's note opened the page on (`?check=<key>`): gone to with `goTo` once the
 // race is here, and dropped from the address either way, so it isn't gone to again.
@@ -45,7 +51,8 @@ function useCheckParam(page, goTo) {
 // (a pass or a detection, or the table's cursor on an empty cell) and the side panel, which drops
 // below on a narrow screen; and the race director's changes to it. The layout, and what the
 // table's cells show, last from race to race; a new race, or a re-run, starts each layout afresh.
-function Race({ page, setPage, store, serverNow, live }) {
+// `slot` is its slot's blocks for the side panel.
+function Race({ page, setPage, store, serverNow, live, slot }) {
   const [selected, setSelected] = useState(null);
   const [cell, setCell] = useState(null);
   const [layout, setLayout] = useState("timeline");
@@ -74,49 +81,52 @@ function Race({ page, setPage, store, serverNow, live }) {
   };
   const switcher = <Segmented options={LAYOUTS} value={layout} onChange={switchTo} label="Layout" />;
   const shared = { page, lanes, serverNow, onSelect: setSelected, edits, switcher };
-  return (
-    <div className="grid items-start gap-2 min-[1020px]:grid-cols-[minmax(0,1fr)_340px]">
-      {layout === "timeline" ? (
-        <Timeline key={raceKey} {...shared} store={store} live={live} selectedKey={selected} focus={focus?.raceKey === raceKey ? focus : null} />
-      ) : (
-        <RaceTable
-          key={raceKey}
-          {...shared}
-          selected={selected}
-          cell={cell}
-          onCell={setCell}
-          cells={cells}
-          onCells={setCells}
-          onShowOnTimeline={(view) => {
-            show(view);
-            setLayout("timeline");
-          }}
-        />
-      )}
-      <RaceSidePanel page={page} lanes={lanes} live={live} selected={selected} onSelect={setSelected} edits={edits} layout={layout} onCheck={goToCheck} />
-    </div>
-  );
+  const main =
+    layout === "timeline" ? (
+      <Timeline key={raceKey} {...shared} store={store} live={live} selectedKey={selected} focus={focus?.raceKey === raceKey ? focus : null} />
+    ) : (
+      <RaceTable
+        key={raceKey}
+        {...shared}
+        selected={selected}
+        cell={cell}
+        onCell={setCell}
+        cells={cells}
+        onCells={setCells}
+        onShowOnTimeline={(view) => {
+          show(view);
+          setLayout("timeline");
+        }}
+      />
+    );
+  const side = <RaceSidePanel page={page} lanes={lanes} live={live} selected={selected} onSelect={setSelected} edits={edits} layout={layout} onCheck={goToCheck} slot={slot} />;
+  return <RaceLayout main={main} side={side} />;
 }
 
-// What the page shows for the race race control is running, or, with `heatId`, one it ran.
-function RaceControlView({ heatId }) {
+// A message in place of the race, with the slot's blocks beside it if any.
+const NoticeLayout = ({ slot, children }) => <RaceLayout main={<Notice>{children}</Notice>} side={slot && <SideColumn>{slot}</SideColumn>} />;
+
+// What the page shows for the race race control is running, or, with `heatId`, one it ran,
+// with `slot` (its slot's blocks) in the side panel.
+function RaceControlView({ heatId, slot }) {
   const { page, setPage, store, serverNow, problem, live } = useRaceControl(heatId);
+  const notice = (children) => <NoticeLayout slot={slot}>{children}</NoticeLayout>;
   if (problem && !page?.race) {
-    return (
-      <Notice>
+    return notice(
+      <>
         {problem}{" "}
         {live && (
           <Link to="/timing" className="text-link hover:underline">
             Open the Timing page
           </Link>
         )}
-      </Notice>
+      </>
     );
   }
-  if (!page) return <Notice>Loading the race...</Notice>;
+  if (!page) return notice("Loading the race...");
   if (!page.race) {
-    return (
-      <Notice>
+    return notice(
+      <>
         {page.problem || "Nothing is staged. Stage the next race from the race bar."}
         {page.previous && (
           <>
@@ -126,22 +136,95 @@ function RaceControlView({ heatId }) {
             </Link>
           </>
         )}
-      </Notice>
+      </>
     );
   }
-  return <Race page={page} setPage={setPage} store={store} serverNow={serverNow} live={live} />;
+  return <Race page={page} setPage={setPage} store={store} serverNow={serverNow} live={live} slot={slot} />;
 }
 
-// The Race control page (docs/design/race-control.md): the race director's view of the race
-// race control is running, live, or of one it ran (`?heat=<id>`), from Program or the link to the
-// race just finalised. The race bar is its header.
-export default function RaceControlPage() {
+// A race that has run, `heatId`: race control's own in its timeline and table, any other, from
+// a feed or typed in, as its results.
+function PastRace({ heatId, slot }) {
+  const results = useHeatResults(heatId);
+  if (results.loading) return <NoticeLayout slot={slot}>Loading the race...</NoticeLayout>;
+  if (results.data?.heat.ranOnRaceControl) return <RaceControlView heatId={heatId} slot={slot} />;
+  return <RaceLayout main={<RecordedRace results={results} />} side={slot && <SideColumn>{slot}</SideColumn>} />;
+}
+
+// What goes under the strip for `shown` (lib/raceStrip.js): race control's race live; the race on
+// a feed live; a race that has run; or a slot still to run, its line-up. `notice` says why there
+// is none. `side` is the slot's blocks.
+function Shown({ shown, normalized, view, slot, side, pilotName, notice }) {
+  const column = side && <SideColumn>{side}</SideColumn>;
+  if (shown.live && normalized?.raceControl) return <RaceControlView key="live" heatId={null} slot={side} />;
+  if (shown.live) return <RaceLayout main={<LiveFeedRace normalized={normalized} />} side={column} />;
+  if (shown.heatId != null) return <PastRace key={shown.heatId} heatId={shown.heatId} slot={side} />;
+  if (slot) return <RaceLayout main={<SlotToRun slot={slot} view={view} pilotName={pilotName} />} side={column} />;
+  return <NoticeLayout>{notice}</NoticeLayout>;
+}
+
+// The address's race (`?heat=`) and slot (`?slot=`), each null when not asked.
+function useAsked() {
   const [params] = useSearchParams();
   const heat = params.get("heat");
-  const heatId = heat && /^\d+$/.test(heat) ? Number(heat) : null;
+  return { heat: heat && /^\d+$/.test(heat) ? Number(heat) : null, slot: params.get("slot") };
+}
+
+// A pilot's name by id, from the roster the format view loaded.
+function usePilotName(pilots) {
+  const names = useMemo(() => new Map(pilots.map((p) => [p.id, p.nickname || p.name])), [pilots]);
+  return (id) => names.get(id) || `Pilot ${id}`;
+}
+
+// Why nothing shows under the strip: no event, no format, or a slot the running order has lost.
+function noticeOf(event, view) {
+  if (event === undefined || view === undefined) return "Loading the event...";
+  if (!event) return "There's no active event. Choose one on the Events page.";
+  if (!view) return "The event has no format yet, so there are no races to list. Build it on the Format page.";
+  return "That race isn't in the running order any more. Jump to now to carry on.";
+}
+
+// The page under the race bar: the strip of the event's races from the format view, which reloads
+// while the page is open; the race it has lit, or the one the address asks for; and the slot's
+// blocks beside it. With nothing asked it opens on now, the race the race bar names.
+function RacesView() {
+  const normalized = useSharedRaceData()?.data?.normalized ?? null;
+  const { event, live: view, pilots, busy, act } = useFormatView({ starts: false });
+  const asked = useAsked();
+  const navigate = useNavigate();
+  const pilotName = usePilotName(pilots);
+  const order = view?.evaluation.runningOrder ?? null;
+  const now = nowOf(normalized, order?.next);
+  const shown = selectionOf(asked, now, view?.slotRaces ?? {});
+  const slot = order && shown.slotKey ? order.slots.find((s) => s.id === shown.slotKey) || null : null;
+  const strip = order && (
+    <RaceStrip
+      order={order}
+      sessions={view.sessions}
+      marks={checkTextsBySlot(view.evaluation.checks)}
+      selectedKey={shown.slotKey}
+      hasNow={now.slotKey != null || now.heatId != null}
+      onSelect={(key) => navigate(`/race-control?slot=${encodeURIComponent(key)}`)}
+      onNow={() => navigate("/race-control")}
+    />
+  );
+  const side = slot && <SlotPanel slot={slot} view={view} shownHeatId={shown.heatId} live={shown.live} pilotName={pilotName} actions={slotActions(act, `/api/events/${event.id}/format`)} busy={busy} />;
   return (
-    <AdminLayout active="race-control">
-      <RaceControlView key={heatId ?? "live"} heatId={heatId} />
-    </AdminLayout>
+    <PageGrid strip={strip}>
+      <Shown shown={shown} normalized={normalized} view={view} slot={slot} side={side} pilotName={pilotName} notice={noticeOf(event, view)} />
+    </PageGrid>
+  );
+}
+
+// The Race control page (docs/design/race-control.md): the strip of the event's races, and the
+// race it has lit: race control's race live, a feed's live, one that has run (`?heat=<id>`), or
+// a slot (`?slot=<key>`). The race bar is its header.
+export default function RaceControlPage() {
+  return (
+    <ToastProvider>
+      <AdminLayout active="race-control">
+        <RacesView />
+      </AdminLayout>
+    </ToastProvider>
   );
 }

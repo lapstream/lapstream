@@ -1,0 +1,154 @@
+import { Link } from "react-router-dom";
+import { Button } from "../ui/button";
+import { CHECK_LOOK } from "../format/ChecksPanel";
+import { slotLook } from "../format/SlotChip";
+import { seconds } from "../format/words";
+import Block from "./Block";
+import useHeatResults from "./useHeatResults";
+
+// The side panel's blocks for the slot the strip has lit (docs/design/race-control.md, "The
+// slot's panel"): its races and which one counts, the checks about it, the counting race's
+// finishing order when another race is shown, and every run of a line-up that races more than
+// once. What can be done is sent through `actions` (format/slotActions.js).
+
+const raceLink = (heatId) => `/race-control?heat=${heatId}`;
+
+// The slot's races, the counting one first and the rest newest first, as the server lists them:
+// each opens its own results, the one shown is marked, and each counts or has Count this.
+function Races({ slot, races, shownHeatId, pilotName, actions, busy }) {
+  if (!races.length) return <p className="text-[13px] text-muted-foreground">No race yet.</p>;
+  return (
+    <ul className="flex flex-col gap-1.5 text-[13px]">
+      {races.map((race) => (
+        <li key={race.heatId} className="flex items-center gap-2">
+          <span className="min-w-0 flex-1">
+            <Link to={raceLink(race.heatId)} aria-current={race.heatId === shownHeatId ? "page" : undefined} className="text-link hover:underline aria-[current=page]:font-semibold aria-[current=page]:text-foreground">
+              {race.name}
+            </Link>
+            <span className="text-muted-foreground">
+              {" "}
+              · {race.typedIn ? "typed in" : "timed"}
+              {race.winner ? ` · won by ${pilotName(race.winner)}` : ""}
+            </span>
+          </span>
+          {race.counts ? (
+            <span className="text-ok">{race.countsByHand ? "Counts · Picked by hand" : "Counts"}</span>
+          ) : (
+            <Button size="sm" disabled={busy} onClick={() => actions.count(slot.id, race.heatId)}>
+              Count this
+            </Button>
+          )}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+// The checks about the slot, worst first as the server sends them: Dismiss on one whose cause can
+// rightly stand, and Count it as on a race numbered like another that has run.
+function SlotChecks({ checks, actions, busy }) {
+  if (!checks.length) return null;
+  return (
+    <Block title="Checks">
+      <ul className="flex flex-col gap-1.5 text-[13px]">
+        {checks.map((check) => {
+          const { icon: Icon, colour } = CHECK_LOOK[check.level] || CHECK_LOOK.info;
+          return (
+            <li key={`${check.code}-${check.heatId ?? ""}`} className="flex flex-col gap-1.5">
+              <span className="flex gap-2">
+                <Icon size={15} className={`mt-0.5 shrink-0 ${colour}`} aria-label={check.level} />
+                <span>{check.text}</span>
+              </span>
+              {(check.countAs || check.subject) && (
+                <span className="flex flex-wrap gap-1.5 pl-6">
+                  {check.countAs && (
+                    <Button size="sm" disabled={busy} onClick={() => actions.countAs(check.countAs.slot, check.countAs.heatId)}>
+                      Count it as {check.countAs.name}
+                    </Button>
+                  )}
+                  {check.subject && (
+                    <Button size="sm" disabled={busy} onClick={() => actions.dismiss(check)}>
+                      Dismiss
+                    </Button>
+                  )}
+                </span>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </Block>
+  );
+}
+
+// The counting race's finishing order, short: place, pilot, laps and time. Shown while another of
+// the slot's races is open, so what counts stays in sight.
+function CountingOrder({ heatId }) {
+  const { data } = useHeatResults(heatId);
+  if (!data) return null;
+  return (
+    <Block title="What counts" aside={<Link to={raceLink(heatId)} className="text-[13px] text-link hover:underline">{data.heat.name}</Link>}>
+      <table className="w-full text-[13px] tabular-nums">
+        <tbody>
+          {(data.results || []).map((row) => (
+            <tr key={row.pilotId}>
+              <td className="py-0.5 pr-1.5 font-mono">{row.position}</td>
+              <td className="py-0.5 pr-1.5">{row.nickname || row.name}</td>
+              <td className="py-0.5 pr-1.5 text-right font-mono">{row.laps}</td>
+              <td className="py-0.5 text-right font-mono">{seconds(row.totalTimeMs)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </Block>
+  );
+}
+
+// Every run of the slot's line-up when it races more than once (a final's runs, a heat's rounds),
+// in running order: each run's counting race and its winner, and how many other races it holds,
+// so a run counted twice, or one missing, shows at a glance.
+function Runs({ slot, view, pilotName }) {
+  const runs = view.evaluation.runningOrder.slots.filter((other) => other.group === slot.group && other.lineup === slot.lineup);
+  if (runs.length < 2) return null;
+  return (
+    <Block title="Every run">
+      <ul className="flex flex-col gap-1 text-[13px]">
+        {runs.map((run) => {
+          const races = view.slotRaces[run.id] || [];
+          const counting = races.find((race) => race.counts);
+          return (
+            <li key={run.id} className="flex gap-2">
+              <Link to={`/race-control?slot=${encodeURIComponent(run.id)}`} aria-current={run.id === slot.id ? "true" : undefined} className="w-24 shrink-0 font-mono text-link hover:underline aria-[current=true]:font-semibold aria-[current=true]:text-foreground">
+                {run.name}
+              </Link>
+              <span className="text-muted-foreground">
+                {counting ? (counting.winner ? `won by ${pilotName(counting.winner)}` : "raced") : slotLook(run.state).text}
+                {races.length > 1 && ` · ${races.length - 1} other race${races.length === 2 ? "" : "s"}`}
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+    </Block>
+  );
+}
+
+// The slot's blocks: its name and session, where it stands, its races, its checks, what counts
+// when another race is open, and its runs. `shownHeatId` is the race open under the strip, and
+// `live` says it is the race on the timing, which joins the slot as it finishes.
+export default function SlotPanel({ slot, view, shownHeatId, live, pilotName, actions, busy }) {
+  const races = view.slotRaces[slot.id] || [];
+  const counting = races.find((race) => race.counts);
+  const session = view.sessions.find((s) => s.frame === slot.frame);
+  return (
+    <>
+      <Block title={slot.name} aside={<span className="text-[13px] text-faint-foreground">{session?.name}</span>}>
+        <p className="text-[13px] text-muted-foreground">{live ? "Being run now: the race joins this slot as it finishes." : slotLook(slot.state).text}</p>
+        <Races slot={slot} races={races} shownHeatId={shownHeatId} pilotName={pilotName} actions={actions} busy={busy} />
+      </Block>
+      <SlotChecks checks={view.evaluation.checks.filter((check) => check.slot === slot.id)} actions={actions} busy={busy} />
+      {counting && counting.heatId !== shownHeatId && <CountingOrder heatId={counting.heatId} />}
+      <Runs slot={slot} view={view} pilotName={pilotName} />
+    </>
+  );
+}
