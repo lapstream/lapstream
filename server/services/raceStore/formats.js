@@ -1,6 +1,6 @@
 const { evaluateFormat, slotForRace, isLineupOf } = require("../formatEngine");
 const { runningOrder } = require("../formatEngine/schedule");
-const { canTakeRace, agreement, distanceFrom, rankPlaces } = require("../formatEngine/places");
+const { refusalOf, agreement, distanceFrom, rankPlaces } = require("../formatEngine/places");
 const { channelOfSeat } = require("../formatEngine/raceRules");
 const { pooledSources } = require("../formatEngine/evaluate");
 const { stakesOf } = require("../bracketBoards");
@@ -296,9 +296,7 @@ module.exports = (ctx) => {
     const heat = ctx.store.getHeat(heatId);
     const result = heat && evaluateEventFormat(heat.eventId);
     if (!result) return null;
-    const lastRound = new Map();
-    result.order.slots.filter((sl) => sl.open).forEach((sl) => lastRound.set(sl.frame, Math.max(lastRound.get(sl.frame) || 0, sl.round)));
-    const order = runningOrder(result.graph, result.ev, result.state, { reach: (frameId) => Math.max((lastRound.get(frameId) || 0) + 1, heat.roundNumber || 0) });
+    const order = orderForMoving(result, heat);
     const own = get("SELECT slotKey FROM slot_races WHERE heatId = @heatId", { heatId: heat.id })?.slotKey ?? null;
     const pilots = query("SELECT DISTINCT pilotId FROM v_results WHERE heatId = @heatId AND pilotId IS NOT NULL", { heatId: heat.id }).map((row) => row.pilotId);
     const index = new Map(order.slots.map((sl, i) => [sl.id, i]));
@@ -306,7 +304,7 @@ module.exports = (ctx) => {
     const flewAt = typedIn ? {} : slotsFlownAround(heat);
     const distance = (sl) => distanceFrom(index.get(sl.id), index.get(flewAt.before) ?? null, index.get(flewAt.after) ?? null);
     const places = order.slots
-      .filter((sl) => sl.id !== own && canTakeRace(result.ev, sl))
+      .filter((sl) => sl.id !== own && refusalOf(result.ev, sl) == null)
       .map((sl) => {
         const lineup = result.ev.info[sl.group].lus[sl.li].seats.map((seat) => Number(seat.p));
         const common = pilots.filter((id) => lineup.includes(id));
@@ -325,6 +323,80 @@ module.exports = (ctx) => {
         };
       });
     return { heatId: heat.id, slotKey: own, places: rankPlaces(places).map(({ index: _index, ...place }) => place) };
+  }
+
+  // The running order a race can be moved in, `heat` (racePlaces, Move…): each open session not
+  // stopped lists the round after its last, the race's own round when that is further, and at
+  // least `rounds[frameId]` when given, for races brought along past its last.
+  function orderForMoving(result, heat, rounds = {}) {
+    const lastRound = new Map();
+    result.order.slots.filter((sl) => sl.open).forEach((sl) => lastRound.set(sl.frame, Math.max(lastRound.get(sl.frame) || 0, sl.round)));
+    const reach = (frameId) => Math.max((lastRound.get(frameId) || 0) + 1, heat.roundNumber || 0, rounds[frameId] || 0);
+    return runningOrder(result.graph, result.ev, result.state, { reach });
+  }
+
+  // Where races are now, each `{ heatId, slotKey, seq, countsByHand }`, a race in no slot with a
+  // null `slotKey`: what Move…'s Undo puts back.
+  function placementsOf(heatIds) {
+    if (!heatIds.length) return [];
+    const rows = new Map(
+      query(`SELECT heatId, slotKey, seq, countsByHand FROM slot_races WHERE heatId IN (${heatIds.map(() => "?").join(",")})`, heatIds).map((row) => [row.heatId, row])
+    );
+    return heatIds.map((heatId) => {
+      const row = rows.get(heatId);
+      return { heatId, slotKey: row ? row.slotKey : null, seq: row ? row.seq : null, countsByHand: Boolean(row && row.countsByHand) };
+    });
+  }
+
+  // Puts races where `placements` say (placementsOf's shape), a null `slotKey` taking one out:
+  // Move… and its Undo. Each keeps the `seq` given, so the marker goes where its race goes. A pick
+  // put back clears any other in its slot, as a slot counts one race. A slot a race goes in spends
+  // its pin, as fillSlot does.
+  const placeRaces = transaction((eventId, placements) => {
+    placements.forEach(({ heatId, slotKey, seq, countsByHand }) => {
+      if (slotKey == null) {
+        takeOutOfSlot(heatId);
+        return;
+      }
+      run(
+        `INSERT INTO slot_races (eventId, slotKey, heatId, seq, countsByHand) VALUES (@eventId, @slotKey, @heatId, @seq, @countsByHand)
+         ON CONFLICT(heatId) DO UPDATE SET slotKey = excluded.slotKey, seq = excluded.seq, countsByHand = excluded.countsByHand`,
+        { eventId, slotKey, heatId, seq, countsByHand: countsByHand ? 1 : 0 }
+      );
+      if (countsByHand) run("UPDATE slot_races SET countsByHand = 0 WHERE eventId = @eventId AND slotKey = @slotKey AND heatId != @heatId", { eventId, slotKey, heatId });
+      run("UPDATE sessions SET pinnedSlot = NULL WHERE eventId = @eventId AND pinnedSlot = @slotKey", { eventId, slotKey });
+    });
+  });
+
+  // What `read()` answers with `placements` made, which are then undone: Move…'s preview, worked
+  // out by the same rules as the move.
+  const PREVIEWED = Symbol("previewed");
+  function tryPlacing(eventId, placements, read) {
+    let answer;
+    try {
+      transaction(() => {
+        placeRaces(eventId, placements);
+        answer = read();
+        throw PREVIEWED;
+      })();
+    } catch (error) {
+      if (error !== PREVIEWED) throw error;
+    }
+    return answer;
+  }
+
+  // The `seq` a race in no slot takes, put in `slotKey` of `order` by hand: the next, moving the
+  // marker to it, only when no slot after it holds a race, as for a typed-in race (movesMarker).
+  // A race placed late doesn't bring back races skipped on purpose.
+  function seqForPlacing(eventId, order, slotKey) {
+    return nothingFilledAfter(eventId, order, slotKey) ? get("SELECT COALESCE(MAX(seq), 0) + 1 AS seq FROM slot_races WHERE eventId = @eventId", { eventId }).seq : null;
+  }
+
+  // Whether no slot after `slotKey` in `order` holds a race.
+  function nothingFilledAfter(eventId, order, slotKey) {
+    const filled = new Set(listSlots(eventId).map((sl) => sl.slotKey));
+    const at = order.slots.findIndex((sl) => sl.id === slotKey);
+    return !order.slots.slice(at + 1).some((sl) => filled.has(sl.id));
   }
 
   // The slots of the races flown just before and after `heat` that are in one, as `{ before,
@@ -739,10 +811,7 @@ module.exports = (ctx) => {
   // slot after it in the running order holds a race, so a missed race typed in late doesn't bring
   // back races skipped on purpose.
   function movesMarker(eventId, result, slotKey, typedIn) {
-    if (!typedIn) return result.state.pinned !== slotKey;
-    const filled = new Set(listSlots(eventId).map((sl) => sl.slotKey));
-    const at = result.order.slots.findIndex((sl) => sl.id === slotKey);
-    return !result.order.slots.slice(at + 1).some((sl) => filled.has(sl.id));
+    return typedIn ? nothingFilledAfter(eventId, result.order, slotKey) : result.state.pinned !== slotKey;
   }
 
   // Counts a finished race in its slot, beside any races there already, such as the attempt a
@@ -1081,6 +1150,12 @@ module.exports = (ctx) => {
     listNotRaces,
     markNotARace,
     racePlaces,
+    orderForMoving,
+    orderReaching,
+    placementsOf,
+    placeRaces,
+    tryPlacing,
+    seqForPlacing,
     leftoverWinner,
     listLineupLocks,
     lockLineup,

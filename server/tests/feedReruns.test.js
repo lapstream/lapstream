@@ -106,7 +106,7 @@ test("a re-run flown after other races goes on in the order, with a check that c
     [like.subject, like.countAs, like.text],
     ["qualifying:2:0", { slot: "qualifying:1:0", name: "R1 H1", heatId: late.heatId }, "Heat 1/2 is numbered like R1 H1, which has run. Count it as a re-run of R1 H1?"]
   );
-  const res = await request(server).put(`/api/events/${eventId}/format/slots/${like.countAs.slot}`).send({ heatId: like.countAs.heatId });
+  const res = await request(server).put(`/api/heats/${like.countAs.heatId}/slot`).send({ slotKey: like.countAs.slot });
   assert.strictEqual(res.status, 200, JSON.stringify(res.body));
   const checks = res.body.data.evaluation.checks;
   assert.ok(!checks.some((c) => c.code === "numbered-like"), "counted as the re-run, it is numbered like nothing else");

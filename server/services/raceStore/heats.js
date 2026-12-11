@@ -39,6 +39,7 @@ const HEAT_COLUMNS = `
           h.roundNumber as roundOrder,
           h.startedAt,
           h.finishedAt,
+          h.notARace,
           (h.raceLog IS NOT NULL) as ranOnRaceControl,
           COALESCE(stats.pilotCount, 0) as pilotCount,
           COALESCE(stats.lapCount, 0) as lapCount,

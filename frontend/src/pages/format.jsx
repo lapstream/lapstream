@@ -150,6 +150,13 @@ function FormatEditor({ layout }) {
   };
   const checks = [...liveProblems, ...view.evaluation.checks];
   const unpin = () => act(() => api.del(`${base}/next`), "Back in running order");
+  // Count it as, from the race panel or a check: the race moves to the slot (Move…) and is picked
+  // there, so a newer race joining it doesn't count in its place.
+  const countAs = (key, heatId) =>
+    act(async () => {
+      await api.put(`/api/heats/${heatId}/slot`, { slotKey: key });
+      return api.put(`${base}/slots/${key}/counting`, { heatId });
+    }, "Race counted");
   const lineupsFor = (draw) => (
     <LineupsBlock
       key={draw.id}
@@ -347,7 +354,7 @@ function FormatEditor({ layout }) {
               pilotName={pilotName}
               onPin={(id) => act(() => api.put(`${base}/next`, { slot: id }), "Moved up to run next")}
               onUnpin={unpin}
-              onAssign={(key, heatId) => act(() => api.put(`${base}/slots/${key}`, { heatId }), "Race counted")}
+              onAssign={countAs}
               onUnassign={(heatId) => act(() => api.del(`/api/heats/${heatId}/slot`), "Race taken out")}
               onCount={(key, heatId) => act(() => api.put(`${base}/slots/${key}/counting`, { heatId }), "Counts now")}
               onEnterResults={(key, body) =>
@@ -364,7 +371,7 @@ function FormatEditor({ layout }) {
               nodes={view.graph.nodes}
               onShowNode={showNode}
               onDismiss={dry ? null : (check) => act(() => api.post(`${base}/checks/dismiss`, { code: check.code, subject: check.subject }), "Dismissed")}
-              onCountAs={dry ? null : (check) => act(() => api.put(`${base}/slots/${check.countAs.slot}`, { heatId: check.countAs.heatId }), "Race counted")}
+              onCountAs={dry ? null : (check) => countAs(check.countAs.slot, check.countAs.heatId)}
               busy={locked}
             />
           )}

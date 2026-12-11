@@ -422,7 +422,8 @@ orphaning the result where nothing shows it.
 ### A race in the wrong slot
 
 The prevention and its check are built ([`../design/slot-races.md`](../design/slot-races.md));
-the correction, Move… with the races after it, is step 4.
+the correction, Move… with the races after it, is built on the server
+([`../design/slot-races.md`](../design/slot-races.md), "Moving a race"), its page to come.
 
 **How it happens.** Say the app is started late, and the first race it sees is Round 2 Race 1. The
 running order expects Round 1 Race 1. In qualifying the line-ups are the same every round, so the
@@ -610,7 +611,7 @@ Step 5's list, so nothing is left pointing at a page that is gone.
   `server/services/formatEngine/schedule.js`; the counts-nowhere check in
   `server/services/formatEngine/checks.js`.
 - Re-runs: `rerunSlot` in `server/services/raceStore/formats.js`. Counting a race by hand:
-  `assignSlot` and `takeOut` in `server/services/formatService.js`, and `SlotRace` in the race
+  `moveRace` and `takeOut` in `server/services/formatService.js`, and `SlotRace` in the race
   panel. The feed-gap warning: `server/services/feedOutage.js`.
 - Saved results: the `slot_races` and `result_versions` tables and the views over them (migration
   79 in `server/db/db.js`); `server/services/raceStore/official.js`; the routes in

@@ -65,7 +65,7 @@ test("a race numbered rounds ahead goes there with the check; moved back, the or
   const [check] = await checkOf(eventId, "races-skipped");
   assert.strictEqual(check.text, "R3 H1 ran when R2 H1 was due: 2 races are now skipped.");
 
-  const res = await request(server).put(`/api/events/${eventId}/format/slots/qualifying:2:0`).send({ heatId: ahead.heatId });
+  const res = await request(server).put(`/api/heats/${ahead.heatId}/slot`).send({ slotKey: "qualifying:2:0" });
   assert.strictEqual(res.status, 200, JSON.stringify(res.body));
   assert.strictEqual(res.body.data.evaluation.runningOrder.next, "qualifying:2:1");
   assert.ok(!res.body.data.evaluation.checks.some((c) => c.code === "races-skipped"));

@@ -16,6 +16,7 @@ module.exports = function createFormatRouter(deps) {
   const { raceStore, formatService, syncDatabaseState, feedOutage } = deps;
   const router = express.Router();
   router.use("/api/events/:eventId/format", express.json({ limit: "20mb" }));
+  router.use("/api/heats/:id/slot", express.json());
   router.use("/api/format-templates", express.json());
 
   // The event in the URL. Throws a FormatError, 404 when the event doesn't exist.
@@ -235,12 +236,31 @@ module.exports = function createFormatRouter(deps) {
     })
   );
 
+  // Move…'s Undo: races back where the move's `undo` says, picks and marker with them.
   router.put(
-    "/api/events/:eventId/format/slots/:slotKey",
-    write((eventId, body, params) => {
-      formatService.assignSlot(eventId, params.slotKey, body.heatId);
+    "/api/events/:eventId/format/placements",
+    write((eventId, body) => {
+      formatService.restorePlacements(eventId, body.placements);
     })
   );
+
+  // Move…: the race into a slot, with the races after it when asked. With `preview`, answers what
+  // would change and changes nothing; otherwise its event's view, with `undo`.
+  router.put("/api/heats/:id/slot", (req, res) => {
+    try {
+      if (!NUMERIC_ID.test(String(req.params.id))) throw new FormatError("Missing race id");
+      const body = req.body || {};
+      const answer = formatService.moveRace(Number(req.params.id), { slotKey: body.slotKey, bringAfter: body.bringAfter === true, preview: body.preview === true });
+      if (answer.preview) {
+        ok(res, answer.preview);
+        return;
+      }
+      syncDatabaseState();
+      ok(res, { ...pageView(answer.eventId), undo: answer.undo });
+    } catch (error) {
+      fail(res, error);
+    }
+  });
 
   // Take out: the race leaves its slot, a leftover. Answers its event's view.
   router.delete(

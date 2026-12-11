@@ -1971,31 +1971,26 @@ paths:
         - $ref: "#/components/parameters/FormatEventId"
       responses:
         "200": { $ref: "#/components/responses/FormatView" }
-  /api/events/{eventId}/format/slots/{slotKey}:
+  /api/events/{eventId}/format/placements:
     put:
-      summary: Put a race in a slot by hand, and count it there
+      summary: Undo a move
       description: >-
-        For a race counted in the wrong place, or not counted at all (the `unassigned` check).
-        The race keeps its results and joins the slot's other races, leaving any slot it was in,
-        and is picked by hand to count, as `PUT .../counting` does. Refused while the slot's
-        pilots aren't known (400 NOT_READY) or when its session was stopped short of it (400
-        NOT_PENDING).
+        Puts races back where `placements` say: the `undo` a move answered (PUT
+        /api/heats/{id}/slot), each race with its slot (null for none), its place in the order
+        (`seq`, so the running order goes on from where it did) and its pick. A pick put back
+        clears any other in its slot. Admin only.
       parameters:
         - $ref: "#/components/parameters/FormatEventId"
-        - $ref: "#/components/parameters/FormatSlotKey"
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              type: object
-              required: [heatId]
-              properties:
-                heatId: { type: integer }
+              $ref: "#/components/schemas/Placements"
       responses:
         "200": { $ref: "#/components/responses/FormatView" }
-        "400": { description: "The slot can't take a race, or the race isn't part of this event" }
-        "404": { description: That slot isn't in the running order }
+        "400": { description: "No placements, a race not of this event (BAD_HEAT), or a seq that isn't a whole number" }
+        "404": { description: "A slot not in the running order (NOT_FOUND), or the event has no format (NO_FORMAT)" }
   /api/events/{eventId}/format/slots/{slotKey}/counting:
     put:
       summary: Count this race in its slot
@@ -2066,6 +2061,50 @@ paths:
         "404": { description: There's no such check to dismiss }
 
   /api/heats/{id}/slot:
+    put:
+      summary: Move a race to a slot
+      description: >-
+        Move…: the race joins whatever the slot holds, leaving any slot it was in. It keeps its
+        pick unless the slot has its own, and the slot's newest race counts as usual. It keeps its
+        place in the order, so the running order goes on from wherever it now is; a race from no
+        slot moves the order on only when no slot after its new one holds a race, as a typed-in
+        race does. With `bringAfter`, the timed races in each slot after its old one in its
+        session move the same number of places, each slot's together, and typed-in races stay;
+        an open session lists as many rounds as that takes. With `preview`, nothing changes and
+        `data` says what would: `moves`, each `{ race, from, to }`; `slots`, each slot a race
+        leaves or joins with the race counting there `before` and `after`; `next`, the running
+        order's next race `before` and `after`; and `picksDropped`. Otherwise the answer is the
+        event's view with `undo`, the placements before, for PUT
+        /api/events/{eventId}/format/placements. Admin only.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [slotKey]
+              properties:
+                slotKey: { type: string }
+                bringAfter: { type: boolean, default: false }
+                preview: { type: boolean, default: false }
+      responses:
+        "200":
+          description: The event's view with `undo` (`{ placements }`), or with `preview`, what would change.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DataResponse" }
+        "400":
+          description: >-
+            No slot named (BAD_REQUEST); the race is marked Not a race (NOT_A_RACE); the slot's
+            pilots aren't known (NOT_READY) or its session was stopped short of it (NOT_PENDING);
+            or the races after it can't be brought (CANT_BRING): from no slot, into another
+            session, or past the end of a session of fixed rounds.
+        "404": { description: "No such race, a slot not in the running order (NOT_FOUND), or no format (NO_FORMAT)" }
     delete:
       summary: Take a race out of its slot
       description: >-
@@ -2087,9 +2126,9 @@ paths:
     get:
       summary: The slots a race can go in, ranked
       description: >-
-        Move…'s list, its first three a leftover's best guesses. Every slot that can take a race
-        put in by hand (one that will run, whose pilots are known, not provisional) but the race's
-        own, ranked by in turn: the race's pilots in common with the slot's line-up, an exact match
+        Move…'s list, its first three a leftover's best guesses. Every slot PUT
+        /api/heats/{id}/slot takes (one its session wasn't stopped short of, every seat filled,
+        a provisional line-up included) but the race's own, ranked by in turn: the race's pilots in common with the slot's line-up, an exact match
         first; an empty slot, or one holding only typed-in races, before one holding a timed race;
         a typed-in race in it that agrees with this one (the same finishing order and laps, each
         pilot's race time within 0.1 s); nearness to where the race flew, between the slots of the
@@ -3570,8 +3609,8 @@ components:
                   countAs:
                     type: object
                     description: >-
-                      For numbered-like: the slot of the race it is numbered like, to count it
-                      in as that race's re-run with PUT .../format/slots/{slotKey} and `heatId`.
+                      For numbered-like: the slot of the race it is numbered like, to move it to
+                      as that race's re-run (PUT /api/heats/{id}/slot) and count it there.
                     properties:
                       slot: { type: string }
                       name: { type: string, description: "The slot's name." }
@@ -4264,6 +4303,20 @@ components:
 
 
 
+    Placements:
+      type: object
+      required: [placements]
+      properties:
+        placements:
+          type: array
+          items:
+            type: object
+            required: [heatId]
+            properties:
+              heatId: { type: integer }
+              slotKey: { type: string, nullable: true }
+              seq: { type: integer, nullable: true }
+              countsByHand: { type: boolean }
     Heat:
       type: object
       properties:
@@ -4293,6 +4346,9 @@ components:
             On a heat scored from the timing feed, the pilots whose scored lap count disagrees
             with the laps the feed listed: a lap was voided or credited without saying which.
             Always 0 on a heat with an official result. The Program tree marks the heat.
+        notARace:
+          type: integer
+          description: 1 when the race is marked Not a race (POST /api/heats/{id}/not-a-race).
         ranOnRaceControl:
           type: integer
           description: >

@@ -254,8 +254,11 @@ test("Take out takes a race out of its slot, and a race put back by hand counts"
   assert.strictEqual(countedIn(eventId, "qualifying:1:0"), first.id, "the race left counts");
   assert.strictEqual(res.body.data.evaluation.checks.find((c) => c.code === "unassigned").heatId, rerun.id);
 
-  // Counting it as the slot by hand is a pick, so the next re-run doesn't take it over.
-  res = await request(server).put(`/api/events/${eventId}/format/slots/qualifying:1:0`).send({ heatId: rerun.id });
+  // Counting it as the slot by hand, as the race panel does, moves it there and picks it, so the
+  // next re-run doesn't take it over.
+  res = await request(server).put(`/api/heats/${rerun.id}/slot`).send({ slotKey: "qualifying:1:0" });
+  assert.strictEqual(res.status, 200, JSON.stringify(res.body));
+  res = await countThis(eventId, "qualifying:1:0", rerun.id);
   assert.strictEqual(res.status, 200, JSON.stringify(res.body));
   flyH1();
   assert.strictEqual(countedIn(eventId, "qualifying:1:0"), rerun.id);
@@ -325,12 +328,103 @@ test("a race's places put first the slot whose typed-in race agrees with it, the
   assert.ok(first.sameTime && first.timed.timeMs !== first.typedIn.timeMs, "a time within a tenth is the same");
   const at = (key) => places.findIndex((place) => place.slotKey === key);
   assert.ok(at("qualifying:3:0") > at("qualifying:6:0"), "a slot holding a timed race comes after the empty ones, however near");
-  assert.ok(places.every((place) => place.slotKey.startsWith("qualifying:")), "the finals' line-ups aren't known yet");
+  assert.ok(places.some((place) => place.slotKey === "final-A:1:0"), "a provisional line-up can take a race by hand, so is a place");
 
   const own = (await request(server).get(`/api/heats/${round1.id}/places`)).body.data;
   assert.strictEqual(own.slotKey, "qualifying:1:0");
   assert.ok(!own.places.some((place) => place.slotKey === own.slotKey), "a race's own slot isn't one of its places");
   assert.strictEqual((await request(server).get("/api/heats/999999/places")).status, 404);
+});
+
+test("Move… brings the races after it a round on, shows it first, and Undo puts them back", async () => {
+  const { eventId, pilots } = await buildEvent("Finish Move Event", "MOV");
+  const [heat1, heat2] = [pilots.slice(0, 3), pilots.slice(3)];
+  // The timing numbers round 2 as round 1, so the session runs a round behind.
+  const first = runRaceInOrder(heatRace(1, 2, 1), heat1);
+  const second = runRaceInOrder(heatRace(2, 2, 1), heat2);
+  const third = runRaceInOrder(heatRace(1, 2, 1), heat1);
+  const typed = await enter(eventId, "qualifying:2:1", heat2);
+  const placed = () => Object.fromEntries(raceStore.listSlots(eventId).map((s) => [s.heatId, s.slotKey]));
+  const start = placed();
+  assert.deepStrictEqual([start[first.id], start[second.id], start[third.id]], ["qualifying:1:0", "qualifying:1:1", "qualifying:2:0"]);
+  const nextOf = (view) => view.evaluation.runningOrder.next;
+  const nextBefore = nextOf(await viewOf(eventId));
+
+  const move = (body) => request(server).put(`/api/heats/${first.id}/slot`).send({ slotKey: "qualifying:2:0", bringAfter: true, ...body });
+  let res = await move({ preview: true });
+  assert.strictEqual(res.status, 200, JSON.stringify(res.body));
+  assert.deepStrictEqual(placed(), start, "a preview changes nothing");
+  const preview = res.body.data;
+  assert.deepStrictEqual(
+    preview.moves.map((m) => [m.race.heatId, m.from.name, m.to.name]),
+    [[first.id, "R1 H1", "R2 H1"], [second.id, "R1 H2", "R2 H2"], [third.id, "R2 H1", "R3 H1"]],
+    "each slot's timed races, the same number of places on; the typed-in race stays"
+  );
+  const counted = (slotName) => preview.slots.find((s) => s.slot.name === slotName);
+  assert.deepStrictEqual([counted("R2 H2").before.heatId, counted("R2 H2").after.heatId], [typed.body.data.heatId, typed.body.data.heatId], "the newer typed-in race still counts");
+  assert.deepStrictEqual([counted("R1 H1").before.heatId, counted("R1 H1").after], [first.id, null]);
+  assert.notStrictEqual(preview.next.after.slotKey, preview.next.before.slotKey);
+  assert.deepStrictEqual(preview.picksDropped, []);
+
+  res = await move();
+  assert.strictEqual(res.status, 200, JSON.stringify(res.body));
+  const after = placed();
+  assert.deepStrictEqual(preview.moves.map((m) => after[m.race.heatId]), preview.moves.map((m) => m.to.slotKey), "as the preview said");
+  assert.strictEqual(after[typed.body.data.heatId], "qualifying:2:1");
+  assert.strictEqual(nextOf(res.body.data), preview.next.after.slotKey);
+
+  res = await request(server).put(`/api/events/${eventId}/format/placements`).send(res.body.data.undo);
+  assert.strictEqual(res.status, 200, JSON.stringify(res.body));
+  assert.deepStrictEqual(placed(), start);
+  assert.strictEqual(nextOf(res.body.data), nextBefore, "the marker goes back with its race");
+});
+
+test("a race moved back takes the marker with it, and the order goes on from where it now is", async () => {
+  const { eventId, pilots } = await buildEvent("Finish Move Marker Event", "MMK");
+  runRace(heatRace(1, 2, 1), pilots.slice(0, 3));
+  // Heat 2's pilots numbered round 3: R3 H2, which every race before it is skipped for.
+  const ahead = runRace(heatRace(2, 2, 3), pilots.slice(3));
+  assert.strictEqual(raceStore.listSlots(eventId).find((s) => s.heatId === ahead.id).slotKey, "qualifying:3:1");
+
+  const res = await request(server).put(`/api/heats/${ahead.id}/slot`).send({ slotKey: "qualifying:2:1" });
+  assert.strictEqual(res.status, 200, JSON.stringify(res.body));
+  assert.strictEqual(res.body.data.evaluation.runningOrder.next, "qualifying:3:0", "not R1 H2, from the race before it");
+});
+
+test("a moved race keeps its pick unless the slot it joins has its own", async () => {
+  const { eventId, pilots } = await buildEvent("Finish Move Pick Event", "MPK");
+  const heat1 = pilots.slice(0, 3);
+  const attempt = runRace(heatRace(1, 2, 1), heat1);
+  const rerun = runRace(heatRace(1, 2, 1), heat1);
+  assert.strictEqual((await countThis(eventId, "qualifying:1:0", attempt.id)).status, 200);
+  const typed = (await enter(eventId, "qualifying:2:0", heat1)).body.data.heatId;
+  assert.strictEqual((await countThis(eventId, "qualifying:2:0", typed)).status, 200);
+
+  const res = await request(server).put(`/api/heats/${attempt.id}/slot`).send({ slotKey: "qualifying:2:0", preview: true });
+  assert.strictEqual(res.status, 200, JSON.stringify(res.body));
+  assert.deepStrictEqual(res.body.data.picksDropped.map((race) => race.heatId), [attempt.id]);
+  const slot = (key) => res.body.data.slots.find((s) => s.slot.slotKey === key);
+  assert.deepStrictEqual([slot("qualifying:1:0").after.heatId, slot("qualifying:2:0").after.heatId], [rerun.id, typed]);
+
+  assert.strictEqual((await request(server).put(`/api/heats/${attempt.id}/slot`).send({ slotKey: "qualifying:2:0" })).status, 200);
+  assert.deepStrictEqual([countedIn(eventId, "qualifying:1:0"), countedIn(eventId, "qualifying:2:0")], [rerun.id, typed]);
+});
+
+test("Move… is refused with the reason", async () => {
+  const { pilots, finals } = await buildEvent("Finish Move Refused Event", "MRF");
+  const raced = runRace(heatRace(1, 2, 1), pilots.slice(0, 3));
+  await request(server).post(`/api/sessions/${finals}/activate`);
+  const leftover = runRace(heatRace(1, 1, 1), [pilots[0], pilots[1], pilots[3]]);
+  const move = (heatId, body) => request(server).put(`/api/heats/${heatId}/slot`).send(body);
+  const refused = async (heatId, body) => {
+    const res = await move(heatId, body);
+    return [res.status, res.body.error && res.body.error.code];
+  };
+  assert.deepStrictEqual(await refused(leftover.id, { slotKey: "qualifying:1:1", bringAfter: true }), [400, "CANT_BRING"], "a race in no slot has no races after it");
+  assert.deepStrictEqual(await refused(leftover.id, {}), [400, "BAD_REQUEST"], "no slot named");
+  assert.deepStrictEqual(await refused(raced.id, { slotKey: "final-A:1:0", bringAfter: true }), [400, "CANT_BRING"], "not into another session");
+  assert.strictEqual((await request(server).post(`/api/heats/${leftover.id}/not-a-race`)).status, 200);
+  assert.deepStrictEqual(await refused(leftover.id, { slotKey: "qualifying:1:1" }), [400, "NOT_A_RACE"]);
 });
 
 test("Not a race is refused for the race being flown", async () => {
@@ -409,7 +503,7 @@ test("a race that fits nowhere is flagged, and can be put in its slot by hand", 
   assert.strictEqual(checks.find((c) => c.code === "unassigned").heatId, heat.id);
 
   // Not even by hand while nobody has qualified: the A final's seats are still "Q · 1st".
-  let res = await request(server).put(`/api/events/${eventId}/format/slots/final-A:1:0`).send({ heatId: heat.id });
+  let res = await request(server).put(`/api/heats/${heat.id}/slot`).send({ slotKey: "final-A:1:0" });
   assert.strictEqual(res.status, 400);
   assert.strictEqual(res.body.error.code, "NOT_READY");
 
@@ -417,7 +511,7 @@ test("a race that fits nowhere is flagged, and can be put in its slot by hand", 
   await request(server).post(`/api/sessions/${qualifying}/activate`);
   runRace(heatRace(1, 2, 1), pilots.slice(0, 3));
   runRace(heatRace(2, 2, 1), pilots.slice(3));
-  res = await request(server).put(`/api/events/${eventId}/format/slots/final-A:1:0`).send({ heatId: heat.id });
+  res = await request(server).put(`/api/heats/${heat.id}/slot`).send({ slotKey: "final-A:1:0" });
   assert.strictEqual(res.status, 200, JSON.stringify(res.body));
   assert.deepStrictEqual(slotKeys(eventId), ["qualifying:1:0", "qualifying:1:1", "final-A:1:0"]);
   assert.ok(!res.body.data.evaluation.checks.some((c) => c.code === "unassigned"));
@@ -430,7 +524,7 @@ test("a race that fits nowhere is flagged, and can be put in its slot by hand", 
   assert.strictEqual(checks.find((c) => c.code === "unassigned").heatId, heat.id);
   assert.strictEqual(res.body.data.evaluation.nodes["final-A"].lineups[0].locked, true, "its pilots stay put");
 
-  res = await request(server).put(`/api/events/${eventId}/format/slots/final-Z:1:0`).send({ heatId: heat.id });
+  res = await request(server).put(`/api/heats/${heat.id}/slot`).send({ slotKey: "final-Z:1:0" });
   assert.strictEqual(res.status, 404);
 });
 

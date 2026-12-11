@@ -1,7 +1,7 @@
 const test = require("node:test");
 const assert = require("node:assert");
 
-const { agreement, distanceFrom, rankPlaces } = require("../services/formatEngine/places");
+const { agreement, distanceFrom, rankPlaces, planMove } = require("../services/formatEngine/places");
 
 // The ranking Move… and a leftover's best guesses share, on plain places. Which slots a real race
 // gets, with its evidence, is in http.formatFinish.test.js.
@@ -34,4 +34,19 @@ test("nearness ranks places alike in all else, ahead of the running order", () =
   const place = (index, distance) => ({ index, exact: true, common: [1, 2], holds: "empty", typedInRace: null, distance });
   assert.deepStrictEqual(rankPlaces([place(1, 3), place(5, 0), place(9, 1)]).map((p) => p.index), [5, 9, 1]);
   assert.deepStrictEqual(rankPlaces([place(5, null), place(1, null)]).map((p) => p.index), [1, 5], "the running order when where it flew isn't known");
+});
+
+// A session of four slots, A to D, then one of another session, and the races in them.
+const SLOTS = ["A", "B", "C", "D"].map((id) => ({ id, name: id, frame: "f1" })).concat([{ id: "E", name: "E", frame: "f2" }]);
+const racesIn = (held) => (key) => held[key] || [];
+const timed = (heatId) => ({ heatId, typedIn: false });
+
+test("races brought along move back as far as the race moved, and none past the session's end", () => {
+  const held = racesIn({ B: [timed(2)], C: [timed(3), { heatId: 9, typedIn: true }], D: [timed(4)] });
+  const back = planMove(SLOTS, held, { heatId: 2, from: "B", to: "A", bringAfter: true });
+  assert.deepStrictEqual(back.moves.map((m) => [m.heatId, m.from, m.to]), [[2, "B", "A"], [3, "C", "B"], [4, "D", "C"]], "the typed-in race stays");
+
+  const on = planMove(SLOTS, held, { heatId: 2, from: "B", to: "C", bringAfter: true });
+  assert.match(on.refusal, /D's races would move past the end/);
+  assert.deepStrictEqual(planMove(SLOTS, held, { heatId: 2, from: "B", to: "C", bringAfter: false }).moves, [{ heatId: 2, from: "B", to: "C" }], "alone, it can go");
 });

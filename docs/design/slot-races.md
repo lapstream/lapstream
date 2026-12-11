@@ -42,7 +42,8 @@ is made when the timing first sends it, a typed-in race's when it is saved.
 - **Count this holds.** A race picked by hand counts, on an older race or on the newest, until
   another race in the slot is picked or it leaves the slot. A newer race joins without counting;
   nothing else clears a pick, as the race director may be waiting for a race that then doesn't
-  come the way they thought. Putting a race in a slot by hand, from the race panel, picks it.
+  come the way they thought. Count it as, from the race panel or a check, moves a race to the slot
+  and picks it there.
 - **Taking a race out** takes the race the slot counts, with its pick, and the newest race left
   counts in its place.
 - **Not a race** (`heats.notARace`) is for a race that wasn't one, such as test laps the timing
@@ -156,11 +157,12 @@ in another slot raises the `numbered-like` check instead (below).
 
 A race's places are the slots it can be moved to, ranked, so Move… lists the likeliest first and a
 leftover's best guesses are the first three: the two never disagree. A slot can take a race put in
-by hand when it will run and its pilots are known. A provisional line-up, still following a
-ranking, can't, as the race would count for pilots the ranking may yet change. A race's own slot
-isn't one of its places. An open session not stopped offers the round after the last it lists,
-and the race's own round when that is further, so a race can go to a round not listed yet; once
-it is there, that round is listed, and the next move can reach the one after.
+by hand unless its session was stopped short of it or a seat in its line-up has no pilot yet. A
+provisional line-up can, as where a race goes by hand is the race director's call; fitting never
+searches one, as it has no such word to go on. A race's own slot isn't one of its places. An open
+session not stopped offers the round after the last it lists, and the race's own round when that
+is further, so a race can go to a round not listed yet; once it is there, that round is listed,
+and the next move can reach the one after.
 
 The ranking, by in turn:
 
@@ -181,6 +183,29 @@ different flights of the same pilots don't land every pilot within a tenth. Lap 
 compared, as a typed-in race may credit laps with no time. Each place says whether its pilot, laps
 and time are the same, so the page marks a time different by this rule, not one of its own.
 
+### Moving a race
+
+**Move…** puts a race in a slot. It joins whatever the slot holds, and the slot's newest race
+counts as usual: the move is the race director's choice, unlike the app changing a pick by
+itself. It keeps its pick unless the slot has its own, which holds. It keeps its `seq` too, so the
+marker goes where it goes: a race moved back takes the order with it, which goes on from there. A
+race from no slot has no `seq`, and is placed as a typed-in race is: it moves the marker only when
+no slot after its new one holds a race, so a race placed late doesn't bring back races skipped on
+purpose.
+
+**Bring the races after it too** is for a session out by a round, a late start: the timed races in
+each slot after the race's old one, in its session, move the same number of places in the running
+order, each slot's together. Typed-in races stay, as they were typed in for the slot they are in.
+An open session lists as many rounds as that takes. It is refused for a race in no slot, which has
+no races after it, into another session, where "the same number of places" means nothing, and past
+the end of a session of fixed rounds.
+
+A move can be previewed: the races moving, each slot a race leaves or joins with the race counting
+there before and after, where the running order goes on before and after, and the picks dropped.
+The preview makes the move inside a transaction and rolls it back, so it can't disagree with the
+move. A move answers with the placements before (each race's slot, `seq` and pick), and Undo puts
+them back.
+
 ## Checks on a slot's races
 
 Six of the Format page's checks are about a slot's races, as warnings, since each can be right:
@@ -195,7 +220,7 @@ Six of the Format page's checks are about a slot's races, as warnings, since eac
 - `numbered-like`: a race has the session, round and race numbers of an older race in another
   slot: a re-run flown after other races, or the late record of a race typed in earlier. "Heat 3/6
   is numbered like R1 H3, which has run. Count it as a re-run of R1 H3?" Besides Dismiss it has
-  Count it as, which puts the race in that slot (`countAs`), as putting it there by hand does.
+  Count it as, which moves the race to that slot (`countAs`) and picks it there.
 - `other-session`: a timed race is in a slot of another session than the one it was stored under.
   "B ran while Qualifying was active." The stored session can't be changed, so the check is told
   and dismissed rather than fixed.
@@ -280,12 +305,14 @@ The `slot_races` and `result_versions` tables and the `v_current_versions`, `v_o
 `slotForFeedRace` there (the re-run rule is `rerunSlot`, fitting `slotForRace` in
 `server/services/formatEngine/schedule.js`, over the order `orderReaching` its round), at the finish through
 `server/services/adapters/crossReference.js` and live through `liveRaceSlot`, from the race
-`liveRaceOf` in `server/services/raceIngest.js` gives; Count this, putting a race in its slot or taking it out by
+`liveRaceOf` in `server/services/raceIngest.js` gives; Count this, moving a race or taking it out by
 hand, marking it Not a race, typing one in and dismissing a check, in `server/services/formatService.js` (`countRace`,
-`assignSlot`, `takeOut`, `markNotARace`, `enterResults`, `dismissCheck`), Take out on `DELETE
+`moveRace`, `restorePlacements`, `takeOut`, `markNotARace`, `enterResults`, `dismissCheck`), Take out on `DELETE
 /api/heats/:id/slot` and Not a race on `/api/heats/:id/not-a-race`. A race's places are
 `racePlaces` in `server/services/raceStore/formats.js`, ranked in
-`server/services/formatEngine/places.js`, on `GET /api/heats/:id/places`. The checks are `slotRaceChecks`
+`server/services/formatEngine/places.js`, on `GET /api/heats/:id/places`; a move is planned there
+too (`planMove`), put on `PUT /api/heats/:id/slot`, and undone on `PUT
+/api/events/:eventId/format/placements` (`placeRaces`, `tryPlacing` for the preview). The checks are `slotRaceChecks`
 and `skippedChecks` in `server/services/formatEngine/checks.js`, with `stillDismissed`;
 `check_dismissals` is migration 80, `heats.notARace` migration 82, and a flown race, neither typed
 in nor Not a race, is `flownRace` in `server/services/raceStore/utils.js`. A race's names are

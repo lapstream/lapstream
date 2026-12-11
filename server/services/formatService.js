@@ -4,6 +4,7 @@ const { dryRun, evaluateFormat } = require("./formatEngine");
 const { MAX_RACES } = require("./formatEngine/dryRun");
 const { framesWaitedOn } = require("./formatEngine/schedule");
 const { dismissState } = require("./formatEngine/checks");
+const { refusalOf, planMove } = require("./formatEngine/places");
 const { raceNameOf } = require("./raceNames");
 const { validateGraph } = require("./formatEngine/validate");
 const { serializeEvaluation } = require("./formatEngine/serialize");
@@ -675,39 +676,127 @@ function createFormatService({ raceStore }) {
     raceStore.setSessionPin(session.id, slotKey);
   }
 
-  // Puts a race in a slot by hand, and counts it there: one counted in the wrong place, or not
-  // counted at all. The race keeps its results and joins the slot's other races, and counting it
-  // is a pick by hand (countRace), which a newer race doesn't take over.
-  function assignSlot(eventId, slotKey, heatId) {
-    const { slot, seats } = slotTakingRace(raceStore.evaluateEventFormat(eventId), slotKey);
-    const heat = Number.isInteger(heatId) ? raceStore.getHeat(heatId) : null;
-    if (!heat || heat.eventId !== eventId) throw new FormatError("That race isn't part of this event.", 400, "BAD_HEAT");
-    const previous = raceStore.listSlots(eventId).find((s) => s.heatId === heat.id);
-    if (previous?.slotKey !== slotKey) {
-      raceStore.fillSlot(eventId, slotKey, heat.id);
-      raceStore.markLineupRaced(eventId, slot.group, slot.li, seats.map((s) => Number(s.p)));
-      if (previous) unraceIfEmpty(eventId, previous.slotKey);
-    }
-    raceStore.pickCountingRace(eventId, slotKey, heat.id);
+  // Move…: race `heatId` into slot `slotKey`, joining whatever it holds and keeping its pick
+  // unless the slot has its own; with `bringAfter`, the timed races in the slots after it in its
+  // session move the same number of places, each slot's together (formatEngine/places.js,
+  // planMove). A race keeps its `seq`, so the marker goes where it goes; one from no slot takes
+  // seqForPlacing's. With `preview` nothing changes and the answer is `{ preview }`, what would;
+  // otherwise `{ eventId, undo }`, `undo` the placements before, for restorePlacements.
+  function moveRace(heatId, { slotKey, bringAfter = false, preview = false } = {}) {
+    const heat = raceStore.getHeat(heatId);
+    if (!heat) throw new FormatError("Race not found", 404, "NOT_FOUND");
+    if (heat.notARace) throw new FormatError("That race is marked Not a race: undo that first.", 400, "NOT_A_RACE");
+    if (!slotKey) throw new FormatError("Say which slot the race goes in.");
+    const result = raceStore.evaluateEventFormat(heat.eventId);
+    const [{ slotKey: from }] = raceStore.placementsOf([heat.id]);
+    let order = result && raceStore.orderForMoving(result, heat);
+    const target = slotTakingRace(result, String(slotKey), order);
+    if (bringAfter) order = raceStore.orderForMoving(result, heat, roundsToBring(order, from, target));
+    const racesIn = (key) => (result.state.slotRaces || {})[key] || [];
+    const plan = planMove(order.slots, racesIn, { heatId: heat.id, from, to: target.id, bringAfter });
+    if (plan.refusal) throw new FormatError(plan.refusal, 400, "CANT_BRING");
+    plan.moves.forEach((move) => slotTakingRace(result, move.to, order));
+
+    const moving = new Set(plan.moves.map((move) => move.heatId));
+    const before = raceStore.placementsOf([...moving]);
+    const keepsPick = (key) => racesIn(key).some((race) => race.countsByHand && !moving.has(race.heatId));
+    const dropped = before.filter((was, i) => was.countsByHand && keepsPick(plan.moves[i].to)).map((was) => was.heatId);
+    const after = before.map((was, i) => ({
+      heatId: was.heatId,
+      slotKey: plan.moves[i].to,
+      seq: was.slotKey ? was.seq : raceStore.seqForPlacing(heat.eventId, order, plan.moves[i].to),
+      countsByHand: was.countsByHand && !dropped.includes(was.heatId),
+    }));
+    if (preview) return { preview: previewOf(heat.eventId, result, order, { moves: plan.moves, after, dropped }) };
+    raceStore.placeRaces(heat.eventId, after);
+    settleLineups(heat.eventId, result, after, before);
+    return { eventId: heat.eventId, undo: { placements: before } };
   }
 
-  // The slot a race is to go in by hand, with its line-up's seats. Refused for a slot not in the
-  // running order, one its session was stopped short of, or one whose pilots aren't known.
-  function slotTakingRace(result, slotKey) {
+  // The rounds an open session must list for the races after `from` to move on as far as `to` is
+  // from it, a round more for each round moved, as `{ [frameId]: round }`; none when they move
+  // back, or `to` is in another session or one of fixed rounds.
+  function roundsToBring(order, from, to) {
+    const fromSlot = order.slots.find((sl) => sl.id === from);
+    if (!fromSlot || fromSlot.frame !== to.frame || !to.open) return {};
+    const session = order.slots.filter((sl) => sl.frame === to.frame);
+    const by = session.indexOf(to) - session.indexOf(fromSlot);
+    if (by <= 0) return {};
+    const perRound = session.filter((sl) => sl.round === session[0].round).length;
+    return { [to.frame]: session[session.length - 1].round + Math.ceil(by / perRound) };
+  }
+
+  // What a move would change, worked out by making it and undoing it (raceStore.tryPlacing): each
+  // race moving, each slot a race leaves or joins with the race counting there before and after,
+  // where the running order goes on before and after, and the picks dropped because the slot a
+  // race joins has its own.
+  function previewOf(eventId, result, order, { moves, after, dropped }) {
+    const touched = [...new Set(moves.flatMap((move) => [move.from, move.to]).filter(Boolean))];
+    const counting = (r) => Object.fromEntries(touched.map((key) => [key, (r.state.runs[key] || {}).heatId ?? null]));
+    const then = raceStore.tryPlacing(eventId, after, () => {
+      const r = raceStore.evaluateEventFormat(eventId);
+      return { counting: counting(r), next: r.order.next ? { slotKey: r.order.next.id, name: r.order.next.name } : null };
+    });
+    const names = new Map(order.slots.map((sl) => [sl.id, sl.name]));
+    const slot = (key) => (key ? { slotKey: key, name: names.get(key) || key } : null);
+    const race = (id) => (id == null ? null : { heatId: id, name: raceStore.nameOfRace(id).name });
+    const now = counting(result);
+    return {
+      moves: moves.map((move) => ({ race: race(move.heatId), from: slot(move.from), to: slot(move.to) })),
+      slots: touched.map((key) => ({ slot: slot(key), before: race(now[key]), after: race(then.counting[key]) })),
+      next: { before: result.order.next ? slot(result.order.next.id) : null, after: then.next },
+      picksDropped: dropped.map(race),
+    };
+  }
+
+  // Undo for Move…: puts races back where `placements` say (moveRace's `undo`), picks and marker
+  // with them. Each must be a race of the event, and each slot one of its format's.
+  function restorePlacements(eventId, placements) {
+    if (!Array.isArray(placements) || !placements.length) throw new FormatError("There are no placements to put back.");
+    const result = raceStore.evaluateEventFormat(eventId);
     if (!result) throw new FormatError("This event has no format yet.", 404, "NO_FORMAT");
-    const slot = result.order.slots.find((s) => s.id === slotKey);
+    const furthest = Math.max(0, ...placements.map((p) => Number(String(p.slotKey ?? "").split(":")[1]) || 0));
+    const known = new Set(raceStore.orderReaching(result, furthest).slots.map((sl) => sl.id));
+    const wanted = placements.map((p) => {
+      const heat = Number.isInteger(p.heatId) ? raceStore.getHeat(p.heatId) : null;
+      if (!heat || heat.eventId !== eventId) throw new FormatError("That race isn't part of this event.", 400, "BAD_HEAT");
+      if (p.slotKey != null && !known.has(p.slotKey)) throw new FormatError("That race isn't in the running order.", 404, "NOT_FOUND");
+      if (p.seq != null && !Number.isInteger(p.seq)) throw new FormatError("A race's place in the order is a whole number.");
+      return { heatId: heat.id, slotKey: p.slotKey ?? null, seq: p.seq ?? null, countsByHand: Boolean(p.countsByHand) };
+    });
+    const was = raceStore.placementsOf(wanted.map((p) => p.heatId));
+    raceStore.placeRaces(eventId, wanted);
+    settleLineups(eventId, result, wanted, was);
+  }
+
+  // After races change slots (`now`, from `was`): a line-up gaining a race freezes as raced, and
+  // one left with none goes back to being locked by hand.
+  function settleLineups(eventId, result, now, was) {
+    new Set(now.map((p) => p.slotKey).filter(Boolean)).forEach((key) => {
+      const [groupId, , li] = key.split(":");
+      raceStore.markLineupRaced(eventId, groupId, Number(li), result.ev.info[groupId].lus[Number(li)].seats.map((seat) => Number(seat.p)));
+    });
+    new Set(was.map((p) => p.slotKey).filter(Boolean)).forEach((key) => unraceIfEmpty(eventId, key));
+  }
+
+  // The slot a race is to go in by hand, of `order` (the running order, unless one listing more
+  // rounds). Refused for a slot not in it, one its session was stopped short of, or one with a
+  // seat no pilot fills yet (formatEngine/places.js, refusalOf).
+  function slotTakingRace(result, slotKey, order = result && result.order) {
+    if (!result) throw new FormatError("This event has no format yet.", 404, "NO_FORMAT");
+    const slot = order.slots.find((s) => s.id === slotKey);
     if (!slot) throw new FormatError("That race isn't in the running order.", 404, "NOT_FOUND");
-    if (slot.state === "unused") throw new FormatError(`${slot.code} won't run: its session was stopped.`, 400, "NOT_PENDING");
-    const seats = result.ev.info[slot.group].lus[slot.li].seats;
-    if (!seats.length || !seats.every((s) => s.p)) throw new FormatError(`${slot.code} can't take a race yet: its pilots aren't known.`, 400, "NOT_READY");
-    return { slot, seats };
+    const refusal = refusalOf(result.ev, slot);
+    if (refusal === "stopped") throw new FormatError(`${slot.code} won't run: its session was stopped.`, 400, "NOT_PENDING");
+    if (refusal === "pilots") throw new FormatError(`${slot.code} can't take a race yet: its pilots aren't known.`, 400, "NOT_READY");
+    return slot;
   }
 
   // Enter results by hand: a typed-in race in a slot, for a race the timing recorded nothing
   // for, or recorded the wrong race in its place. Refused, as putting a race in by hand is, and
   // for a race that runs only if needed and isn't. Answers the new race's id.
   function enterResults(eventId, slotKey, entries) {
-    const { slot } = slotTakingRace(raceStore.evaluateEventFormat(eventId), slotKey);
+    const slot = slotTakingRace(raceStore.evaluateEventFormat(eventId), slotKey);
     if (slot.state === "not-needed") throw new FormatError(`${slot.code} won't run: it isn't needed.`, 400, "NOT_PENDING");
     return { heatId: raceStore.typeInRace(eventId, slotKey, entries) };
   }
@@ -799,7 +888,8 @@ function createFormatService({ raceStore }) {
     resumeSession,
     pinSlot,
     unpin,
-    assignSlot,
+    moveRace,
+    restorePlacements,
     enterResults,
     dismissCheck,
     countRace,

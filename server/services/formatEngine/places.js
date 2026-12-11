@@ -7,12 +7,39 @@
 // and two different flights of the same pilots don't land every pilot within a tenth.
 const SAME_TIME_MS = 100;
 
-// Whether slot `sl` of the running order can take a race put in by hand: one that will run,
-// whose pilots are known. A provisional line-up, still following a ranking, can't.
-function canTakeRace(ev, sl) {
-  if (sl.state === "unused" || sl.state === "not-needed") return false;
+// Why slot `sl` of the running order can't take a race put in by hand, or null when it can:
+// "stopped" for one its session was stopped short of, "pilots" for a line-up with a seat no pilot
+// fills yet. A provisional line-up can, as a race put in by hand is the race director's call.
+function refusalOf(ev, sl) {
+  if (sl.state === "unused") return "stopped";
   const seats = ev.info[sl.group].lus[sl.li].seats;
-  return seats.length > 0 && seats.every((s) => s.p && s.st === "final");
+  return seats.length > 0 && seats.every((s) => s.p) ? null : "pilots";
+}
+
+// The races a move takes, each `{ heatId, from, to }` by slot key: race `heatId` from slot `from`
+// (null for a race in no slot) to `to`, and with `bringAfter` the timed races in each slot after
+// `from` in its session, each slot's together, the same number of places on. Typed-in races stay.
+// `slots` is the running order, listing far enough for them; `racesIn(slotKey)` a slot's races.
+// `{ refusal }` instead when they can't be brought: from no slot, into another session, or past
+// the session's end.
+function planMove(slots, racesIn, { heatId, from, to, bringAfter }) {
+  const moves = from === to ? [] : [{ heatId, from, to }];
+  if (!bringAfter) return { moves };
+  if (from == null) return { refusal: "A race in no slot has no races after it to bring." };
+  const fromSlot = slots.find((sl) => sl.id === from);
+  const toSlot = slots.find((sl) => sl.id === to);
+  if (fromSlot.frame !== toSlot.frame) return { refusal: "The races after it can only be brought within its session." };
+  const session = slots.filter((sl) => sl.frame === fromSlot.frame);
+  const start = session.indexOf(fromSlot);
+  const by = session.indexOf(toSlot) - start;
+  for (let i = start + 1; i < session.length; i++) {
+    const timed = racesIn(session[i].id).filter((race) => !race.typedIn && race.heatId !== heatId);
+    if (!timed.length || by === 0) continue;
+    const dest = session[i + by];
+    if (!dest) return { refusal: `${session[i].name}'s races would move past the end of the session.` };
+    timed.forEach((race) => moves.push({ heatId: race.heatId, from: session[i].id, to: dest.id }));
+  }
+  return { moves };
 }
 
 // A timed race beside a typed-in one, place by place, each a list of `{ pilotId, laps, timeMs }`
@@ -57,4 +84,4 @@ function rankPlaces(places) {
   });
 }
 
-module.exports = { canTakeRace, agreement, distanceFrom, rankPlaces };
+module.exports = { refusalOf, planMove, agreement, distanceFrom, rankPlaces };

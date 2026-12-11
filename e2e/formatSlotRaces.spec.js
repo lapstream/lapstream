@@ -142,7 +142,7 @@ test("a check that can be dismissed has Dismiss, which sends what it is about; o
   expect(writes).toEqual([{ path: "/api/events/1/format/checks/dismiss", body: { code: "newer-race", subject: SLOT } }]);
 });
 
-test("a race numbered like another has Count it as, which puts it in that race's slot", async ({ page }) => {
+test("a race numbered like another has Count it as, which moves it to that race's slot and picks it", async ({ page }) => {
   const errors = trackConsoleErrors(page);
   const text = "Heat 1/2 is numbered like R1 H1, which has run. Count it as a re-run of R1 H1?";
   const like = { level: "warn", code: "numbered-like", text, node: "quali", slot: "quali:2:0", subject: "quali:2:0", heatId: 12, countAs: { slot: SLOT, name: "R1 H1", heatId: 12 } };
@@ -154,6 +154,9 @@ test("a race numbered like another has Count it as, which puts it in that race's
   await checkRow.getByRole("button", { name: "Count it as R1 H1" }).click();
 
   await expect(checkRow).toHaveCount(0);
-  expect(writes).toEqual([{ path: `/api/events/1/format/slots/${SLOT}`, body: { heatId: 12 } }]);
+  expect(writes).toEqual([
+    { path: "/api/heats/12/slot", body: { slotKey: SLOT } },
+    { path: `/api/events/1/format/slots/${SLOT}/counting`, body: { heatId: 12 } },
+  ]);
   expect(errors).toEqual([]);
 });

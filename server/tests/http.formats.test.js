@@ -217,7 +217,7 @@ test("locking, stop and pin steer the running order, and a raced line-up can't b
   await call("put", `/api/events/${eventId}/format/next`, { slot: "final-A:1:0" });
   const pinnedSeats = idsIn(res.body.data, "final-A");
   const pinnedRace = seedRace(eventId, finals.id, pinnedSeats, (id) => 40 + pinnedSeats.indexOf(id));
-  res = await call("put", `/api/events/${eventId}/format/slots/final-A:1:0`, { heatId: pinnedRace });
+  res = await call("put", `/api/heats/${pinnedRace}/slot`, { slotKey: "final-A:1:0" });
   assert.strictEqual(res.status, 200, JSON.stringify(res.body));
   assert.strictEqual(sessionOf(res.body.data, "finals").pinned, null);
   assert.strictEqual(raceStore.listSessions(eventId).find((s) => s.id === finals.id).pinnedSlot, null);
