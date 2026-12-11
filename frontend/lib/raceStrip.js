@@ -42,6 +42,15 @@ export function selectionOf({ heat = null, slot = null }, now, slotRaces) {
   return now.heatId != null || now.live ? now : { ...now, heatId: countingIn(slotRaces, now.slotKey) };
 }
 
+// Race `heatId` when it is in no slot, from the format view (`view`): `{ race, notRace }`, one of
+// its leftovers, or of its Not races with `notRace`; null for a race in a slot, or not listed.
+export function raceInNoSlot(view, heatId) {
+  const leftover = view.leftovers.find((race) => race.heatId === heatId);
+  if (leftover) return { race: leftover, notRace: false };
+  const marked = view.notRaces.find((race) => race.heatId === heatId);
+  return marked ? { race: marked, notRace: true } : null;
+}
+
 // The slot `by` places from `slotKey` in the running order's `slots`, or null past either end or
 // from a race in no slot.
 export function stepSlot(slots, slotKey, by) {

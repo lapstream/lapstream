@@ -114,7 +114,7 @@ system, the app has to work out which race of the format it was:
 3. If the pilots match no race, it counts as the next race in the running order, and a check says the
    pilots differ.
 4. If it landed in the wrong place, or never arrived, you can correct it under [Races that
-   ran](../reference/format#races-that-ran).
+   ran](../reference/race-control#races-that-ran) on the Race control page.
 
 Races run on the app's own race control skip all this: race control knows which race it is running.
 

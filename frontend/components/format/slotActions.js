@@ -16,5 +16,16 @@ export function slotActions(act, base) {
       }, "Race counted"),
     // Dismiss: a check whose cause can rightly stand goes, in every browser.
     dismiss: (check) => act(() => api.post(`${base}/checks/dismiss`, { code: check.code, subject: check.subject }), "Dismissed"),
+    // Enter results by hand: a typed-in race in the slot. Rejects when it wasn't saved, so the
+    // sheet stays open with what was typed.
+    enterResults: (slotKey, body) =>
+      act(() => api.post(`${base}/slots/${slotKey}/races`, body), "Race typed in").then((data) => {
+        if (!data) throw new Error("The race wasn't saved.");
+      }),
+    // Take out: the race leaves its slot, a leftover with its corrections.
+    takeOut: (heatId) => act(() => api.del(`/api/heats/${heatId}/slot`), "Race taken out"),
+    // Not a race, and its Undo, which makes it a leftover again.
+    notARace: (heatId) => act(() => api.post(`/api/heats/${heatId}/not-a-race`), "Marked not a race"),
+    undoNotARace: (heatId) => act(() => api.del(`/api/heats/${heatId}/not-a-race`), "A race again, counting nowhere"),
   };
 }

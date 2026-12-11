@@ -276,7 +276,8 @@ once the final is decided or the session stopped.
 ## Races that ran {#races-that-ran}
 
 Every race flown as this one: a re-run joins the first attempt, and the newest counts unless you pick
-another by hand. You can put in a race counted in the wrong place, or type in one the timing missed.
+another by hand. On the [Race control page](./race-control#races-that-ran) you can take out a race counted
+in the wrong place, or type in one the timing missed.
 
 ## Random draw {#random-draw}
 

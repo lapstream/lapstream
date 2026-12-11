@@ -505,10 +505,17 @@ under any timing source; `lib/raceStrip.js` holds its rules, `raceControl/RaceSt
   timeline instead); and a slot still to run, what it waits on and its line-up.
 - **The side panel holds the slot** (`raceControl/SlotPanel.jsx`), among race control's own
   blocks for its race: the slot's races, the counting one first, each opening its own results,
-  with Counts or Count this; the checks about it, with Dismiss and Count it as; the counting
-  race's short finishing order while another of its races is open; and, for a line-up that races
-  more than once (a final's runs, a heat's rounds), every run in order with its winner and how
-  many other races it holds.
+  with Counts or Count this; Take out and Not a race for the race open, the latter refused while
+  it runs; Enter results by hand once the line-up is seated, for a slot that will run; the
+  checks about it, with Dismiss and Count it as; the counting race's short finishing order while
+  another of its races is open; and, for a line-up that races more than once (a final's runs, a
+  heat's rounds), every run in order with its winner and how many other races it holds. These
+  are the only place a slot's races are changed: Format's race panel says how many ran and links
+  here.
+- **A race in no slot**, opened by `?heat=`, lights nothing in the strip; its block
+  (`raceControl/RaceInNoSlot.jsx`) says when it ran and who won, and that it counts nowhere,
+  with Not a race; a race marked Not a race has Undo, which leaves it a leftover
+  ([`slot-races.md`](slot-races.md)).
 
 ## The race timeline
 

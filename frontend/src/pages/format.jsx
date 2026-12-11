@@ -353,14 +353,6 @@ function FormatEditor({ layout }) {
               pilotName={pilotName}
               onPin={(id) => act(() => api.put(`${base}/next`, { slot: id }), "Moved up to run next")}
               onUnpin={unpin}
-              onAssign={slotChanges.countAs}
-              onUnassign={(heatId) => act(() => api.del(`/api/heats/${heatId}/slot`), "Race taken out")}
-              onCount={slotChanges.count}
-              onEnterResults={(key, body) =>
-                act(() => api.post(`${base}/slots/${key}/races`, body), "Race typed in").then((data) => {
-                  if (!data) throw new Error("The race wasn't saved.");
-                })
-              }
               madeUp={dry ? dry.view.dryRun.results[slot.id] || null : undefined}
               busy={locked}
             />

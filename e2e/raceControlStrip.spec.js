@@ -18,8 +18,9 @@ const RERUN = { level: "warn", code: "rerun", text: "R1 H1 was flown again: chec
 
 const race = (heatId, name, counts) => ({ heatId, name, typedIn: false, counts, countsByHand: false, winner: 2 });
 
-// The format view, `slotRaces` R1 H1's races and `checks` the checks.
-function viewOf({ races = [race(20, "Heat 1/2 (2)", true), race(19, "Heat 1/2", false)], checks = [RERUN] } = {}) {
+// The format view: `races` R1 H1's races, `checks` the checks, `slotRaces` other slots' races,
+// and the races in no slot, `leftovers` and `notRaces`.
+function viewOf({ races = [race(20, "Heat 1/2 (2)", true), race(19, "Heat 1/2", false)], checks = [RERUN], slotRaces = {}, leftovers = [], notRaces = [] } = {}) {
   const slot = (key, idx) => {
     const [, round, li] = key.split(":").map(Number);
     const state = ["done", "next", "ready", "ready"][idx];
@@ -32,9 +33,9 @@ function viewOf({ races = [race(20, "Heat 1/2 (2)", true), race(19, "Heat 1/2", 
     ownTiming: false,
     graph: { nodes: { q: { id: "q", type: "rankingGroup", title: "Qualifying", lineups: [{ key: "H1" }, { key: "H2" }] } }, frames: [{ id: "f1", nodes: ["q"] }] },
     sessions: [{ frame: "f1", sessionId: 1, name: "Qualifying", active: true }],
-    slotRaces: { "q:1:0": races },
-    leftovers: [],
-    notRaces: [],
+    slotRaces: { "q:1:0": races, ...slotRaces },
+    leftovers,
+    notRaces,
     evaluation: {
       checks,
       nodes: { q: { lineups: [lineup([1, 2]), lineup([3, 4])] } },
@@ -43,7 +44,10 @@ function viewOf({ races = [race(20, "Heat 1/2 (2)", true), race(19, "Heat 1/2", 
   };
 }
 
-// A race of R1 H1's results as the timing system recorded them, Heat 1/2 (2)'s by default.
+// The races' names, by id: R1 H1's two, and one typed in.
+const NAMES = { 19: "Heat 1/2", 20: "Heat 1/2 (2)", 21: "Race 1" };
+
+// A race's results as the timing system recorded them, Heat 1/2 (2)'s by default.
 const resultsOf = (id = 20, name = "Heat 1/2 (2)") => ({
   heat: { id, name, source: "feed", ranOnRaceControl: 0, finishedAt: null, startedAt: null },
   format: { rankingMode: "consecutive", scoringLaps: 3, raceDistance: 3 },
@@ -56,7 +60,8 @@ const resultsOf = (id = 20, name = "Heat 1/2 (2)") => ({
 });
 
 // The page opened under another timing system with heat 2 of round 1 racing on its feed: the
-// format answered with `view`, and each write with `onWrite`'s view, the writes kept in order.
+// format answered with `view`, each race's results with `resultsOf`, and each write with the view
+// `onWrite(write)` gives, the writes kept in order as `{ method, path, body }`.
 async function openUnderFeed(page, view, onWrite = () => view) {
   await signInAsAdmin(page);
   const frame = buildFeedFrame();
@@ -71,13 +76,17 @@ async function openUnderFeed(page, view, onWrite = () => view) {
   await page.route("**/api/events/active", reply({ id: 1, name: "Test Event" }));
   await page.route("**/api/pilots", reply(PILOTS));
   await page.route("**/api/events/1/format", reply(view));
-  await page.route("**/api/heats/20/results", reply(resultsOf()));
-  await page.route("**/api/heats/19/results", reply(resultsOf(19, "Heat 1/2")));
+  await page.route(/\/api\/heats\/\d+\/results$/, (route) => {
+    const id = Number(new URL(route.request().url()).pathname.split("/")[3]);
+    return reply(resultsOf(id, NAMES[id]))(route);
+  });
   await page.route(
-    (url) => url.pathname.startsWith("/api/events/1/format/"),
+    (url) => url.pathname.startsWith("/api/events/1/format/") || /^\/api\/heats\/\d+\/(slot|not-a-race)$/.test(url.pathname),
     (route) => {
-      writes.push({ path: decodeURIComponent(new URL(route.request().url()).pathname), body: route.request().postDataJSON() });
-      return reply(onWrite())(route);
+      const request = route.request();
+      const write = { method: request.method(), path: decodeURIComponent(new URL(request.url()).pathname), body: request.postDataJSON() };
+      writes.push(write);
+      return reply(onWrite(write))(route);
     }
   );
   await page.goto("/race-control");
@@ -132,7 +141,7 @@ test("the slot's panel sends Count this for the race chosen, and shows it counti
 
   await side(page).getByRole("listitem").filter({ hasText: /^Heat 1\/2 ·/ }).getByRole("button", { name: "Count this" }).click();
   await expect(side(page).getByRole("listitem").filter({ hasText: "Heat 1/2 (2)" }).getByRole("button", { name: "Count this" })).toBeVisible();
-  expect(writes).toEqual([{ path: "/api/events/1/format/slots/q:1:0/counting", body: { heatId: 19 } }]);
+  expect(writes).toEqual([{ method: "PUT", path: "/api/events/1/format/slots/q:1:0/counting", body: { heatId: 19 } }]);
   expect(errors).toEqual([]);
 });
 
@@ -141,5 +150,68 @@ test("Dismiss sends what the check is about", async ({ page }) => {
   await page.goto("/race-control?slot=q:1:0");
   await side(page).getByRole("button", { name: "Dismiss" }).click();
   await expect(side(page).getByText(RERUN.text)).toHaveCount(0);
-  expect(writes).toEqual([{ path: "/api/events/1/format/checks/dismiss", body: { code: "rerun", subject: "q:1:0" } }]);
+  expect(writes).toEqual([{ method: "POST", path: "/api/events/1/format/checks/dismiss", body: { code: "rerun", subject: "q:1:0" } }]);
+});
+
+test("Take out makes the race open a leftover, which says it counts nowhere", async ({ page }) => {
+  const errors = trackConsoleErrors(page);
+  const leftover = { heatId: 20, name: "Heat 1/2 (2)", session: "Qualifying", startedAt: null, finishedAt: null, typedIn: false, winner: 2 };
+  const writes = await openUnderFeed(page, viewOf(), () => viewOf({ races: [race(19, "Heat 1/2", true)], leftovers: [leftover] }));
+  await page.goto("/race-control?heat=20");
+  await side(page).getByRole("button", { name: "Take out" }).click();
+
+  await expect(side(page)).toContainText("Counts nowhere");
+  await expect(lit(page)).toHaveCount(0);
+  expect(writes).toEqual([{ method: "DELETE", path: "/api/heats/20/slot", body: null }]);
+  expect(errors).toEqual([]);
+});
+
+test("Not a race takes the race out of its slot, and its Undo makes it a leftover", async ({ page }) => {
+  const errors = trackConsoleErrors(page);
+  const listed = { heatId: 19, name: "Heat 1/2", session: "Qualifying", startedAt: null, finishedAt: null, typedIn: false };
+  const after = ({ method }) =>
+    method === "POST" ? viewOf({ races: [race(20, "Heat 1/2 (2)", true)], notRaces: [listed] }) : viewOf({ races: [race(20, "Heat 1/2 (2)", true)], leftovers: [{ ...listed, winner: 2 }] });
+  const writes = await openUnderFeed(page, viewOf(), after);
+  await page.goto("/race-control?heat=19");
+  await side(page).getByRole("button", { name: "Not a race" }).click();
+
+  await expect(side(page)).toContainText("Kept on record");
+  await side(page).getByRole("button", { name: "Undo" }).click();
+  await expect(side(page)).toContainText("Counts nowhere");
+  expect(writes.map(({ method, path }) => `${method} ${path}`)).toEqual(["POST /api/heats/19/not-a-race", "DELETE /api/heats/19/not-a-race"]);
+  expect(errors).toEqual([]);
+});
+
+test("Enter results by hand starts from the race's pilots, sends the rows in the order typed, and shows the race it made", async ({ page }) => {
+  const errors = trackConsoleErrors(page);
+  const typedIn = { heatId: 21, name: "Race 1", typedIn: true, counts: true, countsByHand: false, winner: 2 };
+  const writes = await openUnderFeed(page, viewOf(), () => ({ ...viewOf({ slotRaces: { "q:2:0": [typedIn] } }), heatId: 21 }));
+  await page.goto("/race-control?slot=q:2:0");
+
+  await side(page).getByRole("button", { name: "Enter results by hand" }).click();
+  await expect(page.getByLabel("Pilot for row 1")).toHaveValue("1");
+  await expect(page.getByLabel("Pilot for row 2")).toHaveValue("2");
+  // Bex won: the rows are the finishing order.
+  await page.getByLabel("Pilot for row 1").selectOption("2");
+  await page.getByLabel("Pilot for row 2").selectOption("1");
+  await page.getByLabel("Lap times for row 1").fill("31.2 30.9");
+  await page.getByLabel("Lap times for row 2").fill("32.5");
+  await page.getByRole("button", { name: "Save typed-in race" }).click();
+
+  await expect(page.getByRole("button", { name: "Save typed-in race" })).toBeHidden();
+  await expect(side(page).getByRole("listitem").filter({ hasText: "Race 1" })).toContainText("typed in · won by Bex");
+  await expect(theRace(page)).toContainText("Race 1");
+  expect(writes).toEqual([
+    {
+      method: "POST",
+      path: "/api/events/1/format/slots/q:2:0/races",
+      body: {
+        results: [
+          { pilotId: 2, laps: [31.2, 30.9], didNotStart: false },
+          { pilotId: 1, laps: [32.5], didNotStart: false },
+        ],
+      },
+    },
+  ]);
+  expect(errors).toEqual([]);
 });

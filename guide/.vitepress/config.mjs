@@ -79,6 +79,7 @@ export default defineConfig({
         items: [
           { text: 'Overview', link: '/reference/' },
           { text: 'Format page', link: '/reference/format' },
+          { text: 'Race control page', link: '/reference/race-control' },
           { text: 'Glossary', link: '/reference/glossary' },
         ],
       },

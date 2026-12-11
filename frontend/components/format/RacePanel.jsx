@@ -1,125 +1,24 @@
-import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { slotLook } from "./SlotChip";
 import { Button } from "../ui/button";
 import { Eyebrow } from "../ui/eyebrow";
 import ChannelChip from "../ChannelChip";
 import { seconds } from "./words";
-import { api } from "@/lib/api";
-import { ResultsEditor } from "../HeatResultsPanel";
 
 const PENDING = new Set(["ready", "wait", "skipped"]);
 
-// A slot's races, the counting one first and the rest newest first, as the server lists them,
-// each counting or with Count this.
-function RaceList({ slot, races, pilotName, onCount, busy }) {
-  if (!races.length) return <p className="text-muted-foreground">None yet.</p>;
+// The races that ran in a slot, counted, with a link to the slot on Race control, where they are
+// shown and changed.
+function SlotRaces({ slot, races }) {
+  if (!races.length) return null;
   return (
-    <ul className="flex flex-col gap-1.5">
-      {races.map((race) => (
-        <li key={race.heatId} className="flex items-center gap-2">
-          <span className="min-w-0 flex-1">
-            {race.name}
-            <span className="text-muted-foreground">
-              {" "}
-              · {race.typedIn ? "typed in" : "timed"}
-              {race.winner ? ` · won by ${pilotName(race.winner)}` : ""}
-            </span>
-          </span>
-          {race.counts ? (
-            <span className="text-[13px] text-ok">{race.countsByHand ? "Counts · Picked by hand" : "Counts"}</span>
-          ) : (
-            <Button size="sm" disabled={busy} onClick={() => onCount(slot.id, race.heatId)}>
-              Count this
-            </Button>
-          )}
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-// Enter results by hand: a typed-in race for the slot, from a blank sheet with its line-up.
-function EnterResults({ slot, lineup, onEnterResults, busy }) {
-  const [entering, setEntering] = useState(false);
-  if (!entering) {
-    return (
-      <Button disabled={busy} onClick={() => setEntering(true)}>
-        Enter results by hand
-      </Button>
-    );
-  }
-  return (
-    <ResultsEditor
-      blankFor={lineup.seats.map((s) => s.pilotId)}
-      onSave={(body) => onEnterResults(slot.id, body)}
-      note={`Saving makes a typed-in race in ${slot.name}. As the newest race it counts, unless a race is picked by hand.`}
-      saveLabel="Save typed-in race"
-      onCancel={() => setEntering(false)}
-      onSaved={() => setEntering(false)}
-    />
-  );
-}
-
-// Counting a race from elsewhere in the session as this slot's, by hand: one counted in the wrong
-// place, or one that finished while the feed was down and never counted.
-function CountOther({ slot, races, session, eventId, onAssign, busy }) {
-  const [heats, setHeats] = useState(null);
-  const [choice, setChoice] = useState("");
-  useEffect(() => {
-    if (!session) return undefined;
-    let live = true;
-    api
-      .get(`/api/heats?eventId=${eventId}&sessionId=${session.sessionId}`)
-      .then((rows) => live && setHeats(rows || []))
-      .catch(() => live && setHeats([]));
-    return () => {
-      live = false;
-    };
-  }, [eventId, session?.sessionId, slot.id, races.length]);
-
-  const inSlot = new Set(races.map((race) => race.heatId));
-  const choices = (heats || []).filter((h) => !inSlot.has(h.id));
-  if (!choices.length) return null;
-  return (
-    <div className="flex flex-col gap-2">
-      <label className="flex flex-col gap-1">
-        <span className="text-[13px] text-muted-foreground">
-          {races.length ? "Or count a different race as" : "Count a race as"} {slot.name}
-        </span>
-        <select value={choice} onChange={(e) => setChoice(e.target.value)} className="h-8 rounded-md bg-field px-2 text-foreground">
-          <option value="">Choose a race...</option>
-          {choices.map((h) => (
-            <option key={h.id} value={h.id}>
-              {h.name} ({h.slot ? `counts as ${h.slot.name}` : "not counted"})
-            </option>
-          ))}
-        </select>
-      </label>
-      <Button disabled={busy || !choice} onClick={() => onAssign(slot.id, Number(choice))}>
-        Count it as {slot.name}
-      </Button>
-    </div>
-  );
-}
-
-// The races that ran in a slot, and what can be done with them by hand. Enter results by hand
-// needs the slot's pilots, and a race that will run.
-function SlotRace({ slot, races, lineup, session, eventId, pilotName, onAssign, onUnassign, onCount, onEnterResults, busy }) {
-  const seated = lineup.seats.length > 0 && lineup.seats.every((s) => s.pilotId);
-  const counting = races.find((race) => race.counts);
-  if (slot.state === "unused" || (!races.length && !seated)) return null;
-  return (
-    <div className="flex flex-col gap-2 rounded-md bg-muted px-3 py-2 text-sm">
-      <h3 className="font-semibold">Races that ran</h3>
-      <RaceList slot={slot} races={races} pilotName={pilotName} onCount={onCount} busy={busy} />
-      {counting && (
-        <Button disabled={busy} onClick={() => onUnassign(counting.heatId)}>
-          Take it out of {slot.name}
-        </Button>
-      )}
-      {seated && slot.state !== "not-needed" && <EnterResults slot={slot} lineup={lineup} onEnterResults={onEnterResults} busy={busy} />}
-      <CountOther slot={slot} races={races} session={session} eventId={eventId} onAssign={onAssign} busy={busy} />
-    </div>
+    <p className="rounded-md bg-muted px-3 py-2 text-sm">
+      {races.length === 1 ? "A race ran in it." : `${races.length} races ran in it.`}{" "}
+      <Link to={`/race-control?slot=${encodeURIComponent(slot.id)}`} className="text-link hover:underline">
+        Open on Race control
+      </Link>{" "}
+      to see them, or to count, move, take out or type in a race.
+    </p>
   );
 }
 
@@ -175,10 +74,10 @@ function MadeUpResult({ entries, pilotName }) {
 }
 
 // The side panel for one race of the running order: which race it is, where it stands, who
-// flies it, moving it up to run next, and the races that ran in it. In a dry run,
-// `madeUp` is the race's made-up result (null before it is played), and nothing real can be
-// done from here.
-export default function RacePanel({ slot, view, session, pilotName, onPin, onUnpin, onAssign, onUnassign, onCount, onEnterResults, busy, madeUp }) {
+// flies it, moving it up to run next, and how many races ran in it, which open on Race control.
+// In a dry run, `madeUp` is the race's made-up result (null before it is played), and nothing real
+// can be done from here.
+export default function RacePanel({ slot, view, session, pilotName, onPin, onUnpin, busy, madeUp }) {
   const dry = madeUp !== undefined;
   const group = view.graph.nodes[slot.group];
   const groupView = view.evaluation.nodes[slot.group];
@@ -226,21 +125,7 @@ export default function RacePanel({ slot, view, session, pilotName, onPin, onUnp
           )}
         </>
       )}
-      {!dry && (
-        <SlotRace
-          slot={slot}
-          races={view.slotRaces[slot.id] || []}
-          lineup={lineup}
-          session={session}
-          eventId={view.eventId}
-          pilotName={pilotName}
-          onAssign={onAssign}
-          onUnassign={onUnassign}
-          onCount={onCount}
-          onEnterResults={onEnterResults}
-          busy={busy}
-        />
-      )}
+      {!dry && <SlotRaces slot={slot} races={view.slotRaces[slot.id] || []} />}
     </div>
   );
 }

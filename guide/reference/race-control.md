@@ -1,0 +1,85 @@
+# Race control page
+
+The Race control page shows the event's races: the race being run, every race that has run, and those
+still to run. With the app's own timing, race control runs the race from here and the race bar above.
+When another timing system runs the event, that system runs the race, and this page follows it.
+
+The [Format page](./format) says what is meant to run. This page shows what ran and what is running.
+
+## The strip of races {#strip}
+
+The strip across the top lists every race of the event in running order, grouped by session, with each
+round labelled. Each race is a chip in the look of its [state](./glossary#race-states): raced, next, ready,
+waiting for its pilots, and so on. A warning mark on a chip means a check is about that race. A group
+that repeats ends with a circling-arrows item, standing for the runs or rounds still to be added.
+
+- **Click a race** to open it below the strip and in the side panel.
+- **The arrows** beside the strip, or the left and right arrow keys once you've clicked a race in it,
+  step to the race before or after.
+- **Jump to now** comes back to the race the race bar names: the race being run, or else the next to
+  run. The page opens there.
+
+## The race {#race}
+
+What shows under the strip depends on the race:
+
+- **A race race control runs or ran:** its timeline, one lane per pilot, or the table of its laps.
+- **Another timing system's race while it runs:** each pilot's place, laps, last lap and best lap, as
+  that system sends them. Once it finishes, its results show instead.
+- **Any other race that has run,** from another timing system or typed in: its results, lap by lap.
+  **Edit results** corrects them, and the history under them brings back any earlier version.
+- **A race still to run:** what it waits on, and who flies it.
+
+## A race's slot {#slot}
+
+The side panel shows the race's place in the running order: its name, its session and where it stands.
+For a line-up that races more than once, such as a final run until someone has won or a qualifying heat
+every round, **Every run** lists each of its races in order, with its winner.
+
+### Races that ran {#races-that-ran}
+
+The app counts each finished race as the race still to run whose pilots match exactly, in any session, so
+a race run out of turn, or flown before you switched session, still lands where it belongs. Qualifying's
+heats come round every round with the same pilots, so the timing system's round number picks between
+them. A race whose pilots match no race counts as the next one in the running order, with a check. A race
+flown again straight after the first attempt, by the same pilots, joins that attempt, and the newer one
+counts. When the next race has the same pilots too, as a final's runs do, the timing system's name and
+numbers for the race decide: the same race flown again is a re-run, and a new race is the next one. A
+race is shown live in the place it will count.
+
+The side panel lists every race in the slot, the one that counts first and the rest newest first, each
+timed or typed in, with its winner. Click one to open it. While another of them is open, **What counts**
+shows the counting race's finishing order. If something went wrong, correct it here:
+
+- **Count this** makes a race count, marked **Picked by hand**. It keeps counting even if a newer race
+  joins later, until you choose another; a check tells you when one does.
+- **Take out** takes the race that is open out of the slot. It then counts nowhere, with its
+  corrections, until it is put in a slot. If other attempts at the race are still there, the newest of
+  them counts instead.
+- **Not a race** is for test laps the timing recorded during setup and the like. See [A race in no
+  slot](#race-in-no-slot).
+- **Enter results by hand** is for a race the timing missed. It opens a blank sheet with the race's
+  pilots; saving makes a typed-in race here, numbered as race control would number it. As the newest
+  race it counts, unless a race is picked by hand. It's offered once the race's pilots are known, and not
+  for a race that won't run. If the race was timed too, a check warns when the two finish in different
+  orders.
+
+The checks about the slot are listed under it. One whose cause can rightly stand has **Dismiss**: it
+stays dismissed until the slot's races change. Two watch for re-runs. One is raised on every race flown
+again, in case it was really the next race. The other is raised on a race numbered like a race that has
+already run in another place, such as a re-run flown after other races; its **Count it as** button
+makes it that race's re-run.
+
+Two say where a race went. One is raised on a race that counts in a different session from the one that
+was active when it flew: the session wasn't switched. The other is raised when a race skipped races still
+to run, such as the first race after a late start, R2 H1 when R1 H1 was due.
+
+## A race in no slot {#race-in-no-slot}
+
+A race taken out of its slot, or one that fitted none, **counts nowhere**: nothing scores it until it is
+put in the race it was. Opened, it lights no race in the strip, and the side panel says when it ran and
+who won it.
+
+**Not a race** keeps a race on record but out of everything: nothing lists it, scores it or learns from
+it, and Judging's queue skips it. The race being run can't be marked. **Undo** on a race marked Not a
+race makes it a race again, counting nowhere until it is put in its slot.

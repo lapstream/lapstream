@@ -170,9 +170,9 @@ enough.
 **During an event:** raising it adds races, and lowering it removes races not yet flown. Changing open to
 a number renames the races, for example from H1 in the row R1 to Q1/H1.
 
-You can't lower it below a round that has raced. To drop those rounds, first use **Take it out of** on
-each of their races (see [Races that ran](#races-that-ran)). Those races then stop counting, and the
-ranking goes back to the rounds that remain.
+You can't lower it below a round that has raced. To drop those rounds, first use **Take out** on each of
+their races, on the Race control page (see [Races that ran](./race-control#races-that-ran)). Those races
+then stop counting, and the ranking goes back to the rounds that remain.
 
 ### Rounds combine by {#group-rounds-combine-by}
 
@@ -789,37 +789,9 @@ If the line-up has already raced, its pilots can't change, so only **Keep this o
 
 ### Races that ran {#races-that-ran}
 
-The app counts each finished race as the race still to run whose pilots match exactly, in any session, so
-a race run out of turn, or flown before you switched session, still lands where it belongs. Qualifying's
-heats come round every round with the same pilots, so the timing system's round number picks between
-them. A race whose pilots match no race counts as the next one in the running order, with a check. A race
-flown again straight after the first attempt, by the same pilots, joins that attempt, and
-the newer one counts. When the next race has the same pilots too, as a final's runs do, the timing
-system's name and numbers for the race decide: the same race flown again is a re-run, and a new race is
-the next one. A race is shown live in the place it will count. This section of a race's
-panel lists every race in it, the one that counts first and the rest newest first, each timed or typed in,
-with its winner. If something went wrong, correct it here:
-
-- **Count this** makes a race count, marked **Picked by hand**. It keeps counting even if a newer race
-  joins later, until you choose another; a check tells you when one does.
-- **Take it out of** removes the race that counts, so that it stops counting here. It stays on Program.
-  If other attempts at the race are still there, the newest of them counts instead.
-- **Count it as** puts a race from elsewhere in the session in and counts it, for a race counted in the
-  wrong place.
-- **Enter results by hand** is for a race the timing missed. It opens a blank sheet with the race's
-  pilots; saving makes a typed-in race here, numbered as race control would number it. As the newest
-  race it counts, unless a race is picked by hand. It's offered once the race's pilots are known, and not
-  for a race that won't run. If the race was timed too, a check warns when the two finish in different
-  orders.
-
-Two more checks watch for re-runs. One is raised on every race flown again, in case it was really the
-next race. The other is raised on a race numbered like a race that has already run in another place,
-such as a re-run flown after other races; its **Count it as** button makes it that race's re-run.
-
-Two say where a race went. One is raised on a race that counts in a different session from the one that
-was active when it flew: the session wasn't switched. The other is raised when a race skipped races still
-to run, such as the first race after a late start, R2 H1 when R1 H1 was due. If the race went too far
-ahead by mistake, count it as the race it really was, and the running order carries on from there.
+A race's panel says how many races ran in it. **Open on Race control** opens them on the Race control
+page, which shows each race and is where you count, take out or type in one: see [Races that
+ran](./race-control#races-that-ran) there.
 
 The page warns you after a gap in the feed, because a race may be missing, and the warning stays until you
 press **Dismiss**.
@@ -912,6 +884,6 @@ After every change, the server tests the format and lists what it found, worst f
 checks that every entrant reaches the event result once, that no line-up gets more pilots than seats, and
 that nobody flies twice in a row. A check about one node takes you to that node on the canvas.
 
-A check about a race's [races that ran](#races-that-ran) has **Dismiss**, for when what it points out is
+A check about a race's [races that ran](./race-control#races-that-ran) has **Dismiss**, for when what it points out is
 as it should be. It stays dismissed until that race's races change, then comes back. A check that races
 were skipped comes back only if more are skipped, so typing the skipped races in doesn't bring it back.

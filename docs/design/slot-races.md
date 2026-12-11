@@ -42,10 +42,10 @@ is made when the timing first sends it, a typed-in race's when it is saved.
 - **Count this holds.** A race picked by hand counts, on an older race or on the newest, until
   another race in the slot is picked or it leaves the slot. A newer race joins without counting;
   nothing else clears a pick, as the race director may be waiting for a race that then doesn't
-  come the way they thought. Count it as, from the race panel or a check, moves a race to the slot
+  come the way they thought. Count it as, from a check, moves a race to the slot
   and picks it there.
-- **Taking a race out** takes the race the slot counts, with its pick, and the newest race left
-  counts in its place.
+- **Taking a race out** takes any of the slot's races out, with its pick; when it was the one
+  counting, the newest race left counts in its place.
 - **Not a race** (`heats.notARace`) is for a race that wasn't one, such as test laps the timing
   system recorded during setup. The race stays on record and leaves its slot as when taken out,
   and nothing that lists races reads it: it is no leftover, nor the last race to finish, nor a

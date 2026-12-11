@@ -194,7 +194,7 @@ standings rank pilots on their best 3 consecutive laps, the way this format scor
 To look at one race again, open **Format** and click **Program: the races that have run**, under
 the buttons on the right. It lists every race that has run, by session and round. Open a race to
 see its results and where they came from, or to correct them. A race that wasn't timed is typed in
-on Format: open the race and use **Enter results by hand**.
+on **Race control**: click the race in the strip of races and use **Enter results by hand**.
 
 ## Next {#next}
 

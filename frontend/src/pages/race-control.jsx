@@ -8,6 +8,7 @@ import RaceSidePanel from "../../components/raceControl/RaceSidePanel";
 import RaceStrip from "../../components/raceControl/RaceStrip";
 import RaceTable from "../../components/raceControl/RaceTable";
 import { LiveFeedRace, Notice, RecordedRace, SlotToRun } from "../../components/raceControl/RaceViews";
+import RaceInNoSlot from "../../components/raceControl/RaceInNoSlot";
 import SlotPanel from "../../components/raceControl/SlotPanel";
 import Timeline from "../../components/raceControl/Timeline";
 import useChangeKeys from "../../components/raceControl/useChangeKeys";
@@ -20,7 +21,7 @@ import useFormatView from "../../components/format/useFormatView";
 import { Segmented } from "../../components/ui/segmented";
 import { checkFocus } from "@/lib/raceChecks";
 import { lanesOf } from "@/lib/raceLanes";
-import { nowOf, selectionOf } from "@/lib/raceStrip";
+import { nowOf, raceInNoSlot, selectionOf } from "@/lib/raceStrip";
 
 const LAYOUTS = [
   ["timeline", "Timeline"],
@@ -184,19 +185,29 @@ function noticeOf(event, view) {
   return "That race isn't in the running order any more. Jump to now to carry on.";
 }
 
-// The page under the race bar: the strip of the event's races from the format view, which reloads
-// while the page is open; the race it has lit, or the one the address asks for; and the slot's
-// blocks beside it. With nothing asked it opens on now, the race the race bar names.
-function RacesView() {
+// What the page shows (lib/raceStrip.js): now, from the live feed AdminLayout shares; what the
+// address picks (`shown`); its slot in the running order, or the race in no slot (`loose`); and
+// the format view (useFormatView) it is all read from, reloaded while the page is open.
+function useShownRace() {
   const normalized = useSharedRaceData()?.data?.normalized ?? null;
-  const { event, live: view, pilots, busy, act } = useFormatView({ starts: false });
+  const format = useFormatView({ starts: false });
   const asked = useAsked();
-  const navigate = useNavigate();
-  const pilotName = usePilotName(pilots);
+  const view = format.live;
   const order = view?.evaluation.runningOrder ?? null;
   const now = nowOf(normalized, order?.next);
   const shown = selectionOf(asked, now, view?.slotRaces ?? {});
   const slot = order && shown.slotKey ? order.slots.find((s) => s.id === shown.slotKey) || null : null;
+  const loose = view && !slot && shown.heatId != null ? raceInNoSlot(view, shown.heatId) : null;
+  return { ...format, view, normalized, order, now, shown, slot, loose };
+}
+
+// The page under the race bar: the strip of the event's races; the race it has lit, or the one
+// the address asks for; and beside it the slot's blocks, or a race's in no slot. With nothing
+// asked it opens on now, the race the race bar names.
+function RacesView() {
+  const { event, view, pilots, busy, act, normalized, order, now, shown, slot, loose } = useShownRace();
+  const navigate = useNavigate();
+  const pilotName = usePilotName(pilots);
   const strip = order && (
     <RaceStrip
       order={order}
@@ -208,7 +219,12 @@ function RacesView() {
       onNow={() => navigate("/race-control")}
     />
   );
-  const side = slot && <SlotPanel slot={slot} view={view} shownHeatId={shown.heatId} live={shown.live} pilotName={pilotName} actions={slotActions(act, `/api/events/${event.id}/format`)} busy={busy} />;
+  const shared = { pilotName, actions: view && slotActions(act, `/api/events/${event.id}/format`), busy };
+  const side = slot ? (
+    <SlotPanel slot={slot} view={view} shownHeatId={shown.heatId} live={shown.live} {...shared} />
+  ) : (
+    loose && <RaceInNoSlot {...loose} live={shown.live} {...shared} />
+  );
   return (
     <PageGrid strip={strip}>
       <Shown shown={shown} normalized={normalized} view={view} slot={slot} side={side} pilotName={pilotName} notice={noticeOf(event, view)} />

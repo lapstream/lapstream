@@ -1,5 +1,7 @@
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Button } from "../ui/button";
+import { ResultsEditor } from "../HeatResultsPanel";
 import { CHECK_LOOK } from "../format/ChecksPanel";
 import { slotLook } from "../format/SlotChip";
 import { seconds } from "../format/words";
@@ -41,6 +43,49 @@ function Races({ slot, races, shownHeatId, pilotName, actions, busy }) {
         </li>
       ))}
     </ul>
+  );
+}
+
+// What can be done to the race open under the strip, one of the slot's: Take out makes it a
+// leftover, and Not a race takes it out of everything, which can't be done to the race on the
+// timing. Gone with no race of the slot's open.
+function RaceActions({ race, live, actions, busy }) {
+  if (!race) return null;
+  return (
+    <div className="flex flex-wrap items-center gap-1.5 text-[13px]">
+      <span className="text-muted-foreground">{race.name}:</span>
+      <Button size="sm" disabled={busy} onClick={() => actions.takeOut(race.heatId)} title="It stops counting here and counts nowhere, with its corrections, until it is put somewhere">
+        Take out
+      </Button>
+      <Button size="sm" disabled={busy || live} onClick={() => actions.notARace(race.heatId)} title={live ? "Not while it is being run" : "Test laps and the like: kept on record, and nothing lists, scores or learns from it"}>
+        Not a race
+      </Button>
+    </div>
+  );
+}
+
+// Enter results by hand: a typed-in race in the slot, from a blank sheet with its line-up. For a
+// slot whose pilots are all known and that will run, or has.
+function EnterResults({ slot, lineup, actions, busy }) {
+  const [entering, setEntering] = useState(false);
+  const seated = lineup.seats.length > 0 && lineup.seats.every((s) => s.pilotId);
+  if (!seated || slot.state === "unused" || slot.state === "not-needed") return null;
+  if (!entering) {
+    return (
+      <Button disabled={busy} onClick={() => setEntering(true)}>
+        Enter results by hand
+      </Button>
+    );
+  }
+  return (
+    <ResultsEditor
+      blankFor={lineup.seats.map((s) => s.pilotId)}
+      onSave={(body) => actions.enterResults(slot.id, body)}
+      note={`Saving makes a typed-in race in ${slot.name}. As the newest race it counts, unless a race is picked by hand.`}
+      saveLabel="Save typed-in race"
+      onCancel={() => setEntering(false)}
+      onSaved={() => setEntering(false)}
+    />
   );
 }
 
@@ -133,18 +178,22 @@ function Runs({ slot, view, pilotName }) {
   );
 }
 
-// The slot's blocks: its name and session, where it stands, its races, its checks, what counts
-// when another race is open, and its runs. `shownHeatId` is the race open under the strip, and
-// `live` says it is the race on the timing, which joins the slot as it finishes.
+// The slot's blocks: its name and session, where it stands, its races and what can be done to
+// the one open, typing one in, its checks, what counts when another race is open, and its runs.
+// `shownHeatId` is the race open under the strip, and `live` says it is the race on the timing,
+// which joins the slot as it finishes.
 export default function SlotPanel({ slot, view, shownHeatId, live, pilotName, actions, busy }) {
   const races = view.slotRaces[slot.id] || [];
   const counting = races.find((race) => race.counts);
   const session = view.sessions.find((s) => s.frame === slot.frame);
+  const lineup = view.evaluation.nodes[slot.group].lineups[slot.lineup];
   return (
     <>
       <Block title={slot.name} aside={<span className="text-[13px] text-faint-foreground">{session?.name}</span>}>
         <p className="text-[13px] text-muted-foreground">{live ? "Being run now: the race joins this slot as it finishes." : slotLook(slot.state).text}</p>
         <Races slot={slot} races={races} shownHeatId={shownHeatId} pilotName={pilotName} actions={actions} busy={busy} />
+        <RaceActions race={races.find((race) => race.heatId === shownHeatId)} live={live} actions={actions} busy={busy} />
+        <EnterResults key={slot.id} slot={slot} lineup={lineup} actions={actions} busy={busy} />
       </Block>
       <SlotChecks checks={view.evaluation.checks.filter((check) => check.slot === slot.id)} actions={actions} busy={busy} />
       {counting && counting.heatId !== shownHeatId && <CountingOrder heatId={counting.heatId} />}

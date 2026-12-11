@@ -340,8 +340,8 @@ in `styles/overlays/` and none of this applies to them.
 Build a trial event on a scratch server (see "Working with the database and config") rather
 than on British Championships 2026, which is fully raced and only shows finished states:
 create an event, make it active, and build its format from the page's template form. With no
-feed running, a race can still be made to happen: type its results in on its race panel (Enter
-results by hand, `POST /api/events/{eventId}/format/slots/{slotKey}/races`), and it counts in its
+feed running, a race can still be made to happen: type its results in on its slot on Race control
+(Enter results by hand, `POST /api/events/{eventId}/format/slots/{slotKey}/races`), and it counts in its
 slot. Editing a counted result then shows a late change on any locked line-up downstream. To see later states without writing anything,
 use the page's Dry run (`GET /api/events/{eventId}/format/dry-run`), which plays the format
 forward with made-up results.
