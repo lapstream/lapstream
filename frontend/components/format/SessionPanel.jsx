@@ -24,7 +24,7 @@ const stopText = (stop) => {
   return stop.mode === "now" ? `Stopped during round ${stop.round}; its other races won't run.` : `Ends after round ${stop.round}.`;
 };
 
-// A session's running controls, the same in its box on the Sessions view and in its side panel:
+// A session's running controls, the same in its box on Preview and in its side panel:
 // whether it is active (or Set active), where it stops, and stopping or carrying on.
 export function SessionControls({ session, onActivate, onStop, onResume, busy }) {
   return (
@@ -64,7 +64,7 @@ export function SessionControls({ session, onActivate, onStop, onResume, busy })
 // when a check is about it (`marks`, the checks' texts by slot), a group that repeats ending in
 // its repeat item (`repeats`), and `children` (the line-ups that feed it) below. Clicking the name
 // opens the session's side panel, and clicking a race opens the race's, as the canvas does.
-// Sessions share the Sessions view's surface, a line between each.
+// Sessions share Preview's surface, a line between each.
 export default function SessionPanel({ session, slots, repeats = [], marks = NO_MARKS, selected, onSelectSession, selectedSlot, onSelect, onActivate, onStop, onResume, onUnpin, busy, children }) {
   const rows = roundsOf(slots);
   const pinned = session.pinned && slots.find((s) => s.id === session.pinned);

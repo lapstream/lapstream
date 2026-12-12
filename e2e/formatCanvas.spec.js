@@ -328,29 +328,29 @@ test("a bracket a check opened closes and stays closed", async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
-// Sessions and Canvas are two views of one format, so a session's side panel must not depend on
+// Canvas and Preview are two views of one format, so a session's side panel must not depend on
 // which one it was opened from.
 test("a session opens the same side panel from either view, with a bracket listed once", async ({ page }) => {
   const errors = trackConsoleErrors(page);
   await answer(page, [{ op: "setSession", node: "bracket", session: "finals" }]);
-  await page.goto("/format");
+  await page.goto("/format/preview");
   const panel = page.locator("main + aside");
   const finals = page.locator("main").getByRole("button", { name: "Finals", exact: true });
 
   await finals.click();
   await expect(panel).toContainText("In this session");
   await expect(panel.getByRole("button").filter({ hasText: "raced" })).toHaveCount(1);
-  const fromSessions = await panel.innerText();
+  const fromPreview = await panel.innerText();
   await finals.click();
   await expect(panel).not.toContainText("In this session");
 
   // The tabs switch the main column only.
   const views = page.getByRole("navigation", { name: "Format" });
-  await expect(views.getByRole("link")).toHaveText(["Sessions", "Canvas"]);
+  await expect(views.getByRole("link")).toHaveText(["Canvas", "Preview"]);
   await views.getByRole("link", { name: "Canvas" }).click();
   await nodeOf(page, "frame:finals").locator(".frame-handle").click();
   await expect(panel).toContainText("In this session");
-  expect(await panel.innerText()).toBe(fromSessions);
+  expect(await panel.innerText()).toBe(fromPreview);
 
   await panel.getByRole("button").filter({ hasText: "raced" }).click();
   await expect(panel).toContainText("Open the bracket");

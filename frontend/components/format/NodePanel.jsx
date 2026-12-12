@@ -241,7 +241,7 @@ function InsideBracket({ n, group, chart, editing, onBracketSettings, onUngroup,
 }
 
 // The side panel for a node clicked on the canvas. A draw shows its line-ups
-// (`lineups`, the same block as in the session list), so they are edited the same way. While
+// (`lineups`, the same block as on Preview), so they are edited the same way. While
 // the canvas is being edited, its settings come first and it can be removed from here too. A
 // node inside a bracket changes only through the bracket, so it has neither, and says so.
 export default function NodePanel({ nodeId, view, pilotName, pilots, lineups, onSelectRace, editing, onEdit, onRemove, onDuplicate, onOpenGroup, onBracketSettings, onUngroup, busy }) {

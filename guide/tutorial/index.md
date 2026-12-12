@@ -142,7 +142,7 @@ counts.
 Click **Format** in the top bar. An event's format says what is meant to run: how pilots are put
 into races, how the finals are filled, and how each race is scored.
 
-The **Sessions** tab shows it as a list:
+The **Preview** tab shows it as a list:
 
 - **Qualifying** is marked **Active**: it is the session races count towards now. Its rows, R1 to
   R3, are its rounds, with a square for each of its two races. Below them are the two line-ups

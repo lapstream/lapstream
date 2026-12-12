@@ -80,7 +80,7 @@ test.beforeEach(({ page }) => signInAsAdmin(page));
 test("a race's panel says how many races ran in it, and opens them on Race control", async ({ page }) => {
   const errors = trackConsoleErrors(page);
   await answer(page, viewOf({ races: [{ ...timed(12, "Race 2", 1), counts: true }, timed(11, "Race 1", 2)] }), () => viewOf());
-  await page.goto("/format/sessions");
+  await page.goto("/format/preview");
   await page.locator(`[data-slot="${SLOT}"]`).click();
 
   await expect(page.getByText("2 races ran in it.")).toBeVisible();
@@ -93,7 +93,7 @@ test("a check that can be dismissed has Dismiss, which sends what it is about; o
   const newer = { level: "warn", code: "newer-race", text: "A newer race arrived for R1 H1. The race picked by hand still counts.", node: "quali", slot: SLOT, subject: SLOT };
   const fixable = { level: "warn", code: "different-pilots", text: "R1 H1 was flown by different pilots.", node: "quali", slot: SLOT };
   const writes = await answer(page, viewOf({ checks: [newer, fixable] }), () => viewOf({ checks: [fixable] }));
-  await page.goto("/format/sessions");
+  await page.goto("/format/preview");
 
   const checkRow = (text) => page.getByRole("listitem").filter({ hasText: text });
   await expect(checkRow("different pilots").getByRole("button", { name: "Dismiss" })).toHaveCount(0);
@@ -108,7 +108,7 @@ test("a race numbered like another has Count it as, which moves it to that race'
   const text = "Heat 1/2 is numbered like R1 H1, which has run. Count it as a re-run of R1 H1?";
   const like = { level: "warn", code: "numbered-like", text, node: "quali", slot: "quali:2:0", subject: "quali:2:0", heatId: 12, countAs: { slot: SLOT, name: "R1 H1", heatId: 12 } };
   const writes = await answer(page, viewOf({ checks: [like] }), () => viewOf());
-  await page.goto("/format/sessions");
+  await page.goto("/format/preview");
 
   const checkRow = page.getByRole("listitem").filter({ hasText: "numbered like" });
   await expect(checkRow.getByRole("button", { name: "Dismiss" })).toBeVisible();
@@ -127,7 +127,7 @@ test("a check about a race marks its chip, and a session of open rounds ends in 
   const rerun = { level: "warn", code: "rerun", text: "R1 H1 was flown again: check it was a re-run and not the next race.", node: "quali", slot: SLOT, subject: SLOT };
   const more = { after: SLOT, frame: "f1", group: null, repeats: "open", text: "More rounds until the session is stopped" };
   await answer(page, viewOf({ races: [{ ...timed(12, "Race 2", 1), counts: true }], checks: [rerun], repeats: [more] }), () => viewOf());
-  await page.goto("/format/sessions");
+  await page.goto("/format/preview");
 
   const chip = page.locator(`[data-slot="${SLOT}"]`);
   await expect(chip.getByLabel("needs a look")).toBeVisible();
@@ -142,7 +142,7 @@ test("the check that races count nowhere opens the oldest of them on Race contro
   const errors = trackConsoleErrors(page);
   const nowhere = { level: "warn", code: "unassigned", heatId: 9, text: "2 races count nowhere: put each in the race it was, on Race control." };
   await answer(page, viewOf({ checks: [nowhere] }), () => viewOf());
-  await page.goto("/format/sessions");
+  await page.goto("/format/preview");
 
   await expect(page.getByRole("link", { name: /2 races count nowhere/ })).toHaveAttribute("href", "/race-control?heat=9");
   expect(errors).toEqual([]);

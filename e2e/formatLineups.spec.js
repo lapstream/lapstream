@@ -69,7 +69,7 @@ async function answer(page, options = {}) {
 }
 
 const openPage = async (page) => {
-  await page.goto("/format/sessions");
+  await page.goto("/format/preview");
   await expect(page.getByText("Not in a line-up:")).toBeVisible();
 };
 const picker = (page, n) => page.getByRole("button", { name: /Pick pilots|Stop picking/ }).nth(n);

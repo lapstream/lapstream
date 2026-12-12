@@ -64,7 +64,7 @@ test("Judging is one tab, with its queue, judge panel and setup as views", async
   expect(errors).toEqual([]);
 });
 
-// The top bar's Format opens whichever of Sessions or Canvas was used last. An event with no
+// The top bar's Format opens whichever of Canvas or Preview was used last, the canvas at first. An event with no
 // format yet, so the page is the template picker. Reads only.
 test("Format is one tab, and it reopens the view used last", async ({ page }) => {
   await signInAsAdmin(page);
@@ -77,13 +77,13 @@ test("Format is one tab, and it reopens the view used last", async ({ page }) =>
   await page.route("**/api/format-presets", reply([]));
   await page.route("**/api/format-templates", reply([]));
   await page.goto("/format");
-  await expect(page).toHaveURL(/\/format\/sessions$/);
+  await expect(page).toHaveURL(/\/format\/canvas$/);
 
   await expect(pages(page).getByRole("link", { name: "Format", exact: true })).toHaveAttribute("aria-current", "page");
 
-  await page.goto("/format/canvas");
+  await page.goto("/format/preview");
   await pages(page).getByRole("link", { name: "Format", exact: true }).click();
-  await expect(page).toHaveURL(/\/format\/canvas$/);
+  await expect(page).toHaveURL(/\/format\/preview$/);
   expect(errors).toEqual([]);
 });
 

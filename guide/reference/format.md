@@ -274,8 +274,8 @@ A draw deals a ranking into line-ups. It is how pilots get from a list into grou
 you will usually find one in front of every stage of an event. A draw has one output for each line-up,
 plus one for pilots who [have no seat](#draw-not-in-a-line-up).
 
-A draw's line-ups appear under the session they feed in the Sessions view, and in the draw's own panel on
-the canvas. You can lock them and make hand changes in either place.
+A draw's line-ups appear on Preview under the session they feed, and in the draw's own panel on the
+canvas. You can lock them and make hand changes in either place.
 
 ### Seeding {#draw-seeding}
 
@@ -817,12 +817,12 @@ newest, so nothing is lost. Moving a node on the canvas doesn't make a new versi
 **During an event:** going back is refused if it would change a line-up that has raced, or leave a group
 with fewer rounds than it has raced.
 
-### Sessions and Canvas {#views}
+### Canvas and Preview {#views}
 
-Two views of the same format, the tabs at the top of the main column. **Sessions** shows the running order
-with its line-ups, and is the one to use while racing. **Canvas** shows the graph of nodes and wires, and
-is the one to use while building. Clicking Format in the top bar opens whichever of the two you used
-last.
+Two views of the same format, the tabs at the top of the main column. **Canvas** shows the graph of nodes
+and wires, and is the one to use while building. **Preview** shows the running order with its line-ups,
+and is the one to use while racing. Clicking Format in the top bar opens whichever of the two you used
+last, the canvas at first.
 
 The side panel is the same in both. A session, a node or a race shows the same panel whichever view you
 clicked it in, and it stays open when you switch between them.
@@ -873,7 +873,7 @@ Two settings change what is played:
   from the very beginning. Use it to try a format at a different size, such as 48 pilots, before anyone
   has entered. Leave it empty to use your entrants.
 
-The Sessions view is the clearest way to follow a dry run. Each race's box turns green once it has been
+Preview is the clearest way to follow a dry run. Each race's box turns green once it has been
 played, and the race that runs next is blue. On a wide screen the bar stays at the top as you scroll,
 and after each press the page scrolls to the race that runs next if it is off the screen. In the
 Canvas view, each ranking group counts how many of

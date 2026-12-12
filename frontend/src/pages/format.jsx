@@ -28,29 +28,30 @@ import useFollowNext from "../../components/format/useFollowNext";
 // needs React Flow.
 const FormatCanvas = lazy(() => import("../../components/format/FormatCanvas"));
 
-// The views of the format in the main area, each its own address (/format/sessions,
-// /format/canvas) on one page, so switching keeps the selection, a dry run and editing. The one
-// last opened is remembered per browser for /format, the top bar's link; storage can be missing
-// or refuse, and the page then just opens on the session list.
-const LAYOUTS = new Set(["sessions", "canvas"]);
+// The views of the format in the main area, each its own address (/format/canvas,
+// /format/preview) on one page, so switching keeps the selection, a dry run and editing. The
+// canvas, where the format is designed, comes first; Preview shows what it will run. The one last
+// opened is remembered per browser for /format, the top bar's link; storage can be missing or
+// refuse, and the page then just opens on the canvas.
+const LAYOUTS = new Set(["canvas", "preview"]);
 // Their tabs, heading the main column they switch; the side column is the same under both.
 const VIEWS = [
-  ["/format/sessions", "Sessions"],
   ["/format/canvas", "Canvas"],
+  ["/format/preview", "Preview"],
 ];
 const LAYOUT_KEY = "format.layout";
 const readLayout = () => {
   try {
-    return window.localStorage.getItem(LAYOUT_KEY) === "canvas" ? "canvas" : "sessions";
+    return window.localStorage.getItem(LAYOUT_KEY) === "preview" ? "preview" : "canvas";
   } catch (error) {
-    return "sessions";
+    return "canvas";
   }
 };
 const rememberLayout = (layout) => {
   try {
     window.localStorage.setItem(LAYOUT_KEY, layout);
   } catch (error) {
-    // Not remembered; /format opens on the session list.
+    // Not remembered; /format opens on the canvas.
   }
 };
 
@@ -94,7 +95,7 @@ function FormatEditor({ layout }) {
   }, [linkedNode, live, setSearchParams]);
   const mainRef = useRef(null);
   const dryBarRef = useRef(null);
-  const followNext = useFollowNext(mainRef, dryBarRef, layout === "sessions");
+  const followNext = useFollowNext(mainRef, dryBarRef, layout === "preview");
 
   const standIns = dry?.view.dryRun.standIns;
   const names = useMemo(
@@ -141,7 +142,7 @@ function FormatEditor({ layout }) {
   const lockedMessage = ({ lockResult: r }) =>
     r.locked ? `Locked ${r.locked} line-up${r.locked === 1 ? "" : "s"}` : "Nothing to lock: no line-up has all its pilots yet";
   const sessionFor = (frameId) => view.sessions.find((s) => s.frame === frameId);
-  // A session's running controls, the same from its box on the Sessions view and its side panel.
+  // A session's running controls, the same from its box on Preview and its side panel.
   const sessionActions = (frameId) => {
     const session = sessionFor(frameId);
     return {
@@ -372,7 +373,7 @@ function FormatEditor({ layout }) {
   );
 }
 
-// The Format page at /format/sessions or /format/canvas; /format (or a view it doesn't know)
+// The Format page at /format/canvas or /format/preview; /format (or a view it doesn't know)
 // opens the view last used, keeping the address's query (`?node=`).
 export default function FormatPage() {
   const { layout } = useParams();

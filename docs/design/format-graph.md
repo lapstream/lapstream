@@ -250,7 +250,7 @@ Later, as they are needed: combined points across events, and team relays (below
   set number of rounds. "Finish the round" plays until the next race's `roundName` changes, as a
   bracket's stages are each round 1 of their own group, so the round number alone would play the
   whole bracket. Stages that take turns (Losers round 1, Winners round 2, Losers round 1) step one
-  row at a time, as the Sessions view shows them; that is deliberate. It uses the real entrants,
+  row at a time, as Preview shows them; that is deliberate. It uses the real entrants,
   or, given a field size, that many stand-ins ("Pilot 1"...) in the format as a template would
   have it, from the start.
 - **A template leaves the event behind** (`format_templates`, migration 42): its entrants, hand

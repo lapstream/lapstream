@@ -57,8 +57,8 @@ by hand. Twelve pilots in four line-ups come out as 1, 8, 9 / 4, 5, 12 / 2, 7, 1
 
 ## Canvas {#canvas}
 
-The view of the format as a graph of nodes and wires. The **Sessions** view shows the same format as a
-running order with its line-ups. Nodes can only be changed after pressing **Edit**.
+The view of the format as a graph of nodes and wires. **Preview** shows the same format as a running
+order with its line-ups. Nodes can only be changed after pressing **Edit**.
 
 ## Checks {#checks}
 
