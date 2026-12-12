@@ -55,7 +55,13 @@ export function SlotChip({ slot, label = slot.code, marks = [], pinned = false, 
       onClick={onClick}
       title={[`${slot.name}: ${look.text}`, ...(marked ? marks : [])].join("\n")}
       aria-pressed={selected}
-      className={cn("relative h-8 min-w-11 shrink-0 rounded px-2 font-mono text-[13px] font-semibold", look.chip, selected && "outline-2 outline-offset-1 outline-selected", className)}
+      className={cn(
+        "relative h-8 min-w-11 shrink-0 rounded px-2 font-mono text-[13px] font-semibold",
+        onClick && "cursor-pointer",
+        look.chip,
+        selected && "outline-2 outline-offset-1 outline-selected",
+        className
+      )}
     >
       {label}
       {marked && <TriangleAlert size={11} className="absolute -left-1 -top-1 rounded-full bg-card text-warn" aria-label="needs a look" />}

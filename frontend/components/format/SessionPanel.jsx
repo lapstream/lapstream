@@ -54,7 +54,7 @@ export default function SessionPanel({ session, slots, repeats = [], marks = NO_
             type="button"
             aria-pressed={selected}
             onClick={onSelectSession}
-            className={`uppercase hover:underline ${selected ? "text-selected" : ""}`}
+            className={`cursor-pointer uppercase hover:underline ${selected ? "text-selected" : ""}`}
             title="Show this session in the side panel"
           >
             {session.name}
