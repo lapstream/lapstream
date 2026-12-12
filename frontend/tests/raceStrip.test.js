@@ -54,7 +54,7 @@ describe("the strip", () => {
   const slot = (id, frame, label) => ({ id, frame, label });
   const order = {
     slots: [slot("q:1:0", "f1", "R1"), slot("q:1:1", "f1", "R1"), slot("q:2:0", "f1", "R2"), slot("a:1:0", "f2", "A")],
-    repeats: [{ after: "q:2:0", text: "More rounds until the session is stopped" }],
+    repeats: [{ after: "q:2:0", text: "Round repeats until the session is stopped" }],
   };
 
   it("groups the slots by session and round, each repeat item after the slot it follows", () => {

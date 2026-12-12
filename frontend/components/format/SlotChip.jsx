@@ -65,10 +65,17 @@ export function SlotChip({ slot, label = slot.code, marks = [], pinned = false, 
 }
 
 // Where a group goes on past its last slot (`runningOrder.repeats`): a final run until someone
-// has won, or an open session's rounds. Not a slot, so it opens nothing.
+// has won, or an open session's rounds. A chip's size with a dotted edge, as races still to come
+// but not yet planned; not a slot, so it opens nothing, and its text is the hover.
 export function RepeatItem({ item }) {
   return (
-    <span role="img" aria-label={item.text} title={item.text} data-repeat={item.after} className="inline-flex h-8 shrink-0 items-center px-1.5 text-faint-foreground">
+    <span
+      role="img"
+      aria-label={item.text}
+      title={item.text}
+      data-repeat={item.after}
+      className="inline-flex h-8 min-w-11 shrink-0 items-center justify-center rounded border border-dotted border-faint-foreground/60 text-faint-foreground"
+    >
       <IterationCw size={14} aria-hidden="true" />
     </span>
   );

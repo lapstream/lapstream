@@ -210,7 +210,7 @@ test("running order: an open session ends with a repeat item until it is stopped
   const { order } = evaluateFormat(graph, { runs: roundOne() });
   const qualifying = order.slots.filter((sl) => sl.frame === "qualifying");
   assert.deepStrictEqual(order.repeats, [
-    { after: qualifying[qualifying.length - 1].id, frame: "qualifying", group: null, repeats: "open", text: "More rounds until the session is stopped" },
+    { after: qualifying[qualifying.length - 1].id, frame: "qualifying", group: null, repeats: "open", text: "Round repeats until the session is stopped" },
   ]);
   assert.deepStrictEqual(evaluateFormat(graph, { runs: roundOne(), stops: { qualifying: { round: 1, mode: "round" } } }).order.repeats, [], "stopped");
 });

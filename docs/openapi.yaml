@@ -3403,7 +3403,7 @@ components:
                       frame: { type: string }
                       group: { type: string, nullable: true, description: "The final, for untilWon; null for an open session." }
                       repeats: { type: string, enum: [open, untilWon] }
-                      text: { type: string, description: 'e.g. "More rounds until the session is stopped".' }
+                      text: { type: string, description: 'e.g. "Round repeats until the session is stopped".' }
             checks:
               type: array
               items:

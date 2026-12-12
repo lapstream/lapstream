@@ -125,7 +125,7 @@ test("a race numbered like another has Count it as, which moves it to that race'
 test("a check about a race marks its chip, and a session of open rounds ends in its repeat item", async ({ page }) => {
   const errors = trackConsoleErrors(page);
   const rerun = { level: "warn", code: "rerun", text: "R1 H1 was flown again: check it was a re-run and not the next race.", node: "quali", slot: SLOT, subject: SLOT };
-  const more = { after: SLOT, frame: "f1", group: null, repeats: "open", text: "More rounds until the session is stopped" };
+  const more = { after: SLOT, frame: "f1", group: null, repeats: "open", text: "Round repeats until the session is stopped" };
   await answer(page, viewOf({ races: [{ ...timed(12, "Race 2", 1), counts: true }], checks: [rerun], repeats: [more] }), () => viewOf());
   await page.goto("/format/preview");
 
@@ -134,7 +134,10 @@ test("a check about a race marks its chip, and a session of open rounds ends in 
   await expect(chip).toHaveAttribute("title", /flown again/);
   const item = page.getByRole("img", { name: more.text });
   await expect(item).toBeVisible();
-  expect((await item.boundingBox()).x).toBeGreaterThan((await chip.boundingBox()).x);
+  await expect(item).toHaveAttribute("title", more.text);
+  const [itemBox, chipBox] = [await item.boundingBox(), await chip.boundingBox()];
+  expect(itemBox.x).toBeGreaterThan(chipBox.x);
+  expect(itemBox.height).toBe(chipBox.height);
   expect(errors).toEqual([]);
 });
 

@@ -492,8 +492,8 @@ under any timing source; `lib/raceStrip.js` holds its rules, `raceControl/RaceSt
 
 - **One item per slot of the running order**, a set width, in the chip's look for its state, with
   the chip's mark for a check about it (`format/SlotChip.jsx`, shared with Format), grouped by
-  session with a mark and label at each round; a group that repeats ends in its repeat item, which
-  opens nothing. The session's name stays pinned at the strip's left edge while its races scroll,
+  session with a mark and label at each round; a group that repeats ends in its repeat item, a
+  chip's size with a dotted edge, which opens nothing and gives its text on hover. The session's name stays pinned at the strip's left edge while its races scroll,
   and opens the session in the side panel ("Running the event", below). The race moved up to run
   next has the chip's pin, and a stopped session's races are struck through, as won't run.
 - **Now** is the race the race bar names: race control's race while one is staged, live; else
