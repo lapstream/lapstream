@@ -1,7 +1,7 @@
 import { inputClass } from "../ui/input";
 import PadsCheck from "./PadsCheck";
 
-// Race control's timer: the made-up LapRF, for trying race control with no hardware, or a LapRF
+// Race control's timer: the virtual LapRF, for trying race control with no hardware, or a LapRF
 // 8-Way at its address, and the active event's pads check. Each receiver's gain, default threshold
 // and background are in the timer setup panel below the source (TimerSetupPanel.jsx), as they
 // change while race control runs.
@@ -26,7 +26,7 @@ export default function RaceControlSourceSettings({ settings, edit, save, locked
           disabled={locked}
           className={inputClass}
         >
-          <option value="made-up">Made-up LapRF (no hardware)</option>
+          <option value="virtual">Virtual LapRF (no hardware)</option>
           <option value="laprf">LapRF 8-Way</option>
         </select>
         <p className="text-xs text-faint-foreground">

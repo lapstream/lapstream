@@ -152,7 +152,7 @@ test("a scene picture must be a JPEG, as the page sends it", async () => {
   assert.strictEqual((await request(server).get(`/api/events/${id}/branding`)).body.data.sceneImage, null);
 });
 
-// Through the helper rather than POST /api/demo, which also starts race control's made-up timer.
+// Through the helper rather than POST /api/demo, which also starts race control's virtual LapRF.
 test("the demo event gets the demo's logo and sponsors", async () => {
   const id = await createEvent("Demo Logos");
   // Made on first use, as the server's own are (index.js).

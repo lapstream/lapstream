@@ -7,7 +7,7 @@ const { resolvedRaceOf } = require("./timing/resolvedRace");
 
 // The demo a first run starts from (the Dashboard's "Try the demo"): an event of its own, made
 // active, with twelve made-up pilots in four teams qualifying into one final. Qualifying's first
-// round comes already raced, so the boards have results to show, and race control on the made-up
+// round comes already raced, so the boards have results to show, and race control on the virtual
 // LapRF runs the rest (routes/demo.js), so a race can start with no hardware.
 //
 // The pilots and teams stay after the demo. They are found by name, so a second demo races the

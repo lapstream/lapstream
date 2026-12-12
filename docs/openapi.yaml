@@ -702,7 +702,7 @@ paths:
         false for one set aside, which seats skip; `gain` 0 to 63, or
         null for the timer's own; `threshold` the one every race starts it at; `background` its
         level with nothing on, or null when not known; `measuredAtMs` when that was measured, or
-        null for a background known without measuring (the made-up timer's own) or none.
+        null for a background known without measuring (the virtual LapRF's own) or none.
         `measuring` is true while the backgrounds are being measured, which takes `measureMs`.
         Kept per timer in the settings. Admin only.
       responses:
@@ -905,7 +905,7 @@ paths:
       description: >-
         Makes a "Demo event", active, with twelve made-up pilots ("Demo pilot 1" to 12, reused
         when they exist) qualifying in two line-ups of six into one final, built from the
-        built-in "Qualifying into one final". Then starts race control on the made-up LapRF,
+        built-in "Qualifying into one final". Then starts race control on the virtual LapRF,
         which stages the first race. The Dashboard offers it while the active event has no
         format. Admin only.
       responses:
@@ -2915,7 +2915,7 @@ components:
           mockSplitCount: 3
           mockRaceLaps: 10
           mockSeed: random
-          raceControlTimer: made-up
+          raceControlTimer: virtual
           laprfAddress: ""
           recordingEnabled: false
           recordingFfmpegPath: ffmpeg
@@ -4340,7 +4340,7 @@ components:
           type: string
           enum: [race-control, race-frame-file, race-frame-url, race-frame-replay, rotorhazard, mock]
           description: >
-            race-control by default (with the made-up LapRF), so a first run needs no hardware;
+            race-control by default (with the virtual LapRF), so a first run needs no hardware;
             the SOURCE environment variable overrides it.
         raceFramePath:
           type: string
@@ -4365,9 +4365,9 @@ components:
             - type: number
         raceControlTimer:
           type: string
-          enum: [made-up, laprf]
+          enum: [virtual, laprf]
           description: >
-            Race control's timer: the made-up LapRF, for trying race control with no hardware, or a
+            Race control's timer: the virtual LapRF, for trying race control with no hardware, or a
             LapRF 8-Way at `laprfAddress`.
         laprfAddress:
           type: string
@@ -4377,7 +4377,7 @@ components:
         raceControlTimerSetups:
           type: object
           description: >
-            Each timer's setup, by name ("made-up", or "laprf" and the address), as GET
+            Each timer's setup, by name ("virtual", or "laprf" and the address), as GET
             /api/race-control/timer gives its `receivers`. Read-only here: it saves through
             PUT /api/race-control/timer, and a settings save carries it through untouched.
         recordingEnabled:

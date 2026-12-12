@@ -150,7 +150,7 @@ With the race frame and race control built:
 | LapRF | Direct | Built and checked on a V1; the separate process (step 5) is not | Done, but for step 5 |
 | FPVGate | Direct | A driver for the interface it already has | Small |
 | RotorHazard receivers | Direct | A plugin on the timer, listed in Community Plugins, and a driver for it | Small, plus publishing the plugin |
-| Made-up timer and playback | Direct | A LapRF with no hardware behind it, and captures and race logs played back | Done |
+| Virtual LapRF and playback | Direct | A LapRF with no hardware behind it, and captures and race logs played back | Done |
 
 The hard part was never the number of sources. It was that one outside system's shape was the
 internal format: race recording read its field names in eight places in `raceStore/heats.js`, and
@@ -213,7 +213,7 @@ The list, with additions.
 
 **Testing without the hardware:** built in step 3, beside the mock feed and the button-press
 simulator. Playback plays LapRF captures and race logs back through the driver interface, made-up
-races fly pilots past a model of the LapRF taken from the captures, and the made-up timer runs
+races fly pilots past a model of the LapRF taken from the captures, and the virtual LapRF runs
 them live, so race control can be tried from the Timing page
 ([`design/race-log.md`](../design/race-log.md), "Playback" and "Made-up races").
 

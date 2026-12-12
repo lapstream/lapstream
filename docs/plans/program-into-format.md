@@ -400,7 +400,7 @@ Departures from the list below:
   only at the format view's next reload.
 
 - **First, tried in the app**, in place of two more mock-ups: editing a past race's results on
-  Race control, under our own timing and under a feed, and a 50-lap race on the made-up LapRF.
+  Race control, under our own timing and under a feed, and a 50-lap race on the virtual LapRF.
   Anything that doesn't work well is fixed before Program goes.
 - **Race type** moves to Format's session settings: `raceType` joins the session's own fields in
   `setSessionOwnFields` (`formatService.js`), beside its name and place, and

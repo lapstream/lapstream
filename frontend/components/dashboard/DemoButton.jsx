@@ -5,7 +5,7 @@ import { api } from "@/lib/api";
 
 // "Try the demo", beside the next step while the active event has no format: one click makes an
 // event of its own, with twelve made-up pilots qualifying into one final, and starts race control
-// on the made-up LapRF (POST /api/demo). `onStarted` runs once it has, for the page to read again
+// on the virtual LapRF (POST /api/demo). `onStarted` runs once it has, for the page to read again
 // what the demo changed.
 export default function DemoButton({ onStarted }) {
   const toast = useToast();
@@ -25,7 +25,7 @@ export default function DemoButton({ onStarted }) {
   };
 
   return (
-    <Button size="lg" onClick={start} disabled={busy} title="An event of its own: twelve made-up pilots qualifying into one final, on a made-up LapRF">
+    <Button size="lg" onClick={start} disabled={busy} title="An event of its own: twelve made-up pilots qualifying into one final, on a virtual LapRF">
       Try the demo
     </Button>
   );

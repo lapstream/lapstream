@@ -1,7 +1,7 @@
 # Your first practice event
 
 This tutorial takes you from an empty install to a raced heat and its results, with no timing
-hardware. You will race a heat on a made-up timer, put right a lap the timer missed, see where the
+hardware. You will race a heat on the virtual LapRF, put right a lap the timer missed, see where the
 race went in the event's format, put a graphic on a stream, and read the results. Then
 [Setting up your own event](./your-own-event) does the same for an event of your own.
 
@@ -47,8 +47,8 @@ first race. You will follow them for your own event later. For now, click **Try 
 
 The demo makes an event called Demo event, with twelve made-up pilots in four teams, and a format
 that runs qualifying into one final. The first round of qualifying has already been raced, so
-there are results to look at. It also starts **race control**, Lapstream's own timing, on a
-made-up timer: a pretend LapRF that made-up pilots fly past, so that races can run with no
+there are results to look at. It also starts **race control**, Lapstream's own timing, on the
+virtual LapRF: a LapRF that exists only in Lapstream, which made-up pilots fly past, so that races can run with no
 hardware.
 
 The Dashboard changes to show the race day:

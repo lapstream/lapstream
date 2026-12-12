@@ -228,7 +228,7 @@ Open an issue on Lapstream's repository called "Timer: " and the timer's name, w
 ### What happens then
 
 Lapstream writes the driver, which translates your protocol into the driver interface race control
-speaks ([`design/race-log.md`](design/race-log.md)). With it comes a made-up version of your
+speaks ([`design/race-log.md`](design/race-log.md)). With it comes a virtual version of your
 device, answering as the real one does, for the tests to run the real driver against, so a later
 change that forgets one of its habits fails in the tests rather than at an event. The driver is
 then brought up on a real device through the five stages of
@@ -242,7 +242,7 @@ race control moves into a process of its own. A driver's pull request brings:
 
 - the driver, in Node.js, in a folder of its own under `server/services/`, as the LapRF's is in
   `server/services/laprf/`, and registered in `server/services/timing/timers.js`;
-- its made-up device, as `server/services/timing/madeUpLaprf.js` is the LapRF's, and tests that
+- its virtual device, as `server/services/timing/virtualLaprf.js` is the LapRF's, and tests that
   run the driver against it, as `server/tests/laprfDriverConnection.test.js` does;
 - the recordings it was written from;
 - notes on what the device did at each bring-up stage, in `docs/ideas/`, as

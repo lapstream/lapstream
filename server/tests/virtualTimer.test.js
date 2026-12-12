@@ -2,26 +2,26 @@ const test = require("node:test");
 const assert = require("node:assert");
 const { manualClock } = require("../services/clock");
 const { seededRandom } = require("../services/raceDraws");
-const { createMadeUpTimer } = require("../services/timing/madeUpTimer");
+const { createVirtualTimer } = require("../services/timing/virtualTimer");
 const { createMadeUpPilots } = require("../services/timing/madeUpPilots");
-const { MADE_UP_SETUP } = require("../services/timing/timers");
+const { VIRTUAL_SETUP } = require("../services/timing/timers");
 
-// The made-up timer as race control uses it in process: the made-up LapRF's lines as a race goes,
+// The virtual LapRF in process, as race control uses it: its lines as a race goes,
 // timing the made-up pilots, whom a staged race brings onto its channels and the tone sends
 // flying, with a trouble now and then, and thresholds that count from the moment they are sent
 //.
 
 const START = Date.parse("2026-11-16T10:00:00Z");
-// Receiver 1's background on the made-up timer, from the club V1.
+// Receiver 1's background on the virtual LapRF, from the club V1.
 const BACKGROUND_1 = 843;
 
-// Made-up pilots and a made-up timer on a clock of their own, and every line the timer has sent.
+// Made-up pilots and a virtual LapRF on a clock of their own, and every line the timer has sent.
 // `options` go to the pilots, with `pilotsRandom` their own random stream if given.
-function madeUp(random, { pilotsRandom = random, ...options } = {}) {
+function onVirtualLaprf(random, { pilotsRandom = random, ...options } = {}) {
   const clock = manualClock(START);
   const lines = [];
   const pilots = createMadeUpPilots({ clock, random: pilotsRandom, ...options });
-  const timer = createMadeUpTimer({ clock, onLine: (line) => lines.push(line), random, pilots });
+  const timer = createVirtualTimer({ clock, onLine: (line) => lines.push(line), random, pilots });
   const later = (ms) => clock.runUntil(clock.now() + ms);
   const crossings = (receiver) => lines.filter((line) => line.kind === "crossing" && line.receiver === receiver);
   const levelAt = (receiver, atMs) => lines.findLast((line) => line.kind === "signal" && line.atMs <= atMs).levels[receiver - 1];
@@ -42,7 +42,7 @@ function scripted(values) {
 
 test("each pilot's transmitter shows on the pads a few seconds after their race is staged, until they take off", () => {
   // 0.5 every time: on 3.5 s after staging, and no trouble.
-  const { clock, pilots, lines, later, levelAt, stage, timer } = madeUp(() => 0.5);
+  const { clock, pilots, lines, later, levelAt, stage, timer } = onVirtualLaprf(() => 0.5);
   stage([5658]);
   later(2000);
   assert.ok(Math.abs(levelAt(1, clock.now()) - BACKGROUND_1) < 20, "not on yet");
@@ -57,7 +57,7 @@ test("each pilot's transmitter shows on the pads a few seconds after their race 
 
 test("at the tone every pilot whose transmitter is on flies, and one not on yet misses the start", () => {
   // The first pilot's transmitter comes on 3.5 s after staging, the second's, late, at 21 s.
-  const { timer, pilots, later, crossings, stage } = madeUp(() => 0.5, { pilotsRandom: scripted([0.9, 0.5, 0, 0.5]) });
+  const { timer, pilots, later, crossings, stage } = onVirtualLaprf(() => 0.5, { pilotsRandom: scripted([0.9, 0.5, 0, 0.5]) });
   stage([5658, 5843]);
   later(5000);
   pilots.fly();
@@ -74,7 +74,7 @@ test("at the tone every pilot whose transmitter is on flies, and one not on yet 
 
 test("a race to more laps than the pilots fly by default is flown to its laps and one more", () => {
   // 0.5 every time: on 3.5 s after staging, and no trouble.
-  const { timer, pilots, later, crossings, stage } = madeUp(() => 0.5);
+  const { timer, pilots, later, crossings, stage } = onVirtualLaprf(() => 0.5);
   stage([5658], 10);
   later(5000);
   pilots.fly();
@@ -84,7 +84,7 @@ test("a race to more laps than the pilots fly by default is flown to its laps an
 });
 
 test("the timer's start and stop move nobody: only the tone does", () => {
-  const { timer, later, crossings, stage } = madeUp(() => 0.5);
+  const { timer, later, crossings, stage } = onVirtualLaprf(() => 0.5);
   stage([5658]);
   later(5000);
   timer.start();
@@ -95,7 +95,7 @@ test("the timer's start and stop move nobody: only the tone does", () => {
 });
 
 test("a threshold sent mid-race counts from that moment: crossings before it stand", () => {
-  const { clock, timer, pilots, later, crossings, stage } = madeUp(() => 0.5);
+  const { clock, timer, pilots, later, crossings, stage } = onVirtualLaprf(() => 0.5);
   stage([5658]);
   later(5000);
   pilots.fly();
@@ -112,7 +112,7 @@ test("a threshold sent mid-race counts from that moment: crossings before it sta
 });
 
 test("a spare receiver tuned to a pilot's channel mid-race times them from then, and the one taken out of use no more", () => {
-  const { clock, timer, pilots, later, crossings, stage } = madeUp(() => 0.5);
+  const { clock, timer, pilots, later, crossings, stage } = onVirtualLaprf(() => 0.5);
   stage([5658]);
   later(5000);
   pilots.fly();
@@ -130,7 +130,7 @@ test("a spare receiver tuned to a pilot's channel mid-race times them from then,
 
 test("a channel sent again, as a driver does on every connection, leaves its pilot as they were", () => {
   const fly = (again) => {
-    const flown = madeUp(() => 0.5);
+    const flown = onVirtualLaprf(() => 0.5);
     flown.stage([5658]);
     flown.later(5000);
     flown.pilots.fly();
@@ -145,7 +145,7 @@ test("a channel sent again, as a driver does on every connection, leaves its pil
 
 test("now and then a race has a trouble: a crossing more or one fewer than the laps flown", () => {
   const random = seededRandom(7);
-  const { timer, pilots, later, crossings, lines, stage } = madeUp(random);
+  const { timer, pilots, later, crossings, lines, stage } = onVirtualLaprf(random);
   stage([5658, 5732, 5843, 5917]);
   later(40000);
   const races = [];
@@ -164,7 +164,7 @@ test("now and then a race has a trouble: a crossing more or one fewer than the l
 test("its network dropped, nothing arrives for a few seconds, then the passings it held", () => {
   // The same race with the drop and without it.
   const fly = (dropShare) => {
-    const flown = madeUp(seededRandom(3), { dropShare });
+    const flown = onVirtualLaprf(seededRandom(3), { dropShare });
     flown.stage([5658]);
     // Past the latest a transmitter comes on.
     flown.later(31000);
@@ -188,15 +188,15 @@ test("its network dropped, nothing arrives for a few seconds, then the passings 
 });
 
 test("it says what it is and how many receivers it has, and its setup knows each one's background", () => {
-  const { timer } = madeUp(() => 0.5);
-  assert.strictEqual(timer.name, "Made-up LapRF");
+  const { timer } = onVirtualLaprf(() => 0.5);
+  assert.strictEqual(timer.name, "Virtual LapRF");
   assert.strictEqual(timer.receivers, 8);
-  assert.deepStrictEqual(MADE_UP_SETUP.receivers.slice(0, 2).map((receiver) => receiver.background), [BACKGROUND_1, 969]);
+  assert.deepStrictEqual(VIRTUAL_SETUP.receivers.slice(0, 2).map((receiver) => receiver.background), [BACKGROUND_1, 969]);
   timer.close();
 });
 
 test("closed, it sends nothing more", () => {
-  const { timer, lines, later } = madeUp(() => 0.5);
+  const { timer, lines, later } = onVirtualLaprf(() => 0.5);
   later(1000);
   timer.close();
   const sent = lines.length;

@@ -4,7 +4,7 @@ const path = require("path");
 const { manualClock, pace } = require("../clock");
 const { createRaceIngest } = require("../raceIngest");
 const { createRaceControl } = require("./raceControl");
-const { madeUpLaprf, MADE_UP_SETUP } = require("./timers");
+const { virtualLaprf, VIRTUAL_SETUP } = require("./timers");
 const { openRaceLog } = require("./raceLog");
 const { resolvedRaceOf, stagedFrom } = require("./resolvedRace");
 const { racePageOf } = require("./racePage");
@@ -41,7 +41,7 @@ const rulesOf = (group, raceDistance) => ({
 });
 
 // Direct timing as a source (docs/design/race-control.md): race control running the active
-// session's races from its running order, on the timer `makeTimer` makes (timers.js; the made-up
+// session's races from its running order, on the timer `makeTimer` makes (timers.js; the virtual
 // LapRF behind the LapRF driver unless given), set up as `timerSetup` says (timerSetup.js), and
 // handing each race to the race ingest as the source's resolved race. While a race runs, every
 // change is recorded and published as a timing feed's is; Finalise records its result and fills
@@ -49,7 +49,7 @@ const rulesOf = (group, raceDistance) => ({
 // real time, unless a test gives one. Race logs go in the folder `raceLogDir()` names, and each
 // change to the timer's setup goes to `onTimerSetup(setup)` to be saved.
 // eslint-disable-next-line max-lines-per-function -- a closure over the staged race; its steps are functions of their own
-function createRaceControlSource({ normalizedStore, raceStore, ws, state, raceLogDir, clock: given, random = Math.random, makeTimer = madeUpLaprf, timerSetup = MADE_UP_SETUP, onTimerSetup = () => {} }) {
+function createRaceControlSource({ normalizedStore, raceStore, ws, state, raceLogDir, clock: given, random = Math.random, makeTimer = virtualLaprf, timerSetup = VIRTUAL_SETUP, onTimerSetup = () => {} }) {
   const clock = given ?? manualClock(Date.now());
   const pacing = given ? null : pace(clock);
   const ingest = createRaceIngest({ normalizedStore, raceStore, ws, state });

@@ -2,7 +2,7 @@
 
 // Whether each pilot is seen on their channel before the start (docs/design/race-control.md,
 // "The checks"): their receiver's signal standing clear of its background, the level it sits at
-// with nothing on, from the timer's setup: the made-up timer's own, a LapRF's
+// with nothing on, from the timer's setup: the virtual LapRF's own, a LapRF's
 // measured on the Timing page. An event opts in, as a LapRF barely sees outdoor pads.
 
 // How far above its background a receiver has to sit: a guess. The made-up pads stand 480 above,

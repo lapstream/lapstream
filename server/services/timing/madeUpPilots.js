@@ -4,7 +4,7 @@ const { waitingOn } = require("../clock");
 const { seededRandom } = require("../raceDraws");
 const { DEFAULT_TIMER, between, planRace, nearbyBumps } = require("./madeUpRace");
 
-// The made-up pilots race control's made-up LapRF times (madeUpLaprf.js): each one a video
+// The made-up pilots race control's virtual LapRF times (virtualLaprf.js): each one a video
 // transmitter on a channel, sitting on the pads until the tone, then flying a made-up race past the
 // timer. They are the world, not the timer: a staged race brings them onto its channels and the
 // tone sends them flying, as the race director's screens and sounds do for real pilots, and the
@@ -78,7 +78,7 @@ function createMadeUpPilots({ clock, random = Math.random, dropShare = DROP_SHAR
 
   // Each pilot of `channels` (receivers by channel) whose transmitter is on now flies, and the
   // timer judges their bumps, which are planned on the receivers tuned to them now: a bleed onto
-  // another pilot's receiver is that receiver's channel. Draws as the made-up timer always has, so
+  // another pilot's receiver is that receiver's channel. Draws as the virtual LapRF always has, so
   // a seed flies the same races.
   function flyFrom(startAtMs, receiverOf, thresholds) {
     const flying = [...pilots]

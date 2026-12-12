@@ -71,7 +71,7 @@ function trackLine(track, sectorTiming) {
 function sourceName(settings) {
   if (settings.source !== "race-control") return SOURCE_NAMES[settings.source] || settings.source || "None";
   if (settings.raceControlTimer === "laprf") return `Race control on the LapRF at ${settings.laprfAddress || "no address"}`;
-  return "Race control on the made-up LapRF";
+  return "Race control on the virtual LapRF";
 }
 
 // The timing source: which, and whether it is running and hearing anything. `status` is the
@@ -96,7 +96,7 @@ function timerLine(setup, nowMs) {
   const asideText = aside.length ? `; ${aside.length === 1 ? "receiver" : "receivers"} ${aside.join(", ")} set aside` : "";
   if (inUse.some((r) => r.background === null)) return { ...line, level: "warn", text: `Backgrounds not measured yet${asideText}` };
   const measured = inUse.map((r) => r.measuredAtMs).filter((at) => at !== null);
-  // The made-up timer knows its own backgrounds, so none has a time.
+  // The virtual LapRF knows its own backgrounds, so none has a time.
   if (!measured.length) return { ...line, level: "ok", text: `The timer knows its own backgrounds${asideText}` };
   return { ...line, level: "ok", text: `Backgrounds measured ${ago(Math.min(...measured), nowMs)}${asideText}` };
 }

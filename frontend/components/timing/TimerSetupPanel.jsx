@@ -10,8 +10,8 @@ import { cn } from "@/lib/utils";
 // The panel's id, which the timer pill's details link to.
 export const TIMER_SETUP_ID = "timer-setup";
 
-// When a receiver's background was measured, in words: "3 minutes ago", or that the made-up
-// timer knows its own, or that it hasn't been measured.
+// When a receiver's background was measured, in words: "3 minutes ago", or that the virtual
+// LapRF knows its own, or that it hasn't been measured.
 function measuredText({ background, measuredAtMs }, now) {
   if (measuredAtMs === null) return background === null ? "Not measured" : "Its own, known";
   const minutes = Math.floor((now - measuredAtMs) / 60000);

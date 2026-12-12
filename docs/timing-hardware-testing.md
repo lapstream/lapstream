@@ -218,10 +218,10 @@ design docs with its reason ([`design/race-log.md`](design/race-log.md),
 
 ## Making the tests catch it
 
-Everything the timer did that a driver has to cope with goes into a made-up version of it that the
+Everything the timer did that a driver has to cope with goes into a virtual version of it that the
 tests run the real driver against, on a local port, so a later change that forgets it fails
-there rather than at an event. The made-up LapRF ([`design/race-log.md`](design/race-log.md),
-"The made-up LapRF") answers as the V1 did, serves only its newest connection, can be switched off
+there rather than at an event. The virtual LapRF ([`design/race-log.md`](design/race-log.md),
+"The virtual LapRF") answers as the V1 did, serves only its newest connection, can be switched off
 and on or hung, and takes only the first of several records that arrive together.
 
 ## What a driver has to do

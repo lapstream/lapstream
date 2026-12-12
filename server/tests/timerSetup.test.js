@@ -17,7 +17,7 @@ test("with nothing set, every receiver is in use at the timer's own gain and sta
   const blank = blankSetup();
   assert.strictEqual(blank.receivers.length, 8);
   assert.deepStrictEqual(blank.receivers[0], { inUse: true, gain: null, threshold: DEFAULT_THRESHOLD, background: null, measuredAtMs: null });
-  assert.deepStrictEqual(blankSetup({ backgrounds: BACKGROUNDS }).receivers.map((receiver) => receiver.background), BACKGROUNDS, "a made-up timer's own, known without measuring");
+  assert.deepStrictEqual(blankSetup({ backgrounds: BACKGROUNDS }).receivers.map((receiver) => receiver.background), BACKGROUNDS, "a virtual LapRF's own, known without measuring");
 });
 
 test("a setup read back keeps only what the Dashboard could have saved", () => {

@@ -1,7 +1,7 @@
 # Setting up your own event
 
 This follows on from [Your first practice event](./). It sets up an event of your own, a club
-practice night, and races it on the made-up timer, so you can try it all before the real thing.
+practice night, and races it on the virtual LapRF, so you can try it all before the real thing.
 
 The Dashboard's **Getting ready** card follows the same five steps: the event, its pilots, its
 format, its timing and its first race. Each step says what is done and what comes next, and links
@@ -58,7 +58,7 @@ double elimination brackets.
 
 1. Click **Timing** in the top bar.
 2. Under **Source**, choose **Race control (our own timing)**.
-3. Under **Timer**, choose **Made-up LapRF (no hardware)** to practise. At an event with a timer,
+3. Under **Timer**, choose **Virtual LapRF (no hardware)** to practise. At an event with a timer,
    choose **LapRF 8-Way** and type the **Timer's address**.
 4. Click **Start Source**.
 
@@ -75,7 +75,7 @@ The **Getting ready** card on the Dashboard now shows four of its five steps don
 in the first race. Start it as you did in the demo: click **Start the race** in the race bar, or
 press the space bar.
 
-The made-up timer flies a made-up pilot on each of the race's channels, so the race runs as the
+The virtual LapRF flies a made-up pilot on each of the race's channels, so the race runs as the
 demo's did. When the pilots have landed, click **End Race** twice, check the laps, and click
 **Finalise**. Race control then gets the same line-up ready again, for as many races as the
 practice night has time for.

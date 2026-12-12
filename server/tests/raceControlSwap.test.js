@@ -5,7 +5,7 @@ const { scratchStore } = require("./testHarness");
 
 const { run, raceStore } = scratchStore("race-control-swap-");
 const { scratchRaceControl } = require("./raceControlSourceFixture");
-const { MADE_UP_SETUP } = require("../services/timing/timers");
+const { VIRTUAL_SETUP } = require("../services/timing/timers");
 const { readNdjson } = require("../services/timing/raceLog");
 const { createFinishedRaces } = require("../services/timing/finishedRaces");
 const { handDrawnFormat } = require("./formatFixture");
@@ -25,7 +25,7 @@ raceStore.saveFormatVersion(event.id, handDrawnFormat(1, [PILOTS], { rankingMode
 
 const START = Date.parse("2026-11-22T10:00:00Z");
 // Receiver 2 set aside, as one giving trouble would be.
-const setAside = { receivers: MADE_UP_SETUP.receivers.map((receiver, idx) => ({ ...receiver, inUse: idx !== 1 })) };
+const setAside = { receivers: VIRTUAL_SETUP.receivers.map((receiver, idx) => ({ ...receiver, inUse: idx !== 1 })) };
 const { source, clock, logDir } = scratchRaceControl(test, { raceStore, start: START, timerSetup: setAside });
 const later = (ms) => clock.runUntil(clock.now() + ms);
 // Moves the clock on a second at a time until `done()`, failing as `what` after 5 minutes.

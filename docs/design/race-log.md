@@ -63,7 +63,7 @@ A driver hands race control a timer object, and race control calls it
 | `setFrequency(receiver, mhz)` | Tune a receiver; `null` takes it out of use, which the LapRF driver does by parking it on 5945 MHz (not switching it off, which shifts a V1's backgrounds). At staging each seat's receiver gets its channel and every other receiver is taken out of use, as a LapRF comes up with all eight on Raceband. |
 | `setThreshold(receiver, value)` | A receiver's detection level, in the timer's units. Sent for each seat's receiver at staging, and when the race director changes one. |
 | `setGain(receiver, gain)` | A receiver's gain, from the timer's setup on the Timing page: each one's as race control starts, and one changed there at once, only between races. `null` sends nothing, leaving the timer's own; a gain sent before stays until the timer is switched off. |
-| `start()`, `stop()` | The race starting at the tone, and ending. The LapRF driver will do nothing with them until we know what they do on a LapRF, and the made-up timer does nothing with them either. |
+| `start()`, `stop()` | The race starting at the tone, and ending. The LapRF driver will do nothing with them until we know what they do on a LapRF, and the virtual LapRF does nothing with them either. |
 | `close()` | The source is stopping: send nothing more. |
 
 **Pilots never reach the timer.** Race control puts seat n on receiver n and keeps who is on
@@ -76,8 +76,8 @@ kept in the timer's setup with the default thresholds (`timing/timerSetup.js`,
 [`race-control.md`](race-control.md), "The timer's setup"), and goes in each line-up entry. The
 timer's address is the Timing page's, so it isn't in this interface either.
 
-Two implement it. The made-up timer (`timing/madeUpTimer.js`) is the made-up LapRF (below) in
-process, for race control's tests. The LapRF driver (`server/services/laprf/driver.js`,
+Two implement it. `timing/virtualTimer.js` is the virtual LapRF (below) in process, for race
+control's tests. The LapRF driver (`server/services/laprf/driver.js`,
 `createLaprfDriver`) is the real one, over the network, with the reading half
 (`createLaprfReader`) making the driver's lines from the timer's bytes:
 
@@ -112,7 +112,7 @@ process, for race control's tests. The LapRF driver (`server/services/laprf/driv
   with its own setup. Setting a V1's clock hung it (`ideas/laprf.md`, block 2b), and state
   control's race values include shutdown and reset.
 
-`server/tests/laprfDriverConnection.test.js` checks it against the made-up LapRF on a port.
+`server/tests/laprfDriverConnection.test.js` checks it against the virtual LapRF on a port.
 
 ## Race control's lines
 
@@ -171,7 +171,7 @@ decoded records, as playback reads the bytes. `laprfDriver.test.js` checks them 
 ## Made-up races
 
 `makeUpRace({ seed, pilots, script, troubles, timer, leadMs })`
-(`server/services/timing/madeUpRace.js`) flies pilots past a made-up LapRF and returns what the
+(`server/services/timing/madeUpRace.js`) flies pilots past a virtual LapRF and returns what the
 timer would send, as a capture, starting `leadMs` (10 seconds unless given) before the first
 start. Playback
 plays it like any other. It also returns the answer, so race control's tests can check against it:
@@ -192,13 +192,13 @@ plays it like any other. It also returns the answer, so race control's tests can
   - `passings`: every passing the timer reported, by number, with `what` it was (`pass`,
     `double` or `bleed`).
 
-## The made-up LapRF
+## The virtual LapRF
 
-`createMadeUpLaprf` (`server/services/timing/madeUpLaprf.js`) times races as they are flown,
+`createVirtualLaprf` (`server/services/timing/virtualLaprf.js`) times races as they are flown,
 from the same plan (`planRace`) and records as made-up races, rather than as a capture made in
-advance, so a threshold sent mid-race can count from that moment. It is in process as the
-made-up timer (`timing/madeUpTimer.js`, [`race-control.md`](race-control.md)), and on a local
-port (`createMadeUpLaprfServer`) behind the real LapRF driver, so the Timing page's made-up timer
+advance, so a threshold sent mid-race can count from that moment. It runs in process
+(`timing/virtualTimer.js`, [`race-control.md`](race-control.md)), and on a local
+port (`createVirtualLaprfServer`) behind the real LapRF driver, so the Timing page's virtual LapRF
 runs the driver's own code and the tests can switch a timer off and on.
 
 **It times the made-up pilots** (`timing/madeUpPilots.js`): each a video transmitter on a
@@ -222,7 +222,7 @@ Of the records that arrive together it takes only the first, as a V1 does (block
 that sends a batch at once fails its tests.
 Switched off and on (`restart`), it drops every connection, refuses new ones for a few seconds,
 and comes up as a V1 does. Hung (`hang`), it stays connected and says nothing. Its tests are
-`madeUpLaprf.test.js`; the made-up timer's are `madeUpTimer.test.js`.
+`virtualLaprf.test.js`, and in process `virtualTimer.test.js`.
 
 **It is our model of the LapRF, not the LapRF.** It is taken from the home captures:
 
@@ -237,7 +237,7 @@ and comes up as a V1 does. Hung (`hang`), it stays connected and says nothing. I
   times go through a 32-bit float, as a V1's do.
 - It comes up as a V1 did: every receiver on Raceband at gain 59 and threshold 800, a status
   record every 2 seconds, and a minimum lap of 1500 ms, within which a passing on the same
-  receiver is dropped, as block 2c suggested. The made-up timer sets it up as a driver would:
+  receiver is dropped, as block 2c suggested. The virtual LapRF sets it up as a driver would:
   status every 50 ms, no minimum lap, a receiver out of use parked where the driver parks one,
   and its clock read every 10 seconds.
 - When its network drops (about one race in ten, for 4 to 10 seconds;

@@ -20,7 +20,7 @@ model on the CPU, to a sound device or a page OBS adds as a browser source
 ```mermaid
 flowchart LR
     Source["race-frame file / URL / replay, or the mock"] -- "race frames" --> Server["server: ingest or race control + normalize + derive (3001)"]
-    Timer["timer: made-up, LapRF next"] -- "driver lines" --> Server
+    Timer["timer: virtual LapRF, LapRF next"] -- "driver lines" --> Server
     Server -- "WebSocket /api/feed" --> Frontend["frontend: admin UI + overlays (3000)"]
     Frontend --> OBS["OBS browser sources"]
     Server -- "speech feed /api/speech" --> Voice["voice: text to speech (separate)"]
@@ -61,7 +61,7 @@ the source called `race-control`, in `server/services/timing/`:
 1. **A timer's driver** hands up crossings, signal and health as lines, and takes race control's
    commands: channels, thresholds, start and stop ([`design/race-log.md`](design/race-log.md)).
    The LapRF driver is `server/services/laprf/driver.js`. The Timing page chooses the timer
-   (`timers.js`): a LapRF at its address, or the made-up LapRF (`madeUpLaprf.js`) on a local port
+   (`timers.js`): a LapRF at its address, or the virtual LapRF (`virtualLaprf.js`) on a local port
    behind the same driver, timing made-up pilots (`madeUpPilots.js`).
 2. **Race control** (`raceControl.js`) runs the race it is given: the timer's setup, the
    countdown and tone, End Race, Re-run and Finalise. It turns the crossings into laps by the
@@ -199,7 +199,7 @@ narrow boundary (crossings, signal and health up; frequencies, thresholds, start
 down), so once drivers run in their own process, one could be a small program in another
 language without the rest noticing. The format engine, the API and the overlays would gain
 nothing. Measure before deciding: the event loop's delay under a several-timer load
-(`perf_hooks.monitorEventLoopDelay`), with the made-up timer standing in for the hardware.
+(`perf_hooks.monitorEventLoopDelay`), with the virtual LapRF standing in for the hardware.
 
 **macOS and Linux.** The server runs on Node anywhere, and `npm run dev` should too, but the
 installer is Windows-only, so on another system you set it up from source. A rewrite wouldn't

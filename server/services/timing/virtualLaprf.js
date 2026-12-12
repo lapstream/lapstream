@@ -5,9 +5,9 @@ const { waitingOn } = require("../clock");
 const { TYPE, encodeRecord, decodeRecord, createRecordReader } = require("../laprf/protocol");
 const { DEFAULT_TIMER, between, bumpLevelAt, noisyBackgrounds, statusRecord, timeRecord, passingRecord } = require("./madeUpRace");
 
-// A LapRF 8-Way with no hardware behind it (docs/design/race-log.md, "The made-up LapRF"): our model of a club
+// A LapRF 8-Way with no hardware behind it (docs/design/race-log.md, "The virtual LapRF"): our model of a club
 // V1 from the home captures, timing the made-up pilots (madeUpPilots.js). It is in process for
-// race control's tests (madeUpTimer.js) and on a local port for the LapRF driver, so the driver
+// race control's tests (virtualTimer.js) and on a local port for the LapRF driver, so the driver
 // can be tried and tested without a timer: switched off and on, its network dropped, or hung.
 //
 // Each receiver sees the transmitters on the frequency it is tuned to. A bump that rises past its
@@ -54,10 +54,10 @@ function setupsOf(fields) {
   return setups;
 }
 
-// A made-up LapRF on `clock`, sending its records to `transmit(bytes)`, timing `pilots`. `setup`
-// overrides how it comes up ({ statusIntervalMs, minLapMs }), for a made-up timer that stands in
+// A virtual LapRF on `clock`, sending its records to `transmit(bytes)`, timing `pilots`. `setup`
+// overrides how it comes up ({ statusIntervalMs, minLapMs }), for a virtual LapRF that stands in
 // for a driver's setup too.
-function createMadeUpLaprf({ clock, random = Math.random, pilots, transmit, setup = {} }) {
+function createVirtualLaprf({ clock, random = Math.random, pilots, transmit, setup = {} }) {
   const model = DEFAULT_TIMER;
   const loops = waitingOn(clock);
   const held = waitingOn(clock);
@@ -195,7 +195,7 @@ function createMadeUpLaprf({ clock, random = Math.random, pilots, transmit, setu
   powerOn(setup);
 
   return {
-    name: "Made-up LapRF",
+    name: "Virtual LapRF",
     receivers: RECEIVERS,
     backgrounds: [...model.backgrounds],
     receive,
@@ -233,17 +233,17 @@ function createMadeUpLaprf({ clock, random = Math.random, pilots, transmit, setu
   };
 }
 
-// The made-up LapRF on a TCP port of `host` (127.0.0.1) for the LapRF driver, timing `pilots`;
+// The virtual LapRF on a TCP port of `host` (127.0.0.1) for the LapRF driver, timing `pilots`;
 // `port` 0 lets the system choose. Like a V1 it serves only its newest connection: an older one
 // stays open and hears nothing; and of several records that arrive together it takes the first.
 // `listen()` resolves to the address it listens on. `restart()`
 // drops every connection and refuses new ones until it is back; `hang()` leaves them open and
 // silent.
-function createMadeUpLaprfServer({ clock, random, pilots, host = "127.0.0.1", port = 0, bootMs = BOOT_MS }) {
+function createVirtualLaprfServer({ clock, random, pilots, host = "127.0.0.1", port = 0, bootMs = BOOT_MS }) {
   const sockets = new Set();
   let newest = null;
   let booting = false;
-  const device = createMadeUpLaprf({ clock, random, pilots, transmit: (bytes) => newest?.writable && newest.write(bytes) });
+  const device = createVirtualLaprf({ clock, random, pilots, transmit: (bytes) => newest?.writable && newest.write(bytes) });
   pilots.watchedBy(device);
 
   const server = net.createServer((socket) => {
@@ -291,4 +291,4 @@ function createMadeUpLaprfServer({ clock, random, pilots, host = "127.0.0.1", po
   };
 }
 
-module.exports = { createMadeUpLaprf, createMadeUpLaprfServer };
+module.exports = { createVirtualLaprf, createVirtualLaprfServer };

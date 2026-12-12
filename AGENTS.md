@@ -120,7 +120,7 @@ Express and WebSocket server with SQLite (`server/`), a React admin app and over
 - Node 22.19.x (`.nvmrc`). `npm install` in the root, `server/`, `frontend/`, `electron/` and
   `guide/`.
 - `npm run dev` starts the frontend (port 3000), the server (3001) and the guide's dev server.
-  The Dashboard's "Try the demo" makes a demo event and runs race control on a made-up timer,
+  The Dashboard's "Try the demo" makes a demo event and runs race control on the virtual LapRF,
   so no hardware is needed.
 - `npm run dist` builds the Windows installer into `electron/dist/`.
 

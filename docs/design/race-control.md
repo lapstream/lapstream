@@ -207,19 +207,19 @@ settings save that changes nothing about the source leaves it running (`adapterM
   finished, with its laps and order as they ended; Finalise records its result, fills its slot
   and puts it on the results board, then the next race is staged.
 - **The timer is the Timing page's choice** (`raceControlTimer`, `timing/timers.js`): a LapRF
-  8-Way at its address (`laprfAddress`), or the made-up LapRF ([`race-log.md`](race-log.md), "The
-  made-up LapRF") on a local port, both behind the real LapRF driver, so trying race control
+  8-Way at its address (`laprfAddress`), or the virtual LapRF ([`race-log.md`](race-log.md), "The
+  virtual LapRF") on a local port, both behind the real LapRF driver, so trying race control
   without a timer runs the driver's own code. Race control can't be started on a LapRF without
-  its address. Race control's own tests run the made-up LapRF in process instead
-  (`madeUpInProcess`), on their manual clock.
+  its address. Race control's own tests run the virtual LapRF in process instead
+  (`virtualInProcess`), on their manual clock.
 - **The timer's setup** (`timing/timerSetup.js`), on the Timing page under the source while race
   control is the source (`frontend/components/timing/TimerSetupPanel.jsx`):
   each receiver in use or not, its gain (blank leaves
   the timer's own), the threshold every race starts it at, and its background with when it was
   measured. At least one receiver has to be in use.
   - *Kept per timer* in the settings (`raceControlTimerSetups`), by the name `timers.timerFor`
-    gives: "made-up", or "laprf" and the address, fixed on each timer's own screen, so each of the
-    club's timers keeps its own. The made-up timer starts knowing its own backgrounds; a LapRF's
+    gives: "virtual", or "laprf" and the address, fixed on each timer's own screen, so each of the
+    club's timers keeps its own. The virtual LapRF starts knowing its own backgrounds; a LapRF's
     are unknown until measured.
   - *Its own routes* (`GET` and `PUT /api/race-control/timer`, `POST
     /api/race-control/timer/backgrounds`), not the settings save, which restarts the source and
@@ -242,7 +242,7 @@ settings save that changes nothing about the source leaves it running (`adapterM
     changes only between races.
   - *Thresholds share one range,* whole numbers from 100 to 3000, with the race director's for
     one race (`timerSetup.THRESHOLDS`).
-- **The made-up LapRF** shares race control's clock, moved with real time. It times the
+- **The virtual LapRF** shares race control's clock, moved with real time. It times the
   made-up pilots (`timing/madeUpPilots.js`), whom the source moves as a race director's screens
   and sounds move real ones: each race staged brings them onto its channels, and each tone sends
   them flying. So that the timeline has something to show and fix:

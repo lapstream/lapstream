@@ -4,7 +4,7 @@ const { scratchStore } = require("./testHarness");
 
 const { run, raceStore } = scratchStore("race-control-timer-setup-");
 const { scratchRaceControl } = require("./raceControlSourceFixture");
-const { madeUpInProcess, MADE_UP_SETUP } = require("../services/timing/timers");
+const { virtualInProcess, VIRTUAL_SETUP } = require("../services/timing/timers");
 const { MEASURE_MS } = require("../services/timing/timerSetup");
 const { handDrawnFormat } = require("./formatFixture");
 
@@ -21,14 +21,14 @@ const PILOTS = [401, 402];
 PILOTS.forEach((id) => run("INSERT INTO pilots (id, name, code, nickname) VALUES (@id, @name, @code, @nickname)", { id, name: `Pilot ${id}`, code: `P${id}`, nickname: `Nick${id}` }));
 
 const START = Date.parse("2026-11-21T10:00:00Z");
-// The made-up timer, with every gain race control sends it kept, and every setup saved.
+// The virtual LapRF, with every gain race control sends it kept, and every setup saved.
 const gainsSent = [];
 const saved = [];
 const { source, clock } = scratchRaceControl(test, {
   raceStore,
   start: START,
   makeTimer(options) {
-    const made = madeUpInProcess(options);
+    const made = virtualInProcess(options);
     const setGain = made.timer.setGain;
     made.timer.setGain = (receiver, gain) => {
       gainsSent.push([receiver, gain]);
@@ -36,7 +36,7 @@ const { source, clock } = scratchRaceControl(test, {
     };
     return made;
   },
-  timerSetup: MADE_UP_SETUP,
+  timerSetup: VIRTUAL_SETUP,
   onTimerSetup: (setup) => saved.push(setup),
 });
 const later = (ms) => clock.runUntil(clock.now() + ms);
@@ -57,8 +57,8 @@ test("with nothing staged, the backgrounds are measured over a few seconds and s
   const setup = await measured;
   assert.deepStrictEqual(
     setup.receivers.map(({ background }) => background),
-    MADE_UP_SETUP.receivers.map(({ background }) => background),
-    "the made-up timer's own, with no noise at random 0.5"
+    VIRTUAL_SETUP.receivers.map(({ background }) => background),
+    "the virtual LapRF's own, with no noise at random 0.5"
   );
   assert.ok(setup.receivers.every(({ measuredAtMs }) => measuredAtMs === START + MEASURE_MS), "each with when");
   assert.deepStrictEqual([setup.measuring, saved.length], [false, 1]);

@@ -55,7 +55,7 @@ function giveDemoTrack({ raceStore, trackLayoutDir }, eventId) {
 }
 
 // POST /api/demo: the Dashboard's "Try the demo". Makes the demo event (services/demoEvent.js)
-// with its images, then starts race control on the made-up LapRF, which stages the demo's next
+// with its images, then starts race control on the virtual LapRF, which stages the demo's next
 // race. Admin only: no line in access.js.
 module.exports = function createDemoRouter(deps) {
   const { raceStore, formatService, syncDatabaseState, settingsBox, writeSettings, applySettings } = deps;
@@ -68,7 +68,7 @@ module.exports = function createDemoRouter(deps) {
       giveDemoFaces(deps, { pilotIds, teamIds });
       giveDemoTrack(deps, event.id);
       syncDatabaseState();
-      const next = { ...settingsBox.current, source: "race-control", raceControlTimer: "made-up", sourceEnabled: true, sourcePaused: false };
+      const next = { ...settingsBox.current, source: "race-control", raceControlTimer: "virtual", sourceEnabled: true, sourcePaused: false };
       writeSettings(next);
       await applySettings(next);
       ok(res, event);

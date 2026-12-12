@@ -231,8 +231,8 @@ function createLaprfReader({ clock, onLine, quietMs = QUIET_MS }) {
 // The LapRF's own port.
 const LAPRF_PORT = 5403;
 const RECEIVERS = 8;
-// Status every 50 ms: 20 signal readings a second, which the race timeline draws, as the made-up
-// timer sends them. A V1 kept up at 50 ms (block 2b).
+// Status every 50 ms: 20 signal readings a second, which the race timeline draws, as the virtual
+// LapRF sends them. A V1 kept up at 50 ms (block 2b).
 const STATUS_EVERY_MS = 50;
 // The timer's own minimum lap, set as low as it goes, so it drops no crossings and race control's
 // rules decide. A V1 takes 1 ms (block 2d).

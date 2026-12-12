@@ -418,10 +418,10 @@ aren't committed.
     reconnecting, so the first record was taken at once.
 
   Every capture-tool session sent one record per typed command, so none showed this, and the
-  made-up timer took everything. **Fixed the same day:** the driver sends one record at a time,
+  virtual LapRF took everything. **Fixed the same day:** the driver sends one record at a time,
   waiting for each change's answer, and sends a change again once before reporting it
   ([`design/race-log.md`](../design/race-log.md), "What race control sends the timer"). The
-  made-up timer now drops all but the first of what arrives together, so the tests fail if a
+  virtual LapRF now drops all but the first of what arrives together, so the tests fail if a
   driver sends in a batch.
 - **Sent as fast as it answered them, changes hung the timer** (E1 run again, 11:56 and 11:57,
   each time soon after switching it on). It answered the clock and the descriptor, then all 11

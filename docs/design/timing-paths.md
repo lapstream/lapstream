@@ -17,7 +17,7 @@ A race reaches the app in one of two ways, named for who runs it:
 DELEGATED TIMING                              DIRECT TIMING
 another race system runs the race             our race control runs the race
 
-Race frames, RotorHazard, FPVGate races      LapRF, FPVGate, RotorHazard receivers, made-up timer
+Race frames, RotorHazard, FPVGate races      LapRF, FPVGate, RotorHazard receivers, virtual LapRF
           │ adapter                                     │ driver
           ▼                                             ▼
      race frame                                 driver interface
@@ -70,7 +70,7 @@ both paths run at once is a trial alongside another timing system: its race is t
 **Where it is in the code.** The cross-reference is `adapters/crossReference.js`, and the race
 ingest (`services/raceIngest.js`) records the resolved race and works out the figures for both
 paths. The mock is on the delegated side, as a simulated race system handing over frames. Direct
-timing has its own stand-ins: the made-up timer, a LapRF with no hardware behind it, and playback of
+timing has its own stand-ins: the virtual LapRF, a LapRF with no hardware behind it, and playback of
 LapRF captures and race logs ([`race-log.md`](race-log.md), "Playback" and "Made-up races").
 
 What follows from that:

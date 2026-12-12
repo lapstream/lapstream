@@ -52,7 +52,7 @@ Environment: copy `.env.example` to `.env` (root). `frontend/.env.development` /
 - `npm run dev:electron` — only when checking Electron itself (launcher, links, start/stop).
 - One half only: `npm --prefix server run dev` or `npm --prefix frontend run dev`.
 
-Pick a source on the Timing page: race control (on the made-up LapRF, with no hardware, or a real
+Pick a source on the Timing page: race control (on the virtual LapRF, with no hardware, or a real
 one), race frames from another timing system's file or URL, a replay of a recorded event, or
 the mock race. Race control and the mock
 race the active session's running order, so the event needs a format first; the Dashboard's "Try

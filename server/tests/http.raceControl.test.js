@@ -7,7 +7,7 @@ const { bootServer } = require("./testHarness");
 const { handDrawnFormat } = require("./formatFixture");
 const { realClock } = require("../services/clock");
 const { PARKED_MHZ } = require("../services/laprf/driver");
-const { createMadeUpLaprfServer } = require("../services/timing/madeUpLaprf");
+const { createVirtualLaprfServer } = require("../services/timing/virtualLaprf");
 const { createMadeUpPilots } = require("../services/timing/madeUpPilots");
 
 const server = bootServer();
@@ -90,7 +90,7 @@ test("the timer's setup saves through its own route, leaving the race staged, an
 
   await request(server).post("/api/settings").send({ sourceEnabled: true, source: "race-control" });
   const setup = (await request(server).get("/api/race-control/timer")).body.data;
-  assert.deepStrictEqual([setup.name, setup.receivers.length, setup.receivers[0].background, setup.measuring], ["Made-up LapRF", 8, 843, false]);
+  assert.deepStrictEqual([setup.name, setup.receivers.length, setup.receivers[0].background, setup.measuring], ["Virtual LapRF", 8, 843, false]);
   const edit = (change) => ({ receivers: setup.receivers.map(({ inUse, gain, threshold }, idx) => ({ inUse, gain, threshold, ...change(idx) })) });
 
   const bad = await request(server).put("/api/race-control/timer").send(edit((idx) => (idx === 3 ? { threshold: 0 } : {})));
@@ -100,7 +100,7 @@ test("the timer's setup saves through its own route, leaving the race staged, an
   const race = (await request(server).get("/api/race-control")).body.data;
   assert.deepStrictEqual([race.state, race.thresholds[1].at(-1).value], ["staged", 950], "the staged race staged again at it");
 
-  const onDisk = () => JSON.parse(fs.readFileSync(process.env.SETTINGS_PATH, "utf8")).raceControlTimerSetups["made-up"].receivers[0];
+  const onDisk = () => JSON.parse(fs.readFileSync(process.env.SETTINGS_PATH, "utf8")).raceControlTimerSetups["virtual"].receivers[0];
   assert.deepStrictEqual(onDisk(), { inUse: true, gain: 40, threshold: 950, background: 843, measuredAtMs: null });
   await request(server).post("/api/settings").send({ recordingPostRollSeconds: 12 });
   assert.strictEqual(onDisk().threshold, 950, "the Dashboard's settings save carries it through");
@@ -125,8 +125,8 @@ test("a format saved on the Format page reaches the race staged", async () => {
 });
 
 test("on a LapRF at an address, race control connects to it and tunes it for the race staged", async () => {
-  // The made-up LapRF on a port stands in for a LapRF on the network.
-  const laprf = createMadeUpLaprfServer({ clock: realClock, pilots: createMadeUpPilots({ clock: realClock }) });
+  // The virtual LapRF on a port stands in for a LapRF on the network.
+  const laprf = createVirtualLaprfServer({ clock: realClock, pilots: createMadeUpPilots({ clock: realClock }) });
   const { port } = await laprf.listen();
   try {
     const started = await request(server)
@@ -141,7 +141,7 @@ test("on a LapRF at an address, race control connects to it and tunes it for the
     }
     assert.deepStrictEqual(parked(), [false, false, true, true, true, true, true, true], "the two seats tuned, every other receiver parked");
   } finally {
-    await request(server).post("/api/settings").send({ sourceEnabled: false, raceControlTimer: "made-up" });
+    await request(server).post("/api/settings").send({ sourceEnabled: false, raceControlTimer: "virtual" });
     await laprf.close();
   }
 });

@@ -580,7 +580,7 @@
       "count": 1
     }
   },
-  "server/services/timing/madeUpLaprf.js": {
+  "server/services/timing/virtualLaprf.js": {
     "max-lines-per-function": {
       "count": 1
     }

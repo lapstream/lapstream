@@ -36,10 +36,10 @@ test("the Timing page shows the source and its buttons", async ({ page }) => {
 test("race control's source settings choose its timer, and a LapRF's address", async ({ page }) => {
   await signInAsAdmin(page);
   const errors = trackConsoleErrors(page);
-  const saved = await answerSettings(page, { source: "race-control", sourceEnabled: false, raceControlTimer: "made-up", laprfAddress: "" });
+  const saved = await answerSettings(page, { source: "race-control", sourceEnabled: false, raceControlTimer: "virtual", laprfAddress: "" });
   await page.goto("/timing");
   const timer = page.getByLabel("Timer", { exact: true });
-  await expect(timer).toHaveValue("made-up", { timeout: 15_000 });
+  await expect(timer).toHaveValue("virtual", { timeout: 15_000 });
   await expect(page.getByLabel("Timer's address")).toHaveCount(0);
 
   await timer.selectOption("laprf");
@@ -58,9 +58,9 @@ test("race control's source settings choose its timer, and a LapRF's address", a
 test("the pads check saves on the active event, with race control running", async ({ page }) => {
   await signInAsAdmin(page);
   const errors = trackConsoleErrors(page);
-  await answerSettings(page, { source: "race-control", sourceEnabled: true, sourcePaused: false, raceControlTimer: "made-up" });
+  await answerSettings(page, { source: "race-control", sourceEnabled: true, sourcePaused: false, raceControlTimer: "virtual" });
   await page.route("**/api/race-control/timer", (route) =>
-    route.fulfill({ json: { data: { name: "Made-up LapRF", measuring: false, measureMs: 5000, receivers: [] }, error: null } })
+    route.fulfill({ json: { data: { name: "Virtual LapRF", measuring: false, measureMs: 5000, receivers: [] }, error: null } })
   );
   const event = { id: 7, name: "Whoop night", checkPads: 0, isActive: 1 };
   await page.route("**/api/events/active", (route) => route.fulfill({ json: { data: event, error: null } }));
@@ -82,13 +82,13 @@ test("the pads check saves on the active event, with race control running", asyn
 });
 
 // Race control's timer setup below the source, with the settings and the setup's routes answered
-// here: race control running on the made-up LapRF, receiver 1 measured half an hour ago.
+// here: race control running on the virtual LapRF, receiver 1 measured half an hour ago.
 test("the timer setup saves each receiver in use or not, its gain and default threshold, and measures the backgrounds", async ({ page }) => {
   await signInAsAdmin(page);
   const errors = trackConsoleErrors(page);
   const halfHourAgo = Date.now() - 30 * 60_000;
   let setup = {
-    name: "Made-up LapRF",
+    name: "Virtual LapRF",
     measuring: false,
     measureMs: 5000,
     receivers: [843, 969, 908, 909, 859, 954, 1009, 947].map((background, idx) => ({ inUse: true, gain: null, threshold: 800, background, measuredAtMs: idx === 0 ? halfHourAgo : null })),

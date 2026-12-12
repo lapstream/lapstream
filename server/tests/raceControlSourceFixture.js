@@ -4,10 +4,10 @@ const path = require("path");
 const { createStore } = require("../services/normalizedStore");
 const { manualClock } = require("../services/clock");
 const { createRaceControlSource } = require("../services/timing/raceControlSource");
-const { madeUpInProcess } = require("../services/timing/timers");
+const { virtualInProcess } = require("../services/timing/timers");
 
 // Race control as the source on a scratch store's `raceStore` (testHarness.scratchStore), as its
-// tests run it: the made-up LapRF in process at random 0.5, a manual clock from `start`, a store
+// tests run it: the virtual LapRF in process at random 0.5, a manual clock from `start`, a store
 // of its own, no clients, and race logs in a folder of their own, removed once `test`'s file is
 // done. `options` replace any of the source's own (createRaceControlSource).
 function scratchRaceControl(test, { raceStore, start, ...options }) {
@@ -23,7 +23,7 @@ function scratchRaceControl(test, { raceStore, start, ...options }) {
     raceLogDir: () => logDir,
     clock,
     random: () => 0.5,
-    makeTimer: madeUpInProcess,
+    makeTimer: virtualInProcess,
     ...options,
   });
   return { source, store, clock, logDir };

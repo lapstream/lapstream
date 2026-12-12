@@ -173,7 +173,7 @@ switches, as tabs head what they switch, and doesn't read as a second bar for th
 "this race".
 
 **Tried in the app before Program goes**, in place of two more mock-ups: editing a past race's
-results, under our own timing and under a feed, and a 50-lap race on the made-up LapRF. The page
+results, under our own timing and under a feed, and a 50-lap race on the virtual LapRF. The page
 reuses views that exist, Race control's timeline and table and Program's results panel, so the
 real thing is the better test, and anything that doesn't work well is fixed before step 5.
 

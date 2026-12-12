@@ -1,5 +1,5 @@
 // Race control's status for the race bar, as raceControlSource.js publishes it (`raceControl` on
-// the feed): a race staged with three pilots, nothing to look at, and a made-up timer whose
+// the feed): a race staged with three pilots, nothing to look at, and a virtual LapRF whose
 // records are arriving. `fields` replace any of it.
 const SEATS = [
   { pilotId: 100, receiver: 1, frequencyMhz: 5658, callsign: "KPV", name: "KPV" },
@@ -11,7 +11,7 @@ const SEATS = [
 function timerStatus(seats = SEATS, fields = {}) {
   const now = Date.now();
   return {
-    name: "Made-up LapRF",
+    name: "Virtual LapRF",
     level: "live",
     lastHeardAtMs: now,
     connected: true,

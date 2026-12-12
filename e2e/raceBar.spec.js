@@ -106,7 +106,7 @@ test("End Race acts only on a second click within 3 seconds, and the clock runs 
   await expect(end).toBeVisible({ timeout: 15_000 });
   await expect(bar(page)).toContainText(/1:0[5-9]\.\d/);
   // Only End Race applies while racing; the timer's pill and the sound are buttons too.
-  await expect(bar(page).getByRole("button").filter({ hasNotText: /Made-up LapRF|^Sound/ })).toHaveCount(1);
+  await expect(bar(page).getByRole("button").filter({ hasNotText: /Virtual LapRF|^Sound/ })).toHaveCount(1);
 
   await end.click();
   const again = bar(page).getByRole("button", { name: "Click again to end it" });
@@ -204,7 +204,7 @@ test("the timer pill: green while records arrive, amber then red when they stop,
   const errors = trackConsoleErrors(page);
   const sockets = await feedSockets(page, controlFrame(controlStatus()));
   await page.goto("/");
-  const pill = bar(page).getByRole("button", { name: /Made-up LapRF/ });
+  const pill = bar(page).getByRole("button", { name: /Virtual LapRF/ });
   await expect(pill).toContainText("live", { timeout: 15_000 });
 
   sockets.send(controlFrame(controlStatus({ timer: timerStatus(undefined, { level: "slow", lastHeardAtMs: Date.now() - 2000 }) })));

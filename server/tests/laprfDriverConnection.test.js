@@ -5,21 +5,21 @@ const { manualClock } = require("../services/clock");
 const { TYPE, encodeRecord, createRecordReader, decodeRecord } = require("../services/laprf/protocol");
 const { createLaprfDriver, PARKED_MHZ } = require("../services/laprf/driver");
 const { timeRecord } = require("../services/timing/madeUpRace");
-const { START, settle, servedMadeUpLaprf } = require("./madeUpLaprfFixture");
+const { START, settle, servedVirtualLaprf } = require("./virtualLaprfFixture");
 
-// The LapRF driver (docs/design/race-log.md) against the made-up LapRF on a local port: it
+// The LapRF driver (docs/design/race-log.md) against the virtual LapRF on a local port: it
 // sets the timer up on every connection, sends race control's commands, takes a timer back that
 // has gone quiet, asks for the passings it missed, and says what is wrong when a connection fails
 // or a change isn't taken.
 
 const OTHER_CHANNELS = [2, 3, 4, 5, 6, 7, 8];
 
-// The made-up LapRF on a port and the driver connected to it, on a manual clock, both closed when
+// The virtual LapRF on a port and the driver connected to it, on a manual clock, both closed when
 // test `t` ends. `before(driver)` runs before the driver connects. `later(ms, stepMs)` moves the
 // clock on `stepMs` at a time, letting the bytes arrive between: by default the driver's gap between
 // records, so each step sends one; a race with nothing to send can go a second at a time.
 async function rig(t, { before = () => {} } = {}) {
-  const { clock, pilots, server, address } = await servedMadeUpLaprf(t);
+  const { clock, pilots, server, address } = await servedVirtualLaprf(t);
   const lines = [];
   const driver = createLaprfDriver({ clock, onLine: (line) => lines.push(line) });
   t.after(() => driver.close());

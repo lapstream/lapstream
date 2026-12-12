@@ -5,12 +5,12 @@ const { manualClock } = require("../services/clock");
 const { seededRandom } = require("../services/raceDraws");
 const { requests, createRecordReader, decodeRecord } = require("../services/laprf/protocol");
 const { createLaprfReader, PARKED_MHZ } = require("../services/laprf/driver");
-const { createMadeUpLaprf, createMadeUpLaprfServer } = require("../services/timing/madeUpLaprf");
+const { createVirtualLaprf, createVirtualLaprfServer } = require("../services/timing/virtualLaprf");
 const { createMadeUpPilots } = require("../services/timing/madeUpPilots");
-const { createMadeUpTimer } = require("../services/timing/madeUpTimer");
-const { START, settle, servedMadeUpLaprf } = require("./madeUpLaprfFixture");
+const { createVirtualTimer } = require("../services/timing/virtualTimer");
+const { START, settle, servedVirtualLaprf } = require("./virtualLaprfFixture");
 
-// The made-up LapRF (docs/design/race-log.md, "The made-up LapRF"): it answers each request as the
+// The virtual LapRF (docs/design/race-log.md, "The virtual LapRF"): it answers each request as the
 // club's V1 answered it in the home captures (docs/ideas/laprf.md), and on a port it is a timer the
 // LapRF driver can be tried against, switched off and on, or hung.
 
@@ -25,12 +25,12 @@ const decodeAll = (bytes) =>
     .filter((item) => item.raw)
     .map((item) => decodeRecord(item.raw));
 
-// A made-up LapRF on a clock of its own, every record it sent with when, and a way to ask it.
+// A virtual LapRF on a clock of its own, every record it sent with when, and a way to ask it.
 function device(setup) {
   const clock = manualClock(START);
   const pilots = createMadeUpPilots({ clock, random: () => 0.5 });
   const sent = [];
-  const laprf = createMadeUpLaprf({ clock, random: () => 0.5, pilots, transmit: (bytes) => decodeAll(bytes).forEach((record) => sent.push({ atMs: clock.now(), record })), setup });
+  const laprf = createVirtualLaprf({ clock, random: () => 0.5, pilots, transmit: (bytes) => decodeAll(bytes).forEach((record) => sent.push({ atMs: clock.now(), record })), setup });
   pilots.watchedBy(laprf);
   const later = (ms) => clock.runUntil(clock.now() + ms);
   // What it sends back to `bytes` within `ms`, leaving out its status records.
@@ -169,7 +169,7 @@ test("hung, it says nothing and answers nothing until it is switched off and on"
   assert.strictEqual(ask(requests.version())[0].record.name, "descriptor");
 });
 
-// A client on the made-up LapRF's port, closed when test `t` ends: the records it received, and a
+// A client on the virtual LapRF's port, closed when test `t` ends: the records it received, and a
 // way to send. It waits for the server to have taken the connection.
 async function connectTo(t, address) {
   const socket = net.connect(address.port, address.address);
@@ -185,10 +185,10 @@ async function connectTo(t, address) {
   return { socket, received, closed, named: (name) => received.filter((record) => record.name === name) };
 }
 
-// A made-up LapRF on a port of its own, closed when test `t` ends, on a manual clock moved by
+// A virtual LapRF on a port of its own, closed when test `t` ends, on a manual clock moved by
 // `later(ms)`, which lets the bytes arrive.
 async function served(t) {
-  const { clock, server, address } = await servedMadeUpLaprf(t);
+  const { clock, server, address } = await servedVirtualLaprf(t);
   const later = async (ms) => {
     clock.runUntil(clock.now() + ms);
     await settle();
@@ -240,12 +240,12 @@ test("switched off and on, it drops its connection and refuses one until it is b
 });
 
 test("tuned over the network as race control tunes it in process, it times the same passings", async (t) => {
-  // In process: the made-up timer, set up as a driver would set it.
+  // In process: the virtual LapRF, set up as a driver would set it.
   const flyInProcess = () => {
     const clock = manualClock(START);
     const pilots = createMadeUpPilots({ clock, random: seededRandom(5) });
     const lines = [];
-    const timer = createMadeUpTimer({ clock, onLine: (line) => lines.push(line), random: () => 0.5, pilots });
+    const timer = createVirtualTimer({ clock, onLine: (line) => lines.push(line), random: () => 0.5, pilots });
     pilots.stage([5658, 5843]);
     timer.setFrequency(1, 5658);
     timer.setFrequency(2, 5843);
@@ -260,7 +260,7 @@ test("tuned over the network as race control tunes it in process, it times the s
   // reader.
   const clock = manualClock(START);
   const pilots = createMadeUpPilots({ clock, random: seededRandom(5) });
-  const server = createMadeUpLaprfServer({ clock, random: () => 0.5, pilots });
+  const server = createVirtualLaprfServer({ clock, random: () => 0.5, pilots });
   t.after(() => server.close());
   const address = await server.listen();
   const lines = [];

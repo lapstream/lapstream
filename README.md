@@ -41,7 +41,7 @@ on the stream, and the organiser putting the results together afterwards.
 
 **Timing.** Lapstream times races itself with **race control** on an ImmersionRC LapRF 8-Way:
 staging, start tones, crossings, and lap corrections on a timeline, each change kept on top of
-the timer's own data and undoable. A made-up timer lets you try all of it with no hardware.
+the timer's own data and undoable. The virtual LapRF lets you try all of it with no hardware.
 Events that already run another timing system can use Lapstream for formats and overlays
 alongside it: a small bridge writes that system's races as **race frames**, a short JSON
 format, to a file or a URL, and Lapstream reads them. A recorded event replays the same way.
@@ -105,8 +105,8 @@ on the same network.
 3. Open the dashboard. The first time, set the admin password with the set-up code shown in
    the Lapstream window.
 4. Click **Try the demo** on the dashboard. It makes a demo event with twelve made-up pilots in
-   four teams, their first qualifying round already raced, and starts race control on a made-up
-   timer for the next: click **Start the race** and the laps come in.
+   four teams, their first qualifying round already raced, and starts race control on the virtual
+   LapRF for the next: click **Start the race** and the laps come in.
 
 The user guide's [tutorial](guide/tutorial/index.md) (also under **Guide** in the app) walks
 through racing the demo, then setting up an event of your own.

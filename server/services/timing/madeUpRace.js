@@ -3,7 +3,7 @@
 const { TYPE, encodeRecord } = require("../laprf/protocol");
 const { seededRandom, drawLapMs, drawHoleshotMs } = require("../raceDraws");
 
-// Made-up races (docs/design/race-log.md): pilots flown from a lap plan past a made-up
+// Made-up races (docs/design/race-log.md): pilots flown from a lap plan past the virtual
 // LapRF, which sends what a real one would, as a capture. Playback plays it through the LapRF
 // reader like any capture. With it comes the answer: every pass of the line, what each passing
 // the timer reported was, and the laps flown, for race control's tests.
@@ -250,7 +250,7 @@ function planRace({ pilots, script, troubles, timer, random }) {
 // didNotStart, nominalLapMs }) flown through `script` ({ atMs, action: "start" | "stop" }), with
 // `troubles` ({ kind: "bleed" | "over-the-top" | "dies" | "double", pilotId, lap, flight, onto,
 // gapMs }) on purpose. The capture starts `leadMs` before the first start: a race made up as it
-// is flown, as the made-up timer's are, starts at it. Returns the capture, and the answer: each
+// is flown, as the virtual LapRF's are, starts at it. Returns the capture, and the answer: each
 // flight's plan for every pilot, every pass of the line, and every passing the timer reported, by
 // number.
 function makeUpRace({ seed = 1, pilots, script = [{ atMs: DEFAULT_START_MS, action: "start" }], troubles = [], timer: given = {}, leadMs = LEAD_MS }) {
@@ -277,7 +277,7 @@ function makeUpRace({ seed = 1, pilots, script = [{ atMs: DEFAULT_START_MS, acti
 
 module.exports = {
   makeUpRace,
-  // The timer model, for the made-up pilots and the made-up LapRF, which fly and time their races
+  // The timer model, for the made-up pilots and the virtual LapRF, which fly and time their races
   // as they happen.
   DEFAULT_TIMER,
   between,

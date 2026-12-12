@@ -2,7 +2,7 @@ const fs = require("fs");
 const path = require("path");
 
 const ENV_SOURCE = process.env.SOURCE || process.env.INGEST_SOURCE || process.env.APP_SOURCE || null;
-// Race control on the made-up LapRF (raceControlTimer below), so a first run needs no hardware
+// Race control on the virtual LapRF (raceControlTimer below), so a first run needs no hardware
 // and no file.
 const DEFAULT_SOURCE = ENV_SOURCE || "race-control";
 
@@ -66,11 +66,11 @@ const DEFAULTS = {
   mockSplitCount: 3,
   mockRaceLaps: 10,
   mockSeed: "random",
-  // Race control's timer: the made-up LapRF, or a LapRF 8-Way at `laprfAddress` ("192.168.1.10",
+  // Race control's timer: the virtual LapRF, or a LapRF 8-Way at `laprfAddress` ("192.168.1.10",
   // with ":port" for one not on 5403) (services/timing/timers.js).
-  raceControlTimer: "made-up",
+  raceControlTimer: "virtual",
   laprfAddress: "",
-  // Each timer's setup (services/timing/timerSetup.js), by the name timers.js gives it: "made-up",
+  // Each timer's setup (services/timing/timerSetup.js), by the name timers.js gives it: "virtual",
   // or "laprf" and the address. Saved through race control's own route, not the settings save.
   raceControlTimerSetups: {},
   recordingEnabled: false,
@@ -88,6 +88,14 @@ function settingsPath() {
   return path.resolve(__dirname, "../config.json");
 }
 
+// The virtual LapRF was called the made-up LapRF, and files saved then name it "made-up": the
+// timer chosen and its setup move to "virtual". A migration of saved files, so it stays.
+function renameMadeUpTimer(settings) {
+  if (settings.raceControlTimer === "made-up") settings.raceControlTimer = "virtual";
+  const { "made-up": setup, ...others } = settings.raceControlTimerSetups;
+  if (setup) settings.raceControlTimerSetups = { virtual: setup, ...others };
+}
+
 // Read settings from disk and merge with defaults, keeping explicit env overrides.
 function readSettings() {
   try {
@@ -103,6 +111,7 @@ function readSettings() {
     // Each setup in it is checked as its source starts (timerSetup.normalizeSetup).
     const setups = cleaned.raceControlTimerSetups;
     cleaned.raceControlTimerSetups = setups && typeof setups === "object" && !Array.isArray(setups) ? setups : {};
+    renameMadeUpTimer(cleaned);
     // Environment should win over file when explicitly provided.
     if (ENV_SOURCE) cleaned.source = ENV_SOURCE;
     // A source no longer offered (an old file's) falls back to the default.
@@ -130,7 +139,7 @@ function writeSettings(nextSettings) {
 // The timing sources the Timing page can run (services/adapterManager.js).
 const SOURCES = ["race-control", "race-frame-file", "race-frame-url", "race-frame-replay", "rotorhazard", "mock"];
 // The timers race control can run on.
-const RACE_CONTROL_TIMERS = ["made-up", "laprf"];
+const RACE_CONTROL_TIMERS = ["virtual", "laprf"];
 
 module.exports = {
   DEFAULT_SOURCE,

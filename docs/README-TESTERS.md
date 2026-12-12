@@ -13,7 +13,7 @@ What to test
   sees every page, a head judge Judging and the Judge Panel, a judge the Judge Panel. The
   admin sets the judges' passwords from Passwords, in the account menu at the right of the
   top bar. Overlays need no sign-in.
-- Each source on the Timing page starts and stops: race control on the made-up LapRF or a
+- Each source on the Timing page starts and stops: race control on the virtual LapRF or a
   LapRF 8-Way, race frames from a file or a URL, a replay of a recorded event (NDJSON), and
   the mock race. Race control and the mock race need a format, as they race the running order.
 - Overlays render and update (Leaderboard, Timing Tower, Pace Cards, Pilot Grid).

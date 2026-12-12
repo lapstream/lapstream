@@ -11,7 +11,7 @@ test("GET /api/settings returns the current settings, sourceEnabled forced false
   assert.strictEqual(res.status, 200);
   assert.strictEqual(res.body.data.sourceEnabled, false);
   assert.strictEqual(res.body.data.source, "race-control");
-  assert.strictEqual(res.body.data.raceControlTimer, "made-up");
+  assert.strictEqual(res.body.data.raceControlTimer, "virtual");
 });
 
 test("POST /api/settings merges a benign field change without enabling the source", async () => {
@@ -34,7 +34,7 @@ test("race control's timer and the LapRF's address are kept; starting on a LapRF
   assert.strictEqual((await request(server).get("/api/settings")).body.data.sourceEnabled, false, "and nothing started");
   const unknown = await request(server).post("/api/settings").send({ raceControlTimer: "stopwatch" });
   assert.strictEqual(unknown.status, 400);
-  await request(server).post("/api/settings").send({ source: "race-control", raceControlTimer: "made-up", laprfAddress: "" });
+  await request(server).post("/api/settings").send({ source: "race-control", raceControlTimer: "virtual", laprfAddress: "" });
 });
 
 test("starting a race-frame source needs its file or URL, each empty by default", async () => {

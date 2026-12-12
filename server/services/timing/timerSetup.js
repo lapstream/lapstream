@@ -4,7 +4,7 @@
 // whether each receiver is in use (one giving trouble is set aside, and seats skip it), its gain
 // (null leaves the timer's own), the threshold every race starts it at, and its background, its
 // level with nothing on, with when it was measured (`measuredAtMs`: null for a background known
-// without measuring, as the made-up timer's are, and for one not measured yet). Race control's
+// without measuring, as the virtual LapRF's are, and for one not measured yet). Race control's
 // source holds it, and it is saved per timer in the settings through race control's own route, as a
 // settings save restarts the source.
 

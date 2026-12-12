@@ -11,7 +11,7 @@ const { readNdjson } = require("../services/timing/raceLog");
 const { handDrawnFormat } = require("./formatFixture");
 
 // Race control as the source, end to end on the real store and database: the running order's
-// next race staged on its group's channels, flown by the made-up timer, recorded while it runs,
+// next race staged on its group's channels, flown by the virtual LapRF, recorded while it runs,
 // its result recorded and its slot filled at Finalise, and the next race staged.
 
 const event = raceStore.ensureActiveEvent();
@@ -107,13 +107,13 @@ test("before the start the race bar says who isn't seen on their channel yet, an
   later(4000);
   assert.deepStrictEqual([bar().allSeen, bar().checks], [true, []]);
   const { timer } = bar();
-  assert.deepStrictEqual([timer.name, timer.level, timer.connected, timer.passings], ["Made-up LapRF", "live", true, 0]);
+  assert.deepStrictEqual([timer.name, timer.level, timer.connected, timer.passings], ["Virtual LapRF", "live", true, 0]);
   assert.deepStrictEqual(timer.receivers[0], { receiver: 1, frequencyMhz: 5658, background: 843, threshold: 800 });
   assert.deepStrictEqual(bar().race.seats.map((seat) => seat.callsign), ["Nick301", "Nick302", "Nick303"], "for the timer's slots and the notes");
   assert.deepStrictEqual(source.raceControl().race.seats.map((seat) => seat.background), [843, 969, 908], "the page draws thresholds above them");
 });
 
-test("a race flown by the made-up timer is recorded as it runs, and only Finalise records its result and moves on", () => {
+test("a race flown by the virtual LapRF is recorded as it runs, and only Finalise records its result and moves on", () => {
   later(5000); // the pilots' transmitters came on a few seconds after staging
   source.command({ kind: "start" });
   later(2000);

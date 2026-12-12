@@ -120,8 +120,8 @@ test("the timing source says which it is and whether it is running", () => {
   ]);
 });
 
-test("race control's timer: backgrounds measured or not, the made-up timer's own, and receivers set aside", () => {
-  const timer = (setup) => line(summaryOf({ settings: { source: "race-control", raceControlTimer: "made-up", sourceEnabled: true }, setup }), "timer");
+test("race control's timer: backgrounds measured or not, the virtual LapRF's own, and receivers set aside", () => {
+  const timer = (setup) => line(summaryOf({ settings: { source: "race-control", raceControlTimer: "virtual", sourceEnabled: true }, setup }), "timer");
   assert.deepStrictEqual(timer(null), ["off", "Read once race control is running"]);
   assert.deepStrictEqual(timer(setupOf(3 * 60 * MINUTE)), ["ok", "Backgrounds measured 3 hours ago"]);
   assert.deepStrictEqual(timer(setupOf(20 * MINUTE, { 2: { inUse: false, background: null } })), ["ok", "Backgrounds measured 20 minutes ago; receiver 3 set aside"]);
@@ -201,10 +201,10 @@ test("the timing step asks for the source started, or the timer's backgrounds me
   assert.deepStrictEqual(stepsOf(stopped)[3], ["timing", "current", "Mock race, stopped", "Start the timing source"]);
   const unmeasured = summaryOf({
     ...READY,
-    settings: { source: "race-control", raceControlTimer: "made-up", sourceEnabled: true },
+    settings: { source: "race-control", raceControlTimer: "virtual", sourceEnabled: true },
     setup: setupOf(0, { 0: { background: null, measuredAtMs: null } }),
   });
-  assert.deepStrictEqual(stepsOf(unmeasured)[3], ["timing", "current", "Race control on the made-up LapRF, running", "Measure the timer's backgrounds"]);
+  assert.deepStrictEqual(stepsOf(unmeasured)[3], ["timing", "current", "Race control on the virtual LapRF, running", "Measure the timer's backgrounds"]);
   assert.strictEqual(unmeasured.steps[3].detail, "Backgrounds not measured yet");
   assert.deepStrictEqual(unmeasured.receivers[0], { inUse: true, background: null });
   assert.strictEqual(unmeasured.receivers.length, 8);
@@ -216,6 +216,6 @@ test("with everything set up, the first race is current: started on Race control
   assert.deepStrictEqual(feed.steps.map((step) => step.state), ["done", "done", "done", "done", "current"]);
   assert.deepStrictEqual(feed.steps[4], { key: "race", title: "First race", state: "current", text: "First up: R1 H1", detail: "VOLT, Nova Smith", page: null, next: "Start the first race on the timing system" });
   assert.deepStrictEqual(feed.steps[0].text, "Northfield FPV, Sports hall");
-  const own = summaryOf({ ...READY, settings: { source: "race-control", raceControlTimer: "made-up", sourceEnabled: true }, setup: setupOf(5 * MINUTE) });
+  const own = summaryOf({ ...READY, settings: { source: "race-control", raceControlTimer: "virtual", sourceEnabled: true }, setup: setupOf(5 * MINUTE) });
   assert.deepStrictEqual([own.steps[4].page, own.steps[4].next], ["race-control", "Start the first race"]);
 });
