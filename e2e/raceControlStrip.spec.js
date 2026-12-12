@@ -2,7 +2,8 @@
 // race-control.md, "The strip of races"): it opens on the race on the feed, live; a race that
 // ran shows its results and a race to run its line-up; the arrow keys and Jump to now; and what
 // the side panel sends: Count this, Dismiss, Take out, Not a race, a race typed in, and Move…
-// with its preview and Undo. The race under our own timing, with the strip over it, is
+// with its preview and Undo; and running the event: Run this next, a session's controls opened
+// from its name in the strip, and a locked line-up's change taken or kept. The race under our own timing, with the strip over it, is
 // raceControlPage.spec.js's. The format and the race are answered here; which race counts, the
 // checks, a race's places and what a move changes are the server's (http.formatFinish.test.js,
 // formatPlaces.test.js).
@@ -21,8 +22,10 @@ const RERUN = { level: "warn", code: "rerun", text: "R1 H1 was flown again: chec
 const race = (heatId, name, counts) => ({ heatId, name, typedIn: false, counts, countsByHand: false, winner: 2 });
 
 // The format view: `races` R1 H1's races, `checks` the checks, `slotRaces` other slots' races,
-// and the races in no slot, `leftovers` and `notRaces`.
-function viewOf({ races = [race(20, "Heat 1/2 (2)", true), race(19, "Heat 1/2", false)], checks = [RERUN], slotRaces = {}, leftovers = [], notRaces = [] } = {}) {
+// the races in no slot, `leftovers` and `notRaces`, `session` what differs in the session (active,
+// stoppable, where it stopped, the race moved up), and `change` heat 2's line-up's since it was
+// locked.
+function viewOf({ races = [race(20, "Heat 1/2 (2)", true), race(19, "Heat 1/2", false)], checks = [RERUN], slotRaces = {}, leftovers = [], notRaces = [], session = {}, change = null } = {}) {
   const slot = (key, idx) => {
     const [, round, li] = key.split(":").map(Number);
     const state = ["done", "next", "ready", "ready"][idx];
@@ -34,13 +37,13 @@ function viewOf({ races = [race(20, "Heat 1/2 (2)", true), race(19, "Heat 1/2", 
     version: 1,
     ownTiming: false,
     graph: { nodes: { q: { id: "q", type: "rankingGroup", title: "Qualifying", lineups: [{ key: "H1" }, { key: "H2" }] } }, frames: [{ id: "f1", nodes: ["q"] }] },
-    sessions: [{ frame: "f1", sessionId: 1, name: "Qualifying", active: true }],
+    sessions: [{ frame: "f1", sessionId: 1, name: "Qualifying", active: true, stoppable: true, stop: null, pinned: null, ...session }],
     slotRaces: { "q:1:0": races, ...slotRaces },
     leftovers,
     notRaces,
     evaluation: {
       checks,
-      nodes: { q: { lineups: [lineup([1, 2]), lineup([3, 4])] } },
+      nodes: { q: { lineups: [lineup([1, 2]), { ...lineup([3, 4]), ...change }] } },
       runningOrder: { slots: KEYS.map(slot), next: "q:1:1", repeats: [] },
     },
   };
@@ -113,7 +116,7 @@ async function openUnderFeed(page, view, onWrite = () => view) {
     return reply(resultsOf(id, NAMES[id]))(route);
   });
   await page.route(
-    (url) => url.pathname.startsWith("/api/events/1/format/") || /^\/api\/heats\/\d+\/(slot|not-a-race)$/.test(url.pathname),
+    (url) => url.pathname.startsWith("/api/events/1/format/") || /^\/api\/(heats\/\d+\/(slot|not-a-race)|sessions\/\d+\/activate)$/.test(url.pathname),
     (route) => {
       const request = route.request();
       const write = { method: request.method(), path: decodeURIComponent(new URL(request.url()).pathname), body: request.postDataJSON() };
@@ -362,4 +365,101 @@ test("the races marked Not a race are folded away in the side panel, each with U
   await expect(side(page)).toContainText("Races that count nowhere");
   await expect(folded).toHaveCount(0);
   expect(writes).toEqual([{ method: "DELETE", path: "/api/heats/19/not-a-race", body: null }]);
+});
+
+test("a race still to run has Run this next, and the race moved up is pinned in the strip with Put it back in order", async ({ page }) => {
+  const errors = trackConsoleErrors(page);
+  let pinned = null;
+  const writes = await openUnderFeed(page, viewOf(), ({ method, body }) => {
+    pinned = method === "PUT" ? body.slot : null;
+    return viewOf({ session: { pinned } });
+  });
+  await page.goto("/race-control?slot=q:2:1");
+  await side(page).getByRole("button", { name: "Run this next" }).click();
+
+  await expect(strip(page).locator("[data-slot='q:2:1']").getByLabel("moved up")).toBeVisible();
+  await expect(side(page)).toContainText("It was moved up to run next.");
+  await side(page).getByRole("button", { name: "Put it back in order" }).click();
+  await expect(strip(page).getByLabel("moved up")).toHaveCount(0);
+  await expect(side(page).getByRole("button", { name: "Run this next" })).toBeVisible();
+  expect(writes).toEqual([
+    { method: "PUT", path: "/api/events/1/format/next", body: { slot: "q:2:1" } },
+    { method: "DELETE", path: "/api/events/1/format/next", body: null },
+  ]);
+  expect(errors).toEqual([]);
+});
+
+test("only a race in the active session can be moved up", async ({ page }) => {
+  await openUnderFeed(page, viewOf({ session: { active: false } }));
+  await page.goto("/race-control?slot=q:2:1");
+  await expect(side(page)).toContainText("Only races in the active session can be moved up.");
+  await expect(side(page).getByRole("button", { name: "Run this next" })).toHaveCount(0);
+});
+
+test("a session's name in the strip opens it in the side panel, to stop it, carry on or make it active", async ({ page }) => {
+  const errors = trackConsoleErrors(page);
+  // Set active answers with the session, not the format, which the page then reloads.
+  const session = { active: false, stop: null };
+  const view = () => viewOf({ session });
+  const writes = await openUnderFeed(page, view(), ({ method, path, body }) => {
+    if (path.endsWith("/activate")) {
+      session.active = true;
+      return { id: 1, name: "Qualifying", isActive: 1 };
+    }
+    session.stop = method === "POST" ? { round: 2, mode: body.mode } : null;
+    return view();
+  });
+  await page.route("**/api/events/1/format", (route) => route.fulfill({ json: { data: view(), error: null } }));
+  const name = strip(page).getByRole("button", { name: "Qualifying" });
+  await name.click();
+  await expect(name).toHaveAttribute("aria-pressed", "true");
+  await side(page).getByRole("button", { name: "Set active" }).click();
+  await expect(side(page).getByText("Active", { exact: true })).toBeVisible();
+
+  await side(page).getByRole("button", { name: "Stop after this round" }).click();
+  await expect(side(page)).toContainText("Ends after round 2.");
+  await expect(side(page).getByRole("button", { name: /^Stop/ })).toHaveCount(0);
+  await side(page).getByRole("button", { name: "Carry on" }).click();
+  await expect(side(page).getByRole("button", { name: "Stop now" })).toBeVisible();
+  expect(writes.map(({ method, path, body }) => [method, path, body])).toEqual([
+    ["POST", "/api/sessions/1/activate", {}],
+    ["POST", "/api/events/1/format/frames/f1/stop", { mode: "round" }],
+    ["DELETE", "/api/events/1/format/frames/f1/stop", null],
+  ]);
+
+  // A race chosen in the strip takes the side panel back to its slot.
+  await strip(page).locator("[data-slot='q:2:0']").click();
+  await expect(side(page).getByRole("button", { name: "Carry on" })).toHaveCount(0);
+  await expect(name).toHaveAttribute("aria-pressed", "false");
+  expect(errors).toEqual([]);
+});
+
+const CHANGED = { level: "warn", code: "conflict", node: "q", slot: "q:2:1", text: "Qualifying H2: the pilots arriving here changed after the line-up was locked." };
+
+test("a locked line-up whose pilots changed is settled at its race still to run, which the strip marks", async ({ page }) => {
+  const errors = trackConsoleErrors(page);
+  const change = { conflict: { added: [1], removed: [4], slot: "q:2:1" }, raced: false };
+  const writes = await openUnderFeed(page, viewOf({ checks: [CHANGED], change }), () => viewOf({ checks: [] }));
+  await expect(strip(page).locator("[data-slot='q:2:1']").getByLabel("needs a look")).toBeVisible({ timeout: 15_000 });
+  await page.goto("/race-control?slot=q:2:1");
+  const check = side(page).getByRole("listitem").filter({ hasText: CHANGED.text });
+  await expect(check).toContainText("Now in: Ash.");
+  await expect(check).toContainText("Now out: Dee.");
+  await check.getByRole("button", { name: "Use the new line-up" }).click();
+
+  await expect(side(page).getByText(CHANGED.text)).toHaveCount(0);
+  expect(writes).toEqual([{ method: "POST", path: "/api/events/1/format/nodes/q/lineups/1/use-new", body: {} }]);
+  expect(errors).toEqual([]);
+});
+
+test("once it has raced, a changed line-up can only be kept, and says why", async ({ page }) => {
+  const change = { conflict: { added: [1], removed: [4], slot: "q:2:1" }, raced: true };
+  const writes = await openUnderFeed(page, viewOf({ checks: [CHANGED], change }), () => viewOf({ checks: [] }));
+  await page.goto("/race-control?slot=q:2:1");
+  const check = side(page).getByRole("listitem").filter({ hasText: CHANGED.text });
+  await expect(check).toContainText("Races have run with it, so it stays as it is.");
+  await expect(check.getByRole("button", { name: "Use the new line-up" })).toHaveCount(0);
+  await check.getByRole("button", { name: "Keep this one" }).click();
+  await expect(side(page).getByText(CHANGED.text)).toHaveCount(0);
+  expect(writes).toEqual([{ method: "POST", path: "/api/events/1/format/nodes/q/lineups/1/keep", body: {} }]);
 });

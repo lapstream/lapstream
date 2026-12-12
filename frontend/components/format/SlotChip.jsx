@@ -31,6 +31,9 @@ const SLOT_STATES = {
 // The look of a slot's state, a ready race's for one this page doesn't know.
 export const slotLook = (state) => SLOT_STATES[state] || SLOT_STATES.ready;
 
+// The states of a race still to run that can be moved up to run next (Run this next).
+export const MOVABLE = new Set(["ready", "skipped"]);
+
 // The texts of the format's checks (`evaluation.checks`) by the slot each is about, for the
 // marks' tooltips.
 export function checkTextsBySlot(checks) {

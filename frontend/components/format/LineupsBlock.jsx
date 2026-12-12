@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import { Check, Hand, Lock, TriangleAlert, UserPlus } from "lucide-react";
 import { Button } from "../ui/button";
 import ChannelChip from "../ChannelChip";
@@ -17,7 +18,7 @@ function lineupStatus(lineup, titleOf) {
 
 // One seat as a chip: a pilot, or the place a pilot will come from ("Q · 1st"), after the seat's
 // channel when `channel` is given (null for a seat with none). `disabled` while picking another
-// heat's pilots, and `seat.pending` while the pick is being saved.
+// heat's pilots, and `seat.pending` while the pick is being saved. Without `onClick`, only shown.
 function SeatChip({ seat, channel, pilotName, selected, onClick, disabled = false }) {
   const chip = channel !== undefined && <ChannelChip frequencyMhz={channel} className="bg-field" />;
   if (!seat.pilotId) {
@@ -34,20 +35,32 @@ function SeatChip({ seat, channel, pilotName, selected, onClick, disabled = fals
       : seat.withdrawn
         ? "bg-secondary text-muted-foreground line-through"
         : "bg-secondary text-foreground";
+  const className = `inline-flex h-7 max-w-[13rem] items-center gap-1 rounded px-2 text-sm ${look} ${chip ? "pl-1" : ""}`;
+  const body = (
+    <>
+      {chip}
+      <span className="truncate">{pilotName(seat.pilotId)}</span>
+      {seat.hand && <Hand size={12} className="shrink-0 text-link" aria-label="placed by hand" />}
+    </>
+  );
+  const title = seat.hand ? "Placed by hand" : undefined;
+  if (!onClick) {
+    return (
+      <span className={className} title={title}>
+        {body}
+      </span>
+    );
+  }
   return (
     <button
       type="button"
       onClick={onClick}
       disabled={disabled}
       aria-pressed={selected}
-      className={`inline-flex h-7 max-w-[13rem] items-center gap-1 rounded px-2 text-sm disabled:cursor-not-allowed disabled:opacity-45 ${look} ${
-        selected ? "outline-2 outline-offset-1 outline-selected" : ""
-      } ${seat.pending ? "opacity-60" : ""} ${chip ? "pl-1" : ""}`}
-      title={seat.hand ? "Placed by hand" : undefined}
+      className={`${className} disabled:cursor-not-allowed disabled:opacity-45 ${selected ? "outline-2 outline-offset-1 outline-selected" : ""} ${seat.pending ? "opacity-60" : ""}`}
+      title={title}
     >
-      {chip}
-      <span className="truncate">{pilotName(seat.pilotId)}</span>
-      {seat.hand && <Hand size={12} className="shrink-0 text-link" aria-label="placed by hand" />}
+      {body}
     </button>
   );
 }
@@ -64,16 +77,76 @@ function PickToggle({ on, onClick }) {
   );
 }
 
+// A locked line-up whose arriving pilots changed (`conflict`): who is now in and out, and a link
+// to its race on Race control, where the change is taken or the line-up kept.
+function ChangedSinceLocked({ conflict, raced, pilotName }) {
+  return (
+    <p className="mt-2 flex gap-1.5 rounded bg-warn/10 p-2 text-[13px]">
+      <TriangleAlert size={14} className="mt-0.5 shrink-0 text-warn" aria-hidden="true" />
+      <span>
+        The pilots arriving here changed after it was locked.
+        {conflict.added.length > 0 && ` Now in: ${conflict.added.map(pilotName).join(", ")}.`}
+        {conflict.removed.length > 0 && ` Now out: ${conflict.removed.map(pilotName).join(", ")}.`}
+        {raced && " Races have run with it, so it stays as it is."}
+        {conflict.slot && (
+          <>
+            {" "}
+            <Link to={`/race-control?slot=${encodeURIComponent(conflict.slot)}`} className="text-link hover:underline">
+              Settle it on Race control
+            </Link>
+            .
+          </>
+        )}
+      </span>
+    </p>
+  );
+}
+
+// A draw's heading: its name and seeding, how many pilots were placed by hand, and, unless
+// `readOnly`, undoing those changes and locking the line-ups whose pilots are all known.
+function DrawHeading({ draw, view, onLock, onClear, busy, readOnly }) {
+  const drawView = view.evaluation.nodes[draw.id];
+  const lockable = !readOnly && drawView.feeds.some((f) => {
+    const lineup = view.evaluation.nodes[f.group].lineups[f.lineup];
+    return !lineup.locked && lineup.runnable;
+  });
+  return (
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+      <h3 className="font-cond text-base font-semibold">{draw.title}</h3>
+      <span className="text-sm text-muted-foreground">{SEEDINGS[draw.seeding] || draw.seeding}</span>
+      {drawView.edits > 0 && (
+        <span className="inline-flex items-center gap-1 text-sm text-link">
+          <Hand size={13} aria-hidden="true" />
+          {drawView.edits} changed by hand
+        </span>
+      )}
+      <div className="ml-auto flex flex-wrap gap-2">
+        {!readOnly && drawView.edits > 0 && (
+          <Button disabled={busy} onClick={onClear} title="Every pilot goes back where the rule puts them">
+            Undo hand changes
+          </Button>
+        )}
+        {lockable && (
+          <Button tone="primary" disabled={busy} onClick={onLock} title="Lock the line-ups whose pilots are all known">
+            Lock line-ups
+          </Button>
+        )}
+      </div>
+    </div>
+  );
+}
+
 // A draw's line-ups, as the groups they feed will race them: who is in each, whether
-// it is locked, and a late change to a locked one. Clicking a pilot selects them; moving or
-// withdrawing them is in the side panel.
+// it is locked, and a late change to a locked one, which is settled on Race control. Clicking a
+// pilot selects them; moving or withdrawing them is in the side panel. With `readOnly`, as on
+// Preview, the line-ups are only shown: line-up work is in the draw's panel.
 //
 // A draw made by hand also has a picker on each heat: with one on, clicking a name in "Not in a line-up"
 // puts them in that heat and clicking a name in that heat takes them out, until it is full or the
 // picker is turned off. Only for a draw by hand: in the others, moving a pilot refills the seats
 // around them, so a heat can't be filled by picking. `onPick(edit)` sends a move or a restore, one
 // after another, so a quick run of clicks isn't refused as stale.
-export default function LineupsBlock({ draw, view, pilotName, selectedPilot, onSelectPilot, onPick, canPick, onLock, onClear, onKeep, onUseNew, busy }) {
+export default function LineupsBlock({ draw, view, pilotName, selectedPilot, onSelectPilot, onPick, canPick, onLock, onClear, busy, readOnly }) {
   // The key of the heat being picked for, or null.
   const [picking, setPicking] = useState(null);
   // Picks still being saved, shown where they are going: { pilotId: heat key, or "rest" }.
@@ -84,10 +157,6 @@ export default function LineupsBlock({ draw, view, pilotName, selectedPilot, onS
     const feed = drawView.feeds.find((f) => f.out === key);
     return feed ? { feed, lineup: view.evaluation.nodes[feed.group].lineups[feed.lineup] } : null;
   };
-  const lockable = drawView.feeds.some((f) => {
-    const lineup = view.evaluation.nodes[f.group].lineups[f.lineup];
-    return !lineup.locked && lineup.runnable;
-  });
   // A list of seats as it will be once the picks being saved land: `key` is where the list is.
   const withPending = (seats, key) => [
     ...seats.filter((seat) => !(seat.pilotId in pending) || pending[seat.pilotId] === key),
@@ -100,7 +169,7 @@ export default function LineupsBlock({ draw, view, pilotName, selectedPilot, onS
     return withPending(fed ? fed.lineup.seats : drawView.outputs[key]?.seats || [], key);
   };
   const rest = withPending(drawView.outputs.rest?.seats || [], "rest");
-  const pickable = (lu) => canPick && draw.seeding === "hand" && !fedLineup(lu.key)?.lineup.locked;
+  const pickable = (lu) => !readOnly && canPick && draw.seeding === "hand" && !fedLineup(lu.key)?.lineup.locked;
   const pickingFor = draw.lineups.find((lu) => lu.key === picking && pickable(lu)) || null;
   const pickedCount = pickingFor ? seatsOf(pickingFor.key).length : 0;
   const pickingFull = Boolean(pickingFor) && pickedCount >= pickingFor.seats;
@@ -116,28 +185,7 @@ export default function LineupsBlock({ draw, view, pilotName, selectedPilot, onS
 
   return (
     <div className="px-3 py-3">
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <h3 className="font-cond text-base font-semibold">{draw.title}</h3>
-        <span className="text-sm text-muted-foreground">{SEEDINGS[draw.seeding] || draw.seeding}</span>
-        {drawView.edits > 0 && (
-          <span className="inline-flex items-center gap-1 text-sm text-link">
-            <Hand size={13} aria-hidden="true" />
-            {drawView.edits} changed by hand
-          </span>
-        )}
-        <div className="ml-auto flex flex-wrap gap-2">
-          {drawView.edits > 0 && (
-            <Button disabled={busy} onClick={onClear} title="Every pilot goes back where the rule puts them">
-              Undo hand changes
-            </Button>
-          )}
-          {lockable && (
-            <Button tone="primary" disabled={busy} onClick={onLock} title="Lock the line-ups whose pilots are all known">
-              Lock line-ups
-            </Button>
-          )}
-        </div>
-      </div>
+      <DrawHeading draw={draw} view={view} onLock={onLock} onClear={onClear} busy={busy} readOnly={readOnly} />
 
       <div className="mt-2 grid gap-2 [grid-template-columns:repeat(auto-fill,minmax(15rem,1fr))]">
         {draw.lineups.map((lu) => {
@@ -166,7 +214,7 @@ export default function LineupsBlock({ draw, view, pilotName, selectedPilot, onS
                     pilotName={pilotName}
                     selected={!pickingFor && selectedPilot === seat.pilotId}
                     disabled={Boolean(pickingFor) && !pickingHere}
-                    onClick={() => (pickingHere ? pick(seat.pilotId, "rest") : onSelectPilot(seat.pilotId))}
+                    onClick={readOnly ? undefined : () => (pickingHere ? pick(seat.pilotId, "rest") : onSelectPilot(seat.pilotId))}
                   />
                 ))}
                 {seats.length === 0 && <span className="text-[13px] text-faint-foreground">Nobody arrives here.</span>}
@@ -174,29 +222,7 @@ export default function LineupsBlock({ draw, view, pilotName, selectedPilot, onS
               {pickable(lu) && (
                 <PickToggle on={pickingHere} onClick={() => setPicking(pickingHere ? null : lu.key)} />
               )}
-              {conflict && (
-                <div className="mt-2 rounded bg-warn/10 p-2 text-[13px]">
-                  <p className="flex gap-1.5">
-                    <TriangleAlert size={14} className="mt-0.5 shrink-0 text-warn" aria-hidden="true" />
-                    <span>
-                      The pilots arriving here changed after it was locked.
-                      {conflict.added.length > 0 && ` Now in: ${conflict.added.map(pilotName).join(", ")}.`}
-                      {conflict.removed.length > 0 && ` Now out: ${conflict.removed.map(pilotName).join(", ")}.`}
-                      {fed.lineup.raced && " Races have run with it, so it stays as it is."}
-                    </span>
-                  </p>
-                  <div className="mt-2 flex flex-wrap gap-2">
-                    {!fed.lineup.raced && (
-                      <Button disabled={busy} onClick={() => onUseNew(fed.feed)}>
-                        Use the new line-up
-                      </Button>
-                    )}
-                    <Button disabled={busy} onClick={() => onKeep(fed.feed)}>
-                      Keep this one
-                    </Button>
-                  </div>
-                </div>
-              )}
+              {conflict && <ChangedSinceLocked conflict={conflict} raced={fed.lineup.raced} pilotName={pilotName} />}
             </div>
           );
         })}
@@ -222,7 +248,7 @@ export default function LineupsBlock({ draw, view, pilotName, selectedPilot, onS
                 pilotName={pilotName}
                 selected={!pickingFor && selectedPilot === seat.pilotId}
                 disabled={pickingFull}
-                onClick={() => (pickingFor ? pick(seat.pilotId, pickingFor.key) : onSelectPilot(seat.pilotId))}
+                onClick={readOnly ? undefined : () => (pickingFor ? pick(seat.pilotId, pickingFor.key) : onSelectPilot(seat.pilotId))}
               />
             ))}
           </div>

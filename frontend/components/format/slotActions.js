@@ -34,3 +34,19 @@ export function slotActions(act, base) {
     undoNotARace: (heatId) => act(() => api.del(`/api/heats/${heatId}/not-a-race`), "A race again, counting nowhere"),
   };
 }
+
+// Running the event, from Race control: a race moved up to run next and put back in order, a
+// session made active, stopped or carried on, and a locked line-up's change taken or kept, at the
+// race (`slot`) still to run that uses it. Each sent through `act`, as above.
+export function runActions(act, base) {
+  const lineupPath = (slot, what) => `${base}/nodes/${slot.group}/lineups/${slot.lineup}/${what}`;
+  return {
+    pin: (slotKey) => act(() => api.put(`${base}/next`, { slot: slotKey }), "Moved up to run next"),
+    unpin: () => act(() => api.del(`${base}/next`), "Back in running order"),
+    activate: (session) => act(() => api.post(`/api/sessions/${session.sessionId}/activate`), `${session.name} is active`),
+    stop: (session, mode) => act(() => api.post(`${base}/frames/${session.frame}/stop`, { mode }), `${session.name} will stop`),
+    resume: (session) => act(() => api.del(`${base}/frames/${session.frame}/stop`), `${session.name} carries on`),
+    useNewLineup: (slot) => act(() => api.post(lineupPath(slot, "use-new")), "Took the new line-up"),
+    keepLineup: (slot) => act(() => api.post(lineupPath(slot, "keep")), "Kept as it was"),
+  };
+}

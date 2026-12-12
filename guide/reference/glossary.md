@@ -16,8 +16,8 @@ So a group with 6 line-ups and 3 repeats has 3 rounds and 18 races.
 ## Active {#active}
 
 The session that races currently count towards. When a race finishes in the timing system, it goes into
-the active session. Only one session is active at a time, and you set it on the Format page. See [Set
-active](./format#set-active).
+the active session. Only one session is active at a time, and you set it on the Race control page. See
+[Set active](./race-control#set-active).
 
 ## Average of fastest laps {#average-of-fastest-laps}
 
@@ -193,7 +193,7 @@ channel and has a rough idea of when they fly next. See also [Heat](#heat).
 A locked line-up keeps its pilots rather than following the ranking above it. **Lock line-ups** locks
 those whose pilots are all known, and a line-up also locks when its first race starts. If the pilots
 arriving at a locked line-up later change, it shows **Changed**, and you choose **Use the new line-up**
-or **Keep this one**. A line-up that has raced can't change, so there only **Keep this one** works.
+or **Keep this one** on [Race control](./race-control#late-changes). A line-up that has raced can't change, so there only **Keep this one** works.
 
 ## Not in a line-up {#not-in-a-line-up}
 
@@ -203,7 +203,7 @@ The output of a [Draw](#draw) for pilots with no seat: those who didn't fit, and
 ## Open {#open}
 
 What [Repeats](#repeats) shows when it is left blank. The group runs round after round until you stop the
-session, with **Stop after this round** or **Stop now**. **Carry on** undoes a stop. When every group in
+session on Race control, with **Stop after this round** or **Stop now**. **Carry on** undoes a stop. When every group in
 a session is open, its races are named by line-up and listed by round, such as H3 in the row R2.
 
 ## Output {#output}
@@ -322,7 +322,8 @@ and so on, and the label isn't used.
 
 ## Run this next {#run-this-next}
 
-A button that moves a race in the active session up to run next. **Put it back in order** undoes it.
+A button on Race control that moves a race in the active session up to run next. **Put it back in
+order** undoes it. See [Run this next](./race-control#run-this-next).
 
 ## Running order {#running-order}
 

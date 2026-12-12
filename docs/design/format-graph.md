@@ -10,9 +10,10 @@ checkered; `server/services/formatService.js` serves it, with the live controls,
 running order, and the overlays read boards (`server/services/boards.js`). A race is ranked by
 its slot's group's rules and nothing else: a race in no slot has no ranking (below, "Decided"),
 and an event without a format has no boards. The Format page (`frontend/src/pages/format.jsx`, parts in
-`frontend/components/format/`) builds a format from a template and runs it, as a session list
-or a canvas. With Edit on, the canvas and side panel change its structure and settings; a dry
-run plays it forward with made-up results.
+`frontend/components/format/`) builds a format from a template and shows it, as a canvas or as
+Preview, the sessions with their races in running order; Race control runs it
+([`race-control.md`](race-control.md), "Running the event"). With Edit on, the canvas and side
+panel change its structure and settings; a dry run plays it forward with made-up results.
 Settled after two rounds of interactive mock-up, in place of a form-based
 session builder. The ranking rules in [`ranking-groups.md`](ranking-groups.md) hold underneath it,
 and so does this shape (settled with the race director):
@@ -79,7 +80,8 @@ Later, as they are needed: combined points across events, and team relays (below
 - **Line-ups are live until locked.** They follow the ranking above them while it changes,
   and lock by hand or when their first race starts. If the pilots arriving at a locked
   line-up change, it flags the change (use the new line-up, or keep this one) instead of
-  reshuffling. A line-up that has raced never changes.
+  reshuffling, settled on Race control at the race still to run that uses the line-up. A
+  line-up that has raced never changes.
 - **Hand edits are stored on the Draw** as per-pilot "in B Final" pins and
   withdrawals. The rule refills the other seats around them, so an edit survives a new ranking.
   A withdrawn pilot leaves by "Not in a line-up", which must be wired to a result so they are still
@@ -150,8 +152,10 @@ Later, as they are needed: combined points across events, and team relays (below
   doesn't run gets the defaults, with a warning banner on every admin page and among the
   Format page's checks. So does a race the timing system starts differently from how its
   rules score it (`session.scoringProblems`); the rules stay as the format says.
-- **Admin.** A Format page replaces Running Order in the nav. Race control is the record of what
-  ran, its strip naming each race by its slot, such as "A2". The canvas uses React Flow
+- **Admin.** A Format page replaces Running Order in the nav: the canvas first, where the format
+  is built, and Preview, which only shows it. Race control is the record of what ran, its strip
+  naming each race by its slot, such as "A2", and runs the event: the session's active flag and
+  stop, Run this next, and a locked line-up's change. The canvas uses React Flow
   (`@xyflow/react`, MIT).
   The page never calculates: edits go to the server, and the results come back on the feed.
 - **Overlays.** A leaderboard picks a board by name in its URL (`?board=`); with no board it

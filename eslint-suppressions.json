@@ -81,11 +81,6 @@
       "count": 1
     }
   },
-  "frontend/components/format/RacePanel.jsx": {
-    "complexity": {
-      "count": 1
-    }
-  },
   "frontend/components/judging/RecordingPanel.jsx": {
     "max-lines-per-function": {
       "count": 1

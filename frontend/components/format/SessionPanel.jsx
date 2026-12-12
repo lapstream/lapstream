@@ -1,7 +1,7 @@
 import { Fragment } from "react";
 import { Pin } from "lucide-react";
-import { Button } from "../ui/button";
 import { RepeatItem, SlotChip } from "./SlotChip";
+import { stopText } from "./words";
 
 // The slots of a session split into its rounds (qualifying and finals) or stages
 // (brackets), in running order. Each is contiguous in the order and the server labels it, so
@@ -18,54 +18,32 @@ function roundsOf(slots) {
 
 const NO_MARKS = new Map();
 
-// Where a stopped session stopped, in words.
-const stopText = (stop) => {
-  if (stop.round === 0) return "Stopped before its first round.";
-  return stop.mode === "now" ? `Stopped during round ${stop.round}; its other races won't run.` : `Ends after round ${stop.round}.`;
-};
+// The mark of the active session, the one races count towards, wherever a session is shown.
+export function ActiveMark() {
+  return (
+    <span className="inline-flex items-center gap-1.5 rounded bg-live px-1.5 py-0.5 text-[13px] font-semibold uppercase tracking-[0.06em] text-white">
+      Active
+    </span>
+  );
+}
 
-// A session's running controls, the same in its box on Preview and in its side panel:
-// whether it is active (or Set active), where it stops, and stopping or carrying on.
-export function SessionControls({ session, onActivate, onStop, onResume, busy }) {
+// Whether a session is active and where it stopped, as text: Format shows them, and Race
+// control, where the session is run, changes them.
+export function SessionState({ session }) {
   return (
     <>
-      {session.active ? (
-        <span className="inline-flex items-center gap-1.5 rounded bg-live px-1.5 py-0.5 text-[13px] font-semibold uppercase tracking-[0.06em] text-white">
-          Active
-        </span>
-      ) : (
-        <Button disabled={busy} onClick={onActivate} title="Races the timing system runs from now on count here">
-          Set active
-        </Button>
-      )}
+      {session.active && <ActiveMark />}
       {session.stop && <span className="text-sm text-muted-foreground">{stopText(session.stop)}</span>}
-      <div className="ml-auto flex flex-wrap gap-2 empty:hidden">
-        {session.stoppable && !session.stop && (
-          <>
-            <Button disabled={busy} onClick={() => onStop("round")} title="The round in progress finishes; no new round starts">
-              Stop after this round
-            </Button>
-            <Button disabled={busy} onClick={() => onStop("now")} title="The round in progress stops where it is">
-              Stop now
-            </Button>
-          </>
-        )}
-        {session.stop && (
-          <Button disabled={busy} onClick={onResume}>
-            Carry on
-          </Button>
-        )}
-      </div>
     </>
   );
 }
 
-// One session frame: its name, its running controls, and its races by round, each with a mark
-// when a check is about it (`marks`, the checks' texts by slot), a group that repeats ending in
-// its repeat item (`repeats`), and `children` (the line-ups that feed it) below. Clicking the name
-// opens the session's side panel, and clicking a race opens the race's, as the canvas does.
-// Sessions share Preview's surface, a line between each.
-export default function SessionPanel({ session, slots, repeats = [], marks = NO_MARKS, selected, onSelectSession, selectedSlot, onSelect, onActivate, onStop, onResume, onUnpin, busy, children }) {
+// One session frame on Preview: its name, whether it is active and where it stopped, and its
+// races by round, each with a mark when a check is about it (`marks`, the checks' texts by slot),
+// a group that repeats ending in its repeat item (`repeats`), and `children` (the line-ups that
+// feed it) below. Clicking the name opens the session's side panel, and clicking a race opens the
+// race's, as the canvas does. Sessions share Preview's surface, a line between each.
+export default function SessionPanel({ session, slots, repeats = [], marks = NO_MARKS, selected, onSelectSession, selectedSlot, onSelect, children }) {
   const rows = roundsOf(slots);
   const pinned = session.pinned && slots.find((s) => s.id === session.pinned);
   return (
@@ -82,18 +60,13 @@ export default function SessionPanel({ session, slots, repeats = [], marks = NO_
             {session.name}
           </button>
         </h2>
-        <SessionControls session={session} onActivate={onActivate} onStop={onStop} onResume={onResume} busy={busy} />
+        <SessionState session={session} />
       </header>
       {pinned && (
-        <div className="flex flex-wrap items-center gap-2 px-3 py-2 text-sm">
+        <p className="flex flex-wrap items-center gap-2 px-3 py-2 text-sm">
           <Pin size={14} className="text-link" aria-hidden="true" />
-          <span>
-            {pinned.code} is moved up to run next.
-          </span>
-          <button type="button" className="text-link hover:underline disabled:opacity-45" disabled={busy} onClick={onUnpin}>
-            Put it back in order
-          </button>
-        </div>
+          {pinned.code} is moved up to run next.
+        </p>
       )}
       {rows.length === 0 && <p className="px-3 py-3 text-sm text-muted-foreground">{session.stop ? "No races to run." : "No races yet."}</p>}
       {/* The labels take the width of the longest, from "R1" to "Winners round 1". */}

@@ -1,6 +1,8 @@
-// Picking a heat's pilots on the Format page, for a draw made by hand: the clicks that fill a heat
-// and what stops them. The moves themselves are the server's (http.formats.test.js), so the format
-// is answered here, with each save slow enough for a run of clicks to pile up behind it.
+// Picking a heat's pilots in a draw's panel on the Format page, for a draw made by hand: the clicks
+// that fill a heat and what stops them; Preview showing the line-ups without any of it; and a
+// locked line-up's change, settled on Race control (raceControlStrip.spec.js). The moves themselves
+// are the server's (http.formats.test.js), so the format is answered here, with each save slow
+// enough for a run of clicks to pile up behind it.
 const { test, expect } = require("@playwright/test");
 const { shoot } = require("./fixtures/shoot");
 const { signInAsAdmin } = require("./fixtures/signInAsAdmin");
@@ -18,7 +20,7 @@ function viewOf({ version, pins, seeding = "hand", locked = false, ownTiming = f
   const seatsIn = (key) => PILOTS.filter((p) => pins[p.id] === key).map((p) => seat(p.id));
   const channelled = (seats) => seats.map((s, i) => ({ ...s, frequencyMhz: [5658, 5732][i] ?? null }));
   const lineup = (key) => ({ seats: channelled(seatsIn(key)), locked, runnable: true, provisional: false, waitingOn: [], overflow: false, raced: false });
-  const heat1 = changed ? { ...lineup("H1"), locked: true, conflict: { added: [3], removed: [1] }, raced: changed.raced } : lineup("H1");
+  const heat1 = changed ? { ...lineup("H1"), locked: true, conflict: { added: [3], removed: [1], slot: "quali:1:0" }, raced: changed.raced } : lineup("H1");
   return {
     version,
     note: "",
@@ -68,9 +70,11 @@ async function answer(page, options = {}) {
   return { saves, pins };
 }
 
+// The draw's panel, beside Preview, where its line-ups are worked on.
+const panel = (page) => page.locator("main + aside");
 const openPage = async (page) => {
-  await page.goto("/format/preview");
-  await expect(page.getByText("Not in a line-up:")).toBeVisible();
+  await page.goto("/format/preview?node=draw");
+  await expect(panel(page).getByText("Not in a line-up:")).toBeVisible();
 };
 const picker = (page, n) => page.getByRole("button", { name: /Pick pilots|Stop picking/ }).nth(n);
 // A placed pilot's chip is also named "placed by hand", from its icon.
@@ -171,17 +175,32 @@ test("under our own timing each pilot in a heat shows their seat's channel first
   expect(errors).toEqual([]);
 });
 
-test("a locked line-up whose pilots changed offers both ways out", async ({ page }) => {
+test("a locked line-up whose pilots changed says who is in and out, and is settled at its race on Race control", async ({ page }) => {
   await answer(page, { changed: { raced: false } });
   await openPage(page);
-  await expect(page.getByRole("button", { name: "Use the new line-up" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Keep this one" })).toBeVisible();
+  const change = panel(page).getByText("The pilots arriving here changed after it was locked.");
+  await expect(change).toContainText("Now in: Cal. Now out: Ash.");
+  await expect(change.getByRole("link", { name: "Settle it on Race control" })).toHaveAttribute("href", `/race-control?slot=${encodeURIComponent("quali:1:0")}`);
+  await expect(page.getByRole("button", { name: /Use the new line-up|Keep this one/ })).toHaveCount(0);
 });
 
-test("once it has raced, a changed line-up can only be kept, and says why", async ({ page }) => {
+test("once it has raced, a changed line-up says it stays as it is", async ({ page }) => {
   await answer(page, { changed: { raced: true } });
   await openPage(page);
-  await expect(page.getByRole("button", { name: "Keep this one" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Use the new line-up" })).toHaveCount(0);
-  await expect(page.getByText("Races have run with it, so it stays as it is.", { exact: false })).toBeVisible();
+  await expect(panel(page).getByText("Races have run with it, so it stays as it is.", { exact: false })).toBeVisible();
+});
+
+// Preview shows what the format will run: the line-ups and their state, and none of the work on
+// them, which is in the draw's panel.
+test("Preview shows the line-ups without picking, locking or undoing, and a change as text", async ({ page }) => {
+  const errors = trackConsoleErrors(page);
+  const { pins } = await answer(page, { changed: { raced: false } });
+  Object.assign(pins, { 2: "H2" });
+  await page.goto("/format/preview");
+  const preview = page.locator("main");
+  await expect(preview.getByText("Changed since it was locked")).toBeVisible();
+  await expect(preview.getByText("Not in a line-up:")).toBeVisible();
+  await expect(preview.getByRole("button", { name: /Pick pilots|Lock line-ups|Undo hand changes|Ash|Bex|Dee/ })).toHaveCount(0);
+  await expect(preview.getByRole("link", { name: "Settle it on Race control" })).toBeVisible();
+  expect(errors).toEqual([]);
 });

@@ -159,7 +159,7 @@ group is **Judged**.
 How many rounds the group runs, where a round is one pass through all of its line-ups. Repeats of 3 means
 three rounds in all, so 6 line-ups make 18 races.
 
-Leave it blank to make the group **open**: rounds carry on until you [stop the session](#stopping). This
+Leave it blank to make the group **open**: rounds carry on until you [stop the session](./race-control#stopping). This
 suits qualifying, where you often run until the time runs out. Within one session, the groups must either
 all be open or all have a number.
 
@@ -274,8 +274,8 @@ A draw deals a ranking into line-ups. It is how pilots get from a list into grou
 you will usually find one in front of every stage of an event. A draw has one output for each line-up,
 plus one for pilots who [have no seat](#draw-not-in-a-line-up).
 
-A draw's line-ups appear on Preview under the session they feed, and in the draw's own panel on the
-canvas. You can lock them and make hand changes in either place.
+A draw's line-ups appear on Preview under the session they feed, and in the draw's own panel. You lock
+them and make hand changes in the draw's panel; Preview only shows them.
 
 ### Seeding {#draw-seeding}
 
@@ -670,8 +670,8 @@ needed, or the grand final's if it wasn't.
 ## Session settings {#session}
 
 A session is a block of the event, such as Qualifying or Finals. Click its name, in either view, to open
-it in the side panel. The panel has the session's
-running controls, such as **Set active** and **Stop after this round**. It also lists what is in the
+it in the side panel. The panel says whether the session is active and where it stopped; it is run from
+[Race control](./race-control#running). It also lists what is in the
 session, as the canvas shows it, with a bracket listed once rather than stage by stage. Click any of
 them to open its own panel. While **Edit** is on, the session's settings, described below, appear
 underneath.
@@ -749,50 +749,24 @@ canvas, but its groups won't run until you put them in a session again.
 
 ## Running the event {#running}
 
-These controls are used while racing, and work whether or not **Edit** is on.
-
-### Set active {#set-active}
-
-Makes this the session that races count towards. When a race finishes in the timing system, it goes into
-the active session. One session is active at a time, so setting a new one replaces the last.
-
-### Stop after this round, Stop now and Carry on {#stopping}
-
-Open rounds carry on until you end them, and these buttons do that. Stopping a session is what makes its
-ranking final, so that the next stage can start.
-
-- **Stop after this round** lets the round in progress finish, and no new round starts.
-- **Stop now** ends the session where it is, and the other races in the round won't run. Use it when you
-  run out of time.
-- **Carry on** undoes either of them.
-
-### Run this next {#run-this-next}
-
-Moves a race up to run next in the active session, for example if a pilot in the next race needs more
-time for a repair. **Put it back in order** undoes it.
-
-The running order doesn't go back for a race it has moved past. That race shows **Skipped**, and only
-runs if you choose **Run this next** on it.
-
-A race moved up is a detour. Once it has run, the order carries on from where it was, and any other race
-it had moved past stays **Skipped**.
+The event is run from the [Race control page](./race-control#running): making a session active,
+stopping open rounds, moving a race up to run next, and settling a locked line-up whose pilots changed.
+Preview and a session's panel here say which session is active and where one stopped, and a chip shows
+a pin on the race moved up. Locking line-ups is done here, as it is line-up work.
 
 ### Lock line-ups {#lock-line-ups}
 
 Until a line-up is locked, it follows the ranking above it, so its pilots can change. Locking fixes them,
-which is useful once you have announced who is flying. **Lock line-ups** locks those line-ups whose
-pilots are all known. A line-up also locks by itself when its first race starts.
+which is useful once you have announced who is flying. **Lock line-ups**, in a draw's panel, locks those
+line-ups whose pilots are all known. A line-up also locks by itself when its first race starts.
 
-### Use the new line-up and Keep this one {#late-changes}
+### Changed since it was locked {#late-changes}
 
 A late ruling can change the ranking above a locked line-up, so the pilots who should be in it no longer
-match the pilots who are. The app doesn't reshuffle anyone without asking. The line-up shows **Changed**,
-says who is now in and who is now out, and offers two choices:
-
-- **Use the new line-up** takes the new pilots, and leaves the line-up unlocked.
-- **Keep this one** keeps the pilots as they are.
-
-If the line-up has already raced, its pilots can't change, so only **Keep this one** works.
+match the pilots who are. The app doesn't reshuffle anyone without asking. The line-up shows **Changed
+since it was locked** and says who is now in and who is now out. You choose what to do on Race control,
+at the race still to run that uses the line-up: see [Use the new line-up and Keep this
+one](./race-control#late-changes). The draw's panel links to it, and so does the check.
 
 ### Races that ran {#races-that-ran}
 
@@ -806,7 +780,7 @@ press **Dismiss**.
 ## The format's controls {#format-controls}
 
 At the top of the right-hand column, above the side panel: the event's name, the version, and the
-buttons below. The Sessions and Canvas tabs head the main column.
+buttons below. The Canvas and Preview tabs head the main column.
 
 ### Version {#version}
 
@@ -820,9 +794,10 @@ with fewer rounds than it has raced.
 ### Canvas and Preview {#views}
 
 Two views of the same format, the tabs at the top of the main column. **Canvas** shows the graph of nodes
-and wires, and is the one to use while building. **Preview** shows the running order with its line-ups,
-and is the one to use while racing. Clicking Format in the top bar opens whichever of the two you used
-last, the canvas at first.
+and wires, and is where the format is built. **Preview** shows what it will run: the sessions, with their
+races in running order and the line-ups that feed them. It only shows; the event is run from [Race
+control](./race-control#running). Clicking Format in the top bar opens whichever of the two you used last,
+the canvas at first.
 
 The side panel is the same in both. A session, a node or a race shows the same panel whichever view you
 clicked it in, and it stays open when you switch between them.

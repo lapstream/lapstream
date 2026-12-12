@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import AdminLayout from "../../components/AdminLayout";
 import { ToastProvider } from "../../components/Toast";
 import { useSharedRaceData } from "../../components/raceDataContext";
@@ -10,6 +10,7 @@ import RaceTable from "../../components/raceControl/RaceTable";
 import { LiveFeedRace, Notice, RecordedRace, SlotToRun } from "../../components/raceControl/RaceViews";
 import RaceInNoSlot, { RacesInNoSlot } from "../../components/raceControl/RaceInNoSlot";
 import { MoveDialog, MovedBlock, useMoves } from "../../components/raceControl/MoveRace";
+import SessionBlock from "../../components/raceControl/SessionBlock";
 import SlotPanel from "../../components/raceControl/SlotPanel";
 import Timeline from "../../components/raceControl/Timeline";
 import useChangeKeys from "../../components/raceControl/useChangeKeys";
@@ -17,7 +18,7 @@ import useHeatResults from "../../components/raceControl/useHeatResults";
 import useRaceControl from "../../components/raceControl/useRaceControl";
 import useRaceEdits from "../../components/raceControl/useRaceEdits";
 import { checkTextsBySlot } from "../../components/format/SlotChip";
-import { slotActions } from "../../components/format/slotActions";
+import { runActions, slotActions } from "../../components/format/slotActions";
 import useFormatView from "../../components/format/useFormatView";
 import { Segmented } from "../../components/ui/segmented";
 import { checkFocus } from "@/lib/raceChecks";
@@ -168,7 +169,7 @@ function Shown({ shown, normalized, view, slot, side, pilotName, notice, onChang
   if (shown.live) return <RaceLayout main={<LiveFeedRace normalized={normalized} />} side={column} />;
   if (shown.heatId != null) return <PastRace key={shown.heatId} heatId={shown.heatId} slot={side} onChanged={onChanged} />;
   if (slot) return <RaceLayout main={<SlotToRun slot={slot} view={view} pilotName={pilotName} />} side={column} />;
-  return <NoticeLayout>{notice}</NoticeLayout>;
+  return <NoticeLayout slot={side}>{notice}</NoticeLayout>;
 }
 
 // The address's race (`?heat=`) and slot (`?slot=`), each null when not asked.
@@ -208,34 +209,68 @@ function useShownRace() {
   return { ...format, view, normalized, order, now, shown, slot, loose };
 }
 
+// What the side panel can change in the event's format, sent through `act` (useFormatView): a
+// slot's races and checks, and running the event (format/slotActions.js).
+function pageActions(act, eventId) {
+  const base = `/api/events/${eventId}/format`;
+  return { ...slotActions(act, base), ...runActions(act, base) };
+}
+
+// The session opened in the side panel from its name in the strip: `frame`, and `shown`, the
+// session in the format view (`view`), each null with none open. Closed by Close, by choosing it
+// again, and whenever the address picks another race.
+function useOpenSession(view) {
+  const [frame, setFrame] = useState(null);
+  const { search } = useLocation();
+  useEffect(() => setFrame(null), [search]);
+  const shown = (frame && view?.sessions.find((session) => session.frame === frame)) || null;
+  return { frame, shown, toggle: (next) => setFrame((was) => (was === next ? null : next)), close: () => setFrame(null) };
+}
+
+// The strip over the race (RaceStrip), from the format view: choosing a race, or now, puts it in
+// the address and closes an open session; a session's name opens it (`session`, useOpenSession).
+function Strip({ view, shown, now, session }) {
+  const navigate = useNavigate();
+  const go = (address) => {
+    session.close();
+    navigate(address);
+  };
+  return (
+    <RaceStrip
+      order={view.evaluation.runningOrder}
+      sessions={view.sessions}
+      marks={checkTextsBySlot(view.evaluation.checks)}
+      selectedKey={shown.slotKey}
+      hasNow={now.slotKey != null || now.heatId != null}
+      onSelect={(key) => go(`/race-control?slot=${encodeURIComponent(key)}`)}
+      onNow={() => go("/race-control")}
+      openFrame={session.frame}
+      onSession={session.toggle}
+    />
+  );
+}
+
 // The page under the race bar: the strip of the event's races; the race it has lit, or the one
-// the address asks for; and beside it the slot's blocks, or a race's in no slot, under the last
-// move while its Undo is kept and the races in no slot while there are any. With nothing asked
-// it opens on now, the race the race bar names. A race moved, or moved back, is opened where it
-// went.
+// the address asks for; and beside it the slot's blocks, or a race's in no slot, or a session
+// opened from the strip, under the last move while its Undo is kept and the races in no slot while
+// there are any. With nothing asked it opens on now, the race the race bar names. A race moved, or
+// moved back, is opened where it went.
 function RacesView() {
   const { event, view, pilots, busy, act, refresh, normalized, order, now, shown, slot, loose } = useShownRace();
   const navigate = useNavigate();
   const pilotName = usePilotName(pilots);
   const move = useMoves();
+  const session = useOpenSession(view);
   const open = (heatId) => navigate(`/race-control?heat=${heatId}`);
-  const strip = order && (
-    <RaceStrip
-      order={order}
-      sessions={view.sessions}
-      marks={checkTextsBySlot(view.evaluation.checks)}
-      selectedKey={shown.slotKey}
-      hasNow={now.slotKey != null || now.heatId != null}
-      onSelect={(key) => navigate(`/race-control?slot=${encodeURIComponent(key)}`)}
-      onNow={() => navigate("/race-control")}
-    />
-  );
-  const shared = { pilotName, actions: view && slotActions(act, `/api/events/${event.id}/format`), busy };
+  const strip = order && <Strip view={view} shown={shown} now={now} session={session} />;
+  const shared = { pilotName, actions: view && pageActions(act, event.id), busy };
   const moved = (done) => {
     move.done(done);
     open(done.heatId);
   };
-  const panel = slot ? (
+  const panel = session.shown ? (
+    <SessionBlock session={session.shown} actions={shared.actions} busy={busy} onClose={session.close} />
+  ) : slot ? (
     <SlotPanel slot={slot} view={view} shownHeatId={shown.heatId} live={shown.live} raceControl={Boolean(normalized?.raceControl)} onMove={move.start} {...shared} />
   ) : (
     loose && <RaceInNoSlot {...loose} live={shown.live} onMove={move.start} onMoved={moved} {...shared} />

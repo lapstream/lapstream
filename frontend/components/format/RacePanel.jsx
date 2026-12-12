@@ -1,25 +1,26 @@
 import { Link } from "react-router-dom";
-import { slotLook } from "./SlotChip";
-import { Button } from "../ui/button";
+import { MOVABLE, slotLook } from "./SlotChip";
 import { Eyebrow } from "../ui/eyebrow";
 import ChannelChip from "../ChannelChip";
 import { seconds } from "./words";
 
-const PENDING = new Set(["ready", "wait", "skipped"]);
-
-// The races that ran in a slot, counted, with a link to the slot on Race control, where they are
-// shown and changed.
-function SlotRaces({ slot, races }) {
-  if (!races.length) return null;
-  return (
-    <p className="rounded-md bg-muted px-3 py-2 text-sm">
-      {races.length === 1 ? "A race ran in it." : `${races.length} races ran in it.`}{" "}
-      <Link to={`/race-control?slot=${encodeURIComponent(slot.id)}`} className="text-link hover:underline">
-        Open on Race control
-      </Link>{" "}
-      to see them, or to count, move, take out or type in a race.
-    </p>
+// The slot on Race control, where races are run and changed: the races that ran in it, counted,
+// or, for one still to run, that it can be moved up there.
+function OnRaceControl({ slot, races }) {
+  const link = (
+    <Link to={`/race-control?slot=${encodeURIComponent(slot.id)}`} className="text-link hover:underline">
+      Open on Race control
+    </Link>
   );
+  if (races.length) {
+    return (
+      <p className="rounded-md bg-muted px-3 py-2 text-sm">
+        {races.length === 1 ? "A race ran in it." : `${races.length} races ran in it.`} {link} to see them, or to count, move, take out or type in a race.
+      </p>
+    );
+  }
+  if (!MOVABLE.has(slot.state)) return null;
+  return <p className="rounded-md bg-muted px-3 py-2 text-sm">{link} to move it up to run next.</p>;
 }
 
 // Who flies a race, each on their channel when race control is the timing, and which names are
@@ -74,17 +75,15 @@ function MadeUpResult({ entries, pilotName }) {
 }
 
 // The side panel for one race of the running order: which race it is, where it stands, who
-// flies it, moving it up to run next, and how many races ran in it, which open on Race control.
-// In a dry run, `madeUp` is the race's made-up result (null before it is played), and nothing real
-// can be done from here.
-export default function RacePanel({ slot, view, session, pilotName, onPin, onUnpin, busy, madeUp }) {
+// flies it, and the way to it on Race control, where it is run. In a dry run, `madeUp` is the
+// race's made-up result (null before it is played).
+export default function RacePanel({ slot, view, session, pilotName, madeUp }) {
   const dry = madeUp !== undefined;
   const group = view.graph.nodes[slot.group];
   const groupView = view.evaluation.nodes[slot.group];
   const lineup = groupView.lineups[slot.lineup];
   const lineupLabel = group.lineups[slot.lineup]?.label || slot.code;
   const isPinned = session?.pinned === slot.id;
-  const canPin = session?.active && !isPinned && (slot.state === "ready" || slot.state === "skipped") && slot.runnable;
   const waitingOn = slot.state === "wait" ? lineup.waitingOn.map((id) => view.graph.nodes[id]?.title || id) : [];
   // "Qualifying · Qualifying" says nothing twice: only the names that add something.
   const context = [...new Set([group.title, session?.name])].filter((name) => name && name !== lineupLabel);
@@ -106,26 +105,7 @@ export default function RacePanel({ slot, view, session, pilotName, onPin, onUnp
 
       <Pilots lineup={lineup} ownTiming={view.ownTiming} pilotName={pilotName} />
 
-      {dry ? (
-        madeUp && <MadeUpResult entries={madeUp} pilotName={pilotName} />
-      ) : (
-        <>
-          {canPin && (
-            <Button tone="primary" disabled={busy} onClick={() => onPin(slot.id)}>
-              Run this next
-            </Button>
-          )}
-          {isPinned && (
-            <Button disabled={busy} onClick={onUnpin}>
-              Put it back in order
-            </Button>
-          )}
-          {!session?.active && PENDING.has(slot.state) && (
-            <p className="text-[13px] text-muted-foreground">Only races in the active session can be moved up.</p>
-          )}
-        </>
-      )}
-      {!dry && <SlotRaces slot={slot} races={view.slotRaces[slot.id] || []} />}
+      {dry ? madeUp && <MadeUpResult entries={madeUp} pilotName={pilotName} /> : <OnRaceControl slot={slot} races={view.slotRaces[slot.id] || []} />}
     </div>
   );
 }

@@ -3414,7 +3414,7 @@ components:
                   text: { type: string }
                   node: { type: string, description: "The node it is about, when there is one." }
                   out: { type: string, description: "The output it is about, for leak and fork." }
-                  slot: { type: string, description: "The slot it is about, for different-pilots and a slot's races." }
+                  slot: { type: string, description: "The slot it is about, for different-pilots and a slot's races; for conflict, the race where the line-up's change is settled." }
                   subject:
                     type: string
                     description: >-
@@ -3591,6 +3591,13 @@ components:
                 properties:
                   added: { type: array, items: { type: integer } }
                   removed: { type: array, items: { type: integer } }
+                  slot:
+                    type: string
+                    nullable: true
+                    description: >-
+                      The race where it is settled, on Race control: the line-up's first slot still
+                      to run, else its last. Null for a line-up in no session. The `conflict` check
+                      names the same `slot`.
         ranking:
           type: array
           description: >-

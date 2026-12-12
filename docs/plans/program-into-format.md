@@ -434,7 +434,20 @@ Departures from the list below:
 
 ## Step 6: Format's views
 
-Needs the strip from step 4.
+Built ([`../design/race-control.md`](../design/race-control.md), "Running the event"). Departures
+from the list below:
+
+- **The race where a line-up's change is settled is the server's.** The `conflict` check was about
+  the group alone, so nothing said which race to mark. The check and the line-up's `conflict` now
+  carry its `slot` (`lineupChangeSlot`): the line-up's first slot still to run, else, with every
+  race run, its last, where only Keep this one is offered.
+- **Preview's line-ups are read-only**, picks and locking included, so the picking tests in
+  `e2e/formatLineups.spec.js` open the draw's panel (`/format/preview?node=draw`).
+- **/format opens on the canvas** when no view is remembered, as it comes first.
+- **Format's race panel links to Race control** for a race that could be moved up, in place of
+  Run this next.
+- **The session on Race control isn't in the address**: it is a panel over the race open, closed
+  by Close or by choosing a race.
 
 - **Canvas first; Sessions renamed Preview**: `/format/sessions` becomes `/format/preview` in
   `format.jsx` (its layout key and the address), `e2e/formatLineups.spec.js` and the guide's

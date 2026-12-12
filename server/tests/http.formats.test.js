@@ -349,6 +349,33 @@ test("a late change to a locked line-up is flagged, then kept or taken", async (
   assert.strictEqual(current.evaluation.nodes["final-A"].lineups[0].locked, false);
 });
 
+// Settled on Race control, at a race of the line-up: the chip that needs the decision is marked.
+test("a late change to a locked line-up is settled at the line-up's next race still to run", async () => {
+  const { eventId, pilots, view } = await buildChampionship("Format Late Change Race Event", "LCR");
+  runQualifyingRound(eventId, view, pilots);
+  await call("post", `/api/events/${eventId}/format/frames/qualifying/stop`, { mode: "round" });
+  await call("post", `/api/events/${eventId}/format/nodes/finals-seeding/lock`);
+  run("UPDATE laps SET lapTime = 20 WHERE pilotId = @pilotId", { pilotId: pilots[6] });
+
+  // The A final's change; the B final's, as the pilot moving up leaves it, is the same at its races.
+  const settledAt = (data) => {
+    const check = data.evaluation.checks.find((c) => c.code === "conflict" && c.node === "final-A");
+    const marked = data.evaluation.runningOrder.slots.filter((s) => s.group === "final-A" && s.checks.includes("conflict")).map((s) => s.id);
+    assert.deepStrictEqual(marked, [check.slot], "only that race's chip is marked");
+    assert.strictEqual(data.evaluation.nodes["final-A"].lineups[0].conflict.slot, check.slot, "the line-up names the same race");
+    return check.slot;
+  };
+  let data = (await call("get", `/api/events/${eventId}/format`)).body.data;
+  const [first, second] = data.evaluation.runningOrder.slots.filter((s) => s.group === "final-A");
+  assert.strictEqual(settledAt(data), first.id);
+
+  const finals = data.graph.frames.find((f) => f.id === "finals").sessionId;
+  raceStore.fillSlot(eventId, first.id, seedRace(eventId, finals, pilots.slice(0, 6), () => 30));
+  data = (await call("get", `/api/events/${eventId}/format`)).body.data;
+  assert.ok(data.evaluation.nodes["final-A"].lineups[0].conflict, "still to settle once it has raced");
+  assert.strictEqual(settledAt(data), second.id);
+});
+
 test("a hand edit leaves a flagged line-up for the operator to settle", async () => {
   const { eventId, pilots, view } = await buildChampionship("Format Flag Survives Edit Event", "FSE");
   runQualifyingRound(eventId, view, pilots);

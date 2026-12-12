@@ -116,3 +116,9 @@ export function rulesText(group) {
 
 // Milliseconds as seconds to the thousandth, the way lap times read elsewhere.
 export const seconds = (ms) => (ms == null ? "-" : `${(ms / 1000).toFixed(3)}s`);
+
+// Where a stopped session stopped (`session.stop`), wherever the session is shown.
+export const stopText = (stop) => {
+  if (stop.round === 0) return "Stopped before its first round.";
+  return stop.mode === "now" ? `Stopped during round ${stop.round}; its other races won't run.` : `Ends after round ${stop.round}.`;
+};

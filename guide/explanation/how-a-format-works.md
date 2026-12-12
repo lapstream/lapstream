@@ -56,7 +56,7 @@ run.
 
 **5. Locking.** Before the finals fly, you can press **Lock line-ups** to fix who is in them. A line-up
 also locks by itself when its first race starts. From then on it keeps its pilots, even if a late ruling
-changes the ranking above it. The app [asks you what to do](../reference/format#late-changes) rather than
+changes the ranking above it. The app [asks you what to do](../reference/race-control#late-changes) rather than
 reshuffling anyone behind your back.
 
 **6. The finals.** The Finals session takes turns, lowest final first: D1, C1, B1, A1, then D2 and so on.

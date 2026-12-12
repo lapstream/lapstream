@@ -3,6 +3,16 @@
 const { groupBehind, pooledSources } = require("./evaluate");
 const { raceNameOf } = require("../raceNames");
 
+// The states of a slot that won't run any more.
+const OVER = new Set(["done", "unused", "not-needed"]);
+
+// The race where a change to a locked line-up is settled, on Race control: the first of the
+// line-up's slots still to run, else, with none left, its last. Null for a line-up in no session.
+function lineupChangeSlot(order, groupId, li) {
+  const own = order.slots.filter((sl) => sl.group === groupId && sl.li === li);
+  return (own.find((sl) => !OVER.has(sl.state)) || own[own.length - 1])?.id ?? null;
+}
+
 // Nodes that show pilots and pass none on: a board, and the teams ranked from them.
 const PUBLISHERS = new Set(["board", "teamStandings"]);
 // Nodes that read pilots without racing them. Combined points re-ranks pilots who are placed
@@ -385,7 +395,10 @@ function computeChecks(graph, ev, order, entrantCount, { runs = {}, unslotted = 
       } else if (Number.isFinite(n.repeats) && n.repeats > 1 && l.seats.length < l.lu.seats) {
         checks.push({ level: "info", code: "underfilled", node: n.id, text: `${where}: ${l.seats.length} pilots for ${l.lu.seats} seats.` });
       }
-      if (l.conflict) checks.push({ level: "warn", code: "conflict", node: n.id, text: `${where}: the pilots arriving here changed after the line-up was locked.` });
+      if (l.conflict) {
+        const slot = lineupChangeSlot(order, n.id, l.li);
+        checks.push({ level: "warn", code: "conflict", node: n.id, ...(slot && { slot }), text: `${where}: the pilots arriving here changed after the line-up was locked.` });
+      }
     });
   });
   if (!seatIssue) checks.push({ level: "ok", code: "seats", text: "Every line-up has room for the pilots it gets." });
@@ -425,4 +438,4 @@ function computeChecks(graph, ev, order, entrantCount, { runs = {}, unslotted = 
   return checks.filter((check) => !dismissed(check)).sort((a, b) => rank[a.level] - rank[b.level]);
 }
 
-module.exports = { computeChecks, dismissState };
+module.exports = { computeChecks, dismissState, lineupChangeSlot };

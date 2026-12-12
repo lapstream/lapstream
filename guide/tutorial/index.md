@@ -151,8 +151,8 @@ The **Preview** tab shows it as a list:
   qualifying ended now. Their names are in italics because they are provisional: they follow the
   qualifying standings, so the race you have just run may already have moved someone in or out.
 
-Qualifying here runs round after round until you stop it, with **Stop after this round** or
-**Stop now**. Stopping it makes the qualifying ranking final, so that the A Final's line-up is
+Qualifying here runs round after round until you stop it on the Race control page: click its name
+in the strip of races, then **Stop after this round** or **Stop now**. Stopping it makes the qualifying ranking final, so that the A Final's line-up is
 settled.
 
 The **Canvas** tab shows the same format as a graph. Pilots flow along the wires from left to

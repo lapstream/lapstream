@@ -493,7 +493,9 @@ under any timing source; `lib/raceStrip.js` holds its rules, `raceControl/RaceSt
 - **One item per slot of the running order**, a set width, in the chip's look for its state, with
   the chip's mark for a check about it (`format/SlotChip.jsx`, shared with Format), grouped by
   session with a mark and label at each round; a group that repeats ends in its repeat item, which
-  opens nothing. The session's name stays pinned at the strip's left edge while its races scroll.
+  opens nothing. The session's name stays pinned at the strip's left edge while its races scroll,
+  and opens the session in the side panel ("Running the event", below). The race moved up to run
+  next has the chip's pin, and a stopped session's races are struck through, as won't run.
 - **Now** is the race the race bar names: race control's race while one is staged, live; else
   the race on a feed (`session.slotKey` and `session.heatDbId` on the feed), live until it
   finishes and then as recorded; else the race the running order says is next. With nothing in
@@ -521,7 +523,8 @@ under any timing source; `lib/raceStrip.js` holds its rules, `raceControl/RaceSt
   another of its races is open; and, for a line-up that races more than once (a final's runs, a
   heat's rounds), every run in order with its winner and how many other races it holds. These
   are the only place a slot's races are changed: Format's race panel says how many ran and links
-  here.
+  here. A slot still to run also has Run this next, or Put it back in order ("Running the event",
+  below).
 - **The races in no slot** are in the side column while there are any, whatever race is open
   (`raceControl/RaceInNoSlot.jsx`, `RacesInNoSlot`): the leftovers, each by when it ran (none has
   a winner: a race in no slot has no ranking), opening it, so none hides at either end of a long
@@ -544,6 +547,30 @@ under any timing source; `lib/raceStrip.js` holds its rules, `raceControl/RaceSt
   used or closed: a toast would be gone before the race director had checked the move. The list
   has the server's ranking only, as the plan has it; the mock-up's second order, the running
   order, isn't built.
+
+## Running the event
+
+The event is run here, beside its races: Format says what is meant to run and only shows how
+it stands ([`format-graph.md`](format-graph.md)). The routes are the format's; only where they
+are called from moved (`runActions` in `format/slotActions.js`).
+
+- **A session**, opened from its name in the strip (`raceControl/SessionBlock.jsx`), takes the
+  slot's place in the side panel: Active, or Set active (`POST /api/sessions/:id/activate`);
+  Stop after this round and Stop now on a session of open rounds, or Carry on once it has
+  stopped (`POST` and `DELETE /api/events/:id/format/frames/:frame/stop`), with where it stopped.
+  It closes with Close, and when the address picks another race. Local to the page, not in the
+  address: it is a panel over whatever race is open.
+- **Run this next** on a slot still to run (ready or skipped) whose pilots are known, in the
+  active session, or the words that say only those can be; **Put it back in order** on the race
+  moved up (`PUT` and `DELETE /api/events/:id/format/next`). The strip pins its chip.
+- **A locked line-up whose arriving pilots changed** is settled at the race still to run that
+  uses it: the line-up's first slot not yet run, else, with every race run, its last
+  (`lineupChangeSlot` in `formatEngine/checks.js`). The `conflict` check carries that `slot`,
+  which marks its chip, and so does the line-up's `conflict` in the view. Under the check in the
+  slot's panel: who is now in and out, then Use the new line-up, while no race has run with it,
+  and Keep this one (`POST .../nodes/:group/lineups/:index/use-new` and `.../keep`). Format's
+  check opens that race here, and the draw's panel and Preview say "Changed since it was locked"
+  with a link to it.
 
 ## The race timeline
 

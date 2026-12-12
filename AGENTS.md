@@ -160,7 +160,7 @@ Details: [`docs/dev-notes.md`](docs/dev-notes.md), "Working with the database an
   (`frontend/components/RaceBar.jsx`) under its header.
 - **Format and Race control answer different questions:** Format
   ([`docs/design/format-graph.md`](docs/design/format-graph.md)) says what is meant to run;
-  Race control shows what ran and what is running. A race counts by filling a slot, and one in
+  Race control shows what ran and what is running, and runs it. A race counts by filling a slot, and one in
   no slot is a leftover on Race control. Each race is shown in one place, so two pages never
   show it differently.
 - **Overlay options are not saved:** the copied URL is the setting, and the OBS scene owns it.

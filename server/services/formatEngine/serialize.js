@@ -2,6 +2,7 @@
 
 const { consumerLineups, groupFilledBy } = require("./evaluate");
 const { channelOfSeat } = require("./raceRules");
+const { lineupChangeSlot } = require("./checks");
 
 // The engine keys pilots by string; everything outside it uses the database's integer ids.
 const pilotIdOf = (p) => (p ? Number(p) : null);
@@ -100,7 +101,8 @@ function serializeEvaluation(graph, { ev, order, checks }) {
         provisional: l.prov,
         overflow: l.overflow,
         waitingOn: l.waitingOn,
-        conflict: l.conflict && { added: l.conflict.added.map(pilotIdOf), removed: l.conflict.removed.map(pilotIdOf) },
+        // The change since it was locked, and the race on Race control where it is settled.
+        conflict: l.conflict && { added: l.conflict.added.map(pilotIdOf), removed: l.conflict.removed.map(pilotIdOf), slot: lineupChangeSlot(order, n.id, l.li) },
         // Raced in any of its slots: then it stays as it is, and only keeping it settles a change.
         raced: slots.some((s) => s.li === l.li && s.state === "done"),
       }));

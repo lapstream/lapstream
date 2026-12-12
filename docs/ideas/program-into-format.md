@@ -179,6 +179,7 @@ real thing is the better test, and anything that doesn't work well is fixed befo
 
 ## Format's views: Canvas and Preview
 
+Built ([`../design/race-control.md`](../design/race-control.md), "Running the event").
 Format's two views become **Canvas**, first, and **Preview**, renamed from Sessions: the format is
 designed on the canvas, and Preview shows what it will run. Preview only shows: the sessions, rounds
 and chips in running order, a race's line-up in the side panel, and a dry run, which keeps the next

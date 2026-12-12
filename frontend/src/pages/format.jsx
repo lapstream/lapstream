@@ -55,10 +55,10 @@ const rememberLayout = (layout) => {
   }
 };
 
-// The Format page: what the active event is meant to run, and the controls for running it.
-// Everything shown is the server's evaluation (useFormatView); every change is a request, and
-// the page redraws from the view that comes back. `layout` is the view in the address. See
-// docs/design/format-graph.md.
+// The Format page: what the active event is meant to run, designed on the canvas and shown on
+// Preview; it is run from Race control. Everything shown is the server's evaluation
+// (useFormatView); every change is a request, and the page redraws from the view that comes back.
+// `layout` is the view in the address. See docs/design/format-graph.md.
 function FormatEditor({ layout }) {
   const toast = useToast();
   // How the race on the feed is scored, listed first among the checks (session.scoringProblems).
@@ -136,26 +136,16 @@ function FormatEditor({ layout }) {
     const feed = view.evaluation.nodes[draw.id].feeds[0];
     return feed ? (view.graph.frames || []).find((f) => (f.nodes || []).includes(feed.group))?.id : null;
   };
-  const lineupPath = (feed, what) => `${base}/nodes/${feed.group}/lineups/${feed.lineup}/${what}`;
   const editLineups = (draw, edit, message) =>
     act(() => api.post(`${base}/nodes/${draw.id}/lineups`, { ...edit, baseVersion: view.version }), message);
   const lockedMessage = ({ lockResult: r }) =>
     r.locked ? `Locked ${r.locked} line-up${r.locked === 1 ? "" : "s"}` : "Nothing to lock: no line-up has all its pilots yet";
   const sessionFor = (frameId) => view.sessions.find((s) => s.frame === frameId);
-  // A session's running controls, the same from its box on Preview and its side panel.
-  const sessionActions = (frameId) => {
-    const session = sessionFor(frameId);
-    return {
-      onActivate: () => act(() => api.post(`/api/sessions/${session.sessionId}/activate`), `${session.name} is active`),
-      onStop: (mode) => act(() => api.post(`${base}/frames/${frameId}/stop`, { mode }), `${session.name} will stop`),
-      onResume: () => act(() => api.del(`${base}/frames/${frameId}/stop`), `${session.name} carries on`),
-    };
-  };
   const checks = [...liveProblems, ...view.evaluation.checks];
   const marks = checkTextsBySlot(view.evaluation.checks);
-  const unpin = () => act(() => api.del(`${base}/next`), "Back in running order");
   const slotChanges = slotActions(act, base);
-  const lineupsFor = (draw) => (
+  // A draw's line-ups: in its panel, with the line-up work; on Preview, `readOnly`.
+  const lineupsFor = (draw, { readOnly = false } = {}) => (
     <LineupsBlock
       key={draw.id}
       draw={draw}
@@ -167,9 +157,8 @@ function FormatEditor({ layout }) {
       canPick={!dry}
       onLock={() => act(() => api.post(`${base}/nodes/${draw.id}/lock`), lockedMessage)}
       onClear={() => editLineups(draw, { action: "clear" }, "Hand changes undone")}
-      onKeep={(feed) => act(() => api.post(lineupPath(feed, "keep")), "Kept as it was")}
-      onUseNew={(feed) => act(() => api.post(lineupPath(feed, "use-new")), "Took the new line-up")}
       busy={locked}
+      readOnly={readOnly}
     />
   );
   const selectedNode = selected?.kind === "node" ? view.graph.nodes[selected.id] : null;
@@ -267,11 +256,8 @@ function FormatEditor({ layout }) {
                   onSelectSession={() => toggle({ kind: "session", id: frame.id })}
                   selectedSlot={selectedSlot}
                   onSelect={(id) => toggle({ kind: "race", id })}
-                  {...sessionActions(frame.id)}
-                  onUnpin={unpin}
-                  busy={locked}
                 >
-                  {draws.filter((draw) => frameOfDraw(draw) === frame.id).map(lineupsFor)}
+                  {draws.filter((draw) => frameOfDraw(draw) === frame.id).map((draw) => lineupsFor(draw, { readOnly: true }))}
                 </SessionPanel>
               ))}
         </main>
@@ -306,10 +292,8 @@ function FormatEditor({ layout }) {
               view={view}
               editing={editing}
               onSelectNode={(id) => setSelected({ kind: "node", id })}
-              {...sessionActions(selected.id)}
               onEdit={editSetting}
               onRemoved={() => setSelected(null)}
-              busy={locked}
             />
           ) : selectedNode ? (
             <NodePanel
@@ -352,10 +336,7 @@ function FormatEditor({ layout }) {
               view={view}
               session={sessionFor(slot.frame)}
               pilotName={pilotName}
-              onPin={(id) => act(() => api.put(`${base}/next`, { slot: id }), "Moved up to run next")}
-              onUnpin={unpin}
               madeUp={dry ? dry.view.dryRun.results[slot.id] || null : undefined}
-              busy={locked}
             />
           ) : (
             <ChecksPanel

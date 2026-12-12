@@ -98,6 +98,56 @@ was active when it flew: the session wasn't switched. The other is raised when a
 to run, such as the first race after a late start, R2 H1 when R1 H1 was due. If the race went too far
 ahead by mistake, move it to the race it really was, and the running order carries on from there.
 
+## Running the event {#running}
+
+The event is run from here, where its races are: which session is active, when open rounds end, a race
+moved up to run next, and a locked line-up whose pilots changed. The [Format page](./format#running)
+shows which session is active and where one stopped, but changes neither.
+
+A session's controls are in its own side panel: click its name in the strip, at its left edge.
+**Close**, or choosing a race, goes back to the race's slot.
+
+### Set active {#set-active}
+
+Makes this the session that races count towards. When a race finishes in the timing system, it goes into
+the active session. One session is active at a time, so setting a new one replaces the last. The active
+session is marked **Active**.
+
+### Stop after this round, Stop now and Carry on {#stopping}
+
+Open rounds carry on until you end them, and these buttons do that. Stopping a session is what makes its
+ranking final, so that the next stage can start.
+
+- **Stop after this round** lets the round in progress finish, and no new round starts.
+- **Stop now** ends the session where it is, and the other races in the round won't run. Use it when you
+  run out of time. Their chips are struck through, as races that won't run.
+- **Carry on** undoes either of them.
+
+### Run this next {#run-this-next}
+
+A race still to run in the active session has **Run this next** in its side panel. It moves the race up
+to run next, for example if a pilot in the next race needs more time for a repair. The race moved up
+shows a pin in the strip, and **Put it back in order** in its side panel undoes it.
+
+The running order doesn't go back for a race it has moved past. That race shows **Skipped**, and only
+runs if you choose **Run this next** on it.
+
+A race moved up is a detour. Once it has run, the order carries on from where it was, and any other race
+it had moved past stays **Skipped**.
+
+### Use the new line-up and Keep this one {#late-changes}
+
+A late ruling can change the ranking above a [locked](./format#lock-line-ups) line-up, so the pilots who
+should be in it no longer match the pilots who are. The app doesn't reshuffle anyone without asking. The
+race still to run that uses the line-up gets a warning mark in the strip, and its side panel says, under
+its checks, who is now in and who is now out, with two choices:
+
+- **Use the new line-up** takes the new pilots, and leaves the line-up unlocked.
+- **Keep this one** keeps the pilots as they are.
+
+If the line-up has already raced, its pilots can't change, so only **Keep this one** works. When every
+race of the line-up has run, the choice is on its last race.
+
 ## A race in no slot {#race-in-no-slot}
 
 A race taken out of its slot, or one that fitted none, **counts nowhere**: nothing scores it until it is

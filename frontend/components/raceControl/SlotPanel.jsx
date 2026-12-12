@@ -3,15 +3,16 @@ import { Link } from "react-router-dom";
 import { Button } from "../ui/button";
 import { ResultsEditor } from "../HeatResultsPanel";
 import { CHECK_LOOK } from "../format/ChecksPanel";
-import { slotLook } from "../format/SlotChip";
+import { MOVABLE, slotLook } from "../format/SlotChip";
 import { seconds } from "../format/words";
 import Block from "./Block";
 import useHeatResults from "./useHeatResults";
 
 // The side panel's blocks for the slot the strip has lit (docs/design/race-control.md, "The
-// slot's panel"): its races and which one counts, the checks about it, the counting race's
-// finishing order when another race is shown, and every run of a line-up that races more than
-// once. What can be done is sent through `actions` (format/slotActions.js).
+// slot's panel"): its races and which one counts, moving it up to run next, the checks about it,
+// the counting race's finishing order when another race is shown, and every run of a line-up that
+// races more than once. What can be done is sent through `actions` (format/slotActions.js, the
+// slot's actions and the running ones).
 
 const raceLink = (heatId) => `/race-control?heat=${heatId}`;
 
@@ -92,9 +93,56 @@ function EnterResults({ slot, lineup, actions, busy }) {
   );
 }
 
+// Run this next on a race still to run in the active session, so it runs before the running
+// order's next; Put it back in order on the race moved up.
+function RunNext({ slot, session, actions, busy }) {
+  if (session?.pinned === slot.id) {
+    return (
+      <p className="flex flex-wrap items-center gap-2 text-[13px] text-muted-foreground">
+        It was moved up to run next.
+        <Button size="sm" disabled={busy} onClick={() => actions.unpin()}>
+          Put it back in order
+        </Button>
+      </p>
+    );
+  }
+  if (!MOVABLE.has(slot.state)) return null;
+  if (!session?.active) return <p className="text-[13px] text-muted-foreground">Only races in the active session can be moved up.</p>;
+  if (!slot.runnable) return null;
+  return (
+    <Button tone="primary" disabled={busy} onClick={() => actions.pin(slot.id)}>
+      Run this next
+    </Button>
+  );
+}
+
+// A locked line-up whose arriving pilots changed, settled at its race still to run: who is now
+// in and out, and Use the new line-up, while no race has run with it, or Keep this one.
+function LineupChange({ slot, lineup, pilotName, actions, busy }) {
+  const { added, removed } = lineup.conflict;
+  return (
+    <span className="flex flex-col gap-1.5 pl-6">
+      {added.length > 0 && <span>Now in: {added.map(pilotName).join(", ")}.</span>}
+      {removed.length > 0 && <span>Now out: {removed.map(pilotName).join(", ")}.</span>}
+      {lineup.raced && <span className="text-muted-foreground">Races have run with it, so it stays as it is.</span>}
+      <span className="flex flex-wrap gap-1.5">
+        {!lineup.raced && (
+          <Button size="sm" disabled={busy} onClick={() => actions.useNewLineup(slot)}>
+            Use the new line-up
+          </Button>
+        )}
+        <Button size="sm" disabled={busy} onClick={() => actions.keepLineup(slot)}>
+          Keep this one
+        </Button>
+      </span>
+    </span>
+  );
+}
+
 // The checks about the slot, worst first as the server sends them: Dismiss on one whose cause can
-// rightly stand, and Count it as on a race numbered like another that has run.
-function SlotChecks({ checks, actions, busy }) {
+// rightly stand, Count it as on a race numbered like another that has run, and the change to the
+// slot's locked line-up (`lineup`) with the ways to settle it.
+function SlotChecks({ slot, checks, lineup, pilotName, actions, busy }) {
   if (!checks.length) return null;
   return (
     <Block title="Checks">
@@ -107,6 +155,7 @@ function SlotChecks({ checks, actions, busy }) {
                 <Icon size={15} className={`mt-0.5 shrink-0 ${colour}`} aria-label={check.level} />
                 <span>{check.text}</span>
               </span>
+              {check.code === "conflict" && lineup.conflict && <LineupChange slot={slot} lineup={lineup} pilotName={pilotName} actions={actions} busy={busy} />}
               {(check.countAs || check.subject) && (
                 <span className="flex flex-wrap gap-1.5 pl-6">
                   {check.countAs && (
@@ -182,7 +231,8 @@ function Runs({ slot, view, pilotName }) {
 }
 
 // The slot's blocks: its name and session, where it stands, its races and what can be done to
-// the one open, typing one in, its checks, what counts when another race is open, and its runs.
+// the one open, typing one in, moving it up to run next, its checks, what counts when another race
+// is open, and its runs.
 // `shownHeatId` is the race open under the strip, and `live` says it is the race on the timing:
 // race control's (`raceControl`) joins the slot once it is finalised, a feed's as it finishes.
 // A race being run has no results to type in. `onMove` opens Move… for a race.
@@ -198,8 +248,9 @@ export default function SlotPanel({ slot, view, shownHeatId, live, raceControl, 
         <Races slot={slot} races={races} shownHeatId={shownHeatId} pilotName={pilotName} actions={actions} busy={busy} />
         <RaceActions slot={slot} race={races.find((race) => race.heatId === shownHeatId)} live={live} actions={actions} busy={busy} onMove={onMove} />
         {!live && <EnterResults key={slot.id} slot={slot} lineup={lineup} actions={actions} busy={busy} />}
+        <RunNext slot={slot} session={session} actions={actions} busy={busy} />
       </Block>
-      <SlotChecks checks={view.evaluation.checks.filter((check) => check.slot === slot.id)} actions={actions} busy={busy} />
+      <SlotChecks slot={slot} checks={view.evaluation.checks.filter((check) => check.slot === slot.id)} lineup={lineup} pilotName={pilotName} actions={actions} busy={busy} />
       {counting && counting.heatId !== shownHeatId && <CountingOrder heatId={counting.heatId} />}
       <Runs slot={slot} view={view} pilotName={pilotName} />
     </>
