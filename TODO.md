@@ -64,8 +64,10 @@ Follow-ups to the pre-alpha release on GitHub.
   but a race on the feed that fits no slot while it runs, such as one whose pilots match no
   line-up, is still scored live on the rules of its session's next slot (`liveScoring`, falling
   back to `liveSlotOf`). The rules also decide what the overlays show mid-race: the live board,
-  the finish ("Finished 4th", only in a race-result race) and judging. **Needs a decision:** what
-  the overlays show for a running race that has no rules.
+  the finish ("Finished 4th", only in a race-result race) and judging. **Decided:** such a race
+  has no rules, so it has no ranking: the overlays show position on track, which they have
+  anyway, it joins no board and gets no finish place, and it isn't judged. Looking to the
+  session for rules was set aside as more work for a case that should be rare.
 - **P2** — **Review how pilots get their channels over an event, above all from qualifying into
   finals.** Today a channel belongs to a seat, not a pilot: each ranking group and bracket lists a
   channel per seat (`channelsMhz`), and the Draw that seats a line-up decides who sits where. So a
