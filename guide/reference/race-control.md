@@ -11,7 +11,8 @@ The [Format page](./format) says what is meant to run. This page shows what ran 
 The strip across the top lists every race of the event in running order, grouped by session, with each
 round labelled. Each race is a chip in the look of its [state](./glossary#race-states): raced, next, ready,
 waiting for its pilots, and so on. A warning mark on a chip means a check is about that race. A group
-that repeats ends with a circling-arrows item, standing for the runs or rounds still to be added.
+that repeats ends with a dotted chip of circling arrows, standing for the races still to be added; hover
+over it to read which.
 
 - **Click a race** to open it below the strip and in the side panel.
 - **The arrows** beside the strip, or the left and right arrow keys once you've clicked a race in it,
