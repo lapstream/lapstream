@@ -154,7 +154,7 @@ layout changed on switching to it from the other views.
   on its chip. Nothing is guessed ahead: an open session or a final run until won gains its next
   slot when it is due, as the chips do today.
 - **A repeat item ends a group that repeats**, after its last slot, with the `IterationCw` icon:
-  "More runs until someone has won twice" for a final run until won, "Round repeats until the
+  "Race repeats until someone has won twice" for a final run until won, "Round repeats until the
   session is stopped" for an open session. The server puts it in the running order, and it goes
   when the final is decided or the session stopped. It opens no race, and the arrow keys step
   over it. Format's chips end the same way, so the two agree.

@@ -163,8 +163,8 @@ function runningOrder(graph, ev, state = {}, { reach = () => 0 } = {}) {
 }
 
 // Where the running order goes on past its last slot: an open session not stopped ("Round repeats
-// until the session is stopped"), and a final run until someone has won that isn't decided ("More
-// runs until someone has won twice"). Not slots, so nothing that walks the slots meets them; each
+// until the session is stopped"), and a final run until someone has won that isn't decided ("Race
+// repeats until someone has won twice"). Not slots, so nothing that walks the slots meets them; each
 // names the slot it follows (`after`).
 function repeatItems(graph, ev, state, slots) {
   const items = [];
@@ -190,7 +190,7 @@ function repeatItems(graph, ev, state, slots) {
             frame: frame.id,
             group: g.id,
             repeats: "untilWon",
-            text: `More runs until someone has won ${wins === 2 ? "twice" : `${wins} times`}`,
+            text: `Race repeats until someone has won ${wins === 2 ? "twice" : `${wins} times`}`,
           });
         });
     });

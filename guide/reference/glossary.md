@@ -270,7 +270,7 @@ The chip for each race in the running order shows one of these states:
 
 A warning mark on the chip's corner means a check is about that race; hover over the chip to read it. A
 group that repeats ends with a dotted chip of circling arrows after its last race, standing for the races
-still to be added; hover over it to read which: more runs until someone has won twice, or the round
+still to be added; hover over it to read which: the race repeats until someone has won twice, or the round
 repeats until the session is stopped. It goes once the final is decided or the session stopped.
 
 ## Races that ran {#races-that-ran}
