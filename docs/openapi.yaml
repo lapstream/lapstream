@@ -528,7 +528,7 @@ paths:
       description: >
         Starting (`sourceEnabled` true) is refused (400) while `source` is `none`. While a source
         runs or is paused, a change to what it holds is refused (409 SOURCE_RUNNING): the source,
-        race control's timer and address, and each source's own settings. A field sent with the
+        race control's timers, and each source's own settings. A field sent with the
         value already in force is no change, so Pause and Stop may send them all.
       requestBody:
         required: true
@@ -2936,8 +2936,7 @@ components:
           mockSplitCount: 3
           mockRaceLaps: 10
           mockSeed: random
-          raceControlTimer: virtual
-          laprfAddress: ""
+          raceControlTimers: [{ type: virtual }]
           recordingEnabled: false
           recordingFfmpegPath: ffmpeg
           recordingInputArgs: ""
@@ -4384,17 +4383,27 @@ components:
           oneOf:
             - type: string
             - type: number
-        raceControlTimer:
-          type: string
-          enum: [virtual, laprf]
+        raceControlTimers:
+          type: array
+          maxItems: 1
           description: >
-            Race control's timer: the virtual LapRF, for trying race control with no hardware, or a
-            LapRF 8-Way at `laprfAddress`.
-        laprfAddress:
-          type: string
-          description: >
-            The LapRF's address, "192.168.1.10", with ":port" for one not on 5403. Trimmed. Race
-            control can't be started on a LapRF without one (400).
+            Race control's timers. The first is in use, on the start/finish line, and race control
+            runs on one for now: a list of two is refused (400). Empty on a fresh install, and race
+            control can't be started without one (400).
+          items:
+            type: object
+            required: [type]
+            properties:
+              type:
+                type: string
+                enum: [virtual, laprf]
+                description: >
+                  The virtual LapRF, for trying race control with no hardware, or a LapRF 8-Way.
+              address:
+                type: string
+                description: >
+                  A LapRF's address, "192.168.1.10", with ":port" for one not on 5403. Trimmed. Race
+                  control can't be started on a LapRF without one (400).
         raceControlTimerSetups:
           type: object
           description: >

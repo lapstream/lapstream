@@ -48,7 +48,7 @@ test("the demo makes an event ready to race, and a second one reuses its pilots"
     assert.strictEqual(raceStore.listHeats(event.id).length, 2, "qualifying's first round raced");
 
     const settings = await get("/api/settings");
-    assert.deepStrictEqual([settings.source, settings.raceControlTimer, settings.sourceEnabled], ["race-control", "virtual", true]);
+    assert.deepStrictEqual([settings.source, settings.raceControlTimers, settings.sourceEnabled], ["race-control", [{ type: "virtual" }], true]);
     const control = await get("/api/race-control");
     assert.strictEqual(control.state, "staged");
     assert.strictEqual(control.race.roundNumber, 2, "the second round's first heat is next");

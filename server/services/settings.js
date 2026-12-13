@@ -66,10 +66,11 @@ const DEFAULTS = {
   mockSplitCount: 3,
   mockRaceLaps: 10,
   mockSeed: "random",
-  // Race control's timer: the virtual LapRF, or a LapRF 8-Way at `laprfAddress` ("192.168.1.10",
-  // with ":port" for one not on 5403) (services/timing/timers.js).
-  raceControlTimer: "virtual",
-  laprfAddress: "",
+  // Race control's timers (services/timing/timers.js), each `{ type }`: "virtual", or "laprf"
+  // with its `address` ("192.168.1.10", with ":port" for one not on 5403). The first is in use, on
+  // the start/finish line, and race control runs on one for now. None on a fresh install: choosing
+  // race control is choosing its timer (docs/ideas/timing-page.md, decisions 2 and 12).
+  raceControlTimers: [],
   // Each timer's setup (services/timing/timerSetup.js), by the name timers.js gives it: "virtual",
   // or "laprf" and the address. Saved through race control's own route, not the settings save.
   raceControlTimerSetups: {},
@@ -88,12 +89,29 @@ function settingsPath() {
   return path.resolve(__dirname, "../config.json");
 }
 
-// The virtual LapRF was called the made-up LapRF, and files saved then name it "made-up": the
-// timer chosen and its setup move to "virtual". A migration of saved files, so it stays.
+// The virtual LapRF was called the made-up LapRF, and files saved then name its setup "made-up":
+// it moves to "virtual" (the timer chosen moves in timersFromOneTimer). A migration of saved files,
+// so it stays.
 function renameMadeUpTimer(settings) {
-  if (settings.raceControlTimer === "made-up") settings.raceControlTimer = "virtual";
   const { "made-up": setup, ...others } = settings.raceControlTimerSetups;
   if (setup) settings.raceControlTimerSetups = { virtual: setup, ...others };
+}
+
+// Race control had one timer, `raceControlTimer` ("virtual", "made-up" before that, or "laprf"
+// with `laprfAddress`): a file saved then gets it as a list of one. A migration of saved files, so
+// it stays.
+function timersFromOneTimer(saved) {
+  if (saved.raceControlTimers !== undefined) return saved.raceControlTimers;
+  if (saved.raceControlTimer === "laprf") return [{ type: "laprf", address: saved.laprfAddress ?? "" }];
+  return ["virtual", "made-up"].includes(saved.raceControlTimer) ? [{ type: "virtual" }] : [];
+}
+
+// One of race control's timers as it is kept: its type, and a LapRF's address trimmed. Null for
+// anything else, which is no timer race control can run.
+function timerEntry(entry) {
+  if (entry?.type === "virtual") return { type: "virtual" };
+  if (entry?.type === "laprf") return { type: "laprf", address: typeof entry.address === "string" ? entry.address.trim() : "" };
+  return null;
 }
 
 // Read settings from disk and merge with defaults, keeping explicit env overrides.
@@ -101,7 +119,7 @@ function readSettings() {
   try {
     const raw = fs.readFileSync(settingsPath(), "utf8");
     const parsed = JSON.parse(raw);
-    const merged = { ...DEFAULTS, ...parsed };
+    const merged = { ...DEFAULTS, ...parsed, raceControlTimers: timersFromOneTimer(parsed) ?? [] };
     const cleaned = Object.keys(DEFAULTS).reduce((acc, key) => {
       acc[key] = merged[key];
       return acc;
@@ -112,6 +130,8 @@ function readSettings() {
     const setups = cleaned.raceControlTimerSetups;
     cleaned.raceControlTimerSetups = setups && typeof setups === "object" && !Array.isArray(setups) ? setups : {};
     renameMadeUpTimer(cleaned);
+    // A timer of a type no longer offered can't run, so it isn't kept.
+    cleaned.raceControlTimers = (Array.isArray(cleaned.raceControlTimers) ? cleaned.raceControlTimers : []).map(timerEntry).filter(Boolean);
     // Environment should win over file when explicitly provided.
     if (ENV_SOURCE) cleaned.source = ENV_SOURCE;
     // A source no longer offered (an old file's) is nothing chosen, for the user to choose again.
@@ -139,13 +159,12 @@ function writeSettings(nextSettings) {
 // The timing sources the Timing page can run (services/adapterManager.js), and "none" for
 // nothing chosen yet, which never starts.
 const SOURCES = ["none", "race-control", "race-frame-file", "race-frame-url", "race-frame-replay", "rotorhazard", "mock"];
-// What a running or paused source holds: the source, race control's timer and each source's own
+// What a running or paused source holds: the source, race control's timers and each source's own
 // settings. The settings route refuses a change to them until it stops (docs/ideas/timing-page.md,
 // decision 7). The timer's setup is race control's own route's, with its own rule.
 const SOURCE_SETTINGS = [
   "source",
-  "raceControlTimer",
-  "laprfAddress",
+  "raceControlTimers",
   "raceFramePath",
   "raceFramePollMs",
   "raceFrameUrl",
@@ -157,14 +176,12 @@ const SOURCE_SETTINGS = [
   "mockRaceLaps",
   "mockSeed",
 ];
-// The timers race control can run on.
-const RACE_CONTROL_TIMERS = ["virtual", "laprf"];
 
 module.exports = {
   DEFAULT_SOURCE,
   SOURCES,
   SOURCE_SETTINGS,
-  RACE_CONTROL_TIMERS,
+  timerEntry,
   readSettings,
   writeSettings,
   normalizeFrequencyOrder,

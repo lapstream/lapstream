@@ -59,9 +59,11 @@ export default function SourcePanel({ settings, edit, save, status }) {
   );
 }
 
-// Start while stopped, which waits for a source to be chosen; Pause or Resume and Stop once started.
+// Start while stopped, which waits for a source to be chosen, and race control for its timer; Pause
+// or Resume and Stop once started.
 function SourceButtons({ settings, save }) {
   const { source, sourceEnabled, sourcePaused } = settings;
+  const unchosen = source === "none" || (source === "race-control" && !settings.raceControlTimers.length);
   return (
     <div className="pt-4">
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -70,7 +72,7 @@ function SourceButtons({ settings, save }) {
             tone="primary"
             size="lg"
             className="w-full"
-            disabled={source === "none"}
+            disabled={unchosen}
             onClick={() => save({ sourceEnabled: true, sourcePaused: false })}
           >
             Start Source

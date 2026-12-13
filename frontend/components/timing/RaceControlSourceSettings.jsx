@@ -1,12 +1,14 @@
 import { inputClass } from "../ui/input";
 import PadsCheck from "./PadsCheck";
 
-// Race control's timer: the virtual LapRF, for trying race control with no hardware, or a LapRF
-// 8-Way at its address, and the active event's pads check. Each receiver's gain, default threshold
-// and background are in the timer setup panel below the source (TimerSetupPanel.jsx), as they
-// change while race control runs.
+// Race control's timer, the first of its timers (race control runs on one for now): the virtual
+// LapRF, for trying race control with no hardware, or a LapRF 8-Way at its address, and the active
+// event's pads check. Each receiver's gain, default threshold and background are in the timer setup
+// panel below the source (TimerSetupPanel.jsx), as they change while race control runs.
 export default function RaceControlSourceSettings({ settings, edit, save, locked }) {
-  const { raceControlTimer, laprfAddress } = settings;
+  const [timer] = settings.raceControlTimers;
+  const type = timer?.type ?? "none";
+  const setTimer = (next) => edit("raceControlTimers", [next]);
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
       <p className="text-xs text-faint-foreground md:col-span-2">
@@ -18,24 +20,30 @@ export default function RaceControlSourceSettings({ settings, edit, save, locked
         </label>
         <select
           id="race-control-timer"
-          value={raceControlTimer}
+          value={type}
           onChange={(e) => {
-            edit("raceControlTimer", e.target.value);
-            save({ raceControlTimer: e.target.value });
+            const next = e.target.value === "laprf" ? { type: "laprf", address: "" } : { type: e.target.value };
+            setTimer(next);
+            save({ raceControlTimers: [next] });
           }}
           disabled={locked}
           className={inputClass}
         >
+          <option value="none" disabled>
+            Not chosen yet
+          </option>
           <option value="virtual">Virtual LapRF (no hardware)</option>
           <option value="laprf">LapRF 8-Way</option>
         </select>
         <p className="text-xs text-faint-foreground">
-          {raceControlTimer === "laprf"
+          {type === "laprf"
             ? "Never connect to a timer another timing system is using: the timer serves only its newest connection."
-            : "Flies a made-up pilot on each of the race's channels."}
+            : type === "virtual"
+              ? "Flies a made-up pilot on each of the race's channels."
+              : "Choose the timer on the start/finish line."}
         </p>
       </div>
-      {raceControlTimer === "laprf" && (
+      {type === "laprf" && (
         <div className="space-y-1">
           <label className="font-medium" htmlFor="laprf-address">
             Timer's address
@@ -44,9 +52,9 @@ export default function RaceControlSourceSettings({ settings, edit, save, locked
             id="laprf-address"
             type="text"
             placeholder="192.168.1.10"
-            value={laprfAddress}
-            onChange={(e) => edit("laprfAddress", e.target.value)}
-            onBlur={() => save({ laprfAddress })}
+            value={timer.address}
+            onChange={(e) => setTimer({ ...timer, address: e.target.value })}
+            onBlur={() => save({ raceControlTimers: [timer] })}
             disabled={locked}
             className={inputClass}
           />

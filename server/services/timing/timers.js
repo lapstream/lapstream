@@ -50,12 +50,13 @@ function laprfAt(address) {
   };
 }
 
-// The timer the Timing page's settings choose (`raceControlTimer`, `laprfAddress`): how to make it
-// (`make`), the name its setup is saved under (`key`), and its setup before the Timing page sets one.
-// A LapRF's setup is kept by its address, which is fixed on the timer's own screen, so each of the
-// club's timers keeps its own; its backgrounds aren't known until the Timing page measures them.
-function timerFor({ raceControlTimer, laprfAddress }) {
-  if (raceControlTimer === "laprf") return { make: laprfAt(laprfAddress), key: `laprf ${laprfAddress}`, defaultSetup: blankSetup() };
+// One of race control's timers as the settings keep it (`{ type, address }`, settings.js): how to
+// make it (`make`), the name its setup is saved under (`key`), and its setup before the Timing page
+// sets one. A LapRF's setup is kept by its address, which is fixed on the timer's own screen, so
+// each of the club's timers keeps its own; its backgrounds aren't known until the Timing page
+// measures them. The settings route starts race control only with a timer, so `timer` is one.
+function timerFor(timer) {
+  if (timer.type === "laprf") return { make: laprfAt(timer.address), key: `laprf ${timer.address}`, defaultSetup: blankSetup() };
   return { make: virtualLaprf, key: "virtual", defaultSetup: VIRTUAL_SETUP };
 }
 

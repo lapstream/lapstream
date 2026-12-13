@@ -10,7 +10,8 @@ const { PARKED_MHZ } = require("../services/laprf/driver");
 const { createVirtualLaprfServer } = require("../services/timing/virtualLaprf");
 const { createMadeUpPilots } = require("../services/timing/madeUpPilots");
 
-const server = bootServer();
+// Race control's timer chosen: the virtual LapRF.
+const server = bootServer({ settings: { raceControlTimers: [{ type: "virtual" }] } });
 const raceStore = require("../services/raceStore");
 
 // Race control's buttons over HTTP: refused while it isn't the source, a race staged once it is,
@@ -131,7 +132,7 @@ test("on a LapRF at an address, race control connects to it and tunes it for the
   try {
     const started = await request(server)
       .post("/api/settings")
-      .send({ source: "race-control", raceControlTimer: "laprf", laprfAddress: `127.0.0.1:${port}`, sourceEnabled: true });
+      .send({ source: "race-control", raceControlTimers: [{ type: "laprf", address: `127.0.0.1:${port}` }], sourceEnabled: true });
     assert.strictEqual(started.status, 200);
     assert.strictEqual((await request(server).get("/api/race-control")).body.data.state, "staged");
     const parked = () => laprf.device.tuning().map((receiver) => receiver.frequencyMhz === PARKED_MHZ);
@@ -143,7 +144,7 @@ test("on a LapRF at an address, race control connects to it and tunes it for the
   } finally {
     // Stopped first: a running source's timer can't change.
     await request(server).post("/api/settings").send({ sourceEnabled: false });
-    await request(server).post("/api/settings").send({ raceControlTimer: "virtual" });
+    await request(server).post("/api/settings").send({ raceControlTimers: [{ type: "virtual" }] });
     await laprf.close();
   }
 });

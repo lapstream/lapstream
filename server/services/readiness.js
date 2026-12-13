@@ -67,21 +67,25 @@ function trackLine(track, sectorTiming) {
   return { ...line, level: "ok", text: timers ? `Traced, with ${counted(timers, "sector timer")}` : "Traced" };
 }
 
-// The timing source in words: race control names its timer.
+// The timing source in words: race control names the timer it runs on, the first.
 function sourceName(settings) {
   if (settings.source !== "race-control") return SOURCE_NAMES[settings.source] || settings.source || "None";
-  if (settings.raceControlTimer === "laprf") return `Race control on the LapRF at ${settings.laprfAddress || "no address"}`;
+  const [timer] = settings.raceControlTimers;
+  if (timer.type === "laprf") return `Race control on the LapRF at ${timer.address || "no address"}`;
   return "Race control on the virtual LapRF";
 }
 
-// The timing line while nothing times the races, as on a fresh install.
+// The timing line while nothing times the races, as on a fresh install, and while race control
+// has no timer to run on.
 const NOT_CHOSEN = "Not chosen yet";
+const NO_TIMER = "Race control, with no timer chosen yet";
 
 // The timing source: which, and whether it is running and hearing anything. `status` is the
 // feed's (`status`: state and lastError).
 function timingLine(settings, status) {
   const line = { key: "timing", label: "Timing", page: "timing" };
   if (settings.source === "none") return { ...line, level: "warn", text: NOT_CHOSEN };
+  if (settings.source === "race-control" && !settings.raceControlTimers.length) return { ...line, level: "warn", text: NO_TIMER };
   const name = sourceName(settings);
   if (settings.sourceEnabled === false) return { ...line, level: "warn", text: `${name}, stopped` };
   if (settings.sourcePaused === true) return { ...line, level: "warn", text: `${name}, paused` };
@@ -135,6 +139,7 @@ function attentionLines({ aliases, waitingFlags, judged }) {
 // What to do next on the timing step: choose, start or fix the source, or measure the timer.
 function timingNext(timing, timer) {
   if (timing.text === NOT_CHOSEN) return "Choose how the races are timed";
+  if (timing.text === NO_TIMER) return "Choose race control's timer";
   if (/stopped|paused/.test(timing.text)) return "Start the timing source";
   if (timing.level === "bad") return "Fix the timing source";
   if (timing.level !== "ok") return "Check the timing source is sending";

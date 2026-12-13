@@ -36,23 +36,23 @@ test("the Timing page shows the source and its buttons", async ({ page }) => {
 test("with nothing chosen, as on a fresh install, Start waits for a source", async ({ page }) => {
   await signInAsAdmin(page);
   const errors = trackConsoleErrors(page);
-  const saved = await answerSettings(page, { source: "none", sourceEnabled: false, sourcePaused: false });
+  const saved = await answerSettings(page, { source: "none", sourceEnabled: false, sourcePaused: false, raceControlTimers: [] });
   await page.goto("/timing");
   const source = page.getByLabel("Source", { exact: true });
   await expect(source).toHaveValue("none", { timeout: 15_000 });
   await expect(page.getByText("Choose how the races are timed, then start it.")).toBeVisible();
   const start = page.getByRole("button", { name: "Start Source" });
   await expect(start).toBeDisabled();
-  await source.selectOption("race-control");
+  await source.selectOption("mock");
   await expect(start).toBeEnabled();
-  expect(saved.at(-1).source).toBe("race-control");
+  expect(saved.at(-1).source).toBe("mock");
   expect(errors).toEqual([]);
 });
 
 test("race control's source settings choose its timer, and a LapRF's address", async ({ page }) => {
   await signInAsAdmin(page);
   const errors = trackConsoleErrors(page);
-  const saved = await answerSettings(page, { source: "race-control", sourceEnabled: false, raceControlTimer: "virtual", laprfAddress: "" });
+  const saved = await answerSettings(page, { source: "race-control", sourceEnabled: false, raceControlTimers: [{ type: "virtual" }] });
   await page.goto("/timing");
   const timer = page.getByLabel("Timer", { exact: true });
   await expect(timer).toHaveValue("virtual", { timeout: 15_000 });
@@ -63,9 +63,24 @@ test("race control's source settings choose its timer, and a LapRF's address", a
   await expect(address).toBeVisible();
   await address.fill("192.168.1.10");
   await address.blur();
-  await expect.poll(() => saved.at(-1)?.laprfAddress).toBe("192.168.1.10");
-  expect(saved.at(-1).raceControlTimer).toBe("laprf");
+  await expect.poll(() => saved.at(-1)?.raceControlTimers).toEqual([{ type: "laprf", address: "192.168.1.10" }]);
   await shoot(page, "timing/race-control-timer");
+  expect(errors).toEqual([]);
+});
+
+test("race control with no timer chosen says so and can't start; choosing one saves it as the timer in use", async ({ page }) => {
+  await signInAsAdmin(page);
+  const errors = trackConsoleErrors(page);
+  const saved = await answerSettings(page, { source: "race-control", sourceEnabled: false, raceControlTimers: [] });
+  await page.goto("/timing");
+  const timer = page.getByLabel("Timer", { exact: true });
+  await expect(timer).toHaveValue("none", { timeout: 15_000 });
+  await expect(page.getByText("Choose the timer on the start/finish line.")).toBeVisible();
+  const start = page.getByRole("button", { name: "Start Source" });
+  await expect(start).toBeDisabled();
+  await timer.selectOption("virtual");
+  await expect.poll(() => saved.at(-1)?.raceControlTimers).toEqual([{ type: "virtual" }]);
+  await expect(start).toBeEnabled();
   expect(errors).toEqual([]);
 });
 
@@ -74,7 +89,7 @@ test("race control's source settings choose its timer, and a LapRF's address", a
 test("the pads check saves on the active event, with race control running", async ({ page }) => {
   await signInAsAdmin(page);
   const errors = trackConsoleErrors(page);
-  await answerSettings(page, { source: "race-control", sourceEnabled: true, sourcePaused: false, raceControlTimer: "virtual" });
+  await answerSettings(page, { source: "race-control", sourceEnabled: true, sourcePaused: false, raceControlTimers: [{ type: "virtual" }] });
   await page.route("**/api/race-control/timer", (route) =>
     route.fulfill({ json: { data: { name: "Virtual LapRF", measuring: false, measureMs: 5000, receivers: [] }, error: null } })
   );
@@ -110,7 +125,7 @@ test("the timer setup saves each receiver in use or not, its gain and default th
     receivers: [843, 969, 908, 909, 859, 954, 1009, 947].map((background, idx) => ({ inUse: true, gain: null, threshold: 800, background, measuredAtMs: idx === 0 ? halfHourAgo : null })),
   };
   const puts = [];
-  await answerSettings(page, { source: "race-control", sourceEnabled: true, sourcePaused: false });
+  await answerSettings(page, { source: "race-control", sourceEnabled: true, sourcePaused: false, raceControlTimers: [{ type: "virtual" }] });
   await page.route("**/api/race-control/timer", async (route) => {
     if (route.request().method() === "PUT") {
       const sent = route.request().postDataJSON();

@@ -25,7 +25,7 @@ test("a file saved when the virtual LapRF was the made-up LapRF keeps its timer 
     raceControlTimer: "made-up",
     raceControlTimerSetups: { "made-up": setup, "laprf 192.168.1.10": laprfSetup },
   });
-  assert.strictEqual(settings.raceControlTimer, "virtual");
+  assert.deepStrictEqual(settings.raceControlTimers, [{ type: "virtual" }]);
   assert.deepStrictEqual(settings.raceControlTimerSetups, { virtual: setup, "laprf 192.168.1.10": laprfSetup });
 });
 
@@ -35,4 +35,15 @@ test("an upgraded install keeps the source its file names", (t) => {
 
 test("a source no longer offered is read as nothing chosen, for the user to choose again", (t) => {
   assert.strictEqual(readSaved(t, { source: "a-source-since-removed" }).source, "none");
+});
+
+test("a file saved when race control had one timer gets it as a list of one, its address with it", (t) => {
+  const settings = readSaved(t, { raceControlTimer: "laprf", laprfAddress: "192.168.1.10" });
+  assert.deepStrictEqual(settings.raceControlTimers, [{ type: "laprf", address: "192.168.1.10" }]);
+  assert.strictEqual("raceControlTimer" in settings || "laprfAddress" in settings, false, "the old fields are gone");
+});
+
+test("a timer of a type no longer offered isn't kept, as it can't run", (t) => {
+  const settings = readSaved(t, { raceControlTimers: [{ type: "stopwatch" }, { type: "virtual" }] });
+  assert.deepStrictEqual(settings.raceControlTimers, [{ type: "virtual" }]);
 });

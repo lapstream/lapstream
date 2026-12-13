@@ -33,8 +33,7 @@ module.exports = function createHealthRouter(deps) {
           };
         case "race-control":
           return {
-            raceControlTimer: settingsBox.current.raceControlTimer,
-            laprfAddress: settingsBox.current.laprfAddress,
+            raceControlTimers: settingsBox.current.raceControlTimers,
           };
         default:
           return {};

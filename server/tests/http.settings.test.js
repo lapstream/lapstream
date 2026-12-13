@@ -13,7 +13,7 @@ test("GET /api/settings on a fresh install: nothing chosen to time the races, an
   assert.strictEqual(res.status, 200);
   assert.strictEqual(res.body.data.sourceEnabled, false);
   assert.strictEqual(res.body.data.source, "none");
-  assert.strictEqual(res.body.data.raceControlTimer, "virtual");
+  assert.deepStrictEqual(res.body.data.raceControlTimers, [], "nor any timer for race control");
 });
 
 test("starting is refused while nothing is chosen", async () => {
@@ -27,7 +27,7 @@ test("a running or paused source's settings can't change until it stops, though 
   // As the Timing page saves: every one of its fields, with the change.
   const save = (changes) => request(server).post("/api/settings").send({ ...running, ...changes });
   try {
-    for (const change of [{ source: "race-control" }, { mockRaceLaps: running.mockRaceLaps + 1 }, { raceControlTimer: "laprf" }]) {
+    for (const change of [{ source: "race-control" }, { mockRaceLaps: running.mockRaceLaps + 1 }, { raceControlTimers: [{ type: "virtual" }] }]) {
       const refused = await save(change);
       assert.deepStrictEqual([refused.status, refused.body.error.code], [409, "SOURCE_RUNNING"], JSON.stringify(change));
     }
@@ -54,15 +54,20 @@ test("POST /api/settings merges a benign field change without enabling the sourc
   assert.strictEqual(getAfter.body.data.raceFramePollMs, 2500);
 });
 
-test("race control's timer and the LapRF's address are kept; starting on a LapRF needs its address", async () => {
-  const kept = await request(server).post("/api/settings").send({ raceControlTimer: "laprf", laprfAddress: " 192.168.1.10 " });
-  assert.deepStrictEqual([kept.body.data.raceControlTimer, kept.body.data.laprfAddress], ["laprf", "192.168.1.10"]);
-  const noAddress = await request(server).post("/api/settings").send({ source: "race-control", laprfAddress: "", sourceEnabled: true });
+test("race control's timers are kept as a list of one; starting needs one, and a LapRF its address", async () => {
+  const send = (fields) => request(server).post("/api/settings").send(fields);
+  const none = await send({ source: "race-control", raceControlTimers: [], sourceEnabled: true });
+  assert.deepStrictEqual([none.status, none.body.error.message], [400, "Choose race control's timer before starting it"]);
+  const kept = await send({ raceControlTimers: [{ type: "laprf", address: " 192.168.1.10 ", note: "not kept" }] });
+  assert.deepStrictEqual(kept.body.data.raceControlTimers, [{ type: "laprf", address: "192.168.1.10" }]);
+  const noAddress = await send({ source: "race-control", raceControlTimers: [{ type: "laprf", address: "" }], sourceEnabled: true });
   assert.deepStrictEqual([noAddress.status, noAddress.body.error.message], [400, "Give the LapRF's address before starting race control on it"]);
-  assert.strictEqual((await request(server).get("/api/settings")).body.data.sourceEnabled, false, "and nothing started");
-  const unknown = await request(server).post("/api/settings").send({ raceControlTimer: "stopwatch" });
-  assert.strictEqual(unknown.status, 400);
-  await request(server).post("/api/settings").send({ source: "race-control", raceControlTimer: "virtual", laprfAddress: "" });
+  assert.strictEqual((await settingsNow()).sourceEnabled, false, "and nothing started");
+  assert.strictEqual((await send({ raceControlTimers: [{ type: "stopwatch" }] })).status, 400);
+  const two = await send({ raceControlTimers: [{ type: "virtual" }, { type: "laprf", address: "192.168.1.11" }] });
+  assert.deepStrictEqual([two.status, two.body.error.message], [400, "Race control runs on one timer for now"]);
+  assert.deepStrictEqual((await settingsNow()).raceControlTimers, [{ type: "laprf", address: "192.168.1.10" }], "nothing refused was kept");
+  await send({ source: "race-control", raceControlTimers: [{ type: "virtual" }] });
 });
 
 test("starting a race-frame source needs its file or URL, each empty by default", async () => {

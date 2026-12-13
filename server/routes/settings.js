@@ -2,7 +2,44 @@
 
 const express = require("express");
 const { ok, fail } = require("./shared");
-const { SOURCES, SOURCE_SETTINGS, RACE_CONTROL_TIMERS } = require("../services/settings");
+const { SOURCES, SOURCE_SETTINGS, timerEntry } = require("../services/settings");
+
+// The timers a save sends, each as it is kept, or the `current` ones when it sends none. Refused:
+// one of no known type, and more than one, as race control runs on one for now.
+function timersOf(sent, current) {
+  if (sent === undefined) return current;
+  if (!Array.isArray(sent)) throw new Error("raceControlTimers must be a list");
+  const timers = sent.map(timerEntry);
+  if (timers.includes(null)) throw new Error("Invalid race control timer");
+  if (timers.length > 1) throw new Error("Race control runs on one timer for now");
+  return timers;
+}
+
+// Why `next` can't start as it is, or null: each source needs what it reads from, and race control a
+// timer to run on.
+function cannotStart(next) {
+  if (!next.sourceEnabled) return null;
+  const [timer] = next.raceControlTimers;
+  switch (next.source) {
+    case "none":
+      return "Choose how the races are timed before starting";
+    case "race-control":
+      if (!timer) return "Choose race control's timer before starting it";
+      return timer.type === "laprf" && !timer.address ? "Give the LapRF's address before starting race control on it" : null;
+    case "race-frame-file":
+      return next.raceFramePath ? null : "Give the race frame file's path before starting it";
+    case "race-frame-url":
+      return next.raceFrameUrl ? null : "Give the race frame's URL before starting it";
+    case "race-frame-replay":
+      return next.replayPath ? null : "Give the replay file's path before starting it";
+    default:
+      return null;
+  }
+}
+
+// A setting as text, to tell whether a save changes it: a file edited by hand may hold "1000" where
+// a save keeps 1000, and a list of timers is compared by what is in it.
+const asText = (value) => (typeof value === "object" ? JSON.stringify(value) : String(value));
 
 // /api/settings, /api/overlay-order — ported from legacyRoutes.js (Phase 1.2).
 module.exports = function createSettingsRouter(deps) {
@@ -81,16 +118,7 @@ module.exports = function createSettingsRouter(deps) {
           if (!SOURCES.includes(source)) {
             throw new Error("Invalid source");
           }
-          if (nextSourceEnabled && source === "none") throw new Error("Choose how the races are timed before starting");
-          const nextRaceControlTimer = payload.raceControlTimer ?? settingsBox.current.raceControlTimer;
-          if (!RACE_CONTROL_TIMERS.includes(nextRaceControlTimer)) throw new Error("Invalid race control timer");
-          const nextLaprfAddress = typeof payload.laprfAddress === "string" ? payload.laprfAddress.trim() : settingsBox.current.laprfAddress;
-          if (source === "race-control" && nextSourceEnabled && nextRaceControlTimer === "laprf" && !nextLaprfAddress) {
-            throw new Error("Give the LapRF's address before starting race control on it");
-          }
-          if (nextSourceEnabled && source === "race-frame-file" && !nextRaceFramePath) throw new Error("Give the race frame file's path before starting it");
-          if (nextSourceEnabled && source === "race-frame-url" && !nextRaceFrameUrl) throw new Error("Give the race frame's URL before starting it");
-          if (nextSourceEnabled && source === "race-frame-replay" && !nextReplayPath) throw new Error("Give the replay file's path before starting it");
+          const nextRaceControlTimers = timersOf(payload.raceControlTimers, settingsBox.current.raceControlTimers);
 
           const next = {
             sourceEnabled: nextSourceEnabled,
@@ -106,8 +134,7 @@ module.exports = function createSettingsRouter(deps) {
             mockSplitCount: nextMockSplitCount,
             mockRaceLaps: nextMockRaceLaps,
             mockSeed: nextMockSeed,
-            raceControlTimer: nextRaceControlTimer,
-            laprfAddress: nextLaprfAddress,
+            raceControlTimers: nextRaceControlTimers,
             recordingEnabled: nextRecordingEnabled,
             recordingFfmpegPath: nextRecordingFfmpegPath,
             recordingInputArgs: nextRecordingInputArgs,
@@ -120,12 +147,13 @@ module.exports = function createSettingsRouter(deps) {
             raceControlTimerSetups: settingsBox.current.raceControlTimerSetups,
           };
           // The page sends all its fields with Pause and Stop, so only a changed value is refused.
-          // Compared as text: a file edited by hand may hold "1000" where a save keeps 1000.
-          const changed = SOURCE_SETTINGS.filter((key) => String(next[key]) !== String(settingsBox.current[key]));
+          const changed = SOURCE_SETTINGS.filter((key) => asText(next[key]) !== asText(settingsBox.current[key]));
           if (settingsBox.current.sourceEnabled && changed.length) {
             const state = settingsBox.current.sourcePaused ? "paused" : "running";
             throw Object.assign(new Error(`The timing source is ${state}, so its settings can't change: stop it first`), { status: 409, code: "SOURCE_RUNNING" });
           }
+          const refusal = cannotStart(next);
+          if (refusal) throw new Error(refusal);
 
           writeSettings(next);
           await applySettings(next);

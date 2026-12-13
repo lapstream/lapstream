@@ -206,11 +206,12 @@ settings save that changes nothing about the source leaves it running (`adapterM
   (`timing/resolvedRace.js`): recorded while it runs, and published. An ended race shows as
   finished, with its laps and order as they ended; Finalise records its result, fills its slot
   and puts it on the results board, then the next race is staged.
-- **The timer is the Timing page's choice** (`raceControlTimer`, `timing/timers.js`): a LapRF
-  8-Way at its address (`laprfAddress`), or the virtual LapRF ([`race-log.md`](race-log.md), "The
-  virtual LapRF") on a local port, both behind the real LapRF driver, so trying race control
-  without a timer runs the driver's own code. Race control can't be started on a LapRF without
-  its address. Race control's own tests run the virtual LapRF in process instead
+- **The timer is the Timing page's choice**, the first of race control's timers
+  (`raceControlTimers`, `timing/timers.js`), as it runs on one for now: a LapRF 8-Way at its
+  `address`, or the virtual LapRF ([`race-log.md`](race-log.md), "The virtual LapRF") on a local
+  port, both behind the real LapRF driver, so trying race control without a timer runs the
+  driver's own code. Race control can't be started with no timer, or on a LapRF without its
+  address. Race control's own tests run the virtual LapRF in process instead
   (`virtualInProcess`), on their manual clock.
 - **The timer's setup** (`timing/timerSetup.js`), on the Timing page under the source while race
   control is the source (`frontend/components/timing/TimerSetupPanel.jsx`):

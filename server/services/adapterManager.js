@@ -104,7 +104,7 @@ function createAdapterManager({ normalizedStore, raceStore, ws, state, raceLogDi
     }
 
     if (type === "race-control") {
-      const { make, key, defaultSetup } = timerFor(options);
+      const { make, key, defaultSetup } = timerFor(options.timer);
       const timerSetup = normalizeSetup(timerSetups.get(key), defaultSetup);
       current = createRaceControlSource({ normalizedStore, raceStore, ws: wsRef, state, raceLogDir, makeTimer: make, timerSetup, onTimerSetup: (setup) => timerSetups.save(key, setup) });
       current.start();

@@ -68,7 +68,7 @@ module.exports = function createDemoRouter(deps) {
       giveDemoFaces(deps, { pilotIds, teamIds });
       giveDemoTrack(deps, event.id);
       syncDatabaseState();
-      const next = { ...settingsBox.current, source: "race-control", raceControlTimer: "virtual", sourceEnabled: true, sourcePaused: false };
+      const next = { ...settingsBox.current, source: "race-control", raceControlTimers: [{ type: "virtual" }], sourceEnabled: true, sourcePaused: false };
       writeSettings(next);
       await applySettings(next);
       ok(res, event);

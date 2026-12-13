@@ -6,7 +6,7 @@ import TimerSetupPanel from "../../components/timing/TimerSetupPanel";
 import useServerStatus from "../../hooks/useServerStatus";
 import useSettings from "../../hooks/useSettings";
 
-// The settings this page edits: the source, each source's own, and race control's timer.
+// The settings this page edits: the source, each source's own, and race control's timers.
 const SOURCE_FIELDS = [
   "sourceEnabled",
   "sourcePaused",
@@ -21,8 +21,7 @@ const SOURCE_FIELDS = [
   "mockSplitCount",
   "mockRaceLaps",
   "mockSeed",
-  "raceControlTimer",
-  "laprfAddress",
+  "raceControlTimers",
 ];
 
 // The Timing page: the timing source (which, its settings, Start, Pause and Stop) and, while race

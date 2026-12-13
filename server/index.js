@@ -45,8 +45,11 @@ function describeActiveSource(s) {
       return "mock adapter";
     case "rotorhazard":
       return "RotorHazard (stub, not implemented)";
-    case "race-control":
-      return s.raceControlTimer === "laprf" ? `LapRF at ${s.laprfAddress || "(no address)"}` : "virtual LapRF";
+    case "race-control": {
+      const [timer] = s.raceControlTimers;
+      if (!timer) return "no timer chosen yet";
+      return timer.type === "laprf" ? `LapRF at ${timer.address || "(no address)"}` : "virtual LapRF";
+    }
     case "none":
       return "nothing chosen yet";
     default:
@@ -334,8 +337,8 @@ async function applySettings(nextSettings) {
     mockSplitCount: settingsBox.current.mockSplitCount,
     mockRaceLaps: settingsBox.current.mockRaceLaps,
     mockSeed: settingsBox.current.mockSeed,
-    raceControlTimer: settingsBox.current.raceControlTimer,
-    laprfAddress: settingsBox.current.laprfAddress,
+    // The first is in use: race control runs on one timer for now.
+    timer: settingsBox.current.raceControlTimers[0] ?? null,
   };
 
   await adapterManager.apply(source, adapterOptions);
