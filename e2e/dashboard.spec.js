@@ -48,12 +48,14 @@ test("before the first race: the steps, the next one as the page's button, what 
 });
 
 // Answers the demo and the readiness summary (as `summary`) here, never running the demo, and
-// counts each: { demos, reads }.
-async function answerDemo(page, summary) {
-  const counts = { demos: 0, reads: 0 };
+// counts each: { demos, reads, bodies }. The demo's GET says it would switch `switches`, or nothing.
+async function answerDemo(page, summary, switches = null) {
+  const counts = { demos: 0, reads: 0, bodies: [] };
   await page.route("**/api/demo", (route) => {
+    if (route.request().method() === "GET") return route.fulfill({ json: { data: { refused: null, switches }, error: null } });
     counts.demos += 1;
-    route.fulfill({ json: { data: { id: 2, name: "Demo event" }, error: null } });
+    counts.bodies.push(route.request().postDataJSON());
+    return route.fulfill({ json: { data: { id: 2, name: "Demo event" }, error: null } });
   });
   await page.route("**/api/readiness", (route) => {
     counts.reads += 1;
@@ -101,6 +103,30 @@ test("with no events the Dashboard opens on the demo bar, which starts the demo"
   await expect(page.getByRole("list", { name: "What the demo sets up" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Make an event" })).toHaveAttribute("href", "/events");
   await startsTheDemo(page, page.getByRole("button", { name: "Try the demo" }), counts);
+  expect(errors).toEqual([]);
+});
+
+test("before the demo replaces a timing choice, it asks, saying what it switches", async ({ page }) => {
+  await signInAsAdmin(page);
+  const errors = trackConsoleErrors(page);
+  const sentence = "This switches the timing from the LapRF 8-Way at 192.168.1.10 to the virtual LapRF";
+  const counts = await answerDemo(page, { event: null, hasEvents: false, ready: [], attention: [], steps: [], receivers: null }, sentence);
+  await page.goto("/");
+  const demo = page.getByRole("button", { name: "Try the demo" });
+  const question = page.getByRole("dialog");
+
+  await demo.click();
+  await expect(question).toContainText(`${sentence}.`);
+  await question.getByRole("button", { name: "Cancel" }).click();
+  await expect(question).toHaveCount(0);
+  expect(counts.demos, "cancelled, nothing ran").toBe(0);
+
+  await demo.click();
+  await shoot(page, "dashboard/demo-switch");
+  await question.getByRole("button", { name: "Switch and try the demo" }).click();
+  await expect(page.getByText("The demo is ready: start the race from the bar above")).toBeVisible();
+  expect(counts.bodies).toEqual([{ switchTiming: true }]);
+  await expect(question).toHaveCount(0);
   expect(errors).toEqual([]);
 });
 

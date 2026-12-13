@@ -3,7 +3,7 @@ import { ChevronRight, MapIcon, Timer, Users, Workflow } from "lucide-react";
 import { Button } from "../ui/button";
 import { Card, CardContent } from "../ui/card";
 import { Eyebrow } from "../ui/eyebrow";
-import { useStartDemo } from "./DemoButton";
+import { DemoSwitchDialog, useStartDemo } from "./DemoButton";
 
 // What the demo sets up, a tile each, as POST /api/demo makes it (server/services/demoEvent.js).
 const TILES = [
@@ -15,7 +15,8 @@ const TILES = [
 
 // The big "Try the demo" bar across the top, saying what the demo sets up.
 function DemoBar({ onStarted }) {
-  const { start, busy } = useStartDemo(onStarted);
+  const demo = useStartDemo(onStarted);
+  const { start, busy } = demo;
   return (
     <section aria-labelledby="demo-title" className="mb-2 flex flex-wrap items-center gap-x-10 gap-y-7 rounded-lg bg-primary/10 p-8 shadow-[inset_0_0_0_1px_var(--primary)]">
       <div className="min-w-0 flex-[999_1_560px]">
@@ -45,6 +46,7 @@ function DemoBar({ onStarted }) {
         </Button>
         <p className="text-center text-[13px] text-muted-foreground">It takes a few seconds. This bar goes away once you have an event, the demo&apos;s or your own.</p>
       </div>
+      <DemoSwitchDialog {...demo} />
     </section>
   );
 }

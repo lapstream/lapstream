@@ -920,6 +920,29 @@ paths:
                     nullable: true
 
   /api/demo:
+    get:
+      summary: What the demo would do to the timing now
+      description: >-
+        For the Dashboard to ask first, as the demo never replaces a timing choice unasked.
+        `refused` says why it can't start now (a source running or paused), and `switches` is
+        the sentence for the choice it would replace ("This switches the timing from the LapRF
+        8-Way at 192.168.1.10 to the virtual LapRF"); each null when it doesn't apply. Nothing
+        is replaced with nothing chosen, race control with no timer, or race control on the
+        virtual LapRF already. Admin only.
+      responses:
+        "200":
+          description: What the demo would do
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      refused: { type: string, nullable: true }
+                      switches: { type: string, nullable: true }
+                  error: { $ref: "#/components/schemas/ErrorInfo" }
     post:
       summary: Try the demo
       description: >-
@@ -927,8 +950,16 @@ paths:
         when they exist) qualifying in two line-ups of six into one final, built from the
         built-in "Qualifying into one final". Then starts race control on the virtual LapRF,
         which stages the first race. The Dashboard offers it from a big bar while the install
-        has no events, and beside the next step while the active event has no format. Admin
-        only.
+        has no events, and beside the next step while the active event has no format. Refused,
+        making nothing, while GET says `refused`, and while it says `switches` unless the body
+        says `switchTiming: true`. Each timer's setup is kept, for switching back. Admin only.
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                switchTiming: { type: boolean, description: "The admin agreed to the switch GET names." }
       responses:
         "200":
           description: The demo event
@@ -936,6 +967,7 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/EventResponse"
+        "409": { description: "SOURCE_RUNNING: a source runs or is paused. SWITCHES_TIMING: it would replace a timing choice, its message saying which." }
 
   /api/events/{id}:
     get:

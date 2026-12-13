@@ -298,10 +298,10 @@ Design: [`docs/track-map-calculations.md`](docs/track-map-calculations.md) (auth
   kept as a list (one in use), and the demo started from a big bar on the Dashboard. Designed in
   [`docs/ideas/timing-page.md`](docs/ideas/timing-page.md) and settled on a mockup, its drawings
   included. Built: a fresh install has no events and opens on the demo bar; nothing chosen is the
-  `"none"` source, and the server holds the lock; race control's timers are a list. Still to
-  build: the demo's rules, and the page. The first of three steps: this page; then FPVGate's
-  driver, one timer on the start/finish line (the FPVGate item); then more than one timer in a
-  race (the "More than one timer" item), designed first.
+  `"none"` source, and the server holds the lock; race control's timers are a list; the demo
+  never overrides a timing choice. Still to build: the page. The first of three steps: this
+  page; then FPVGate's driver, one timer on the start/finish line (the FPVGate item); then more
+  than one timer in a race (the "More than one timer" item), designed first.
 - **P3** — **Review the other tab rows** against the Events page's. There the tabs head the
   surface whose content they switch (`ViewSwitch`'s `attached` look), as Material's secondary
   tabs do. Broadcast, the Roster and Format match, Format split as Events is. Judging keeps its
