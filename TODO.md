@@ -359,6 +359,11 @@ worth planning. See [`docs/dev-notes.md`](docs/dev-notes.md), "Code health".
   folder** (`server/tests/http.branding.test.js`): `ENOENT` opening
   `<scratch>/event-logos/2.png`, alone or in the full run, with or without other changes.
   Most likely `giveDemoLogos` writes into a folder nothing has made yet.
+- **P3** — **The Events page's Images view test failed once in a full e2e run**
+  (`e2e/events.spec.js`, "the Images view scales a chosen logo down..."): after the drag, the
+  keyboard reorder's save never arrived (3 saves seen, 4 expected). It then passed ten times
+  alone on the built app and six times on the dev server, so it is load-dependent: likely the
+  grip's key press lands before the drag's state has settled.
 - **P3** — **Two absence checks still wait a fixed time, not on a barrier** ("Writing tests" in
   [`docs/dev-notes.md`](docs/dev-notes.md)). `e2e/formatCanvas.spec.js`, "a board can't be put
   in a session": a following bracket drop at the Finals box's corner didn't light the box once
