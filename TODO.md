@@ -364,6 +364,10 @@ worth planning. See [`docs/dev-notes.md`](docs/dev-notes.md), "Code health".
   keyboard reorder's save never arrived (3 saves seen, 4 expected). It then passed ten times
   alone on the built app and six times on the dev server, so it is load-dependent: likely the
   grip's key press lands before the drag's state has settled.
+- **P3** — **Race control's lap-nudge e2e test failed once in a full e2e run**
+  (`e2e/raceControlChanges.spec.js`, "the arrows nudge the selected lap..."): the change sent
+  was one nudge off. It then passed five times alone on the built app, so it is load-dependent:
+  likely the two arrow presses settled as two changes when the page was slow.
 - **P3** — **Two absence checks still wait a fixed time, not on a barrier** ("Writing tests" in
   [`docs/dev-notes.md`](docs/dev-notes.md)). `e2e/formatCanvas.spec.js`, "a board can't be put
   in a session": a following bracket drop at the Finals box's corner didn't light the box once
