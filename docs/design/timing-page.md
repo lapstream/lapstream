@@ -89,10 +89,12 @@ The maintainer's sketch:
 9. **The demo never overrides a timing choice.** With nothing chosen, it sets race control on
    the virtual LapRF and starts it, unasked: the fresh install, and the big bar's case. With a
    source running or paused, the server refuses it, as it does any change to the source. With
-   something chosen but stopped, its button says what it will change and asks first ("This
-   switches the timing from the LapRF 8-Way at 192.168.1.10 to the virtual LapRF"), so the
-   change is the user's own. Nothing is lost by it: each timer's setup is kept under that timer,
-   ready for switching back.
+   something chosen but stopped, a dialog after the click says what it will change and asks
+   first ("This switches the timing from the LapRF 8-Way at 192.168.1.10 to the virtual
+   LapRF"), so the change is the user's own. The button stays "Try the demo": the dialog shows
+   only when there is something to ask, and the page asks the server first (`GET /api/demo`),
+   so the browser logs no refusal. Nothing is lost by it: each timer's setup is kept under that
+   timer, ready for switching back.
 10. **A fresh install has no events,** so the big bar is what it opens on. Nothing makes an event
     behind the user's back:
     - The database stops creating "Default Event": the migration that made it
