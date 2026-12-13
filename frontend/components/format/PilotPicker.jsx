@@ -35,7 +35,7 @@ export default function PilotPicker({ pilots, selected, onChange, height = "max-
       </div>
       <div className={`grid ${height} grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-1 overflow-y-auto pr-1`}>
         {shown.map((p) => (
-          <label key={p.id} className="flex cursor-pointer items-center gap-2 rounded px-2 py-1 text-sm hover:bg-muted">
+          <label key={p.id} className="flex items-center gap-2 rounded px-2 py-1 text-sm hover:bg-muted">
             <input type="checkbox" checked={selected.has(p.id)} onChange={() => toggle(p.id)} className="accent-primary" />
             <span className="truncate">{p.nickname || p.name}</span>
           </label>

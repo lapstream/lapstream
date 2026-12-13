@@ -298,7 +298,7 @@ export default function TeamsView() {
                 <input
                   id="team-color"
                   type="color"
-                  className={cn(inputClass, "h-10 cursor-pointer p-1")}
+                  className={cn(inputClass, "h-10 p-1")}
                   value={currentForm.color || "#777777"}
                   onChange={(e) => updateField(editing.id, "color", e.target.value)}
                   disabled={saving}

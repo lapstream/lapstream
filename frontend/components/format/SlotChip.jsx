@@ -57,7 +57,6 @@ export function SlotChip({ slot, label = slot.code, marks = [], pinned = false, 
       aria-pressed={selected}
       className={cn(
         "relative h-8 min-w-11 shrink-0 rounded px-2 font-mono text-[13px] font-semibold",
-        onClick && "cursor-pointer",
         look.chip,
         selected && "outline-2 outline-offset-1 outline-selected",
         className

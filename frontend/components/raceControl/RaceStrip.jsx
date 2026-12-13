@@ -16,7 +16,7 @@ function SessionRaces({ session, marks, pinned, selectedKey, onSelect, sessionOp
         aria-pressed={sessionOpen}
         onClick={onSession}
         title="Show this session in the side panel: whether it is active, and stopping it"
-        className="sticky left-0 z-10 flex cursor-pointer items-center self-stretch bg-card pr-2 pl-3 font-cond text-[13px] font-semibold tracking-[0.08em] whitespace-nowrap text-muted-foreground uppercase hover:underline aria-pressed:text-selected"
+        className="sticky left-0 z-10 flex items-center self-stretch bg-card pr-2 pl-3 font-cond text-[13px] font-semibold tracking-[0.08em] whitespace-nowrap text-muted-foreground uppercase hover:underline aria-pressed:text-selected"
       >
         {session.name}
       </button>

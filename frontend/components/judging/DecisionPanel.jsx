@@ -140,7 +140,7 @@ function PenaltyChoice({ flag, race, types, busy, decide }) {
       <div className="text-sm text-muted-foreground">Penalty</div>
       <div className="space-y-1">
         {types.map((type) => (
-          <label key={type.id} className="flex cursor-pointer items-center gap-2 text-sm">
+          <label key={type.id} className="flex items-center gap-2 text-sm">
             <input
               type="radio"
               name="penalty"

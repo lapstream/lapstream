@@ -70,7 +70,7 @@ function ReceiverControl({ lane, movable, spares, onMove }) {
       value={lane.receiver}
       onChange={(event) => onMove(Number(event.target.value))}
       // A select is as wide as its longest option; the menu shows those whole, so the chip needn't.
-      className={cn(chip, "h-[21px] w-[62px] shrink-0 cursor-pointer py-0 hover:bg-accent")}
+      className={cn(chip, "h-[21px] w-[62px] shrink-0 py-0 hover:bg-accent")}
       title="Move to a spare receiver if this one is giving trouble"
     >
       <option value={lane.receiver}>Rx {lane.receiver}</option>

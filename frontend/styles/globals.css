@@ -87,4 +87,14 @@ html, body {
   body {
     @apply bg-background text-foreground;
   }
+  /* Tailwind 4 gives buttons the platform's arrow; the admin points at whatever can be
+     clicked, as browsers do on links. A utility (cursor-grab, cursor-not-allowed) still wins. */
+  button:not(:disabled),
+  [role="button"],
+  summary,
+  select:not(:disabled),
+  input:is([type="checkbox"], [type="radio"], [type="color"]):not(:disabled),
+  label:has(input:is([type="checkbox"], [type="radio"]):not(:disabled)) {
+    cursor: pointer;
+  }
 }

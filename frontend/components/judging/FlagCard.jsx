@@ -61,7 +61,7 @@ export default function FlagCard({ item, title, subtitle, rows = [], open, onAct
           onActivate();
         }
       }}
-      className={`cursor-pointer space-y-1 rounded-md bg-muted px-3 py-2 ${className}`}
+      className={`space-y-1 rounded-md bg-muted px-3 py-2 ${className}`}
     >
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">

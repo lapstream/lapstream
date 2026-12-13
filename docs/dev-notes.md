@@ -309,6 +309,10 @@ in `styles/overlays/` and none of this applies to them.
   are no border colour tokens. An outline that has to show is a ring or a box-shadow, as the
   lap chips' best-window outline and a selected heat's edge are. The one border is on the
   format canvas's connection dots, where it replaces React Flow's own.
+- **What can be clicked shows the pointer, without a class.** Tailwind 4 gives buttons the
+  platform's arrow; `globals.css` sets the pointer on buttons, `role="button"`, `summary`,
+  selects, checkboxes, radios and colour pickers (and a label holding a checkbox or radio),
+  while enabled. Anything else clickable, a div or an SVG shape, takes `cursor-pointer`.
 - **The overlays' stylesheet never loads on an admin page.** `src/OverlayRoutes.jsx` imports
   `styles/overlays.css`, and `App.jsx` loads that module lazily, so the overlays' element
   defaults (`styles/overlays/base.css`) cannot override the admin's Tailwind classes. They

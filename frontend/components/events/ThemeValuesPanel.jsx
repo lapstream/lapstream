@@ -66,7 +66,7 @@ function ValueRow({ name, label, help, maximum, value, own, onChange, onReset })
         <input
           id={id}
           type="color"
-          className="h-10 w-16 shrink-0 cursor-pointer rounded-md border-0 bg-transparent p-0"
+          className="h-10 w-16 shrink-0 rounded-md border-0 bg-transparent p-0"
           value={value || "#000000"}
           onChange={(e) => onChange(e.target.value)}
         />

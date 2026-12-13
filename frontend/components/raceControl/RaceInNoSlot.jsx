@@ -44,7 +44,7 @@ export function RacesInNoSlot({ view, shownHeatId, actions, busy }) {
       )}
       {notRaces.length > 0 && (
         <details className="rounded-md bg-muted p-2.5 text-[13px]">
-          <summary className="cursor-pointer font-cond text-[15px] font-semibold tracking-[0.06em] uppercase">Not races ({notRaces.length})</summary>
+          <summary className="font-cond text-[15px] font-semibold tracking-[0.06em] uppercase">Not races ({notRaces.length})</summary>
           <ul className="mt-2 flex flex-col gap-1.5">
             {notRaces.map((race) => (
               <li key={race.heatId} className="flex items-center gap-2">
