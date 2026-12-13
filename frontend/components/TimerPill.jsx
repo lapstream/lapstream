@@ -2,19 +2,9 @@ import { useCallback, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { cn } from "@/lib/utils";
 import { channelListText } from "@/lib/frequencyCatalog";
+import { TIMER_LOOKS, heardText, secondsSince } from "@/lib/timerHealth";
 import useServerNow from "../hooks/useServerNow";
 import useDismiss from "../hooks/useDismiss";
-import { TIMER_SETUP_ID } from "./timing/TimerSetupPanel";
-
-// Each level's look (server/services/timing/timerHealth.js): green while records arrive, amber
-// after a second without one, red after five.
-const LOOKS = {
-  live: { dot: "bg-ok", pill: "bg-ok/15 text-foreground" },
-  slow: { dot: "bg-warn", pill: "bg-warn/20 text-warn" },
-  quiet: { dot: "bg-destructive", pill: "animate-pulse bg-destructive/25 text-destructive motion-reduce:animate-none" },
-};
-
-const secondsSince = (atMs, now) => Math.max(0, Math.floor((now - atMs) / 1000));
 
 // How long the timer has been on, in words: "38 minutes", "2 hours 5 minutes".
 function onForText(ms) {
@@ -31,13 +21,6 @@ function driftText(drift) {
   const minutes = Math.round(drift.overMs / 60000);
   const way = drift.ms === 0 ? "level with ours" : `${Math.abs(drift.ms)} ms ${drift.ms > 0 ? "ahead of" : "behind"} ours`;
   return `${way} in ${minutes} minute${minutes === 1 ? "" : "s"}`;
-}
-
-// When the timer was last heard from, as the pill and its details say it.
-function lastHeardText(timer, now) {
-  if (timer.lastHeardAtMs === null) return "Nothing heard from it yet.";
-  if (timer.level === "live") return "Records arriving.";
-  return `Nothing from it for ${secondsSince(timer.lastHeardAtMs, now)} s.`;
 }
 
 // What went wrong with the receivers' setup (`setupProblems`, timerHealth.js), a sentence for each
@@ -101,7 +84,7 @@ function TimerDetails({ timer, seats, now, isAdmin }) {
         {timer.firmware && <span className="ml-2 font-sans text-[13px] font-normal text-faint-foreground">firmware {timer.firmware}</span>}
       </h2>
       <div className="flex flex-col gap-0.5">
-        <span className={cn(quiet && "text-destructive")}>{lastHeardText(timer, now)}</span>
+        <span className={cn(quiet && "text-destructive")}>{heardText(timer, now)}.</span>
         {quiet && (
           <span className="text-muted-foreground">
             If its network dropped, the timer holds its passings and sends them once it's back. If it has hung, switch it off and on: passings since it hung are lost.
@@ -129,7 +112,7 @@ function TimerDetails({ timer, seats, now, isAdmin }) {
         {isAdmin && (
           <>
             {" "}
-            <Link to={`/timing#${TIMER_SETUP_ID}`} className="text-foreground underline underline-offset-2 hover:text-primary">
+            <Link to={`/timing?timer=${encodeURIComponent(timer.key)}`} className="text-foreground underline underline-offset-2 hover:text-primary">
               The timer's setup
             </Link>
             , with each receiver's gain, default threshold and background, is on the Timing page.
@@ -150,7 +133,7 @@ export default function TimerPill({ timer, seats, serverNow, isAdmin }) {
   const now = useServerNow(serverNow, open || timer.level !== "live", 500);
   const close = useCallback(() => setOpen(false), []);
   useDismiss(open, close, boxRef);
-  const look = LOOKS[timer.level];
+  const look = TIMER_LOOKS[timer.level];
   const state = timer.level === "live" ? "live" : timer.lastHeardAtMs === null ? "not heard" : `nothing for ${secondsSince(timer.lastHeardAtMs, now)} s`;
   return (
     <div ref={boxRef} className="relative ml-auto">

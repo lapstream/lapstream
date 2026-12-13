@@ -8,29 +8,12 @@ const { trackConsoleErrors } = require("./fixtures/trackConsoleErrors");
 const { buildFeedFrame } = require("./fixtures/buildFeedFrame");
 const { shoot } = require("./fixtures/shoot");
 const { controlStatus, timerStatus } = require("./fixtures/raceBarStatus");
+const { feedSockets, controlFrame } = require("./fixtures/feedSockets");
 
 const SIZES = [
   { width: 1280, height: 720 },
   { width: 1920, height: 1080 },
 ];
-
-// The page's sockets, each sent `frame` as it opens, and `send(frame)` for every open one later.
-async function feedSockets(page, frame) {
-  const sockets = [];
-  await page.routeWebSocket(/^ws:\/\//, (ws) => {
-    sockets.push(ws);
-    ws.send(JSON.stringify(frame));
-  });
-  return { send: (next) => sockets.forEach((ws) => ws.send(JSON.stringify(next))) };
-}
-
-// A frame with race control as the source, at `status`.
-function controlFrame(status) {
-  const frame = buildFeedFrame();
-  frame.normalized.source = { id: "race-control", type: "race-control" };
-  frame.normalized.raceControl = status;
-  return frame;
-}
 
 // Every button press the bar sends, answered as the server would.
 async function answerCommands(page) {
@@ -224,7 +207,7 @@ test("the timer pill: green while records arrive, amber then red when they stop,
   await expect(details).toHaveCount(0);
   await pill.click();
   await details.getByRole("link", { name: "The timer's setup" }).click();
-  await expect(page).toHaveURL(/\/timing#timer-setup$/);
+  await expect(page).toHaveURL(/\/timing\?timer=virtual$/);
   expect(errors).toEqual([]);
 });
 

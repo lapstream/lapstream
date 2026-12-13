@@ -1,15 +1,9 @@
-import { useEffect, useState } from "react";
-import { useLocation } from "react-router-dom";
-import { Card, CardHeader, CardTitle, CardContent } from "../ui/card";
+import { useState } from "react";
 import { Button } from "../ui/button";
 import { inputClass } from "../ui/input";
 import { useToast } from "../Toast";
 import { api } from "@/lib/api";
 import { cn } from "@/lib/utils";
-import { TIMER_NAMES } from "./timerTypes";
-
-// The panel's id, which the timer pill's details link to.
-export const TIMER_SETUP_ID = "timer-setup";
 
 // When a receiver's background was measured, in words: "3 minutes ago", or that the virtual
 // LapRF knows its own, or that it hasn't been measured.
@@ -89,10 +83,26 @@ function ReceiverTable({ setup, typed, onType, disabled }) {
   );
 }
 
-// Race control's timer setup (docs/design/race-control.md, "The timer's setup"), below the source
-// panel while race control is the source: each receiver in use or not (one giving trouble set
-// aside, and seats skip it), its gain and default threshold, set and saved together, and its
-// background, measured with every transmitter off. `timer` is the timer as the server lists it
+// The notes beside the receiver table.
+function SetupNotes() {
+  return (
+    <ul className="flex flex-[1_1_320px] list-disc flex-col gap-1.5 pl-5 text-[13px] leading-normal text-faint-foreground">
+      <li>Every race starts each receiver at its default threshold; a change on the Race control page lasts that race only.</li>
+      <li>
+        A receiver giving trouble, for pilot after pilot: untick In use, and seats skip it (seat n takes the nth receiver in use). Mid-race, move the pilot onto a spare from their lane on the Race
+        control page instead.
+      </li>
+      <li>Switch every video transmitter off before measuring: one left on reads as its receiver&apos;s background. One switched on or carried past while measuring is caught, and the measurement refused.</li>
+      <li>A blank gain leaves the timer&apos;s own. A gain set and then cleared stays on the timer until it&apos;s switched off.</li>
+      <li>Nothing here can change while a race is counting down or racing. A race staged is staged again, so it starts at what you save.</li>
+    </ul>
+  );
+}
+
+// Race control's timer setup (docs/design/race-control.md, "The timer's setup"), in the selected
+// timer's settings on the Timing page: each receiver in use or not (one giving trouble set aside,
+// and seats skip it), its gain and default threshold, set and saved together, and its background,
+// measured with every transmitter off. `timer` is the timer as the server lists it
 // (useRaceControlTimers), its setup the saved one, shown read only until race control is
 // `running`, as the receivers are set over the timer's connection. It saves through race
 // control's own route, so race control keeps running and a staged race stays staged, and hands
@@ -101,14 +111,8 @@ function ReceiverTable({ setup, typed, onType, disabled }) {
 // typed goes when race control stops.
 export default function TimerSetupPanel({ timer, measureMs, running, onSetup }) {
   const toast = useToast();
-  const location = useLocation();
   const [typed, setTyped] = useState(() => typedOf(timer.setup));
   const [busy, setBusy] = useState(null);
-
-  // Opened from the timer pill's link: brought into view.
-  useEffect(() => {
-    if (location.hash === `#${TIMER_SETUP_ID}`) document.getElementById(TIMER_SETUP_ID)?.scrollIntoView({ block: "start" });
-  }, [location.hash]);
 
   const saved = typedOf(timer.setup);
   const dirty = typed.some((row, idx) => row.inUse !== saved[idx].inUse || row.gain !== saved[idx].gain || row.threshold !== saved[idx].threshold);
@@ -140,39 +144,22 @@ export default function TimerSetupPanel({ timer, measureMs, running, onSetup }) 
   const measure = () => act("measuring", () => api.post("/api/race-control/timer/backgrounds"), { done: "Backgrounds measured", retype: false });
 
   return (
-    <Card id={TIMER_SETUP_ID} className="mb-2 scroll-mt-4">
-      <CardHeader>
-        <CardTitle>Timer setup</CardTitle>
-      </CardHeader>
-      <CardContent className="space-y-3 text-sm">
-        <p className="text-[13px] text-faint-foreground">
-          {TIMER_NAMES[timer.type]}
-          {timer.address && ` at ${timer.address}`}. Every race starts each receiver at its default threshold; a change on the Race control page lasts that race only.
-        </p>
+    <div className="flex flex-wrap gap-x-8 gap-y-5 text-sm">
+      <div className="flex-[0_1_auto] space-y-3">
         {!running && <p className="text-muted-foreground">Start race control to set its timer up: the receivers are set while it&apos;s connected.</p>}
         <ReceiverTable setup={timer.setup} typed={typed} onType={onType} disabled={!running || busy !== null} />
         {running && (
-          <>
-            <div className="flex flex-wrap items-center gap-3">
-              <Button tone={dirty ? "primary" : "plain"} onClick={save} disabled={!dirty || busy !== null}>
-                {busy === "saving" ? "Saving…" : "Save"}
-              </Button>
-              <Button onClick={measure} disabled={busy !== null}>
-                {busy === "measuring" ? `Measuring for ${measureMs / 1000} s…` : "Measure backgrounds"}
-              </Button>
-            </div>
-            <ul className="list-disc space-y-1 pl-5 text-[13px] text-faint-foreground">
-              <li>
-                A receiver giving trouble, for pilot after pilot: untick In use, and seats skip it (seat n takes the nth receiver in use). Mid-race, move the pilot onto a spare from their lane on the
-                Race control page instead.
-              </li>
-              <li>Switch every video transmitter off before measuring: one left on reads as its receiver's background. One switched on or carried past while measuring is caught, and the measurement refused.</li>
-              <li>A blank gain leaves the timer's own. A gain set and then cleared stays on the timer until it's switched off.</li>
-              <li>Nothing here can change while a race is counting down or racing. A race staged is staged again, so it starts at what you save.</li>
-            </ul>
-          </>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <Button tone={dirty ? "primary" : "plain"} onClick={save} disabled={!dirty || busy !== null}>
+              {busy === "saving" ? "Saving…" : "Save"}
+            </Button>
+            <Button onClick={measure} disabled={busy !== null}>
+              {busy === "measuring" ? `Measuring for ${measureMs / 1000} s…` : "Measure backgrounds"}
+            </Button>
+          </div>
         )}
-      </CardContent>
-    </Card>
+      </div>
+      <SetupNotes />
+    </div>
   );
 }

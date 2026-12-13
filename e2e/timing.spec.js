@@ -1,10 +1,13 @@
-// The Timing page: the source, race control's timer and its setup, and the active event's pads
-// check. Every save is answered in the test, never sent, because a settings save restarts ingest
-// on whatever server the tests run against.
+// The Timing page: how the races are timed, chosen in steps over the choice stored; race
+// control's strip of timers, each one's settings and setup, and the active event's pads check; and
+// another timing system's settings. Every save is answered in the test, never sent, because a
+// settings save restarts ingest on whatever server the tests run against.
 const { test, expect } = require("@playwright/test");
 const { signInAsAdmin } = require("./fixtures/signInAsAdmin");
 const { trackConsoleErrors } = require("./fixtures/trackConsoleErrors");
 const { shoot } = require("./fixtures/shoot");
+const { feedSockets, controlFrame } = require("./fixtures/feedSockets");
+const { controlStatus, timerStatus } = require("./fixtures/raceBarStatus");
 
 // The settings route answered here: `over` on top of the server's own, and every POST merged in
 // and kept in `saved`.
@@ -23,64 +26,215 @@ async function answerSettings(page, over, saved = []) {
   return saved;
 }
 
-test("the Timing page shows the source and its buttons", async ({ page }) => {
+const STOPPED = { sourceEnabled: false, sourcePaused: false };
+const RUNNING = { sourceEnabled: true, sourcePaused: false };
+const BACKGROUNDS = [843, 969, 908, 909, 859, 954, 1009, 947];
+
+// Eight receivers in use at the timer's own gain and a threshold of 800, with these backgrounds,
+// receiver 1's measured at `measuredAtMs`.
+const receiversOf = (backgrounds, measuredAtMs = null) => backgrounds.map((background, idx) => ({ inUse: true, gain: null, threshold: 800, background, measuredAtMs: idx === 0 ? measuredAtMs : null }));
+// The virtual LapRF on the start/finish line, as race control's timers are listed.
+const virtualTimer = (receivers = receiversOf(BACKGROUNDS)) => ({ key: "virtual", type: "virtual", address: null, role: "Start/finish line", setup: { receivers } });
+// A LapRF at `address`, its backgrounds not measured.
+const laprfTimer = (address, role = "Start/finish line") => ({ key: `laprf ${address}`, type: "laprf", address, role, setup: { receivers: receiversOf(BACKGROUNDS.map(() => null)) } });
+
+// Race control's timers answered as `timers`, each read.
+async function answerTimers(page, timers) {
+  await page.route("**/api/race-control/timers", (route) => route.fulfill({ json: { data: { timers, measureMs: 5000 }, error: null } }));
+}
+
+const heading = (page, name) => page.getByRole("heading", { name });
+const back = (page) => page.getByRole("button", { name: "Back", exact: true });
+
+test("with nothing chosen, the page asks how the races are timed, and its steps go back without saving", async ({ page }) => {
   await signInAsAdmin(page);
   const errors = trackConsoleErrors(page);
+  const saved = await answerSettings(page, { source: "none", ...STOPPED, raceControlTimers: [] });
   await page.goto("/timing");
-  await expect(page.locator("[data-slot=card-title]", { hasText: /^Source$/ })).toBeVisible({ timeout: 15_000 });
-  await expect(page.getByRole("button", { name: /Start Source|Pause Source|Resume Source/ })).toBeVisible();
+  await expect(heading(page, "How are the races timed?")).toBeVisible({ timeout: 15_000 });
+  await expect(back(page)).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Start", exact: true })).toHaveCount(0);
   await expect(page.getByRole("banner").getByRole("link", { name: "Timing", exact: true })).toHaveAttribute("aria-current", "page");
+  await shoot(page, "timing/how-timed");
+
+  await page.getByRole("button", { name: /^Race control/ }).click();
+  await expect(heading(page, "Which timer is on the start/finish line?")).toBeVisible();
+  for (const later of ["FPVGate", "RotorHazard's receivers"]) {
+    await expect(page.locator("[aria-disabled=true]", { hasText: later })).toContainText("Coming later");
+    await expect(page.getByRole("button", { name: new RegExp(later) })).toHaveCount(0);
+  }
+  await shoot(page, "timing/timer-picker");
+  await page.getByRole("button", { name: /LapRF 8-Way/ }).click();
+  await expect(heading(page, "Where is the LapRF?")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Use this LapRF" })).toBeDisabled();
+  await back(page).click();
+  await expect(heading(page, "Which timer is on the start/finish line?")).toBeVisible();
+  await back(page).click();
+
+  await page.getByRole("button", { name: /^Another timing system/ }).click();
+  await expect(heading(page, "How do its races reach Lapstream?")).toBeVisible();
+  await expect(page.locator("[aria-disabled=true]", { hasText: "RotorHazard" })).toContainText("Coming later");
+  await back(page).click();
+  await expect(heading(page, "How are the races timed?")).toBeVisible();
+  expect(saved).toEqual([]);
   expect(errors).toEqual([]);
 });
 
-test("with nothing chosen, as on a fresh install, Start waits for a source", async ({ page }) => {
+// Race control with no timer is what an old settings file can leave: nothing times the races.
+test("race control with no timer asks how the races are timed", async ({ page }) => {
   await signInAsAdmin(page);
   const errors = trackConsoleErrors(page);
-  const saved = await answerSettings(page, { source: "none", sourceEnabled: false, sourcePaused: false, raceControlTimers: [] });
+  await answerSettings(page, { source: "race-control", ...STOPPED, raceControlTimers: [] });
   await page.goto("/timing");
-  const source = page.getByLabel("Source", { exact: true });
-  await expect(source).toHaveValue("none", { timeout: 15_000 });
-  await expect(page.getByText("Choose how the races are timed, then start it.")).toBeVisible();
-  const start = page.getByRole("button", { name: "Start Source" });
-  await expect(start).toBeDisabled();
-  await source.selectOption("mock");
-  await expect(start).toBeEnabled();
-  expect(saved.at(-1).source).toBe("mock");
+  await expect(heading(page, "How are the races timed?")).toBeVisible({ timeout: 15_000 });
+  await expect(back(page)).toHaveCount(0);
   expect(errors).toEqual([]);
 });
 
-test("race control's source settings choose its timer, and a LapRF's address", async ({ page }) => {
+test("choosing the virtual LapRF saves race control on it, stopped, and shows its card", async ({ page }) => {
   await signInAsAdmin(page);
   const errors = trackConsoleErrors(page);
-  const saved = await answerSettings(page, { source: "race-control", sourceEnabled: false, raceControlTimers: [{ type: "virtual" }] });
+  const saved = await answerSettings(page, { source: "none", ...STOPPED, raceControlTimers: [] });
+  await answerTimers(page, [virtualTimer()]);
   await page.goto("/timing");
-  const timer = page.getByLabel("Timer", { exact: true });
-  await expect(timer).toHaveValue("virtual", { timeout: 15_000 });
-  await expect(page.getByLabel("Timer's address")).toHaveCount(0);
+  await page.getByRole("button", { name: /^Race control/ }).click({ timeout: 15_000 });
+  await page.getByRole("button", { name: /Virtual LapRF/ }).click();
 
-  await timer.selectOption("laprf");
-  const address = page.getByLabel("Timer's address");
-  await expect(address).toBeVisible();
-  await address.fill("192.168.1.10");
-  await address.blur();
-  await expect.poll(() => saved.at(-1)?.raceControlTimers).toEqual([{ type: "laprf", address: "192.168.1.10" }]);
+  await expect.poll(() => saved.length).toBe(1);
+  expect(saved[0]).toMatchObject({ source: "race-control", raceControlTimers: [{ type: "virtual" }], sourceEnabled: false });
+  const card = page.getByRole("tab", { name: /Virtual LapRF/ });
+  await expect(card).toHaveAttribute("aria-selected", "true");
+  await expect(card).toContainText("Stopped");
+  await expect(page.getByRole("button", { name: "Start", exact: true })).toBeEnabled();
+  await expect(page.getByText("Start race control to set its timer up")).toBeVisible();
+  await expect(page.getByRole("tabpanel", { name: /Virtual LapRF/ }).getByLabel("Receiver 1's gain")).toBeDisabled();
+  await shoot(page, "timing/race-control-stopped");
+  expect(errors).toEqual([]);
+});
+
+test("a LapRF's address completes its choice, and its card shows the address", async ({ page }) => {
+  await signInAsAdmin(page);
+  const errors = trackConsoleErrors(page);
+  const saved = await answerSettings(page, { source: "none", ...STOPPED, raceControlTimers: [] });
+  await answerTimers(page, [laprfTimer("192.168.1.10")]);
+  await page.goto("/timing");
+  await page.getByRole("button", { name: /^Race control/ }).click({ timeout: 15_000 });
+  await page.getByRole("button", { name: /LapRF 8-Way/ }).click();
+  await page.getByLabel("The LapRF's address").fill(" 192.168.1.10 ");
+  await page.getByRole("button", { name: "Use this LapRF" }).click();
+
+  await expect.poll(() => saved.length).toBe(1);
+  expect(saved[0]).toMatchObject({ source: "race-control", raceControlTimers: [{ type: "laprf", address: "192.168.1.10" }] });
+  await expect(page.getByRole("tab", { name: /LapRF 8-Way/ })).toContainText("192.168.1.10");
+  await expect(page.getByLabel("Its address")).toHaveValue("192.168.1.10");
   await shoot(page, "timing/race-control-timer");
   expect(errors).toEqual([]);
 });
 
-test("race control with no timer chosen says so and can't start; choosing one saves it as the timer in use", async ({ page }) => {
+// Replace timer is a view over the timer stored, so Back twice returns to it unchanged; Remove
+// timer, on the last, leaves nothing chosen.
+test("a stopped timer can be replaced or removed, and removing the last leaves nothing chosen", async ({ page }) => {
   await signInAsAdmin(page);
   const errors = trackConsoleErrors(page);
-  const saved = await answerSettings(page, { source: "race-control", sourceEnabled: false, raceControlTimers: [] });
+  const saved = await answerSettings(page, { source: "race-control", ...STOPPED, raceControlTimers: [{ type: "virtual" }] });
+  await answerTimers(page, [virtualTimer()]);
   await page.goto("/timing");
-  const timer = page.getByLabel("Timer", { exact: true });
-  await expect(timer).toHaveValue("none", { timeout: 15_000 });
-  await expect(page.getByText("Choose the timer on the start/finish line.")).toBeVisible();
-  const start = page.getByRole("button", { name: "Start Source" });
-  await expect(start).toBeDisabled();
-  await timer.selectOption("virtual");
-  await expect.poll(() => saved.at(-1)?.raceControlTimers).toEqual([{ type: "virtual" }]);
-  await expect(start).toBeEnabled();
+  const card = page.getByRole("tab", { name: /Virtual LapRF/ });
+  await expect(card).toBeVisible({ timeout: 15_000 });
+
+  await page.getByRole("button", { name: "Replace timer" }).click();
+  await expect(heading(page, "Which timer is on the start/finish line?")).toBeVisible();
+  await back(page).click();
+  await expect(heading(page, "How are the races timed?")).toBeVisible();
+  await back(page).click();
+  await expect(card).toBeVisible();
+  expect(saved).toEqual([]);
+
+  await page.getByRole("button", { name: "Remove timer" }).click();
+  await expect.poll(() => saved.length).toBe(1);
+  expect(saved[0]).toMatchObject({ source: "none", raceControlTimers: [] });
+  await expect(heading(page, "How are the races timed?")).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+// The card's status is the timer pill's, from the race bar's feed, so the two never disagree.
+test("with race control running, the timer's card shows the pill's words, and the timer can't be replaced or removed", async ({ page }) => {
+  await signInAsAdmin(page);
+  const errors = trackConsoleErrors(page);
+  await answerSettings(page, { source: "race-control", ...RUNNING, raceControlTimers: [{ type: "virtual" }] });
+  await answerTimers(page, [virtualTimer()]);
+  const sockets = await feedSockets(page, controlFrame(controlStatus()));
+  await page.goto("/timing");
+  const card = page.getByRole("tab", { name: /Virtual LapRF/ });
+  await expect(card).toContainText("Records arriving", { timeout: 15_000 });
+  await expect(card.locator("img")).not.toHaveClass(/grayscale/);
+  await expect(page.getByText("Stop race control first")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Replace timer" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Remove timer" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Stop", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Pause", exact: true })).toHaveCount(0);
+  await shoot(page, "timing/race-control-running");
+
+  sockets.send(controlFrame(controlStatus({ timer: timerStatus(undefined, { level: "quiet", lastHeardAtMs: Date.now() - 6000 }) })));
+  await expect(card).toContainText(/Nothing from it for [67] s/);
+  await expect(card.locator("img")).toHaveClass(/grayscale/);
+  expect(errors).toEqual([]);
+});
+
+// A link naming a timer (the timer pill's) selects its card; the strip draws whatever list it is
+// given, and behaves as tabs.
+test("a link naming a timer selects its card, and the arrow keys move from card to card", async ({ page }) => {
+  await signInAsAdmin(page);
+  const errors = trackConsoleErrors(page);
+  await answerSettings(page, { source: "race-control", ...STOPPED, raceControlTimers: [{ type: "virtual" }] });
+  await answerTimers(page, [virtualTimer(), laprfTimer("192.168.1.11", "Split 1")]);
+  await page.goto(`/timing?timer=${encodeURIComponent("laprf 192.168.1.11")}`);
+  const laprf = page.getByRole("tab", { name: /LapRF 8-Way/ });
+  await expect(laprf).toHaveAttribute("aria-selected", "true", { timeout: 15_000 });
+  await expect(page.getByRole("tabpanel")).toHaveAccessibleName(/LapRF 8-Way/);
+
+  await laprf.focus();
+  await page.keyboard.press("ArrowLeft");
+  const virtual = page.getByRole("tab", { name: /Virtual LapRF/ });
+  await expect(virtual).toHaveAttribute("aria-selected", "true");
+  await expect(virtual).toBeFocused();
+  await expect(page).toHaveURL(/\/timing\?timer=virtual$/);
+  await page.keyboard.press("ArrowLeft");
+  await expect(laprf).toBeFocused();
+  expect(errors).toEqual([]);
+});
+
+test("choosing how another timing system's races arrive saves it as the source, stopped", async ({ page }) => {
+  await signInAsAdmin(page);
+  const errors = trackConsoleErrors(page);
+  const saved = await answerSettings(page, { source: "none", ...STOPPED, raceControlTimers: [] });
+  await page.goto("/timing");
+  await page.getByRole("button", { name: /^Another timing system/ }).click({ timeout: 15_000 });
+  await shoot(page, "timing/arrival-picker");
+  await page.getByRole("button", { name: /Mock race/ }).click();
+
+  await expect.poll(() => saved.length).toBe(1);
+  expect(saved[0]).toMatchObject({ source: "mock", sourceEnabled: false });
+  await expect(page.getByText("Its races arrive as the mock race")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Start", exact: true })).toBeEnabled();
+  await page.getByRole("button", { name: "Change how races arrive" }).click();
+  await expect(heading(page, "How do its races reach Lapstream?")).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test("another timing system running locks its settings and how its races arrive, and can pause", async ({ page }) => {
+  await signInAsAdmin(page);
+  const errors = trackConsoleErrors(page);
+  const saved = await answerSettings(page, { source: "race-frame-url", ...RUNNING, raceFrameUrl: "http://192.168.1.20:8080/race-frame.json", raceControlTimers: [] });
+  await page.goto("/timing");
+  await expect(page.getByText("Its races arrive as race frames from a URL")).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText("Change how races arrive: stop it first")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Change how races arrive" })).toHaveCount(0);
+  await expect(page.getByLabel("Race frame URL")).toBeDisabled();
+  await shoot(page, "timing/other-running");
+  await page.getByRole("button", { name: "Pause", exact: true }).click();
+  await expect.poll(() => saved.at(-1)?.sourcePaused).toBe(true);
+  await expect(page.getByRole("button", { name: "Resume", exact: true })).toBeVisible();
   expect(errors).toEqual([]);
 });
 
@@ -89,8 +243,8 @@ test("race control with no timer chosen says so and can't start; choosing one sa
 test("the pads check saves on the active event, with race control running", async ({ page }) => {
   await signInAsAdmin(page);
   const errors = trackConsoleErrors(page);
-  await answerSettings(page, { source: "race-control", sourceEnabled: true, sourcePaused: false, raceControlTimers: [{ type: "virtual" }] });
-  await answerTimers(page, [virtualTimer(receiversOf([843, 969, 908, 909, 859, 954, 1009, 947]))]);
+  await answerSettings(page, { source: "race-control", ...RUNNING, raceControlTimers: [{ type: "virtual" }] });
+  await answerTimers(page, [virtualTimer()]);
   const event = { id: 7, name: "Whoop night", checkPads: 0, isActive: 1 };
   await page.route("**/api/events/active", (route) => route.fulfill({ json: { data: event, error: null } }));
   const puts = [];
@@ -110,19 +264,22 @@ test("the pads check saves on the active event, with race control running", asyn
   expect(errors).toEqual([]);
 });
 
-// Eight receivers in use at the timer's own gain and a threshold of 800, with these backgrounds,
-// receiver 1's measured at `measuredAtMs`.
-const receiversOf = (backgrounds, measuredAtMs = null) => backgrounds.map((background, idx) => ({ inUse: true, gain: null, threshold: 800, background, measuredAtMs: idx === 0 ? measuredAtMs : null }));
-// The virtual LapRF on the start/finish line, as race control's timers are listed.
-const virtualTimer = (receivers) => ({ key: "virtual", type: "virtual", address: null, role: "Start/finish line", setup: { receivers } });
+test("with no event active, the pads check says so and leads to the Events page", async ({ page }) => {
+  await signInAsAdmin(page);
+  const errors = trackConsoleErrors(page);
+  await answerSettings(page, { source: "race-control", ...STOPPED, raceControlTimers: [{ type: "virtual" }] });
+  await answerTimers(page, [virtualTimer()]);
+  await page.route("**/api/events/active", (route) => route.fulfill({ json: { data: null, error: null } }));
+  await page.goto("/timing");
+  const card = page.getByRole("region", { name: "Before each race" });
+  await expect(card).toContainText("No event is active", { timeout: 15_000 });
+  await expect(card.getByRole("link", { name: "Make or choose one on the Events page." })).toHaveAttribute("href", "/events");
+  expect(errors).toEqual([]);
+});
 
-// Race control's timers answered as `timers`, each read.
-async function answerTimers(page, timers) {
-  await page.route("**/api/race-control/timers", (route) => route.fulfill({ json: { data: { timers, measureMs: 5000 }, error: null } }));
-}
-
-// Race control's timer setup below the source, with the settings and the setup's routes answered
-// here: race control running on the virtual LapRF, receiver 1 measured half an hour ago.
+// Race control's timer setup, in the selected timer's settings, with the settings and the setup's
+// routes answered here: race control running on the virtual LapRF, receiver 1 measured half an
+// hour ago.
 test("the timer setup saves each receiver in use or not, its gain and default threshold, and measures the backgrounds", async ({ page }) => {
   await signInAsAdmin(page);
   const errors = trackConsoleErrors(page);
@@ -146,7 +303,7 @@ test("the timer setup saves each receiver in use or not, its gain and default th
   });
   await page.goto("/timing");
 
-  const panel = page.locator("[data-slot=card]", { has: page.locator("[data-slot=card-title]", { hasText: /^Timer setup$/ }) });
+  const panel = page.getByRole("tabpanel", { name: /Virtual LapRF/ });
   await expect(panel.getByRole("row")).toHaveCount(9, { timeout: 15_000 });
   await expect(panel.getByRole("row").nth(1)).toContainText("843");
   await expect(panel.getByRole("row").nth(1)).toContainText("30 minutes ago");
@@ -189,7 +346,7 @@ test("with race control stopped, the timer's saved setup shows read only", async
   await answerTimers(page, [virtualTimer(receivers)]);
   await page.goto("/timing");
 
-  const panel = page.locator("[data-slot=card]", { has: page.locator("[data-slot=card-title]", { hasText: /^Timer setup$/ }) });
+  const panel = page.getByRole("tabpanel", { name: /Virtual LapRF/ });
   await expect(panel.getByRole("row")).toHaveCount(9, { timeout: 15_000 });
   await expect(panel.getByText("Start race control to set its timer up")).toBeVisible();
   await expect(panel.getByLabel("Receiver 3's gain")).toHaveValue("40");

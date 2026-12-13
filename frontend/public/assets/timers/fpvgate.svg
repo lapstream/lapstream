@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="48 30 128 80">
+  <ellipse cx="113" cy="83" rx="37" ry="15" fill="#000000" opacity="0.3" transform="rotate(33.7 113 83)"/>
+  <polygon points="71,47 119,79 119,99 71,67" fill="#1c6699"/>
+  <polygon points="119,79 153,72.8 153,92.8 119,99" fill="#2479b3"/>
+  <polygon points="71,47 105,40.8 153,72.8 119,79" fill="#3b9be0"/>
+  <polygon points="78.9,48.8 104.8,44.1 145.1,71 119.2,75.7" fill="#eef2f3"/>
+  <polygon points="100.4,57.9 114,55.5 123.6,61.9 110,64.3" fill="#dde3e6"/>
+  <rect x="130.5" y="81.6" width="11" height="3.8" rx="1.9" fill="#0d1117" transform="rotate(-10.3 136 83.5)"/>
+  <rect x="129.5" y="89.4" width="13" height="1.7" rx="0.8" fill="#0d1117" transform="rotate(-10.3 136 90.3)"/>
+  <polyline points="71,47 105,40.8 153,72.8" fill="none" stroke="#ffffff" stroke-width="0.8" opacity="0.5"/>
+</svg>

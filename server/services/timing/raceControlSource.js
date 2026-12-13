@@ -42,14 +42,15 @@ const rulesOf = (group, raceDistance) => ({
 
 // Direct timing as a source (docs/design/race-control.md): race control running the active
 // session's races from its running order, on the timer `makeTimer` makes (timers.js; the virtual
-// LapRF behind the LapRF driver unless given), set up as `timerSetup` says (timerSetup.js), and
-// handing each race to the race ingest as the source's resolved race. While a race runs, every
-// change is recorded and published as a timing feed's is; Finalise records its result and fills
-// its slot, and the next race is staged. Race control and the timer run on one clock, moved with
-// real time, unless a test gives one. Race logs go in the folder `raceLogDir()` names, and each
-// change to the timer's setup goes to `onTimerSetup(setup)` to be saved.
+// LapRF behind the LapRF driver unless given) and kept under `timerKey` (timers.timerFor), set up
+// as `timerSetup` says (timerSetup.js), and handing each race to the race ingest as the source's
+// resolved race. While a race runs, every change is recorded and published as a timing feed's
+// is; Finalise records its result and fills its slot, and the next race is staged. Race control
+// and the timer run on one clock, moved with real time, unless a test gives one. Race logs go in
+// the folder `raceLogDir()` names, and each change to the timer's setup goes to
+// `onTimerSetup(setup)` to be saved.
 // eslint-disable-next-line max-lines-per-function -- a closure over the staged race; its steps are functions of their own
-function createRaceControlSource({ normalizedStore, raceStore, ws, state, raceLogDir, clock: given, random = Math.random, makeTimer = virtualLaprf, timerSetup = VIRTUAL_SETUP, onTimerSetup = () => {} }) {
+function createRaceControlSource({ normalizedStore, raceStore, ws, state, raceLogDir, clock: given, random = Math.random, makeTimer = virtualLaprf, timerKey = "virtual", timerSetup = VIRTUAL_SETUP, onTimerSetup = () => {} }) {
   const clock = given ?? manualClock(Date.now());
   const pacing = given ? null : pace(clock);
   const ingest = createRaceIngest({ normalizedStore, raceStore, ws, state });
@@ -120,10 +121,12 @@ function createRaceControlSource({ normalizedStore, raceStore, ws, state, raceLo
   };
   cancelHeartbeat = clock.schedule(heartbeat, HEARTBEAT_MS);
 
-  // The timer as the race bar's pill shows it: its health (timerHealth.js), the passings since the
-  // race was staged, and the receiver each pilot is on now, a spare after a swap, with its
-  // channel, background and threshold.
+  // The timer as the race bar's pill shows it: the key its setup is kept under, which the Timing
+  // page's link names it by, its health (timerHealth.js), the passings since the race was staged,
+  // and the receiver each pilot is on now, a spare after a swap, with its channel, background and
+  // threshold.
   const timerOf = (status) => ({
+    key: timerKey,
     name: timer.name,
     ...health.status(),
     passings: status.crossings.length,

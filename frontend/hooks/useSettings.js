@@ -8,7 +8,7 @@ import { api } from "@/lib/api";
 // route of its own. A save of fields a running source doesn't use leaves it running.
 //
 // Every save sends all of the page's fields, not only the one that changed: a value typed but not
-// yet saved -- a race frame URL before its Save button -- goes with the next save, so Start Source
+// yet saved -- a race frame URL before its Save button -- goes with the next save, so Start
 // starts what the page shows.
 //
 // `settings` is null until the saved settings arrive, and stays null with `error` set if they
@@ -30,13 +30,16 @@ export default function useSettings(fields) {
   // Change one setting on the page without saving it, for fields saved when they lose focus.
   const edit = (key, value) => setSettings((prev) => ({ ...prev, [key]: value }));
 
-  // Save the page's settings with `changes` applied, then show what the server kept.
+  // Save the page's settings with `changes` applied, then show what the server kept. Resolves
+  // true once saved, and false when the server refused, its reason shown.
   const save = async (changes) => {
     try {
       setSettings(pick(await api.post("/api/settings", { ...settings, ...changes })));
       toast("Settings saved", "success");
+      return true;
     } catch (err) {
       toast(err.message, "error");
+      return false;
     }
   };
 

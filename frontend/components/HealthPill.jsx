@@ -6,7 +6,7 @@ import { healthReadings, healthSummary } from "@/lib/health";
 import useDismiss from "../hooks/useDismiss";
 import { useSession } from "./auth/SessionGate";
 
-// Each level's look, as the timer pill's (TimerPill.jsx): grey for something on but idle, green
+// Each level's look, as the timer pill's (lib/timerHealth.js): grey for something on but idle, green
 // while it runs, blue while paused, amber and red for problems.
 const LOOKS = {
   off: { dot: "bg-faint-foreground", pill: "bg-secondary text-muted-foreground" },

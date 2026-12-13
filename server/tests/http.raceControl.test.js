@@ -155,6 +155,8 @@ test("on a LapRF at an address, race control connects to it and tunes it for the
       .send({ source: "race-control", raceControlTimers: [{ type: "laprf", address: `127.0.0.1:${port}` }], sourceEnabled: true });
     assert.strictEqual(started.status, 200);
     assert.strictEqual((await request(server).get("/api/race-control")).body.data.state, "staged");
+    const feed = (await request(server).get("/api/feed")).body.data;
+    assert.strictEqual(feed.raceControl.timer.key, `laprf 127.0.0.1:${port}`, "the race bar's timer names its setup, for the timer pill's link");
     const parked = () => laprf.device.tuning().map((receiver) => receiver.frequencyMhz === PARKED_MHZ);
     // Up to 8 s: the driver's 14 records go a quarter of a second apart.
     for (let tries = 0; tries < 160 && parked().join() !== "false,false,true,true,true,true,true,true"; tries += 1) {

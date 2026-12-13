@@ -6,18 +6,19 @@ Settled on a mockup, whose drawings are the final ones, and reviewed against the
 changes. Built so far: a fresh install has no events and opens on the demo bar (8 and 10);
 nothing chosen is the `"none"` source, with the server holding the lock (6 and 7); race
 control's timers are a list, the old settings files migrated (12); the demo never overrides a
-timing choice (9); and the server lists race control's timers, each with its role and setup as
-saved, which the setup panel shows read only while race control is stopped (12 and 19). A timer's
-status is the timer pill's, which race control's feed already carries.
+timing choice (9); the server lists race control's timers, each with its role and setup as saved
+(12); and the page itself, in `frontend/src/pages/timing.jsx` and
+`frontend/components/timing/`. A timer's status on its card is the timer pill's, which race
+control's feed carries with the key its setup is kept under. Still to build: what's arriving,
+beside another timing system's settings (23).
 
-## The page today
+## The page it replaced
 
-The Timing page (`frontend/src/pages/timing.jsx`) is a Source card with a drop-down list: race
-control (our own timing), race frames from a file or a URL, a replay of a recorded event, the mock
-race, and RotorHazard, not offered yet. Under race control a second list picks its one timer: the
-virtual LapRF or a LapRF 8-Way at its address. While race control is the source, the timer's setup
-panel sits below (`frontend/components/timing/TimerSetupPanel.jsx`). The source always has a
-value: a fresh install starts on race control (`server/services/settings.js`).
+The Timing page was a Source card with a drop-down list: race control (our own timing), race
+frames from a file or a URL, a replay of a recorded event, the mock race, and RotorHazard, not
+offered yet. Under race control a second list picked its one timer: the virtual LapRF or a LapRF
+8-Way at its address. While race control was the source, the timer's setup panel sat below. The
+source always had a value: a fresh install started on race control.
 
 ## The idea
 
@@ -136,7 +137,7 @@ The maintainer's sketch:
     of its own titled "Before each race". The pads check is the active event's setting, so with
     no event active the card stays, saying so, with a link to the Events page. A link to a
     timer's settings names the timer (`/timing?timer=<its key>`) and selects its card: the timer
-    pill's, today `/timing#timer-setup` (`frontend/components/TimerPill.jsx`), and any warning
+    pill's (`frontend/components/TimerPill.jsx`), and any warning
     about one timer of several.
 16. **A timer's card:** its role above it (start/finish line, split 1, and so on), then its
     drawing, its name, its status in the timer pill's words and colours so the two never

@@ -11,6 +11,7 @@ const SEATS = [
 function timerStatus(seats = SEATS, fields = {}) {
   const now = Date.now();
   return {
+    key: "virtual",
     name: "Virtual LapRF",
     level: "live",
     lastHeardAtMs: now,

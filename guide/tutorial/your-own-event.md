@@ -52,18 +52,26 @@ double elimination brackets.
 
 ## Set up the timing {#timing}
 
-1. Click **Timing** in the top bar.
-2. Under **Source**, choose **Race control (our own timing)**.
-3. Under **Timer**, choose **Virtual LapRF (no hardware)** to practise. At an event with a timer,
-   choose **LapRF 8-Way** and type the **Timer's address**.
-4. Click **Start Source**.
+1. Click **Timing** in the top bar. It asks **How are the races timed?**
+2. Click **Race control**, Lapstream's own timing.
+3. Click **Virtual LapRF** to practise. At an event with a timer, click **LapRF 8-Way**, type the
+   address set on the timer's own screen, and click **Use this LapRF**.
+4. Click **Start**.
+
+If you tried the demo, the page already shows race control on the virtual LapRF, as the demo
+chose it, and it may be running: there is nothing to choose, and nothing to start while it runs.
 
 Race control gets the first race in the running order ready, and the race bar shows it. A source
 never starts by itself, so after restarting Lapstream, start it again here.
 
-If another timing system runs the event's races, choose **Race frames from a file** or
-**Race frames from a URL** instead. Lapstream then follows that system's races for the format,
-the overlays and the results, and race control stays off.
+The timer's card shows whether its records are arriving. Under the cards are its settings: each
+receiver's gain and default threshold, and **Measure backgrounds**, which work while race control
+runs. **Replace timer** and **Remove timer** wait until it's stopped.
+
+If another timing system runs the event's races, click **Another timing system** instead, then
+how its races reach Lapstream: **Race frames from a file** or **Race frames from a URL**.
+Lapstream then follows that system's races for the format, the overlays and the results, and race
+control stays off.
 
 ## Run the first race {#first-race}
 

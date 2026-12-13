@@ -213,8 +213,8 @@ settings save that changes nothing about the source leaves it running (`adapterM
   driver's own code. Race control can't be started with no timer, or on a LapRF without its
   address. Race control's own tests run the virtual LapRF in process instead
   (`virtualInProcess`), on their manual clock.
-- **The timer's setup** (`timing/timerSetup.js`), on the Timing page under the source while race
-  control is the source (`frontend/components/timing/TimerSetupPanel.jsx`):
+- **The timer's setup** (`timing/timerSetup.js`), on the Timing page in the selected timer's
+  settings, under the strip of timers (`frontend/components/timing/TimerSetupPanel.jsx`):
   each receiver in use or not, its gain (blank leaves
   the timer's own), the threshold every race starts it at, and its background with when it was
   measured. At least one receiver has to be in use.
@@ -313,10 +313,11 @@ One row under the header on every admin page, staying in view as the page scroll
   roundNumber, rulesNode: { id, title }, countdown, seats }`; `checks` the checks waiting, not
   marked fine (`{ key, level, kind, pilotId }`); `allSeen` whether every pilot is seen on their
   channel before the start (null when that can't be told, and at an event that doesn't check the
-  pads); `timer` its name, its health (`level`, `lastHeardAtMs`, `connected`, `failure`,
-  `firmware`, `switchedOnAtMs` from its clock, `lastClockAtMs`, `clockDrift` as `{ ms, overMs }`
-  once read for a minute, `missed`, `setupProblems`: each receiver the timer didn't take or answer
-  a change from, cleared when it answers one), the passings since the race was staged, and
+  pads); `timer` the key its setup is kept under (`key`), its name, its health (`level`,
+  `lastHeardAtMs`, `connected`, `failure`, `firmware`, `switchedOnAtMs` from its clock,
+  `lastClockAtMs`, `clockDrift` as `{ ms, overMs }` once read for a minute, `missed`,
+  `setupProblems`: each receiver the timer didn't take or answer a change from, cleared when it
+  answers one), the passings since the race was staged, and
   each of the race's receivers with its channel, background and threshold; `sounds` its latest
   sounds, `{ id, sound, pilotId, say, atMs }` ("As a source"); and `problem` says why nothing is
   staged. The feed sends it to sign-ins only (`services/feedView.js`): the
@@ -336,7 +337,8 @@ One row under the header on every admin page, staying in view as the page scroll
   (`timing/timerHealth.js`); its firmware; when its clock was read, and how far it has drifted
   from ours once read for a minute (less is mostly the network's jitter); how long it has been
   on; the passings this race and any missing; each receiver's channel, pilot, background and
-  threshold; and for an admin, a link to the timer's setup on the Timing page (`/timing#timer-setup`).
+  threshold; and for an admin, a link to the timer's setup on the Timing page, naming the timer
+  by the key its setup is kept under (`/timing?timer=virtual`), which selects its card.
 - **Its buttons,** for an admin only, are only those that apply now (`frontend/lib/raceBar.js`):
   Stage the next race when nothing is staged, Start, End Race while armed or racing, then Re-run
   and Finalise. End Race and Re-run act on a second click within 3 seconds. Finalise is greyed
