@@ -182,8 +182,9 @@ Follow-ups to the pre-alpha release on GitHub.
 
   Ask a maintainer about any other screens and tools before proposing them.
 - **P3** — **More than one timer in a race, for split timing, speed traps and pit stops.**
-  Race control drives one timer today, on the start/finish line. The race frame and the overlays already
-  carry sectors, speed traps and pit stops from another timing system
+  Race control drives one timer today, on the start/finish line. Comes after the Timing page
+  keeps race control's timers as a list and FPVGate's driver is built (both P2). The race frame
+  and the overlays already carry sectors, speed traps and pit stops from another timing system
   ([`docs/normalized-schema.md`](docs/normalized-schema.md)); with direct timing, each needs
   timers of its own placed on the course: a gate per sector split, two gates a known distance
   apart for a speed trap, and gates at the pit lane's entry and exit for a pit stop. Race
@@ -292,10 +293,13 @@ Design: [`docs/track-map-calculations.md`](docs/track-map-calculations.md) (auth
   measured": through an outside system's API the map ran 2.5-4 s behind).
 
 ## Admin pages
-- **P2** — **The Timing page, more visual**, as groundwork for FPVGate: the two paths as the first
-  choice, a strip of timers with their pictures, and the demo started from a big bar on the
-  Dashboard. Designed in [`docs/ideas/timing-page.md`](docs/ideas/timing-page.md) and settled on
-  a mockup, its drawings included; still to build.
+- **P2** — **The Timing page, more visual**, as groundwork for FPVGate and more than one timer:
+  the two paths as the first choice, a strip of timers with their pictures, race control's timers
+  kept as a list (one in use), and the demo started from a big bar on the Dashboard. Designed in
+  [`docs/ideas/timing-page.md`](docs/ideas/timing-page.md) and settled on a mockup, its drawings
+  included; still to build. The first of three steps: this page; then FPVGate's driver, one timer
+  on the start/finish line (the FPVGate item); then more than one timer in a race (the "More than
+  one timer" item), designed first.
 - **P3** — **Review the other tab rows** against the Events page's. There the tabs head the
   surface whose content they switch (`ViewSwitch`'s `attached` look), as Material's secondary
   tabs do. Broadcast, the Roster and Format match, Format split as Events is. Judging keeps its

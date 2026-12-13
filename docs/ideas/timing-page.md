@@ -2,7 +2,8 @@
 
 Groundwork for FPVGate, from the maintainer: a Timing page that can hold more than one timer, and
 shows timers as pictures rather than a drop-down list, with the demo started from the Dashboard.
-Settled on a mockup, whose drawings are the final ones; not built yet.
+Settled on a mockup, whose drawings are the final ones, and reviewed against the code it
+changes; not built yet.
 
 ## The page today
 
@@ -37,9 +38,9 @@ The maintainer's sketch:
 1. **The page asks which path first:** race control (Lapstream's own timing) or another timing
    system. Choosing race control shows the strip of timers on the Timing page.
 2. **The two choices show whenever nothing times the races:** on a fresh install, and after
-   removing race control's last timer or the other timing system. Choosing race control goes
-   straight to the **timer picker**, so race control never exists without a timer. As today,
-   nothing is changed or removed while a source runs; the page says why and offers Stop.
+   removing race control's last timer. Choosing race control goes straight to the **timer
+   picker**, so race control never exists without a timer. As today, nothing is changed or
+   removed while a source runs; the page says why and offers Stop.
 3. **The choice itself.** Titled "How are the races timed?", with "Choose how the races are
    timed. You can come back and change it whenever no race is running." Two large cards:
    - **Race control**, "Lapstream's own timing", with the LapRF's and FPVGate's drawings: Lapstream
@@ -51,48 +52,118 @@ The maintainer's sketch:
 4. **No race bar before anything is chosen,** as today: it shows only while a source runs. The
    nav doesn't change.
 5. **A step after the choice has a Back button** beside its title, not a breadcrumb: the timer
-   picker isn't a page under the choice.
-
-What it changes: the source gains a value for nothing chosen, the default on a fresh install in
-place of race control.
+   picker isn't a page under the choice. The steps are views over the choice stored, not edits
+   to it: the new timer or source takes the old one's place only when its last step completes.
+   Backing out, or leaving the page halfway, changes nothing. So the two choices can be looked
+   at with something chosen, removing nothing: Replace timer, or Change how races arrive, then
+   Back. While a source runs or is paused, neither opens.
+6. **Nothing chosen is a source of its own, `"none"`,** in `SOURCES`
+   (`server/services/settings.js`), not an empty value: the settings route, reading the settings
+   and the server's start each put race control back in place of an empty or unknown source. It
+   is the default on a fresh install, in place of race control; an upgraded install keeps the
+   source its settings name. The server refuses Start while nothing is chosen, and the
+   Dashboard's timing step says "Choose how the races are timed", linking to the Timing page.
+7. **The server holds the lock, not only the page.** While a source runs or is paused, the
+   settings route refuses (409, with the reason the page shows) a change to any field the page
+   locks: the source, the timer and its address, and each source's own settings. A second admin,
+   a second tab or a script can't cut off a running race. The timer's setup, the receiver table,
+   is outside it: it is saved through race control's own route and keeps its own rule, nothing
+   changed while a race is counting down or racing.
 
 ### The demo
 
-6. **The Dashboard starts the whole demo** (`POST /api/demo`) from a big bar across the top, under the nav:
-   "New to Lapstream? Try the demo", then a tile for each thing it sets up (the event with twelve
-   made-up pilots in four teams, the format of qualifying into one final with its first round
-   raced, the track map, and race control running on the virtual LapRF). It shows only while the
-   install has no events, and takes the place of the small "Try the demo" button while it does;
-   after that the small button keeps its rule, beside the next step while the active event has no
-   format. Under the bar, a smaller card, "Or start your own event", leads to the Events page.
-7. **The virtual LapRF stays a timer anyone can pick on the Timing page,** as now, for any event,
-   the demo's or their own, in the timer picker with the real timers. After the demo the strip
-   shows it as the one timer; removing it goes back to the two choices.
+8. **The Dashboard starts the whole demo** (`POST /api/demo`) from a big bar across the top,
+   under the nav: "New to Lapstream? Try the demo", then a tile for each thing it sets up (the
+   event with twelve made-up pilots in four teams, the format of qualifying into one final with
+   its first round raced, the track map, and race control running on the virtual LapRF). It shows
+   only while the install has no events, and takes the place of the small "Try the demo" button
+   while it does; after that the small button keeps its rule, beside the next step while the
+   active event has no format. Under the bar, a smaller card, "Or start your own event", leads to
+   the Events page.
+9. **The demo never overrides a timing choice.** With nothing chosen, it sets race control on
+   the virtual LapRF and starts it, unasked: the fresh install, and the big bar's case. With a
+   source running or paused, the server refuses it, as it does any change to the source. With
+   something chosen but stopped, its button says what it will change and asks first ("This
+   switches the timing from the LapRF 8-Way at 192.168.1.10 to the virtual LapRF"), so the
+   change is the user's own. Nothing is lost by it: each timer's setup is kept under that timer,
+   ready for switching back.
+10. **A fresh install has no events,** so the big bar is what it opens on. Nothing makes an event
+    behind the user's back:
+    - The database stops creating "Default Event": the migration that made it
+      (`server/db/db.js`) does so only for an old database with heats to give an event.
+    - `ensureActiveEvent` (`server/services/raceStore/events.js`) stops making one whenever none
+      is active. Its callers handle there being none: the server's start, the active event's
+      route, race ingest, the mock race, heats and history. A race arriving with no active event
+      is refused, and the reason shown (AGENTS.md, rule 15), rather than filed under an event
+      made up for it.
+    - The guide's getting started steps make an event and start its format from a preset, in
+      place of renaming the Default Event.
+11. **The virtual LapRF stays a timer anyone can pick on the Timing page,** as now, for any event,
+    the demo's or their own, in the timer picker with the real timers. After the demo the strip
+    shows it as the one timer; removing it goes back to the two choices.
 
 ### Race control
 
-8. **The timer picker** asks "Which timer is on the start/finish line?": a card for each, with its
-   drawing, name and a line on what it is. The LapRF 8-Way, FPVGate, the virtual LapRF, and
-   RotorHazard's receivers greyed as "Coming later". FPVGate is "Coming later" too until its
-   driver is built (AGENTS.md, rule 16).
-9. **The page under race control:** a heading naming the path, with its state, Pause and Stop;
-   then the strip and the selected timer's settings, in one panel; then the pads check, in a card
-   of its own titled "Before each race".
-10. **A timer's card:** its role above it (start/finish line, split 1, and so on), then its
+12. **Race control's timers are a list, from this build.** The settings' `raceControlTimer` and
+    `laprfAddress` give way to a list of timers, each its type and address, its place in the list
+    its place on the course. One is in use, the first, on the start/finish line, until race
+    control runs more than one. One migration, while this work has the code open (AGENTS.md,
+    rule 12), not a compromise now and another later. Each timer's setup is already kept by timer
+    (`raceControlTimerSetups`). A later need, a timer's delay or a speed trap's role, adds a field
+    to an entry. The server answers the page with the list, each timer with its role, status and
+    receivers worked out there (rule 9), so the strip draws whatever list it is given.
+13. **The timer picker** asks "Which timer is on the start/finish line?": a card for each, with its
+    drawing, name and a line on what it is. The LapRF 8-Way, FPVGate, the virtual LapRF, and
+    RotorHazard's receivers greyed as "Coming later". FPVGate is "Coming later" too until its
+    driver is built (AGENTS.md, rule 16).
+14. **A timer with an address has a step of its own** after the picker: "Where is the LapRF?",
+    with its address and a Back button. The choice completes there, not on the picker. The
+    strip's card shows the address under the timer's name, and changing it is in the card's
+    settings, behind the lock. A new address is a new timer to its setup, as setups are kept by
+    address: a LapRF taken to another network leaves its receivers' setup with the old one.
+    FPVGate's step, later, lists the gates found on the network (its firmware's discovery), with
+    the address as the fallback. Not now: checking that something answers before the step
+    completes, which needs a way to reach a timer without starting race control.
+15. **The page under race control:** a heading naming the path, with its state, Pause and Stop;
+    then the strip and the selected timer's settings, in one panel; then the pads check, in a card
+    of its own titled "Before each race". The pads check is the active event's setting, so with
+    no event active the card stays, saying so, with a link to the Events page. A link to a
+    timer's settings names the timer (`/timing?timer=<its key>`) and selects its card: the timer
+    pill's, today `/timing#timer-setup` (`frontend/components/TimerPill.jsx`), and any warning
+    about one timer of several.
+16. **A timer's card:** its role above it (start/finish line, split 1, and so on), then its
     drawing, its name, its status in the timer pill's words and colours so the two never
     disagree, and a dot for each receiver, in use or set aside. A timer not heard from is drawn
     greyed, its status in red. Every card is one height, on one baseline.
-11. **The selected card has a full ring in the selected colour, and a notch** in the top edge of
+17. **The selected card has a full ring in the selected colour, and a notch** in the top edge of
     the settings below points up at it. Not a tab: a tab pulls the selected card below the
     others, and its edge doubles where it meets the content.
-12. **The settings are the timer's setup as today** (the receiver table, Save and Measure
-    backgrounds), with Replace timer and Remove timer. Removing waits until race control is
-    stopped.
-13. **One timer first.** An Add timer card ends the strip, disabled until race control runs on
+18. **The settings are the timer's setup as today** (the receiver table, Save and Measure
+    backgrounds), with Replace timer and Remove timer. Both wait until race control is stopped.
+    That table is a LapRF's, fitting the virtual LapRF too: eight receivers, each with a gain from
+    0 to 63 and a threshold from 100 to 3000 (`server/services/timing/timerSetup.js`), the ranges
+    typed into the panel as well. Every other type of timer differs: FPVGate reports its own
+    number of slots, has one gain for its receiver, and enter and exit levels. So nothing new on
+    the page assumes a LapRF, and the card's receiver dots come from the setup's own length.
+    With the FPVGate driver, the server describes each type's setup (its receivers, fields and
+    ranges), and the panel draws from that, the ranges typed into it going (AGENTS.md, rule 9).
+    Each later type, RotorHazard's receivers and any other, comes the same way.
+19. **Stopped and running each say what they allow,** as the app starts with the source
+    stopped, so stopped is how the page is most often first seen:
+    - Stopped: the card says "Stopped", with a grey dot, as the timer pill's words come from
+      hearing the timer; its drawing isn't greyed, which means running but not heard; its
+      receiver dots come from the saved setup. The receiver table shows the saved setup, read
+      only, with today's "Start race control to set its timer up". The address, Replace timer
+      and Remove timer work.
+    - Running: the other way round. The receiver table is editable; the address, Replace timer
+      and Remove timer are off, saying "Stop race control first".
+    - Choosing a timer doesn't start it: a source never starts by itself, as today, and the
+      heading has Start. The demo is the one exception.
+20. **One timer first.** An Add timer card ends the strip, disabled until race control runs on
     more than one: "Additional timers are used for split timing, speed traps or pit stops. Race
     control runs on one for now." Not a dotted edge: on Format a dotted edge means a round
     repeats.
-14. **With more than one timer** (the multiple-timer item in [`../../TODO.md`](../../TODO.md)): an
+21. **With more than one timer** (the multiple-timer item in [`../../TODO.md`](../../TODO.md)): an
     arrow between each two cards, and a line saying the lap runs left to right, then back to the
     start/finish line. A card's role comes from its place in the strip; Move earlier and Move
     later change it. An FPVGate's settings are one gain for its receiver, and for each slot whether
@@ -102,23 +173,23 @@ place of race control.
 
 ### Another timing system
 
-15. **The choice of how its races arrive** asks "How do its races reach Lapstream?": a card each,
+22. **The choice of how its races arrive** asks "How do its races reach Lapstream?": a card each,
     with an icon, for race frames from a URL, race frames from a file, a replay of a recorded
     event, the mock race, and RotorHazard, "Coming later".
-16. **Once chosen, no strip.** It is one source, with nothing to add, so a card and its settings
+23. **Once chosen, no strip.** It is one source, with nothing to add, so a card and its settings
     beneath would only cost height. A heading names the path and where its races arrive from,
     with Change how races arrive (once stopped), its state, Pause and Stop. Below it, side by
-    side: its settings, and what's arriving (the last frame and how long ago, the race in it, its
-    pilots matched to the roster, and frames refused and why). The pilots line needs the alias
-    check surfaced here; the rest the source knows today. Race control in shadow, the trial
-    alongside another timing system, fits here later.
+    side: its settings, locked while it runs as today, and what's arriving (the last frame and
+    how long ago, the race in it, its pilots matched to the roster, and frames refused and why).
+    The pilots line needs the alias check surfaced here; the rest the source knows today. Race
+    control in shadow, the trial alongside another timing system, fits here later.
 
 ### The drawings
 
-17. **Our own work, in one style, with no company's marks** (AGENTS.md, rule 19), so no LapRF,
+24. **Our own work, in one style, with no company's marks** (AGENTS.md, rule 19), so no LapRF,
     Orqa or C5MK lettering. Pictures only for hardware you can hold; icons for the rest (a link,
     a file, a recording).
-18. **The mockup's drawings are the final ones:** flat-shaded isometric SVG, each device a box
+25. **The mockup's drawings are the final ones:** flat-shaded isometric SVG, each device a box
     seen from one corner, its top lit and its sides in darker shades of its main colour, with a
     soft shadow beneath.
     - The LapRF: red, its antenna board and eight gold patches on top.
@@ -133,3 +204,21 @@ place of race control.
 
     They come into the repository with the build, the commit saying they were drawn for
     Lapstream.
+
+## When building
+
+- **The notch is part of the selected card,** overhanging the panel's edge, so it moves and
+  scrolls with the card. The mockup placed it by fixed widths, which drift once cards wrap,
+  scroll or change width.
+- **The strip behaves as tabs** though it doesn't look like them: tab roles, the arrow keys from
+  card to card, the panel labelled by its card. It is a third look for switching a view, beside
+  the tab row's two (`ViewSwitch`'s `card` and `attached`), for the review of the other tab rows
+  in [`../../TODO.md`](../../TODO.md) to take in.
+- **The drawings go in as SVG files,** not colour classes in components: they are artwork, not
+  admin UI built from the dark tokens (AGENTS.md, rule 18). The commit adding them says they
+  were drawn for Lapstream (rule 19).
+- **Rewritten, not deleted** (rule 21): `e2e/timing.spec.js`, which drives the Source drop-down;
+  the demo's test in `e2e/dashboard.spec.js`; the settings stub in
+  `e2e/fixtures/signInAsAdmin.js`; the server's tests expecting race control as the default
+  source; the guide's "Try the demo" and "Set up the timing" steps; and `docs/openapi.yaml`, for
+  the `"none"` source, the lock's 409, the demo's refusal and the list of timers.
