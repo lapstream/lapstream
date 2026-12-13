@@ -191,7 +191,8 @@ paths:
         next }`, `state` done, current (the first not done) or todo, and `next` what to do on the
         current one (null on the others). `receivers` is each of race control's receivers as
         `{ inUse, background }` while it runs a timer, else null. `event` is null, and the lists
-        empty, with no active event. Admin only.
+        empty, with no active event; then `hasEvents` says whether there are any, none on a new
+        install, for the Dashboard to offer the demo. Admin only.
       responses:
         "200":
           description: The summary
@@ -889,15 +890,27 @@ paths:
 
   /api/events/active:
     get:
-      summary: Get or create active event
+      summary: Get the active event
+      description: >-
+        The active event, or null `data` when none is active, as on a new install. Nothing
+        makes one up.
       security: []
       responses:
         "200":
-          description: Active event
+          description: The active event, or null
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/EventResponse"
+                type: object
+                properties:
+                  data:
+                    allOf:
+                      - $ref: "#/components/schemas/Event"
+                    nullable: true
+                  error:
+                    allOf:
+                      - $ref: "#/components/schemas/ErrorInfo"
+                    nullable: true
 
   /api/demo:
     post:
@@ -906,8 +919,9 @@ paths:
         Makes a "Demo event", active, with twelve made-up pilots ("Demo pilot 1" to 12, reused
         when they exist) qualifying in two line-ups of six into one final, built from the
         built-in "Qualifying into one final". Then starts race control on the virtual LapRF,
-        which stages the first race. The Dashboard offers it while the active event has no
-        format. Admin only.
+        which stages the first race. The Dashboard offers it from a big bar while the install
+        has no events, and beside the next step while the active event has no format. Admin
+        only.
       responses:
         "200":
           description: The demo event

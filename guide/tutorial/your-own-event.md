@@ -16,10 +16,6 @@ to the page that does it.
 Only one event is active at a time, and races and results go to the active one. The demo stays as
 it is: to go back to it, choose it in the list and click **Make active**.
 
-A new install also comes with an event called Default Event. You can use it instead: choose it in
-the list, change its **Event name** under **Details** and click **Save**, then click **Make
-active**.
-
 ## Add the pilots {#pilots}
 
 Pilots belong to the app rather than to one event, so a pilot added once can fly at every event

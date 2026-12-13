@@ -3,20 +3,22 @@ const assert = require("node:assert");
 const fs = require("fs");
 const path = require("path");
 const request = require("supertest");
-const { bootServer } = require("./testHarness");
+const { bootServer, testEvent } = require("./testHarness");
 
 const server = bootServer();
 const raceStore = require("../services/raceStore");
 
-test("GET /api/events/active auto-creates a default active event", async () => {
+test("GET /api/events/active is null while no event is active, and makes none", async () => {
   const res = await request(server).get("/api/events/active");
   assert.strictEqual(res.status, 200);
   assert.strictEqual(res.body.error, null);
-  assert.ok(res.body.data?.id);
-  assert.strictEqual(res.body.data.isActive, 1);
+  assert.strictEqual(res.body.data, null);
+  assert.deepStrictEqual((await request(server).get("/api/events")).body.data, []);
 });
 
 test("full events CRUD round-trip", async () => {
+  // Another event active first: the first event made becomes the active one.
+  testEvent(raceStore);
   const create = await request(server).post("/api/events").send({ name: "Test Event" });
   assert.strictEqual(create.status, 200);
   const id = create.body.data.id;

@@ -1,10 +1,13 @@
 const test = require("node:test");
 const assert = require("node:assert");
 const request = require("supertest");
-const { bootServer } = require("./testHarness");
+const { bootServer, testEvent } = require("./testHarness");
 
 const server = bootServer();
 const raceStore = require("../services/raceStore");
+
+// The event the tests run at: a server starts with none.
+testEvent(raceStore);
 
 // The Dashboard's "Try the demo": an active event of twelve made-up pilots in four teams and two
 // qualifying line-ups of six, qualifying's first round already raced, race control started on the

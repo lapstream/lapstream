@@ -13,6 +13,7 @@ const formatWith = (pilots, checks = []) => ({ graph: { nodes: { e: { type: "ent
 function summaryOf(over = {}) {
   const o = {
     event: { id: 1, name: "Club night" },
+    events: [],
     evaluation: null,
     judged: false,
     track: null,
@@ -30,6 +31,7 @@ function summaryOf(over = {}) {
   const raceStore = {
     resolveEventId: () => o.event?.id ?? null,
     getEvent: () => o.event,
+    listEvents: () => o.events,
     evaluateEventFormat: () => o.evaluation,
     eventUsesJudging: () => o.judged,
     getEventTrack: () => o.track,
@@ -81,6 +83,11 @@ test("a new event: no format is a problem, the optional areas are off, and nothi
     ]
   );
   assert.deepStrictEqual(summary.attention, []);
+});
+
+test("with no event active, it says whether there are any: a new install has none", () => {
+  assert.strictEqual(summaryOf({ event: null }).hasEvents, false);
+  assert.strictEqual(summaryOf({ event: null, events: [{ id: 3, name: "Last week" }] }).hasEvents, true);
 });
 
 test("the format counts its checks' problems and warnings, and the pilots it enters", () => {

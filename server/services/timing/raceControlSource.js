@@ -256,7 +256,7 @@ function createRaceControlSource({ normalizedStore, raceStore, ws, state, raceLo
   // The active session's next race in the running order as the store has it, with its event and
   // session; `next` is null when there's none, or it has nobody in it.
   function upcoming() {
-    const event = raceStore.ensureActiveEvent();
+    const event = raceStore.getActiveEvent();
     const sessionId = event?.id ? raceStore.resolveActiveSessionId(event.id) : null;
     const next = sessionId ? raceStore.getRaceToStage(sessionId) : null;
     return { event, sessionId, next: next?.seats.length ? next : null };
@@ -266,6 +266,7 @@ function createRaceControlSource({ normalizedStore, raceStore, ws, state, raceLo
   // saying why there's none to stage.
   function nextRace() {
     const { event, sessionId, next } = upcoming();
+    if (!event) throw new Error("No event is active, so there's no race to stage: make one on the Events page.");
     if (!next) throw new Error("No race to stage: race control runs the next race in the active session's running order.");
     const format = raceStore.resolveGroupFormat(event.id, next.group);
     const { slotKey, name, nameInRound, roundNumber, heatInRound, group, rulesNode } = next;

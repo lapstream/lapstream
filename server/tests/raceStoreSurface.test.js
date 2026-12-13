@@ -44,7 +44,7 @@ test("raceStore exposes the methods the server and adapters rely on", () => {
   // A deliberately small list of entry points used outside raceStore itself; extend it
   // when something new is called from an adapter or route rather than after it breaks.
   const required = [
-    "ensureActiveEvent",
+    "getActiveEvent",
     "getStandings",
     "getPilot",
     "listHeats",

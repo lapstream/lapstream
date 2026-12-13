@@ -19,7 +19,8 @@ const RECORDING_FIELDS = ["recordingEnabled", "recordingFfmpegPath", "recordingI
 function JudgingSetupPage() {
   const toast = useToast();
   const { settings, edit, save } = useSettings(RECORDING_FIELDS);
-  const [event, setEvent] = useState(null);
+  // undefined until it loads; null when no event is active, as on a fresh install.
+  const [event, setEvent] = useState(undefined);
   const status = useServerStatus();
 
   useEffect(() => {
@@ -46,7 +47,7 @@ function JudgingSetupPage() {
               <PenaltyList eventId={event.id} toast={toast} />
             </>
           ) : (
-            <p className="text-muted-foreground">Loading…</p>
+            <p className="text-muted-foreground">{event === null ? "No event is active. Make one active on the Events page." : "Loading…"}</p>
           )}
         </CardContent>
       </Card>

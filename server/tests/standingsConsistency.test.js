@@ -1,6 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert");
-const { scratchStore } = require("./testHarness");
+const { scratchStore, testEvent } = require("./testHarness");
 
 // The consistency band chart the lineup boards draw: ten bands of a pilot's laps against
 // their own best, 5% wide, worst first.
@@ -16,7 +16,7 @@ const { scratchStore } = require("./testHarness");
 
 const { run, raceStore } = scratchStore("standings-consistency-");
 
-const event = raceStore.ensureActiveEvent();
+const event = testEvent(raceStore);
 run("DELETE FROM sessions");
 run(
   `INSERT INTO sessions (id, eventId, name, orderNumber, isActive)

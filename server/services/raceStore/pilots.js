@@ -325,11 +325,7 @@ module.exports = (ctx) => {
   function syncLivePilots(frame, eventId = null) {
     if (!Array.isArray(frame?.entrants)) return null;
 
-    let resolvedEventId = ctx.store.resolveEventId(eventId);
-    if (!resolvedEventId) {
-      const active = ctx.store.ensureActiveEvent();
-      resolvedEventId = active?.id || null;
-    }
+    const resolvedEventId = ctx.store.resolveEventId(eventId);
     if (!resolvedEventId) return null;
 
     const pilotMap = new Map();

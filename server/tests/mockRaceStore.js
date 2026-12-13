@@ -29,7 +29,7 @@ function createRaceStoreStub(store) {
   const heatOf = (race) => store.heats.findLast((heat) => heat.roundNumber === race.ref.round && heat.heatInRound === race.ref.heat) || null;
   const standings = () => ({ eventId: store.activeEvent?.id ?? null, ...store.standings });
   return {
-    ensureActiveEvent: () => store.activeEvent,
+    getActiveEvent: () => store.activeEvent,
     resolveActiveSessionId: () => store.sessionId,
     getSession: (id) => (id ? { id, eventId: store.activeEvent?.id ?? null } : null),
     getActiveSession: () => (store.sessionId ? { id: store.sessionId } : null),

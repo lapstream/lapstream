@@ -1,6 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert");
-const { scratchStore } = require("./testHarness");
+const { scratchStore, testEvent } = require("./testHarness");
 
 // The race director can CREDIT a pilot a lap the timing system missed. A feed carries that
 // award in its scored lap count alone -- no lap is ever added to the list, and no time for it exists anywhere, not even on the official results page.
@@ -21,7 +21,7 @@ const { oneGroupFormat } = require("./formatFixture");
 
 const PILOTS = { SPIRALS: 101, BIGSPLASH: 102, ZAP: 103, MOXIE: 104, JX: 105, DRQ: 106 };
 
-const event = raceStore.ensureActiveEvent();
+const event = testEvent(raceStore);
 run("DELETE FROM sessions");
 run(
   `INSERT INTO sessions (id, eventId, name, orderNumber, isActive)

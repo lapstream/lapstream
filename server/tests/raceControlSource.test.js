@@ -2,7 +2,7 @@ const test = require("node:test");
 const assert = require("node:assert");
 const fs = require("fs");
 const path = require("path");
-const { scratchStore } = require("./testHarness");
+const { scratchStore, testEvent } = require("./testHarness");
 
 const { run, query, raceStore } = scratchStore("race-control-source-");
 const { scratchRaceControl } = require("./raceControlSourceFixture");
@@ -14,7 +14,7 @@ const { handDrawnFormat } = require("./formatFixture");
 // next race staged on its group's channels, flown by the virtual LapRF, recorded while it runs,
 // its result recorded and its slot filled at Finalise, and the next race staged.
 
-const event = raceStore.ensureActiveEvent();
+const event = testEvent(raceStore);
 run("DELETE FROM sessions");
 run("INSERT INTO sessions (id, eventId, name, orderNumber, isActive) VALUES (1, @eventId, 'Finals', 1, 1)", { eventId: event.id });
 const PILOTS = [301, 302, 303];

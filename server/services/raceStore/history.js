@@ -280,11 +280,7 @@ module.exports = (ctx) => {
   // its `finishedAt` is when it was saved. With `inSlot`, only a race in a slot: the recap's
   // question, as a race in no slot has no ranking to show.
   function getLastFinishedHeatId(eventId = null, { inSlot = false } = {}) {
-    let resolvedEventId = ctx.store.resolveEventId(eventId);
-    if (!resolvedEventId) {
-      const active = ctx.store.ensureActiveEvent();
-      resolvedEventId = active?.id || null;
-    }
+    const resolvedEventId = ctx.store.resolveEventId(eventId);
     if (!resolvedEventId) return null;
 
     const row = ctx.db.get(

@@ -221,7 +221,7 @@ module.exports = (ctx) => {
   // ACTIVE session -- the feed no longer picks one. The source's round number is carried on
   // the heat, and its label as sent, null when it sent none (raceNames.js names the race).
   function buildHeatContext(race) {
-    const event = ctx.store.ensureActiveEvent();
+    const event = ctx.store.getActiveEvent();
     const eventId = event?.id || null;
     if (!eventId) return null;
 

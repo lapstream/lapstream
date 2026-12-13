@@ -255,6 +255,11 @@ const MIGRATIONS = [
         CREATE INDEX IF NOT EXISTS idx_heats_round ON heats(roundId);
       `);
 
+      // An old database's heats need an event to belong to. A new one has none, and gets no
+      // event: a fresh install starts with none (docs/ideas/timing-page.md).
+      const heats = db.prepare("SELECT id, round, heatNumber, raceName FROM heats").all();
+      if (!heats.length) return;
+
       const activeEvent = db.prepare("SELECT id FROM events WHERE isActive = 1 LIMIT 1").get();
       let eventId = activeEvent?.id;
 
@@ -263,7 +268,6 @@ const MIGRATIONS = [
         eventId = res.lastInsertRowid;
       }
 
-      const heats = db.prepare("SELECT id, round, heatNumber, raceName FROM heats").all();
       const roundIdCache = new Map();
 
       heats.forEach((heat) => {

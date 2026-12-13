@@ -1,6 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert");
-const { scratchStore } = require("./testHarness");
+const { scratchStore, testEvent } = require("./testHarness");
 
 const { run, raceStore } = scratchStore("race-control-running-order-");
 const { scratchRaceControl } = require("./raceControlSourceFixture");
@@ -9,7 +9,7 @@ const { handDrawnFormat } = require("./formatFixture");
 // A race staged and not yet run follows the running order: when its session is stopped, or
 // another session is made active, it comes down, and whatever is next is staged in its place.
 
-const event = raceStore.ensureActiveEvent();
+const event = testEvent(raceStore);
 run("DELETE FROM sessions");
 run("INSERT INTO sessions (id, eventId, name, orderNumber, isActive) VALUES (1, @eventId, 'Qualifying', 1, 1)", { eventId: event.id });
 run("INSERT INTO sessions (id, eventId, name, orderNumber, isActive) VALUES (2, @eventId, 'Finals', 2, 0)", { eventId: event.id });

@@ -25,7 +25,7 @@ function raceContext(raceStore, progressHeat, liveRace) {
   // never derived from the feed's RoundType fields.
   let sessionRecord = progressHeat?.sessionId ? raceStore.getSession(progressHeat.sessionId) : null;
   if (!sessionRecord) {
-    const activeEvent = raceStore.ensureActiveEvent();
+    const activeEvent = raceStore.getActiveEvent();
     if (activeEvent?.id) {
       sessionRecord = raceStore.getActiveSession(activeEvent.id);
     }
@@ -40,8 +40,7 @@ function raceContext(raceStore, progressHeat, liveRace) {
   const movementHeatId = raceStore.getMovementHeatId(progressHeat?.id ?? null);
   const boardInputs = raceStore.getBoardInputs({ sessionId: sessionRecord?.id, movementHeatId, liveRace });
   // Last resort of the live-graphics pace cascade, used only until someone has
-  // flown a lap. Read from the event row rather than ensureActiveEvent() so a
-  // tick never has the side effect of creating a default event.
+  // flown a lap.
   const estimatedLapTimeMs = standings?.eventId
     ? raceStore.getEvent(standings.eventId)?.estimatedLapTimeMs ?? null
     : null;

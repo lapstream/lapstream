@@ -158,7 +158,7 @@ function dumpTables() {
   return rows;
 }
 
-// The server's stores, wired as index.js wires them once its event is in place: the database's
+// The server's stores, wired as index.js wires them: the database's
 // state published, the judging service and the commentary following the store, the speech feed
 // taking its lines, and an adapter manager whose resets start from the database's state. The
 // speech feed runs on `clock`, its timers stepped by hand (`timers.runUntil`), and tells
@@ -175,7 +175,6 @@ function serverStores(raceStore, ws, { clock, onDecision }) {
   const broadcast = () => ws.broadcast({ normalized: normalizedStore.getState(), status: normalizedStore.getState().status });
   const { judgingQueueState } = createJudgingService({ raceStore, normalizedStore, broadcast });
   const { databaseState } = createDatabaseState({ raceStore, judgingQueueState });
-  raceStore.ensureActiveEvent();
   normalizedStore.setState(...databaseState());
   const timers = manualTimers(clock);
   const speechFeed = createSpeechFeed({ normalizedStore, now: () => clock.now, schedule: timers.schedule, onDecision });

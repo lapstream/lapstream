@@ -299,10 +299,11 @@ module.exports = (ctx) => {
     return getEvent(copy.id);
   });
 
-  function ensureActiveEvent() {
+  // The active event, or null when none is. Nothing makes one up: a race or a route finding none
+  // has none, and says so (docs/ideas/timing-page.md, "A fresh install has no events").
+  function getActiveEvent() {
     const activeId = resolveEventId();
-    if (activeId) return getEvent(activeId);
-    return createEvent({ name: "Default Event", isActive: true });
+    return activeId ? getEvent(activeId) : null;
   }
 
   return {
@@ -314,6 +315,6 @@ module.exports = (ctx) => {
     updateEvent,
     deleteEvent,
     duplicateEvent,
-    ensureActiveEvent,
+    getActiveEvent,
   };
 };

@@ -69,13 +69,6 @@ function bestRaceFigures(byHeat, pilotId, adjustments, scoringLaps) {
 module.exports = (ctx) => {
   const { query, get } = ctx.db;
 
-  function resolveEventId(eventId = null) {
-    const resolvedEventId = ctx.store.resolveEventId(eventId);
-    if (resolvedEventId) return resolvedEventId;
-    const active = ctx.store.ensureActiveEvent();
-    return active?.id || null;
-  }
-
   // The format of the race running in a session -- the single place it is resolved, for the
   // standings and everything downstream of them (raceDeltas, the figures, every
   // overlay). Nothing else may re-derive any of it.
@@ -337,7 +330,7 @@ module.exports = (ctx) => {
   // consistency charts read these, so they stay event-wide whichever board is on screen.
   // `liveRace` is the race on the feed, whose slot's rules score it (resolveSessionFormat).
   function getStandings(eventId = null, sessionId = null, liveRace = null) {
-    const resolvedEventId = resolveEventId(eventId);
+    const resolvedEventId = ctx.store.resolveEventId(eventId);
     if (!resolvedEventId) {
       return {
         eventId: null,

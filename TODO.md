@@ -297,7 +297,9 @@ Design: [`docs/track-map-calculations.md`](docs/track-map-calculations.md) (auth
   the two paths as the first choice, a strip of timers with their pictures, race control's timers
   kept as a list (one in use), and the demo started from a big bar on the Dashboard. Designed in
   [`docs/ideas/timing-page.md`](docs/ideas/timing-page.md) and settled on a mockup, its drawings
-  included; still to build. The first of three steps: this page; then FPVGate's driver, one timer
+  included. Built: a fresh install has no events and opens on the demo bar. Still to build: the
+  `"none"` source and the server's lock, timers as a list, the demo's rules, and the page. The
+  first of three steps: this page; then FPVGate's driver, one timer
   on the start/finish line (the FPVGate item); then more than one timer in a race (the "More than
   one timer" item), designed first.
 - **P3** — **Review the other tab rows** against the Events page's. There the tabs head the

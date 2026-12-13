@@ -1,6 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert");
-const { scratchStore } = require("./testHarness");
+const { scratchStore, testEvent } = require("./testHarness");
 const { oneGroupFormat } = require("./formatFixture");
 
 // What counts is a slot's (migration 66). The event's figures read each slot's result and the
@@ -9,7 +9,7 @@ const { oneGroupFormat } = require("./formatFixture");
 
 const { run, raceStore } = scratchStore("counts-by-slot-");
 
-const event = raceStore.ensureActiveEvent();
+const event = testEvent(raceStore);
 run("DELETE FROM sessions");
 run(`INSERT INTO sessions (id, eventId, name, orderNumber, isActive) VALUES (1, @eventId, 'Quals', 1, 1)`, { eventId: event.id });
 run("INSERT INTO pilots (id, name, code) VALUES (1, 'Ada', 'ADA'), (2, 'Bo', 'BO')");

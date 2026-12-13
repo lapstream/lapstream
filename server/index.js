@@ -160,7 +160,6 @@ function syncDatabaseState() {
   broadcastNormalized();
 }
 
-raceStore.ensureActiveEvent();
 syncDatabaseState();
 
 // The race commentary's log, from here on: made after the boot publish, so its first comparison

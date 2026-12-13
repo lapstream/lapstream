@@ -102,7 +102,7 @@ function createMockAdapter({ normalizedStore, raceStore, ws, state, options = {}
   // line-up, and the rules a timing system is set up with before the start -- how it starts
   // and how far it runs. False when there is no race to run.
   function beginRace() {
-    const event = raceStore.ensureActiveEvent();
+    const event = raceStore.getActiveEvent();
     const sessionId = event?.id ? raceStore.resolveActiveSessionId(event.id) : null;
     const next = sessionId ? raceStore.getNextHeat(sessionId) : null;
     const roster = next ? rosterOf(next.pilots.map((p) => p.pilotId)) : [];

@@ -212,7 +212,9 @@ function createReadiness({ raceStore, normalizedStore, adapterManager, recording
   function summary(nowMs = Date.now()) {
     const eventId = raceStore.resolveEventId(null);
     const event = eventId ? raceStore.getEvent(eventId) : null;
-    if (!event) return { event: null, ready: [], attention: [], steps: [], receivers: null };
+    // With none active, whether there are any: a new install has none, and the Dashboard offers
+    // the demo (docs/ideas/timing-page.md).
+    if (!event) return { event: null, hasEvents: raceStore.listEvents().length > 0, ready: [], attention: [], steps: [], receivers: null };
     const current = settings();
     const ownTiming = current.source === "race-control";
     const feed = normalizedStore.getState() || {};

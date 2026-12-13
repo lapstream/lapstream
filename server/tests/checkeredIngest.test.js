@@ -23,7 +23,7 @@ function ingestWithStore() {
     recordRaceFinish: () => ({ id: HEAT, sessionId: 1 }),
     getPilot: () => null,
     getSession: () => ({ id: 1, name: "Qualifying" }),
-    ensureActiveEvent: () => null,
+    getActiveEvent: () => null,
     getActiveSession: () => null,
     getStandings: () => ({ pilots: [], rankingMode: "consecutive", startType: "lap_only", scoringLaps: 3, judging: "off" }),
     getBoardInputs: () => null,

@@ -74,7 +74,7 @@ module.exports = function createEventsRouter(deps) {
 
   router.get("/api/events/active", (req, res) => {
     try {
-      const data = raceStore.ensureActiveEvent();
+      const data = raceStore.getActiveEvent();
       ok(res, data);
     } catch (error) {
       fail(res, error, 500, "INTERNAL_ERROR");

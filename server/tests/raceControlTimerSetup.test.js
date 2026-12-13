@@ -1,6 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert");
-const { scratchStore } = require("./testHarness");
+const { scratchStore, testEvent } = require("./testHarness");
 
 const { run, raceStore } = scratchStore("race-control-timer-setup-");
 const { scratchRaceControl } = require("./raceControlSourceFixture");
@@ -14,7 +14,7 @@ const { handDrawnFormat } = require("./formatFixture");
 // seconds, and a measurement with a transmitter rising in it is refused; and no change is taken
 // while a race is counting down or racing.
 
-const event = raceStore.ensureActiveEvent();
+const event = testEvent(raceStore);
 run("DELETE FROM sessions");
 run("INSERT INTO sessions (id, eventId, name, orderNumber, isActive) VALUES (1, @eventId, 'Heats', 1, 1)", { eventId: event.id });
 const PILOTS = [401, 402];

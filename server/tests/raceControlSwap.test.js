@@ -1,7 +1,7 @@
 const test = require("node:test");
 const assert = require("node:assert");
 const path = require("path");
-const { scratchStore } = require("./testHarness");
+const { scratchStore, testEvent } = require("./testHarness");
 
 const { run, raceStore } = scratchStore("race-control-swap-");
 const { scratchRaceControl } = require("./raceControlSourceFixture");
@@ -16,7 +16,7 @@ const { handDrawnFormat } = require("./formatFixture");
 // moment; undone, the move ends there, the spare's crossings till then still theirs; and the race
 // read back from its log keeps it.
 
-const event = raceStore.ensureActiveEvent();
+const event = testEvent(raceStore);
 run("DELETE FROM sessions");
 run("INSERT INTO sessions (id, eventId, name, orderNumber, isActive) VALUES (1, @eventId, 'Heats', 1, 1)", { eventId: event.id });
 const PILOTS = [501, 502, 503];

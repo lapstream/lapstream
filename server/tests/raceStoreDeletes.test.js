@@ -1,6 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert");
-const { scratchStore } = require("./testHarness");
+const { scratchStore, testEvent } = require("./testHarness");
 
 // Deleting things has broken twice in the same way, and will again unless something checks.
 //
@@ -67,7 +67,7 @@ test("every table that blocks a PILOT delete is handled", () => {
   const refs = blockingReferences("pilots");
   assert.ok(refs.length >= 4, `expected several blocking references, saw ${refs.length}`);
 
-  const event = raceStore.ensureActiveEvent();
+  const event = testEvent(raceStore);
   run("UPDATE sessions SET isActive = 0");
   const session = raceStore.createSession(event.id, { name: "Deletes P", isActive: true });
   const heat = raceStore.createHeat({ eventId: event.id, sessionId: session.id, label: "H" });
@@ -126,7 +126,7 @@ test("deleting a pilot takes their aliases, not one whose driver number is their
 
 test("every table that blocks a HEAT delete is handled", () => {
   const refs = blockingReferences("heats");
-  const event = raceStore.ensureActiveEvent();
+  const event = testEvent(raceStore);
   const session = raceStore.createSession(event.id, { name: "Deletes H" });
 
   const unhandled = [];

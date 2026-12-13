@@ -1,6 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert");
-const { scratchStore } = require("./testHarness");
+const { scratchStore, testEvent } = require("./testHarness");
 const { handDrawnFormat } = require("./formatFixture");
 
 // A typed-in race (`source = 'manual'`): a result typed in by hand, as when the feed missed the
@@ -11,7 +11,7 @@ const { handDrawnFormat } = require("./formatFixture");
 
 const { run, raceStore } = scratchStore("typed-in-fills-");
 
-const event = raceStore.ensureActiveEvent();
+const event = testEvent(raceStore);
 run("DELETE FROM sessions");
 run(`INSERT INTO sessions (id, eventId, name, orderNumber, isActive) VALUES (1, @eventId, 'Quals', 1, 1)`, { eventId: event.id });
 run("INSERT INTO pilots (id, name, code) VALUES (1, 'Ada', 'ADA'), (2, 'Bo', 'BO'), (3, 'Cy', 'CY'), (4, 'Di', 'DI')");

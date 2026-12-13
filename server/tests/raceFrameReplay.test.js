@@ -68,7 +68,7 @@ function harness(lines, raceStoreOverrides = {}) {
     recordRaceFinish: () => null,
     getPilot: () => null,
     getSession: () => null,
-    ensureActiveEvent: () => null,
+    getActiveEvent: () => null,
     getActiveSession: () => null,
     getStandings: () => ({ pilots: [] }),
     // No format, so the live board is the event-wide ranking.

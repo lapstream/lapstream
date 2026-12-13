@@ -1,6 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert");
-const { scratchStore } = require("./testHarness");
+const { scratchStore, testEvent } = require("./testHarness");
 
 const { run, raceStore } = scratchStore("race-control-restage-");
 const { scratchRaceControl } = require("./raceControlSourceFixture");
@@ -10,7 +10,7 @@ const { handDrawnFormat } = require("./formatFixture");
 // again when it would now be staged differently, left alone when it wouldn't, and a race being
 // re-run keeps what it was staged with.
 
-const event = raceStore.ensureActiveEvent();
+const event = testEvent(raceStore);
 run("DELETE FROM sessions");
 run("INSERT INTO sessions (id, eventId, name, orderNumber, isActive) VALUES (1, @eventId, 'Practice', 1, 1)", { eventId: event.id });
 const PILOTS = [401, 402];

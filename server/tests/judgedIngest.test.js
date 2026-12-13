@@ -23,7 +23,7 @@ function judgedIngest(penalties) {
     recordRaceFinish: () => null,
     getPilot: () => null,
     getSession: () => ({ id: 1, name: "Finals" }),
-    ensureActiveEvent: () => null,
+    getActiveEvent: () => null,
     getActiveSession: () => null,
     getStandings: () => ({
       pilots: [],

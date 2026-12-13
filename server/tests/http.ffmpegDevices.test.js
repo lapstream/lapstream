@@ -1,10 +1,13 @@
 const test = require("node:test");
 const assert = require("node:assert");
 const request = require("supertest");
-const { bootServer } = require("./testHarness");
+const { bootServer, testEvent } = require("./testHarness");
 
 const server = bootServer();
 const raceStore = require("../services/raceStore");
+
+// The event the tests run at: a server starts with none.
+testEvent(raceStore);
 const { formatWithRaces } = require("./formatFixture");
 
 test("POST /api/ffmpeg/devices refuses at an event without judging", async () => {

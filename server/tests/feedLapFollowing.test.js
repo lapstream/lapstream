@@ -1,6 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert");
-const { scratchStore } = require("./testHarness");
+const { scratchStore, testEvent } = require("./testHarness");
 const { raceFrame, entrant } = require("./raceFrameFixture");
 const { createFrameRecorder } = require("./frameRecorder");
 
@@ -14,7 +14,7 @@ const { createFrameRecorder } = require("./frameRecorder");
 
 const { run, query, raceStore } = scratchStore("feed-laps-");
 
-const event = raceStore.ensureActiveEvent();
+const event = testEvent(raceStore);
 run("DELETE FROM sessions");
 run(
   `INSERT INTO sessions (id, eventId, name, orderNumber, isActive)

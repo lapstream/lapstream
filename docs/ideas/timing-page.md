@@ -3,7 +3,7 @@
 Groundwork for FPVGate, from the maintainer: a Timing page that can hold more than one timer, and
 shows timers as pictures rather than a drop-down list, with the demo started from the Dashboard.
 Settled on a mockup, whose drawings are the final ones, and reviewed against the code it
-changes; not built yet.
+changes. Built so far: a fresh install has no events and opens on the demo bar (8 and 10).
 
 ## The page today
 
@@ -95,7 +95,9 @@ The maintainer's sketch:
       is active. Its callers handle there being none: the server's start, the active event's
       route, race ingest, the mock race, heats and history. A race arriving with no active event
       is refused, and the reason shown (AGENTS.md, rule 15), rather than filed under an event
-      made up for it.
+      made up for it. Race control says so in its problem line. A race from another timing
+      system is dropped without a word, as it is with no active session; its reason is shown
+      with the frames refused in what's arriving (23).
     - The guide's getting started steps make an event and start its format from a preset, in
       place of renaming the Default Event.
 11. **The virtual LapRF stays a timer anyone can pick on the Timing page,** as now, for any event,

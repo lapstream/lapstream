@@ -63,6 +63,11 @@ function scratchStore(prefix = "race-store-") {
   return { ...db, raceStore };
 }
 
+// The active event, made the first time: a database starts with none, as a fresh install does.
+function testEvent(raceStore) {
+  return raceStore.getActiveEvent() ?? raceStore.createEvent({ name: "Test event", isActive: true });
+}
+
 // The route to race `heatId`'s saved result, for a test that changes a result over HTTP.
 function resultRoute(heatId) {
   return `/api/heats/${heatId}/result`;
@@ -80,4 +85,4 @@ async function makePilots(server, names) {
   return out;
 }
 
-module.exports = { bootServer, scratchStore, resultRoute, makePilots };
+module.exports = { bootServer, scratchStore, testEvent, resultRoute, makePilots };

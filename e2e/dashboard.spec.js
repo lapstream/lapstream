@@ -47,35 +47,60 @@ test("before the first race: the steps, the next one as the page's button, what 
   expect(errors).toEqual([]);
 });
 
-// The demo is offered beside the next step while the event has no format, and once it has run
-// both summaries are read again at once. The demo is answered here, never run.
+// Answers the demo and the readiness summary (as `summary`) here, never running the demo, and
+// counts each: { demos, reads }.
+async function answerDemo(page, summary) {
+  const counts = { demos: 0, reads: 0 };
+  await page.route("**/api/demo", (route) => {
+    counts.demos += 1;
+    route.fulfill({ json: { data: { id: 2, name: "Demo event" }, error: null } });
+  });
+  await page.route("**/api/readiness", (route) => {
+    counts.reads += 1;
+    route.fulfill({ json: { data: summary, error: null } });
+  });
+  return counts;
+}
+
+// Clicks `demo`, and checks the demo ran once and the summaries were read again at once for what
+// it changed, not at the next poll.
+async function startsTheDemo(page, demo, counts) {
+  await expect.poll(() => counts.reads).toBeGreaterThan(0);
+  const before = counts.reads;
+  await demo.click();
+  await expect(page.getByText("The demo is ready: start the race from the bar above")).toBeVisible();
+  expect(counts.demos).toBe(1);
+  expect(counts.reads).toBeGreaterThan(before);
+}
+
+// The demo is offered beside the next step while the event has no format.
 test("with no format the setup offers the demo, and reads the event again after it", async ({ page }) => {
   await signInAsAdmin(page);
   const errors = trackConsoleErrors(page);
   const frame = buildFeedFrame();
   frame.normalized.event.hasFormat = false;
   await page.routeWebSocket(/^ws:\/\//, (ws) => ws.send(JSON.stringify(frame)));
-  let demos = 0;
-  await page.route("**/api/demo", (route) => {
-    demos += 1;
-    route.fulfill({ json: { data: { id: 2, name: "Demo event" }, error: null } });
-  });
-  let reads = 0;
-  await page.route("**/api/readiness", (route) => {
-    reads += 1;
-    route.fulfill({ json: { data: readinessSummary({ ready: [] }), error: null } });
-  });
+  const counts = await answerDemo(page, readinessSummary({ ready: [] }));
   await page.goto("/");
 
   const demo = page.getByRole("button", { name: "Try the demo" });
   await expect(demo).toBeVisible({ timeout: 15_000 });
-  await expect.poll(() => reads).toBeGreaterThan(0);
-  const before = reads;
-  await demo.click();
-  await expect(page.getByText("The demo is ready: start the race from the bar above")).toBeVisible();
-  expect(demos).toBe(1);
-  // Read again at once for what the demo changed, not at the next poll.
-  expect(reads).toBeGreaterThan(before);
+  await startsTheDemo(page, demo, counts);
+  expect(errors).toEqual([]);
+});
+
+// A new install has no events (docs/ideas/timing-page.md): the Dashboard opens on the big demo bar,
+// saying what the demo sets up, and offers making an event of your own.
+test("with no events the Dashboard opens on the demo bar, which starts the demo", async ({ page }) => {
+  await signInAsAdmin(page);
+  const errors = trackConsoleErrors(page);
+  const counts = await answerDemo(page, { event: null, hasEvents: false, ready: [], attention: [], steps: [], receivers: null });
+  await page.goto("/");
+
+  await expect(page.getByRole("heading", { name: "Try the demo" })).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByRole("list", { name: "What the demo sets up" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Make an event" })).toHaveAttribute("href", "/events");
+  await startsTheDemo(page, page.getByRole("button", { name: "Try the demo" }), counts);
   expect(errors).toEqual([]);
 });
 

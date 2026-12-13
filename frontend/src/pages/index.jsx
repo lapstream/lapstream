@@ -3,6 +3,7 @@ import { ToastProvider } from "../../components/Toast";
 import AdminLayout from "../../components/AdminLayout";
 import { Card, CardContent } from "../../components/ui/card";
 import RaceDayView from "../../components/dashboard/RaceDayView";
+import NoEventsView from "../../components/dashboard/NoEventsView";
 import SetupView from "../../components/dashboard/SetupView";
 import useRaceData from "../../hooks/useRaceData";
 import { api } from "@/lib/api";
@@ -52,6 +53,8 @@ function DashboardPage() {
         </CardContent>
       </Card>
     );
+  } else if (!summary.event && !summary.hasEvents) {
+    body = <NoEventsView onDemo={reload} />;
   } else if (!summary.event) {
     body = (
       <Card className="mb-2">
