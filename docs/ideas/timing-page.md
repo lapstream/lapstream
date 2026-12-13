@@ -2,7 +2,7 @@
 
 Groundwork for FPVGate, from the maintainer: a Timing page that can hold more than one timer, and
 shows timers as pictures rather than a drop-down list, with the demo started from the Dashboard.
-Settled on a mockup; not built. What is left: building it, and the final drawings.
+Settled on a mockup, whose drawings are the final ones; not built yet.
 
 ## The page today
 
@@ -118,8 +118,9 @@ place of race control.
 17. **Our own work, in one style, with no company's marks** (AGENTS.md, rule 19), so no LapRF,
     Orqa or C5MK lettering. Pictures only for hardware you can hold; icons for the rest (a link,
     a file, a recording).
-18. **Flat-shaded isometric drawings,** as the mockup's: each device a box seen from one corner,
-    its top lit and its sides in darker shades of its main colour, with a soft shadow beneath.
+18. **The mockup's drawings are the final ones:** flat-shaded isometric SVG, each device a box
+    seen from one corner, its top lit and its sides in darker shades of its main colour, with a
+    soft shadow beneath.
     - The LapRF: red, its antenna board and eight gold patches on top.
     - FPVGate: a blue box longer than it is wide, its white diffuser on top, the USB-C port and
       SD slot on a short end.
@@ -129,3 +130,6 @@ place of race control.
     Weighed against: pixel art, which clashes with the admin pages and loses fine detail at card
     size; a rotating 3D model, which needs a 3D library (about 600 KB) and the graphics card for
     little gain, and moves on a page used under pressure.
+
+    They come into the repository with the build, the commit saying they were drawn for
+    Lapstream.
