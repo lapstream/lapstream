@@ -226,11 +226,6 @@
       "count": 1
     }
   },
-  "frontend/components/timing/TimerSetupPanel.jsx": {
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
   "frontend/lib/raceTable.js": {
     "complexity": {
       "count": 1

@@ -85,21 +85,26 @@ test("race control's buttons", async () => {
   assert.strictEqual((await command("start")).status, 409);
 });
 
-test("the timer's setup saves through its own route, leaving the race staged, and a settings save keeps it", async () => {
-  assert.strictEqual((await request(server).get("/api/race-control/timer")).status, 409, "race control isn't running");
+test("the timer's setup reads while stopped, saves through its own route leaving the race staged, and a settings save keeps it", async () => {
+  const firstTimer = async () => (await request(server).get("/api/race-control/timers")).body.data.timers[0];
+  const stopped = await firstTimer();
+  assert.deepStrictEqual(
+    [stopped.key, stopped.type, stopped.role, stopped.setup.receivers.length, stopped.setup.receivers[0].background],
+    ["virtual", "virtual", "Start/finish line", 8, 843],
+    "read while race control is stopped, as it would start"
+  );
+  const edit = (change) => ({ receivers: stopped.setup.receivers.map(({ inUse, gain, threshold }, idx) => ({ inUse, gain, threshold, ...change(idx) })) });
+  assert.strictEqual((await request(server).put("/api/race-control/timer").send(edit(() => ({})))).status, 409, "changed only while race control runs");
   assert.strictEqual((await request(server).post("/api/race-control/timer/backgrounds")).status, 409);
 
   await request(server).post("/api/settings").send({ sourceEnabled: true, source: "race-control" });
-  const setup = (await request(server).get("/api/race-control/timer")).body.data;
-  assert.deepStrictEqual([setup.name, setup.receivers.length, setup.receivers[0].background, setup.measuring], ["Virtual LapRF", 8, 843, false]);
-  const edit = (change) => ({ receivers: setup.receivers.map(({ inUse, gain, threshold }, idx) => ({ inUse, gain, threshold, ...change(idx) })) });
-
   const bad = await request(server).put("/api/race-control/timer").send(edit((idx) => (idx === 3 ? { threshold: 0 } : {})));
   assert.deepStrictEqual([bad.status, bad.body.error.message], [400, "Receiver 4's threshold must be a whole number from 100 to 3000"]);
   const saved = await request(server).put("/api/race-control/timer").send(edit((idx) => (idx === 0 ? { gain: 40, threshold: 950 } : {})));
   assert.deepStrictEqual([saved.status, saved.body.data.receivers[0].gain, saved.body.data.receivers[0].threshold], [200, 40, 950]);
   const race = (await request(server).get("/api/race-control")).body.data;
   assert.deepStrictEqual([race.state, race.thresholds[1].at(-1).value], ["staged", 950], "the staged race staged again at it");
+  assert.strictEqual((await firstTimer()).setup.receivers[0].threshold, 950, "the list has it while race control runs");
 
   const onDisk = () => JSON.parse(fs.readFileSync(process.env.SETTINGS_PATH, "utf8")).raceControlTimerSetups["virtual"].receivers[0];
   assert.deepStrictEqual(onDisk(), { inUse: true, gain: 40, threshold: 950, background: 843, measuredAtMs: null });
@@ -107,9 +112,24 @@ test("the timer's setup saves through its own route, leaving the race staged, an
   assert.strictEqual(onDisk().threshold, 950, "the Dashboard's settings save carries it through");
 
   await request(server).post("/api/settings").send({ sourceEnabled: false });
+  assert.strictEqual((await firstTimer()).setup.receivers[0].threshold, 950, "read back once race control stops");
   await request(server).post("/api/settings").send({ sourceEnabled: true, source: "race-control" });
-  assert.strictEqual((await request(server).get("/api/race-control/timer")).body.data.receivers[0].threshold, 950, "read back when race control starts again");
+  const again = (await request(server).get("/api/race-control")).body.data;
+  assert.strictEqual(again.thresholds[1].at(-1).value, 950, "race control starts again from it");
   await request(server).post("/api/settings").send({ sourceEnabled: false });
+});
+
+test("race control's timers are listed with their place on the course and the key their setup is kept under", async () => {
+  await request(server).post("/api/settings").send({ raceControlTimers: [{ type: "laprf", address: "192.168.1.10" }] });
+  const { timers, measureMs } = (await request(server).get("/api/race-control/timers")).body.data;
+  assert.deepStrictEqual(
+    timers.map(({ key, type, address, role }) => ({ key, type, address, role })),
+    [{ key: "laprf 192.168.1.10", type: "laprf", address: "192.168.1.10", role: "Start/finish line" }]
+  );
+  assert.deepStrictEqual([timers[0].setup.receivers[0].background, measureMs > 0], [null, true], "a LapRF's backgrounds aren't known until measured");
+  await request(server).post("/api/settings").send({ raceControlTimers: [] });
+  assert.deepStrictEqual((await request(server).get("/api/race-control/timers")).body.data.timers, []);
+  await request(server).post("/api/settings").send({ raceControlTimers: [{ type: "virtual" }] });
 });
 
 test("a format saved on the Format page reaches the race staged", async () => {

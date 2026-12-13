@@ -700,26 +700,31 @@ paths:
               schema: { $ref: "#/components/schemas/DataResponse" }
         "409": { description: Race control isn't the running source, or the button doesn't apply now, with why }
 
-  /api/race-control/timer:
+  /api/race-control/timers:
     get:
-      summary: The timer's setup
+      summary: Race control's timers
       description: >
-        Race control's timer setup, as the Dashboard shows it (docs/design/race-control.md, "The
-        timer's setup"): `{ name, receivers, measuring, measureMs }`. `receivers` are all eight,
-        receiver 1 first, each `{ inUse, gain, threshold, background, measuredAtMs }`: `inUse`
-        false for one set aside, which seats skip; `gain` 0 to 63, or
-        null for the timer's own; `threshold` the one every race starts it at; `background` its
-        level with nothing on, or null when not known; `measuredAtMs` when that was measured, or
-        null for a background known without measuring (the virtual LapRF's own) or none.
-        `measuring` is true while the backgrounds are being measured, which takes `measureMs`.
-        Kept per timer in the settings. Admin only.
+        Race control's timers as the Timing page shows them (docs/design/race-control.md, "The
+        timer's setup"): `{ timers, measureMs }`. `timers` are in the settings' order, the
+        course's, each `{ key, type, address, role, setup }`: `key` the name its setup is kept
+        under ("virtual", or "laprf" and the address), `address` null for a timer without one,
+        `role` its place on the course ("Start/finish line"), and `setup` `{ receivers }` as
+        saved, or as the timer starts before one is. `receivers` are receiver 1 first, each
+        `{ inUse, gain, threshold, background, measuredAtMs }`: `inUse` false for one set aside,
+        which seats skip; `gain` 0 to 63, or null for the timer's own; `threshold` the one every
+        race starts it at; `background` its level with nothing on, or null when not known;
+        `measuredAtMs` when that was measured, or null for a background known without measuring
+        (the virtual LapRF's own) or none. Race control saves every change, so this is the setup
+        it runs on too. Measuring the backgrounds takes `measureMs`. Read from the settings, so
+        answered whether race control runs or not. Admin only.
       responses:
         "200":
-          description: The setup
+          description: The timers
           content:
             application/json:
               schema: { $ref: "#/components/schemas/DataResponse" }
-        "409": { description: Race control isn't running, as the timer is connected only while it runs }
+
+  /api/race-control/timer:
     put:
       summary: Save which receivers are in use, their gains and default thresholds
       description: >
@@ -729,8 +734,10 @@ paths:
         the race director's thresholds have too. The setup is saved and each changed gain goes to
         the timer at once; a race staged but not started is staged again, so it starts at it, and
         a setup it can't be staged on (a seat with no receiver in use) is refused (409), keeping
-        the old. `data` is the setup, as GET gives it. A gain set and then cleared stays on the
-        timer until it is switched off. Admin only.
+        the old. `data` is `{ name, receivers, measuring, measureMs }`: the timer's name, its
+        receivers as GET /api/race-control/timers gives them, and whether the backgrounds are
+        being measured. A gain set and then cleared stays on the timer until it is switched off.
+        Admin only.
       requestBody:
         required: true
         content:
@@ -764,7 +771,7 @@ paths:
       description: >
         Reads every receiver for 5 seconds with every video transmitter off, and keeps each
         one's middle reading as its background, with when; answers once done, with the setup as
-        GET /api/race-control/timer gives it. A race staged but not started is staged again with
+        PUT /api/race-control/timer does. A race staged but not started is staged again with
         them. Refused, keeping the old backgrounds, when a receiver rose more than 100 above its
         middle reading (a transmitter switched on or carried past; the receivers are named), when
         too little signal came, or when a race was counting down or racing. Admin only.

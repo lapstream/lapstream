@@ -5,7 +5,7 @@ const { DEFAULT_TIMER } = require("./madeUpRace");
 const { createMadeUpPilots } = require("./madeUpPilots");
 const { createVirtualLaprfServer } = require("./virtualLaprf");
 const { createVirtualTimer } = require("./virtualTimer");
-const { blankSetup } = require("./timerSetup");
+const { blankSetup, normalizeSetup } = require("./timerSetup");
 
 // The timers race control can run on (docs/design/race-control.md, "As a source"). Each is made from
 // `{ clock, random, onLine }` and gives `{ timer, pilots }`: the timer object race control takes
@@ -60,4 +60,25 @@ function timerFor(timer) {
   return { make: virtualLaprf, key: "virtual", defaultSetup: VIRTUAL_SETUP };
 }
 
-module.exports = { virtualInProcess, virtualLaprf, timerFor, VIRTUAL_SETUP };
+// `timer`'s setup as `saved(key)` gives it, the settings' own, or as it starts before the Timing
+// page sets one. Race control runs on the setup saved, and saves every change to it, so this is
+// the setup while it runs as well.
+function setupOf(timer, saved) {
+  const { key, defaultSetup } = timerFor(timer);
+  return normalizeSetup(saved(key), defaultSetup);
+}
+
+// Race control's timers as the Timing page's strip shows them (docs/ideas/timing-page.md, 12 and
+// 16): in the settings' order, which is the course's, each with the key its setup is kept under,
+// its role from its place, and its setup (`saved` as for setupOf).
+function timersOnCourse(timers, saved) {
+  return timers.map((timer, idx) => ({
+    key: timerFor(timer).key,
+    type: timer.type,
+    address: timer.address ?? null,
+    role: idx === 0 ? "Start/finish line" : `Split ${idx}`,
+    setup: setupOf(timer, saved),
+  }));
+}
+
+module.exports = { virtualInProcess, virtualLaprf, timerFor, setupOf, timersOnCourse, VIRTUAL_SETUP };

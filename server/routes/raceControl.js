@@ -3,6 +3,8 @@
 const express = require("express");
 const { ok, fail, NUMERIC_ID } = require("./shared");
 const { createFinishedRaces } = require("../services/timing/finishedRaces");
+const { timersOnCourse } = require("../services/timing/timers");
+const { MEASURE_MS } = require("../services/timing/timerSetup");
 
 // The race director's buttons, and the threshold under each pilot on the Race control page. A
 // change to the race has its own route, as it records who made it.
@@ -34,17 +36,17 @@ function streamOf(adapterManager) {
   };
 }
 
-// The timer's setup on the Timing page (docs/design/race-control.md, "The timer's setup"), on
-// `router`: each receiver's gain, default threshold and background. Routes of their own, not the
-// settings save, which restarts the source; a conflict when race control isn't running, as that is
-// when the timer is connected.
-function addTimerSetupRoutes(router, adapterManager) {
-  router.get("/api/race-control/timer", (req, res) => {
-    try {
-      ok(res, adapterManager.raceControl().timerSetup());
-    } catch (error) {
-      fail(res, error, error.status || 500, error.code);
-    }
+// Race control's timers on the Timing page (docs/design/race-control.md, "The timer's setup"), on
+// `router`: each receiver's gain, default threshold and background. The list reads from the
+// settings, so the page shows each timer's setup while race control is stopped; the changes are
+// routes of their own, not the settings save, which restarts the source, and a conflict when race
+// control isn't running, as that is when the timer is connected.
+function addTimerSetupRoutes(router, adapterManager, settingsBox) {
+  // `{ timers, measureMs }`: each timer in its place on the course (timersOnCourse), and how long
+  // measuring the backgrounds takes.
+  router.get("/api/race-control/timers", (req, res) => {
+    const { raceControlTimers, raceControlTimerSetups } = settingsBox.current;
+    ok(res, { timers: timersOnCourse(raceControlTimers, (key) => raceControlTimerSetups[key] ?? null), measureMs: MEASURE_MS });
   });
 
   // `{ receivers: [{ gain, threshold }] }`, all eight: saved, the gains sent at once. A value the
@@ -73,7 +75,7 @@ function addTimerSetupRoutes(router, adapterManager) {
 // Race control's buttons and status (docs/design/race-control.md), for the race bar, the timer's
 // setup, and the race director's changes to a race, live or finalised. Admin only, as no line in
 // access.js opens them: they run and change races.
-module.exports = function createRaceControlRouter({ adapterManager, raceStore, raceLogDir, publishStandings }) {
+module.exports = function createRaceControlRouter({ adapterManager, raceStore, raceLogDir, publishStandings, settingsBox }) {
   const router = express.Router();
   router.use("/api/race-control", express.json());
   const finished = createFinishedRaces({ raceStore, raceLogDir });
@@ -100,7 +102,7 @@ module.exports = function createRaceControlRouter({ adapterManager, raceStore, r
   });
 
   router.get("/api/race-control/stream", streamOf(adapterManager));
-  addTimerSetupRoutes(router, adapterManager);
+  addTimerSetupRoutes(router, adapterManager, settingsBox);
 
   // A command: `{ kind }`, one of stage, start, end, re-run and finalise, or `{ kind: "threshold",
   // receiver, value }`. Answers with race control's race after it; one that doesn't apply now is

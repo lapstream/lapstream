@@ -6,6 +6,7 @@ import { inputClass } from "../ui/input";
 import { useToast } from "../Toast";
 import { api } from "@/lib/api";
 import { cn } from "@/lib/utils";
+import { TIMER_NAMES } from "./timerTypes";
 
 // The panel's id, which the timer pill's details link to.
 export const TIMER_SETUP_ID = "timer-setup";
@@ -91,43 +92,26 @@ function ReceiverTable({ setup, typed, onType, disabled }) {
 // Race control's timer setup (docs/design/race-control.md, "The timer's setup"), below the source
 // panel while race control is the source: each receiver in use or not (one giving trouble set
 // aside, and seats skip it), its gain and default threshold, set and saved together, and its
-// background, measured with every transmitter off. It saves through race control's own route, so
-// race control keeps running and a staged race stays staged. The setup is read from the timer's
-// connection, so it needs race control `running`. A change is refused while a race is counting down
-// or racing, and the server's reason shown.
-export default function TimerSetupPanel({ running }) {
+// background, measured with every transmitter off. `timer` is the timer as the server lists it
+// (useRaceControlTimers), its setup the saved one, shown read only until race control is
+// `running`, as the receivers are set over the timer's connection. It saves through race
+// control's own route, so race control keeps running and a staged race stays staged, and hands
+// the setup answered to `onSetup(setup)`. A change is refused while a race is counting down or
+// racing, and the server's reason shown. Give it a key that changes with `running`, so what was
+// typed goes when race control stops.
+export default function TimerSetupPanel({ timer, measureMs, running, onSetup }) {
   const toast = useToast();
   const location = useLocation();
-  const [setup, setSetup] = useState(null);
-  const [typed, setTyped] = useState(null);
-  const [problem, setProblem] = useState(null);
+  const [typed, setTyped] = useState(() => typedOf(timer.setup));
   const [busy, setBusy] = useState(null);
 
+  // Opened from the timer pill's link: brought into view.
   useEffect(() => {
-    setSetup(null);
-    setProblem(null);
-    if (!running) return undefined;
-    let live = true;
-    api
-      .get("/api/race-control/timer")
-      .then((next) => {
-        if (!live) return;
-        setSetup(next);
-        setTyped(typedOf(next));
-      })
-      .catch((err) => live && setProblem(err.message));
-    return () => {
-      live = false;
-    };
-  }, [running]);
+    if (location.hash === `#${TIMER_SETUP_ID}`) document.getElementById(TIMER_SETUP_ID)?.scrollIntoView({ block: "start" });
+  }, [location.hash]);
 
-  // Opened from the timer pill's link: brought into view once there is something to show.
-  useEffect(() => {
-    if (location.hash === `#${TIMER_SETUP_ID}` && setup) document.getElementById(TIMER_SETUP_ID)?.scrollIntoView({ block: "start" });
-  }, [location.hash, setup]);
-
-  const saved = setup && typedOf(setup);
-  const dirty = setup && typed.some((row, idx) => row.inUse !== saved[idx].inUse || row.gain !== saved[idx].gain || row.threshold !== saved[idx].threshold);
+  const saved = typedOf(timer.setup);
+  const dirty = typed.some((row, idx) => row.inUse !== saved[idx].inUse || row.gain !== saved[idx].gain || row.threshold !== saved[idx].threshold);
   const onType = (idx, field, value) => setTyped((rows) => rows.map((row, at) => (at === idx ? { ...row, [field]: value } : row)));
 
   // Runs one call to the timer's setup, `what` naming it while it runs, and takes the setup it
@@ -136,8 +120,8 @@ export default function TimerSetupPanel({ running }) {
   const act = async (what, call, { done, retype }) => {
     setBusy(what);
     try {
-      const next = await call();
-      setSetup(next);
+      const next = { receivers: (await call()).receivers };
+      onSetup(next);
       if (retype) setTyped(typedOf(next));
       toast(done, "success");
     } catch (err) {
@@ -161,20 +145,20 @@ export default function TimerSetupPanel({ running }) {
         <CardTitle>Timer setup</CardTitle>
       </CardHeader>
       <CardContent className="space-y-3 text-sm">
-        {!running && <p className="text-muted-foreground">Start race control to set its timer up: the receivers are read and set while it's connected.</p>}
-        {running && !setup && <p className={problem ? "text-destructive" : "text-muted-foreground"}>{problem ?? "Reading the timer's setup…"}</p>}
-        {running && setup && (
+        <p className="text-[13px] text-faint-foreground">
+          {TIMER_NAMES[timer.type]}
+          {timer.address && ` at ${timer.address}`}. Every race starts each receiver at its default threshold; a change on the Race control page lasts that race only.
+        </p>
+        {!running && <p className="text-muted-foreground">Start race control to set its timer up: the receivers are set while it&apos;s connected.</p>}
+        <ReceiverTable setup={timer.setup} typed={typed} onType={onType} disabled={!running || busy !== null} />
+        {running && (
           <>
-            <p className="text-[13px] text-faint-foreground">
-              {setup.name}. Every race starts each receiver at its default threshold; a change on the Race control page lasts that race only.
-            </p>
-            <ReceiverTable setup={setup} typed={typed} onType={onType} disabled={busy !== null} />
             <div className="flex flex-wrap items-center gap-3">
               <Button tone={dirty ? "primary" : "plain"} onClick={save} disabled={!dirty || busy !== null}>
                 {busy === "saving" ? "Saving…" : "Save"}
               </Button>
               <Button onClick={measure} disabled={busy !== null}>
-                {busy === "measuring" ? `Measuring for ${setup.measureMs / 1000} s…` : "Measure backgrounds"}
+                {busy === "measuring" ? `Measuring for ${measureMs / 1000} s…` : "Measure backgrounds"}
               </Button>
             </div>
             <ul className="list-disc space-y-1 pl-5 text-[13px] text-faint-foreground">

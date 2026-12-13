@@ -4,10 +4,11 @@ Groundwork for FPVGate, from the maintainer: a Timing page that can hold more th
 shows timers as pictures rather than a drop-down list, with the demo started from the Dashboard.
 Settled on a mockup, whose drawings are the final ones, and reviewed against the code it
 changes. Built so far: a fresh install has no events and opens on the demo bar (8 and 10);
-nothing chosen is the `"none"` source, with the server holding the lock (6 and 7); and race
-control's timers are a list, the old settings files migrated (12); and the demo never overrides
-a timing choice (9). The server answering the page with each timer's role, status and receivers
-comes with the page.
+nothing chosen is the `"none"` source, with the server holding the lock (6 and 7); race
+control's timers are a list, the old settings files migrated (12); the demo never overrides a
+timing choice (9); and the server lists race control's timers, each with its role and setup as
+saved, which the setup panel shows read only while race control is stopped (12 and 19). A timer's
+status is the timer pill's, which race control's feed already carries.
 
 ## The page today
 

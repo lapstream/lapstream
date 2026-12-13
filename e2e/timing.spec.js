@@ -90,9 +90,7 @@ test("the pads check saves on the active event, with race control running", asyn
   await signInAsAdmin(page);
   const errors = trackConsoleErrors(page);
   await answerSettings(page, { source: "race-control", sourceEnabled: true, sourcePaused: false, raceControlTimers: [{ type: "virtual" }] });
-  await page.route("**/api/race-control/timer", (route) =>
-    route.fulfill({ json: { data: { name: "Virtual LapRF", measuring: false, measureMs: 5000, receivers: [] }, error: null } })
-  );
+  await answerTimers(page, [virtualTimer(receiversOf([843, 969, 908, 909, 859, 954, 1009, 947]))]);
   const event = { id: 7, name: "Whoop night", checkPads: 0, isActive: 1 };
   await page.route("**/api/events/active", (route) => route.fulfill({ json: { data: event, error: null } }));
   const puts = [];
@@ -112,33 +110,39 @@ test("the pads check saves on the active event, with race control running", asyn
   expect(errors).toEqual([]);
 });
 
+// Eight receivers in use at the timer's own gain and a threshold of 800, with these backgrounds,
+// receiver 1's measured at `measuredAtMs`.
+const receiversOf = (backgrounds, measuredAtMs = null) => backgrounds.map((background, idx) => ({ inUse: true, gain: null, threshold: 800, background, measuredAtMs: idx === 0 ? measuredAtMs : null }));
+// The virtual LapRF on the start/finish line, as race control's timers are listed.
+const virtualTimer = (receivers) => ({ key: "virtual", type: "virtual", address: null, role: "Start/finish line", setup: { receivers } });
+
+// Race control's timers answered as `timers`, each read.
+async function answerTimers(page, timers) {
+  await page.route("**/api/race-control/timers", (route) => route.fulfill({ json: { data: { timers, measureMs: 5000 }, error: null } }));
+}
+
 // Race control's timer setup below the source, with the settings and the setup's routes answered
 // here: race control running on the virtual LapRF, receiver 1 measured half an hour ago.
 test("the timer setup saves each receiver in use or not, its gain and default threshold, and measures the backgrounds", async ({ page }) => {
   await signInAsAdmin(page);
   const errors = trackConsoleErrors(page);
-  const halfHourAgo = Date.now() - 30 * 60_000;
-  let setup = {
-    name: "Virtual LapRF",
-    measuring: false,
-    measureMs: 5000,
-    receivers: [843, 969, 908, 909, 859, 954, 1009, 947].map((background, idx) => ({ inUse: true, gain: null, threshold: 800, background, measuredAtMs: idx === 0 ? halfHourAgo : null })),
-  };
+  let receivers = receiversOf([843, 969, 908, 909, 859, 954, 1009, 947], Date.now() - 30 * 60_000);
   const puts = [];
   await answerSettings(page, { source: "race-control", sourceEnabled: true, sourcePaused: false, raceControlTimers: [{ type: "virtual" }] });
+  await answerTimers(page, [virtualTimer(receivers)]);
+  // A change answers with race control's setup as it stands.
+  const answered = () => ({ json: { data: { name: "Virtual LapRF", measuring: false, measureMs: 5000, receivers }, error: null } });
   await page.route("**/api/race-control/timer", async (route) => {
-    if (route.request().method() === "PUT") {
-      const sent = route.request().postDataJSON();
-      puts.push(sent);
-      setup = { ...setup, receivers: setup.receivers.map((receiver, idx) => ({ ...receiver, ...sent.receivers[idx] })) };
-    }
-    await route.fulfill({ json: { data: setup, error: null } });
+    const sent = route.request().postDataJSON();
+    puts.push(sent);
+    receivers = receivers.map((receiver, idx) => ({ ...receiver, ...sent.receivers[idx] }));
+    await route.fulfill(answered());
   });
   let measure = null;
   await page.route("**/api/race-control/timer/backgrounds", async (route) => {
     await new Promise((resolve) => (measure = resolve));
-    setup = { ...setup, receivers: setup.receivers.map((receiver) => ({ ...receiver, background: receiver.background + 2, measuredAtMs: Date.now() })) };
-    await route.fulfill({ json: { data: setup, error: null } });
+    receivers = receivers.map((receiver) => ({ ...receiver, background: receiver.background + 2, measuredAtMs: Date.now() }));
+    await route.fulfill(answered());
   });
   await page.goto("/timing");
 
@@ -170,5 +174,27 @@ test("the timer setup saves each receiver in use or not, its gain and default th
   measure();
   await expect(panel.getByRole("row").nth(1)).toContainText("845");
   await expect(panel.getByRole("row").nth(1)).toContainText("Just now");
+  await expect(save).toBeDisabled();
+  expect(errors).toEqual([]);
+});
+
+// Stopped is how the page is most often first seen, so the setup saved shows, read only, until
+// race control runs and the receivers can be set.
+test("with race control stopped, the timer's saved setup shows read only", async ({ page }) => {
+  await signInAsAdmin(page);
+  const errors = trackConsoleErrors(page);
+  await answerSettings(page, { source: "race-control", sourceEnabled: false, sourcePaused: false, raceControlTimers: [{ type: "virtual" }] });
+  const receivers = receiversOf([843, 969, 908, 909, 859, 954, 1009, 947]);
+  receivers[2] = { ...receivers[2], inUse: false, gain: 40 };
+  await answerTimers(page, [virtualTimer(receivers)]);
+  await page.goto("/timing");
+
+  const panel = page.locator("[data-slot=card]", { has: page.locator("[data-slot=card-title]", { hasText: /^Timer setup$/ }) });
+  await expect(panel.getByRole("row")).toHaveCount(9, { timeout: 15_000 });
+  await expect(panel.getByText("Start race control to set its timer up")).toBeVisible();
+  await expect(panel.getByLabel("Receiver 3's gain")).toHaveValue("40");
+  await expect(panel.getByLabel("Receiver 3 in use")).not.toBeChecked();
+  await expect(panel.getByLabel("Receiver 3's gain")).toBeDisabled();
+  await expect(panel.getByRole("button", { name: "Measure backgrounds" })).toHaveCount(0);
   expect(errors).toEqual([]);
 });

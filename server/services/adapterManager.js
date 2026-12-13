@@ -4,8 +4,7 @@ const { makeNotConfiguredAdapter } = require("./adapters/adapterUtils");
 const createRotorHazardAdapter = require("./adapters/rotorhazardAdapter");
 const createMockAdapter = require("./adapters/mockAdapter");
 const { createRaceControlSource } = require("./timing/raceControlSource");
-const { timerFor } = require("./timing/timers");
-const { normalizeSetup } = require("./timing/timerSetup");
+const { timerFor, setupOf } = require("./timing/timers");
 
 // `baseState` returns the patches every reset starts from: what the server owns rather than
 // the source, built by index.js. Without it a reset leaves the store at its defaults.
@@ -104,8 +103,8 @@ function createAdapterManager({ normalizedStore, raceStore, ws, state, raceLogDi
     }
 
     if (type === "race-control") {
-      const { make, key, defaultSetup } = timerFor(options.timer);
-      const timerSetup = normalizeSetup(timerSetups.get(key), defaultSetup);
+      const { make, key } = timerFor(options.timer);
+      const timerSetup = setupOf(options.timer, timerSetups.get);
       current = createRaceControlSource({ normalizedStore, raceStore, ws: wsRef, state, raceLogDir, makeTimer: make, timerSetup, onTimerSetup: (setup) => timerSetups.save(key, setup) });
       current.start();
       return;

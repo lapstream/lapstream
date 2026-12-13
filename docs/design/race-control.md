@@ -222,9 +222,11 @@ settings save that changes nothing about the source leaves it running (`adapterM
     gives: "virtual", or "laprf" and the address, fixed on each timer's own screen, so each of the
     club's timers keeps its own. The virtual LapRF starts knowing its own backgrounds; a LapRF's
     are unknown until measured.
-  - *Its own routes* (`GET` and `PUT /api/race-control/timer`, `POST
+  - *Its own routes* (`PUT /api/race-control/timer`, `POST
     /api/race-control/timer/backgrounds`), not the settings save, which restarts the source and
     would lose its race. They need race control running, as that is when the timer is connected.
+    `GET /api/race-control/timers` lists every timer with its setup as saved, so the panel shows
+    it, read only, while race control is stopped.
   - *A save* sends each changed gain to the timer at once (the driver's `setGain`) and is written
     to the settings. A race staged and not yet run is staged again, so it starts at what was
     saved; the timer's setup otherwise reaches a race only at its staging. A race staged again
