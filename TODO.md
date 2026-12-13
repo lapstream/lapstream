@@ -182,7 +182,7 @@ Follow-ups to the pre-alpha release on GitHub.
 
   Ask a maintainer about any other screens and tools before proposing them.
 - **P3** — **More than one timer in a race, for split timing, speed traps and pit stops.**
-  Race control drives one timer today, the timing line. The race frame and the overlays already
+  Race control drives one timer today, on the start/finish line. The race frame and the overlays already
   carry sectors, speed traps and pit stops from another timing system
   ([`docs/normalized-schema.md`](docs/normalized-schema.md)); with direct timing, each needs
   timers of its own placed on the course: a gate per sector split, two gates a known distance
@@ -193,7 +193,7 @@ Follow-ups to the pre-alpha release on GitHub.
   designing there first. Open questions: synchronising the timers' clocks and measuring each
   one's delay, a timer that drops out mid-race, and how a course's timers are set up and saved
   on the Timing page.
-  - **Then timers of different types in one race**, such as a LapRF on the timing line and
+  - **Then timers of different types in one race**, such as a LapRF on the start/finish line and
     FPVGate or RotorHazard gates for the sectors (RotorHazard through its plugin; see "RotorHazard's receivers under our race control",
     below). Each type keeps its own driver behind the driver interface
     ([`docs/design/timing-paths.md`](docs/design/timing-paths.md)); what changes is that their

@@ -63,7 +63,7 @@ timing it decides the laps (minimum lap time, holeshot, finish), so there is not
 with. The figures read it the same way on both.
 
 **The Timing page's source picks the path.** A race system leaves race control off; timing hardware
-turns it on, and the operator picks which devices take part, such as a LapRF on the timing line
+turns it on, and the operator picks which devices take part, such as a LapRF on the start/finish line
 and FPVGate sector timers. Devices can only be mixed in one race at the driver interface. The one time
 both paths run at once is a trial alongside another timing system: its race is the feed, ours runs in shadow, and its result is the second result on the slot.
 
