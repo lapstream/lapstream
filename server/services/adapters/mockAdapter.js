@@ -388,7 +388,7 @@ function createMockAdapter({ normalizedStore, raceStore, ws, state, options = {}
     ingest.stop();
   }
 
-  return { start, stop, getStatus: ingest.getStatus };
+  return { start, stop, getStatus: ingest.getStatus, arriving: ingest.arriving };
 }
 
 module.exports = createMockAdapter;

@@ -2874,6 +2874,11 @@ components:
               state: connected
               lastUpdateMs: 1700000000000
               lastError: null
+            arriving:
+              lastFrameAtMs: 1700000000000
+              race: { label: Heat 1/1, round: 1, heat: 1, state: racing }
+              pilots: { count: 4, matched: 3, unmatched: [Nobody] }
+              refused: []
           connection:
             wsPort: "3001"
             sourceEnabled: true
@@ -3020,6 +3025,23 @@ components:
                 state: { type: string }
                 lastUpdateMs: { type: number, nullable: true }
                 lastError: { type: string, nullable: true }
+            arriving:
+              type: object
+              nullable: true
+              description: >-
+                What's arriving from another timing system, for the Timing page
+                (server/services/adapters/arrivals.js): null for race control, and while the
+                source is stopped or paused. `lastFrameAtMs` when the last frame came, changed or not;
+                `race` the race in it as the timing system names it (`{ label, round, heat,
+                state }`), null when it is on no race; `pilots` `{ count, matched, unmatched }`,
+                `unmatched` the names of those not matched to the roster; `refused` each reason a
+                frame was refused or not recorded, newest first, `{ why, lastAtMs, times }`, the
+                last five kept.
+              properties:
+                lastFrameAtMs: { type: number, nullable: true }
+                race: { type: object, nullable: true }
+                pilots: { type: object, nullable: true }
+                refused: { type: array, items: { type: object } }
         connection:
           type: object
           properties:

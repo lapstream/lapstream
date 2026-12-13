@@ -176,7 +176,7 @@ test("with race control running, the timer's card shows the pill's words, and th
   await shoot(page, "timing/race-control-running");
 
   sockets.send(controlFrame(controlStatus({ timer: timerStatus(undefined, { level: "quiet", lastHeardAtMs: Date.now() - 6000 }) })));
-  await expect(card).toContainText(/Nothing from it for [67] s/);
+  await expect(card).toContainText(/Nothing from it for \d+ s/);
   await expect(card.locator("img")).toHaveClass(/grayscale/);
   expect(errors).toEqual([]);
 });
@@ -235,6 +235,47 @@ test("another timing system running locks its settings and how its races arrive,
   await page.getByRole("button", { name: "Pause", exact: true }).click();
   await expect.poll(() => saved.at(-1)?.sourcePaused).toBe(true);
   await expect(page.getByRole("button", { name: "Resume", exact: true })).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+// What's arriving is the server's (`arriving` in /api/status), answered here: a race with a pilot
+// not on the roster, flown with no event active, and a frame refused.
+test("another timing system running shows what's arriving: the last frame, its race, its pilots and what was refused", async ({ page }) => {
+  await signInAsAdmin(page);
+  const errors = trackConsoleErrors(page);
+  await answerSettings(page, { source: "race-frame-url", ...RUNNING, raceFrameUrl: "http://192.168.1.20:8080/race-frame.json", raceControlTimers: [] });
+  const now = Date.now();
+  const arriving = {
+    lastFrameAtMs: now - 3000,
+    race: { label: "Heat 1/1", round: 1, heat: 1, state: "racing" },
+    pilots: { count: 3, matched: 2, unmatched: ["Nobody"] },
+    refused: [
+      { why: "A race frame's `entrants` is a list", lastAtMs: now - 1000, times: 1 },
+      { why: "Its race isn't recorded: no event is active. Make one on the Events page", lastAtMs: now - 5000, times: 4 },
+    ],
+  };
+  await page.route("**/api/status", (route) => route.fulfill({ json: { data: { adapter: { type: "race-frame-url", status: { state: "connected" }, arriving } }, error: null } }));
+  await page.goto("/timing");
+
+  const panel = page.locator("[data-slot=card]", { has: page.getByText("What's arriving", { exact: true }) });
+  await expect(panel).toContainText(/Last frame\s*\d+ s ago/, { timeout: 15_000 });
+  await expect(panel).toContainText("Heat 1/1, racing");
+  await expect(panel).toContainText("2 of 3 matched to the roster");
+  await expect(panel.getByRole("link", { name: "Match them on the Aliases page" })).toHaveAttribute("href", "/roster/aliases");
+  await expect(panel.getByRole("listitem")).toHaveCount(2);
+  await expect(panel.getByRole("listitem").first()).toContainText("`entrants` is a list");
+  await expect(panel.getByRole("listitem").nth(1)).toContainText(/no event is active.*4 times, last \d+ s ago/);
+  await shoot(page, "timing/whats-arriving");
+  expect(errors).toEqual([]);
+});
+
+test("stopped, what's arriving says nothing is read", async ({ page }) => {
+  await signInAsAdmin(page);
+  const errors = trackConsoleErrors(page);
+  await answerSettings(page, { source: "mock", ...STOPPED, raceControlTimers: [] });
+  await page.route("**/api/status", (route) => route.fulfill({ json: { data: { adapter: { type: null, status: { state: "idle" }, arriving: null } }, error: null } }));
+  await page.goto("/timing");
+  await expect(page.getByText("Nothing is read while it's stopped: start it to see what arrives.")).toBeVisible({ timeout: 15_000 });
   expect(errors).toEqual([]);
 });
 

@@ -42,7 +42,7 @@ function readCaptureLine(line) {
 function createRaceFrameReplay({ replayPath, replayPollMs, normalizedStore, raceStore, ws, state }) {
   let timer = null;
   const ingest = createFrameIngest({ normalizedStore, raceStore, ws, state });
-  const fail = (message) => ingest.setStatus({ state: "error", lastUpdateMs: Date.now(), lastError: message });
+  const { fail } = ingest;
 
   function stop() {
     if (timer) clearInterval(timer);
@@ -111,7 +111,7 @@ function createRaceFrameReplay({ replayPath, replayPollMs, normalizedStore, race
     return { stop };
   }
 
-  return { start, stop, getStatus: ingest.getStatus, refresh: ingest.refresh };
+  return { start, stop, getStatus: ingest.getStatus, refresh: ingest.refresh, arriving: ingest.arriving };
 }
 
 module.exports = { createRaceFrameReplay, readCaptureLine };

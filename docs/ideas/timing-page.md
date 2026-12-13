@@ -9,8 +9,8 @@ control's timers are a list, the old settings files migrated (12); the demo neve
 timing choice (9); the server lists race control's timers, each with its role and setup as saved
 (12); and the page itself, in `frontend/src/pages/timing.jsx` and
 `frontend/components/timing/`. A timer's status on its card is the timer pill's, which race
-control's feed carries with the key its setup is kept under. Still to build: what's arriving,
-beside another timing system's settings (23).
+control's feed carries with the key its setup is kept under. What's arriving is the server's,
+in `/api/status` (`server/services/adapters/arrivals.js`).
 
 ## The page it replaced
 

@@ -142,10 +142,13 @@ function createAdapterManager({ normalizedStore, raceStore, ws, state, raceLogDi
     await start(type, options);
   }
 
+  // The source running, its status, and for one reading another timing system's frames, what's
+  // arriving (adapters/arrivals.js); null for any other, and while paused, as nothing is read.
   function getCurrent() {
     return {
       type: currentName,
       status: paused ? { state: "paused" } : current?.getStatus ? current.getStatus() : { state: "idle" },
+      arriving: paused ? null : (current?.arriving?.() ?? null),
     };
   }
 

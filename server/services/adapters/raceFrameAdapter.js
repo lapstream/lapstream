@@ -114,14 +114,12 @@ function createRaceFrameAdapter({ source, normalizedStore, raceStore, ws, state 
         ingest.publish(status);
       },
       onUnchanged: (status) => ingest.heartbeat(status),
-      onError: (err) => {
-        ingest.setStatus({ state: "error", lastUpdateMs: Date.now(), lastError: err?.message || "Unknown error" });
-      },
+      onError: (err) => ingest.fail(err?.message || "Unknown error"),
     });
     return { stop };
   }
 
-  return { start, stop, getStatus: ingest.getStatus, refresh: ingest.refresh };
+  return { start, stop, getStatus: ingest.getStatus, refresh: ingest.refresh, arriving: ingest.arriving };
 }
 
 module.exports = { createRaceFrameAdapter, pollRaceFrames, fileSource, urlSource };

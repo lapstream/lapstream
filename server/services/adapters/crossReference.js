@@ -8,6 +8,10 @@ function buildSyncKey(raceFrame) {
   return `${round ?? ""}-${heat ?? ""}`;
 }
 
+// Whether a frame's race is being recorded: while racing, once laps are flown, and at the finish
+// (`finishing`), which needs the race's heat and slot whatever the frame shows.
+const isRecording = (raceFrame, finishing) => finishing || raceFrame.race.state === "racing" || lapsFlown(raceFrame.entrants);
+
 // An entrant with our pilot id. The source's own id stays only on an entrant nobody matched,
 // whom the figures still name by it.
 function withPilot(entrant, pilotId) {
@@ -72,7 +76,7 @@ function createCrossReference({ raceStore }) {
       lastState = "idle";
       return null;
     }
-    const recording = finishing || raceFrame.race.state === "racing" || lapsFlown(raceFrame.entrants);
+    const recording = isRecording(raceFrame, finishing);
     const pilotIdOf = matchPilots(raceFrame, recording);
     const heat = resolveHeat(raceFrame, recording);
     const entrants = raceFrame.entrants.map((entrant) => withPilot(entrant, pilotIdOf(entrant)));
@@ -99,4 +103,4 @@ function createCrossReference({ raceStore }) {
   return { resolve, stop };
 }
 
-module.exports = { createCrossReference };
+module.exports = { createCrossReference, isRecording };
