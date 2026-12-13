@@ -133,6 +133,21 @@ test("a LapRF's address completes its choice, and its card shows the address", a
 
 // Replace timer is a view over the timer stored, so Back twice returns to it unchanged; Remove
 // timer, on the last, leaves nothing chosen.
+test("the selected card's notch ends inside the strip, so the strip doesn't scroll up and down", async ({ page }) => {
+  await signInAsAdmin(page);
+  await answerSettings(page, { source: "race-control", ...STOPPED, raceControlTimers: [{ type: "virtual" }] });
+  await answerTimers(page, [virtualTimer()]);
+  await page.goto("/timing");
+  const card = page.getByRole("tab", { name: /Virtual LapRF/ });
+  await expect(card).toBeVisible({ timeout: 15_000 });
+
+  const strip = page.getByRole("tablist", { name: "Race control's timers" }).locator("..");
+  const notch = await card.locator("xpath=following-sibling::span").boundingBox();
+  const box = await strip.boundingBox();
+  expect(notch.y + notch.height).toBeLessThanOrEqual(box.y + box.height);
+  expect(await strip.evaluate((el) => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(0);
+});
+
 test("a stopped timer can be replaced or removed, and removing the last leaves nothing chosen", async ({ page }) => {
   await signInAsAdmin(page);
   const errors = trackConsoleErrors(page);

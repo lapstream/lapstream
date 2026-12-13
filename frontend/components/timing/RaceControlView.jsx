@@ -109,8 +109,10 @@ function TimerStrip({ timers, at, onSelect, statusAt }) {
     onSelect(next);
     tabs.current[next]?.focus();
   };
+  // Its bottom padding fits the selected card's notch (13px + 11px), which a box scrolling
+  // sideways can't let overflow: it would scroll up and down too.
   return (
-    <div className="flex items-stretch gap-4 overflow-x-auto bg-field px-5 pt-4 pb-6">
+    <div className="flex items-stretch gap-4 overflow-x-auto overflow-y-hidden bg-field px-5 pt-4 pb-[24px]">
       <div role="tablist" aria-label="Race control's timers" className="flex items-stretch gap-4">
         {timers.map((timer, idx) => (
           <TimerCard
