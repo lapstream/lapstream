@@ -74,7 +74,9 @@ const numbers = (page) => page.locator("svg.touch-none text").filter({ hasNotTex
 
 // The point on the drawn line nearest `target` (fractions of the canvas), in page px: a click
 // meant for the line has to land on it, and the curve is not where the points' straight line is.
-function onLine(page, target) {
+// Waits for the line first: under load the editor draws it after the test reaches here.
+async function onLine(page, target) {
+  await page.locator("svg.touch-none path[data-role=line]").waitFor();
   return page.evaluate(([tx, ty]) => {
     const svg = document.querySelector("svg.touch-none");
     const line = svg.querySelector("path[data-role=line]");
