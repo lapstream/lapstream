@@ -141,7 +141,9 @@ test("on a LapRF at an address, race control connects to it and tunes it for the
     }
     assert.deepStrictEqual(parked(), [false, false, true, true, true, true, true, true], "the two seats tuned, every other receiver parked");
   } finally {
-    await request(server).post("/api/settings").send({ sourceEnabled: false, raceControlTimer: "virtual" });
+    // Stopped first: a running source's timer can't change.
+    await request(server).post("/api/settings").send({ sourceEnabled: false });
+    await request(server).post("/api/settings").send({ raceControlTimer: "virtual" });
     await laprf.close();
   }
 });

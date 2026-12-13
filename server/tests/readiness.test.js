@@ -203,7 +203,9 @@ test("the setup steps: the first not done is current, with what to do next, and 
   assert.strictEqual(summaryOf(READY).steps[2].detail, "Practice → Finals");
 });
 
-test("the timing step asks for the source started, or the timer's backgrounds measured", () => {
+test("the timing step asks for the source chosen, started, or the timer's backgrounds measured", () => {
+  const none = summaryOf({ ...READY, settings: { source: "none", sourceEnabled: false } });
+  assert.deepStrictEqual(stepsOf(none)[3], ["timing", "current", "Not chosen yet", "Choose how the races are timed"]);
   const stopped = summaryOf({ ...READY, settings: { source: "mock", sourceEnabled: false } });
   assert.deepStrictEqual(stepsOf(stopped)[3], ["timing", "current", "Mock race, stopped", "Start the timing source"]);
   const unmeasured = summaryOf({

@@ -2,7 +2,7 @@
 
 const express = require("express");
 const { ok, fail } = require("./shared");
-const { SOURCES, RACE_CONTROL_TIMERS } = require("../services/settings");
+const { SOURCES, SOURCE_SETTINGS, RACE_CONTROL_TIMERS } = require("../services/settings");
 
 // /api/settings, /api/overlay-order — ported from legacyRoutes.js (Phase 1.2).
 module.exports = function createSettingsRouter(deps) {
@@ -81,6 +81,7 @@ module.exports = function createSettingsRouter(deps) {
           if (!SOURCES.includes(source)) {
             throw new Error("Invalid source");
           }
+          if (nextSourceEnabled && source === "none") throw new Error("Choose how the races are timed before starting");
           const nextRaceControlTimer = payload.raceControlTimer ?? settingsBox.current.raceControlTimer;
           if (!RACE_CONTROL_TIMERS.includes(nextRaceControlTimer)) throw new Error("Invalid race control timer");
           const nextLaprfAddress = typeof payload.laprfAddress === "string" ? payload.laprfAddress.trim() : settingsBox.current.laprfAddress;
@@ -118,6 +119,13 @@ module.exports = function createSettingsRouter(deps) {
             overlayVideoSlots: settingsBox.current.overlayVideoSlots,
             raceControlTimerSetups: settingsBox.current.raceControlTimerSetups,
           };
+          // The page sends all its fields with Pause and Stop, so only a changed value is refused.
+          // Compared as text: a file edited by hand may hold "1000" where a save keeps 1000.
+          const changed = SOURCE_SETTINGS.filter((key) => String(next[key]) !== String(settingsBox.current[key]));
+          if (settingsBox.current.sourceEnabled && changed.length) {
+            const state = settingsBox.current.sourcePaused ? "paused" : "running";
+            throw Object.assign(new Error(`The timing source is ${state}, so its settings can't change: stop it first`), { status: 409, code: "SOURCE_RUNNING" });
+          }
 
           writeSettings(next);
           await applySettings(next);

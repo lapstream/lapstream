@@ -47,6 +47,8 @@ function describeActiveSource(s) {
       return "RotorHazard (stub, not implemented)";
     case "race-control":
       return s.raceControlTimer === "laprf" ? `LapRF at ${s.laprfAddress || "(no address)"}` : "virtual LapRF";
+    case "none":
+      return "nothing chosen yet";
     default:
       return s.source;
   }

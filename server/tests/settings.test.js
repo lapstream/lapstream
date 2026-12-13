@@ -28,3 +28,11 @@ test("a file saved when the virtual LapRF was the made-up LapRF keeps its timer 
   assert.strictEqual(settings.raceControlTimer, "virtual");
   assert.deepStrictEqual(settings.raceControlTimerSetups, { virtual: setup, "laprf 192.168.1.10": laprfSetup });
 });
+
+test("an upgraded install keeps the source its file names", (t) => {
+  assert.strictEqual(readSaved(t, { source: "race-control" }).source, "race-control");
+});
+
+test("a source no longer offered is read as nothing chosen, for the user to choose again", (t) => {
+  assert.strictEqual(readSaved(t, { source: "a-source-since-removed" }).source, "none");
+});

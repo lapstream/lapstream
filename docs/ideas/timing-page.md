@@ -3,7 +3,8 @@
 Groundwork for FPVGate, from the maintainer: a Timing page that can hold more than one timer, and
 shows timers as pictures rather than a drop-down list, with the demo started from the Dashboard.
 Settled on a mockup, whose drawings are the final ones, and reviewed against the code it
-changes. Built so far: a fresh install has no events and opens on the demo bar (8 and 10).
+changes. Built so far: a fresh install has no events and opens on the demo bar (8 and 10), and
+nothing chosen is the `"none"` source, with the server holding the lock (6 and 7).
 
 ## The page today
 

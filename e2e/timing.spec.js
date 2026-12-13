@@ -33,6 +33,22 @@ test("the Timing page shows the source and its buttons", async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
+test("with nothing chosen, as on a fresh install, Start waits for a source", async ({ page }) => {
+  await signInAsAdmin(page);
+  const errors = trackConsoleErrors(page);
+  const saved = await answerSettings(page, { source: "none", sourceEnabled: false, sourcePaused: false });
+  await page.goto("/timing");
+  const source = page.getByLabel("Source", { exact: true });
+  await expect(source).toHaveValue("none", { timeout: 15_000 });
+  await expect(page.getByText("Choose how the races are timed, then start it.")).toBeVisible();
+  const start = page.getByRole("button", { name: "Start Source" });
+  await expect(start).toBeDisabled();
+  await source.selectOption("race-control");
+  await expect(start).toBeEnabled();
+  expect(saved.at(-1).source).toBe("race-control");
+  expect(errors).toEqual([]);
+});
+
 test("race control's source settings choose its timer, and a LapRF's address", async ({ page }) => {
   await signInAsAdmin(page);
   const errors = trackConsoleErrors(page);

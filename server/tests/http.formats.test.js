@@ -112,7 +112,10 @@ test("the practice seats its pilots in the order entered and runs its one heat a
   assert.strictEqual(res.status, 200, JSON.stringify(res.body));
   assert.deepStrictEqual(idsIn(res.body.data, "practice"), pilots);
   assert.deepStrictEqual(seatsOf(res.body.data, "practice").map((s) => s.frequencyMhz), [5658, 5695], "seat n on the group's nth channel");
-  assert.strictEqual(res.body.data.ownTiming, true, "race control is the timing source by default, so the page shows the channels");
+  assert.strictEqual(res.body.data.ownTiming, false, "nothing chosen yet to time the races, so no channel is known to be flown");
+  await call("post", "/api/settings", { source: "race-control" });
+  const own = await call("get", `/api/events/${eventId}/format`);
+  assert.strictEqual(own.body.data.ownTiming, true, "race control times the races, so the page shows the channels");
   assert.ok(!res.body.data.evaluation.checks.some((c) => c.code === "back-to-back" && c.level === "warn"));
 });
 

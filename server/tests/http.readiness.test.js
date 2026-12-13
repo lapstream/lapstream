@@ -21,14 +21,19 @@ test("GET /api/readiness lists the active event's areas, from what the server ho
   assert.strictEqual(res.status, 200);
   const { event, ready, attention } = res.body.data;
   assert.strictEqual(event.id, eventId);
-  // A first run's source is race control, so its timer has a line.
+  // A fresh install has nothing chosen to time the races, so no timer line.
   assert.deepStrictEqual(
     ready.map((l) => l.key),
-    ["format", "pilots", "track", "timing", "timer", "judging", "commentary"]
+    ["format", "pilots", "track", "timing", "judging", "commentary"]
   );
+  assert.deepStrictEqual(ready.find((l) => l.key === "timing").text, "Not chosen yet");
   assert.deepStrictEqual(ready.find((l) => l.key === "track").text, "Traced");
   assert.deepStrictEqual(ready.find((l) => l.key === "pilots").text, "None entered in the format yet");
   assert.ok(Array.isArray(attention));
+
+  await request(server).post("/api/settings").send({ source: "race-control" });
+  const own = (await request(server).get("/api/readiness")).body.data.ready;
+  assert.ok(own.some((l) => l.key === "timer"), "race control chosen, its timer has a line");
 });
 
 test("only an admin reads the readiness summary", async () => {

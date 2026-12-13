@@ -6,12 +6,40 @@ const { bootServer } = require("./testHarness");
 
 const server = bootServer();
 
-test("GET /api/settings returns the current settings, sourceEnabled forced false", async () => {
+const settingsNow = async () => (await request(server).get("/api/settings")).body.data;
+
+test("GET /api/settings on a fresh install: nothing chosen to time the races, and stopped", async () => {
   const res = await request(server).get("/api/settings");
   assert.strictEqual(res.status, 200);
   assert.strictEqual(res.body.data.sourceEnabled, false);
-  assert.strictEqual(res.body.data.source, "race-control");
+  assert.strictEqual(res.body.data.source, "none");
   assert.strictEqual(res.body.data.raceControlTimer, "virtual");
+});
+
+test("starting is refused while nothing is chosen", async () => {
+  const refused = await request(server).post("/api/settings").send({ sourceEnabled: true });
+  assert.deepStrictEqual([refused.status, refused.body.error.message], [400, "Choose how the races are timed before starting"]);
+  assert.strictEqual((await settingsNow()).sourceEnabled, false, "and nothing started");
+});
+
+test("a running or paused source's settings can't change until it stops, though Pause and Stop send them all", async () => {
+  const running = (await request(server).post("/api/settings").send({ source: "mock", mockUpdateMs: 60000, sourceEnabled: true })).body.data;
+  // As the Timing page saves: every one of its fields, with the change.
+  const save = (changes) => request(server).post("/api/settings").send({ ...running, ...changes });
+  try {
+    for (const change of [{ source: "race-control" }, { mockRaceLaps: running.mockRaceLaps + 1 }, { raceControlTimer: "laprf" }]) {
+      const refused = await save(change);
+      assert.deepStrictEqual([refused.status, refused.body.error.code], [409, "SOURCE_RUNNING"], JSON.stringify(change));
+    }
+    assert.strictEqual((await save({ sourcePaused: true })).status, 200, "Pause");
+    const whilePaused = await save({ sourcePaused: true, mockRaceLaps: running.mockRaceLaps + 1 });
+    assert.deepStrictEqual([whilePaused.status, whilePaused.body.error.message], [409, "The timing source is paused, so its settings can't change: stop it first"]);
+    assert.strictEqual((await save({ sourcePaused: true, recordingPostRollSeconds: 12 })).status, 200, "a setting no source holds");
+    assert.deepStrictEqual([(await settingsNow()).source, (await settingsNow()).mockRaceLaps], ["mock", running.mockRaceLaps], "nothing refused was kept");
+  } finally {
+    assert.strictEqual((await save({ sourceEnabled: false, sourcePaused: false })).status, 200, "Stop");
+  }
+  assert.strictEqual((await request(server).post("/api/settings").send({ source: "race-control" })).status, 200, "stopped, it changes");
 });
 
 test("POST /api/settings merges a benign field change without enabling the source", async () => {
@@ -101,6 +129,6 @@ test("POST /api/settings leaves the saved video slots alone", async () => {
 test("GET /api/status reflects the same settings state", async () => {
   const res = await request(server).get("/api/status");
   assert.strictEqual(res.status, 200);
-  assert.strictEqual(res.body.data.config.configuredSource, "race-control");
+  assert.strictEqual(res.body.data.config.configuredSource, (await settingsNow()).source);
   assert.ok(res.body.data.recording);
 });

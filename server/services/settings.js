@@ -2,9 +2,9 @@ const fs = require("fs");
 const path = require("path");
 
 const ENV_SOURCE = process.env.SOURCE || process.env.INGEST_SOURCE || process.env.APP_SOURCE || null;
-// Race control on the virtual LapRF (raceControlTimer below), so a first run needs no hardware
-// and no file.
-const DEFAULT_SOURCE = ENV_SOURCE || "race-control";
+// Nothing chosen: a fresh install asks how its races are timed (docs/ideas/timing-page.md,
+// decision 6). An upgraded install keeps the source its file names.
+const DEFAULT_SOURCE = ENV_SOURCE || "none";
 
 const DEFAULT_OVERLAY_FREQUENCY_ORDER = [
   5658, 5695, 5732, 5769, 5806, 5843, 5880, 5917, 5740, 5760, 5780, 5800, 5820, 5840, 5860,
@@ -114,7 +114,7 @@ function readSettings() {
     renameMadeUpTimer(cleaned);
     // Environment should win over file when explicitly provided.
     if (ENV_SOURCE) cleaned.source = ENV_SOURCE;
-    // A source no longer offered (an old file's) falls back to the default.
+    // A source no longer offered (an old file's) is nothing chosen, for the user to choose again.
     if (!SOURCES.includes(cleaned.source)) cleaned.source = DEFAULTS.source;
     cleaned.sourceEnabled = false;
     cleaned.sourcePaused = false;
@@ -136,14 +136,34 @@ function writeSettings(nextSettings) {
   return merged;
 }
 
-// The timing sources the Timing page can run (services/adapterManager.js).
-const SOURCES = ["race-control", "race-frame-file", "race-frame-url", "race-frame-replay", "rotorhazard", "mock"];
+// The timing sources the Timing page can run (services/adapterManager.js), and "none" for
+// nothing chosen yet, which never starts.
+const SOURCES = ["none", "race-control", "race-frame-file", "race-frame-url", "race-frame-replay", "rotorhazard", "mock"];
+// What a running or paused source holds: the source, race control's timer and each source's own
+// settings. The settings route refuses a change to them until it stops (docs/ideas/timing-page.md,
+// decision 7). The timer's setup is race control's own route's, with its own rule.
+const SOURCE_SETTINGS = [
+  "source",
+  "raceControlTimer",
+  "laprfAddress",
+  "raceFramePath",
+  "raceFramePollMs",
+  "raceFrameUrl",
+  "raceFrameUrlPollMs",
+  "replayPath",
+  "replayPollMs",
+  "mockUpdateMs",
+  "mockSplitCount",
+  "mockRaceLaps",
+  "mockSeed",
+];
 // The timers race control can run on.
 const RACE_CONTROL_TIMERS = ["virtual", "laprf"];
 
 module.exports = {
   DEFAULT_SOURCE,
   SOURCES,
+  SOURCE_SETTINGS,
   RACE_CONTROL_TIMERS,
   readSettings,
   writeSettings,

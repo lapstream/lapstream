@@ -74,10 +74,14 @@ function sourceName(settings) {
   return "Race control on the virtual LapRF";
 }
 
+// The timing line while nothing times the races, as on a fresh install.
+const NOT_CHOSEN = "Not chosen yet";
+
 // The timing source: which, and whether it is running and hearing anything. `status` is the
 // feed's (`status`: state and lastError).
 function timingLine(settings, status) {
   const line = { key: "timing", label: "Timing", page: "timing" };
+  if (settings.source === "none") return { ...line, level: "warn", text: NOT_CHOSEN };
   const name = sourceName(settings);
   if (settings.sourceEnabled === false) return { ...line, level: "warn", text: `${name}, stopped` };
   if (settings.sourcePaused === true) return { ...line, level: "warn", text: `${name}, paused` };
@@ -128,8 +132,9 @@ function attentionLines({ aliases, waitingFlags, judged }) {
   return lines;
 }
 
-// What to do next on the timing step: start or fix the source, or measure the timer.
+// What to do next on the timing step: choose, start or fix the source, or measure the timer.
 function timingNext(timing, timer) {
+  if (timing.text === NOT_CHOSEN) return "Choose how the races are timed";
   if (/stopped|paused/.test(timing.text)) return "Start the timing source";
   if (timing.level === "bad") return "Fix the timing source";
   if (timing.level !== "ok") return "Check the timing source is sending";

@@ -525,6 +525,11 @@ paths:
                 $ref: "#/components/schemas/SettingsResponse"
     post:
       summary: Update source settings
+      description: >
+        Starting (`sourceEnabled` true) is refused (400) while `source` is `none`. While a source
+        runs or is paused, a change to what it holds is refused (409 SOURCE_RUNNING): the source,
+        race control's timer and address, and each source's own settings. A field sent with the
+        value already in force is no change, so Pause and Stop may send them all.
       requestBody:
         required: true
         content:
@@ -538,6 +543,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/SettingsResponse"
+        "400": { description: "An unknown source or timer, or a source that can't start as it is set" }
+        "409": { description: "SOURCE_RUNNING: the source is running or paused, so what it holds can't change" }
 
   /api/overlay-order:
     get:
@@ -4352,10 +4359,10 @@ components:
           description: Ingest is paused. Always false while sourceEnabled is false.
         source:
           type: string
-          enum: [race-control, race-frame-file, race-frame-url, race-frame-replay, rotorhazard, mock]
+          enum: [none, race-control, race-frame-file, race-frame-url, race-frame-replay, rotorhazard, mock]
           description: >
-            race-control by default (with the virtual LapRF), so a first run needs no hardware;
-            the SOURCE environment variable overrides it.
+            `none` by default: nothing chosen yet, which can't start. A source no longer offered
+            reads as `none`. The SOURCE environment variable overrides it.
         raceFramePath:
           type: string
           description: >
