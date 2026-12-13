@@ -292,6 +292,10 @@ Design: [`docs/track-map-calculations.md`](docs/track-map-calculations.md) (auth
   measured": through an outside system's API the map ran 2.5-4 s behind).
 
 ## Admin pages
+- **P2** — **The Timing page, more visual**, as groundwork for FPVGate: the two paths as the first
+  choice, a strip of timers with their pictures, and the demo started from a big bar on the
+  Dashboard. Designed in [`docs/ideas/timing-page.md`](docs/ideas/timing-page.md) and settled on
+  a mockup; to build, then the final drawings.
 - **P3** — **Review the other tab rows** against the Events page's. There the tabs head the
   surface whose content they switch (`ViewSwitch`'s `attached` look), as Material's secondary
   tabs do. Broadcast, the Roster and Format match, Format split as Events is. Judging keeps its
