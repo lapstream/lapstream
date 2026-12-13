@@ -3,7 +3,7 @@
 Groundwork for FPVGate, from the maintainer: a Timing page that can hold more than one timer, and
 shows timers as pictures rather than a drop-down list, with the demo started from the Dashboard.
 Settled on a mockup, whose drawings are the final ones, and reviewed against the code it
-changes. Built so far: a fresh install has no events and opens on the demo bar (8 and 10);
+changes. Built: a fresh install has no events and opens on the demo bar (8 and 10);
 nothing chosen is the `"none"` source, with the server holding the lock (6 and 7); race
 control's timers are a list, the old settings files migrated (12); the demo never overrides a
 timing choice (9); the server lists race control's timers, each with its role and setup as saved
@@ -215,9 +215,11 @@ The maintainer's sketch:
 
 ## When building
 
-- **The notch is part of the selected card,** overhanging the panel's edge, so it moves and
-  scrolls with the card. The mockup placed it by fixed widths, which drift once cards wrap,
-  scroll or change width.
+- **The notch is part of the selected card,** so it moves and scrolls with the card. The mockup
+  placed it by fixed widths, which drift once cards wrap, scroll or change width. It ends on
+  the strip's bottom edge, against the panel of the same colour, rather than overhanging it:
+  the strip scrolls sideways, and a box that does can't let anything overflow below it, so the
+  strip's bottom padding fits the notch.
 - **The strip behaves as tabs** though it doesn't look like them: tab roles, the arrow keys from
   card to card, the panel labelled by its card. It is a third look for switching a view, beside
   the tab row's two (`ViewSwitch`'s `card` and `attached`), for the review of the other tab rows
