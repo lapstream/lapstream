@@ -131,15 +131,20 @@ test("a LapRF's address completes its choice, and its card shows the address", a
   expect(errors).toEqual([]);
 });
 
-// Replace timer is a view over the timer stored, so Back twice returns to it unchanged; Remove
-// timer, on the last, leaves nothing chosen.
-test("the selected card's notch ends inside the strip, so the strip doesn't scroll up and down", async ({ page }) => {
-  await signInAsAdmin(page);
-  await answerSettings(page, { source: "race-control", ...STOPPED, raceControlTimers: [{ type: "virtual" }] });
+// The page with race control stopped on the virtual LapRF, once its card shows: the card, and
+// the settings saved.
+async function openStoppedVirtual(page) {
+  const saved = await answerSettings(page, { source: "race-control", ...STOPPED, raceControlTimers: [{ type: "virtual" }] });
   await answerTimers(page, [virtualTimer()]);
   await page.goto("/timing");
   const card = page.getByRole("tab", { name: /Virtual LapRF/ });
   await expect(card).toBeVisible({ timeout: 15_000 });
+  return { card, saved };
+}
+
+test("the selected card's notch ends inside the strip, so the strip doesn't scroll up and down", async ({ page }) => {
+  await signInAsAdmin(page);
+  const { card } = await openStoppedVirtual(page);
 
   const strip = page.getByRole("tablist", { name: "Race control's timers" }).locator("..");
   const notch = await card.locator("xpath=following-sibling::span").boundingBox();
@@ -148,14 +153,12 @@ test("the selected card's notch ends inside the strip, so the strip doesn't scro
   expect(await strip.evaluate((el) => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(0);
 });
 
+// Replace timer is a view over the timer stored, so Back twice returns to it unchanged; Remove
+// timer, on the last, leaves nothing chosen.
 test("a stopped timer can be replaced or removed, and removing the last leaves nothing chosen", async ({ page }) => {
   await signInAsAdmin(page);
   const errors = trackConsoleErrors(page);
-  const saved = await answerSettings(page, { source: "race-control", ...STOPPED, raceControlTimers: [{ type: "virtual" }] });
-  await answerTimers(page, [virtualTimer()]);
-  await page.goto("/timing");
-  const card = page.getByRole("tab", { name: /Virtual LapRF/ });
-  await expect(card).toBeVisible({ timeout: 15_000 });
+  const { card, saved } = await openStoppedVirtual(page);
 
   await page.getByRole("button", { name: "Replace timer" }).click();
   await expect(heading(page, "Which timer is on the start/finish line?")).toBeVisible();
