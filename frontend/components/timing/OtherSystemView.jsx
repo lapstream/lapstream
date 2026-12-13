@@ -79,7 +79,7 @@ function RefusedLine({ refused, now }) {
   );
 }
 
-// What's arriving from the timing system (docs/ideas/timing-page.md, 23), as the server's status
+// What's arriving from the timing system (docs/design/timing-page.md, 23), as the server's status
 // has it (`arriving`, server/services/adapters/arrivals.js): the last frame and how long ago, the
 // race in it, its pilots matched to the roster, and what was refused and why. Nothing is read
 // while stopped or paused (`state`, SourceHeading.jsx).
@@ -116,7 +116,7 @@ function Arriving({ arriving, state }) {
   );
 }
 
-// The Timing page under another timing system (docs/ideas/timing-page.md, 23): no strip, as it is
+// The Timing page under another timing system (docs/design/timing-page.md, 23): no strip, as it is
 // one source with nothing to add. A heading naming the path and where its races arrive from, with
 // Change how races arrive (`onChange`) once stopped, its state and buttons; then, side by side, its
 // settings and what's arriving. `status` is the server's /api/status.

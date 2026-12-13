@@ -300,7 +300,7 @@ module.exports = (ctx) => {
   });
 
   // The active event, or null when none is. Nothing makes one up: a race or a route finding none
-  // has none, and says so (docs/ideas/timing-page.md, "A fresh install has no events").
+  // has none, and says so (docs/design/timing-page.md, "A fresh install has no events").
   function getActiveEvent() {
     const activeId = resolveEventId();
     return activeId ? getEvent(activeId) : null;

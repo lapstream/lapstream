@@ -7,7 +7,7 @@ const { createStore } = require("../services/normalizedStore");
 const { raceFrame, entrant } = require("./raceFrameFixture");
 
 // What's arriving from another timing system, as the Timing page shows it beside its settings
-// (docs/ideas/timing-page.md, 23): frames driven through the frame ingest into a real store and
+// (docs/design/timing-page.md, 23): frames driven through the frame ingest into a real store and
 // a scratch database.
 
 const { raceStore } = scratchStore("arrivals-db-");

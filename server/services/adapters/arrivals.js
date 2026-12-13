@@ -4,7 +4,7 @@
 const KEPT = 5;
 const NO_EVENT = "Its race isn't recorded: no event is active. Make one on the Events page";
 
-// What the Timing page shows arriving from another timing system (docs/ideas/timing-page.md,
+// What the Timing page shows arriving from another timing system (docs/design/timing-page.md,
 // 23): when the last frame came, changed or not, the race in it as the timing system names it, its pilots and
 // which aren't matched to the roster, and what was refused and why. Each reason is kept once,
 // with when it last happened and how many times, newest first, as a feed repeats its frames. A

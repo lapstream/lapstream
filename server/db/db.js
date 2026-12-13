@@ -256,7 +256,7 @@ const MIGRATIONS = [
       `);
 
       // An old database's heats need an event to belong to. A new one has none, and gets no
-      // event: a fresh install starts with none (docs/ideas/timing-page.md).
+      // event: a fresh install starts with none (docs/design/timing-page.md).
       const heats = db.prepare("SELECT id, round, heatNumber, raceName FROM heats").all();
       if (!heats.length) return;
 

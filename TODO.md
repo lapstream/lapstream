@@ -296,7 +296,7 @@ Design: [`docs/track-map-calculations.md`](docs/track-map-calculations.md) (auth
 - **P2** — **The Timing page, more visual**, as groundwork for FPVGate and more than one timer:
   the two paths as the first choice, a strip of timers with their pictures, race control's timers
   kept as a list (one in use), and the demo started from a big bar on the Dashboard. Designed in
-  [`docs/ideas/timing-page.md`](docs/ideas/timing-page.md) and settled on a mockup, its drawings
+  [`docs/design/timing-page.md`](docs/design/timing-page.md) and settled on a mockup, its drawings
   included. Built: a fresh install has no events and opens on the demo bar; nothing chosen is the
   `"none"` source, and the server holds the lock; race control's timers are a list; the demo
   never overrides a timing choice; the page, with what's arriving from another timing system.

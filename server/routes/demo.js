@@ -64,7 +64,7 @@ const SWITCHED_FROM = {
 };
 
 // What the demo changes of the timing chosen in `current`, which it never does unasked
-// (docs/ideas/timing-page.md, decision 9): null when it replaces no choice (nothing chosen, race
+// (docs/design/timing-page.md, decision 9): null when it replaces no choice (nothing chosen, race
 // control with no timer, or on the virtual LapRF already), else the sentence the admin agrees to.
 function timingSwitch(current) {
   const [timer] = current.raceControlTimers;

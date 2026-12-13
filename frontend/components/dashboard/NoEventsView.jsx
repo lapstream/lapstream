@@ -51,7 +51,7 @@ function DemoBar({ onStarted }) {
   );
 }
 
-// The Dashboard of an install with no events, a new one (docs/ideas/timing-page.md): the demo bar,
+// The Dashboard of an install with no events, a new one (docs/design/timing-page.md): the demo bar,
 // and making an event of your own. `onDemo` runs once the demo has started.
 export default function NoEventsView({ onDemo }) {
   return (

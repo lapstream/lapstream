@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 import { TIMER_TYPES } from "./timerTypes";
 import { ARRIVALS } from "./arrivals";
 
-// The steps of choosing how the races are timed (docs/ideas/timing-page.md, 1 to 5, 13, 14 and
+// The steps of choosing how the races are timed (docs/design/timing-page.md, 1 to 5, 13, 14 and
 // 22): views over the choice stored, not edits to it, so only a step's last pick saves anything.
 
 // A timer's drawing, by `type`, filling its box. Greyed for a timer not offered yet, or not heard

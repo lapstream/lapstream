@@ -68,7 +68,7 @@ function setupOf(timer, saved) {
   return normalizeSetup(saved(key), defaultSetup);
 }
 
-// Race control's timers as the Timing page's strip shows them (docs/ideas/timing-page.md, 12 and
+// Race control's timers as the Timing page's strip shows them (docs/design/timing-page.md, 12 and
 // 16): in the settings' order, which is the course's, each with the key its setup is kept under,
 // its role from its place, and its setup (`saved` as for setupOf).
 function timersOnCourse(timers, saved) {

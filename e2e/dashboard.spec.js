@@ -91,7 +91,7 @@ test("with no format the setup offers the demo, and reads the event again after 
   expect(errors).toEqual([]);
 });
 
-// A new install has no events (docs/ideas/timing-page.md): the Dashboard opens on the big demo bar,
+// A new install has no events (docs/design/timing-page.md): the Dashboard opens on the big demo bar,
 // saying what the demo sets up, and offers making an event of your own.
 test("with no events the Dashboard opens on the demo bar, which starts the demo", async ({ page }) => {
   await signInAsAdmin(page);

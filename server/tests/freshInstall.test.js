@@ -4,7 +4,7 @@ const { scratchStore } = require("./testHarness");
 const { scratchRaceControl } = require("./raceControlSourceFixture");
 
 // A fresh install has no events, and nothing makes one up behind the user's back: the Dashboard
-// offers the demo, or making an event (docs/ideas/timing-page.md, "A fresh install has no events").
+// offers the demo, or making an event (docs/design/timing-page.md, "A fresh install has no events").
 const { raceStore } = scratchStore("fresh-install-");
 
 test("a new database has no events, and asking for the active one makes none", () => {

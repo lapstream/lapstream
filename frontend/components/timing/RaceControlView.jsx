@@ -18,7 +18,7 @@ const PANEL_ID = "timer-settings";
 const FLAG = "M5 21V4M5 4h12l-2 4 2 4H5";
 const STOPPED = { dot: "bg-faint-foreground", text: "text-muted-foreground", greyed: false };
 
-// A timer's status on its card (docs/ideas/timing-page.md, 16 and 19): stopped or paused from
+// A timer's status on its card (docs/design/timing-page.md, 16 and 19): stopped or paused from
 // the source's `state`, as the pill's words come from hearing the timer; while running, its health
 // from the race bar's feed (`health`, null until the feed has it) in the timer pill's words and
 // colours at `now`, drawn greyed once not heard from.
@@ -95,7 +95,7 @@ function AddTimerCard() {
   );
 }
 
-// The strip (docs/ideas/timing-page.md, 15 to 17): a card for each timer, left to right in its
+// The strip (docs/design/timing-page.md, 15 to 17): a card for each timer, left to right in its
 // place on the course, behaving as tabs though it doesn't look like them, the arrow keys moving
 // from card to card; then the Add timer card. `at` is the selected card's index, `onSelect(idx)`
 // selects one, and `statusAt(idx)` gives each card's status.
@@ -154,7 +154,7 @@ function AddressField({ address: saved, locked, onSave }) {
   );
 }
 
-// The selected timer's settings (docs/ideas/timing-page.md, 18 and 19): its name and role, Replace
+// The selected timer's settings (docs/design/timing-page.md, 18 and 19): its name and role, Replace
 // timer and Remove timer, a LapRF's address, and the receiver table. Changing the timer waits
 // until race control is stopped (`locked` while it runs or is paused).
 function TimerPanel({ timer, tabId, locked, running, measureMs, onSetup, onReplace, onRemove, onAddress }) {
@@ -239,7 +239,7 @@ function RaceControlTimers({ settings, save, onReplace }) {
   );
 }
 
-// The Timing page under race control (docs/ideas/timing-page.md, 15): the heading with its state
+// The Timing page under race control (docs/design/timing-page.md, 15): the heading with its state
 // and buttons, the strip of timers with the selected one's settings, and the pads check. Replace
 // timer opens the timer picker (`onReplace`).
 export default function RaceControlView({ settings, save, onReplace }) {

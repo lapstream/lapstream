@@ -1,7 +1,7 @@
 // The types of timer race control can run on, or will: the name of each, by its `type` in the
 // settings (`raceControlTimers`, server/services/settings.js), a few words on it and a line on
 // what it is, for the timer picker, and its drawing (frontend/public/assets/timers/, drawn for
-// Lapstream). `later` marks one not offered yet (docs/ideas/timing-page.md, 13). In the picker's
+// Lapstream). `later` marks one not offered yet (docs/design/timing-page.md, 13). In the picker's
 // order.
 export const TIMER_TYPES = {
   laprf: {

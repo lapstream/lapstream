@@ -2,7 +2,7 @@ const fs = require("fs");
 const path = require("path");
 
 const ENV_SOURCE = process.env.SOURCE || process.env.INGEST_SOURCE || process.env.APP_SOURCE || null;
-// Nothing chosen: a fresh install asks how its races are timed (docs/ideas/timing-page.md,
+// Nothing chosen: a fresh install asks how its races are timed (docs/design/timing-page.md,
 // decision 6). An upgraded install keeps the source its file names.
 const DEFAULT_SOURCE = ENV_SOURCE || "none";
 
@@ -69,7 +69,7 @@ const DEFAULTS = {
   // Race control's timers (services/timing/timers.js), each `{ type }`: "virtual", or "laprf"
   // with its `address` ("192.168.1.10", with ":port" for one not on 5403). The first is in use, on
   // the start/finish line, and race control runs on one for now. None on a fresh install: choosing
-  // race control is choosing its timer (docs/ideas/timing-page.md, decisions 2 and 12).
+  // race control is choosing its timer (docs/design/timing-page.md, decisions 2 and 12).
   raceControlTimers: [],
   // Each timer's setup (services/timing/timerSetup.js), by the name timers.js gives it: "virtual",
   // or "laprf" and the address. Saved through race control's own route, not the settings save.
@@ -160,7 +160,7 @@ function writeSettings(nextSettings) {
 // nothing chosen yet, which never starts.
 const SOURCES = ["none", "race-control", "race-frame-file", "race-frame-url", "race-frame-replay", "rotorhazard", "mock"];
 // What a running or paused source holds: the source, race control's timers and each source's own
-// settings. The settings route refuses a change to them until it stops (docs/ideas/timing-page.md,
+// settings. The settings route refuses a change to them until it stops (docs/design/timing-page.md,
 // decision 7). The timer's setup is race control's own route's, with its own rule.
 const SOURCE_SETTINGS = [
   "source",

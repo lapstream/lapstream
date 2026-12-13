@@ -34,7 +34,7 @@ function chosenPath({ source, raceControlTimers }) {
   return source === "race-control" ? "race-control" : "other";
 }
 
-// The steps of choosing (docs/ideas/timing-page.md, 5), views over the choice stored: only a
+// The steps of choosing (docs/design/timing-page.md, 5), views over the choice stored: only a
 // step's last pick saves, and Back or leaving the page changes nothing. Each pick waits for the
 // save, staying on its step when the server refuses it.
 function ChoosingStep({ step, setStep, settings, save, chosen }) {

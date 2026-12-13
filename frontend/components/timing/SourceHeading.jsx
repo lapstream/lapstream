@@ -46,7 +46,7 @@ function SourceButtons({ settings, save }) {
   );
 }
 
-// The Timing page's heading once something times the races (docs/ideas/timing-page.md, 15 and
+// The Timing page's heading once something times the races (docs/design/timing-page.md, 15 and
 // 23): the path, `title` with the few words naming it (`tag`) and any `icon` before it, the
 // lines `children` give under it, and the source's state with its buttons. A save the server
 // refuses shows its reason.
