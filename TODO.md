@@ -217,6 +217,17 @@ Follow-ups to the pre-alpha release on GitHub.
   - The route's access level ([AGENTS.md](AGENTS.md) rule 10), the board's firmware (outside this
     repo, as the flag buttons' is), and a check-in so the race director sees every stand is online
     before arming.
+- **P3** — **Race events out, for outside hardware.** Outside hardware already calls in: the flag
+  buttons ([`docs/design/logins.md`](docs/design/logins.md), "Flag buttons") and the launch
+  stands' false-start boards (above). Nothing hears from Lapstream. Race control's state (staged,
+  armed, the countdown, racing, ended) and each lap, sent out, would let LED gates and start
+  lights follow the race. It would also answer the false-start item's first open question: how a
+  board knows the race is armed and when it started. Open questions:
+  - Whether Lapstream calls each listener (webhooks) or listeners subscribe to a stream, as the
+    overlays do.
+  - What goes out beyond the race's state and laps.
+  - Under delegated timing, where the other race system runs the race: whether its races send
+    events out too.
 - **P3** — **A pilot's own finish in a timed race isn't read.** The race frame has no pilot's
   finish yet, though a timing system may know it: a pilot counts
   as finished only on reaching the format's lap count. In a heads-up race on an open distance
