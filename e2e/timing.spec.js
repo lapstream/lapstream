@@ -121,6 +121,7 @@ test("a LapRF's address completes its choice, and its card shows the address", a
   await page.getByRole("button", { name: /^Race control/ }).click({ timeout: 15_000 });
   await page.getByRole("button", { name: /LapRF 8-Way/ }).click();
   await page.getByLabel("The LapRF's address").fill(" 192.168.1.10 ");
+  await shoot(page, "timing/laprf-address");
   await page.getByRole("button", { name: "Use this LapRF" }).click();
 
   await expect.poll(() => saved.length).toBe(1);

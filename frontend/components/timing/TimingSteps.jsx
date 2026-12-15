@@ -117,7 +117,7 @@ function ChoiceCard({ picture, title, tag, about, next, onPick }) {
 // or `onPick("other")`). Back (`onBack`) only with something chosen to go back to.
 export function HowTimed({ onPick, onBack }) {
   return (
-    <section className="mx-auto max-w-[1040px] px-2 pt-8 pb-6">
+    <section className="px-2 pt-6 pb-4">
       <StepTitle title="How are the races timed?" onBack={onBack}>
         Choose how the races are timed. You can come back and change it whenever no race is running.
       </StepTitle>
@@ -159,7 +159,7 @@ export function TimerPicker({ onPick, onBack }) {
       <StepTitle title="Which timer is on the start/finish line?" onBack={onBack}>
         Race control starts with one timer, on the start/finish line. Choose the one you have.
       </StepTitle>
-      <ul className="grid grid-cols-[repeat(auto-fill,minmax(280px,1fr))] gap-3.5">
+      <ul className="grid grid-cols-[repeat(auto-fit,minmax(280px,1fr))] gap-3.5">
         {Object.entries(TIMER_TYPES).map(([type, { name, tag, about, later }]) => (
           <li key={type} className="flex">
             <PickCard
@@ -227,7 +227,7 @@ export function ArrivalPicker({ onPick, onBack }) {
       <StepTitle title="How do its races reach Lapstream?" onBack={onBack}>
         The other timing system runs each race; Lapstream reads what it sends and follows along.
       </StepTitle>
-      <ul className="grid grid-cols-[repeat(auto-fill,minmax(360px,1fr))] gap-3.5">
+      <ul className="grid grid-cols-[repeat(auto-fit,minmax(360px,1fr))] gap-3.5">
         {ARRIVALS.map(({ source, name, tag, about, icon, later }) => (
           <li key={source} className="flex">
             <PickCard
