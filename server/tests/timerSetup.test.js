@@ -1,6 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert");
-const { DEFAULT_THRESHOLD, blankSetup, normalizeSetup, editedSetup, inUseReceivers, measuredBackgrounds, withBackgrounds } = require("../services/timing/timerSetup");
+const { DEFAULT_THRESHOLD, LAPRF_RECEIVER_FIELDS, blankSetup, normalizeSetup, editedSetup, inUseReceivers, measuredBackgrounds, withBackgrounds } = require("../services/timing/timerSetup");
 
 // The timer's setup as the Dashboard keeps it (docs/design/race-control.md, "The timer's setup"):
 // each receiver's gain, default threshold and background; the Dashboard's edits to it, checked; and
@@ -51,6 +51,19 @@ test("the Dashboard's edit sets each receiver in use or not, its gain and thresh
   thresholds[7].threshold = 50;
   assert.throws(() => editedSetup(setup, edit(thresholds)), /Receiver 8's threshold/, "below what the race director could send");
   assert.throws(() => editedSetup(setup, edit(eight({ inUse: true }).slice(0, 4))), /all 8 receivers/);
+});
+
+test("the fields the Timing page draws a LapRF's receivers with take what an edit takes, and no more", () => {
+  const setup = blankSetup();
+  const withValue = (name, value) => edit(eight({ inUse: true, gain: null, threshold: DEFAULT_THRESHOLD, [name]: value }));
+  for (const { name, lowest, highest, blank } of LAPRF_RECEIVER_FIELDS) {
+    assert.doesNotThrow(() => editedSetup(setup, withValue(name, lowest)), `${name} at its lowest`);
+    assert.doesNotThrow(() => editedSetup(setup, withValue(name, highest)), `${name} at its highest`);
+    assert.throws(() => editedSetup(setup, withValue(name, lowest - 1)), `${name} below its lowest`);
+    assert.throws(() => editedSetup(setup, withValue(name, highest + 1)), `${name} above its highest`);
+    if (blank === null) assert.throws(() => editedSetup(setup, withValue(name, null)), `${name} can't be left blank`);
+    else assert.doesNotThrow(() => editedSetup(setup, withValue(name, null)), `${name} left blank`);
+  }
 });
 
 test("a background is the middle of its receiver's readings", () => {

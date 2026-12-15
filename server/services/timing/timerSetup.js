@@ -17,6 +17,13 @@ const DEFAULT_THRESHOLD = 800;
 // range, past anything block 2 needed; the timer's own goes to about 3000.
 const GAINS = { lowest: 0, highest: 63 };
 const THRESHOLDS = { lowest: 100, highest: 3000 };
+// What a LapRF's receivers are set with, the virtual LapRF's too, as the Timing page draws them
+// (docs/design/timing-page.md, 18), so their ranges are typed only here. `blank` is what leaving
+// one blank means, null for one that has to be set.
+const LAPRF_RECEIVER_FIELDS = [
+  { name: "gain", label: "Gain", ...GAINS, blank: "Timer's own" },
+  { name: "threshold", label: "Default threshold", ...THRESHOLDS, blank: null },
+];
 // How long "Measure backgrounds" reads for. Over a minute with every transmitter off, a 5-second
 // average strayed at most 5 from the minute's (block 2d).
 const MEASURE_MS = 5000;
@@ -103,4 +110,4 @@ const withBackgrounds = (setup, backgrounds, atMs) => ({
   receivers: setup.receivers.map((receiver, idx) => ({ ...receiver, background: backgrounds[idx], measuredAtMs: atMs })),
 });
 
-module.exports = { DEFAULT_THRESHOLD, THRESHOLDS, MEASURE_MS, blankSetup, normalizeSetup, editedSetup, inUseReceivers, measuredBackgrounds, withBackgrounds };
+module.exports = { DEFAULT_THRESHOLD, THRESHOLDS, LAPRF_RECEIVER_FIELDS, MEASURE_MS, blankSetup, normalizeSetup, editedSetup, inUseReceivers, measuredBackgrounds, withBackgrounds };

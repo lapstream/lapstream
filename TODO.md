@@ -299,7 +299,8 @@ Design: [`docs/track-map-calculations.md`](docs/track-map-calculations.md) (auth
   [`docs/design/timing-page.md`](docs/design/timing-page.md) and settled on a mockup, its drawings
   included. Built: a fresh install has no events and opens on the demo bar; nothing chosen is the
   `"none"` source, and the server holds the lock; race control's timers are a list; the demo
-  never overrides a timing choice; the page, with what's arriving from another timing system.
+  never overrides a timing choice; the page, with what's arriving from another timing system;
+  the receiver table, drawn from the fields the server lists for each timer's type.
   The first of three steps: this page; then FPVGate's driver, one timer on the start/finish line (the FPVGate item); then more
   than one timer in a race (the "More than one timer" item), designed first.
 - **P3** — **Review the other tab rows** against the Events page's. There the tabs head the

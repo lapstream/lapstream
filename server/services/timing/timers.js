@@ -5,7 +5,7 @@ const { DEFAULT_TIMER } = require("./madeUpRace");
 const { createMadeUpPilots } = require("./madeUpPilots");
 const { createVirtualLaprfServer } = require("./virtualLaprf");
 const { createVirtualTimer } = require("./virtualTimer");
-const { blankSetup, normalizeSetup } = require("./timerSetup");
+const { LAPRF_RECEIVER_FIELDS, blankSetup, normalizeSetup } = require("./timerSetup");
 
 // The timers race control can run on (docs/design/race-control.md, "As a source"). Each is made from
 // `{ clock, random, onLine }` and gives `{ timer, pilots }`: the timer object race control takes
@@ -51,13 +51,14 @@ function laprfAt(address) {
 }
 
 // One of race control's timers as the settings keep it (`{ type, address }`, settings.js): how to
-// make it (`make`), the name its setup is saved under (`key`), and its setup before the Timing page
-// sets one. A LapRF's setup is kept by its address, which is fixed on the timer's own screen, so
-// each of the club's timers keeps its own; its backgrounds aren't known until the Timing page
-// measures them. The settings route starts race control only with a timer, so `timer` is one.
+// make it (`make`), the name its setup is saved under (`key`), its setup before the Timing page
+// sets one, and what each of its receivers is set with (`receiverFields`, timerSetup.js). A LapRF's
+// setup is kept by its address, which is fixed on the timer's own screen, so each of the club's
+// timers keeps its own; its backgrounds aren't known until the Timing page measures them. The
+// settings route starts race control only with a timer, so `timer` is one.
 function timerFor(timer) {
-  if (timer.type === "laprf") return { make: laprfAt(timer.address), key: `laprf ${timer.address}`, defaultSetup: blankSetup() };
-  return { make: virtualLaprf, key: "virtual", defaultSetup: VIRTUAL_SETUP };
+  if (timer.type === "laprf") return { make: laprfAt(timer.address), key: `laprf ${timer.address}`, defaultSetup: blankSetup(), receiverFields: LAPRF_RECEIVER_FIELDS };
+  return { make: virtualLaprf, key: "virtual", defaultSetup: VIRTUAL_SETUP, receiverFields: LAPRF_RECEIVER_FIELDS };
 }
 
 // `timer`'s setup as `saved(key)` gives it, the settings' own, or as it starts before the Timing
@@ -70,15 +71,19 @@ function setupOf(timer, saved) {
 
 // Race control's timers as the Timing page's strip shows them (docs/design/timing-page.md, 12 and
 // 16): in the settings' order, which is the course's, each with the key its setup is kept under,
-// its role from its place, and its setup (`saved` as for setupOf).
+// its role from its place, its setup (`saved` as for setupOf), and what its receivers are set with.
 function timersOnCourse(timers, saved) {
-  return timers.map((timer, idx) => ({
-    key: timerFor(timer).key,
-    type: timer.type,
-    address: timer.address ?? null,
-    role: idx === 0 ? "Start/finish line" : `Split ${idx}`,
-    setup: setupOf(timer, saved),
-  }));
+  return timers.map((timer, idx) => {
+    const { key, receiverFields } = timerFor(timer);
+    return {
+      key,
+      type: timer.type,
+      address: timer.address ?? null,
+      role: idx === 0 ? "Start/finish line" : `Split ${idx}`,
+      setup: setupOf(timer, saved),
+      receiverFields,
+    };
+  });
 }
 
 module.exports = { virtualInProcess, virtualLaprf, timerFor, setupOf, timersOnCourse, VIRTUAL_SETUP };

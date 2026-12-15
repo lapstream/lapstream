@@ -155,13 +155,15 @@ The maintainer's sketch:
 18. **The settings are the timer's setup as today** (the receiver table, Save and Measure
     backgrounds), with Replace timer and Remove timer. Both wait until race control is stopped.
     That table is a LapRF's, fitting the virtual LapRF too: eight receivers, each with a gain from
-    0 to 63 and a threshold from 100 to 3000 (`server/services/timing/timerSetup.js`), the ranges
-    typed into the panel as well. Every other type of timer differs: FPVGate reports its own
-    number of slots, has one gain for its receiver, and enter and exit levels. So nothing new on
-    the page assumes a LapRF, and the card's receiver dots come from the setup's own length.
-    With the FPVGate driver, the server describes each type's setup (its receivers, fields and
-    ranges), and the panel draws from that, the ranges typed into it going (AGENTS.md, rule 9).
-    Each later type, RotorHazard's receivers and any other, comes the same way.
+    0 to 63 and a threshold from 100 to 3000 (`server/services/timing/timerSetup.js`). Every
+    other type of timer differs: FPVGate reports its own number of slots, has one gain for its
+    receiver, and enter and exit levels. So nothing on the page assumes a LapRF: the card's
+    receiver dots come from the setup's own length, and the table's columns from the fields the
+    server lists with each timer (`receiverFields`: each one's label, range and what a blank
+    means), so the ranges are typed only on the server (AGENTS.md, rule 9). FPVGate's driver
+    brings its own fields, and its one gain, which is set for the whole timer, not per receiver,
+    so the panel will need a place for that. Each later type, RotorHazard's receivers and any
+    other, comes the same way.
 19. **Stopped and running each say what they allow,** as the app starts with the source
     stopped, so stopped is how the page is most often first seen:
     - Stopped: the card says "Stopped", with a grey dot, as the timer pill's words come from

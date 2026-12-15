@@ -8,6 +8,7 @@ const { trackConsoleErrors } = require("./fixtures/trackConsoleErrors");
 const { shoot } = require("./fixtures/shoot");
 const { feedSockets, controlFrame } = require("./fixtures/feedSockets");
 const { controlStatus, timerStatus } = require("./fixtures/raceBarStatus");
+const { LAPRF_RECEIVER_FIELDS } = require("../server/services/timing/timerSetup");
 
 // The settings route answered here: `over` on top of the server's own, and every POST merged in
 // and kept in `saved`.
@@ -34,9 +35,23 @@ const BACKGROUNDS = [843, 969, 908, 909, 859, 954, 1009, 947];
 // receiver 1's measured at `measuredAtMs`.
 const receiversOf = (backgrounds, measuredAtMs = null) => backgrounds.map((background, idx) => ({ inUse: true, gain: null, threshold: 800, background, measuredAtMs: idx === 0 ? measuredAtMs : null }));
 // The virtual LapRF on the start/finish line, as race control's timers are listed.
-const virtualTimer = (receivers = receiversOf(BACKGROUNDS)) => ({ key: "virtual", type: "virtual", address: null, role: "Start/finish line", setup: { receivers } });
+const virtualTimer = (receivers = receiversOf(BACKGROUNDS)) => ({
+  key: "virtual",
+  type: "virtual",
+  address: null,
+  role: "Start/finish line",
+  setup: { receivers },
+  receiverFields: LAPRF_RECEIVER_FIELDS,
+});
 // A LapRF at `address`, its backgrounds not measured.
-const laprfTimer = (address, role = "Start/finish line") => ({ key: `laprf ${address}`, type: "laprf", address, role, setup: { receivers: receiversOf(BACKGROUNDS.map(() => null)) } });
+const laprfTimer = (address, role = "Start/finish line") => ({
+  key: `laprf ${address}`,
+  type: "laprf",
+  address,
+  role,
+  setup: { receivers: receiversOf(BACKGROUNDS.map(() => null)) },
+  receiverFields: LAPRF_RECEIVER_FIELDS,
+});
 
 // Race control's timers answered as `timers`, each read.
 async function answerTimers(page, timers) {

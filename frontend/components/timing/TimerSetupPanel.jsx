@@ -15,22 +15,35 @@ function measuredText({ background, measuredAtMs }, now) {
   return new Date(measuredAtMs).toLocaleString([], { weekday: "short", hour: "2-digit", minute: "2-digit" });
 }
 
-// Each receiver in use or not, and its gain and default threshold as typed, from the setup the
-// server has.
-const typedOf = (setup) => setup.receivers.map(({ inUse, gain, threshold }) => ({ inUse, gain: gain === null ? "" : String(gain), threshold: String(threshold) }));
+// Each receiver in use or not, and its value for each of `fields` as typed, blank for none, from
+// the setup the server has.
+const typedOf = (setup, fields) =>
+  setup.receivers.map((receiver) => ({
+    inUse: receiver.inUse,
+    ...Object.fromEntries(fields.map(({ name }) => [name, receiver[name] === null ? "" : String(receiver[name])])),
+  }));
 
-// One number box in the table, for receiver `idx`'s `field` of `typed`.
-function NumberCell({ idx, field, label, min, max, placeholder, typed, onType, disabled }) {
+// What `typed` saves as: a blank left blank where `fields` allow it, the rest as numbers, which the
+// server checks against the same fields.
+const savedOf = (typed, fields) =>
+  typed.map((row) => ({
+    inUse: row.inUse,
+    ...Object.fromEntries(fields.map(({ name, blank }) => [name, blank !== null && row[name].trim() === "" ? null : Number(row[name])])),
+  }));
+
+// One number box in the table, for receiver `idx`'s `field` (one of the timer's receiverFields) of
+// `typed`.
+function NumberCell({ idx, field, typed, onType, disabled }) {
   return (
     <td className="py-1 pr-3">
       <input
         type="number"
-        min={min}
-        max={max}
-        aria-label={`Receiver ${idx + 1}'s ${label}`}
-        placeholder={placeholder}
-        value={typed[idx][field]}
-        onChange={(e) => onType(idx, field, e.target.value)}
+        min={field.lowest}
+        max={field.highest}
+        aria-label={`Receiver ${idx + 1}'s ${field.label.toLowerCase()}`}
+        placeholder={field.blank ?? undefined}
+        value={typed[idx][field.name]}
+        onChange={(e) => onType(idx, field.name, e.target.value)}
         disabled={disabled}
         className={cn(inputClass, "w-32")}
       />
@@ -38,10 +51,10 @@ function NumberCell({ idx, field, label, min, max, placeholder, typed, onType, d
   );
 }
 
-// Every receiver of `setup`: in use or not, its gain and default threshold as `typed` (changed
+// Every receiver of `setup`: in use or not, its value for each of `fields` as `typed` (changed
 // through `onType(idx, field, value)`), and its background with when it was measured. One out of
 // use is dimmed.
-function ReceiverTable({ setup, typed, onType, disabled }) {
+function ReceiverTable({ setup, fields, typed, onType, disabled }) {
   const now = Date.now();
   const cell = { typed, onType, disabled };
   return (
@@ -51,8 +64,11 @@ function ReceiverTable({ setup, typed, onType, disabled }) {
           <tr className="text-left text-faint-foreground">
             <th className="py-1 pr-3 font-normal">Receiver</th>
             <th className="py-1 pr-3 font-normal">In use</th>
-            <th className="py-1 pr-3 font-normal">Gain</th>
-            <th className="py-1 pr-3 font-normal">Default threshold</th>
+            {fields.map((field) => (
+              <th key={field.name} className="py-1 pr-3 font-normal">
+                {field.label}
+              </th>
+            ))}
             <th className="py-1 pr-3 text-right font-normal">Background</th>
             <th className="py-1 font-normal">Measured</th>
           </tr>
@@ -71,8 +87,9 @@ function ReceiverTable({ setup, typed, onType, disabled }) {
                   className="h-4 w-4 accent-primary"
                 />
               </td>
-              <NumberCell idx={idx} field="gain" label="gain" min="0" max="63" placeholder="Timer's own" {...cell} />
-              <NumberCell idx={idx} field="threshold" label="default threshold" min="100" max="3000" {...cell} />
+              {fields.map((field) => (
+                <NumberCell key={field.name} idx={idx} field={field} {...cell} />
+              ))}
               <td className="py-1 pr-3 text-right font-mono">{receiver.background ?? "–"}</td>
               <td className="py-1 text-muted-foreground">{measuredText(receiver, now)}</td>
             </tr>
@@ -101,32 +118,33 @@ function SetupNotes() {
 
 // Race control's timer setup (docs/design/race-control.md, "The timer's setup"), in the selected
 // timer's settings on the Timing page: each receiver in use or not (one giving trouble set aside,
-// and seats skip it), its gain and default threshold, set and saved together, and its background,
-// measured with every transmitter off. `timer` is the timer as the server lists it
-// (useRaceControlTimers), its setup the saved one, shown read only until race control is
-// `running`, as the receivers are set over the timer's connection. It saves through race
-// control's own route, so race control keeps running and a staged race stays staged, and hands
-// the setup answered to `onSetup(setup)`. A change is refused while a race is counting down or
-// racing, and the server's reason shown. Give it a key that changes with `running`, so what was
-// typed goes when race control stops.
+// and seats skip it), the fields its type sets it with (the timer's `receiverFields`, a LapRF's
+// gain and default threshold), set and saved together, and its background, measured with every
+// transmitter off. `timer` is the timer as the server lists it (useRaceControlTimers), its setup
+// the saved one, shown read only until race control is `running`, as the receivers are set over
+// the timer's connection. It saves through race control's own route, so race control keeps
+// running and a staged race stays staged, and hands the setup answered to `onSetup(setup)`. A
+// change is refused while a race is counting down or racing, and the server's reason shown. Give
+// it a key that changes with `running`, so what was typed goes when race control stops.
 export default function TimerSetupPanel({ timer, measureMs, running, onSetup }) {
   const toast = useToast();
-  const [typed, setTyped] = useState(() => typedOf(timer.setup));
+  const fields = timer.receiverFields;
+  const [typed, setTyped] = useState(() => typedOf(timer.setup, fields));
   const [busy, setBusy] = useState(null);
 
-  const saved = typedOf(timer.setup);
-  const dirty = typed.some((row, idx) => row.inUse !== saved[idx].inUse || row.gain !== saved[idx].gain || row.threshold !== saved[idx].threshold);
+  const saved = typedOf(timer.setup, fields);
+  const dirty = typed.some((row, idx) => Object.keys(row).some((field) => row[field] !== saved[idx][field]));
   const onType = (idx, field, value) => setTyped((rows) => rows.map((row, at) => (at === idx ? { ...row, [field]: value } : row)));
 
   // Runs one call to the timer's setup, `what` naming it while it runs, and takes the setup it
-  // answers with; `retype` also takes what it has in use, its gains and thresholds over what is
-  // set on the page.
+  // answers with; `retype` also takes what it has in use and its fields over what is set on the
+  // page.
   const act = async (what, call, { done, retype }) => {
     setBusy(what);
     try {
       const next = { receivers: (await call()).receivers };
       onSetup(next);
-      if (retype) setTyped(typedOf(next));
+      if (retype) setTyped(typedOf(next, fields));
       toast(done, "success");
     } catch (err) {
       toast(err.message, "error");
@@ -135,11 +153,7 @@ export default function TimerSetupPanel({ timer, measureMs, running, onSetup }) 
     }
   };
   const save = () =>
-    act(
-      "saving",
-      () => api.put("/api/race-control/timer", { receivers: typed.map(({ inUse, gain, threshold }) => ({ inUse, gain: gain.trim() === "" ? null : Number(gain), threshold: Number(threshold) })) }),
-      { done: "Timer setup saved", retype: true }
-    );
+    act("saving", () => api.put("/api/race-control/timer", { receivers: savedOf(typed, fields) }), { done: "Timer setup saved", retype: true });
   // Anything set but not saved is kept.
   const measure = () => act("measuring", () => api.post("/api/race-control/timer/backgrounds"), { done: "Backgrounds measured", retype: false });
 
@@ -147,7 +161,7 @@ export default function TimerSetupPanel({ timer, measureMs, running, onSetup }) 
     <div className="flex flex-wrap gap-x-8 gap-y-5 text-sm">
       <div className="flex-[0_1_auto] space-y-3">
         {!running && <p className="text-muted-foreground">Start race control to set its timer up: the receivers are set while it&apos;s connected.</p>}
-        <ReceiverTable setup={timer.setup} typed={typed} onType={onType} disabled={!running || busy !== null} />
+        <ReceiverTable setup={timer.setup} fields={fields} typed={typed} onType={onType} disabled={!running || busy !== null} />
         {running && (
           <div className="flex flex-wrap items-center gap-2.5">
             <Button tone={dirty ? "primary" : "plain"} onClick={save} disabled={!dirty || busy !== null}>

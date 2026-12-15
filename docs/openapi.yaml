@@ -706,10 +706,15 @@ paths:
       description: >
         Race control's timers as the Timing page shows them (docs/design/race-control.md, "The
         timer's setup"): `{ timers, measureMs }`. `timers` are in the settings' order, the
-        course's, each `{ key, type, address, role, setup }`: `key` the name its setup is kept
-        under ("virtual", or "laprf" and the address), `address` null for a timer without one,
-        `role` its place on the course ("Start/finish line"), and `setup` `{ receivers }` as
-        saved, or as the timer starts before one is. `receivers` are receiver 1 first, each
+        course's, each `{ key, type, address, role, setup, receiverFields }`: `key` the name its
+        setup is kept under ("virtual", or "laprf" and the address), `address` null for a timer
+        without one, `role` its place on the course ("Start/finish line"), `setup` `{ receivers }`
+        as saved, or as the timer starts before one is, and `receiverFields` what its type sets
+        each receiver with, in the order the Timing page shows them: each `{ name, label, lowest,
+        highest, blank }`, `name` the receiver's key it sets, `lowest` and `highest` the whole
+        numbers PUT /api/race-control/timer takes, and `blank` what leaving it blank means, or
+        null when it has to be set. A LapRF's, and the virtual LapRF's, are its gain and
+        default threshold. `receivers` are receiver 1 first, each
         `{ inUse, gain, threshold, background, measuredAtMs }`: `inUse` false for one set aside,
         which seats skip; `gain` 0 to 63, or null for the timer's own; `threshold` the one every
         race starts it at; `background` its level with nothing on, or null when not known;
