@@ -473,13 +473,23 @@ aren't committed.
 Calibration is ours to work out, rather than copying another program's, which nobody here knows. None of it is built. Each receiver's threshold has to
 sit above the bleed other transmitters cause on it and below its own pilot's weakest pass. The race
 timeline already shows both, and the race director sets thresholds there by eye. Two ways the app
-could help:
+could help, which work together:
 
 - **Suggested thresholds from a race just flown,** practice or real: for each receiver, its own
   pilot's lowest counted peak against the highest bump from other channels, with the threshold
   suggested between them, and a warning where the two overlap.
-- **A calibration pass before racing:** each pilot past the timer once on their channel while
-  every receiver is recorded, the same comparison from that pass alone.
+- **A calibration pass before racing, optional, for a casual event:** a proper race allows no
+  flying before it starts. Each pilot past the timer once on their channel while every receiver
+  is recorded, the same comparison from that pass alone. Its thresholds are a starting point:
+  one pass before racing may not be how pilots fly a race, so the suggestions from races flown
+  still apply after it.
+
+**The suggestions do the guiding.** A guided setup, the gate kept clear for a few seconds and then
+each pilot flown through it a few times, can't run at a proper race, as it allows no flying
+before the start. So the suggested thresholds
+carry the guiding instead, from the first race flown and every one after, with a calibration pass
+or without: easy to take or adjust, each with its recommendation and the reason for it, they do
+as well as a guided setup would.
 
 Both need numbers of how far apart own passes and bleed sit, flown and walked. Blocks D and E
 gave the first (above); outdoor numbers at race pace are still to come.
