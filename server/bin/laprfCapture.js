@@ -41,11 +41,10 @@
 // sent anything, silence beeps and warns every 5 seconds: it is the first sign of a timer that
 // has hung, and the only one of a timer serving another client (laprf.md).
 
-const fs = require("fs");
 const path = require("path");
-const readline = require("readline");
 const { requests } = require("../services/laprf/protocol");
-const { createRecording, captureDirect, captureRelay } = require("../services/laprf/capture");
+const { captureDirect, captureRelay } = require("../services/laprf/capture");
+const { startRecording, createTicker, readTyped } = require("../services/captureTool");
 
 const DEFAULT_OUT = path.resolve(__dirname, "../../data/laprf-captures");
 const COUNTED = new Set(["rssi", "status"]);
@@ -159,47 +158,31 @@ function levelsOf(status) {
   return levels.join("  ");
 }
 
-// Prints lines as they are recorded, counting the frequent kinds instead and printing the
-// counts every 5 seconds. A record that fails its checks is always printed. Warns, with a
-// beep, while the timer has been quiet for longer than QUIET_MS. `levels()` prints the last
-// status record's signal on demand.
+// Prints lines as they are recorded, counting the frequent kinds instead (captureTool's ticker).
+// A record that fails its checks is always printed. `levels()` prints the last status record's
+// signal on demand.
 function createConsole() {
-  const counts = new Map();
-  let heardAt = null;
+  const ticker = createTicker(QUIET_MS);
   let lastStatus = null;
-  const timer = setInterval(() => {
-    if (counts.size) console.log(`          ${[...counts].map(([name, n]) => `${name} ${n}`).join(", ")} in the last 5 s`);
-    counts.clear();
-    const quiet = heardAt === null ? 0 : Date.now() - heardAt;
-    if (quiet > QUIET_MS) console.log(`\x07*** NOTHING FROM THE TIMER FOR ${Math.round(quiet / 1000)} s ***`);
-  }, 5000);
   return {
     show(line) {
-      if (line.kind === "record" && line.from === "timer") heardAt = Date.now();
+      if (line.kind === "record" && line.from === "timer") ticker.heard();
       if (line.kind === "record" && line.name === "status" && line.fields) lastStatus = line;
-      if (line.kind === "record" && COUNTED.has(line.name) && line.crcOk && line.lengthOk) {
-        counts.set(line.name, (counts.get(line.name) || 0) + 1);
-      } else {
-        console.log(describe(line));
-      }
+      if (line.kind === "record" && COUNTED.has(line.name) && line.crcOk && line.lengthOk) ticker.count(line.name);
+      else console.log(describe(line));
     },
     levels() {
       console.log(lastStatus ? `${lastStatus.at.slice(11, 23)} levels ${levelsOf(lastStatus)}` : "No status record yet");
     },
-    stop: () => clearInterval(timer),
+    stop: ticker.stop,
   };
 }
 
 // Starts the recording and the mode, and reads typed lines until "quit" or Ctrl+C.
 function main() {
   const options = parseArgs(process.argv.slice(2));
-  const out = path.resolve(options.out || DEFAULT_OUT);
-  fs.mkdirSync(out, { recursive: true });
-  const stamp = new Date().toISOString().replace(/[:.]/g, "-").slice(0, 19);
-  const recording = createRecording(path.join(out, `laprf-${options.mode}-${stamp}.ndjson`));
+  const recording = startRecording(path.resolve(options.out || DEFAULT_OUT), `laprf-${options.mode}`, { mode: options.mode, timer: options.timer });
   const screen = createConsole();
-  recording.write({ kind: "started", mode: options.mode, timer: options.timer, node: process.version });
-  console.log(`Recording to ${recording.file}`);
 
   const port = Number(options.port || 5403);
   const onLine = screen.show;
@@ -211,28 +194,21 @@ function main() {
   relay?.on("listening", () => console.log(`Waiting for the timing software on ${options["listen-host"] || "127.0.0.1"}:${relay.address().port}`));
   relay?.on("error", (error) => console.log(`The relay can't listen: ${error.message}`));
 
-  const input = readline.createInterface({ input: process.stdin });
-  const stop = () => {
-    recording.write({ kind: "stopped" });
-    direct?.close();
-    relay?.close();
-    screen.stop();
-    input.close();
-    recording.close();
-    process.exit(0);
-  };
-  process.on("SIGINT", stop);
-  input.on("line", (text) => {
-    if (text.trim().toLowerCase() === "quit") return stop();
-    if (text.trim().toLowerCase() === "levels") return screen.levels();
-    const command = commandOf(text);
-    if (!command) return screen.show(recording.write({ kind: "note", text: text.trim() || "mark" }));
-    if (!direct) return console.log("The relay sends nothing of its own; that line wasn't saved. Anything else is a note.");
-    try {
+  readTyped({
+    commandOf,
+    run: (command) => {
+      if (!direct) return console.log("The relay sends nothing of its own; that line wasn't saved. Anything else is a note.");
       direct.send(...command());
-    } catch (error) {
-      console.log(error.message);
-    }
+    },
+    levels: screen.levels,
+    note: (text) => screen.show(recording.write({ kind: "note", text })),
+    stop: () => {
+      recording.write({ kind: "stopped" });
+      direct?.close();
+      relay?.close();
+      screen.stop();
+      recording.close();
+    },
   });
 }
 
