@@ -30,30 +30,14 @@ const FormatCanvas = lazy(() => import("../../components/format/FormatCanvas"));
 
 // The views of the format in the main area, each its own address (/format/canvas,
 // /format/preview) on one page, so switching keeps the selection, a dry run and editing. The
-// canvas, where the format is designed, comes first; Preview shows what it will run. The one last
-// opened is remembered per browser for /format, the top bar's link; storage can be missing or
-// refuse, and the page then just opens on the canvas.
+// canvas, where the format is designed, comes first, and /format opens on it as every page opens
+// on its first tab; Preview shows what it will run.
 const LAYOUTS = new Set(["canvas", "preview"]);
 // Their tabs, heading the main column they switch; the side column is the same under both.
 const VIEWS = [
   ["/format/canvas", "Canvas"],
   ["/format/preview", "Preview"],
 ];
-const LAYOUT_KEY = "format.layout";
-const readLayout = () => {
-  try {
-    return window.localStorage.getItem(LAYOUT_KEY) === "preview" ? "preview" : "canvas";
-  } catch (error) {
-    return "canvas";
-  }
-};
-const rememberLayout = (layout) => {
-  try {
-    window.localStorage.setItem(LAYOUT_KEY, layout);
-  } catch (error) {
-    // Not remembered; /format opens on the canvas.
-  }
-};
 
 // The Format page: what the active event is meant to run, designed on the canvas and shown on
 // Preview; it is run from Race control. Everything shown is the server's evaluation
@@ -73,7 +57,6 @@ function FormatEditor({ layout }) {
   const setLayout = (next) => {
     if (next !== layout) navigate(`/format/${next}`);
   };
-  useEffect(() => rememberLayout(layout), [layout]);
   // Off whenever the page opens, so a stray drag on race day can't rewire anything.
   const [editing, setEditing] = useState(false);
   // A node the canvas should bring into view, e.g. from a check: { id, at }.
@@ -355,11 +338,11 @@ function FormatEditor({ layout }) {
 }
 
 // The Format page at /format/canvas or /format/preview; /format (or a view it doesn't know)
-// opens the view last used, keeping the address's query (`?node=`).
+// opens the canvas, keeping the address's query (`?node=`).
 export default function FormatPage() {
   const { layout } = useParams();
   const { search } = useLocation();
-  if (!LAYOUTS.has(layout)) return <Navigate to={`/format/${readLayout()}${search}`} replace />;
+  if (!LAYOUTS.has(layout)) return <Navigate to={`/format/canvas${search}`} replace />;
   return (
     <ToastProvider>
       <AdminLayout active="format">
