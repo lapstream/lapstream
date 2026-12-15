@@ -4,6 +4,7 @@ import { CheckCircle2, Copy, Trash2 } from "lucide-react";
 import { Button } from "../ui/button";
 import { Eyebrow } from "../ui/eyebrow";
 import { api } from "@/lib/api";
+import useRaceData from "../../hooks/useRaceData";
 
 // The chosen event, at the head of the Events page's right-hand column, with what is done to it as
 // a whole: making it the active event, duplicating it and deleting it. Calls `onChanged` after a
@@ -37,12 +38,16 @@ export default function EventHeader({ event, onChanged, toast }) {
     if (copy) navigate(`/events/${copy.id}`);
   };
 
+  const active = Boolean(event.isActive);
+  // The server refuses to delete the active event while a timing source runs or is paused, and
+  // the feed names the source until it stops.
+  const timing = Boolean(useRaceData().data?.normalized?.source?.type);
   const remove = async () => {
-    if (!window.confirm(`Delete ${event.name}? This removes its sessions and races.`)) return;
+    const asked = `Delete ${event.name}? This removes its sessions and races.`;
+    if (!window.confirm(active ? `${asked} It's the active event, so no event will be active until you make one active.` : asked)) return;
     if (await act(() => api.del(`/api/events/${event.id}`), "Event deleted")) navigate("/events");
   };
 
-  const active = Boolean(event.isActive);
   return (
     <header className="space-y-2 pb-4 shadow-[inset_0_-1px_0_var(--secondary)]">
       <div className="flex items-start justify-between gap-2">
@@ -76,8 +81,8 @@ export default function EventHeader({ event, onChanged, toast }) {
           tone="danger"
           size="sm"
           onClick={remove}
-          disabled={active || saving}
-          title={active ? "Make another event active before deleting this one" : undefined}
+          disabled={(active && timing) || saving}
+          title={active && timing ? "Stop the timing before deleting the active event" : undefined}
         >
           <Trash2 size={14} aria-hidden="true" />
           Delete

@@ -229,13 +229,11 @@ module.exports = (ctx) => {
     return getEvent(id);
   });
 
+  // Event `id`, with everything it holds. The active one leaves no event active: none is made
+  // active in its place, as which event comes next is the user's choice.
   const deleteEvent = transaction((id) => {
     if (!id) throw new Error("Event id is required");
-    const event = getEvent(id);
-    if (!event) throw new Error("Event not found");
-    if (event.isActive) {
-      throw new Error("Cannot delete the active event. Set another event active first.");
-    }
+    if (!getEvent(id)) throw new Error("Event not found");
 
     // Through deleteHeat, the one list of what belongs to a heat.
     query("SELECT id FROM heats WHERE eventId = @eventId", { eventId: id }).forEach((h) => ctx.store.deleteHeat(h.id));
@@ -245,20 +243,6 @@ module.exports = (ctx) => {
     run("DELETE FROM pilot_aliases WHERE eventId = @eventId", { eventId: id });
     run("DELETE FROM sessions WHERE eventId = @eventId", { eventId: id });
     run("DELETE FROM events WHERE id = @id", { id });
-
-    if (!resolveEventId()) {
-      const fallback = query(
-        `
-          SELECT id FROM events
-          ORDER BY createdAt DESC
-          LIMIT 1
-        `
-      )[0];
-      if (fallback?.id) {
-        setActiveEvent(fallback.id);
-      }
-    }
-
     return true;
   });
 

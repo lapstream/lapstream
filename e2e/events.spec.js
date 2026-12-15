@@ -5,6 +5,9 @@ const { test, expect } = require("@playwright/test");
 const { signInAsAdmin } = require("./fixtures/signInAsAdmin");
 const { shoot } = require("./fixtures/shoot");
 const { trackConsoleErrors } = require("./fixtures/trackConsoleErrors");
+const { feedSockets, controlFrame } = require("./fixtures/feedSockets");
+const { buildFeedFrame } = require("./fixtures/buildFeedFrame");
+const { controlStatus } = require("./fixtures/raceBarStatus");
 
 const EVENT = { id: 1, name: "BDRA Champs", spokenName: "B D R A Champs", organiser: "BDRA", location: "Buckminster", spokenOrganiser: null, spokenLocation: null, isActive: 1, scoringLaps: 3, trackPoints: 0, createdAt: "2026-10-31" };
 const CLUB_NIGHT = { id: 9, name: "Club night", isActive: 1, overlayTheme: "green-and-gold", overlayThemeValues: {}, createdAt: "2026-11-20" };
@@ -84,6 +87,35 @@ test("Duplicate makes a copy of the event and opens its Details to rename it", a
   await expect(page).toHaveURL(/\/events\/2$/);
   await expect(page.getByLabel("Event name")).toHaveValue("BDRA Champs (copy)");
   await expect(page.getByRole("navigation", { name: "Events" }).getByRole("link")).toHaveCount(2);
+});
+
+// The server refuses to delete the active event while a timing source runs, which the feed shows.
+test("the active event deletes after a confirm saying it's the active one, though not while the timing runs", async ({ page }) => {
+  const errors = trackConsoleErrors(page);
+  const sockets = await feedSockets(page, controlFrame(controlStatus()));
+  let deleted = false;
+  await page.route("**/api/events", (route) => route.fulfill({ json: { data: deleted ? [] : [EVENT], error: null } }));
+  await page.route("**/api/events/1", async (route) => {
+    if (route.request().method() !== "DELETE") return route.fallback();
+    deleted = true;
+    await route.fulfill({ json: { data: { success: true }, error: null } });
+  });
+  const asked = [];
+  page.on("dialog", (dialog) => {
+    asked.push(dialog.message());
+    dialog.accept();
+  });
+  await page.goto("/events/1");
+  const remove = page.getByRole("button", { name: "Delete", exact: true });
+  await expect(remove).toBeDisabled({ timeout: 15_000 });
+  await expect(remove).toHaveAttribute("title", "Stop the timing before deleting the active event");
+
+  sockets.send(buildFeedFrame());
+  await expect(remove).toBeEnabled();
+  await remove.click();
+  await expect(page.getByText("No events yet. Create one to start.")).toBeVisible();
+  expect(asked).toEqual(["Delete BDRA Champs? This removes its sessions and races. It's the active event, so no event will be active until you make one active."]);
+  expect(errors).toEqual([]);
 });
 
 // The event's overlay CSS override: an uploaded file saves on the event.

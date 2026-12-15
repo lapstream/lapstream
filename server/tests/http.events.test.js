@@ -36,9 +36,6 @@ test("full events CRUD round-trip", async () => {
   assert.strictEqual(update.status, 200);
   assert.strictEqual(update.body.data.name, "Renamed Event");
 
-  // Deleting the currently-active event is correctly refused (a real raceStore business
-  // rule, not something the Express migration should change), so this event is left
-  // inactive and deleted here rather than activated first.
   const del = await request(server).delete(`/api/events/${id}`);
   assert.strictEqual(del.status, 200);
   assert.strictEqual(del.body.data.success, true);
@@ -55,6 +52,42 @@ test("activating an event makes it active", async () => {
   const activate = await request(server).post(`/api/events/${id}/activate`);
   assert.strictEqual(activate.status, 200);
   assert.strictEqual(activate.body.data.isActive, 1);
+});
+
+// The last event can go, bringing back the Dashboard's demo bar; and with others left, none is
+// made active in the deleted one's place.
+test("deleting the active event leaves no event active, and the feed shows none", async () => {
+  const kept = (await request(server).post("/api/events").send({ name: "Kept" })).body.data;
+  const doomed = (await request(server).post("/api/events").send({ name: "Doomed" })).body.data;
+  await request(server).post(`/api/events/${doomed.id}/activate`);
+  assert.strictEqual(server.normalizedStore.getState().event.id, doomed.id);
+
+  const del = await request(server).delete(`/api/events/${doomed.id}`);
+  assert.strictEqual(del.status, 200);
+  assert.strictEqual((await request(server).get("/api/events/active")).body.data, null);
+  assert.ok((await request(server).get(`/api/events/${kept.id}`)).body.data, "the others are kept");
+  assert.strictEqual(server.normalizedStore.getState().event.id, null);
+});
+
+// Race control holds the active event's race, staged or under way, and the source files races
+// under it; another event can go.
+test("the active event can't be deleted while the timing source runs or is paused", async () => {
+  const event = (await request(server).post("/api/events").send({ name: "In Use" })).body.data;
+  const other = (await request(server).post("/api/events").send({ name: "Not In Use" })).body.data;
+  await request(server).post(`/api/events/${event.id}/activate`);
+  const running = (await request(server).post("/api/settings").send({ source: "mock", mockUpdateMs: 60000, sourceEnabled: true })).body.data;
+  const save = (changes) => request(server).post("/api/settings").send({ ...running, ...changes });
+  try {
+    const refused = await request(server).delete(`/api/events/${event.id}`);
+    assert.deepStrictEqual([refused.status, refused.body.error.code], [409, "SOURCE_RUNNING"]);
+    assert.strictEqual((await save({ sourcePaused: true })).status, 200, "Pause");
+    const whilePaused = await request(server).delete(`/api/events/${event.id}`);
+    assert.deepStrictEqual([whilePaused.status, whilePaused.body.error.message], [409, "The timing source is paused, so the active event can't be deleted: stop it first"]);
+    assert.strictEqual((await request(server).delete(`/api/events/${other.id}`)).status, 200, "another event goes");
+  } finally {
+    assert.strictEqual((await save({ sourceEnabled: false, sourcePaused: false })).status, 200, "Stop");
+  }
+  assert.strictEqual((await request(server).delete(`/api/events/${event.id}`)).status, 200, "stopped, it goes");
 });
 
 // The switch republishes the event, its judging queue, program and boards as one change.

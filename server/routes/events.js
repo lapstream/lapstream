@@ -12,7 +12,7 @@ const { getById, byId, ok, fail } = require("./shared");
 // before the generic "/api/events/:id" route so it wins precedence, matching the original
 // code's explicit "check /active first" branch order.
 module.exports = function createEventsRouter(deps) {
-  const { raceStore, syncDatabaseState, overlayCssDir, trackLayoutDir } = deps;
+  const { raceStore, syncDatabaseState, settingsBox, overlayCssDir, trackLayoutDir } = deps;
   const router = express.Router();
 
   // --- /api/events/:id/overlay-css --------------------------------------------------
@@ -130,12 +130,21 @@ module.exports = function createEventsRouter(deps) {
     )
     .delete(
       byId("event", (id) => {
+        // The running source files its races under the active event, and race control holds one
+        // of its races staged or under way, which would be left writing to rows that are gone.
+        const active = Boolean(raceStore.getEvent(id)?.isActive);
+        if (active && settingsBox.current.sourceEnabled) {
+          const state = settingsBox.current.sourcePaused ? "paused" : "running";
+          throw Object.assign(new Error(`The timing source is ${state}, so the active event can't be deleted: stop it first`), { status: 409, code: "SOURCE_RUNNING" });
+        }
         const sponsors = raceStore.listSponsors(id);
         raceStore.deleteEvent(id);
         // Its track map's, logo's and sponsors' rows go with the event (a cascade); their files are
         // ours to remove.
         removeImages(trackLayoutDir(), id);
         removeBrandingImages(deps, id, sponsors);
+        // No event is active now, which the overlays and the race bar show.
+        if (active) syncDatabaseState();
         return { success: true };
       })
     );

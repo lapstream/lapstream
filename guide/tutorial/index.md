@@ -44,7 +44,8 @@ set a new one with the code it shows.
 
 A new install has no events yet, so the Dashboard opens on **Try the demo**: a big bar that says
 what the demo sets up. Under it, **Or start your own event** is for later, when you set up an
-event of your own from one of the format presets. For now, click **Try the demo**.
+event of your own from one of the format presets. For now, click **Try the demo**. The bar is
+there whenever there are no events, so deleting them all on the Events page brings it back.
 
 The demo makes an event called Demo event, with twelve made-up pilots in four teams, and a format
 that runs qualifying into one final. The first round of qualifying has already been raced, so

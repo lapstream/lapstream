@@ -1016,6 +1016,7 @@ paths:
                 $ref: "#/components/schemas/EventResponse"
     delete:
       summary: Delete event
+      description: The active event too, leaving no event active; none is made active in its place.
       parameters:
         - name: id
           in: path
@@ -1029,6 +1030,7 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/SuccessResponse"
+        "409": { description: "SOURCE_RUNNING: the timing source is running or paused, so the active event can't be deleted" }
 
   /api/events/{id}/activate:
     post:
