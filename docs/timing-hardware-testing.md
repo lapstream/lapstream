@@ -29,8 +29,9 @@ Stages 1 to 4 need no driver and decide how it is written. Stage 5 checks the dr
   A hot transmitter may not put out what a cool one does.
 - **A capture tool** for stages 1 to 4: a small program that connects to the timer, writes every
   byte it receives to a file with our clock's time, sends a request when one is typed, and saves
-  anything else typed as a note with the time. For the LapRF it is `server/bin/laprfCapture.js`
-  (run it with `node`, not `npm`, as PowerShell drops the options npm needs). For a new timer,
+  anything else typed as a note with the time. For the LapRF it is `server/bin/laprfCapture.js`,
+  and for FPVGate on firmware 1.9.0 `server/bin/fpvgateCapture.js` (run them with `node`, not
+  `npm`, as PowerShell drops the options npm needs). For a new timer,
   write its equivalent first: it is small, and every recording it makes becomes test data.
   - **Run one copy only.** A timer may serve only its newest connection, so a second copy can
     take the timer from the first without either saying so.
@@ -40,9 +41,9 @@ Stages 1 to 4 need no driver and decide how it is written. Stage 5 checks the dr
     in the window pauses the tool until a key is pressed, which looks like the timer going quiet.
 - **Notes.** At the start of each step, type its name into the tool (such as `2.3`) so the
   recording carries it with the time. Type anything surprising the same way, at once.
-- **Keep every recording,** in a folder of the timer's own outside the repo (the capture tool
-  writes to `data/laprf-captures`, and race control's logs from stage 5 to `data/race-logs`;
-  git ignores both). Copy the ones worth keeping out before cleaning up.
+- **Keep every recording,** in a folder of the timer's own outside the repo (the capture tools
+  write to `data/laprf-captures` and `data/fpvgate-captures`, and race control's logs from
+  stage 5 to `data/race-logs`; git ignores all three). Copy the ones worth keeping out before cleaning up.
 - **A walk** is carrying a powered transmitter past the timer at walking pace, from well away to
   well away, then waiting about 10 seconds before the next. It gives passings without flying.
 

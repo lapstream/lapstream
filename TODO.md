@@ -405,7 +405,9 @@ worth planning. See [`docs/dev-notes.md`](docs/dev-notes.md), "Code health".
 - **P2** — **FPVGate**, a home-built timer whose developer approached the project. For direct
   timing it needs only a driver for the interface it already serves; questions for its developer
   are in [`docs/ideas/timing-system.md`](docs/ideas/timing-system.md), "FPVGate". Waits for its
-  developer's answers; then bring it up with
+  developer's answers. Meanwhile a test timer (a XIAO ESP32-S3 with a XIAO ESP32-C5) runs
+  firmware 1.9.0, and `server/bin/fpvgateCapture.js` records it through the interface 1.9.0
+  serves RotorHazard's plugin, for stages 1 to 4 of
   [`docs/timing-hardware-testing.md`](docs/timing-hardware-testing.md).
 - **P3** — **The LapRF: what is left to capture** (`docs/ideas/laprf.md`). Race control times races
   on the club's V1. Still to capture: another timing program driving the timer, through the relay or a mirrored
