@@ -58,7 +58,7 @@ export default function SourceHeading({ icon, title, tag, settings, save, childr
       <div className="min-w-0 flex-[1_1_420px]">
         <Eyebrow className="text-faint-foreground">The races are timed by</Eyebrow>
         <h1 className="mt-0.5 font-cond text-[30px] leading-tight font-bold">
-          {title} <span className="text-lg font-semibold text-link">{tag}</span>
+          {title} <span className="text-lg font-semibold text-muted-foreground">{tag}</span>
         </h1>
         {children}
       </div>

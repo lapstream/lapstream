@@ -102,7 +102,7 @@ function ChoiceCard({ picture, title, tag, about, next, onPick }) {
       <span className="-mx-2 -mt-1.5 flex h-[150px] items-center justify-center gap-1.5 rounded-lg bg-field p-2 text-link">{picture}</span>
       <span>
         <span className="block font-cond text-[28px] font-bold">{title}</span>
-        <span className="block text-base font-semibold text-link">{tag}</span>
+        <span className="block text-base font-semibold text-muted-foreground">{tag}</span>
       </span>
       <span className="text-[15px] leading-normal text-muted-foreground">{about}</span>
       <span className="mt-auto inline-flex items-center gap-1.5 text-[15px] font-semibold text-link">
