@@ -135,7 +135,7 @@ The maintainer's sketch:
     strip's card shows the address under the timer's name, and changing it is in the card's
     settings, behind the lock. A new address is a new timer to its setup, as setups are kept by
     address: a LapRF taken to another network leaves its receivers' setup with the old one.
-    FPVGate's step, later, lists the gates found on the network (its firmware's discovery), with
+    FPVGate's step, later, lists the timers found on the network (its firmware's discovery), with
     the address as the fallback. Not now: checking that something answers before the step
     completes, which needs a way to reach a timer without starting race control.
 15. **The page under race control:** a heading naming the path, with its state, Pause and Stop;
@@ -185,7 +185,7 @@ The maintainer's sketch:
     later change it. An FPVGate's settings are one gain for its receiver, and for each slot whether
     it is in use, its enter and exit levels and its background. A timer not heard from shows how
     long, with its address and Try again, in place of its settings. Roles that aren't a point on
-    the lap, a speed trap's two gates and a pit lane, still need thought then.
+    the lap, a speed trap's two timers and a pit lane, still need thought then.
 
 ### Another timing system
 

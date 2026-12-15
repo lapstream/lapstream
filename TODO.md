@@ -186,8 +186,8 @@ Follow-ups to the pre-alpha release on GitHub.
   keeps race control's timers as a list and FPVGate's driver is built (both P2). The race frame
   and the overlays already carry sectors, speed traps and pit stops from another timing system
   ([`docs/normalized-schema.md`](docs/normalized-schema.md)); with direct timing, each needs
-  timers of its own placed on the course: a gate per sector split, two gates a known distance
-  apart for a speed trap, and gates at the pit lane's entry and exit for a pit stop. Race
+  timers of its own placed on the course: a timer at each sector split, two timers a known
+  distance apart for a speed trap, and timers at the pit lane's entry and exit for a pit stop. Race
   control would merge every timer's crossings into one race log, on one clock, with each timer
   given its role and place in the lap. Listed in
   [`docs/ideas/timing-system.md`](docs/ideas/timing-system.md) as "More than one timer"; wants
@@ -195,7 +195,7 @@ Follow-ups to the pre-alpha release on GitHub.
   one's delay, a timer that drops out mid-race, and how a course's timers are set up and saved
   on the Timing page.
   - **Then timers of different types in one race**, such as a LapRF on the start/finish line and
-    FPVGate or RotorHazard gates for the sectors (RotorHazard through its plugin; see "RotorHazard's receivers under our race control",
+    FPVGate or RotorHazard timers for the sectors (RotorHazard through its plugin; see "RotorHazard's receivers under our race control",
     below). Each type keeps its own driver behind the driver interface
     ([`docs/design/timing-paths.md`](docs/design/timing-paths.md)); what changes is that their
     clocks, delays and receiver slots differ, and each pilot's channel has to be found on each
