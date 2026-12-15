@@ -44,15 +44,17 @@ async function answerTimers(page, timers) {
 }
 
 const heading = (page, name) => page.getByRole("heading", { name });
-const back = (page) => page.getByRole("button", { name: "Back", exact: true });
+// The breadcrumbs above a step, and the one named `name`.
+const breadcrumbs = (page) => page.getByRole("navigation", { name: "Breadcrumb" });
+const crumb = (page, name) => breadcrumbs(page).getByRole("button", { name, exact: true });
 
-test("with nothing chosen, the page asks how the races are timed, and its steps go back without saving", async ({ page }) => {
+test("with nothing chosen, the page asks how the races are timed, and its breadcrumbs go back without saving", async ({ page }) => {
   await signInAsAdmin(page);
   const errors = trackConsoleErrors(page);
   const saved = await answerSettings(page, { source: "none", ...STOPPED, raceControlTimers: [] });
   await page.goto("/timing");
   await expect(heading(page, "How are the races timed?")).toBeVisible({ timeout: 15_000 });
-  await expect(back(page)).toHaveCount(0);
+  await expect(breadcrumbs(page)).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Start", exact: true })).toHaveCount(0);
   await expect(page.getByRole("banner").getByRole("link", { name: "Timing", exact: true })).toHaveAttribute("aria-current", "page");
   await shoot(page, "timing/how-timed");
@@ -67,14 +69,15 @@ test("with nothing chosen, the page asks how the races are timed, and its steps 
   await page.getByRole("button", { name: /LapRF 8-Way/ }).click();
   await expect(heading(page, "Where is the LapRF?")).toBeVisible();
   await expect(page.getByRole("button", { name: "Use this LapRF" })).toBeDisabled();
-  await back(page).click();
+  await expect(breadcrumbs(page).getByRole("button")).toHaveText(["How are the races timed?", "Which timer is on the start/finish line?"]);
+  await crumb(page, "Which timer is on the start/finish line?").click();
   await expect(heading(page, "Which timer is on the start/finish line?")).toBeVisible();
-  await back(page).click();
+  await crumb(page, "How are the races timed?").click();
 
   await page.getByRole("button", { name: /^Another timing system/ }).click();
   await expect(heading(page, "How do its races reach Lapstream?")).toBeVisible();
   await expect(page.locator("[aria-disabled=true]", { hasText: "RotorHazard" })).toContainText("Coming later");
-  await back(page).click();
+  await crumb(page, "How are the races timed?").click();
   await expect(heading(page, "How are the races timed?")).toBeVisible();
   expect(saved).toEqual([]);
   expect(errors).toEqual([]);
@@ -87,7 +90,7 @@ test("race control with no timer asks how the races are timed", async ({ page })
   await answerSettings(page, { source: "race-control", ...STOPPED, raceControlTimers: [] });
   await page.goto("/timing");
   await expect(heading(page, "How are the races timed?")).toBeVisible({ timeout: 15_000 });
-  await expect(back(page)).toHaveCount(0);
+  await expect(breadcrumbs(page)).toHaveCount(0);
   expect(errors).toEqual([]);
 });
 
@@ -154,7 +157,7 @@ test("the selected card's notch ends inside the strip, so the strip doesn't scro
   expect(await strip.evaluate((el) => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(0);
 });
 
-// Replace timer is a view over the timer stored, so Back twice returns to it unchanged; Remove
+// Replace timer is a view over the timer stored, so its breadcrumbs return to it unchanged; Remove
 // timer, on the last, leaves nothing chosen.
 test("a stopped timer can be replaced or removed, and removing the last leaves nothing chosen", async ({ page }) => {
   await signInAsAdmin(page);
@@ -163,9 +166,10 @@ test("a stopped timer can be replaced or removed, and removing the last leaves n
 
   await page.getByRole("button", { name: "Replace timer" }).click();
   await expect(heading(page, "Which timer is on the start/finish line?")).toBeVisible();
-  await back(page).click();
+  await expect(breadcrumbs(page).getByRole("button")).toHaveText(["Timing", "How are the races timed?"]);
+  await crumb(page, "How are the races timed?").click();
   await expect(heading(page, "How are the races timed?")).toBeVisible();
-  await back(page).click();
+  await crumb(page, "Timing").click();
   await expect(card).toBeVisible();
   expect(saved).toEqual([]);
 
@@ -238,6 +242,10 @@ test("choosing how another timing system's races arrive saves it as the source, 
   await expect(page.getByRole("button", { name: "Start", exact: true })).toBeEnabled();
   await page.getByRole("button", { name: "Change how races arrive" }).click();
   await expect(heading(page, "How do its races reach Lapstream?")).toBeVisible();
+  await shoot(page, "timing/change-how-races-arrive");
+  await crumb(page, "Timing").click();
+  await expect(page.getByText("Its races arrive as the mock race")).toBeVisible();
+  expect(saved).toHaveLength(1);
   expect(errors).toEqual([]);
 });
 

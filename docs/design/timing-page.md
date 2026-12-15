@@ -57,12 +57,16 @@ The maintainer's sketch:
    Not "attached" or "external", which would be second names for the two paths.
 4. **No race bar before anything is chosen,** as today: it shows only while a source runs. The
    nav doesn't change.
-5. **A step after the choice has a Back button** beside its title, not a breadcrumb: the timer
-   picker isn't a page under the choice. The steps are views over the choice stored, not edits
-   to it: the new timer or source takes the old one's place only when its last step completes.
-   Backing out, or leaving the page halfway, changes nothing. So the two choices can be looked
-   at with something chosen, removing nothing: Replace timer, or Change how races arrive, then
-   Back. While a source runs or is paused, neither opens.
+5. **A step has breadcrumbs above its title,** one for each step before it, going back to it:
+   "Timing", the page's view of what's chosen, when something is; then "How are the races
+   timed?"; and on the address step "Which timer is on the start/finish line?". The step itself
+   is its title, so it has no breadcrumb. It was built with a Back button, which went to the step
+   before, not where you came from: after Change how races arrive, Back opened the two choices,
+   never seen, rather than the view. The steps are views over the choice stored, not edits to
+   it: the new timer or source takes the old one's place only when its last step completes.
+   Going back, or leaving the page halfway, changes nothing. So the two choices can be looked at
+   with something chosen, removing nothing: Replace timer, or Change how races arrive, then "How
+   are the races timed?". While a source runs or is paused, neither opens.
 6. **Nothing chosen is a source of its own, `"none"`,** in `SOURCES`
    (`server/services/settings.js`), not an empty value: the settings route, reading the settings
    and the server's start each put race control back in place of an empty or unknown source. It
@@ -127,7 +131,7 @@ The maintainer's sketch:
     RotorHazard's receivers greyed as "Coming later". FPVGate is "Coming later" too until its
     driver is built (AGENTS.md, rule 16).
 14. **A timer with an address has a step of its own** after the picker: "Where is the LapRF?",
-    with its address and a Back button. The choice completes there, not on the picker. The
+    with its address, under the breadcrumbs (5). The choice completes there, not on the picker. The
     strip's card shows the address under the timer's name, and changing it is in the card's
     settings, behind the lock. A new address is a new timer to its setup, as setups are kept by
     address: a LapRF taken to another network leaves its receivers' setup with the old one.

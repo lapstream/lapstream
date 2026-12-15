@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { ToastProvider } from "../../components/Toast";
 import AdminLayout from "../../components/AdminLayout";
 import { Card, CardContent } from "../../components/ui/card";
-import { HowTimed, TimerPicker, TimerAddress, ArrivalPicker } from "../../components/timing/TimingSteps";
+import { HowTimed, TimerPicker, TimerAddress, ArrivalPicker, STEP_TITLES } from "../../components/timing/TimingSteps";
 import { sourceState } from "../../components/timing/SourceHeading";
 import RaceControlView from "../../components/timing/RaceControlView";
 import OtherSystemView from "../../components/timing/OtherSystemView";
@@ -35,17 +35,20 @@ function chosenPath({ source, raceControlTimers }) {
 }
 
 // The steps of choosing (docs/design/timing-page.md, 5), views over the choice stored: only a
-// step's last pick saves, and Back or leaving the page changes nothing. Each pick waits for the
-// save, staying on its step when the server refuses it.
+// step's last pick saves, and a breadcrumb or leaving the page changes nothing. Each pick waits
+// for the save, staying on its step when the server refuses it. The breadcrumbs start at the
+// page's view of what's chosen, when there is something.
 function ChoosingStep({ step, setStep, settings, save, chosen }) {
   const done = async (changes) => (await save(changes)) && setStep(null);
-  if (step === "timer") return <TimerPicker onPick={(type) => (type === "laprf" ? setStep("address") : done({ source: "race-control", raceControlTimers: [{ type }] }))} onBack={() => setStep("choose")} />;
+  const crumb = (to) => [STEP_TITLES[to], () => setStep(to)];
+  const page = chosen === "none" ? [] : [["Timing", () => setStep(null)]];
+  if (step === "timer") return <TimerPicker trail={[...page, crumb("choose")]} onPick={(type) => (type === "laprf" ? setStep("address") : done({ source: "race-control", raceControlTimers: [{ type }] }))} />;
   if (step === "address") {
     const [had] = settings.raceControlTimers;
-    return <TimerAddress address={had?.address} onDone={(address) => done({ source: "race-control", raceControlTimers: [{ type: "laprf", address }] })} onBack={() => setStep("timer")} />;
+    return <TimerAddress trail={[...page, crumb("choose"), crumb("timer")]} address={had?.address} onDone={(address) => done({ source: "race-control", raceControlTimers: [{ type: "laprf", address }] })} />;
   }
-  if (step === "arrival") return <ArrivalPicker onPick={(source) => done({ source })} onBack={() => setStep("choose")} />;
-  return <HowTimed onPick={(path) => setStep(path === "race-control" ? "timer" : "arrival")} onBack={chosen === "none" ? undefined : () => setStep(null)} />;
+  if (step === "arrival") return <ArrivalPicker trail={[...page, crumb("choose")]} onPick={(source) => done({ source })} />;
+  return <HowTimed trail={page} onPick={(path) => setStep(path === "race-control" ? "timer" : "arrival")} />;
 }
 
 // The Timing page: how the races are timed. With nothing chosen, the two choices, race control or

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import { Button } from "../ui/button";
 import { inputClass } from "../ui/input";
 import { cn } from "@/lib/utils";
@@ -24,19 +24,40 @@ export function LineIcon({ d, size = 28, className }) {
   );
 }
 
-// A step's title, with Back beside it (`onBack`), and the line under it.
-function StepTitle({ title, onBack, children }) {
+// Each step's title, which its breadcrumb repeats on the steps after it.
+export const STEP_TITLES = {
+  choose: "How are the races timed?",
+  timer: "Which timer is on the start/finish line?",
+  address: "Where is the LapRF?",
+  arrival: "How do its races reach Lapstream?",
+};
+
+// The way back up from a step (docs/design/timing-page.md, 5): `trail`, [label, go] pairs, the
+// first up to the last before this step. The step itself is its title, so isn't one.
+function Breadcrumbs({ trail }) {
+  return (
+    <nav aria-label="Breadcrumb" className="mb-1.5 text-[15px]">
+      <ol className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
+        {trail.map(([label, go], idx) => (
+          <li key={label} className="flex items-center gap-1.5">
+            {idx > 0 && <ChevronRight size={15} aria-hidden="true" className="text-faint-foreground" />}
+            <button type="button" onClick={go} className="text-link underline-offset-2 hover:underline">
+              {label}
+            </button>
+          </li>
+        ))}
+      </ol>
+    </nav>
+  );
+}
+
+// A step's title (`step`), under the breadcrumbs back to the steps before it (`trail`, none on
+// the first), and the line under it.
+function StepTitle({ step, trail, children }) {
   return (
     <>
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
-        <h1 className="font-cond text-4xl leading-tight font-bold">{title}</h1>
-        {onBack && (
-          <Button className="ml-auto h-9 pr-3.5 pl-2 text-[15px]" onClick={onBack}>
-            <ChevronLeft size={18} aria-hidden="true" />
-            Back
-          </Button>
-        )}
-      </div>
+      {trail.length > 0 && <Breadcrumbs trail={trail} />}
+      <h1 className="font-cond text-4xl leading-tight font-bold">{STEP_TITLES[step]}</h1>
       <p className="mt-2 mb-6 text-base leading-snug text-muted-foreground">{children}</p>
     </>
   );
@@ -114,11 +135,11 @@ function ChoiceCard({ picture, title, tag, about, next, onPick }) {
 }
 
 // "How are the races timed?": race control, or another timing system (`onPick("race-control")`
-// or `onPick("other")`). Back (`onBack`) only with something chosen to go back to.
-export function HowTimed({ onPick, onBack }) {
+// or `onPick("other")`), under the breadcrumbs (`trail`).
+export function HowTimed({ onPick, trail }) {
   return (
     <section className="px-2 pt-6 pb-4">
-      <StepTitle title="How are the races timed?" onBack={onBack}>
+      <StepTitle step="choose" trail={trail}>
         Choose how the races are timed. You can come back and change it whenever no race is running.
       </StepTitle>
       <div className="grid gap-5 md:grid-cols-2">
@@ -153,10 +174,10 @@ export function HowTimed({ onPick, onBack }) {
 }
 
 // "Which timer is on the start/finish line?": each type of timer, by its drawing (`onPick(type)`).
-export function TimerPicker({ onPick, onBack }) {
+export function TimerPicker({ onPick, trail }) {
   return (
     <section className="px-2 pt-6 pb-4">
-      <StepTitle title="Which timer is on the start/finish line?" onBack={onBack}>
+      <StepTitle step="timer" trail={trail}>
         Race control starts with one timer, on the start/finish line. Choose the one you have.
       </StepTitle>
       <ul className="grid grid-cols-[repeat(auto-fit,minmax(280px,1fr))] gap-3.5">
@@ -183,7 +204,7 @@ export function TimerPicker({ onPick, onBack }) {
 
 // "Where is the LapRF?": its address, as set on its own screen (`onDone(address)`), which
 // completes the choice. `address` is the one it has, when replacing a LapRF.
-export function TimerAddress({ address: had = "", onDone, onBack }) {
+export function TimerAddress({ address: had = "", onDone, trail }) {
   const [address, setAddress] = useState(had);
   const [busy, setBusy] = useState(false);
   const submit = async (e) => {
@@ -194,7 +215,7 @@ export function TimerAddress({ address: had = "", onDone, onBack }) {
   };
   return (
     <section className="px-2 pt-6 pb-4">
-      <StepTitle title="Where is the LapRF?" onBack={onBack}>
+      <StepTitle step="address" trail={trail}>
         Lapstream finds the LapRF 8-Way by its address on your network.
       </StepTitle>
       <form onSubmit={submit} className="flex max-w-[720px] flex-wrap items-start gap-6 rounded-[10px] bg-card p-5">
@@ -221,10 +242,10 @@ export function TimerAddress({ address: had = "", onDone, onBack }) {
 
 // "How do its races reach Lapstream?": each way another timing system's races arrive
 // (`onPick(source)`).
-export function ArrivalPicker({ onPick, onBack }) {
+export function ArrivalPicker({ onPick, trail }) {
   return (
     <section className="px-2 pt-6 pb-4">
-      <StepTitle title="How do its races reach Lapstream?" onBack={onBack}>
+      <StepTitle step="arrival" trail={trail}>
         The other timing system runs each race; Lapstream reads what it sends and follows along.
       </StepTitle>
       <ul className="grid grid-cols-[repeat(auto-fit,minmax(360px,1fr))] gap-3.5">
