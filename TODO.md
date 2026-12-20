@@ -192,8 +192,12 @@ Follow-ups to the pre-alpha release on GitHub.
   given its role and place in the lap. Listed in
   [`docs/ideas/timing-system.md`](docs/ideas/timing-system.md) as "More than one timer"; wants
   designing there first. Open questions: synchronising the timers' clocks and measuring each
-  one's delay, a timer that drops out mid-race, and how a course's timers are set up and saved
-  on the Timing page.
+  one's delay, a timer that drops out mid-race, how a course's timers are set up and saved on
+  the Timing page, and how the race timeline shows more than one timer's signal and threshold at
+  once (today's feed and lanes assume the one timer race control drives,
+  [`docs/design/race-control.md`](docs/design/race-control.md), "The race timeline"). Sketched,
+  not decided: tabs on the Race control page to switch between timers, or a second line in
+  another colour drawn on the same graph as the start/finish timer's.
   - **Then timers of different types in one race**, such as a LapRF on the start/finish line and
     FPVGate or RotorHazard timers for the sectors (RotorHazard through its plugin; see "RotorHazard's receivers under our race control",
     below). Each type keeps its own driver behind the driver interface
@@ -413,13 +417,39 @@ worth planning. See [`docs/dev-notes.md`](docs/dev-notes.md), "Code health".
     timing it is one more frame producer, mapped in that doc ("What it means for the app's
     structure"). Listing its deleted laps as not counting would first need the figures to read a
     lap's `counts`, which nothing does yet.
-- **P2** — **FPVGate**, a home-built timer whose developer approached the project. For direct
-  timing it needs only a driver for the interface it already serves; questions for its developer
-  are in [`docs/ideas/timing-system.md`](docs/ideas/timing-system.md), "FPVGate". Waits for its
-  developer's answers. Meanwhile a test timer (a XIAO ESP32-S3 with a XIAO ESP32-C5) runs
-  firmware 1.9.0, and `server/bin/fpvgateCapture.js` records it through the interface 1.9.0
-  serves RotorHazard's plugin, for stages 1 to 4 of
-  [`docs/timing-hardware-testing.md`](docs/timing-hardware-testing.md).
+- **P2** — **Needs data** — **FPVGate**, a home-built timer whose developer approached the
+  project. Firmware 1.9.1 (16 Dec 2026) added a versioned API meant for outside timing clients
+  like ours, answering the questions that used to wait on its developer
+  ([`docs/ideas/timing-system.md`](docs/ideas/timing-system.md), "FPVGate"). The driver
+  (`server/services/fpvgate/driver.js`, `createFpvgateDriver`) is written against that API's own
+  doc, and its reading half is tested against crafted messages
+  (`server/tests/fpvgateDriver.test.js`), but **needs data**: nothing here has run against a real
+  gate, the test timer (a XIAO ESP32-S3 with a XIAO ESP32-C5) still being on 1.9.0 and the
+  maintainer away from it. Still to do, once it can be tried:
+  - Update the test timer to 1.9.1 and check the driver against it, settling what `driver.js`'s
+    top comment still leaves open (a subscribed event's exact shape on the wire, and a gain
+    change sent on its own), and picking the default margin between `enter` and `exit` a
+    receiver starts at, the one hardware-dependent part of
+    [`docs/design/timing-paths.md`](docs/design/timing-paths.md)'s `enter`/`exit` mapping. A
+    strong contender there: the margin as a percentage of `enter`, not a fixed number of
+    levels, so a weak-signal pilot's much higher `enter` doesn't leave it relatively little
+    hysteresis to work with.
+  - Wire it into `server/services/timing/timers.js` and the settings (as `laprf` is), and the
+    Timing page: `exit`, a per-receiver setting alongside `enter`, and the gate's one gain for
+    every receiver, don't fit the page's current gain-and-threshold fields, built for the LapRF.
+    **Needs a decision:** whether `exit` only ever belongs there, set between races like `gain`,
+    or whether it needs to be seen and changed live on the race control page too, as `enter`
+    is — an aerial's placement or a nearby Wi-Fi access point could cause exactly the kind of
+    mid-race trouble `enter`'s live adjustment exists for.
+  - `server/bin/fpvgateCapture.js` still only records 1.9.0's RotorHazard-plugin interface
+    (`/api/rh/*`), which 1.9.1 keeps; it stays useful for a gate not yet worth the v1 API, but
+    the driver doesn't use it.
+
+  No virtual FPVGate is planned: trying race control with no hardware is already the virtual
+  LapRF's job, for any timer a user would eventually connect, and a second virtual timer would
+  only clutter the Timing page's picker for little gain. The narrower need, exercising the
+  driver's own network code without a gate, is covered by a test fixture
+  (`server/tests/fpvgateDriver.test.js`'s stand-in gate), which has no reason to be user-facing.
 - **P3** — **The LapRF: what is left to capture** (`docs/ideas/laprf.md`). Race control times races
   on the club's V1. Still to capture: another timing program driving the timer, through the relay or a mirrored
   port, as the timer serves only its newest connection;
