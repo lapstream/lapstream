@@ -2,6 +2,7 @@
 
 const net = require("net");
 const { waitingOn } = require("../clock");
+const { createTimerClock, createNumberedCrossings, createQuietWatch } = require("../driverSync");
 const { createRecordReader, decodeRecord, requests } = require("./protocol");
 
 // The LapRF driver (docs/design/race-log.md): its reading half, the
@@ -12,90 +13,6 @@ const { createRecordReader, decodeRecord, requests } = require("./protocol");
 const QUIET_MS = 5000;
 // The flags of a passing the timer sent again because it was asked to.
 const RESENT_FLAGS = 255;
-// How far apart two time records must be before the drift between them is used. The clocks
-// drift about 23 parts per million (laprf.md, block 2b): over a minute, 1.4 ms.
-const DRIFT_SPAN_MS = 60000;
-
-// Our time for a time on the timer's clock, from its time records: the latest one's offset,
-// and the rate between the first and the latest once they are DRIFT_SPAN_MS apart. Null until
-// the first time record. The timer's clock is read, never set: setting a V1's hung it.
-function createTimerClock() {
-  let first = null;
-  let latest = null;
-  return {
-    measure(timerUs, atMs) {
-      latest = { timerMs: timerUs / 1000, atMs };
-      first ??= latest;
-    },
-    // Whether `timerUs` is earlier than the latest time record: the timer has restarted.
-    goesBack: (timerUs) => latest !== null && timerUs / 1000 < latest.timerMs,
-    toOurMs(timerUs) {
-      if (!latest) return null;
-      const span = latest.timerMs - first.timerMs;
-      const rate = span >= DRIFT_SPAN_MS ? (latest.atMs - first.atMs) / span : 1;
-      return Math.round((latest.atMs + (timerUs / 1000 - latest.timerMs) * rate) * 1000) / 1000;
-    },
-    forget() {
-      first = null;
-      latest = null;
-    },
-  };
-}
-
-// The timer's passing numbers since it was switched on: which have arrived, and the highest it
-// is known to have counted, from its passings and from the count in each status record. What
-// each new number says: a passing already received, passings missed, or a timer that has
-// restarted. Live passings arrive in number order, so a live number at or below the highest
-// means the numbers have started again from 1. None of the captures' 1,900 status records
-// counted a passing before it had arrived, so a count ahead of the passings is a miss.
-function createPassingBook() {
-  let seen = new Set();
-  let highest = null;
-  // The numbers after the highest known, up to `until`, haven't arrived.
-  const missedUpTo = (until) => {
-    const missed = highest !== null && until > highest ? { from: highest + 1, until } : null;
-    highest = Math.max(highest ?? until, until);
-    return missed;
-  };
-  // A restarted timer counts from 0 again, so whatever it counted before we heard from it was
-  // made while we weren't listening: missed, like any other.
-  const restart = () => {
-    seen = new Set();
-    highest = 0;
-  };
-  return {
-    // A passing the timer sent; one sent again only fills a gap, or repeats one already here.
-    passing(number, resent) {
-      if (resent) {
-        const repeat = seen.has(number);
-        seen.add(number);
-        return { repeat, restarted: false, missed: null };
-      }
-      const restarted = highest !== null && number <= highest;
-      if (restarted) restart();
-      const missed = missedUpTo(number - 1);
-      highest = number;
-      seen.add(number);
-      return { repeat: false, restarted, missed };
-    },
-    // The timer's count of passings so far. The first one heard is where this connection came
-    // in, so the passings before it aren't missed.
-    count(count) {
-      if (highest === null) {
-        highest = count;
-        return { restarted: false, missed: null };
-      }
-      const restarted = count < highest;
-      if (restarted) restart();
-      return { restarted, missed: missedUpTo(count) };
-    },
-    // The timer's clock went back: it restarted, though no number has said so yet.
-    forget() {
-      restart();
-      return { restarted: true, missed: null };
-    },
-  };
-}
 
 // A record's named fields as an object; fields that repeat (a slot per receiver) keep the last.
 const valuesOf = (fields) => Object.fromEntries(fields.filter((f) => f.name && f.size > 0).map((f) => [f.name, f.value]));
@@ -112,44 +29,16 @@ function levelsOf(fields) {
   return Array.from(levels, (level) => level ?? null);
 }
 
-// Watches for the timer going quiet: `health("quiet")` once nothing has been heard for
-// `quietMs` while listening, and `health("heard")` when it speaks again. A timer serving another
-// client, or one that has hung, says nothing at all, so silence is the only sign of either.
-function createQuietWatch({ clock, quietMs, health }) {
-  let cancel = null;
-  let lastHeardAtMs = null;
-  let quiet = false;
-  const listen = () => {
-    cancel?.();
-    cancel = clock.schedule(() => {
-      quiet = true;
-      cancel = null;
-      health("quiet", { lastHeardAtMs });
-    }, quietMs);
-  };
-  return {
-    listen,
-    heard() {
-      lastHeardAtMs = clock.now();
-      if (quiet) health("heard");
-      quiet = false;
-      listen();
-    },
-    stop() {
-      cancel?.();
-      cancel = null;
-      quiet = false;
-    },
-  };
-}
-
 // A LapRF reader on `clock`, handing each driver line to `onLine`. `bytes(chunk)` takes what
 // the timer sent; `connected()`, `disconnected()` and `failed(message)` say what the connection
-// did. Silence for `quietMs` while connected is reported.
+// did. Silence for `quietMs` while connected is reported. A timer serving another client, or one
+// that has hung, says nothing at all, so silence is the only sign of either.
 function createLaprfReader({ clock, onLine, quietMs = QUIET_MS }) {
   const records = createRecordReader();
+  // The clocks drift about 23 parts per million (laprf.md, block 2b): over a minute, 1.4 ms,
+  // driverSync's default span to measure the drift over.
   const timerClock = createTimerClock();
-  const book = createPassingBook();
+  const book = createNumberedCrossings();
   const emit = (kind, fields) => onLine({ kind, atMs: clock.now(), ...fields });
   const health = (event, fields = {}) => emit("health", { event, ...fields });
   const watch = createQuietWatch({ clock, quietMs, health });
@@ -165,7 +54,7 @@ function createLaprfReader({ clock, onLine, quietMs = QUIET_MS }) {
 
   function passing(values, raw) {
     const resent = values.flags === RESENT_FLAGS;
-    const { repeat, ...said } = book.passing(values.passingNumber, resent);
+    const { repeat, ...said } = book.number(values.passingNumber, resent);
     report(said);
     const timerUs = Number(values.time);
     emit("crossing", {
