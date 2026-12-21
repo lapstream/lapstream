@@ -124,8 +124,9 @@ per event:
   frequency, device time in µs, peak), `rssi` (every timer slot's level, subscribed at a rate we
   choose), `POST /api/v1/slots` to tune a timer slot (frequency, or `enter`/`exit` levels, or
   both), and a ping every few seconds that doubles as the clock reading and keeps a 15-second
-  timing lease alive. Written from the API's own doc, not checked against a real timer yet; what
-  that leaves open is at the top of `driver.js`.
+  timing lease alive. Written from the API's own doc, and checked on a timer for its messages and
+  setup writes, with what that showed at the top of `driver.js`; a drone's passes are still to
+  try.
 - **Delegated timing: later.** The device also manages races: pilots, groups, formats, seeding,
   heats, race history and lap corrections on the signal graph. What it documents for other
   software is webhooks for race start, stop and laps, and exports; moving on to the next heat on
@@ -174,7 +175,7 @@ With the race frame and race control built:
 | RotorHazard races | Delegated | An adapter; the research is done | Medium |
 | FPVGate races | Delegated | An adapter; little of its race data is offered to other software yet | Unknown |
 | LapRF | Direct | Built and checked on a V1; the separate process (step 5) is not | Done, but for step 5 |
-| FPVGate | Direct | Built, from the v1 API's doc; not checked against a real timer, or wired into the Timing page | Small left |
+| FPVGate | Direct | Built, from the v1 API's doc; checked on a timer without a drone; not wired into the Timing page | Small left |
 | RotorHazard receivers | Direct | A plugin on the timer, listed in Community Plugins, and a driver for it | Small, plus publishing the plugin |
 | Virtual LapRF and playback | Direct | A LapRF with no hardware behind it, and captures and race logs played back | Done |
 

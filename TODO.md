@@ -437,14 +437,12 @@ worth planning. See [`docs/dev-notes.md`](docs/dev-notes.md), "Code health".
   ([`docs/ideas/timing-system.md`](docs/ideas/timing-system.md), "FPVGate"). The driver
   (`server/services/fpvgate/driver.js`, `createFpvgateDriver`) is written against that API's own
   doc, and its reading half is tested against crafted messages
-  (`server/tests/fpvgateDriver.test.js`), but **needs data**: nothing here has run against a real
-  timer yet; the test timer (a XIAO ESP32-S3 with a XIAO ESP32-C5) was on 1.9.0 when it was
-  written. Still to do, once it can be tried:
-  - Update the test timer to 1.9.1, run stages 1 and 2 of
-    [`docs/timing-hardware-testing.md`](docs/timing-hardware-testing.md) on it with
-    `server/bin/fpvgateCapture.js`, which need no drones, and check the driver against the
-    recordings, settling what `driver.js`'s top comment still leaves open (a subscribed event's
-    exact shape on the wire, and a gain change sent on its own).
+  (`server/tests/fpvgateDriver.test.js`). Its messages and setup writes are checked on the test
+  timer (a XIAO ESP32-S3 with a XIAO ESP32-C5, on 1.9.1-rc.1 and C5MK 1.3.1), as the top of
+  `driver.js` says, but not a drone's passes. Still to do:
+  - Run stages 1 and 2 of [`docs/timing-hardware-testing.md`](docs/timing-hardware-testing.md)
+    on the test timer with `server/bin/fpvgateCapture.js`, which need no drones, and check the
+    driver against the recordings.
   - Pick the percentage `exit` sits below `enter`, the one hardware-dependent part of
     [`docs/design/timing-paths.md`](docs/design/timing-paths.md)'s `enter`/`exit` mapping,
     from passes at stages 3 and 4.

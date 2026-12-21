@@ -81,8 +81,9 @@ Two real drivers implement it, each over the network: the LapRF driver
 (`server/services/laprf/driver.js`, `createLaprfDriver`), with the reading half
 (`createLaprfReader`) making the driver's lines from the timer's bytes; and the FPVGate driver
 (`server/services/fpvgate/driver.js`, `createFpvgateDriver`, with its own reading half
-`createFpvgateReader`), built the same way against the timer's WebSocket API, but not yet checked
-against a real timer ([`../ideas/timing-system.md`](../ideas/timing-system.md), "FPVGate"). What
+`createFpvgateReader`), built the same way against the timer's WebSocket API, and checked on a
+real timer for its messages and setup writes, not yet for a drone's passes
+([`../ideas/timing-system.md`](../ideas/timing-system.md), "FPVGate"). What
 both drivers' clock-offset and numbered-crossing bookkeeping share is pulled out to
 `server/services/driverSync.js`, so a third driver starts from the same two pieces.
 

@@ -10,14 +10,12 @@ const { createTimerClock, createNumberedCrossings, createQuietWatch } = require(
 // timer, sets it up and sends it race control's commands.
 //
 // Written from the API's own doc (github.com/LouisHitchcock/FPVGate, docs/FPVGATE_API_V1.md at
-// v1.9.1-rc.1), not yet checked against a real timer. One thing that doc leaves open, to settle
-// once it can be tried:
-//   - Whether `POST /api/v1/slots` takes a top-level `gain` with an empty `slots`, for a
-//     gain change on its own; `setGain` sends `{ slot: 0 }` with nothing else in it, to have
-//     something to batch it with.
-//
-// Every message arrives flat, its event in `type` (`{"type":"pass", ...}`), as a recording of
-// a timer on v1.9.1-rc.1 shows.
+// v1.9.1-rc.1), and checked on a timer running it (its C5 on C5MK 1.3.1) for its messages and
+// setup writes, not yet for a drone's passes. What that showed:
+//   - Every message arrives flat, its event in `type` (`{"type":"pass", ...}`).
+//   - Every change the timer takes is confirmed by a `slot` line, before the HTTP answer.
+//   - A gain needs a timer slot beside it: alone, or with an empty `slots`, it is refused with a
+//     400. So `setGain` sends `{ slot: 0 }` with nothing else in it, which the timer takes.
 //
 // `setThreshold` sets `enter`, the race director's line, drawn over the live signal on the Race
 // control page. `exit` is decided to go with every `enter`, a percentage below it set for the
@@ -155,8 +153,8 @@ function createSlotWriter({ clock, address, isConnected, health, receivers }) {
   // the timer hasn't answered yet.
   const pendingUntilMs = Array.from({ length: receivers }, () => 0);
 
-  // A batch write to `/api/v1/slots`, reporting `unanswered` for `receiver` if the timer never
-  // confirms it (no answer, or a status past 299): see the file comment on the gain question.
+  // A batch write to `/api/v1/slots`, reporting `unanswered` for `receiver` if the timer refuses
+  // it or doesn't answer (a status past 299, or none).
   async function writeSlots(slots, { gain, receiver } = {}) {
     if (receiver !== undefined) pendingUntilMs[receiver - 1] = clock.now() + ANSWER_WITHIN_MS;
     const { host, port } = address();
