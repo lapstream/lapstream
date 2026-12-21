@@ -5,7 +5,7 @@ const { DEFAULT_TIMER } = require("./madeUpRace");
 const { createMadeUpPilots } = require("./madeUpPilots");
 const { createVirtualLaprfServer } = require("./virtualLaprf");
 const { createVirtualTimer } = require("./virtualTimer");
-const { LAPRF_RECEIVER_FIELDS, blankSetup, normalizeSetup } = require("./timerSetup");
+const { LAPRF_TIMER_SLOT_FIELDS, blankSetup, normalizeSetup } = require("./timerSetup");
 
 // The timers race control can run on (docs/design/race-control.md, "As a source"). Each is made from
 // `{ clock, random, onLine }` and gives `{ timer, pilots }`: the timer object race control takes
@@ -57,8 +57,8 @@ function laprfAt(address) {
 // timers keeps its own; its backgrounds aren't known until the Timing page measures them. The
 // settings route starts race control only with a timer, so `timer` is one.
 function timerFor(timer) {
-  if (timer.type === "laprf") return { make: laprfAt(timer.address), key: `laprf ${timer.address}`, defaultSetup: blankSetup(), receiverFields: LAPRF_RECEIVER_FIELDS };
-  return { make: virtualLaprf, key: "virtual", defaultSetup: VIRTUAL_SETUP, receiverFields: LAPRF_RECEIVER_FIELDS };
+  if (timer.type === "laprf") return { make: laprfAt(timer.address), key: `laprf ${timer.address}`, defaultSetup: blankSetup(), timerSlotFields: LAPRF_TIMER_SLOT_FIELDS };
+  return { make: virtualLaprf, key: "virtual", defaultSetup: VIRTUAL_SETUP, timerSlotFields: LAPRF_TIMER_SLOT_FIELDS };
 }
 
 // `timer`'s setup as `saved(key)` gives it, the settings' own, or as it starts before the Timing
@@ -74,14 +74,14 @@ function setupOf(timer, saved) {
 // its role from its place, its setup (`saved` as for setupOf), and what its receivers are set with.
 function timersOnCourse(timers, saved) {
   return timers.map((timer, idx) => {
-    const { key, receiverFields } = timerFor(timer);
+    const { key, timerSlotFields } = timerFor(timer);
     return {
       key,
       type: timer.type,
       address: timer.address ?? null,
       role: idx === 0 ? "Start/finish line" : `Split ${idx}`,
       setup: setupOf(timer, saved),
-      receiverFields,
+      timerSlotFields,
     };
   });
 }

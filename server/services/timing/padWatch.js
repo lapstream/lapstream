@@ -35,9 +35,9 @@ function createPadWatch() {
     },
     seen(lineup) {
       return new Map(
-        lineup.map(({ receiver, background }) => {
-          if (background === null || !recent.length) return [receiver, null];
-          return [receiver, median(recent.map((levels) => levels[receiver - 1])) >= background + SEEN_MARGIN];
+        lineup.map(({ timerSlot, background }) => {
+          if (background === null || !recent.length) return [timerSlot, null];
+          return [timerSlot, median(recent.map((levels) => levels[timerSlot - 1])) >= background + SEEN_MARGIN];
         })
       );
     },

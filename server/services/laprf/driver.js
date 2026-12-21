@@ -58,7 +58,7 @@ function createLaprfReader({ clock, onLine, quietMs = QUIET_MS }) {
     report(said);
     const timerUs = Number(values.time);
     emit("crossing", {
-      receiver: values.slot,
+      timerSlot: values.slot,
       timerUs,
       crossedAtMs: timerClock.toOurMs(timerUs),
       peak: values.peakHeight,
@@ -119,7 +119,7 @@ function createLaprfReader({ clock, onLine, quietMs = QUIET_MS }) {
 
 // The LapRF's own port.
 const LAPRF_PORT = 5403;
-const RECEIVERS = 8;
+const TIMER_SLOTS = 8;
 // Status every 50 ms: 20 signal readings a second, which the race timeline draws, as the virtual
 // LapRF sends them. A V1 kept up at 50 ms (block 2b).
 const STATUS_EVERY_MS = 50;
@@ -205,7 +205,7 @@ function createOutbox({ clock, write, unanswered }) {
       return true;
     },
     // Whether a change to `receiver` is waiting to go, or for its answer.
-    waitingFor: (receiver) => (current && !current.done && current.record.receiver === receiver) || queue.some((record) => record.receiver === receiver),
+    waitingFor: (timerSlot) => (current && !current.done && current.record.timerSlot === timerSlot) || queue.some((record) => record.timerSlot === timerSlot),
     clear() {
       current?.cancel();
       current = null;
@@ -216,7 +216,7 @@ function createOutbox({ clock, write, unanswered }) {
 
 // The answer each request waits for: a receiver's new setup, the timer's descriptor, its clock.
 const slotOf = (fields) => fields.find(([name]) => name === "slot")?.[1];
-const setupOf = (receiver) => (line) => line.kind === "device" && line.record === "rfSetup" && slotOf(line.fields) === receiver;
+const setupOf = (timerSlot) => (line) => line.kind === "device" && line.record === "rfSetup" && slotOf(line.fields) === timerSlot;
 const DESCRIPTOR = (line) => line.kind === "device" && line.record === "descriptor";
 const CLOCK = (line) => line.kind === "clock";
 
@@ -238,7 +238,7 @@ function setupMatches(wanted, got) {
 // start() and stop() do nothing.
 function createLaprfDriver({ clock, onLine, name = "LapRF" }) {
   // What race control last sent each receiver.
-  const wanted = Array.from({ length: RECEIVERS }, () => ({}));
+  const wanted = Array.from({ length: TIMER_SLOTS }, () => ({}));
   const timers = waitingOn(clock);
   let address = null;
   let socket = null;
@@ -253,13 +253,13 @@ function createLaprfDriver({ clock, onLine, name = "LapRF" }) {
   const outbox = createOutbox({
     clock,
     write: (bytes) => connected && socket.write(bytes),
-    unanswered: ({ receiver }) => receiver && health("unanswered", { receiver }),
+    unanswered: ({ timerSlot }) => timerSlot && health("unanswered", { timerSlot }),
   });
   const send = (bytes, answer) => connected && outbox.push({ bytes, answer });
 
   // A change to `receiver`, to be answered with its new setup.
-  function change(receiver, bytes) {
-    if (connected) outbox.push({ bytes, receiver, answer: setupOf(receiver) });
+  function change(timerSlot, bytes) {
+    if (connected) outbox.push({ bytes, timerSlot, answer: setupOf(timerSlot) });
   }
 
   // Once a receiver has nothing more to go or be answered, its setup is checked against all that
@@ -268,15 +268,15 @@ function createLaprfDriver({ clock, onLine, name = "LapRF" }) {
     const got = Object.fromEntries(fields);
     if (outbox.waitingFor(got.slot)) return;
     const { gain, ...sent } = wanted[got.slot - 1];
-    if (!setupMatches({ ...sent, gain }, got)) health("refused", { receiver: got.slot, wanted: { ...sent, gain }, got });
+    if (!setupMatches({ ...sent, gain }, got)) health("refused", { timerSlot: got.slot, wanted: { ...sent, gain }, got });
   }
 
   // Everything race control has sent `receiver`, sent again.
-  function tuneAgain(receiver) {
-    const { frequencyMhz, threshold, gain } = wanted[receiver - 1];
-    if (frequencyMhz !== undefined) change(receiver, requests.setSlot(receiver, frequencyMhz));
-    if (threshold !== undefined) change(receiver, requests.setThreshold(receiver, threshold));
-    if (gain !== null && gain !== undefined) change(receiver, requests.setGain(receiver, gain));
+  function tuneAgain(timerSlot) {
+    const { frequencyMhz, threshold, gain } = wanted[timerSlot - 1];
+    if (frequencyMhz !== undefined) change(timerSlot, requests.setSlot(timerSlot, frequencyMhz));
+    if (threshold !== undefined) change(timerSlot, requests.setThreshold(timerSlot, threshold));
+    if (gain !== null && gain !== undefined) change(timerSlot, requests.setGain(timerSlot, gain));
   }
 
   // The clock first, as a timer that restarted mid-race has its passings on no clock of ours until
@@ -288,7 +288,7 @@ function createLaprfDriver({ clock, onLine, name = "LapRF" }) {
     send(requests.statusInterval(STATUS_EVERY_MS));
     send(requests.version(), DESCRIPTOR);
     send(requests.minLap(LOWEST_MIN_LAP_MS));
-    for (let receiver = 1; receiver <= RECEIVERS; receiver += 1) tuneAgain(receiver);
+    for (let timerSlot = 1; timerSlot <= TIMER_SLOTS; timerSlot += 1) tuneAgain(timerSlot);
   }
 
   const reader = createLaprfReader({
@@ -353,25 +353,25 @@ function createLaprfDriver({ clock, onLine, name = "LapRF" }) {
     get name() {
       return name;
     },
-    receivers: RECEIVERS,
+    timerSlots: TIMER_SLOTS,
     connect({ host, port = LAPRF_PORT }) {
       address = { host, port };
       open();
     },
-    setFrequency(receiver, mhz) {
+    setFrequency(timerSlot, mhz) {
       const frequencyMhz = mhz ?? PARKED_MHZ;
-      wanted[receiver - 1].frequencyMhz = frequencyMhz;
-      change(receiver, requests.setSlot(receiver, frequencyMhz));
+      wanted[timerSlot - 1].frequencyMhz = frequencyMhz;
+      change(timerSlot, requests.setSlot(timerSlot, frequencyMhz));
     },
-    setThreshold(receiver, value) {
-      wanted[receiver - 1].threshold = value;
-      change(receiver, requests.setThreshold(receiver, value));
+    setThreshold(timerSlot, value) {
+      wanted[timerSlot - 1].threshold = value;
+      change(timerSlot, requests.setThreshold(timerSlot, value));
     },
     // Null sends nothing, leaving the timer's own gain; one sent before stays until it is
     // switched off, as the timer's own isn't known to go back to.
-    setGain(receiver, gain) {
-      wanted[receiver - 1].gain = gain;
-      if (gain !== null) change(receiver, requests.setGain(receiver, gain));
+    setGain(timerSlot, gain) {
+      wanted[timerSlot - 1].gain = gain;
+      if (gain !== null) change(timerSlot, requests.setGain(timerSlot, gain));
     },
     start() {},
     stop() {},

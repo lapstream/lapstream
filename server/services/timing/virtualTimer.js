@@ -24,15 +24,15 @@ function createVirtualTimer({ clock, onLine, random = Math.random, pilots }) {
 
   return {
     name: device.name,
-    receivers: device.receivers,
-    setFrequency(receiver, mhz) {
-      device.tune(receiver, { enabled: 1, frequencyMhz: mhz ?? PARKED_MHZ });
+    timerSlots: device.timerSlots,
+    setFrequency(timerSlot, mhz) {
+      device.tune(timerSlot, { enabled: 1, frequencyMhz: mhz ?? PARKED_MHZ });
     },
-    setThreshold(receiver, value) {
-      device.tune(receiver, { threshold: value });
+    setThreshold(timerSlot, value) {
+      device.tune(timerSlot, { threshold: value });
     },
-    setGain(receiver, gain) {
-      if (gain !== null) device.tune(receiver, { gain });
+    setGain(timerSlot, gain) {
+      if (gain !== null) device.tune(timerSlot, { gain });
     },
     start() {},
     stop() {},

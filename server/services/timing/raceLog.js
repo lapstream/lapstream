@@ -40,4 +40,26 @@ function readNdjson(file) {
   return { lines, unreadable };
 }
 
-module.exports = { DRIVER_KINDS, openRaceLog, readNdjson };
+// Timer slots were called receivers, and a log written then has `receiver` where `timerSlot` is
+// now: on a line itself (a crossing, a seat, a command to the timer, a health line), and on each
+// of a race line's line-up and spares. Logs are only ever added to, so an old one stays as it
+// was written and is brought up to date as it is read. A migration of saved logs, so it stays.
+function timerSlotNamed(entry) {
+  if (entry.receiver === undefined || entry.timerSlot !== undefined) return entry;
+  const { receiver, ...rest } = entry;
+  return { ...rest, timerSlot: receiver };
+}
+function withTimerSlots(line) {
+  const renamed = timerSlotNamed(line);
+  if (line.kind !== "race" || !line.race) return renamed;
+  const { lineup, spares } = line.race;
+  return { ...renamed, race: { ...line.race, ...(lineup && { lineup: lineup.map(timerSlotNamed) }), ...(spares && { spares: spares.map(timerSlotNamed) }) } };
+}
+
+// A race log's lines, as `readNdjson` reads them, each in today's terms.
+function readRaceLog(file) {
+  const { lines, unreadable } = readNdjson(file);
+  return { lines: lines.map(withTimerSlots), unreadable };
+}
+
+module.exports = { DRIVER_KINDS, openRaceLog, readNdjson, readRaceLog };

@@ -160,7 +160,7 @@ The maintainer's sketch:
     its receiver, and an `enter` level for each timer slot, with `exit` a percentage below it set
     for the whole timer ([`timing-paths.md`](timing-paths.md)). So nothing on the page assumes a
     LapRF: the card's receiver dots come from the setup's own length, and the table's columns
-    from the fields the server lists with each timer (`receiverFields`: each one's label, range
+    from the fields the server lists with each timer (`timerSlotFields`: each one's label, range
     and what a blank means), so the ranges are typed only on the server (AGENTS.md, rule 9).
     FPVGate's driver brings its own fields, and its one gain and its `exit` percentage, each set
     for the whole timer, not per timer slot, so the panel will need a place for those. Each later

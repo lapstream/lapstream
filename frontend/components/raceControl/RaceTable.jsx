@@ -106,18 +106,18 @@ function CellEditor({ edit, cells, onDone }) {
 function LapCell({ lane, col, rings, ringSelected, table }) {
   const { page, cells, cursor, selected, editing, flagged } = table;
   const shown = cellOf(lane, col, cells, page.toneAtMs);
-  const at = { receiver: lane.receiver, col };
-  const edit = editing?.receiver === lane.receiver && editing.col === col ? editing : null;
-  const here = cursor?.receiver === lane.receiver && cursor.col === col && !ringSelected && !edit;
+  const at = { timerSlot: lane.timerSlot, col };
+  const edit = editing?.timerSlot === lane.timerSlot && editing.col === col ? editing : null;
+  const here = cursor?.timerSlot === lane.timerSlot && cursor.col === col && !ringSelected && !edit;
   return (
     <td
-      data-cell={`${lane.receiver}:${col}`}
+      data-cell={`${lane.timerSlot}:${col}`}
       className={cn(CELL, "relative min-w-[86px] cursor-cell hover:bg-muted", !shown && "text-faint-foreground", shown?.hand && "text-hand", shown?.best && "font-semibold text-ok", FLAGGED[flagged.get(`${lane.seat.pilotId}:${col}`)], here && CURSOR)}
       onClick={() => table.onCell(at)}
       onDoubleClick={() => table.onEdit({ at })}
     >
       {rings.map((detection) => (
-        <DetectionChip key={detection.key} detection={detection} toneAtMs={page.toneAtMs} selected={selected?.key === detection.key} onSelect={() => table.onSelect({ receiver: lane.receiver, key: detection.key })} />
+        <DetectionChip key={detection.key} detection={detection} toneAtMs={page.toneAtMs} selected={selected?.key === detection.key} onSelect={() => table.onSelect({ timerSlot: lane.timerSlot, key: detection.key })} />
       ))}
       {shown ? `${shown.text}${shown.hand ? "*" : ""}` : "–"}
       {edit && <CellEditor edit={edit} cells={cells} onDone={table.onDone} />}
@@ -137,9 +137,9 @@ function Row({ lane, table }) {
     const col = detectionColumn(lane, detection, columns);
     if (col !== null) rings.set(col, [...(rings.get(col) ?? []), detection]);
   }
-  const ringSelected = selected?.receiver === lane.receiver && lane.detections.some((detection) => detection.key === selected.key);
+  const ringSelected = selected?.timerSlot === lane.timerSlot && lane.detections.some((detection) => detection.key === selected.key);
   return (
-    <tr data-row={lane.receiver}>
+    <tr data-row={lane.timerSlot}>
       <td className={cn(CELL, STICKY, "left-0")} style={{ width: PLACE_PX, minWidth: PLACE_PX }}>
         {page.toneAtMs !== null && lane.result?.position}
       </td>
@@ -172,7 +172,7 @@ function typingWhat({ insert, key, col }, cells) {
 // typed, what to type. In a heads-up race it says why Best can differ from lap 1's cell.
 function Note({ page, lanes, cells, editing, editable }) {
   if (editing) {
-    const lane = lanes.find((candidate) => candidate.receiver === editing.receiver);
+    const lane = lanes.find((candidate) => candidate.timerSlot === editing.timerSlot);
     const who = lane.seat.callsign || lane.seat.name;
     const name = columnName(editing.col);
     return (
@@ -252,21 +252,21 @@ function useTableKeys(actions) {
 function useTableEditing({ page, lanes, columns, cells, selected, onSelect, cell, setCell, edits, serverNow }) {
   const [editing, setEditing] = useState(null);
   const cursor = cursorOf(lanes, selected, cell, columns);
-  const laneOf = (receiver) => lanes.find((lane) => lane.receiver === receiver);
+  const laneOf = (timerSlot) => lanes.find((lane) => lane.timerSlot === timerSlot);
   const putCursor = (at) => {
-    const flag = laneOf(at.receiver).flags[at.col];
+    const flag = laneOf(at.timerSlot).flags[at.col];
     setCell(flag ? null : at);
-    onSelect(flag ? { receiver: at.receiver, key: flag.key } : null);
+    onSelect(flag ? { timerSlot: at.timerSlot, key: flag.key } : null);
   };
   const save = (edit, value, select) => {
     const typedMs = parseTyped(value);
     if (typedMs === null) return edits.setNotice("Type a time like 21.6 or 1:12.60.");
-    const lane = laneOf(edit.receiver);
+    const lane = laneOf(edit.timerSlot);
     const col = edit.key ? lane.flags.findIndex((flag) => flag.key === edit.key) : edit.col;
     if (col < 0 || (!edit.key && lane.flags.length !== edit.col)) return edits.setNotice("That lap changed while you were typing.");
     const placed = typedTime(lane, col, typedMs, { insert: edit.insert, cells, toneAtMs: page.toneAtMs, untilMs: editUntilMs(page, serverNow()) });
     if (placed.problem) return edits.setNotice(placed.problem);
-    edits.typeLap(lane.receiver, placed.flag?.key ?? null, placed.atMs, select);
+    edits.typeLap(lane.timerSlot, placed.flag?.key ?? null, placed.atMs, select);
   };
   return {
     cursor,
@@ -281,7 +281,7 @@ function useTableEditing({ page, lanes, columns, cells, selected, onSelect, cell
     // `insert`, to put a new lap before it; `typed` is the key that started it.
     edit({ at = cursor, insert = false, typed = null }) {
       if (!at || editing || !edits.editable) return;
-      const lane = laneOf(at.receiver);
+      const lane = laneOf(at.timerSlot);
       const flag = lane.flags[at.col];
       if (insert && !flag) return;
       const waiting = typingProblem(lane, at.col);
@@ -313,12 +313,12 @@ export default function RaceTable({ page, lanes, selected, onSelect, cell, onCel
   const wrapRef = useRef(null);
   useTableKeys({ editable: edits.editable, move: typing.move, clear: typing.clear, edit: typing.edit });
 
-  const cursorId = cursor ? `${cursor.receiver}:${cursor.col}` : null;
+  const cursorId = cursor ? `${cursor.timerSlot}:${cursor.col}` : null;
   useEffect(() => {
     if (cursorId) wrapRef.current.querySelector(`[data-cell='${cursorId}']`)?.scrollIntoView({ block: "nearest", inline: "nearest" });
   }, [cursorId]);
 
-  const onCrossing = cursor && lanes.find((lane) => lane.receiver === cursor.receiver)?.flags[cursor.col];
+  const onCrossing = cursor && lanes.find((lane) => lane.timerSlot === cursor.timerSlot)?.flags[cursor.col];
   const focus = selected && focusOf(lanes, selected, page.toneAtMs);
   const table = { page, columns, cells, cursor, selected, editing, flagged: flaggedLaps(page.checks), onCell: typing.putCursor, onEdit: typing.edit, onDone: typing.done, onSelect };
   return (
@@ -371,7 +371,7 @@ export default function RaceTable({ page, lanes, selected, onSelect, cell, onCel
             </thead>
             <tbody>
               {lanes.map((lane) => (
-                <Row key={lane.receiver} lane={lane} table={table} />
+                <Row key={lane.timerSlot} lane={lane} table={table} />
               ))}
             </tbody>
           </table>

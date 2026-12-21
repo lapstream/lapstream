@@ -7,7 +7,7 @@ const s = (seconds) => TONE + seconds * 1000;
 const SEAT = { pilotId: 7, callsign: "KPV", frequencyMhz: 5658 };
 // KPV's lane: the holeshot at 4 s and laps at 34 s and 89 s.
 const LANE = {
-  receiver: 1,
+  timerSlot: 1,
   seat: SEAT,
   flags: [
     { key: "crossing:1", atMs: s(4) },
@@ -28,8 +28,8 @@ describe("a check", () => {
   });
 
   it("goes to its lap, selected and shown; or, for a pilot who didn't finish, to the cell after their last lap", () => {
-    expect(checkFocus(LONG, [LANE], TONE)).toEqual({ selected: { receiver: 1, key: "crossing:5" }, cell: null, view: [s(34) - 16_500, s(89) + 16_500] });
-    expect(checkFocus({ kind: "no-finish", pilotId: 7, atMs: s(89) }, [LANE], TONE)).toEqual({ selected: null, cell: { receiver: 1, col: 3 }, view: [s(83), s(129)] });
+    expect(checkFocus(LONG, [LANE], TONE)).toEqual({ selected: { timerSlot: 1, key: "crossing:5" }, cell: null, view: [s(34) - 16_500, s(89) + 16_500] });
+    expect(checkFocus({ kind: "no-finish", pilotId: 7, atMs: s(89) }, [LANE], TONE)).toEqual({ selected: null, cell: { timerSlot: 1, col: 3 }, view: [s(83), s(129)] });
     expect(checkFocus({ kind: "not-seen", pilotId: 7 }, [LANE], TONE)).toBeNull();
   });
 

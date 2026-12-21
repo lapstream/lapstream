@@ -69,7 +69,7 @@ export function snapTarget({ lane, store, background, atMs, msPerPx, range, self
   if (self && !self.hand) candidates.push(self);
   const nearest = candidates.reduce((best, item) => (!best || Math.abs(item.atMs - atMs) < Math.abs(best.atMs - atMs) ? item : best), null);
   if (nearest && Math.abs(nearest.atMs - atMs) <= reach) return { crossingId: nearest.crossingId, atMs: nearest.atMs };
-  const peak = peakNear(store, lane.receiver - 1, { atMs, reachMs: reach, range, background });
+  const peak = peakNear(store, lane.timerSlot - 1, { atMs, reachMs: reach, range, background });
   return peak === null ? null : { atMs: peak, how: "peak" };
 }
 

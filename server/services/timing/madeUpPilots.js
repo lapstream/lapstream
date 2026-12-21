@@ -44,14 +44,14 @@ const pick = (random, items) => items[Math.floor(random() * items.length)];
 
 // The trouble a race flown by the pilots on `receivers` has, if any: on one pilot's lap, and for a
 // bleed, onto another pilot's receiver.
-function troublesFor(receivers, random) {
-  if (!receivers.length || random() >= TROUBLE_SHARE) return [];
-  const kinds = receivers.length > 1 ? TROUBLE_KINDS : TROUBLE_KINDS.filter((kind) => kind !== "bleed");
+function troublesFor(timerSlots, random) {
+  if (!timerSlots.length || random() >= TROUBLE_SHARE) return [];
+  const kinds = timerSlots.length > 1 ? TROUBLE_KINDS : TROUBLE_KINDS.filter((kind) => kind !== "bleed");
   const kind = pick(random, kinds);
-  const pilotId = pick(random, receivers);
+  const pilotId = pick(random, timerSlots);
   const lap = 1 + Math.floor(random() * TROUBLE_LAPS);
   if (kind !== "bleed") return [{ kind, pilotId, lap }];
-  return [{ kind, pilotId, lap, onto: pick(random, receivers.filter((receiver) => receiver !== pilotId)) }];
+  return [{ kind, pilotId, lap, onto: pick(random, timerSlots.filter((timerSlot) => timerSlot !== pilotId)) }];
 }
 
 // A transmitter's level above the background at `atMs`: off until it comes on, then on the pads,
@@ -80,15 +80,15 @@ function createMadeUpPilots({ clock, random = Math.random, dropShare = DROP_SHAR
   // timer judges their bumps, which are planned on the receivers tuned to them now: a bleed onto
   // another pilot's receiver is that receiver's channel. Draws as the virtual LapRF always has, so
   // a seed flies the same races.
-  function flyFrom(startAtMs, receiverOf, thresholds) {
+  function flyFrom(startAtMs, timerSlotOf, thresholds) {
     const flying = [...pilots]
-      .filter(([mhz, pilot]) => pilot.onAtMs <= startAtMs && receiverOf.has(mhz))
-      .map(([mhz]) => receiverOf.get(mhz))
+      .filter(([mhz, pilot]) => pilot.onAtMs <= startAtMs && timerSlotOf.has(mhz))
+      .map(([mhz]) => timerSlotOf.get(mhz))
       .sort((a, b) => a - b);
     const troubles = troublesFor(flying, random);
     const seed = Math.floor(random() * 2 ** 31);
     const { passes, bumps } = planRace({
-      pilots: flying.map((receiver) => ({ pilotId: receiver, receiver, laps: lapsEach })),
+      pilots: flying.map((timerSlot) => ({ pilotId: timerSlot, timerSlot, laps: lapsEach })),
       script: [{ atMs: startAtMs, action: "start" }],
       troubles,
       timer: { ...DEFAULT_TIMER, thresholds },
@@ -97,12 +97,12 @@ function createMadeUpPilots({ clock, random = Math.random, dropShare = DROP_SHAR
     const network = seededRandom(seed + 1);
     const fromMs = startAtMs + between(network, DROP_AFTER_MS);
     timer.dropNetwork(network() < dropShare ? { fromMs, untilMs: fromMs + between(network, DROP_MS) } : null);
-    const channelOf = new Map([...receiverOf].map(([mhz, receiver]) => [receiver, mhz]));
-    for (const receiver of flying) {
-      const lastMs = Math.max(...passes.filter((pass) => pass.receiver === receiver).map((pass) => pass.atMs));
-      pilots.get(channelOf.get(receiver)).flight = { fromMs: startAtMs, untilMs: lastMs + LAND_AFTER_MS };
+    const channelOf = new Map([...timerSlotOf].map(([mhz, timerSlot]) => [timerSlot, mhz]));
+    for (const timerSlot of flying) {
+      const lastMs = Math.max(...passes.filter((pass) => pass.timerSlot === timerSlot).map((pass) => pass.atMs));
+      pilots.get(channelOf.get(timerSlot)).flight = { fromMs: startAtMs, untilMs: lastMs + LAND_AFTER_MS };
     }
-    return bumps.map(({ atMs, height, receiver, what }) => ({ atMs, height, frequencyMhz: channelOf.get(receiver), what }));
+    return bumps.map(({ atMs, height, timerSlot, what }) => ({ atMs, height, frequencyMhz: channelOf.get(timerSlot), what }));
   }
 
   return {
@@ -125,9 +125,9 @@ function createMadeUpPilots({ clock, random = Math.random, dropShare = DROP_SHAR
     fly() {
       flightTimers.cancelAll();
       const slots = timer.tuning();
-      const receiverOf = new Map();
-      slots.filter((slot) => slot.enabled).forEach((slot) => receiverOf.has(slot.frequencyMhz) || receiverOf.set(slot.frequencyMhz, slot.receiver));
-      const bumps = flyFrom(clock.now(), receiverOf, slots.map((slot) => slot.threshold));
+      const timerSlotOf = new Map();
+      slots.filter((slot) => slot.enabled).forEach((slot) => timerSlotOf.has(slot.frequencyMhz) || timerSlotOf.set(slot.frequencyMhz, slot.timerSlot));
+      const bumps = flyFrom(clock.now(), timerSlotOf, slots.map((slot) => slot.threshold));
       nearby = nearbyBumps(bumps, DEFAULT_TIMER);
       bumps.forEach((bump) => flightTimers.at(bump.atMs, () => timer.judge(bump)));
     },

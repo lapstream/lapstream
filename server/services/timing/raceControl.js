@@ -3,7 +3,7 @@
 const { scoreRace } = require("./scoreRace");
 const { changeLine, decisionsOf, undoLine } = require("./raceChanges");
 const { THRESHOLDS } = require("./timerSetup");
-const { seatsInForce, pilotOn, receiverOf, sparesNow } = require("./seating");
+const { seatsInForce, pilotOn, timerSlotOf, sparesNow } = require("./seating");
 
 // Race control (docs/design/race-control.md): runs a race on our own timing hardware. Commands
 // come in (stage, start, end, re-run, finalise, and the race director's changes) beside the
@@ -149,9 +149,9 @@ function createRaceControl({ clock, timer, openLog, onMessage, random = Math.ran
 
   // A threshold to the timer for `receiver`, counting from now, as the timer judges a crossing
   // by the threshold in force as it passes.
-  function sendThreshold(receiver, value) {
-    toTimer("threshold", { receiver, value }, () => timer.setThreshold(receiver, value));
-    thresholds[receiver] = [...(thresholds[receiver] ?? []), { atMs: clock.now(), value }];
+  function sendThreshold(timerSlot, value) {
+    toTimer("threshold", { timerSlot, value }, () => timer.setThreshold(timerSlot, value));
+    thresholds[timerSlot] = [...(thresholds[timerSlot] ?? []), { atMs: clock.now(), value }];
   }
 
   // Who is on which receiver, the race director's swaps included (seating.js).
@@ -163,18 +163,18 @@ function createRaceControl({ clock, timer, openLog, onMessage, random = Math.ran
   // pilot hasn't changed aren't touched.
   function retune() {
     const now = clock.now();
-    const left = new Map(Object.entries(tunedFor).filter(([, pilotId]) => pilotId !== null).map(([receiver, pilotId]) => [pilotId, Number(receiver)]));
-    for (let receiver = 1; receiver <= timer.receivers; receiver += 1) {
-      const pilotId = pilotOn(seated(), receiver, now);
-      if ((tunedFor[receiver] ?? null) === pilotId) continue;
-      tunedFor[receiver] = pilotId;
+    const left = new Map(Object.entries(tunedFor).filter(([, pilotId]) => pilotId !== null).map(([timerSlot, pilotId]) => [pilotId, Number(timerSlot)]));
+    for (let timerSlot = 1; timerSlot <= timer.timerSlots; timerSlot += 1) {
+      const pilotId = pilotOn(seated(), timerSlot, now);
+      if ((tunedFor[timerSlot] ?? null) === pilotId) continue;
+      tunedFor[timerSlot] = pilotId;
       if (pilotId === null) {
-        toTimer("frequency", { receiver, mhz: null }, () => timer.setFrequency(receiver, null));
+        toTimer("frequency", { timerSlot, mhz: null }, () => timer.setFrequency(timerSlot, null));
         continue;
       }
       const entry = race.lineup.find((candidate) => candidate.pilotId === pilotId);
-      toTimer("frequency", { receiver, mhz: entry.frequencyMhz }, () => timer.setFrequency(receiver, entry.frequencyMhz));
-      sendThreshold(receiver, thresholds[left.get(pilotId)]?.at(-1)?.value ?? entry.threshold);
+      toTimer("frequency", { timerSlot, mhz: entry.frequencyMhz }, () => timer.setFrequency(timerSlot, entry.frequencyMhz));
+      sendThreshold(timerSlot, thresholds[left.get(pilotId)]?.at(-1)?.value ?? entry.threshold);
     }
   }
 
@@ -187,20 +187,20 @@ function createRaceControl({ clock, timer, openLog, onMessage, random = Math.ran
     if (state !== "idle" && state !== "staged") throw new Error(`A race can't be staged while one is ${state}`);
     if (!COUNTDOWNS.has(staged.countdown)) throw new Error(`There's no countdown called "${staged.countdown}"`);
     log?.close();
-    const unused = Array.from({ length: timer.receivers }, (_, idx) => idx + 1).filter((receiver) => !staged.lineup.some((entry) => entry.receiver === receiver));
+    const unused = Array.from({ length: timer.timerSlots }, (_, idx) => idx + 1).filter((timerSlot) => !staged.lineup.some((entry) => entry.timerSlot === timerSlot));
     race = staged;
     log = openLog(staged.id);
     attempt = 1;
     write({ kind: "race", race: staged });
     crossings = [];
-    seats = staged.lineup.map(({ pilotId, receiver }) => ({ pilotId, receiver }));
+    seats = staged.lineup.map(({ pilotId, timerSlot }) => ({ pilotId, timerSlot }));
     seats.forEach((seat) => write({ kind: "seat", ...seat }));
-    unused.forEach((receiver) => toTimer("frequency", { receiver, mhz: null }, () => timer.setFrequency(receiver, null)));
+    unused.forEach((timerSlot) => toTimer("frequency", { timerSlot, mhz: null }, () => timer.setFrequency(timerSlot, null)));
     thresholds = {};
-    tunedFor = Object.fromEntries(staged.lineup.map(({ receiver, pilotId }) => [receiver, pilotId]));
-    for (const { receiver, frequencyMhz, threshold } of staged.lineup) {
-      toTimer("frequency", { receiver, mhz: frequencyMhz }, () => timer.setFrequency(receiver, frequencyMhz));
-      sendThreshold(receiver, threshold);
+    tunedFor = Object.fromEntries(staged.lineup.map(({ timerSlot, pilotId }) => [timerSlot, pilotId]));
+    for (const { timerSlot, frequencyMhz, threshold } of staged.lineup) {
+      toTimer("frequency", { timerSlot, mhz: frequencyMhz }, () => timer.setFrequency(timerSlot, frequencyMhz));
+      sendThreshold(timerSlot, threshold);
     }
     resetAttempt();
     setState("staged");
@@ -264,7 +264,7 @@ function createRaceControl({ clock, timer, openLog, onMessage, random = Math.ran
       untilMs: Math.min(now, score.endsAtMs ?? Infinity),
       racing: state === "racing",
       nowMs: now,
-      receiverOf: (pilotId) => receiverOf(seated(), pilotId, now),
+      timerSlotOf: (pilotId) => timerSlotOf(seated(), pilotId, now),
       spares: sparesNow(race, changes, now),
     };
     const line = undo ? undoLine({ by, attempt, changes }) : changeLine({ ops, by, attempt, changes, race: inRace });
@@ -277,12 +277,12 @@ function createRaceControl({ clock, timer, openLog, onMessage, random = Math.ran
   // The race director's threshold for one pilot's receiver, for this race only: every race starts
   // at the default. Once the race has ended the timer has judged every crossing,
   // so there is nothing left for one to change.
-  function threshold({ receiver, value }) {
+  function threshold({ timerSlot, value }) {
     if (state !== "staged" && state !== "armed" && state !== "racing") throw new Error(`A threshold can be sent while a race is staged or under way, not while it is ${state}`);
-    if (pilotOn(seated(), receiver, clock.now()) === null) throw new Error(`Nobody in this race is on receiver ${receiver}`);
+    if (pilotOn(seated(), timerSlot, clock.now()) === null) throw new Error(`Nobody in this race is on receiver ${timerSlot}`);
     const { lowest, highest } = THRESHOLDS;
     if (!Number.isInteger(value) || value < lowest || value > highest) throw new Error(`A threshold is a whole number from ${lowest} to ${highest}`);
-    sendThreshold(receiver, value);
+    sendThreshold(timerSlot, value);
     publish();
   }
 
@@ -315,7 +315,7 @@ function createRaceControl({ clock, timer, openLog, onMessage, random = Math.ran
       if (!log) return;
       log.write(driverLine);
       if (driverLine.kind !== "crossing" || driverLine.repeat) return;
-      crossings.push({ id: crossings.length + 1, receiver: driverLine.receiver, crossedAtMs: driverLine.crossedAtMs, peak: driverLine.peak });
+      crossings.push({ id: crossings.length + 1, timerSlot: driverLine.timerSlot, crossedAtMs: driverLine.crossedAtMs, peak: driverLine.peak });
       if (toneAtMs !== null) rescore();
     },
     status,

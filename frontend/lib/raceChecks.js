@@ -34,11 +34,11 @@ export function checkFocus(check, lanes, toneAtMs) {
   if (!lane || check.kind === "not-seen") return null;
   if (check.kind === "no-finish") {
     const fromMs = check.atMs ?? toneAtMs;
-    return { selected: null, cell: { receiver: lane.receiver, col: lane.flags.length }, view: [fromMs - BEFORE_LAST_MS, fromMs + AFTER_LAST_MS] };
+    return { selected: null, cell: { timerSlot: lane.timerSlot, col: lane.flags.length }, view: [fromMs - BEFORE_LAST_MS, fromMs + AFTER_LAST_MS] };
   }
   const flag = lane.flags[check.lap];
   if (!flag) return null;
-  const selected = { receiver: lane.receiver, key: flag.key };
+  const selected = { timerSlot: lane.timerSlot, key: flag.key };
   return { selected, cell: null, view: focusOf(lanes, selected, toneAtMs) };
 }
 

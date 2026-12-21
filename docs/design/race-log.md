@@ -27,7 +27,7 @@ speaks this and nothing else.
 
 | `kind` | Fields | What it is |
 |---|---|---|
-| `crossing` | `receiver`, `timerUs`, `crossedAtMs`, `peak`, `number`, `resent`, `repeat`, `raw` | A pass the timer detected. `timerUs` is the time on the timer's clock, and `crossedAtMs` is that time on ours, which the driver works out. It is `null` until the driver has read the timer's clock. `peak` is the signal's top, in the timer's units. `resent` means the timer sent it again because it was asked to; `repeat` means it had already arrived. |
+| `crossing` | `timerSlot`, `timerUs`, `crossedAtMs`, `peak`, `number`, `resent`, `repeat`, `raw` | A pass the timer detected. `timerUs` is the time on the timer's clock, and `crossedAtMs` is that time on ours, which the driver works out. It is `null` until the driver has read the timer's clock. `peak` is the signal's top, in the timer's units. `resent` means the timer sent it again because it was asked to; `repeat` means it had already arrived. |
 | `signal` | `levels`, `raw` | Every receiver's signal level, receiver 1 first, in the timer's own units (ADC codes on the LapRF). It carries no time from the timer: `atMs` is when it arrived, about a millisecond after the reading. |
 | `clock` | `timerUs`, `raw` | The timer's clock, read. The driver works out `crossedAtMs` from these. |
 | `health` | `event`, and more per event | See below. |
@@ -48,8 +48,8 @@ The health events:
 | `missed` (`from`, `until`) | Crossings by number that haven't arrived: a gap in the numbers, a separate count running ahead of them (the LapRF's status record, FPVGate's `latestPassSeq` in its hello and every pong), or ones a restarted timer counted before it was heard. Each driver asks for them again its own way: the LapRF a ranged resend, flagged when they come back; FPVGate an open-ended replay since the last number known, ended by a `replayEnd` message. The crossings a timer counted before its first connection aren't missed. |
 | `restarted` | The timer was switched off and on: its numbers started again from 1, its count went down, its clock went back, or (FPVGate) its boot id changed. Its old clock reading is forgotten, so crossings have no `crossedAtMs` until the next one. |
 | `garbled` (`raw`) | Something that wasn't a crossing or any other known record: on the LapRF, bytes with a bad CRC or length, or outside any record; on FPVGate, text that wasn't JSON, or JSON with no event name. A message with a name the reader doesn't read is a `device` record. |
-| `refused` (`receiver`, `wanted`, `got`) | A receiver's setup, once the timer has answered every change sent it, isn't what was sent. |
-| `unanswered` (`receiver`) | A change sent a receiver got no good answer: on the LapRF, none within 2 seconds, twice (a V1 answered each within a few milliseconds); on FPVGate, the `POST` itself failed or came back past 299. |
+| `refused` (`timerSlot`, `wanted`, `got`) | A timer slot's setup, once the timer has answered every change sent it, isn't what was sent. |
+| `unanswered` (`timerSlot`) | A change sent a timer slot got no good answer: on the LapRF, none within 2 seconds, twice (a V1 answered each within a few milliseconds); on FPVGate, the `POST` itself failed or came back past 299. |
 
 ## What race control sends the timer
 
@@ -59,10 +59,10 @@ A driver hands race control a timer object, and race control calls it
 | Member | What it does |
 |---|---|
 | `name` | The timer's name, for the race bar's pill. |
-| `receivers` | How many receivers it has. |
-| `setFrequency(receiver, mhz)` | Tune a receiver; `null` takes it out of use, which the LapRF driver does by parking it on 5945 MHz (not switching it off, which shifts a V1's backgrounds). At staging each seat's receiver gets its channel and every other receiver is taken out of use, as a LapRF comes up with all eight on Raceband. |
-| `setThreshold(receiver, value)` | A receiver's detection level, in the timer's units. Sent for each seat's receiver at staging, and when the race director changes one. |
-| `setGain(receiver, gain)` | A receiver's gain, from the timer's setup on the Timing page: each one's as race control starts, and one changed there at once, only between races. `null` sends nothing, leaving the timer's own; a gain sent before stays until the timer is switched off. |
+| `timerSlots` | How many timer slots it has. |
+| `setFrequency(timerSlot, mhz)` | Tune a timer slot; `null` takes it out of use, which the LapRF driver does by parking it on 5945 MHz (not switching it off, which shifts a V1's backgrounds). At staging each seat's timer slot gets its channel and every other timer slot is taken out of use, as a LapRF comes up with all eight on Raceband. |
+| `setThreshold(timerSlot, value)` | A timer slot's detection level, in the timer's units. Sent for each seat's timer slot at staging, and when the race director changes one. |
+| `setGain(timerSlot, gain)` | The gain of the timer slot's receiver, from the timer's setup on the Timing page: each one's as race control starts, and one changed there at once, only between races. `null` sends nothing, leaving the timer's own; a gain sent before stays until the timer is switched off. |
 | `start()`, `stop()` | The race starting at the tone, and ending. The LapRF driver will do nothing with them until we know what they do on a LapRF, and the virtual LapRF does nothing with them either. |
 | `close()` | The source is stopping: send nothing more. |
 
@@ -170,8 +170,8 @@ writes these among the driver's, in the order things happen:
 | `kind` | Fields | What it is |
 |---|---|---|
 | `race` | `race` | The first line: the race as staged, with its id, line-up (each pilot's receiver, channel, threshold, and the receiver's gain and background from the timer's setup), its spares (the receivers in use with no seat, each with its gain and background), rules, countdown, and whether its event checks the pads. |
-| `seat` | `pilotId`, `receiver` | A pilot on a receiver, as staged. A swap mid-race is a `change` line (its `move` op), not another seat. |
-| `timer` | `command`, and `receiver` with `mhz` or `value` | What race control sent the timer: `frequency`, `threshold`, `start` or `stop`; at staging, and again for the receivers a swap or its undo moves. |
+| `seat` | `pilotId`, `timerSlot` | A pilot on a timer slot, as staged. A swap mid-race is a `change` line (its `move` op), not another seat. |
+| `timer` | `command`, and `timerSlot` with `mhz` or `value` | What race control sent the timer: `frequency`, `threshold`, `start` or `stop`; at staging, and again for the timer slots a swap or its undo moves. |
 | `state` | `state`, `attempt`, and `toneAtMs` or `endedBy` | The race's state changing. A re-run is the next attempt. |
 | `sound` | `sound`, and `pilotId` for `done` | A sound race control played. |
 | `change` | `attempt`, `by`, and `ops` or `undo` | One of the race director's changes, or an undo ([`race-control.md`](race-control.md)). |
@@ -233,7 +233,7 @@ timer would send, as a capture, starting `leadMs` (10 seconds unless given) befo
 start. Playback
 plays it like any other. It also returns the answer, so race control's tests can check against it:
 
-- **`pilots`**: `{ pilotId, receiver, laps, holeshotMs, didNotStart, nominalLapMs }`. `laps` is
+- **`pilots`**: `{ pilotId, timerSlot, laps, holeshotMs, didNotStart, nominalLapMs }`. `laps` is
   a count, or each lap's time in ms. Laps and holeshots that aren't given are drawn as the
   mock draws them (`server/services/raceDraws.js`).
 - **`script`**: `{ atMs, action: "start" | "stop" }`. From each start to the next stop is one

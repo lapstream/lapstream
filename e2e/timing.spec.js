@@ -8,7 +8,7 @@ const { trackConsoleErrors } = require("./fixtures/trackConsoleErrors");
 const { shoot } = require("./fixtures/shoot");
 const { feedSockets, controlFrame } = require("./fixtures/feedSockets");
 const { controlStatus, timerStatus } = require("./fixtures/raceBarStatus");
-const { LAPRF_RECEIVER_FIELDS } = require("../server/services/timing/timerSetup");
+const { LAPRF_TIMER_SLOT_FIELDS } = require("../server/services/timing/timerSetup");
 
 // The settings route answered here: `over` on top of the server's own, and every POST merged in
 // and kept in `saved`.
@@ -33,15 +33,15 @@ const BACKGROUNDS = [843, 969, 908, 909, 859, 954, 1009, 947];
 
 // Eight receivers in use at the timer's own gain and a threshold of 800, with these backgrounds,
 // receiver 1's measured at `measuredAtMs`.
-const receiversOf = (backgrounds, measuredAtMs = null) => backgrounds.map((background, idx) => ({ inUse: true, gain: null, threshold: 800, background, measuredAtMs: idx === 0 ? measuredAtMs : null }));
+const timerSlotsOf = (backgrounds, measuredAtMs = null) => backgrounds.map((background, idx) => ({ inUse: true, gain: null, threshold: 800, background, measuredAtMs: idx === 0 ? measuredAtMs : null }));
 // The virtual LapRF on the start/finish line, as race control's timers are listed.
-const virtualTimer = (receivers = receiversOf(BACKGROUNDS)) => ({
+const virtualTimer = (timerSlots = timerSlotsOf(BACKGROUNDS)) => ({
   key: "virtual",
   type: "virtual",
   address: null,
   role: "Start/finish line",
-  setup: { receivers },
-  receiverFields: LAPRF_RECEIVER_FIELDS,
+  setup: { timerSlots },
+  timerSlotFields: LAPRF_TIMER_SLOT_FIELDS,
 });
 // A LapRF at `address`, its backgrounds not measured.
 const laprfTimer = (address, role = "Start/finish line") => ({
@@ -49,8 +49,8 @@ const laprfTimer = (address, role = "Start/finish line") => ({
   type: "laprf",
   address,
   role,
-  setup: { receivers: receiversOf(BACKGROUNDS.map(() => null)) },
-  receiverFields: LAPRF_RECEIVER_FIELDS,
+  setup: { timerSlots: timerSlotsOf(BACKGROUNDS.map(() => null)) },
+  timerSlotFields: LAPRF_TIMER_SLOT_FIELDS,
 });
 
 // Race control's timers answered as `timers`, each read.
@@ -366,22 +366,22 @@ test("with no event active, the pads check says so and leads to the Events page"
 test("the timer setup saves each receiver in use or not, its gain and default threshold, and measures the backgrounds", async ({ page }) => {
   await signInAsAdmin(page);
   const errors = trackConsoleErrors(page);
-  let receivers = receiversOf([843, 969, 908, 909, 859, 954, 1009, 947], Date.now() - 30 * 60_000);
+  let timerSlots = timerSlotsOf([843, 969, 908, 909, 859, 954, 1009, 947], Date.now() - 30 * 60_000);
   const puts = [];
   await answerSettings(page, { source: "race-control", sourceEnabled: true, sourcePaused: false, raceControlTimers: [{ type: "virtual" }] });
-  await answerTimers(page, [virtualTimer(receivers)]);
+  await answerTimers(page, [virtualTimer(timerSlots)]);
   // A change answers with race control's setup as it stands.
-  const answered = () => ({ json: { data: { name: "Virtual LapRF", measuring: false, measureMs: 5000, receivers }, error: null } });
+  const answered = () => ({ json: { data: { name: "Virtual LapRF", measuring: false, measureMs: 5000, timerSlots }, error: null } });
   await page.route("**/api/race-control/timer", async (route) => {
     const sent = route.request().postDataJSON();
     puts.push(sent);
-    receivers = receivers.map((receiver, idx) => ({ ...receiver, ...sent.receivers[idx] }));
+    timerSlots = timerSlots.map((timerSlot, idx) => ({ ...timerSlot, ...sent.timerSlots[idx] }));
     await route.fulfill(answered());
   });
   let measure = null;
   await page.route("**/api/race-control/timer/backgrounds", async (route) => {
     await new Promise((resolve) => (measure = resolve));
-    receivers = receivers.map((receiver) => ({ ...receiver, background: receiver.background + 2, measuredAtMs: Date.now() }));
+    timerSlots = timerSlots.map((timerSlot) => ({ ...timerSlot, background: timerSlot.background + 2, measuredAtMs: Date.now() }));
     await route.fulfill(answered());
   });
   await page.goto("/timing");
@@ -402,7 +402,7 @@ test("the timer setup saves each receiver in use or not, its gain and default th
   await shoot(page, "timing/timer-setup", { clip: await panel.boundingBox() });
   await save.click();
   await expect.poll(() => puts.length).toBe(1);
-  expect(puts[0].receivers.slice(0, 3)).toEqual([
+  expect(puts[0].timerSlots.slice(0, 3)).toEqual([
     { inUse: true, gain: 40, threshold: 800 },
     { inUse: true, gain: null, threshold: 1100 },
     { inUse: false, gain: null, threshold: 800 },
@@ -424,9 +424,9 @@ test("with race control stopped, the timer's saved setup shows read only", async
   await signInAsAdmin(page);
   const errors = trackConsoleErrors(page);
   await answerSettings(page, { source: "race-control", sourceEnabled: false, sourcePaused: false, raceControlTimers: [{ type: "virtual" }] });
-  const receivers = receiversOf([843, 969, 908, 909, 859, 954, 1009, 947]);
-  receivers[2] = { ...receivers[2], inUse: false, gain: 40 };
-  await answerTimers(page, [virtualTimer(receivers)]);
+  const timerSlots = timerSlotsOf([843, 969, 908, 909, 859, 954, 1009, 947]);
+  timerSlots[2] = { ...timerSlots[2], inUse: false, gain: 40 };
+  await answerTimers(page, [virtualTimer(timerSlots)]);
   await page.goto("/timing");
 
   const panel = page.getByRole("tabpanel", { name: /Virtual LapRF/ });

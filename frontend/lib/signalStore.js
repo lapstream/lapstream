@@ -3,23 +3,23 @@
 // 50-minute race (60,000 readings) draws without an object per reading.
 
 // A LapRF has eight receivers, and every reading has a level for each.
-const RECEIVERS = 8;
+const TIMER_SLOTS = 8;
 
 // A store of readings, each given as [atMs, level on receiver 1, ..., receiver 8] on the
 // server's clock.
 export function createSignalStore() {
   let size = 0;
   let times = new Float64Array(1024);
-  let levels = new Float32Array(1024 * RECEIVERS);
+  let levels = new Float32Array(1024 * TIMER_SLOTS);
 
   // Room for `count` readings.
   function grow(count) {
     if (count <= times.length) return;
     const length = Math.max(count, times.length * 2);
     const moreTimes = new Float64Array(length);
-    const moreLevels = new Float32Array(length * RECEIVERS);
+    const moreLevels = new Float32Array(length * TIMER_SLOTS);
     moreTimes.set(times.subarray(0, size));
-    moreLevels.set(levels.subarray(0, size * RECEIVERS));
+    moreLevels.set(levels.subarray(0, size * TIMER_SLOTS));
     times = moreTimes;
     levels = moreLevels;
   }
@@ -47,20 +47,20 @@ export function createSignalStore() {
       for (const [atMs, ...rest] of readings) {
         if (size && atMs <= times[size - 1]) continue;
         times[size] = atMs;
-        for (let column = 0; column < RECEIVERS; column += 1) levels[size * RECEIVERS + column] = rest[column] ?? NaN;
+        for (let column = 0; column < TIMER_SLOTS; column += 1) levels[size * TIMER_SLOTS + column] = rest[column] ?? NaN;
         size += 1;
       }
     },
     indexAt,
     timeAt: (idx) => times[idx],
-    levelAt: (idx, column) => levels[idx * RECEIVERS + column],
+    levelAt: (idx, column) => levels[idx * TIMER_SLOTS + column],
     lastAtMs: () => (size ? times[size - 1] : null),
     // The readings after `atMs`, in the shape `add` takes.
     since(atMs) {
       const readings = [];
       for (let idx = indexAt(atMs); idx < size; idx += 1) {
         if (times[idx] === atMs) continue;
-        readings.push([times[idx], ...levels.subarray(idx * RECEIVERS, (idx + 1) * RECEIVERS)]);
+        readings.push([times[idx], ...levels.subarray(idx * TIMER_SLOTS, (idx + 1) * TIMER_SLOTS)]);
       }
       return readings;
     },

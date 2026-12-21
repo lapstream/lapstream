@@ -37,7 +37,7 @@ function racePageOf({ status, race, name, pilotOf, heatId, seen = null }) {
   // Each seat on the receiver it is on now, with every stretch on one receiver (seating.js): a
   // swap is made at the moment it is made, so the last is now's, live or read back.
   const seating = seatsOfRace(race, status.changes, Infinity);
-  const seats = staged.seats.map((seat, idx) => ({ ...seat, receiver: seating[idx].receiver, background: seating[idx].background, stints: seating[idx].stints }));
+  const seats = staged.seats.map((seat, idx) => ({ ...seat, timerSlot: seating[idx].timerSlot, background: seating[idx].background, stints: seating[idx].stints }));
   const results = status.toneAtMs === null ? [] : resolvedRaceOf({ staged, status, heatId }).entrants.map(resultOf);
   return {
     ...status,

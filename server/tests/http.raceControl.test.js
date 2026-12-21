@@ -54,7 +54,7 @@ test("race control's buttons", async () => {
   assert.strictEqual(staged.status, 200);
   assert.strictEqual(staged.body.data.state, "staged");
   assert.deepStrictEqual(
-    staged.body.data.race.seats.map((seat) => [seat.pilotId, seat.receiver]),
+    staged.body.data.race.seats.map((seat) => [seat.pilotId, seat.timerSlot]),
     pilots.map((id, idx) => [id, idx + 1])
   );
 
@@ -62,7 +62,7 @@ test("race control's buttons", async () => {
   assert.deepStrictEqual([stream.status, stream.type, stream.event, stream.data.state], [200, "text/event-stream", "race", "staged"]);
   assert.deepStrictEqual(stream.data.race.rules.laps, 3, "the race's rules, for the lanes");
 
-  const threshold = await command("threshold", { receiver: 1, value: 900 });
+  const threshold = await command("threshold", { timerSlot: 1, value: 900 });
   assert.deepStrictEqual(threshold.body.data.thresholds[1].map((entry) => entry.value), [800, 900]);
   const unknown = await command("change");
   assert.deepStrictEqual([unknown.status, unknown.body.error.message], [409, 'Race control has no command "change"']);
@@ -89,11 +89,11 @@ test("the timer's setup reads while stopped, saves through its own route leaving
   const firstTimer = async () => (await request(server).get("/api/race-control/timers")).body.data.timers[0];
   const stopped = await firstTimer();
   assert.deepStrictEqual(
-    [stopped.key, stopped.type, stopped.role, stopped.setup.receivers.length, stopped.setup.receivers[0].background],
+    [stopped.key, stopped.type, stopped.role, stopped.setup.timerSlots.length, stopped.setup.timerSlots[0].background],
     ["virtual", "virtual", "Start/finish line", 8, 843],
     "read while race control is stopped, as it would start"
   );
-  const edit = (change) => ({ receivers: stopped.setup.receivers.map(({ inUse, gain, threshold }, idx) => ({ inUse, gain, threshold, ...change(idx) })) });
+  const edit = (change) => ({ timerSlots: stopped.setup.timerSlots.map(({ inUse, gain, threshold }, idx) => ({ inUse, gain, threshold, ...change(idx) })) });
   assert.strictEqual((await request(server).put("/api/race-control/timer").send(edit(() => ({})))).status, 409, "changed only while race control runs");
   assert.strictEqual((await request(server).post("/api/race-control/timer/backgrounds")).status, 409);
 
@@ -101,18 +101,18 @@ test("the timer's setup reads while stopped, saves through its own route leaving
   const bad = await request(server).put("/api/race-control/timer").send(edit((idx) => (idx === 3 ? { threshold: 0 } : {})));
   assert.deepStrictEqual([bad.status, bad.body.error.message], [400, "Receiver 4's threshold must be a whole number from 100 to 3000"]);
   const saved = await request(server).put("/api/race-control/timer").send(edit((idx) => (idx === 0 ? { gain: 40, threshold: 950 } : {})));
-  assert.deepStrictEqual([saved.status, saved.body.data.receivers[0].gain, saved.body.data.receivers[0].threshold], [200, 40, 950]);
+  assert.deepStrictEqual([saved.status, saved.body.data.timerSlots[0].gain, saved.body.data.timerSlots[0].threshold], [200, 40, 950]);
   const race = (await request(server).get("/api/race-control")).body.data;
   assert.deepStrictEqual([race.state, race.thresholds[1].at(-1).value], ["staged", 950], "the staged race staged again at it");
-  assert.strictEqual((await firstTimer()).setup.receivers[0].threshold, 950, "the list has it while race control runs");
+  assert.strictEqual((await firstTimer()).setup.timerSlots[0].threshold, 950, "the list has it while race control runs");
 
-  const onDisk = () => JSON.parse(fs.readFileSync(process.env.SETTINGS_PATH, "utf8")).raceControlTimerSetups["virtual"].receivers[0];
+  const onDisk = () => JSON.parse(fs.readFileSync(process.env.SETTINGS_PATH, "utf8")).raceControlTimerSetups["virtual"].timerSlots[0];
   assert.deepStrictEqual(onDisk(), { inUse: true, gain: 40, threshold: 950, background: 843, measuredAtMs: null });
   await request(server).post("/api/settings").send({ recordingPostRollSeconds: 12 });
   assert.strictEqual(onDisk().threshold, 950, "the Dashboard's settings save carries it through");
 
   await request(server).post("/api/settings").send({ sourceEnabled: false });
-  assert.strictEqual((await firstTimer()).setup.receivers[0].threshold, 950, "read back once race control stops");
+  assert.strictEqual((await firstTimer()).setup.timerSlots[0].threshold, 950, "read back once race control stops");
   await request(server).post("/api/settings").send({ sourceEnabled: true, source: "race-control" });
   const again = (await request(server).get("/api/race-control")).body.data;
   assert.strictEqual(again.thresholds[1].at(-1).value, 950, "race control starts again from it");
@@ -126,7 +126,7 @@ test("race control's timers are listed with their place on the course and the ke
     timers.map(({ key, type, address, role }) => ({ key, type, address, role })),
     [{ key: "laprf 192.168.1.10", type: "laprf", address: "192.168.1.10", role: "Start/finish line" }]
   );
-  assert.deepStrictEqual([timers[0].setup.receivers[0].background, measureMs > 0], [null, true], "a LapRF's backgrounds aren't known until measured");
+  assert.deepStrictEqual([timers[0].setup.timerSlots[0].background, measureMs > 0], [null, true], "a LapRF's backgrounds aren't known until measured");
   await request(server).post("/api/settings").send({ raceControlTimers: [] });
   assert.deepStrictEqual((await request(server).get("/api/race-control/timers")).body.data.timers, []);
   await request(server).post("/api/settings").send({ raceControlTimers: [{ type: "virtual" }] });
@@ -157,7 +157,7 @@ test("on a LapRF at an address, race control connects to it and tunes it for the
     assert.strictEqual((await request(server).get("/api/race-control")).body.data.state, "staged");
     const feed = (await request(server).get("/api/feed")).body.data;
     assert.strictEqual(feed.raceControl.timer.key, `laprf 127.0.0.1:${port}`, "the race bar's timer names its setup, for the timer pill's link");
-    const parked = () => laprf.device.tuning().map((receiver) => receiver.frequencyMhz === PARKED_MHZ);
+    const parked = () => laprf.device.tuning().map((timerSlot) => timerSlot.frequencyMhz === PARKED_MHZ);
     // Up to 8 s: the driver's 14 records go a quarter of a second apart.
     for (let tries = 0; tries < 160 && parked().join() !== "false,false,true,true,true,true,true,true"; tries += 1) {
       await new Promise((resolve) => setTimeout(resolve, 50));

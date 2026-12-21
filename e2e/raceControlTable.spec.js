@@ -19,7 +19,7 @@ async function openTable(page, options = {}) {
   return opened;
 }
 
-const cell = (page, receiver, col) => page.locator(`[data-cell='${receiver}:${col}']`);
+const cell = (page, timerSlot, col) => page.locator(`[data-cell='${timerSlot}:${col}']`);
 const panel = (page) => page.getByRole("complementary", { name: "The race's details" });
 // Pilot `seat`'s passes, as ms after the tone, from the race as the page was given it.
 const passesOf = (race, seat) => race.page.score.pilots[seat - 1].passes.map((pass) => pass.atMs - race.page.toneAtMs);

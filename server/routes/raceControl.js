@@ -109,10 +109,10 @@ module.exports = function createRaceControlRouter({ adapterManager, raceStore, r
   // refused as a conflict, saying why.
   router.post("/api/race-control/commands", (req, res) => {
     try {
-      const { kind, receiver, value } = req.body ?? {};
+      const { kind, timerSlot, value } = req.body ?? {};
       if (!COMMANDS.has(kind)) throw new Error(`Race control has no command "${kind}"`);
       const source = adapterManager.raceControl();
-      source.command({ kind, receiver, value });
+      source.command({ kind, timerSlot, value });
       ok(res, source.raceControl());
     } catch (error) {
       fail(res, error, error.status || 409, error.code || "REFUSED");

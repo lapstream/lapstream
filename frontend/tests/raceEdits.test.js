@@ -20,7 +20,7 @@ function signal() {
 
 // KPV's lane: counted at 4 s and 25 s, a double left out at 26 s, a lap timed by hand at 46 s.
 const LANE = {
-  receiver: 1,
+  timerSlot: 1,
   seat: { pilotId: 7 },
   flags: [
     { key: "crossing:1", crossingId: 1, atMs: TONE + 4000, hand: false },

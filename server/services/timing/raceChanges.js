@@ -119,7 +119,7 @@ function changeLine({ ops, by, attempt, changes, race }) {
   let made = changes.flatMap((change) => change.ops ?? []).filter((op) => op.op === "add-lap").length;
   const named = ops.map((op) => {
     if (op.op === "add-lap") return { ...op, handLapId: `h${(made += 1)}` };
-    if (op.op === "move") return { op: "move", pilotId: op.pilotId, from: race.receiverOf?.(op.pilotId) ?? null, to: op.to, atMs: race.nowMs };
+    if (op.op === "move") return { op: "move", pilotId: op.pilotId, from: race.timerSlotOf?.(op.pilotId) ?? null, to: op.to, atMs: race.nowMs };
     return op;
   });
   const handLapIds = new Set(decisionsOf(changes).handLaps.map((lap) => lap.id));

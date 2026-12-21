@@ -3,7 +3,7 @@ const assert = require("node:assert");
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
-const { openRaceLog, readNdjson } = require("../services/timing/raceLog");
+const { openRaceLog, readNdjson, readRaceLog } = require("../services/timing/raceLog");
 const { playCapture, playRaceLog } = require("../services/timing/playback");
 const { makeUpRace } = require("../services/timing/madeUpRace");
 const { manualClock, pace } = require("../services/clock");
@@ -18,8 +18,8 @@ function driverLines() {
   const race = makeUpRace({
     seed: 4,
     pilots: [
-      { pilotId: 1, receiver: 1, laps: 3 },
-      { pilotId: 2, receiver: 6, laps: 3 },
+      { pilotId: 1, timerSlot: 1, laps: 3 },
+      { pilotId: 2, timerSlot: 6, laps: 3 },
     ],
     troubles: [{ kind: "bleed", pilotId: 1, onto: 6, lap: 1 }],
   });
@@ -53,7 +53,7 @@ test("playback hands on the driver's lines only, not race control's", () => {
   const out = [];
   const lines = [
     { kind: "race", atMs: 1000, id: "r1" },
-    { kind: "crossing", atMs: 1500, receiver: 1 },
+    { kind: "crossing", atMs: 1500, timerSlot: 1 },
     { kind: "decision", atMs: 1600 },
     { kind: "health", atMs: 1700, event: "quiet" },
   ];
@@ -78,6 +78,25 @@ test("a last line cut short by a crash is reported, and the rest still read", ()
   resumed.write({ kind: "health", atMs: 3, event: "heard" });
   resumed.close();
   assert.strictEqual(readNdjson(file).lines.length, 1, "the cut line swallows the next");
+});
+
+test("a log written when timer slots were called receivers reads in today's terms, beside a line added since", () => {
+  const file = scratch();
+  const log = openRaceLog(file);
+  log.write({ kind: "race", atMs: 1, race: { id: "r1", lineup: [{ pilotId: 4, receiver: 2, frequencyMhz: 5695 }], spares: [{ receiver: 5, background: 900 }] } });
+  log.write({ kind: "timer", atMs: 2, command: "threshold", receiver: 2, value: 800 });
+  log.write({ kind: "seat", atMs: 3, pilotId: 4, receiver: 5 });
+  log.write({ kind: "crossing", atMs: 4, receiver: 5, crossedAtMs: 3.5, peak: 2000 });
+  log.write({ kind: "crossing", atMs: 5, timerSlot: 5, crossedAtMs: 4.5, peak: 2100 });
+  log.close();
+  const { lines } = readRaceLog(file);
+  assert.ok(!JSON.stringify(lines).includes("receiver"));
+  assert.deepStrictEqual(lines[0].race.lineup, [{ pilotId: 4, frequencyMhz: 5695, timerSlot: 2 }]);
+  assert.deepStrictEqual(lines[0].race.spares, [{ background: 900, timerSlot: 5 }]);
+  assert.deepStrictEqual(
+    lines.slice(1).map((line) => line.timerSlot),
+    [2, 5, 5, 5]
+  );
 });
 
 test("paced, a clock moves with real time, as many times as fast as asked", (t) => {

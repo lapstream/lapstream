@@ -33,14 +33,14 @@ async function rig(t, { before = () => {} } = {}) {
     }
   };
   const events = () => lines.filter((line) => line.kind === "health").map((line) => line.event);
-  const crossings = (receiver) => lines.filter((line) => line.kind === "crossing" && line.receiver === receiver && !line.repeat);
+  const crossings = (timerSlot) => lines.filter((line) => line.kind === "crossing" && line.timerSlot === timerSlot && !line.repeat);
   // A race on receiver 1 as race control stages one: its pilot onto R1, receiver 1 tuned to it
   // at `threshold`, and every other receiver out of use.
   const stage = (threshold = 800) => {
     pilots.stage([5658]);
     driver.setFrequency(1, 5658);
     driver.setThreshold(1, threshold);
-    OTHER_CHANNELS.forEach((receiver) => driver.setFrequency(receiver, null));
+    OTHER_CHANNELS.forEach((timerSlot) => driver.setFrequency(timerSlot, null));
   };
   return { clock, pilots, server, address, driver, lines, later, events, crossings, stage };
 }
@@ -67,12 +67,12 @@ test("race control's commands reach the timer, and those sent before it connecte
     },
   });
   await later(4000);
-  const receiver = (n) => server.device.tuning()[n - 1];
-  assert.deepStrictEqual(receiver(1), { receiver: 1, enabled: true, frequencyMhz: 5843, threshold: 1200, gain: 47 });
-  assert.strictEqual(receiver(2).gain, 59, "no gain sent: the timer's own");
+  const timerSlot = (n) => server.device.tuning()[n - 1];
+  assert.deepStrictEqual(timerSlot(1), { timerSlot: 1, enabled: true, frequencyMhz: 5843, threshold: 1200, gain: 47 });
+  assert.strictEqual(timerSlot(2).gain, 59, "no gain sent: the timer's own");
   driver.setFrequency(3, null);
   await later(1000);
-  assert.deepStrictEqual(receiver(3), { receiver: 3, enabled: true, frequencyMhz: PARKED_MHZ, threshold: 800, gain: 59 }, "out of use: parked, not switched off");
+  assert.deepStrictEqual(timerSlot(3), { timerSlot: 3, enabled: true, frequencyMhz: PARKED_MHZ, threshold: 800, gain: 59 }, "out of use: parked, not switched off");
   assert.ok(!events().includes("refused") && !events().includes("unanswered"), "every change taken");
 });
 
@@ -103,8 +103,8 @@ test("switched off and on mid-race, the timer comes back with the race's channel
   const before = crossings(1).length;
   server.restart();
   await later(10000);
-  assert.deepStrictEqual(server.device.tuning()[0], { receiver: 1, enabled: true, frequencyMhz: 5658, threshold: 1200, gain: 40 });
-  assert.ok(server.device.tuning().slice(1).every((receiver) => receiver.frequencyMhz === PARKED_MHZ), "and the rest parked, not on Raceband as it came up");
+  assert.deepStrictEqual(server.device.tuning()[0], { timerSlot: 1, enabled: true, frequencyMhz: 5658, threshold: 1200, gain: 40 });
+  assert.ok(server.device.tuning().slice(1).every((timerSlot) => timerSlot.frequencyMhz === PARKED_MHZ), "and the rest parked, not on Raceband as it came up");
   assert.ok(events().includes("disconnected") && events().lastIndexOf("connected") > events().indexOf("disconnected"), "connected again");
   await later(4 * 60000, 1000);
   assert.ok(crossings(1).length > before, "timing again");
@@ -191,7 +191,7 @@ async function onStubborn(t, timer) {
     }
   };
   const reported = () => lines.filter((line) => line.kind === "health" && ["refused", "unanswered"].includes(line.event));
-  const changesTo = (receiver) => timer.received.filter((record) => record.name === "rfSetup" && record.fields.some((f) => f.name === "slot" && f.value === receiver));
+  const changesTo = (timerSlot) => timer.received.filter((record) => record.name === "rfSetup" && record.fields.some((f) => f.name === "slot" && f.value === timerSlot));
   return { driver, later, reported, changesTo };
 }
 
@@ -200,9 +200,9 @@ test("it sends the timer one record at a time, a quarter of a second apart", asy
   const { driver, later, changesTo } = await onStubborn(t, timer);
   driver.setFrequency(1, 5658);
   driver.setThreshold(1, 800);
-  OTHER_CHANNELS.forEach((receiver) => driver.setFrequency(receiver, null));
+  OTHER_CHANNELS.forEach((timerSlot) => driver.setFrequency(timerSlot, null));
   await later(5000);
-  assert.deepStrictEqual([1, ...OTHER_CHANNELS].map((receiver) => changesTo(receiver).length), [2, 1, 1, 1, 1, 1, 1, 1], "every change went");
+  assert.deepStrictEqual([1, ...OTHER_CHANNELS].map((timerSlot) => changesTo(timerSlot).length), [2, 1, 1, 1, 1, 1, 1, 1], "every change went");
   assert.ok(timer.chunks.every((count) => count <= 1), `records in each chunk: ${timer.chunks.join(" ")}`);
   // At least 200 ms, as the clock moves on a tenth of a second at a time.
   const gaps = timer.received.slice(1).map((record, i) => record.atMs - timer.received[i].atMs);
@@ -214,7 +214,7 @@ test("a change the timer doesn't take is reported", async (t) => {
   driver.setFrequency(1, 5658);
   driver.setThreshold(1, 1200);
   await later(3000);
-  assert.deepStrictEqual(reported().map(({ event, receiver, got }) => [event, receiver, got.threshold]), [["refused", 1, 800]]);
+  assert.deepStrictEqual(reported().map(({ event, timerSlot, got }) => [event, timerSlot, got.threshold]), [["refused", 1, 800]]);
 });
 
 test("a change the timer doesn't answer is sent again, and reported if it still isn't", async (t) => {
@@ -223,7 +223,7 @@ test("a change the timer doesn't answer is sent again, and reported if it still 
   driver.setFrequency(1, 5658);
   driver.setThreshold(1, 1200);
   await later(10000);
-  assert.deepStrictEqual(reported().map(({ event, receiver }) => [event, receiver]), [["unanswered", 1], ["unanswered", 1]], "the frequency, then the threshold");
+  assert.deepStrictEqual(reported().map(({ event, timerSlot }) => [event, timerSlot]), [["unanswered", 1], ["unanswered", 1]], "the frequency, then the threshold");
   assert.strictEqual(changesTo(1).length, 4, "each sent twice");
 });
 

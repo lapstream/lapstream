@@ -34,7 +34,7 @@ test("block 2: the first recording's 14 passings, R1 setting off slot 6 too", ()
     Array.from({ length: 14 }, (_, idx) => idx + 1)
   );
   assert.deepStrictEqual(
-    crossings.filter((c) => c.receiver === 6).map((c) => c.number),
+    crossings.filter((c) => c.timerSlot === 6).map((c) => c.number),
     [1, 5, 8, 11, 12]
   );
   assert.ok(crossings.every((c) => c.crossedAtMs !== null && !c.resent && !c.repeat));
@@ -107,7 +107,7 @@ test("block 2c: a power cycle starts the numbers again, and a higher threshold r
     Array.from({ length: 30 }, (_, idx) => idx + 1)
   );
   // Slot 1's first five walks were at threshold 1500: reported 1.5 to 2.5 seconds after the peak.
-  const late = crossings.filter((c) => c.receiver === 1).slice(0, 5);
+  const late = crossings.filter((c) => c.timerSlot === 1).slice(0, 5);
   assert.ok(late.every((c) => c.atMs - c.crossedAtMs > 1400 && c.atMs - c.crossedAtMs < 2500));
 });
 

@@ -45,12 +45,12 @@ function SelectedDetection({ lane, detection, at, edits }) {
     <>
       <div className="flex flex-col gap-0.5 text-[13px]">
         <strong>A detection at {at(detection.atMs, 3)}</strong>
-        <span>Peak {detection.peak} on receiver {lane.receiver}.</span>
+        <span>Peak {detection.peak} on receiver {lane.timerSlot}.</span>
         <span>Not counted: {detection.reason}.</span>
       </div>
       {edits.editable && countable(detection) && (
         <div>
-          <Button size="sm" onClick={() => edits.count(lane.receiver, detection)}>
+          <Button size="sm" onClick={() => edits.count(lane.timerSlot, detection)}>
             {detection.status === "stopped" ? "Count it again" : "Count it as a lap"}
           </Button>
         </div>
@@ -79,12 +79,12 @@ function SelectedFlag({ page, lane, flagIdx, at, edits, layout }) {
           {what} at {at(flag.atMs, flag.hand ? 2 : 3)}
         </strong>
         <span>{flagIdx === 0 ? `${took} after the start tone` : `Lap time ${took}`}</span>
-        {flag.hand ? <span className="text-hand">{HAND_HOW[flag.how]}</span> : <span>Timed by the timer: a peak of {flag.peak} on receiver {lane.receiver}.</span>}
+        {flag.hand ? <span className="text-hand">{HAND_HOW[flag.how]}</span> : <span>Timed by the timer: a peak of {flag.peak} on receiver {lane.timerSlot}.</span>}
       </div>
       {edits.editable && (
         <>
           <div>
-            <Button size="sm" onClick={() => edits.remove(lane.receiver, flag.key)}>
+            <Button size="sm" onClick={() => edits.remove(lane.timerSlot, flag.key)}>
               {flag.hand ? "Remove it" : "Don't count it"} <Key>Del</Key>
             </Button>
           </div>
@@ -98,7 +98,7 @@ function SelectedFlag({ page, lane, flagIdx, at, edits, layout }) {
 // What is selected, a pass that counts or a detection that doesn't, in a block of its own at the
 // top of the panel.
 function Selected({ page, lanes, selected, onClose, edits, layout }) {
-  const lane = lanes.find((candidate) => candidate.receiver === selected.receiver);
+  const lane = lanes.find((candidate) => candidate.timerSlot === selected.timerSlot);
   const flagIdx = lane?.flags.findIndex((flag) => flag.key === selected.key) ?? -1;
   const detection = lane?.detections.find((candidate) => candidate.key === selected.key);
   if (!lane || (flagIdx < 0 && !detection)) return null;
@@ -109,7 +109,7 @@ function Selected({ page, lanes, selected, onClose, edits, layout }) {
   );
   const at = (atMs, places) => formatRaceTime(atMs - page.toneAtMs, places);
   return (
-    <Block title={`${lane.seat.callsign || lane.seat.name} · receiver ${lane.receiver}`} aside={close} className="bg-selected/10 ring-1 ring-selected/35">
+    <Block title={`${lane.seat.callsign || lane.seat.name} · receiver ${lane.timerSlot}`} aside={close} className="bg-selected/10 ring-1 ring-selected/35">
       {detection ? (
         <SelectedDetection lane={lane} detection={detection} at={at} edits={edits} />
       ) : (
@@ -248,7 +248,7 @@ function Results({ page, lanes }) {
           {rows.map((lane) => {
             const time = resultTime(lane, page);
             return (
-              <tr key={lane.receiver}>
+              <tr key={lane.timerSlot}>
                 <td className="py-1 pr-1.5 font-mono">{lane.result?.position ?? "–"}</td>
                 <td className="py-1 pr-1.5">{lane.seat.callsign || lane.seat.name}</td>
                 <td className="py-1 pr-1.5 text-right font-mono">{lane.result?.scoredLaps ?? 0}</td>

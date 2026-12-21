@@ -28,16 +28,16 @@ function driftText(drift) {
 function setupProblemTexts(problems) {
   const WHAT = { refused: "didn't take", unanswered: "didn't answer" };
   return Object.entries(WHAT).flatMap(([event, what]) => {
-    const receivers = problems.filter((problem) => problem.event === event).map(({ receiver }) => String(receiver));
-    if (!receivers.length) return [];
-    const many = receivers.length > 1;
-    return [`Receiver${many ? "s" : ""} ${new Intl.ListFormat("en-GB").format(receivers)} ${what} the setup sent ${many ? "them" : "it"}.`];
+    const timerSlots = problems.filter((problem) => problem.event === event).map(({ timerSlot }) => String(timerSlot));
+    if (!timerSlots.length) return [];
+    const many = timerSlots.length > 1;
+    return [`Receiver${many ? "s" : ""} ${new Intl.ListFormat("en-GB").format(timerSlots)} ${what} the setup sent ${many ? "them" : "it"}.`];
   });
 }
 
 // Each of the race's receivers: its channel, pilot, background and threshold.
-function Receivers({ receivers, seats }) {
-  const pilotOn = (receiver) => seats?.find((seat) => seat.receiver === receiver);
+function TimerSlots({ timerSlots, seats }) {
+  const pilotOn = (timerSlot) => seats?.find((seat) => seat.timerSlot === timerSlot);
   return (
     <table className="w-full tabular-nums">
       <thead>
@@ -50,11 +50,11 @@ function Receivers({ receivers, seats }) {
         </tr>
       </thead>
       <tbody>
-        {receivers.map(({ receiver, frequencyMhz, background, threshold }) => {
-          const seat = pilotOn(receiver);
+        {timerSlots.map(({ timerSlot, frequencyMhz, background, threshold }) => {
+          const seat = pilotOn(timerSlot);
           return (
-            <tr key={receiver}>
-              <td className="py-0.5 pr-1.5 font-mono">{receiver}</td>
+            <tr key={timerSlot}>
+              <td className="py-0.5 pr-1.5 font-mono">{timerSlot}</td>
               <td className="py-0.5 pr-1.5">
                 {channelListText([frequencyMhz])} <span className="font-mono text-faint-foreground">{frequencyMhz}</span>
               </td>
@@ -106,7 +106,7 @@ function TimerDetails({ timer, seats, now, isAdmin }) {
           {passings} passing{passings === 1 ? "" : "s"} this race, {missed ? <span className="text-destructive">{missed} missing</span> : "none missing"}.
         </span>
       </div>
-      {timer.receivers.length > 0 && <Receivers receivers={timer.receivers} seats={seats} />}
+      {timer.timerSlots.length > 0 && <TimerSlots timerSlots={timer.timerSlots} seats={seats} />}
       <p className="text-muted-foreground">
         Every race starts at each receiver's default threshold; change one for this race under its pilot on the Race control page.
         {isAdmin && (

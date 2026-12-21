@@ -64,7 +64,7 @@ function Threshold({ thresholds, background, pending, x, width, view, fromX, top
 }
 
 // The receiver the pilot was on at `atMs`, from a lane's `stints`: the first stint's before any.
-const receiverAt = (stints, atMs) => stints.findLast((stint) => (stint.fromMs ?? -Infinity) <= atMs)?.receiver ?? stints[0].receiver;
+const timerSlotAt = (stints, atMs) => stints.findLast((stint) => (stint.fromMs ?? -Infinity) <= atMs)?.timerSlot ?? stints[0].timerSlot;
 
 // Each stretch of the lane on one receiver (`stints`) with its own threshold above its own
 // background, drawn only over that stretch: a nested svg clips it. A threshold not yet sent
@@ -75,7 +75,7 @@ function StintThresholds({ stints, pending, x, width, height, view, fromX, top, 
     const right = clamp(stint.untilMs === null ? width : x(stint.untilMs), 0, width);
     if (right <= left) return null;
     return (
-      <svg key={stint.receiver} x={left} y={0} width={right - left} height={height} viewBox={`${left} 0 ${right - left} ${height}`} className="pointer-events-none overflow-hidden">
+      <svg key={stint.timerSlot} x={left} y={0} width={right - left} height={height} viewBox={`${left} 0 ${right - left} ${height}`} className="pointer-events-none overflow-hidden">
         <Threshold
           thresholds={stint.thresholds}
           background={stint.background}
@@ -99,10 +99,10 @@ function SwapMarks({ stints, x, width, top, plot }) {
     const sx = x(stint.fromMs);
     if (sx < 0 || sx > width) return null;
     return (
-      <g key={stint.fromMs} className="pointer-events-none" data-swap={stint.receiver}>
+      <g key={stint.fromMs} className="pointer-events-none" data-swap={stint.timerSlot}>
         <line x1={sx} x2={sx} y1={top} y2={top + plot} className="stroke-warn" strokeDasharray="2 3" strokeWidth={1.4} />
         <text x={sx + 4} y={top + 14} className="fill-warn font-cond text-[13px] font-semibold">
-          Receiver {stint.receiver}
+          Receiver {stint.timerSlot}
         </text>
       </g>
     );
@@ -227,11 +227,11 @@ export default function LanePlot({ lane, view, width, height, ticks, store, tone
   const msPerPx = (to - from) / width;
   const x = (atMs) => ((atMs - from) / (to - from)) * width;
   const pointerX = (event) => event.clientX - svgRef.current.getBoundingClientRect().left;
-  const signal = signalPaths(store, (atMs) => receiverAt(lane.stints, atMs) - 1, view, width, { top, plot });
+  const signal = signalPaths(store, (atMs) => timerSlotAt(lane.stints, atMs) - 1, view, width, { top, plot });
   const bounds = boundsOf(lane, toneAtMs, moving);
   const toneX = toneAtMs === null ? null : clamp(x(toneAtMs), 0, width);
   const { editable } = edits;
-  const place = (event) => editable && edits.place(lane.receiver, from + pointerX(event) * msPerPx, msPerPx);
+  const place = (event) => editable && edits.place(lane.timerSlot, from + pointerX(event) * msPerPx, msPerPx);
   return (
     <svg
       ref={svgRef}
@@ -279,7 +279,7 @@ export default function LanePlot({ lane, view, width, height, ticks, store, tone
         onPick={(key, event) => {
           if (!editable) return onSelect(key);
           event.currentTarget.ownerSVGElement.setPointerCapture(event.pointerId);
-          edits.startDrag(lane.receiver, key, pointerX(event));
+          edits.startDrag(lane.timerSlot, key, pointerX(event));
         }}
       />
       {moving?.readout && <Readout x={x(moving.atMs)} width={width} text={moving.readout} top={top} />}
@@ -292,8 +292,8 @@ export default function LanePlot({ lane, view, width, height, ticks, store, tone
 // `nudge`, or null when none is.
 export function movingIn(lane, edits, toneAtMs) {
   const { drag, nudge } = edits;
-  if (drag?.receiver === lane.receiver && drag.target) return { key: drag.key, ...drag.target, readout: dragReadout(drag.target, toneAtMs) };
-  if (drag?.receiver === lane.receiver) return { key: drag.key, atMs: lane.flags.find((flag) => flag.key === drag.key)?.atMs };
-  if (nudge?.receiver === lane.receiver) return { key: nudge.key, atMs: nudge.atMs, readout: dragReadout({ atMs: nudge.atMs, how: "hand" }, toneAtMs) };
+  if (drag?.timerSlot === lane.timerSlot && drag.target) return { key: drag.key, ...drag.target, readout: dragReadout(drag.target, toneAtMs) };
+  if (drag?.timerSlot === lane.timerSlot) return { key: drag.key, atMs: lane.flags.find((flag) => flag.key === drag.key)?.atMs };
+  if (nudge?.timerSlot === lane.timerSlot) return { key: nudge.key, atMs: nudge.atMs, readout: dragReadout({ atMs: nudge.atMs, how: "hand" }, toneAtMs) };
   return null;
 }

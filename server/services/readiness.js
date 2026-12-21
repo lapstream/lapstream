@@ -99,8 +99,8 @@ function timingLine(settings, status) {
 function timerLine(setup, nowMs) {
   const line = { key: "timer", label: "Timer", page: "timing" };
   if (!setup) return { ...line, level: "off", text: "Read once race control is running" };
-  const inUse = setup.receivers.filter((r) => r.inUse);
-  const aside = setup.receivers.flatMap((r, idx) => (r.inUse ? [] : [idx + 1]));
+  const inUse = setup.timerSlots.filter((r) => r.inUse);
+  const aside = setup.timerSlots.flatMap((r, idx) => (r.inUse ? [] : [idx + 1]));
   const asideText = aside.length ? `; ${aside.length === 1 ? "receiver" : "receivers"} ${aside.join(", ")} set aside` : "";
   if (inUse.some((r) => r.background === null)) return { ...line, level: "warn", text: `Backgrounds not measured yet${asideText}` };
   const measured = inUse.map((r) => r.measuredAtMs).filter((at) => at !== null);
@@ -224,7 +224,7 @@ function createReadiness({ raceStore, normalizedStore, adapterManager, recording
     const event = eventId ? raceStore.getEvent(eventId) : null;
     // With none active, whether there are any: a new install has none, and the Dashboard offers
     // the demo (docs/design/timing-page.md).
-    if (!event) return { event: null, hasEvents: raceStore.listEvents().length > 0, ready: [], attention: [], steps: [], receivers: null };
+    if (!event) return { event: null, hasEvents: raceStore.listEvents().length > 0, ready: [], attention: [], steps: [], timerSlots: null };
     const current = settings();
     const ownTiming = current.source === "race-control";
     const feed = normalizedStore.getState() || {};
@@ -248,8 +248,8 @@ function createReadiness({ raceStore, normalizedStore, adapterManager, recording
       ownTiming,
     });
     // Each receiver's background for the timing step's picture, while race control runs a timer.
-    const receivers = setup ? setup.receivers.map(({ inUse, background }) => ({ inUse, background })) : null;
-    return { event: { id: event.id, name: event.name, organiser: event.organiser, location: event.location }, ready, attention, steps, receivers };
+    const timerSlots = setup ? setup.timerSlots.map(({ inUse, background }) => ({ inUse, background })) : null;
+    return { event: { id: event.id, name: event.name, organiser: event.organiser, location: event.location }, ready, attention, steps, timerSlots };
   }
 
   return { summary };

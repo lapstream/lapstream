@@ -16,7 +16,7 @@ export default function useChangeKeys({ edits, selected }) {
       if (!takeAway && !undo) return;
       event.preventDefault();
       if (undo) changes.undo();
-      else changes.remove(lap.receiver, lap.key);
+      else changes.remove(lap.timerSlot, lap.key);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);

@@ -17,15 +17,15 @@ const STATE_RULES = { done: "bg-ok", current: "bg-warn", todo: "bg-secondary" };
 
 // Each receiver's background as a bar, tallest the highest, while race control runs a timer; one
 // set aside dimmed, one not measured a stub.
-function ReceiverBars({ receivers }) {
-  const highest = Math.max(1, ...receivers.map((r) => r.background || 0));
+function TimerSlotBars({ timerSlots }) {
+  const highest = Math.max(1, ...timerSlots.map((r) => r.background || 0));
   return (
-    <div className="flex h-12 items-end gap-1" role="img" aria-label={`Each receiver's background: ${receivers.map((r, i) => `${i + 1} ${r.inUse ? (r.background ?? "not measured") : "set aside"}`).join(", ")}`}>
-      {receivers.map((receiver, idx) => (
+    <div className="flex h-12 items-end gap-1" role="img" aria-label={`Each receiver's background: ${timerSlots.map((r, i) => `${i + 1} ${r.inUse ? (r.background ?? "not measured") : "set aside"}`).join(", ")}`}>
+      {timerSlots.map((timerSlot, idx) => (
         <span
           key={idx}
-          className={cn("flex-1 rounded-sm", !receiver.inUse ? "bg-accent" : receiver.background === null ? "bg-secondary" : "bg-primary")}
-          style={{ height: receiver.inUse && receiver.background !== null ? `${Math.max(15, (receiver.background / highest) * 100)}%` : "15%" }}
+          className={cn("flex-1 rounded-sm", !timerSlot.inUse ? "bg-accent" : timerSlot.background === null ? "bg-secondary" : "bg-primary")}
+          style={{ height: timerSlot.inUse && timerSlot.background !== null ? `${Math.max(15, (timerSlot.background / highest) * 100)}%` : "15%" }}
         />
       ))}
     </div>
@@ -42,7 +42,7 @@ function StepState({ state }) {
 // One step: its number on its own colour, its title and state, its facts and page; the current one
 // outlined, one still to come faded. With any picture the event has for it: the receivers on the
 // timing step, the pilots on the pilots and race steps.
-function Step({ step, index, eventId, receivers, pilots }) {
+function Step({ step, index, eventId, timerSlots, pilots }) {
   return (
     <li aria-current={step.state === "current" ? "step" : undefined} className={cn("flex flex-col gap-2.5 rounded-lg bg-card p-5 text-base", step.state === "current" && "ring-2 ring-warn")}>
       <div className="flex items-center gap-3">
@@ -55,7 +55,7 @@ function Step({ step, index, eventId, receivers, pilots }) {
       <div className={cn("h-[3px] rounded-full", STATE_RULES[step.state])} />
       <div className={step.state === "todo" ? "text-muted-foreground" : "text-foreground"}>{step.text}</div>
       {step.detail && <div className={cn("text-sm", step.state === "current" && step.key === "timing" ? "text-warn" : "text-muted-foreground")}>{step.detail}</div>}
-      {step.key === "timing" && receivers && <ReceiverBars receivers={receivers} />}
+      {step.key === "timing" && timerSlots && <TimerSlotBars timerSlots={timerSlots} />}
       {pilots && <AvatarStack pilots={pilots} size={34} />}
       <PageLink page={step.page} eventId={eventId} className="mt-auto pt-1" />
     </li>
@@ -114,7 +114,7 @@ export default function SetupView({ summary, progress, normalized, onDemo }) {
 
       <ol aria-label="Setting up the event" className="mb-2 grid grid-cols-[repeat(auto-fit,minmax(min(100%,220px),1fr))] gap-2">
         {steps.map((step, idx) => (
-          <Step key={step.key} step={step} index={idx} eventId={event.id} receivers={summary.receivers} pilots={pilotsOf[step.key]} />
+          <Step key={step.key} step={step} index={idx} eventId={event.id} timerSlots={summary.timerSlots} pilots={pilotsOf[step.key]} />
         ))}
       </ol>
 

@@ -96,7 +96,7 @@ test("with no format the setup offers the demo, and reads the event again after 
 test("with no events the Dashboard opens on the demo bar, which starts the demo", async ({ page }) => {
   await signInAsAdmin(page);
   const errors = trackConsoleErrors(page);
-  const counts = await answerDemo(page, { event: null, hasEvents: false, ready: [], attention: [], steps: [], receivers: null });
+  const counts = await answerDemo(page, { event: null, hasEvents: false, ready: [], attention: [], steps: [], timerSlots: null });
   await page.goto("/");
 
   await expect(page.getByRole("heading", { name: "Try the demo" })).toBeVisible({ timeout: 15_000 });
@@ -110,7 +110,7 @@ test("before the demo replaces a timing choice, it asks, saying what it switches
   await signInAsAdmin(page);
   const errors = trackConsoleErrors(page);
   const sentence = "This switches the timing from the LapRF 8-Way at 192.168.1.10 to the virtual LapRF";
-  const counts = await answerDemo(page, { event: null, hasEvents: false, ready: [], attention: [], steps: [], receivers: null }, sentence);
+  const counts = await answerDemo(page, { event: null, hasEvents: false, ready: [], attention: [], steps: [], timerSlots: null }, sentence);
   await page.goto("/");
   const demo = page.getByRole("button", { name: "Try the demo" });
   const question = page.getByRole("dialog");

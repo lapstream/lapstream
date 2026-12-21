@@ -169,10 +169,10 @@ test("the timer pill's details say why the timer isn't connected, and which rece
   const details = page.getByRole("dialog", { name: "The timer" });
   await expect(details).toContainText(failure);
   const setupProblems = [
-    { receiver: 2, event: "unanswered" },
-    { receiver: 3, event: "refused" },
-    { receiver: 5, event: "unanswered" },
-    { receiver: 6, event: "unanswered" },
+    { timerSlot: 2, event: "unanswered" },
+    { timerSlot: 3, event: "refused" },
+    { timerSlot: 5, event: "unanswered" },
+    { timerSlot: 6, event: "unanswered" },
   ];
   sockets.send(controlFrame(controlStatus({ timer: timerStatus(undefined, { name: "LapRF at 192.168.1.10", setupProblems }) })));
   await expect(details).toContainText("Receiver 3 didn't take the setup sent it.");

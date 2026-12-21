@@ -13,7 +13,7 @@ const RACE = {
   rulesNode: { id: "final", title: "Final" },
   countdown: "random",
   rules: { laps: 2, timeLimitMs: null, windowMs: 30000, minLapMs: 3000 },
-  lineup: [{ pilotId: 11, receiver: 1, frequencyMhz: 5658 }],
+  lineup: [{ pilotId: 11, timerSlot: 1, frequencyMhz: 5658 }],
   spares: [],
 };
 // Crossings at 0:03, 0:33 and 1:03.

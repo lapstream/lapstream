@@ -178,7 +178,7 @@ paths:
       description: >
         The Dashboard's lists and setup steps (docs/plans/dashboard-and-navigation.md), worked out
         from what the server holds: `{ event: { id, name, organiser, location }, ready, attention,
-        steps, receivers }`. `ready` has a line per area, always
+        steps, timerSlots }`. `ready` has a line per area, always
         in this order: format, pilots, track, timing, timer (only while race control is the source),
         judging, commentary. `attention` has only what has arrived during the event and asks for
         someone: aliases (feed names to match) and flags (waiting for the head judge, at a judged
@@ -189,7 +189,7 @@ paths:
         commentary, events, program, race-control). `steps` are the five steps of setting up, shown before the first
         race: event, pilots, format, timing, race, each `{ key, title, state, text, detail, page,
         next }`, `state` done, current (the first not done) or todo, and `next` what to do on the
-        current one (null on the others). `receivers` is each of race control's receivers as
+        current one (null on the others). `timerSlots` is each of race control's timer slots as
         `{ inUse, background }` while it runs a timer, else null. `event` is null, and the lists
         empty, with no active event; then `hasEvents` says whether there are any, none on a new
         install, for the Dashboard to offer the demo. Admin only.
@@ -629,15 +629,15 @@ paths:
         Race control page shows it (services/timing/racePage.js). `data` is its status: `state`
         (idle, staged, armed, racing or ended), `raceId`, `attempt`, `toneAtMs`, `endedAtMs` (End
         Race's instant, which scoring cuts off at), `ended` (`{ by, atMs }`: by end-race, window or
-        all-finished), `finaliseFromMs`, `crossings` (`{ id, receiver, crossedAtMs, peak }`),
+        all-finished), `finaliseFromMs`, `crossings` (`{ id, timerSlot, crossedAtMs, peak }`),
         `score` (each pilot's passes and every crossing's status), `changes`, `thresholds` (each
-        receiver's, `[{ atMs, value }]` in the order sent), `heatId`; `race`, the race staged:
+        timer slot's, `[{ atMs, value }]` in the order sent), `heatId`; `race`, the race staged:
         `{ slotKey, name, roundNumber, rulesNode: { id, title }, countdown, startType, rules,
-        seats: [{ pilotId, receiver, frequencyMhz, callsign, name, number, background, stints }],
+        seats: [{ pilotId, timerSlot, frequencyMhz, callsign, name, number, background, stints }],
         spares }`, or null (`rulesNode` is the format node its rules and countdown are set on;
-        `receiver` the one the pilot is on now and `background` its level with nothing on, or
-        null; `stints` each stretch of the race the pilot was on one receiver, `{ receiver,
-        fromMs, untilMs, background }`, more than one after a swap; `spares` the receivers still
+        `timerSlot` the one the pilot is on now and `background` its level with nothing on, or
+        null; `stints` each stretch of the race the pilot was on one timer slot, `{ timerSlot,
+        fromMs, untilMs, background }`, more than one after a swap; `spares` the timer slots still
         free to swap a pilot onto); `results` (each pilot's `{ pilotId, position,
         scoredLaps, totalSeconds, bestSeconds, bestLap, didNotStart }`, none before the tone:
         `bestLap` is which lap was the best, the first if tied, as the resolved race counts laps);
@@ -665,7 +665,7 @@ paths:
       summary: The Race control page's stream
       description: >
         Server-Sent Events: `race`, race control's race as GET /api/race-control gives it, now
-        and on every change; and `signal`, `{ readings: [[atMs, level on receiver 1, ... 8]] }`,
+        and on every change; and `signal`, `{ readings: [[atMs, level on timer slot 1, ... 8]] }`,
         five times a second. Ends when race control stops. Admin only.
       responses:
         "200":
@@ -678,7 +678,7 @@ paths:
       description: >
         `{ kind }`: `stage` (the running order's next race), `start`, `end`, `re-run` or
         `finalise`, which records the race and stages the next; or `{ kind: "threshold",
-        receiver, value }`, a threshold from 100 to 3000 for the receiver a pilot is on now, sent
+        timerSlot, value }`, a threshold from 100 to 3000 for the timer slot a pilot is on now, sent
         to the timer from that moment, while the race is staged or under way. `data` is race control's
         race after it, as GET /api/race-control gives it. Admin only.
       requestBody:
@@ -690,7 +690,7 @@ paths:
               required: [kind]
               properties:
                 kind: { type: string, enum: [stage, start, end, re-run, finalise, threshold] }
-                receiver: { type: integer, description: "threshold only" }
+                timerSlot: { type: integer, description: "threshold only" }
                 value: { type: integer, description: "threshold only" }
       responses:
         "200":
@@ -706,15 +706,15 @@ paths:
       description: >
         Race control's timers as the Timing page shows them (docs/design/race-control.md, "The
         timer's setup"): `{ timers, measureMs }`. `timers` are in the settings' order, the
-        course's, each `{ key, type, address, role, setup, receiverFields }`: `key` the name its
+        course's, each `{ key, type, address, role, setup, timerSlotFields }`: `key` the name its
         setup is kept under ("virtual", or "laprf" and the address), `address` null for a timer
-        without one, `role` its place on the course ("Start/finish line"), `setup` `{ receivers }`
-        as saved, or as the timer starts before one is, and `receiverFields` what its type sets
-        each receiver with, in the order the Timing page shows them: each `{ name, label, lowest,
-        highest, blank }`, `name` the receiver's key it sets, `lowest` and `highest` the whole
+        without one, `role` its place on the course ("Start/finish line"), `setup` `{ timerSlots }`
+        as saved, or as the timer starts before one is, and `timerSlotFields` what its type sets
+        each timer slot with, in the order the Timing page shows them: each `{ name, label, lowest,
+        highest, blank }`, `name` the timer slot's key it sets, `lowest` and `highest` the whole
         numbers PUT /api/race-control/timer takes, and `blank` what leaving it blank means, or
         null when it has to be set. A LapRF's, and the virtual LapRF's, are its gain and
-        default threshold. `receivers` are receiver 1 first, each
+        default threshold. `timerSlots` are timer slot 1 first, each
         `{ inUse, gain, threshold, background, measuredAtMs }`: `inUse` false for one set aside,
         which seats skip; `gain` 0 to 63, or null for the timer's own; `threshold` the one every
         race starts it at; `background` its level with nothing on, or null when not known;
@@ -731,16 +731,16 @@ paths:
 
   /api/race-control/timer:
     put:
-      summary: Save which receivers are in use, their gains and default thresholds
+      summary: Save which timer slots are in use, their gains and default thresholds
       description: >
-        `{ receivers: [{ inUse, gain, threshold }] }`, all eight: `inUse` true or false, at least
+        `{ timerSlots: [{ inUse, gain, threshold }] }`, all eight: `inUse` true or false, at least
         one true (seat n takes the nth in use); `gain` a whole number from 0 to 63, or
         null or blank for the timer's own; `threshold` a whole number from 100 to 3000, the range
         the race director's thresholds have too. The setup is saved and each changed gain goes to
         the timer at once; a race staged but not started is staged again, so it starts at it, and
-        a setup it can't be staged on (a seat with no receiver in use) is refused (409), keeping
-        the old. `data` is `{ name, receivers, measuring, measureMs }`: the timer's name, its
-        receivers as GET /api/race-control/timers gives them, and whether the backgrounds are
+        a setup it can't be staged on (a seat with no timer slot in use) is refused (409), keeping
+        the old. `data` is `{ name, timerSlots, measuring, measureMs }`: the timer's name, its
+        timer slots as GET /api/race-control/timers gives them, and whether the backgrounds are
         being measured. A gain set and then cleared stays on the timer until it is switched off.
         Admin only.
       requestBody:
@@ -749,9 +749,9 @@ paths:
           application/json:
             schema:
               type: object
-              required: [receivers]
+              required: [timerSlots]
               properties:
-                receivers:
+                timerSlots:
                   type: array
                   minItems: 8
                   maxItems: 8
@@ -767,18 +767,18 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/DataResponse" }
-        "400": { description: A value the timer can't take, naming its receiver }
-        "409": { description: "Race control isn't running, a race is counting down or racing, or the staged race would have a seat with no receiver in use" }
+        "400": { description: A value the timer can't take, naming its timer slot }
+        "409": { description: "Race control isn't running, a race is counting down or racing, or the staged race would have a seat with no timer slot in use" }
 
   /api/race-control/timer/backgrounds:
     post:
-      summary: Measure every receiver's background
+      summary: Measure every timer slot's background
       description: >
-        Reads every receiver for 5 seconds with every video transmitter off, and keeps each
+        Reads every timer slot for 5 seconds with every video transmitter off, and keeps each
         one's middle reading as its background, with when; answers once done, with the setup as
         PUT /api/race-control/timer does. A race staged but not started is staged again with
-        them. Refused, keeping the old backgrounds, when a receiver rose more than 100 above its
-        middle reading (a transmitter switched on or carried past; the receivers are named), when
+        them. Refused, keeping the old backgrounds, when a timer slot rose more than 100 above its
+        middle reading (a transmitter switched on or carried past; the timer slots are named), when
         too little signal came, or when a race was counting down or racing. Admin only.
       responses:
         "200":
@@ -813,7 +813,7 @@ paths:
       summary: A race's signal, from its log
       description: >
         The signal of the race's last attempt from 15 seconds before its tone, read from its race
-        log: `{ readings: [[atMs, level on receiver 1, ... 8]] }`. The race being run's too, up to
+        log: `{ readings: [[atMs, level on timer slot 1, ... 8]] }`. The race being run's too, up to
         now. Admin only.
       parameters:
         - name: heatId
@@ -833,7 +833,7 @@ paths:
       summary: The race director's change to a race
       description: >
         `{ ops }` (stop, count, add-lap, remove-lap, fine with a check's key, or move with a
-        pilot and the spare receiver `to`, only while racing) or `{ undo: true }`, made by whoever is
+        pilot and the spare timer slot `to`, only while racing) or `{ undo: true }`, made by whoever is
         signed in. While the race is being run it goes to race control; once finalised it is
         added to the race's log and the race's result is recorded again. `data` is the race
         after it, as GET gives it. Admin only.
@@ -4476,7 +4476,7 @@ components:
           type: object
           description: >
             Each timer's setup, by name ("virtual", or "laprf" and the address), as GET
-            /api/race-control/timer gives its `receivers`. Read-only here: it saves through
+            /api/race-control/timer gives its `timerSlots`. Read-only here: it saves through
             PUT /api/race-control/timer, and a settings save carries it through untouched.
         recordingEnabled:
           type: boolean

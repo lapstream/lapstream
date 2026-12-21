@@ -19,9 +19,9 @@ function run(options, { rules, commands }) {
   const sent = [];
   const out = { race, messages, log, sent, errors: [] };
   const timer = {
-    receivers: 8,
-    setFrequency: (receiver, mhz) => sent.push(["frequency", receiver, mhz]),
-    setThreshold: (receiver, value) => sent.push(["threshold", receiver, value]),
+    timerSlots: 8,
+    setFrequency: (timerSlot, mhz) => sent.push(["frequency", timerSlot, mhz]),
+    setThreshold: (timerSlot, value) => sent.push(["threshold", timerSlot, value]),
     start: () => sent.push(["start"]),
     stop: () => sent.push(["stop"]),
   };
@@ -33,7 +33,7 @@ function run(options, { rules, commands }) {
     openLog: (id) => ({ write: (line) => log.push({ id, ...line }), close: () => log.push({ id, closed: true }) }),
     onMessage: (message) => messages.push({ atMs: clock.now(), ...message }),
   });
-  const lineup = options.pilots.map(({ pilotId, receiver }) => ({ pilotId, receiver, frequencyMhz: 5658 + receiver, threshold: 800 }));
+  const lineup = options.pilots.map(({ pilotId, timerSlot }) => ({ pilotId, timerSlot, frequencyMhz: 5658 + timerSlot, threshold: 800 }));
   control.command({ kind: "stage", race: { id: "r1", label: "Final", lineup, rules, countdown: "beeps" } });
   for (const { atMs, ...message } of commands) {
     const { kind } = message;
@@ -59,8 +59,8 @@ test("a race to 3 laps: the countdown, each pilot done, and the race over once t
   const out = run(
     {
       pilots: [
-        { pilotId: 1, receiver: 1, holeshotMs: 2000, laps: [22000, 23000, 23000] },
-        { pilotId: 4, receiver: 4, holeshotMs: 3000, laps: [34000, 34000, 34000] },
+        { pilotId: 1, timerSlot: 1, holeshotMs: 2000, laps: [22000, 23000, 23000] },
+        { pilotId: 4, timerSlot: 4, holeshotMs: 3000, laps: [34000, 34000, 34000] },
       ],
     },
     { rules: FINAL, commands: [{ atMs: TONE - 2000, kind: "start" }, { atMs: at(2, 0), kind: "finalise" }] }
@@ -77,7 +77,7 @@ test("a race to 3 laps: the countdown, each pilot done, and the race over once t
   assert.ok(near(passTimes(status, 4), truthPasses(out.race.truth, 4)));
   assert.strictEqual(out.control.status().state, "idle");
   assert.deepStrictEqual(out.sent, [
-    ...[2, 3, 5, 6, 7, 8].map((receiver) => ["frequency", receiver, null]),
+    ...[2, 3, 5, 6, 7, 8].map((timerSlot) => ["frequency", timerSlot, null]),
     ["frequency", 1, 5659],
     ["threshold", 1, 800],
     ["frequency", 4, 5662],
@@ -91,8 +91,8 @@ test("qualifying: the tone at 2:00, the warning at 2:20 and the end at 2:30, wit
   const out = run(
     {
       pilots: [
-        { pilotId: 1, receiver: 1, holeshotMs: 3000, laps: [27000, 27000, 27000, 28000, 32000] },
-        { pilotId: 2, receiver: 4, holeshotMs: 4000, laps: [30000, 30000, 30000] },
+        { pilotId: 1, timerSlot: 1, holeshotMs: 3000, laps: [27000, 27000, 27000, 28000, 32000] },
+        { pilotId: 2, timerSlot: 4, holeshotMs: 4000, laps: [30000, 30000, 30000] },
       ],
     },
     { rules: QUALIFYING, commands: [{ atMs: TONE - 2000, kind: "start" }, { atMs: at(2, 40), kind: "finalise" }] }
@@ -111,7 +111,7 @@ test("qualifying: the tone at 2:00, the warning at 2:20 and the end at 2:30, wit
 test("End Race stands, and a passing crossed before it but reported after it still counts", () => {
   const out = run(
     {
-      pilots: [{ pilotId: 1, receiver: 1, holeshotMs: 3000, laps: [27000, 27000, 27000, 28000, 32000] }],
+      pilots: [{ pilotId: 1, timerSlot: 1, holeshotMs: 3000, laps: [27000, 27000, 27000, 28000, 32000] }],
       // Every passing reported 2 seconds late: A's 2:24 arrives after End Race at 2:25.
       timer: { reportAfterMs: [2000, 2000] },
     },
@@ -137,7 +137,7 @@ test("End Race stands, and a passing crossed before it but reported after it sti
 test("a false start during the countdown: no tone, nothing to finalise, and the re-run is the race", () => {
   const rerunToneMs = at(1, 0);
   const out = run(
-    { pilots: [{ pilotId: 1, receiver: 1, holeshotMs: 2000, laps: [30000, 30000, 30000] }], script: [{ atMs: rerunToneMs, action: "start" }] },
+    { pilots: [{ pilotId: 1, timerSlot: 1, holeshotMs: 2000, laps: [30000, 30000, 30000] }], script: [{ atMs: rerunToneMs, action: "start" }] },
     {
       rules: FINAL,
       commands: [
@@ -165,7 +165,7 @@ test("a restart after laps: the laps flown before End Race count for nothing in 
   const rerunToneMs = at(3, 0);
   const out = run(
     {
-      pilots: [{ pilotId: 1, receiver: 1, holeshotMs: 2000, laps: [30000, 30000, 30000] }],
+      pilots: [{ pilotId: 1, timerSlot: 1, holeshotMs: 2000, laps: [30000, 30000, 30000] }],
       script: [
         { atMs: TONE, action: "start" },
         { atMs: at(1, 10), action: "stop" },
@@ -192,7 +192,7 @@ test("a restart after laps: the laps flown before End Race count for nothing in 
 
 test("the log has the race, its seats, every line from the timer as it came, and race control's own lines", () => {
   const out = run(
-    { pilots: [{ pilotId: 1, receiver: 1, holeshotMs: 2000, laps: [30000] }] },
+    { pilots: [{ pilotId: 1, timerSlot: 1, holeshotMs: 2000, laps: [30000] }] },
     { rules: { ...FINAL, laps: 1 }, commands: [{ atMs: TONE - 2000, kind: "start" }, { atMs: at(1, 0), kind: "finalise" }] }
   );
   const kinds = out.log.map((line) => line.kind ?? "closed");
@@ -212,7 +212,7 @@ test("the log has the race, its seats, every line from the timer as it came, and
 
 test("a command that doesn't apply now is refused, saying why", () => {
   const out = run(
-    { pilots: [{ pilotId: 1, receiver: 1, holeshotMs: 2000, laps: [30000] }] },
+    { pilots: [{ pilotId: 1, timerSlot: 1, holeshotMs: 2000, laps: [30000] }] },
     {
       rules: { ...FINAL, laps: 1 },
       commands: [
@@ -240,10 +240,10 @@ test("the race director's changes, during the race and after End Race, give the 
   // pilot 3's transmitter dies on lap 4, and pilot 4 crosses twice on lap 1.
   const options = {
     pilots: [
-      { pilotId: 1, receiver: 1, holeshotMs: 2000, laps: [30000, 30000, 30000, 30000, 30000] },
-      { pilotId: 2, receiver: 4, holeshotMs: 2500, laps: [31000, 31000, 31000, 31000, 31000] },
-      { pilotId: 3, receiver: 6, holeshotMs: 4000, laps: [45000, 31000, 31000, 31000, 31000] },
-      { pilotId: 4, receiver: 8, holeshotMs: 3000, laps: [32000, 32000, 32000, 32000, 32000] },
+      { pilotId: 1, timerSlot: 1, holeshotMs: 2000, laps: [30000, 30000, 30000, 30000, 30000] },
+      { pilotId: 2, timerSlot: 4, holeshotMs: 2500, laps: [31000, 31000, 31000, 31000, 31000] },
+      { pilotId: 3, timerSlot: 6, holeshotMs: 4000, laps: [45000, 31000, 31000, 31000, 31000] },
+      { pilotId: 4, timerSlot: 8, holeshotMs: 3000, laps: [32000, 32000, 32000, 32000, 32000] },
     ],
     troubles: TROUBLES,
   };
@@ -280,15 +280,15 @@ test("the race director's changes, during the race and after End Race, give the 
 
 test("a threshold sent for one pilot counts from then, goes to the timer and the log, and can't be sent once the race has ended", () => {
   const out = run(
-    { pilots: [{ pilotId: 1, receiver: 1, holeshotMs: 2000, laps: [30000] }] },
+    { pilots: [{ pilotId: 1, timerSlot: 1, holeshotMs: 2000, laps: [30000] }] },
     {
       rules: { ...FINAL, laps: 1 },
       commands: [
         { atMs: TONE - 2000, kind: "start" },
-        { atMs: at(0, 10), kind: "threshold", receiver: 1, value: 950 },
-        { atMs: at(0, 11), kind: "threshold", receiver: 2, value: 950 },
-        { atMs: at(0, 12), kind: "threshold", receiver: 1, value: 950.5 },
-        { atMs: at(1, 0), kind: "threshold", receiver: 1, value: 1000 },
+        { atMs: at(0, 10), kind: "threshold", timerSlot: 1, value: 950 },
+        { atMs: at(0, 11), kind: "threshold", timerSlot: 2, value: 950 },
+        { atMs: at(0, 12), kind: "threshold", timerSlot: 1, value: 950.5 },
+        { atMs: at(1, 0), kind: "threshold", timerSlot: 1, value: 1000 },
       ],
     }
   );
@@ -297,7 +297,7 @@ test("a threshold sent for one pilot counts from then, goes to the timer and the
     ["threshold", 1, 950],
   ]);
   const logged = out.log.filter((line) => line.kind === "timer" && line.command === "threshold");
-  assert.deepStrictEqual(logged.map(({ receiver, value }) => [receiver, value]), [
+  assert.deepStrictEqual(logged.map(({ timerSlot, value }) => [timerSlot, value]), [
     [1, 800],
     [1, 950],
   ]);

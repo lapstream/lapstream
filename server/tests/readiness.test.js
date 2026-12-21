@@ -65,7 +65,7 @@ const line = (summary, key) => {
 
 // Eight receivers in use, measured `ago` ms before NOW, with any `over` per index.
 const setupOf = (agoMs, over = {}) => ({
-  receivers: Array.from({ length: 8 }, (_, idx) => ({ inUse: true, background: 900, measuredAtMs: NOW - agoMs, ...over[idx] })),
+  timerSlots: Array.from({ length: 8 }, (_, idx) => ({ inUse: true, background: 900, measuredAtMs: NOW - agoMs, ...over[idx] })),
 });
 
 test("a new event: no format is a problem, the optional areas are off, and nothing needs attention", () => {
@@ -133,7 +133,7 @@ test("race control's timer: backgrounds measured or not, the virtual LapRF's own
   assert.deepStrictEqual(timer(setupOf(3 * 60 * MINUTE)), ["ok", "Backgrounds measured 3 hours ago"]);
   assert.deepStrictEqual(timer(setupOf(20 * MINUTE, { 2: { inUse: false, background: null } })), ["ok", "Backgrounds measured 20 minutes ago; receiver 3 set aside"]);
   assert.deepStrictEqual(timer(setupOf(0, { 0: { background: null, measuredAtMs: null } })), ["warn", "Backgrounds not measured yet"]);
-  const own = { receivers: Array.from({ length: 8 }, () => ({ inUse: true, background: 900, measuredAtMs: null })) };
+  const own = { timerSlots: Array.from({ length: 8 }, () => ({ inUse: true, background: 900, measuredAtMs: null })) };
   assert.deepStrictEqual(timer(own), ["ok", "The timer knows its own backgrounds"]);
   assert.strictEqual(line(summaryOf(), "timer"), undefined, "no timer line for a source without one");
 });
@@ -217,9 +217,9 @@ test("the timing step asks for the source chosen, started, or the timer's backgr
   });
   assert.deepStrictEqual(stepsOf(unmeasured)[3], ["timing", "current", "Race control on the virtual LapRF, running", "Measure the timer's backgrounds"]);
   assert.strictEqual(unmeasured.steps[3].detail, "Backgrounds not measured yet");
-  assert.deepStrictEqual(unmeasured.receivers[0], { inUse: true, background: null });
-  assert.strictEqual(unmeasured.receivers.length, 8);
-  assert.strictEqual(summaryOf(READY).receivers, null, "no receivers without race control");
+  assert.deepStrictEqual(unmeasured.timerSlots[0], { inUse: true, background: null });
+  assert.strictEqual(unmeasured.timerSlots.length, 8);
+  assert.strictEqual(summaryOf(READY).timerSlots, null, "no receivers without race control");
 });
 
 test("with everything set up, the first race is current: started on Race control, or by the timing system", () => {

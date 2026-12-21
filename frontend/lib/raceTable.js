@@ -78,18 +78,18 @@ export function typedTime(lane, col, typedMs, { insert, cells, toneAtMs, untilMs
 // moved to. Null for a selection the race no longer has.
 export function cursorOf(lanes, selected, cell, columns) {
   if (!selected) return cell;
-  const lane = lanes.find((candidate) => candidate.receiver === selected.receiver);
+  const lane = lanes.find((candidate) => candidate.timerSlot === selected.timerSlot);
   const col = lane?.flags.findIndex((flag) => flag.key === selected.key) ?? -1;
-  if (col >= 0) return { receiver: lane.receiver, col };
+  if (col >= 0) return { timerSlot: lane.timerSlot, col };
   const detection = lane?.detections.find((candidate) => candidate.key === selected.key);
   const at = detection ? detectionColumn(lane, detection, columns) : null;
-  return at === null ? null : { receiver: lane.receiver, col: at };
+  return at === null ? null : { timerSlot: lane.timerSlot, col: at };
 }
 
 // The cell `rows` down and `cols` across from `at`, kept inside the table: the lanes in seat
 // order, `columns` wide. From no cell, the first.
 export function stepCell(lanes, at, [rows, cols], columns) {
-  if (!at) return { receiver: lanes[0].receiver, col: 0 };
-  const row = lanes.findIndex((lane) => lane.receiver === at.receiver);
-  return { receiver: lanes[clamp(row + rows, 0, lanes.length - 1)].receiver, col: clamp(at.col + cols, 0, columns - 1) };
+  if (!at) return { timerSlot: lanes[0].timerSlot, col: 0 };
+  const row = lanes.findIndex((lane) => lane.timerSlot === at.timerSlot);
+  return { timerSlot: lanes[clamp(row + rows, 0, lanes.length - 1)].timerSlot, col: clamp(at.col + cols, 0, columns - 1) };
 }

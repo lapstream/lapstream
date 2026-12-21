@@ -54,18 +54,18 @@ test("it keeps why the last connection failed until one opens, and each receiver
   assert.deepStrictEqual([health.status().connected, health.status().failure], [false, "192.168.1.10 refused the connection"]);
   hear({ kind: "health", event: "connected" });
   assert.strictEqual(health.status().failure, null);
-  const answered = (receiver) => hear({ kind: "device", record: "rfSetup", fields: [["slot", receiver], ["frequencyMhz", 5658]] });
-  hear({ kind: "health", event: "unanswered", receiver: 5 });
+  const answered = (timerSlot) => hear({ kind: "device", record: "rfSetup", fields: [["slot", timerSlot], ["frequencyMhz", 5658]] });
+  hear({ kind: "health", event: "unanswered", timerSlot: 5 });
   answered(3);
-  hear({ kind: "health", event: "refused", receiver: 3 });
-  hear({ kind: "health", event: "unanswered", receiver: 2 });
+  hear({ kind: "health", event: "refused", timerSlot: 3 });
+  hear({ kind: "health", event: "unanswered", timerSlot: 2 });
   assert.deepStrictEqual(health.status().setupProblems, [
-    { receiver: 2, event: "unanswered" },
-    { receiver: 3, event: "refused" },
-    { receiver: 5, event: "unanswered" },
+    { timerSlot: 2, event: "unanswered" },
+    { timerSlot: 3, event: "refused" },
+    { timerSlot: 5, event: "unanswered" },
   ]);
   answered(5);
-  assert.deepStrictEqual(health.status().setupProblems.map(({ receiver }) => receiver), [2, 3], "an answer clears its receiver");
+  assert.deepStrictEqual(health.status().setupProblems.map(({ timerSlot }) => timerSlot), [2, 3], "an answer clears its receiver");
   health.newRace();
   assert.deepStrictEqual(health.status().setupProblems, [], "forgotten with each race");
   health.stop();

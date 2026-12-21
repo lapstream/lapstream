@@ -13,18 +13,18 @@ function page(fields = {}) {
     race: {
       rules: RULES,
       seats: [
-        { pilotId: 7, receiver: 1, callsign: "KPV", frequencyMhz: 5658, stints: [{ receiver: 1, fromMs: null, untilMs: null, background: 840 }] },
-        { pilotId: 8, receiver: 3, callsign: "Ghost", frequencyMhz: 5843, stints: [{ receiver: 3, fromMs: null, untilMs: null, background: 925 }] },
+        { pilotId: 7, timerSlot: 1, callsign: "KPV", frequencyMhz: 5658, stints: [{ timerSlot: 1, fromMs: null, untilMs: null, background: 840 }] },
+        { pilotId: 8, timerSlot: 3, callsign: "Ghost", frequencyMhz: 5843, stints: [{ timerSlot: 3, fromMs: null, untilMs: null, background: 925 }] },
       ],
       spares: [5, 6],
     },
     crossings: [
-      { id: 1, receiver: 1, crossedAtMs: TONE + 3900, peak: 2300 },
-      { id: 2, receiver: 3, crossedAtMs: TONE + 4600, peak: 2400 },
-      { id: 3, receiver: 1, crossedAtMs: TONE + 25_300, peak: 2350 },
-      { id: 4, receiver: 1, crossedAtMs: TONE + 26_400, peak: 1800 },
-      { id: 5, receiver: 3, crossedAtMs: TONE + 46_200, peak: 1700 },
-      { id: 6, receiver: 3, crossedAtMs: null, peak: 2000 },
+      { id: 1, timerSlot: 1, crossedAtMs: TONE + 3900, peak: 2300 },
+      { id: 2, timerSlot: 3, crossedAtMs: TONE + 4600, peak: 2400 },
+      { id: 3, timerSlot: 1, crossedAtMs: TONE + 25_300, peak: 2350 },
+      { id: 4, timerSlot: 1, crossedAtMs: TONE + 26_400, peak: 1800 },
+      { id: 5, timerSlot: 3, crossedAtMs: TONE + 46_200, peak: 1700 },
+      { id: 6, timerSlot: 3, crossedAtMs: null, peak: 2000 },
     ],
     score: {
       pilots: [
@@ -97,20 +97,20 @@ describe("the lanes", () => {
     // Ghost moved from receiver 3 to 6 at 0:30: crossing 5, on 6 after, is theirs; 7, on 3 after, isn't.
     moved.race.seats[1] = {
       ...moved.race.seats[1],
-      receiver: 6,
+      timerSlot: 6,
       stints: [
-        { receiver: 3, fromMs: null, untilMs: TONE + 30_000, background: 925 },
-        { receiver: 6, fromMs: TONE + 30_000, untilMs: null, background: 966 },
+        { timerSlot: 3, fromMs: null, untilMs: TONE + 30_000, background: 925 },
+        { timerSlot: 6, fromMs: TONE + 30_000, untilMs: null, background: 966 },
       ],
     };
-    moved.crossings = moved.crossings.map((crossing) => (crossing.id === 5 ? { ...crossing, receiver: 6 } : crossing));
-    moved.crossings.push({ id: 7, receiver: 3, crossedAtMs: TONE + 40_000, peak: 1900 });
+    moved.crossings = moved.crossings.map((crossing) => (crossing.id === 5 ? { ...crossing, timerSlot: 6 } : crossing));
+    moved.crossings.push({ id: 7, timerSlot: 3, crossedAtMs: TONE + 40_000, peak: 1900 });
     moved.score.crossings.push({ id: 7, status: "no-pilot" });
     moved.thresholds = { ...moved.thresholds, 3: [{ atMs: TONE - 20_000, value: 800 }], 6: [{ atMs: TONE + 30_000, value: 800 }] };
     const [, ghost] = lanesOf(moved);
-    expect(ghost.receiver).toBe(6);
+    expect(ghost.timerSlot).toBe(6);
     expect(ghost.detections.map((d) => d.key)).toEqual(["crossing:5"]);
-    expect(ghost.stints.map((stint) => [stint.receiver, stint.thresholds.length])).toEqual([
+    expect(ghost.stints.map((stint) => [stint.timerSlot, stint.thresholds.length])).toEqual([
       [3, 1],
       [6, 1],
     ]);
@@ -155,8 +155,8 @@ describe("a race with no finish", () => {
 
 it("the timeline is shown a selected lap with a little either side, or the seconds about a detection", () => {
   const lanes = lanesOf(page());
-  expect(focusOf(lanes, { receiver: 1, key: "crossing:3" }, TONE)).toEqual([TONE + 3900 - 6420, TONE + 25_300 + 6420]);
-  expect(focusOf(lanes, { receiver: 1, key: "crossing:1" }, TONE)).toEqual([TONE - 3000, TONE + 3900 + 3000]);
-  expect(focusOf(lanes, { receiver: 1, key: "crossing:4" }, TONE)).toEqual([TONE + 18_400, TONE + 34_400]);
-  expect(focusOf(lanes, { receiver: 1, key: "gone" }, TONE)).toBeNull();
+  expect(focusOf(lanes, { timerSlot: 1, key: "crossing:3" }, TONE)).toEqual([TONE + 3900 - 6420, TONE + 25_300 + 6420]);
+  expect(focusOf(lanes, { timerSlot: 1, key: "crossing:1" }, TONE)).toEqual([TONE - 3000, TONE + 3900 + 3000]);
+  expect(focusOf(lanes, { timerSlot: 1, key: "crossing:4" }, TONE)).toEqual([TONE + 18_400, TONE + 34_400]);
+  expect(focusOf(lanes, { timerSlot: 1, key: "gone" }, TONE)).toBeNull();
 });

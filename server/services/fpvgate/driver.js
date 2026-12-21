@@ -97,7 +97,7 @@ function createFpvgateReader({ clock, onLine, quietMs = QUIET_MS }) {
     const { repeat, ...said } = book.number(data.seq, replaying);
     report(said);
     emit("crossing", {
-      receiver: data.slot + 1,
+      timerSlot: data.slot + 1,
       timerUs: data.us,
       crossedAtMs: timerClock.toOurMs(data.us),
       peak: data.peak,
@@ -144,7 +144,7 @@ function createFpvgateReader({ clock, onLine, quietMs = QUIET_MS }) {
 
 // The API's `slot` (0-based) for the driver interface's `receiver` (1-based, as every driver's
 // is), both naming one timer slot.
-const slotOf = (receiver) => receiver - 1;
+const slotOf = (timerSlot) => timerSlot - 1;
 
 // Why a connection to the timer at `host` failed, in words that say what to check.
 function failureMessage(error, host) {
@@ -156,17 +156,17 @@ function failureMessage(error, host) {
 // What race control wants every timer slot set to, and the receiver's one gain, written to
 // `/api/v1/slots` and checked against what the timer confirms with a `slot` line. `address()` and
 // `isConnected()` read the driver's connection as it is when a write is made.
-function createSlotWriter({ clock, address, isConnected, health, receivers }) {
-  const wanted = Array.from({ length: receivers }, () => ({}));
+function createSlotWriter({ clock, address, isConnected, health, timerSlots }) {
+  const wanted = Array.from({ length: timerSlots }, () => ({}));
   let wantedGain = null;
   // Until a timer slot's next change is confirmed by a `slot` line, a mismatch isn't reported:
   // the timer hasn't answered yet.
-  const pendingUntilMs = Array.from({ length: receivers }, () => 0);
+  const pendingUntilMs = Array.from({ length: timerSlots }, () => 0);
 
   // A batch write to `/api/v1/slots`, reporting `unanswered` for `receiver` if the timer refuses
   // it or doesn't answer (a status past 299, or none).
-  async function writeSlots(slots, { gain, receiver } = {}) {
-    if (receiver !== undefined) pendingUntilMs[receiver - 1] = clock.now() + ANSWER_WITHIN_MS;
+  async function writeSlots(slots, { gain, timerSlot } = {}) {
+    if (timerSlot !== undefined) pendingUntilMs[timerSlot - 1] = clock.now() + ANSWER_WITHIN_MS;
     const { host, port } = address();
     let status;
     try {
@@ -176,22 +176,22 @@ function createSlotWriter({ clock, address, isConnected, health, receivers }) {
     } catch {
       status = null;
     }
-    if (receiver !== undefined && (!status || status > 299)) health("unanswered", { receiver });
+    if (timerSlot !== undefined && (!status || status > 299)) health("unanswered", { timerSlot });
   }
 
   return {
-    setFrequency(receiver, mhz) {
-      wanted[receiver - 1].frequencyMhz = mhz ?? 0;
-      if (isConnected()) writeSlots([{ slot: slotOf(receiver), frequencyMhz: mhz ?? 0 }], { receiver });
+    setFrequency(timerSlot, mhz) {
+      wanted[timerSlot - 1].frequencyMhz = mhz ?? 0;
+      if (isConnected()) writeSlots([{ slot: slotOf(timerSlot), frequencyMhz: mhz ?? 0 }], { timerSlot });
     },
     // Sets `enter` alone, leaving `exit` as the timer has it (the file comment above says why).
-    setThreshold(receiver, value) {
-      wanted[receiver - 1].enter = value;
-      if (isConnected()) writeSlots([{ slot: slotOf(receiver), enter: value }], { receiver });
+    setThreshold(timerSlot, value) {
+      wanted[timerSlot - 1].enter = value;
+      if (isConnected()) writeSlots([{ slot: slotOf(timerSlot), enter: value }], { timerSlot });
     },
     // Null leaves the receiver's gain as the timer has it; one sent before stays until the timer
     // is rebooted with no saved profile taking it over.
-    setGain(receiver, gain) {
+    setGain(timerSlot, gain) {
       wantedGain = gain;
       if (isConnected() && gain !== null) writeSlots([{ slot: 0 }], { gain });
     },
@@ -202,12 +202,12 @@ function createSlotWriter({ clock, address, isConnected, health, receivers }) {
       if (slots.length) writeSlots(slots, { gain: wantedGain ?? undefined });
     },
     // Once a timer slot has nothing pending, its setup is checked against what was sent it.
-    confirm(receiver, got) {
-      if (clock.now() < pendingUntilMs[receiver - 1]) return;
-      const sent = wanted[receiver - 1];
+    confirm(timerSlot, got) {
+      if (clock.now() < pendingUntilMs[timerSlot - 1]) return;
+      const sent = wanted[timerSlot - 1];
       const frequencyOk = sent.frequencyMhz === undefined || got.frequencyMhz === sent.frequencyMhz;
       const enterOk = sent.enter === undefined || got.enter === sent.enter;
-      if (!frequencyOk || !enterOk) health("refused", { receiver, wanted: sent, got });
+      if (!frequencyOk || !enterOk) health("refused", { timerSlot, wanted: sent, got });
     },
   };
 }
@@ -270,7 +270,7 @@ function createConnection({ clock, url, onOpen, onText, onClosed, onFailed }) {
 // with `receivers` timer slots (the C5's 8 unless given). `connect({ host, port })` starts it
 // connecting over the API's WebSocket (a timer's own port is 80 unless `port` says otherwise),
 // and it keeps connecting until `close()`.
-function createFpvgateDriver({ clock, onLine, name = "FPVGate", receivers = DEFAULT_TIMER_SLOTS }) {
+function createFpvgateDriver({ clock, onLine, name = "FPVGate", timerSlots = DEFAULT_TIMER_SLOTS }) {
   let address = null;
   let lastPingSentAtMs = null;
   const timers = waitingOn(clock);
@@ -321,13 +321,13 @@ function createFpvgateDriver({ clock, onLine, name = "FPVGate", receivers = DEFA
     onFailed: (message) => reader.failed(message),
   });
 
-  const writer = createSlotWriter({ clock, address: () => address, isConnected: () => connection.isOpen, health, receivers });
+  const writer = createSlotWriter({ clock, address: () => address, isConnected: () => connection.isOpen, health, timerSlots });
 
   return {
     get name() {
       return name;
     },
-    receivers,
+    timerSlots,
     connect({ host, port = 80 }) {
       address = { host, port };
       connection.open();

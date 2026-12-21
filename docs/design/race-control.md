@@ -58,7 +58,7 @@ What goes in:
 
 | Input | What it is |
 |---|---|
-| `crossings` | The timer's, `{ id, receiver, crossedAtMs }`. Race control gives each its id. |
+| `crossings` | The timer's, `{ id, timerSlot, crossedAtMs }`. Race control gives each its id. |
 | `seats` | Who is on which receiver, `{ pilotId, receiver, fromMs }`. A spare swapped in takes the receiver's crossings from `fromMs`. |
 | `rules` | `{ laps, timeLimitMs, windowMs, minLapMs }`. A race may have a number of laps, a time limit, or both. |
 | `toneAtMs` | The start tone. |
@@ -454,7 +454,7 @@ runs the race, and the page lists the races and places them.
 
   `e2e/raceControlTable.spec.js` checks it at 1280 × 720 and 1920 × 1080.
 - **The threshold under each pilot** previews on the lane until Send gives it to the timer, from
-  that moment: race control's `threshold` command (`{ receiver, value }`, 100 to 3000, for the
+  that moment: race control's `threshold` command (`{ timerSlot, value }`, 100 to 3000, for the
   receiver the pilot is on now), logged as a `timer` line. Once the race has ended, only the
   values it ran at. The dotted line is drawn above the receiver's background, from the timer's
   setup (above, "As a source"), so it is right before the tone too; with none known it isn't

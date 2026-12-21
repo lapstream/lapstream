@@ -23,8 +23,8 @@ function onVirtualLaprf(random, { pilotsRandom = random, ...options } = {}) {
   const pilots = createMadeUpPilots({ clock, random: pilotsRandom, ...options });
   const timer = createVirtualTimer({ clock, onLine: (line) => lines.push(line), random, pilots });
   const later = (ms) => clock.runUntil(clock.now() + ms);
-  const crossings = (receiver) => lines.filter((line) => line.kind === "crossing" && line.receiver === receiver);
-  const levelAt = (receiver, atMs) => lines.findLast((line) => line.kind === "signal" && line.atMs <= atMs).levels[receiver - 1];
+  const crossings = (timerSlot) => lines.filter((line) => line.kind === "crossing" && line.timerSlot === timerSlot);
+  const levelAt = (timerSlot, atMs) => lines.findLast((line) => line.kind === "signal" && line.atMs <= atMs).levels[timerSlot - 1];
   // A race staged as race control stages one: its pilots onto the channels, told its `laps`, and
   // receiver n tuned to the nth.
   const stage = (channels, laps) => {
@@ -153,7 +153,7 @@ test("now and then a race has a trouble: a crossing more or one fewer than the l
     const from = lines.length;
     pilots.fly();
     later(4.5 * 60000);
-    const counts = [1, 2, 3, 4].map((receiver) => crossings(receiver).filter((line) => lines.indexOf(line) >= from).length);
+    const counts = [1, 2, 3, 4].map((timerSlot) => crossings(timerSlot).filter((line) => lines.indexOf(line) >= from).length);
     races.push(counts.every((count) => count === 7) ? "clean" : "trouble");
   }
   const clean = races.filter((race) => race === "clean").length;
@@ -190,8 +190,8 @@ test("its network dropped, nothing arrives for a few seconds, then the passings 
 test("it says what it is and how many receivers it has, and its setup knows each one's background", () => {
   const { timer } = onVirtualLaprf(() => 0.5);
   assert.strictEqual(timer.name, "Virtual LapRF");
-  assert.strictEqual(timer.receivers, 8);
-  assert.deepStrictEqual(VIRTUAL_SETUP.receivers.slice(0, 2).map((receiver) => receiver.background), [BACKGROUND_1, 969]);
+  assert.strictEqual(timer.timerSlots, 8);
+  assert.deepStrictEqual(VIRTUAL_SETUP.timerSlots.slice(0, 2).map((timerSlot) => timerSlot.background), [BACKGROUND_1, 969]);
   timer.close();
 });
 

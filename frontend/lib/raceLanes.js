@@ -29,7 +29,7 @@ export const HAND_HOW = {
 
 // Whether `crossing` was on one of a lane's `stints`: its receiver, while the pilot was on it.
 const onStint = (stints, crossing) =>
-  stints.some(({ receiver, fromMs, untilMs }) => receiver === crossing.receiver && (fromMs ?? -Infinity) <= crossing.crossedAtMs && (untilMs === null || crossing.crossedAtMs < untilMs));
+  stints.some(({ timerSlot, fromMs, untilMs }) => timerSlot === crossing.timerSlot && (fromMs ?? -Infinity) <= crossing.crossedAtMs && (untilMs === null || crossing.crossedAtMs < untilMs));
 
 // One lane per seat, in seat order: { seat, receiver, background, stints, flags, detections,
 // finishedAtMs, result, thresholds }. `receiver` is the one the pilot is on now and `background`
@@ -47,7 +47,7 @@ export function lanesOf(page) {
   const resultBy = new Map(page.results.map((result) => [result.pilotId, result]));
   return page.race.seats.map((seat) => {
     const scored = scoredBy.get(seat.pilotId);
-    const stints = seat.stints.map((stint) => ({ ...stint, thresholds: page.thresholds?.[stint.receiver] ?? [] }));
+    const stints = seat.stints.map((stint) => ({ ...stint, thresholds: page.thresholds?.[stint.timerSlot] ?? [] }));
     const flags = (scored?.passes ?? []).map((pass, number) => ({
       key: pass.crossingId !== undefined ? `crossing:${pass.crossingId}` : `hand:${pass.handLapId}`,
       atMs: pass.atMs,
@@ -73,14 +73,14 @@ export function lanesOf(page) {
       }));
     return {
       seat,
-      receiver: seat.receiver,
+      timerSlot: seat.timerSlot,
       background: seat.background,
       stints,
       flags,
       detections,
       finishedAtMs: scored?.finishedAtMs ?? null,
       result: resultBy.get(seat.pilotId) ?? null,
-      thresholds: page.thresholds?.[seat.receiver] ?? [],
+      thresholds: page.thresholds?.[seat.timerSlot] ?? [],
     };
   });
 }
@@ -113,7 +113,7 @@ export const lapMs = (lane, idx, toneAtMs) => lane.flags[idx].atMs - (idx > 0 ? 
 // timeline" or a check: a lap with a little either side (30% of it, and at least 3 s), or the
 // seconds about a detection. Null for a selection the race no longer has.
 export function focusOf(lanes, selected, toneAtMs) {
-  const lane = lanes.find((candidate) => candidate.receiver === selected.receiver);
+  const lane = lanes.find((candidate) => candidate.timerSlot === selected.timerSlot);
   const idx = lane?.flags.findIndex((flag) => flag.key === selected.key) ?? -1;
   if (idx >= 0) {
     const fromMs = idx === 0 ? toneAtMs : lane.flags[idx - 1].atMs;

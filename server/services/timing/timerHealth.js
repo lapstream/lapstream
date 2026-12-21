@@ -79,8 +79,8 @@ function createTimerHealth({ clock, onChange }) {
     disconnected: () => (connected = false),
     failed: (line) => (failure = line.message),
     missed: (line) => (missed += line.until - line.from + 1),
-    refused: (line) => setupProblems.set(line.receiver, "refused"),
-    unanswered: (line) => setupProblems.set(line.receiver, "unanswered"),
+    refused: (line) => setupProblems.set(line.timerSlot, "refused"),
+    unanswered: (line) => setupProblems.set(line.timerSlot, "unanswered"),
   };
 
   return {
@@ -107,7 +107,7 @@ function createTimerHealth({ clock, onChange }) {
       lastClockAtMs,
       clockDrift: clockDrift(),
       missed,
-      setupProblems: [...setupProblems].sort(([a], [b]) => a - b).map(([receiver, event]) => ({ receiver, event })),
+      setupProblems: [...setupProblems].sort(([a], [b]) => a - b).map(([timerSlot, event]) => ({ timerSlot, event })),
     }),
     stop: () => cancel?.(),
   };

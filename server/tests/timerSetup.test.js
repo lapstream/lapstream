@@ -1,6 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert");
-const { DEFAULT_THRESHOLD, LAPRF_RECEIVER_FIELDS, blankSetup, normalizeSetup, editedSetup, inUseReceivers, measuredBackgrounds, withBackgrounds } = require("../services/timing/timerSetup");
+const { DEFAULT_THRESHOLD, LAPRF_TIMER_SLOT_FIELDS, blankSetup, normalizeSetup, editedSetup, inUseTimerSlots, measuredBackgrounds, withBackgrounds } = require("../services/timing/timerSetup");
 
 // The timer's setup as the Dashboard keeps it (docs/design/race-control.md, "The timer's setup"):
 // each receiver's gain, default threshold and background; the Dashboard's edits to it, checked; and
@@ -8,27 +8,27 @@ const { DEFAULT_THRESHOLD, LAPRF_RECEIVER_FIELDS, blankSetup, normalizeSetup, ed
 // meanwhile.
 
 const BACKGROUNDS = [837, 962, 925, 899, 853, 966, 1008, 948];
-const edit = (receivers) => ({ receivers });
+const edit = (timerSlots) => ({ timerSlots });
 const eight = (value) => Array.from({ length: 8 }, () => ({ ...value }));
 // `count` readings at the backgrounds, with `noise` alternately above and below them.
 const quiet = (count, noise = 10) => Array.from({ length: count }, (_, idx) => BACKGROUNDS.map((level) => level + (idx % 2 ? noise : -noise)));
 
 test("with nothing set, every receiver is in use at the timer's own gain and starts each race at the default threshold", () => {
   const blank = blankSetup();
-  assert.strictEqual(blank.receivers.length, 8);
-  assert.deepStrictEqual(blank.receivers[0], { inUse: true, gain: null, threshold: DEFAULT_THRESHOLD, background: null, measuredAtMs: null });
-  assert.deepStrictEqual(blankSetup({ backgrounds: BACKGROUNDS }).receivers.map((receiver) => receiver.background), BACKGROUNDS, "a virtual LapRF's own, known without measuring");
+  assert.strictEqual(blank.timerSlots.length, 8);
+  assert.deepStrictEqual(blank.timerSlots[0], { inUse: true, gain: null, threshold: DEFAULT_THRESHOLD, background: null, measuredAtMs: null });
+  assert.deepStrictEqual(blankSetup({ backgrounds: BACKGROUNDS }).timerSlots.map((timerSlot) => timerSlot.background), BACKGROUNDS, "a virtual LapRF's own, known without measuring");
 });
 
 test("a setup read back keeps only what the Dashboard could have saved", () => {
   const fallback = blankSetup({ backgrounds: BACKGROUNDS });
   assert.strictEqual(normalizeSetup(null, fallback), fallback, "none saved yet");
-  assert.strictEqual(normalizeSetup({ receivers: [] }, fallback), fallback, "not eight receivers");
-  const stored = { receivers: eight({ inUse: false, gain: 47, threshold: 900, background: 840, measuredAtMs: 1000 }) };
-  stored.receivers[1] = { inUse: "no", gain: 99, threshold: -5, background: "loud", measuredAtMs: null };
+  assert.strictEqual(normalizeSetup({ timerSlots: [] }, fallback), fallback, "not eight receivers");
+  const stored = { timerSlots: eight({ inUse: false, gain: 47, threshold: 900, background: 840, measuredAtMs: 1000 }) };
+  stored.timerSlots[1] = { inUse: "no", gain: 99, threshold: -5, background: "loud", measuredAtMs: null };
   const read = normalizeSetup(stored, fallback);
-  assert.deepStrictEqual(read.receivers[0], { inUse: false, gain: 47, threshold: 900, background: 840, measuredAtMs: 1000 });
-  assert.deepStrictEqual(read.receivers[1], { inUse: true, gain: null, threshold: DEFAULT_THRESHOLD, background: null, measuredAtMs: null }, "each bad value falls back");
+  assert.deepStrictEqual(read.timerSlots[0], { inUse: false, gain: 47, threshold: 900, background: 840, measuredAtMs: 1000 });
+  assert.deepStrictEqual(read.timerSlots[1], { inUse: true, gain: null, threshold: DEFAULT_THRESHOLD, background: null, measuredAtMs: null }, "each bad value falls back");
 });
 
 test("the Dashboard's edit sets each receiver in use or not, its gain and threshold, keeping the backgrounds, and a value the timer can't take is refused naming its receiver", () => {
@@ -36,8 +36,8 @@ test("the Dashboard's edit sets each receiver in use or not, its gain and thresh
   const edits = eight({ inUse: true, gain: "", threshold: "1100" });
   edits[2].inUse = false;
   const edited = editedSetup(setup, edit(edits));
-  assert.deepStrictEqual(edited.receivers[0], { inUse: true, gain: null, threshold: 1100, background: 837, measuredAtMs: 5000 }, "a blank gain leaves the timer's own");
-  assert.deepStrictEqual(inUseReceivers(edited), [1, 2, 4, 5, 6, 7, 8], "receiver 3 set aside");
+  assert.deepStrictEqual(edited.timerSlots[0], { inUse: true, gain: null, threshold: 1100, background: 837, measuredAtMs: 5000 }, "a blank gain leaves the timer's own");
+  assert.deepStrictEqual(inUseTimerSlots(edited), [1, 2, 4, 5, 6, 7, 8], "receiver 3 set aside");
   assert.throws(() => editedSetup(setup, edit(eight({ inUse: false, gain: null, threshold: 800 }))), /At least one receiver has to be in use/);
   assert.throws(() => editedSetup(setup, edit(eight({ gain: null, threshold: 800 }))), /has to be in use or not/);
   const gains = eight({ inUse: true, gain: 40, threshold: 800 });
@@ -56,7 +56,7 @@ test("the Dashboard's edit sets each receiver in use or not, its gain and thresh
 test("the fields the Timing page draws a LapRF's receivers with take what an edit takes, and no more", () => {
   const setup = blankSetup();
   const withValue = (name, value) => edit(eight({ inUse: true, gain: null, threshold: DEFAULT_THRESHOLD, [name]: value }));
-  for (const { name, lowest, highest, blank } of LAPRF_RECEIVER_FIELDS) {
+  for (const { name, lowest, highest, blank } of LAPRF_TIMER_SLOT_FIELDS) {
     assert.doesNotThrow(() => editedSetup(setup, withValue(name, lowest)), `${name} at its lowest`);
     assert.doesNotThrow(() => editedSetup(setup, withValue(name, highest)), `${name} at its highest`);
     assert.throws(() => editedSetup(setup, withValue(name, lowest - 1)), `${name} below its lowest`);

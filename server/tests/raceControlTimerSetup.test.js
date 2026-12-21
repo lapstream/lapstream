@@ -30,9 +30,9 @@ const { source, clock } = scratchRaceControl(test, {
   makeTimer(options) {
     const made = virtualInProcess(options);
     const setGain = made.timer.setGain;
-    made.timer.setGain = (receiver, gain) => {
-      gainsSent.push([receiver, gain]);
-      setGain(receiver, gain);
+    made.timer.setGain = (timerSlot, gain) => {
+      gainsSent.push([timerSlot, gain]);
+      setGain(timerSlot, gain);
     };
     return made;
   },
@@ -41,7 +41,7 @@ const { source, clock } = scratchRaceControl(test, {
 });
 const later = (ms) => clock.runUntil(clock.now() + ms);
 const status = () => source.raceControl();
-const editOf = (setup, change) => ({ receivers: setup.receivers.map(({ inUse, gain, threshold }, idx) => ({ inUse, gain, threshold, ...change(idx) })) });
+const editOf = (setup, change) => ({ timerSlots: setup.timerSlots.map(({ inUse, gain, threshold }, idx) => ({ inUse, gain, threshold, ...change(idx) })) });
 
 test("the timer starts with its setup's gains: none, so the timer's own", () => {
   assert.deepStrictEqual(gainsSent, Array.from({ length: 8 }, (_, idx) => [idx + 1, null]));
@@ -56,11 +56,11 @@ test("with nothing staged, the backgrounds are measured over a few seconds and s
   later(MEASURE_MS);
   const setup = await measured;
   assert.deepStrictEqual(
-    setup.receivers.map(({ background }) => background),
-    VIRTUAL_SETUP.receivers.map(({ background }) => background),
+    setup.timerSlots.map(({ background }) => background),
+    VIRTUAL_SETUP.timerSlots.map(({ background }) => background),
     "the virtual LapRF's own, with no noise at random 0.5"
   );
-  assert.ok(setup.receivers.every(({ measuredAtMs }) => measuredAtMs === START + MEASURE_MS), "each with when");
+  assert.ok(setup.timerSlots.every(({ measuredAtMs }) => measuredAtMs === START + MEASURE_MS), "each with when");
   assert.deepStrictEqual([setup.measuring, saved.length], [false, 1]);
 });
 
@@ -68,7 +68,7 @@ test("a race staged starts at each receiver's default threshold, with its backgr
   raceStore.saveFormatVersion(event.id, handDrawnFormat(1, [PILOTS], { rankingMode: "race_result", raceDistance: 2, countdown: "beeps", channelsMhz: [5658, 5769] }));
   source.command({ kind: "stage" });
   assert.strictEqual(status().state, "staged");
-  assert.deepStrictEqual(status().race.seats.map(({ receiver, background }) => [receiver, background]), [
+  assert.deepStrictEqual(status().race.seats.map(({ timerSlot, background }) => [timerSlot, background]), [
     [1, 843],
     [2, 969],
   ]);
@@ -79,12 +79,12 @@ test("a save sends the gains changed, and stages the staged race again at the ne
   const before = status().race;
   later(1000);
   const setup = source.saveTimerSetup(editOf(source.timerSetup(), (idx) => (idx === 1 ? { gain: 47, threshold: 1100 } : {})));
-  assert.deepStrictEqual(setup.receivers[1].gain, 47);
+  assert.deepStrictEqual(setup.timerSlots[1].gain, 47);
   assert.deepStrictEqual(gainsSent.at(-1), [2, 47], "only the gain changed is sent");
   assert.strictEqual(gainsSent.length, 9);
   assert.strictEqual(status().state, "staged");
   assert.deepStrictEqual([status().race.slotKey, status().thresholds[2].at(-1).value], [before.slotKey, 1100], "the same race, at the new threshold");
-  assert.deepStrictEqual(saved.at(-1).receivers[1], { inUse: true, gain: 47, threshold: 1100, background: 969, measuredAtMs: START + MEASURE_MS });
+  assert.deepStrictEqual(saved.at(-1).timerSlots[1], { inUse: true, gain: 47, threshold: 1100, background: 969, measuredAtMs: START + MEASURE_MS });
   assert.throws(() => source.saveTimerSetup(editOf(setup, () => ({ gain: 70 }))), /Receiver 1's gain/);
 });
 
@@ -93,7 +93,7 @@ test("a measurement with a transmitter coming on in it is refused, keeping the o
   const measured = source.measureBackgrounds();
   later(MEASURE_MS);
   await assert.rejects(measured, /receivers 1 and 2 rose while measuring/);
-  assert.deepStrictEqual(source.timerSetup().receivers.slice(0, 2).map(({ background }) => background), [843, 969]);
+  assert.deepStrictEqual(source.timerSetup().timerSlots.slice(0, 2).map(({ background }) => background), [843, 969]);
   assert.strictEqual(source.timerSetup().measuring, false);
 });
 

@@ -15,9 +15,9 @@ function madeUp(options) {
   const race = makeUpRace({ seed: 1, ...options });
   const crossings = [];
   playCapture(race.capture, {
-    onLine: (line) => line.kind === "crossing" && crossings.push({ id: line.number, receiver: line.receiver, crossedAtMs: line.crossedAtMs }),
+    onLine: (line) => line.kind === "crossing" && crossings.push({ id: line.number, timerSlot: line.timerSlot, crossedAtMs: line.crossedAtMs }),
   }).clock.runUntil(Infinity);
-  const seats = options.pilots.map(({ pilotId, receiver }) => ({ pilotId, receiver }));
+  const seats = options.pilots.map(({ pilotId, timerSlot }) => ({ pilotId, timerSlot }));
   return { race, crossings, seats };
 }
 
@@ -46,9 +46,9 @@ test("the clock runs out mid-lap: the lap A began before 2:00 counts in the wind
   const race = madeUp({
     pilots: [
       // A: 1:52, then 2:24 inside the window, then 2:29.
-      { pilotId: 1, receiver: 1, holeshotMs: 3000, laps: [27000, 27000, 27000, 28000, 32000, 5000] },
+      { pilotId: 1, timerSlot: 1, holeshotMs: 3000, laps: [27000, 27000, 27000, 28000, 32000, 5000] },
       // B: mid-lap at 2:00 too, but crashes and never crosses again.
-      { pilotId: 2, receiver: 4, holeshotMs: 4000, laps: [30000, 30000, 30000] },
+      { pilotId: 2, timerSlot: 4, holeshotMs: 4000, laps: [30000, 30000, 30000] },
     ],
   });
   const score = scored(race, QUALIFYING);
@@ -72,7 +72,7 @@ test("the clock runs out mid-lap: the lap A began before 2:00 counts in the wind
 });
 
 test("the clock runs out mid-lap: a lap finished after the window doesn't count", () => {
-  const race = madeUp({ pilots: [{ pilotId: 1, receiver: 1, holeshotMs: 3000, laps: [27000, 27000, 27000, 28000, 43000] }] });
+  const race = madeUp({ pilots: [{ pilotId: 1, timerSlot: 1, holeshotMs: 3000, laps: [27000, 27000, 27000, 28000, 43000] }] });
   const score = scored(race, QUALIFYING);
   assertPasses(score, 1, [at(0, 3), at(0, 30), at(0, 57), at(1, 24), at(1, 52)]);
   assert.strictEqual(statusOf(score, crossingFor(race.race.truth, 1, 5)), "after-end", "2:35 is after the window");
@@ -82,9 +82,9 @@ test("ending a race before 2:00 stands: a crossing after End Race doesn't count"
   const race = madeUp({
     pilots: [
       // A flies 3 laps by 1:10 and lands.
-      { pilotId: 1, receiver: 1, holeshotMs: 3000, laps: [22000, 22000, 23000] },
+      { pilotId: 1, timerSlot: 1, holeshotMs: 3000, laps: [22000, 22000, 23000] },
       // B crashes at 1:45, the race director ends the race at 1:50, and B gets up and crosses at 1:55.
-      { pilotId: 2, receiver: 4, holeshotMs: 4000, laps: [30000, 30000, 30000, 21000] },
+      { pilotId: 2, timerSlot: 4, holeshotMs: 4000, laps: [30000, 30000, 30000, 21000] },
     ],
   });
   const score = scored(race, QUALIFYING, { endedAtMs: at(1, 50) });
@@ -98,8 +98,8 @@ test("a false start: after the re-run, nothing from the first attempt counts", (
   const rerunAtMs = at(1, 30);
   const race = madeUp({
     pilots: [
-      { pilotId: 1, receiver: 1, holeshotMs: 1500, laps: [30000, 30000, 30000] },
-      { pilotId: 2, receiver: 4, holeshotMs: 2500, laps: [31000, 31000, 31000] },
+      { pilotId: 1, timerSlot: 1, holeshotMs: 1500, laps: [30000, 30000, 30000] },
+      { pilotId: 2, timerSlot: 4, holeshotMs: 2500, laps: [31000, 31000, 31000] },
     ],
     // A pilot goes early; the race director ends the race 3 seconds in, after both have crossed.
     script: [
@@ -120,8 +120,8 @@ test("an abort, or a restart after laps: the same, with laps flown before the ra
   const rerunAtMs = at(5, 0);
   const race = madeUp({
     pilots: [
-      { pilotId: 1, receiver: 1, laps: 3 },
-      { pilotId: 2, receiver: 4, laps: 3 },
+      { pilotId: 1, timerSlot: 1, laps: 3 },
+      { pilotId: 2, timerSlot: 4, laps: 3 },
     ],
     // A spectator walks onto the track 70 seconds in.
     script: [
@@ -140,8 +140,8 @@ test("an abort, or a restart after laps: the same, with laps flown before the ra
 test("a pilot who never starts has no passes, and holds a race to laps open", () => {
   const race = madeUp({
     pilots: [
-      { pilotId: 1, receiver: 1, holeshotMs: 2000, laps: [22000, 23000, 23000] },
-      { pilotId: 2, receiver: 4, didNotStart: true },
+      { pilotId: 1, timerSlot: 1, holeshotMs: 2000, laps: [22000, 23000, 23000] },
+      { pilotId: 2, timerSlot: 4, didNotStart: true },
     ],
   });
   const score = scored(race, FINAL);
@@ -155,12 +155,12 @@ test("a race to 3 laps: each pilot finishes on their third lap, and a last lap b
   const race = madeUp({
     pilots: [
       // A finishes at 1:10, D at 1:45.
-      { pilotId: 1, receiver: 1, holeshotMs: 2000, laps: [22000, 23000, 23000] },
-      { pilotId: 4, receiver: 4, holeshotMs: 3000, laps: [34000, 34000, 34000] },
+      { pilotId: 1, timerSlot: 1, holeshotMs: 2000, laps: [22000, 23000, 23000] },
+      { pilotId: 4, timerSlot: 4, holeshotMs: 3000, laps: [34000, 34000, 34000] },
       // C starts their third lap at 1:59 and finishes it at 2:20.
-      { pilotId: 3, receiver: 6, holeshotMs: 3000, laps: [50000, 66000, 21000] },
+      { pilotId: 3, timerSlot: 6, holeshotMs: 3000, laps: [50000, 66000, 21000] },
       // E is on lap 2 at 2:00: their first crossing after it, at 2:05, is their last.
-      { pilotId: 5, receiver: 8, holeshotMs: 3000, laps: [60000, 62000, 15000] },
+      { pilotId: 5, timerSlot: 8, holeshotMs: 3000, laps: [60000, 62000, 15000] },
     ],
   });
   const score = scored(race, FINAL);
@@ -177,10 +177,10 @@ test("the timer's troubles, put right by the race director, give the laps flown"
   // Pilot 1 passes at 1:02 on lap 2, halfway round pilot 3's lap from 0:49 to 1:20, so the bleed
   // onto pilot 3's receiver is far enough from either of their crossings to count.
   const pilots = [
-    { pilotId: 1, receiver: 1, holeshotMs: 2000, laps: [30000, 30000, 30000, 30000, 30000] },
-    { pilotId: 2, receiver: 4, holeshotMs: 2500, laps: [31000, 31000, 31000, 31000, 31000] },
-    { pilotId: 3, receiver: 6, holeshotMs: 4000, laps: [45000, 31000, 31000, 31000, 31000] },
-    { pilotId: 4, receiver: 8, holeshotMs: 3000, laps: [32000, 32000, 32000, 32000, 32000] },
+    { pilotId: 1, timerSlot: 1, holeshotMs: 2000, laps: [30000, 30000, 30000, 30000, 30000] },
+    { pilotId: 2, timerSlot: 4, holeshotMs: 2500, laps: [31000, 31000, 31000, 31000, 31000] },
+    { pilotId: 3, timerSlot: 6, holeshotMs: 4000, laps: [45000, 31000, 31000, 31000, 31000] },
+    { pilotId: 4, timerSlot: 8, holeshotMs: 3000, laps: [32000, 32000, 32000, 32000, 32000] },
   ];
   const race = madeUp({ pilots, troubles: TROUBLES });
   const rules = { laps: 5, timeLimitMs: null, windowMs: 0, minLapMs: 5000 };
@@ -218,7 +218,7 @@ test("the timer's troubles, put right by the race director, give the laps flown"
 test("a lap the race director moved holds the minimum lap on both sides", () => {
   const race = madeUp({
     seed: 3,
-    pilots: [{ pilotId: 4, receiver: 8, holeshotMs: 2000, laps: [30000, 30000, 30000] }],
+    pilots: [{ pilotId: 4, timerSlot: 8, holeshotMs: 2000, laps: [30000, 30000, 30000] }],
     troubles: [{ kind: "double", pilotId: 4, lap: 1, gapMs: 700 }],
   });
   const truth = race.race.truth;

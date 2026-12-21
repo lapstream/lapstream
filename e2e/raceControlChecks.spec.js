@@ -40,7 +40,7 @@ test("a check marked fine says who marked it, and flags its lap no more", async 
 test("in the table a flagged lap's cell is tinted by its check", async ({ page }) => {
   await openRaceControl(page, { checks: [SHORT, LONG] });
   await page.getByRole("group", { name: "Layout" }).getByRole("button", { name: "Table" }).click();
-  const tint = (receiver, col) => page.locator(`[data-cell='${receiver}:${col}']`).evaluate((td) => getComputedStyle(td).color);
+  const tint = (timerSlot, col) => page.locator(`[data-cell='${timerSlot}:${col}']`).evaluate((td) => getComputedStyle(td).color);
   await expect.poll(() => tint(2, 1)).toBe("rgb(229, 168, 46)");
   expect(await tint(3, 2)).toBe("rgb(229, 89, 78)");
   expect(await tint(1, 1)).not.toBe("rgb(229, 168, 46)");

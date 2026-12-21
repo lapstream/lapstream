@@ -31,12 +31,12 @@ function statusOf(state, health, now) {
 }
 
 // A dot for each of a setup's receivers: filled in use, hollow set aside.
-function ReceiverDots({ receivers }) {
-  const inUse = receivers.filter((receiver) => receiver.inUse).length;
+function TimerSlotDots({ timerSlots }) {
+  const inUse = timerSlots.filter((timerSlot) => timerSlot.inUse).length;
   return (
-    <span title={`${receivers.length} receivers, ${inUse} in use`} className="inline-flex gap-[3px]">
-      {receivers.map((receiver, idx) => (
-        <span key={idx} className={cn("size-[7px] rounded-full", receiver.inUse ? "bg-muted-foreground" : "ring-1 ring-faint-foreground ring-inset")} />
+    <span title={`${timerSlots.length} receivers, ${inUse} in use`} className="inline-flex gap-[3px]">
+      {timerSlots.map((timerSlot, idx) => (
+        <span key={idx} className={cn("size-[7px] rounded-full", timerSlot.inUse ? "bg-muted-foreground" : "ring-1 ring-faint-foreground ring-inset")} />
       ))}
     </span>
   );
@@ -73,7 +73,7 @@ function TimerCard({ timer, status, selected, tab }) {
             <span className={cn("size-2 flex-none rounded-full", status.dot)} aria-hidden="true" />
             {status.word}
           </span>
-          <ReceiverDots receivers={timer.setup.receivers} />
+          <TimerSlotDots timerSlots={timer.setup.timerSlots} />
         </span>
       </button>
       {selected && <span aria-hidden="true" className="absolute top-full left-1/2 mt-[13px] -translate-x-1/2 border-x-[11px] border-b-[11px] border-x-transparent border-b-card" />}

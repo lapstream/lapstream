@@ -35,7 +35,7 @@ test("a pass becomes a crossing on our clock, from the ping's round trip", () =>
   reader.message({ type: "pass", bootId: 7, seq: 1, slot: 2, us: 1400, peak: 90, rawPeak: 360 });
 
   const crossing = lines.find((line) => line.kind === "crossing");
-  assert.strictEqual(crossing.receiver, 3);
+  assert.strictEqual(crossing.timerSlot, 3);
   assert.strictEqual(crossing.number, 1);
   assert.strictEqual(crossing.timerUs, 1400);
   assert.strictEqual(crossing.peak, 90);
@@ -137,7 +137,7 @@ test("the passes the highest gain set off are numbered from 1, each put on our c
   );
   assert.ok(crossings.every((c) => during("Gain, without a drone", c) && !c.resent && !c.repeat));
   // The two timer slots the gain swamped, the first and the last (the step's finding).
-  assert.deepStrictEqual([...new Set(crossings.map((c) => c.receiver))].sort(), [1, 8]);
+  assert.deepStrictEqual([...new Set(crossings.map((c) => c.timerSlot))].sort(), [1, 8]);
   // The last to arrive, 12.3 s from enter to exit, peaked before the second arrived.
   assert.ok(crossings.every((c) => c.crossedAtMs < c.atMs));
   assert.ok(crossings[11].crossedAtMs < crossings[1].atMs);

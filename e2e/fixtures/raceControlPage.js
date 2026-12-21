@@ -76,30 +76,30 @@ function raceControlPage({
   const toneAtMs = nowMs - racedMs;
   const swapAtMs = swapped ? toneAtMs + swapped.afterMs : null;
   // The receiver seat `idx` was on at `atMs`.
-  const receiverAt = (idx, atMs) => (swapped?.seat === idx && atMs >= swapAtMs ? swapped.to : idx + 1);
+  const timerSlotAt = (idx, atMs) => (swapped?.seat === idx && atMs >= swapAtMs ? swapped.to : idx + 1);
   const ended = state === "ended" ? { by: "end-race", atMs: nowMs } : null;
   const seats = Array.from({ length: count }, (_, idx) => {
     const moved = swapped?.seat === idx;
     const stints = moved
       ? [
-          { receiver: idx + 1, fromMs: null, untilMs: swapAtMs, background: BACKGROUND },
-          { receiver: swapped.to, fromMs: swapAtMs, untilMs: null, background: BACKGROUND },
+          { timerSlot: idx + 1, fromMs: null, untilMs: swapAtMs, background: BACKGROUND },
+          { timerSlot: swapped.to, fromMs: swapAtMs, untilMs: null, background: BACKGROUND },
         ]
-      : [{ receiver: idx + 1, fromMs: null, untilMs: null, background: BACKGROUND }];
-    return { pilotId: 100 + idx, receiver: stints.at(-1).receiver, frequencyMhz: CHANNELS[idx], callsign: CALLSIGNS[idx], name: CALLSIGNS[idx], number: null, background: BACKGROUND, stints };
+      : [{ timerSlot: idx + 1, fromMs: null, untilMs: null, background: BACKGROUND }];
+    return { pilotId: 100 + idx, timerSlot: stints.at(-1).timerSlot, frequencyMhz: CHANNELS[idx], callsign: CALLSIGNS[idx], name: CALLSIGNS[idx], number: null, background: BACKGROUND, stints };
   });
   const passes = seats.map((seat, idx) => passesOf(idx, toneAtMs, nowMs));
   let id = 0;
-  const crossings = passes.flatMap((times, idx) => times.map((atMs) => ({ id: (id += 1), seat: idx, receiver: receiverAt(idx, atMs), crossedAtMs: atMs, peak: 2400 })));
-  const double = doubled ? { id: (id += 1), seat: 0, receiver: 1, crossedAtMs: passes[0][1] + 1000, peak: 1900 } : null;
+  const crossings = passes.flatMap((times, idx) => times.map((atMs) => ({ id: (id += 1), seat: idx, timerSlot: timerSlotAt(idx, atMs), crossedAtMs: atMs, peak: 2400 })));
+  const double = doubled ? { id: (id += 1), seat: 0, timerSlot: 1, crossedAtMs: passes[0][1] + 1000, peak: 1900 } : null;
   const pilots = seats.map((seat, idx) => ({
     pilotId: seat.pilotId,
     finishedAtMs: null,
     passes: crossings.filter((c) => c.seat === idx).map((c) => ({ atMs: c.crossedAtMs, crossingId: c.id, how: "timer" })),
   }));
   const results = seats.map((seat, idx) => resultOf(seat, idx + 1, passes[idx]));
-  const onReceivers = Array.from({ length: 8 }, (_, receiver) => crossings.filter((c) => c.receiver === receiver + 1).map((c) => c.crossedAtMs));
-  const readings = readingsOf(onReceivers, toneAtMs - 15_000, nowMs);
+  const onTimerSlots = Array.from({ length: 8 }, (_, timerSlot) => crossings.filter((c) => c.timerSlot === timerSlot + 1).map((c) => c.crossedAtMs));
+  const readings = readingsOf(onTimerSlots, toneAtMs - 15_000, nowMs);
   const move = swapped && { op: "move", pilotId: seats[swapped.seat].pilotId, from: swapped.seat + 1, to: swapped.to, atMs: swapAtMs };
   const thresholds = Object.fromEntries(seats.map((seat, idx) => [idx + 1, [{ atMs: toneAtMs - 20_000, value: 800 }]]));
   if (swapped) thresholds[swapped.to] = [{ atMs: swapAtMs, value: 800 }];
@@ -133,7 +133,7 @@ function raceControlPage({
         startType: "lap_only",
         rules,
         seats,
-        spares: spares ?? Array.from({ length: 8 - count }, (_, idx) => count + idx + 1).filter((receiver) => receiver !== swapped?.to),
+        spares: spares ?? Array.from({ length: 8 - count }, (_, idx) => count + idx + 1).filter((timerSlot) => timerSlot !== swapped?.to),
       },
       results,
       checks,

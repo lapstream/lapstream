@@ -19,7 +19,7 @@ const { seededRandom, drawLapMs, drawHoleshotMs } = require("../raceDraws");
 // times go through a 32-bit float, as a V1's do. It drops no passings (race control's rules
 // decide, so it has no minimum lap of its own).
 
-const RECEIVERS = 8;
+const TIMER_SLOTS = 8;
 const DEFAULT_TIMER = {
   // Each receiver's level with nothing on, from the club V1 (block 2b).
   backgrounds: [843, 969, 908, 909, 859, 954, 1009, 947],
@@ -80,7 +80,7 @@ function flyFlight(pilot, flight, flightNumber, random) {
   const passes = [];
   let atMs = flight.startAtMs + holeshotMs;
   for (let pass = 0; pass <= lapsMs.length && atMs < flight.stopAtMs; pass += 1) {
-    passes.push({ pilotId: pilot.pilotId, receiver: pilot.receiver, flight: flightNumber, pass, atMs });
+    passes.push({ pilotId: pilot.pilotId, timerSlot: pilot.timerSlot, flight: flightNumber, pass, atMs });
     atMs += lapsMs[pass] ?? Infinity;
   }
   return { plan: { holeshotMs, lapsMs: lapsMs.slice(0, Math.max(0, passes.length - 1)) }, passes };
@@ -104,19 +104,19 @@ function bumpsOf(passes, troubles, timer, random) {
     if (deadBy(troubles, pass)) continue;
     const at = troublesAt(troubles, pass);
     const source = { pilotId: pass.pilotId, flight: pass.flight, pass: pass.pass };
-    const own = timer.thresholds[pass.receiver - 1];
+    const own = timer.thresholds[pass.timerSlot - 1];
     const over = at.some((t) => t.kind === "over-the-top");
     const height = over ? own * between(random, OVER_THE_TOP_SHARE) : between(random, PASS_HEIGHT);
-    bumps.push({ ...source, receiver: pass.receiver, atMs: pass.atMs, height, what: "pass" });
+    bumps.push({ ...source, timerSlot: pass.timerSlot, atMs: pass.atMs, height, what: "pass" });
     for (const trouble of at) {
       if (trouble.kind === "double") {
         const gapMs = trouble.gapMs ?? DOUBLE_GAP_MS;
         if (gapMs < 4 * timer.passWidthMs) throw new Error(`A double crossing ${gapMs} ms apart would be one bump`);
-        bumps.push({ ...source, receiver: pass.receiver, atMs: pass.atMs + gapMs, height: between(random, PASS_HEIGHT), what: "double" });
+        bumps.push({ ...source, timerSlot: pass.timerSlot, atMs: pass.atMs + gapMs, height: between(random, PASS_HEIGHT), what: "double" });
       }
       if (trouble.kind === "bleed") {
         const height = timer.thresholds[trouble.onto - 1] + between(random, BLEED_PAST_THRESHOLD);
-        bumps.push({ ...source, receiver: trouble.onto, atMs: pass.atMs + between(random, [-100, 100]), height, what: "bleed" });
+        bumps.push({ ...source, timerSlot: trouble.onto, atMs: pass.atMs + between(random, [-100, 100]), height, what: "bleed" });
       }
     }
   }
@@ -127,7 +127,7 @@ function bumpsOf(passes, troubles, timer, random) {
 // in the order they are reported.
 function passingsOf(bumps, timer, random) {
   return bumps
-    .filter((bump) => bump.height > timer.thresholds[bump.receiver - 1])
+    .filter((bump) => bump.height > timer.thresholds[bump.timerSlot - 1])
     .map((bump) => ({ ...bump, reportAtMs: bump.atMs + between(random, timer.reportAfterMs) }))
     .sort((a, b) => a.reportAtMs - b.reportAtMs)
     .map((passing, idx) => ({ ...passing, number: idx + 1 }));
@@ -146,7 +146,7 @@ const noisyBackgrounds = (timer, random) => timer.backgrounds.map((background) =
 // `nearby` hands back the bumps within reach, so a long race isn't summed bump by bump.
 function levelsAt(atMs, timer, nearby, random) {
   const levels = noisyBackgrounds(timer, random);
-  for (const bump of nearby(atMs)) levels[bump.receiver - 1] += bumpLevelAt(bump, atMs, timer);
+  for (const bump of nearby(atMs)) levels[bump.timerSlot - 1] += bumpLevelAt(bump, atMs, timer);
   return levels.map(Math.round);
 }
 
@@ -186,10 +186,10 @@ const RESENT_FLAGS = 255;
 // A passing record for a bump the timer took as a passing: its receiver, its number, the time of
 // its top on the timer's clock (through a 32-bit float, as a V1's are) and the level it peaked at,
 // flagged when it is sent again.
-function passingRecord({ receiver, number, timerMs, peak, resent = false }) {
+function passingRecord({ timerSlot, number, timerMs, peak, resent = false }) {
   return encodeRecord(TYPE.passing, [
     [0x20, "u32", DECODER_ID],
-    [0x01, "u8", receiver],
+    [0x01, "u8", timerSlot],
     [0x21, "u32", number],
     [0x02, "u64", Math.fround(timerMs * 1000)],
     [0x22, "u16", Math.round(peak)],
@@ -211,8 +211,8 @@ function recordsOf({ startMs, endMs, passings, bumps, timer, timerMs, random }) 
   }
   for (let atMs = startMs; atMs <= endMs; atMs += timer.clockEveryMs) records.push({ atMs, bytes: timeRecord(timerMs(atMs)) });
   for (const passing of passings) {
-    const peak = timer.backgrounds[passing.receiver - 1] + passing.height;
-    records.push({ atMs: passing.reportAtMs, bytes: passingRecord({ receiver: passing.receiver, number: passing.number, timerMs: timerMs(passing.atMs), peak }) });
+    const peak = timer.backgrounds[passing.timerSlot - 1] + passing.height;
+    records.push({ atMs: passing.reportAtMs, bytes: passingRecord({ timerSlot: passing.timerSlot, number: passing.number, timerMs: timerMs(passing.atMs), peak }) });
   }
   return records.sort((a, b) => a.atMs - b.atMs);
 }
@@ -233,11 +233,11 @@ function captureOf(records, { startMs, endMs, seed }) {
 // of the line in time order, and the bumps the passes make on the receivers. Throws on a race
 // that can't be flown.
 function planRace({ pilots, script, troubles, timer, random }) {
-  if (timer.backgrounds.length !== RECEIVERS || timer.thresholds.length !== RECEIVERS) throw new Error(`The timer has ${RECEIVERS} receivers`);
+  if (timer.backgrounds.length !== TIMER_SLOTS || timer.thresholds.length !== TIMER_SLOTS) throw new Error(`The timer has ${TIMER_SLOTS} receivers`);
   const unknown = troubles.find((t) => !TROUBLES.has(t.kind));
   if (unknown) throw new Error(`There's no trouble called "${unknown.kind}"`);
-  const unflyable = pilots.find((p) => !(p.receiver >= 1 && p.receiver <= RECEIVERS) || (!p.didNotStart && p.laps === undefined));
-  if (unflyable) throw new Error(`Pilot ${unflyable.pilotId} needs a receiver from 1 to ${RECEIVERS} and laps to fly`);
+  const unflyable = pilots.find((p) => !(p.timerSlot >= 1 && p.timerSlot <= TIMER_SLOTS) || (!p.didNotStart && p.laps === undefined));
+  if (unflyable) throw new Error(`Pilot ${unflyable.pilotId} needs a receiver from 1 to ${TIMER_SLOTS} and laps to fly`);
   const flights = flightsOf(script).map((flight, idx) => {
     const flown = pilots.map((pilot) => flyFlight(pilot, flight, idx + 1, random));
     return { ...flight, plans: Object.fromEntries(pilots.map((p, i) => [p.pilotId, flown[i].plan])), passes: flown.flatMap((f) => f.passes) };
@@ -270,7 +270,7 @@ function makeUpRace({ seed = 1, pilots, script = [{ atMs: DEFAULT_START_MS, acti
     truth: {
       flights: flights.map(({ startAtMs, stopAtMs, plans }) => ({ startAtMs, stopAtMs: Number.isFinite(stopAtMs) ? stopAtMs : null, plans })),
       passes: passes.map((p) => ({ ...p, seen: seen.has(`${p.pilotId}/${p.flight}/${p.pass}`) })),
-      passings: passings.map(({ number, receiver, atMs, pilotId, flight, pass, what }) => ({ number, receiver, atMs, pilotId, flight, pass, what })),
+      passings: passings.map(({ number, timerSlot, atMs, pilotId, flight, pass, what }) => ({ number, timerSlot, atMs, pilotId, flight, pass, what })),
     },
   };
 }

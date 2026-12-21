@@ -54,7 +54,7 @@ function itemsOf(crossings, seats, decisions) {
   const unscored = [];
   for (const crossing of crossings) {
     const placed = Number.isFinite(crossing.crossedAtMs);
-    const pilotId = placed ? pilotOn(seated, crossing.receiver, crossing.crossedAtMs) : null;
+    const pilotId = placed ? pilotOn(seated, crossing.timerSlot, crossing.crossedAtMs) : null;
     if (!placed) unscored.push({ id: crossing.id, pilotId, status: "unplaced" });
     else if (pilotId === null) unscored.push({ id: crossing.id, pilotId, status: "no-pilot" });
     else itemsByPilot.get(pilotId).push({ atMs: crossing.crossedAtMs, crossingId: crossing.id, how: "timer", set: counted.has(crossing.id) });

@@ -34,7 +34,7 @@ function ThresholdControl({ lane, editable, pending, onStep, onSend }) {
       {pending === null ? (
         word
       ) : (
-        <Button size="sm" tone="primary" onClick={onSend} title={`Send ${pending} to the timer for receiver ${lane.receiver}`}>
+        <Button size="sm" tone="primary" onClick={onSend} title={`Send ${pending} to the timer for receiver ${lane.timerSlot}`}>
           Send
         </Button>
       )}
@@ -53,13 +53,13 @@ function ThresholdControl({ lane, editable, pending, onStep, onSend }) {
 // `spares`: picking one moves the pilot onto it from now (`onMove(receiver)`), for a receiver
 // giving trouble, and the page's Undo takes it back. With none free, it says so. Otherwise it is
 // shown only once the pilot has been moved, as the name needs the room.
-function ReceiverControl({ lane, movable, spares, onMove }) {
+function TimerSlotControl({ lane, movable, spares, onMove }) {
   const chip = "rounded bg-secondary px-1.5 py-0.5 font-mono text-[13px] leading-none font-bold";
   if (!movable) {
     if (lane.stints.length < 2) return null;
     return (
-      <span className={cn(chip, "text-warn")} title={`Moved to receiver ${lane.receiver} during the race`}>
-        Rx {lane.receiver}
+      <span className={cn(chip, "text-warn")} title={`Moved to receiver ${lane.timerSlot} during the race`}>
+        Rx {lane.timerSlot}
       </span>
     );
   }
@@ -67,17 +67,17 @@ function ReceiverControl({ lane, movable, spares, onMove }) {
   return (
     <select
       aria-label={`${name}'s receiver`}
-      value={lane.receiver}
+      value={lane.timerSlot}
       onChange={(event) => onMove(Number(event.target.value))}
       // A select is as wide as its longest option; the menu shows those whole, so the chip needn't.
       className={cn(chip, "h-[21px] w-[62px] shrink-0 py-0 hover:bg-accent")}
       title="Move to a spare receiver if this one is giving trouble"
     >
-      <option value={lane.receiver}>Rx {lane.receiver}</option>
+      <option value={lane.timerSlot}>Rx {lane.timerSlot}</option>
       {spares.length ? (
-        spares.map((receiver) => (
-          <option key={receiver} value={receiver}>
-            Move to receiver {receiver}
+        spares.map((timerSlot) => (
+          <option key={timerSlot} value={timerSlot}>
+            Move to receiver {timerSlot}
           </option>
         ))
       ) : (
@@ -97,7 +97,7 @@ export default function LaneLabel({ lane, page, editable, movable, onMove, pendi
     <div className="flex min-w-0 flex-col justify-center gap-0.5 bg-muted/40 px-2.5 py-1.5">
       <div className="flex min-w-0 items-center gap-1.5">
         <ChannelChip frequencyMhz={seat.frequencyMhz} />
-        <ReceiverControl lane={lane} movable={movable} spares={page.race.spares} onMove={onMove} />
+        <TimerSlotControl lane={lane} movable={movable} spares={page.race.spares} onMove={onMove} />
         {lane.result?.position && page.toneAtMs !== null && (
           <span title={ON_TRACK_TITLE} className="rounded bg-primary px-1 py-0.5 font-mono text-[13px] leading-none font-bold text-primary-foreground">
             P{lane.result.position}

@@ -57,9 +57,9 @@ function inRaceOrder(entries) {
 // pilot's names as our records have them now (`pilotOf(pilotId)`).
 function stagedFrom(race, pilotOf) {
   const { slotKey, sessionId, roundNumber, heatInRound, label, startType } = race;
-  const seats = race.lineup.map(({ pilotId, receiver, frequencyMhz }) => {
+  const seats = race.lineup.map(({ pilotId, timerSlot, frequencyMhz }) => {
     const pilot = pilotOf(pilotId);
-    return { pilotId, receiver, frequencyMhz, callsign: pilot?.nickname || null, name: pilot?.name || null, number: pilot?.code || null };
+    return { pilotId, timerSlot, frequencyMhz, callsign: pilot?.nickname || null, name: pilot?.name || null, number: pilot?.code || null };
   });
   return { slotKey, sessionId, roundNumber, heatInRound, label, className: null, startType, seats };
 }

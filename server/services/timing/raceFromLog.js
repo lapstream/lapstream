@@ -6,8 +6,8 @@ const { decisionsOf } = require("./raceChanges");
 // Each receiver's thresholds as race control sent them: [{ atMs, value }] in order.
 function thresholdsOf(lines) {
   const thresholds = {};
-  for (const { kind, command, receiver, value, atMs } of lines) {
-    if (kind === "timer" && command === "threshold") thresholds[receiver] = [...(thresholds[receiver] ?? []), { atMs, value }];
+  for (const { kind, command, timerSlot, value, atMs } of lines) {
+    if (kind === "timer" && command === "threshold") thresholds[timerSlot] = [...(thresholds[timerSlot] ?? []), { atMs, value }];
   }
   return thresholds;
 }
@@ -32,10 +32,10 @@ function raceFromLog(lines) {
   const endLine = states.find((line) => line.attempt === attempt && line.state === "ended");
   return {
     race: raceLine.race,
-    seats: lines.filter((line) => line.kind === "seat").map(({ pilotId, receiver }) => ({ pilotId, receiver })),
+    seats: lines.filter((line) => line.kind === "seat").map(({ pilotId, timerSlot }) => ({ pilotId, timerSlot })),
     crossings: lines
       .filter((line) => line.kind === "crossing" && !line.repeat)
-      .map((line, idx) => ({ id: idx + 1, receiver: line.receiver, crossedAtMs: line.crossedAtMs, peak: line.peak })),
+      .map((line, idx) => ({ id: idx + 1, timerSlot: line.timerSlot, crossedAtMs: line.crossedAtMs, peak: line.peak })),
     thresholds: thresholdsOf(lines),
     attempt,
     toneAtMs: toneLine.toneAtMs,

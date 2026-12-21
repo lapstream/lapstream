@@ -16,13 +16,13 @@ const { DEFAULT_TIMER, between, bumpLevelAt, noisyBackgrounds, statusRecord, tim
 // suggested a V1 does. Requests are answered as the V1 answered them in the captures; what they
 // didn't show is guessed and says so.
 
-const RECEIVERS = 8;
+const TIMER_SLOTS = 8;
 // A V1 as it comes up after being switched on (blocks 2 and 2c, and a capture straight after
 // switching on, 15 Nov 13:29): every receiver on Raceband at gain 59 and threshold 800, status
 // every 2 seconds, and a minimum lap of 1500 ms.
 const RACEBAND = [5658, 5695, 5732, 5769, 5806, 5843, 5880, 5917];
 const POWER_ON = { statusIntervalMs: 2000, minLapMs: 1500 };
-const powerOnSlots = () => RACEBAND.map((mhz, idx) => ({ receiver: idx + 1, enabled: 1, band: 2, channel: idx + 1, gain: 59, threshold: 800, frequencyMhz: mhz }));
+const powerOnSlots = () => RACEBAND.map((mhz, idx) => ({ timerSlot: idx + 1, enabled: 1, band: 2, channel: idx + 1, gain: 59, threshold: 800, frequencyMhz: mhz }));
 // Its descriptor: firmware 6.0.0.1 as four bytes, and protocol version 2.
 const FIRMWARE = Buffer.from([6, 0, 0, 1]).readUInt32LE(0);
 const PROTOCOL_VERSION = 2;
@@ -34,7 +34,7 @@ const BOOT_MS = 3000;
 // One receiver's setup as a V1 sends it, in its field order.
 const setupRecord = (slot) =>
   encodeRecord(TYPE.rfSetup, [
-    [0x01, "u8", slot.receiver],
+    [0x01, "u8", slot.timerSlot],
     [0x20, "u16", slot.enabled],
     [0x22, "u16", slot.band],
     [0x21, "u16", slot.channel],
@@ -48,7 +48,7 @@ const setupRecord = (slot) =>
 function setupsOf(fields) {
   const setups = [];
   for (const field of fields) {
-    if (field.name === "slot") setups.push({ receiver: field.value, values: {} });
+    if (field.name === "slot") setups.push({ timerSlot: field.value, values: {} });
     else if (setups.length && field.name && field.size > 0) setups[setups.length - 1].values[field.name] = field.value;
   }
   return setups;
@@ -82,7 +82,7 @@ function createVirtualLaprf({ clock, random = Math.random, pilots, transmit, set
   // The circuit `receiver` reads through, whose background it has: a V1 hands its circuits to the
   // receivers switched on, in order, so one switched off moves every receiver above it down a
   // circuit (laprf.md, "What blocks A and B showed").
-  const circuitOf = (receiver) => slots.slice(0, receiver - 1).filter((slot) => slot.enabled).length;
+  const circuitOf = (timerSlot) => slots.slice(0, timerSlot - 1).filter((slot) => slot.enabled).length;
 
   // Each receiver's level now, as the status record sends it: its circuit's background and noise,
   // the bumps on its frequency, and a transmitter on the pads. A receiver switched off reads 0.
@@ -91,7 +91,7 @@ function createVirtualLaprf({ clock, random = Math.random, pilots, transmit, set
     const near = pilots.bumpsNear(atMs);
     return slots.map((slot) => {
       if (!slot.enabled) return 0;
-      let level = circuits[circuitOf(slot.receiver)];
+      let level = circuits[circuitOf(slot.timerSlot)];
       for (const bump of near) if (bump.frequencyMhz === slot.frequencyMhz) level += bumpLevelAt(bump, atMs, model);
       return Math.round(level) + Math.round(pilots.padOn(slot.frequencyMhz, atMs));
     });
@@ -122,8 +122,8 @@ function createVirtualLaprf({ clock, random = Math.random, pilots, transmit, set
   // One receiver's setup changed: whichever of `enabled`, `frequencyMhz`, `threshold`, `gain`,
   // `band` and `channel` are given. Gain is kept and changes nothing: on a V1 it leaves the
   // background where it is and lowers a pass's peak (block 2d), which the made-up bumps don't model.
-  function tune(receiver, values) {
-    const slot = slots[receiver - 1];
+  function tune(timerSlot, values) {
+    const slot = slots[timerSlot - 1];
     if (!slot) return null;
     for (const key of ["enabled", "frequencyMhz", "threshold", "gain", "band", "channel"]) if (values[key] !== undefined) slot[key] = values[key];
     return slot;
@@ -133,11 +133,11 @@ function createVirtualLaprf({ clock, random = Math.random, pilots, transmit, set
   // once, as a V1 did; one named alone is asked for, and they answer in turn.
   function rfSetup(fields) {
     let asked = 0;
-    for (const { receiver, values } of setupsOf(fields)) {
-      const slot = slots[receiver - 1];
+    for (const { timerSlot, values } of setupsOf(fields)) {
+      const slot = slots[timerSlot - 1];
       if (!slot) continue;
       if (Object.keys(values).length) {
-        send(setupRecord(tune(receiver, values)));
+        send(setupRecord(tune(timerSlot, values)));
         continue;
       }
       held.at(clock.now() + asked * SETUP_EVERY_MS, () => send(setupRecord(slot)));
@@ -178,14 +178,14 @@ function createVirtualLaprf({ clock, random = Math.random, pilots, transmit, set
     if (!on || hung) return;
     for (const slot of slots) {
       if (!slot.enabled || slot.frequencyMhz !== bump.frequencyMhz || bump.height <= slot.threshold) continue;
-      const last = lastTopAtMs.get(slot.receiver);
+      const last = lastTopAtMs.get(slot.timerSlot);
       if (minLapMs > 0 && last !== undefined && bump.atMs - last < minLapMs) continue;
-      lastTopAtMs.set(slot.receiver, bump.atMs);
-      const peak = model.backgrounds[circuitOf(slot.receiver)] + bump.height;
+      lastTopAtMs.set(slot.timerSlot, bump.atMs);
+      const peak = model.backgrounds[circuitOf(slot.timerSlot)] + bump.height;
       const reportAtMs = clock.now() + between(random, model.reportAfterMs);
       const heldUntilMs = drop !== null && reportAtMs >= drop.fromMs && reportAtMs < drop.untilMs ? drop.untilMs : reportAtMs;
       held.at(heldUntilMs, () => {
-        const passing = { receiver: slot.receiver, number: reported.length + 1, timerMs: timerMs(bump.atMs), peak };
+        const passing = { timerSlot: slot.timerSlot, number: reported.length + 1, timerMs: timerMs(bump.atMs), peak };
         reported.push(passing);
         send(passingRecord(passing));
       });
@@ -196,13 +196,13 @@ function createVirtualLaprf({ clock, random = Math.random, pilots, transmit, set
 
   return {
     name: "Virtual LapRF",
-    receivers: RECEIVERS,
+    timerSlots: TIMER_SLOTS,
     backgrounds: [...model.backgrounds],
     receive,
     judge,
     tune,
     sendTime,
-    tuning: () => slots.map(({ receiver, enabled, frequencyMhz, threshold, gain }) => ({ receiver, enabled: enabled === 1, frequencyMhz, threshold, gain })),
+    tuning: () => slots.map(({ timerSlot, enabled, frequencyMhz, threshold, gain }) => ({ timerSlot, enabled: enabled === 1, frequencyMhz, threshold, gain })),
     dropNetwork(range) {
       drop = range;
     },

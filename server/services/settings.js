@@ -97,6 +97,17 @@ function renameMadeUpTimer(settings) {
   if (setup) settings.raceControlTimerSetups = { virtual: setup, ...others };
 }
 
+// A timer setup's timer slots were called its receivers, and files saved then have `receivers`
+// where `timerSlots` is now. A migration of saved files, so it stays.
+function renameReceiversToTimerSlots(settings) {
+  for (const setup of Object.values(settings.raceControlTimerSetups)) {
+    if (setup && typeof setup === "object" && setup.timerSlots === undefined && setup.receivers !== undefined) {
+      setup.timerSlots = setup.receivers;
+      delete setup.receivers;
+    }
+  }
+}
+
 // Race control had one timer, `raceControlTimer` ("virtual", "made-up" before that, or "laprf"
 // with `laprfAddress`): a file saved then gets it as a list of one. A migration of saved files, so
 // it stays.
@@ -130,6 +141,7 @@ function readSettings() {
     const setups = cleaned.raceControlTimerSetups;
     cleaned.raceControlTimerSetups = setups && typeof setups === "object" && !Array.isArray(setups) ? setups : {};
     renameMadeUpTimer(cleaned);
+    renameReceiversToTimerSlots(cleaned);
     // A timer of a type no longer offered can't run, so it isn't kept.
     cleaned.raceControlTimers = (Array.isArray(cleaned.raceControlTimers) ? cleaned.raceControlTimers : []).map(timerEntry).filter(Boolean);
     // Environment should win over file when explicitly provided.

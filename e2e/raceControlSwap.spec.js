@@ -11,10 +11,10 @@ const { shoot } = require("./fixtures/shoot");
 test("while racing, a pilot's receiver offers the spares, and picking one moves them onto it", async ({ page }) => {
   const errors = trackConsoleErrors(page);
   const { sent } = await openRaceControl(page);
-  const receiver = page.getByLabel("Vortex's receiver");
-  await expect(receiver).toHaveValue("2");
-  await expect(receiver.locator("option")).toHaveText(["Rx 2", "Move to receiver 6", "Move to receiver 7", "Move to receiver 8"]);
-  await receiver.selectOption("7");
+  const timerSlot = page.getByLabel("Vortex's receiver");
+  await expect(timerSlot).toHaveValue("2");
+  await expect(timerSlot.locator("option")).toHaveText(["Rx 2", "Move to receiver 6", "Move to receiver 7", "Move to receiver 8"]);
+  await timerSlot.selectOption("7");
   await expect.poll(() => sent).toEqual([{ ops: [{ op: "move", pilotId: 101, to: 7 }] }]);
   expect(errors).toEqual([]);
 });

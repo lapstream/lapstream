@@ -219,7 +219,7 @@ test("on a port, of several records that arrive together it takes only the first
   client.socket.write(Buffer.concat([requests.setSlot(3, 5843), requests.setSlot(4, 5880)]));
   await later(100);
   assert.deepStrictEqual(
-    server.device.tuning().slice(2, 4).map((receiver) => receiver.frequencyMhz),
+    server.device.tuning().slice(2, 4).map((timerSlot) => timerSlot.frequencyMhz),
     [5843, 5769]
   );
   assert.strictEqual(client.named("rfSetup").length, 1, "and answers only that one");
@@ -249,7 +249,7 @@ test("tuned over the network as race control tunes it in process, it times the s
     pilots.stage([5658, 5843]);
     timer.setFrequency(1, 5658);
     timer.setFrequency(2, 5843);
-    OUT_OF_USE.forEach((receiver) => timer.setFrequency(receiver, null));
+    OUT_OF_USE.forEach((timerSlot) => timer.setFrequency(timerSlot, null));
     clock.runUntil(START + 10000);
     pilots.fly();
     clock.runUntil(START + 5 * 60000);
@@ -279,7 +279,7 @@ test("tuned over the network as race control tunes it in process, it times the s
     if (atMs === START + 10000) pilots.fly();
     await settle();
   }
-  const timed = (crossings) => crossings.map(({ receiver, timerUs, peak }) => [receiver, timerUs, peak]).sort((a, b) => a[1] - b[1]);
+  const timed = (crossings) => crossings.map(({ timerSlot, timerUs, peak }) => [timerSlot, timerUs, peak]).sort((a, b) => a[1] - b[1]);
   const overNetwork = lines.filter((line) => line.kind === "crossing");
   assert.ok(overNetwork.length >= 12, `${overNetwork.length} crossings`);
   assert.deepStrictEqual(timed(overNetwork), timed(flyInProcess()));

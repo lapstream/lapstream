@@ -25,7 +25,7 @@ raceStore.saveFormatVersion(event.id, handDrawnFormat(1, [PILOTS], { rankingMode
 
 const START = Date.parse("2026-11-22T10:00:00Z");
 // Receiver 2 set aside, as one giving trouble would be.
-const setAside = { receivers: VIRTUAL_SETUP.receivers.map((receiver, idx) => ({ ...receiver, inUse: idx !== 1 })) };
+const setAside = { timerSlots: VIRTUAL_SETUP.timerSlots.map((timerSlot, idx) => ({ ...timerSlot, inUse: idx !== 1 })) };
 const { source, clock, logDir } = scratchRaceControl(test, { raceStore, start: START, timerSetup: setAside });
 const later = (ms) => clock.runUntil(clock.now() + ms);
 // Moves the clock on a second at a time until `done()`, failing as `what` after 5 minutes.
@@ -40,12 +40,12 @@ const move = (pilotId, to) => source.command({ kind: "change", ops: [{ op: "move
 const timerSince = (from) =>
   readNdjson(path.join(logDir, `${status().raceId}.ndjson`))
     .lines.filter((line) => line.kind === "timer" && line.atMs >= from)
-    .map(({ command, receiver, mhz, value }) => [receiver, command === "threshold" ? value : mhz]);
+    .map(({ command, timerSlot, mhz, value }) => [timerSlot, command === "threshold" ? value : mhz]);
 
 test("seats skip a receiver set aside, and every other receiver in use without a seat is a spare", () => {
   source.start();
   assert.deepStrictEqual(
-    status().race.seats.map(({ pilotId, receiver }) => [pilotId, receiver]),
+    status().race.seats.map(({ pilotId, timerSlot }) => [pilotId, timerSlot]),
     [
       [501, 1],
       [502, 3],
@@ -53,12 +53,12 @@ test("seats skip a receiver set aside, and every other receiver in use without a
     ]
   );
   assert.deepStrictEqual(status().race.spares, [5, 6, 7, 8]);
-  assert.deepStrictEqual(timerSince(START).slice(0, 5), [2, 5, 6, 7, 8].map((receiver) => [receiver, null]), "every receiver without a seat parked, receiver 2 too");
+  assert.deepStrictEqual(timerSince(START).slice(0, 5), [2, 5, 6, 7, 8].map((timerSlot) => [timerSlot, null]), "every receiver without a seat parked, receiver 2 too");
   assert.throws(() => move(502, 6), /once the tone has sounded/);
 });
 
 test("mid-race a pilot moves onto a spare: the spare tuned to their channel at their threshold, the receiver left parked", () => {
-  source.command({ kind: "threshold", receiver: 3, value: 950 });
+  source.command({ kind: "threshold", timerSlot: 3, value: 950 });
   // The made-up pilots switch on 3.5 s after staging; one not on at the tone misses the start.
   later(5000);
   source.command({ kind: "start" });
@@ -71,9 +71,9 @@ test("mid-race a pilot moves onto a spare: the spare tuned to their channel at t
     [6, 5732],
     [6, 950],
   ]);
-  assert.deepStrictEqual(seatOf(502).receiver, 6);
+  assert.deepStrictEqual(seatOf(502).timerSlot, 6);
   assert.deepStrictEqual(
-    seatOf(502).stints.map(({ receiver, fromMs, untilMs }) => [receiver, fromMs, untilMs]),
+    seatOf(502).stints.map(({ timerSlot, fromMs, untilMs }) => [timerSlot, fromMs, untilMs]),
     [
       [3, null, at],
       [6, at, null],
@@ -81,13 +81,13 @@ test("mid-race a pilot moves onto a spare: the spare tuned to their channel at t
   );
   assert.deepStrictEqual(status().race.spares, [5, 7, 8], "receiver 3 isn't a spare once left, nor 6 once taken");
   assert.deepStrictEqual(status().thresholds[6].at(-1).value, 950);
-  assert.throws(() => source.command({ kind: "threshold", receiver: 3, value: 900 }), /Nobody in this race is on receiver 3/);
+  assert.throws(() => source.command({ kind: "threshold", timerSlot: 3, value: 900 }), /Nobody in this race is on receiver 3/);
 });
 
 test("undone mid-race, the move ends there: the pilot back on their receiver, and the spare's crossings till then still theirs", () => {
   const movedAt = clock.now();
-  const onReceiver = (receiver) => status().crossings.filter((crossing) => crossing.receiver === receiver);
-  until(() => onReceiver(6).length > 0, "a pass on the spare");
+  const onTimerSlot = (timerSlot) => status().crossings.filter((crossing) => crossing.timerSlot === timerSlot);
+  until(() => onTimerSlot(6).length > 0, "a pass on the spare");
   const undoneAt = clock.now();
   source.command({ kind: "change", undo: true, by: "Robin" });
   assert.deepStrictEqual(timerSince(undoneAt), [
@@ -96,7 +96,7 @@ test("undone mid-race, the move ends there: the pilot back on their receiver, an
     [6, null],
   ]);
   assert.deepStrictEqual(
-    seatOf(502).stints.map(({ receiver, fromMs, untilMs }) => [receiver, fromMs, untilMs]),
+    seatOf(502).stints.map(({ timerSlot, fromMs, untilMs }) => [timerSlot, fromMs, untilMs]),
     [
       [3, null, movedAt],
       [6, movedAt, undoneAt],
@@ -105,7 +105,7 @@ test("undone mid-race, the move ends there: the pilot back on their receiver, an
   );
   assert.deepStrictEqual(status().race.spares, [5, 6, 7, 8], "receiver 6 free again");
   const passes = () => status().score.pilots.find((scored) => scored.pilotId === 502).passes;
-  const counted = (receiver) => passes().some((pass) => onReceiver(receiver).some((crossing) => crossing.id === pass.crossingId));
+  const counted = (timerSlot) => passes().some((pass) => onTimerSlot(timerSlot).some((crossing) => crossing.id === pass.crossingId));
   assert.ok(counted(6), "the pass on the spare counts for them");
 });
 
@@ -116,7 +116,7 @@ test("moved again, the pilot finishes on the new spare", () => {
   source.command({ kind: "end" });
   const pilot = status().score.pilots.find((scored) => scored.pilotId === 502);
   assert.strictEqual(pilot.passes.length, 4, "a holeshot and three laps, each timed once");
-  const onSpare = status().crossings.filter((crossing) => crossing.receiver === 7);
+  const onSpare = status().crossings.filter((crossing) => crossing.timerSlot === 7);
   assert.ok(onSpare.length > 0 && pilot.passes.some((pass) => onSpare.some((crossing) => crossing.id === pass.crossingId)), "the spare's crossings count for them");
   assert.throws(() => move(503, 8), /only while the race is racing/);
 });
@@ -129,7 +129,7 @@ test("finalised and read back from its log, the race keeps the move", () => {
   const read = finished.get(live.heatId);
   assert.deepStrictEqual(read.score.pilots, live.score.pilots);
   assert.deepStrictEqual(
-    read.race.seats.map((seat) => seat.receiver),
+    read.race.seats.map((seat) => seat.timerSlot),
     [1, 7, 4]
   );
   assert.throws(() => finished.change(live.heatId, { ops: [{ op: "move", pilotId: 501, to: 5 }] }), /only while the race is racing/);
@@ -138,14 +138,14 @@ test("finalised and read back from its log, the race keeps the move", () => {
 test("a setup leaving the staged race a seat with no receiver in use is refused, keeping the old", () => {
   assert.strictEqual(status().state, "staged", "the second race");
   const setup = source.timerSetup();
-  const edit = { receivers: setup.receivers.map(({ gain, threshold }, idx) => ({ inUse: idx < 2, gain, threshold })) };
+  const edit = { timerSlots: setup.timerSlots.map(({ gain, threshold }, idx) => ({ inUse: idx < 2, gain, threshold })) };
   assert.throws(() => source.saveTimerSetup(edit), (error) => error.status === 409 && /seat 3 has no receiver: only 2 of the timer's are in use/.test(error.message));
   assert.deepStrictEqual(
-    source.timerSetup().receivers.map((receiver) => receiver.inUse),
-    setAside.receivers.map((receiver) => receiver.inUse)
+    source.timerSetup().timerSlots.map((timerSlot) => timerSlot.inUse),
+    setAside.timerSlots.map((timerSlot) => timerSlot.inUse)
   );
   assert.deepStrictEqual(
-    status().race.seats.map((seat) => seat.receiver),
+    status().race.seats.map((seat) => seat.timerSlot),
     [1, 3, 4],
     "still staged as it was"
   );
@@ -153,7 +153,7 @@ test("a setup leaving the staged race a seat with no receiver in use is refused,
 
 test("every receiver out of use but the ones seated: no spare, and moving is refused saying so", () => {
   const setup = source.timerSetup();
-  source.saveTimerSetup({ receivers: setup.receivers.map(({ gain, threshold }, idx) => ({ inUse: [0, 2, 3].includes(idx), gain, threshold })) });
+  source.saveTimerSetup({ timerSlots: setup.timerSlots.map(({ gain, threshold }, idx) => ({ inUse: [0, 2, 3].includes(idx), gain, threshold })) });
   assert.deepStrictEqual(status().race.spares, []);
   source.command({ kind: "start" });
   until(() => status().state === "racing", "the tone sounds");

@@ -63,7 +63,7 @@ function Overview({ lanes, extent, view, width, nowMs, running, onMove }) {
       <rect x={0} y={0} width={width} height={34} rx={4} className="fill-field" />
       {lanes.map((lane, idx) =>
         lane.flags.map((flag) => (
-          <rect key={`${lane.receiver}:${flag.key}`} x={x(flag.atMs) - 0.8} y={4 + idx * row} width={1.6} height={Math.max(2, row - 1.5)} className={flag.hand ? "fill-hand" : "fill-flag"} />
+          <rect key={`${lane.timerSlot}:${flag.key}`} x={x(flag.atMs) - 0.8} y={4 + idx * row} width={1.6} height={Math.max(2, row - 1.5)} className={flag.hand ? "fill-hand" : "fill-flag"} />
         ))
       )}
       {running && <line x1={x(nowMs)} x2={x(nowMs)} y1={1} y2={33} className="stroke-live" strokeWidth={1.5} />}
@@ -204,17 +204,17 @@ function useThresholds() {
   const step = (lane, direction) => {
     const current = lane.thresholds.at(-1)?.value ?? 800;
     const [low, high] = THRESHOLD_RANGE;
-    const next = Math.min(high, Math.max(low, (pending[lane.receiver] ?? current) + direction * THRESHOLD_STEP));
-    setPending(({ [lane.receiver]: _, ...rest }) => (next === current ? rest : { ...rest, [lane.receiver]: next }));
+    const next = Math.min(high, Math.max(low, (pending[lane.timerSlot] ?? current) + direction * THRESHOLD_STEP));
+    setPending(({ [lane.timerSlot]: _, ...rest }) => (next === current ? rest : { ...rest, [lane.timerSlot]: next }));
   };
   const send = (lane) => {
     setRefusal(null);
     api
-      .post("/api/race-control/commands", { kind: "threshold", receiver: lane.receiver, value: pending[lane.receiver] })
-      .then(() => setPending(({ [lane.receiver]: _, ...rest }) => rest))
+      .post("/api/race-control/commands", { kind: "threshold", timerSlot: lane.timerSlot, value: pending[lane.timerSlot] })
+      .then(() => setPending(({ [lane.timerSlot]: _, ...rest }) => rest))
       .catch((error) => setRefusal(error.message));
   };
-  return { pendingFor: (lane) => pending[lane.receiver] ?? null, step, send, refusal };
+  return { pendingFor: (lane) => pending[lane.timerSlot] ?? null, step, send, refusal };
 }
 
 // The race timeline (docs/design/race-control.md, "The race timeline"): the race's
@@ -272,13 +272,13 @@ export default function Timeline({ page, lanes, store, serverNow, live, selected
         </div>
         <div ref={lanesRef} data-lanes className="flex flex-col overflow-y-auto select-none" style={{ gap: LANE_GAP, maxHeight: scrolls ? room : undefined }}>
           {lanes.map((lane) => (
-            <div key={lane.receiver} data-lane={lane.receiver} className={`${LABEL_COLUMN} shrink-0 overflow-hidden rounded-md bg-lane`} style={{ height }}>
+            <div key={lane.timerSlot} data-lane={lane.timerSlot} className={`${LABEL_COLUMN} shrink-0 overflow-hidden rounded-md bg-lane`} style={{ height }}>
               <LaneLabel
                 lane={lane}
                 page={page}
                 editable={live && SENDING.has(page.state)}
                 movable={live && page.state === "racing"}
-                onMove={(receiver) => edits.moveTo(lane, receiver)}
+                onMove={(timerSlot) => edits.moveTo(lane, timerSlot)}
                 pending={thresholds.pendingFor(lane)}
                 onStep={(direction) => thresholds.step(lane, direction)}
                 onSend={() => thresholds.send(lane)}
@@ -294,8 +294,8 @@ export default function Timeline({ page, lanes, store, serverNow, live, selected
                 nowMs={nowMs}
                 running={running}
                 pending={thresholds.pendingFor(lane)}
-                selectedKey={selectedKey?.receiver === lane.receiver ? selectedKey.key : null}
-                onSelect={(key) => onSelect({ receiver: lane.receiver, key })}
+                selectedKey={selectedKey?.timerSlot === lane.timerSlot ? selectedKey.key : null}
+                onSelect={(key) => onSelect({ timerSlot: lane.timerSlot, key })}
                 edits={edits}
                 moving={movingIn(lane, edits, page.toneAtMs)}
                 flagged={flagged}

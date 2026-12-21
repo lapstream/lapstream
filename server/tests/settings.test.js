@@ -19,14 +19,20 @@ function readSaved(t, saved) {
 }
 
 test("a file saved when the virtual LapRF was the made-up LapRF keeps its timer and its setup", (t) => {
-  const setup = { receivers: [{ inUse: false, gain: 40, threshold: 600, background: 843 }] };
-  const laprfSetup = { receivers: [] };
+  const setup = { timerSlots: [{ inUse: false, gain: 40, threshold: 600, background: 843 }] };
+  const laprfSetup = { timerSlots: [] };
   const settings = readSaved(t, {
     raceControlTimer: "made-up",
     raceControlTimerSetups: { "made-up": setup, "laprf 192.168.1.10": laprfSetup },
   });
   assert.deepStrictEqual(settings.raceControlTimers, [{ type: "virtual" }]);
   assert.deepStrictEqual(settings.raceControlTimerSetups, { virtual: setup, "laprf 192.168.1.10": laprfSetup });
+});
+
+test("a file saved when timer slots were called receivers keeps each timer's setup", (t) => {
+  const timerSlots = [{ inUse: false, gain: 40, threshold: 600, background: 843 }];
+  const settings = readSaved(t, { raceControlTimerSetups: { virtual: { receivers: timerSlots }, "laprf 192.168.1.10": { timerSlots: [] } } });
+  assert.deepStrictEqual(settings.raceControlTimerSetups, { virtual: { timerSlots }, "laprf 192.168.1.10": { timerSlots: [] } });
 });
 
 test("an upgraded install keeps the source its file names", (t) => {

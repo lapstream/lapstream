@@ -51,7 +51,7 @@ test("the running order's next race is staged, each seat on its receiver and its
   assert.strictEqual(status.state, "staged");
   assert.strictEqual(status.race.slotKey, "group:1:0");
   assert.deepStrictEqual(
-    status.race.seats.map(({ pilotId, receiver, frequencyMhz, callsign }) => [pilotId, receiver, frequencyMhz, callsign]),
+    status.race.seats.map(({ pilotId, timerSlot, frequencyMhz, callsign }) => [pilotId, timerSlot, frequencyMhz, callsign]),
     [
       [301, 1, 5658, "Nick301"],
       [302, 2, 5732, "Nick302"],
@@ -108,7 +108,7 @@ test("before the start the race bar says who isn't seen on their channel yet, an
   assert.deepStrictEqual([bar().allSeen, bar().checks], [true, []]);
   const { timer } = bar();
   assert.deepStrictEqual([timer.key, timer.name, timer.level, timer.connected, timer.passings], ["virtual", "Virtual LapRF", "live", true, 0]);
-  assert.deepStrictEqual(timer.receivers[0], { receiver: 1, frequencyMhz: 5658, background: 843, threshold: 800 });
+  assert.deepStrictEqual(timer.timerSlots[0], { timerSlot: 1, frequencyMhz: 5658, background: 843, threshold: 800 });
   assert.deepStrictEqual(bar().race.seats.map((seat) => seat.callsign), ["Nick301", "Nick302", "Nick303"], "for the timer's slots and the notes");
   assert.deepStrictEqual(source.raceControl().race.seats.map((seat) => seat.background), [843, 969, 908], "the page draws thresholds above them");
 });

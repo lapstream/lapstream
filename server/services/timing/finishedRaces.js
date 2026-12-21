@@ -1,7 +1,7 @@
 "use strict";
 
 const path = require("path");
-const { openRaceLog, readNdjson } = require("./raceLog");
+const { openRaceLog, readRaceLog } = require("./raceLog");
 const { raceFromLog, statusOf, signalOf } = require("./raceFromLog");
 const { changeLine, undoLine } = require("./raceChanges");
 const { resolvedRaceOf, stagedFrom } = require("./resolvedRace");
@@ -22,7 +22,7 @@ function createFinishedRaces({ raceStore, raceLogDir, now = () => Date.now() }) 
     const name = raceStore.raceLogOf(heatId);
     if (!name) throw Object.assign(new Error("Race control didn't run this race, so it has no race log"), { status: 404, code: "NO_RACE_LOG" });
     const file = path.join(raceLogDir(), name);
-    const { lines } = readNdjson(file);
+    const { lines } = readRaceLog(file);
     return { file, lines, read: raceFromLog(lines) };
   }
 

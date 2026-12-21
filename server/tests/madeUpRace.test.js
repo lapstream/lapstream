@@ -10,10 +10,10 @@ const { TROUBLES } = require("./madeUpRaceFixture");
 const START = Date.parse("2026-11-16T10:00:00Z");
 
 const FOUR = [
-  { pilotId: 1, receiver: 1, laps: 5 },
-  { pilotId: 2, receiver: 4, laps: 5 },
-  { pilotId: 3, receiver: 6, laps: 5 },
-  { pilotId: 4, receiver: 8, laps: 5 },
+  { pilotId: 1, timerSlot: 1, laps: 5 },
+  { pilotId: 2, timerSlot: 4, laps: 5 },
+  { pilotId: 3, timerSlot: 6, laps: 5 },
+  { pilotId: 4, timerSlot: 8, laps: 5 },
 ];
 
 // The race made up from `options`, and every driver line it plays back as.
@@ -32,7 +32,7 @@ test("a clean race: every pass a passing, on our clock to the millisecond despit
   const truth = new Map(race.truth.passings.map((p) => [p.number, p]));
   for (const crossing of crossings) {
     const passing = truth.get(crossing.number);
-    assert.strictEqual(crossing.receiver, passing.receiver);
+    assert.strictEqual(crossing.timerSlot, passing.timerSlot);
     assert.ok(Math.abs(crossing.crossedAtMs - passing.atMs) < 1, `passing ${crossing.number} out by ${crossing.crossedAtMs - passing.atMs} ms`);
   }
   // The timer's clock counts from its power-on, 20 minutes before the start, and runs fast.
@@ -47,10 +47,10 @@ test("each trouble shows in what the timer reported, and the answer says which p
   });
   const odd = race.truth.passings.filter((p) => p.what !== "pass");
   assert.deepStrictEqual(
-    odd.map(({ what, pilotId, receiver, pass }) => ({ what, pilotId, receiver, pass })),
+    odd.map(({ what, pilotId, timerSlot, pass }) => ({ what, pilotId, timerSlot, pass })),
     [
-      { what: "double", pilotId: 4, receiver: 8, pass: 1 },
-      { what: "bleed", pilotId: 1, receiver: 6, pass: 2 },
+      { what: "double", pilotId: 4, timerSlot: 8, pass: 1 },
+      { what: "bleed", pilotId: 1, timerSlot: 6, pass: 2 },
     ]
   );
   assert.deepStrictEqual(
@@ -78,8 +78,8 @@ test("pilots passing close together are reported out of order, as the captures w
   const { race, crossings } = raced({
     seed: 2,
     pilots: [
-      { pilotId: 1, receiver: 1, holeshotMs: 2000, laps: [30000, 30000, 30000] },
-      { pilotId: 2, receiver: 2, holeshotMs: 2300, laps: [30000, 30000, 30000] },
+      { pilotId: 1, timerSlot: 1, holeshotMs: 2000, laps: [30000, 30000, 30000] },
+      { pilotId: 2, timerSlot: 2, holeshotMs: 2300, laps: [30000, 30000, 30000] },
     ],
   });
   assert.ok(
@@ -93,8 +93,8 @@ test("a script's starts and stops are flights: a false start, then the race", ()
   const { race } = raced({
     seed: 2,
     pilots: [
-      { pilotId: 1, receiver: 1, holeshotMs: 1800, laps: 3 },
-      { pilotId: 2, receiver: 2, didNotStart: true, laps: 3 },
+      { pilotId: 1, timerSlot: 1, holeshotMs: 1800, laps: 3 },
+      { pilotId: 2, timerSlot: 2, didNotStart: true, laps: 3 },
     ],
     script: [
       { atMs: START, action: "start" },
@@ -120,6 +120,6 @@ test("what the model can't make is refused, not made wrong", () => {
   assert.throws(() => makeUpRace({ pilots: FOUR, troubles: [{ kind: "double", pilotId: 1, lap: 1, gapMs: 200 }] }), /one bump/);
   assert.throws(() => makeUpRace({ pilots: FOUR, troubles: [{ kind: "crash", pilotId: 1, lap: 1 }] }), /no trouble/);
   assert.throws(() => makeUpRace({ pilots: FOUR, script: [{ atMs: START, action: "abort" }] }), /only starts and stops/);
-  assert.throws(() => makeUpRace({ pilots: [{ pilotId: 1, receiver: 9, laps: 3 }] }), /receiver from 1 to 8/);
-  assert.throws(() => makeUpRace({ pilots: [{ pilotId: 1, receiver: 1 }] }), /laps to fly/);
+  assert.throws(() => makeUpRace({ pilots: [{ pilotId: 1, timerSlot: 9, laps: 3 }] }), /receiver from 1 to 8/);
+  assert.throws(() => makeUpRace({ pilots: [{ pilotId: 1, timerSlot: 1 }] }), /laps to fly/);
 });

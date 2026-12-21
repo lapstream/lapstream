@@ -55,7 +55,7 @@ test("a change that can't be made is refused, saying why", () => {
 });
 
 test("a pilot moved onto a spare while racing has the receiver they left and the moment filled in, and undone, the move ends there", () => {
-  const racing = { ...RACE, racing: true, nowMs: 30000, receiverOf: (pilotId) => (pilotId === 7 ? 1 : 2), spares: [5, 6] };
+  const racing = { ...RACE, racing: true, nowMs: 30000, timerSlotOf: (pilotId) => (pilotId === 7 ? 1 : 2), spares: [5, 6] };
   const moved = (ops, race = racing) => changeLine({ ops, by: "Robin", attempt: 1, changes: [], race });
   const changes = [moved([{ op: "move", pilotId: 7, to: 5 }])];
   assert.deepStrictEqual(changes[0].ops, [{ op: "move", pilotId: 7, from: 1, to: 5, atMs: 30000 }]);
@@ -63,7 +63,7 @@ test("a pilot moved onto a spare while racing has the receiver they left and the
   const undone = [...changes, { ...undoLine({ by: "Robin", attempt: 1, changes }), atMs: 45000 }];
   assert.deepStrictEqual(decisionsOf(undone).moves, [{ pilotId: 7, from: 1, to: 5, atMs: 30000, untilMs: 45000 }]);
   // The timer was tuned to the move until the undo, so who had a crossing follows it till then.
-  const seats = seatsInForce([{ pilotId: 7, receiver: 1 }], decisionsOf(undone).moves);
+  const seats = seatsInForce([{ pilotId: 7, timerSlot: 1 }], decisionsOf(undone).moves);
   assert.deepStrictEqual(
     [20000, 40000, 50000].map((atMs) => [pilotOn(seats, 1, atMs), pilotOn(seats, 5, atMs)]),
     [

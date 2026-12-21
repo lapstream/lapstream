@@ -8,7 +8,7 @@ const { TONE, at } = require("./madeUpRaceFixture");
 // their channel before the start, a lap far from the race's usual lap, a pilot who didn't finish;
 // and a check marked fine.
 
-const RACE = { rules: { laps: 3, timeLimitMs: null, windowMs: 30000, minLapMs: 3000 }, lineup: [{ pilotId: 11, receiver: 1 }, { pilotId: 12, receiver: 2 }] };
+const RACE = { rules: { laps: 3, timeLimitMs: null, windowMs: 30000, minLapMs: 3000 }, lineup: [{ pilotId: 11, timerSlot: 1 }, { pilotId: 12, timerSlot: 2 }] };
 const pass = (atMs, crossingId) => ({ atMs, crossingId });
 // Pilot 11 flies 30-second laps, but their second took 55 (a crossing missed over the gate);
 // pilot 12's first lap was split at 0:17 by another channel's bleed, and they stopped after it.
@@ -59,7 +59,7 @@ test("a check marked fine stays listed, with who marked it; undone, it is waitin
 
 test("a pilot is seen once their receiver stands 200 above its background over the last second", () => {
   const pads = createPadWatch();
-  const lineup = [850, 960, null].map((background, idx) => ({ receiver: idx + 1, background }));
+  const lineup = [850, 960, null].map((background, idx) => ({ timerSlot: idx + 1, background }));
   assert.deepStrictEqual([...pads.seen(lineup)], [[1, null], [2, null], [3, null]], "no signal yet");
   for (let idx = 0; idx < 20; idx += 1) pads.signal([idx === 10 ? 2500 : 1300, 1100, 2000]);
   assert.deepStrictEqual([...pads.seen(lineup)], [[1, true], [2, false], [3, null]], "receiver 3's background isn't known");

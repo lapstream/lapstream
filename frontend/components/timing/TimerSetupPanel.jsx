@@ -18,9 +18,9 @@ function measuredText({ background, measuredAtMs }, now) {
 // Each receiver in use or not, and its value for each of `fields` as typed, blank for none, from
 // the setup the server has.
 const typedOf = (setup, fields) =>
-  setup.receivers.map((receiver) => ({
-    inUse: receiver.inUse,
-    ...Object.fromEntries(fields.map(({ name }) => [name, receiver[name] === null ? "" : String(receiver[name])])),
+  setup.timerSlots.map((timerSlot) => ({
+    inUse: timerSlot.inUse,
+    ...Object.fromEntries(fields.map(({ name }) => [name, timerSlot[name] === null ? "" : String(timerSlot[name])])),
   }));
 
 // What `typed` saves as: a blank left blank where `fields` allow it, the rest as numbers, which the
@@ -54,7 +54,7 @@ function NumberCell({ idx, field, typed, onType, disabled }) {
 // Every receiver of `setup`: in use or not, its value for each of `fields` as `typed` (changed
 // through `onType(idx, field, value)`), and its background with when it was measured. One out of
 // use is dimmed.
-function ReceiverTable({ setup, fields, typed, onType, disabled }) {
+function TimerSlotTable({ setup, fields, typed, onType, disabled }) {
   const now = Date.now();
   const cell = { typed, onType, disabled };
   return (
@@ -74,7 +74,7 @@ function ReceiverTable({ setup, fields, typed, onType, disabled }) {
           </tr>
         </thead>
         <tbody>
-          {setup.receivers.map((receiver, idx) => (
+          {setup.timerSlots.map((timerSlot, idx) => (
             <tr key={idx} className={cn(!typed[idx].inUse && "opacity-50")}>
               <td className="py-1 pr-3 font-mono">{idx + 1}</td>
               <td className="py-1 pr-3">
@@ -90,8 +90,8 @@ function ReceiverTable({ setup, fields, typed, onType, disabled }) {
               {fields.map((field) => (
                 <NumberCell key={field.name} idx={idx} field={field} {...cell} />
               ))}
-              <td className="py-1 pr-3 text-right font-mono">{receiver.background ?? "–"}</td>
-              <td className="py-1 text-muted-foreground">{measuredText(receiver, now)}</td>
+              <td className="py-1 pr-3 text-right font-mono">{timerSlot.background ?? "–"}</td>
+              <td className="py-1 text-muted-foreground">{measuredText(timerSlot, now)}</td>
             </tr>
           ))}
         </tbody>
@@ -128,7 +128,7 @@ function SetupNotes() {
 // it a key that changes with `running`, so what was typed goes when race control stops.
 export default function TimerSetupPanel({ timer, measureMs, running, onSetup }) {
   const toast = useToast();
-  const fields = timer.receiverFields;
+  const fields = timer.timerSlotFields;
   const [typed, setTyped] = useState(() => typedOf(timer.setup, fields));
   const [busy, setBusy] = useState(null);
 
@@ -142,7 +142,7 @@ export default function TimerSetupPanel({ timer, measureMs, running, onSetup }) 
   const act = async (what, call, { done, retype }) => {
     setBusy(what);
     try {
-      const next = { receivers: (await call()).receivers };
+      const next = { timerSlots: (await call()).timerSlots };
       onSetup(next);
       if (retype) setTyped(typedOf(next, fields));
       toast(done, "success");
@@ -153,7 +153,7 @@ export default function TimerSetupPanel({ timer, measureMs, running, onSetup }) 
     }
   };
   const save = () =>
-    act("saving", () => api.put("/api/race-control/timer", { receivers: savedOf(typed, fields) }), { done: "Timer setup saved", retype: true });
+    act("saving", () => api.put("/api/race-control/timer", { timerSlots: savedOf(typed, fields) }), { done: "Timer setup saved", retype: true });
   // Anything set but not saved is kept.
   const measure = () => act("measuring", () => api.post("/api/race-control/timer/backgrounds"), { done: "Backgrounds measured", retype: false });
 
@@ -161,7 +161,7 @@ export default function TimerSetupPanel({ timer, measureMs, running, onSetup }) 
     <div className="flex flex-wrap gap-x-8 gap-y-5 text-sm">
       <div className="flex-[0_1_auto] space-y-3">
         {!running && <p className="text-muted-foreground">Start race control to set its timer up: the receivers are set while it&apos;s connected.</p>}
-        <ReceiverTable setup={timer.setup} fields={fields} typed={typed} onType={onType} disabled={!running || busy !== null} />
+        <TimerSlotTable setup={timer.setup} fields={fields} typed={typed} onType={onType} disabled={!running || busy !== null} />
         {running && (
           <div className="flex flex-wrap items-center gap-2.5">
             <Button tone={dirty ? "primary" : "plain"} onClick={save} disabled={!dirty || busy !== null}>

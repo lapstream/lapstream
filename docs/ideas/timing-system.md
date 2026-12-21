@@ -154,7 +154,7 @@ to ask:
 
 What it doesn't answer, left as comments in `driver.js` until a timer can settle them: the exact
 shape of a subscribed event on the wire, and whether a gain change can be sent on its own. How
-`setThreshold(receiver, value)` maps onto a timer slot's two levels is decided: it sets `enter`,
+`setThreshold(timerSlot, value)` maps onto a timer slot's two levels is decided: it sets `enter`,
 and `exit` goes with it, a percentage below
 ([`../design/timing-paths.md`](../design/timing-paths.md)).
 

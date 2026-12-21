@@ -24,7 +24,7 @@ function readinessSummary(over = {}) {
       { key: "timing", title: "Timing", state: "current", text: "Race control on the LapRF at 192.168.1.10, running", detail: "Backgrounds not measured yet", page: "timing", next: "Measure the timer's backgrounds" },
       { key: "race", title: "First race", state: "todo", text: "First up: R1 H1", detail: "VOLT, NOVA, ORBIT, RAZR", page: "race-control", next: null },
     ],
-    receivers: [843, 969, 908, null, 859, 954, 1009, 947].map((background, idx) => ({ inUse: idx !== 6, background })),
+    timerSlots: [843, 969, 908, null, 859, 954, 1009, 947].map((background, idx) => ({ inUse: idx !== 6, background })),
     ...over,
   };
 }

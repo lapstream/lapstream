@@ -61,7 +61,7 @@ test("a threshold raised for one pilot previews on their lane, and Send gives it
   await raise.click();
   await expect(page.locator("[data-lane='1']")).toContainText("900 · not sent");
   await page.locator("[data-lane='1']").getByRole("button", { name: "Send" }).click();
-  await expect.poll(() => sent).toEqual([{ kind: "threshold", receiver: 1, value: 900 }]);
+  await expect.poll(() => sent).toEqual([{ kind: "threshold", timerSlot: 1, value: 900 }]);
   await expect(page.locator("[data-lane='1']")).not.toContainText("not sent");
 });
 

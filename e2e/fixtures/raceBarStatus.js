@@ -2,9 +2,9 @@
 // the feed): a race staged with three pilots, nothing to look at, and a virtual LapRF whose
 // records are arriving. `fields` replace any of it.
 const SEATS = [
-  { pilotId: 100, receiver: 1, frequencyMhz: 5658, callsign: "KPV", name: "KPV" },
-  { pilotId: 101, receiver: 2, frequencyMhz: 5695, callsign: "Vortex", name: "Vortex" },
-  { pilotId: 102, receiver: 3, frequencyMhz: 5732, callsign: "Ghost", name: "Ghost" },
+  { pilotId: 100, timerSlot: 1, frequencyMhz: 5658, callsign: "KPV", name: "KPV" },
+  { pilotId: 101, timerSlot: 2, frequencyMhz: 5695, callsign: "Vortex", name: "Vortex" },
+  { pilotId: 102, timerSlot: 3, frequencyMhz: 5732, callsign: "Ghost", name: "Ghost" },
 ];
 
 // The timer as the pill shows it (timerHealth.js), for `seats`' receivers, heard just now.
@@ -24,7 +24,7 @@ function timerStatus(seats = SEATS, fields = {}) {
     missed: 0,
     setupProblems: [],
     passings: 0,
-    receivers: seats.map(({ receiver, frequencyMhz }) => ({ receiver, frequencyMhz, background: 900, threshold: 800 })),
+    timerSlots: seats.map(({ timerSlot, frequencyMhz }) => ({ timerSlot, frequencyMhz, background: 900, threshold: 800 })),
     ...fields,
   };
 }

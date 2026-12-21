@@ -10,7 +10,7 @@ const flag = (key, seconds, label, hand = false) => ({ key, atMs: s(seconds), la
 function lane({ bestLap = 2 } = {}) {
   const flags = [flag("crossing:1", 4, "HS"), flag("crossing:2", 34, "L1"), flag("hand:h1", 63, "L2", true)];
   return {
-    receiver: 1,
+    timerSlot: 1,
     flags,
     detections: [
       { key: "crossing:3", atMs: s(35), status: "too-soon" },
@@ -19,7 +19,7 @@ function lane({ bestLap = 2 } = {}) {
     result: { bestLap },
   };
 }
-const OTHER = { receiver: 2, flags: [flag("crossing:4", 5, "HS")], detections: [], result: { bestLap: null } };
+const OTHER = { timerSlot: 2, flags: [flag("crossing:4", 5, "HS")], detections: [], result: { bestLap: null } };
 const typing = (cells, extra = {}) => ({ insert: false, cells, toneAtMs: TONE, untilMs: s(80), ...extra });
 
 describe("the columns", () => {
@@ -88,15 +88,15 @@ describe("the cursor", () => {
   const lanes = [lane(), OTHER];
 
   it("sits on the selected crossing, on the lap a selected detection came during, or on the empty cell chosen", () => {
-    expect(cursorOf(lanes, { receiver: 1, key: "hand:h1" }, null, 4)).toEqual({ receiver: 1, col: 2 });
-    expect(cursorOf(lanes, { receiver: 1, key: "crossing:3" }, null, 4)).toEqual({ receiver: 1, col: 2 });
-    expect(cursorOf(lanes, null, { receiver: 2, col: 3 }, 4)).toEqual({ receiver: 2, col: 3 });
-    expect(cursorOf(lanes, { receiver: 1, key: "gone" }, null, 4)).toBeNull();
+    expect(cursorOf(lanes, { timerSlot: 1, key: "hand:h1" }, null, 4)).toEqual({ timerSlot: 1, col: 2 });
+    expect(cursorOf(lanes, { timerSlot: 1, key: "crossing:3" }, null, 4)).toEqual({ timerSlot: 1, col: 2 });
+    expect(cursorOf(lanes, null, { timerSlot: 2, col: 3 }, 4)).toEqual({ timerSlot: 2, col: 3 });
+    expect(cursorOf(lanes, { timerSlot: 1, key: "gone" }, null, 4)).toBeNull();
   });
 
   it("moves a cell at a time, kept inside the table", () => {
-    expect(stepCell(lanes, null, [1, 0], 4)).toEqual({ receiver: 1, col: 0 });
-    expect(stepCell(lanes, { receiver: 1, col: 3 }, [1, 1], 4)).toEqual({ receiver: 2, col: 3 });
-    expect(stepCell(lanes, { receiver: 1, col: 0 }, [-1, -1], 4)).toEqual({ receiver: 1, col: 0 });
+    expect(stepCell(lanes, null, [1, 0], 4)).toEqual({ timerSlot: 1, col: 0 });
+    expect(stepCell(lanes, { timerSlot: 1, col: 3 }, [1, 1], 4)).toEqual({ timerSlot: 2, col: 3 });
+    expect(stepCell(lanes, { timerSlot: 1, col: 0 }, [-1, -1], 4)).toEqual({ timerSlot: 1, col: 0 });
   });
 });

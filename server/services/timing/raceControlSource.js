@@ -12,7 +12,7 @@ const { checksOf } = require("./raceChecks");
 const { createTimerHealth } = require("./timerHealth");
 const { createRaceSounds } = require("./raceSounds");
 const { allSeenOf, createPadWatch } = require("./padWatch");
-const { MEASURE_MS, editedSetup, inUseReceivers, measuredBackgrounds, withBackgrounds } = require("./timerSetup");
+const { MEASURE_MS, editedSetup, inUseTimerSlots, measuredBackgrounds, withBackgrounds } = require("./timerSetup");
 const { seatsOfRace } = require("./seating");
 const { channelOfSeat } = require("../formatEngine/raceRules");
 
@@ -94,7 +94,7 @@ function createRaceControlSource({ normalizedStore, raceStore, ws, state, raceLo
       if (listeners.size) readings.push([line.atMs, ...line.levels]);
     },
   });
-  setup.receivers.forEach(({ gain }, idx) => timer.setGain(idx + 1, gain));
+  setup.timerSlots.forEach(({ gain }, idx) => timer.setGain(idx + 1, gain));
 
   // Whether each seat's pilot is seen on their channel (padWatch.js), by receiver, while a race is
   // staged or counting down, at an event that checks the pads; null otherwise.
@@ -130,8 +130,8 @@ function createRaceControlSource({ normalizedStore, raceStore, ws, state, raceLo
     name: timer.name,
     ...health.status(),
     passings: status.crossings.length,
-    receivers: race
-      ? seatsOfRace(race, status.changes, clock.now()).map(({ receiver, frequencyMhz, background }) => ({ receiver, frequencyMhz, background, threshold: status.thresholds[receiver]?.at(-1)?.value ?? null }))
+    timerSlots: race
+      ? seatsOfRace(race, status.changes, clock.now()).map(({ timerSlot, frequencyMhz, background }) => ({ timerSlot, frequencyMhz, background, threshold: status.thresholds[timerSlot]?.at(-1)?.value ?? null }))
       : [],
   });
 
@@ -142,7 +142,7 @@ function createRaceControlSource({ normalizedStore, raceStore, ws, state, raceLo
   function barOf(status) {
     const seen = seenOf(status);
     const checks = race ? checksOf({ status, race, seen }).filter((check) => !check.fine) : [];
-    const seats = staged?.seats.map(({ pilotId, receiver, frequencyMhz, callsign, name }) => ({ pilotId, receiver, frequencyMhz, callsign, name }));
+    const seats = staged?.seats.map(({ pilotId, timerSlot, frequencyMhz, callsign, name }) => ({ pilotId, timerSlot, frequencyMhz, callsign, name }));
     return {
       state: status.state,
       attempt: status.attempt,
@@ -239,19 +239,19 @@ function createRaceControlSource({ normalizedStore, raceStore, ws, state, raceLo
   // receivers in use with no seat, the race's spares, with the same. An empty seat keeps its
   // number, so its receiver is a spare. Throws when a seat has no channel, or no receiver in use.
   function seatingOf(next) {
-    const inUse = inUseReceivers(setup);
+    const inUse = inUseTimerSlots(setup);
     const named = next.group.title || next.group.id;
     const lineup = next.seats.map(({ seatIndex, pilotId }) => {
       const frequencyMhz = channelOfSeat(next.group, seatIndex);
       if (frequencyMhz === null) throw new Error(`${named} has no channel for seat ${seatIndex + 1}: add one on the Format page`);
-      const receiver = inUse[seatIndex];
-      if (receiver === undefined) throw new Error(`${named}'s seat ${seatIndex + 1} has no receiver: only ${inUse.length} of the timer's are in use. Put another in use on the Timing page's timer setup`);
-      const { threshold, gain, background } = setup.receivers[receiver - 1];
-      return { pilotId, receiver, frequencyMhz, threshold, gain, background };
+      const timerSlot = inUse[seatIndex];
+      if (timerSlot === undefined) throw new Error(`${named}'s seat ${seatIndex + 1} has no receiver: only ${inUse.length} of the timer's are in use. Put another in use on the Timing page's timer setup`);
+      const { threshold, gain, background } = setup.timerSlots[timerSlot - 1];
+      return { pilotId, timerSlot, frequencyMhz, threshold, gain, background };
     });
-    const spares = inUse.filter((receiver) => !lineup.some((entry) => entry.receiver === receiver)).map((receiver) => {
-      const { gain, background } = setup.receivers[receiver - 1];
-      return { receiver, gain, background };
+    const spares = inUse.filter((timerSlot) => !lineup.some((entry) => entry.timerSlot === timerSlot)).map((timerSlot) => {
+      const { gain, background } = setup.timerSlots[timerSlot - 1];
+      return { timerSlot, gain, background };
     });
     return { lineup, spares };
   }
@@ -385,7 +385,7 @@ function createRaceControlSource({ normalizedStore, raceStore, ws, state, raceLo
   // The timer's setup as the Timing page shows it: the timer's name, each receiver's gain, default
   // threshold and background with when it was measured, whether the backgrounds are being
   // measured, and how long that takes.
-  const timerSetupOf = () => ({ name: timer.name, receivers: setup.receivers, measuring: measuring !== null, measureMs: MEASURE_MS });
+  const timerSetupOf = () => ({ name: timer.name, timerSlots: setup.timerSlots, measuring: measuring !== null, measureMs: MEASURE_MS });
 
   // Refuses a change to the timer's setup while a race is counting down or racing, as its receivers
   // are timing pilots: gain changes only between races (docs/design/race-control.md, "The timer's
@@ -420,7 +420,7 @@ function createRaceControlSource({ normalizedStore, raceStore, ws, state, raceLo
     betweenRaces();
     const was = setup;
     adopt(editedSetup(setup, edit));
-    setup.receivers.forEach(({ gain }, idx) => gain !== was.receivers[idx].gain && timer.setGain(idx + 1, gain));
+    setup.timerSlots.forEach(({ gain }, idx) => gain !== was.timerSlots[idx].gain && timer.setGain(idx + 1, gain));
     return timerSetupOf();
   }
 
