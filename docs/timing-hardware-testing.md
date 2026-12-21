@@ -39,8 +39,15 @@ Stages 1 to 4 need no driver and decide how it is written. Stage 5 checks the dr
     it is the only way to notice.
   - **On Windows, untick QuickEdit Mode** in the console window's properties. Otherwise a click
     in the window pauses the tool until a key is pressed, which looks like the timer going quiet.
+  - **FPVGate's tool guides the run.** It asks first whether a drone is to hand. With the timer
+    alone, it takes the steps of stages 1 and 2 that need no transmitter one at a time, each
+    started with Enter: it makes the step's changes and measurements itself, says what it found,
+    and puts the timer's setup back after each step that changes it. The tool holds what to do,
+    and this doc why each step matters and what other timers did, under the same step numbers.
+    The steps with a transmitter aren't guided yet.
 - **Notes.** At the start of each step, type its name into the tool (such as `2.3`) so the
-  recording carries it with the time. Type anything surprising the same way, at once.
+  recording carries it with the time; a guided run records its steps itself. Type anything
+  surprising the same way, at once.
 - **Keep every recording,** in a folder of the timer's own outside the repo (the capture tools
   write to `data/laprf-captures` and `data/fpvgate-captures`, and race control's logs from
   stage 5 to `data/race-logs`; git ignores all three). Copy the ones worth keeping out before cleaning up.

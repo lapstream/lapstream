@@ -19,6 +19,9 @@ const WebSocket = require("ws");
 //   answer     the timer's answer to an HTTP request, its `status` and `data` or `text`
 //   note       a line typed while recording
 //   connected / closed / failed   the WebSocket, or a request that got no answer
+//   step / finding   the guided run's steps and what each found (services/fpvgate/guide.js)
+// A line from a second connection, made beside the first to see what the timer does with two
+// clients, has `connection: "second"`.
 
 const ALL_EVENTS = ["rssi", "enter", "exit", "pass", "race", "slot"];
 const PING_EVERY_MS = 5000;
@@ -120,8 +123,9 @@ function captureFpvgate({ address, recording, rssiHz, onLine = () => {}, pingEve
     onLine(line);
     return line;
   };
+  const url = `ws://${address}/api/v1/ws`;
   let subscription = { op: "subscribe", rssiHz, events: ALL_EVENTS };
-  const connection = holdConnection({ url: `ws://${address}/api/v1/ws`, write, onOpen: () => connection.send("subscribe", subscription), pingEveryMs, quietMs, retryMs });
+  const connection = holdConnection({ url, write, onOpen: () => connection.send("subscribe", subscription), pingEveryMs, quietMs, retryMs });
 
   return {
     // Sends `method` to `path` on the timer, with `body` as JSON if given, as the request named
@@ -147,6 +151,13 @@ function captureFpvgate({ address, recording, rssiHz, onLine = () => {}, pingEve
     resubscribe(hz) {
       subscription = { ...subscription, rssiHz: hz };
       return connection.send("subscribe", subscription);
+    },
+    // A second connection beside the first, until its `close`. Subscribed as the first is, unless
+    // `subscribe` is false, which leaves it on the timer's own default.
+    connectAnother({ subscribe = true } = {}) {
+      const tagged = (entry) => write({ ...entry, connection: "second" });
+      const another = holdConnection({ url, write: tagged, onOpen: () => subscribe && another.send("subscribe", subscription), pingEveryMs, quietMs, retryMs });
+      return { close: another.close };
     },
     close: connection.close,
   };

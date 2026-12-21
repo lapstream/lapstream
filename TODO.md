@@ -440,9 +440,12 @@ worth planning. See [`docs/dev-notes.md`](docs/dev-notes.md), "Code health".
   (`server/tests/fpvgateDriver.test.js`). Its messages and setup writes are checked on the test
   timer (a XIAO ESP32-S3 with a XIAO ESP32-C5, on 1.9.1-rc.1 and C5MK 1.3.1), as the top of
   `driver.js` says, but not a drone's passes. Still to do:
-  - Run stages 1 and 2 of [`docs/timing-hardware-testing.md`](docs/timing-hardware-testing.md)
-    on the test timer with `server/bin/fpvgateCapture.js`, which need no drones, and check the
-    driver against the recordings.
+  - Run `server/bin/fpvgateCapture.js`'s guided run on the test timer (the steps of
+    [`docs/timing-hardware-testing.md`](docs/timing-hardware-testing.md)'s stages 1 and 2 that
+    need no drone), add what it finds to that doc beside the LapRF's, and check the driver
+    against the recordings.
+  - Guide the steps with a transmitter too (stage 1 steps 7 and 8, the peaks half of stage 2
+    step 5, stages 3 and 4), once the timer-alone run has shown how the guided run should go.
   - Pick the percentage `exit` sits below `enter`, the one hardware-dependent part of
     [`docs/design/timing-paths.md`](docs/design/timing-paths.md)'s `enter`/`exit` mapping,
     from passes at stages 3 and 4.

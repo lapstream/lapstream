@@ -5,6 +5,7 @@ const { once } = require("events");
 const WebSocket = require("ws");
 const { createFpvgateReader, createFpvgateDriver } = require("../services/fpvgate/driver");
 const { manualClock, realClock } = require("../services/clock");
+const { until } = require("./fpvgateStandIn");
 
 // The FPVGate driver, against crafted messages shaped as a timer on v1.9.1-rc.1 sends them (the
 // reader, with no network) and against a stand-in timer (the driver's connection and HTTP
@@ -108,11 +109,6 @@ async function standInTimer({ unconfirmedSlot } = {}) {
   await once(server, "listening");
   return { port: server.address().port, posts, close: () => server.close(), dropConnection: () => ws?.close() };
 }
-
-const until = async (check) => {
-  for (let i = 0; i < 250 && !check(); i += 1) await new Promise((resolve) => setTimeout(resolve, 20));
-  assert.ok(check(), "timed out");
-};
 
 // A driver connected to a stand-in timer made with `standInOptions`, both closed when test `t`
 // ends, with every line the driver has handed over.

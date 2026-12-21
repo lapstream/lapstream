@@ -7,6 +7,11 @@
 //
 // Not through npm: PowerShell drops npm's `--`, and npm then keeps `--timer` for itself.
 //
+// It asks first whether a drone is to hand. With the timer alone, a guided run takes the steps
+// that need no transmitter one at a time (services/fpvgate/guide.js): Enter starts each, "s"
+// skips it, "r" goes back one, "q" stops and quits. Otherwise, or once every step is done, it
+// records and you type, as below; typed commands and notes work during a guided run too.
+//
 // Type a request to send it. Timer slots are numbered from 1, as the timer's own page numbers
 // them; the API numbers them from 0, as the recording shows.
 //   info | clock | race | diagnostics   GET /api/v1/<that>
@@ -32,12 +37,15 @@
 // git ignores).
 //
 // The console shows every message but signal and pongs, which are only counted there, every 5
-// seconds; the recording keeps every one. A pass shows how long after its `us` it arrived, by the
+// seconds; the recording keeps every one. During a guided run it shows only passes and the timer
+// going, as the run does the talking. A pass shows how long after its `us` it arrived, by the
 // clock's offset from ours. Once the timer has sent anything, silence beeps and warns every 5
 // seconds.
 
 const path = require("path");
 const { captureFpvgate } = require("../services/fpvgate/capture");
+const { STEPS, createFpvgateContext } = require("../services/fpvgate/guide");
+const { createGuide } = require("../services/captureGuide");
 const { startRecording, createTicker, readTyped } = require("../services/captureTool");
 
 const DEFAULT_OUT = path.resolve(__dirname, "../../data/fpvgate-captures");
@@ -151,45 +159,91 @@ function describe(line, offsetMs) {
 }
 
 // Prints lines as they are recorded, counting signal messages and pongs instead (captureTool's
-// ticker). `levels()` prints the last signal message's levels on demand.
-function createConsole() {
+// ticker). `levels()` prints the last signal message's levels on demand. While `guided()`, the
+// guided run does the talking: only passes show, and the timer going, once until it is back,
+// unless `expectQuiet(true)` says a silence is meant.
+function createConsole({ guided }) {
   const ticker = createTicker(QUIET_MS);
   let lastSignal = null;
   let offsetMs = null;
+  let lost = false;
+  let quietMeant = false;
+
+  function showGuided(line, type) {
+    if (line.connection) return;
+    if (type === "pass") console.log(describe(line, offsetMs));
+    if (line.kind === "connected") {
+      if (lost && !quietMeant) console.log(`${line.at.slice(11, 23)} The timer is back.`);
+      lost = false;
+    }
+    if (!lost && (line.kind === "closed" || (line.kind === "failed" && line.to === "timer"))) {
+      lost = true;
+      if (!quietMeant) console.log(`${line.at.slice(11, 23)} The timer stopped answering. Type a note of what brings it back (stage 1, step 10).`);
+    }
+  }
+
   return {
     show(line) {
       const type = line.kind === "message" ? line.data?.type : undefined;
       if (line.kind === "message") ticker.heard();
-      if (type === "pong") {
-        if (typeof line.roundTripMs === "number" && typeof line.data.us === "number") offsetMs = line.ms - line.roundTripMs / 2 - line.data.us / 1000;
-        ticker.count("pong");
-      } else if (type === "rssi") {
-        lastSignal = { at: line.at, ...line.data };
-        ticker.count("rssi");
-      } else {
-        console.log(describe(line, offsetMs));
-      }
+      if (type === "pong" && !line.connection && typeof line.roundTripMs === "number" && typeof line.data.us === "number") offsetMs = line.ms - line.roundTripMs / 2 - line.data.us / 1000;
+      if (type === "rssi" && !line.connection) lastSignal = { at: line.at, ...line.data };
+      if (guided()) return showGuided(line, type);
+      if (type === "pong" || type === "rssi") return ticker.count(type);
+      return console.log(describe(line, offsetMs));
     },
     levels() {
       if (!lastSignal) return console.log("No signal yet");
       const { rssi = [], raw } = lastSignal;
-      console.log(`${lastSignal.at.slice(11, 23)} levels ${rssi.map((value, idx) => `${idx + 1}: ${value}${raw ? ` (raw ${raw[idx]})` : ""}`).join("  ")}`);
+      return console.log(`${lastSignal.at.slice(11, 23)} levels ${rssi.map((value, idx) => `${idx + 1}: ${value}${raw ? ` (raw ${raw[idx]})` : ""}`).join("  ")}`);
+    },
+    expectQuiet(on) {
+      quietMeant = on;
+      ticker.mute(on);
     },
     stop: ticker.stop,
   };
 }
 
-// Starts the recording and the capture, asks what the timer is, and reads typed lines until
-// "quit" or Ctrl+C.
+const OPENING = [
+  "",
+  "Testing with a drone, or the timer alone?",
+  "  1  the timer alone, every transmitter off: guided, about 10 minutes",
+  "  2  with a drone: not guided yet, so this records, and you type the commands; the steps",
+  "     are in docs/timing-hardware-testing.md (stage 1 steps 7 and 8, stage 2 step 5, stages",
+  "     3 and 4)",
+  "Type 1 or 2 and Enter. Commands and notes work whichever you choose.",
+];
+
+// Starts the recording and the capture, asks whether this is a guided run, and reads typed lines
+// until "quit" or Ctrl+C, or "q" in the guided run.
 function main() {
   const options = parseArgs(process.argv.slice(2));
   const rssiHz = options["rssi-hz"] === undefined ? DEFAULT_RSSI_HZ : whole(options["rssi-hz"], "--rssi-hz", 0, 50);
   const recording = startRecording(path.resolve(options.out || DEFAULT_OUT), "fpvgate", { timer: options.timer, api: "v1", rssiHz });
-  const screen = createConsole();
-  const capture = captureFpvgate({ address: options.timer, recording, rssiHz, onLine: screen.show });
+  let guide = null;
+  // "choosing" until 1 or 2 is typed, then "guided" or "free": only "free" shows every line.
+  let mode = "choosing";
+  const screen = createConsole({ guided: () => mode !== "free" });
+  let context = null;
+  const onLine = (line) => {
+    screen.show(line);
+    context?.feed(line);
+  };
+  const capture = captureFpvgate({ address: options.timer, recording, rssiHz, onLine });
+  context = createFpvgateContext({ capture, rssiHz, expectQuiet: screen.expectQuiet });
   capture.request(...COMMANDS.info.http([]));
+  console.log(OPENING.join("\n"));
 
-  readTyped({
+  const typed = readTyped({
+    answer(text) {
+      if (guide) return guide.answer(text);
+      if (mode !== "choosing" || !["1", "2"].includes(text.trim())) return false;
+      mode = text.trim() === "1" ? "guided" : "free";
+      if (mode === "free") console.log("Recording: type a command or a note, or quit.");
+      else startGuide();
+      return true;
+    },
     commandOf,
     run: (command) => {
       if (command.http) capture.request(...command.http());
@@ -198,13 +252,38 @@ function main() {
     },
     levels: screen.levels,
     note: (text) => screen.show(recording.write({ kind: "note", text })),
-    stop: () => {
+    stop: async () => {
+      await guide?.stop();
       recording.write({ kind: "stopped" });
       capture.close();
       screen.stop();
       recording.close();
     },
   });
+
+  // The guided run, from the setup the timer has now, which every step that changes it puts back.
+  async function startGuide() {
+    try {
+      await context.begin();
+    } catch (error) {
+      mode = "free";
+      return console.log(`The guided run can't start: ${error.message}. Recording instead: type a command or a note, or quit.`);
+    }
+    guide = createGuide({
+      steps: STEPS,
+      contextFor: context.contextFor,
+      putBack: context.putBack,
+      write: (entry) => recording.write(entry),
+      print: (text) => console.log(text),
+      onEnd: ({ stopped }) => {
+        guide = null;
+        mode = "free";
+        if (stopped) return typed.end();
+        return console.log("\nEvery step is done. Recording goes on: type a command or a note, or quit.");
+      },
+    });
+    return guide.begin();
+  }
 }
 
 try {
