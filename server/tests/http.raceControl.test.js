@@ -101,7 +101,7 @@ test("the timer's setup reads while stopped, saves through its own route leaving
 
   await request(server).post("/api/settings").send({ sourceEnabled: true, source: "race-control" });
   const bad = await request(server).put("/api/race-control/timer").send(edit((idx) => (idx === 3 ? { threshold: 0 } : {})));
-  assert.deepStrictEqual([bad.status, bad.body.error.message], [400, "Timer slot 4's threshold must be a whole number from 100 to 3000"]);
+  assert.deepStrictEqual([bad.status, bad.body.error.message], [400, "Timer slot 4's default threshold must be a whole number from 100 to 3000"]);
   const gains = stopped.setup.receivers.map((receiver, idx) => (idx === 0 ? { gain: 40 } : receiver));
   const saved = await request(server).put("/api/race-control/timer").send(edit((idx) => (idx === 0 ? { threshold: 950 } : {}), gains));
   assert.deepStrictEqual([saved.status, saved.body.data.receivers[0].gain, saved.body.data.timerSlots[0].threshold], [200, 40, 950]);
@@ -130,6 +130,18 @@ test("race control's timers are listed with their place on the course and the ke
     [{ key: "laprf 192.168.1.10", type: "laprf", address: "192.168.1.10", role: "Start/finish line" }]
   );
   assert.deepStrictEqual([timers[0].setup.timerSlots[0].background, measureMs > 0], [null, true], "a LapRF's backgrounds aren't known until measured");
+  assert.deepStrictEqual(timers[0].timerFields, [], "nothing set for a whole LapRF");
+
+  await request(server).post("/api/settings").send({ raceControlTimers: [{ type: "fpvgate", address: "192.168.7.1" }] });
+  const [fpvgate] = (await request(server).get("/api/race-control/timers")).body.data.timers;
+  assert.deepStrictEqual([fpvgate.key, fpvgate.type, fpvgate.address], ["fpvgate 192.168.7.1", "fpvgate", "192.168.7.1"]);
+  assert.deepStrictEqual(
+    [fpvgate.setup.timerSlots.length, fpvgate.setup.receivers.length, fpvgate.timerFields.map(({ name }) => name)],
+    [8, 1, ["exitBelowPercent"]],
+    "eight timer slots, one receiver, and its exit percentage for the whole timer"
+  );
+  const [enter] = fpvgate.setup.timerSlots;
+  assert.ok(enter.threshold <= fpvgate.timerSlotFields[0].highest && enter.threshold < timers[0].timerSlotFields[0].lowest, "its enter on its own levels, under a LapRF's lowest threshold");
   await request(server).post("/api/settings").send({ raceControlTimers: [] });
   assert.deepStrictEqual((await request(server).get("/api/race-control/timers")).body.data.timers, []);
   await request(server).post("/api/settings").send({ raceControlTimers: [{ type: "virtual" }] });

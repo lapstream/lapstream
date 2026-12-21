@@ -210,42 +210,51 @@ settings save that changes nothing about the source leaves it running (`adapterM
   (`raceControlTimers`, `timing/timers.js`), as it runs on one for now: a LapRF 8-Way at its
   `address`, or the virtual LapRF ([`race-log.md`](race-log.md), "The virtual LapRF") on a local
   port, both behind the real LapRF driver, so trying race control without a timer runs the
-  driver's own code. Race control can't be started with no timer, or on a LapRF without its
-  address. Race control's own tests run the virtual LapRF in process instead
-  (`virtualInProcess`), on their manual clock.
+  driver's own code; or an FPVGate at its `address`, behind its own driver. Race control can't be
+  started with no timer, or on a LapRF or an FPVGate without its address. Race control's own
+  tests run the virtual LapRF in process instead (`virtualInProcess`), on their manual clock.
+  The Timing page's timer picker offers FPVGate only once that page and the Race control page
+  take its levels; until then it is "Coming later" there.
 - **The timer's setup** (`timing/timerSetup.js`), on the Timing page in the selected timer's
   settings, under the strip of timers (`frontend/components/timing/TimerSetupPanel.jsx`):
   each timer slot in use or not, the threshold every race starts it at, and its background with
-  when it was measured; and each receiver's gain (blank leaves the timer's own), a LapRF having a
-  receiver for each timer slot, so its table shows each row's gain beside it. At least one
-  timer slot has to be in use.
+  when it was measured; each receiver's gain (blank leaves the timer's own), a LapRF having a
+  receiver for each timer slot, so its table shows each row's gain beside it, and FPVGate one for
+  them all; and what is set for the whole timer, FPVGate's `exit` percentage
+  ([`timing-paths.md`](timing-paths.md)). At least one timer slot has to be in use. Each type of
+  timer's setup has its own shape (`LAPRF_SHAPE`, `FPVGATE_SHAPE`): how many timer slots and
+  receivers, and each field's range and starting value, which the server lists with each timer
+  for the page to draw.
   - *Kept per timer* in the settings (`raceControlTimerSetups`), by the name `timers.timerFor`
-    gives: "virtual", or "laprf" and the address, fixed on each timer's own screen, so each of the
-    club's timers keeps its own. The virtual LapRF starts knowing its own backgrounds; a LapRF's
-    are unknown until measured.
+    gives: "virtual", or the type and the address ("laprf 192.168.1.10", "fpvgate 192.168.7.1"), so
+    each of the club's timers keeps its own. The virtual LapRF starts knowing its own backgrounds;
+    a LapRF's and an FPVGate's are unknown until measured.
   - *Its own routes* (`PUT /api/race-control/timer`, `POST
     /api/race-control/timer/backgrounds`), not the settings save, which restarts the source and
     would lose its race. They need race control running, as that is when the timer is connected.
     `GET /api/race-control/timers` lists every timer with its setup as saved, so the panel shows
     it, read only, while race control is stopped.
-  - *A save* sends each changed gain to the timer at once (the driver's `setGain`) and is written
-    to the settings. A race staged and not yet run is staged again, so it starts at what was
-    saved; the timer's setup otherwise reaches a race only at its staging. A race staged again
-    after Re-run is the same race, and keeps what it was staged with, or a new heat would leave
-    the first attempt's behind.
+  - *A save* sends each changed gain to the timer at once (the driver's `setGain`), and a changed
+    `exit` percentage (`setExitBelow`), and is written to the settings. A race staged and not yet
+    run is staged again, so it starts at what was saved; the timer's setup otherwise reaches a
+    race only at its staging. A race staged again after Re-run is the same race, and keeps what it
+    was staged with, or a new heat would leave the first attempt's behind.
   - *Measure backgrounds* reads every timer slot for 5 seconds and keeps each one's middle reading.
     Over a minute with every transmitter off, a 5-second average strayed at most 5 from the
     minute's, and gain doesn't move a background, so nothing needs measuring again after a gain
-    change (block 2d). A reading more than 100 above its timer slot's middle one is a transmitter
-    rising or carried past, and the measurement is refused naming the timer slots; one left on
-    steadily can't be told from a background, which is why the panel says to switch them all off.
-    Fewer than 40 readings means the timer wasn't sending, and is refused too.
+    change (block 2d). A reading more than its type's rise above its timer slot's middle one is a
+    transmitter rising or carried past, and the measurement is refused naming the timer slots: 100
+    on a LapRF, whose quiet readings strayed at most 37; 20 on FPVGate, whose rose at most 4,
+    provisional until a drone has been measured on one. One left on steadily can't be told from a
+    background, which is why the panel says to switch them all off. Fewer than 40 readings means
+    the timer wasn't sending, and is refused too.
   - *Measured with every timer slot on,* tuned or parked, so each background is its circuit's and
     holds for any line-up (timer slots are parked, not switched off, above).
   - *Refused while a race is counting down or racing:* its timer slots are timing pilots, and gain
     changes only between races.
-  - *Thresholds share one range,* whole numbers from 100 to 3000, with the race director's for
-    one race (`timerSetup.THRESHOLDS`).
+  - *Thresholds take the type's range,* the default and the race director's for one race alike
+    (`timerSetup.thresholdsOf`): whole numbers from 100 to 3000 on a LapRF, and FPVGate's `enter`
+    from 1 to 255.
 - **The virtual LapRF** shares race control's clock, moved with real time. It times the
   made-up pilots (`timing/madeUpPilots.js`), whom the source moves as a race director's screens
   and sounds move real ones: each race staged brings them onto its channels, and each tone sends

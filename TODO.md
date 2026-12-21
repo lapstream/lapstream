@@ -437,16 +437,20 @@ worth planning. See [`docs/dev-notes.md`](docs/dev-notes.md), "Code health".
   Still to do:
   - Guide the steps with a transmitter too (stage 1 steps 7 and 8, the peaks half of stage 2
     step 5, stages 3 and 4), once the timer-alone run has shown how the guided run should go.
-  - Pick the percentage `exit` sits below `enter`, the one hardware-dependent part of
-    [`docs/design/timing-paths.md`](docs/design/timing-paths.md)'s `enter`/`exit` mapping,
-    from passes at stages 3 and 4.
-  - Wire it into `server/services/timing/timers.js` and the settings (as `laprf` is), and the
-    Timing page, whose fields are the LapRF's: FPVGate has the receiver's one gain and the `exit`
-    percentage, each set for the whole timer, beside each timer slot's default `enter`. The
-    driver then sends every `enter` with its `exit`. Race control's threshold control and signal
-    scale assume a LapRF's levels too (`THRESHOLD_RANGE` and `THRESHOLD_STEP` in
-    `LaneLabel.jsx`, `SIGNAL_RANGE` in `raceTimeline.js`, `THRESHOLDS` in `timerSetup.js`);
-    FPVGate's run 0 to 255, so they come from the timer's type, as the Timing page's fields do.
+  - Revise the three provisional numbers in `FPVGATE_SHAPE`
+    (`server/services/timing/timerSetup.js`) from passes at stages 3 and 4: the 5% `exit` sits
+    below `enter`, the one hardware-dependent part of
+    [`docs/design/timing-paths.md`](docs/design/timing-paths.md)'s `enter`/`exit` mapping; the
+    default `enter` of 72; and the rise of 20 "Measure backgrounds" takes for a transmitter.
+  - The Timing page and the Race control page, which still assume a LapRF's levels. The server
+    runs it: the settings keep `{ type: "fpvgate", address }`, `timers.js` makes it, and its
+    setup and range checks are its own. The Timing page needs FPVGate's address step and address
+    field, and a place for its one receiver's gain and its `exit` percentage, both set for the
+    whole timer, beside each timer slot's default `enter` (the server lists them in
+    `receiverFields` and `timerFields`); its setup table today draws a gain on every row. Race
+    control's threshold control and signal scale (`THRESHOLD_RANGE` and `THRESHOLD_STEP` in
+    `LaneLabel.jsx`, `SIGNAL_RANGE` in `raceTimeline.js`) take the timer's range from the
+    server, as the Timing page's fields do.
   - Two things race control takes from the LapRF don't hold for FPVGate
     ([`docs/timing-hardware-testing.md`](docs/timing-hardware-testing.md), stage 2). A
     background belongs to the frequency, not the timer slot, so a spare retuned to a pilot's

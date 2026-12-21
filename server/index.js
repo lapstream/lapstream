@@ -25,6 +25,7 @@ const {
   normalizeFrequencyOrder,
   normalizeVideoSlots,
   frequencyOrderFromSlots,
+  timerInWords,
 } = require("./services/settings");
 const WSPORT = process.env.WS_PORT || 3001;
 const SCHEMA_VERSION = "1.0.0";
@@ -48,7 +49,7 @@ function describeActiveSource(s) {
     case "race-control": {
       const [timer] = s.raceControlTimers;
       if (!timer) return "no timer chosen yet";
-      return timer.type === "laprf" ? `LapRF at ${timer.address || "(no address)"}` : "virtual LapRF";
+      return timerInWords(timer);
     }
     case "none":
       return "nothing chosen yet";

@@ -66,13 +66,15 @@ const DEFAULTS = {
   mockSplitCount: 3,
   mockRaceLaps: 10,
   mockSeed: "random",
-  // Race control's timers (services/timing/timers.js), each `{ type }`: "virtual", or "laprf"
-  // with its `address` ("192.168.1.10", with ":port" for one not on 5403). The first is in use, on
-  // the start/finish line, and race control runs on one for now. None on a fresh install: choosing
-  // race control is choosing its timer (docs/design/timing-page.md, decisions 2 and 12).
+  // Race control's timers (services/timing/timers.js), each `{ type }`: "virtual", or "laprf" or
+  // "fpvgate" with its `address` ("192.168.1.10", with ":port" for one not on its own port). The
+  // first is in use, on the start/finish line, and race control runs on one for now. None on a
+  // fresh install: choosing race control is choosing its timer (docs/design/timing-page.md,
+  // decisions 2 and 12).
   raceControlTimers: [],
   // Each timer's setup (services/timing/timerSetup.js), by the name timers.js gives it: "virtual",
-  // or "laprf" and the address. Saved through race control's own route, not the settings save.
+  // or the type and the address ("laprf 192.168.1.10"). Saved through race control's own route,
+  // not the settings save.
   raceControlTimerSetups: {},
   recordingEnabled: false,
   recordingFfmpegPath: "ffmpeg",
@@ -121,12 +123,21 @@ function timersFromOneTimer(saved) {
   return ["virtual", "made-up"].includes(saved.raceControlTimer) ? [{ type: "virtual" }] : [];
 }
 
-// One of race control's timers as it is kept: its type, and a LapRF's address trimmed. Null for
-// anything else, which is no timer race control can run.
+// The timers race control finds by their address on the network, by `type`, each with its name.
+const TIMERS_AT_AN_ADDRESS = { laprf: "LapRF", fpvgate: "FPVGate" };
+
+// One of race control's timers as it is kept: its type, and the address of one found by its
+// address, trimmed. Null for anything else, which is no timer race control can run.
 function timerEntry(entry) {
   if (entry?.type === "virtual") return { type: "virtual" };
-  if (entry?.type === "laprf") return { type: "laprf", address: typeof entry.address === "string" ? entry.address.trim() : "" };
+  if (TIMERS_AT_AN_ADDRESS[entry?.type]) return { type: entry.type, address: typeof entry.address === "string" ? entry.address.trim() : "" };
   return null;
+}
+
+// One of race control's timers in words: "the LapRF at 192.168.1.10", or "the virtual LapRF".
+function timerInWords(timer) {
+  const name = TIMERS_AT_AN_ADDRESS[timer.type];
+  return name ? `the ${name} at ${timer.address || "no address"}` : "the virtual LapRF";
 }
 
 // Read settings from disk and merge with defaults, keeping explicit env overrides.
@@ -197,7 +208,9 @@ module.exports = {
   DEFAULT_SOURCE,
   SOURCES,
   SOURCE_SETTINGS,
+  TIMERS_AT_AN_ADDRESS,
   timerEntry,
+  timerInWords,
   readSettings,
   writeSettings,
   normalizeFrequencyOrder,

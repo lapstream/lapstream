@@ -2,6 +2,7 @@
 
 const { entrantIds } = require("./formatEngine");
 const { counted } = require("./words");
+const { timerInWords } = require("./settings");
 
 // The Dashboard's two lists for the active event (docs/plans/dashboard-and-navigation.md):
 // `ready`, a line per area with its state, always there; and `attention`, only what has arrived
@@ -71,8 +72,7 @@ function trackLine(track, sectorTiming) {
 function sourceName(settings) {
   if (settings.source !== "race-control") return SOURCE_NAMES[settings.source] || settings.source || "None";
   const [timer] = settings.raceControlTimers;
-  if (timer.type === "laprf") return `Race control on the LapRF at ${timer.address || "no address"}`;
-  return "Race control on the virtual LapRF";
+  return `Race control on ${timerInWords(timer)}`;
 }
 
 // The timing line while nothing times the races, as on a fresh install, and while race control

@@ -2,7 +2,7 @@
 
 const express = require("express");
 const { ok, fail } = require("./shared");
-const { SOURCES, SOURCE_SETTINGS, timerEntry } = require("../services/settings");
+const { SOURCES, SOURCE_SETTINGS, TIMERS_AT_AN_ADDRESS, timerEntry } = require("../services/settings");
 
 // The timers a save sends, each as it is kept, or the `current` ones when it sends none. Refused:
 // one of no known type, and more than one, as race control runs on one for now.
@@ -25,7 +25,7 @@ function cannotStart(next) {
       return "Choose how the races are timed before starting";
     case "race-control":
       if (!timer) return "Choose race control's timer before starting it";
-      return timer.type === "laprf" && !timer.address ? "Give the LapRF's address before starting race control on it" : null;
+      return TIMERS_AT_AN_ADDRESS[timer.type] && !timer.address ? `Give the ${TIMERS_AT_AN_ADDRESS[timer.type]}'s address before starting race control on it` : null;
     case "race-frame-file":
       return next.raceFramePath ? null : "Give the race frame file's path before starting it";
     case "race-frame-url":

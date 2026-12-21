@@ -63,6 +63,7 @@ A driver hands race control a timer object, and race control calls it
 | `setFrequency(timerSlot, mhz)` | Tune a timer slot; `null` takes it out of use, which the LapRF driver does by parking it on 5945 MHz (not switching it off, which shifts a V1's backgrounds). At staging each seat's timer slot gets its channel and every other timer slot is taken out of use, as a LapRF comes up with all eight on Raceband. |
 | `setThreshold(timerSlot, value)` | A timer slot's detection level, in the timer's units. Sent for each seat's timer slot at staging, and when the race director changes one. |
 | `setGain(receiver, gain)` | A receiver's gain (a LapRF has a receiver for each timer slot, FPVGate one for them all), from the timer's setup on the Timing page: each one's as race control starts, and one changed there at once, only between races. `null` sends nothing, leaving the timer's own; a gain sent before stays until the timer is switched off. |
+| `setExitBelow(percent)` | FPVGate's only, as its detection level is two numbers: the percentage each `exit` sits below its `enter`, for the whole timer ([`timing-paths.md`](timing-paths.md)), from the timer's setup. Sent as race control starts, before any threshold, which it needs, and when it changes on the Timing page, sending each `enter` again with its new `exit`. |
 | `start()`, `stop()` | The race starting at the tone, and ending. The LapRF driver will do nothing with them until we know what they do on a LapRF, and the virtual LapRF does nothing with them either. |
 | `close()` | The source is stopping: send nothing more. |
 
@@ -71,7 +72,8 @@ which. Each command goes in the race log as a `timer` line (below).
 
 **Levels are in the device's own terms.** A LapRF has a threshold and a gain; FPVGate has enter
 and exit levels, `exit` following `enter` ([`timing-paths.md`](timing-paths.md)). Race control
-sets the threshold per race, and passes on the gain the timer's setup gives each receiver. Each
+sets the threshold per race, in the range the timer's type gives it, and passes on the gain the
+timer's setup gives each receiver, and FPVGate's `exit` percentage. Each
 timer slot's background isn't the timer's: it is our measurement,
 kept in the timer's setup with the default thresholds (`timing/timerSetup.js`,
 [`race-control.md`](race-control.md), "The timer's setup"), and goes in each line-up entry. The

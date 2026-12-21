@@ -706,24 +706,29 @@ paths:
       description: >
         Race control's timers as the Timing page shows them (docs/design/race-control.md, "The
         timer's setup"): `{ timers, measureMs }`. `timers` are in the settings' order, the
-        course's, each `{ key, type, address, role, setup, timerSlotFields, receiverFields }`:
-        `key` the name its setup is kept under ("virtual", or "laprf" and the address), `address`
-        null for a timer without one, `role` its place on the course ("Start/finish line"),
-        `setup` `{ timerSlots, receivers }` as saved, or as the timer starts before one is, and
-        `timerSlotFields` and `receiverFields` what its type sets each timer slot and each
-        receiver with, in the order the Timing page shows them: each `{ name, label, lowest,
-        highest, blank }`, `name` the key it sets, `lowest` and `highest` the whole numbers PUT
-        /api/race-control/timer takes, and `blank` what leaving it blank means, or null when it
-        has to be set. A LapRF's, and the virtual LapRF's, are each timer slot's default
-        threshold and each receiver's gain. `timerSlots` are timer slot 1 first, each `{ inUse,
-        threshold, background, measuredAtMs }`: `inUse` false for one set aside, which seats skip;
-        `threshold` the one every race starts it at; `background` its level with nothing on, or
-        null when not known; `measuredAtMs` when that was measured, or null for a background
-        known without measuring (the virtual LapRF's own) or none. `receivers` are receiver 1
-        first, each `{ gain }`, 0 to 63 or null for the timer's own; a LapRF has one for each
-        timer slot. Race control saves every change, so this is the setup
-        it runs on too. Measuring the backgrounds takes `measureMs`. Read from the settings, so
-        answered whether race control runs or not. Admin only.
+        course's, each `{ key, type, address, role, setup, timerSlotFields, receiverFields,
+        timerFields }`: `key` the name its setup is kept under ("virtual", or the type and the
+        address, "laprf 192.168.1.10"), `address` null for a timer without one, `role` its place
+        on the course ("Start/finish line"), `setup` `{ timerSlots, receivers }` and the fields
+        set for the whole timer, as saved, or as the timer starts before one is, and
+        `timerSlotFields`, `receiverFields` and `timerFields` what its type sets each timer slot,
+        each receiver and the whole timer with, in the order the Timing page shows them: each
+        `{ name, label, lowest, highest, initial, blank }`, `name` the key it sets, `lowest` and
+        `highest` the whole numbers PUT /api/race-control/timer takes, `initial` its value until
+        one is set, and `blank` what leaving it blank means, or null when it has to be set. A
+        LapRF's, and the virtual LapRF's, are each timer slot's default threshold (100 to 3000)
+        and each receiver's gain (0 to 63), with nothing for the whole timer. An FPVGate's are
+        each timer slot's default `enter` (1 to 255), its one receiver's gain (0 to 89), and the
+        percentage its `exit` sits below `enter`, `exitBelowPercent`, for the whole timer.
+        `timerSlots` are timer slot 1 first, each `{ inUse, threshold, background, measuredAtMs
+        }`: `inUse` false for one set aside, which seats skip; `threshold` the one every race
+        starts it at; `background` its level with nothing on, or null when not known;
+        `measuredAtMs` when that was measured, or null for a background known without measuring
+        (the virtual LapRF's own) or none. `receivers` are receiver 1 first, each `{ gain }`, or
+        null for the timer's own; a LapRF has one for each timer slot, FPVGate one for them all.
+        Race control saves every change, so this is the setup it runs on too. Measuring the
+        backgrounds takes `measureMs`. Read from the settings, so answered whether race control
+        runs or not. Admin only.
       responses:
         "200":
           description: The timers
@@ -735,16 +740,19 @@ paths:
     put:
       summary: Save which timer slots are in use, their default thresholds, and the receivers' gains
       description: >
-        `{ timerSlots: [{ inUse, threshold }], receivers: [{ gain }] }`, every one of each:
-        `inUse` true or false, at least one true (seat n takes the nth in use); `threshold` a
-        whole number from 100 to 3000, the range the race director's thresholds have too; `gain`
-        a whole number from 0 to 63, or null or blank for the timer's own. The setup is saved and
-        each changed gain goes to the timer at once; a race staged but not started is staged again,
-        so it starts at it, and a setup it can't be staged on (a seat with no timer slot in use) is
-        refused (409), keeping the old. `data` is `{ name, timerSlots, receivers, measuring,
-        measureMs }`: the timer's name, its timer slots and receivers as GET
-        /api/race-control/timers gives them, and whether the backgrounds are being measured. A gain
-        set and then cleared stays on the timer until it is switched off. Admin only.
+        `{ timerSlots: [{ inUse, threshold }], receivers: [{ gain }] }`, every one of each, and
+        each of the timer's `timerFields` beside them (an FPVGate's `exitBelowPercent`): `inUse`
+        true or false, at least one true (seat n takes the nth in use); `threshold`, `gain` and the
+        rest each a whole number in the range GET /api/race-control/timers lists with the timer,
+        the threshold's the race director's thresholds have too, or null or blank where the field
+        can be left blank (a gain, for the timer's own). The setup is saved, and each changed gain,
+        and a changed `exitBelowPercent`, goes to the timer at once; a race staged but not started
+        is staged again, so it starts at it, and a setup it can't be staged on (a seat with no
+        timer slot in use) is refused (409), keeping the old. `data` is `{ name, timerSlots,
+        receivers, measuring, measureMs }` and the fields set for the whole timer: the timer's
+        name, its setup as GET /api/race-control/timers gives it, and whether the backgrounds are
+        being measured. A gain set and then cleared stays on the timer until it is switched off.
+        Admin only.
       requestBody:
         required: true
         content:
@@ -761,15 +769,16 @@ paths:
                     type: object
                     properties:
                       inUse: { type: boolean }
-                      threshold: { type: integer, minimum: 100, maximum: 3000 }
+                      threshold: { type: integer, minimum: 1, maximum: 3000, description: "A LapRF's 100 to 3000, an FPVGate's 1 to 255" }
                 receivers:
                   type: array
-                  minItems: 8
+                  minItems: 1
                   maxItems: 8
                   items:
                     type: object
                     properties:
-                      gain: { type: integer, nullable: true, minimum: 0, maximum: 63 }
+                      gain: { type: integer, nullable: true, minimum: 0, maximum: 89, description: "A LapRF's 0 to 63, for each of its 8; an FPVGate's 0 to 89, for its one" }
+                exitBelowPercent: { type: integer, minimum: 0, maximum: 100, description: "An FPVGate's only, and needed there" }
       responses:
         "200":
           description: Saved
@@ -786,8 +795,9 @@ paths:
         Reads every timer slot for 5 seconds with every video transmitter off, and keeps each
         one's middle reading as its background, with when; answers once done, with the setup as
         PUT /api/race-control/timer does. A race staged but not started is staged again with
-        them. Refused, keeping the old backgrounds, when a timer slot rose more than 100 above its
-        middle reading (a transmitter switched on or carried past; the timer slots are named), when
+        them. Refused, keeping the old backgrounds, when a timer slot rose above its middle reading
+        by more than its type's rise, 100 on a LapRF and 20 on FPVGate (a transmitter switched on
+        or carried past; the timer slots are named), when
         too little signal came, or when a race was counting down or racing. Admin only.
       responses:
         "200":
@@ -4473,18 +4483,20 @@ components:
             properties:
               type:
                 type: string
-                enum: [virtual, laprf]
+                enum: [virtual, laprf, fpvgate]
                 description: >
-                  The virtual LapRF, for trying race control with no hardware, or a LapRF 8-Way.
+                  The virtual LapRF, for trying race control with no hardware, a LapRF 8-Way, or
+                  an FPVGate.
               address:
                 type: string
                 description: >
-                  A LapRF's address, "192.168.1.10", with ":port" for one not on 5403. Trimmed. Race
-                  control can't be started on a LapRF without one (400).
+                  A LapRF's or an FPVGate's address, "192.168.1.10", with ":port" for one not on
+                  its own port (a LapRF's 5403, FPVGate's 80). Trimmed. Race control can't be
+                  started on either without one (400).
         raceControlTimerSetups:
           type: object
           description: >
-            Each timer's setup, by name ("virtual", or "laprf" and the address), as GET
+            Each timer's setup, by name ("virtual", or the type and the address), as GET
             /api/race-control/timer gives its `timerSlots`. Read-only here: it saves through
             PUT /api/race-control/timer, and a settings save carries it through untouched.
         recordingEnabled:

@@ -77,7 +77,7 @@ test("before replacing a timing choice the demo asks, saying what it switches, a
     [{ source: "mock" }, "This switches the timing from the mock race to race control on the virtual LapRF"],
     [
       { source: "race-control", raceControlTimers: [{ type: "laprf", address: "192.168.1.10" }] },
-      "This switches the timing from the LapRF 8-Way at 192.168.1.10 to the virtual LapRF",
+      "This switches the timing from the LapRF at 192.168.1.10 to the virtual LapRF",
     ],
   ]) {
     await request(server).post("/api/settings").send({ sourceEnabled: false, ...choice });

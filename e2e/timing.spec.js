@@ -8,7 +8,7 @@ const { trackConsoleErrors } = require("./fixtures/trackConsoleErrors");
 const { shoot } = require("./fixtures/shoot");
 const { feedSockets, controlFrame } = require("./fixtures/feedSockets");
 const { controlStatus, timerStatus } = require("./fixtures/raceBarStatus");
-const { LAPRF_RECEIVER_FIELDS, LAPRF_TIMER_SLOT_FIELDS } = require("../server/services/timing/timerSetup");
+const { LAPRF_SHAPE } = require("../server/services/timing/timerSetup");
 
 // The settings route answered here: `over` on top of the server's own, and every POST merged in
 // and kept in `saved`.
@@ -36,7 +36,7 @@ const BACKGROUNDS = [843, 969, 908, 909, 859, 954, 1009, 947];
 const timerSlotsOf = (backgrounds, measuredAtMs = null) => backgrounds.map((background, idx) => ({ inUse: true, threshold: 800, background, measuredAtMs: idx === 0 ? measuredAtMs : null }));
 // A LapRF's eight receivers, one for each timer slot, at these gains (null for the timer's own).
 const receiversOf = (gains = Array(8).fill(null)) => gains.map((gain) => ({ gain }));
-const LAPRF_FIELDS = { timerSlotFields: LAPRF_TIMER_SLOT_FIELDS, receiverFields: LAPRF_RECEIVER_FIELDS };
+const LAPRF_FIELDS = { timerSlotFields: LAPRF_SHAPE.timerSlotFields, receiverFields: LAPRF_SHAPE.receiverFields, timerFields: LAPRF_SHAPE.timerFields };
 // The virtual LapRF on the start/finish line, as race control's timers are listed.
 const virtualTimer = (timerSlots = timerSlotsOf(BACKGROUNDS), receivers = receiversOf()) => ({
   key: "virtual",

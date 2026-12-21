@@ -7,6 +7,7 @@ const { createDemoEvent } = require("../services/demoEvent");
 const { PILOTS, TEAMS, headshotFile } = require("../services/demoRoster");
 const { pngSize, removeImages } = require("./imageFiles");
 const { ok, fail } = require("./shared");
+const { timerInWords } = require("../services/settings");
 
 // The demo's images, drawn by e2e/renderDemoImages.js: the event's logo (Lapstream's), its
 // sponsors' and teams' (with logos.json naming the event's and sponsors' files), its pilots'
@@ -70,7 +71,7 @@ function timingSwitch(current) {
   const [timer] = current.raceControlTimers;
   if (current.source === "none") return null;
   if (current.source === "race-control" && (!timer || timer.type === "virtual")) return null;
-  if (current.source === "race-control") return `This switches the timing from the LapRF 8-Way at ${timer.address || "no address"} to the virtual LapRF`;
+  if (current.source === "race-control") return `This switches the timing from ${timerInWords(timer)} to the virtual LapRF`;
   return `This switches the timing from ${SWITCHED_FROM[current.source] || current.source} to race control on the virtual LapRF`;
 }
 

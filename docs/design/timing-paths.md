@@ -164,6 +164,11 @@ isn't above its `exit`. So the race director changes one number, which the timer
 for meeting `exit`, and `exit` is never set on its own, live or between races. A percentage
 rather than a fixed number of levels: a margin big enough for a strong pilot's high `enter`
 could put a weak pilot's `exit`, near the background, at or under it, so their signal might
-never stay below `exit` long enough to commit the pass. The percentage itself wants picking on
-a real timer, as the LapRF's defaults were. Not built yet: the driver sends `enter` alone, and
-`exit` stays as the timer has it.
+never stay below `exit` long enough to commit the pass.
+
+The percentage starts at 5%, provisional until a drone's passes are measured on a real timer
+(stages 3 and 4 of [`../timing-hardware-testing.md`](../timing-hardware-testing.md)), as the
+LapRF's defaults were. With each timer slot's default `enter` of 72, provisional too, it gives
+an `exit` of 68: the pair the test timer came with, and the API doc's own example. The timer's
+setup keeps it (`exitBelowPercent`, `server/services/timing/timerSetup.js`), and the driver's
+`setExitBelow` sends every `enter` again with its new `exit` when it changes.

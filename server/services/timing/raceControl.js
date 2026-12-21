@@ -2,7 +2,6 @@
 
 const { scoreRace } = require("./scoreRace");
 const { changeLine, decisionsOf, undoLine } = require("./raceChanges");
-const { THRESHOLDS } = require("./timerSetup");
 const { seatsInForce, pilotOn, timerSlotOf, sparesNow } = require("./seating");
 
 // Race control (docs/design/race-control.md): runs a race on our own timing hardware. Commands
@@ -46,13 +45,14 @@ function limitSoundsOf({ timeLimitMs = null, windowMs = 0 }, toneAtMs) {
 
 // A race control on `clock`, sending the timer's commands to `timer` ({ timerSlots, the count;
 // setFrequency(timerSlot, mhz), where null takes a timer slot out of use; setThreshold(timerSlot,
-// value); start(); stop() }),
+// value); start(); stop() }), whose thresholds take `thresholdRange` ({ lowest, highest }, its
+// type's, timerSetup.thresholdsOf),
 // each race's lines to the log `openLog(raceId)` returns ({ write, close }), and its messages to
 // `onMessage`: `status` on every change, `sound` for each sound to play, and `finalised` with
 // the race to hand over. `command(message)` takes the race director's commands and throws on
 // one that doesn't apply now; `line(driverLine)` takes the driver's lines. The race's id is the
 // caller's, and each staging needs a new one, as it names the log.
-function createRaceControl({ clock, timer, openLog, onMessage, random = Math.random }) {
+function createRaceControl({ clock, timer, thresholdRange, openLog, onMessage, random = Math.random }) {
   let race = null;
   let log = null;
   let state = "idle";
@@ -280,7 +280,7 @@ function createRaceControl({ clock, timer, openLog, onMessage, random = Math.ran
   function threshold({ timerSlot, value }) {
     if (state !== "staged" && state !== "armed" && state !== "racing") throw new Error(`A threshold can be sent while a race is staged or under way, not while it is ${state}`);
     if (pilotOn(seated(), timerSlot, clock.now()) === null) throw new Error(`Nobody in this race is on timer slot ${timerSlot}`);
-    const { lowest, highest } = THRESHOLDS;
+    const { lowest, highest } = thresholdRange;
     if (!Number.isInteger(value) || value < lowest || value > highest) throw new Error(`A threshold is a whole number from ${lowest} to ${highest}`);
     sendThreshold(timerSlot, value);
     publish();

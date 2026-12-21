@@ -6,15 +6,15 @@ const { scratchStore, testEvent } = require("./testHarness");
 const { run, raceStore } = scratchStore("race-control-timer-setup-");
 const { scratchRaceControl } = require("./raceControlSourceFixture");
 const { virtualInProcess, VIRTUAL_SETUP } = require("../services/timing/timers");
-const { MEASURE_MS } = require("../services/timing/timerSetup");
+const { FPVGATE_SHAPE, LAPRF_SHAPE, MEASURE_MS, blankSetup } = require("../services/timing/timerSetup");
 const { readRaceLog } = require("../services/timing/raceLog");
 const { handDrawnFormat } = require("./formatFixture");
 
 // The timer's setup through race control's source (docs/design/race-control.md, "The timer's
 // setup"): each timer slot's default threshold and background start every race; a save sends the
 // gains and stages a staged race again, leaving it staged; the backgrounds are measured over a few
-// seconds, and a measurement with a transmitter rising in it is refused; and no change is taken
-// while a race is counting down or racing.
+// seconds, and a measurement with a transmitter rising in it is refused; no change is taken while
+// a race is counting down or racing; and on FPVGate's setup, its exit percentage and levels.
 
 const event = testEvent(raceStore);
 run("DELETE FROM sessions");
@@ -40,6 +40,25 @@ const { source, clock, logDir } = scratchRaceControl(test, {
   },
   timerSetup: VIRTUAL_SETUP,
   onTimerSetup: (setup) => saved.push(setup),
+});
+// Race control on FPVGate's setup, the virtual LapRF standing in for the timer, with every
+// threshold and exit percentage sent it kept. Started once the first source has stopped.
+const fpvgateSent = [];
+const { source: onFpvgate } = scratchRaceControl(test, {
+  raceStore,
+  start: START,
+  makeTimer(options) {
+    const made = virtualInProcess(options);
+    const setThreshold = made.timer.setThreshold;
+    made.timer.setThreshold = (timerSlot, value) => {
+      fpvgateSent.push(["threshold", timerSlot, value]);
+      setThreshold(timerSlot, value);
+    };
+    made.timer.setExitBelow = (percent) => fpvgateSent.push(["exit below", percent]);
+    return made;
+  },
+  timerShape: FPVGATE_SHAPE,
+  timerSetup: blankSetup(FPVGATE_SHAPE),
 });
 const later = (ms) => clock.runUntil(clock.now() + ms);
 const status = () => source.raceControl();
@@ -133,4 +152,30 @@ test("race control stopped while measuring ends the measurement", async () => {
   const measured = source.measureBackgrounds();
   source.stop();
   await assert.rejects(measured, /stopped while measuring/);
+});
+
+test("on FPVGate's setup, the timer has its exit percentage before any threshold, a changed one is sent at once, and thresholds take its levels", () => {
+  const [enter] = FPVGATE_SHAPE.timerSlotFields;
+  const [exitBelow] = FPVGATE_SHAPE.timerFields;
+  const exitsSent = () => fpvgateSent.filter(([kind]) => kind === "exit below").map(([, percent]) => percent);
+  assert.deepStrictEqual(fpvgateSent, [["exit below", exitBelow.initial]], "as race control starts");
+  onFpvgate.start();
+  const race = onFpvgate.raceControl();
+  assert.strictEqual(race.state, "staged");
+  assert.deepStrictEqual(fpvgateSent.slice(1, 3), [
+    ["threshold", 1, enter.initial],
+    ["threshold", 2, enter.initial],
+  ]);
+
+  const [laprfThreshold] = LAPRF_SHAPE.timerSlotFields;
+  onFpvgate.command({ kind: "threshold", timerSlot: 1, value: laprfThreshold.lowest - 1 });
+  assert.deepStrictEqual(fpvgateSent.at(-1), ["threshold", 1, laprfThreshold.lowest - 1], "under a LapRF's lowest, on FPVGate's levels");
+  assert.throws(() => onFpvgate.command({ kind: "threshold", timerSlot: 1, value: enter.highest + 1 }), new RegExp(`from ${enter.lowest} to ${enter.highest}`));
+
+  const setup = onFpvgate.timerSetup();
+  const edit = (exitBelowPercent) => ({ timerSlots: setup.timerSlots.map(({ inUse, threshold }) => ({ inUse, threshold })), receivers: setup.receivers, exitBelowPercent });
+  assert.strictEqual(onFpvgate.saveTimerSetup(edit(exitBelow.initial + 3)).exitBelowPercent, exitBelow.initial + 3);
+  onFpvgate.saveTimerSetup(edit(exitBelow.initial + 3));
+  assert.deepStrictEqual(exitsSent(), [exitBelow.initial, exitBelow.initial + 3], "sent once, when it changed");
+  onFpvgate.stop();
 });

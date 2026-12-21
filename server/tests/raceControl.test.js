@@ -3,6 +3,7 @@ const assert = require("node:assert");
 const { makeUpRace } = require("../services/timing/madeUpRace");
 const { playCapture } = require("../services/timing/playback");
 const { createRaceControl, LATE_MS } = require("../services/timing/raceControl");
+const { LAPRF_SHAPE, thresholdsOf } = require("../services/timing/timerSetup");
 const { TONE, at, QUALIFYING, FINAL, TROUBLES, truthPasses } = require("./madeUpRaceFixture");
 
 // Race control run against made-up races played back on the same clock, with the race
@@ -30,6 +31,7 @@ function run(options, { rules, commands }) {
   control = createRaceControl({
     clock,
     timer,
+    thresholdRange: thresholdsOf(LAPRF_SHAPE),
     openLog: (id) => ({ write: (line) => log.push({ id, ...line }), close: () => log.push({ id, closed: true }) }),
     onMessage: (message) => messages.push({ atMs: clock.now(), ...message }),
   });

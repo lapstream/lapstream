@@ -18,9 +18,9 @@ const { createTimerClock, createNumberedCrossings, createQuietWatch } = require(
 //     400. So `setGain` sends `{ slot: 0 }` with nothing else in it, which the timer takes.
 //
 // `setThreshold` sets `enter`, the race director's line, drawn over the live signal on the Race
-// control page. `exit` is decided to go with every `enter`, a percentage below it set for the
-// whole timer (docs/design/timing-paths.md), but that percentage has nowhere to be set yet, so
-// `exit` isn't sent: it stays as the timer has it, and the timer takes no `enter` at or below it.
+// control page, and `exit` goes with every `enter`, a percentage below it set for the whole timer
+// (`setExitBelow`, docs/design/timing-paths.md), so the timer never refuses an `enter` for being
+// at or below an `exit` of its own.
 
 // The timer sends RSSI and, while a race is on, passes; nothing at all for this long is as
 // telling as the LapRF's silence (driver.js), since a working connection always carries RSSI.
@@ -146,6 +146,10 @@ function createFpvgateReader({ clock, onLine, quietMs = QUIET_MS }) {
 // is), both naming one timer slot.
 const slotOf = (timerSlot) => timerSlot - 1;
 
+// The `exit` that goes with `enter`: `percent` below it, rounded down, and at least one level
+// below, as the timer takes no `enter` that isn't above its `exit`.
+const exitOf = (enter, percent) => Math.min(enter - 1, Math.floor((enter * (100 - percent)) / 100));
+
 // Why a connection to the timer at `host` failed, in words that say what to check.
 function failureMessage(error, host) {
   if (error.code === "ECONNREFUSED") return `${host} refused the connection: check it is the timer's address, and that the timer is on.`;
@@ -153,12 +157,14 @@ function failureMessage(error, host) {
   return `The timer at ${host}: ${error.message}`;
 }
 
-// What race control wants every timer slot set to, and the receiver's one gain, written to
-// `/api/v1/slots` and checked against what the timer confirms with a `slot` line. `address()` and
+// What race control wants every timer slot set to, each `enter` with its `exit` from the timer's
+// one percentage, and the receiver's one gain, written to `/api/v1/slots` and checked against
+// what the timer confirms with a `slot` line. `address()` and
 // `isConnected()` read the driver's connection as it is when a write is made.
 function createSlotWriter({ clock, address, isConnected, health, timerSlots }) {
   const wanted = Array.from({ length: timerSlots }, () => ({}));
   let wantedGain = null;
+  let exitBelowPercent = null;
   // Until a timer slot's next change is confirmed by a `slot` line, a mismatch isn't reported:
   // the timer hasn't answered yet.
   const pendingUntilMs = Array.from({ length: timerSlots }, () => 0);
@@ -184,10 +190,19 @@ function createSlotWriter({ clock, address, isConnected, health, timerSlots }) {
       wanted[timerSlot - 1].frequencyMhz = mhz ?? 0;
       if (isConnected()) writeSlots([{ slot: slotOf(timerSlot), frequencyMhz: mhz ?? 0 }], { timerSlot });
     },
-    // Sets `enter` alone, leaving `exit` as the timer has it (the file comment above says why).
+    // Sets `enter`, with its `exit`. Until `setExitBelow` there is no `exit` to send with it, and
+    // a null percentage would read as 0%, so it throws.
     setThreshold(timerSlot, value) {
-      wanted[timerSlot - 1].enter = value;
-      if (isConnected()) writeSlots([{ slot: slotOf(timerSlot), enter: value }], { timerSlot });
+      if (exitBelowPercent === null) throw new Error("FPVGate's exit percentage has to be set before any enter is sent");
+      Object.assign(wanted[timerSlot - 1], { enter: value, exit: exitOf(value, exitBelowPercent) });
+      if (isConnected()) writeSlots([{ slot: slotOf(timerSlot), enter: value, exit: wanted[timerSlot - 1].exit }], { timerSlot });
+    },
+    // The percentage every `exit` sits below its `enter`, for the whole timer, from the timer's
+    // setup: every `enter` sent already goes again with its new `exit`, at once.
+    setExitBelow(percent) {
+      exitBelowPercent = percent;
+      const slots = wanted.flatMap((sent, idx) => (sent.enter === undefined ? [] : [{ slot: idx, enter: sent.enter, exit: (sent.exit = exitOf(sent.enter, percent)) }]));
+      if (isConnected() && slots.length) writeSlots(slots);
     },
     // The timer's one receiver's gain; null leaves it as the timer has it. One sent before stays
     // until the timer is rebooted with no saved profile taking it over.
@@ -206,8 +221,8 @@ function createSlotWriter({ clock, address, isConnected, health, timerSlots }) {
       if (clock.now() < pendingUntilMs[timerSlot - 1]) return;
       const sent = wanted[timerSlot - 1];
       const frequencyOk = sent.frequencyMhz === undefined || got.frequencyMhz === sent.frequencyMhz;
-      const enterOk = sent.enter === undefined || got.enter === sent.enter;
-      if (!frequencyOk || !enterOk) health("refused", { timerSlot, wanted: sent, got });
+      const levelsOk = sent.enter === undefined || (got.enter === sent.enter && got.exit === sent.exit);
+      if (!frequencyOk || !levelsOk) health("refused", { timerSlot, wanted: sent, got });
     },
   };
 }
@@ -334,6 +349,7 @@ function createFpvgateDriver({ clock, onLine, name = "FPVGate", timerSlots = DEF
     },
     setFrequency: writer.setFrequency,
     setThreshold: writer.setThreshold,
+    setExitBelow: writer.setExitBelow,
     setGain: writer.setGain,
     // Passes arrive whether or not the timer's own race is running, so, as the LapRF driver's,
     // these do nothing.

@@ -182,7 +182,7 @@ async function standInTimer({ unconfirmedSlot } = {}) {
       res.end(JSON.stringify({ ok: true }));
       for (const slot of parsed.slots) {
         if (slot.slot === unconfirmedSlot) continue; // say nothing: the driver's change goes unconfirmed
-        ws?.send(JSON.stringify({ type: "slot", slot: slot.slot, frequencyMhz: slot.frequencyMhz ?? 5658, enter: slot.enter ?? 70, exit: 65 }));
+        ws?.send(JSON.stringify({ type: "slot", slot: slot.slot, frequencyMhz: slot.frequencyMhz ?? 5658, enter: slot.enter ?? 70, exit: slot.exit ?? 65 }));
       }
     });
   });
@@ -218,14 +218,37 @@ async function connectedToTimer(t, standInOptions) {
 
 test("a timer slot's frequency and threshold are written to the timer, confirmed by its answer", async (t) => {
   const { standIn, driver, lines } = await connectedToTimer(t);
+  driver.setExitBelow(5);
   driver.setFrequency(3, 5658);
   driver.setThreshold(3, 70);
   await until(() => standIn.posts.length >= 2);
 
   assert.deepStrictEqual(standIn.posts[0].slots, [{ slot: 2, frequencyMhz: 5658 }]);
-  assert.deepStrictEqual(standIn.posts[1].slots, [{ slot: 2, enter: 70 }]);
+  assert.deepStrictEqual(standIn.posts[1].slots, [{ slot: 2, enter: 70, exit: 66 }], "exit 5% below, rounded down");
   await until(() => lines.some((line) => line.kind === "device" && line.record === "slot"));
   assert.ok(!lines.some((line) => line.kind === "health" && line.event === "refused"), "the timer's own answer matched what was sent");
+});
+
+test("every enter goes with an exit below it, at least one level below, and a new percentage sends each enter again at once", async (t) => {
+  const { standIn, driver } = await connectedToTimer(t);
+  assert.throws(() => driver.setThreshold(1, 72), /exit percentage has to be set/, "no exit to send it with yet");
+  driver.setExitBelow(0);
+  driver.setThreshold(1, 72);
+  driver.setThreshold(2, 1);
+  await until(() => standIn.posts.length >= 2);
+  // Two writes sent at once can arrive in either order.
+  assert.deepStrictEqual(
+    standIn.posts.map((post) => post.slots).sort((a, b) => a[0].slot - b[0].slot),
+    [[{ slot: 0, enter: 72, exit: 71 }], [{ slot: 1, enter: 1, exit: 0 }]],
+    "at 0% exit still sits a level below"
+  );
+
+  driver.setExitBelow(10);
+  await until(() => standIn.posts.length >= 3);
+  assert.deepStrictEqual(standIn.posts[2].slots, [
+    { slot: 0, enter: 72, exit: 64 },
+    { slot: 1, enter: 1, exit: 0 },
+  ]);
 });
 
 test("a change the timer accepts but never confirms isn't reported as unanswered", async (t) => {

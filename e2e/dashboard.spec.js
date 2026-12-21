@@ -109,7 +109,7 @@ test("with no events the Dashboard opens on the demo bar, which starts the demo"
 test("before the demo replaces a timing choice, it asks, saying what it switches", async ({ page }) => {
   await signInAsAdmin(page);
   const errors = trackConsoleErrors(page);
-  const sentence = "This switches the timing from the LapRF 8-Way at 192.168.1.10 to the virtual LapRF";
+  const sentence = "This switches the timing from the LapRF at 192.168.1.10 to the virtual LapRF";
   const counts = await answerDemo(page, { event: null, hasEvents: false, ready: [], attention: [], steps: [], timerSlots: null }, sentence);
   await page.goto("/");
   const demo = page.getByRole("button", { name: "Try the demo" });

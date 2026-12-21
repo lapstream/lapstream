@@ -94,8 +94,8 @@ The maintainer's sketch:
    the virtual LapRF and starts it, unasked: the fresh install, and the big bar's case. With a
    source running or paused, the server refuses it, as it does any change to the source. With
    something chosen but stopped, a dialog after the click says what it will change and asks
-   first ("This switches the timing from the LapRF 8-Way at 192.168.1.10 to the virtual
-   LapRF"), so the change is the user's own. The button stays "Try the demo": the dialog shows
+   first ("This switches the timing from the LapRF at 192.168.1.10 to the virtual LapRF"), so
+   the change is the user's own. The button stays "Try the demo": the dialog shows
    only when there is something to ask, and the page asks the server first (`GET /api/demo`),
    so the browser logs no refusal. Nothing is lost by it: each timer's setup is kept under that
    timer, ready for switching back.
@@ -128,8 +128,9 @@ The maintainer's sketch:
     timer slots worked out there (rule 9), so the strip draws whatever list it is given.
 13. **The timer picker** asks "Which timer is on the start/finish line?": a card for each, with its
     drawing, name and a line on what it is. The LapRF 8-Way, FPVGate, the virtual LapRF, and
-    RotorHazard's receivers greyed as "Coming later". FPVGate is "Coming later" too until its
-    driver is built (AGENTS.md, rule 16).
+    RotorHazard's receivers greyed as "Coming later". FPVGate is "Coming later" too until this
+    page and the Race control page take its levels (AGENTS.md, rule 16). The server runs it, but
+    the timer slot table and race control's threshold control are still a LapRF's.
 14. **A timer with an address has a step of its own** after the picker: "Where is the LapRF?",
     with its address, under the breadcrumbs (5). The choice completes there, not on the picker. The
     strip's card shows the address under the timer's name, and changing it is in the card's
@@ -160,12 +161,13 @@ The maintainer's sketch:
     its receiver, and an `enter` level for each timer slot, with `exit` a percentage below it set
     for the whole timer ([`timing-paths.md`](timing-paths.md)). So nothing on the page assumes a
     LapRF: the card's timer slot dots come from the setup's own length, and the table's columns
-    from the fields the server lists with each timer (`timerSlotFields` and `receiverFields`:
-    each one's label, range and what a blank means), so the ranges are typed only on the server
-    (AGENTS.md, rule 9).
-    FPVGate's driver brings its own fields, and its one gain and its `exit` percentage, each set
-    for the whole timer, not per timer slot, so the panel will need a place for those. Each later
-    type, RotorHazard's receivers and any other, comes the same way.
+    from the fields the server lists with each timer (`timerSlotFields`, `receiverFields` and
+    `timerFields`, those set for the whole timer: each one's label, range, starting value and
+    what a blank means), so the ranges are typed only on the server (AGENTS.md, rule 9).
+    The server lists FPVGate's: each timer slot's default `enter`, its one receiver's gain, and
+    its `exit` percentage, the one field set for the whole timer. The panel still needs a place
+    for its one gain and its percentage, neither of which is per timer slot. Each later type,
+    RotorHazard's receivers and any other, comes the same way.
 19. **Stopped and running each say what they allow,** as the app starts with the source
     stopped, so stopped is how the page is most often first seen:
     - Stopped: the card says "Stopped", with a grey dot, as the timer pill's words come from

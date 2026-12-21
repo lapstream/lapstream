@@ -54,7 +54,7 @@ test("POST /api/settings merges a benign field change without enabling the sourc
   assert.strictEqual(getAfter.body.data.raceFramePollMs, 2500);
 });
 
-test("race control's timers are kept as a list of one; starting needs one, and a LapRF its address", async () => {
+test("race control's timers are kept as a list of one; starting needs one, and a LapRF or an FPVGate its address", async () => {
   const send = (fields) => request(server).post("/api/settings").send(fields);
   const none = await send({ source: "race-control", raceControlTimers: [], sourceEnabled: true });
   assert.deepStrictEqual([none.status, none.body.error.message], [400, "Choose race control's timer before starting it"]);
@@ -63,6 +63,11 @@ test("race control's timers are kept as a list of one; starting needs one, and a
   const noAddress = await send({ source: "race-control", raceControlTimers: [{ type: "laprf", address: "" }], sourceEnabled: true });
   assert.deepStrictEqual([noAddress.status, noAddress.body.error.message], [400, "Give the LapRF's address before starting race control on it"]);
   assert.strictEqual((await settingsNow()).sourceEnabled, false, "and nothing started");
+  const fpvgate = await send({ source: "race-control", raceControlTimers: [{ type: "fpvgate", address: "  " }], sourceEnabled: true });
+  assert.deepStrictEqual([fpvgate.status, fpvgate.body.error.message], [400, "Give the FPVGate's address before starting race control on it"]);
+  const fpvgateKept = await send({ raceControlTimers: [{ type: "fpvgate", address: " 192.168.7.1 " }] });
+  assert.deepStrictEqual(fpvgateKept.body.data.raceControlTimers, [{ type: "fpvgate", address: "192.168.7.1" }]);
+  await send({ raceControlTimers: [{ type: "laprf", address: "192.168.1.10" }] });
   assert.strictEqual((await send({ raceControlTimers: [{ type: "stopwatch" }] })).status, 400);
   const two = await send({ raceControlTimers: [{ type: "virtual" }, { type: "laprf", address: "192.168.1.11" }] });
   assert.deepStrictEqual([two.status, two.body.error.message], [400, "Race control runs on one timer for now"]);

@@ -12,7 +12,7 @@ const { checksOf } = require("./raceChecks");
 const { createTimerHealth } = require("./timerHealth");
 const { createRaceSounds } = require("./raceSounds");
 const { allSeenOf, createPadWatch } = require("./padWatch");
-const { MEASURE_MS, editedSetup, inUseTimerSlots, measuredBackgrounds, receiverOf, withBackgrounds } = require("./timerSetup");
+const { LAPRF_SHAPE, MEASURE_MS, editedSetup, inUseTimerSlots, measuredBackgrounds, receiverOf, thresholdsOf, withBackgrounds } = require("./timerSetup");
 const { seatsOfRace } = require("./seating");
 const { channelOfSeat } = require("../formatEngine/raceRules");
 
@@ -43,14 +43,14 @@ const rulesOf = (group, raceDistance) => ({
 // Direct timing as a source (docs/design/race-control.md): race control running the active
 // session's races from its running order, on the timer `makeTimer` makes (timers.js; the virtual
 // LapRF behind the LapRF driver unless given) and kept under `timerKey` (timers.timerFor), set up
-// as `timerSetup` says (timerSetup.js), and handing each race to the race ingest as the source's
-// resolved race. While a race runs, every change is recorded and published as a timing feed's
-// is; Finalise records its result and fills its slot, and the next race is staged. Race control
-// and the timer run on one clock, moved with real time, unless a test gives one. Race logs go in
-// the folder `raceLogDir()` names, and each change to the timer's setup goes to
-// `onTimerSetup(setup)` to be saved.
+// as `timerSetup` says, a setup of `timerShape` (timerSetup.js), and handing each race to the race
+// ingest as the source's resolved race. While a race runs, every change is recorded and published
+// as a timing feed's is; Finalise records its result and fills its slot, and the next race is
+// staged. Race control and the timer run on one clock, moved with real time, unless a test gives
+// one. Race logs go in the folder `raceLogDir()` names, and each change to the timer's setup goes
+// to `onTimerSetup(setup)` to be saved.
 // eslint-disable-next-line max-lines-per-function -- a closure over the staged race; its steps are functions of their own
-function createRaceControlSource({ normalizedStore, raceStore, ws, state, raceLogDir, clock: given, random = Math.random, makeTimer = virtualLaprf, timerKey = "virtual", timerSetup = VIRTUAL_SETUP, onTimerSetup = () => {} }) {
+function createRaceControlSource({ normalizedStore, raceStore, ws, state, raceLogDir, clock: given, random = Math.random, makeTimer = virtualLaprf, timerKey = "virtual", timerShape = LAPRF_SHAPE, timerSetup = VIRTUAL_SETUP, onTimerSetup = () => {} }) {
   const clock = given ?? manualClock(Date.now());
   const pacing = given ? null : pace(clock);
   const ingest = createRaceIngest({ normalizedStore, raceStore, ws, state });
@@ -95,6 +95,8 @@ function createRaceControlSource({ normalizedStore, raceStore, ws, state, raceLo
     },
   });
   setup.receivers.forEach(({ gain }, idx) => timer.setGain(idx + 1, gain));
+  // A timer whose `exit` follows `enter` (FPVGate's) has it before any threshold is sent.
+  if (setup.exitBelowPercent !== undefined) timer.setExitBelow(setup.exitBelowPercent);
 
   // Whether each seat's pilot is seen on their channel (padWatch.js), by timer slot, while a race
   // is staged or counting down, at an event that checks the pads; null otherwise.
@@ -214,6 +216,7 @@ function createRaceControlSource({ normalizedStore, raceStore, ws, state, raceLo
   control = createRaceControl({
     clock,
     timer,
+    thresholdRange: thresholdsOf(timerShape),
     random,
     openLog: (id) => openRaceLog(path.join(raceLogDir(), `${id}.ndjson`)),
     // The idle between a race finalised and the next staged isn't shown: the finished race stays
@@ -384,9 +387,9 @@ function createRaceControlSource({ normalizedStore, raceStore, ws, state, raceLo
   }
 
   // The timer's setup as the Timing page shows it: the timer's name, each receiver's gain, each
-  // timer slot's default threshold and background with when it was measured, whether the
-  // backgrounds are being measured, and how long that takes.
-  const timerSetupOf = () => ({ name: timer.name, timerSlots: setup.timerSlots, receivers: setup.receivers, measuring: measuring !== null, measureMs: MEASURE_MS });
+  // timer slot's default threshold and background with when it was measured, what is set for the
+  // whole timer, whether the backgrounds are being measured, and how long that takes.
+  const timerSetupOf = () => ({ name: timer.name, ...setup, measuring: measuring !== null, measureMs: MEASURE_MS });
 
   // Refuses a change to the timer's setup while a race is counting down or racing, as its timer
   // slots are timing pilots: gain changes only between races (docs/design/race-control.md, "The
@@ -414,14 +417,15 @@ function createRaceControlSource({ normalizedStore, raceStore, ws, state, raceLo
   }
 
   // The Timing page's `edit` to the setup ({ timerSlots: [{ inUse, threshold }], receivers: [{
-  // gain }] }, timerSetup.js): a changed gain goes to the timer at once, and the rest is each
-  // race's from the next staged. Throws on a value the timer can't take, on one the staged race
-  // can't be staged on, or while a race is counting down or racing.
+  // gain }] }, timerSetup.js): a changed gain, or `exit` percentage, goes to the timer at once, and
+  // the rest is each race's from the next staged. Throws on a value the timer can't take, on one
+  // the staged race can't be staged on, or while a race is counting down or racing.
   function saveTimerSetup(edit) {
     betweenRaces();
     const was = setup;
-    adopt(editedSetup(setup, edit));
+    adopt(editedSetup(setup, edit, timerShape));
     setup.receivers.forEach(({ gain }, idx) => gain !== was.receivers[idx].gain && timer.setGain(idx + 1, gain));
+    if (setup.exitBelowPercent !== was.exitBelowPercent) timer.setExitBelow(setup.exitBelowPercent);
     return timerSetupOf();
   }
 
@@ -438,7 +442,7 @@ function createRaceControlSource({ normalizedStore, raceStore, ws, state, raceLo
         measuring = null;
         try {
           betweenRaces();
-          adopt(withBackgrounds(setup, measuredBackgrounds(readings), clock.now()));
+          adopt(withBackgrounds(setup, measuredBackgrounds(readings, timerShape), clock.now()));
           resolve(timerSetupOf());
         } catch (error) {
           reject(error);
