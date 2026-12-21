@@ -19,7 +19,8 @@
 //   slot <n> <MHz> [enter] [exit]  tunes a timer slot, with its levels (0 to 255) if given
 //   enter <n> <level>              a timer slot's enter level alone, as the driver sends it
 //   off <n>                        switches a timer slot off
-//   gain <g>                       the receiver's gain on its own, with no timer slot beside it
+//   gain <g>                       the receiver's gain, beside a bare timer slot 1, as the timer
+//                                  refuses a gain with no timer slot
 //   test <n> [peak]                a made-up pass on a timer slot (peak 120 unless given)
 //   replay <seq>                   asks for the passes after `seq` again
 //   rate <hz>                      signal this many times a second (1 to 50; 0 pauses it)
@@ -112,7 +113,7 @@ const COMMANDS = {
   },
   enter: { words: [2], http: ([slot, value]) => slots(`timer slot ${slot} enter ${value}`, [{ slot: slotOf(slot), enter: level(value, "The enter level") }]) },
   off: { words: [1], http: ([slot]) => slots(`timer slot ${slot} off`, [{ slot: slotOf(slot), frequencyMhz: 0 }]) },
-  gain: { words: [1], http: ([gain]) => [`gain ${gain} alone`, "POST", "/api/v1/slots", { gain: whole(gain, "The gain", 0, 255) }] },
+  gain: { words: [1], http: ([gain]) => slots(`gain ${gain}`, [{ slot: 0 }], { gain: whole(gain, "The gain", 0, 255) }) },
   test: {
     words: [1, 2],
     http: ([slot, peak = "120"]) => [`test pass on timer slot ${slot}`, "POST", "/api/v1/passes/test", { slot: slotOf(slot), peak: level(peak, "The peak") }],
