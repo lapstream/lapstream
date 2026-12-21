@@ -84,8 +84,8 @@ test("a message with no event name is garbled", () => {
 
 // A stand-in timer: a WebSocket at /api/v1/ws sending `hello` on connect and `pong` for a ping,
 // and an HTTP POST /api/v1/slots that answers ok and echoes each timer slot back as a `slot`
-// event, except the one `refuseSlot` names (as the API numbers them), which it never confirms.
-async function standInTimer({ refuseSlot } = {}) {
+// event, except the one `unconfirmedSlot` names (as the API numbers them).
+async function standInTimer({ unconfirmedSlot } = {}) {
   const posts = [];
   let ws = null;
   const server = http.createServer((req, res) => {
@@ -100,7 +100,7 @@ async function standInTimer({ refuseSlot } = {}) {
       posts.push(parsed);
       res.end(JSON.stringify({ ok: true }));
       for (const slot of parsed.slots) {
-        if (slot.slot === refuseSlot) continue; // say nothing: the driver's change goes unconfirmed
+        if (slot.slot === unconfirmedSlot) continue; // say nothing: the driver's change goes unconfirmed
         ws?.send(JSON.stringify({ type: "slot", slot: slot.slot, frequencyMhz: slot.frequencyMhz ?? 5658, enter: slot.enter ?? 70, exit: 65 }));
       }
     });
@@ -151,8 +151,8 @@ test("a timer slot's frequency and threshold are written to the timer, confirmed
   assert.ok(!lines.some((line) => line.kind === "health" && line.event === "refused"), "the timer's own answer matched what was sent");
 });
 
-test("a timer slot the timer never confirms is refused", async (t) => {
-  const { standIn, driver, lines } = await connectedToTimer(t, { refuseSlot: 1 });
+test("a change the timer accepts but never confirms isn't reported as unanswered", async (t) => {
+  const { standIn, driver, lines } = await connectedToTimer(t, { unconfirmedSlot: 1 });
   driver.setFrequency(2, 5800);
   await until(() => standIn.posts.length >= 1);
 
