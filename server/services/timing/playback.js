@@ -2,6 +2,8 @@
 
 const { manualClock } = require("../clock");
 const { createLaprfReader } = require("../laprf/driver");
+const { createFpvgateReader, EVENTS: FPVGATE_EVENTS } = require("../fpvgate/driver");
+const { ALL_EVENTS: CAPTURED_EVENTS } = require("../fpvgate/capture");
 const { DRIVER_KINDS } = require("./raceLog");
 
 // Playback (docs/design/race-log.md): a driver that plays a recording back as if the
@@ -35,7 +37,7 @@ function captureTimes(lines) {
 // What a capture's line tells the LapRF reader, or null for a line that doesn't come from the
 // timer or its connection (notes, what the tool sent, its own decoded records). The tool
 // stopping closes its connection, so it reads as the connection closing.
-function readerCall(line) {
+function laprfReaderCall(line) {
   const timerSide = line.to === "timer" || line.from === "timer" || line.between !== undefined;
   if (line.kind === "bytes" && line.from === "timer") return (reader) => reader.bytes(Buffer.from(line.hex, "hex"));
   if (line.kind === "connected" && line.to === "timer") return (reader) => reader.connected();
@@ -44,19 +46,50 @@ function readerCall(line) {
   return null;
 }
 
-// A LapRF capture's lines played through the LapRF reader, which hands each driver line to
-// `onLine`, on a clock of its own from the capture's start, or on `clock` if given. Returns `{
-// clock, stop }`; `onEnd` is called once the last line has played.
-function playCapture(lines, { onLine, onEnd = () => {}, quietMs, clock: given } = {}) {
+// What an FPVGate capture's line (server/services/fpvgate/capture.js), at `atMs`, tells the
+// FPVGate reader, or null. The tool subscribes to every event the timer has, so the events the
+// driver doesn't ask for are left out, as are the tool's second connection, its HTTP requests and
+// its notes. A message that wasn't JSON (`text`) is never played: the driver reports that
+// itself, before the reader. A pong's ping went `roundTripMs` before it came.
+function fpvgateReaderCall(line, atMs) {
+  if (line.connection !== undefined) return null;
+  if (line.kind === "message" && line.data !== undefined) {
+    const type = line.data?.type;
+    if (CAPTURED_EVENTS.includes(type) && !FPVGATE_EVENTS.includes(type)) return null;
+    const sentAtMs = line.roundTripMs === undefined ? undefined : atMs - line.roundTripMs;
+    return (reader) => reader.message(line.data, { sentAtMs });
+  }
+  if (line.kind === "connected") return (reader) => reader.connected();
+  if (line.kind === "closed" || line.kind === "stopped") return (reader) => reader.disconnected();
+  if (line.kind === "failed" && line.to === "timer") return (reader) => reader.failed(line.message);
+  return null;
+}
+
+// A capture's lines played on a clock of their own from the capture's start, or on `clock` if
+// given, into the reader `readerOn(clock)` makes, each line as `callOf(line, atMs)` says. Returns
+// `{ clock, stop }`; `onEnd` is called once the last line has played.
+function playInto(lines, { clock: given, readerOn, callOf, onEnd }) {
   const times = captureTimes(lines);
   const clock = given ?? manualClock(times[0]);
-  const reader = createLaprfReader({ clock, onLine, quietMs });
+  const reader = readerOn(clock);
   const events = lines
-    .map((line, idx) => ({ atMs: times[idx], call: readerCall(line) }))
+    .map((line, idx) => ({ atMs: times[idx], call: callOf(line, times[idx]) }))
     .filter((event) => event.call)
     .map(({ atMs, call }) => ({ atMs, play: () => call(reader) }));
   const stop = schedulePlay(clock, events, onEnd);
   return { clock, stop };
+}
+
+// A LapRF capture's lines played through the LapRF reader, which hands each driver line to
+// `onLine`.
+function playCapture(lines, { onLine, onEnd = () => {}, quietMs, clock } = {}) {
+  return playInto(lines, { clock, onEnd, callOf: laprfReaderCall, readerOn: (on) => createLaprfReader({ clock: on, onLine, quietMs }) });
+}
+
+// An FPVGate capture's lines played through the FPVGate reader, as the driver would hear them on
+// its one connection.
+function playFpvgateCapture(lines, { onLine, onEnd = () => {}, quietMs, clock } = {}) {
+  return playInto(lines, { clock, onEnd, callOf: fpvgateReaderCall, readerOn: (on) => createFpvgateReader({ clock: on, onLine, quietMs }) });
 }
 
 // A race log's driver lines handed to `onLine` at the times they were written, exactly as
@@ -68,4 +101,4 @@ function playRaceLog(lines, { onLine, onEnd = () => {} } = {}) {
   return { clock, stop };
 }
 
-module.exports = { playCapture, playRaceLog };
+module.exports = { playCapture, playFpvgateCapture, playRaceLog };

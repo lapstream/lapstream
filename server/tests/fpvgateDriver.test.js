@@ -2,14 +2,18 @@ const test = require("node:test");
 const assert = require("node:assert");
 const http = require("http");
 const { once } = require("events");
+const path = require("path");
 const WebSocket = require("ws");
 const { createFpvgateReader, createFpvgateDriver } = require("../services/fpvgate/driver");
 const { manualClock, realClock } = require("../services/clock");
+const { playFpvgateCapture } = require("../services/timing/playback");
+const { readNdjson } = require("../services/timing/raceLog");
 const { until } = require("./fpvgateStandIn");
 
-// The FPVGate driver, against crafted messages shaped as a timer on v1.9.1-rc.1 sends them (the
-// reader, with no network) and against a stand-in timer (the driver's connection and HTTP
-// writes). The comment at the top of services/fpvgate/driver.js says what a real timer showed.
+// The FPVGate driver, against crafted messages shaped as a timer on v1.9.1-rc.1 sends them and a
+// recording of a real one (the reader, with no network), and against a stand-in timer (the
+// driver's connection and HTTP writes). The comment at the top of services/fpvgate/driver.js says
+// what a real timer showed.
 
 // A reader on a manual clock starting at 0, collecting every line it hands over.
 function reading() {
@@ -71,6 +75,70 @@ test("a message with no event name is garbled", () => {
     lines.map((line) => line.event),
     ["garbled"]
   );
+});
+
+// The guided run of a test timer on its own, stages 1 and 2 (docs/timing-hardware-testing.md),
+// played as the driver would hear it on its one connection. The fixture is that recording with
+// the signal thinned to its first message each second on each connection, the timer's
+// MAC-derived ids replaced with zeros, and the keys typed at the tool left out.
+const { lines: recording } = readNdjson(path.join(__dirname, "fixtures", "fpvgate", "fpvgate-2026-12-21T14-36-17.ndjson"));
+// A recording line's time on our clock, as playback has it.
+const recordedAt = (line) => Date.parse(recording[0].at) - recording[0].ms + line.ms;
+
+// Every driver line the guided run plays back as.
+function played() {
+  const lines = [];
+  playFpvgateCapture(recording, { onLine: (line) => lines.push(line) }).clock.runUntil(Infinity);
+  return lines;
+}
+
+// Whether `line` came while the guided step titled `title` ran.
+function during(title, line) {
+  const [started, ended] = recording.filter((step) => step.kind === "step" && step.title === title).map(recordedAt);
+  return line.atMs >= started && line.atMs <= ended;
+}
+
+test("every message in the guided run is one the reader knows, and each signal has all 8 timer slots", () => {
+  const lines = played();
+  assert.ok(!lines.some((line) => line.event === "garbled"));
+  // Beside its hellos and its timer slots' setups, the timer's one other message was the error it
+  // answered the tool's asking for 60 signal messages a second with, past its 50.
+  const records = lines.filter((line) => line.kind === "device");
+  assert.deepStrictEqual([...new Set(records.map((line) => line.record))].sort(), ["error", "hello", "slot"]);
+  assert.ok(during("The signal stream", records.find((line) => line.record === "error")));
+  const signals = lines.filter((line) => line.kind === "signal");
+  assert.ok(signals.length > 0 && signals.every((line) => line.levels.length === 8));
+});
+
+test("the passes the highest gain set off are numbered from 1, each put on our clock at its peak", () => {
+  const crossings = played().filter((line) => line.kind === "crossing");
+  assert.deepStrictEqual(
+    crossings.map((c) => c.number),
+    Array.from({ length: 12 }, (_, idx) => idx + 1)
+  );
+  assert.ok(crossings.every((c) => during("Gain, without a drone", c) && !c.resent && !c.repeat));
+  // The two timer slots the gain swamped, the first and the last (the step's finding).
+  assert.deepStrictEqual([...new Set(crossings.map((c) => c.receiver))].sort(), [1, 8]);
+  // The last to arrive, 12.3 s from enter to exit, peaked before the second arrived.
+  assert.ok(crossings.every((c) => c.crossedAtMs < c.atMs));
+  assert.ok(crossings[11].crossedAtMs < crossings[1].atMs);
+  // Each pass's exit, on our clock, comes just before the timer's `exit` message saying so.
+  const exits = recording.filter((line) => line.data?.type === "exit");
+  for (const c of crossings) {
+    const exit = exits.find((line) => line.data.slot === c.raw.slot && line.data.us === c.raw.exitUs);
+    const lateMs = recordedAt(exit) - (c.crossedAtMs + (c.raw.exitUs - c.raw.us) / 1000);
+    assert.ok(lateMs > 0 && lateMs < 100, `pass ${c.number}'s exit message came ${lateMs} ms after it`);
+  }
+});
+
+test("the timer switched off and on: the drop, the tries while it was off, and its new boot id", () => {
+  const health = played().filter((line) => line.kind === "health");
+  assert.deepStrictEqual(
+    health.map((line) => line.event),
+    ["connected", "disconnected", "failed", "failed", "failed", "failed", "connected", "restarted", "disconnected"]
+  );
+  // The last is the tool stopping; the rest of the drop and the restart were in the step.
+  assert.ok(health.slice(1, -1).every((line) => during("Switched off and on", line)));
 });
 
 // A stand-in timer: a WebSocket at /api/v1/ws sending `hello` on connect and `pong` for a ping,

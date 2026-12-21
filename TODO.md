@@ -436,13 +436,12 @@ worth planning. See [`docs/dev-notes.md`](docs/dev-notes.md), "Code health".
   developer
   ([`docs/ideas/timing-system.md`](docs/ideas/timing-system.md), "FPVGate"). The driver
   (`server/services/fpvgate/driver.js`, `createFpvgateDriver`) is written against that API's own
-  doc, and its reading half is tested against crafted messages
-  (`server/tests/fpvgateDriver.test.js`). Its messages and setup writes are checked on the test
-  timer (a XIAO ESP32-S3 with a XIAO ESP32-C5, on 1.9.1-rc.1 and C5MK 1.3.1), as the top of
-  `driver.js` says, but not a drone's passes. Still to do:
-  - Check the driver against the guided run's recordings of the test timer (what they found is
-    in [`docs/timing-hardware-testing.md`](docs/timing-hardware-testing.md), beside the
-    LapRF's), and take real messages from them for its tests.
+  doc, and its reading half is tested against crafted messages and a recording of the guided run
+  of the test timer on its own (`server/tests/fpvgateDriver.test.js`). Its messages and setup
+  writes are checked on that timer (a XIAO ESP32-S3 with a XIAO ESP32-C5, on 1.9.1-rc.1 and
+  C5MK 1.3.1), as the top of `driver.js` says, but not a drone's passes; what the run found is
+  in [`docs/timing-hardware-testing.md`](docs/timing-hardware-testing.md), beside the LapRF's.
+  Still to do:
   - Guide the steps with a transmitter too (stage 1 steps 7 and 8, the peaks half of stage 2
     step 5, stages 3 and 4), once the timer-alone run has shown how the guided run should go.
   - Pick the percentage `exit` sits below `enter`, the one hardware-dependent part of

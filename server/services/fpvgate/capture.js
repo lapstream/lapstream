@@ -163,4 +163,4 @@ function captureFpvgate({ address, recording, rssiHz, onLine = () => {}, pingEve
   };
 }
 
-module.exports = { captureFpvgate };
+module.exports = { captureFpvgate, ALL_EVENTS };

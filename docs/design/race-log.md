@@ -47,7 +47,7 @@ The health events:
 | `heard` | The timer spoke again after going quiet. |
 | `missed` (`from`, `until`) | Crossings by number that haven't arrived: a gap in the numbers, a separate count running ahead of them (the LapRF's status record), or ones a restarted timer counted before it was heard. Each driver asks for them again its own way: the LapRF a ranged resend, flagged when they come back; FPVGate an open-ended replay since the last number known, ended by a `replayEnd` message. The crossings a timer counted before its first connection aren't missed. |
 | `restarted` | The timer was switched off and on: its numbers started again from 1, its count went down, its clock went back, or (FPVGate) its boot id changed. Its old clock reading is forgotten, so crossings have no `crossedAtMs` until the next one. |
-| `garbled` (`raw`) | Something that wasn't a crossing or any other known record: on the LapRF, bytes with a bad CRC or length, or outside any record; on FPVGate, text that wasn't JSON, or JSON with no event name it knows. |
+| `garbled` (`raw`) | Something that wasn't a crossing or any other known record: on the LapRF, bytes with a bad CRC or length, or outside any record; on FPVGate, text that wasn't JSON, or JSON with no event name. A message with a name the reader doesn't read is a `device` record. |
 | `refused` (`receiver`, `wanted`, `got`) | A receiver's setup, once the timer has answered every change sent it, isn't what was sent. |
 | `unanswered` (`receiver`) | A change sent a receiver got no good answer: on the LapRF, none within 2 seconds, twice (a V1 answered each within a few milliseconds); on FPVGate, the `POST` itself failed or came back past 299. |
 
@@ -201,16 +201,25 @@ hung it.
   writes) through the LapRF driver's reading half (`server/services/laprf/driver.js`), from the
   timer's own bytes. When the capture tool stops, its connection closes, so the reader is told
   the connection closed.
+- **`playFpvgateCapture(lines, { onLine })`** plays an FPVGate capture (what
+  `server/bin/fpvgateCapture.js` writes) through the FPVGate driver's reading half
+  (`server/services/fpvgate/driver.js`), as the driver would hear it on its one connection: the
+  tool's second connection is left out, and so are the events it subscribes to that the driver
+  doesn't.
 - **`playRaceLog(lines, { onLine })`** hands on a race log's driver lines exactly as stored,
   each at its `atMs`. It works nothing out again.
 
 Each returns `{ clock, stop }`: a manual clock that starts at the recording's start, and a way to
 stop the playing. `clock.runUntil(Infinity)` plays it all at once; `pace(clock, { speed })` plays
-it in real time or faster. `playCapture` can be given a `clock` to play on instead.
+it in real time or faster. `playCapture` and `playFpvgateCapture` can be given a `clock` to play
+on instead.
 
 Five captures from a V1 at home are in `server/tests/fixtures/laprf`, without the capture tool's
 decoded records, as playback reads the bytes. `laprfDriver.test.js` checks them against
-[`ideas/laprf.md`](../ideas/laprf.md).
+[`ideas/laprf.md`](../ideas/laprf.md). The guided run of the FPVGate test timer on its own is in
+`server/tests/fixtures/fpvgate`, its signal thinned to a message a second and the timer's
+MAC-derived ids replaced; `fpvgateDriver.test.js` checks it against what the run found
+([`timing-hardware-testing.md`](../timing-hardware-testing.md)).
 
 ## Made-up races
 

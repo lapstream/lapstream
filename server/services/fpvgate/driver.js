@@ -337,4 +337,4 @@ function createFpvgateDriver({ clock, onLine, name = "FPVGate", receivers = DEFA
   };
 }
 
-module.exports = { createFpvgateReader, createFpvgateDriver };
+module.exports = { createFpvgateReader, createFpvgateDriver, EVENTS };
