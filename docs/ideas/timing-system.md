@@ -108,6 +108,21 @@ developer approached the project. Read from its README and its RotorHazard plugi
 ([fpvgate-rh-plugin](https://github.com/LouisHitchcock/fpvgate-rh-plugin)); nothing
 tried on a device.
 
+**How a computer reaches it** (its own Networking page, `docs/NETWORKING.md` at 1.9.1-rc.1): on
+USB the timer is a network adapter (RNDIS) and a serial port, and the timing API runs over the
+network adapter, the timer at 192.168.7.1 and the computer at 192.168.7.2, on Windows and Linux
+only (macOS dropped RNDIS). On its own Wi-Fi hotspot it is at 192.168.4.1; joining the venue's
+Wi-Fi it gets an address from the router; on Ethernet (the Waveshare S3-ETH board only) the
+router's address or a fixed one set on the timer. A USB cable or a hotspot reaches one timer;
+several at once need them on one network, each with its own address and a unique gate name,
+which discovery and the `hello` report so clients can tell them apart. For race control, wired
+is recommended, the start/finish line's timer at least: one on USB per computer, within about
+5 m, and several on Ethernet, recommended as the Waveshare ESP32-S3-ETH build, which takes the
+C5 receiver, with Waveshare's PoE module for one cable each. A small computer passing a
+USB-connected timer onto Ethernet, such as an OpenWrt travel router, is an alternative, set up
+rather than written, and untried. Wi-Fi may serve some, but it shares 2.4 GHz with the control
+links, headsets and more, and the timers' small antennas reach only so far.
+
 Like RotorHazard it is both timing hardware and race software, so it could serve either path, one
 per event:
 

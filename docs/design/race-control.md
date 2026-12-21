@@ -214,7 +214,8 @@ settings save that changes nothing about the source leaves it running (`adapterM
   started with no timer, or on a LapRF or an FPVGate without its address. Race control's own
   tests run the virtual LapRF in process instead (`virtualInProcess`), on their manual clock.
   The Timing page's timer picker offers FPVGate only once that page and the Race control page
-  take its levels; until then it is "Coming later" there.
+  take its levels and every test with a drone has been run on a real timer; until then it is
+  "Coming later" there.
 - **The timer's setup** (`timing/timerSetup.js`), on the Timing page in the selected timer's
   settings, under the strip of timers (`frontend/components/timing/TimerSetupPanel.jsx`):
   each timer slot in use or not, the threshold every race starts it at, and its background with

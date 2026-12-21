@@ -129,7 +129,9 @@ The maintainer's sketch:
 13. **The timer picker** asks "Which timer is on the start/finish line?": a card for each, with its
     drawing, name and a line on what it is. The LapRF 8-Way, FPVGate, the virtual LapRF, and
     RotorHazard's receivers greyed as "Coming later". FPVGate is "Coming later" too until this
-    page and the Race control page take its levels (AGENTS.md, rule 16). The server runs it, but
+    page and the Race control page take its levels (AGENTS.md, rule 16), and every test with a
+    drone has been run on a real timer, at home if need be (stages 3 and 4 of
+    [`../timing-hardware-testing.md`](../timing-hardware-testing.md)). The server runs it, but
     the timer slot table and race control's threshold control are still a LapRF's.
 14. **A timer with an address has a step of its own** after the picker: "Where is the LapRF?",
     with its address, under the breadcrumbs (5). The choice completes there, not on the picker. The

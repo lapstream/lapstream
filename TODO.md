@@ -204,6 +204,18 @@ Follow-ups to the pre-alpha release on GitHub.
     ([`docs/design/timing-paths.md`](docs/design/timing-paths.md)); what changes is that their
     clocks, delays and timer slots differ, and each pilot's channel has to be found on each
     timer.
+  - **How the timers connect.** At least one wired, the start/finish line's: a LapRF there sits
+    beside the race director. A computer reaches one FPVGate on USB, as every one is at
+    192.168.7.1 there ([`docs/ideas/timing-system.md`](docs/ideas/timing-system.md),
+    "FPVGate"), and only about 5 m from it, so a split on USB suits a small indoor track. More
+    need Ethernet, and the recommendation is the Waveshare ESP32-S3-ETH build, which takes the C5
+    receiver, with Waveshare's PoE module for one cable each. A small computer passing a
+    USB-connected timer onto Ethernet is an alternative, set up rather than written: an OpenWrt
+    travel router someone already has, or a small Linux board. Wi-Fi works for some and isn't to be
+    ruled out, but it shares 2.4 GHz with the control links (not all using listen-before-talk),
+    headsets and more, and the timers' small antennas reach only so far. The guide sets out the
+    choices for the reader to make their own. A split dropping off the network mid-race is one
+    of the open questions above.
 - **P3** — **False-start detection from the launch stands.** Each launch stand has sensors that
   agree whether a drone is resting on it: a switch the drone sits on, and others such as a weight
   scale or a proximity sensor. A small single-board computer (an ESP32 or a Raspberry Pi, say)
@@ -434,6 +446,8 @@ worth planning. See [`docs/dev-notes.md`](docs/dev-notes.md), "Code health".
   writes are checked on that timer (a XIAO ESP32-S3 with a XIAO ESP32-C5, on 1.9.1-rc.1 and
   C5MK 1.3.1), as the top of `driver.js` says, but not a drone's passes; what the run found is
   in [`docs/timing-hardware-testing.md`](docs/timing-hardware-testing.md), beside the LapRF's.
+  It stays "Coming later" in the Timing page's timer picker until the two pages below take its
+  levels and every test with a drone has been run on a real timer, at home if need be.
   Still to do:
   - Guide the steps with a transmitter too (stage 1 steps 7 and 8, the peaks half of stage 2
     step 5, stages 3 and 4), once the timer-alone run has shown how the guided run should go.
@@ -451,6 +465,21 @@ worth planning. See [`docs/dev-notes.md`](docs/dev-notes.md), "Code health".
     control's threshold control and signal scale (`THRESHOLD_RANGE` and `THRESHOLD_STEP` in
     `LaneLabel.jsx`, `SIGNAL_RANGE` in `raceTimeline.js`) take the timer's range from the
     server, as the Timing page's fields do.
+  - The guide's page on FPVGate: the ways to connect it and what each costs, so the reader makes
+    an informed choice, with FPVGate's own pages for the setup steps. USB: one per computer,
+    about 5 m, Windows and Linux. For more than one, the Waveshare build with PoE, recommended,
+    and the alternatives beside it: a relay such as a travel router someone already has, untried;
+    Wi-Fi, for some, with its 2.4 GHz and range risks. At least one timer wired.
+  - A link that dies without closing (out of Wi-Fi range, a cable pulled at a switch) is
+    reported quiet after 5 seconds, but the driver connects again only once the computer's
+    network stack closes the socket, which can take far longer: it leaves a drop to the
+    socket's own close, as FPVGate serves more than one client (`driver.js`). Reconnecting after
+    pongs stop coming would bring it back sooner.
+  - A timer's setup is kept by its address, which doesn't name an FPVGate: every one on a USB
+    cable answers at 192.168.7.1, and one joining the venue's Wi-Fi gets its address from the
+    router, which may change from one day to the next (fixed addresses are documented only for
+    Ethernet). Its hello's `gateId` names the timer itself; keying by it needs the timer reached
+    before race control starts. Wants deciding with more than one timer in a race.
   - Two things race control takes from the LapRF don't hold for FPVGate
     ([`docs/timing-hardware-testing.md`](docs/timing-hardware-testing.md), stage 2). A
     background belongs to the frequency, not the timer slot, so a spare retuned to a pilot's
