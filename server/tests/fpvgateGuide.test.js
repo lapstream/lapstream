@@ -59,6 +59,18 @@ test("a step skipped while it runs is recorded as skipped, its setup is still pu
   assert.ok(seen.printed.some((text) => text.includes("half-way")) && seen.lines.some((line) => line.kind === "finding" && line.text === "ran"));
 });
 
+test("a step that needs nothing from you runs as soon as it is shown", async () => {
+  const { guide, seen } = madeUpGuide([
+    { stage: 1, step: 2, title: "First", before: [], run: async ({ found }) => found("first") },
+    { stage: 1, step: 3, title: "At once", before: [], startsItself: true, run: async ({ found }) => found("at once") },
+  ]);
+  guide.begin();
+  guide.answer("");
+  await until(() => seen.ended);
+
+  assert.ok(seen.lines.some((line) => line.kind === "finding" && line.text === "at once"), "ran with no Enter of its own");
+});
+
 test("stopping during a step ends the run only once its setup is put back", async () => {
   const { guide, seen } = madeUpGuide([{ stage: 1, step: 5, title: "Changes", before: [], changes: true, run: ({ hold }) => hold() }]);
   guide.begin();

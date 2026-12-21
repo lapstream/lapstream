@@ -162,8 +162,9 @@ function describe(line, offsetMs) {
 // Prints lines as they are recorded, counting signal messages and pongs instead (captureTool's
 // ticker). `levels()` prints the last signal message's levels on demand. While `guided()`, the
 // guided run does the talking: only passes show, and the timer going, once until it is back,
-// unless `expectQuiet(true)` says a silence is meant.
-function createConsole({ guided }) {
+// unless `expectQuiet(true)` says a silence is meant. A pass while no `stepRunning()` says so, as
+// under the next step's heading it would look like that step had started.
+function createConsole({ guided, stepRunning }) {
   const ticker = createTicker(QUIET_MS);
   let lastSignal = null;
   let offsetMs = null;
@@ -172,7 +173,7 @@ function createConsole({ guided }) {
 
   function showGuided(line, type) {
     if (line.connection) return;
-    if (type === "pass") console.log(describe(line, offsetMs));
+    if (type === "pass") console.log(`${describe(line, offsetMs)}${stepRunning() ? "" : ", while no step is running"}`);
     if (line.kind === "connected") {
       if (lost && !quietMeant) console.log(`${line.at.slice(11, 23)} The timer is back.`);
       lost = false;
@@ -225,7 +226,7 @@ function main() {
   let guide = null;
   // "choosing" until 1 or 2 is typed, then "guided" or "free": only "free" shows every line.
   let mode = "choosing";
-  const screen = createConsole({ guided: () => mode !== "free" });
+  const screen = createConsole({ guided: () => mode !== "free", stepRunning: () => Boolean(guide?.isRunning()) });
   let context = null;
   const onLine = (line) => {
     screen.show(line);

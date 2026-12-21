@@ -5,13 +5,25 @@
 // itself and reports what it found, so the doc needn't be open beside it. The recording keeps
 // where each step started and ended and what it found, so a recording reads by step afterwards.
 //
-// A step is `{ stage, step, title, before, run, changes }`: `before` the lines shown before it
-// starts, `run(context)` the step, and `changes` true when it changes the timer's setup, so
-// `putBack()` runs after it however it ended. The step numbers are the doc's, which keeps why
-// each step matters and what other timers did; the tool keeps only what to do.
+// A step is `{ stage, step, title, before, run, changes, takesSeconds, startsItself }`: `before`
+// the lines shown before it starts, `run(context)` the step, and `changes` true when it changes
+// the timer's setup, so `putBack()` runs after it however it ended. `takesSeconds` is how long it
+// runs when nothing waits on you, shown before it starts, and a run well past it is pointed out,
+// so a step that has hung isn't mistaken for a slow one. `startsItself` is for a step that needs
+// nothing from you and takes no time, run as soon as it is shown. The step numbers are the doc's,
+// which keeps why each step matters and what other timers did; the tool keeps only what to do.
 
 // "Stage 2, step 4", or "Stage 2, steps 2 and 3" for a step that is two of the doc's.
 const label = ({ stage, step, title }) => `Stage ${stage}, ${typeof step === "number" ? "step" : "steps"} ${step}: ${title}`;
+
+// "a few seconds", "about 30 seconds", "about a minute", "about 2 and a half minutes".
+function howLong(seconds) {
+  if (seconds <= 5) return "a few seconds";
+  if (seconds < 50) return `about ${Math.round(seconds / 10) * 10} seconds`;
+  if (seconds < 90) return "about a minute";
+  const halves = Math.round(seconds / 30);
+  return `about ${Math.floor(halves / 2)}${halves % 2 ? " and a half" : ""} minutes`;
+}
 
 // Runs `step` until it ends or `controller` aborts it, recording where it started and how it
 // ended, and each finding as it comes; a step that `changes` the setup has it put back however it
@@ -26,6 +38,8 @@ async function runStep(step, controller, { contextFor, putBack, write, print }) 
   };
   let outcome = "done";
   mark("started");
+  const overdueSeconds = Math.max(2 * step.takesSeconds, step.takesSeconds + 20);
+  const overdue = step.takesSeconds && setTimeout(() => print(`   Still going after ${howLong(overdueSeconds)}, much longer than it should take: s skips it.`), overdueSeconds * 1000);
   try {
     await step.run({ ...contextFor(controller.signal), found, say: (text) => print(`   ${text}`) });
     mark("done");
@@ -39,6 +53,7 @@ async function runStep(step, controller, { contextFor, putBack, write, print }) 
       print(`   The step failed: ${error.message}`);
     }
   }
+  clearTimeout(overdue);
   if (step.changes) {
     try {
       await putBack();
@@ -50,6 +65,17 @@ async function runStep(step, controller, { contextFor, putBack, write, print }) 
   return { outcome, findings };
 }
 
+// Prints what each of `steps` found, from `results` (runStep's, by step), as the run ends.
+function printSummary(steps, results, print) {
+  print("");
+  print("What the run found:");
+  for (const step of steps) {
+    const { outcome = "not run", findings = [] } = results.get(step) ?? {};
+    print(`  ${label(step)}: ${outcome}`);
+    for (const text of findings) print(`    ${text}`);
+  }
+}
+
 // A guided run of `steps`. `contextFor(signal)` gives a step what it runs with, `signal` aborting
 // when the step is skipped or the run stopped; the step also gets `found(text)` for a finding and
 // `say(text)` for anything else to show. `write` records a line, `print` shows one, and
@@ -59,7 +85,7 @@ async function runStep(step, controller, { contextFor, putBack, write, print }) 
 // `answer(text)` takes a typed line, returning false for one that isn't the run's (a command or
 // a note): Enter starts the step shown, "s" skips it, "r" goes back to the one before, "q" stops.
 // While a step runs, "s" and "q" abort it. `stop()` stops the run, resolving once a running step
-// has ended and the setup is put back.
+// has ended and the setup is put back. `isRunning()` says whether a step is running now.
 function createGuide({ steps, contextFor, putBack, write, print, onEnd }) {
   let index = 0;
   let running = null;
@@ -76,19 +102,15 @@ function createGuide({ steps, contextFor, putBack, write, print, onEnd }) {
     print("");
     print(`${index + 1} of ${steps.length}. ${label(step)}`);
     for (const line of step.before) print(`   ${line}`);
-    return print(`   Enter starts it; s skips it${index ? ", r goes back one" : ""}, q stops.`);
+    if (step.startsItself) return run(step);
+    const takes = step.takesSeconds === undefined ? "" : `Takes ${howLong(step.takesSeconds)}. `;
+    return print(`   ${takes}Enter starts it; s skips it${index ? ", r goes back one" : ""}, q stops.`);
   }
 
   function end(stopped = true) {
     if (ended) return;
     ended = true;
-    print("");
-    print("What the run found:");
-    for (const step of steps) {
-      const { outcome = "not run", findings = [] } = results.get(step) ?? {};
-      print(`  ${label(step)}: ${outcome}`);
-      for (const text of findings) print(`    ${text}`);
-    }
+    printSummary(steps, results, print);
     write({ kind: "step", event: "ended", stopped });
     onEnd({ stopped });
     whenEnded();
@@ -115,6 +137,7 @@ function createGuide({ steps, contextFor, putBack, write, print, onEnd }) {
 
   return {
     begin: show,
+    isRunning: () => Boolean(running),
     answer(text) {
       if (ended) return false;
       const word = text.trim().toLowerCase();

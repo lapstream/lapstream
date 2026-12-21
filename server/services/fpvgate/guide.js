@@ -208,6 +208,7 @@ const STEPS = [
     stage: 1,
     step: 1,
     title: "What it is",
+    takesSeconds: 2,
     before: ["Reads what the timer says it is."],
     async run({ start, get, found, say }) {
       const { data: diagnostics } = await get("diagnostics");
@@ -221,6 +222,7 @@ const STEPS = [
     stage: 1,
     step: 2,
     title: "Two connections",
+    takesSeconds: 20,
     before: ["Opens a second connection beside this one for 10 seconds, as a second client would, and", "counts what each hears."],
     async run({ count, another, waitFor, get, found }) {
       const before = await count(5, "rssi");
@@ -242,6 +244,7 @@ const STEPS = [
     stage: 1,
     step: 3,
     title: "The clock",
+    takesSeconds: 5,
     before: ["Reads the timer's clock five times, a second apart. Its drift is worked out near the", "end of the run, from the pings in between."],
     async run({ get, wait, found }) {
       const readings = [];
@@ -261,6 +264,7 @@ const STEPS = [
     stage: 1,
     step: 4,
     title: "The signal stream",
+    takesSeconds: 30,
     before: ["Counts the signal a new connection gets by default, then this one's at 20, 50, past the", "timer's most, and paused."],
     changes: true,
     async run({ start, count, another, waitFor, subscribe, wait, found }) {
@@ -287,6 +291,7 @@ const STEPS = [
     stage: 1,
     step: 5,
     title: "A timer slot's setup",
+    takesSeconds: 3,
     before: ["Changes timer slot 1's frequency, its enter level and the gain in turn, reading each back,", "then tries an enter at its exit, a frequency past the receiver's range, and parking."],
     changes: true,
     async run(context) {
@@ -305,6 +310,7 @@ const STEPS = [
     stage: 1,
     step: 6,
     title: "Changes sent together, and sent fast",
+    takesSeconds: 65,
     before: ["Sends two timer slots' changes in one request, then two requests at once, then ten changes", "one after another, and checks a minute later that the timer still answers."],
     changes: true,
     async run({ start, write, get, count, wait, say, found }) {
@@ -336,6 +342,7 @@ const STEPS = [
     stage: 2,
     step: 1,
     title: "A minute of quiet",
+    takesSeconds: 60,
     before: ["With every transmitter off, records a minute of signal and works out how much each timer", "slot wanders, and how long an average must be to be steady."],
     async run({ frames, found }) {
       const minute = await frames(60);
@@ -350,6 +357,7 @@ const STEPS = [
     stage: 2,
     step: "2 and 3",
     title: "Timer slots parked",
+    takesSeconds: 150,
     before: ["Switching a timer slot off on FPVGate is parking it, at frequency 0. Parks timer slot 1,", "then 8, then 4, each for 30 seconds, then six together, and reads what the others do."],
     changes: true,
     async run({ start, write, get, frames, wait, found }) {
@@ -374,6 +382,7 @@ const STEPS = [
     stage: 2,
     step: 4,
     title: "Two timer slots swap frequencies",
+    takesSeconds: 30,
     before: ["Swaps the frequencies of the timer slots with the lowest and highest backgrounds for 15", "seconds, to see whether a background belongs to the timer slot or to the frequency."],
     changes: true,
     async run({ start, write, frames, wait, found }) {
@@ -392,6 +401,7 @@ const STEPS = [
     stage: 2,
     step: 5,
     title: "Gain, without a drone",
+    takesSeconds: 50,
     before: ["Sets the gain to its lowest, a middle and its highest for 10 seconds each, to see whether", "the backgrounds move with it, and counts any passes it sets off. Its effect on a drone's", "peaks needs a transmitter."],
     changes: true,
     async run({ start, write, frames, count, wait, found }) {
@@ -411,7 +421,8 @@ const STEPS = [
     stage: 1,
     step: 3,
     title: "The clock's drift",
-    before: ["Works out the clock's drift from the pings so far: the longer the run, the better."],
+    before: ["Works out the clock's drift from the pings since the run began, at once."],
+    startsItself: true,
     async run({ pongs, found }) {
       const drift = driftOf(pongs);
       if (!drift) return found("Not enough pings yet to tell: it needs a few minutes of them.");
@@ -422,7 +433,11 @@ const STEPS = [
     stage: 1,
     step: 9,
     title: "Switched off and on",
-    before: ["Raises timer slot 1's enter by 3 without saving it, then asks you to switch the timer off and", "on again, and reads what it kept. It comes last, as a restart starts the timer's clock again."],
+    before: [
+      "Raises timer slot 1's enter by 3 without saving it, then asks you to switch the timer off and",
+      "on again, and reads what it kept. It comes last, as a restart starts the timer's clock again.",
+      "It waits up to 2 minutes for the timer to go, then up to 5 for it to come back.",
+    ],
     changes: true,
     async run({ start, write, get, waitFor, expectQuiet, say, found }) {
       const own = start.slots[0];
