@@ -154,9 +154,10 @@ The FPVGate driver, over its WebSocket API (a timer's own port is 80 unless told
   pass arrives whether or not the timer's own race is running.
 
 `server/tests/fpvgateDriver.test.js` checks the reading half against messages shaped as the API
-doc describes them, and the driver's connection and writes against a stand-in timer (a plain
-WebSocket and HTTP server, not a simulation of a real one's quirks, which nothing has observed
-yet). Nothing here has run against an actual timer.
+doc describes them and against a recording of the test timer (Playback, below), and the
+driver's connection and writes against a stand-in timer (a plain WebSocket and HTTP server, not
+a simulation of a real one's quirks). The driver itself has not yet run against an actual timer:
+its setup writes were checked there by the capture tool, which sends them as the driver does.
 
 ## Race control's lines
 
