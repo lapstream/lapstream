@@ -41,15 +41,6 @@ test("a pass becomes a crossing on our clock, from the ping's round trip", () =>
   assert.ok(Math.abs(crossing.crossedAtMs - 110.4) < 0.001, crossing.crossedAtMs);
 });
 
-test("the `{event, data}` shape is read the same as `{type, ...}`", () => {
-  const { lines, reader } = reading();
-  reader.message({ event: "rssi", data: { rssi: [10, 20, 30] } });
-  assert.deepStrictEqual(
-    lines.find((line) => line.kind === "signal").levels,
-    [10, 20, 30]
-  );
-});
-
 test("a gap in sequence numbers is missed, and what follows a replay is flagged resent", () => {
   const { lines, reader } = reading();
   reader.message({ type: "pass", seq: 1, slot: 0, us: 0, peak: 1 });

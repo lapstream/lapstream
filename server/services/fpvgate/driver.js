@@ -10,13 +10,14 @@ const { createTimerClock, createNumberedCrossings, createQuietWatch } = require(
 // timer, sets it up and sends it race control's commands.
 //
 // Written from the API's own doc (github.com/LouisHitchcock/FPVGate, docs/FPVGATE_API_V1.md at
-// v1.9.1-rc.1), not yet checked against a real timer. Two
-// things that doc leaves open, to settle once it can be tried:
-//   - Whether a subscribed event (`pass`, `rssi`, `slot`) arrives as `{"type":"pass", ...}` or
-//     `{"event":"pass","data":{...}}` on the WebSocket; `eventOf` below takes either.
+// v1.9.1-rc.1), not yet checked against a real timer. One thing that doc leaves open, to settle
+// once it can be tried:
 //   - Whether `POST /api/v1/slots` takes a top-level `gain` with an empty `slots`, for a
 //     gain change on its own; `setGain` sends `{ slot: 0 }` with nothing else in it, to have
 //     something to batch it with.
+//
+// Every message arrives flat, its event in `type` (`{"type":"pass", ...}`), as a recording of
+// a timer on v1.9.1-rc.1 shows.
 //
 // `setThreshold` sets `enter`, the race director's line, drawn over the live signal on the Race
 // control page. `exit` is decided to go with every `enter`, a percentage below it set for the
@@ -41,14 +42,6 @@ const ANSWER_WITHIN_MS = 3000;
 // The ESP32-C5 receiver's eight timer slots, the configuration worth racing on; the
 // single-pilot RX5808 (one timer slot) isn't.
 const DEFAULT_TIMER_SLOTS = 8;
-
-// A message's event name and its fields, from either shape the API doc suggests for a
-// subscribed event (see the file comment above).
-function eventOf(data) {
-  if (typeof data?.type === "string") return { name: data.type, fields: data };
-  if (typeof data?.event === "string") return { name: data.event, fields: data.data ?? {} };
-  return { name: null, fields: data };
-}
 
 // An FPVGate reader on `clock`, handing each driver line to `onLine`. `message(data, { sentAtMs
 // })` takes one parsed message from the timer (`sentAtMs` is when a ping it answers was sent, for
@@ -113,14 +106,14 @@ function createFpvgateReader({ clock, onLine, quietMs = QUIET_MS }) {
   return {
     message(data, { sentAtMs } = {}) {
       watch.heard();
-      const { name, fields } = eventOf(data);
-      if (name === "hello") return hello(fields);
-      if (name === "pong") return pong(fields, sentAtMs);
+      const name = typeof data?.type === "string" ? data.type : null;
+      if (name === "hello") return hello(data);
+      if (name === "pong") return pong(data, sentAtMs);
       if (name === "replayEnd") return undefined; // handled by the driver's `replaying(false)`
-      if (name === "pass") return pass(fields);
-      if (name === "rssi") return rssi(fields);
-      if (name === "slot") return slot(fields);
-      if (name) return emit("device", { record: name, fields: Object.entries(fields), raw: data });
+      if (name === "pass") return pass(data);
+      if (name === "rssi") return rssi(data);
+      if (name === "slot") return slot(data);
+      if (name) return emit("device", { record: name, fields: Object.entries(data), raw: data });
       return health("garbled", { raw: JSON.stringify(data) });
     },
     connected() {
@@ -346,4 +339,4 @@ function createFpvgateDriver({ clock, onLine, name = "FPVGate", receivers = DEFA
   };
 }
 
-module.exports = { createFpvgateReader, createFpvgateDriver, eventOf };
+module.exports = { createFpvgateReader, createFpvgateDriver };

@@ -38,7 +38,6 @@
 
 const path = require("path");
 const { captureFpvgate } = require("../services/fpvgate/capture");
-const { eventOf } = require("../services/fpvgate/driver");
 const { startRecording, createTicker, readTyped } = require("../services/captureTool");
 
 const DEFAULT_OUT = path.resolve(__dirname, "../../data/fpvgate-captures");
@@ -128,7 +127,7 @@ function commandOf(line) {
   return { http: http && (() => http(args, rest)), ws: ws && (() => ws(args, rest)), rate: rate && (() => rate(args)) };
 }
 
-// A pass, from its `fields`, arriving at `ms` on our clock: its timer slot and peak, and how long
+// A pass message, arriving at `ms` on our clock: its timer slot and peak, and how long
 // after its `us` it came, by `offsetMs` (as for describe) once there is one.
 function passText({ seq, slot, us, peak, rawPeak }, ms, offsetMs) {
   const after = offsetMs === null || typeof us !== "number" ? "" : `, ${Math.round(ms - (us / 1000 + offsetMs))} ms after its us`;
@@ -141,9 +140,8 @@ function describe(line, offsetMs) {
   const time = line.at.slice(11, 23);
   const body = line.data === undefined ? line.text : JSON.stringify(line.data);
   if (line.kind === "message") {
-    const { name, fields } = eventOf(line.data);
-    if (name === "pass") return `${time} ${passText(fields, line.ms, offsetMs)}`;
-    return `${time} ${name ?? "message"} ${body}`;
+    if (line.data?.type === "pass") return `${time} ${passText(line.data, line.ms, offsetMs)}`;
+    return `${time} ${line.data?.type ?? "message"} ${body}`;
   }
   if (line.kind === "sent") return `${time} sent: ${line.request}`;
   if (line.kind === "answer") return `${time} answer to ${line.request}: ${line.status} ${body}`;
@@ -160,13 +158,13 @@ function createConsole() {
   let offsetMs = null;
   return {
     show(line) {
-      const { name, fields } = line.kind === "message" ? eventOf(line.data) : {};
+      const type = line.kind === "message" ? line.data?.type : undefined;
       if (line.kind === "message") ticker.heard();
-      if (name === "pong") {
-        if (typeof line.roundTripMs === "number" && typeof fields.us === "number") offsetMs = line.ms - line.roundTripMs / 2 - fields.us / 1000;
+      if (type === "pong") {
+        if (typeof line.roundTripMs === "number" && typeof line.data.us === "number") offsetMs = line.ms - line.roundTripMs / 2 - line.data.us / 1000;
         ticker.count("pong");
-      } else if (name === "rssi") {
-        lastSignal = { at: line.at, ...fields };
+      } else if (type === "rssi") {
+        lastSignal = { at: line.at, ...line.data };
         ticker.count("rssi");
       } else {
         console.log(describe(line, offsetMs));

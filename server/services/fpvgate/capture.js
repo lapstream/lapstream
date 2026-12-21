@@ -1,7 +1,6 @@
 "use strict";
 
 const WebSocket = require("ws");
-const { eventOf } = require("./driver");
 
 // Recording an FPVGate timer for study (docs/timing-hardware-testing.md), through the versioned
 // timing API firmware 1.9.1 added, `/api/v1`, the one the driver speaks
@@ -80,8 +79,7 @@ function holdConnection({ url, write, onOpen, pingEveryMs, quietMs, retryMs }) {
       heardAt = Date.now();
       const message = parsed(raw.toString());
       if (message.data === undefined) return write({ kind: "message", ...message });
-      const { name, fields } = eventOf(message.data);
-      const sentAt = name === "pong" ? fields.t : undefined;
+      const sentAt = message.data?.type === "pong" ? message.data.t : undefined;
       return write({ kind: "message", data: withoutNames(message.data), ...(typeof sentAt === "number" ? { roundTripMs: performance.now() - sentAt } : {}) });
     });
     attempt.on("error", (error) => opened || write({ kind: "failed", to: "timer", message: error.message }));
