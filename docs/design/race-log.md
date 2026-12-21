@@ -70,8 +70,9 @@ A driver hands race control a timer object, and race control calls it
 which. Each command goes in the race log as a `timer` line (below).
 
 **Levels are in the device's own terms.** A LapRF has a threshold and a gain; FPVGate has enter
-and exit levels. Race control sets the threshold per race, and passes on the gain the timer's
-setup gives each receiver. Each receiver's background isn't the timer's: it is our measurement,
+and exit levels, `exit` following `enter` ([`timing-paths.md`](timing-paths.md)). Race control
+sets the threshold per race, and passes on the gain the timer's setup gives each receiver. Each
+receiver's background isn't the timer's: it is our measurement,
 kept in the timer's setup with the default thresholds (`timing/timerSetup.js`,
 [`race-control.md`](race-control.md), "The timer's setup"), and goes in each line-up entry. The
 timer's address is the Timing page's, so it isn't in this interface either.

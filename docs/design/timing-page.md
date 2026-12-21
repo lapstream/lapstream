@@ -156,14 +156,15 @@ The maintainer's sketch:
     backgrounds), with Replace timer and Remove timer. Both wait until race control is stopped.
     That table is a LapRF's, fitting the virtual LapRF too: eight receivers, each with a gain from
     0 to 63 and a threshold from 100 to 3000 (`server/services/timing/timerSetup.js`). Every
-    other type of timer differs: FPVGate reports its own number of slots, has one gain for its
-    receiver, and enter and exit levels. So nothing on the page assumes a LapRF: the card's
-    receiver dots come from the setup's own length, and the table's columns from the fields the
-    server lists with each timer (`receiverFields`: each one's label, range and what a blank
-    means), so the ranges are typed only on the server (AGENTS.md, rule 9). FPVGate's driver
-    brings its own fields, and its one gain, which is set for the whole timer, not per receiver,
-    so the panel will need a place for that. Each later type, RotorHazard's receivers and any
-    other, comes the same way.
+    other type of timer differs: FPVGate reports its own number of timer slots, has one gain for
+    its receiver, and an `enter` level for each timer slot, with `exit` a percentage below it set
+    for the whole timer ([`timing-paths.md`](timing-paths.md)). So nothing on the page assumes a
+    LapRF: the card's receiver dots come from the setup's own length, and the table's columns
+    from the fields the server lists with each timer (`receiverFields`: each one's label, range
+    and what a blank means), so the ranges are typed only on the server (AGENTS.md, rule 9).
+    FPVGate's driver brings its own fields, and its one gain and its `exit` percentage, each set
+    for the whole timer, not per timer slot, so the panel will need a place for those. Each later
+    type, RotorHazard's receivers and any other, comes the same way.
 19. **Stopped and running each say what they allow,** as the app starts with the source
     stopped, so stopped is how the page is most often first seen:
     - Stopped: the card says "Stopped", with a grey dot, as the timer pill's words come from
@@ -182,8 +183,9 @@ The maintainer's sketch:
 21. **With more than one timer** (the multiple-timer item in [`../../TODO.md`](../../TODO.md)): an
     arrow between each two cards, and a line saying the lap runs left to right, then back to the
     start/finish line. A card's role comes from its place in the strip; Move earlier and Move
-    later change it. An FPVGate's settings are one gain for its receiver, and for each slot whether
-    it is in use, its enter and exit levels and its background. A timer not heard from shows how
+    later change it. An FPVGate's settings are its receiver's one gain and the percentage `exit`
+    sits below `enter`, and for each timer slot whether it is in use, its default `enter` and its
+    background. A timer not heard from shows how
     long, with its address and Try again, in place of its settings. Roles that aren't a point on
     the lap, a speed trap's two timers and a pit lane, still need thought then.
 

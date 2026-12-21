@@ -441,19 +441,16 @@ worth planning. See [`docs/dev-notes.md`](docs/dev-notes.md), "Code health".
   maintainer away from it. Still to do, once it can be tried:
   - Update the test timer to 1.9.1 and check the driver against it, settling what `driver.js`'s
     top comment still leaves open (a subscribed event's exact shape on the wire, and a gain
-    change sent on its own), and picking the default margin between `enter` and `exit` a
-    timer slot starts at, the one hardware-dependent part of
-    [`docs/design/timing-paths.md`](docs/design/timing-paths.md)'s `enter`/`exit` mapping. A
-    strong contender there: the margin as a percentage of `enter`, not a fixed number of
-    levels, so a weak-signal pilot's much higher `enter` doesn't leave it relatively little
-    hysteresis to work with.
+    change sent on its own), and picking the percentage `exit` sits below `enter`, the one
+    hardware-dependent part of [`docs/design/timing-paths.md`](docs/design/timing-paths.md)'s
+    `enter`/`exit` mapping.
   - Wire it into `server/services/timing/timers.js` and the settings (as `laprf` is), and the
-    Timing page: `exit`, a timer-slot setting alongside `enter`, and the receiver's one gain for
-    every timer slot, don't fit the page's current gain-and-threshold fields, built for the LapRF.
-    **Needs a decision:** whether `exit` only ever belongs there, set between races like `gain`,
-    or whether it needs to be seen and changed live on the race control page too, as `enter`
-    is — an aerial's placement or a nearby Wi-Fi access point could cause exactly the kind of
-    mid-race trouble `enter`'s live adjustment exists for.
+    Timing page, whose fields are the LapRF's: FPVGate has the receiver's one gain and the `exit`
+    percentage, each set for the whole timer, beside each timer slot's default `enter`. The
+    driver then sends every `enter` with its `exit`. Race control's threshold control and signal
+    scale assume a LapRF's levels too (`THRESHOLD_RANGE` and `THRESHOLD_STEP` in
+    `LaneLabel.jsx`, `SIGNAL_RANGE` in `raceTimeline.js`, `THRESHOLDS` in `timerSetup.js`);
+    FPVGate's run 0 to 255, so they come from the timer's type, as the Timing page's fields do.
   - `server/bin/fpvgateCapture.js` still only records 1.9.0's RotorHazard-plugin interface
     (`/api/rh/*`), which 1.9.1 keeps; it stays useful for a timer not yet worth the v1 API, but
     the driver doesn't use it.

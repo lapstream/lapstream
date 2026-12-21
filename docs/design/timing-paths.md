@@ -151,15 +151,19 @@ is a timer slot), so the driver ignores which one asked; which way `POST /api/v1
 gain change with no timer-slot change beside it needs a real timer to answer.
 
 A timer slot's detection level is two numbers, `enter` and `exit`, where `setThreshold(receiver,
-value)` only carries one, but this isn't the same kind of gap: `enter` is the race director's
-line, drawn over the live signal on the race bar and adjusted mid-race
-([`race-control.md`](race-control.md), "The threshold under each pilot") — the same job a
-LapRF's threshold does, so `setThreshold` sets it. `exit` only decides when a pass already seen
-commits (the API doc: "the pass commits after 300 ms below exit"), a debounce internal to the
-timer, the same kind of setting as `gain`: not race-time-adjustable, so not in this interface.
-It belongs on the Timing page's FPVGate setup once that exists, defaulting to a margin below
-`enter` that, like the LapRF's own defaults, wants deciding from a real timer. A strong
-contender: the margin as a percentage of `enter`, not a fixed number of levels. A fixed margin
-gives a weak-signal pilot, whose `enter` has to sit much higher than everyone else's, relatively
-little hysteresis compared to theirs — the same amount of margin is a bigger share of a small
-`enter` than of a large one.
+value)` carries one. `enter` is the race director's line, drawn over the live signal on the Race
+control page and changed mid-race ([`race-control.md`](race-control.md), "The race timeline"),
+the job a LapRF's threshold does, so `setThreshold` sets it. `exit` only decides when a pass
+already seen commits (the API doc: "the pass commits after 300 ms below exit").
+
+**`exit` follows `enter`, a percentage below it.** The percentage is one for the whole timer, set
+with its setup on the Timing page, as the receiver's gain is. Each `enter` sent, at staging or by
+the race director mid-race, goes with its `exit`: `enter` less the percentage, rounded down, and
+always at least one level below, as FPVGate takes whole levels from 0 to 255 and no `enter` that
+isn't above its `exit`. So the race director changes one number, which the timer can't refuse
+for meeting `exit`, and `exit` is never set on its own, live or between races. A percentage
+rather than a fixed number of levels: a margin big enough for a strong pilot's high `enter`
+could put a weak pilot's `exit`, near the background, at or under it, so their signal might
+never stay below `exit` long enough to commit the pass. The percentage itself wants picking on
+a real timer, as the LapRF's defaults were. Not built yet: the driver sends `enter` alone, and
+`exit` stays as the timer has it.

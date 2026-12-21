@@ -18,15 +18,10 @@ const { createTimerClock, createNumberedCrossings, createQuietWatch } = require(
 //     gain change on its own; `setGain` sends `{ slot: 0 }` with nothing else in it, to have
 //     something to batch it with.
 //
-// `setThreshold` sets `enter` only, on purpose, not as a stand-in until `exit` has somewhere to
-// go: `enter` is the race director's "does this pilot register" line, drawn over the live signal
-// on the race bar; `exit` only decides when a pass already seen commits, a debounce internal to
-// the timer, the same kind of setting as `gain`. So `exit` belongs on the Timing page's FPVGate
-// setup once that's built, not in this interface. What its default margin below `enter` should
-// be needs a real timer to pick, as the LapRF's own defaults did (docs/design/timing-paths.md);
-// a fixed number of levels is a weaker contender than a percentage of `enter`, since a
-// weak-signal pilot's much higher `enter` would leave a fixed margin relatively little
-// hysteresis to work with.
+// `setThreshold` sets `enter`, the race director's line, drawn over the live signal on the Race
+// control page. `exit` is decided to go with every `enter`, a percentage below it set for the
+// whole timer (docs/design/timing-paths.md), but that percentage has nowhere to be set yet, so
+// `exit` isn't sent: it stays as the timer has it, and the timer takes no `enter` at or below it.
 
 // The timer sends RSSI and, while a race is on, passes; nothing at all for this long is as
 // telling as the LapRF's silence (driver.js), since a working connection always carries RSSI.
@@ -188,8 +183,7 @@ function createSlotWriter({ clock, address, isConnected, health, receivers }) {
       wanted[receiver - 1].frequencyMhz = mhz ?? 0;
       if (isConnected()) writeSlots([{ slot: slotOf(receiver), frequencyMhz: mhz ?? 0 }], { receiver });
     },
-    // Sets `enter`, the race director's detection line; `exit` isn't this interface's to set
-    // (the file comment above says why), so it's left as the timer has it.
+    // Sets `enter` alone, leaving `exit` as the timer has it (the file comment above says why).
     setThreshold(receiver, value) {
       wanted[receiver - 1].enter = value;
       if (isConnected()) writeSlots([{ slot: slotOf(receiver), enter: value }], { receiver });
