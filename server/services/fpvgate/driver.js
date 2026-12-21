@@ -36,6 +36,11 @@ const RSSI_HZ = 20;
 const EVENTS = ["pass", "rssi", "slot"];
 const CONNECT_TIMEOUT_MS = 5000;
 const RETRY_MS = 3000;
+// After this long with nothing heard the connection is given up and made again, at once, as the
+// LapRF driver's is: a cable pulled at a switch or a Wi-Fi link out of range closes nothing, and
+// the computer can take minutes to notice. Checked every WATCH_MS.
+const RECONNECT_QUIET_MS = 10000;
+const WATCH_MS = 1000;
 const ANSWER_WITHIN_MS = 3000;
 // The ESP32-C5 receiver's eight timer slots, the configuration worth racing on; the
 // single-pilot RX5808 (one timer slot) isn't.
@@ -231,13 +236,13 @@ function createSlotWriter({ clock, address, isConnected, health, timerSlots }) {
 // again after a drop; a connect attempt that never opens times out, reported through `onFailed`
 // since a terminated attempt raises no `error`. `onOpen()` is called once open, `send(text)` then
 // sends; `onText(raw)` is every message, and `onClosed()` says a connection that had opened
-// closed. Unlike the LapRF, which serves only its newest connection and so needs a forced
-// reconnect on silence, FPVGate's API supports more than one subscriber at once, so a dropped
-// connection is left to the WebSocket's own `close` to say so.
+// closed. `giveUp()` drops a connection that has gone silent and connects again at once. The
+// API serves more than one client, so connecting again takes nothing from another.
 function createConnection({ clock, url, onOpen, onText, onClosed, onFailed }) {
   let socket = null;
   let closed = false;
   let cancelRetry = null;
+  let gaveUp = false;
 
   function open() {
     cancelRetry = null;
@@ -261,7 +266,8 @@ function createConnection({ clock, url, onOpen, onText, onClosed, onFailed }) {
       clearTimeout(connectTimeout);
       socket = null;
       if (wasOpen) onClosed();
-      if (!closed) cancelRetry = clock.schedule(open, RETRY_MS);
+      if (!closed) cancelRetry = clock.schedule(open, gaveUp ? 0 : RETRY_MS);
+      gaveUp = false;
     });
   }
 
@@ -271,6 +277,10 @@ function createConnection({ clock, url, onOpen, onText, onClosed, onFailed }) {
       return socket?.readyState === WebSocket.OPEN;
     },
     send: (text) => socket?.readyState === WebSocket.OPEN && socket.send(text),
+    giveUp() {
+      gaveUp = true;
+      socket?.terminate();
+    },
     close() {
       closed = true;
       cancelRetry?.();
@@ -288,12 +298,14 @@ function createConnection({ clock, url, onOpen, onText, onClosed, onFailed }) {
 function createFpvgateDriver({ clock, onLine, name = "FPVGate", timerSlots = DEFAULT_TIMER_SLOTS }) {
   let address = null;
   let lastPingSentAtMs = null;
+  let lastHeardAtMs = null;
   const timers = waitingOn(clock);
   const health = (event, fields = {}) => onLine({ kind: "health", atMs: clock.now(), event, ...fields });
 
   const reader = createFpvgateReader({
     clock,
     onLine(line) {
+      if (line.kind !== "health") lastHeardAtMs = line.atMs;
       onLine(line);
       if (line.kind === "device" && line.record === "slot") {
         const got = Object.fromEntries(line.fields);
@@ -314,10 +326,12 @@ function createFpvgateDriver({ clock, onLine, name = "FPVGate", timerSlots = DEF
       connection.send(JSON.stringify({ op: "subscribe", rssiHz: RSSI_HZ, events: EVENTS }));
       reader.connected();
       writer.setUp();
+      lastHeardAtMs = clock.now();
       timers.every(PING_EVERY_MS, () => {
         lastPingSentAtMs = clock.now();
         connection.send(JSON.stringify({ op: "ping", t: lastPingSentAtMs }));
       });
+      timers.every(WATCH_MS, () => clock.now() - lastHeardAtMs >= RECONNECT_QUIET_MS && connection.giveUp());
     },
     onText(raw) {
       let data;

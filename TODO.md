@@ -464,11 +464,6 @@ worth planning. See [`docs/dev-notes.md`](docs/dev-notes.md), "Code health".
     about 5 m, Windows and Linux. For more than one, the Waveshare build with PoE, recommended,
     and the alternatives beside it: a relay such as a travel router someone already has, untried;
     Wi-Fi, for some, with its 2.4 GHz and range risks. At least one timer wired.
-  - A link that dies without closing (out of Wi-Fi range, a cable pulled at a switch) is
-    reported quiet after 5 seconds, but the driver connects again only once the computer's
-    network stack closes the socket, which can take far longer: it leaves a drop to the
-    socket's own close, as FPVGate serves more than one client (`driver.js`). Reconnecting after
-    pongs stop coming would bring it back sooner.
   - A timer's setup is kept by its address, which doesn't name an FPVGate: every one on a USB
     cable answers at 192.168.7.1, and one joining the venue's Wi-Fi gets its address from the
     router, which may change from one day to the next (fixed addresses are documented only for

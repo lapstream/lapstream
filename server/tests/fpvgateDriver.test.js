@@ -163,11 +163,13 @@ test("the timer switched off and on: the drop, the tries while it was off, and i
 // A stand-in timer: a WebSocket at /api/v1/ws sending `hello` on connect and `pong` for a ping,
 // each with `counted.passes` as its count of passes, and keeping in `ops` what it was sent; and
 // an HTTP POST /api/v1/slots that answers ok and echoes each timer slot back as a `slot` event,
-// except the one `unconfirmedSlot` names (as the API numbers them).
+// except the one `unconfirmedSlot` names (as the API numbers them). While `link.silent`, nothing
+// it sends arrives and nothing closes, as with a cable pulled at a switch.
 async function standInTimer({ unconfirmedSlot } = {}) {
   const posts = [];
   const ops = [];
   const counted = { passes: 0 };
+  const link = { silent: false };
   let ws = null;
   const server = http.createServer((req, res) => {
     if (req.method !== "POST" || req.url !== "/api/v1/slots") {
@@ -181,7 +183,7 @@ async function standInTimer({ unconfirmedSlot } = {}) {
       posts.push(parsed);
       res.end(JSON.stringify({ ok: true }));
       for (const slot of parsed.slots) {
-        if (slot.slot === unconfirmedSlot) continue; // say nothing: the driver's change goes unconfirmed
+        if (slot.slot === unconfirmedSlot || link.silent) continue; // say nothing: the driver's change goes unconfirmed
         ws?.send(JSON.stringify({ type: "slot", slot: slot.slot, frequencyMhz: slot.frequencyMhz ?? 5658, enter: slot.enter ?? 70, exit: slot.exit ?? 65 }));
       }
     });
@@ -191,6 +193,7 @@ async function standInTimer({ unconfirmedSlot } = {}) {
     ws = socket;
     socket.send(JSON.stringify({ type: "hello", bootId: 1, us: 0, gateId: "stand-in", nodesMax: 8, latestPassSeq: counted.passes }));
     socket.on("message", (raw) => {
+      if (link.silent) return;
       const msg = JSON.parse(raw.toString());
       ops.push(msg);
       if (msg.op === "ping") socket.send(JSON.stringify({ type: "pong", t: msg.t, us: 0, bootId: 1, latestPassSeq: counted.passes }));
@@ -198,15 +201,15 @@ async function standInTimer({ unconfirmedSlot } = {}) {
   });
   server.listen(0, "127.0.0.1");
   await once(server, "listening");
-  return { port: server.address().port, posts, ops, counted, close: () => server.close(), dropConnection: () => ws?.close() };
+  return { port: server.address().port, posts, ops, counted, link, close: () => server.close(), dropConnection: () => ws?.close() };
 }
 
-// A driver connected to a stand-in timer made with `standInOptions`, both closed when test `t`
-// ends, with every line the driver has handed over.
-async function connectedToTimer(t, standInOptions) {
+// A driver on `clock` connected to a stand-in timer made with `standInOptions`, both closed when
+// test `t` ends, with every line the driver has handed over.
+async function connectedToTimer(t, standInOptions, clock = realClock) {
   const standIn = await standInTimer(standInOptions);
   const lines = [];
-  const driver = createFpvgateDriver({ clock: realClock, onLine: (line) => lines.push(line) });
+  const driver = createFpvgateDriver({ clock, onLine: (line) => lines.push(line) });
   t.after(() => {
     driver.close();
     standIn.close();
@@ -277,4 +280,21 @@ test("a dropped connection is made again, and asks for the passes the timer coun
   );
   const health = lines.filter((line) => line.kind === "health").map(({ event, from, until: to }) => (event === "missed" ? `missed ${from} to ${to}` : event));
   assert.deepStrictEqual(health, ["connected", "disconnected", "connected", "missed 1 to 3"]);
+});
+
+test("a link that goes silent without closing is given up and made again, not left waiting on the computer", async (t) => {
+  const clock = manualClock(0);
+  const { standIn, lines } = await connectedToTimer(t, {}, clock);
+  await until(() => lines.some((line) => line.kind === "clock"));
+  const health = () => lines.filter((line) => line.kind === "health").map((line) => line.event);
+  standIn.link.silent = true;
+
+  clock.runUntil(6000);
+  assert.deepStrictEqual(health(), ["connected", "quiet"], "quiet a while is only reported");
+  clock.runUntil(60_000);
+  await until(() => health().includes("disconnected"));
+  standIn.link.silent = false;
+  clock.runUntil(clock.now());
+  await until(() => health().filter((event) => event === "connected").length === 2);
+  assert.deepStrictEqual(health(), ["connected", "quiet", "disconnected", "connected"]);
 });
