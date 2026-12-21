@@ -48,7 +48,7 @@ test("a lap selected on the timeline says when and how it was timed, and Esc cle
   const lap = race.page.score.pilots[0].passes[1].atMs - race.page.toneAtMs;
   const panel = page.getByRole("complementary", { name: "The race's details" });
   await expect(panel).toContainText(`Lap 1 at ${Math.floor(lap / 60000)}:${((lap % 60000) / 1000).toFixed(3).padStart(6, "0")}`);
-  await expect(panel).toContainText("Timed by the timer: a peak of 2400 on receiver 1.");
+  await expect(panel).toContainText("Timed by the timer: a peak of 2400 on timer slot 1.");
   await expect(page.locator("[data-lane='1'] [data-flag='L1'] rect.fill-selected")).toHaveCount(1);
   await page.keyboard.press("Escape");
   await expect(panel).not.toContainText("Timed by the timer");

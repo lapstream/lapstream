@@ -11,7 +11,7 @@ const { readRaceLog } = require("../services/timing/raceLog");
 const { handDrawnFormat } = require("./formatFixture");
 
 // The timer's setup through race control's source (docs/design/race-control.md, "The timer's
-// setup"): each receiver's default threshold and background start every race; a save sends the
+// setup"): each timer slot's default threshold and background start every race; a save sends the
 // gains and stages a staged race again, leaving it staged; the backgrounds are measured over a few
 // seconds, and a measurement with a transmitter rising in it is refused; and no change is taken
 // while a race is counting down or racing.
@@ -74,7 +74,7 @@ test("with nothing staged, the backgrounds are measured over a few seconds and s
   assert.deepStrictEqual([setup.measuring, saved.length], [false, 1]);
 });
 
-test("a race staged starts at each receiver's default threshold, with its background", () => {
+test("a race staged starts at each timer slot's default threshold, with its background", () => {
   raceStore.saveFormatVersion(event.id, handDrawnFormat(1, [PILOTS], { rankingMode: "race_result", raceDistance: 2, countdown: "beeps", channelsMhz: [5658, 5769] }));
   source.command({ kind: "stage" });
   assert.strictEqual(status().state, "staged");
@@ -112,7 +112,7 @@ test("a measurement with a transmitter coming on in it is refused, keeping the o
   // The race's made-up pilots switch on 3.5 s after it was staged, part way through.
   const measured = source.measureBackgrounds();
   later(MEASURE_MS);
-  await assert.rejects(measured, /receivers 1 and 2 rose while measuring/);
+  await assert.rejects(measured, /timer slots 1 and 2 rose while measuring/);
   assert.deepStrictEqual(source.timerSetup().timerSlots.slice(0, 2).map(({ background }) => background), [843, 969]);
   assert.strictEqual(source.timerSetup().measuring, false);
 });

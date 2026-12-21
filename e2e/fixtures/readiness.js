@@ -1,6 +1,6 @@
 // The server's readiness summary (GET /api/readiness) for a made-up event, as the Dashboard reads
 // it: every area's line, two things needing attention, the five setup steps with timing current,
-// and race control's receivers. `over` replaces any top-level key.
+// and race control's timer slots. `over` replaces any top-level key.
 function readinessSummary(over = {}) {
   return {
     event: { id: 3, name: "BDRA Champs", organiser: "BDRA", location: "Buckminster" },

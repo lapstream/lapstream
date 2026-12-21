@@ -65,8 +65,8 @@ Race control gets the first race in the running order ready, and the race bar sh
 never starts by itself, so after restarting Lapstream, start it again here.
 
 The timer's card shows whether its records are arriving. Under the cards are its settings: each
-receiver's gain and default threshold, and **Measure backgrounds**, which work while race control
-runs. **Replace timer** and **Remove timer** wait until it's stopped.
+timer slot's default threshold, each receiver's gain, and **Measure backgrounds**, which work while
+race control runs. **Replace timer** and **Remove timer** wait until it's stopped.
 
 If another timing system runs the event's races, click **Another timing system** instead, then
 how its races reach Lapstream: **Race frames from a file** or **Race frames from a URL**.

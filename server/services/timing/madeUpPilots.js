@@ -8,14 +8,14 @@ const { DEFAULT_TIMER, between, planRace, nearbyBumps } = require("./madeUpRace"
 // transmitter on a channel, sitting on the pads until the tone, then flying a made-up race past the
 // timer. They are the world, not the timer: a staged race brings them onto its channels and the
 // tone sends them flying, as the race director's screens and sounds do for real pilots, and the
-// timer sees whichever transmitters its receivers are tuned to. A LapRF is never told to start,
+// timer sees whichever transmitters its timer slots are tuned to. A LapRF is never told to start,
 // and its driver tunes it again on every connection, so neither can stand for the pilots.
 
 // How many laps each made-up pilot flies at least: about three and a half minutes at the mock's
 // 35-second laps, past a two-minute race and its window, and past a race to a few laps with some
 // to spare, as pilots fly on after the flag. A race to more laps is flown to them and one more.
 const LAPS_EACH = 6;
-// A transmitter on the start pads, above its receiver's background: about a third of a pass's
+// A transmitter on the start pads, above its timer slot's background: about a third of a pass's
 // bump, as the mock-up drew it.
 const PAD_HEIGHT = 480;
 // When a pilot's transmitter comes on after their race is staged: within a few seconds, or for one
@@ -27,7 +27,7 @@ const LATE_SHARE = 1 / 6;
 // after its last pass.
 const TAKE_OFF_MS = 1500;
 const LAND_AFTER_MS = 5000;
-// Now and then a race has a trouble to put right: a bleed onto another receiver,
+// Now and then a race has a trouble to put right: a bleed onto another timer slot,
 // a crossing missed over the top of the gate, or a double. Half the races have one, on a lap a
 // three-lap race flies.
 const TROUBLE_SHARE = 0.5;
@@ -42,8 +42,8 @@ const DROP_AFTER_MS = [10000, 90000];
 
 const pick = (random, items) => items[Math.floor(random() * items.length)];
 
-// The trouble a race flown by the pilots on `receivers` has, if any: on one pilot's lap, and for a
-// bleed, onto another pilot's receiver.
+// The trouble a race flown by the pilots on `timerSlots` has, if any: on one pilot's lap, and for a
+// bleed, onto another pilot's timer slot.
 function troublesFor(timerSlots, random) {
   if (!timerSlots.length || random() >= TROUBLE_SHARE) return [];
   const kinds = timerSlots.length > 1 ? TROUBLE_KINDS : TROUBLE_KINDS.filter((kind) => kind !== "bleed");
@@ -64,10 +64,10 @@ function padAt(pilot, atMs) {
 }
 
 // The made-up pilots on `clock`, timed by the one timer that `watchedBy(timer)` names. The timer
-// gives `tuning()`, its receivers as [{ receiver, enabled, frequencyMhz, threshold }], and takes
-// `judge(bump)` at each bump's top and, with each flight, `dropNetwork({ fromMs, untilMs })` for
-// the `dropShare` of races whose network drops, or `dropNetwork(null)`. A bump is { atMs, height,
-// frequencyMhz, what }.
+// gives `tuning()`, its timer slots as [{ timerSlot, enabled, frequencyMhz, threshold }], and
+// takes `judge(bump)` at each bump's top and, with each flight, `dropNetwork({ fromMs, untilMs })`
+// for the `dropShare` of races whose network drops, or `dropNetwork(null)`. A bump is { atMs,
+// height, frequencyMhz, what }.
 function createMadeUpPilots({ clock, random = Math.random, dropShare = DROP_SHARE }) {
   // Each channel's pilot: { onAtMs, flight: { fromMs, untilMs } | null }.
   const pilots = new Map();
@@ -76,10 +76,10 @@ function createMadeUpPilots({ clock, random = Math.random, dropShare = DROP_SHAR
   let timer = null;
   let nearby = () => [];
 
-  // Each pilot of `channels` (receivers by channel) whose transmitter is on now flies, and the
-  // timer judges their bumps, which are planned on the receivers tuned to them now: a bleed onto
-  // another pilot's receiver is that receiver's channel. Draws as the virtual LapRF always has, so
-  // a seed flies the same races.
+  // Each pilot of `channels` (timer slots by channel) whose transmitter is on now flies, and the
+  // timer judges their bumps, which are planned on the timer slots tuned to them now: a bleed onto
+  // another pilot's timer slot is that timer slot's channel. Draws as the virtual LapRF always has,
+  // so a seed flies the same races.
   function flyFrom(startAtMs, timerSlotOf, thresholds) {
     const flying = [...pilots]
       .filter(([mhz, pilot]) => pilot.onAtMs <= startAtMs && timerSlotOf.has(mhz))
@@ -133,7 +133,7 @@ function createMadeUpPilots({ clock, random = Math.random, dropShare = DROP_SHAR
     },
     // The bumps near `atMs`, for times asked in order.
     bumpsNear: (atMs) => nearby(atMs),
-    // The level the pilot on `frequencyMhz` raises its receiver by from the pads, if any.
+    // The level the pilot on `frequencyMhz` raises its timer slot by from the pads, if any.
     padOn(frequencyMhz, atMs) {
       const pilot = pilots.get(frequencyMhz);
       return pilot ? padAt(pilot, atMs) : 0;

@@ -15,7 +15,7 @@ const { START, settle, servedVirtualLaprf } = require("./virtualLaprfFixture");
 // LapRF driver can be tried against, switched off and on, or hung.
 
 const RACEBAND = [5658, 5695, 5732, 5769, 5806, 5843, 5880, 5917];
-// The receivers a two-pilot race doesn't use, which race control takes out of use.
+// The timer slots a two-pilot race doesn't use, which race control takes out of use.
 const OUT_OF_USE = [3, 4, 5, 6, 7, 8];
 
 const fieldsOf = (record) => record.fields.map((f) => [f.name, f.value]);
@@ -67,7 +67,7 @@ test("it answers as the club's V1 answered in the captures", () => {
       ["threshold", 800],
       ["frequencyMhz", mhz],
     ]),
-    "every receiver on Raceband at gain 59 and threshold 800, as it comes up"
+    "every timer slot on Raceband at gain 59 and threshold 800, as it comes up"
   );
   assert.deepStrictEqual(
     setups.slice(1).map(({ atMs }, idx) => atMs - setups[idx].atMs),
@@ -76,7 +76,7 @@ test("it answers as the club's V1 answered in the captures", () => {
   );
 
   const answer = (bytes) => Object.fromEntries(fieldsOf(ask(bytes)[0].record));
-  assert.strictEqual(answer(requests.setSlot(3, 5843)).frequencyMhz, 5843, "a change answered with the receiver's new setup");
+  assert.strictEqual(answer(requests.setSlot(3, 5843)).frequencyMhz, 5843, "a change answered with the timer slot's new setup");
   assert.strictEqual(answer(requests.setThreshold(3, 1100)).threshold, 1100);
   assert.strictEqual(answer(requests.setGain(3, 40)).gain, 40);
   assert.strictEqual(answer(requests.slotOff(3)).enabled, 0);
@@ -94,7 +94,7 @@ test("it answers as the club's V1 answered in the captures", () => {
   assert.strictEqual(statuses().length - fast, 20, "and every 50 ms once asked");
 });
 
-test("a receiver switched off reads 0, and each one above it reads the background of the one below, as on a V1", () => {
+test("a timer slot switched off reads 0, and each one above it reads the background of the one below, as on a V1", () => {
   const { laprf, ask, later, statuses } = device();
   const levels = () => statuses().at(-1).record.fields.filter((field) => field.name === "rssi").map((field) => field.value);
   ask(requests.slotOff(4), 0);
@@ -106,7 +106,7 @@ test("a receiver switched off reads 0, and each one above it reads the backgroun
   assert.deepStrictEqual(levels(), laprf.backgrounds, "and every background back once it is on again");
 });
 
-test("a receiver takes no passing within the minimum lap of its last", () => {
+test("a timer slot takes no passing within the minimum lap of its last", () => {
   const judged = (minLapMs) => {
     const { clock, laprf, sent, later } = device({ minLapMs });
     [0, 1000, 2000].forEach((afterMs) => {

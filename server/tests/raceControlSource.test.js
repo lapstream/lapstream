@@ -43,7 +43,7 @@ test("at an event that doesn't check the pads, which is every event until it opt
   quiet.stop();
 });
 
-test("the running order's next race is staged, each seat on its receiver and its group's channel", () => {
+test("the running order's next race is staged, each seat on its timer slot and its group's channel", () => {
   // The event checks the pads from here on, for the race bar's checks below.
   raceStore.updateEvent(event.id, { checkPads: true });
   source.start();

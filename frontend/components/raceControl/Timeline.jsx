@@ -197,7 +197,7 @@ function useTimelineKeys({ control, edits, onSelect }) {
   }, []);
 }
 
-// Thresholds not yet sent, by receiver, and sending one. A refusal is said above the lanes.
+// Thresholds not yet sent, by timer slot, and sending one. A refusal is said above the lanes.
 function useThresholds() {
   const [pending, setPending] = useState({});
   const [refusal, setRefusal] = useState(null);

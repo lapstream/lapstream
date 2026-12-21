@@ -92,9 +92,10 @@ describe("the lanes", () => {
     expect(resultTime(kpv, timed)).toEqual({ text: "0:46.00", short: false, hand: false });
   });
 
-  it("follow a pilot moved to a spare: their crossings on each receiver while they were on it, and each receiver's threshold", () => {
+  it("follow a pilot moved to a spare: their crossings on each timer slot while they were on it, and each timer slot's threshold", () => {
     const moved = page();
-    // Ghost moved from receiver 3 to 6 at 0:30: crossing 5, on 6 after, is theirs; 7, on 3 after, isn't.
+    // Ghost moved from timer slot 3 to 6 at 0:30: crossing 5, on 6 after, is theirs; 7, on 3 after,
+    // isn't.
     moved.race.seats[1] = {
       ...moved.race.seats[1],
       timerSlot: 6,
@@ -114,11 +115,11 @@ describe("the lanes", () => {
       [3, 1],
       [6, 1],
     ]);
-    expect(changeText({ ops: [{ op: "move", pilotId: 8, from: 3, to: 6, atMs: TONE + 30_000 }] }, moved)).toBe("Moved Ghost from receiver 3 to receiver 6 at 0:30.00");
+    expect(changeText({ ops: [{ op: "move", pilotId: 8, from: 3, to: 6, atMs: TONE + 30_000 }] }, moved)).toBe("Moved Ghost from timer slot 3 to timer slot 6 at 0:30.00");
     const swap = { ops: [{ op: "move", pilotId: 8, from: 3, to: 6, atMs: TONE + 30_000 }] };
-    expect(undoText(swap, moved, false)).toBe("End the move of Ghost to receiver 6");
+    expect(undoText(swap, moved, false)).toBe("End the move of Ghost to timer slot 6");
     const undo = { undo: true };
-    expect(changeText(undo, { ...moved, changes: [swap, undo] })).toBe("Ended the move of Ghost to receiver 6");
+    expect(changeText(undo, { ...moved, changes: [swap, undo] })).toBe("Ended the move of Ghost to timer slot 6");
   });
 });
 

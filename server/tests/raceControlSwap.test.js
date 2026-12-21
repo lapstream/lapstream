@@ -10,11 +10,11 @@ const { readNdjson } = require("../services/timing/raceLog");
 const { createFinishedRaces } = require("../services/timing/finishedRaces");
 const { handDrawnFormat } = require("./formatFixture");
 
-// Swapping a receiver (docs/design/race-control.md, "Swapping a receiver"): one set aside on the
-// Dashboard is skipped at staging, seat n taking the nth receiver in use; mid-race a pilot moves
-// onto a spare, the timer re-tuned to match, their crossings counting from the spare from that
-// moment; undone, the move ends there, the spare's crossings till then still theirs; and the race
-// read back from its log keeps it.
+// Swapping a timer slot (docs/design/race-control.md, "Swapping a timer slot"): one set aside on
+// the Timing page is skipped at staging, seat n taking the nth timer slot in use; mid-race a pilot
+// moves onto a spare, the timer re-tuned to match, their crossings counting from the spare from
+// that moment; undone, the move ends there, the spare's crossings till then still theirs; and the
+// race read back from its log keeps it.
 
 const event = testEvent(raceStore);
 run("DELETE FROM sessions");
@@ -24,7 +24,7 @@ PILOTS.forEach((id) => run("INSERT INTO pilots (id, name, code, nickname) VALUES
 raceStore.saveFormatVersion(event.id, handDrawnFormat(1, [PILOTS], { rankingMode: "race_result", raceDistance: 3, repeats: 2, countdown: "beeps", channelsMhz: [5658, 5732, 5843] }));
 
 const START = Date.parse("2026-11-22T10:00:00Z");
-// Receiver 2 set aside, as one giving trouble would be.
+// Timer slot 2 set aside, as one giving trouble would be.
 const setAside = { ...VIRTUAL_SETUP, timerSlots: VIRTUAL_SETUP.timerSlots.map((timerSlot, idx) => ({ ...timerSlot, inUse: idx !== 1 })) };
 const { source, clock, logDir } = scratchRaceControl(test, { raceStore, start: START, timerSetup: setAside });
 const later = (ms) => clock.runUntil(clock.now() + ms);
@@ -36,13 +36,13 @@ const until = (done, what) => {
 const status = () => source.raceControl();
 const seatOf = (pilotId) => status().race.seats.find((seat) => seat.pilotId === pilotId);
 const move = (pilotId, to) => source.command({ kind: "change", ops: [{ op: "move", pilotId, to }], by: "Robin" });
-// The timer commands race control logged since `from`, as [receiver, what].
+// The timer commands race control logged since `from`, as [timer slot, what].
 const timerSince = (from) =>
   readNdjson(path.join(logDir, `${status().raceId}.ndjson`))
     .lines.filter((line) => line.kind === "timer" && line.atMs >= from)
     .map(({ command, timerSlot, mhz, value }) => [timerSlot, command === "threshold" ? value : mhz]);
 
-test("seats skip a receiver set aside, and every other receiver in use without a seat is a spare", () => {
+test("seats skip a timer slot set aside, and every other timer slot in use without a seat is a spare", () => {
   source.start();
   assert.deepStrictEqual(
     status().race.seats.map(({ pilotId, timerSlot }) => [pilotId, timerSlot]),
@@ -53,11 +53,11 @@ test("seats skip a receiver set aside, and every other receiver in use without a
     ]
   );
   assert.deepStrictEqual(status().race.spares, [5, 6, 7, 8]);
-  assert.deepStrictEqual(timerSince(START).slice(0, 5), [2, 5, 6, 7, 8].map((timerSlot) => [timerSlot, null]), "every receiver without a seat parked, receiver 2 too");
+  assert.deepStrictEqual(timerSince(START).slice(0, 5), [2, 5, 6, 7, 8].map((timerSlot) => [timerSlot, null]), "every timer slot without a seat parked, timer slot 2 too");
   assert.throws(() => move(502, 6), /once the tone has sounded/);
 });
 
-test("mid-race a pilot moves onto a spare: the spare tuned to their channel at their threshold, the receiver left parked", () => {
+test("mid-race a pilot moves onto a spare: the spare tuned to their channel at their threshold, the timer slot left parked", () => {
   source.command({ kind: "threshold", timerSlot: 3, value: 950 });
   // The made-up pilots switch on 3.5 s after staging; one not on at the tone misses the start.
   later(5000);
@@ -79,12 +79,12 @@ test("mid-race a pilot moves onto a spare: the spare tuned to their channel at t
       [6, at, null],
     ]
   );
-  assert.deepStrictEqual(status().race.spares, [5, 7, 8], "receiver 3 isn't a spare once left, nor 6 once taken");
+  assert.deepStrictEqual(status().race.spares, [5, 7, 8], "timer slot 3 isn't a spare once left, nor 6 once taken");
   assert.deepStrictEqual(status().thresholds[6].at(-1).value, 950);
-  assert.throws(() => source.command({ kind: "threshold", timerSlot: 3, value: 900 }), /Nobody in this race is on receiver 3/);
+  assert.throws(() => source.command({ kind: "threshold", timerSlot: 3, value: 900 }), /Nobody in this race is on timer slot 3/);
 });
 
-test("undone mid-race, the move ends there: the pilot back on their receiver, and the spare's crossings till then still theirs", () => {
+test("undone mid-race, the move ends there: the pilot back on their timer slot, and the spare's crossings till then still theirs", () => {
   const movedAt = clock.now();
   const onTimerSlot = (timerSlot) => status().crossings.filter((crossing) => crossing.timerSlot === timerSlot);
   until(() => onTimerSlot(6).length > 0, "a pass on the spare");
@@ -103,7 +103,7 @@ test("undone mid-race, the move ends there: the pilot back on their receiver, an
       [3, undoneAt, null],
     ]
   );
-  assert.deepStrictEqual(status().race.spares, [5, 6, 7, 8], "receiver 6 free again");
+  assert.deepStrictEqual(status().race.spares, [5, 6, 7, 8], "timer slot 6 free again");
   const passes = () => status().score.pilots.find((scored) => scored.pilotId === 502).passes;
   const counted = (timerSlot) => passes().some((pass) => onTimerSlot(timerSlot).some((crossing) => crossing.id === pass.crossingId));
   assert.ok(counted(6), "the pass on the spare counts for them");
@@ -135,11 +135,11 @@ test("finalised and read back from its log, the race keeps the move", () => {
   assert.throws(() => finished.change(live.heatId, { ops: [{ op: "move", pilotId: 501, to: 5 }] }), /only while the race is racing/);
 });
 
-test("a setup leaving the staged race a seat with no receiver in use is refused, keeping the old", () => {
+test("a setup leaving the staged race a seat with no timer slot in use is refused, keeping the old", () => {
   assert.strictEqual(status().state, "staged", "the second race");
   const setup = source.timerSetup();
   const edit = { timerSlots: setup.timerSlots.map(({ threshold }, idx) => ({ inUse: idx < 2, threshold })), receivers: setup.receivers };
-  assert.throws(() => source.saveTimerSetup(edit), (error) => error.status === 409 && /seat 3 has no receiver: only 2 of the timer's are in use/.test(error.message));
+  assert.throws(() => source.saveTimerSetup(edit), (error) => error.status === 409 && /seat 3 has no timer slot: only 2 of the timer's are in use/.test(error.message));
   assert.deepStrictEqual(
     source.timerSetup().timerSlots.map((timerSlot) => timerSlot.inUse),
     setAside.timerSlots.map((timerSlot) => timerSlot.inUse)
@@ -151,11 +151,11 @@ test("a setup leaving the staged race a seat with no receiver in use is refused,
   );
 });
 
-test("every receiver out of use but the ones seated: no spare, and moving is refused saying so", () => {
+test("every timer slot out of use but the ones seated: no spare, and moving is refused saying so", () => {
   const setup = source.timerSetup();
   source.saveTimerSetup({ timerSlots: setup.timerSlots.map(({ threshold }, idx) => ({ inUse: [0, 2, 3].includes(idx), threshold })), receivers: setup.receivers });
   assert.deepStrictEqual(status().race.spares, []);
   source.command({ kind: "start" });
   until(() => status().state === "racing", "the tone sounds");
-  assert.throws(() => move(501, 5), /There's no spare receiver/);
+  assert.throws(() => move(501, 5), /There's no spare timer slot/);
 });

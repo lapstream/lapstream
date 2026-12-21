@@ -23,26 +23,26 @@ function driftText(drift) {
   return `${way} in ${minutes} minute${minutes === 1 ? "" : "s"}`;
 }
 
-// What went wrong with the receivers' setup (`setupProblems`, timerHealth.js), a sentence for each
-// kind of problem: "Receivers 2, 5 and 6 didn't answer the setup sent them."
+// What went wrong with the timer slots' setup (`setupProblems`, timerHealth.js), a sentence for
+// each kind of problem: "Timer slots 2, 5 and 6 didn't answer the setup sent them."
 function setupProblemTexts(problems) {
   const WHAT = { refused: "didn't take", unanswered: "didn't answer" };
   return Object.entries(WHAT).flatMap(([event, what]) => {
     const timerSlots = problems.filter((problem) => problem.event === event).map(({ timerSlot }) => String(timerSlot));
     if (!timerSlots.length) return [];
     const many = timerSlots.length > 1;
-    return [`Receiver${many ? "s" : ""} ${new Intl.ListFormat("en-GB").format(timerSlots)} ${what} the setup sent ${many ? "them" : "it"}.`];
+    return [`Timer slot${many ? "s" : ""} ${new Intl.ListFormat("en-GB").format(timerSlots)} ${what} the setup sent ${many ? "them" : "it"}.`];
   });
 }
 
-// Each of the race's receivers: its channel, pilot, background and threshold.
+// Each of the race's timer slots: its channel, pilot, background and threshold.
 function TimerSlots({ timerSlots, seats }) {
   const pilotOn = (timerSlot) => seats?.find((seat) => seat.timerSlot === timerSlot);
   return (
     <table className="w-full tabular-nums">
       <thead>
         <tr className="text-left text-faint-foreground">
-          <th className="py-0.5 pr-1.5 font-normal">Receiver</th>
+          <th className="py-0.5 pr-1.5 font-normal">Timer slot</th>
           <th className="py-0.5 pr-1.5 font-normal">Channel</th>
           <th className="py-0.5 pr-1.5 font-normal">Pilot</th>
           <th className="py-0.5 pr-1.5 text-right font-normal">Background</th>
@@ -70,9 +70,9 @@ function TimerSlots({ timerSlots, seats }) {
 }
 
 // The timer's details, under the pill: its firmware, when it was last heard, and what to do when
-// it's quiet; why it isn't connected, and a receiver that didn't take its setup; its clock and how
-// far it has drifted, how long it has been on, the passings this race and any missing; the race's
-// receivers; and for an admin, the way to the timer's setup on the Timing page.
+// it's quiet; why it isn't connected, and a timer slot that didn't take its setup; its clock and
+// how far it has drifted, how long it has been on, the passings this race and any missing; the
+// race's timer slots; and for an admin, the way to the timer's setup on the Timing page.
 function TimerDetails({ timer, seats, now, isAdmin }) {
   const quiet = timer.level !== "live";
   const { passings, missed } = timer;
@@ -108,14 +108,14 @@ function TimerDetails({ timer, seats, now, isAdmin }) {
       </div>
       {timer.timerSlots.length > 0 && <TimerSlots timerSlots={timer.timerSlots} seats={seats} />}
       <p className="text-muted-foreground">
-        Every race starts at each receiver's default threshold; change one for this race under its pilot on the Race control page.
+        Every race starts at each timer slot's default threshold; change one for this race under its pilot on the Race control page.
         {isAdmin && (
           <>
             {" "}
             <Link to={`/timing?timer=${encodeURIComponent(timer.key)}`} className="text-foreground underline underline-offset-2 hover:text-primary">
               The timer's setup
             </Link>
-            , with each receiver's gain, default threshold and background, is on the Timing page.
+            , with each receiver's gain and each timer slot's default threshold and background, is on the Timing page.
           </>
         )}
       </p>
@@ -125,7 +125,7 @@ function TimerDetails({ timer, seats, now, isAdmin }) {
 
 // The timer's pill in the race bar, on every admin page: its name and
 // whether records are arriving, and its details on a click (`timer`, race control's, with the
-// race's `seats` to name each receiver's pilot; `isAdmin` for the way to its setup). Esc or a
+// race's `seats` to name each timer slot's pilot; `isAdmin` for the way to its setup). Esc or a
 // click elsewhere closes them.
 export default function TimerPill({ timer, seats, serverNow, isAdmin }) {
   const [open, setOpen] = useState(false);

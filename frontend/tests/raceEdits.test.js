@@ -6,7 +6,7 @@ import { createSignalStore } from "../lib/signalStore";
 const TONE = 1_000_000;
 const BACKGROUND = 900;
 
-// Receiver 1's signal every 50 ms for a minute: its background, and a pass at 20.0 s and 40.03 s.
+// Timer slot 1's signal every 50 ms for a minute: its background, and a pass at 20.0 s and 40.03 s.
 function signal() {
   const store = createSignalStore();
   const readings = [];

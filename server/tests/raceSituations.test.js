@@ -175,7 +175,7 @@ test("a race to 3 laps: each pilot finishes on their third lap, and a last lap b
 
 test("the timer's troubles, put right by the race director, give the laps flown", () => {
   // Pilot 1 passes at 1:02 on lap 2, halfway round pilot 3's lap from 0:49 to 1:20, so the bleed
-  // onto pilot 3's receiver is far enough from either of their crossings to count.
+  // onto pilot 3's timer slot is far enough from either of their crossings to count.
   const pilots = [
     { pilotId: 1, timerSlot: 1, holeshotMs: 2000, laps: [30000, 30000, 30000, 30000, 30000] },
     { pilotId: 2, timerSlot: 4, holeshotMs: 2500, laps: [31000, 31000, 31000, 31000, 31000] },

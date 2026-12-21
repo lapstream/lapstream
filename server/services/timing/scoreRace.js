@@ -45,8 +45,8 @@ function passesOf(items, { laps, timeLimitMs, minLapMs }, context) {
 }
 
 // Each pilot's crossings and hand-timed laps, unsorted, and the crossings no pilot can be given:
-// those not yet on our clock, and those on a receiver nobody was on. A crossing goes to whoever
-// was on its receiver then, swaps included (seating.js).
+// those not yet on our clock, and those on a timer slot nobody was on. A crossing goes to whoever
+// was on its timer slot then, swaps included (seating.js).
 function itemsOf(crossings, seats, decisions) {
   const counted = new Set(decisions.counted ?? []);
   const itemsByPilot = new Map(seats.map((seat) => [seat.pilotId, []]));
@@ -65,13 +65,13 @@ function itemsOf(crossings, seats, decisions) {
   return { itemsByPilot, unscored };
 }
 
-// Scores a race. `crossings` are the timer's ({ id, receiver, crossedAtMs }), `seats` who is on
-// which receiver as staged ({ pilotId, receiver }), `rules` the race's ({ laps, timeLimitMs,
+// Scores a race. `crossings` are the timer's ({ id, timerSlot, crossedAtMs }), `seats` who is on
+// which timer slot as staged ({ pilotId, timerSlot }), `rules` the race's ({ laps, timeLimitMs,
 // windowMs, minLapMs }; laps or the time limit may be null), `toneAtMs` the start tone and
 // `endedAtMs` when the race director pressed End Race, if they have. `decisions` are theirs:
 // crossings they stopped counting or made count (`stopped`, `counted`, by id; a crossing is in
 // one at most), laps timed by hand (`handLaps`, { id, pilotId, atMs, how }) and pilots moved to a
-// spare receiver (`moves`, { pilotId, from, to, atMs }).
+// spare timer slot (`moves`, { pilotId, from, to, atMs }).
 //
 // Returns each pilot's counted passes and when they finished (null until they have), every
 // crossing's status, and when the race ends: End Race or the window closing, whichever is first,

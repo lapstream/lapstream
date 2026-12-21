@@ -15,7 +15,7 @@ race frames. At our own, race control talks to it directly.
 ## What the LapRF is, compared with our other sources
 
 Race systems such as RotorHazard know about heats, pilots, starts and finishes, and we read their
-view of the race. The LapRF is **timing hardware**. It has eight receiver
+view of the race. The LapRF is **timing hardware**. It has eight timer
 slots, each tuned to a video frequency, and it reports "slot N passed the timer at time T". It
 knows nothing about races, pilots or heats. Whoever connects to it supplies all of that. In the
 timing plan's terms ([`../design/timing-paths.md`](../design/timing-paths.md)) it is for
@@ -23,8 +23,8 @@ direct timing: a driver hands its passings to our race control through the drive
 ([`design/race-log.md`](../design/race-log.md)).
 
 The 8-Way connects over Ethernet; the V2 also takes Power over Ethernet, has Bluetooth for
-ImmersionRC's phone apps, and a GPS receiver for its clock. The LapRF Personal connects over USB serial, and speaks the same
-protocol.
+ImmersionRC's phone apps, and a GPS receiver for its clock. The LapRF Personal connects over USB
+serial, and speaks the same protocol.
 
 ## Sources
 
@@ -275,8 +275,8 @@ a shorter script, with the tests these results called for (its stages are now
   guess: the timer hands its eight detector circuits to the slots that are on, in order. The
   timer's own detection seems to follow the shift. Slot 6's passing at 1753 sits below its usual
   background plus threshold (966 + 800) but above the shifted one (853 + 800). Our measured
-  backgrounds would be wrong for every seated receiver above one switched off, and race control
-  switched off every receiver without a seat. It was to be tested properly before deciding,
+  backgrounds would be wrong for every seated timer slot above one switched off, and race control
+  switched off every timer slot without a seat. It was to be tested properly before deciding,
   and block A of the new script confirmed it (below).
 - **A slot switched off reads 0 and gives no passings;** `freq` switches it back on.
 - **Gain doesn't move the background.** Slot 3 read 925 at gain 0, 63 and 59, and slot 1 read
@@ -289,7 +289,7 @@ a shorter script, with the tests these results called for (its stages are now
   enough for the Timing page's "Measure backgrounds".
 - **A drone on the pads 10 metres away barely registers indoors.** The R1 drone raised slot 1 by
   12 to 25, the R4 drone raised slot 4 by 20 to 40, and the two side by side read the same as
-  each alone, with nothing on the other's receiver. At 5 metres the R1 drone raised slot 1 by
+  each alone, with nothing on the other's timer slot. At 5 metres the R1 drone raised slot 1 by
   about 260. That is normal, as the timer's patch antennas are highly directional, to
   narrow its detection window. Outdoor pads are 20 to 30 metres away or more, and whoop pads can
   be as close as 2 metres. A home test is indoors, with more noise and more reflections than
@@ -329,7 +329,7 @@ antennas point upwards, so it has no back.
 - **A background belongs to the circuit, not the frequency.** Slot 1 moved to 5945 kept its
   838. Slots 1 and 7 swapped frequencies, and each kept its own background (839 and 1006). So a
   spare retuned to a pilot's channel keeps its own.
-- **Parking receivers keeps every background.** Six slots parked together on 5945 (which the
+- **Parking timer slots keeps every background.** Six slots parked together on 5945 (which the
   timer accepts) all kept theirs. Over six walks, three with each drone, the parked slots rose
   together by up to about 570, as they share a frequency, but gave no passings. Slot 6, parked,
   didn't fire on the R1 drone, as it does on 5843.
@@ -349,12 +349,12 @@ antennas point upwards, so it has no back.
   event's 20 to 30 metres, a drone barely registers and can't easily be told from the
   background.
 
-**Decided: a receiver out of use is parked, not switched off,** on 5945 MHz
-(`PARKED_MHZ` in `laprf/driver.js`). An unused receiver is ignored either way. Switching off
-moves only the receivers above it, so it matters when the receiver out of use sits below seated
-ones: an empty seat mid-line-up, and above all a faulty receiver taken out of use, whose faulty
+**Decided: a timer slot out of use is parked, not switched off,** on 5945 MHz
+(`PARKED_MHZ` in `laprf/driver.js`). An unused timer slot is ignored either way. Switching off
+moves only the timer slots above it, so it matters when the timer slot out of use sits below seated
+ones: an empty seat mid-line-up, and above all a faulty timer slot taken out of use, whose faulty
 circuit switching off would hand to the next pilot up. The full reasoning is in
-[`design/race-control.md`](../design/race-control.md), "A receiver out of use is parked".
+[`design/race-control.md`](../design/race-control.md), "A timer slot out of use is parked".
 **Seen on the pads becomes an opt-in on the event's setup, off by default**, for
 the reasons above; see the same doc, "Whether each pilot is seen on their channel".
 
@@ -402,18 +402,18 @@ V1 for the first time, from race control's logs of the five races staged (`2026-
 aren't committed.
 
 - **The timer takes only the first of several records that arrive together.** The driver sent
-  each batch at once: its setup on connecting, and ten changes at each staging (six receivers
+  each batch at once: its setup on connecting, and ten changes at each staging (six timer slots
   parked, two given their channel and threshold).
   - **On connecting, of 14 records only the first was taken.** Status went to every 50 ms at
-    once, but the descriptor and the clock weren't sent back, and no receiver change was answered.
-  - **At each staging, only 3 to 5 of the changes were answered.** The first two, receivers 3 and
+    once, but the descriptor and the clock weren't sent back, and no timer slot change was answered.
+  - **At each staging, only 3 to 5 of the changes were answered.** The first two, timer slots 3 and
     4 parked, were answered every time; which others were varied (8; then 7 and 1; then 7, 1 and
     2), as how the bytes split into packets would.
-  - **Every change left unanswered hadn't been made.** Receiver 6, never parked, stayed on R6 and
-    gave a passing on most of the R1 drone's walks. Receiver 2 stayed on R2 through E3, so the R4
+  - **Every change left unanswered hadn't been made.** Timer slot 6, never parked, stayed on R6 and
+    gave a passing on most of the R1 drone's walks. Timer slot 2 stayed on R2 through E3, so the R4
     drone raised it by 10 on the pads and 73 on its walks, and none of its four passes counted.
   - **After the power cycle in E4, nothing was answered.** The timer stayed as it comes up: the
-    R4 drone's passings came on receiver 4, still on R4, and receiver 1 stayed at gain 59.
+    R4 drone's passings came on timer slot 4, still on R4, and receiver 1 stayed at gain 59.
   - **It wasn't still starting up.** Status went to every 50 ms from the first reading after
     reconnecting, so the first record was taken at once.
 
@@ -425,8 +425,8 @@ aren't committed.
   driver sends in a batch.
 - **Sent as fast as it answered them, changes hung the timer** (E1 run again, 11:56 and 11:57,
   each time soon after switching it on). It answered the clock and the descriptor, then all 11
-  receiver changes the first time and 6 the second, each within a few milliseconds of the last, and
-  went silent: status stopped at once, and nothing at its address answered until it was switched
+  timer slot changes the first time and 6 the second, each within a few milliseconds of the last,
+  and went silent: status stopped at once, and nothing at its address answered until it was switched
   off and on, as when its clock was set (block 2b). It had come through 5 changes that quick at
   each staging, never more, and every capture-tool session sent one per typed command, seconds
   apart. Not known yet: whether the speed or the number in a row did it, and whether the minimum
@@ -435,7 +435,7 @@ aren't committed.
   record, or after its answer, and that held (below); nothing shorter was tried. Were it ever not
   to, ImmersionRC's demo sends all eight slots in one record, each with its slot, enabled,
   threshold, gain and frequency (`LapRFDemoForm.cs`, "Send settings"). That is untried here, and
-  would send every receiver's setup again for a change to one.
+  would send every timer slot's setup again for a change to one.
 - **A quarter of a second apart, every change was taken** (E1 to E7 run again, 12:11 to 12:44):
   about 110 changes, none refused or left unanswered, and the timer never hung. One, the first of
   E6's Undo, got no answer, and was answered when sent again 2 seconds later.
@@ -444,15 +444,15 @@ aren't committed.
   with receiver 1 at gain 55, and every pass after counted. With the cable out for a pass, the
   connection came back within 8 seconds of the cable, the passing was found missing from the
   timer's count, asked for by number, and arrived flagged as sent again, at its own time.
-- **Seats skipped a receiver set aside** (E7): with receiver 1 out of use the two pilots were
-  seated on receivers 2 and 3, and each pass came on its pilot's receiver.
+- **Seats skipped a timer slot set aside** (E7): with timer slot 1 out of use the two pilots were
+  seated on timer slots 2 and 3, and each pass came on its pilot's timer slot.
 - **Undoing a move mid-race dropped the passes made on the spare** (E6). Undo takes a move back as
-  if it never happened, so the two passes on receiver 3 stopped counting, though receiver 1 was
+  if it never happened, so the two passes on timer slot 3 stopped counting, though timer slot 1 was
   parked while the move was in force and those passes were the pilot's. **Changed the same day**:
   an undone move ends at the undo, so the passes on the spare until then stay the
-  pilot's ([`design/race-control.md`](../design/race-control.md), "Swapping a receiver").
+  pilot's ([`design/race-control.md`](../design/race-control.md), "Swapping a timer slot").
 - **Backgrounds measured before anything was parked still held.** E2.1 measured them with every
-  receiver on Raceband, and each read within about 15 of its background through the races that
+  timer slot on Raceband, and each read within about 15 of its background through the races that
   followed, parked or tuned. That fits a background belonging to the circuit (blocks A and B).
 - **A measurement with a drone carried past was refused** (E2.2): the backgrounds kept their time,
   and the race wasn't staged again, as a measurement that succeeds stages it.
@@ -461,25 +461,25 @@ aren't committed.
   asks for.
 - **On the pads, the drones' rise varied from race to race,** though they sat the same each time.
   Averaged over the 15 seconds before the tone (E5's over the 4 it was staged), R1 on
-  receiver 1 and R4 on receiver 2 stood 281 and 380 above background before E3, 82 and 122 before
-  E4, 142 and 290 before E5, and 76 and 60 before E6, when the race bar said neither pilot was
-  seen. Within a race each held steady once plugged in, so it changed between plug-ins, not as
+  timer slot 1 and R4 on timer slot 2 stood 281 and 380 above background before E3, 82 and 122
+  before E4, 142 and 290 before E5, and 76 and 60 before E6, when the race bar said neither pilot
+  was seen. Within a race each held steady once plugged in, so it changed between plug-ins, not as
   they sat. So the check's 200 failed more often than it passed at 5 metres indoors.
-- **Parked receivers rose by up to about 660 as the R4 drone passed** (570 in blocks A and B),
+- **Parked timer slots rose by up to about 660 as the R4 drone passed** (570 in blocks A and B),
   still with no passings at 800.
 
 ## Calibration, to explore
 
-Calibration is ours to work out, rather than copying another program's, which nobody here knows. None of it is built. Each receiver's threshold has to
-sit above the bleed other transmitters cause on it and below its own pilot's weakest pass. The race
-timeline already shows both, and the race director sets thresholds there by eye. Two ways the app
-could help, which work together:
+Calibration is ours to work out, rather than copying another program's, which nobody here knows.
+None of it is built. Each timer slot's threshold has to sit above the bleed other transmitters cause
+on it and below its own pilot's weakest pass. The race timeline already shows both, and the race
+director sets thresholds there by eye. Two ways the app could help, which work together:
 
-- **Suggested thresholds from a race just flown,** practice or real: for each receiver, its own
+- **Suggested thresholds from a race just flown,** practice or real: for each timer slot, its own
   pilot's lowest counted peak against the highest bump from other channels, with the threshold
   suggested between them, and a warning where the two overlap.
 - **A calibration pass before racing, optional, for a casual event:** a proper race allows no
-  flying before it starts. Each pilot past the timer once on their channel while every receiver
+  flying before it starts. Each pilot past the timer once on their channel while every timer slot
   is recorded, the same comparison from that pass alone. Its thresholds are a starting point:
   one pass before racing may not be how pilots fly a race, so the suggestions from races flown
   still apply after it.
@@ -495,9 +495,10 @@ Both need numbers of how far apart own passes and bleed sit, flown and walked. B
 gave the first (above); outdoor numbers at race pace are still to come.
 
 **Presets for the timer's setup**, to build now block E has run (`TODO.md`). A choice such as
-"Indoor micro" or "Outdoor full size" fills in every receiver's gain and starting threshold. The
-numbers stay editable receiver by receiver, and fine-tuning as the event goes is editing them, as
-now. Nothing records which preset was used, so the numbers on the panel are the only truth.
+"Indoor micro" or "Outdoor full size" fills in every receiver's gain and every timer slot's
+starting threshold. The numbers stay editable timer slot by timer slot, and fine-tuning as the
+event goes is editing them, as now. Nothing records which preset was used, so the numbers on the
+panel are the only truth.
 
 - **Their numbers start as a guess.** Every class runs the same 25 mW. What differs is the
   hardware, a little better on larger drones though damaged antennas are common, and how close a
@@ -512,8 +513,8 @@ now. Nothing records which preset was used, so the numbers on the panel are the 
   one room, down the hallway past the timer and into another, and with walls in between the
   whoop fell to within about 60 of background away from the timer.
 - **Detection settings never belong to a pilot.** Nearly every pilot brings several drones to an
-  event, so a threshold can't follow a pilot from race to race; settings belong to receivers.
-  Whether a race director's change during a race can be kept as its receiver's starting value is
+  event, so a threshold can't follow a pilot from race to race; settings belong to timer slots.
+  Whether a race director's change during a race can be kept as its timer slot's starting value is
   open. Today it lasts that race only.
 
 ## Still to find out

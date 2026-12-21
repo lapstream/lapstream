@@ -45,7 +45,7 @@ function SelectedDetection({ lane, detection, at, edits }) {
     <>
       <div className="flex flex-col gap-0.5 text-[13px]">
         <strong>A detection at {at(detection.atMs, 3)}</strong>
-        <span>Peak {detection.peak} on receiver {lane.timerSlot}.</span>
+        <span>Peak {detection.peak} on timer slot {lane.timerSlot}.</span>
         <span>Not counted: {detection.reason}.</span>
       </div>
       {edits.editable && countable(detection) && (
@@ -79,7 +79,7 @@ function SelectedFlag({ page, lane, flagIdx, at, edits, layout }) {
           {what} at {at(flag.atMs, flag.hand ? 2 : 3)}
         </strong>
         <span>{flagIdx === 0 ? `${took} after the start tone` : `Lap time ${took}`}</span>
-        {flag.hand ? <span className="text-hand">{HAND_HOW[flag.how]}</span> : <span>Timed by the timer: a peak of {flag.peak} on receiver {lane.timerSlot}.</span>}
+        {flag.hand ? <span className="text-hand">{HAND_HOW[flag.how]}</span> : <span>Timed by the timer: a peak of {flag.peak} on timer slot {lane.timerSlot}.</span>}
       </div>
       {edits.editable && (
         <>
@@ -109,7 +109,7 @@ function Selected({ page, lanes, selected, onClose, edits, layout }) {
   );
   const at = (atMs, places) => formatRaceTime(atMs - page.toneAtMs, places);
   return (
-    <Block title={`${lane.seat.callsign || lane.seat.name} · receiver ${lane.timerSlot}`} aside={close} className="bg-selected/10 ring-1 ring-selected/35">
+    <Block title={`${lane.seat.callsign || lane.seat.name} · timer slot ${lane.timerSlot}`} aside={close} className="bg-selected/10 ring-1 ring-selected/35">
       {detection ? (
         <SelectedDetection lane={lane} detection={detection} at={at} edits={edits} />
       ) : (

@@ -364,9 +364,9 @@ test("with no event active, the pads check says so and leads to the Events page"
 });
 
 // Race control's timer setup, in the selected timer's settings, with the settings and the setup's
-// routes answered here: race control running on the virtual LapRF, receiver 1 measured half an
+// routes answered here: race control running on the virtual LapRF, timer slot 1 measured half an
 // hour ago.
-test("the timer setup saves each receiver in use or not, its gain and default threshold, and measures the backgrounds", async ({ page }) => {
+test("the timer setup saves each timer slot in use or not and its default threshold, and each receiver's gain, and measures the backgrounds", async ({ page }) => {
   await signInAsAdmin(page);
   const errors = trackConsoleErrors(page);
   let timerSlots = timerSlotsOf([843, 969, 908, 909, 859, 954, 1009, 947], Date.now() - 30 * 60_000);
@@ -400,8 +400,8 @@ test("the timer setup saves each receiver in use or not, its gain and default th
   await expect(save).toBeDisabled();
 
   await panel.getByLabel("Receiver 1's gain").fill("40");
-  await panel.getByLabel("Receiver 2's default threshold").fill("1100");
-  await panel.getByLabel("Receiver 3 in use").uncheck();
+  await panel.getByLabel("Timer slot 2's default threshold").fill("1100");
+  await panel.getByLabel("Timer slot 3 in use").uncheck();
   await expect(panel.getByRole("row").nth(3)).toHaveCSS("opacity", "0.5");
   await expect(save).toBeEnabled();
   await shoot(page, "timing/timer-setup", { clip: await panel.boundingBox() });
@@ -425,7 +425,7 @@ test("the timer setup saves each receiver in use or not, its gain and default th
 });
 
 // Stopped is how the page is most often first seen, so the setup saved shows, read only, until
-// race control runs and the receivers can be set.
+// race control runs and the timer slots can be set.
 test("with race control stopped, the timer's saved setup shows read only", async ({ page }) => {
   await signInAsAdmin(page);
   const errors = trackConsoleErrors(page);
@@ -439,7 +439,7 @@ test("with race control stopped, the timer's saved setup shows read only", async
   await expect(panel.getByRole("row")).toHaveCount(9, { timeout: 15_000 });
   await expect(panel.getByText("Start race control to set its timer up")).toBeVisible();
   await expect(panel.getByLabel("Receiver 3's gain")).toHaveValue("40");
-  await expect(panel.getByLabel("Receiver 3 in use")).not.toBeChecked();
+  await expect(panel.getByLabel("Timer slot 3 in use")).not.toBeChecked();
   await expect(panel.getByLabel("Receiver 3's gain")).toBeDisabled();
   await expect(panel.getByRole("button", { name: "Measure backgrounds" })).toHaveCount(0);
   expect(errors).toEqual([]);

@@ -1,6 +1,6 @@
 // The race timeline on the Race control page (docs/design/race-control.md, "The Race control
 // page"; its design in the same doc, "The race timeline"): one lane per pilot
-// on one time axis, each with its receiver's signal, its threshold, the timer's detections and
+// on one time axis, each with its timer slot's signal, its threshold, the timer's detections and
 // a flag on each pass that counts. Everything here is drawing: what counts, and every lap and
 // result, is the server's (race control's status).
 
@@ -116,7 +116,7 @@ export function levelY(level, top, plot) {
 // A peak the magnet takes stands this far above the background: the noise is about ±20.
 const PEAK_MIN = 120;
 
-// The top of a clear peak in receiver `column`'s signal within `reachMs` of `atMs`, kept inside
+// The top of a clear peak in timer slot `column`'s signal within `reachMs` of `atMs`, kept inside
 // `range` ([from, to]), standing clear of its `background`; or null. The readings are smoothed over five, the highest taken, and a parabola
 // through it and its neighbours finds the top between readings, finer than 50 ms. One at the
 // edge of the window is the side of a bigger peak, so it isn't taken.
@@ -144,10 +144,10 @@ export function peakNear(store, column, { atMs, reachMs, range: [from, to], back
 
 // A lane's signal drawn across a view: an SVG path for its line and one for the area under it, or
 // null with nothing to draw. `store` is the page's signal (signalStore.js), and `columnAt(atMs)`
-// the receiver's column, from 0, at each moment: one receiver all race, or another from a swap
+// the timer slot's column, from 0, at each moment: one timer slot all race, or another from a swap
 // on. Where readings are finer than the pixels, each pixel takes the top and bottom of the
 // readings in its own slice of time, so a peak is never lost or moved; a gap in the readings, or
-// a change of receiver, breaks the line.
+// a change of timer slot, breaks the line.
 export function signalPaths(store, columnAt, [from, to], widthPx, { top, plot }) {
   const first = store.indexAt(from);
   const last = store.indexAt(to);

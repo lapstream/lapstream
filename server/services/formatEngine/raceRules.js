@@ -7,7 +7,7 @@
 
 // The standard channel sets, in MHz, by the most seats they serve: Raceband 1, 3, 6 and 8 for four
 // pilots or fewer, IMD6 for five or six, and the whole of Raceband for seven or eight. Seat 1 takes
-// the first channel. A LapRF has eight receivers, so no set is longer.
+// the first channel. A LapRF has eight timer slots, so no set is longer.
 const STANDARD_CHANNELS = [
   { seats: 4, channelsMhz: [5658, 5732, 5843, 5917] },
   { seats: 6, channelsMhz: [5658, 5695, 5760, 5800, 5880, 5917] },

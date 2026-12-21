@@ -10,15 +10,15 @@ const { DEFAULT_TIMER, between, bumpLevelAt, noisyBackgrounds, statusRecord, tim
 // race control's tests (virtualTimer.js) and on a local port for the LapRF driver, so the driver
 // can be tried and tested without a timer: switched off and on, its network dropped, or hung.
 //
-// Each receiver sees the transmitters on the frequency it is tuned to. A bump that rises past its
-// receiver's threshold is a passing, timed at its top and reported a little later
-// (madeUpRace.js); one within the minimum lap of that receiver's last is dropped, as block 2c
+// Each timer slot sees the transmitters on the frequency it is tuned to. A bump that rises past its
+// timer slot's threshold is a passing, timed at its top and reported a little later
+// (madeUpRace.js); one within the minimum lap of that timer slot's last is dropped, as block 2c
 // suggested a V1 does. Requests are answered as the V1 answered them in the captures; what they
 // didn't show is guessed and says so.
 
 const TIMER_SLOTS = 8;
 // A V1 as it comes up after being switched on (blocks 2 and 2c, and a capture straight after
-// switching on, 15 Nov 13:29): every receiver on Raceband at gain 59 and threshold 800, status
+// switching on, 15 Nov 13:29): every timer slot on Raceband at gain 59 and threshold 800, status
 // every 2 seconds, and a minimum lap of 1500 ms.
 const RACEBAND = [5658, 5695, 5732, 5769, 5806, 5843, 5880, 5917];
 const POWER_ON = { statusIntervalMs: 2000, minLapMs: 1500 };
@@ -26,12 +26,12 @@ const powerOnSlots = () => RACEBAND.map((mhz, idx) => ({ timerSlot: idx + 1, ena
 // Its descriptor: firmware 6.0.0.1 as four bytes, and protocol version 2.
 const FIRMWARE = Buffer.from([6, 0, 0, 1]).readUInt32LE(0);
 const PROTOCOL_VERSION = 2;
-// Asked for every receiver's setup, a V1 sent one every 41 ms.
+// Asked for every timer slot's setup, a V1 sent one every 41 ms.
 const SETUP_EVERY_MS = 41;
 // A V1 switched back on wasn't answering for a few seconds; how long isn't known.
 const BOOT_MS = 3000;
 
-// One receiver's setup as a V1 sends it, in its field order.
+// One timer slot's setup as a V1 sends it, in its field order.
 const setupRecord = (slot) =>
   encodeRecord(TYPE.rfSetup, [
     [0x01, "u8", slot.timerSlot],
@@ -43,8 +43,8 @@ const setupRecord = (slot) =>
     [0x25, "u16", slot.frequencyMhz],
   ]);
 
-// An RF setup record's fields as each receiver's: [{ receiver, values }], values holding only the
-// fields that carried data. A receiver with no values is being asked for its setup.
+// An RF setup record's fields as each timer slot's: [{ timerSlot, values }], values holding only
+// the fields that carried data. A timer slot with no values is being asked for its setup.
 function setupsOf(fields) {
   const setups = [];
   for (const field of fields) {
@@ -65,7 +65,7 @@ function createVirtualLaprf({ clock, random = Math.random, pilots, transmit, set
   let statusIntervalMs;
   let minLapMs;
   let bootAtMs = clock.now() - model.poweredOnBeforeMs;
-  // Its passings since it was switched on, by number, and each receiver's last passing's top.
+  // Its passings since it was switched on, by number, and each timer slot's last passing's top.
   let reported = [];
   let lastTopAtMs = new Map();
   // The network's drop this race ({ fromMs, untilMs } or null); hung, it says and does nothing; off,
@@ -79,13 +79,13 @@ function createVirtualLaprf({ clock, random = Math.random, pilots, transmit, set
   const send = (bytes) => on && !hung && !dropped() && transmit(bytes);
   const timerMs = (atMs) => Math.round((atMs - bootAtMs) * (1 + model.driftPpm / 1e6));
 
-  // The circuit `receiver` reads through, whose background it has: a V1 hands its circuits to the
-  // receivers switched on, in order, so one switched off moves every receiver above it down a
+  // The circuit `timerSlot` reads through, whose background it has: a V1 hands its circuits to the
+  // timer slots switched on, in order, so one switched off moves every timer slot above it down a
   // circuit (laprf.md, "What blocks A and B showed").
   const circuitOf = (timerSlot) => slots.slice(0, timerSlot - 1).filter((slot) => slot.enabled).length;
 
-  // Each receiver's level now, as the status record sends it: its circuit's background and noise,
-  // the bumps on its frequency, and a transmitter on the pads. A receiver switched off reads 0.
+  // Each timer slot's level now, as the status record sends it: its circuit's background and noise,
+  // the bumps on its frequency, and a transmitter on the pads. A timer slot switched off reads 0.
   function levels(atMs) {
     const circuits = noisyBackgrounds(model, random);
     const near = pilots.bumpsNear(atMs);
@@ -119,7 +119,7 @@ function createVirtualLaprf({ clock, random = Math.random, pilots, transmit, set
 
   const sendTime = () => send(timeRecord(timerMs(clock.now())));
 
-  // One receiver's setup changed: whichever of `enabled`, `frequencyMhz`, `threshold`, `gain`,
+  // One timer slot's setup changed: whichever of `enabled`, `frequencyMhz`, `threshold`, `gain`,
   // `band` and `channel` are given. Gain is kept and changes nothing: on a V1 it leaves the
   // background where it is and lowers a pass's peak (block 2d), which the made-up bumps don't model.
   function tune(timerSlot, values) {
@@ -129,7 +129,7 @@ function createVirtualLaprf({ clock, random = Math.random, pilots, transmit, set
     return slot;
   }
 
-  // An RF setup record: each receiver named with values is changed and answers with its setup at
+  // An RF setup record: each timer slot named with values is changed and answers with its setup at
   // once, as a V1 did; one named alone is asked for, and they answer in turn.
   function rfSetup(fields) {
     let asked = 0;
@@ -171,8 +171,8 @@ function createVirtualLaprf({ clock, random = Math.random, pilots, transmit, set
     }
   }
 
-  // At a bump's top, each receiver tuned to it takes it as a passing if it rises past the
-  // receiver's threshold then, and isn't within the minimum lap of its last, and reports it some
+  // At a bump's top, each timer slot tuned to it takes it as a passing if it rises past the
+  // timer slot's threshold then, and isn't within the minimum lap of its last, and reports it some
   // time later, numbered as it is sent: held while the network is down.
   function judge(bump) {
     if (!on || hung) return;

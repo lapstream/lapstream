@@ -5,7 +5,7 @@ import { useToast } from "../Toast";
 import { api } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
-// When a receiver's background was measured, in words: "3 minutes ago", or that the virtual
+// When a timer slot's background was measured, in words: "3 minutes ago", or that the virtual
 // LapRF knows its own, or that it hasn't been measured.
 function measuredText({ background, measuredAtMs }, now) {
   if (measuredAtMs === null) return background === null ? "Not measured" : "Its own, known";
@@ -35,7 +35,7 @@ const savedOf = (typed, fields) => ({
 });
 
 // One number box in the table, for `field` of the entry `idx` of `typed[list]`, a timer slot or a
-// receiver, which `named` names ("Receiver 3").
+// receiver, which `named` names ("Timer slot 3", "Receiver 3").
 function NumberCell({ list, idx, named, field, typed, onType, disabled }) {
   return (
     <td className="py-1 pr-3">
@@ -68,7 +68,7 @@ function TimerSlotTable({ setup, fields, typed, onType, disabled }) {
       <table className="text-[13px] tabular-nums">
         <thead>
           <tr className="text-left text-faint-foreground">
-            <th className="py-1 pr-3 font-normal">Receiver</th>
+            <th className="py-1 pr-3 font-normal">Timer slot</th>
             <th className="py-1 pr-3 font-normal">In use</th>
             {columns.map((field) => (
               <th key={field.name} className="py-1 pr-3 font-normal">
@@ -86,7 +86,7 @@ function TimerSlotTable({ setup, fields, typed, onType, disabled }) {
               <td className="py-1 pr-3">
                 <input
                   type="checkbox"
-                  aria-label={`Receiver ${idx + 1} in use`}
+                  aria-label={`Timer slot ${idx + 1} in use`}
                   checked={typed.timerSlots[idx].inUse}
                   onChange={(e) => onType("timerSlots", idx, "inUse", e.target.checked)}
                   disabled={disabled}
@@ -97,7 +97,7 @@ function TimerSlotTable({ setup, fields, typed, onType, disabled }) {
                 <NumberCell key={field.name} list="receivers" idx={idx} named={`Receiver ${idx + 1}`} field={field} {...cell} />
               ))}
               {fields.timerSlot.map((field) => (
-                <NumberCell key={field.name} list="timerSlots" idx={idx} named={`Receiver ${idx + 1}`} field={field} {...cell} />
+                <NumberCell key={field.name} list="timerSlots" idx={idx} named={`Timer slot ${idx + 1}`} field={field} {...cell} />
               ))}
               <td className="py-1 pr-3 text-right font-mono">{timerSlot.background ?? "–"}</td>
               <td className="py-1 text-muted-foreground">{measuredText(timerSlot, now)}</td>
@@ -109,16 +109,16 @@ function TimerSlotTable({ setup, fields, typed, onType, disabled }) {
   );
 }
 
-// The notes beside the receiver table.
+// The notes beside the timer slot table.
 function SetupNotes() {
   return (
     <ul className="flex flex-[1_1_320px] list-disc flex-col gap-1.5 pl-5 text-[13px] leading-normal text-faint-foreground">
-      <li>Every race starts each receiver at its default threshold; a change on the Race control page lasts that race only.</li>
+      <li>Every race starts each timer slot at its default threshold; a change on the Race control page lasts that race only.</li>
       <li>
-        A receiver giving trouble, for pilot after pilot: untick In use, and seats skip it (seat n takes the nth receiver in use). Mid-race, move the pilot onto a spare from their lane on the Race
+        A timer slot giving trouble, for pilot after pilot: untick In use, and seats skip it (seat n takes the nth timer slot in use). Mid-race, move the pilot onto a spare from their lane on the Race
         control page instead.
       </li>
-      <li>Switch every video transmitter off before measuring: one left on reads as its receiver&apos;s background. One switched on or carried past while measuring is caught, and the measurement refused.</li>
+      <li>Switch every video transmitter off before measuring: one left on reads as its timer slot&apos;s background. One switched on or carried past while measuring is caught, and the measurement refused.</li>
       <li>A blank gain leaves the timer&apos;s own. A gain set and then cleared stays on the timer until it&apos;s switched off.</li>
       <li>Nothing here can change while a race is counting down or racing. A race staged is staged again, so it starts at what you save.</li>
     </ul>
@@ -126,12 +126,12 @@ function SetupNotes() {
 }
 
 // Race control's timer setup (docs/design/race-control.md, "The timer's setup"), in the selected
-// timer's settings on the Timing page: each receiver in use or not (one giving trouble set aside,
+// timer's settings on the Timing page: each timer slot in use or not (one giving trouble set aside,
 // and seats skip it), the fields its type sets it and its receiver with (the timer's
 // `timerSlotFields` and `receiverFields`, a LapRF's default threshold and gain), set and saved
 // together, and its background, measured with every transmitter off. `timer` is the timer as the
 // server lists it (useRaceControlTimers), its setup the saved one, shown read only until race
-// control is `running`, as the receivers are set over the timer's connection. It saves through
+// control is `running`, as the timer slots are set over the timer's connection. It saves through
 // race control's own route, so race control keeps running and a staged race stays staged, and
 // hands the setup answered to `onSetup(setup)`. A change is refused while a race is counting down
 // or racing, and the server's reason shown. Give it a key that changes with `running`, so what was
@@ -170,7 +170,7 @@ export default function TimerSetupPanel({ timer, measureMs, running, onSetup }) 
   return (
     <div className="flex flex-wrap gap-x-8 gap-y-5 text-sm">
       <div className="flex-[0_1_auto] space-y-3">
-        {!running && <p className="text-muted-foreground">Start race control to set its timer up: the receivers are set while it&apos;s connected.</p>}
+        {!running && <p className="text-muted-foreground">Start race control to set its timer up: the timer slots are set while it&apos;s connected.</p>}
         <TimerSlotTable setup={timer.setup} fields={fields} typed={typed} onType={onType} disabled={!running || busy !== null} />
         {running && (
           <div className="flex flex-wrap items-center gap-2.5">

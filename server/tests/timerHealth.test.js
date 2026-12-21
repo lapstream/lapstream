@@ -48,7 +48,7 @@ test("its own health lines aren't the timer speaking, but say whether it is conn
   health.stop();
 });
 
-test("it keeps why the last connection failed until one opens, and each receiver that didn't take its setup", () => {
+test("it keeps why the last connection failed until one opens, and each timer slot that didn't take its setup", () => {
   const { health, hear } = watched();
   hear({ kind: "health", event: "failed", message: "192.168.1.10 refused the connection" });
   assert.deepStrictEqual([health.status().connected, health.status().failure], [false, "192.168.1.10 refused the connection"]);
@@ -65,7 +65,7 @@ test("it keeps why the last connection failed until one opens, and each receiver
     { timerSlot: 5, event: "unanswered" },
   ]);
   answered(5);
-  assert.deepStrictEqual(health.status().setupProblems.map(({ timerSlot }) => timerSlot), [2, 3], "an answer clears its receiver");
+  assert.deepStrictEqual(health.status().setupProblems.map(({ timerSlot }) => timerSlot), [2, 3], "an answer clears its timer slot");
   health.newRace();
   assert.deepStrictEqual(health.status().setupProblems, [], "forgotten with each race");
   health.stop();

@@ -105,7 +105,7 @@ test("the arrows move between cells, Tab saves and moves right, and Delete takes
   const { race, sent } = await openTable(page);
   await cell(page, 1, 1).click();
   await page.keyboard.press("ArrowDown");
-  await expect(panel(page)).toContainText("Vortex · receiver 2");
+  await expect(panel(page)).toContainText("Vortex · timer slot 2");
   await expect(panel(page)).toContainText("Lap 1 at");
   await page.keyboard.press("Enter");
   await page.getByRole("textbox", { name: "Time" }).fill("36");

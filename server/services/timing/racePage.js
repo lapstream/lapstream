@@ -25,8 +25,8 @@ function resultOf(entrant) {
 // The race as the Race control page shows it (docs/design/race-control.md, "The Race control
 // page"), live or read back from its log: race control's `status`; the race as staged (`race`,
 // as race control was given it) and called (`name`), with each seat's pilot as our records name
-// them now (`pilotOf`), the receiver they are on and its background, and each stretch of the
-// race they were on one receiver, and the spares still free for a swap; each pilot's result as it
+// them now (`pilotOf`), the timer slot they are on and its background, and each stretch of the
+// race they were on one timer slot, and the spares still free for a swap; each pilot's result as it
 // stands, from the resolved race the race ingest records, so the page and the record agree; and
 // the race's checks (raceChecks.js), with `seen` before the tone and whether every pilot is
 // (`allSeen`). No results before the tone.
@@ -34,7 +34,7 @@ function racePageOf({ status, race, name, pilotOf, heatId, seen = null }) {
   if (!race) return { ...status, heatId, race: null, results: [], checks: [], allSeen: null };
   const staged = stagedFrom(race, pilotOf);
   const { slotKey, roundNumber, rulesNode, countdown, startType, rules } = race;
-  // Each seat on the receiver it is on now, with every stretch on one receiver (seating.js): a
+  // Each seat on the timer slot it is on now, with every stretch on one timer slot (seating.js): a
   // swap is made at the moment it is made, so the last is now's, live or read back.
   const seating = seatsOfRace(race, status.changes, Infinity);
   const seats = staged.seats.map((seat, idx) => ({ ...seat, timerSlot: seating[idx].timerSlot, background: seating[idx].background, stints: seating[idx].stints }));

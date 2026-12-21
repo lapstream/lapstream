@@ -1,11 +1,11 @@
 // The Race control page's signal, which lib/raceTimeline.js draws: each reading's time and every
-// receiver's level, in time order. Kept in typed arrays that grow as readings come, so a
+// timer slot's level, in time order. Kept in typed arrays that grow as readings come, so a
 // 50-minute race (60,000 readings) draws without an object per reading.
 
-// A LapRF has eight receivers, and every reading has a level for each.
+// A LapRF has eight timer slots, and every reading has a level for each.
 const TIMER_SLOTS = 8;
 
-// A store of readings, each given as [atMs, level on receiver 1, ..., receiver 8] on the
+// A store of readings, each given as [atMs, level on timer slot 1, ..., timer slot 8] on the
 // server's clock.
 export function createSignalStore() {
   let size = 0;

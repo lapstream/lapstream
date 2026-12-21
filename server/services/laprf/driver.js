@@ -14,10 +14,11 @@ const QUIET_MS = 5000;
 // The flags of a passing the timer sent again because it was asked to.
 const RESENT_FLAGS = 255;
 
-// A record's named fields as an object; fields that repeat (a slot per receiver) keep the last.
+// A record's named fields as an object; fields that repeat (`slot`, once for each timer slot)
+// keep the last.
 const valuesOf = (fields) => Object.fromEntries(fields.filter((f) => f.name && f.size > 0).map((f) => [f.name, f.value]));
 
-// The signal level of each receiver in a status record, receiver 1 first: the record lists them
+// The signal level of each timer slot in a status record, timer slot 1 first: the record lists them
 // as slot and level pairs.
 function levelsOf(fields) {
   const levels = [];
@@ -126,10 +127,10 @@ const STATUS_EVERY_MS = 50;
 // The timer's own minimum lap, set as low as it goes, so it drops no crossings and race control's
 // rules decide. A V1 takes 1 ms (block 2d).
 const LOWEST_MIN_LAP_MS = 1;
-// Where a receiver out of use is parked: a frequency off Raceband that a V1 takes. Not switched
-// off, as a V1 hands a switched-off receiver's circuit to the next one on, so every receiver above
-// it moves circuit: a faulty receiver's circuit would pass to another pilot, and an empty seat's
-// would shift the seats above it (docs/design/race-control.md, "Staging").
+// Where a timer slot out of use is parked: a frequency off Raceband that a V1 takes. Not switched
+// off, as a V1 hands a switched-off timer slot's circuit to the next one on, so every timer slot
+// above it moves circuit: a faulty timer slot's circuit would pass to another pilot, and an empty
+// seat's would shift the seats above it (docs/design/race-control.md, "Staging").
 const PARKED_MHZ = 5945;
 // How often the timer's clock is read, for putting its times on ours.
 const CLOCK_EVERY_MS = 10000;
@@ -204,7 +205,7 @@ function createOutbox({ clock, write, unanswered }) {
       rest();
       return true;
     },
-    // Whether a change to `receiver` is waiting to go, or for its answer.
+    // Whether a change to `timerSlot` is waiting to go, or for its answer.
     waitingFor: (timerSlot) => (current && !current.done && current.record.timerSlot === timerSlot) || queue.some((record) => record.timerSlot === timerSlot),
     clear() {
       current?.cancel();
@@ -214,13 +215,13 @@ function createOutbox({ clock, write, unanswered }) {
   };
 }
 
-// The answer each request waits for: a receiver's new setup, the timer's descriptor, its clock.
+// The answer each request waits for: a timer slot's new setup, the timer's descriptor, its clock.
 const slotOf = (fields) => fields.find(([name]) => name === "slot")?.[1];
 const setupOf = (timerSlot) => (line) => line.kind === "device" && line.record === "rfSetup" && slotOf(line.fields) === timerSlot;
 const DESCRIPTOR = (line) => line.kind === "device" && line.record === "descriptor";
 const CLOCK = (line) => line.kind === "clock";
 
-// Whether a receiver's setup as the timer answered it (`got`, its named fields) is what was sent
+// Whether a timer slot's setup as the timer answered it (`got`, its named fields) is what was sent
 // it (`wanted`: { frequencyMhz, threshold } as far as they were sent, and `gain`).
 function setupMatches(wanted, got) {
   if (wanted.frequencyMhz !== undefined && (got.enabled !== 1 || got.frequencyMhz !== wanted.frequencyMhz)) return false;
@@ -237,7 +238,7 @@ function setupMatches(wanted, got) {
 // timer's memory, never sets its clock and never sends state control, so
 // start() and stop() do nothing.
 function createLaprfDriver({ clock, onLine, name = "LapRF" }) {
-  // What race control last sent each receiver.
+  // What race control last sent each timer slot.
   const wanted = Array.from({ length: TIMER_SLOTS }, () => ({}));
   const timers = waitingOn(clock);
   let address = null;
@@ -257,12 +258,12 @@ function createLaprfDriver({ clock, onLine, name = "LapRF" }) {
   });
   const send = (bytes, answer) => connected && outbox.push({ bytes, answer });
 
-  // A change to `receiver`, to be answered with its new setup.
+  // A change to `timerSlot`, to be answered with its new setup.
   function change(timerSlot, bytes) {
     if (connected) outbox.push({ bytes, timerSlot, answer: setupOf(timerSlot) });
   }
 
-  // Once a receiver has nothing more to go or be answered, its setup is checked against all that
+  // Once a timer slot has nothing more to go or be answered, its setup is checked against all that
   // was sent it.
   function checkSetup(fields) {
     const got = Object.fromEntries(fields);
@@ -271,7 +272,7 @@ function createLaprfDriver({ clock, onLine, name = "LapRF" }) {
     if (!setupMatches({ ...sent, gain }, got)) health("refused", { timerSlot: got.slot, wanted: { ...sent, gain }, got });
   }
 
-  // Everything race control has sent `receiver`, sent again.
+  // Everything race control has sent `timerSlot`, sent again.
   function tuneAgain(timerSlot) {
     const { frequencyMhz, threshold, gain } = wanted[timerSlot - 1];
     if (frequencyMhz !== undefined) change(timerSlot, requests.setSlot(timerSlot, frequencyMhz));

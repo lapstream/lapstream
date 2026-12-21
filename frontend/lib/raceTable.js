@@ -73,7 +73,7 @@ export function typedTime(lane, col, typedMs, { insert, cells, toneAtMs, untilMs
   };
 }
 
-// The cell the table's cursor is on ({ receiver, col }): the selected crossing's, or that of the
+// The cell the table's cursor is on ({ timerSlot, col }): the selected crossing's, or that of the
 // lap a selected detection came during; with nothing selected, `cell`, an empty one clicked or
 // moved to. Null for a selection the race no longer has.
 export function cursorOf(lanes, selected, cell, columns) {

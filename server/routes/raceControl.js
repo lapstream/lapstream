@@ -37,10 +37,10 @@ function streamOf(adapterManager) {
 }
 
 // Race control's timers on the Timing page (docs/design/race-control.md, "The timer's setup"), on
-// `router`: each receiver's gain, default threshold and background. The list reads from the
-// settings, so the page shows each timer's setup while race control is stopped; the changes are
-// routes of their own, not the settings save, which restarts the source, and a conflict when race
-// control isn't running, as that is when the timer is connected.
+// `router`: each receiver's gain, and each timer slot's default threshold and background. The
+// list reads from the settings, so the page shows each timer's setup while race control is
+// stopped; the changes are routes of their own, not the settings save, which restarts the source,
+// and a conflict when race control isn't running, as that is when the timer is connected.
 function addTimerSetupRoutes(router, adapterManager, settingsBox) {
   // `{ timers, measureMs }`: each timer in its place on the course (timersOnCourse), and how long
   // measuring the backgrounds takes.
@@ -61,7 +61,7 @@ function addTimerSetupRoutes(router, adapterManager, settingsBox) {
     }
   });
 
-  // Measures every receiver's background over a few seconds, answering once it has. Refused as a
+  // Measures every timer slot's background over a few seconds, answering once it has. Refused as a
   // conflict, keeping the old backgrounds, when a transmitter seemed to be on, too little signal
   // came, or a race was counting down or racing.
   router.post("/api/race-control/timer/backgrounds", async (req, res) => {
@@ -106,7 +106,7 @@ module.exports = function createRaceControlRouter({ adapterManager, raceStore, r
   addTimerSetupRoutes(router, adapterManager, settingsBox);
 
   // A command: `{ kind }`, one of stage, start, end, re-run and finalise, or `{ kind: "threshold",
-  // receiver, value }`. Answers with race control's race after it; one that doesn't apply now is
+  // timer slot, value }`. Answers with race control's race after it; one that doesn't apply now is
   // refused as a conflict, saying why.
   router.post("/api/race-control/commands", (req, res) => {
     try {
@@ -132,7 +132,7 @@ module.exports = function createRaceControlRouter({ adapterManager, raceStore, r
   });
 
   // The signal of a race race control ran, from shortly before its last attempt's tone, read
-  // from its log: `{ readings: [[atMs, level on receiver 1, ...]] }`. The race being run's too,
+  // from its log: `{ readings: [[atMs, level on timer slot 1, ...]] }`. The race being run's too,
   // up to now.
   router.get("/api/race-control/races/:heatId/signal", (req, res) => {
     if (!NUMERIC_ID.test(req.params.heatId)) return fail(res, "Missing race id");

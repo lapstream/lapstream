@@ -7,7 +7,7 @@ export const TIMER_TYPES = {
   laprf: {
     name: "LapRF 8-Way",
     tag: "Eight receivers",
-    about: "On your network, found by its address. Each receiver is tuned and set from here.",
+    about: "On your network, found by its address. Each timer slot is tuned and set from here.",
     art: "/assets/timers/laprf.svg",
   },
   fpvgate: {

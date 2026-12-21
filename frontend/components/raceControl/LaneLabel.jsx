@@ -17,7 +17,7 @@ function ThresholdControl({ lane, editable, pending, onStep, onSend }) {
   const current = lane.thresholds.at(-1)?.value ?? null;
   const name = lane.seat.callsign || lane.seat.name;
   const word = (
-    <span className="text-[13px] text-faint-foreground" title="A height above the receiver's background. Every race starts at the default.">
+    <span className="text-[13px] text-faint-foreground" title="A height above the timer slot's background. Every race starts at the default.">
       Threshold
     </span>
   );
@@ -34,7 +34,7 @@ function ThresholdControl({ lane, editable, pending, onStep, onSend }) {
       {pending === null ? (
         word
       ) : (
-        <Button size="sm" tone="primary" onClick={onSend} title={`Send ${pending} to the timer for receiver ${lane.timerSlot}`}>
+        <Button size="sm" tone="primary" onClick={onSend} title={`Send ${pending} to the timer for timer slot ${lane.timerSlot}`}>
           Send
         </Button>
       )}
@@ -49,46 +49,48 @@ function ThresholdControl({ lane, editable, pending, onStep, onSend }) {
   );
 }
 
-// The receiver the pilot is on. While the race is racing (`movable`), a drop-down of the race's
-// `spares`: picking one moves the pilot onto it from now (`onMove(receiver)`), for a receiver
+// The timer slot the pilot is on. While the race is racing (`movable`), a drop-down of the race's
+// `spares`: picking one moves the pilot onto it from now (`onMove(timerSlot)`), for a timer slot
 // giving trouble, and the page's Undo takes it back. With none free, it says so. Otherwise it is
-// shown only once the pilot has been moved, as the name needs the room.
+// shown only once the pilot has been moved, as the name needs the room. The chip says "TS 3", the
+// glossary's short form, and its title names it in full: "Timer slot 3" would leave no room for
+// the name.
 function TimerSlotControl({ lane, movable, spares, onMove }) {
   const chip = "rounded bg-secondary px-1.5 py-0.5 font-mono text-[13px] leading-none font-bold";
   if (!movable) {
     if (lane.stints.length < 2) return null;
     return (
-      <span className={cn(chip, "text-warn")} title={`Moved to receiver ${lane.timerSlot} during the race`}>
-        Rx {lane.timerSlot}
+      <span className={cn(chip, "text-warn")} title={`Moved to timer slot ${lane.timerSlot} during the race`}>
+        TS {lane.timerSlot}
       </span>
     );
   }
   const name = lane.seat.callsign || lane.seat.name;
   return (
     <select
-      aria-label={`${name}'s receiver`}
+      aria-label={`${name}'s timer slot`}
       value={lane.timerSlot}
       onChange={(event) => onMove(Number(event.target.value))}
       // A select is as wide as its longest option; the menu shows those whole, so the chip needn't.
       className={cn(chip, "h-[21px] w-[62px] shrink-0 py-0 hover:bg-accent")}
-      title="Move to a spare receiver if this one is giving trouble"
+      title={`Timer slot ${lane.timerSlot}: move to a spare if this one is giving trouble`}
     >
-      <option value={lane.timerSlot}>Rx {lane.timerSlot}</option>
+      <option value={lane.timerSlot}>TS {lane.timerSlot}</option>
       {spares.length ? (
         spares.map((timerSlot) => (
           <option key={timerSlot} value={timerSlot}>
-            Move to receiver {timerSlot}
+            Move to timer slot {timerSlot}
           </option>
         ))
       ) : (
-        <option disabled>No spare receiver</option>
+        <option disabled>No spare timer slot</option>
       )}
     </select>
   );
 }
 
-// The label beside a pilot's lane: their channel and receiver, their place and name, where they
-// are in the race, and their threshold. While racing (`movable`) the receiver can be swapped for
+// The label beside a pilot's lane: their channel and timer slot, their place and name, where they
+// are in the race, and their threshold. While racing (`movable`) the timer slot can be swapped for
 // one of the race's spares (`onMove`).
 export default function LaneLabel({ lane, page, editable, movable, onMove, pending, onStep, onSend }) {
   const status = laneStatus(lane, page);

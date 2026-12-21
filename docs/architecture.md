@@ -178,7 +178,7 @@ traps, pit stops; see [`../TODO.md`](../TODO.md)). The short answer is not yet, 
   "The driver converts clocks"). A pause in Node delays when a lap is shown, not what it
   measured.
 - **The load is small.** A LapRF sends its status every 50 ms, one record covering all eight
-  receivers, plus a handful of passings a second. Four timers are under a hundred records a
+  timer slots, plus a handful of passings a second. Four timers are under a hundred records a
   second. The Race control page follows a race live at 15 times real time
   ([`design/race-control.md`](design/race-control.md), "Drawing speed").
 - **The tight spot is the hardware.** A LapRF V1 hangs when sent records too quickly; the

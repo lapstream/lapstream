@@ -3,7 +3,7 @@
 const { scoreRace } = require("./scoreRace");
 const { decisionsOf } = require("./raceChanges");
 
-// Each receiver's thresholds as race control sent them: [{ atMs, value }] in order.
+// Each timer slot's thresholds as race control sent them: [{ atMs, value }] in order.
 function thresholdsOf(lines) {
   const thresholds = {};
   for (const { kind, command, timerSlot, value, atMs } of lines) {
@@ -12,14 +12,14 @@ function thresholdsOf(lines) {
   return thresholds;
 }
 
-// The signal from `fromMs` on, each reading as [atMs, level on receiver 1, receiver 2, ...].
+// The signal from `fromMs` on, each reading as [atMs, level on timer slot 1, timer slot 2, ...].
 function signalOf(lines, fromMs) {
   return lines.filter((line) => line.kind === "signal" && line.atMs >= fromMs).map((line) => [line.atMs, ...line.levels]);
 }
 
 // A race read back from its race log (docs/design/race-log.md), as race control wrote it
-// (raceControl.js): what was staged, who was on which receiver, every crossing with the id race
-// control gave it, each receiver's thresholds, and the last attempt, which is the one that
+// (raceControl.js): what was staged, who was on which timer slot, every crossing with the id race
+// control gave it, each timer slot's thresholds, and the last attempt, which is the one that
 // counts: its tone, how it ended and the race director's changes to it. `lines` are the log's,
 // in order.
 function raceFromLog(lines) {

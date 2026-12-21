@@ -20,7 +20,7 @@ timers too.
 | State | Means | Commands that apply |
 |---|---|---|
 | `idle` | No race staged. | Stage |
-| `staged` | The race is set up: the timer has the line-up's channels and thresholds, and every other receiver out of use. | Start, or Stage another in its place |
+| `staged` | The race is set up: the timer has the line-up's channels and thresholds, and every other timer slot out of use. | Start, or Stage another in its place |
 | `armed` | The countdown is running. | End Race (a false start) |
 | `racing` | The tone has sounded. | End Race |
 | `ended` | Ended by End Race, the window closing, or every pilot having finished. Nothing is recorded yet. | Re-run, Finalise |
@@ -59,7 +59,7 @@ What goes in:
 | Input | What it is |
 |---|---|
 | `crossings` | The timer's, `{ id, timerSlot, crossedAtMs }`. Race control gives each its id. |
-| `seats` | Who is on which receiver, `{ pilotId, receiver, fromMs }`. A spare swapped in takes the receiver's crossings from `fromMs`. |
+| `seats` | Who is on which timer slot, `{ pilotId, timerSlot, fromMs }`. A spare swapped in takes the timer slot's crossings from `fromMs`. |
 | `rules` | `{ laps, timeLimitMs, windowMs, minLapMs }`. A race may have a number of laps, a time limit, or both. |
 | `toneAtMs` | The start tone. |
 | `endedAtMs` | When the race director pressed End Race, if they have. |
@@ -117,7 +117,7 @@ The statuses a crossing can have:
 | `stopped` | The race director stopped it counting. |
 | `too-soon` | Within the minimum lap of a counted pass, or just before one the race director set. |
 | `after-finish` | The pilot had already finished. |
-| `no-pilot` | Nobody was on that receiver. |
+| `no-pilot` | Nobody was on that timer slot. |
 | `unplaced` | Not yet on our clock (the driver hadn't read the timer's), so it can't be judged. |
 
 `server/tests/raceSituations.test.js` plays each situation as a made-up race through the LapRF
@@ -133,13 +133,13 @@ The Timing page has no Pause for it, as pausing stops the source and loses the r
 settings save that changes nothing about the source leaves it running (`adapterManager.apply`).
 
 - **Staging** takes the active session's next race in the running order
-  (`raceStore.getRaceToStage`). Seat n is on the nth receiver in use (the timer's setup, below:
-  one set aside is skipped), with its group's channel for seat n, and every receiver without a
+  (`raceStore.getRaceToStage`). Seat n is on the nth timer slot in use (the timer's setup, below:
+  one set aside is skipped), with its group's channel for seat n, and every timer slot without a
   seat is taken out of use: a LapRF comes up with all eight on Raceband, and one left on a
-  pilot's channel would time them too. The receivers in use without a seat, an empty seat's
-  among them, are the race's spares (`race.spares`), for a swap mid-race. Each receiver starts the
+  pilot's channel would time them too. The timer slots in use without a seat, an empty seat's
+  among them, are the race's spares (`race.spares`), for a swap mid-race. Each timer slot starts the
   race at its default threshold from the timer's setup (800 until set). With no race to stage, or
-  a line-up it can't stage (a seat with no channel, or no receiver in use for it), the race bar
+  a line-up it can't stage (a seat with no channel, or no timer slot in use for it), the race bar
   says why and the last race stays up; Stage the next race tries again. A race staged can't be
   replaced by one that can't be staged.
 - **A change on the Format page, to the event or to its sessions reaches a race staged and not
@@ -153,52 +153,52 @@ settings save that changes nothing about the source leaves it running (`adapterM
   without one, with no way to stage it again. With nothing staged because nothing could be, a
   change that makes a race next (the next session set active) stages it. A race staged again
   after Re-run is the same race and keeps what it was staged with.
-- **A receiver out of use is parked, not switched off**. The LapRF driver tunes it
+- **A timer slot out of use is parked, not switched off**. The LapRF driver tunes it
   to 5945 MHz, off Raceband (`PARKED_MHZ`), and leaves it on. There is no setting for it. Why:
-  - *The receiver itself doesn't matter.* Its crossings go to no pilot (scored `no-pilot`), and
+  - *The timer slot itself doesn't matter.* Its crossings go to no pilot (scored `no-pilot`), and
     the Race control page has a lane only for each seat, so its signal and crossings never show.
-  - *What matters is the receivers above it.* A V1 hands its eight circuits to the receivers
-    switched on, in order. Switch one off and every receiver above it moves down a circuit, and
+  - *What matters is the timer slots above it.* A V1 hands its eight circuits to the timer slots
+    switched on, in order. Switch one off and every timer slot above it moves down a circuit, and
     reads the background of the one below. That held in all 13 setups block A tried
-    ([`ideas/laprf.md`](../ideas/laprf.md), "What blocks A and B showed"). A parked receiver keeps
+    ([`ideas/laprf.md`](../ideas/laprf.md), "What blocks A and B showed"). A parked timer slot keeps
     its circuit, so nothing moves.
-  - *When it makes a difference.* A smaller race leaves the top receivers unused, and switching
+  - *When it makes a difference.* A smaller race leaves the top timer slots unused, and switching
     those off moves nothing seated. But a seat keeps its number when its pilot is missing
-    (`raceStore/formats.js`), so an empty seat 3 leaves receiver 3 unused under seated 4, 5 and 6.
+    (`raceStore/formats.js`), so an empty seat 3 leaves timer slot 3 unused under seated 4, 5 and 6.
     Switched off, those three would read through other circuits from their measured backgrounds.
-  - *The main case: a faulty receiver* (rare): one that reads wrongly for pilot after pilot,
+  - *The main case: a faulty timer slot* (rare): one that reads wrongly for pilot after pilot,
     marked not in use on the Timing page or swapped for a spare mid-race (step 4). If the fault
-    travels with the circuit, as the background does, switching that receiver off would hand the
-    faulty circuit to the next receiver up, and so to another pilot, mid-race in a swap. Parked,
-    it stays on the faulty receiver, with nobody on it.
-  - *No setting,* as switching off is never better: a parked receiver is ignored just as one
+    travels with the circuit, as the background does, switching that timer slot off would hand the
+    faulty circuit to the next timer slot up, and so to another pilot, mid-race in a swap. Parked,
+    it stays on the faulty timer slot, with nobody on it.
+  - *No setting,* as switching off is never better: a parked timer slot is ignored just as one
     switched off would be.
-- **Swapping a receiver**, for one that reads wrongly
+- **Swapping a timer slot**, for one that reads wrongly
   for pilot after pilot, two ways for two moments:
   - *Between races,* untick its In use on the Timing page's timer setup. Seats skip it for the rest
-    of the day. A setup that leaves the staged race a seat with no receiver in use is refused,
+    of the day. A setup that leaves the staged race a seat with no timer slot in use is refused,
     keeping the old; between races it is taken, and the race bar says why the next race can't be
     staged.
-  - *During a race,* the pilot's receiver on the Race control page is a drop-down of the race's
+  - *During a race,* the pilot's timer slot on the Race control page is a drop-down of the race's
     spares still free. Picking one is a change like the race director's others, `{ op: "move",
-    pilotId, to }`; race control fills in the receiver left (`from`) and the moment (`atMs`). Only
+    pilotId, to }`; race control fills in the timer slot left (`from`) and the moment (`atMs`). Only
     while racing, as it re-tunes the timer, and only onto a spare still free: not one a pilot is
     on, nor one a move in force took a pilot off.
-  - *Undo ends a move,* rather than unmaking it: the pilot is back on the receiver they left from
+  - *Undo ends a move,* rather than unmaking it: the pilot is back on the timer slot they left from
     that moment, and the spare's crossings until then stay theirs. The timer was tuned to the
     move, so those crossings exist nowhere else; unmade, they belonged to nobody, and block E6
     lost two laps that way. The spare is free again. Every other change is still
     unmade by its undo, as it changes only what counts.
   - *Who had a crossing* is worked out in one place, `timing/seating.js`: the seats as staged,
-    and for each move, the pilot on the spare from that moment and nobody on the receiver they
+    and for each move, the pilot on the spare from that moment and nobody on the timer slot they
     left, and back again from its undo. Scoring, race control and the page all read it, so a swap
     reads the same live and from a race's log. The move's change line is its record; the `seat`
     lines stay the staged ones.
   - *The timer is re-tuned* whenever a change or an undo alters the seats while racing: the
-    spare gets the pilot's channel and the threshold the receiver they left had, and that one is
-    taken out of use (parked, so a faulty circuit stays where it is). Receivers whose pilot hasn't
+    spare gets the pilot's channel and the threshold the timer slot they left had, and that one is
+    taken out of use (parked, so a faulty circuit stays where it is). Timer slots whose pilot hasn't
     changed aren't touched. After the race, nothing is re-tuned.
-  - *The race director's threshold* for a pilot goes to the receiver they are on now.
+  - *The race director's threshold* for a pilot goes to the timer slot they are on now.
 - **The race's heat row** is made at its first tone (`raceStore.startControlledRun`), numbered by
   the slot's round and its place in the round, as a feed's are; a re-run is the same row, started
   again. Before the tone a staged race can still be replaced, so it has no row.
@@ -215,10 +215,10 @@ settings save that changes nothing about the source leaves it running (`adapterM
   (`virtualInProcess`), on their manual clock.
 - **The timer's setup** (`timing/timerSetup.js`), on the Timing page in the selected timer's
   settings, under the strip of timers (`frontend/components/timing/TimerSetupPanel.jsx`):
-  each receiver in use or not, the threshold every race starts it at, and its background with
+  each timer slot in use or not, the threshold every race starts it at, and its background with
   when it was measured; and each receiver's gain (blank leaves the timer's own), a LapRF having a
   receiver for each timer slot, so its table shows each row's gain beside it. At least one
-  receiver has to be in use.
+  timer slot has to be in use.
   - *Kept per timer* in the settings (`raceControlTimerSetups`), by the name `timers.timerFor`
     gives: "virtual", or "laprf" and the address, fixed on each timer's own screen, so each of the
     club's timers keeps its own. The virtual LapRF starts knowing its own backgrounds; a LapRF's
@@ -233,16 +233,16 @@ settings save that changes nothing about the source leaves it running (`adapterM
     saved; the timer's setup otherwise reaches a race only at its staging. A race staged again
     after Re-run is the same race, and keeps what it was staged with, or a new heat would leave
     the first attempt's behind.
-  - *Measure backgrounds* reads every receiver for 5 seconds and keeps each one's middle reading.
+  - *Measure backgrounds* reads every timer slot for 5 seconds and keeps each one's middle reading.
     Over a minute with every transmitter off, a 5-second average strayed at most 5 from the
     minute's, and gain doesn't move a background, so nothing needs measuring again after a gain
-    change (block 2d). A reading more than 100 above its receiver's middle one is a transmitter
-    rising or carried past, and the measurement is refused naming the receivers; one left on
+    change (block 2d). A reading more than 100 above its timer slot's middle one is a transmitter
+    rising or carried past, and the measurement is refused naming the timer slots; one left on
     steadily can't be told from a background, which is why the panel says to switch them all off.
     Fewer than 40 readings means the timer wasn't sending, and is refused too.
-  - *Measured with every receiver on,* tuned or parked, so each background is its circuit's and
-    holds for any line-up (receivers are parked, not switched off, above).
-  - *Refused while a race is counting down or racing:* its receivers are timing pilots, and gain
+  - *Measured with every timer slot on,* tuned or parked, so each background is its circuit's and
+    holds for any line-up (timer slots are parked, not switched off, above).
+  - *Refused while a race is counting down or racing:* its timer slots are timing pilots, and gain
     changes only between races.
   - *Thresholds share one range,* whole numbers from 100 to 3000, with the race director's for
     one race (`timerSetup.THRESHOLDS`).
@@ -255,18 +255,18 @@ settings save that changes nothing about the source leaves it running (`adapterM
   - at the tone every pilot whose transmitter is on flies the race's laps and one more, at least
     six laps, as a made-up race
     ([`race-log.md`](race-log.md), "Made-up races"); a pilot not on yet misses the start;
-  - each receiver sees the transmitters on the channel it is tuned to, so a spare receiver tuned
+  - each timer slot sees the transmitters on the channel it is tuned to, so a spare timer slot tuned
     to a pilot's channel mid-race times them from then;
   - half the races have a trouble on one of the first three laps: a bleed onto another
-    receiver, a crossing missed over the top of the gate, or a double;
-  - each bump is judged at its top by its receiver's threshold then, so a threshold sent
+    timer slot, a crossing missed over the top of the gate, or a double;
+  - each bump is judged at its top by its timer slot's threshold then, so a threshold sent
     mid-race counts from that moment, as on a LapRF;
   - about one race in ten its network drops for 4 to 10 seconds, some time in the race's first
     minute and a half, so the race bar's timer pill can be seen going amber and
     red: nothing arrives meanwhile, the status records sent then are lost, and the passings it
     judged come once it's back. The drop is drawn from a random stream of its own, so the races
     flown are the same with drops or without.
-- **Each receiver's background,** its level with nothing on, comes from the timer's setup (null
+- **Each timer slot's background,** its level with nothing on, comes from the timer's setup (null
   where it isn't known), not the timer object: it is our measurement, not something the timer
   knows. It goes in each line-up entry, so the race log keeps it, and the page
   draws each threshold above it and the magnet takes peaks against it. Each entry also keeps the
@@ -276,7 +276,7 @@ settings save that changes nothing about the source leaves it running (`adapterM
   live while records arrive, slow after a second without one, quiet after five. It goes to the
   race bar when the level changes, not with every record.
 - **Whether each pilot is seen on their channel** while a race is staged or counting down
-  (`timing/padWatch.js`): their receiver's median over the last second stands at least 200 above
+  (`timing/padWatch.js`): their timer slot's median over the last second stands at least 200 above
   its background. The 200 is a guess (the made-up pads stand 480 above). It is looked at with each
   batch of signal and published when it changes. It is **an opt-in on the event's setup, off by
   default** (`events.checkPads`, on the Timing page), read when each race is
@@ -287,7 +287,7 @@ settings save that changes nothing about the source leaves it running (`adapterM
   - outdoors, pads 20 to 30 metres away barely register and can't easily be told from the
     background; 10 metres indoors gave only 12 to 40 above;
   - at a whoop event's 2 metres a drone stands 220 to 720 above its background, which an event
-    can use, but one drone's bleed onto another receiver is as big as another drone's weakest
+    can use, but one drone's bleed onto another timer slot is as big as another drone's weakest
     rise, so the check is a help there, not proof.
 - **A heartbeat** goes to every client once a second while a race is staged, as a timing
   feed's poll does, so the header doesn't call a race waiting for its start stale. With nothing
@@ -317,9 +317,9 @@ One row under the header on every admin page, staying in view as the page scroll
   pads); `timer` the key its setup is kept under (`key`), its name, its health (`level`,
   `lastHeardAtMs`, `connected`, `failure`, `firmware`, `switchedOnAtMs` from its clock,
   `lastClockAtMs`, `clockDrift` as `{ ms, overMs }` once read for a minute, `missed`,
-  `setupProblems`: each receiver the timer didn't take or answer a change from, cleared when it
+  `setupProblems`: each timer slot the timer didn't take or answer a change from, cleared when it
   answers one), the passings since the race was staged, and
-  each of the race's receivers with its channel, background and threshold; `sounds` its latest
+  each of the race's timer slots with its channel, background and threshold; `sounds` its latest
   sounds, `{ id, sound, pilotId, say, atMs }` ("As a source"); and `problem` says why nothing is
   staged. The feed sends it to sign-ins only (`services/feedView.js`): the
   overlays never get it.
@@ -334,10 +334,10 @@ One row under the header on every admin page, staying in view as the page scroll
   "nothing for 3 s", amber after a second and red after five. A click shows its details: when it
   was last heard and, when quiet, what to do (a dropped network resends its passings; a hung
   timer needs switching off and on, and loses those since it hung); why it isn't connected, in
-  the driver's words; a receiver that didn't take or didn't answer the setup sent it this race
+  the driver's words; a timer slot that didn't take or didn't answer the setup sent it this race
   (`timing/timerHealth.js`); its firmware; when its clock was read, and how far it has drifted
   from ours once read for a minute (less is mostly the network's jitter); how long it has been
-  on; the passings this race and any missing; each receiver's channel, pilot, background and
+  on; the passings this race and any missing; each timer slot's channel, pilot, background and
   threshold; and for an admin, a link to the timer's setup on the Timing page, naming the timer
   by the key its setup is kept under (`/timing?timer=virtual`), which selects its card.
 - **Its buttons,** for an admin only, are only those that apply now (`frontend/lib/raceBar.js`):
@@ -376,7 +376,7 @@ runs the race, and the page lists the races and places them.
   the race just finalised, as Finalise moves the page on to the next. A race race control ran
   (`ranOnRaceControl`) opens as its timeline; one from another timing system, as its results.
 - **Each lane** has the pilot's channel, place and name, where they are in the race, and their
-  threshold; then their receiver's signal, the threshold as a dotted line, each pass that counts
+  threshold; then their timer slot's signal, the threshold as a dotted line, each pass that counts
   as a flag (HS, L1...; a hand-timed one purple and starred) with the lap times between, each
   detection that doesn't as a ring, and now as a red line. Lanes stay in seat order, so nothing
   moves mid-race; each pilot's place is a badge. Every lane
@@ -386,13 +386,14 @@ runs the race, and the page lists the races and places them.
   `inRaceOrder`). It is not the result, which is the slot's ranking and, in a qualifying race,
   can differ: the slot's "won by" says who ranked first. The table's column is headed **Track**,
   and it and the badge say so on hover (`ON_TRACK_TITLE`, `lib/raceLanes.js`).
-- **A pilot moved to a spare** (above, "Swapping a receiver"): while racing, the receiver in
-  their label is a drop-down of the spares still free ("Rx 3"; "Move to receiver 6", or "No
-  spare receiver"), a narrow chip so the name keeps its room. Their lane draws each receiver's
-  signal while they were on it, with the line broken at the swap, each one's own threshold over
-  its stretch, and a dashed amber line marking the swap with the receiver moved to. A lane's
-  crossings are those on its receivers while the pilot was on each (`stints` on each seat, from
-  the server). Outside racing the receiver shows only for a pilot who was moved, in amber.
+- **A pilot moved to a spare** (above, "Swapping a timer slot"): while racing, the timer slot in
+  their label is a drop-down of the spares still free ("TS 3", the glossary's short form, named in
+  full on hover; "Move to timer slot 6", or "No spare timer slot"), a narrow chip so the name keeps
+  its room. Their lane draws each timer slot's signal while they were on it, with the line broken
+  at the swap, each one's own threshold over its stretch, and a dashed amber line marking the swap
+  with the timer slot moved to. A lane's crossings are those on its timer slots while the pilot
+  was on each (`stints` on each seat, from the server). Outside racing the timer slot shows only
+  for a pilot who was moved, in amber.
 - **The holeshot is apart from lap 1** everywhere on the page, in every race: HS
   is the time from the tone to the holeshot, and each lap runs from the crossing before it, so
   the timeline, the table and the side panel agree and show what happened (`lapMs` in
@@ -431,7 +432,7 @@ runs the race, and the page lists the races and places them.
   made them; a lap taken away and put back in one change reads as a lap moved. Each undo names
   what it took back, and the change the next Undo takes back is marked "← Undo", as Ctrl+Z shows
   nothing first. Hovering over an Undo button says what it will do, such as "Undo: stopped KPV's
-  crossing at 0:12.40 counting" or "End the move of KPV to receiver 3".
+  crossing at 0:12.40 counting" or "End the move of KPV to timer slot 3".
 - **The table** (`RaceTable.jsx`, `lib/raceTable.js`) is the other layout, picked
   above the race (Timeline | Table) and sharing the timeline's selection and side panel. It has
   a row per pilot in seat order, as the lanes are, with their place (Track), laps, time and best lap,
@@ -456,8 +457,8 @@ runs the race, and the page lists the races and places them.
   `e2e/raceControlTable.spec.js` checks it at 1280 × 720 and 1920 × 1080.
 - **The threshold under each pilot** previews on the lane until Send gives it to the timer, from
   that moment: race control's `threshold` command (`{ timerSlot, value }`, 100 to 3000, for the
-  receiver the pilot is on now), logged as a `timer` line. Once the race has ended, only the
-  values it ran at. The dotted line is drawn above the receiver's background, from the timer's
+  timer slot the pilot is on now), logged as a `timer` line. Once the race has ended, only the
+  values it ran at. The dotted line is drawn above the timer slot's background, from the timer's
   setup (above, "As a source"), so it is right before the tone too; with none known it isn't
   drawn, and the magnet takes no peaks.
 - **The side panel:** the selection, the checks (below), the results (place, laps, time, best
@@ -477,14 +478,14 @@ runs the race, and the page lists the races and places them.
 What it is fed (`timing/racePage.js` builds one shape, live or from a log):
 
 - **`GET /api/race-control/stream`,** Server-Sent Events, admin only: `race` with the race now
-  and on every change, and `signal` five times a second (`{ readings: [[atMs, level on receiver
+  and on every change, and `signal` five times a second (`{ readings: [[atMs, level on timer slot
   1, ... 8]] }`). The page's own stream, so the overlays' feed never carries the signal. It ends
   when race control stops; the page asks again every 3 seconds.
 - **The race:** race control's status (its crossings with their peaks, the score, the changes,
-  each receiver's thresholds), the race as staged (its rules, start type, countdown, group and
+  each timer slot's thresholds), the race as staged (its rules, start type, countdown, group and
   seats), each pilot's result from the resolved race the race ingest records, and the race last
   finalised. A result has the pilot's place, laps, time, best lap and which lap that was
-  (`bestLap`, the first if tied). Each seat has its receiver's `background`. Then the race's
+  (`bestLap`, the first if tied). Each seat has its timer slot's `background`. Then the race's
   `checks` (below), and `allSeen` before the start.
 - **`GET /api/race-control/races/:heatId/signal`:** the signal of a race's last attempt from 15
   seconds before its tone, read from its log, for a race read back or a page opened mid-race.
@@ -668,7 +669,7 @@ the pilot, worst first and then in time order:
 
 | Kind | When | Level |
 |---|---|---|
-| `not-seen` | Before the tone, a pilot's receiver not standing clear of its background ("As a source") | warn |
+| `not-seen` | Before the tone, a pilot's timer slot not standing clear of its background ("As a source") | warn |
 | `short-lap` | A lap under half the race's usual lap: a false crossing has probably split it | bad |
 | `long-lap` | A lap over 1.6 times the usual lap: a crossing has probably been missed | warn |
 | `no-finish` | Once the race is over, a pilot who didn't fly a race's laps, with their last counted pass. A race with a time limit alone has none: its window closing on a lap leaves the pilot the laps they flew | warn |
@@ -706,11 +707,11 @@ make results that don't move as the race director expects, and is hard to debug.
 | `{ op: "add-lap", pilotId, atMs, how }` | A lap timed by hand: at the top of the signal (`peak`), where it was put (`hand`) or typed in (`typed`). It is given an id, `h1`, `h2`..., never used twice in a race. It has to fall between the tone and the end of the race. |
 | `{ op: "remove-lap", handLapId }` | A lap timed by hand taken away. |
 | `{ op: "fine", check }` | One of the race's checks, by its key, looked at and found right ("The checks", above). Nothing about the scoring changes. |
-| `{ op: "move", pilotId, to }` | The pilot moved onto the spare receiver `to` from now ("Swapping a receiver", above). Race control adds the receiver left and the moment, `{ op, pilotId, from, to, atMs }`, and re-tunes the timer. Only while racing, onto a spare still free. |
+| `{ op: "move", pilotId, to }` | The pilot moved onto the spare timer slot `to` from now ("Swapping a timer slot", above). Race control adds the timer slot left and the moment, `{ op, pilotId, from, to, atMs }`, and re-tunes the timer. Only while racing, onto a spare still free. |
 
 - **A change is one or more ops made together,** as moving a lap stops one crossing and counts
   another, or stops it and adds a hand lap. **Undo** takes back the latest change still in force,
-  all of it; a move it ends there instead ("Swapping a receiver", above).
+  all of it; a move it ends there instead ("Swapping a timer slot", above).
 - **Each change and each undo is a line in the race log,** with who made it (the name signed in)
   and when. A change belongs to its attempt: a re-run starts with none.
 - **During the race and after End Race,** a change goes to race control, which scores the race

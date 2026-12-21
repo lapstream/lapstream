@@ -101,7 +101,7 @@ test("the timer's setup reads while stopped, saves through its own route leaving
 
   await request(server).post("/api/settings").send({ sourceEnabled: true, source: "race-control" });
   const bad = await request(server).put("/api/race-control/timer").send(edit((idx) => (idx === 3 ? { threshold: 0 } : {})));
-  assert.deepStrictEqual([bad.status, bad.body.error.message], [400, "Receiver 4's threshold must be a whole number from 100 to 3000"]);
+  assert.deepStrictEqual([bad.status, bad.body.error.message], [400, "Timer slot 4's threshold must be a whole number from 100 to 3000"]);
   const gains = stopped.setup.receivers.map((receiver, idx) => (idx === 0 ? { gain: 40 } : receiver));
   const saved = await request(server).put("/api/race-control/timer").send(edit((idx) => (idx === 0 ? { threshold: 950 } : {}), gains));
   assert.deepStrictEqual([saved.status, saved.body.data.receivers[0].gain, saved.body.data.timerSlots[0].threshold], [200, 40, 950]);
@@ -165,7 +165,7 @@ test("on a LapRF at an address, race control connects to it and tunes it for the
     for (let tries = 0; tries < 160 && parked().join() !== "false,false,true,true,true,true,true,true"; tries += 1) {
       await new Promise((resolve) => setTimeout(resolve, 50));
     }
-    assert.deepStrictEqual(parked(), [false, false, true, true, true, true, true, true], "the two seats tuned, every other receiver parked");
+    assert.deepStrictEqual(parked(), [false, false, true, true, true, true, true, true], "the two seats tuned, every other timer slot parked");
   } finally {
     // Stopped first: a running source's timer can't change.
     await request(server).post("/api/settings").send({ sourceEnabled: false });

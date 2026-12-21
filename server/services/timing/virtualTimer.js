@@ -11,7 +11,7 @@ const CLOCK_EVERY_MS = 10000;
 // the demo, and trying race control with no hardware. It takes the driver interface's commands
 // (docs/design/race-log.md) and hands every driver line to `onLine` through the LapRF reader on
 // `clock`, race control's own. It stands in for a driver's setup too: status every 50 ms, no
-// minimum lap, a receiver out of use parked where the driver parks one, and the clock read every
+// minimum lap, a timer slot out of use parked where the driver parks one, and the clock read every
 // 10 s. It times `pilots` (madeUpPilots.js), whom race control's staging and tone move, not its
 // commands: start and stop do nothing, as on a LapRF.
 function createVirtualTimer({ clock, onLine, random = Math.random, pilots }) {

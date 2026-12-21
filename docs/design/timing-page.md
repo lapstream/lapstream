@@ -76,7 +76,7 @@ The maintainer's sketch:
 7. **The server holds the lock, not only the page.** While a source runs or is paused, the
    settings route refuses (409, with the reason the page shows) a change to any field the page
    locks: the source, the timer and its address, and each source's own settings. A second admin,
-   a second tab or a script can't cut off a running race. The timer's setup, the receiver table,
+   a second tab or a script can't cut off a running race. The timer's setup, the timer slot table,
    is outside it: it is saved through race control's own route and keeps its own rule, nothing
    changed while a race is counting down or racing.
 
@@ -125,7 +125,7 @@ The maintainer's sketch:
     rule 12), not a compromise now and another later. Each timer's setup is already kept by timer
     (`raceControlTimerSetups`). A later need, a timer's delay or a speed trap's role, adds a field
     to an entry. The server answers the page with the list, each timer with its role, status and
-    receivers worked out there (rule 9), so the strip draws whatever list it is given.
+    timer slots worked out there (rule 9), so the strip draws whatever list it is given.
 13. **The timer picker** asks "Which timer is on the start/finish line?": a card for each, with its
     drawing, name and a line on what it is. The LapRF 8-Way, FPVGate, the virtual LapRF, and
     RotorHazard's receivers greyed as "Coming later". FPVGate is "Coming later" too until its
@@ -134,7 +134,7 @@ The maintainer's sketch:
     with its address, under the breadcrumbs (5). The choice completes there, not on the picker. The
     strip's card shows the address under the timer's name, and changing it is in the card's
     settings, behind the lock. A new address is a new timer to its setup, as setups are kept by
-    address: a LapRF taken to another network leaves its receivers' setup with the old one.
+    address: a LapRF taken to another network leaves its timer slots' setup with the old one.
     FPVGate's step, later, lists the timers found on the network (its firmware's discovery), with
     the address as the fallback. Not now: checking that something answers before the step
     completes, which needs a way to reach a timer without starting race control.
@@ -147,19 +147,19 @@ The maintainer's sketch:
     about one timer of several.
 16. **A timer's card:** its role above it (start/finish line, split 1, and so on), then its
     drawing, its name, its status in the timer pill's words and colours so the two never
-    disagree, and a dot for each receiver, in use or set aside. A timer not heard from is drawn
+    disagree, and a dot for each timer slot, in use or set aside. A timer not heard from is drawn
     greyed, its status in red. Every card is one height, on one baseline.
 17. **The selected card has a full ring in the selected colour, and a notch** in the top edge of
     the settings below points up at it. Not a tab: a tab pulls the selected card below the
     others, and its edge doubles where it meets the content.
-18. **The settings are the timer's setup as today** (the receiver table, Save and Measure
+18. **The settings are the timer's setup as today** (the timer slot table, Save and Measure
     backgrounds), with Replace timer and Remove timer. Both wait until race control is stopped.
     That table is a LapRF's, fitting the virtual LapRF too: eight receivers, each with a gain from
     0 to 63 and a threshold from 100 to 3000 (`server/services/timing/timerSetup.js`). Every
     other type of timer differs: FPVGate reports its own number of timer slots, has one gain for
     its receiver, and an `enter` level for each timer slot, with `exit` a percentage below it set
     for the whole timer ([`timing-paths.md`](timing-paths.md)). So nothing on the page assumes a
-    LapRF: the card's receiver dots come from the setup's own length, and the table's columns
+    LapRF: the card's timer slot dots come from the setup's own length, and the table's columns
     from the fields the server lists with each timer (`timerSlotFields` and `receiverFields`:
     each one's label, range and what a blank means), so the ranges are typed only on the server
     (AGENTS.md, rule 9).
@@ -170,10 +170,10 @@ The maintainer's sketch:
     stopped, so stopped is how the page is most often first seen:
     - Stopped: the card says "Stopped", with a grey dot, as the timer pill's words come from
       hearing the timer; its drawing isn't greyed, which means running but not heard; its
-      receiver dots come from the saved setup. The receiver table shows the saved setup, read
+      timer slot dots come from the saved setup. The timer slot table shows the saved setup, read
       only, with today's "Start race control to set its timer up". The address, Replace timer
       and Remove timer work.
-    - Running: the other way round. The receiver table is editable; the address, Replace timer
+    - Running: the other way round. The timer slot table is editable; the address, Replace timer
       and Remove timer are off, saying "Stop race control first".
     - Choosing a timer doesn't start it: a source never starts by itself, as today, and the
       heading has Start. The demo is the one exception.

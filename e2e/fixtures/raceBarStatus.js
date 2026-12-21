@@ -7,7 +7,7 @@ const SEATS = [
   { pilotId: 102, timerSlot: 3, frequencyMhz: 5732, callsign: "Ghost", name: "Ghost" },
 ];
 
-// The timer as the pill shows it (timerHealth.js), for `seats`' receivers, heard just now.
+// The timer as the pill shows it (timerHealth.js), for `seats`' timer slots, heard just now.
 function timerStatus(seats = SEATS, fields = {}) {
   const now = Date.now();
   return {

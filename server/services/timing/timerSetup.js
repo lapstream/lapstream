@@ -9,8 +9,8 @@
 // control's own route, as a settings save restarts the source.
 
 const TIMER_SLOTS = 8;
-// The threshold a receiver starts every race at until the Timing page sets one. Block 2's captures
-// were taken at it.
+// The threshold a timer slot starts every race at until the Timing page sets one. Block 2's
+// captures were taken at it.
 const DEFAULT_THRESHOLD = 800;
 // A LapRF's gain runs 0 to 63 (ideas/laprf.md). Its thresholds, a default here or the race
 // director's for one race (raceControl.js), are whole numbers in the race timeline mock-up's
@@ -25,7 +25,7 @@ const LAPRF_TIMER_SLOT_FIELDS = [{ name: "threshold", label: "Default threshold"
 // How long "Measure backgrounds" reads for. Over a minute with every transmitter off, a 5-second
 // average strayed at most 5 from the minute's (block 2d).
 const MEASURE_MS = 5000;
-// A reading this far above a receiver's middle one is a bump: a transmitter on, or carried past.
+// A reading this far above a timer slot's middle one is a bump: a transmitter on, or carried past.
 // Noise alone strayed at most 37 from the mean (block 2d).
 const BUMP_ABOVE = 100;
 // Fewer readings than this means the timer wasn't sending: a LapRF sends 20 a second.
@@ -76,12 +76,12 @@ function normalizeSetup(stored, fallback) {
 // gain }] }, each list first first): a blank or null gain leaves the timer's own. Throws on a value
 // the timer can't take, naming the timer slot or receiver, and when no timer slot is left in use.
 function editedSetup(setup, edit) {
-  if (!Array.isArray(edit?.timerSlots) || edit.timerSlots.length !== setup.timerSlots.length) throw new Error(`The timer's setup needs all ${setup.timerSlots.length} receivers`);
+  if (!Array.isArray(edit?.timerSlots) || edit.timerSlots.length !== setup.timerSlots.length) throw new Error(`The timer's setup needs all ${setup.timerSlots.length} timer slots`);
   if (!Array.isArray(edit?.receivers) || edit.receivers.length !== setup.receivers.length) throw new Error(`The timer's setup needs a gain, or a blank, for each of its ${setup.receivers.length} receivers`);
   const timerSlots = setup.timerSlots.map((timerSlot, idx) => {
     const { inUse, threshold } = edit.timerSlots[idx] ?? {};
-    if (typeof inUse !== "boolean") throw new Error(`Receiver ${idx + 1} has to be in use or not`);
-    if (!inRange(Number(threshold), THRESHOLDS)) throw new Error(`Receiver ${idx + 1}'s threshold must be a whole number from ${THRESHOLDS.lowest} to ${THRESHOLDS.highest}`);
+    if (typeof inUse !== "boolean") throw new Error(`Timer slot ${idx + 1} has to be in use or not`);
+    if (!inRange(Number(threshold), THRESHOLDS)) throw new Error(`Timer slot ${idx + 1}'s threshold must be a whole number from ${THRESHOLDS.lowest} to ${THRESHOLDS.highest}`);
     return { ...timerSlot, inUse, threshold: Number(threshold) };
   });
   const receivers = setup.receivers.map((receiver, idx) => {
@@ -92,11 +92,11 @@ function editedSetup(setup, edit) {
     }
     return { ...receiver, gain: blankGain ? null : Number(gain) };
   });
-  if (!timerSlots.some((timerSlot) => timerSlot.inUse)) throw new Error("At least one receiver has to be in use");
+  if (!timerSlots.some((timerSlot) => timerSlot.inUse)) throw new Error("At least one timer slot has to be in use");
   return { timerSlots, receivers };
 }
 
-// The receivers in use, in order: seat n of a race takes the nth.
+// The timer slots in use, in order: seat n of a race takes the nth.
 const inUseTimerSlots = (setup) => setup.timerSlots.flatMap((timerSlot, idx) => (timerSlot.inUse ? [idx + 1] : []));
 
 const median = (values) => {
@@ -104,9 +104,9 @@ const median = (values) => {
   return sorted[Math.floor(sorted.length / 2)];
 };
 
-// Each receiver's background from `readings` (every receiver's level, receiver 1 first, as the
-// signal lines carry them): the middle of its readings. Throws when too few came to measure, or
-// when any receiver rose by more than a bump, naming them: a transmitter rising and falling is
+// Each timer slot's background from `readings` (every timer slot's level, timer slot 1 first, as
+// the signal lines carry them): the middle of its readings. Throws when too few came to measure, or
+// when any timer slot rose by more than a bump, naming them: a transmitter rising and falling is
 // caught, but one left on steadily isn't, which is why the button says to switch them all off.
 function measuredBackgrounds(readings) {
   if (readings.length < FEWEST_READINGS) throw new Error("The timer sent too little signal to measure: check it's connected, and measure again");
@@ -114,13 +114,13 @@ function measuredBackgrounds(readings) {
   const middles = levels.map(median);
   const bumped = middles.map((middle, idx) => (Math.max(...levels[idx]) - middle > BUMP_ABOVE ? idx + 1 : null)).filter((timerSlot) => timerSlot !== null);
   if (bumped.length) {
-    const which = bumped.length === 1 ? `receiver ${bumped[0]}` : `receivers ${bumped.slice(0, -1).join(", ")} and ${bumped.at(-1)}`;
+    const which = bumped.length === 1 ? `timer slot ${bumped[0]}` : `timer slots ${bumped.slice(0, -1).join(", ")} and ${bumped.at(-1)}`;
     throw new Error(`A transmitter seems to be on: ${which} rose while measuring. Switch every video transmitter off, and measure again.`);
   }
   return middles.map(Math.round);
 }
 
-// `setup` with `backgrounds` (by receiver) measured at `atMs`.
+// `setup` with `backgrounds` (by timer slot) measured at `atMs`.
 const withBackgrounds = (setup, backgrounds, atMs) => ({
   ...setup,
   timerSlots: setup.timerSlots.map((timerSlot, idx) => ({ ...timerSlot, background: backgrounds[idx], measuredAtMs: atMs })),

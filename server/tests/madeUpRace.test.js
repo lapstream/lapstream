@@ -67,7 +67,7 @@ test("each trouble shows in what the timer reported, and the answer says which p
   const near = lines.filter((line) => line.kind === "signal" && Math.abs(line.atMs - over.atMs) < 100);
   const top = Math.max(...near.map((line) => line.levels[3]));
   assert.ok(top > 909 + 300 && top < 909 + 800, `slot 4 reached ${top}`);
-  // A dead transmitter leaves its receiver at its background.
+  // A dead transmitter leaves its timer slot at its background.
   const dead = race.truth.passes.find((p) => p.pilotId === 3 && p.pass === 5);
   const after = lines.filter((line) => line.kind === "signal" && Math.abs(line.atMs - dead.atMs) < 500);
   assert.ok(after.every((line) => Math.abs(line.levels[5] - 954) <= 15));
@@ -120,6 +120,6 @@ test("what the model can't make is refused, not made wrong", () => {
   assert.throws(() => makeUpRace({ pilots: FOUR, troubles: [{ kind: "double", pilotId: 1, lap: 1, gapMs: 200 }] }), /one bump/);
   assert.throws(() => makeUpRace({ pilots: FOUR, troubles: [{ kind: "crash", pilotId: 1, lap: 1 }] }), /no trouble/);
   assert.throws(() => makeUpRace({ pilots: FOUR, script: [{ atMs: START, action: "abort" }] }), /only starts and stops/);
-  assert.throws(() => makeUpRace({ pilots: [{ pilotId: 1, timerSlot: 9, laps: 3 }] }), /receiver from 1 to 8/);
+  assert.throws(() => makeUpRace({ pilots: [{ pilotId: 1, timerSlot: 9, laps: 3 }] }), /timer slot from 1 to 8/);
   assert.throws(() => makeUpRace({ pilots: [{ pilotId: 1, timerSlot: 1 }] }), /laps to fly/);
 });

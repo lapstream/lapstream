@@ -170,7 +170,7 @@ RotorHazard's simulated receivers ("Testing without hardware", below).
   is closer to a raw crossing but carries no peak and stamps the wall clock. Which event, or
   which hook in RHAPI, gives each crossing with its peak on the monotonic clock, including one
   RotorHazard would itself discard?
-- **Whose detection levels?** RotorHazard has an enter and an exit level per receiver, and
+- **Whose detection levels?** RotorHazard has an enter and an exit level per timer slot, and
   adaptive calibration, which learns from saved races and needs pilots on the timer (the
   connector imports them for it). Pilots never come from the timer to us, but we may have to
   send them down. Does calibration still work in lean mode, or do we set the levels ourselves,

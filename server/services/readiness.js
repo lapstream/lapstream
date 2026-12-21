@@ -94,14 +94,14 @@ function timingLine(settings, status) {
   return { ...line, level: "ok", text: `${name}, running` };
 }
 
-// Race control's timer: its receivers' backgrounds, and any set aside. Read from the timer's
+// Race control's timer: its timer slots' backgrounds, and any set aside. Read from the timer's
 // connection, so only while race control runs; `setup` is null otherwise.
 function timerLine(setup, nowMs) {
   const line = { key: "timer", label: "Timer", page: "timing" };
   if (!setup) return { ...line, level: "off", text: "Read once race control is running" };
   const inUse = setup.timerSlots.filter((r) => r.inUse);
   const aside = setup.timerSlots.flatMap((r, idx) => (r.inUse ? [] : [idx + 1]));
-  const asideText = aside.length ? `; ${aside.length === 1 ? "receiver" : "receivers"} ${aside.join(", ")} set aside` : "";
+  const asideText = aside.length ? `; ${aside.length === 1 ? "timer slot" : "timer slots"} ${aside.join(", ")} set aside` : "";
   if (inUse.some((r) => r.background === null)) return { ...line, level: "warn", text: `Backgrounds not measured yet${asideText}` };
   const measured = inUse.map((r) => r.measuredAtMs).filter((at) => at !== null);
   // The virtual LapRF knows its own backgrounds, so none has a time.
@@ -247,7 +247,7 @@ function createReadiness({ raceStore, normalizedStore, adapterManager, recording
       nextHeat: feed.derived?.nextHeat || null,
       ownTiming,
     });
-    // Each receiver's background for the timing step's picture, while race control runs a timer.
+    // Each timer slot's background for the timing step's picture, while race control runs a timer.
     const timerSlots = setup ? setup.timerSlots.map(({ inUse, background }) => ({ inUse, background })) : null;
     return { event: { id: event.id, name: event.name, organiser: event.organiser, location: event.location }, ready, attention, steps, timerSlots };
   }

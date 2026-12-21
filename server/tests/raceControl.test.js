@@ -196,7 +196,7 @@ test("the log has the race, its seats, every line from the timer as it came, and
     { rules: { ...FINAL, laps: 1 }, commands: [{ atMs: TONE - 2000, kind: "start" }, { atMs: at(1, 0), kind: "finalise" }] }
   );
   const kinds = out.log.map((line) => line.kind ?? "closed");
-  // The timer: seven receivers out of use, and receiver 1's channel and threshold.
+  // The timer: seven timer slots out of use, and timer slot 1's channel and threshold.
   assert.deepStrictEqual(kinds.slice(0, 12), ["race", "seat", ...Array(9).fill("timer"), "state"]);
   assert.strictEqual(out.log[0].race.label, "Final");
   assert.ok(out.log.every((line) => line.id === "r1"));
@@ -236,7 +236,7 @@ test("a command that doesn't apply now is refused, saying why", () => {
 });
 
 test("the race director's changes, during the race and after End Race, give the laps flown", () => {
-  // Pilot 1's lap 2 bleeds onto pilot 3's receiver mid-lap, pilot 2 goes over the top on lap 3,
+  // Pilot 1's lap 2 bleeds onto pilot 3's timer slot mid-lap, pilot 2 goes over the top on lap 3,
   // pilot 3's transmitter dies on lap 4, and pilot 4 crosses twice on lap 1.
   const options = {
     pilots: [
@@ -304,7 +304,7 @@ test("a threshold sent for one pilot counts from then, goes to the timer and the
   assert.strictEqual(logged[1].atMs, at(0, 10), "logged when it was sent");
   assert.deepStrictEqual(out.control.status().thresholds[1].map((entry) => entry.value), [800, 950]);
   assert.deepStrictEqual(out.errors.map((e) => e.message), [
-    "Nobody in this race is on receiver 2",
+    "Nobody in this race is on timer slot 2",
     "A threshold is a whole number from 100 to 3000",
     "A threshold can be sent while a race is staged or under way, not while it is ended",
   ]);

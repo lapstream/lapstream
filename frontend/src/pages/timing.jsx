@@ -54,7 +54,7 @@ function ChoosingStep({ step, setStep, settings, save, chosen }) {
 // The Timing page: how the races are timed. With nothing chosen, the two choices, race control or
 // another timing system, and the steps after each; once chosen, its view, with its state and
 // Start, Pause and Stop. While a source runs or is paused no step opens, as nothing it would change
-// can, and one left open closes. Visited at the start of a race day and when a receiver gives
+// can, and one left open closes. Visited at the start of a race day and when a timer slot gives
 // trouble; the timer pill links here.
 function TimingPage() {
   const { settings, error, edit, save } = useSettings(SOURCE_FIELDS);

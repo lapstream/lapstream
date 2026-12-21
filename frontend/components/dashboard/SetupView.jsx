@@ -15,12 +15,12 @@ const AUDIENCE = ["track", "commentary", "judging"];
 // How each state of a step is drawn: the line under its title, and its segment of the header's bar.
 const STATE_RULES = { done: "bg-ok", current: "bg-warn", todo: "bg-secondary" };
 
-// Each receiver's background as a bar, tallest the highest, while race control runs a timer; one
+// Each timer slot's background as a bar, tallest the highest, while race control runs a timer; one
 // set aside dimmed, one not measured a stub.
 function TimerSlotBars({ timerSlots }) {
   const highest = Math.max(1, ...timerSlots.map((r) => r.background || 0));
   return (
-    <div className="flex h-12 items-end gap-1" role="img" aria-label={`Each receiver's background: ${timerSlots.map((r, i) => `${i + 1} ${r.inUse ? (r.background ?? "not measured") : "set aside"}`).join(", ")}`}>
+    <div className="flex h-12 items-end gap-1" role="img" aria-label={`Each timer slot's background: ${timerSlots.map((r, i) => `${i + 1} ${r.inUse ? (r.background ?? "not measured") : "set aside"}`).join(", ")}`}>
       {timerSlots.map((timerSlot, idx) => (
         <span
           key={idx}
@@ -40,7 +40,7 @@ function StepState({ state }) {
 }
 
 // One step: its number on its own colour, its title and state, its facts and page; the current one
-// outlined, one still to come faded. With any picture the event has for it: the receivers on the
+// outlined, one still to come faded. With any picture the event has for it: the timer slots on the
 // timing step, the pilots on the pilots and race steps.
 function Step({ step, index, eventId, timerSlots, pilots }) {
   return (

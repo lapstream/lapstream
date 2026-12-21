@@ -54,7 +54,7 @@ test("a change that can't be made is refused, saying why", () => {
   refused([{ op: "add-lap", pilotId: 7, atMs: 60000, how: "hand" }], /between the tone and the end/);
 });
 
-test("a pilot moved onto a spare while racing has the receiver they left and the moment filled in, and undone, the move ends there", () => {
+test("a pilot moved onto a spare while racing has the timer slot they left and the moment filled in, and undone, the move ends there", () => {
   const racing = { ...RACE, racing: true, nowMs: 30000, timerSlotOf: (pilotId) => (pilotId === 7 ? 1 : 2), spares: [5, 6] };
   const moved = (ops, race = racing) => changeLine({ ops, by: "Robin", attempt: 1, changes: [], race });
   const changes = [moved([{ op: "move", pilotId: 7, to: 5 }])];
@@ -74,8 +74,8 @@ test("a pilot moved onto a spare while racing has the receiver they left and the
   );
 
   assert.throws(() => moved([{ op: "move", pilotId: 7, to: 5 }], { ...racing, racing: false }), /only while the race is racing/);
-  assert.throws(() => moved([{ op: "move", pilotId: 7, to: 4 }]), /Receiver 4 isn't a spare: the spares are 5, 6/);
-  assert.throws(() => moved([{ op: "move", pilotId: 7, to: 5 }], { ...racing, spares: [] }), /There's no spare receiver/);
+  assert.throws(() => moved([{ op: "move", pilotId: 7, to: 4 }]), /Timer slot 4 isn't a spare: the spares are 5, 6/);
+  assert.throws(() => moved([{ op: "move", pilotId: 7, to: 5 }], { ...racing, spares: [] }), /There's no spare timer slot/);
   assert.throws(() => moved([{ op: "move", pilotId: 9, to: 5 }]), /Pilot 9 isn't in this race/);
 });
 

@@ -11,8 +11,8 @@ const at = (minutes, seconds) => TONE + (minutes * 60 + seconds) * 1000;
 const QUALIFYING = { laps: null, timeLimitMs: 120000, windowMs: 30000, minLapMs: 5000 };
 const FINAL = { laps: 3, timeLimitMs: 120000, windowMs: 30000, minLapMs: 5000 };
 
-// One of each trouble, for pilots 1 to 4 on receivers 1, 4, 6 and 8: pilot 1's lap 2 bleeds onto
-// receiver 6, pilot 2 goes over the top on lap 3, pilot 3's transmitter dies on lap 4, and pilot
+// One of each trouble, for pilots 1 to 4 on timer slots 1, 4, 6 and 8: pilot 1's lap 2 bleeds onto
+// timer slot 6, pilot 2 goes over the top on lap 3, pilot 3's transmitter dies on lap 4, and pilot
 // 4 crosses twice on lap 1.
 const TROUBLES = [
   { kind: "bleed", pilotId: 1, onto: 6, lap: 2 },

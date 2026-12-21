@@ -31,7 +31,7 @@ test("before the first race: the steps, the next one as the page's button, what 
   await expect(steps.nth(0)).toContainText("Done");
   await expect(page.getByRole("img", { name: "3 of 5 steps done" })).toBeVisible();
   await expect(steps.nth(3)).toHaveAttribute("aria-current", "step");
-  await expect(steps.nth(3).getByRole("img", { name: /^Each receiver's background: 1 843, .*4 not measured, .*7 set aside/ })).toBeVisible();
+  await expect(steps.nth(3).getByRole("img", { name: /^Each timer slot's background: 1 843, .*4 not measured, .*7 set aside/ })).toBeVisible();
   await expect(steps.nth(4)).toContainText("First up: R1 H1");
 
   const audience = page.getByRole("list", { name: "For the audience" });

@@ -122,7 +122,7 @@ design docs that send readers to the Dashboard or the event dialog, and the user
 The first version's two lists worked but looked plain. Three concepts were drawn
 (a cockpit of tiles, a setup path, a race-day view). The setup path was chosen
 before the first race and the race-day view once racing starts. The cockpit's track map and LapRF
-receiver pictures were the most striking, but depend on how an event is set up, so they appear
+timer slot pictures were the most striking, but depend on how an event is set up, so they appear
 only where the event has them.
 
 **Before the first race: the setup path.**
@@ -132,7 +132,7 @@ only where the event has them.
   the event has no format, in place of the demo's own card.
 - Five steps in the navigation's order: the event, pilots, format, timing, the first race. Each
   is done, the current one (outlined), or still to do, with a line of facts and a link. The timing
-  step shows a bar per receiver's background while race control runs on a timer; the race step
+  step shows a bar per timer slot's background while race control runs on a timer; the race step
   names the first race and its pilots.
 - "For the audience": the optional areas (track map, commentary, judging), the
   track map drawn small once it is traced.
@@ -155,7 +155,7 @@ is races run, never "13 of 48" or a percentage, and nothing estimates a time: th
 running order, not a day plan.
 
 **From the server, as before.** The readiness summary gains the five steps and the timer's
-receivers; a second route, `GET /api/progress`, says whether racing has started and gives the
+timer slots; a second route, `GET /api/progress`, says whether racing has started and gives the
 running order's rows, races run and laps flown. The next race (`derived.nextHeat`), the live
 board, the event's records and the commentary are on the feed already, and the page shows them as
 the overlays do.

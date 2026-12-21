@@ -127,11 +127,11 @@ test("the timing source says which it is and whether it is running", () => {
   ]);
 });
 
-test("race control's timer: backgrounds measured or not, the virtual LapRF's own, and receivers set aside", () => {
+test("race control's timer: backgrounds measured or not, the virtual LapRF's own, and timer slots set aside", () => {
   const timer = (setup) => line(summaryOf({ settings: { source: "race-control", raceControlTimers: [{ type: "virtual" }], sourceEnabled: true }, setup }), "timer");
   assert.deepStrictEqual(timer(null), ["off", "Read once race control is running"]);
   assert.deepStrictEqual(timer(setupOf(3 * 60 * MINUTE)), ["ok", "Backgrounds measured 3 hours ago"]);
-  assert.deepStrictEqual(timer(setupOf(20 * MINUTE, { 2: { inUse: false, background: null } })), ["ok", "Backgrounds measured 20 minutes ago; receiver 3 set aside"]);
+  assert.deepStrictEqual(timer(setupOf(20 * MINUTE, { 2: { inUse: false, background: null } })), ["ok", "Backgrounds measured 20 minutes ago; timer slot 3 set aside"]);
   assert.deepStrictEqual(timer(setupOf(0, { 0: { background: null, measuredAtMs: null } })), ["warn", "Backgrounds not measured yet"]);
   const own = { timerSlots: Array.from({ length: 8 }, () => ({ inUse: true, background: 900, measuredAtMs: null })) };
   assert.deepStrictEqual(timer(own), ["ok", "The timer knows its own backgrounds"]);
@@ -219,7 +219,7 @@ test("the timing step asks for the source chosen, started, or the timer's backgr
   assert.strictEqual(unmeasured.steps[3].detail, "Backgrounds not measured yet");
   assert.deepStrictEqual(unmeasured.timerSlots[0], { inUse: true, background: null });
   assert.strictEqual(unmeasured.timerSlots.length, 8);
-  assert.strictEqual(summaryOf(READY).timerSlots, null, "no receivers without race control");
+  assert.strictEqual(summaryOf(READY).timerSlots, null, "no timer slots without race control");
 });
 
 test("with everything set up, the first race is current: started on Race control, or by the timing system", () => {

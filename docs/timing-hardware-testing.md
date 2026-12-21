@@ -12,7 +12,7 @@ The stages run in order, and each can be on a different day:
 | Stage | What it settles | Needs |
 |---|---|---|
 | 1. Talk to it | The protocol, the clock, what the timer forgets, and its limits | The timer and a capture tool |
-| 2. Receivers and backgrounds | What each receiver reads with nothing on, and what disturbs it | Every transmitter off |
+| 2. Timer slots and backgrounds | What each timer slot reads with nothing on, and what disturbs it | Every transmitter off |
 | 3. Signal at event distances | Whether a drone on the pads shows, and how far one channel bleeds into another | Two transmitters |
 | 4. Flown at race pace | Real signal shapes and laps in sequence, and a first threshold | Room to fly |
 | 5. Race control on the timer | The driver end to end, including the faults an event will bring | A driver |
@@ -76,16 +76,16 @@ behaviour, including its limits, found where a mistake costs a power cycle rathe
    per million. The driver reads the clock and keeps an offset instead.* *FPVGate's clock counts
    microseconds from power-on and ran about 25 parts per million slow of ours in each of three
    runs; its driver keeps an offset from its pings.*
-4. **The signal stream.** Find how often the timer reports every receiver's signal by default, and
+4. **The signal stream.** Find how often the timer reports every timer slot's signal by default, and
    the fastest it will go. The Race control page draws it, so 20 a second is the aim. *The LapRF
-   sends every receiver in one status record, every 2 seconds unless asked, and as often as every
+   sends every timer slot in one status record, every 2 seconds unless asked, and as often as every
    50 ms.* *FPVGate gives a new connection about 28 a second (its hello says 30), 19.6 when asked
    for 20, and 47 when asked for 50, its most. Asked for more, it answers `{"type":"error"}` and
    keeps the rate it had.*
-5. **A receiver's setup.** Read every receiver's setup, then change one receiver's frequency,
+5. **A timer slot's setup.** Read every timer slot's setup, then change one timer slot's frequency,
    threshold and gain in turn, reading back after each. Note whether the timer answers each
    change, and whether it takes a frequency off the usual bands, which race control needs for
-   parking a receiver out of use (stage 2). *FPVGate confirms each change it takes with a `slot`
+   parking a timer slot out of use (stage 2). *FPVGate confirms each change it takes with a `slot`
    message before its HTTP answer, and refuses with a 400 an enter at or below exit, a frequency
    past its 5917 MHz, and a gain with no timer slot beside it. It parks a timer slot at
    frequency 0.*
@@ -97,7 +97,7 @@ behaviour, including its limits, found where a mistake costs a power cycle rathe
    showed in the capture tool, which sends one record per typed command; both showed only when
    the driver first ran.* *FPVGate took two timer slots in one request, two requests at once,
    and ten in a row as fast as it answered, and still answered a minute later.*
-7. **Passings.** Walk a transmitter past a few times. Note what a passing carries (receiver, time,
+7. **Passings.** Walk a transmitter past a few times. Note what a passing carries (timer slot, time,
    peak), how long after the peak it arrives, and whether passings are numbered, and if so whether
    missed ones can be asked for again. *A LapRF's arrive 0.05 to 2.5 seconds after the peak, are
    numbered from power-on, and come back flagged when asked for again, so a driver that loses the
@@ -105,7 +105,7 @@ behaviour, including its limits, found where a mistake costs a power cycle rathe
 8. **The minimum lap.** Read the timer's own minimum lap, then set the lowest it will take and
    walk past again. Race control applies its own minimum lap per race, so the timer's should drop
    nothing. *A LapRF comes up at 1500 ms and takes 1 ms.*
-9. **Switched off and on.** Set the status rate and a receiver's setup, switch the timer off for
+9. **Switched off and on.** Set the status rate and a timer slot's setup, switch the timer off for
    10 seconds and on again, and read everything back. Whatever it forgets, the driver has to set
    on every connection. Don't save anything to the timer's memory if it also goes to events run
    on other software. *A LapRF forgets everything not saved, its clock starts again from 0 and
@@ -116,32 +116,33 @@ behaviour, including its limits, found where a mistake costs a power cycle rathe
     goes silent, drops the connection about 20 seconds later, and then answers nothing, not even
     a ping, until it is switched off and on.*
 
-## 2. Receivers and backgrounds
+## 2. Timer slots and backgrounds
 
-At the desk, with every transmitter off. A receiver's **background** is what it reads with nothing
+At the desk, with every transmitter off. A timer slot's **background** is what it reads with nothing
 on; race control judges a drone on the pads, and a pass, against it.
 
-1. **A minute of quiet.** Leave everything off for a minute. How much does each receiver's reading
+1. **A minute of quiet.** Leave everything off for a minute. How much does each timer slot's reading
    wander, and how long an average is steady? *On the LapRF a 5-second average was within 5 of
    the minute's, so "Measure backgrounds" takes 5 seconds.* *FPVGate's backgrounds at gain 30
    were 31 to 35, each reading wandering by 3 to 5, and a 5-second average was within 0.4 of
    the minute's.*
-2. **One receiver switched off.** Switch one receiver off for 30 seconds, then on. Do the others'
-   readings move? Then try the first, the last and one in the middle. *On a V1 every receiver above
-   one switched off read the background of the one below it, as if the timer handed its circuits
-   to the receivers that are on, in order. So race control never switches a receiver off.*
+2. **One timer slot switched off.** Switch one timer slot off for 30 seconds, then on. Do the
+   others' readings move? Then try the first, the last and one in the middle. *On a V1 every
+   timer slot above one switched off read the background of the one below it, as if the timer
+   handed its circuits to the timer slots that are on, in order. So race control never switches a
+   timer slot off.*
    *On FPVGate, switching a timer slot off is parking it, at frequency 0, so this step and the
    next are one. A parked timer slot reads 0, and parking one or six moved the others by less
    than a level. The C5's scan rate rose as timer slots were parked: about 1040 records a second
    with none parked, 1180 with one, 3880 with six.*
-3. **Parked on a frequency nobody uses.** Move one receiver, then six, to a frequency off the
-   racing bands, and back. Do the backgrounds hold, and does a parked receiver give passings when a
-   drone walks past? *On a V1, parking on 5945 MHz kept every background, and parked receivers rose
-   together when a drone passed but gave no passings. Race control parks every receiver without a
-   pilot there.*
-4. **Two receivers swap frequencies.** Swap the receivers with the lowest and highest
-   backgrounds, wait, and swap back. Does a background belong to the receiver or to the frequency?
-   *On a V1 it belongs to the receiver, so a spare retuned to a pilot's channel mid-race keeps its
+3. **Parked on a frequency nobody uses.** Move one timer slot, then six, to a frequency off the
+   racing bands, and back. Do the backgrounds hold, and does a parked timer slot give passings when
+   a drone walks past? *On a V1, parking on 5945 MHz kept every background, and parked timer slots
+   rose together when a drone passed but gave no passings. Race control parks every timer slot
+   without a pilot there.*
+4. **Two timer slots swap frequencies.** Swap the timer slots with the lowest and highest
+   backgrounds, wait, and swap back. Does a background belong to the timer slot or to the frequency?
+   *On a V1 it belongs to the timer slot, so a spare retuned to a pilot's channel mid-race keeps its
    own.* *On FPVGate it belongs to the frequency, in each of three runs, as its one receiver
    reads every timer slot's frequency in turn: a timer slot retuned takes on its new channel's
    background.*
@@ -164,7 +165,7 @@ high a threshold must be.
    the other drone, then both side by side. Do the same outdoors at 20 to 30 metres if outdoor
    events matter. Note the distance and how the drone sits each time.
 2. **Bleed.** In every reading above, and on every walk, note what each transmitter does to the
-   other receivers, not just its own.
+   other timer slots, not just its own.
 3. **Switching on and handling.** Plug a transmitter in beside the timer, and unplug a drone on the
    pads. Does either set off passings?
 
@@ -173,20 +174,20 @@ above its background at 2 metres, about 260 at 5 metres (between 60 and 380 from
 with the drones sat the same each time), and 12 to 40 at 10; outdoors it barely registers. So
 "Check each pilot is seen on their channel" is an event setting, off by default. The R1 drone
 raised slot 6 by up to 350, as much as the R4 drone's own weakest rise. A transmitter switched on
-beside the timer set off passings on six receivers within 150 ms, and unplugging a drone 2 metres
+beside the timer set off passings on six timer slots within 150 ms, and unplugging a drone 2 metres
 away set off one.*
 
 ## 4. Flown at race pace
 
 If there is room to fly. Walking can't give real signal shapes, or laps in sequence.
 
-1. Set the fastest status rate and the lowest minimum lap (stage 1), and one receiver to the
+1. Set the fastest status rate and the lowest minimum lap (stage 1), and one timer slot to the
    drone's channel.
 2. Fly ten laps past the timer at race pace, noting the start and the landing.
-3. From the recording: the weakest pass on its own receiver, the strongest bleed on the others,
+3. From the recording: the weakest pass on its own timer slot, the strongest bleed on the others,
    any pass seen twice, and any lap with no pass. A starting threshold sits between the first two.
 
-*A whoop on the V1 gave one passing per lap and none on another receiver at threshold 800; its
+*A whoop on the V1 gave one passing per lap and none on another timer slot at threshold 800; its
 weakest pass was 885 above background and its worst bleed 346. That was one drone in one house,
 with walls between the timer and most of the lap, so a race's own numbers decide. In an open hall
 a whoop's signal stays raised all lap.*
@@ -205,28 +206,29 @@ races through it. Before starting:
 
 1. **Connect.** Choose the timer on the Timing page, give its address and start the source. Wait 10
    seconds, then open the timer's pill on the race bar. It should be green, name the firmware,
-   show the clock read, list each seat's receiver on its channel, and name no receiver that didn't
-   take or answer its setup. Leave it 30 seconds more: it should stay green. *If it goes green,
-   then red and can't reach the timer, the timer has hung: switch it off and on, and look at
+   show the clock read, list each seat's timer slot on its channel, and name no timer slot that
+   didn't take or answer its setup. Leave it 30 seconds more: it should stay green. *If it goes
+   green, then red and can't reach the timer, the timer has hung: switch it off and on, and look at
    stage 1, step 6, again.*
 2. **The timer's setup.** On the Timing page, measure the backgrounds with every transmitter off, and
    compare them with stage 2. Measure again while walking a drone past: it should be refused,
    keeping the first. Set one receiver's gain, save, and check the pill again.
 3. **A race.** Drones on the pads: the race bar should say every pilot is seen (if the check is
    on). Start, walk each drone past for a holeshot and three laps. Every pass should count on its
-   pilot, nothing on any other receiver, and the race should end by itself. Finalise.
+   pilot, nothing on any other timer slot, and the race should end by itself. Finalise.
 4. **The timer switched off mid-race.** Start, walk one pass, switch the timer off for 10 seconds
    and on. The pill should go red, then green within about 20 seconds; the timer is set up again,
    the gain from step 2 included, and the passes after it count.
 5. **The cable pulled mid-race.** Start, walk one pass, pull the network cable, walk another, wait
    15 seconds and plug it back in. The pill goes green within about 10 seconds, and the pass made
    with the cable out appears, asked for again by number, at its own time.
-6. **A receiver swapped mid-race.** Start, walk the holeshot, then on the Race control page move
-   that pilot to a spare receiver (the "Rx" drop-down beside their channel, shown only while
+6. **A timer slot swapped mid-race.** Start, walk the holeshot, then on the Race control page move
+   that pilot to a spare timer slot (the "TS" drop-down beside their channel, shown only while
    racing). Walk two laps, press Undo, walk one more. All four passes should count: two on the
-   spare, the others on the pilot's own receiver.
-7. **A receiver set aside.** On the Timing page's timer setup, untick a seat's receiver's In use and
-   save. The next race seats the pilots on the receivers still in use. Run it, then tick it again.
+   spare, the others on the pilot's own timer slot.
+7. **A timer slot set aside.** On the Timing page's timer setup, untick a seat's timer slot's In use
+   and save. The next race seats the pilots on the timer slots still in use. Run it, then tick it
+   again.
 8. **Finish.** Stop the source on the Timing page, and switch the timer off and on, so it goes back to
    its own setup.
 
@@ -241,7 +243,7 @@ several of the V1's problems showed only there.
   `refused` or `unanswered`, wants explaining.
 - **The timer's answers** (`device` lines): one for every change race control sent (`timer`
   lines), and how far apart they arrive.
-- **Crossings** per receiver, against what was walked or flown, and the `signal` levels for the
+- **Crossings** per timer slot, against what was walked or flown, and the `signal` levels for the
   backgrounds, the pads and the bleed.
 
 Write what each stage showed into the timer's own notes in `docs/ideas/`, as "What stage N showed",
@@ -270,5 +272,5 @@ timer"), as a checklist for the next one:
 - ask for passings it missed, if the timer numbers them;
 - send one record at a time, at a pace the timer keeps up with, and check each change against the
   timer's answer;
-- park a receiver out of use rather than switching it off, if switching off disturbs the others;
+- park a timer slot out of use rather than switching it off, if switching off disturbs the others;
 - report its health as lines, so the race bar's pill and the race log show what happened.

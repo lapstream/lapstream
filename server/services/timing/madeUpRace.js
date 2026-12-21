@@ -9,19 +9,19 @@ const { seededRandom, drawLapMs, drawHoleshotMs } = require("../raceDraws");
 // the timer reported was, and the laps flown, for race control's tests.
 //
 // The timer is our model of the LapRF from the home captures (docs/ideas/laprf.md), not the
-// LapRF. Each receiver sits at its background with a little noise. A transmitter passing the
-// line raises its receiver's level in a bell-shaped bump, and a bump higher than the receiver's
+// LapRF. Each timer slot sits at its background with a little noise. A transmitter passing the
+// line raises its timer slot's level in a bell-shaped bump, and a bump higher than the timer slot's
 // threshold above its background is a passing, timed at its top. It is reported some time after
 // the top, drawn from what the captures measured; why the timer takes that long isn't known (a
 // higher threshold made it longer, which falling back below the threshold wouldn't), so nothing
-// here works it out. Bumps on one receiver are taken as separate passings, so a race keeps them
+// here works it out. Bumps on one timer slot are taken as separate passings, so a race keeps them
 // apart. The timer's clock runs from its own power-on and drifts, and passing
 // times go through a 32-bit float, as a V1's do. It drops no passings (race control's rules
 // decide, so it has no minimum lap of its own).
 
 const TIMER_SLOTS = 8;
 const DEFAULT_TIMER = {
-  // Each receiver's level with nothing on, from the club V1 (block 2b).
+  // Each timer slot's level with nothing on, from the club V1 (block 2b).
   backgrounds: [843, 969, 908, 909, 859, 954, 1009, 947],
   // Uniform, so about 8 codes either way, as the quiet slots varied.
   noise: 14,
@@ -40,7 +40,7 @@ const DEFAULT_TIMER = {
 };
 // A pass's bump above the background: the captures' own passes rose 980 to 1780.
 const PASS_HEIGHT = [1000, 1700];
-// Another channel's bleed that sets a receiver off rises this far past its threshold.
+// Another channel's bleed that sets a timer slot off rises this far past its threshold.
 const BLEED_PAST_THRESHOLD = [50, 450];
 // A pass over the top of the gate rises to this share of the threshold.
 const OVER_THE_TOP_SHARE = [0.5, 0.85];
@@ -95,7 +95,7 @@ const troublesAt = (troubles, pass) =>
 const deadBy = (troubles, pass) =>
   troubles.some((t) => t.kind === "dies" && t.pilotId === pass.pilotId && (t.flight ?? 1) === pass.flight && pass.pass >= t.lap);
 
-// The bumps each pass makes on the timer's receivers: its own, lower when it went over the top of
+// The bumps each pass makes on the timer's timer slots: its own, lower when it went over the top of
 // the gate, a second for a double crossing, and another channel's bleed. A dead transmitter makes
 // none.
 function bumpsOf(passes, troubles, timer, random) {
@@ -123,7 +123,7 @@ function bumpsOf(passes, troubles, timer, random) {
   return bumps.sort((a, b) => a.atMs - b.atMs);
 }
 
-// The passings the timer reports: each bump that rises past its receiver's threshold, numbered
+// The passings the timer reports: each bump that rises past its timer slot's threshold, numbered
 // in the order they are reported.
 function passingsOf(bumps, timer, random) {
   return bumps
@@ -133,16 +133,16 @@ function passingsOf(bumps, timer, random) {
     .map((passing, idx) => ({ ...passing, number: idx + 1 }));
 }
 
-// What a bump adds to its receiver's level at `atMs`: a bell, `height` at its top.
+// What a bump adds to its timer slot's level at `atMs`: a bell, `height` at its top.
 function bumpLevelAt(bump, atMs, timer) {
   const sigmas = (atMs - bump.atMs) / timer.passWidthMs;
   return bump.height * Math.exp(-(sigmas * sigmas) / 2);
 }
 
-// Each receiver's background with a little noise, receiver 1 first, drawn in that order.
+// Each timer slot's background with a little noise, timer slot 1 first, drawn in that order.
 const noisyBackgrounds = (timer, random) => timer.backgrounds.map((background) => background + (random() - 0.5) * 2 * timer.noise);
 
-// Each receiver's level at `atMs`: its background, noise, and the bumps near enough to count.
+// Each timer slot's level at `atMs`: its background, noise, and the bumps near enough to count.
 // `nearby` hands back the bumps within reach, so a long race isn't summed bump by bump.
 function levelsAt(atMs, timer, nearby, random) {
   const levels = noisyBackgrounds(timer, random);
@@ -164,7 +164,7 @@ function nearbyBumps(bumps, timer) {
   };
 }
 
-// A status record, as a V1 sends one: each receiver's level, receiver 1 first, and how many
+// A status record, as a V1 sends one: each timer slot's level, timer slot 1 first, and how many
 // passings it has reported since it was switched on.
 function statusRecord(levels, reported) {
   const pairs = levels.flatMap((level, idx) => [
@@ -183,7 +183,7 @@ function timeRecord(timerMs) {
 // The flags of a passing sent again because it was asked for, as a V1 sends them (block 2b).
 const RESENT_FLAGS = 255;
 
-// A passing record for a bump the timer took as a passing: its receiver, its number, the time of
+// A passing record for a bump the timer took as a passing: its timer slot, its number, the time of
 // its top on the timer's clock (through a 32-bit float, as a V1's are) and the level it peaked at,
 // flagged when it is sent again.
 function passingRecord({ timerSlot, number, timerMs, peak, resent = false }) {
@@ -230,14 +230,14 @@ function captureOf(records, { startMs, endMs, seed }) {
 
 // A made-up race's plan, before the timer sees it: `pilots` (as makeUpRace takes them) flown
 // through `script` with `troubles`, past `timer`. Each flight with every pilot's plan, every pass
-// of the line in time order, and the bumps the passes make on the receivers. Throws on a race
+// of the line in time order, and the bumps the passes make on the timer slots. Throws on a race
 // that can't be flown.
 function planRace({ pilots, script, troubles, timer, random }) {
-  if (timer.backgrounds.length !== TIMER_SLOTS || timer.thresholds.length !== TIMER_SLOTS) throw new Error(`The timer has ${TIMER_SLOTS} receivers`);
+  if (timer.backgrounds.length !== TIMER_SLOTS || timer.thresholds.length !== TIMER_SLOTS) throw new Error(`The timer has ${TIMER_SLOTS} timer slots`);
   const unknown = troubles.find((t) => !TROUBLES.has(t.kind));
   if (unknown) throw new Error(`There's no trouble called "${unknown.kind}"`);
   const unflyable = pilots.find((p) => !(p.timerSlot >= 1 && p.timerSlot <= TIMER_SLOTS) || (!p.didNotStart && p.laps === undefined));
-  if (unflyable) throw new Error(`Pilot ${unflyable.pilotId} needs a receiver from 1 to ${TIMER_SLOTS} and laps to fly`);
+  if (unflyable) throw new Error(`Pilot ${unflyable.pilotId} needs a timer slot from 1 to ${TIMER_SLOTS} and laps to fly`);
   const flights = flightsOf(script).map((flight, idx) => {
     const flown = pilots.map((pilot) => flyFlight(pilot, flight, idx + 1, random));
     return { ...flight, plans: Object.fromEntries(pilots.map((p, i) => [p.pilotId, flown[i].plan])), passes: flown.flatMap((f) => f.passes) };
@@ -246,7 +246,7 @@ function planRace({ pilots, script, troubles, timer, random }) {
   return { flights, passes, bumps: bumpsOf(passes, troubles, timer, random) };
 }
 
-// A made-up race: `pilots` ({ pilotId, receiver, laps: a count or each lap's ms, holeshotMs,
+// A made-up race: `pilots` ({ pilotId, timerSlot, laps: a count or each lap's ms, holeshotMs,
 // didNotStart, nominalLapMs }) flown through `script` ({ atMs, action: "start" | "stop" }), with
 // `troubles` ({ kind: "bleed" | "over-the-top" | "dies" | "double", pilotId, lap, flight, onto,
 // gapMs }) on purpose. The capture starts `leadMs` before the first start: a race made up as it

@@ -44,9 +44,9 @@ function limitSoundsOf({ timeLimitMs = null, windowMs = 0 }, toneAtMs) {
   return sounds;
 }
 
-// A race control on `clock`, sending the timer's commands to `timer` ({ receivers, the count;
-// setFrequency(receiver, mhz), where null takes a receiver out of use; setThreshold(receiver, value);
-// start(); stop() }),
+// A race control on `clock`, sending the timer's commands to `timer` ({ timerSlots, the count;
+// setFrequency(timerSlot, mhz), where null takes a timer slot out of use; setThreshold(timerSlot,
+// value); start(); stop() }),
 // each race's lines to the log `openLog(raceId)` returns ({ write, close }), and its messages to
 // `onMessage`: `status` on every change, `sound` for each sound to play, and `finalised` with
 // the race to hand over. `command(message)` takes the race director's commands and throws on
@@ -65,10 +65,10 @@ function createRaceControl({ clock, timer, openLog, onMessage, random = Math.ran
   let score = null;
   let announced = new Set();
   let changes = [];
-  // Each receiver's thresholds this race, in the order sent: [{ atMs, value }].
+  // Each timer slot's thresholds this race, in the order sent: [{ atMs, value }].
   let thresholds = {};
-  // The pilot each receiver was last tuned for (null for none, parked), so a swap re-tunes only
-  // the receivers it moves.
+  // The pilot each timer slot was last tuned for (null for none, parked), so a swap re-tunes only
+  // the timer slots it moves.
   let tunedFor = {};
   let cancels = [];
 
@@ -147,19 +147,19 @@ function createRaceControl({ clock, timer, openLog, onMessage, random = Math.ran
     rescore();
   }
 
-  // A threshold to the timer for `receiver`, counting from now, as the timer judges a crossing
+  // A threshold to the timer for `timerSlot`, counting from now, as the timer judges a crossing
   // by the threshold in force as it passes.
   function sendThreshold(timerSlot, value) {
     toTimer("threshold", { timerSlot, value }, () => timer.setThreshold(timerSlot, value));
     thresholds[timerSlot] = [...(thresholds[timerSlot] ?? []), { atMs: clock.now(), value }];
   }
 
-  // Who is on which receiver, the race director's swaps included (seating.js).
+  // Who is on which timer slot, the race director's swaps included (seating.js).
   const seated = () => seatsInForce(seats, decisionsOf(changes).moves);
 
-  // The timer tuned to the seats now, after a swap or its undo: each receiver a pilot has taken
-  // gets their channel and the threshold the receiver they left had, and each one left is taken
-  // out of use (the LapRF driver parks it, so the faulty circuit stays with it). Receivers whose
+  // The timer tuned to the seats now, after a swap or its undo: each timer slot a pilot has taken
+  // gets their channel and the threshold the timer slot they left had, and each one left is taken
+  // out of use (the LapRF driver parks it, so the faulty circuit stays with it). Timer slots whose
   // pilot hasn't changed aren't touched.
   function retune() {
     const now = clock.now();
@@ -178,9 +178,9 @@ function createRaceControl({ clock, timer, openLog, onMessage, random = Math.ran
     }
   }
 
-  // Stages `staged` ({ id, lineup: [{ pilotId, receiver, frequencyMhz, threshold }], rules,
+  // Stages `staged` ({ id, lineup: [{ pilotId, timerSlot, frequencyMhz, threshold }], rules,
   // countdown, ... }): its log opened, the timer given the line-up's channels and thresholds,
-  // and every other receiver taken out of use, as a timer comes up with all of them on and any
+  // and every other timer slot taken out of use, as a timer comes up with all of them on and any
   // one left on a pilot's channel would time them too. A race already staged but not started is
   // replaced, as when another is moved up.
   function stage(staged) {
@@ -274,12 +274,12 @@ function createRaceControl({ clock, timer, openLog, onMessage, random = Math.ran
     rescore();
   }
 
-  // The race director's threshold for one pilot's receiver, for this race only: every race starts
+  // The race director's threshold for one pilot's timer slot, for this race only: every race starts
   // at the default. Once the race has ended the timer has judged every crossing,
   // so there is nothing left for one to change.
   function threshold({ timerSlot, value }) {
     if (state !== "staged" && state !== "armed" && state !== "racing") throw new Error(`A threshold can be sent while a race is staged or under way, not while it is ${state}`);
-    if (pilotOn(seated(), timerSlot, clock.now()) === null) throw new Error(`Nobody in this race is on receiver ${timerSlot}`);
+    if (pilotOn(seated(), timerSlot, clock.now()) === null) throw new Error(`Nobody in this race is on timer slot ${timerSlot}`);
     const { lowest, highest } = THRESHOLDS;
     if (!Number.isInteger(value) || value < lowest || value > highest) throw new Error(`A threshold is a whole number from ${lowest} to ${highest}`);
     sendThreshold(timerSlot, value);

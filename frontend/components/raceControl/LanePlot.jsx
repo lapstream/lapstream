@@ -38,7 +38,7 @@ function Flag({ x, width, label, kind, selected, room, plotBottom, movable, onPo
   );
 }
 
-// The receiver's threshold as a dotted step line, stepping where each one sent took effect, above
+// The timer slot's threshold as a dotted step line, stepping where each one sent took effect, above
 // its background; and one not yet sent as an orange preview from the moment it would apply.
 function Threshold({ thresholds, background, pending, x, width, view, fromX, top, plot }) {
   if (background === null || !thresholds.length) return null;
@@ -63,12 +63,12 @@ function Threshold({ thresholds, background, pending, x, width, view, fromX, top
   );
 }
 
-// The receiver the pilot was on at `atMs`, from a lane's `stints`: the first stint's before any.
+// The timer slot the pilot was on at `atMs`, from a lane's `stints`: the first stint's before any.
 const timerSlotAt = (stints, atMs) => stints.findLast((stint) => (stint.fromMs ?? -Infinity) <= atMs)?.timerSlot ?? stints[0].timerSlot;
 
-// Each stretch of the lane on one receiver (`stints`) with its own threshold above its own
+// Each stretch of the lane on one timer slot (`stints`) with its own threshold above its own
 // background, drawn only over that stretch: a nested svg clips it. A threshold not yet sent
-// previews on the last, the receiver the pilot is on now.
+// previews on the last, the timer slot the pilot is on now.
 function StintThresholds({ stints, pending, x, width, height, view, fromX, top, plot }) {
   return stints.map((stint, idx) => {
     const left = clamp(stint.fromMs === null ? 0 : x(stint.fromMs), 0, width);
@@ -92,8 +92,8 @@ function StintThresholds({ stints, pending, x, width, height, view, fromX, top, 
   });
 }
 
-// Where the pilot was moved to a spare receiver mid-race: a dashed line down the lane, and the
-// receiver they moved to.
+// Where the pilot was moved to a spare timer slot mid-race: a dashed line down the lane, and the
+// timer slot they moved to.
 function SwapMarks({ stints, x, width, top, plot }) {
   return stints.slice(1).map((stint) => {
     const sx = x(stint.fromMs);
@@ -102,7 +102,7 @@ function SwapMarks({ stints, x, width, top, plot }) {
       <g key={stint.fromMs} className="pointer-events-none" data-swap={stint.timerSlot}>
         <line x1={sx} x2={sx} y1={top} y2={top + plot} className="stroke-warn" strokeDasharray="2 3" strokeWidth={1.4} />
         <text x={sx + 4} y={top + 14} className="fill-warn font-cond text-[13px] font-semibold">
-          Receiver {stint.timerSlot}
+          Timer slot {stint.timerSlot}
         </text>
       </g>
     );
@@ -211,10 +211,10 @@ function boundsOf(lane, toneAtMs, moving) {
 }
 
 // One pilot's lane of the race timeline, `width` × `height` px across `view` (ms on the server's
-// clock): the grid, the time before the tone shaded, the threshold, the receiver's signal from
-// `store` (each receiver in turn after a swap, which is marked), each detection that doesn't count
-// as a ring, each pass that does as a flag with the lap times between, and the moment now while
-// the race runs. Clicking a flag or a ring selects it.
+// clock): the grid, the time before the tone shaded, the threshold, the timer slot's signal from
+// `store` (each timer slot in turn after a swap, which is marked), each detection that doesn't
+// count as a ring, each pass that does as a flag with the lap times between, and the moment now
+// while the race runs. Clicking a flag or a ring selects it.
 // While the race can be changed (`edits`, useRaceEdits) a flag drags, a double-click places a
 // lap, and so does a click while adding one; `moving` is a flag being dragged or nudged in this lane ({ key, atMs, crossingId,
 // readout }). `flagged` is the laps the race's checks flag (lib/raceChecks.js), with each check's

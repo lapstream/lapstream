@@ -17,7 +17,7 @@ const REASONS = {
   stopped: "you stopped it counting",
   "too-soon": "it came within the minimum lap of a lap that counts",
   "after-finish": "the pilot had already finished",
-  "no-pilot": "nobody was on that receiver then",
+  "no-pilot": "nobody was on that timer slot then",
 };
 
 // How a hand-timed lap was placed (raceChanges.js), as the side panel says it.
@@ -27,14 +27,14 @@ export const HAND_HOW = {
   typed: "Timed by hand, typed into the table.",
 };
 
-// Whether `crossing` was on one of a lane's `stints`: its receiver, while the pilot was on it.
+// Whether `crossing` was on one of a lane's `stints`: its timer slot, while the pilot was on it.
 const onStint = (stints, crossing) =>
   stints.some(({ timerSlot, fromMs, untilMs }) => timerSlot === crossing.timerSlot && (fromMs ?? -Infinity) <= crossing.crossedAtMs && (untilMs === null || crossing.crossedAtMs < untilMs));
 
-// One lane per seat, in seat order: { seat, receiver, background, stints, flags, detections,
-// finishedAtMs, result, thresholds }. `receiver` is the one the pilot is on now and `background`
+// One lane per seat, in seat order: { seat, timerSlot, background, stints, flags, detections,
+// finishedAtMs, result, thresholds }. `timerSlot` is the one the pilot is on now and `background`
 // its level with nothing on, as the timer's setup has it, or null: the threshold is a height
-// above it. `stints` are each stretch of the race the pilot was on one receiver, more than one
+// above it. `stints` are each stretch of the race the pilot was on one timer slot, more than one
 // after a swap (the server's seating.js), each with its background and thresholds. A flag is a
 // pass that counts ({ key, atMs, label: HS or L1..., number, hand, how, peak, and its crossingId
 // or handLapId }); a detection is a crossing on one of the lane's stints that doesn't ({ key,
@@ -154,7 +154,7 @@ export function rulesText({ laps, timeLimitMs, windowMs, minLapMs }) {
 }
 
 // Where each op of a race's changes puts or takes a lap, { seat, atMs }: a crossing's, from the
-// seat on its receiver then; a hand lap being added, from the op; one taken away, from the
+// seat on its timer slot then; a hand lap being added, from the op; one taken away, from the
 // change that made it.
 function lapPlaces(page) {
   const seatBy = (match) => page.race.seats.find(match);
@@ -184,17 +184,17 @@ function fineText(key, page) {
   return `Marked ${nameOf(Number(pilotId), page)}${FINE_WORDS[kind] ?? "'s check"} as fine`;
 }
 
-// A pilot moved to a spare receiver, in words.
-const moveText = (op, page) => `Moved ${nameOf(op.pilotId, page)} from receiver ${op.from} to receiver ${op.to} at ${formatRaceTime(op.atMs - page.toneAtMs, 2)}`;
+// A pilot moved to a spare timer slot, in words.
+const moveText = (op, page) => `Moved ${nameOf(op.pilotId, page)} from timer slot ${op.from} to timer slot ${op.to} at ${formatRaceTime(op.atMs - page.toneAtMs, 2)}`;
 
 const lowerFirst = (text) => text.charAt(0).toLowerCase() + text.slice(1);
 
 // Undoing `change`, in words, `done` or still to come: a move ends, as the timer was tuned to it
-// till then (docs/design/race-control.md, "Swapping a receiver"); any other change is taken back.
+// till then (docs/design/race-control.md, "Swapping a timer slot"); any other change is taken back.
 export function undoText(change, page, done) {
   const moves = change.ops.filter((op) => op.op === "move");
   if (moves.length === change.ops.length) {
-    return `${done ? "Ended" : "End"} the move of ${moves.map((op) => `${nameOf(op.pilotId, page)} to receiver ${op.to}`).join(" and ")}`;
+    return `${done ? "Ended" : "End"} the move of ${moves.map((op) => `${nameOf(op.pilotId, page)} to timer slot ${op.to}`).join(" and ")}`;
   }
   return `${done ? "Undid" : "Undo"}: ${lowerFirst(changeText(change, page))}`;
 }

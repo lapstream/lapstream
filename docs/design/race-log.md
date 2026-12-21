@@ -28,13 +28,13 @@ speaks this and nothing else.
 | `kind` | Fields | What it is |
 |---|---|---|
 | `crossing` | `timerSlot`, `timerUs`, `crossedAtMs`, `peak`, `number`, `resent`, `repeat`, `raw` | A pass the timer detected. `timerUs` is the time on the timer's clock, and `crossedAtMs` is that time on ours, which the driver works out. It is `null` until the driver has read the timer's clock. `peak` is the signal's top, in the timer's units. `resent` means the timer sent it again because it was asked to; `repeat` means it had already arrived. |
-| `signal` | `levels`, `raw` | Every receiver's signal level, receiver 1 first, in the timer's own units (ADC codes on the LapRF). It carries no time from the timer: `atMs` is when it arrived, about a millisecond after the reading. |
+| `signal` | `levels`, `raw` | Every timer slot's signal level, timer slot 1 first, in the timer's own units (ADC codes on the LapRF). It carries no time from the timer: `atMs` is when it arrived, about a millisecond after the reading. |
 | `clock` | `timerUs`, `raw` | The timer's clock, read. The driver works out `crossedAtMs` from these. |
 | `health` | `event`, and more per event | See below. |
 | `device` | `record`, `fields`, `raw` | Any other record from the timer, such as the LapRF's descriptor or its RF setup, with its fields as `[name, value]` pairs in order. |
 
 **Order crossings by their time, never by `number` or by when they arrived.** A LapRF reports a
-passing 0.07 to 2.5 seconds after its peak, and passings on different receivers arrive out of
+passing 0.07 to 2.5 seconds after its peak, and passings on different timer slots arrive out of
 order.
 
 The health events:
@@ -66,13 +66,13 @@ A driver hands race control a timer object, and race control calls it
 | `start()`, `stop()` | The race starting at the tone, and ending. The LapRF driver will do nothing with them until we know what they do on a LapRF, and the virtual LapRF does nothing with them either. |
 | `close()` | The source is stopping: send nothing more. |
 
-**Pilots never reach the timer.** Race control puts seat n on receiver n and keeps who is on
+**Pilots never reach the timer.** Race control puts seat n on timer slot n and keeps who is on
 which. Each command goes in the race log as a `timer` line (below).
 
 **Levels are in the device's own terms.** A LapRF has a threshold and a gain; FPVGate has enter
 and exit levels, `exit` following `enter` ([`timing-paths.md`](timing-paths.md)). Race control
 sets the threshold per race, and passes on the gain the timer's setup gives each receiver. Each
-receiver's background isn't the timer's: it is our measurement,
+timer slot's background isn't the timer's: it is our measurement,
 kept in the timer's setup with the default thresholds (`timing/timerSetup.js`,
 [`race-control.md`](race-control.md), "The timer's setup"), and goes in each line-up entry. The
 timer's address is the Timing page's, so it isn't in this interface either.
@@ -111,7 +111,7 @@ The LapRF driver:
 - **It sends one record at a time, a quarter of a second apart,** as a V1 takes only the first
   of several that arrive together, and changes sent as fast as it answered them hung it
   ([`ideas/laprf.md`](../ideas/laprf.md), "What block E showed"). A record the timer answers (a
-  change to a receiver, the clock, the descriptor) waits for its answer, and is sent again if
+  change to a timer slot, the clock, the descriptor) waits for its answer, and is sent again if
   none comes within 2 seconds; a change still unanswered is reported. Then, or straight after a
   record it doesn't answer (the status interval, the minimum lap, passings asked for again), a
   quarter of a second passes before the next. So setting up on connecting takes about 4
@@ -169,7 +169,7 @@ writes these among the driver's, in the order things happen:
 
 | `kind` | Fields | What it is |
 |---|---|---|
-| `race` | `race` | The first line: the race as staged, with its id, line-up (each pilot's receiver, channel, threshold, and the receiver's gain and background from the timer's setup), its spares (the receivers in use with no seat, each with its gain and background), rules, countdown, and whether its event checks the pads. |
+| `race` | `race` | The first line: the race as staged, with its id, line-up (each pilot's timer slot, channel, threshold, and its receiver's gain and its background from the timer's setup), its spares (the timer slots in use with no seat, each with its receiver's gain and its background), rules, countdown, and whether its event checks the pads. |
 | `seat` | `pilotId`, `timerSlot` | A pilot on a timer slot, as staged. A swap mid-race is a `change` line (its `move` op), not another seat. |
 | `timer` | `command`, and `timerSlot` with `mhz` or `value` | What race control sent the timer: `frequency`, `threshold`, `start` or `stop`; at staging, and again for the timer slots a swap or its undo moves. |
 | `state` | `state`, `attempt`, and `toneAtMs` or `endedBy` | The race's state changing. A re-run is the next attempt. |
@@ -239,7 +239,7 @@ plays it like any other. It also returns the answer, so race control's tests can
 - **`script`**: `{ atMs, action: "start" | "stop" }`. From each start to the next stop is one
   flight. A false start, an abort and a restart are all starts and stops here; what they mean is
   up to race control.
-- **`troubles`**: `bleed` (another receiver, `onto`, set off on one lap, or every lap if no `lap`
+- **`troubles`**: `bleed` (another timer slot, `onto`, set off on one lap, or every lap if no `lap`
   is given), `over-the-top` (a pass below the threshold), `dies` (no signal from that lap on) and
   `double` (a second crossing `gapMs` later). Each can name a `flight`; the default is 1.
 - **`truth`**:
@@ -261,14 +261,14 @@ runs the driver's own code and the tests can switch a timer off and on.
 **It times the made-up pilots** (`timing/madeUpPilots.js`): each a video transmitter on a
 channel, on the pads until the tone, then flying. They are moved as real pilots are, by the race
 staged (onto its channels) and its tone (flying), never by the timer's commands, as a LapRF is
-never told to start and its driver tunes it again on every connection. Each receiver sees the
-transmitters on the frequency it is tuned to, so a spare receiver tuned to a pilot's channel
-times them. A receiver switched off reads 0 and moves every receiver above it down a circuit, to
+never told to start and its driver tunes it again on every connection. Each timer slot sees the
+transmitters on the frequency it is tuned to, so a spare timer slot tuned to a pilot's channel
+times them. A timer slot switched off reads 0 and moves every timer slot above it down a circuit, to
 the background of the one below, as a V1 does.
 
 **It answers as the club's V1 answered in the home captures:** its descriptor (firmware
-6.0.0.1, protocol 2), its clock, a ping, every receiver's setup in turn 41 ms apart, a change to a
-receiver with that receiver's new setup, a minimum lap of 0 with the one in force, and passings
+6.0.0.1, protocol 2), its clock, a ping, every timer slot's setup in turn 41 ms apart, a change to a
+timer slot with that timer slot's new setup, a minimum lap of 0 with the one in force, and passings
 asked for again, flagged. A status interval or a minimum lap with a value sets it, unanswered.
 It doesn't answer the settings' name, and does nothing with state control, saving or the signal
 statistics, which we never send. Gain is kept and changes nothing, until block 2d shows what it
@@ -283,7 +283,7 @@ and comes up as a V1 does. Hung (`hang`), it stays connected and says nothing. I
 
 **It is our model of the LapRF, not the LapRF.** It is taken from the home captures:
 
-- Each receiver sits at the V1's measured background, with about 8 codes of noise.
+- Each timer slot sits at the V1's measured background, with about 8 codes of noise.
 - A pass is a bell-shaped bump in the signal. A bump rising more than the threshold (800 by
   default) above the background is a passing, timed at its top.
 - A passing is reported 70 to 1,400 ms after its top, block 2's range at walking pace. Why the
@@ -292,13 +292,13 @@ and comes up as a V1 does. Hung (`hang`), it stays connected and says nothing. I
   another range sets `reportAfterMs`.
 - The timer's clock starts 20 minutes before the race and drifts 23 parts per million. Passing
   times go through a 32-bit float, as a V1's do.
-- It comes up as a V1 did: every receiver on Raceband at gain 59 and threshold 800, a status
+- It comes up as a V1 did: every timer slot on Raceband at gain 59 and threshold 800, a status
   record every 2 seconds, and a minimum lap of 1500 ms, within which a passing on the same
-  receiver is dropped, as block 2c suggested. The virtual LapRF sets it up as a driver would:
-  status every 50 ms, no minimum lap, a receiver out of use parked where the driver parks one,
+  timer slot is dropped, as block 2c suggested. The virtual LapRF sets it up as a driver would:
+  status every 50 ms, no minimum lap, a timer slot out of use parked where the driver parks one,
   and its clock read every 10 seconds.
 - When its network drops (about one race in ten, for 4 to 10 seconds;
   [`race-control.md`](race-control.md)), it holds the passings and sends them once it's back,
   and the status records sent meanwhile are lost.
-- Bumps on one receiver are taken as separate passings, so a double crossing less than four bump
+- Bumps on one timer slot are taken as separate passings, so a double crossing less than four bump
   widths apart is refused rather than made wrong.

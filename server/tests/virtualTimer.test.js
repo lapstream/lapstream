@@ -12,7 +12,7 @@ const { VIRTUAL_SETUP } = require("../services/timing/timers");
 //.
 
 const START = Date.parse("2026-11-16T10:00:00Z");
-// Receiver 1's background on the virtual LapRF, from the club V1.
+// Timer slot 1's background on the virtual LapRF, from the club V1.
 const BACKGROUND_1 = 843;
 
 // Made-up pilots and a virtual LapRF on a clock of their own, and every line the timer has sent.
@@ -26,7 +26,7 @@ function onVirtualLaprf(random, { pilotsRandom = random, ...options } = {}) {
   const crossings = (timerSlot) => lines.filter((line) => line.kind === "crossing" && line.timerSlot === timerSlot);
   const levelAt = (timerSlot, atMs) => lines.findLast((line) => line.kind === "signal" && line.atMs <= atMs).levels[timerSlot - 1];
   // A race staged as race control stages one: its pilots onto the channels, told its `laps`, and
-  // receiver n tuned to the nth.
+  // timer slot n tuned to the nth.
   const stage = (channels, laps) => {
     pilots.stage(channels, laps);
     channels.forEach((mhz, idx) => timer.setFrequency(idx + 1, mhz));
@@ -111,7 +111,7 @@ test("a threshold sent mid-race counts from that moment: crossings before it sta
   timer.close();
 });
 
-test("a spare receiver tuned to a pilot's channel mid-race times them from then, and the one taken out of use no more", () => {
+test("a spare timer slot tuned to a pilot's channel mid-race times them from then, and the one taken out of use no more", () => {
   const { clock, timer, pilots, later, crossings, stage } = onVirtualLaprf(() => 0.5);
   stage([5658]);
   later(5000);
@@ -121,9 +121,9 @@ test("a spare receiver tuned to a pilot's channel mid-race times them from then,
   timer.setFrequency(1, null);
   timer.setFrequency(7, 5658);
   later(4 * 60000);
-  assert.ok(crossings(1).length >= 2, "receiver 1 timed the start");
+  assert.ok(crossings(1).length >= 2, "timer slot 1 timed the start");
   assert.ok(crossings(1).every((line) => line.crossedAtMs < swappedAtMs), "and nothing after it was taken out of use");
-  assert.ok(crossings(7).length >= 2, "receiver 7 took over");
+  assert.ok(crossings(7).length >= 2, "timer slot 7 took over");
   assert.strictEqual(crossings(1).length + crossings(7).length, 7, "every pass timed once");
   timer.close();
 });
@@ -187,7 +187,7 @@ test("its network dropped, nothing arrives for a few seconds, then the passings 
   assert.deepStrictEqual(times({ crossings }), times(fly(0)), "every passing arrived, at the time it happened");
 });
 
-test("it says what it is and how many receivers it has, and its setup knows each one's background", () => {
+test("it says what it is and how many timer slots it has, and its setup knows each one's background", () => {
   const { timer } = onVirtualLaprf(() => 0.5);
   assert.strictEqual(timer.name, "Virtual LapRF");
   assert.strictEqual(timer.timerSlots, 8);

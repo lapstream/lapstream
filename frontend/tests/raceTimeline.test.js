@@ -49,8 +49,8 @@ describe("the view", () => {
 });
 
 describe("the signal", () => {
-  // Readings every 50 ms on receiver 1 at 900, with one reading of 2500 (a pass) and a gap, and
-  // on receiver 2 at 1000.
+  // Readings every 50 ms on timer slot 1 at 900, with one reading of 2500 (a pass) and a gap, and
+  // on timer slot 2 at 1000.
   function store() {
     const signal = createSignalStore();
     const readings = [];
@@ -82,7 +82,7 @@ describe("the signal", () => {
     expect(signalPaths(store(), () => 0, [TONE + 41_000, TONE + 44_000], 300, { top: 26, plot: 82 })).toBeNull();
   });
 
-  it("draws a lane swapped to another receiver mid-race from each in turn, breaking the line at the swap", () => {
+  it("draws a lane swapped to another timer slot mid-race from each in turn, breaking the line at the swap", () => {
     const columnAt = (atMs) => (atMs < TONE + 30_000 ? 0 : 1);
     const paths = signalPaths(store(), columnAt, [TONE, TONE + 60_000], 300, { top: 26, plot: 82 });
     expect(paths.line.match(/M/g)).toHaveLength(3);

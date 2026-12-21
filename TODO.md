@@ -167,8 +167,8 @@ Follow-ups to the pre-alpha release on GitHub.
   (`docs/ideas/laprf.md`, "What block E showed"). A new timer is brought up by
   [`docs/timing-hardware-testing.md`](docs/timing-hardware-testing.md). Still to build, in the
   doc's order:
-  - **Presets for the LapRF's setup**: "Indoor micro" or "Outdoor full size"
-    fills in every receiver's gain and starting threshold, still editable. The numbers are a
+  - **Presets for the LapRF's setup**: "Indoor micro" or "Outdoor full size" fills in every
+    receiver's gain and every timer slot's starting threshold, still editable. The numbers are a
     guess for now; what is known is in `docs/ideas/laprf.md`, "Calibration, to explore". Block E
     found the pads check's margin of 200 failed more often than it passed with drones on the pads
     5 metres away indoors, so the margin wants deciding with them.
@@ -202,7 +202,7 @@ Follow-ups to the pre-alpha release on GitHub.
     FPVGate or RotorHazard timers for the sectors (RotorHazard through its plugin; see "RotorHazard's receivers under our race control",
     below). Each type keeps its own driver behind the driver interface
     ([`docs/design/timing-paths.md`](docs/design/timing-paths.md)); what changes is that their
-    clocks, delays and receiver slots differ, and each pilot's channel has to be found on each
+    clocks, delays and timer slots differ, and each pilot's channel has to be found on each
     timer.
 - **P3** — **False-start detection from the launch stands.** Each launch stand has sensors that
   agree whether a drone is resting on it: a switch the drone sits on, and others such as a weight
@@ -315,7 +315,7 @@ Design: [`docs/track-map-calculations.md`](docs/track-map-calculations.md) (auth
   included. Built: a fresh install has no events and opens on the demo bar; nothing chosen is the
   `"none"` source, and the server holds the lock; race control's timers are a list; the demo
   never overrides a timing choice; the page, with what's arriving from another timing system;
-  the receiver table, drawn from the fields the server lists for each timer's type.
+  the timer slot table, drawn from the fields the server lists for each timer's type.
   The first of three steps: this page; then FPVGate's driver, one timer on the start/finish line (the FPVGate item); then more
   than one timer in a race (the "More than one timer" item), designed first.
 - **P3** — **Review the other tab rows** against the Events page's. There the tabs head the
@@ -332,16 +332,9 @@ Design: [`docs/track-map-calculations.md`](docs/track-map-calculations.md) (auth
 Found by a code-health review. `eslint-suppressions.json` lists every function
 still over a size or complexity limit and `jscpd` lists every known copy; these are the ones
 worth planning. See [`docs/dev-notes.md`](docs/dev-notes.md), "Code health".
-- **P2** — **The glossary's slot words, in the app and the code: before FPVGate goes on the Timing
-  page.** The glossary names three slots in full (format slot, timer slot, video slot) and gives a
-  receiver its own meaning, the radio, whose gain it is (`guide/reference/glossary.md`). The app
-  and the code don't follow yet:
-  - The timing code says `receiver` where it means a timer slot: the driver interface
-    (`setThreshold(receiver, …)`), the saved timer setups (`receivers`), each race log's
-    line-up, the API (`receiverFields`), and the labels on the Timing and Race control pages
-    ("Receiver", "Rx 3", "Move to receiver 4"). A wide rename of its own, migrating what is
-    stored. Gain stays the receiver's, so FPVGate's one gain becomes a receiver field beside its
-    timer-slot fields.
+- **P2** — **The glossary's slot words, in the app and the code.** The glossary names three slots
+  in full (format slot, timer slot, video slot; `guide/reference/glossary.md`). The timing code
+  and pages follow it; the rest don't yet:
   - The app's labels and the guide's Race control page say "slot" for a format slot ("In no
     slot, so not ranked", **Move…**).
   - The video wall's code calls its video slots `slot` (`VideoSlotsPanel.jsx`, the pilot grids).
@@ -458,7 +451,7 @@ worth planning. See [`docs/dev-notes.md`](docs/dev-notes.md), "Code health".
     ([`docs/timing-hardware-testing.md`](docs/timing-hardware-testing.md), stage 2). A
     background belongs to the frequency, not the timer slot, so a spare retuned to a pilot's
     channel takes that channel's background, where race control keeps the one measured for the
-    receiver (`seating.js`). And gain moves the backgrounds (a few levels from 0 to 45), where
+    timer slot (`seating.js`). And gain moves the backgrounds (a few levels from 0 to 45), where
     race control takes a gain change to need no new measuring. Its highest gain (89) swamped the
     test timer's receiver with nothing on, so the Timing page needs to decide how it offers the
     top of the range.

@@ -30,11 +30,11 @@ function statusOf(state, health, now) {
   return { dot: look.dot, text: look.text, greyed: health.level === "quiet", word: heardText(health, now) };
 }
 
-// A dot for each of a setup's receivers: filled in use, hollow set aside.
+// A dot for each of a setup's timer slots: filled in use, hollow set aside.
 function TimerSlotDots({ timerSlots }) {
   const inUse = timerSlots.filter((timerSlot) => timerSlot.inUse).length;
   return (
-    <span title={`${timerSlots.length} receivers, ${inUse} in use`} className="inline-flex gap-[3px]">
+    <span title={`${timerSlots.length} timer slots, ${inUse} in use`} className="inline-flex gap-[3px]">
       {timerSlots.map((timerSlot, idx) => (
         <span key={idx} className={cn("size-[7px] rounded-full", timerSlot.inUse ? "bg-muted-foreground" : "ring-1 ring-faint-foreground ring-inset")} />
       ))}
@@ -43,7 +43,7 @@ function TimerSlotDots({ timerSlots }) {
 }
 
 // One timer's card in the strip, a tab (`tab` its props): its role above it, its drawing, name and
-// address, its `status` (statusOf) and its receivers. The selected card has the full ring in the
+// address, its `status` (statusOf) and its timer slots. The selected card has the full ring in the
 // selected colour, and the notch under it, which overhangs the strip's foot to point at the
 // settings below, so it moves with the card however the strip wraps or scrolls.
 function TimerCard({ timer, status, selected, tab }) {
@@ -149,13 +149,13 @@ function AddressField({ address: saved, locked, onSave }) {
         disabled={locked}
         className={inputClass}
       />
-      <p className="text-xs text-faint-foreground">As set on the timer&apos;s own screen. Its receivers&apos; setup is kept by address, so a new address starts a new setup.</p>
+      <p className="text-xs text-faint-foreground">As set on the timer&apos;s own screen. Its timer slots&apos; setup is kept by address, so a new address starts a new setup.</p>
     </div>
   );
 }
 
 // The selected timer's settings (docs/design/timing-page.md, 18 and 19): its name and role, Replace
-// timer and Remove timer, a LapRF's address, and the receiver table. Changing the timer waits
+// timer and Remove timer, a LapRF's address, and the timer slot table. Changing the timer waits
 // until race control is stopped (`locked` while it runs or is paused).
 function TimerPanel({ timer, tabId, locked, running, measureMs, onSetup, onReplace, onRemove, onAddress }) {
   return (

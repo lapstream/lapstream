@@ -34,8 +34,8 @@ async function rig(t, { before = () => {} } = {}) {
   };
   const events = () => lines.filter((line) => line.kind === "health").map((line) => line.event);
   const crossings = (timerSlot) => lines.filter((line) => line.kind === "crossing" && line.timerSlot === timerSlot && !line.repeat);
-  // A race on receiver 1 as race control stages one: its pilot onto R1, receiver 1 tuned to it
-  // at `threshold`, and every other receiver out of use.
+  // A race on timer slot 1 as race control stages one: its pilot onto R1, timer slot 1 tuned to it
+  // at `threshold`, and every other timer slot out of use.
   const stage = (threshold = 800) => {
     pilots.stage([5658]);
     driver.setFrequency(1, 5658);
@@ -142,10 +142,10 @@ test("hung, the timer is connected to again every 10 s until it is switched off 
 });
 
 // A pretend timer that answers its clock and version being asked for, and each change to a
-// receiver's setup with threshold 800, whatever was sent, or not at all (`answers` false), or only
-// the second time the same change comes (`secondTime`). It keeps every record it was sent, with the
-// time on its manual clock, and how many came in each chunk. It sends nothing unasked, so 10 s after
-// its last answer the driver connects again.
+// timer slot's setup with threshold 800, whatever was sent, or not at all (`answers` false), or
+// only the second time the same change comes (`secondTime`). It keeps every record it was sent,
+// with the time on its manual clock, and how many came in each chunk. It sends nothing unasked, so
+// 10 s after its last answer the driver connects again.
 async function stubbornTimer(t, { answers, secondTime = false }) {
   const clock = manualClock(START);
   const received = [];

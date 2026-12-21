@@ -2547,7 +2547,7 @@ const MIGRATIONS = [
     version: 72,
     // Whether race control checks each pilot is seen on their channel before the start, set on
     // the event. Off by default: a LapRF barely sees pads at an outdoor event's 20
-    // to 30 metres, and at a whoop event's 2 metres one drone's bleed onto another receiver is as
+    // to 30 metres, and at a whoop event's 2 metres one drone's bleed onto another timer slot is as
     // big as another's weakest rise (docs/design/race-control.md).
     up(db) {
       db.exec("ALTER TABLE events ADD COLUMN checkPads INTEGER NOT NULL DEFAULT 0");

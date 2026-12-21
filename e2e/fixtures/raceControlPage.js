@@ -1,6 +1,6 @@
 // A race as the Race control page gets it (server/services/timing/racePage.js) and its signal,
 // made up here for the page's tests: `count` pilots on 35-second laps, the tone `racedMs` before
-// `nowMs`, each lap a bump in its receiver's signal and a crossing that counts. The page is fed
+// `nowMs`, each lap a bump in its timer slot's signal and a crossing that counts. The page is fed
 // it over intercepted routes (openRaceControl), never from a running race control.
 const { expect } = require("@playwright/test");
 const { signInAsAdmin } = require("./signInAsAdmin");
@@ -20,9 +20,9 @@ function passesOf(seat, toneAtMs, untilMs) {
   return passes;
 }
 
-// Every receiver's signal every 50 ms from `fromMs` to `untilMs`, [atMs, levels x 8], in whole
+// Every timer slot's signal every 50 ms from `fromMs` to `untilMs`, [atMs, levels x 8], in whole
 // codes as a LapRF sends them: its background, and a bump at each pass on it (`passes`, by
-// receiver).
+// timer slot).
 function readingsOf(passes, fromMs, untilMs) {
   const readings = [];
   for (let atMs = fromMs; atMs <= untilMs; atMs += 50) {
@@ -54,10 +54,10 @@ function resultOf(seat, position, passes) {
 // The race, and its readings every 50 ms from 15 seconds before the tone: [atMs, levels x 8].
 // `doubled` adds a second crossing for the first pilot a second after their first lap, which race
 // control leaves out as too soon; `changes` are the race director's so far, `checks` what race
-// control found to look at (raceChecks.js), and `rules` the race's. The receivers past the
+// control found to look at (raceChecks.js), and `rules` the race's. The timer slots past the
 // pilots' are the race's spares (`spares` to give others). `swapped` ({ seat, to, afterMs })
 // moves seat `seat` (from 0) onto the spare `to`, `afterMs` after the tone, as the race director
-// would: its passes from then on that receiver, with the change made. `upNext` is the race after
+// would: its passes from then on that timer slot, with the change made. `upNext` is the race after
 // this one (raceControlSource's upNextOf), none unless given.
 function raceControlPage({
   count = 4,
@@ -75,7 +75,7 @@ function raceControlPage({
 } = {}) {
   const toneAtMs = nowMs - racedMs;
   const swapAtMs = swapped ? toneAtMs + swapped.afterMs : null;
-  // The receiver seat `idx` was on at `atMs`.
+  // The timer slot seat `idx` was on at `atMs`.
   const timerSlotAt = (idx, atMs) => (swapped?.seat === idx && atMs >= swapAtMs ? swapped.to : idx + 1);
   const ended = state === "ended" ? { by: "end-race", atMs: nowMs } : null;
   const seats = Array.from({ length: count }, (_, idx) => {

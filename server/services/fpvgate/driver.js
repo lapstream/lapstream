@@ -142,7 +142,7 @@ function createFpvgateReader({ clock, onLine, quietMs = QUIET_MS }) {
   };
 }
 
-// The API's `slot` (0-based) for the driver interface's `receiver` (1-based, as every driver's
+// The API's `slot` (0-based) for the driver interface's `timerSlot` (1-based, as every driver's
 // is), both naming one timer slot.
 const slotOf = (timerSlot) => timerSlot - 1;
 
@@ -163,7 +163,7 @@ function createSlotWriter({ clock, address, isConnected, health, timerSlots }) {
   // the timer hasn't answered yet.
   const pendingUntilMs = Array.from({ length: timerSlots }, () => 0);
 
-  // A batch write to `/api/v1/slots`, reporting `unanswered` for `receiver` if the timer refuses
+  // A batch write to `/api/v1/slots`, reporting `unanswered` for `timerSlot` if the timer refuses
   // it or doesn't answer (a status past 299, or none).
   async function writeSlots(slots, { gain, timerSlot } = {}) {
     if (timerSlot !== undefined) pendingUntilMs[timerSlot - 1] = clock.now() + ANSWER_WITHIN_MS;
@@ -267,7 +267,7 @@ function createConnection({ clock, url, onOpen, onText, onClosed, onFailed }) {
 
 // An FPVGate driver on `clock`, handing every driver line to `onLine`: the timer object race
 // control takes (docs/design/race-log.md, "What race control sends the timer"), named `name`,
-// with `receivers` timer slots (the C5's 8 unless given). `connect({ host, port })` starts it
+// with `timerSlots` timer slots (the C5's 8 unless given). `connect({ host, port })` starts it
 // connecting over the API's WebSocket (a timer's own port is 80 unless `port` says otherwise),
 // and it keeps connecting until `close()`.
 function createFpvgateDriver({ clock, onLine, name = "FPVGate", timerSlots = DEFAULT_TIMER_SLOTS }) {

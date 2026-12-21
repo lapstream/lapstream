@@ -25,9 +25,9 @@ function levelOf(lastHeardAtMs, nowMs) {
 // has said, when it was switched on (from its clock, in whole ms since power-on), when its clock
 // was last read and how far it has drifted from ours since first read (`clockDrift`: { ms, overMs },
 // ms ahead of ours; null until read for DRIFT_AFTER_MS), whether it is connected and why the last
-// try at connecting failed, how many passings it has missed since `newRace()`, and each receiver
+// try at connecting failed, how many passings it has missed since `newRace()`, and each timer slot
 // since then whose setup the timer didn't take or didn't answer (`setupProblems`:
-// [{ receiver, event }], by receiver). `stop()` ends the watching.
+// [{ timerSlot, event }], by timer slot). `stop()` ends the watching.
 function createTimerHealth({ clock, onChange }) {
   let lastHeardAtMs = null;
   let level = "quiet";
@@ -40,8 +40,8 @@ function createTimerHealth({ clock, onChange }) {
   let latestClock = null;
   let missed = 0;
   let failure = null;
-  // Each receiver's last problem, "refused" or "unanswered". The receiver answering clears it: a
-  // refusal comes after the answer it was found in.
+  // Each timer slot's last problem, "refused" or "unanswered". The timer slot answering clears it:
+  // a refusal comes after the answer it was found in.
   const setupProblems = new Map();
 
   // A clock reading: one behind the latest means the timer restarted, so its drift starts again.

@@ -40,7 +40,7 @@ function wrapStream() {
 }
 
 // In the page: the signal played on from `fromMs` at `speed` times real time, a batch every
-// `batchMs`, `batches` times, every receiver at its background; the gaps between frames
+// `batchMs`, `batches` times, every timer slot at its background; the gaps between frames
 // meanwhile, and the long tasks.
 async function playFast({ fromMs, speed, batchMs, batches }) {
   const frames = [];

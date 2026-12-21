@@ -10,7 +10,7 @@ const NUDGE_STEP_MS = 50;
 // A drag shorter than this is a click: it selects the flag rather than moving it.
 const DRAG_PX = 3;
 
-// The lane on `receiver`, and the index of the flag `key` in it (-1 with none).
+// The lane on `timerSlot`, and the index of the flag `key` in it (-1 with none).
 const laneIn = (lanes, timerSlot) => lanes.find((lane) => lane.timerSlot === timerSlot);
 const flagIn = (lane, key) => lane?.flags.findIndex((flag) => flag.key === key) ?? -1;
 
@@ -84,7 +84,7 @@ export default function useRaceEdits({ page, setPage, live, lanes, store, server
   const editable = page.heatId !== null && (live ? page.state === "racing" || page.state === "ended" : page.finalised === true);
 
   // Sends one change, shows the race it gives, and selects the lap made at `selectAtMs` in
-  // `receiver`'s lane, if any. A refusal is said on the page.
+  // `timerSlot`'s lane, if any. A refusal is said on the page.
   function send(body, { timerSlot = null, selectAtMs = null } = {}) {
     setNotice(null);
     return api
@@ -139,7 +139,7 @@ export default function useRaceEdits({ page, setPage, live, lanes, store, server
     markFine(key) {
       send({ ops: [{ op: "fine", check: key }] });
     },
-    // Moves `lane`'s pilot onto the spare `receiver` from now, for a receiver giving trouble.
+    // Moves `lane`'s pilot onto the spare `timerSlot` from now, for a timer slot giving trouble.
     moveTo(lane, timerSlot) {
       send({ ops: [{ op: "move", pilotId: lane.seat.pilotId, to: timerSlot }] });
     },
@@ -147,7 +147,7 @@ export default function useRaceEdits({ page, setPage, live, lanes, store, server
     count(timerSlot, detection) {
       send({ ops: placeOps(null, { crossingId: detection.crossingId }) }, { timerSlot, selectAtMs: detection.atMs });
     },
-    // Places a lap at `atMs` in `receiver`'s lane: a detection near it counted, the top of a peak
+    // Places a lap at `atMs` in `timerSlot`'s lane: a detection near it counted, the top of a peak
     // near it, or there, timed by hand.
     place(timerSlot, atMs, msPerPx) {
       const lane = laneIn(lanes, timerSlot);
@@ -158,7 +158,7 @@ export default function useRaceEdits({ page, setPage, live, lanes, store, server
       if (problem) return setNotice(problem);
       send({ ops: placeOps(lane.seat.pilotId, target) }, { timerSlot, selectAtMs: target.atMs });
     },
-    // A lap typed into the table at `atMs` in `receiver`'s lane: the flag `key` moved there, or a
+    // A lap typed into the table at `atMs` in `timerSlot`'s lane: the flag `key` moved there, or a
     // new lap with no `key`. Selected once made, unless `select` is false, as when Tab has moved
     // the cursor on.
     typeLap(timerSlot, key, atMs, select = true) {

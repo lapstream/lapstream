@@ -41,7 +41,7 @@ function createFinishedRaces({ raceStore, raceLogDir, now = () => Date.now() }) 
   }
 
   // The signal of the race's last attempt from shortly before its tone, as its log has it: {
-  // readings: [[atMs, level on receiver 1, ...]] }. Works while the race is being run, as the log
+  // readings: [[atMs, level on timer slot 1, ...]] }. Works while the race is being run, as the log
   // is written as it goes.
   function signal(heatId) {
     const { lines, read } = open(heatId);

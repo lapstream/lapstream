@@ -452,6 +452,7 @@ A part of a [timer](#timer) that follows one channel at a time. Race control tun
 pilot's channel for each race. Each has its own threshold, its own background (its signal level with
 no drone on), and can be set aside if it gives trouble. On a LapRF each timer slot has a
 [receiver](#receiver) of its own; a timer with one receiver listens to each of its timer slots in turn.
+Beside a pilot's name on the Race control page it is shortened to TS, so TS 3 is timer slot 3.
 Not to be confused with a [format slot](#format-slot) or a [video slot](#video-slot).
 
 ## Version {#version}

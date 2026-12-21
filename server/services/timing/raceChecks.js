@@ -60,7 +60,7 @@ function finishChecks(pilots, { laps }) {
 // The checks on a race (`status`, race control's, live or read back from its log, and `race`, as
 // staged): each { key, level (bad or warn), kind, pilotId, ... } with `fine` ({ by, atMs }) once
 // the race director has marked it so; worst first, then in time order. `seen`, before the tone,
-// says by receiver whether each pilot is seen on their channel (true, false, or null when that
+// says by timer slot whether each pilot is seen on their channel (true, false, or null when that
 // can't be told).
 function checksOf({ status, race, seen = null }) {
   const found = [];

@@ -109,20 +109,20 @@ saved one per line, as NDJSON, play back through "Replay a recorded event".
 ## A driver: for timing hardware
 
 With a driver, Lapstream's **race control** runs the race. It stages each race from the event's
-running order, tunes a receiver to each pilot's channel, sounds the start, and scores laps from
+running order, tunes a timer slot to each pilot's channel, sounds the start, and scores laps from
 your device's passes by its own rules: the holeshot, the minimum lap time, the finish. It keeps
 every pass and signal reading in a race log, so a lap can be corrected and the race traced
-afterwards. Your device needs no idea of pilots, heats or laps; it reports what its receivers saw.
+afterwards. Your device needs no idea of pilots, heats or laps; it reports what its timer slots saw.
 
 ### What Lapstream needs
 
 | | What | What Lapstream does with it |
 |---|---|---|
-| **Passes** (needed) | Each pass: the receiver, its time on the device's clock, and the signal's peak | Scores the laps |
+| **Passes** (needed) | Each pass: the timer slot, its time on the device's clock, and the signal's peak | Scores the laps |
 | **The clock** (needed) | The device's clock, read whenever asked | Puts each pass on Lapstream's own clock, from an offset it measures again every few seconds. It never sets your clock |
-| **Receiver setup** (needed) | Set each receiver's frequency and detection levels, and read them back | Tunes each race's channels, and sets the level the race director chooses for the race |
-| **What the device is** (needed) | Model, firmware, protocol version, number of receivers | Shows it with the timer's health on the race bar, and tells versions apart |
-| **Signal levels** (wanted) | Every receiver's level, regularly, ideally 20 times a second | Draws the race timeline, where a missed lap is placed by hand; checks each pilot's transmitter is on before the start; measures each receiver's background |
+| **Timer slot setup** (needed) | Set each timer slot's frequency and detection levels, and read them back | Tunes each race's channels, and sets the level the race director chooses for the race |
+| **What the device is** (needed) | Model, firmware, protocol version, number of timer slots | Shows it with the timer's health on the race bar, and tells versions apart |
+| **Signal levels** (wanted) | Every timer slot's level, regularly, ideally 20 times a second | Draws the race timeline, where a missed lap is placed by hand; checks each pilot's transmitter is on before the start; measures each timer slot's background |
 | **Something regular** (wanted) | The signal levels, or a heartbeat | Notices a lost connection, as a device can stop serving a client without closing the connection |
 
 Levels stay in your device's own terms: a threshold and gain on the LapRF, enter and exit levels
@@ -138,11 +138,11 @@ is required, but each one missing is more work in the driver, or a race at risk:
   missing; with numbers the driver sees the gap and fills it.
 - **Let the clock be read, and never need it set.** Say what it counts from and in what units.
   Setting a LapRF V1's clock hung it.
-- **Answer every change with the receiver's setup as it now stands,** so the driver can check it
+- **Answer every change with the timer slot's setup as it now stands,** so the driver can check it
   took.
-- **Give a way to take a receiver out of use without disturbing the others,** such as a frequency
-  off the race bands. Race control parks every receiver with no pilot on it. On a V1, switching
-  one receiver off shifted the others' readings, so the driver parks them on 5945 MHz instead.
+- **Give a way to take a timer slot out of use without disturbing the others,** such as a frequency
+  off the race bands. Race control parks every timer slot with no pilot on it. On a V1, switching
+  one timer slot off shifted the others' readings, so the driver parks them on 5945 MHz instead.
 - **Take commands as fast as a client sends them, or say what pace you need.** A V1 takes only the
   first of several commands in one network packet, and ten sent as fast as it answered hung it.
 - **Let the device's own minimum lap go to zero,** or as low as it goes. Race control applies its
@@ -181,7 +181,7 @@ known" is a fine answer.
 
 **Passes**
 
-8. What does a pass carry: receiver, frequency, time, peak, anything else? Is its time the
+8. What does a pass carry: timer slot, frequency, time, peak, anything else? Is its time the
    signal's peak, or where the signal crossed a level?
 9. How long after the pass does its message arrive?
 10. Are passes numbered, counting from when, and can a client ask for missed ones again?
@@ -190,17 +190,17 @@ known" is a fine answer.
 
 **Signal**
 
-12. How often does the device report every receiver's level, by default and at the fastest, and
+12. How often does the device report every timer slot's level, by default and at the fastest, and
     in what units?
 
-**Receivers**
+**Timer slots**
 
-13. How many receivers are there, and what frequencies will each take, off the race bands
+13. How many timer slots are there, and what frequencies will each take, off the race bands
     included?
 14. What are the detection levels (threshold, gain, enter and exit), and their units and ranges?
 15. Does the device answer each change, and can its setup be read back?
 16. Can several commands go in one message, and how quickly may commands follow one another?
-17. Does switching one receiver off, or retuning it, change what the others read?
+17. Does switching one timer slot off, or retuning it, change what the others read?
 
 **Switched off and on**
 
@@ -219,7 +219,7 @@ Open an issue on Lapstream's repository called "Timer: " and the timer's name, w
 1. A link to the protocol's documentation, and the firmware and protocol versions it covers.
 2. Your answers to the questions above.
 3. If you can, a recording of what the device sends, each message with the time it arrived:
-   connecting, a few passes on two receivers, a frequency change, and the device switched off and
+   connecting, a few passes on two timer slots, a frequency change, and the device switched off and
    on. Recordings become the driver's test data, so send only what is yours to give under the
    project's licence, with no real pilots' names in it.
 4. Whether a device can be lent, or whether you can run the bring-up tests in
@@ -265,4 +265,4 @@ issue; whether it gets built depends on whether anyone would.
 |---|---|---|
 | ImmersionRC LapRF 8-Way | Driver | Built, and checked indoors on a version 1. Version 2 and outdoor use are untested |
 | FPVGate | Driver, from the timing API (`/api/v1`) of firmware 1.9.1; race frames later, for an event run on its own race management | Its driver is written from that API's doc ([`design/timing-paths.md`](design/timing-paths.md), the table at the end), checked on a timer for its messages and setup writes but not yet a drone's passes, and not offered on the Timing page ([`ideas/timing-system.md`](ideas/timing-system.md), "FPVGate") |
-| RotorHazard | Its receivers' passes through a RotorHazard plugin, or its races through an adapter | Researched, not started ([`ideas/rotorhazard.md`](ideas/rotorhazard.md)) |
+| RotorHazard | Its timer slots' passes through a RotorHazard plugin, or its races through an adapter | Researched, not started ([`ideas/rotorhazard.md`](ideas/rotorhazard.md)) |

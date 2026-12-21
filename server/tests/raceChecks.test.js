@@ -57,12 +57,12 @@ test("a check marked fine stays listed, with who marked it; undone, it is waitin
   assert.strictEqual(undone.find((check) => check.kind === "long-lap").fine, undefined);
 });
 
-test("a pilot is seen once their receiver stands 200 above its background over the last second", () => {
+test("a pilot is seen once their timer slot stands 200 above its background over the last second", () => {
   const pads = createPadWatch();
   const lineup = [850, 960, null].map((background, idx) => ({ timerSlot: idx + 1, background }));
   assert.deepStrictEqual([...pads.seen(lineup)], [[1, null], [2, null], [3, null]], "no signal yet");
   for (let idx = 0; idx < 20; idx += 1) pads.signal([idx === 10 ? 2500 : 1300, 1100, 2000]);
-  assert.deepStrictEqual([...pads.seen(lineup)], [[1, true], [2, false], [3, null]], "receiver 3's background isn't known");
+  assert.deepStrictEqual([...pads.seen(lineup)], [[1, true], [2, false], [3, null]], "timer slot 3's background isn't known");
   pads.signal([850, 1100, 2000]);
   assert.strictEqual(pads.seen(lineup.slice(0, 1)).get(1), true, "one low reading doesn't flicker it");
   pads.clear();

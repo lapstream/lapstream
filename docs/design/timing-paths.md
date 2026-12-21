@@ -101,13 +101,13 @@ What follows from that:
 
 ### The driver interface and the race log
 
-What a timer reports, and what race control sends it, defined in [`race-log.md`](race-log.md). A **crossing** is "receiver N saw a pass at time T,
-peaking at strength S": the lowest level every timer reaches, and what race control scores from.
-Up from the timer also come **signal strength** (optional; for the race timeline, the pre-race
-check that every pilot is seen on their channel, and calibration) and **health**. Down to it go
-each receiver's **frequency** and **threshold**, and **start and stop**. Race control writes all of
-it to the **race log**, one file per race, with its own lines beside the driver's: the race's
-state, the sounds, and the race director's changes.
+What a timer reports, and what race control sends it, defined in [`race-log.md`](race-log.md).
+A **crossing** is "timer slot N saw a pass at time T, peaking at strength S": the lowest level every
+timer reaches, and what race control scores from. Up from the timer also come **signal strength**
+(optional; for the race timeline, the pre-race check that every pilot is seen on their channel, and
+calibration) and **health**. Down to it go each timer slot's **frequency** and **threshold**,
+and **start and stop**. Race control writes all of it to the **race log**, one file per race, with
+its own lines beside the driver's: the race's state, the sounds, and the race director's changes.
 
 - **Crossings, not raw signal strength.** Timers hand over data at different levels: signal
   readings only (FPVGate's C5 receiver feeding its own S3 timer, a bare RX5808), crossings (the
@@ -126,7 +126,7 @@ state, the sounds, and the race director's changes.
   connection and never closes the old one, and a hung one went quiet 21 seconds before the
   connection dropped, so a regular record that stops arriving is the sign a timer has
   gone.
-- **Pilots never come from the timer.** It knows receivers and frequencies; race control knows who
+- **Pilots never come from the timer.** It knows timer slots and frequencies; race control knows who
   it put on which.
 - **Detection levels differ per device:** threshold and gain on the LapRF, enter and exit levels on
   FPVGate. So a driver carries its device's own levels rather than a shared scale. Race control
@@ -150,7 +150,7 @@ gain is one setting for FPVGate's one receiver, so its setup has one receiver an
 `setGain(receiver, gain)` takes only receiver 1. The timer refuses a gain with no timer slot
 beside it, so the driver sends it beside a bare timer slot 1.
 
-A timer slot's detection level is two numbers, `enter` and `exit`, where `setThreshold(receiver,
+A timer slot's detection level is two numbers, `enter` and `exit`, where `setThreshold(timerSlot,
 value)` carries one. `enter` is the race director's line, drawn over the live signal on the Race
 control page and changed mid-race ([`race-control.md`](race-control.md), "The race timeline"),
 the job a LapRF's threshold does, so `setThreshold` sets it. `exit` only decides when a pass

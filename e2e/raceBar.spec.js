@@ -157,7 +157,7 @@ test("at an event another timing system runs, the bar shows the feed's race and 
   expect(errors).toEqual([]);
 });
 
-test("the timer pill's details say why the timer isn't connected, and which receiver didn't take its setup", async ({ page }) => {
+test("the timer pill's details say why the timer isn't connected, and which timer slot didn't take its setup", async ({ page }) => {
   await signInAsAdmin(page);
   const errors = trackConsoleErrors(page);
   const failure = "Can't reach the timer at 192.168.1.10: check the cable, and that this computer has a fixed address on the timer's network (192.168.1.x).";
@@ -175,8 +175,8 @@ test("the timer pill's details say why the timer isn't connected, and which rece
     { timerSlot: 6, event: "unanswered" },
   ];
   sockets.send(controlFrame(controlStatus({ timer: timerStatus(undefined, { name: "LapRF at 192.168.1.10", setupProblems }) })));
-  await expect(details).toContainText("Receiver 3 didn't take the setup sent it.");
-  await expect(details).toContainText("Receivers 2, 5 and 6 didn't answer the setup sent them.");
+  await expect(details).toContainText("Timer slot 3 didn't take the setup sent it.");
+  await expect(details).toContainText("Timer slots 2, 5 and 6 didn't answer the setup sent them.");
   await expect(details).not.toContainText(failure);
   await shoot(page, "race-bar/timer-setup-problem");
   expect(errors).toEqual([]);

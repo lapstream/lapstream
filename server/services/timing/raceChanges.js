@@ -14,7 +14,7 @@
 //   { op: "remove-lap", handLapId } a lap timed by hand taken away
 //   { op: "fine", check }           one of the race's checks (raceChecks.js, by its key) looked
 //                                   at and found right; nothing about the scoring changes
-//   { op: "move", pilotId, from, to, atMs }   a pilot moved off a receiver giving trouble onto a
+//   { op: "move", pilotId, from, to, atMs }   a pilot moved off a timer slot giving trouble onto a
 //                                   spare, `to`, from `atMs` (seating.js). Made only while the
 //                                   race is racing; it is asked for with the pilot and `to`, and
 //                                   `from` and `atMs` are filled in as it is made. Undone, it ends
@@ -82,9 +82,9 @@ function finesOf(changes) {
 // Why moving a pilot can't be made, or null when it can: only while the race is racing, as it
 // re-tunes the timer, and only onto a spare still free.
 function moveProblem(op, race) {
-  if (!race.racing) return "A pilot can be moved to another receiver only while the race is racing";
+  if (!race.racing) return "A pilot can be moved to another timer slot only while the race is racing";
   if (!race.pilotIds.has(op.pilotId)) return `Pilot ${op.pilotId} isn't in this race`;
-  if (!race.spares.includes(op.to)) return race.spares.length ? `Receiver ${op.to} isn't a spare: the spares are ${race.spares.join(", ")}` : "There's no spare receiver: every receiver in use has a pilot or has been moved off";
+  if (!race.spares.includes(op.to)) return race.spares.length ? `Timer slot ${op.to} isn't a spare: the spares are ${race.spares.join(", ")}` : "There's no spare timer slot: every timer slot in use has a pilot or has been moved off";
   return null;
 }
 
@@ -100,7 +100,7 @@ function addLapProblem(op, race) {
 // Why `op` can't be made to the race, or null when it can. `race` says what is in it: its
 // crossings' ids, its pilots, the hand laps in force, the times a hand lap must fall between
 // (after the tone, and before the race ended or now, whichever is first), whether it is racing,
-// and its spare receivers still free.
+// and its spare timer slots still free.
 function opProblem(op, race) {
   if (op.op === "stop" || op.op === "count") return race.crossingIds.has(op.crossingId) ? null : `There's no crossing ${op.crossingId} in this race`;
   if (op.op === "remove-lap") return race.handLapIds.has(op.handLapId) ? null : `There's no lap timed by hand called ${op.handLapId}`;
