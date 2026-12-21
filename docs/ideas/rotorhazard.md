@@ -180,7 +180,7 @@ RotorHazard's simulated receivers ("Testing without hardware", below).
   no minimum lap time beyond ours?
 - **Health:** what tells us a receiver or the Pi has stopped, beyond the connection dropping?
 - **Signal for the race timeline:** the connector serves a saved race's history on request.
-  Can the plugin stream signal strength during a race, as `rhRssi` does on FPVGate?
+  Can the plugin stream signal strength during a race, as FPVGate's timing API does?
 - **Where the plugin lives,** and who maintains it once listed.
 
 ## How its data differs from a race frame

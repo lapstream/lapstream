@@ -431,14 +431,15 @@ worth planning. See [`docs/dev-notes.md`](docs/dev-notes.md), "Code health".
     structure"). Listing its deleted laps as not counting would first need the figures to read a
     lap's `counts`, which nothing does yet.
 - **P2** — **Needs data** — **FPVGate**, a home-built timer whose developer approached the
-  project. Firmware 1.9.1 (16 Dec 2026) added a versioned API meant for outside timing clients
-  like ours, answering the questions that used to wait on its developer
+  project. Firmware 1.9.1, a release candidate when the driver was written, adds a versioned API
+  meant for outside timing clients like ours, answering the questions that used to wait on its
+  developer
   ([`docs/ideas/timing-system.md`](docs/ideas/timing-system.md), "FPVGate"). The driver
   (`server/services/fpvgate/driver.js`, `createFpvgateDriver`) is written against that API's own
   doc, and its reading half is tested against crafted messages
   (`server/tests/fpvgateDriver.test.js`), but **needs data**: nothing here has run against a real
-  timer, the test timer (a XIAO ESP32-S3 with a XIAO ESP32-C5) still being on 1.9.0 and the
-  maintainer away from it. Still to do, once it can be tried:
+  timer yet; the test timer (a XIAO ESP32-S3 with a XIAO ESP32-C5) was on 1.9.0 when it was
+  written. Still to do, once it can be tried:
   - Update the test timer to 1.9.1 and check the driver against it, settling what `driver.js`'s
     top comment still leaves open (a subscribed event's exact shape on the wire, and a gain
     change sent on its own), and picking the percentage `exit` sits below `enter`, the one

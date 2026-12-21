@@ -10,7 +10,7 @@ const { createTimerClock, createNumberedCrossings, createQuietWatch } = require(
 // timer, sets it up and sends it race control's commands.
 //
 // Written from the API's own doc (github.com/LouisHitchcock/FPVGate, docs/FPVGATE_API_V1.md at
-// v1.9.1), not checked against a real timer: the maintainer is away from the test timer. Two
+// v1.9.1-rc.1), not yet checked against a real timer. Two
 // things that doc leaves open, to settle once it can be tried:
 //   - Whether a subscribed event (`pass`, `rssi`, `slot`) arrives as `{"type":"pass", ...}` or
 //     `{"event":"pass","data":{...}}` on the WebSocket; `eventOf` below takes either.

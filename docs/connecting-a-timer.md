@@ -264,5 +264,5 @@ issue; whether it gets built depends on whether anyone would.
 | Timer | The way in | Where it stands |
 |---|---|---|
 | ImmersionRC LapRF 8-Way | Driver | Built, and checked indoors on a version 1. Version 2 and outdoor use are untested |
-| FPVGate | Driver, from the `/api/rh/*` interface it serves since firmware 1.9; race frames later, for an event run on its own race management | Its interface is mapped onto the driver interface ([`design/timing-paths.md`](design/timing-paths.md), the table at the end). Five questions for its developer are open ([`ideas/timing-system.md`](ideas/timing-system.md), "FPVGate") |
+| FPVGate | Driver, from the timing API (`/api/v1`) of firmware 1.9.1; race frames later, for an event run on its own race management | Its driver is written from that API's doc ([`design/timing-paths.md`](design/timing-paths.md), the table at the end), not yet tried on a real timer or offered on the Timing page ([`ideas/timing-system.md`](ideas/timing-system.md), "FPVGate") |
 | RotorHazard | Its receivers' passes through a RotorHazard plugin, or its races through an adapter | Researched, not started ([`ideas/rotorhazard.md`](ideas/rotorhazard.md)) |

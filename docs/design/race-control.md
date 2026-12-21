@@ -581,8 +581,9 @@ are called from moved (`runActions` in `format/slotActions.js`).
 
 The design for seeing and correcting a race's laps, used both during the race and
 after it, which the Race control page is built from. A clickable mock-up came first, with the table layout,
-thresholds in the lanes and the race bar. It fits what a timer sends: signal strength for each channel, up to 20 times a second
-on the LapRF and on FPVGate, and detections, each with the timer's exact peak time and height.
+thresholds in the lanes and the race bar. It fits what a timer sends: signal strength for each
+timer slot, up to 20 times a second on the LapRF and 50 on FPVGate, and detections, each with the
+timer's exact peak time and height.
 
 ```
             0:00      0:10      0:20      0:30      0:40

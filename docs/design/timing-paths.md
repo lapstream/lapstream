@@ -138,7 +138,7 @@ The two devices in view already line up with it:
 | Driver interface | LapRF ([`../ideas/laprf.md`](../ideas/laprf.md)) | FPVGate ([`../ideas/timing-system.md`](../ideas/timing-system.md), "FPVGate") |
 |---|---|---|
 | A crossing | Passing: timer slot, timer clock (µs, whole ms), peak height; numbered, so a missed one can be asked for again | `pass`: timer slot, frequency, timer clock (µs), peak; numbered (`seq`), so a missed one can be asked for again |
-| Signal strength | Status: every timer slot, at an interval we set, down to 50 ms | `rssi`: every timer slot, at a rate we choose, down to 50 ms |
+| Signal strength | Status: every timer slot, at an interval we set, down to 50 ms | `rssi`: every timer slot, at a rate we choose, up to 50 a second |
 | Clock | The time record, asked for | A ping's round trip, kept up anyway for the timing lease |
 | Frequencies and levels | RF setup: frequency, threshold and gain | `POST /api/v1/slots`: frequency, enter and exit levels, and the receiver's one gain |
 | What the device is | Descriptor: firmware and protocol versions | `hello`: the timer's id and boot id, schema version |

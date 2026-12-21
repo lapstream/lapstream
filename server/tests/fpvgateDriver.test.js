@@ -6,7 +6,7 @@ const WebSocket = require("ws");
 const { createFpvgateReader, createFpvgateDriver } = require("../services/fpvgate/driver");
 const { manualClock, realClock } = require("../services/clock");
 
-// The FPVGate driver, against crafted messages shaped as docs/FPVGATE_API_V1.md (v1.9.1)
+// The FPVGate driver, against crafted messages shaped as docs/FPVGATE_API_V1.md (v1.9.1-rc.1)
 // describes them (the reader, with no network) and against a stand-in timer (the driver's
 // connection and HTTP writes). Not checked against a real timer: see the comment at the top of
 // services/fpvgate/driver.js for what that leaves open.

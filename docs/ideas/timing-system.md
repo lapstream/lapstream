@@ -114,19 +114,17 @@ per event:
 - **Direct timing: the interface exists, now meant for us.** Firmware 1.9.0 served a timer-level
   interface over HTTP for its RotorHazard plugin only (`custom_plugins/fpvgate/interface.py`),
   which `server/bin/fpvgateCapture.js` recorded for study
-  ([`../timing-hardware-testing.md`](../timing-hardware-testing.md)). 1.9.1 (16 Dec 2026) added a
-  second, versioned API meant for clients like ours by name: a WebSocket
-  (`ws://<timer>/api/v1/ws`), matching server-sent events, and UDP discovery, documented at
-  `docs/FPVGATE_API_V1.md` in the FPVGate repository. The driver
+  ([`../timing-hardware-testing.md`](../timing-hardware-testing.md)). 1.9.1, a release candidate
+  (`v1.9.1-rc.1`) when the driver was written, adds a second, versioned API meant for clients
+  like ours by name: a WebSocket (`ws://<timer>/api/v1/ws`), matching server-sent events, and
+  UDP discovery, documented at `docs/FPVGATE_API_V1.md` in the FPVGate repository. The driver
   (`server/services/fpvgate/driver.js`, `createFpvgateDriver`) targets this one, not
   `/api/rh/*`: a `hello` on connecting (the timer's id, boot id and schema version), `pass`
   events (sequence number, timer slot, frequency, device time in µs, peak), `rssi` (every timer
   slot's level, subscribed at a rate we choose), `POST /api/v1/slots` to tune a timer slot
-  (frequency, or
-  `enter`/`exit` levels, or both), and a ping every few seconds that doubles as the clock
-  reading and keeps a 15-second timing lease alive. Written from the API's own doc, not checked
-  against a real timer yet (the maintainer was away from the test timer when 1.9.1 shipped); what
-  that leaves open is at the top of `driver.js`.
+  (frequency, or `enter`/`exit` levels, or both), and a ping every few seconds that doubles as
+  the clock reading and keeps a 15-second timing lease alive. Written from the API's own doc,
+  not checked against a real timer yet; what that leaves open is at the top of `driver.js`.
 - **Delegated timing: later.** The device also manages races: pilots, groups, formats, seeding,
   heats, race history and lap corrections on the signal graph. What it documents for other
   software is webhooks for race start, stop and laps, and exports; moving on to the next heat on
@@ -156,6 +154,13 @@ shape of a subscribed event on the wire, and whether a gain change can be sent o
 `setThreshold(receiver, value)` maps onto a timer slot's two levels is decided: it sets `enter`,
 and `exit` goes with it, a percentage below
 ([`../design/timing-paths.md`](../design/timing-paths.md)).
+
+To decide when race control is run on it: whether a race's passes can be found again after the
+race, from its recorded signal at other levels. That was set aside for the LapRF, whose signal
+reaches us only 20 times a second, coarser than the timer's own detection
+([`../design/timing-paths.md`](../design/timing-paths.md), "Crossings, not raw signal
+strength"). FPVGate also offers a sampled stream, up to 100 readings a second of every timer
+slot, of which it keeps the last 256 (about 2.6 seconds), which may be fine enough.
 
 ## How hard is it to work with every source?
 
@@ -255,7 +260,7 @@ The design for seeing and correcting a race's laps, built as the Race control pa
    ([`../design/race-control.md`](../design/race-control.md),
    [`../design/race-log.md`](../design/race-log.md)).
 4. **The LapRF driver** and the timer's setup on the Timing page. Done and checked on the
-   V1. FPVGate's driver waits for its developer's answers ("FPVGate", above). A new timer is
+   V1. FPVGate's driver is written, not yet tried on a real timer ("FPVGate", above). A new timer is
    brought up with [`../timing-hardware-testing.md`](../timing-hardware-testing.md).
 5. **The separate process and recovery**, before any live use.
 6. **Review:** re-scoring a finalised race with other settings. The race timeline and its table
