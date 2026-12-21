@@ -37,7 +37,7 @@ function createTimerClock({ driftSpanMs = DRIFT_SPAN_MS } = {}) {
 
 // A timer's crossings, numbered from when it was switched on: which have arrived, and the
 // highest known, from a crossing's own number or from a count the timer reports separately (the
-// LapRF's status record; FPVGate has no equivalent). What each new number says: one already
+// LapRF's status record, FPVGate's hello and pong). What each new number says: one already
 // received, one or more missed, or a timer that has restarted. Live numbers arrive in order, so
 // one at or below the highest means the numbers have started again from 1.
 function createNumberedCrossings() {

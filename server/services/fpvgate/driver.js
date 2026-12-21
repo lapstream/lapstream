@@ -71,13 +71,23 @@ function createFpvgateReader({ clock, onLine, quietMs = QUIET_MS }) {
     if (newBootId !== undefined) bootId = newBootId;
   }
 
+  // The timer's count of passes so far, in its hello and every pong: one running ahead of the
+  // passes heard means some were made while the connection was down, or never sent, with no
+  // later pass to show the gap. In the test timer's recordings it never ran ahead of a pass
+  // still on its way.
+  function checkCount(latestPassSeq) {
+    if (Number.isInteger(latestPassSeq)) report(book.count(latestPassSeq));
+  }
+
   function hello(data) {
     checkBoot(data.bootId);
+    checkCount(data.latestPassSeq);
     emit("device", { record: "hello", fields: Object.entries(data), raw: data });
   }
 
   function pong(data, sentAtMs) {
     checkBoot(data.bootId);
+    checkCount(data.latestPassSeq);
     if (typeof data.us === "number" && typeof sentAtMs === "number") timerClock.measure(data.us, sentAtMs + (clock.now() - sentAtMs) / 2);
     emit("clock", { timerUs: data.us, raw: data });
   }

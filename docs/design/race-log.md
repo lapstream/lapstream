@@ -45,7 +45,7 @@ The health events:
 | `failed` (`message`) | A connection failed, or a try at making one did. |
 | `quiet` (`lastHeardAtMs`) | Nothing from the timer for several seconds while connected. The LapRF serves only its newest connection and never closes an old one, so for it this is the only sign that another client has taken over, or that it has hung; FPVGate's API serves more than one client at once, so a dropped connection there is left to the socket's own close instead, and this just means an unusually quiet timer. |
 | `heard` | The timer spoke again after going quiet. |
-| `missed` (`from`, `until`) | Crossings by number that haven't arrived: a gap in the numbers, a separate count running ahead of them (the LapRF's status record), or ones a restarted timer counted before it was heard. Each driver asks for them again its own way: the LapRF a ranged resend, flagged when they come back; FPVGate an open-ended replay since the last number known, ended by a `replayEnd` message. The crossings a timer counted before its first connection aren't missed. |
+| `missed` (`from`, `until`) | Crossings by number that haven't arrived: a gap in the numbers, a separate count running ahead of them (the LapRF's status record, FPVGate's `latestPassSeq` in its hello and every pong), or ones a restarted timer counted before it was heard. Each driver asks for them again its own way: the LapRF a ranged resend, flagged when they come back; FPVGate an open-ended replay since the last number known, ended by a `replayEnd` message. The crossings a timer counted before its first connection aren't missed. |
 | `restarted` | The timer was switched off and on: its numbers started again from 1, its count went down, its clock went back, or (FPVGate) its boot id changed. Its old clock reading is forgotten, so crossings have no `crossedAtMs` until the next one. |
 | `garbled` (`raw`) | Something that wasn't a crossing or any other known record: on the LapRF, bytes with a bad CRC or length, or outside any record; on FPVGate, text that wasn't JSON, or JSON with no event name. A message with a name the reader doesn't read is a `device` record. |
 | `refused` (`receiver`, `wanted`, `got`) | A receiver's setup, once the timer has answered every change sent it, isn't what was sent. |
@@ -145,7 +145,10 @@ The FPVGate driver, over its WebSocket API (a timer's own port is 80 unless told
   against the `slot` line the timer sends back once every timer slot changed in it has had time
   to answer.
 - **It asks for missed passes again** with `{"op":"replay","since":N}`, flagging what comes back
-  until the timer's `replayEnd` says the replay is over.
+  until the timer's `replayEnd` says the replay is over. A gap in the passes' numbers shows
+  some were missed, and so does the timer's count of them (`latestPassSeq`) in its hello and
+  every pong running ahead of the passes heard, so passes made while the connection was down
+  are asked for as soon as it is back, with no later pass needed to show the gap.
 - **Unlike the LapRF, it doesn't force a reconnect on silence:** the LapRF serves only its
   newest connection, so silence is the only sign of a hung timer or one replaced by another
   client; FPVGate's API supports more than one subscriber, so a dropped connection is left to

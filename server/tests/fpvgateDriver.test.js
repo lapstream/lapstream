@@ -61,6 +61,25 @@ test("a gap in sequence numbers is missed, and what follows a replay is flagged 
   assert.deepStrictEqual([second.resent, second.repeat], [true, true]);
 });
 
+test("passes the timer counted while the connection was down are missed as soon as it is back", () => {
+  const { lines, reader } = reading();
+  const missed = () => lines.filter((line) => line.event === "missed").map(({ from, until }) => ({ from, until }));
+  reader.connected();
+  reader.message({ type: "hello", bootId: 7, us: 0, latestPassSeq: 2 });
+  reader.message({ type: "pass", bootId: 7, seq: 3, slot: 0, us: 0, peak: 1 });
+  reader.disconnected();
+  reader.connected();
+  reader.message({ type: "hello", bootId: 7, us: 0, latestPassSeq: 5 });
+  // 1 and 2 came before the first connection, so only 4 and 5 are missed.
+  assert.deepStrictEqual(missed(), [{ from: 4, until: 5 }]);
+  // A pong's count, too: one the timer counted but never sent.
+  reader.message({ type: "pong", bootId: 7, us: 0, latestPassSeq: 6, t: 0 }, { sentAtMs: 0 });
+  assert.deepStrictEqual(missed(), [
+    { from: 4, until: 5 },
+    { from: 6, until: 6 },
+  ]);
+});
+
 test("a changed boot id is a restart", () => {
   const { lines, reader } = reading();
   reader.message({ type: "hello", bootId: 1, us: 0, gateId: "g1" });
@@ -142,10 +161,13 @@ test("the timer switched off and on: the drop, the tries while it was off, and i
 });
 
 // A stand-in timer: a WebSocket at /api/v1/ws sending `hello` on connect and `pong` for a ping,
-// and an HTTP POST /api/v1/slots that answers ok and echoes each timer slot back as a `slot`
-// event, except the one `unconfirmedSlot` names (as the API numbers them).
+// each with `counted.passes` as its count of passes, and keeping in `ops` what it was sent; and
+// an HTTP POST /api/v1/slots that answers ok and echoes each timer slot back as a `slot` event,
+// except the one `unconfirmedSlot` names (as the API numbers them).
 async function standInTimer({ unconfirmedSlot } = {}) {
   const posts = [];
+  const ops = [];
+  const counted = { passes: 0 };
   let ws = null;
   const server = http.createServer((req, res) => {
     if (req.method !== "POST" || req.url !== "/api/v1/slots") {
@@ -167,15 +189,16 @@ async function standInTimer({ unconfirmedSlot } = {}) {
   const wss = new WebSocket.Server({ server, path: "/api/v1/ws" });
   wss.on("connection", (socket) => {
     ws = socket;
-    socket.send(JSON.stringify({ type: "hello", bootId: 1, us: 0, gateId: "stand-in", nodesMax: 8 }));
+    socket.send(JSON.stringify({ type: "hello", bootId: 1, us: 0, gateId: "stand-in", nodesMax: 8, latestPassSeq: counted.passes }));
     socket.on("message", (raw) => {
       const msg = JSON.parse(raw.toString());
-      if (msg.op === "ping") socket.send(JSON.stringify({ type: "pong", t: msg.t, us: 0, bootId: 1 }));
+      ops.push(msg);
+      if (msg.op === "ping") socket.send(JSON.stringify({ type: "pong", t: msg.t, us: 0, bootId: 1, latestPassSeq: counted.passes }));
     });
   });
   server.listen(0, "127.0.0.1");
   await once(server, "listening");
-  return { port: server.address().port, posts, close: () => server.close(), dropConnection: () => ws?.close() };
+  return { port: server.address().port, posts, ops, counted, close: () => server.close(), dropConnection: () => ws?.close() };
 }
 
 // A driver connected to a stand-in timer made with `standInOptions`, both closed when test `t`
@@ -218,8 +241,17 @@ test("a change the timer accepts but never confirms isn't reported as unanswered
   assert.ok(!lines.some((line) => line.kind === "health" && line.event === "unanswered"), "the POST itself was answered ok");
 });
 
-test("a dropped connection is made again", async (t) => {
+test("a dropped connection is made again, and asks for the passes the timer counted while it was down", async (t) => {
   const { standIn, lines } = await connectedToTimer(t);
+  await until(() => lines.some((line) => line.kind === "clock")); // the first pong, counting none
+  standIn.counted.passes = 3;
   standIn.dropConnection();
   await until(() => lines.filter((line) => line.kind === "health" && line.event === "connected").length >= 2);
+  await until(() => standIn.ops.some((op) => op.op === "replay"));
+  assert.deepStrictEqual(
+    standIn.ops.filter((op) => op.op === "replay"),
+    [{ op: "replay", since: 0 }]
+  );
+  const health = lines.filter((line) => line.kind === "health").map(({ event, from, until: to }) => (event === "missed" ? `missed ${from} to ${to}` : event));
+  assert.deepStrictEqual(health, ["connected", "disconnected", "connected", "missed 1 to 3"]);
 });

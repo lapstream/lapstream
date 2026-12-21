@@ -145,7 +145,8 @@ to ask:
 - **What does the clock count from?** The timer's boot, read-only; a ping's round trip gives the
   offset, as `createTimerClock` (`server/services/driverSync.js`) already assumed.
 - **Does a pass carry its frequency?** Yes, beside its timer slot.
-- **Are passes numbered, so one missed can be asked for again?** Yes: each pass has a `seq`, and
+- **Are passes numbered, so one missed can be asked for again?** Yes: each pass has a `seq`, the
+  hello and every pong carry the count so far (`latestPassSeq`), and
   `{"op":"replay","since":N}` asks for what came after it, from a ring of the last 64.
 - **Can a client start and stop the device's own race?** Yes (`/api/v1/race/start` and `/stop`),
   but the driver doesn't: a pass arrives whether or not the timer's own race is running, so, as
