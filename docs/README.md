@@ -12,6 +12,7 @@ everything, and serves a Vite/React admin UI and overlay pages (port 3000); Elec
 | [`overlays.md`](overlays.md) | Overlay routes and widgets, tile ordering, pilot-grid geometry and OBS transforms |
 | [`normalized-schema.md`](normalized-schema.md) | The race frame a race system hands in, the resolved race every source ends at, and the feed contract to the overlays, field by field |
 | [`dev-notes.md`](dev-notes.md) | Gotchas: the database and settings, test isolation, writing tests, the store merge trap, CSS traps |
+| [`../guide/reference/glossary.md`](../guide/reference/glossary.md) | The one word the app uses for each idea, in the user guide; code and docs use the same words |
 | [`openapi.yaml`](openapi.yaml) | HTTP API reference (browse via [`api.html`](api.html)) |
 | [`README-TESTERS.md`](README-TESTERS.md) | Guide for people testing an installed build |
 | [`timing-hardware-testing.md`](timing-hardware-testing.md) | Bringing up a new timer, from first contact to races under race control |

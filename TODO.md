@@ -332,6 +332,19 @@ Design: [`docs/track-map-calculations.md`](docs/track-map-calculations.md) (auth
 Found by a code-health review. `eslint-suppressions.json` lists every function
 still over a size or complexity limit and `jscpd` lists every known copy; these are the ones
 worth planning. See [`docs/dev-notes.md`](docs/dev-notes.md), "Code health".
+- **P2** — **The glossary's slot words, in the app and the code: before FPVGate goes on the Timing
+  page.** The glossary names three slots in full (format slot, timer slot, video slot) and gives a
+  receiver its own meaning, the radio, whose gain it is (`guide/reference/glossary.md`). The app
+  and the code don't follow yet:
+  - The timing code says `receiver` where it means a timer slot: the driver interface
+    (`setThreshold(receiver, …)`), the saved timer setups (`receivers`), each race log's
+    line-up, the API (`receiverFields`), and the labels on the Timing and Race control pages
+    ("Receiver", "Rx 3", "Move to receiver 4"). A wide rename of its own, migrating what is
+    stored. Gain stays the receiver's, so FPVGate's one gain becomes a receiver field beside its
+    timer-slot fields.
+  - The app's labels and the guide's Race control page say "slot" for a format slot ("In no
+    slot, so not ranked", **Move…**).
+  - The video wall's code calls its video slots `slot` (`VideoSlotsPanel.jsx`, the pilot grids).
 - **P3** — **The Judging page is one big component** (178 lines, from 535; ESLint's count of
   the page component), so any change means reading all of it. What's left in it is the
   flag queue and the recording player, most of it the player. Split it as the other admin

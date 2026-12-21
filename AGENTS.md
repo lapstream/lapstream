@@ -160,12 +160,17 @@ Details: [`docs/dev-notes.md`](docs/dev-notes.md), "Working with the database an
   (`frontend/components/RaceBar.jsx`) under its header.
 - **Format and Race control answer different questions:** Format
   ([`docs/design/format-graph.md`](docs/design/format-graph.md)) says what is meant to run;
-  Race control shows what ran and what is running, and runs it. A race counts by filling a slot, and one in
-  no slot is a leftover on Race control. Each race is shown in one place, so two pages never
-  show it differently.
+  Race control shows what ran and what is running, and runs it. A race counts by filling a format
+  slot, and one in no format slot is a leftover on Race control. Each race is shown in one place,
+  so two pages never show it differently.
+- **One word for each idea:** the user guide's glossary
+  ([`guide/reference/glossary.md`](guide/reference/glossary.md)) gives the word the app uses,
+  and code and docs use the same one; a new word users will see goes in it first. A gate is what
+  drones fly through and a timer is the device at its foot, never the other way round. In code a
+  bare `slot` is a format slot; timer slots and video slots are always named in full.
 - **Overlay options are not saved:** the copied URL is the setting, and the OBS scene owns it.
-  The video wall's slot map is the one exception (`/api/overlay-order`). Overlay configurators
-  are in `frontend/components/overlays/configurators/`.
+  The video wall's video slots are the one exception (`/api/overlay-order`). Overlay
+  configurators are in `frontend/components/overlays/configurators/`.
 - **A settings save sends only its own page's fields** (`frontend/hooks/useSettings.js`), so one
   page can't revert an edit made on another.
 - Docs: [`docs/README.md`](docs/README.md) is the index, [`docs/dev-notes.md`](docs/dev-notes.md)

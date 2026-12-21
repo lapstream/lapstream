@@ -1,8 +1,12 @@
 # Glossary
 
-The words used on the Format page, spelled as the page spells them. Each idea has one word. For how to
-use a setting, and what happens if you change it during an event, follow the link to the [Format page
-reference](./format).
+The words the app uses, one for each idea. Most are the Format page's, spelled as the page spells them:
+for how to use a setting, and what happens if you change it during an event, follow the link to the
+[Format page reference](./format). The words for timing are set out in [How the timing words fit
+together](#timing-words).
+
+Three different things are called slots, so each is always named in full: a [format
+slot](#format-slot), a [timer slot](#timer-slot) and a [video slot](#video-slot).
 
 ## How the main words fit together {#main-words}
 
@@ -12,6 +16,14 @@ ranking group has **line-ups**, the sets of pilots who fly together. One flight 
 the group runs.
 
 So a group with 6 line-ups and 3 repeats has 3 rounds and 18 races.
+
+## How the timing words fit together {#timing-words}
+
+A [gate](#gate) is what the drones fly through, and a [timer](#timer) usually sits at the foot of one,
+detecting each drone's radio signal as it flies past. Inside the timer, a [receiver](#receiver) picks up
+the signal, and each [timer slot](#timer-slot) follows one channel at a time. A LapRF has eight
+receivers, each with one timer slot. Some timers, such as FPVGate, have a single receiver that listens to
+each of their eight timer slots in turn.
 
 ## Active {#active}
 
@@ -126,6 +138,19 @@ positions, then by the last race. See [Final](./format#bracket-final).
 A way to run and rank a group, where it keeps racing until someone has won as many races as **Wins
 needed** says. The others are placed by adding up their finishing positions, then by the last race. See
 also [Winner must finish](#winner-must-finish).
+
+## Format slot {#format-slot}
+
+A place in the event's format for a race to fill, such as round 2 of Qualifying's H3, with its pilots.
+Each race that runs is put in the format slot it fills. A format slot can hold more than one race, such
+as a re-run beside the first attempt, and one of them counts. A race in no format slot isn't ranked. See
+[A race's slot](./race-control#slot). Not to be confused with a [timer slot](#timer-slot) or a [video
+slot](#video-slot).
+
+## Gate {#gate}
+
+The obstacle the drones fly through, often made of PVC pipe and fabric. A [timer](#timer) usually sits
+at the foot of one.
 
 ## Grand-final reset {#grand-final-reset}
 
@@ -293,6 +318,13 @@ A list of pilots in order. It is what every wire carries between nodes.
 The node that runs races. It holds the line-ups, the scoring rules and the results, and its
 [outputs](#output) pass on its ranking.
 
+## Receiver {#receiver}
+
+The part of a [timer](#timer) that picks up the drones' radio signal. Its gain, how strongly it
+amplifies that signal, belongs to the receiver. A LapRF has a receiver for each [timer
+slot](#timer-slot), so each of its timer slots has a gain of its own. A timer with one receiver for all
+its timer slots has one gain for them all.
+
 ## Repeats {#repeats}
 
 How many rounds a group runs, so 3 means three rounds in all, not one and three more. Left blank, it is
@@ -409,11 +441,30 @@ of the sessions. It leaves out the entrants and any hand changes.
 One level of places in a [Standings](#standings) node, filled by what is wired into it. Everyone in a higher
 tier places above everyone in a lower one. In tiered finals, the A Final is one tier and the B Final the next.
 
+## Timer {#timer}
+
+The electronic device that detects each drone's radio signal as it flies past, often placed at the foot
+of a [gate](#gate). Race control times its races with the timer chosen on the Timing page.
+
+## Timer slot {#timer-slot}
+
+A part of a [timer](#timer) that follows one channel at a time. Race control tunes each timer slot to a
+pilot's channel for each race. Each has its own threshold, its own background (its signal level with
+no drone on), and can be set aside if it gives trouble. On a LapRF each timer slot has a
+[receiver](#receiver) of its own; a timer with one receiver listens to each of its timer slots in turn.
+Not to be confused with a [format slot](#format-slot) or a [video slot](#video-slot).
+
 ## Version {#version}
 
 A saved state of the format. Each change makes a new one, though moving a node on the canvas doesn't.
 Going back saves the old one again as the newest, and is refused if it would change a line-up that has
 raced.
+
+## Video slot {#video-slot}
+
+One of the nine cells of the video wall, on the Broadcast page, each holding one channel. The pilot grid
+overlays place each pilot's tile in the video slot holding their channel, and leave out a pilot whose
+channel has none. Not to be confused with a [format slot](#format-slot) or a [timer slot](#timer-slot).
 
 ## Winner must finish {#winner-must-finish}
 
