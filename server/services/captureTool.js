@@ -47,7 +47,8 @@ function createTicker(quietMs) {
   };
 }
 
-// Reads typed lines until "quit", Ctrl+C or `end()`, which wait for `stop` and end the process.
+// Reads typed lines until "quit" (or "q", as a guided run stops), Ctrl+C or `end()`, which wait
+// for `stop` and end the process.
 // `answer(text)`, if given, sees each line first, and takes it by returning true. "levels" runs
 // `levels`; a line `commandOf` makes a command of goes to `run`, whose errors are printed; any
 // other goes to `note`, Enter on its own as "mark".
@@ -65,7 +66,7 @@ function readTyped({ commandOf, run, levels, note, stop, answer = () => false })
   input.on("line", (text) => {
     if (answer(text)) return undefined;
     const word = text.trim().toLowerCase();
-    if (word === "quit") return end();
+    if (word === "quit" || word === "q") return end();
     if (word === "levels") return levels();
     const command = commandOf(text);
     if (!command) return note(text.trim() || "mark");

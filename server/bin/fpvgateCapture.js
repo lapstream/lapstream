@@ -34,7 +34,7 @@
 // is what a step wants to see.
 //
 // Any other line is saved as a note with the time, and Enter on its own as "mark", for "passing
-// now". "quit" or Ctrl+C stops. --out names a folder (data/fpvgate-captures unless given, which
+// now". "quit" (or "q") or Ctrl+C stops. --out names a folder (data/fpvgate-captures unless given, which
 // git ignores).
 //
 // The console shows every message but signal and pongs, which are only counted there, every 5
@@ -218,7 +218,7 @@ const OPENING = [
 ];
 
 // Starts the recording and the capture, asks whether this is a guided run, and reads typed lines
-// until "quit" or Ctrl+C, or "q" in the guided run.
+// until "quit", "q" or Ctrl+C.
 function main() {
   const options = parseArgs(process.argv.slice(2));
   const rssiHz = options["rssi-hz"] === undefined ? DEFAULT_RSSI_HZ : whole(options["rssi-hz"], "--rssi-hz", 0, 50);
@@ -242,7 +242,7 @@ function main() {
       if (guide) return guide.answer(text);
       if (mode !== "choosing" || !["1", "2"].includes(text.trim())) return false;
       mode = text.trim() === "1" ? "guided" : "free";
-      if (mode === "free") console.log("Recording: type a command or a note, or quit.");
+      if (mode === "free") console.log("Recording: type a command or a note, or q to quit.");
       else startGuide();
       return true;
     },
@@ -269,7 +269,7 @@ function main() {
       await context.begin();
     } catch (error) {
       mode = "free";
-      return console.log(`The guided run can't start: ${error.message}. Recording instead: type a command or a note, or quit.`);
+      return console.log(`The guided run can't start: ${error.message}. Recording instead: type a command or a note, or q to quit.`);
     }
     guide = createGuide({
       steps: STEPS,
@@ -281,7 +281,7 @@ function main() {
         guide = null;
         mode = "free";
         if (stopped) return typed.end();
-        return console.log("\nEvery step is done. Recording goes on: type a command or a note, or quit.");
+        return console.log("\nEvery step is done. Recording goes on: type a command or a note, or q to quit.");
       },
     });
     return guide.begin();

@@ -31,7 +31,7 @@
 //           nothing of its own.
 //
 // In either, any other line is saved as a note with the time, and Enter on its own as "mark",
-// for "passing slot 1 now". "quit" or Ctrl+C stops. Options: --port (the timer's, 5403),
+// for "passing slot 1 now". "quit" (or "q") or Ctrl+C stops. Options: --port (the timer's, 5403),
 // --listen and --listen-host (the relay's, 5403 on 127.0.0.1), --out (a folder; data/laprf-captures
 // unless given, which git ignores).
 //
@@ -178,7 +178,7 @@ function createConsole() {
   };
 }
 
-// Starts the recording and the mode, and reads typed lines until "quit" or Ctrl+C.
+// Starts the recording and the mode, and reads typed lines until "quit", "q" or Ctrl+C.
 function main() {
   const options = parseArgs(process.argv.slice(2));
   const recording = startRecording(path.resolve(options.out || DEFAULT_OUT), `laprf-${options.mode}`, { mode: options.mode, timer: options.timer });
