@@ -116,15 +116,16 @@ per event:
   which `server/bin/fpvgateCapture.js` recorded for study
   ([`../timing-hardware-testing.md`](../timing-hardware-testing.md)). 1.9.1 (16 Dec 2026) added a
   second, versioned API meant for clients like ours by name: a WebSocket
-  (`ws://<gate>/api/v1/ws`), matching server-sent events, and UDP discovery, documented at
+  (`ws://<timer>/api/v1/ws`), matching server-sent events, and UDP discovery, documented at
   `docs/FPVGATE_API_V1.md` in the FPVGate repository. The driver
   (`server/services/fpvgate/driver.js`, `createFpvgateDriver`) targets this one, not
-  `/api/rh/*`: a `hello` on connecting (the gate's id, boot id and schema version), `pass`
-  events (sequence number, slot, frequency, device time in µs, peak), `rssi` (every slot's
-  level, subscribed at a rate we choose), `POST /api/v1/slots` to tune a slot (frequency, or
+  `/api/rh/*`: a `hello` on connecting (the timer's id, boot id and schema version), `pass`
+  events (sequence number, timer slot, frequency, device time in µs, peak), `rssi` (every timer
+  slot's level, subscribed at a rate we choose), `POST /api/v1/slots` to tune a timer slot
+  (frequency, or
   `enter`/`exit` levels, or both), and a ping every few seconds that doubles as the clock
   reading and keeps a 15-second timing lease alive. Written from the API's own doc, not checked
-  against a real gate yet (the maintainer was away from the test timer when 1.9.1 shipped); what
+  against a real timer yet (the maintainer was away from the test timer when 1.9.1 shipped); what
   that leaves open is at the top of `driver.js`.
 - **Delegated timing: later.** The device also manages races: pilots, groups, formats, seeding,
   heats, race history and lap corrections on the signal graph. What it documents for other
@@ -141,19 +142,19 @@ to ask:
 - **Is the interface meant for clients other than the RotorHazard plugin, and will it stay
   stable?** Yes: `/api/v1/*` is versioned (`schemaVersion` in the `hello`) specifically for
   outside timing clients, Lapstream named among them.
-- **What does the clock count from?** The gate's boot, read-only; a ping's round trip gives the
+- **What does the clock count from?** The timer's boot, read-only; a ping's round trip gives the
   offset, as `createTimerClock` (`server/services/driverSync.js`) already assumed.
-- **Does a pass carry its frequency?** Yes, beside its slot.
+- **Does a pass carry its frequency?** Yes, beside its timer slot.
 - **Are passes numbered, so one missed can be asked for again?** Yes: each pass has a `seq`, and
   `{"op":"replay","since":N}` asks for what came after it, from a ring of the last 64.
 - **Can a client start and stop the device's own race?** Yes (`/api/v1/race/start` and `/stop`),
-  but the driver doesn't: a pass arrives whether or not the gate's own race is running, so, as
+  but the driver doesn't: a pass arrives whether or not the timer's own race is running, so, as
   the LapRF driver's `start()` and `stop()`, there is nothing to do with them yet.
 
-What it doesn't answer, left as comments in `driver.js` until a gate can settle them: the exact
+What it doesn't answer, left as comments in `driver.js` until a timer can settle them: the exact
 shape of a subscribed event on the wire, and whether a gain change can be sent on its own. How
-`setThreshold(receiver, value)` should map onto a slot's two levels (`enter` and `exit`) doesn't
-need a gate to settle: see [`../design/timing-paths.md`](../design/timing-paths.md).
+`setThreshold(receiver, value)` should map onto a timer slot's two levels (`enter` and `exit`)
+doesn't need a timer to settle: see [`../design/timing-paths.md`](../design/timing-paths.md).
 
 ## How hard is it to work with every source?
 
@@ -166,7 +167,7 @@ With the race frame and race control built:
 | RotorHazard races | Delegated | An adapter; the research is done | Medium |
 | FPVGate races | Delegated | An adapter; little of its race data is offered to other software yet | Unknown |
 | LapRF | Direct | Built and checked on a V1; the separate process (step 5) is not | Done, but for step 5 |
-| FPVGate | Direct | Built, from the v1 API's doc; not checked against a real gate, or wired into the Timing page | Small left |
+| FPVGate | Direct | Built, from the v1 API's doc; not checked against a real timer, or wired into the Timing page | Small left |
 | RotorHazard receivers | Direct | A plugin on the timer, listed in Community Plugins, and a driver for it | Small, plus publishing the plugin |
 | Virtual LapRF and playback | Direct | A LapRF with no hardware behind it, and captures and race logs played back | Done |
 

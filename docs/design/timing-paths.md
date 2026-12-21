@@ -137,28 +137,28 @@ The two devices in view already line up with it:
 
 | Driver interface | LapRF ([`../ideas/laprf.md`](../ideas/laprf.md)) | FPVGate ([`../ideas/timing-system.md`](../ideas/timing-system.md), "FPVGate") |
 |---|---|---|
-| A crossing | Passing: slot, timer clock (µs, whole ms), peak height; numbered, so a missed one can be asked for again | `pass`: slot, frequency, gate clock (µs), peak; numbered (`seq`), so a missed one can be asked for again |
-| Signal strength | Status: every slot, at an interval we set, down to 50 ms | `rssi`: every slot, at a rate we choose, down to 50 ms |
+| A crossing | Passing: timer slot, timer clock (µs, whole ms), peak height; numbered, so a missed one can be asked for again | `pass`: timer slot, frequency, timer clock (µs), peak; numbered (`seq`), so a missed one can be asked for again |
+| Signal strength | Status: every timer slot, at an interval we set, down to 50 ms | `rssi`: every timer slot, at a rate we choose, down to 50 ms |
 | Clock | The time record, asked for | A ping's round trip, kept up anyway for the timing lease |
-| Frequencies and levels | RF setup: frequency, threshold and gain | `POST /api/v1/slots`: frequency, enter and exit levels, and the whole gate's gain |
-| What the device is | Descriptor: firmware and protocol versions | `hello`: gate and boot id, schema version |
+| Frequencies and levels | RF setup: frequency, threshold and gain | `POST /api/v1/slots`: frequency, enter and exit levels, and the receiver's one gain |
+| What the device is | Descriptor: firmware and protocol versions | `hello`: the timer's id and boot id, schema version |
 
 The LapRF side was settled from the home captures and checked on a V1. FPVGate's is built
 (`server/services/fpvgate/driver.js`) from its API's own doc, not yet checked against a real
-gate. One place it doesn't fit this table, still open: a slot's gain is one setting for the
-whole device, not per receiver as `setGain(receiver, gain)` implies, so the driver ignores which
-receiver asked; which way `POST /api/v1/slots` wants a gain change with no slot change beside it
-needs a real gate to answer.
+timer. One place it doesn't fit this table, still open: gain is one setting for FPVGate's one
+receiver, not one per timer slot as `setGain(receiver, gain)` implies (the interface's `receiver`
+is a timer slot), so the driver ignores which one asked; which way `POST /api/v1/slots` wants a
+gain change with no timer-slot change beside it needs a real timer to answer.
 
-A slot's detection level is two numbers, `enter` and `exit`, where `setThreshold(receiver,
+A timer slot's detection level is two numbers, `enter` and `exit`, where `setThreshold(receiver,
 value)` only carries one, but this isn't the same kind of gap: `enter` is the race director's
 line, drawn over the live signal on the race bar and adjusted mid-race
 ([`race-control.md`](race-control.md), "The threshold under each pilot") — the same job a
 LapRF's threshold does, so `setThreshold` sets it. `exit` only decides when a pass already seen
 commits (the API doc: "the pass commits after 300 ms below exit"), a debounce internal to the
-gate, the same kind of setting as `gain`: not race-time-adjustable, so not in this interface.
+timer, the same kind of setting as `gain`: not race-time-adjustable, so not in this interface.
 It belongs on the Timing page's FPVGate setup once that exists, defaulting to a margin below
-`enter` that, like the LapRF's own defaults, wants deciding from a real gate. A strong
+`enter` that, like the LapRF's own defaults, wants deciding from a real timer. A strong
 contender: the margin as a percentage of `enter`, not a fixed number of levels. A fixed margin
 gives a weak-signal pilot, whose `enter` has to sit much higher than everyone else's, relatively
 little hysteresis compared to theirs — the same amount of margin is a bigger share of a small

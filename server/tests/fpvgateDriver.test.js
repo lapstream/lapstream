@@ -7,8 +7,8 @@ const { createFpvgateReader, createFpvgateDriver } = require("../services/fpvgat
 const { manualClock, realClock } = require("../services/clock");
 
 // The FPVGate driver, against crafted messages shaped as docs/FPVGATE_API_V1.md (v1.9.1)
-// describes them (the reader, with no network) and against a stand-in gate (the driver's
-// connection and HTTP writes). Not checked against a real gate: see the comment at the top of
+// describes them (the reader, with no network) and against a stand-in timer (the driver's
+// connection and HTTP writes). Not checked against a real timer: see the comment at the top of
 // services/fpvgate/driver.js for what that leaves open.
 
 // A reader on a manual clock starting at 0, collecting every line it hands over.
@@ -26,7 +26,7 @@ test("a pass becomes a crossing on our clock, from the ping's round trip", () =>
   clock.runUntil(100); // the ping went at our 100
   clock.runUntil(120); // and its answer took 20 ms to come back
   reader.message({ type: "pong", bootId: 7, us: 1000, t: 100 }, { sentAtMs: 100 });
-  // measured at the round trip's midpoint: the gate's 1000us is our 110
+  // measured at the round trip's midpoint: the timer's 1000us is our 110
   clock.runUntil(500);
   reader.message({ type: "pass", bootId: 7, seq: 1, slot: 2, us: 1400, peak: 90, rawPeak: 360 });
 
@@ -37,7 +37,7 @@ test("a pass becomes a crossing on our clock, from the ping's round trip", () =>
   assert.strictEqual(crossing.peak, 90);
   assert.strictEqual(crossing.resent, false);
   assert.strictEqual(crossing.repeat, false);
-  // 1400us on the gate is 400us after the pong's 1000us reading, taken at our 110: our 110.4
+  // 1400us on the timer is 400us after the pong's 1000us reading, taken at our 110: our 110.4
   assert.ok(Math.abs(crossing.crossedAtMs - 110.4) < 0.001, crossing.crossedAtMs);
 });
 
@@ -82,10 +82,10 @@ test("a message with no event name is garbled", () => {
   );
 });
 
-// A stand-in gate: a WebSocket at /api/v1/ws sending `hello` on connect and `pong` for a ping,
-// and an HTTP POST /api/v1/slots that answers ok and echoes each slot back as a `slot` event,
-// unless `refuse` says to answer one receiver's write with something else entirely.
-async function standInGate({ refuseSlot } = {}) {
+// A stand-in timer: a WebSocket at /api/v1/ws sending `hello` on connect and `pong` for a ping,
+// and an HTTP POST /api/v1/slots that answers ok and echoes each timer slot back as a `slot`
+// event, except the one `refuseSlot` names (as the API numbers them), which it never confirms.
+async function standInTimer({ refuseSlot } = {}) {
   const posts = [];
   let ws = null;
   const server = http.createServer((req, res) => {
@@ -124,48 +124,48 @@ const until = async (check) => {
   assert.ok(check(), "timed out");
 };
 
-// A driver connected to a stand-in gate made with `gateOptions`, both closed when test `t` ends,
-// with every line the driver has handed over.
-async function connectedToGate(t, gateOptions) {
-  const gate = await standInGate(gateOptions);
+// A driver connected to a stand-in timer made with `standInOptions`, both closed when test `t`
+// ends, with every line the driver has handed over.
+async function connectedToTimer(t, standInOptions) {
+  const standIn = await standInTimer(standInOptions);
   const lines = [];
   const driver = createFpvgateDriver({ clock: realClock, onLine: (line) => lines.push(line) });
   t.after(() => {
     driver.close();
-    gate.close();
+    standIn.close();
   });
-  driver.connect({ host: "127.0.0.1", port: gate.port });
+  driver.connect({ host: "127.0.0.1", port: standIn.port });
   await until(() => lines.some((line) => line.kind === "health" && line.event === "connected"));
-  return { gate, driver, lines };
+  return { standIn, driver, lines };
 }
 
-test("connecting sends a receiver's frequency and threshold as a slot write, confirmed by the gate's answer", async (t) => {
-  const { gate, driver, lines } = await connectedToGate(t);
+test("a timer slot's frequency and threshold are written to the timer, confirmed by its answer", async (t) => {
+  const { standIn, driver, lines } = await connectedToTimer(t);
   driver.setFrequency(3, 5658);
   driver.setThreshold(3, 70);
-  await until(() => gate.posts.length >= 2);
+  await until(() => standIn.posts.length >= 2);
 
-  assert.deepStrictEqual(gate.posts[0].slots, [{ slot: 2, frequencyMhz: 5658 }]);
-  assert.deepStrictEqual(gate.posts[1].slots, [{ slot: 2, enter: 70 }]);
+  assert.deepStrictEqual(standIn.posts[0].slots, [{ slot: 2, frequencyMhz: 5658 }]);
+  assert.deepStrictEqual(standIn.posts[1].slots, [{ slot: 2, enter: 70 }]);
   await until(() => lines.some((line) => line.kind === "device" && line.record === "slot"));
-  assert.ok(!lines.some((line) => line.kind === "health" && line.event === "refused"), "the gate's own answer matched what was sent");
+  assert.ok(!lines.some((line) => line.kind === "health" && line.event === "refused"), "the timer's own answer matched what was sent");
 });
 
-test("a receiver the gate never confirms is refused", async (t) => {
-  const { gate, driver, lines } = await connectedToGate(t, { refuseSlot: 1 });
+test("a timer slot the timer never confirms is refused", async (t) => {
+  const { standIn, driver, lines } = await connectedToTimer(t, { refuseSlot: 1 });
   driver.setFrequency(2, 5800);
-  await until(() => gate.posts.length >= 1);
+  await until(() => standIn.posts.length >= 1);
 
-  // Nothing else ever says what slot 1 became, so checkSetup has nothing to compare against; the
-  // write just never gets a `slot` line confirming it. Send a harmless change to a different
-  // receiver to prove the stream itself is still alive.
+  // Nothing else ever says what the API's slot 1 became, so `confirm` has nothing to compare
+  // against; the write just never gets a `slot` line confirming it. Send a harmless change to
+  // another timer slot to prove the stream itself is still alive.
   driver.setFrequency(3, 5658);
   await until(() => lines.some((line) => line.kind === "device" && line.record === "slot" && Object.fromEntries(line.fields).slot === 2));
   assert.ok(!lines.some((line) => line.kind === "health" && line.event === "unanswered"), "the POST itself was answered ok");
 });
 
 test("a dropped connection is made again", async (t) => {
-  const { gate, lines } = await connectedToGate(t);
-  gate.dropConnection();
+  const { standIn, lines } = await connectedToTimer(t);
+  standIn.dropConnection();
   await until(() => lines.filter((line) => line.kind === "health" && line.event === "connected").length >= 2);
 });

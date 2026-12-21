@@ -80,8 +80,8 @@ Two real drivers implement it, each over the network: the LapRF driver
 (`server/services/laprf/driver.js`, `createLaprfDriver`), with the reading half
 (`createLaprfReader`) making the driver's lines from the timer's bytes; and the FPVGate driver
 (`server/services/fpvgate/driver.js`, `createFpvgateDriver`, with its own reading half
-`createFpvgateReader`), built the same way against the gate's WebSocket API, but not yet checked
-against a real gate ([`../ideas/timing-system.md`](../ideas/timing-system.md), "FPVGate"). What
+`createFpvgateReader`), built the same way against the timer's WebSocket API, but not yet checked
+against a real timer ([`../ideas/timing-system.md`](../ideas/timing-system.md), "FPVGate"). What
 both drivers' clock-offset and numbered-crossing bookkeeping share is pulled out to
 `server/services/driverSync.js`, so a third driver starts from the same two pieces.
 
@@ -90,7 +90,7 @@ no hardware at all: race control's own tests, and the Dashboard's demo. It doesn
 FPVGate equivalent to cover that story for FPVGate owners too, since trying race control with no
 hardware isn't about which real timer you'd eventually connect. A second, FPVGate-flavoured
 virtual timer would only be worth building to exercise the driver's own network code without a
-gate, which `server/tests/fpvgateDriver.test.js`'s stand-in gate already does, as a test fixture
+timer, which `server/tests/fpvgateDriver.test.js`'s stand-in timer already does, as a test fixture
 with no call to appear on the Timing page.
 
 The LapRF driver:
@@ -128,33 +128,33 @@ The LapRF driver:
 
 `server/tests/laprfDriverConnection.test.js` checks it against the virtual LapRF on a port.
 
-The FPVGate driver, over its WebSocket API (a gate's own port is 80 unless told otherwise):
+The FPVGate driver, over its WebSocket API (a timer's own port is 80 unless told otherwise):
 
 - **`connect({ host, port })`** subscribes to `pass`, `rssi` and `slot` events and starts a ping
-  every few seconds, which both keeps the gate's 15-second timing lease alive and is the
+  every few seconds, which both keeps the timer's 15-second timing lease alive and is the
   driver's only clock reading (a round trip's midpoint), in place of the unused
   `/api/v1/clock`. A connection that never opens times out and is tried again 3 seconds later.
-- **Every connection sends what race control has set every receiver to again,** as 1.9.1's API
-  doc says a reboot restores the gate's saved profile over whatever RAM-only change we last
+- **Every connection sends what race control has set every timer slot to again,** as 1.9.1's
+  API doc says a reboot restores the timer's saved profile over whatever RAM-only change we last
   made. A plain drop and reconnect may not have lost anything, so this is a safe superset
   rather than something only done after a detected restart.
-- **A slot write goes as one `POST /api/v1/slots`,** not spaced out as the LapRF's records are:
-  nothing in FPVGate's doc suggests its firmware minds several close together. It is checked
-  against the `slot` line the gate sends back once every receiver changed in it has had time to
-  answer.
+- **A timer-slot write goes as one `POST /api/v1/slots`,** not spaced out as the LapRF's records
+  are: nothing in FPVGate's doc suggests its firmware minds several close together. It is checked
+  against the `slot` line the timer sends back once every timer slot changed in it has had time
+  to answer.
 - **It asks for missed passes again** with `{"op":"replay","since":N}`, flagging what comes back
-  until the gate's `replayEnd` says the replay is over.
+  until the timer's `replayEnd` says the replay is over.
 - **Unlike the LapRF, it doesn't force a reconnect on silence:** the LapRF serves only its
   newest connection, so silence is the only sign of a hung timer or one replaced by another
   client; FPVGate's API supports more than one subscriber, so a dropped connection is left to
   the WebSocket's own close.
 - **It never sends `/api/v1/race/start` or `/stop`,** so `start()` and `stop()` do nothing: a
-  pass arrives whether or not the gate's own race is running.
+  pass arrives whether or not the timer's own race is running.
 
 `server/tests/fpvgateDriver.test.js` checks the reading half against messages shaped as the API
-doc describes them, and the driver's connection and writes against a stand-in gate (a plain
+doc describes them, and the driver's connection and writes against a stand-in timer (a plain
 WebSocket and HTTP server, not a simulation of a real one's quirks, which nothing has observed
-yet). Nothing here has run against an actual gate.
+yet). Nothing here has run against an actual timer.
 
 ## Race control's lines
 

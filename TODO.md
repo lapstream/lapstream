@@ -437,32 +437,32 @@ worth planning. See [`docs/dev-notes.md`](docs/dev-notes.md), "Code health".
   (`server/services/fpvgate/driver.js`, `createFpvgateDriver`) is written against that API's own
   doc, and its reading half is tested against crafted messages
   (`server/tests/fpvgateDriver.test.js`), but **needs data**: nothing here has run against a real
-  gate, the test timer (a XIAO ESP32-S3 with a XIAO ESP32-C5) still being on 1.9.0 and the
+  timer, the test timer (a XIAO ESP32-S3 with a XIAO ESP32-C5) still being on 1.9.0 and the
   maintainer away from it. Still to do, once it can be tried:
   - Update the test timer to 1.9.1 and check the driver against it, settling what `driver.js`'s
     top comment still leaves open (a subscribed event's exact shape on the wire, and a gain
     change sent on its own), and picking the default margin between `enter` and `exit` a
-    receiver starts at, the one hardware-dependent part of
+    timer slot starts at, the one hardware-dependent part of
     [`docs/design/timing-paths.md`](docs/design/timing-paths.md)'s `enter`/`exit` mapping. A
     strong contender there: the margin as a percentage of `enter`, not a fixed number of
     levels, so a weak-signal pilot's much higher `enter` doesn't leave it relatively little
     hysteresis to work with.
   - Wire it into `server/services/timing/timers.js` and the settings (as `laprf` is), and the
-    Timing page: `exit`, a per-receiver setting alongside `enter`, and the gate's one gain for
-    every receiver, don't fit the page's current gain-and-threshold fields, built for the LapRF.
+    Timing page: `exit`, a timer-slot setting alongside `enter`, and the receiver's one gain for
+    every timer slot, don't fit the page's current gain-and-threshold fields, built for the LapRF.
     **Needs a decision:** whether `exit` only ever belongs there, set between races like `gain`,
     or whether it needs to be seen and changed live on the race control page too, as `enter`
     is — an aerial's placement or a nearby Wi-Fi access point could cause exactly the kind of
     mid-race trouble `enter`'s live adjustment exists for.
   - `server/bin/fpvgateCapture.js` still only records 1.9.0's RotorHazard-plugin interface
-    (`/api/rh/*`), which 1.9.1 keeps; it stays useful for a gate not yet worth the v1 API, but
+    (`/api/rh/*`), which 1.9.1 keeps; it stays useful for a timer not yet worth the v1 API, but
     the driver doesn't use it.
 
   No virtual FPVGate is planned: trying race control with no hardware is already the virtual
   LapRF's job, for any timer a user would eventually connect, and a second virtual timer would
   only clutter the Timing page's picker for little gain. The narrower need, exercising the
-  driver's own network code without a gate, is covered by a test fixture
-  (`server/tests/fpvgateDriver.test.js`'s stand-in gate), which has no reason to be user-facing.
+  driver's own network code without a timer, is covered by a test fixture
+  (`server/tests/fpvgateDriver.test.js`'s stand-in timer), which has no reason to be user-facing.
 - **P3** — **The LapRF: what is left to capture** (`docs/ideas/laprf.md`). Race control times races
   on the club's V1. Still to capture: another timing program driving the timer, through the relay or a mirrored
   port, as the timer serves only its newest connection;
