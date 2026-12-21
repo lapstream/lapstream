@@ -4,6 +4,8 @@ How to take a timer the app hasn't used before (a LapRF V2, FPVGate, RotorHazard
 anything else) from first contact to timing races under race control. It is drawn from bringing up
 the club's LapRF 8-Way, a V1, at home over a week; what that timer did at each stage is
 in [`ideas/laprf.md`](ideas/laprf.md), and is quoted below as a warning of what to look for.
+Beside it is what FPVGate did in the steps it has been through, on a test timer (firmware
+1.9.1-rc.1 with an ESP32-C5 receiver) taken through them by its capture tool's guided run.
 
 The stages run in order, and each can be on a different day:
 
@@ -64,28 +66,37 @@ behaviour, including its limits, found where a mistake costs a power cycle rathe
 2. **Two connections.** With the tool connected, connect a second client. Does the first keep
    working, get closed, or simply stop hearing anything? *The LapRF serves only its newest
    connection and never closes the old one, so a driver can't wait for a close: silence is the
-   only sign.*
+   only sign.* *FPVGate serves both: with a second connection open, each heard the full signal
+   rate and neither was closed.*
 3. **The clock.** Ask for the timer's time a few times, noting ours beside it. Work out its units,
    what it counts from (power-on, or a date), its resolution, and, with two readings 10 minutes
    apart, its drift against ours. **Don't set it** unless the protocol is known to take it.
    *Setting a V1's clock to 0 hung it until it was switched off and on; its clock counts from
    power-on, passings are whole milliseconds through a 32-bit float, and it drifts about 23 parts
-   per million. The driver reads the clock and keeps an offset instead.*
+   per million. The driver reads the clock and keeps an offset instead.* *FPVGate's clock counts
+   microseconds from power-on and ran about 25 parts per million slow of ours in each of three
+   runs; its driver keeps an offset from its pings.*
 4. **The signal stream.** Find how often the timer reports every receiver's signal by default, and
    the fastest it will go. The Race control page draws it, so 20 a second is the aim. *The LapRF
    sends every receiver in one status record, every 2 seconds unless asked, and as often as every
-   50 ms.*
+   50 ms.* *FPVGate gives a new connection about 28 a second (its hello says 30), 19.6 when asked
+   for 20, and 47 when asked for 50, its most. Asked for more, it answers `{"type":"error"}` and
+   keeps the rate it had.*
 5. **A receiver's setup.** Read every receiver's setup, then change one receiver's frequency,
    threshold and gain in turn, reading back after each. Note whether the timer answers each
    change, and whether it takes a frequency off the usual bands, which race control needs for
-   parking a receiver out of use (stage 2).
+   parking a receiver out of use (stage 2). *FPVGate confirms each change it takes with a `slot`
+   message before its HTTP answer, and refuses with a 400 an enter at or below exit, a frequency
+   past its 5917 MHz, and a gain with no timer slot beside it. It parks a timer slot at
+   frequency 0.*
 6. **Changes sent together, and sent fast.** Send two changes in one go (in one network packet),
    then a run of ten changes, each as soon as the last is answered. Does the timer take every
    one, and is it still answering a minute later? Do this on purpose here. *A V1 takes only the
    first of several records that arrive together, and ten changes sent as fast as it answered
    them hung it. Its driver now sends one record at a time, a quarter of a second apart. Neither
    showed in the capture tool, which sends one record per typed command; both showed only when
-   the driver first ran.*
+   the driver first ran.* *FPVGate took two timer slots in one request, two requests at once,
+   and ten in a row as fast as it answered, and still answered a minute later.*
 7. **Passings.** Walk a transmitter past a few times. Note what a passing carries (receiver, time,
    peak), how long after the peak it arrives, and whether passings are numbered, and if so whether
    missed ones can be asked for again. *A LapRF's arrive 0.05 to 2.5 seconds after the peak, are
@@ -98,7 +109,9 @@ behaviour, including its limits, found where a mistake costs a power cycle rathe
    10 seconds and on again, and read everything back. Whatever it forgets, the driver has to set
    on every connection. Don't save anything to the timer's memory if it also goes to events run
    on other software. *A LapRF forgets everything not saved, its clock starts again from 0 and
-   its passing numbers from 1.*
+   its passing numbers from 1.* *FPVGate comes back with a new boot id, its clock and pass
+   numbers from 0, and its saved setup: a change not saved is gone, and a new connection's
+   signal rate is 30 again.*
 10. **A hang.** If the timer stops answering at any point, note what brings it back. *A hung V1
     goes silent, drops the connection about 20 seconds later, and then answers nothing, not even
     a ping, until it is switched off and on.*
@@ -110,11 +123,17 @@ on; race control judges a drone on the pads, and a pass, against it.
 
 1. **A minute of quiet.** Leave everything off for a minute. How much does each receiver's reading
    wander, and how long an average is steady? *On the LapRF a 5-second average was within 5 of
-   the minute's, so "Measure backgrounds" takes 5 seconds.*
+   the minute's, so "Measure backgrounds" takes 5 seconds.* *FPVGate's backgrounds at gain 30
+   were 31 to 35, each reading wandering by 3 to 5, and a 5-second average was within 0.4 of
+   the minute's.*
 2. **One receiver switched off.** Switch one receiver off for 30 seconds, then on. Do the others'
    readings move? Then try the first, the last and one in the middle. *On a V1 every receiver above
    one switched off read the background of the one below it, as if the timer handed its circuits
    to the receivers that are on, in order. So race control never switches a receiver off.*
+   *On FPVGate, switching a timer slot off is parking it, at frequency 0, so this step and the
+   next are one. A parked timer slot reads 0, and parking one or six moved the others by less
+   than a level. The C5's scan rate rose as timer slots were parked: about 1040 records a second
+   with none parked, 1180 with one, 3880 with six.*
 3. **Parked on a frequency nobody uses.** Move one receiver, then six, to a frequency off the
    racing bands, and back. Do the backgrounds hold, and does a parked receiver give passings when a
    drone walks past? *On a V1, parking on 5945 MHz kept every background, and parked receivers rose
@@ -123,10 +142,16 @@ on; race control judges a drone on the pads, and a pass, against it.
 4. **Two receivers swap frequencies.** Swap the receivers with the lowest and highest
    backgrounds, wait, and swap back. Does a background belong to the receiver or to the frequency?
    *On a V1 it belongs to the receiver, so a spare retuned to a pilot's channel mid-race keeps its
-   own.*
+   own.* *On FPVGate it belongs to the frequency, in each of three runs, as its one receiver
+   reads every timer slot's frequency in turn: a timer slot retuned takes on its new channel's
+   background.*
 5. **Gain.** Change one receiver's gain, then walk a drone past on its channel. Does its background
    move, and how much do its peaks fall? *On a V1 gain left the background alone and lowered the
-   peaks, so nothing needs measuring again after a gain change.*
+   peaks, so nothing needs measuring again after a gain change.* *FPVGate's backgrounds moved a
+   few levels between gain 0 and 45. At 89, its highest, the receiver was swamped with nothing
+   on, differently in each of four runs: some or all timer slots read 80 to 140 and sat inside
+   a crossing, setting off passes up to 12 seconds long, and in two runs the rest read 0. What
+   gain does to a drone's peaks is still to try.*
 
 ## 3. Signal at event distances
 

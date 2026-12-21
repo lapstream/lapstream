@@ -440,10 +440,9 @@ worth planning. See [`docs/dev-notes.md`](docs/dev-notes.md), "Code health".
   (`server/tests/fpvgateDriver.test.js`). Its messages and setup writes are checked on the test
   timer (a XIAO ESP32-S3 with a XIAO ESP32-C5, on 1.9.1-rc.1 and C5MK 1.3.1), as the top of
   `driver.js` says, but not a drone's passes. Still to do:
-  - Run `server/bin/fpvgateCapture.js`'s guided run on the test timer (the steps of
-    [`docs/timing-hardware-testing.md`](docs/timing-hardware-testing.md)'s stages 1 and 2 that
-    need no drone), add what it finds to that doc beside the LapRF's, and check the driver
-    against the recordings.
+  - Check the driver against the guided run's recordings of the test timer (what they found is
+    in [`docs/timing-hardware-testing.md`](docs/timing-hardware-testing.md), beside the
+    LapRF's), and take real messages from them for its tests.
   - Guide the steps with a transmitter too (stage 1 steps 7 and 8, the peaks half of stage 2
     step 5, stages 3 and 4), once the timer-alone run has shown how the guided run should go.
   - Pick the percentage `exit` sits below `enter`, the one hardware-dependent part of
@@ -456,6 +455,14 @@ worth planning. See [`docs/dev-notes.md`](docs/dev-notes.md), "Code health".
     scale assume a LapRF's levels too (`THRESHOLD_RANGE` and `THRESHOLD_STEP` in
     `LaneLabel.jsx`, `SIGNAL_RANGE` in `raceTimeline.js`, `THRESHOLDS` in `timerSetup.js`);
     FPVGate's run 0 to 255, so they come from the timer's type, as the Timing page's fields do.
+  - Two things race control takes from the LapRF don't hold for FPVGate
+    ([`docs/timing-hardware-testing.md`](docs/timing-hardware-testing.md), stage 2). A
+    background belongs to the frequency, not the timer slot, so a spare retuned to a pilot's
+    channel takes that channel's background, where race control keeps the one measured for the
+    receiver (`seating.js`). And gain moves the backgrounds (a few levels from 0 to 45), where
+    race control takes a gain change to need no new measuring. Its highest gain (89) swamped the
+    test timer's receiver with nothing on, so the Timing page needs to decide how it offers the
+    top of the range.
 
   No virtual FPVGate is planned: trying race control with no hardware is already the virtual
   LapRF's job, for any timer a user would eventually connect, and a second virtual timer would
