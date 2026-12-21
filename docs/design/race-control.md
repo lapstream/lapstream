@@ -213,9 +213,8 @@ settings save that changes nothing about the source leaves it running (`adapterM
   driver's own code; or an FPVGate at its `address`, behind its own driver. Race control can't be
   started with no timer, or on a LapRF or an FPVGate without its address. Race control's own
   tests run the virtual LapRF in process instead (`virtualInProcess`), on their manual clock.
-  The Timing page's timer picker offers FPVGate only once that page and the Race control page
-  take its levels and every test with a drone has been run on a real timer; until then it is
-  "Coming later" there.
+  Both pages take its levels. The Timing page's timer picker offers FPVGate, saying "Coming
+  later" until every test with a drone has been run on a real timer.
 - **The timer's setup** (`timing/timerSetup.js`), on the Timing page in the selected timer's
   settings, under the strip of timers (`frontend/components/timing/TimerSetupPanel.jsx`):
   each timer slot in use or not, the threshold every race starts it at, and its background with
@@ -256,6 +255,13 @@ settings save that changes nothing about the source leaves it running (`adapterM
   - *Thresholds take the type's range,* the default and the race director's for one race alike
     (`timerSetup.thresholdsOf`): whole numbers from 100 to 3000 on a LapRF, and FPVGate's `enter`
     from 1 to 255.
+  - *Each type's levels go with each race staged on it* (`levels`, `timerSetup.levelsOf`), for
+    the Race control page's lanes: the threshold's range and the steps its control moves in (50
+    on a LapRF, 2 on FPVGate), whether a threshold is a height above the timer slot's background
+    (a LapRF's) or a level of its own (FPVGate's `enter`), the lanes' signal scale (700 to 2900;
+    FPVGate's whole 0 to 255), and how far over its background a peak stands for the magnet to
+    take it (120; 24). The race log keeps them, so a race read back is drawn on its own timer's.
+    FPVGate's are provisional, as its setup's numbers are.
 - **The virtual LapRF** shares race control's clock, moved with real time. It times the
   made-up pilots (`timing/madeUpPilots.js`), whom the source moves as a race director's screens
   and sounds move real ones: each race staged brings them onto its channels, and each tone sends
@@ -390,7 +396,7 @@ runs the race, and the page lists the races and places them.
   as a flag (HS, L1...; a hand-timed one purple and starred) with the lap times between, each
   detection that doesn't as a ring, and now as a red line. Lanes stay in seat order, so nothing
   moves mid-race; each pilot's place is a badge. Every lane
-  has the same signal scale, so the heights compare.
+  has the same signal scale, the race's timer's (its `levels`), so the heights compare.
 - **A pilot's place on this page is their position on track** in every race: most laps, then
   whoever crossed the line first, as the overlays' badge has it (`resolvedRace.js`,
   `inRaceOrder`). It is not the result, which is the slot's ranking and, in a qualifying race,
@@ -428,8 +434,8 @@ runs the race, and the page lists the races and places them.
     says which;
   - **the magnet** (N, on to start with) pulls a lap dragged or placed to the nearest detection
     the rules left out (too soon, after the finish, or stopped), else to the top of a clear peak
-    in the signal (timed by hand, `peak`), within 10 pixels or 0.4 seconds. Off, a lap goes
-    exactly where it is put;
+    in the signal, standing the race's `peakAbove` over its background (timed by hand, `peak`),
+    within 10 pixels or 0.4 seconds. Off, a lap goes exactly where it is put;
   - **a double-click** in a lane, or **Add a lap** (A) then a click, places a lap there, as the
     magnet says;
   - **Delete** takes the selected lap away: its crossing stops counting, or its hand lap goes.
@@ -465,12 +471,13 @@ runs the race, and the page lists the races and places them.
     timeline** opens the timeline on the selected lap.
 
   `e2e/raceControlTable.spec.js` checks it at 1280 × 720 and 1920 × 1080.
-- **The threshold under each pilot** previews on the lane until Send gives it to the timer, from
-  that moment: race control's `threshold` command (`{ timerSlot, value }`, 100 to 3000, for the
-  timer slot the pilot is on now), logged as a `timer` line. Once the race has ended, only the
-  values it ran at. The dotted line is drawn above the timer slot's background, from the timer's
-  setup (above, "As a source"), so it is right before the tone too; with none known it isn't
-  drawn, and the magnet takes no peaks.
+- **The threshold under each pilot** moves in the race's steps and previews on the lane until
+  Send gives it to the timer, from that moment: race control's `threshold` command (`{ timerSlot,
+  value }`, in the timer's range, for the timer slot the pilot is on now), logged as a `timer`
+  line. Once the race has ended, only the values it ran at. A LapRF's dotted line is drawn above
+  the timer slot's background, from the timer's setup (above, "As a source"), so it is right
+  before the tone too; with none known it isn't drawn. FPVGate's `enter` is drawn at its own
+  level. With no background known the magnet takes no peaks, on either.
 - **The side panel:** the selection, the checks (below), the results (place, laps, time, best
   lap), the next race with each pilot's channel, the race director's changes with who made them,
   and the keys. The next race is there for the pilots who come to ask their channel: it is the running order worked out again as though this race were filled

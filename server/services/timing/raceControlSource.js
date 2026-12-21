@@ -12,7 +12,7 @@ const { checksOf } = require("./raceChecks");
 const { createTimerHealth } = require("./timerHealth");
 const { createRaceSounds } = require("./raceSounds");
 const { allSeenOf, createPadWatch } = require("./padWatch");
-const { LAPRF_SHAPE, MEASURE_MS, editedSetup, inUseTimerSlots, measuredBackgrounds, receiverOf, thresholdsOf, withBackgrounds } = require("./timerSetup");
+const { LAPRF_SHAPE, MEASURE_MS, editedSetup, inUseTimerSlots, levelsOf, measuredBackgrounds, receiverOf, thresholdsOf, withBackgrounds } = require("./timerSetup");
 const { seatsOfRace } = require("./seating");
 const { channelOfSeat } = require("../formatEngine/raceRules");
 
@@ -278,8 +278,9 @@ function createRaceControlSource({ normalizedStore, raceStore, ws, state, raceLo
     const format = raceStore.resolveGroupFormat(event.id, next.group);
     const { slotKey, name, nameInRound, roundNumber, heatInRound, group, rulesNode } = next;
     // Everything a change after the race needs to score and record it again goes in the log, and
-    // what the Race control page shows of it. `label` is what race control sends the overlays as
-    // a timing system would, the line-up's own name beside its round; `name` what pages call it.
+    // what the Race control page shows of it, its timer's levels included. `label` is what race
+    // control sends the overlays as a timing system would, the line-up's own name beside its
+    // round; `name` what pages call it.
     return {
       id: raceIdOf(clock.now(), slotKey),
       slotKey,
@@ -294,6 +295,7 @@ function createRaceControlSource({ normalizedStore, raceStore, ws, state, raceLo
       rules: rulesOf(group, format.raceDistance),
       countdown: group.countdown,
       checkPads: Boolean(event.checkPads),
+      levels: levelsOf(timerShape),
     };
   }
 

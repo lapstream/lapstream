@@ -38,11 +38,13 @@ function Flag({ x, width, label, kind, selected, room, plotBottom, movable, onPo
   );
 }
 
-// The timer slot's threshold as a dotted step line, stepping where each one sent took effect, above
-// its background; and one not yet sent as an orange preview from the moment it would apply.
-function Threshold({ thresholds, background, pending, x, width, view, fromX, top, plot }) {
-  if (background === null || !thresholds.length) return null;
-  const y = (value) => levelY(background + value, top, plot).toFixed(1);
+// The timer slot's threshold as a dotted step line, stepping where each one sent took effect, and
+// one not yet sent as an orange preview from the moment it would apply. A LapRF's threshold is a
+// height above its timer slot's background (`aboveBackground`), so it isn't drawn while that
+// isn't known; FPVGate's `enter` is a level of its own.
+function Threshold({ thresholds, background, aboveBackground, pending, x, width, view, fromX, scale }) {
+  if ((aboveBackground && background === null) || !thresholds.length) return null;
+  const y = (value) => levelY(aboveBackground ? background + value : value, scale).toFixed(1);
   const [from, to] = view;
   const inForce = thresholds.filter((entry) => entry.atMs <= from).at(-1) ?? thresholds[0];
   const steps = thresholds.filter((entry) => entry.atMs > from && entry.atMs < to);
@@ -54,7 +56,7 @@ function Threshold({ thresholds, background, pending, x, width, view, fromX, top
       {pendingY !== null && fromX < width && (
         <>
           <path d={`M${fromX.toFixed(1)},${pendingY}H${width}`} className="pointer-events-none fill-none stroke-selected" strokeDasharray="3 3" />
-          <text x={width - 6} y={pendingY - 5 < top + 12 ? pendingY + 16 : pendingY - 5} textAnchor="end" className="pointer-events-none fill-selected font-mono text-[13px] font-semibold">
+          <text x={width - 6} y={pendingY - 5 < scale.top + 12 ? pendingY + 16 : pendingY - 5} textAnchor="end" className="pointer-events-none fill-selected font-mono text-[13px] font-semibold">
             {pending} · not sent
           </text>
         </>
@@ -66,10 +68,10 @@ function Threshold({ thresholds, background, pending, x, width, view, fromX, top
 // The timer slot the pilot was on at `atMs`, from a lane's `stints`: the first stint's before any.
 const timerSlotAt = (stints, atMs) => stints.findLast((stint) => (stint.fromMs ?? -Infinity) <= atMs)?.timerSlot ?? stints[0].timerSlot;
 
-// Each stretch of the lane on one timer slot (`stints`) with its own threshold above its own
-// background, drawn only over that stretch: a nested svg clips it. A threshold not yet sent
-// previews on the last, the timer slot the pilot is on now.
-function StintThresholds({ stints, pending, x, width, height, view, fromX, top, plot }) {
+// Each stretch of the lane on one timer slot (`stints`) with its own threshold, drawn only over
+// that stretch: a nested svg clips it. A threshold not yet sent previews on the last, the timer
+// slot the pilot is on now. `threshold` is the race's levels' (Threshold).
+function StintThresholds({ stints, threshold, pending, x, width, height, view, fromX, scale }) {
   return stints.map((stint, idx) => {
     const left = clamp(stint.fromMs === null ? 0 : x(stint.fromMs), 0, width);
     const right = clamp(stint.untilMs === null ? width : x(stint.untilMs), 0, width);
@@ -79,13 +81,13 @@ function StintThresholds({ stints, pending, x, width, height, view, fromX, top, 
         <Threshold
           thresholds={stint.thresholds}
           background={stint.background}
+          aboveBackground={threshold.aboveBackground}
           pending={idx === stints.length - 1 ? pending : null}
           x={x}
           width={width}
           view={view}
           fromX={fromX}
-          top={top}
-          plot={plot}
+          scale={scale}
         />
       </svg>
     );
@@ -148,7 +150,7 @@ function Readout({ x, width, text, top }) {
 
 // Each detection that doesn't count, as a ring at its peak; dashed where the race director
 // stopped it counting. Clicking one selects it.
-function Detections({ detections, x, width, top, plot, toneAtMs, selectedKey, onSelect }) {
+function Detections({ detections, x, width, scale, toneAtMs, selectedKey, onSelect }) {
   return detections.map((detection) => {
     const cx = x(detection.atMs);
     if (cx < -8 || cx > width + 8) return null;
@@ -158,7 +160,7 @@ function Detections({ detections, x, width, top, plot, toneAtMs, selectedKey, on
         key={detection.key}
         data-detection={detection.key}
         cx={cx.toFixed(1)}
-        cy={levelY(detection.peak, top, plot).toFixed(1)}
+        cy={levelY(detection.peak, scale).toFixed(1)}
         r={5.5}
         className={cn("cursor-pointer fill-lane hover:stroke-foreground", selected ? "stroke-selected" : "stroke-faint-foreground")}
         strokeWidth={selected ? 2.6 : 1.6}
@@ -214,20 +216,22 @@ function boundsOf(lane, toneAtMs, moving) {
 // clock): the grid, the time before the tone shaded, the threshold, the timer slot's signal from
 // `store` (each timer slot in turn after a swap, which is marked), each detection that doesn't
 // count as a ring, each pass that does as a flag with the lap times between, and the moment now
-// while the race runs. Clicking a flag or a ring selects it.
+// while the race runs, on the `levels` of the timer the race ran on (from the server). Clicking a
+// flag or a ring selects it.
 // While the race can be changed (`edits`, useRaceEdits) a flag drags, a double-click places a
 // lap, and so does a click while adding one; `moving` is a flag being dragged or nudged in this lane ({ key, atMs, crossingId,
 // readout }). `flagged` is the laps the race's checks flag (lib/raceChecks.js), with each check's
 // level.
-export default function LanePlot({ lane, view, width, height, ticks, store, toneAtMs, nowMs, running, pending, selectedKey, onSelect, edits, moving, flagged }) {
+export default function LanePlot({ lane, levels, view, width, height, ticks, store, toneAtMs, nowMs, running, pending, selectedKey, onSelect, edits, moving, flagged }) {
   const svgRef = useRef(null);
   const [from, to] = view;
   const top = LANE_TABS;
   const plot = height - LANE_TABS - LANE_TIMES;
+  const scale = { top, plot, signal: levels.signal };
   const msPerPx = (to - from) / width;
   const x = (atMs) => ((atMs - from) / (to - from)) * width;
   const pointerX = (event) => event.clientX - svgRef.current.getBoundingClientRect().left;
-  const signal = signalPaths(store, (atMs) => timerSlotAt(lane.stints, atMs) - 1, view, width, { top, plot });
+  const signal = signalPaths(store, (atMs) => timerSlotAt(lane.stints, atMs) - 1, view, width, scale);
   const bounds = boundsOf(lane, toneAtMs, moving);
   const toneX = toneAtMs === null ? null : clamp(x(toneAtMs), 0, width);
   const { editable } = edits;
@@ -258,7 +262,17 @@ export default function LanePlot({ lane, view, width, height, ticks, store, tone
         onClick={(event) => edits.adding && place(event)}
         onDoubleClick={place}
       />
-      <StintThresholds stints={lane.stints} pending={pending} x={x} width={width} height={height} view={view} fromX={toneAtMs === null ? 0 : clamp(x(nowMs), 0, width)} top={top} plot={plot} />
+      <StintThresholds
+        stints={lane.stints}
+        threshold={levels.threshold}
+        pending={pending}
+        x={x}
+        width={width}
+        height={height}
+        view={view}
+        fromX={toneAtMs === null ? 0 : clamp(x(nowMs), 0, width)}
+        scale={scale}
+      />
       <SwapMarks stints={lane.stints} x={x} width={width} top={top} plot={plot} />
       {signal && (
         <>
@@ -266,7 +280,7 @@ export default function LanePlot({ lane, view, width, height, ticks, store, tone
           <path d={signal.line} className="pointer-events-none fill-none stroke-signal" strokeWidth={1.4} strokeLinejoin="round" />
         </>
       )}
-      <Detections detections={lane.detections} x={x} width={width} top={top} plot={plot} toneAtMs={toneAtMs} selectedKey={selectedKey} onSelect={onSelect} />
+      <Detections detections={lane.detections} x={x} width={width} scale={scale} toneAtMs={toneAtMs} selectedKey={selectedKey} onSelect={onSelect} />
       <LapTimes bounds={bounds} x={x} width={width} y={top + plot + 17} flagged={flagged} pilotId={lane.seat.pilotId} />
       <Flags
         bounds={bounds}

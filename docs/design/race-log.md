@@ -171,7 +171,7 @@ writes these among the driver's, in the order things happen:
 
 | `kind` | Fields | What it is |
 |---|---|---|
-| `race` | `race` | The first line: the race as staged, with its id, line-up (each pilot's timer slot, channel, threshold, and its receiver's gain and its background from the timer's setup), its spares (the timer slots in use with no seat, each with its receiver's gain and its background), rules, countdown, and whether its event checks the pads. |
+| `race` | `race` | The first line: the race as staged, with its id, line-up (each pilot's timer slot, channel, threshold, and its receiver's gain and its background from the timer's setup), its spares (the timer slots in use with no seat, each with its receiver's gain and its background), rules, countdown, whether its event checks the pads, and its timer's `levels`, which the Race control page draws it with ([`race-control.md`](race-control.md), "The timer's setup"). A race line written before races kept their levels reads with a LapRF's, as race control ran on nothing else then. |
 | `seat` | `pilotId`, `timerSlot` | A pilot on a timer slot, as staged. A swap mid-race is a `change` line (its `move` op), not another seat. |
 | `timer` | `command`, and `timerSlot` with `mhz` or `value` | What race control sent the timer: `frequency`, `threshold`, `start` or `stop`; at staging, and again for the timer slots a swap or its undo moves. |
 | `state` | `state`, `attempt`, and `toneAtMs` or `endedBy` | The race's state changing. A re-run is the next attempt. |

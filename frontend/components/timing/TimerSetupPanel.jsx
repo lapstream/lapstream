@@ -18,11 +18,14 @@ function measuredText({ background, measuredAtMs }, now) {
 // An entry's value for each of `fields` as typed, blank for none.
 const typedValues = (entry, fields) => Object.fromEntries(fields.map(({ name }) => [name, entry[name] === null ? "" : String(entry[name])]));
 
-// Each timer slot in use or not and its value for each of the timer's timer-slot fields, and each
-// receiver's for its receiver fields, as typed, from the setup the server has.
+// Each timer slot in use or not and its value for each of the timer's timer-slot fields, each
+// receiver's for its receiver fields, and the whole timer's for its own, as typed, from the setup
+// the server has. The whole timer's are a list of one, so every field is found by its list and
+// index.
 const typedOf = (setup, fields) => ({
   timerSlots: setup.timerSlots.map((timerSlot) => ({ inUse: timerSlot.inUse, ...typedValues(timerSlot, fields.timerSlot) })),
   receivers: setup.receivers.map((receiver) => typedValues(receiver, fields.receiver)),
+  timer: [typedValues(setup, fields.timer)],
 });
 
 // What a typed entry saves as: a blank left blank where `fields` allow it, the rest as numbers,
@@ -32,33 +35,58 @@ const savedValues = (row, fields) => Object.fromEntries(fields.map(({ name, blan
 const savedOf = (typed, fields) => ({
   timerSlots: typed.timerSlots.map((row) => ({ inUse: row.inUse, ...savedValues(row, fields.timerSlot) })),
   receivers: typed.receivers.map((row) => savedValues(row, fields.receiver)),
+  ...savedValues(typed.timer[0], fields.timer),
 });
 
-// One number box in the table, for `field` of the entry `idx` of `typed[list]`, a timer slot or a
-// receiver, which `named` names ("Timer slot 3", "Receiver 3").
-function NumberCell({ list, idx, named, field, typed, onType, disabled }) {
+// One number box, for `field` of the entry `idx` of `typed[list]`: a timer slot, a receiver or
+// the whole timer. `named` is what a screen reader calls it.
+function NumberInput({ list, idx, named, field, typed, onType, disabled }) {
+  return (
+    <input
+      type="number"
+      min={field.lowest}
+      max={field.highest}
+      aria-label={named}
+      placeholder={field.blank ?? undefined}
+      value={typed[list][idx][field.name]}
+      onChange={(e) => onType(list, idx, field.name, e.target.value)}
+      disabled={disabled}
+      className={cn(inputClass, "w-32")}
+    />
+  );
+}
+
+// One number box in the table, for an entry `named` "Timer slot 3" or "Receiver 3".
+function NumberCell({ named, field, ...input }) {
   return (
     <td className="py-1 pr-3">
-      <input
-        type="number"
-        min={field.lowest}
-        max={field.highest}
-        aria-label={`${named}'s ${field.label.toLowerCase()}`}
-        placeholder={field.blank ?? undefined}
-        value={typed[list][idx][field.name]}
-        onChange={(e) => onType(list, idx, field.name, e.target.value)}
-        disabled={disabled}
-        className={cn(inputClass, "w-32")}
-      />
+      <NumberInput named={`${named}'s ${field.label.toLowerCase()}`} field={field} {...input} />
     </td>
   );
 }
 
-// Every timer slot of `setup`, a row each: in use or not, its receiver's value for each of the
-// receiver fields and its own for each of the timer-slot fields, as `typed` (changed through
+// The fields set for the whole timer, above the timer slot table (docs/design/timing-page.md, 18):
+// `entries`, each a field and its list, its one receiver's on a timer with one receiver for every
+// timer slot, as FPVGate has, and the timer's own.
+function WholeTimer({ entries, typed, onType, disabled }) {
+  return (
+    <fieldset className="flex flex-wrap items-end gap-x-5 gap-y-2">
+      <legend className="mb-1.5 text-[13px] text-faint-foreground">For the whole timer</legend>
+      {entries.map(({ list, field }) => (
+        <label key={field.name} className="space-y-1 text-[13px]">
+          <span className="block">{field.label}</span>
+          <NumberInput list={list} idx={0} named={`The timer's ${field.label.toLowerCase()}`} field={field} typed={typed} onType={onType} disabled={disabled} />
+        </label>
+      ))}
+    </fieldset>
+  );
+}
+
+// Every timer slot of `setup`, a row each: in use or not, its receiver's value for each of
+// `fields.receiver` and its own for each of the timer-slot fields, as `typed` (changed through
 // `onType(list, idx, field, value)`), and its background with when it was measured. One out of
 // use is dimmed. Each row's receiver is its own, as a LapRF's timer slots have; a timer with one
-// receiver for them all, as FPVGate has, needs its own place for that receiver's fields.
+// receiver for them all sets it above, so gives no receiver fields here.
 function TimerSlotTable({ setup, fields, typed, onType, disabled }) {
   const now = Date.now();
   const cell = { typed, onType, disabled };
@@ -109,11 +137,12 @@ function TimerSlotTable({ setup, fields, typed, onType, disabled }) {
   );
 }
 
-// The notes beside the timer slot table.
-function SetupNotes() {
+// The notes beside the timer slot table; `threshold` is the timer's threshold field, by its own
+// label ("Default threshold", "Default enter").
+function SetupNotes({ threshold }) {
   return (
     <ul className="flex flex-[1_1_320px] list-disc flex-col gap-1.5 pl-5 text-[13px] leading-normal text-faint-foreground">
-      <li>Every race starts each timer slot at its default threshold; a change on the Race control page lasts that race only.</li>
+      <li>Every race starts each timer slot at its {threshold.label.toLowerCase()}; a change on the Race control page lasts that race only.</li>
       <li>
         A timer slot giving trouble, for pilot after pilot: untick In use, and seats skip it (seat n takes the nth timer slot in use). Mid-race, move the pilot onto a spare from their lane on the Race
         control page instead.
@@ -127,9 +156,11 @@ function SetupNotes() {
 
 // Race control's timer setup (docs/design/race-control.md, "The timer's setup"), in the selected
 // timer's settings on the Timing page: each timer slot in use or not (one giving trouble set aside,
-// and seats skip it), the fields its type sets it and its receiver with (the timer's
-// `timerSlotFields` and `receiverFields`, a LapRF's default threshold and gain), set and saved
-// together, and its background, measured with every transmitter off. `timer` is the timer as the
+// and seats skip it), the fields its type sets it, its receivers and the whole timer with (the
+// timer's `timerSlotFields`, `receiverFields` and `timerFields`: a LapRF's default threshold and
+// each receiver's gain; FPVGate's default `enter`, and its one receiver's gain and its `exit`
+// percentage, both for the whole timer), set and saved together, and its background, measured
+// with every transmitter off. `timer` is the timer as the
 // server lists it (useRaceControlTimers), its setup the saved one, shown read only until race
 // control is `running`, as the timer slots are set over the timer's connection. It saves through
 // race control's own route, so race control keeps running and a staged race stays staged, and
@@ -138,7 +169,10 @@ function SetupNotes() {
 // typed goes when race control stops.
 export default function TimerSetupPanel({ timer, measureMs, running, onSetup }) {
   const toast = useToast();
-  const fields = { timerSlot: timer.timerSlotFields, receiver: timer.receiverFields };
+  const fields = { timerSlot: timer.timerSlotFields, receiver: timer.receiverFields, timer: timer.timerFields };
+  // A receiver for each timer slot is set in its row; one for them all with the whole timer.
+  const receiverInRows = timer.setup.receivers.length === timer.setup.timerSlots.length;
+  const wholeTimer = [...(receiverInRows ? [] : fields.receiver.map((field) => ({ list: "receivers", field }))), ...fields.timer.map((field) => ({ list: "timer", field }))];
   const [typed, setTyped] = useState(() => typedOf(timer.setup, fields));
   const [busy, setBusy] = useState(null);
 
@@ -151,8 +185,8 @@ export default function TimerSetupPanel({ timer, measureMs, running, onSetup }) 
   const act = async (what, call, { done, retype }) => {
     setBusy(what);
     try {
-      const { timerSlots, receivers } = await call();
-      const next = { timerSlots, receivers };
+      const answered = await call();
+      const next = { timerSlots: answered.timerSlots, receivers: answered.receivers, ...Object.fromEntries(fields.timer.map(({ name }) => [name, answered[name]])) };
       onSetup(next);
       if (retype) setTyped(typedOf(next, fields));
       toast(done, "success");
@@ -171,7 +205,8 @@ export default function TimerSetupPanel({ timer, measureMs, running, onSetup }) 
     <div className="flex flex-wrap gap-x-8 gap-y-5 text-sm">
       <div className="flex-[0_1_auto] space-y-3">
         {!running && <p className="text-muted-foreground">Start race control to set its timer up: the timer slots are set while it&apos;s connected.</p>}
-        <TimerSlotTable setup={timer.setup} fields={fields} typed={typed} onType={onType} disabled={!running || busy !== null} />
+        {wholeTimer.length > 0 && <WholeTimer entries={wholeTimer} typed={typed} onType={onType} disabled={!running || busy !== null} />}
+        <TimerSlotTable setup={timer.setup} fields={{ ...fields, receiver: receiverInRows ? fields.receiver : [] }} typed={typed} onType={onType} disabled={!running || busy !== null} />
         {running && (
           <div className="flex flex-wrap items-center gap-2.5">
             <Button tone={dirty ? "primary" : "plain"} onClick={save} disabled={!dirty || busy !== null}>
@@ -183,7 +218,7 @@ export default function TimerSetupPanel({ timer, measureMs, running, onSetup }) 
           </div>
         )}
       </div>
-      <SetupNotes />
+      <SetupNotes threshold={fields.timerSlot.find(({ name }) => name === "threshold")} />
     </div>
   );
 }

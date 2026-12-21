@@ -24,11 +24,11 @@ export function LineIcon({ d, size = 28, className }) {
   );
 }
 
-// Each step's title, which its breadcrumb repeats on the steps after it.
+// Each step's title, which its breadcrumb repeats on the steps after it. The address step, the
+// last, names its timer (TimerAddress).
 export const STEP_TITLES = {
   choose: "How are the races timed?",
   timer: "Which timer is on the start/finish line?",
-  address: "Where is the LapRF?",
   arrival: "How do its races reach Lapstream?",
 };
 
@@ -51,26 +51,27 @@ function Breadcrumbs({ trail }) {
   );
 }
 
-// A step's title (`step`), under the breadcrumbs back to the steps before it (`trail`, none on
-// the first), and the line under it.
-function StepTitle({ step, trail, children }) {
+// A step's `title`, under the breadcrumbs back to the steps before it (`trail`, none on the
+// first), and the line under it.
+function StepTitle({ title, trail, children }) {
   return (
     <>
       {trail.length > 0 && <Breadcrumbs trail={trail} />}
-      <h1 className="font-cond text-4xl leading-tight font-bold">{STEP_TITLES[step]}</h1>
+      <h1 className="font-cond text-4xl leading-tight font-bold">{title}</h1>
       <p className="mt-2 mb-6 text-base leading-snug text-muted-foreground">{children}</p>
     </>
   );
 }
 
-// "Coming later", on a card not offered yet.
+// "Coming later", on a card not offered yet, or not finished.
 function ComingLater() {
   return <span className="inline-flex h-5 items-center rounded-full bg-muted px-2 text-xs font-semibold text-muted-foreground">Coming later</span>;
 }
 
 // One of a step's cards: `picture` above or beside, its `name`, a few words (`tag`) and a line on
-// what it is (`about`). A button choosing it (`onPick`), or, `later`, greyed and not one.
-function PickCard({ picture, name, tag, about, later, onPick, across = false }) {
+// what it is (`about`), or "Coming later" in place of the words when `later`. A button choosing it
+// (`onPick`), or, `disabled` (a card `later` is, unless told otherwise), greyed and not one.
+function PickCard({ picture, name, tag, about, later, disabled = later, onPick, across = false }) {
   const body = (
     <>
       {picture}
@@ -79,12 +80,12 @@ function PickCard({ picture, name, tag, about, later, onPick, across = false }) 
           <strong className="font-cond text-[21px] font-bold">{name}</strong>
           {later ? <ComingLater /> : tag && <span className="text-[13px] text-faint-foreground">{tag}</span>}
         </span>
-        <span className={cn("mt-1 block text-sm leading-snug", !later && "text-muted-foreground")}>{about}</span>
+        <span className={cn("mt-1 block text-sm leading-snug", !disabled && "text-muted-foreground")}>{about}</span>
       </span>
     </>
   );
   const frame = cn("flex flex-1 gap-4 rounded-[10px] p-[18px] text-left", across ? "items-start" : "flex-col");
-  if (later) {
+  if (disabled) {
     return (
       <div aria-disabled="true" className={cn(frame, "bg-popover text-faint-foreground ring-1 ring-muted ring-inset")}>
         {body}
@@ -139,7 +140,7 @@ function ChoiceCard({ picture, title, tag, about, next, onPick }) {
 export function HowTimed({ onPick, trail }) {
   return (
     <section className="px-2 pt-6 pb-4">
-      <StepTitle step="choose" trail={trail}>
+      <StepTitle title={STEP_TITLES.choose} trail={trail}>
         Choose how the races are timed. You can come back and change it whenever no race is running.
       </StepTitle>
       <div className="grid gap-5 md:grid-cols-2">
@@ -173,26 +174,28 @@ export function HowTimed({ onPick, trail }) {
   );
 }
 
-// "Which timer is on the start/finish line?": each type of timer, by its drawing (`onPick(type)`).
+// "Which timer is on the start/finish line?": each type of timer, by its drawing (`onPick(type)`),
+// one not offered yet greyed, and one `choosable` while "Coming later" offered with the words.
 export function TimerPicker({ onPick, trail }) {
   return (
     <section className="px-2 pt-6 pb-4">
-      <StepTitle step="timer" trail={trail}>
+      <StepTitle title={STEP_TITLES.timer} trail={trail}>
         Race control starts with one timer, on the start/finish line. Choose the one you have.
       </StepTitle>
       <ul className="grid grid-cols-[repeat(auto-fit,minmax(280px,1fr))] gap-3.5">
-        {Object.entries(TIMER_TYPES).map(([type, { name, tag, about, later }]) => (
+        {Object.entries(TIMER_TYPES).map(([type, { name, tag, about, later, choosable }]) => (
           <li key={type} className="flex">
             <PickCard
               picture={
                 <span className="block h-32 rounded-lg bg-field p-2">
-                  <TimerArt type={type} greyed={later} />
+                  <TimerArt type={type} greyed={later && !choosable} />
                 </span>
               }
               name={name}
               tag={tag}
               about={about}
               later={later}
+              disabled={later && !choosable}
               onPick={() => onPick(type)}
             />
           </li>
@@ -202,10 +205,12 @@ export function TimerPicker({ onPick, trail }) {
   );
 }
 
-// "Where is the LapRF?": its address, as set on its own screen (`onDone(address)`), which
-// completes the choice. `address` is the one it has, when replacing a LapRF.
-export function TimerAddress({ address: had = "", onDone, trail }) {
-  const [address, setAddress] = useState(had);
+// "Where is the LapRF?", or another timer of `type` found by its address (TIMER_TYPES'
+// `address`): its address (`onDone(address)`), which completes the choice. `address` is the one
+// it has, when replacing a timer of the same type; otherwise the step starts with its type's.
+export function TimerAddress({ type, address: had, onDone, trail }) {
+  const step = TIMER_TYPES[type].address;
+  const [address, setAddress] = useState(had ?? step.starting);
   const [busy, setBusy] = useState(false);
   const submit = async (e) => {
     e.preventDefault();
@@ -215,24 +220,34 @@ export function TimerAddress({ address: had = "", onDone, trail }) {
   };
   return (
     <section className="px-2 pt-6 pb-4">
-      <StepTitle step="address" trail={trail}>
-        Lapstream finds the LapRF 8-Way by its address on your network.
+      <StepTitle title={`Where is the ${step.called}?`} trail={trail}>
+        {step.line}
       </StepTitle>
       <form onSubmit={submit} className="flex max-w-[720px] flex-wrap items-start gap-6 rounded-[10px] bg-card p-5">
         <span className="block h-24 w-40 rounded-lg bg-field p-2">
-          <TimerArt type="laprf" />
+          <TimerArt type={type} />
         </span>
         <div className="min-w-[260px] flex-1 space-y-2 text-sm">
-          <label htmlFor="laprf-address" className="font-medium">
-            The LapRF&apos;s address
+          <label htmlFor="timer-step-address" className="font-medium">
+            The {step.called}&apos;s address
           </label>
-          <input id="laprf-address" type="text" placeholder="192.168.1.10" value={address} onChange={(e) => setAddress(e.target.value)} className={inputClass} />
+          <input id="timer-step-address" type="text" placeholder={step.example} value={address} onChange={(e) => setAddress(e.target.value)} className={inputClass} />
           <p className="text-xs text-faint-foreground">
-            As set on the timer&apos;s own screen, with &quot;:port&quot; for one not on the LapRF&apos;s 5403. On a cable straight to this computer, give the computer a fixed address on the same network.
+            {step.where}
+            {step.guide && (
+              <>
+                {" "}
+                See {step.called}&apos;s{" "}
+                <a href={step.guide} target="_blank" rel="noreferrer" className="text-link underline-offset-2 hover:underline">
+                  networking guide
+                </a>{" "}
+                for how to connect it.
+              </>
+            )}
           </p>
-          <p className="text-xs text-faint-foreground">Never connect to a timer another timing system is using: the timer serves only its newest connection.</p>
+          <p className="text-xs text-faint-foreground">{step.caution}</p>
           <Button type="submit" tone="primary" disabled={!address.trim() || busy}>
-            Use this LapRF
+            Save
           </Button>
         </div>
       </form>
@@ -245,7 +260,7 @@ export function TimerAddress({ address: had = "", onDone, trail }) {
 export function ArrivalPicker({ onPick, trail }) {
   return (
     <section className="px-2 pt-6 pb-4">
-      <StepTitle step="arrival" trail={trail}>
+      <StepTitle title={STEP_TITLES.arrival} trail={trail}>
         The other timing system runs each race; Lapstream reads what it sends and follows along.
       </StepTitle>
       <ul className="grid grid-cols-[repeat(auto-fit,minmax(360px,1fr))] gap-3.5">

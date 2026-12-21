@@ -3,6 +3,8 @@ import { clampView, formatRaceTime, formatSpan, laneHeight, levelY, liveView, si
 import { createSignalStore } from "../lib/signalStore";
 
 const TONE = 1_000_000;
+// A lane's plot, on a LapRF's signal scale.
+const SCALE = { top: 26, plot: 82, signal: { lowest: 700, highest: 2900 } };
 
 describe("the lanes' height", () => {
   it("is the mock-up's with room, shrinks to fit, and past 80 px the lanes scroll", () => {
@@ -72,23 +74,23 @@ describe("the signal", () => {
   });
 
   it("keeps a pass's peak when many readings share a pixel, and breaks the line at a gap", () => {
-    const paths = signalPaths(store(), () => 0, [TONE, TONE + 60_000], 300, { top: 26, plot: 82 });
-    const peakY = levelY(2500, 26, 82).toFixed(1);
+    const paths = signalPaths(store(), () => 0, [TONE, TONE + 60_000], 300, SCALE);
+    const peakY = levelY(2500, SCALE).toFixed(1);
     expect(paths.line).toContain(`,${peakY}`);
     expect(paths.line.match(/M/g)).toHaveLength(2);
   });
 
   it("draws nothing where there are no readings", () => {
-    expect(signalPaths(store(), () => 0, [TONE + 41_000, TONE + 44_000], 300, { top: 26, plot: 82 })).toBeNull();
+    expect(signalPaths(store(), () => 0, [TONE + 41_000, TONE + 44_000], 300, SCALE)).toBeNull();
   });
 
   it("draws a lane swapped to another timer slot mid-race from each in turn, breaking the line at the swap", () => {
     const columnAt = (atMs) => (atMs < TONE + 30_000 ? 0 : 1);
-    const paths = signalPaths(store(), columnAt, [TONE, TONE + 60_000], 300, { top: 26, plot: 82 });
+    const paths = signalPaths(store(), columnAt, [TONE, TONE + 60_000], 300, SCALE);
     expect(paths.line.match(/M/g)).toHaveLength(3);
     const runs = paths.line.split("M").filter(Boolean);
-    expect(runs[0]).toContain(`,${levelY(900, 26, 82).toFixed(1)}`);
-    expect(runs[1]).not.toContain(`,${levelY(900, 26, 82).toFixed(1)}`);
-    expect(runs[1]).toContain(`,${levelY(1000, 26, 82).toFixed(1)}`);
+    expect(runs[0]).toContain(`,${levelY(900, SCALE).toFixed(1)}`);
+    expect(runs[1]).not.toContain(`,${levelY(900, SCALE).toFixed(1)}`);
+    expect(runs[1]).toContain(`,${levelY(1000, SCALE).toFixed(1)}`);
   });
 });

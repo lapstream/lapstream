@@ -4,6 +4,7 @@ const fs = require("fs");
 const os = require("os");
 const path = require("path");
 const { openRaceLog, readNdjson, readRaceLog } = require("../services/timing/raceLog");
+const { FPVGATE_SHAPE, LAPRF_SHAPE, levelsOf } = require("../services/timing/timerSetup");
 const { playCapture, playRaceLog } = require("../services/timing/playback");
 const { makeUpRace } = require("../services/timing/madeUpRace");
 const { manualClock, pace } = require("../services/clock");
@@ -97,6 +98,17 @@ test("a log written when timer slots were called receivers reads in today's term
     lines.slice(1).map((line) => line.timerSlot),
     [2, 5, 5, 5]
   );
+});
+
+test("a race written before races kept their timer's levels reads with a LapRF's, and one since keeps its own", () => {
+  const file = scratch();
+  const log = openRaceLog(file);
+  log.write({ kind: "race", atMs: 1, race: { id: "r1" } });
+  log.write({ kind: "race", atMs: 2, race: { id: "r2", levels: levelsOf(FPVGATE_SHAPE) } });
+  log.close();
+  const [before, since] = readRaceLog(file).lines;
+  assert.deepStrictEqual(before.race.levels, levelsOf(LAPRF_SHAPE));
+  assert.deepStrictEqual(since.race.levels, levelsOf(FPVGATE_SHAPE));
 });
 
 test("paced, a clock moves with real time, as many times as fast as asked", (t) => {

@@ -6,7 +6,7 @@ const { scratchStore, testEvent } = require("./testHarness");
 const { run, raceStore } = scratchStore("race-control-timer-setup-");
 const { scratchRaceControl } = require("./raceControlSourceFixture");
 const { virtualInProcess, VIRTUAL_SETUP } = require("../services/timing/timers");
-const { FPVGATE_SHAPE, LAPRF_SHAPE, MEASURE_MS, blankSetup } = require("../services/timing/timerSetup");
+const { FPVGATE_SHAPE, LAPRF_SHAPE, MEASURE_MS, blankSetup, levelsOf } = require("../services/timing/timerSetup");
 const { readRaceLog } = require("../services/timing/raceLog");
 const { handDrawnFormat } = require("./formatFixture");
 
@@ -14,7 +14,8 @@ const { handDrawnFormat } = require("./formatFixture");
 // setup"): each timer slot's default threshold and background start every race; a save sends the
 // gains and stages a staged race again, leaving it staged; the backgrounds are measured over a few
 // seconds, and a measurement with a transmitter rising in it is refused; no change is taken while
-// a race is counting down or racing; and on FPVGate's setup, its exit percentage and levels.
+// a race is counting down or racing; and on FPVGate's setup, its exit percentage and levels, which
+// its races are drawn with.
 
 const event = testEvent(raceStore);
 run("DELETE FROM sessions");
@@ -44,7 +45,7 @@ const { source, clock, logDir } = scratchRaceControl(test, {
 // Race control on FPVGate's setup, the virtual LapRF standing in for the timer, with every
 // threshold and exit percentage sent it kept. Started once the first source has stopped.
 const fpvgateSent = [];
-const { source: onFpvgate } = scratchRaceControl(test, {
+const { source: onFpvgate, logDir: fpvgateLogDir } = scratchRaceControl(test, {
   raceStore,
   start: START,
   makeTimer(options) {
@@ -154,7 +155,7 @@ test("race control stopped while measuring ends the measurement", async () => {
   await assert.rejects(measured, /stopped while measuring/);
 });
 
-test("on FPVGate's setup, the timer has its exit percentage before any threshold, a changed one is sent at once, and thresholds take its levels", () => {
+test("on FPVGate's setup, the timer has its exit percentage before any threshold, a changed one is sent at once, and thresholds and the race page take its levels", () => {
   const [enter] = FPVGATE_SHAPE.timerSlotFields;
   const [exitBelow] = FPVGATE_SHAPE.timerFields;
   const exitsSent = () => fpvgateSent.filter(([kind]) => kind === "exit below").map(([, percent]) => percent);
@@ -166,6 +167,9 @@ test("on FPVGate's setup, the timer has its exit percentage before any threshold
     ["threshold", 1, enter.initial],
     ["threshold", 2, enter.initial],
   ]);
+  assert.deepStrictEqual(race.race.levels, levelsOf(FPVGATE_SHAPE), "the page draws the race on FPVGate's levels");
+  const logged = readRaceLog(path.join(fpvgateLogDir, `${race.raceId}.ndjson`)).lines.find((line) => line.kind === "race");
+  assert.deepStrictEqual(logged.race.levels, race.race.levels, "and its log keeps them");
 
   const [laprfThreshold] = LAPRF_SHAPE.timerSlotFields;
   onFpvgate.command({ kind: "threshold", timerSlot: 1, value: laprfThreshold.lowest - 1 });

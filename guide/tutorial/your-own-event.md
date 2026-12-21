@@ -55,7 +55,7 @@ double elimination brackets.
 1. Click **Timing** in the top bar. It asks **How are the races timed?**
 2. Click **Race control**, Lapstream's own timing.
 3. Click **Virtual LapRF** to practise. At an event with a timer, click **LapRF 8-Way**, type the
-   address set on the timer's own screen, and click **Use this LapRF**.
+   address set on the timer's own screen, and click **Save**.
 4. Click **Start**.
 
 If you tried the demo, the page already shows race control on the virtual LapRF, as the demo

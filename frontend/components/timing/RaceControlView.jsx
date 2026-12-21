@@ -129,9 +129,10 @@ function TimerStrip({ timers, at, onSelect, statusAt }) {
   );
 }
 
-// A LapRF's address, saved (`onSave(address)`) as it loses focus or on Enter when changed. A new
-// address is a new timer to its setup, as setups are kept by address.
-function AddressField({ address: saved, locked, onSave }) {
+// The address of a timer of `type` found by its address, saved (`onSave(address)`) as it loses
+// focus or on Enter when changed. A new address is a new timer to its setup, as setups are kept
+// by address.
+function AddressField({ type, address: saved, locked, onSave }) {
   const [address, setAddress] = useState(saved);
   const commit = () => address.trim() && address.trim() !== saved && onSave(address.trim());
   return (
@@ -149,13 +150,13 @@ function AddressField({ address: saved, locked, onSave }) {
         disabled={locked}
         className={inputClass}
       />
-      <p className="text-xs text-faint-foreground">As set on the timer&apos;s own screen. Its timer slots&apos; setup is kept by address, so a new address starts a new setup.</p>
+      <p className="text-xs text-faint-foreground">{TIMER_TYPES[type].address.inCard} The timer&apos;s setup is saved with its address, so changing the address starts a fresh setup.</p>
     </div>
   );
 }
 
 // The selected timer's settings (docs/design/timing-page.md, 18 and 19): its name and role, Replace
-// timer and Remove timer, a LapRF's address, and the timer slot table. Changing the timer waits
+// timer and Remove timer, the address of a timer found by one, and the timer slot table. Changing the timer waits
 // until race control is stopped (`locked` while it runs or is paused).
 function TimerPanel({ timer, tabId, locked, running, measureMs, onSetup, onReplace, onRemove, onAddress }) {
   return (
@@ -176,7 +177,7 @@ function TimerPanel({ timer, tabId, locked, running, measureMs, onSetup, onRepla
           </Button>
         </span>
       </div>
-      {timer.type === "laprf" && <AddressField key={timer.key} address={timer.address} locked={locked} onSave={onAddress} />}
+      {TIMER_TYPES[timer.type].address && <AddressField key={timer.key} type={timer.type} address={timer.address ?? ""} locked={locked} onSave={onAddress} />}
       <TimerSetupPanel key={`${timer.key} ${running}`} timer={timer} measureMs={measureMs} running={running} onSetup={onSetup} />
     </div>
   );

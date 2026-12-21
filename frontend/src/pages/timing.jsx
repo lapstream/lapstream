@@ -3,6 +3,7 @@ import { ToastProvider } from "../../components/Toast";
 import AdminLayout from "../../components/AdminLayout";
 import { Card, CardContent } from "../../components/ui/card";
 import { HowTimed, TimerPicker, TimerAddress, ArrivalPicker, STEP_TITLES } from "../../components/timing/TimingSteps";
+import { TIMER_TYPES } from "../../components/timing/timerTypes";
 import { sourceState } from "../../components/timing/SourceHeading";
 import RaceControlView from "../../components/timing/RaceControlView";
 import OtherSystemView from "../../components/timing/OtherSystemView";
@@ -37,15 +38,29 @@ function chosenPath({ source, raceControlTimers }) {
 // The steps of choosing (docs/design/timing-page.md, 5), views over the choice stored: only a
 // step's last pick saves, and a breadcrumb or leaving the page changes nothing. Each pick waits
 // for the save, staying on its step when the server refuses it. The breadcrumbs start at the
-// page's view of what's chosen, when there is something.
+// page's view of what's chosen, when there is something. A timer found by its address has a
+// step for it after the picker.
 function ChoosingStep({ step, setStep, settings, save, chosen }) {
+  const [picked, setPicked] = useState(null);
   const done = async (changes) => (await save(changes)) && setStep(null);
   const crumb = (to) => [STEP_TITLES[to], () => setStep(to)];
   const page = chosen === "none" ? [] : [["Timing", () => setStep(null)]];
-  if (step === "timer") return <TimerPicker trail={[...page, crumb("choose")]} onPick={(type) => (type === "laprf" ? setStep("address") : done({ source: "race-control", raceControlTimers: [{ type }] }))} />;
+  const pick = (type) => {
+    if (!TIMER_TYPES[type].address) return done({ source: "race-control", raceControlTimers: [{ type }] });
+    setPicked(type);
+    setStep("address");
+  };
+  if (step === "timer") return <TimerPicker trail={[...page, crumb("choose")]} onPick={pick} />;
   if (step === "address") {
     const [had] = settings.raceControlTimers;
-    return <TimerAddress trail={[...page, crumb("choose"), crumb("timer")]} address={had?.address} onDone={(address) => done({ source: "race-control", raceControlTimers: [{ type: "laprf", address }] })} />;
+    return (
+      <TimerAddress
+        type={picked}
+        trail={[...page, crumb("choose"), crumb("timer")]}
+        address={had?.type === picked ? had.address : undefined}
+        onDone={(address) => done({ source: "race-control", raceControlTimers: [{ type: picked, address }] })}
+      />
+    );
   }
   if (step === "arrival") return <ArrivalPicker trail={[...page, crumb("choose")]} onPick={(source) => done({ source })} />;
   return <HowTimed trail={page} onPick={(path) => setStep(path === "race-control" ? "timer" : "arrival")} />;

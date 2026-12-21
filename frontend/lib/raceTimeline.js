@@ -4,10 +4,6 @@
 // a flag on each pass that counts. Everything here is drawing: what counts, and every lap and
 // result, is the server's (race control's status).
 
-// The lanes' signal scale, in the timer's units (ADC codes on the LapRF): one scale for every
-// lane, so the heights compare. The club V1's backgrounds sit near 850 to 1000,
-// and a pass rises 1000 to 1700 above them.
-const SIGNAL_RANGE = [700, 2900];
 // A lane's rows: the flags' tabs above the plot, the lap times below it.
 export const LANE_TABS = 26;
 export const LANE_TIMES = 22;
@@ -106,21 +102,20 @@ export function ticksOf([from, to], widthPx, zeroMs) {
   return ticks;
 }
 
-// The height in a plot `plot` px tall, starting `top` px down, of a signal level.
-export function levelY(level, top, plot) {
-  const [low, high] = SIGNAL_RANGE;
-  const share = (Math.min(high, Math.max(low, level)) - low) / (high - low);
+// The height of a signal level in a lane's plot (`scale`), `plot` px tall and starting `top` px
+// down, on the `signal` scale of the timer the race ran on (the race's levels, from the server),
+// one for every lane so the heights compare. A level off the scale is drawn at its edge.
+export function levelY(level, { top, plot, signal: { lowest, highest } }) {
+  const share = (Math.min(highest, Math.max(lowest, level)) - lowest) / (highest - lowest);
   return top + plot * (1 - share);
 }
 
-// A peak the magnet takes stands this far above the background: the noise is about ±20.
-const PEAK_MIN = 120;
-
 // The top of a clear peak in timer slot `column`'s signal within `reachMs` of `atMs`, kept inside
-// `range` ([from, to]), standing clear of its `background`; or null. The readings are smoothed over five, the highest taken, and a parabola
-// through it and its neighbours finds the top between readings, finer than 50 ms. One at the
-// edge of the window is the side of a bigger peak, so it isn't taken.
-export function peakNear(store, column, { atMs, reachMs, range: [from, to], background }) {
+// `range` ([from, to]), standing at least `peakAbove` over its `background` (the race's levels);
+// or null. The readings are smoothed over five, the highest taken, and a parabola through it and
+// its neighbours finds the top between readings, finer than 50 ms. One at the edge of the window
+// is the side of a bigger peak, so it isn't taken.
+export function peakNear(store, column, { atMs, reachMs, range: [from, to], background, peakAbove }) {
   const first = store.indexAt(Math.max(atMs - reachMs, from));
   const last = store.indexAt(Math.min(atMs + reachMs, to)) - 1;
   if (last - first < 2 || background === null) return null;
@@ -135,7 +130,7 @@ export function peakNear(store, column, { atMs, reachMs, range: [from, to], back
   };
   let top = first;
   for (let idx = first; idx <= last; idx += 1) if (smooth(idx) > smooth(top)) top = idx;
-  if (top === first || top === last || smooth(top) < background + PEAK_MIN) return null;
+  if (top === first || top === last || smooth(top) < background + peakAbove) return null;
   const [before, at, after] = [smooth(top - 1), smooth(top), smooth(top + 1)];
   const bend = before - 2 * at + after;
   const offset = bend < 0 ? (0.5 * (before - after)) / bend : 0;
@@ -145,10 +140,10 @@ export function peakNear(store, column, { atMs, reachMs, range: [from, to], back
 // A lane's signal drawn across a view: an SVG path for its line and one for the area under it, or
 // null with nothing to draw. `store` is the page's signal (signalStore.js), and `columnAt(atMs)`
 // the timer slot's column, from 0, at each moment: one timer slot all race, or another from a swap
-// on. Where readings are finer than the pixels, each pixel takes the top and bottom of the
-// readings in its own slice of time, so a peak is never lost or moved; a gap in the readings, or
-// a change of timer slot, breaks the line.
-export function signalPaths(store, columnAt, [from, to], widthPx, { top, plot }) {
+// on; `scale` the plot's, as levelY takes it. Where readings are finer than the pixels, each
+// pixel takes the top and bottom of the readings in its own slice of time, so a peak is never
+// lost or moved; a gap in the readings, or a change of timer slot, breaks the line.
+export function signalPaths(store, columnAt, [from, to], widthPx, scale) {
   const first = store.indexAt(from);
   const last = store.indexAt(to);
   if (last - first < 2) return null;
@@ -165,7 +160,7 @@ export function signalPaths(store, columnAt, [from, to], widthPx, { top, plot })
     if (previousMs !== null && (atMs - previousMs > GAP_MS || column !== previousColumn)) gap();
     previousColumn = column;
     if (perPixel <= 1.5) {
-      add([x(atMs), levelY(store.levelAt(idx, column), top, plot)]);
+      add([x(atMs), levelY(store.levelAt(idx, column), scale)]);
       previousMs = atMs;
       idx += 1;
       continue;
@@ -182,14 +177,14 @@ export function signalPaths(store, columnAt, [from, to], widthPx, { top, plot })
       previousMs = store.timeAt(idx);
       idx += 1;
     } while (idx < last && store.timeAt(idx) < sliceEnd && columnAt(store.timeAt(idx)) === column);
-    add([pixel, levelY(high, top, plot)]);
-    add([pixel + 0.5, levelY(low, top, plot)]);
+    add([pixel, levelY(high, scale)]);
+    add([pixel + 0.5, levelY(low, scale)]);
   }
   const drawn = runs.filter((run) => run.length > 1);
   if (!drawn.length) return null;
   const point = ([px, py]) => `${px.toFixed(1)},${py.toFixed(1)}`;
   const lines = drawn.map((run) => `M${run.map(point).join("L")}`);
-  const foot = top + plot;
+  const foot = scale.top + scale.plot;
   const areas = drawn.map((run, idx) => `${lines[idx]}L${run.at(-1)[0].toFixed(1)},${foot}L${run[0][0].toFixed(1)},${foot}Z`);
   return { line: lines.join(""), area: areas.join("") };
 }

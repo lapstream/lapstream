@@ -128,19 +128,22 @@ The maintainer's sketch:
     timer slots worked out there (rule 9), so the strip draws whatever list it is given.
 13. **The timer picker** asks "Which timer is on the start/finish line?": a card for each, with its
     drawing, name and a line on what it is. The LapRF 8-Way, FPVGate, the virtual LapRF, and
-    RotorHazard's receivers greyed as "Coming later". FPVGate is "Coming later" too until this
-    page and the Race control page take its levels (AGENTS.md, rule 16), and every test with a
-    drone has been run on a real timer, at home if need be (stages 3 and 4 of
-    [`../timing-hardware-testing.md`](../timing-hardware-testing.md)). The server runs it, but
-    the timer slot table and race control's threshold control are still a LapRF's.
+    RotorHazard's receivers greyed as "Coming later". FPVGate says "Coming later" too until every
+    test with a drone has been run on a real timer, at home if need be (stages 3 and 4 of
+    [`../timing-hardware-testing.md`](../timing-hardware-testing.md); AGENTS.md, rule 16), but
+    can be chosen, so those tests can run: the server runs it, and this page and the Race control
+    page take its levels.
 14. **A timer with an address has a step of its own** after the picker: "Where is the LapRF?",
     with its address, under the breadcrumbs (5). The choice completes there, not on the picker. The
     strip's card shows the address under the timer's name, and changing it is in the card's
     settings, behind the lock. A new address is a new timer to its setup, as setups are kept by
     address: a LapRF taken to another network leaves its timer slots' setup with the old one.
-    FPVGate's step, later, lists the timers found on the network (its firmware's discovery), with
-    the address as the fallback. Not now: checking that something answers before the step
-    completes, which needs a way to reach a timer without starting race control.
+    FPVGate's, "Where is the FPVGate?", starts with 192.168.7.1, where every one is on a USB
+    cable, the usual way to set one up, and says so, with Ethernet and Wi-Fi's addresses given by
+    the network, and a link to FPVGate's own networking guide. Later it lists the timers found on
+    the network (its firmware's discovery), with the address as the fallback. Not now: checking
+    that something answers before the step completes, which needs a way to reach a timer without
+    starting race control.
 15. **The page under race control:** a heading naming the path, with its state, Pause and Stop;
     then the strip and the selected timer's settings, in one panel; then the pads check, in a card
     of its own titled "Before each race". The pads check is the active event's setting, so with
@@ -167,9 +170,11 @@ The maintainer's sketch:
     `timerFields`, those set for the whole timer: each one's label, range, starting value and
     what a blank means), so the ranges are typed only on the server (AGENTS.md, rule 9).
     The server lists FPVGate's: each timer slot's default `enter`, its one receiver's gain, and
-    its `exit` percentage, the one field set for the whole timer. The panel still needs a place
-    for its one gain and its percentage, neither of which is per timer slot. Each later type,
-    RotorHazard's receivers and any other, comes the same way.
+    its `exit` percentage, the one field set for the whole timer. A receiver for each timer slot
+    is set in its row; one receiver for them all is set above the table, "For the whole timer",
+    with the whole timer's own fields, so FPVGate's gain and percentage are there and its table
+    has no gain column. They save with the same Save, as the server takes the whole setup at
+    once. Each later type, RotorHazard's receivers and any other, comes the same way.
 19. **Stopped and running each say what they allow,** as the app starts with the source
     stopped, so stopped is how the page is most often first seen:
     - Stopped: the card says "Stopped", with a grey dot, as the timer pill's words come from

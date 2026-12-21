@@ -5,6 +5,8 @@ import { createSignalStore } from "../lib/signalStore";
 
 const TONE = 1_000_000;
 const BACKGROUND = 900;
+// How far over the background a peak stands for the magnet on a LapRF.
+const PEAK_ABOVE = 120;
 
 // Timer slot 1's signal every 50 ms for a minute: its background, and a pass at 20.0 s and 40.03 s.
 function signal() {
@@ -34,7 +36,7 @@ const LANE = {
 };
 
 describe("the magnet", () => {
-  const snap = (atMs, extra = {}) => snapTarget({ lane: LANE, store: signal(), background: BACKGROUND, atMs, msPerPx: 100, range: [TONE, TONE + 60_000], ...extra });
+  const snap = (atMs, extra = {}) => snapTarget({ lane: LANE, store: signal(), background: BACKGROUND, peakAbove: PEAK_ABOVE, atMs, msPerPx: 100, range: [TONE, TONE + 60_000], ...extra });
 
   it("pulls to a detection that counting would make a lap, keeping the timer's time", () => {
     expect(snap(TONE + 25_400)).toEqual({ crossingId: 4, atMs: TONE + 26_100 });
@@ -58,9 +60,18 @@ describe("the magnet", () => {
 });
 
 describe("the peak finder", () => {
+  const near = (atMs, background, peakAbove = PEAK_ABOVE) => peakNear(signal(), 0, { atMs, reachMs: 400, range: [TONE, TONE + 60_000], background, peakAbove });
+
   it("takes no peak at the window's edge, nor one below the background's noise", () => {
-    expect(peakNear(signal(), 0, { atMs: TONE + 19_000, reachMs: 400, range: [TONE, TONE + 60_000], background: BACKGROUND })).toBeNull();
-    expect(peakNear(signal(), 0, { atMs: TONE + 20_000, reachMs: 400, range: [TONE, TONE + 60_000], background: 2500 })).toBeNull();
+    expect(near(TONE + 19_000, BACKGROUND)).toBeNull();
+    expect(near(TONE + 20_000, 2500)).toBeNull();
+  });
+
+  it("takes a peak standing as far over the background as the race's timer asks", () => {
+    // Smoothed over five readings, the pass tops out near 2248: about 60 over this background,
+    // short of a LapRF's bar.
+    expect(near(TONE + 20_000, 2190)).toBeNull();
+    expect(near(TONE + 20_000, 2190, 24)).toBeCloseTo(TONE + 20_000, -1);
   });
 });
 

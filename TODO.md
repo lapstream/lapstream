@@ -446,25 +446,19 @@ worth planning. See [`docs/dev-notes.md`](docs/dev-notes.md), "Code health".
   writes are checked on that timer (a XIAO ESP32-S3 with a XIAO ESP32-C5, on 1.9.1-rc.1 and
   C5MK 1.3.1), as the top of `driver.js` says, but not a drone's passes; what the run found is
   in [`docs/timing-hardware-testing.md`](docs/timing-hardware-testing.md), beside the LapRF's.
-  It stays "Coming later" in the Timing page's timer picker until the two pages below take its
-  levels and every test with a drone has been run on a real timer, at home if need be.
+  The Timing and Race control pages take its levels. The Timing page's timer picker offers it,
+  so the tests below can run, but it says "Coming later" there until every test with a drone has
+  been run on a real timer, at home if need be.
   Still to do:
   - Guide the steps with a transmitter too (stage 1 steps 7 and 8, the peaks half of stage 2
     step 5, stages 3 and 4), once the timer-alone run has shown how the guided run should go.
-  - Revise the three provisional numbers in `FPVGATE_SHAPE`
-    (`server/services/timing/timerSetup.js`) from passes at stages 3 and 4: the 5% `exit` sits
-    below `enter`, the one hardware-dependent part of
-    [`docs/design/timing-paths.md`](docs/design/timing-paths.md)'s `enter`/`exit` mapping; the
-    default `enter` of 72; and the rise of 20 "Measure backgrounds" takes for a transmitter.
-  - The Timing page and the Race control page, which still assume a LapRF's levels. The server
-    runs it: the settings keep `{ type: "fpvgate", address }`, `timers.js` makes it, and its
-    setup and range checks are its own. The Timing page needs FPVGate's address step and address
-    field, and a place for its one receiver's gain and its `exit` percentage, both set for the
-    whole timer, beside each timer slot's default `enter` (the server lists them in
-    `receiverFields` and `timerFields`); its setup table today draws a gain on every row. Race
-    control's threshold control and signal scale (`THRESHOLD_RANGE` and `THRESHOLD_STEP` in
-    `LaneLabel.jsx`, `SIGNAL_RANGE` in `raceTimeline.js`) take the timer's range from the
-    server, as the Timing page's fields do.
+  - Revise the provisional numbers in `FPVGATE_SHAPE` (`server/services/timing/timerSetup.js`)
+    from passes at stages 3 and 4: the 5% `exit` sits below `enter`, the one hardware-dependent
+    part of [`docs/design/timing-paths.md`](docs/design/timing-paths.md)'s `enter`/`exit`
+    mapping; the default `enter` of 72; the rise of 20 "Measure backgrounds" takes for a
+    transmitter; and its lanes' `levels` on the Race control page, the threshold control's step
+    of 2, the signal scale of 0 to 255 (fitted to the peaks, as the LapRF's is), and the magnet's
+    24 over the background.
   - The guide's page on FPVGate: the ways to connect it and what each costs, so the reader makes
     an informed choice, with FPVGate's own pages for the setup steps. USB: one per computer,
     about 5 m, Windows and Linux. For more than one, the Waveshare build with PoE, recommended,

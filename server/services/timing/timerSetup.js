@@ -16,12 +16,14 @@
 // a transmitter on or carried past. A field's `initial` is its value until the Timing page sets
 // one, and its `blank` what leaving it blank means, null for one that has to be set. Every
 // timer slot's `threshold` is the driver interface's (docs/design/race-log.md), and the race
-// director's for one race takes the same range (raceControl.js).
+// director's for one race takes the same range (raceControl.js). `levels` are how the Race
+// control page's lanes set and draw them (levelsOf).
 //
 // A LapRF's, the virtual LapRF's too. Its gain runs 0 to 63 (ideas/laprf.md). Its thresholds are
 // in the race timeline mock-up's range, past anything block 2 needed, and start where block 2's
 // captures were taken; the timer's own go to about 3000. Its noise alone strayed at most 37 from
-// the mean (block 2d).
+// the mean (block 2d). A threshold is a height above the timer slot's background. The lanes'
+// scale takes in the club V1's backgrounds, near 850 to 1000, and passes 1000 to 1700 above them.
 const LAPRF_SHAPE = {
   timerSlots: 8,
   receivers: 8,
@@ -29,6 +31,7 @@ const LAPRF_SHAPE = {
   receiverFields: [{ name: "gain", label: "Gain", lowest: 0, highest: 63, initial: null, blank: "Timer's own" }],
   timerFields: [],
   bumpAbove: 100,
+  levels: { thresholdStep: 50, thresholdAboveBackground: true, signal: { lowest: 700, highest: 2900 }, peakAbove: 120 },
 };
 // FPVGate's, with the ESP32-C5 receiver, as the test timer reports it: levels 0 to 255, and one
 // receiver whose gain runs 0 to 89 (docs/timing-hardware-testing.md). A threshold is its `enter`,
@@ -36,7 +39,9 @@ const LAPRF_SHAPE = {
 // set for the whole timer (docs/design/timing-paths.md). The starting `enter`, the percentage and
 // the bump are provisional until a drone's passes are measured: 72 and 5% give 72 and 68, the
 // pair the test timer came with and the API doc's own example, and quiet readings rose at most 4
-// above their middle.
+// above their middle. An `enter` is a level of its own, not a height above the background. Its
+// lanes' levels are provisional too: a step of 2, about half the noise; the whole scale, as no
+// drone's peaks are known; and a peak 24 above, six times the noise, as the LapRF's 120 is.
 const FPVGATE_SHAPE = {
   timerSlots: 8,
   receivers: 1,
@@ -44,6 +49,7 @@ const FPVGATE_SHAPE = {
   receiverFields: [{ name: "gain", label: "Gain", lowest: 0, highest: 89, initial: null, blank: "Timer's own" }],
   timerFields: [{ name: "exitBelowPercent", label: "Exit below enter (%)", lowest: 0, highest: 100, initial: 5, blank: null }],
   bumpAbove: 20,
+  levels: { thresholdStep: 2, thresholdAboveBackground: false, signal: { lowest: 0, highest: 255 }, peakAbove: 24 },
 };
 // How long "Measure backgrounds" reads for. Over a minute with every transmitter off, a 5-second
 // average strayed at most 5 from the minute's on a LapRF (block 2d), and within 0.4 on FPVGate.
@@ -64,6 +70,16 @@ const thresholdsOf = (shape) => {
   const { lowest, highest } = shape.timerSlotFields.find(({ name }) => name === "threshold");
   return { lowest, highest };
 };
+
+// The levels of a timer of `shape` as the Race control page sets and draws them (docs/design/
+// race-control.md, "The race timeline"), kept with each race staged on it: the threshold's range,
+// the step its control moves in, and whether it is a height above the timer slot's background or
+// a level of its own; the lanes' signal scale, one for every lane so heights compare; and how far
+// above its background a peak stands for the magnet to take it.
+function levelsOf(shape) {
+  const { thresholdStep, thresholdAboveBackground, signal, peakAbove } = shape.levels;
+  return { threshold: { ...thresholdsOf(shape), step: thresholdStep, aboveBackground: thresholdAboveBackground }, signal, peakAbove };
+}
 
 // A setup of `shape` with nothing set: every timer slot in use, with each field's initial value,
 // and `backgrounds` (by timer slot) as known without measuring, or none; and every receiver, and
@@ -172,4 +188,4 @@ const withBackgrounds = (setup, backgrounds, atMs) => ({
   timerSlots: setup.timerSlots.map((timerSlot, idx) => ({ ...timerSlot, background: backgrounds[idx], measuredAtMs: atMs })),
 });
 
-module.exports = { LAPRF_SHAPE, FPVGATE_SHAPE, MEASURE_MS, thresholdsOf, blankSetup, receiverOf, normalizeSetup, editedSetup, inUseTimerSlots, measuredBackgrounds, withBackgrounds };
+module.exports = { LAPRF_SHAPE, FPVGATE_SHAPE, MEASURE_MS, thresholdsOf, levelsOf, blankSetup, receiverOf, normalizeSetup, editedSetup, inUseTimerSlots, measuredBackgrounds, withBackgrounds };

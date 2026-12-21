@@ -65,6 +65,18 @@ test("a threshold raised for one pilot previews on their lane, and Send gives it
   await expect(page.locator("[data-lane='1']")).not.toContainText("not sent");
 });
 
+test("on an FPVGate, the threshold moves in its own steps, from its own default", async ({ page }) => {
+  const { sent } = await openPage(page, { timer: "fpvgate" });
+  const raise = page.getByRole("button", { name: "Raise KPV's threshold" });
+  await raise.click();
+  await raise.click();
+  await expect(page.locator("[data-lane='1']")).toContainText("76 · not sent");
+  await page.locator("[data-lane='1']").getByRole("button", { name: "Send" }).click();
+  await expect.poll(() => sent).toEqual([{ kind: "threshold", timerSlot: 1, value: 76 }]);
+  await expect(page.locator("[data-lane='1']").getByText("Threshold")).toHaveAttribute("title", /level the signal has to rise above/);
+  await shoot(page, "race-control/fpvgate-1280");
+});
+
 test("a race read back after it was finalised: no controls, and a way back to the race being run", async ({ page }) => {
   const errors = trackConsoleErrors(page);
   await openPage(page, { heat: true, state: "ended" });

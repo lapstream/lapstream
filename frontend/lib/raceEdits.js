@@ -61,15 +61,16 @@ export function dragRange(lane, flagIdx, toneAtMs, untilMs) {
 // lap (the timer's time), else to the top of a clear peak in the signal (timed by hand), else
 // nowhere (null). `self` is the flag being dragged, which may go back to its own crossing.
 // Detections reach as far as peaks, so a detected crossing never gets a hand time from its own
-// peak. `msPerPx` sets the reach on the screen.
-export function snapTarget({ lane, store, background, atMs, msPerPx, range, self = null }) {
+// peak. `msPerPx` sets the reach on the screen, and `peakAbove` (the race's levels') how far over
+// its `background` a peak stands.
+export function snapTarget({ lane, store, background, peakAbove, atMs, msPerPx, range, self = null }) {
   const reach = Math.max(SNAP_PX * msPerPx, SNAP_MIN_MS);
   const [from, to] = range;
   const candidates = lane.detections.filter((detection) => countable(detection) && detection.atMs >= from && detection.atMs <= to);
   if (self && !self.hand) candidates.push(self);
   const nearest = candidates.reduce((best, item) => (!best || Math.abs(item.atMs - atMs) < Math.abs(best.atMs - atMs) ? item : best), null);
   if (nearest && Math.abs(nearest.atMs - atMs) <= reach) return { crossingId: nearest.crossingId, atMs: nearest.atMs };
-  const peak = peakNear(store, lane.timerSlot - 1, { atMs, reachMs: reach, range, background });
+  const peak = peakNear(store, lane.timerSlot - 1, { atMs, reachMs: reach, range, background, peakAbove });
   return peak === null ? null : { atMs: peak, how: "peak" };
 }
 

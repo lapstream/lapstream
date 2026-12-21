@@ -633,13 +633,18 @@ paths:
         `score` (each pilot's passes and every crossing's status), `changes`, `thresholds` (each
         timer slot's, `[{ atMs, value }]` in the order sent), `heatId`; `race`, the race staged:
         `{ slotKey, name, roundNumber, rulesNode: { id, title }, countdown, startType, rules,
-        seats: [{ pilotId, timerSlot, frequencyMhz, callsign, name, number, background, stints }],
-        spares }`, or null (`rulesNode` is the format node its rules and countdown are set on;
-        `timerSlot` the one the pilot is on now and `background` its level with nothing on, or
-        null; `stints` each stretch of the race the pilot was on one timer slot, `{ timerSlot,
-        fromMs, untilMs, background }`, more than one after a swap; `spares` the timer slots still
-        free to swap a pilot onto); `results` (each pilot's `{ pilotId, position,
-        scoredLaps, totalSeconds, bestSeconds, bestLap, didNotStart }`, none before the tone:
+        levels, seats: [{ pilotId, timerSlot, frequencyMhz, callsign, name, number, background,
+        stints }], spares }`, or null (`rulesNode` is the format node its rules and countdown are
+        set on; `levels` those of the timer it ran on, `{ threshold: { lowest, highest, step,
+        aboveBackground }, signal: { lowest, highest }, peakAbove }`: the threshold's range, the
+        steps the page moves it in, and whether it is a height above the background (a LapRF's)
+        or a level of its own (FPVGate's `enter`), the lanes' signal scale, and how far over its
+        background a peak stands for the magnet; `timerSlot` the one the pilot is on now and
+        `background` its level with nothing on, or null; `stints` each stretch of the race the
+        pilot was on one timer slot, `{ timerSlot, fromMs, untilMs, background }`, more than one
+        after a swap; `spares` the timer slots still free to swap a pilot onto); `results` (each
+        pilot's `{ pilotId, position, scoredLaps, totalSeconds, bestSeconds, bestLap, didNotStart
+        }`, none before the tone:
         `bestLap` is which lap was the best, the first if tied, as the resolved race counts laps);
         `checks` (what needs a look, worst first: `{ key, level, kind, pilotId, ... }`, with
         `fine: { by, atMs }` once marked fine); `allSeen` (before the tone, whether every pilot is

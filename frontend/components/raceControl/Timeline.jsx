@@ -8,7 +8,7 @@ import { LANE_GAP, formatRaceTime, laneHeight, ticksOf } from "@/lib/raceTimelin
 import useBoxSize from "../../hooks/useBoxSize";
 import useServerNow from "../../hooks/useServerNow";
 import { Button } from "../ui/button";
-import LaneLabel, { THRESHOLD_RANGE, THRESHOLD_STEP } from "./LaneLabel";
+import LaneLabel from "./LaneLabel";
 import LanePlot, { movingIn } from "./LanePlot";
 import useTimelineView from "./useTimelineView";
 
@@ -197,14 +197,16 @@ function useTimelineKeys({ control, edits, onSelect }) {
   }, []);
 }
 
-// Thresholds not yet sent, by timer slot, and sending one. A refusal is said above the lanes.
-function useThresholds() {
+// Thresholds not yet sent, by timer slot, and sending one, moved in the steps and kept in the
+// range of `threshold`, the race's levels'. A lane has one from staging on, as race control sends
+// every seat's then. A refusal is said above the lanes.
+function useThresholds(threshold) {
   const [pending, setPending] = useState({});
   const [refusal, setRefusal] = useState(null);
   const step = (lane, direction) => {
-    const current = lane.thresholds.at(-1)?.value ?? 800;
-    const [low, high] = THRESHOLD_RANGE;
-    const next = Math.min(high, Math.max(low, (pending[lane.timerSlot] ?? current) + direction * THRESHOLD_STEP));
+    const current = lane.thresholds.at(-1)?.value;
+    if (current === undefined) return;
+    const next = Math.min(threshold.highest, Math.max(threshold.lowest, (pending[lane.timerSlot] ?? current) + direction * threshold.step));
     setPending(({ [lane.timerSlot]: _, ...rest }) => (next === current ? rest : { ...rest, [lane.timerSlot]: next }));
   };
   const send = (lane) => {
@@ -236,7 +238,7 @@ export default function Timeline({ page, lanes, store, serverNow, live, selected
   const lanesRef = useRef(null);
   const width = Math.max(1, Math.floor(useBoxSize(plotRef)?.w ?? 600));
   const { height, scrolls, room } = useLanesRoom(lanesRef, lanes.length);
-  const thresholds = useThresholds();
+  const thresholds = useThresholds(page.race.levels.threshold);
   const ticks = ticksOf(control.view, width, page.toneAtMs ?? nowMs);
   useWheel(lanesRef, control, width);
 
@@ -285,6 +287,7 @@ export default function Timeline({ page, lanes, store, serverNow, live, selected
               />
               <LanePlot
                 lane={lane}
+                levels={page.race.levels}
                 view={control.view}
                 width={width}
                 height={height}

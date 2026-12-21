@@ -1,6 +1,7 @@
 "use strict";
 
 const fs = require("fs");
+const { LAPRF_SHAPE, levelsOf } = require("./timerSetup");
 
 // A race's log (docs/design/race-log.md): one JSON record per line, only ever added to, each
 // written to disk as it comes, as the LapRF capture tool writes its captures. Captures and race
@@ -56,10 +57,15 @@ function withTimerSlots(line) {
   return { ...renamed, race: { ...line.race, ...(lineup && { lineup: lineup.map(timerSlotNamed) }), ...(spares && { spares: spares.map(timerSlotNamed) }) } };
 }
 
+// A race line written before the race kept its timer's levels ran on a LapRF or the virtual
+// LapRF, as race control ran on nothing else then, so it gets theirs. A migration of saved logs,
+// as above.
+const withLevels = (line) => (line.kind === "race" && line.race && !line.race.levels ? { ...line, race: { ...line.race, levels: levelsOf(LAPRF_SHAPE) } } : line);
+
 // A race log's lines, as `readNdjson` reads them, each in today's terms.
 function readRaceLog(file) {
   const { lines, unreadable } = readNdjson(file);
-  return { lines: lines.map(withTimerSlots), unreadable };
+  return { lines: lines.map((line) => withLevels(withTimerSlots(line))), unreadable };
 }
 
 module.exports = { DRIVER_KINDS, openRaceLog, readNdjson, readRaceLog };

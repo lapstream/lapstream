@@ -3,21 +3,20 @@ import { laneStatus, ON_TRACK_TITLE } from "@/lib/raceLanes";
 import { Button } from "../ui/button";
 import ChannelChip from "../ChannelChip";
 
-// The steps the threshold control moves in, and its range, as race control takes it.
-export const THRESHOLD_STEP = 50;
-export const THRESHOLD_RANGE = [100, 3000];
-
 const STATUS_TONES = { muted: "text-muted-foreground", ok: "text-ok", warn: "text-warn" };
 
 // The pilot's threshold for this race. While the race is staged or under way: lower or raise it,
 // which previews on the lane, then Send gives it to the timer from that moment. Every race starts
-// at the default. Once the race is over, only the values it ran at.
-function ThresholdControl({ lane, editable, pending, onStep, onSend }) {
+// at the default. Once the race is over, only the values it ran at. `aboveBackground` is the
+// race's levels'.
+function ThresholdControl({ lane, aboveBackground, editable, pending, onStep, onSend }) {
   const values = lane.thresholds.map((entry) => entry.value).filter((value, idx, all) => value !== all[idx - 1]);
   const current = lane.thresholds.at(-1)?.value ?? null;
   const name = lane.seat.callsign || lane.seat.name;
+  // A LapRF's threshold is a height above the background; FPVGate's `enter` a level of its own.
+  const means = aboveBackground ? "A height above the timer slot's background." : "The level the signal has to rise above for a pass.";
   const word = (
-    <span className="text-[13px] text-faint-foreground" title="A height above the timer slot's background. Every race starts at the default.">
+    <span className="text-[13px] text-faint-foreground" title={`${means} Every race starts at the default.`}>
       Threshold
     </span>
   );
@@ -108,7 +107,7 @@ export default function LaneLabel({ lane, page, editable, movable, onMove, pendi
         <span className="truncate font-cond text-[17px] leading-tight font-semibold">{seat.callsign || seat.name || `Pilot ${seat.pilotId}`}</span>
       </div>
       <div className={cn("truncate text-[13px]", STATUS_TONES[status.tone])}>{status.text}</div>
-      <ThresholdControl lane={lane} editable={editable} pending={pending} onStep={onStep} onSend={onSend} />
+      <ThresholdControl lane={lane} aboveBackground={page.race.levels.threshold.aboveBackground} editable={editable} pending={pending} onStep={onStep} onSend={onSend} />
     </div>
   );
 }

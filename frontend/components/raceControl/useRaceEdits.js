@@ -101,7 +101,7 @@ export default function useRaceEdits({ page, setPage, live, lanes, store, server
 
   // Where the magnet pulls `atMs` in `lane` within `range`; off, exactly there, timed by hand.
   function targetAt(lane, atMs, msPerPx, range, self = null) {
-    const snapped = magnet ? snapTarget({ lane, store, background: lane.background, atMs, msPerPx, range, self }) : null;
+    const snapped = magnet ? snapTarget({ lane, store, background: lane.background, peakAbove: page.race.levels.peakAbove, atMs, msPerPx, range, self }) : null;
     return snapped ?? { atMs: handTime(atMs, page.toneAtMs), how: "hand" };
   }
 
