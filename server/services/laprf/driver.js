@@ -368,10 +368,11 @@ function createLaprfDriver({ clock, onLine, name = "LapRF" }) {
       change(timerSlot, requests.setThreshold(timerSlot, value));
     },
     // Null sends nothing, leaving the timer's own gain; one sent before stays until it is
-    // switched off, as the timer's own isn't known to go back to.
-    setGain(timerSlot, gain) {
-      wanted[timerSlot - 1].gain = gain;
-      if (gain !== null) change(timerSlot, requests.setGain(timerSlot, gain));
+    // switched off, as the timer's own isn't known to go back to. A LapRF's receiver n is the one
+    // its timer slot n has to itself, and the timer sets its gain as that timer slot's.
+    setGain(receiver, gain) {
+      wanted[receiver - 1].gain = gain;
+      if (gain !== null) change(receiver, requests.setGain(receiver, gain));
     },
     start() {},
     stop() {},

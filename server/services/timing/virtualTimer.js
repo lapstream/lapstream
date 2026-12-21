@@ -31,8 +31,9 @@ function createVirtualTimer({ clock, onLine, random = Math.random, pilots }) {
     setThreshold(timerSlot, value) {
       device.tune(timerSlot, { threshold: value });
     },
-    setGain(timerSlot, gain) {
-      if (gain !== null) device.tune(timerSlot, { gain });
+    // The virtual LapRF has a receiver for each timer slot, as a LapRF has.
+    setGain(receiver, gain) {
+      if (gain !== null) device.tune(receiver, { gain });
     },
     start() {},
     stop() {},

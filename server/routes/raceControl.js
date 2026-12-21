@@ -49,7 +49,8 @@ function addTimerSetupRoutes(router, adapterManager, settingsBox) {
     ok(res, { timers: timersOnCourse(raceControlTimers, (key) => raceControlTimerSetups[key] ?? null), measureMs: MEASURE_MS });
   });
 
-  // `{ receivers: [{ gain, threshold }] }`, all eight: saved, the gains sent at once. A value the
+  // `{ timerSlots: [{ inUse, threshold }], receivers: [{ gain }] }`, every one of each: saved, the
+  // gains sent at once. A value the
   // timer can't take is refused as a bad request, and any change while a race is counting down or
   // racing as a conflict.
   router.put("/api/race-control/timer", (req, res) => {

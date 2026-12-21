@@ -97,14 +97,18 @@ function renameMadeUpTimer(settings) {
   if (setup) settings.raceControlTimerSetups = { virtual: setup, ...others };
 }
 
-// A timer setup's timer slots were called its receivers, and files saved then have `receivers`
-// where `timerSlots` is now. A migration of saved files, so it stays.
-function renameReceiversToTimerSlots(settings) {
+// A timer setup's timer slots were called its receivers, each with its gain, and files saved then
+// have `receivers` where `timerSlots` is now. Each gain is now a receiver's, a LapRF having one
+// for each timer slot, so it moves to a receiver of its own. A migration of saved files, so it
+// stays.
+function timerSlotsFromReceivers(settings) {
   for (const setup of Object.values(settings.raceControlTimerSetups)) {
-    if (setup && typeof setup === "object" && setup.timerSlots === undefined && setup.receivers !== undefined) {
-      setup.timerSlots = setup.receivers;
-      delete setup.receivers;
-    }
+    if (!setup || typeof setup !== "object" || setup.timerSlots !== undefined || !Array.isArray(setup.receivers)) continue;
+    setup.timerSlots = setup.receivers.map((entry) => {
+      const { gain: _gain, ...timerSlot } = entry ?? {};
+      return timerSlot;
+    });
+    setup.receivers = setup.receivers.map((entry) => ({ gain: entry?.gain ?? null }));
   }
 }
 
@@ -141,7 +145,7 @@ function readSettings() {
     const setups = cleaned.raceControlTimerSetups;
     cleaned.raceControlTimerSetups = setups && typeof setups === "object" && !Array.isArray(setups) ? setups : {};
     renameMadeUpTimer(cleaned);
-    renameReceiversToTimerSlots(cleaned);
+    timerSlotsFromReceivers(cleaned);
     // A timer of a type no longer offered can't run, so it isn't kept.
     cleaned.raceControlTimers = (Array.isArray(cleaned.raceControlTimers) ? cleaned.raceControlTimers : []).map(timerEntry).filter(Boolean);
     // Environment should win over file when explicitly provided.

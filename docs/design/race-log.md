@@ -62,7 +62,7 @@ A driver hands race control a timer object, and race control calls it
 | `timerSlots` | How many timer slots it has. |
 | `setFrequency(timerSlot, mhz)` | Tune a timer slot; `null` takes it out of use, which the LapRF driver does by parking it on 5945 MHz (not switching it off, which shifts a V1's backgrounds). At staging each seat's timer slot gets its channel and every other timer slot is taken out of use, as a LapRF comes up with all eight on Raceband. |
 | `setThreshold(timerSlot, value)` | A timer slot's detection level, in the timer's units. Sent for each seat's timer slot at staging, and when the race director changes one. |
-| `setGain(timerSlot, gain)` | The gain of the timer slot's receiver, from the timer's setup on the Timing page: each one's as race control starts, and one changed there at once, only between races. `null` sends nothing, leaving the timer's own; a gain sent before stays until the timer is switched off. |
+| `setGain(receiver, gain)` | A receiver's gain (a LapRF has a receiver for each timer slot, FPVGate one for them all), from the timer's setup on the Timing page: each one's as race control starts, and one changed there at once, only between races. `null` sends nothing, leaving the timer's own; a gain sent before stays until the timer is switched off. |
 | `start()`, `stop()` | The race starting at the tone, and ending. The LapRF driver will do nothing with them until we know what they do on a LapRF, and the virtual LapRF does nothing with them either. |
 | `close()` | The source is stopping: send nothing more. |
 

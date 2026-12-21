@@ -146,9 +146,9 @@ The two devices in view already line up with it:
 The LapRF side was settled from the home captures and checked on a V1. FPVGate's is built
 (`server/services/fpvgate/driver.js`) from its API's own doc, and checked on a timer for its
 messages and setup writes, not yet for a drone's passes. One place it doesn't fit this table:
-gain is one setting for FPVGate's one receiver, not one per timer slot as `setGain(timerSlot,
-gain)` implies, so the driver ignores which one asked. The timer refuses a gain with no timer slot beside it, so the driver sends it beside a
-bare timer slot 1.
+gain is one setting for FPVGate's one receiver, so its setup has one receiver and its driver's
+`setGain(receiver, gain)` takes only receiver 1. The timer refuses a gain with no timer slot
+beside it, so the driver sends it beside a bare timer slot 1.
 
 A timer slot's detection level is two numbers, `enter` and `exit`, where `setThreshold(receiver,
 value)` carries one. `enter` is the race director's line, drawn over the live signal on the Race

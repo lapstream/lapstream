@@ -706,20 +706,22 @@ paths:
       description: >
         Race control's timers as the Timing page shows them (docs/design/race-control.md, "The
         timer's setup"): `{ timers, measureMs }`. `timers` are in the settings' order, the
-        course's, each `{ key, type, address, role, setup, timerSlotFields }`: `key` the name its
-        setup is kept under ("virtual", or "laprf" and the address), `address` null for a timer
-        without one, `role` its place on the course ("Start/finish line"), `setup` `{ timerSlots }`
-        as saved, or as the timer starts before one is, and `timerSlotFields` what its type sets
-        each timer slot with, in the order the Timing page shows them: each `{ name, label, lowest,
-        highest, blank }`, `name` the timer slot's key it sets, `lowest` and `highest` the whole
-        numbers PUT /api/race-control/timer takes, and `blank` what leaving it blank means, or
-        null when it has to be set. A LapRF's, and the virtual LapRF's, are its gain and
-        default threshold. `timerSlots` are timer slot 1 first, each
-        `{ inUse, gain, threshold, background, measuredAtMs }`: `inUse` false for one set aside,
-        which seats skip; `gain` 0 to 63, or null for the timer's own; `threshold` the one every
-        race starts it at; `background` its level with nothing on, or null when not known;
-        `measuredAtMs` when that was measured, or null for a background known without measuring
-        (the virtual LapRF's own) or none. Race control saves every change, so this is the setup
+        course's, each `{ key, type, address, role, setup, timerSlotFields, receiverFields }`:
+        `key` the name its setup is kept under ("virtual", or "laprf" and the address), `address`
+        null for a timer without one, `role` its place on the course ("Start/finish line"),
+        `setup` `{ timerSlots, receivers }` as saved, or as the timer starts before one is, and
+        `timerSlotFields` and `receiverFields` what its type sets each timer slot and each
+        receiver with, in the order the Timing page shows them: each `{ name, label, lowest,
+        highest, blank }`, `name` the key it sets, `lowest` and `highest` the whole numbers PUT
+        /api/race-control/timer takes, and `blank` what leaving it blank means, or null when it
+        has to be set. A LapRF's, and the virtual LapRF's, are each timer slot's default
+        threshold and each receiver's gain. `timerSlots` are timer slot 1 first, each `{ inUse,
+        threshold, background, measuredAtMs }`: `inUse` false for one set aside, which seats skip;
+        `threshold` the one every race starts it at; `background` its level with nothing on, or
+        null when not known; `measuredAtMs` when that was measured, or null for a background
+        known without measuring (the virtual LapRF's own) or none. `receivers` are receiver 1
+        first, each `{ gain }`, 0 to 63 or null for the timer's own; a LapRF has one for each
+        timer slot. Race control saves every change, so this is the setup
         it runs on too. Measuring the backgrounds takes `measureMs`. Read from the settings, so
         answered whether race control runs or not. Admin only.
       responses:
@@ -731,25 +733,25 @@ paths:
 
   /api/race-control/timer:
     put:
-      summary: Save which timer slots are in use, their gains and default thresholds
+      summary: Save which timer slots are in use, their default thresholds, and the receivers' gains
       description: >
-        `{ timerSlots: [{ inUse, gain, threshold }] }`, all eight: `inUse` true or false, at least
-        one true (seat n takes the nth in use); `gain` a whole number from 0 to 63, or
-        null or blank for the timer's own; `threshold` a whole number from 100 to 3000, the range
-        the race director's thresholds have too. The setup is saved and each changed gain goes to
-        the timer at once; a race staged but not started is staged again, so it starts at it, and
-        a setup it can't be staged on (a seat with no timer slot in use) is refused (409), keeping
-        the old. `data` is `{ name, timerSlots, measuring, measureMs }`: the timer's name, its
-        timer slots as GET /api/race-control/timers gives them, and whether the backgrounds are
-        being measured. A gain set and then cleared stays on the timer until it is switched off.
-        Admin only.
+        `{ timerSlots: [{ inUse, threshold }], receivers: [{ gain }] }`, every one of each:
+        `inUse` true or false, at least one true (seat n takes the nth in use); `threshold` a
+        whole number from 100 to 3000, the range the race director's thresholds have too; `gain`
+        a whole number from 0 to 63, or null or blank for the timer's own. The setup is saved and
+        each changed gain goes to the timer at once; a race staged but not started is staged again,
+        so it starts at it, and a setup it can't be staged on (a seat with no timer slot in use) is
+        refused (409), keeping the old. `data` is `{ name, timerSlots, receivers, measuring,
+        measureMs }`: the timer's name, its timer slots and receivers as GET
+        /api/race-control/timers gives them, and whether the backgrounds are being measured. A gain
+        set and then cleared stays on the timer until it is switched off. Admin only.
       requestBody:
         required: true
         content:
           application/json:
             schema:
               type: object
-              required: [timerSlots]
+              required: [timerSlots, receivers]
               properties:
                 timerSlots:
                   type: array
@@ -759,15 +761,22 @@ paths:
                     type: object
                     properties:
                       inUse: { type: boolean }
-                      gain: { type: integer, nullable: true, minimum: 0, maximum: 63 }
                       threshold: { type: integer, minimum: 100, maximum: 3000 }
+                receivers:
+                  type: array
+                  minItems: 8
+                  maxItems: 8
+                  items:
+                    type: object
+                    properties:
+                      gain: { type: integer, nullable: true, minimum: 0, maximum: 63 }
       responses:
         "200":
           description: Saved
           content:
             application/json:
               schema: { $ref: "#/components/schemas/DataResponse" }
-        "400": { description: A value the timer can't take, naming its timer slot }
+        "400": { description: A value the timer can't take, naming its timer slot or receiver }
         "409": { description: "Race control isn't running, a race is counting down or racing, or the staged race would have a seat with no timer slot in use" }
 
   /api/race-control/timer/backgrounds:

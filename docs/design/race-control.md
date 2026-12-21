@@ -215,9 +215,10 @@ settings save that changes nothing about the source leaves it running (`adapterM
   (`virtualInProcess`), on their manual clock.
 - **The timer's setup** (`timing/timerSetup.js`), on the Timing page in the selected timer's
   settings, under the strip of timers (`frontend/components/timing/TimerSetupPanel.jsx`):
-  each receiver in use or not, its gain (blank leaves
-  the timer's own), the threshold every race starts it at, and its background with when it was
-  measured. At least one receiver has to be in use.
+  each receiver in use or not, the threshold every race starts it at, and its background with
+  when it was measured; and each receiver's gain (blank leaves the timer's own), a LapRF having a
+  receiver for each timer slot, so its table shows each row's gain beside it. At least one
+  receiver has to be in use.
   - *Kept per timer* in the settings (`raceControlTimerSetups`), by the name `timers.timerFor`
     gives: "virtual", or "laprf" and the address, fixed on each timer's own screen, so each of the
     club's timers keeps its own. The virtual LapRF starts knowing its own backgrounds; a LapRF's

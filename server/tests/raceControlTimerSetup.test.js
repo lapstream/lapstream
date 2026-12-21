@@ -1,11 +1,13 @@
 const test = require("node:test");
 const assert = require("node:assert");
+const path = require("path");
 const { scratchStore, testEvent } = require("./testHarness");
 
 const { run, raceStore } = scratchStore("race-control-timer-setup-");
 const { scratchRaceControl } = require("./raceControlSourceFixture");
 const { virtualInProcess, VIRTUAL_SETUP } = require("../services/timing/timers");
 const { MEASURE_MS } = require("../services/timing/timerSetup");
+const { readRaceLog } = require("../services/timing/raceLog");
 const { handDrawnFormat } = require("./formatFixture");
 
 // The timer's setup through race control's source (docs/design/race-control.md, "The timer's
@@ -24,15 +26,15 @@ const START = Date.parse("2026-11-21T10:00:00Z");
 // The virtual LapRF, with every gain race control sends it kept, and every setup saved.
 const gainsSent = [];
 const saved = [];
-const { source, clock } = scratchRaceControl(test, {
+const { source, clock, logDir } = scratchRaceControl(test, {
   raceStore,
   start: START,
   makeTimer(options) {
     const made = virtualInProcess(options);
     const setGain = made.timer.setGain;
-    made.timer.setGain = (timerSlot, gain) => {
-      gainsSent.push([timerSlot, gain]);
-      setGain(timerSlot, gain);
+    made.timer.setGain = (receiver, gain) => {
+      gainsSent.push([receiver, gain]);
+      setGain(receiver, gain);
     };
     return made;
   },
@@ -41,7 +43,15 @@ const { source, clock } = scratchRaceControl(test, {
 });
 const later = (ms) => clock.runUntil(clock.now() + ms);
 const status = () => source.raceControl();
-const editOf = (setup, change) => ({ timerSlots: setup.timerSlots.map(({ inUse, gain, threshold }, idx) => ({ inUse, gain, threshold, ...change(idx) })) });
+// The setup as the Timing page would send it, with `change(idx)` ({ inUse, threshold, gain }, any
+// of them) made to timer slot idx + 1 and its receiver.
+const editOf = (setup, change) => ({
+  timerSlots: setup.timerSlots.map(({ inUse, threshold }, idx) => {
+    const { gain: _gain, ...changed } = change(idx);
+    return { inUse, threshold, ...changed };
+  }),
+  receivers: setup.receivers.map(({ gain }, idx) => ({ gain: "gain" in change(idx) ? change(idx).gain : gain })),
+});
 
 test("the timer starts with its setup's gains: none, so the timer's own", () => {
   assert.deepStrictEqual(gainsSent, Array.from({ length: 8 }, (_, idx) => [idx + 1, null]));
@@ -79,12 +89,22 @@ test("a save sends the gains changed, and stages the staged race again at the ne
   const before = status().race;
   later(1000);
   const setup = source.saveTimerSetup(editOf(source.timerSetup(), (idx) => (idx === 1 ? { gain: 47, threshold: 1100 } : {})));
-  assert.deepStrictEqual(setup.timerSlots[1].gain, 47);
+  assert.deepStrictEqual(setup.receivers[1].gain, 47);
   assert.deepStrictEqual(gainsSent.at(-1), [2, 47], "only the gain changed is sent");
   assert.strictEqual(gainsSent.length, 9);
   assert.strictEqual(status().state, "staged");
   assert.deepStrictEqual([status().race.slotKey, status().thresholds[2].at(-1).value], [before.slotKey, 1100], "the same race, at the new threshold");
-  assert.deepStrictEqual(saved.at(-1).timerSlots[1], { inUse: true, gain: 47, threshold: 1100, background: 969, measuredAtMs: START + MEASURE_MS });
+  assert.deepStrictEqual(saved.at(-1).timerSlots[1], { inUse: true, threshold: 1100, background: 969, measuredAtMs: START + MEASURE_MS });
+  assert.deepStrictEqual(saved.at(-1).receivers[1], { gain: 47 });
+  // The race log keeps each seat's gain, its timer slot's receiver's.
+  const staged = readRaceLog(path.join(logDir, `${status().raceId}.ndjson`)).lines.findLast((line) => line.kind === "race");
+  assert.deepStrictEqual(
+    staged.race.lineup.map(({ timerSlot, gain }) => [timerSlot, gain]),
+    [
+      [1, null],
+      [2, 47],
+    ]
+  );
   assert.throws(() => source.saveTimerSetup(editOf(setup, () => ({ gain: 70 }))), /Receiver 1's gain/);
 });
 

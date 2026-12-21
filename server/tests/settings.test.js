@@ -19,7 +19,7 @@ function readSaved(t, saved) {
 }
 
 test("a file saved when the virtual LapRF was the made-up LapRF keeps its timer and its setup", (t) => {
-  const setup = { timerSlots: [{ inUse: false, gain: 40, threshold: 600, background: 843 }] };
+  const setup = { timerSlots: [{ inUse: false, threshold: 600, background: 843 }], receivers: [{ gain: 40 }] };
   const laprfSetup = { timerSlots: [] };
   const settings = readSaved(t, {
     raceControlTimer: "made-up",
@@ -29,10 +29,24 @@ test("a file saved when the virtual LapRF was the made-up LapRF keeps its timer 
   assert.deepStrictEqual(settings.raceControlTimerSetups, { virtual: setup, "laprf 192.168.1.10": laprfSetup });
 });
 
-test("a file saved when timer slots were called receivers keeps each timer's setup", (t) => {
-  const timerSlots = [{ inUse: false, gain: 40, threshold: 600, background: 843 }];
-  const settings = readSaved(t, { raceControlTimerSetups: { virtual: { receivers: timerSlots }, "laprf 192.168.1.10": { timerSlots: [] } } });
-  assert.deepStrictEqual(settings.raceControlTimerSetups, { virtual: { timerSlots }, "laprf 192.168.1.10": { timerSlots: [] } });
+test("a file saved when timer slots were called receivers keeps each timer's setup, its gains now its receivers'", (t) => {
+  const today = { timerSlots: [], receivers: [] };
+  const settings = readSaved(t, {
+    raceControlTimerSetups: {
+      virtual: { receivers: [{ inUse: false, gain: 40, threshold: 600, background: 843 }, { inUse: true, gain: null, threshold: 800, background: null }] },
+      "laprf 192.168.1.10": today,
+    },
+  });
+  assert.deepStrictEqual(settings.raceControlTimerSetups, {
+    virtual: {
+      timerSlots: [
+        { inUse: false, threshold: 600, background: 843 },
+        { inUse: true, threshold: 800, background: null },
+      ],
+      receivers: [{ gain: 40 }, { gain: null }],
+    },
+    "laprf 192.168.1.10": today,
+  });
 });
 
 test("an upgraded install keeps the source its file names", (t) => {

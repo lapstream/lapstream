@@ -189,9 +189,9 @@ function createSlotWriter({ clock, address, isConnected, health, timerSlots }) {
       wanted[timerSlot - 1].enter = value;
       if (isConnected()) writeSlots([{ slot: slotOf(timerSlot), enter: value }], { timerSlot });
     },
-    // Null leaves the receiver's gain as the timer has it; one sent before stays until the timer
-    // is rebooted with no saved profile taking it over.
-    setGain(timerSlot, gain) {
+    // The timer's one receiver's gain; null leaves it as the timer has it. One sent before stays
+    // until the timer is rebooted with no saved profile taking it over.
+    setGain(receiver, gain) {
       wantedGain = gain;
       if (isConnected() && gain !== null) writeSlots([{ slot: 0 }], { gain });
     },

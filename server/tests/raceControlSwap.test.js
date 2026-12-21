@@ -25,7 +25,7 @@ raceStore.saveFormatVersion(event.id, handDrawnFormat(1, [PILOTS], { rankingMode
 
 const START = Date.parse("2026-11-22T10:00:00Z");
 // Receiver 2 set aside, as one giving trouble would be.
-const setAside = { timerSlots: VIRTUAL_SETUP.timerSlots.map((timerSlot, idx) => ({ ...timerSlot, inUse: idx !== 1 })) };
+const setAside = { ...VIRTUAL_SETUP, timerSlots: VIRTUAL_SETUP.timerSlots.map((timerSlot, idx) => ({ ...timerSlot, inUse: idx !== 1 })) };
 const { source, clock, logDir } = scratchRaceControl(test, { raceStore, start: START, timerSetup: setAside });
 const later = (ms) => clock.runUntil(clock.now() + ms);
 // Moves the clock on a second at a time until `done()`, failing as `what` after 5 minutes.
@@ -138,7 +138,7 @@ test("finalised and read back from its log, the race keeps the move", () => {
 test("a setup leaving the staged race a seat with no receiver in use is refused, keeping the old", () => {
   assert.strictEqual(status().state, "staged", "the second race");
   const setup = source.timerSetup();
-  const edit = { timerSlots: setup.timerSlots.map(({ gain, threshold }, idx) => ({ inUse: idx < 2, gain, threshold })) };
+  const edit = { timerSlots: setup.timerSlots.map(({ threshold }, idx) => ({ inUse: idx < 2, threshold })), receivers: setup.receivers };
   assert.throws(() => source.saveTimerSetup(edit), (error) => error.status === 409 && /seat 3 has no receiver: only 2 of the timer's are in use/.test(error.message));
   assert.deepStrictEqual(
     source.timerSetup().timerSlots.map((timerSlot) => timerSlot.inUse),
@@ -153,7 +153,7 @@ test("a setup leaving the staged race a seat with no receiver in use is refused,
 
 test("every receiver out of use but the ones seated: no spare, and moving is refused saying so", () => {
   const setup = source.timerSetup();
-  source.saveTimerSetup({ timerSlots: setup.timerSlots.map(({ gain, threshold }, idx) => ({ inUse: [0, 2, 3].includes(idx), gain, threshold })) });
+  source.saveTimerSetup({ timerSlots: setup.timerSlots.map(({ threshold }, idx) => ({ inUse: [0, 2, 3].includes(idx), threshold })), receivers: setup.receivers });
   assert.deepStrictEqual(status().race.spares, []);
   source.command({ kind: "start" });
   until(() => status().state === "racing", "the tone sounds");

@@ -93,23 +93,26 @@ test("the timer's setup reads while stopped, saves through its own route leaving
     ["virtual", "virtual", "Start/finish line", 8, 843],
     "read while race control is stopped, as it would start"
   );
-  const edit = (change) => ({ timerSlots: stopped.setup.timerSlots.map(({ inUse, gain, threshold }, idx) => ({ inUse, gain, threshold, ...change(idx) })) });
+  // The setup as the Timing page sends it, `change(idx)` made to timer slot idx + 1, at
+  // `receivers`' gains.
+  const edit = (change, receivers = stopped.setup.receivers) => ({ timerSlots: stopped.setup.timerSlots.map(({ inUse, threshold }, idx) => ({ inUse, threshold, ...change(idx) })), receivers });
   assert.strictEqual((await request(server).put("/api/race-control/timer").send(edit(() => ({})))).status, 409, "changed only while race control runs");
   assert.strictEqual((await request(server).post("/api/race-control/timer/backgrounds")).status, 409);
 
   await request(server).post("/api/settings").send({ sourceEnabled: true, source: "race-control" });
   const bad = await request(server).put("/api/race-control/timer").send(edit((idx) => (idx === 3 ? { threshold: 0 } : {})));
   assert.deepStrictEqual([bad.status, bad.body.error.message], [400, "Receiver 4's threshold must be a whole number from 100 to 3000"]);
-  const saved = await request(server).put("/api/race-control/timer").send(edit((idx) => (idx === 0 ? { gain: 40, threshold: 950 } : {})));
-  assert.deepStrictEqual([saved.status, saved.body.data.timerSlots[0].gain, saved.body.data.timerSlots[0].threshold], [200, 40, 950]);
+  const gains = stopped.setup.receivers.map((receiver, idx) => (idx === 0 ? { gain: 40 } : receiver));
+  const saved = await request(server).put("/api/race-control/timer").send(edit((idx) => (idx === 0 ? { threshold: 950 } : {}), gains));
+  assert.deepStrictEqual([saved.status, saved.body.data.receivers[0].gain, saved.body.data.timerSlots[0].threshold], [200, 40, 950]);
   const race = (await request(server).get("/api/race-control")).body.data;
   assert.deepStrictEqual([race.state, race.thresholds[1].at(-1).value], ["staged", 950], "the staged race staged again at it");
   assert.strictEqual((await firstTimer()).setup.timerSlots[0].threshold, 950, "the list has it while race control runs");
 
-  const onDisk = () => JSON.parse(fs.readFileSync(process.env.SETTINGS_PATH, "utf8")).raceControlTimerSetups["virtual"].timerSlots[0];
-  assert.deepStrictEqual(onDisk(), { inUse: true, gain: 40, threshold: 950, background: 843, measuredAtMs: null });
+  const onDisk = () => JSON.parse(fs.readFileSync(process.env.SETTINGS_PATH, "utf8")).raceControlTimerSetups["virtual"];
+  assert.deepStrictEqual([onDisk().timerSlots[0], onDisk().receivers[0]], [{ inUse: true, threshold: 950, background: 843, measuredAtMs: null }, { gain: 40 }]);
   await request(server).post("/api/settings").send({ recordingPostRollSeconds: 12 });
-  assert.strictEqual(onDisk().threshold, 950, "the Dashboard's settings save carries it through");
+  assert.strictEqual(onDisk().timerSlots[0].threshold, 950, "the Dashboard's settings save carries it through");
 
   await request(server).post("/api/settings").send({ sourceEnabled: false });
   assert.strictEqual((await firstTimer()).setup.timerSlots[0].threshold, 950, "read back once race control stops");
