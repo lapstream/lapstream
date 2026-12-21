@@ -124,17 +124,23 @@ const until = async (check) => {
   assert.ok(check(), "timed out");
 };
 
-test("connecting sends a receiver's frequency and threshold as a slot write, confirmed by the gate's answer", async (t) => {
-  const gate = await standInGate();
+// A driver connected to a stand-in gate made with `gateOptions`, both closed when test `t` ends,
+// with every line the driver has handed over.
+async function connectedToGate(t, gateOptions) {
+  const gate = await standInGate(gateOptions);
   const lines = [];
   const driver = createFpvgateDriver({ clock: realClock, onLine: (line) => lines.push(line) });
   t.after(() => {
     driver.close();
     gate.close();
   });
-
   driver.connect({ host: "127.0.0.1", port: gate.port });
   await until(() => lines.some((line) => line.kind === "health" && line.event === "connected"));
+  return { gate, driver, lines };
+}
+
+test("connecting sends a receiver's frequency and threshold as a slot write, confirmed by the gate's answer", async (t) => {
+  const { gate, driver, lines } = await connectedToGate(t);
   driver.setFrequency(3, 5658);
   driver.setThreshold(3, 70);
   await until(() => gate.posts.length >= 2);
@@ -146,16 +152,7 @@ test("connecting sends a receiver's frequency and threshold as a slot write, con
 });
 
 test("a receiver the gate never confirms is refused", async (t) => {
-  const gate = await standInGate({ refuseSlot: 1 });
-  const lines = [];
-  const driver = createFpvgateDriver({ clock: realClock, onLine: (line) => lines.push(line) });
-  t.after(() => {
-    driver.close();
-    gate.close();
-  });
-
-  driver.connect({ host: "127.0.0.1", port: gate.port });
-  await until(() => lines.some((line) => line.kind === "health" && line.event === "connected"));
+  const { gate, driver, lines } = await connectedToGate(t, { refuseSlot: 1 });
   driver.setFrequency(2, 5800);
   await until(() => gate.posts.length >= 1);
 
@@ -168,16 +165,7 @@ test("a receiver the gate never confirms is refused", async (t) => {
 });
 
 test("a dropped connection is made again", async (t) => {
-  const gate = await standInGate();
-  const lines = [];
-  const driver = createFpvgateDriver({ clock: realClock, onLine: (line) => lines.push(line) });
-  t.after(() => {
-    driver.close();
-    gate.close();
-  });
-
-  driver.connect({ host: "127.0.0.1", port: gate.port });
-  await until(() => lines.some((line) => line.kind === "health" && line.event === "connected"));
+  const { gate, lines } = await connectedToGate(t);
   gate.dropConnection();
   await until(() => lines.filter((line) => line.kind === "health" && line.event === "connected").length >= 2);
 });
