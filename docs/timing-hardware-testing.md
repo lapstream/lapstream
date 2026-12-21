@@ -30,8 +30,8 @@ Stages 1 to 4 need no driver and decide how it is written. Stage 5 checks the dr
 - **A capture tool** for stages 1 to 4: a small program that connects to the timer, writes every
   byte it receives to a file with our clock's time, sends a request when one is typed, and saves
   anything else typed as a note with the time. For the LapRF it is `server/bin/laprfCapture.js`,
-  and for FPVGate on firmware 1.9.0 `server/bin/fpvgateCapture.js` (run them with `node`, not
-  `npm`, as PowerShell drops the options npm needs). For a new timer,
+  and for FPVGate, on the timing API of firmware 1.9.1, `server/bin/fpvgateCapture.js` (run
+  them with `node`, not `npm`, as PowerShell drops the options npm needs). For a new timer,
   write its equivalent first: it is small, and every recording it makes becomes test data.
   - **Run one copy only.** A timer may serve only its newest connection, so a second copy can
     take the timer from the first without either saying so.

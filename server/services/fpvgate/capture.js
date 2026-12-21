@@ -1,51 +1,37 @@
 "use strict";
 
-// Recording an FPVGate timer for study (docs/timing-hardware-testing.md), through the interface
-// firmware 1.9.0 serves RotorHazard's plugin, `/api/rh/*` (docs/ideas/timing-system.md,
-// "FPVGate"). Capture only: nothing here races.
+const WebSocket = require("ws");
+const { eventOf } = require("./driver");
+
+// Recording an FPVGate timer for study (docs/timing-hardware-testing.md), through the versioned
+// timing API firmware 1.9.1 added, `/api/v1`, the one the driver speaks
+// (services/fpvgate/driver.js; docs/ideas/timing-system.md, "FPVGate"). Capture only: nothing here
+// races, and nothing is saved on the timer unless a request sent says `persist`.
 //
-// The timer streams passes and signal only to a client it counts as linked, one that has read its
-// clock in the last 15 seconds, so the clock is read every 5, as the plugin does. Each reading is
-// kept with its round trip, for the clock's offset from ours and its drift.
+// The timer streams only to a client holding its 15-second timing lease, so a ping goes every 5
+// seconds, as the driver's does. Each pong is kept with its round trip, for the clock's offset
+// from ours and its drift.
 //
 // A recording is NDJSON, as the LapRF's (services/laprf/capture.js), one line per event:
-//   event      a message from the stream: `name` (rhPass, rhRssi) and its `data`, parsed, or
-//              `text` when it isn't JSON
-//   clock      the timer's clock (`us`, from its boot) and `roundTripMs`, the line's `ms` being
-//              when it was answered
-//   sent / answer   a request this tool made, and the timer's answer
+//   message    a message from the WebSocket as it arrived: `data`, parsed, or `text` when it isn't
+//              JSON; a pong also has `roundTripMs`
+//   sent       a request this tool made: over HTTP (`method`, `path`, `body`) or on the WebSocket
+//              (`message`); the pings are left out
+//   answer     the timer's answer to an HTTP request, its `status` and `data` or `text`
 //   note       a line typed while recording
-//   connected / closed / failed   the stream
+//   connected / closed / failed   the WebSocket, or a request that got no answer
 
-const STREAM = "/api/rh/events";
-const CLOCK = "/api/rh/clock";
-const CLOCK_EVERY_MS = 5000;
-// The timer sends signal 20 times a second while linked, so a stream this long without a byte
-// has gone, even when no error says so: it is opened again.
-const STREAM_QUIET_MS = 5000;
+const ALL_EVENTS = ["rssi", "enter", "exit", "pass", "race", "slot"];
+const PING_EVERY_MS = 5000;
+// With signal coming at least once a second and a pong every 5, a connection this long without a
+// message has gone, even when nothing says so: it is made again.
+const QUIET_MS = 8000;
 const RETRY_MS = 2000;
 const ANSWER_WITHIN_MS = 3000;
-
-// Server-sent events from text as it arrives: `push(text)` gives each event the text completes,
-// as `{ name, data }`, its data lines joined.
-function createEventReader() {
-  let pending = "";
-  return {
-    push(text) {
-      const blocks = (pending + text).split(/\r?\n\r?\n/);
-      pending = blocks.pop();
-      return blocks.flatMap((block) => {
-        let name = "message";
-        const data = [];
-        for (const line of block.split(/\r?\n/)) {
-          if (line.startsWith("event:")) name = line.slice(6).trim();
-          else if (line.startsWith("data:")) data.push(line.slice(5).replace(/^ /, ""));
-        }
-        return data.length ? [{ name, data: data.join("\n") }] : [];
-      });
-    },
-  };
-}
+// A timer slot can carry a pilot's name and how to say it, and the timer its owner's name for it.
+// They stay out of recordings, which may become test data (AGENTS.md, rule 4), but their keys are
+// kept, so a recording still shows where they come.
+const NAME_KEYS = new Set(["name", "phonetic", "callsign", "pilot", "gateName"]);
 
 const parsed = (text) => {
   try {
@@ -55,67 +41,89 @@ const parsed = (text) => {
   }
 };
 
-// The timer's slots name a pilot each; the names stay out of recordings, which may become test
-// data (AGENTS.md, rule 4).
-const withoutNames = (body) => (Array.isArray(body?.nodes) ? { ...body, nodes: body.nodes.map(({ name, ...node }) => node) } : body);
+// `value` with every name in it left out, however deep.
+function withoutNames(value) {
+  if (Array.isArray(value)) return value.map(withoutNames);
+  if (value === null || typeof value !== "object") return value;
+  return Object.fromEntries(Object.entries(value).map(([key, inner]) => [key, NAME_KEYS.has(key) && typeof inner === "string" ? "(left out)" : withoutNames(inner)]));
+}
+
+// The timer's WebSocket at `url`, held open until `close`: made again `retryMs` after a drop, or
+// after `quietMs` with nothing from it; pinged every `pingEveryMs`. Every message, and what the
+// connection does, goes to `write` as a recording's line; `onOpen()` runs on each connection.
+function holdConnection({ url, write, onOpen, pingEveryMs, quietMs, retryMs }) {
+  let closing = false;
+  let socket = null;
+  let retry = null;
+
+  function connect() {
+    retry = null;
+    const attempt = new WebSocket(url);
+    socket = attempt;
+    let heardAt = Date.now();
+    let opened = false;
+    const watchdog = setInterval(() => {
+      if (Date.now() - heardAt <= quietMs) return;
+      write({ kind: "failed", to: "timer", message: `Nothing from the timer for ${Math.round((Date.now() - heardAt) / 1000)} s` });
+      attempt.terminate();
+    }, quietMs / 4);
+    let pinging = null;
+
+    attempt.on("open", () => {
+      opened = true;
+      heardAt = Date.now();
+      write({ kind: "connected", url });
+      onOpen();
+      pinging = setInterval(() => attempt.send(JSON.stringify({ op: "ping", t: Math.round(performance.now()) })), pingEveryMs);
+    });
+    attempt.on("message", (raw) => {
+      heardAt = Date.now();
+      const message = parsed(raw.toString());
+      if (message.data === undefined) return write({ kind: "message", ...message });
+      const { name, fields } = eventOf(message.data);
+      const sentAt = name === "pong" ? fields.t : undefined;
+      return write({ kind: "message", data: withoutNames(message.data), ...(typeof sentAt === "number" ? { roundTripMs: performance.now() - sentAt } : {}) });
+    });
+    attempt.on("error", (error) => opened || write({ kind: "failed", to: "timer", message: error.message }));
+    attempt.on("close", () => {
+      clearInterval(watchdog);
+      clearInterval(pinging);
+      if (opened && !closing) write({ kind: "closed" });
+      if (!closing) retry = setTimeout(connect, retryMs);
+    });
+  }
+
+  connect();
+
+  return {
+    // Sends `message` on the WebSocket as the request named `name`.
+    send(name, message) {
+      if (socket?.readyState !== WebSocket.OPEN) return write({ kind: "failed", to: name, message: "Not connected to the timer" });
+      const line = write({ kind: "sent", request: name, message });
+      socket.send(JSON.stringify(message));
+      return line;
+    },
+    close() {
+      closing = true;
+      clearTimeout(retry);
+      socket?.terminate();
+    },
+  };
+}
 
 // Talks to the timer at `address` ("192.168.7.1", with ":port" for another than 80): holds its
-// event stream open, opening it again after a drop or a silence, reads its clock every
-// `clockEveryMs`, and makes the requests `request` is given. Every line goes to `recording` and
-// then to `onLine`, until `close`.
-function captureFpvgate({ address, recording, onLine = () => {}, clockEveryMs = CLOCK_EVERY_MS, retryMs = RETRY_MS, streamQuietMs = STREAM_QUIET_MS }) {
+// WebSocket open (holdConnection), subscribed to every event with signal `rssiHz` times a second,
+// and makes the requests it is given. Every line goes to `recording` and then to `onLine`, until
+// `close`.
+function captureFpvgate({ address, recording, rssiHz, onLine = () => {}, pingEveryMs = PING_EVERY_MS, quietMs = QUIET_MS, retryMs = RETRY_MS }) {
   const base = `http://${address}`;
   const write = (entry) => {
     const line = recording.write(entry);
     onLine(line);
     return line;
   };
-  let closing = false;
-  let current = null;
-
-  async function readClock() {
-    const startedAt = performance.now();
-    try {
-      const response = await fetch(base + CLOCK, { signal: AbortSignal.timeout(ANSWER_WITHIN_MS) });
-      const { us } = await response.json();
-      if (!closing) write({ kind: "clock", us, roundTripMs: performance.now() - startedAt });
-    } catch (error) {
-      if (!closing) write({ kind: "failed", to: "clock", message: error.message });
-    }
-  }
-
-  // One connection to the stream, until it ends, fails, or goes quiet.
-  async function streamOnce() {
-    const aborter = new AbortController();
-    let heardAt = Date.now();
-    const watchdog = setInterval(() => Date.now() - heardAt > streamQuietMs && aborter.abort(new Error("Nothing on the stream")), streamQuietMs / 5);
-    current = aborter;
-    try {
-      const response = await fetch(base + STREAM, { headers: { Accept: "text/event-stream" }, signal: aborter.signal });
-      if (!response.ok) throw new Error(`The stream answered ${response.status}`);
-      write({ kind: "connected", to: "stream", url: base + STREAM });
-      const reader = createEventReader();
-      const decoder = new TextDecoder();
-      for await (const chunk of response.body) {
-        heardAt = Date.now();
-        reader.push(decoder.decode(chunk, { stream: true })).forEach(({ name, data }) => write({ kind: "event", name, ...parsed(data) }));
-      }
-      if (!closing) write({ kind: "closed", to: "stream" });
-    } catch (error) {
-      if (!closing) write({ kind: "failed", to: "stream", message: aborter.signal.reason?.message ?? error.message });
-    } finally {
-      clearInterval(watchdog);
-    }
-  }
-
-  (async () => {
-    while (!closing) {
-      await streamOnce();
-      if (!closing) await new Promise((resolve) => setTimeout(resolve, retryMs));
-    }
-  })();
-  readClock();
-  const clockTimer = setInterval(readClock, clockEveryMs);
+  let subscription = { op: "subscribe", rssiHz, events: ALL_EVENTS };
+  const connection = holdConnection({ url: `ws://${address}/api/v1/ws`, write, onOpen: () => connection.send("subscribe", subscription), pingEveryMs, quietMs, retryMs });
 
   return {
     // Sends `method` to `path` on the timer, with `body` as JSON if given, as the request named
@@ -135,11 +143,14 @@ function captureFpvgate({ address, recording, onLine = () => {}, clockEveryMs = 
         return write({ kind: "failed", to: name, message: error.message });
       }
     },
-    close() {
-      closing = true;
-      clearInterval(clockTimer);
-      current?.abort();
+    send: connection.send,
+    // Subscribes again with signal `hz` times a second (0 pauses it), now and on every connection
+    // after.
+    resubscribe(hz) {
+      subscription = { ...subscription, rssiHz: hz };
+      return connection.send("subscribe", subscription);
     },
+    close: connection.close,
   };
 }
 

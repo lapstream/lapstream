@@ -5,40 +5,42 @@ const http = require("http");
 const os = require("os");
 const path = require("path");
 const { once } = require("events");
+const WebSocket = require("ws");
 const { createRecording } = require("../services/laprf/capture");
 const { captureFpvgate } = require("../services/fpvgate/capture");
 
-// The FPVGate capture tool against a stand-in timer on this machine, serving 1.9.0's RotorHazard
-// interface: what it records from the stream, that it keeps the stream coming, and that it opens
-// a silent stream again.
+// The FPVGate capture tool against a stand-in timer on this machine, serving 1.9.1's timing API:
+// what it records from the WebSocket and the HTTP answers, and that it makes a silent connection
+// again.
 
-const PASS = { node: 1, us: 123456789, peak: 120, rawPeak: 480 };
+const PASS = { type: "pass", bootId: 1, seq: 7, slot: 2, frequencyMhz: 5732, us: 123456789, peak: 120, rawPeak: 480 };
 
-// A stand-in timer. As 1.9.0 does, it streams only to a request that asks for an event stream;
-// `onStream(res)` writes to each stream opened. It counts its clock reads, and its info names a
-// pilot on each slot.
-async function standInTimer(onStream) {
-  const seen = { clockReads: 0, streams: 0 };
-  const streams = [];
+// A stand-in timer. Unless `silent`, it says hello, sends a pass once subscribed and answers each
+// ping; its hello and info carry names. `received` is every WebSocket message it got, and
+// `connections` how many it took.
+async function standInTimer({ silent = false } = {}) {
+  const seen = { received: [], connections: 0 };
   const server = http.createServer((req, res) => {
-    if (req.url === "/api/rh/clock") {
-      seen.clockReads += 1;
-      return res.end(JSON.stringify({ us: 5000000 }));
-    }
-    if (req.url === "/api/rh/info") return res.end(JSON.stringify({ version: "1.9.0", nodes: [{ frequency: 5658, enter: 72, exit: 68, name: "A pilot" }] }));
-    if (req.url === "/api/rh/events" && req.headers.accept === "text/event-stream") {
-      seen.streams += 1;
-      streams.push(res);
-      res.writeHead(200, { "Content-Type": "text/event-stream" });
-      return onStream(res);
-    }
+    if (req.url === "/api/v1/info") return res.end(JSON.stringify({ gateName: "Someone's timer", slots: [{ slot: 0, frequencyMhz: 5658, enter: 72, exit: 68, name: "A pilot" }] }));
     res.writeHead(404);
-    res.end("File Not Found");
+    res.end();
+  });
+  const wss = new WebSocket.Server({ server, path: "/api/v1/ws" });
+  wss.on("connection", (socket) => {
+    seen.connections += 1;
+    if (!silent) socket.send(JSON.stringify({ type: "hello", schemaVersion: 1, bootId: 1, us: 0, gateName: "Someone's timer" }));
+    socket.on("message", (raw) => {
+      const message = JSON.parse(raw.toString());
+      seen.received.push(message);
+      if (silent) return;
+      if (message.op === "subscribe") socket.send(JSON.stringify(PASS));
+      if (message.op === "ping") socket.send(JSON.stringify({ type: "pong", t: message.t, us: 5000000, bootId: 1 }));
+    });
   });
   server.listen(0, "127.0.0.1");
   await once(server, "listening");
   const close = () => {
-    streams.forEach((res) => res.destroy());
+    wss.clients.forEach((socket) => socket.terminate());
     server.close();
   };
   return { address: `127.0.0.1:${server.address().port}`, seen, close };
@@ -49,46 +51,42 @@ const until = async (check) => {
   assert.ok(check(), "timed out");
 };
 
-// The capture on a stand-in timer (`onStream` as for standInTimer), recording to a scratch file,
-// with `options` for captureFpvgate; `seen` is every line recorded. All of it is closed after
-// test `t`, failed or not, as a capture left open keeps the test run from ending.
-async function started(t, onStream, options = {}) {
-  const timer = await standInTimer(onStream);
+// The capture on a stand-in timer made with `timerOptions`, recording to a scratch file, with
+// `options` for captureFpvgate; `lines` is every line recorded. All of it is closed after test
+// `t`, failed or not, as a capture left open keeps the test run from ending.
+async function started(t, timerOptions, options = {}) {
+  const timer = await standInTimer(timerOptions);
   const recording = createRecording(path.join(fs.mkdtempSync(path.join(os.tmpdir(), "fpvgate-")), "capture.ndjson"));
-  const seen = [];
-  const capture = captureFpvgate({ address: timer.address, recording, onLine: (line) => seen.push(line), ...options });
+  const lines = [];
+  const capture = captureFpvgate({ address: timer.address, recording, rssiHz: 20, onLine: (line) => lines.push(line), ...options });
   t.after(() => {
     capture.close();
     timer.close();
     recording.close();
   });
-  return { timer, capture, seen };
+  return { timer, capture, lines };
 }
 
-test("a pass split across chunks is recorded whole, the clock is read to keep the stream coming, and pilots' names stay out", async (t) => {
-  const text = `event: rhPass\ndata: ${JSON.stringify(PASS)}\n\n`;
-  const { timer, capture, seen } = await started(
-    t,
-    (res) => {
-      res.write(text.slice(0, 20));
-      setTimeout(() => res.write(text.slice(20)), 50);
-    },
-    { clockEveryMs: 100 }
-  );
-  const info = await capture.request("info", "GET", "/api/rh/info");
-  await until(() => seen.some((line) => line.kind === "event") && timer.seen.clockReads > 1);
+const messages = (lines, type) => lines.filter((line) => line.kind === "message" && line.data?.type === type);
 
-  assert.deepStrictEqual(
-    seen.filter((line) => line.kind === "event").map(({ name, data }) => ({ name, data })),
-    [{ name: "rhPass", data: PASS }]
-  );
-  assert.ok(seen.some((line) => line.kind === "clock" && line.us === 5000000 && line.roundTripMs >= 0), "each clock read kept with its round trip");
-  assert.deepStrictEqual(info.data.nodes, [{ frequency: 5658, enter: 72, exit: 68 }], "the slot's pilot isn't recorded");
+test("every message is recorded as it arrived, pongs keep their round trip, and names stay out", async (t) => {
+  const { capture, lines } = await started(t, {}, { pingEveryMs: 50 });
+  const info = await capture.request("info", "GET", "/api/v1/info");
+  await until(() => messages(lines, "pass").length && messages(lines, "pong").length);
+
+  assert.deepStrictEqual(messages(lines, "pass")[0].data, PASS);
+  assert.ok(messages(lines, "pong")[0].roundTripMs >= 0, "each pong kept with its round trip");
+  assert.strictEqual(messages(lines, "hello")[0].data.gateName, "(left out)", "the timer's name isn't recorded");
+  assert.strictEqual(messages(lines, "hello")[0].data.schemaVersion, 1, "the rest of the hello is");
+  assert.deepStrictEqual(info.data.slots, [{ slot: 0, frequencyMhz: 5658, enter: 72, exit: 68, name: "(left out)" }], "the timer slot's pilot isn't recorded");
 });
 
-test("a stream that goes silent is opened again", async (t) => {
-  const { timer, seen } = await started(t, () => {}, { streamQuietMs: 150, retryMs: 20 });
-  await until(() => timer.seen.streams > 1);
+test("a connection that goes silent is made again, subscribed at the rate last asked for", async (t) => {
+  const { timer, capture, lines } = await started(t, { silent: true }, { quietMs: 150, retryMs: 20 });
+  await until(() => timer.seen.connections === 1 && timer.seen.received.length === 1);
+  capture.resubscribe(5);
+  await until(() => timer.seen.connections > 1 && timer.seen.received.length > 2);
 
-  assert.ok(seen.some((line) => line.kind === "failed" && line.to === "stream" && /Nothing on the stream/.test(line.message)));
+  assert.ok(lines.some((line) => line.kind === "failed" && /Nothing from the timer/.test(line.message)));
+  assert.strictEqual(timer.seen.received.at(-1).rssiHz, 5);
 });

@@ -112,19 +112,20 @@ Like RotorHazard it is both timing hardware and race software, so it could serve
 per event:
 
 - **Direct timing: the interface exists, now meant for us.** Firmware 1.9.0 served a timer-level
-  interface over HTTP for its RotorHazard plugin only (`custom_plugins/fpvgate/interface.py`),
-  which `server/bin/fpvgateCapture.js` recorded for study
-  ([`../timing-hardware-testing.md`](../timing-hardware-testing.md)). 1.9.1, a release candidate
-  (`v1.9.1-rc.1`) when the driver was written, adds a second, versioned API meant for clients
-  like ours by name: a WebSocket (`ws://<timer>/api/v1/ws`), matching server-sent events, and
-  UDP discovery, documented at `docs/FPVGATE_API_V1.md` in the FPVGate repository. The driver
-  (`server/services/fpvgate/driver.js`, `createFpvgateDriver`) targets this one, not
-  `/api/rh/*`: a `hello` on connecting (the timer's id, boot id and schema version), `pass`
-  events (sequence number, timer slot, frequency, device time in µs, peak), `rssi` (every timer
-  slot's level, subscribed at a rate we choose), `POST /api/v1/slots` to tune a timer slot
-  (frequency, or `enter`/`exit` levels, or both), and a ping every few seconds that doubles as
-  the clock reading and keeps a 15-second timing lease alive. Written from the API's own doc,
-  not checked against a real timer yet; what that leaves open is at the top of `driver.js`.
+  interface over HTTP for its RotorHazard plugin only (`custom_plugins/fpvgate/interface.py`).
+  1.9.1, a release candidate (`v1.9.1-rc.1`) when the driver was written, adds a second,
+  versioned API meant for clients like ours by name: a WebSocket (`ws://<timer>/api/v1/ws`),
+  matching server-sent events, and UDP discovery, documented at `docs/FPVGATE_API_V1.md` in the
+  FPVGate repository. The driver (`server/services/fpvgate/driver.js`, `createFpvgateDriver`)
+  targets this one, not `/api/rh/*`, as does the capture tool that records a timer for study
+  (`server/bin/fpvgateCapture.js`,
+  [`../timing-hardware-testing.md`](../timing-hardware-testing.md)): a `hello` on connecting
+  (the timer's id, boot id and schema version), `pass` events (sequence number, timer slot,
+  frequency, device time in µs, peak), `rssi` (every timer slot's level, subscribed at a rate we
+  choose), `POST /api/v1/slots` to tune a timer slot (frequency, or `enter`/`exit` levels, or
+  both), and a ping every few seconds that doubles as the clock reading and keeps a 15-second
+  timing lease alive. Written from the API's own doc, not checked against a real timer yet; what
+  that leaves open is at the top of `driver.js`.
 - **Delegated timing: later.** The device also manages races: pilots, groups, formats, seeding,
   heats, race history and lap corrections on the signal graph. What it documents for other
   software is webhooks for race start, stop and laps, and exports; moving on to the next heat on

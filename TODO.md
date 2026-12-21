@@ -440,11 +440,14 @@ worth planning. See [`docs/dev-notes.md`](docs/dev-notes.md), "Code health".
   (`server/tests/fpvgateDriver.test.js`), but **needs data**: nothing here has run against a real
   timer yet; the test timer (a XIAO ESP32-S3 with a XIAO ESP32-C5) was on 1.9.0 when it was
   written. Still to do, once it can be tried:
-  - Update the test timer to 1.9.1 and check the driver against it, settling what `driver.js`'s
-    top comment still leaves open (a subscribed event's exact shape on the wire, and a gain
-    change sent on its own), and picking the percentage `exit` sits below `enter`, the one
-    hardware-dependent part of [`docs/design/timing-paths.md`](docs/design/timing-paths.md)'s
-    `enter`/`exit` mapping.
+  - Update the test timer to 1.9.1, run stages 1 and 2 of
+    [`docs/timing-hardware-testing.md`](docs/timing-hardware-testing.md) on it with
+    `server/bin/fpvgateCapture.js`, which need no drones, and check the driver against the
+    recordings, settling what `driver.js`'s top comment still leaves open (a subscribed event's
+    exact shape on the wire, and a gain change sent on its own).
+  - Pick the percentage `exit` sits below `enter`, the one hardware-dependent part of
+    [`docs/design/timing-paths.md`](docs/design/timing-paths.md)'s `enter`/`exit` mapping,
+    from passes at stages 3 and 4.
   - Wire it into `server/services/timing/timers.js` and the settings (as `laprf` is), and the
     Timing page, whose fields are the LapRF's: FPVGate has the receiver's one gain and the `exit`
     percentage, each set for the whole timer, beside each timer slot's default `enter`. The
@@ -452,9 +455,6 @@ worth planning. See [`docs/dev-notes.md`](docs/dev-notes.md), "Code health".
     scale assume a LapRF's levels too (`THRESHOLD_RANGE` and `THRESHOLD_STEP` in
     `LaneLabel.jsx`, `SIGNAL_RANGE` in `raceTimeline.js`, `THRESHOLDS` in `timerSetup.js`);
     FPVGate's run 0 to 255, so they come from the timer's type, as the Timing page's fields do.
-  - `server/bin/fpvgateCapture.js` still only records 1.9.0's RotorHazard-plugin interface
-    (`/api/rh/*`), which 1.9.1 keeps; it stays useful for a timer not yet worth the v1 API, but
-    the driver doesn't use it.
 
   No virtual FPVGate is planned: trying race control with no hardware is already the virtual
   LapRF's job, for any timer a user would eventually connect, and a second virtual timer would
