@@ -134,12 +134,23 @@ function stepContext({ capture, listen, scale, signal }) {
       stop();
     }
   }
+  // Every `type` message from now until the returned function is called, which gives them.
+  function collect(type) {
+    const got = [];
+    const stop = listen((line) => isMessage(line, type) && got.push(line.data));
+    signal.addEventListener("abort", stop, { once: true });
+    return () => {
+      stop();
+      return got;
+    };
+  }
   return {
     wait,
     waitFor,
     get,
     write,
-    frames: async (seconds, connection) => (await gather(seconds, (line) => isMessage(line, "rssi", connection))).map((line) => ({ ms: line.ms, rssi: line.data.rssi })),
+    collect,
+    frames: async (seconds, connection) => (await gather(seconds, (line) => isMessage(line, "rssi", connection))).map((line) => ({ ms: line.ms, rssi: line.data.rssi, inMask: line.data.inMask })),
     count: async (seconds, type, connection) => (await gather(seconds, (line) => isMessage(line, type, connection))).length,
     subscribe: (hz) => capture.resubscribe(hz),
     another: (options) => capture.connectAnother(options),
@@ -187,6 +198,21 @@ function createFpvgateContext({ capture, rssiHz, scale = 1, expectQuiet = () => 
     },
     contextFor: (signal) => ({ ...stepContext({ capture, listen, scale, signal }), start, pongs, expectQuiet }),
   };
+}
+
+// How long each timer slot spent inside a crossing over `frames`, by their `inMask` (bit n set
+// while timer slot n+1 is between enter and exit).
+function insideOf(frames) {
+  const shares = Array.from({ length: TIMER_SLOTS }, (_, idx) => frames.filter((frame) => (frame.inMask >> idx) & 1).length / frames.length);
+  if (!shares.some((share) => share > 0)) return "no timer slot inside a crossing";
+  return `time inside a crossing by timer slot ${byTimerSlot(shares.map((share) => `${Math.round(share * 100)}%`))}`;
+}
+
+// How many `passes` there were, and the longest from enter to exit.
+function passesOf(passes) {
+  if (!passes.length) return "no passes";
+  const longest = Math.max(...passes.map((pass) => (pass.exitUs - pass.enterUs) / 1e6));
+  return `${passes.length} pass${passes.length > 1 ? "es" : ""}${Number.isFinite(longest) ? `, the longest ${round(longest)} s from enter to exit` : ""}`;
 }
 
 // The setup of every timer slot and the gain, from an info answer, as `write` changes them.
@@ -401,20 +427,28 @@ const STEPS = [
     stage: 2,
     step: 5,
     title: "Gain, without a drone",
-    takesSeconds: 50,
-    before: ["Sets the gain to its lowest, a middle and its highest for 10 seconds each, to see whether", "the backgrounds move with it, and counts any passes it sets off. Its effect on a drone's", "peaks needs a transmitter."],
+    takesSeconds: 55,
+    before: [
+      "Sets the gain to its lowest, a middle and its highest for 10 seconds each, then back, to see",
+      "whether the backgrounds move with it and whether it sets off crossings with no transmitter on.",
+      "Its effect on a drone's peaks needs a transmitter.",
+    ],
     changes: true,
-    async run({ start, write, frames, count, wait, found }) {
+    async run({ start, write, frames, collect, wait, found }) {
       const { value, min, max } = start.radio.gain;
       for (const gain of [value, min, Math.round((min + max) / 2), max]) {
+        const passes = collect("pass");
         await write(`gain ${gain}`, { slots: [{ slot: 0 }], gain });
-        const measured = (async () => {
-          await wait(SETTLE_S);
-          return meansOf(await frames(10));
-        })();
-        const [passes, means] = await Promise.all([count(SETTLE_S + 10, "pass"), measured]);
-        found(`Gain ${gain}: backgrounds by timer slot ${byTimerSlot(means)}; ${passes ? `${passes} passes, with no transmitter on` : "no passes"}.`);
+        await wait(SETTLE_S);
+        const got = await frames(10);
+        found(`Gain ${gain}: backgrounds by timer slot ${byTimerSlot(meansOf(got))}; ${insideOf(got)}; ${passesOf(passes())}.`);
       }
+      // A crossing the highest gain holds open ends, and comes in as a pass, only once the gain
+      // is back down, so those passes are counted here rather than left to arrive between steps.
+      const passes = collect("pass");
+      await write(`gain ${value}, back`, { slots: [{ slot: 0 }], gain: value });
+      await wait(SETTLE_S + 1);
+      found(`Back at gain ${value}: ${passesOf(passes())}.`);
     },
   },
   {

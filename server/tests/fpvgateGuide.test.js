@@ -81,9 +81,9 @@ test("stopping during a step ends the run only once its setup is put back", asyn
   assert.deepStrictEqual(seen.ended, { stopped: true });
 });
 
-test("a step that changes the timer's setup leaves it as it began, and says what the timer confirmed and refused", async (t) => {
-  const timer = await standInTimer();
-  const before = structuredClone(timer.setup);
+// One of FPVGate's steps, the one titled `title`, run by a guide on a capture of `timer`, waits
+// shortened. Resolves, once the run is over, with what the step found.
+async function ranOn(t, timer, title) {
   let context = null;
   const capture = capturing(t, timer, { onLine: (line) => context?.feed(line) });
   context = createFpvgateContext({ capture, rssiHz: 20, scale: 0.01 });
@@ -91,7 +91,7 @@ test("a step that changes the timer's setup leaves it as it began, and says what
   const findings = [];
   let ended = false;
   const guide = createGuide({
-    steps: STEPS.filter((step) => step.title === "A timer slot's setup"),
+    steps: STEPS.filter((step) => step.title === title),
     contextFor: context.contextFor,
     putBack: context.putBack,
     write: (line) => line.kind === "finding" && findings.push(line.text),
@@ -103,10 +103,24 @@ test("a step that changes the timer's setup leaves it as it began, and says what
   guide.begin();
   guide.answer("");
   await until(() => ended);
+  return findings;
+}
+
+test("a step that changes the timer's setup leaves it as it began, and says what the timer confirmed and refused", async (t) => {
+  const timer = await standInTimer();
+  const before = structuredClone(timer.setup);
+  const findings = await ranOn(t, timer, "A timer slot's setup");
 
   assert.deepStrictEqual(timer.setup, before);
   assert.ok(findings.find((text) => text.startsWith("Enter 77")).includes("confirmed by a slot message"), findings.join("\n"));
   assert.ok(findings.find((text) => text.includes("at its exit")).includes("answered 400"), findings.join("\n"));
+});
+
+test("a gain that holds every timer slot inside a crossing is reported, with the passes that come as it ends", async (t) => {
+  const findings = await ranOn(t, await standInTimer(), "Gain, without a drone");
+
+  assert.match(findings.find((text) => text.startsWith("Gain 89")), /inside a crossing by timer slot 1: 100%/, findings.join("\n"));
+  assert.match(findings.find((text) => text.startsWith("Back at gain 30")), /8 passes/, findings.join("\n"));
 });
 
 test("a swap tells a background that goes with its frequency from one that stays, and not one too close to call", () => {
