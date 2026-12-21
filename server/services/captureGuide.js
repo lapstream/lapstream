@@ -9,8 +9,9 @@
 // the lines shown before it starts, `run(context)` the step, and `changes` true when it changes
 // the timer's setup, so `putBack()` runs after it however it ended. `takesSeconds` is how long it
 // runs when nothing waits on you, shown before it starts, and a run well past it is pointed out,
-// so a step that has hung isn't mistaken for a slow one. `startsItself` is for a step that needs
-// nothing from you and takes no time, run as soon as it is shown. The step numbers are the doc's,
+// so a step that has hung isn't mistaken for a slow one: a step that waits on you leaves it out.
+// `startsItself` is for a step that needs nothing from you and takes no time, run as soon as it
+// is shown. The step numbers are the doc's,
 // which keeps why each step matters and what other timers did; the tool keeps only what to do.
 
 // "Stage 2, step 4", or "Stage 2, steps 2 and 3" for a step that is two of the doc's.
@@ -27,8 +28,9 @@ function howLong(seconds) {
 
 // Runs `step` until it ends or `controller` aborts it, recording where it started and how it
 // ended, and each finding as it comes; a step that `changes` the setup has it put back however it
-// ended. Resolves with how it ended (`outcome`) and what it found (`findings`).
-async function runStep(step, controller, { contextFor, putBack, write, print }) {
+// ended. `awaitEnter()` resolves at the next Enter. Resolves with how it ended (`outcome`) and
+// what it found (`findings`).
+async function runStep(step, controller, { contextFor, putBack, write, print, awaitEnter }) {
   const findings = [];
   const mark = (event, extra = {}) => write({ kind: "step", stage: step.stage, step: step.step, title: step.title, event, ...extra });
   const found = (text) => {
@@ -36,12 +38,19 @@ async function runStep(step, controller, { contextFor, putBack, write, print }) 
     write({ kind: "finding", stage: step.stage, step: step.step, text });
     print(`   > ${text}`);
   };
+  // Asks for `text` to be done and waits for Enter, recording when it came, as a measurement
+  // that follows starts from then.
+  const ready = async (text) => {
+    print(`   ${text} Then press Enter.`);
+    await awaitEnter();
+    mark("ready", { text });
+  };
   let outcome = "done";
   mark("started");
   const overdueSeconds = Math.max(2 * step.takesSeconds, step.takesSeconds + 20);
   const overdue = step.takesSeconds && setTimeout(() => print(`   Still going after ${howLong(overdueSeconds)}, much longer than it should take: s skips it.`), overdueSeconds * 1000);
   try {
-    await step.run({ ...contextFor(controller.signal), found, say: (text) => print(`   ${text}`) });
+    await step.run({ ...contextFor(controller.signal), found, ready, say: (text) => print(`   ${text}`) });
     mark("done");
   } catch (error) {
     if (controller.signal.aborted) {
@@ -76,15 +85,37 @@ function printSummary(steps, results, print) {
   }
 }
 
+// Enter, waited for while a step runs: `wait()` resolves at the next `press()`, rejecting once
+// `signal` aborts. `press()` says whether anything was waiting for it.
+function enterWaiter(signal) {
+  let waiting = null;
+  return {
+    wait: () =>
+      new Promise((resolve, reject) => {
+        if (signal.aborted) return reject(new Error("skipped"));
+        waiting = resolve;
+        return signal.addEventListener("abort", () => reject(new Error("skipped")), { once: true });
+      }),
+    press() {
+      const was = waiting;
+      waiting = null;
+      was?.();
+      return Boolean(was);
+    },
+  };
+}
+
 // A guided run of `steps`. `contextFor(signal)` gives a step what it runs with, `signal` aborting
-// when the step is skipped or the run stopped; the step also gets `found(text)` for a finding and
-// `say(text)` for anything else to show. `write` records a line, `print` shows one, and
-// `onEnd({ stopped })` runs once the run is over, after what it found is shown again, step by
-// step: `stopped` when "q" or `stop()` ended it, rather than its last step.
+// when the step is skipped or the run stopped; the step also gets `found(text)` for a finding,
+// `say(text)` for anything else to show, and `ready(text)` to ask for something to be done and
+// wait for Enter. `write` records a line, `print` shows one, and `onEnd({ stopped })` runs once
+// the run is over, after what it found is shown again, step by step: `stopped` when "q" or
+// `stop()` ended it, rather than its last step.
 //
 // `answer(text)` takes a typed line, returning false for one that isn't the run's (a command or
 // a note): Enter starts the step shown, "s" skips it, "r" goes back to the one before, "q" stops.
-// While a step runs, "s" and "q" abort it. `stop()` stops the run, resolving once a running step
+// While a step runs, "s" and "q" abort it, and Enter answers its `ready`, if it is waiting on
+// one. `stop()` stops the run, resolving once a running step
 // has ended and the setup is put back. `isRunning()` says whether a step is running now.
 function createGuide({ steps, contextFor, putBack, write, print, onEnd }) {
   let index = 0;
@@ -117,8 +148,9 @@ function createGuide({ steps, contextFor, putBack, write, print, onEnd }) {
   }
 
   async function run(step) {
-    running = { controller: new AbortController(), quitting: false };
-    running.done = runStep(step, running.controller, { contextFor, putBack, write, print });
+    const controller = new AbortController();
+    running = { controller, quitting: false, enter: enterWaiter(controller.signal) };
+    running.done = runStep(step, controller, { contextFor, putBack, write, print, awaitEnter: running.enter.wait });
     results.set(step, await running.done);
     const { quitting } = running;
     running = null;
@@ -147,8 +179,9 @@ function createGuide({ steps, contextFor, putBack, write, print, onEnd }) {
           running.controller.abort();
           return true;
         }
-        if (word === "") print("   Still running: s skips it, q stops.");
-        return word === "";
+        if (word !== "") return false;
+        if (!running.enter.press()) print("   Still running: s skips it, q stops.");
+        return true;
       }
       if (word === "") run(steps[index]);
       else if (word === "s") skip();

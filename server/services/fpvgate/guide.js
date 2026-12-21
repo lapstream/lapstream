@@ -1,8 +1,9 @@
 "use strict";
 
-// The FPVGate capture tool's guided run (services/captureGuide.js): the steps of
-// docs/timing-hardware-testing.md that need no transmitter, as they work out on this timer's API.
-// Each measures what the doc's step asks and says what it found.
+// The FPVGate capture tool's guided run (services/captureGuide.js): what its steps run with, and
+// the steps of docs/timing-hardware-testing.md that need no transmitter, as they work out on this
+// timer's API (the steps with drones are in droneSteps.js). Each measures what the doc's step
+// asks and says what it found.
 //
 // FPVGate differences that shape the steps: switching a timer slot off is parking it, at frequency
 // 0, so stage 2's steps 2 and 3 are one step here; its one receiver has one gain, which the timer
@@ -33,18 +34,23 @@ function meansOf(frames) {
   return Array.from({ length: width }, (_, idx) => round(frames.reduce((sum, frame) => sum + frame.rssi[idx], 0) / frames.length));
 }
 
-// The furthest any timer slot's average over a `seconds` window of `frames` strays from its
-// average over all of them: how long an average must be to be steady.
-function strayOf(frames, seconds) {
-  if (!frames.length) return 0;
-  const overall = meansOf(frames);
+// `frames` cut into windows of `seconds` each, by our clock.
+function windowsOf(frames, seconds) {
   const windows = new Map();
   for (const frame of frames) {
     const key = Math.floor((frame.ms - frames[0].ms) / (seconds * 1000));
     windows.set(key, [...(windows.get(key) ?? []), frame]);
   }
+  return [...windows.values()];
+}
+
+// The furthest any timer slot's average over a `seconds` window of `frames` strays from its
+// average over all of them: how long an average must be to be steady.
+function strayOf(frames, seconds) {
+  if (!frames.length) return 0;
+  const overall = meansOf(frames);
   let worst = 0;
-  for (const window of windows.values()) {
+  for (const window of windowsOf(frames, seconds)) {
     meansOf(window).forEach((mean, idx) => {
       worst = Math.max(worst, Math.abs(mean - overall[idx]));
     });
@@ -134,6 +140,21 @@ function stepContext({ capture, listen, scale, signal }) {
       stop();
     }
   }
+  // The passes from now until `count` have come on timer slot `slot` (0-based), or until
+  // `quietS` seconds go by with none there: every timer slot's, each with `arrivedMs`, when it
+  // came by our clock.
+  async function passesUntil({ slot, count, quietS }) {
+    const got = [];
+    const stop = listen((line) => isMessage(line, "pass") && got.push({ ...line.data, arrivedMs: line.ms }));
+    const onSlot = () => got.filter((pass) => pass.slot === slot).length;
+    try {
+      let heard = true;
+      while (heard && onSlot() < count) heard = Boolean(await waitFor(quietS, (line) => isMessage(line, "pass") && line.data.slot === slot));
+    } finally {
+      stop();
+    }
+    return got;
+  }
   // Every `type` message from now until the returned function is called, which gives them.
   function collect(type) {
     const got = [];
@@ -150,6 +171,8 @@ function stepContext({ capture, listen, scale, signal }) {
     get,
     write,
     collect,
+    passesUntil,
+    send: (name, message) => capture.send(name, message),
     frames: async (seconds, connection) => (await gather(seconds, (line) => isMessage(line, "rssi", connection))).map((line) => ({ ms: line.ms, rssi: line.data.rssi, inMask: line.data.inMask })),
     count: async (seconds, type, connection) => (await gather(seconds, (line) => isMessage(line, type, connection))).length,
     subscribe: (hz) => capture.resubscribe(hz),
@@ -158,9 +181,10 @@ function stepContext({ capture, listen, scale, signal }) {
 }
 
 // The guided run's side of `capture`: `feed(line)` takes every line the capture records, `begin()`
-// reads the setup each step that changes it is put back to (`putBack()`), and `contextFor(signal)`
-// is what a step runs with. `rssiHz` is the tool's own rate, also put back; `scale` shortens every
-// wait, for tests; `expectQuiet(on)` tells the console a silence is meant.
+// reads the setup each step that changes it is put back to (`putBack()`) and resolves with the
+// timer's info, and `contextFor(signal)` is what a step runs with. `rssiHz` is the tool's own
+// rate, also put back; `scale` shortens every wait, for tests; `expectQuiet(on)` tells the
+// console a silence is meant.
 function createFpvgateContext({ capture, rssiHz, scale = 1, expectQuiet = () => {} }) {
   const listeners = new Set();
   const pongs = [];
@@ -190,6 +214,7 @@ function createFpvgateContext({ capture, rssiHz, scale = 1, expectQuiet = () => 
       });
       if ((await Promise.race([signalHeard, timeout])) === "none") throw new Error("no signal has come from the timer in 10 seconds");
       start = info;
+      return info;
     },
     async putBack() {
       const line = await capture.request("put the setup back", "POST", "/api/v1/slots", { slots: start.slots.map(setupOf), gain: start.radio.gain.value });
@@ -229,7 +254,7 @@ async function tryOnSlot1({ write, get, found }, what, body, expect) {
   found(`${what}: ${answered(result)}; reads back ${asSent ? "as sent" : `${now.frequencyMhz} MHz, ${now.enabled ? "on" : "off"}, enter ${now.enter}, exit ${now.exit}, gain ${now.gain}`}.`);
 }
 
-const STEPS = [
+const ALONE_STEPS = [
   {
     stage: 1,
     step: 1,
@@ -499,4 +524,4 @@ const STEPS = [
   },
 ];
 
-module.exports = { STEPS, createFpvgateContext, swapVerdict, driftOf };
+module.exports = { ALONE_STEPS, createFpvgateContext, swapVerdict, driftOf, SETTLE_S, round, byTimerSlot, meansOf, windowsOf, isMessage };

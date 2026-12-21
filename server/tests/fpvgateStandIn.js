@@ -40,11 +40,12 @@ function writeSlots(setup, body, send) {
 
 // A stand-in timer with eight timer slots and a gain in `setup`. Unless `silent`, it says hello,
 // and once subscribed sends a pass, then signal every 20 ms, and answers each ping; its hello and
-// info carry names. `seen.received` is every WebSocket message it got, and `seen.connections`
-// how many it took.
+// info carry names. `pass(message)` sends a pass, which a replay sends again. `seen.received` is
+// every WebSocket message it got, and `seen.connections` how many it took.
 async function standInTimer({ silent = false } = {}) {
   const setup = { gain: 30, slots: Array.from({ length: 8 }, (_, slot) => ({ slot, frequencyMhz: 5658 + slot * 37, enabled: true, enter: 72, exit: 68, name: "A pilot" })) };
   const seen = { received: [], connections: 0 };
+  const passes = [];
   const subscribed = new Set();
   const send = (message) => subscribed.forEach((socket) => socket.send(JSON.stringify(message)));
   const server = http.createServer(async (req, res) => {
@@ -70,6 +71,10 @@ async function standInTimer({ silent = false } = {}) {
       if (silent) return;
       if (message.op === "subscribe" && !subscribed.has(socket)) socket.send(JSON.stringify(PASS), () => subscribed.add(socket));
       if (message.op === "ping") socket.send(JSON.stringify({ type: "pong", t: message.t, us: 5000000, bootId: 1 }));
+      if (message.op === "replay") {
+        passes.filter((pass) => pass.seq > message.since).forEach((pass) => socket.send(JSON.stringify(pass)));
+        socket.send(JSON.stringify({ type: "replayEnd" }));
+      }
     });
     socket.on("close", () => subscribed.delete(socket));
   });
@@ -80,7 +85,11 @@ async function standInTimer({ silent = false } = {}) {
     wss.clients.forEach((socket) => socket.terminate());
     server.close();
   };
-  return { address: `127.0.0.1:${server.address().port}`, setup, seen, close };
+  const pass = (message) => {
+    passes.push(message);
+    send(message);
+  };
+  return { address: `127.0.0.1:${server.address().port}`, setup, seen, pass, close };
 }
 
 // The capture on `timer`, recording to a scratch file, with `options` for captureFpvgate; every

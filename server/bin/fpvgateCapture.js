@@ -7,10 +7,12 @@
 //
 // Not through npm: PowerShell drops npm's `--`, and npm then keeps `--timer` for itself.
 //
-// It asks first whether a drone is to hand. With the timer alone, a guided run takes the steps
-// that need no transmitter one at a time (services/fpvgate/guide.js): Enter starts each, "s"
-// skips it, "r" goes back one, "q" stops and quits. Otherwise, or once every step is done, it
-// records and you type, as below; typed commands and notes work during a guided run too.
+// It asks first whether drones are to hand, and takes a guided run of the steps for the timer alone
+// (services/fpvgate/guide.js) or with drones (services/fpvgate/droneSteps.js) one at a time: Enter
+// starts each, "s" skips it, "r" goes back one, "q" stops and quits. The run with drones checks
+// first that timer slots 1 and 4 are on its drones' channels. Once a run is done it records and
+// you type, as below, and 1 or 2 starts a run again; typed commands and notes work during a
+// guided run too.
 //
 // Type a request to send it. Timer slots are numbered from 1, as the timer's own page numbers
 // them; the API numbers them from 0, as the recording shows.
@@ -45,7 +47,8 @@
 
 const path = require("path");
 const { captureFpvgate } = require("../services/fpvgate/capture");
-const { STEPS, createFpvgateContext } = require("../services/fpvgate/guide");
+const { ALONE_STEPS, createFpvgateContext } = require("../services/fpvgate/guide");
+const { DRONE_STEPS, channelsMissing } = require("../services/fpvgate/droneSteps");
 const { createGuide } = require("../services/captureGuide");
 const { startRecording, createTicker, readTyped } = require("../services/captureTool");
 
@@ -209,13 +212,20 @@ function createConsole({ guided, stepRunning }) {
 
 const OPENING = [
   "",
-  "Testing with a drone, or the timer alone?",
+  "Testing with drones, or the timer alone?",
   "  1  the timer alone, every transmitter off: guided, about 10 minutes",
-  "  2  with a drone: not guided yet, so this records, and you type the commands; the steps",
-  "     are in docs/timing-hardware-testing.md (stage 1 steps 7 and 8, stage 2 step 5, stages",
-  "     3 and 4)",
-  "Type 1 or 2 and Enter. Commands and notes work whichever you choose.",
+  "  2  with two drones, on R1 and R4: guided, about half an hour",
+  "  3  neither: it records, and you type the commands",
+  "Type 1, 2 or 3 and Enter. Commands and notes work whichever you choose, and once a guided run",
+  "is done you can start the other.",
 ];
+
+// The guided runs, by the number typed for each: its steps, and why it can't start on the timer
+// whose info is given, or null when it can.
+const RUNS = {
+  1: { steps: ALONE_STEPS, cantStart: () => null },
+  2: { steps: DRONE_STEPS, cantStart: channelsMissing },
+};
 
 // Starts the recording and the capture, asks whether this is a guided run, and reads typed lines
 // until "quit", "q" or Ctrl+C.
@@ -224,7 +234,8 @@ function main() {
   const rssiHz = options["rssi-hz"] === undefined ? DEFAULT_RSSI_HZ : whole(options["rssi-hz"], "--rssi-hz", 0, 50);
   const recording = startRecording(path.resolve(options.out || DEFAULT_OUT), "fpvgate", { timer: options.timer, api: "v1", rssiHz });
   let guide = null;
-  // "choosing" until 1 or 2 is typed, then "guided" or "free": only "free" shows every line.
+  // "choosing" until 1, 2 or 3 is typed, "guided" during a run, and "free" otherwise: only
+  // "free" shows every line.
   let mode = "choosing";
   const screen = createConsole({ guided: () => mode !== "free", stepRunning: () => Boolean(guide?.isRunning()) });
   let context = null;
@@ -240,10 +251,15 @@ function main() {
   const typed = readTyped({
     answer(text) {
       if (guide) return guide.answer(text);
-      if (mode !== "choosing" || !["1", "2"].includes(text.trim())) return false;
-      mode = text.trim() === "1" ? "guided" : "free";
-      if (mode === "free") console.log("Recording: type a command or a note, or q to quit.");
-      else startGuide();
+      const choice = text.trim();
+      if (mode === "choosing" && choice === "3") {
+        mode = "free";
+        console.log("Recording: type a command or a note, or q to quit.");
+        return true;
+      }
+      if (mode === "guided" || !RUNS[choice]) return false;
+      mode = "guided";
+      startGuide(RUNS[choice]);
       return true;
     },
     commandOf,
@@ -263,16 +279,20 @@ function main() {
     },
   });
 
-  // The guided run, from the setup the timer has now, which every step that changes it puts back.
-  async function startGuide() {
+  // A guided `run`, from the setup the timer has now, which every step that changes it puts back.
+  async function startGuide(run) {
+    let why;
     try {
-      await context.begin();
+      why = run.cantStart(await context.begin());
     } catch (error) {
+      why = `The guided run can't start: ${error.message}.`;
+    }
+    if (why) {
       mode = "free";
-      return console.log(`The guided run can't start: ${error.message}. Recording instead: type a command or a note, or q to quit.`);
+      return console.log(`${why} Recording meanwhile: type a command or a note, 1 or 2 to try a guided run again, or q to quit.`);
     }
     guide = createGuide({
-      steps: STEPS,
+      steps: run.steps,
       contextFor: context.contextFor,
       putBack: context.putBack,
       write: (entry) => recording.write(entry),
@@ -281,7 +301,7 @@ function main() {
         guide = null;
         mode = "free";
         if (stopped) return typed.end();
-        return console.log("\nEvery step is done. Recording goes on: type a command or a note, or q to quit.");
+        return console.log("\nEvery step is done. Recording goes on: type a command or a note, 1 or 2 for another guided run, or q to quit.");
       },
     });
     return guide.begin();

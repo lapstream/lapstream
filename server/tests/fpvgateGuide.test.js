@@ -1,11 +1,12 @@
 const test = require("node:test");
 const assert = require("node:assert");
 const { createGuide } = require("../services/captureGuide");
-const { STEPS, createFpvgateContext, swapVerdict, driftOf } = require("../services/fpvgate/guide");
+const { ALONE_STEPS, createFpvgateContext, swapVerdict, driftOf } = require("../services/fpvgate/guide");
+const { DRONE_STEPS, replayVerdict, standing, flightOf } = require("../services/fpvgate/droneSteps");
 const { standInTimer, capturing, until } = require("./fpvgateStandIn");
 
-// The capture tool's guided run: the runner on made-up steps, one of FPVGate's steps against a
-// stand-in timer that keeps a setup, and the verdicts its steps reach from what they measure.
+// The capture tool's guided run: the runner on made-up steps, FPVGate's steps against a stand-in
+// timer that keeps a setup, and the verdicts its steps reach from what they measure.
 
 // A guide of `steps` on made-up contexts, whose `hold()` waits until the step is aborted. `lines`
 // is what it recorded, `printed` what it showed, `putBacks` how often it put the setup back (each
@@ -71,6 +72,30 @@ test("a step that needs nothing from you runs as soon as it is shown", async () 
   assert.ok(seen.lines.some((line) => line.kind === "finding" && line.text === "at once"), "ran with no Enter of its own");
 });
 
+test("Enter while a step waits on you carries the step on, and is recorded", async () => {
+  const { guide, seen } = madeUpGuide([
+    {
+      stage: 3,
+      step: 3,
+      title: "Waits",
+      before: [],
+      async run({ ready, found }) {
+        await ready("Plug it in.");
+        found("went on");
+      },
+    },
+  ]);
+  guide.begin();
+  guide.answer("");
+  await until(() => seen.printed.some((text) => text.includes("Plug it in. Then press Enter.")));
+  guide.answer("");
+  await until(() => seen.ended);
+
+  assert.ok(seen.lines.some((line) => line.kind === "step" && line.event === "ready" && line.text === "Plug it in."));
+  assert.ok(seen.lines.some((line) => line.kind === "finding" && line.text === "went on"));
+  assert.ok(!seen.printed.some((text) => text.includes("Still running")));
+});
+
 test("stopping during a step ends the run only once its setup is put back", async () => {
   const { guide, seen } = madeUpGuide([{ stage: 1, step: 5, title: "Changes", before: [], changes: true, run: ({ hold }) => hold() }]);
   guide.begin();
@@ -82,16 +107,17 @@ test("stopping during a step ends the run only once its setup is put back", asyn
 });
 
 // One of FPVGate's steps, the one titled `title`, run by a guide on a capture of `timer`, waits
-// shortened. Resolves, once the run is over, with what the step found.
-async function ranOn(t, timer, title) {
+// shortened by `scale`; `whileRunning()` is called once it has started. Resolves, once the run is
+// over, with what the step found.
+async function ranOn(t, timer, title, { whileRunning = () => {}, scale = 0.01 } = {}) {
   let context = null;
   const capture = capturing(t, timer, { onLine: (line) => context?.feed(line) });
-  context = createFpvgateContext({ capture, rssiHz: 20, scale: 0.01 });
+  context = createFpvgateContext({ capture, rssiHz: 20, scale });
   await context.begin();
   const findings = [];
   let ended = false;
   const guide = createGuide({
-    steps: STEPS.filter((step) => step.title === title),
+    steps: [...ALONE_STEPS, ...DRONE_STEPS].filter((step) => step.title === title),
     contextFor: context.contextFor,
     putBack: context.putBack,
     write: (line) => line.kind === "finding" && findings.push(line.text),
@@ -102,6 +128,7 @@ async function ranOn(t, timer, title) {
   });
   guide.begin();
   guide.answer("");
+  whileRunning();
   await until(() => ended);
   return findings;
 }
@@ -142,4 +169,63 @@ test("a timer clock that runs fast is reported fast, and one that runs slow slow
   const fast = driftOf(pongs(100));
   assert.ok(fast.ppm > 99 && fast.ppm < 101, fast.ppm);
   assert.ok(driftOf(pongs(-50)).ppm < 0);
+});
+
+test("only passes on the walked timer slot count towards the walks, though every one is kept", async () => {
+  const context = createFpvgateContext({ capture: {}, rssiHz: 20 });
+  const gathering = context.contextFor(new AbortController().signal).passesUntil({ slot: 0, count: 3, quietS: 60 });
+  for (const [seq, slot] of [[8, 0], [9, 3], [10, 0], [11, 0]]) {
+    context.feed({ kind: "message", ms: seq, data: { type: "pass", seq, slot } });
+    // Lets the gathering see each pass before the next comes, as passes on a walk would.
+    await new Promise(setImmediate);
+  }
+
+  assert.deepStrictEqual((await gathering).map((pass) => pass.seq), [8, 9, 10, 11]);
+});
+
+test("each pass of the walks is read, and the replay is checked by number", async (t) => {
+  const timer = await standInTimer();
+  const pass = (seq, slot, peak) => ({ type: "pass", bootId: 1, seq, slot, frequencyMhz: timer.setup.slots[slot].frequencyMhz, us: seq * 1e7, peakUs: seq * 1e7, peak });
+  // A tenth of the real waits, not a hundredth: the step waits on the replay's answer, which a
+  // loaded test run can hold up past a tenth of a second.
+  const whileRunning = () => [pass(8, 0, 140), pass(9, 3, 90), pass(10, 0, 150), pass(11, 0, 145)].forEach(timer.pass);
+  const findings = await ranOn(t, timer, "Passings", { whileRunning, scale: 0.1 });
+
+  assert.deepStrictEqual(
+    findings.filter((text) => text.startsWith("Pass ")).map((text) => text.slice(0, 26)),
+    ["Pass 8 on timer slot 1: pe", "Pass 9 on timer slot 4: pe", "Pass 10 on timer slot 1: p", "Pass 11 on timer slot 1: p"],
+  );
+  assert.match(findings.at(-1), /after number 7 again: 4 passes came back, each as it came the first time\. Then it said the replay had ended/);
+});
+
+test("a replay is reported with the passes missing from it and the fields that differ", () => {
+  const first = [1, 2, 3].map((seq) => ({ type: "pass", seq, slot: 0, peak: 100, arrivedMs: seq * 1000 }));
+  const asSent = first.map(({ arrivedMs, ...pass }) => pass);
+
+  assert.match(replayVerdict(first, asSent), /3 passes came back, each as it came/);
+  assert.match(replayVerdict(first, asSent.slice(1)), /2 passes came back, and 1 of the 3 wasn't among them/);
+  assert.match(replayVerdict(first, asSent.map((pass) => ({ ...pass, resent: true }))), /differing from the first time in resent/);
+});
+
+test("drones on the pads rise on their own timer slots, and the bleed is the rise on another", () => {
+  // Three seconds at 20 a second: timer slot 1 reads 80, then 90 for a second; 2 reads 36; 4 reads 40.
+  const frames = Array.from({ length: 60 }, (_, idx) => ({ ms: idx * 50, rssi: [idx >= 20 && idx < 40 ? 90 : 80, 36, 33, 40, 33, 33, 33, 33] }));
+  const background = Array(8).fill(33);
+
+  assert.deepStrictEqual(standing(frames, background, [0]), { rises: [{ slot: 0, lowest: 47, highest: 57 }], bleed: { slot: 3, rise: 7 } });
+  assert.deepStrictEqual(standing(frames, background, [0, 3]).bleed, { slot: 1, rise: 3 });
+});
+
+test("a flight's laps show a pass seen twice and one missed, and the enter level sits between the weakest pass and the strongest bleed", () => {
+  // Laps of about 12 s on timer slot 1 (0-based 0), with one pass seen twice and one missed.
+  const own = [0, 12, 12.5, 24, 48, 60].map((seconds, idx) => ({ slot: 0, us: seconds * 1e6, peak: [120, 95, 130, 110, 100, 125][idx] }));
+  const passes = [...own, { slot: 2, us: 30e6, peak: 80 }];
+  const reading = (seconds, levels) => ({ us: seconds * 1e6, rssi: [150, 33, ...levels, 33, 33, 33, 33, 33] });
+  // Before the holeshot, timer slot 3 read 200, which doesn't count; while flying, 60 at most.
+  const frames = [reading(-1, [200]), reading(6, [60]), reading(30, [45])];
+
+  const flight = flightOf({ passes, frames, slot: 0 });
+  assert.deepStrictEqual({ doubles: flight.doubles, missed: flight.missed, bleed: flight.bleed, enter: flight.enter }, { doubles: 1, missed: 1, bleed: { slot: 2, level: 60 }, enter: 78 });
+  assert.strictEqual(flight.elsewhere.length, 1);
+  assert.strictEqual(flightOf({ passes, frames: [reading(6, [100])], slot: 0 }).enter, null, "a bleed above the weakest pass leaves no enter level between");
 });

@@ -450,8 +450,9 @@ worth planning. See [`docs/dev-notes.md`](docs/dev-notes.md), "Code health".
   so the tests below can run, but it says "Coming later" there until every test with a drone has
   been run on a real timer, at home if need be.
   Still to do:
-  - Guide the steps with a transmitter too (stage 1 steps 7 and 8, the peaks half of stage 2
-    step 5, stages 3 and 4), once the timer-alone run has shown how the guided run should go.
+  - Take the test timer through the capture tool's guided run with drones, and put what it finds
+    in [`docs/timing-hardware-testing.md`](docs/timing-hardware-testing.md) beside the LapRF's.
+    Its steps are tested against a stand-in timer only, not yet with a real transmitter.
   - Revise the provisional numbers in `FPVGATE_SHAPE` (`server/services/timing/timerSetup.js`)
     from passes at stages 3 and 4: the 5% `exit` sits below `enter`, the one hardware-dependent
     part of [`docs/design/timing-paths.md`](docs/design/timing-paths.md)'s `enter`/`exit`

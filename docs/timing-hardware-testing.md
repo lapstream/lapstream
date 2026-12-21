@@ -41,12 +41,16 @@ Stages 1 to 4 need no driver and decide how it is written. Stage 5 checks the dr
     it is the only way to notice.
   - **On Windows, untick QuickEdit Mode** in the console window's properties. Otherwise a click
     in the window pauses the tool until a key is pressed, which looks like the timer going quiet.
-  - **FPVGate's tool guides the run.** It asks first whether a drone is to hand. With the timer
+  - **FPVGate's tool guides the run.** It asks first whether drones are to hand. With the timer
     alone, it takes the steps of stages 1 and 2 that need no transmitter one at a time, each
     started with Enter: it makes the step's changes and measurements itself, says what it found,
-    and puts the timer's setup back after each step that changes it. The tool holds what to do,
-    and this doc why each step matters and what other timers did, under the same step numbers.
-    The steps with a transmitter aren't guided yet.
+    and puts the timer's setup back after each step that changes it. With drones, it takes stage
+    1's steps 7 and 8, stage 2's step 5, and stages 3 and 4 the same way. It checks first that
+    timer slots 1 and 4 are on the drones' channels, R1 and R4, and waits for Enter each time a
+    drone is to be moved, plugged in or unplugged, so a measurement starts once that is done.
+    Stage 3 is a step at each of 2, 5 and 10 metres, so a distance there's no room for can be
+    skipped. The tool holds what to do, and this doc why each step matters and what other timers
+    did, under the same step numbers.
 - **Notes.** At the start of each step, type its name into the tool (such as `2.3`) so the
   recording carries it with the time; a guided run records its steps itself. Type anything
   surprising the same way, at once.
