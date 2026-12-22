@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
 
-export default function useTeamColors() {
+// Each team's own colour, `{ [teamId]: hex }`, read as the page opens and again when its link to the
+// server (`connectionStatus`) changes: an overlay can open before the server has started.
+export default function useTeamColors(connectionStatus) {
   const [teamColors, setTeamColors] = useState({});
 
   useEffect(() => {
@@ -22,7 +24,7 @@ export default function useTeamColors() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [connectionStatus]);
 
   return teamColors;
 }

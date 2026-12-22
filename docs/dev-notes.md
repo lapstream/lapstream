@@ -24,7 +24,7 @@ each machine's own settings; without it the server runs on the defaults.
 - To drive admin UI that **writes**, run a second server on a scratch DB and a spare port
   (`DB_PATH=... SETTINGS_PATH=... WS_PORT=3011 node server/index.js`) rather than writing
   into the working database. Overlays read a WebSocket, so they also need a second Vite
-  (`VITE_WS_PORT=3011 VITE_SERVER_PORT=3011 npx vite --port 3010 --strictPort`).
+  (`VITE_SERVER_PORT=3011 npx vite --port 3010 --strictPort`).
 - **To check a page refactor**, drive the page with a Playwright script on that scratch
   server, from a fresh copy of one scratch DB each run, and record each step's API calls and
   page text. Run it twice before the change (to see the noise) and once after, and diff. A
@@ -150,6 +150,11 @@ must key off the **age of the data** (`status.lastUpdateMs` â†’ `status.ageMs` â
 in `useRaceData`, which keeps counting between messages), never connection state. The
 overlays' `OverlayLiveSignal` does this. A polled feed re-bases about once a second, so a healthy
 feed oscillates by ~1s; thresholds under ~2s will flicker.
+
+A page whose connection goes opens another by itself (`frontend/lib/feedLink.js`), keeping what it
+last had on screen. With a cable pulled or the Wi-Fi out a WebSocket never closes, so the server
+sends every connection `{ heartbeat: true }` each 5 seconds and a page gives up one silent for 15.
+A heartbeat resets the link's age (`wsAge`), never the data's.
 
 ## NDJSON replay runs on a shifted clock
 

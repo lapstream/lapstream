@@ -25,7 +25,7 @@ export function RaceDataProvider({ children }) {
   // colour from ONE map: two maps fetched moments apart could disagree across a team edit,
   // and two overlays showing one team in two colours reads as a fault.
   const mediaBase = serverOrigin();
-  const teamColors = useTeamColors();
+  const teamColors = useTeamColors(race.connectionStatus);
   const value = { ...race, frequencyOrder, videoSlots, mediaBase, teamColors };
   return <RaceDataContext.Provider value={value}>{children}</RaceDataContext.Provider>;
 }

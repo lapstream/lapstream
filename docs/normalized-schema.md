@@ -914,7 +914,8 @@
   (an outside system's 2000, the mock's 1000); 0 until a source is running. See
   [`track-map-calculations.md`](track-map-calculations.md), "The trail, measured".
   Every WebSocket message also carries `sentAtMs`, the server's clock as it was sent, which
-  the overlays run the markers on ("Server time" there).
+  the overlays run the markers on ("Server time" there), and every 5 seconds each connection gets
+  one with only that and `heartbeat: true`, so a page can tell a quiet feed from a lost link.
 - `derived.positionByPilot`: `{ [pilotId]: { lap, sector, crossings, completedLaps,
   lastCrossingRaceMs, lastCrossingAtMs, segmentStartAtMs, lapStartAtMs, lapStartRaceMs,
   previousLapStartAtMs, recentCrossings, sinceMs, startedAtMs, awaitingStart, paceGrade, stale, finished,

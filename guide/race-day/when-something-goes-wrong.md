@@ -28,9 +28,9 @@ To get going again:
 
 1. If a race was being flown, tell the pilots to land.
 2. Open Lapstream and click **Start** in its window. If the window is still open but nothing responds, close it first.
-3. **Reload every page you had open,** on every computer, tablet and phone. Press **F5**, or use the browser's reload button. Pages don't
-   reconnect by themselves, and one that you haven't reloaded can go on showing the race as it was before.
-4. **Refresh the overlays in OBS.** Click each browser source, then **Refresh** in the bar under the preview.
+3. Give your open pages and the overlays in OBS a few seconds to reconnect. They do this by themselves, on every computer, tablet and phone. While a
+   page is cut off, it says **Server link lost** at the top.
+4. If one of them doesn't come back, [reload it](#stuck).
 5. On the **Timing** page, click **Start**. Lapstream never starts the timing by itself.
 6. Wait for the timer's light to turn green.
 7. Make sure the race bar says **Sound on**, then click **Test** to check that you can hear it.
@@ -53,12 +53,15 @@ warning or the end of the race.
 
 ## A page or an overlay is stuck {#stuck}
 
-An overlay on the stream has stopped moving, or the race bar shows a race that finished some time ago. That page has lost its connection to Lapstream, either
-because Lapstream was restarted or because the network dropped for a moment.
+An overlay on the stream has stopped moving, or the race bar shows a race that finished some time ago. That page has probably lost its connection to
+Lapstream, because Lapstream was restarted or the network dropped.
 
-- **For a page in a browser,** press **F5**.
-- **For an overlay in OBS,** click its browser source, then **Refresh** in the bar under the preview. Each overlay has a connection of its own, so
-  refresh every one that is stuck.
+It reconnects by itself, usually within a few seconds of Lapstream or the network coming back. Until then it goes on showing the last thing it was sent,
+and an admin page says **Server link lost** at the top. If it is still stuck after half a minute, reload it:
+
+- **For a page in a browser,** press **F5**, or use the browser's reload button.
+- **For an overlay in OBS,** click its browser source, then **Refresh** in the bar under the preview. An overlay that shows nothing at all, because OBS was
+  opened before Lapstream, needs this too.
 
 If a page won't load at all, check that the Lapstream window is still open on the main computer, and that both computers are on the same network.
 

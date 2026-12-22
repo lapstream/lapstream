@@ -9,10 +9,10 @@
 // What makes a picture repeat exactly:
 //  - The frame and the page share one frozen moment (`NOW`), so the race clock and the track
 //    markers come out the same on every run.
-//  - The frame has arrived before the clock is paused. The widget mounts on its placeholder
-//    first, and the live signal colours by the frame's age at `NOW`: arriving near the
-//    clock's start it is a minute old and red, but under load it landed after the pause, a
-//    few seconds old and amber.
+//  - The frame has arrived before the clock is paused, as the widget mounts on its placeholder
+//    first. It says it is a minute old already, so the live signal is red whenever it lands.
+//  - The page is linked to the feed. Pausing the clock jumps it most of a minute, which the page
+//    takes for a dead connection and opens another (frontend/lib/feedLink.js).
 //  - The background photo is off (`?bg=0`): the pictures are of the graphic, not the photo.
 //  - Nothing comes from the database. The API is answered 404 for everything (headshots, the
 //    active event's overlay CSS, team colours, the video slot order) but the fixture's logos,
@@ -24,7 +24,7 @@
 //    every Web Animation, lets React remove what they held, then runs the clock forward.
 const { test, expect } = require("@playwright/test");
 const { buildFeedFrame } = require("./fixtures/buildFeedFrame");
-const { darken, waitForFrame } = require("./fixtures/openOverlay");
+const { answerFeed, darken, waitForFrame } = require("./fixtures/openOverlay");
 const { routeLogos } = require("./fixtures/logos");
 const { registryNames } = require("./fixtures/registryNames");
 
@@ -61,17 +61,19 @@ const COLOUR_THRESHOLD = 0.05;
 for (const name of registryNames()) {
   test(`${name} looks as it did`, async ({ page }) => {
     const frame = buildFeedFrame({ nowMs: NOW });
+    frame.status = { ...frame.status, ageMs: 60_000 };
     // The server's media (on 3001) and its API (/api on the page's own origin): the frame is
     // all the overlay gets.
     await page.route(/:3001\/|\/api\//, (route) => route.fulfill({ status: 404, body: "" }));
     // Except the fixture's logos, answered from the demo's files (registered last, so asked first).
     await routeLogos(page);
     await page.clock.install({ time: NOW - 60_000 });
-    await page.routeWebSocket(/^ws:\/\//, (ws) => ws.send(JSON.stringify(frame)));
+    await answerFeed(page, frame);
     await page.goto(`/overlay/solo/${name}?bg=0${QUERY[name] || ""}`);
     await waitForFrame(page);
     await page.evaluate(() => document.fonts.ready);
     await settle(page);
+    await expect(page.locator(".live-signal--lost")).toHaveCount(0);
     await darken(page);
     await expect(page).toHaveScreenshot(`${name}.png`, {
       animations: "disabled",

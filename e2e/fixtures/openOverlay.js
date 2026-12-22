@@ -64,12 +64,19 @@ async function waitForFrame(page) {
   );
 }
 
+// Answers the page's feed here with `frame`, and where the feed is with it, as a test may answer
+// 404 to the rest of the API. Call it after any such route: the last one registered is asked first.
+async function answerFeed(page, frame) {
+  await page.route("**/api/status", (route) => route.fulfill({ json: { data: { connection: { wsPort: "3001" } }, error: null } }));
+  await page.routeWebSocket(/^ws:\/\//, (ws) => ws.send(JSON.stringify(frame)));
+}
+
 // Opens an overlay fed one fixture frame on whatever socket it opens (never upstream), waits
 // for the frame, then for `readySelector` when given, and for it (or with none, everything on
 // the overlay) to settle, and darkens it.
 async function openOnFrame(page, route, frame, readySelector, settleMs = 500) {
   await routeLogos(page);
-  await page.routeWebSocket(/^ws:\/\//, (ws) => ws.send(JSON.stringify(frame)));
+  await answerFeed(page, frame);
   await page.goto(route);
   await waitForFrame(page);
   if (readySelector) await page.waitForSelector(readySelector, { timeout: 15_000 });
@@ -93,4 +100,4 @@ async function liveFeedInDefaultTheme(page) {
   });
 }
 
-module.exports = { darken, liveFeedInDefaultTheme, openOnFrame, openOverlay, settle, waitForFrame };
+module.exports = { answerFeed, darken, liveFeedInDefaultTheme, openOnFrame, openOverlay, settle, waitForFrame };

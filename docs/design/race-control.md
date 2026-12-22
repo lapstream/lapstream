@@ -386,7 +386,9 @@ One row under the header on every admin page, staying in view as the page scroll
   race is staged or counting down with the sound on nowhere, as the start would be silent. Beside
   it while the sound is on, Test plays a beep and says "Sound check", to check the speaker and the
   voice before racing. A tab
-  plays each sound once, as it arrives, and none it saw before the sound was on. The spoken ones
+  plays each sound once, as it arrives, and none it saw before the sound was on, nor one that
+  reaches it over 2 seconds late, as after a lost connection: a late start tone would start the
+  pilots late. The spoken ones
   are the browser's own voice (British English where it has one), which works offline; the
   beeps, the tone and the time, warning and end tones are made in the page. A
   browser lets a page make sound only once someone has used it, so after a reload the next click

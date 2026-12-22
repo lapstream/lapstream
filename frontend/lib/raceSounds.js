@@ -33,6 +33,11 @@ export const TEST_GAP_MS = 500;
 // The race bar's sounds (oldest first) whose ids aren't in `heard`, a Set.
 export const unheard = (sounds, heard) => (sounds || []).filter((sound) => !heard.has(sound.id));
 
+// A sound reaching the tab later than this is not played: after a lost connection, a start tone
+// would start the pilots late.
+const TOO_LATE_MS = 2000;
+export const inTime = (sound, nowMs) => nowMs - sound.atMs < TOO_LATE_MS;
+
 // How to play `sound`: its words, spoken ({ say }), or its tone ({ notes }); null for neither.
 export function howToPlay(sound) {
   if (sound.say) return { say: sound.say };

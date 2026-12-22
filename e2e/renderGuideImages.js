@@ -193,7 +193,7 @@ const PICTURES = {
       pilots: { count: 4, matched: 3, unmatched: ["VortexFPV"] },
       refused: [],
     };
-    await page.route("**/api/status", (route) => route.fulfill({ json: { data: { adapter: { type: "race-frame-url", status: { state: "connected" }, arriving } }, error: null } }));
+    await page.route("**/api/status", (route) => route.fulfill({ json: { data: { connection: { wsPort: "3001" }, adapter: { type: "race-frame-url", status: { state: "connected" }, arriving } }, error: null } }));
     await openTiming(page, { source: "race-frame-url", ...RUNNING, raceFrameUrl: "http://192.168.1.20:8080/race-frame.json", raceControlTimers: [] });
     return page.locator("[data-slot=card]", { has: page.getByText("What's arriving", { exact: true }) });
   },

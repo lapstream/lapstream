@@ -9,6 +9,8 @@ import { AuthFrame, SetUpScreen, SignInScreen } from "./SignInScreens";
 // ending while the page sits unused (sessions end after 6 hours idle), and notices one that
 // was ended elsewhere.
 const HEARTBEAT_MS = 5 * 60 * 1000;
+// The wait before asking again when the server didn't answer.
+const RETRY_MS = 3000;
 
 const SessionContext = createContext(null);
 
@@ -29,7 +31,9 @@ export default function SessionGate() {
       const { signedIn, setupRequired } = await api.get("/api/auth/session", { cache: "no-store" });
       setState({ signedIn, setupRequired });
     } catch (err) {
-      setState({ error: err.message });
+      // A signed-in page stays up while the server is away: its link to the feed says so and comes
+      // back by itself.
+      setState((was) => (was.signedIn ? was : { error: err.message }));
     }
   }, []);
 
@@ -44,6 +48,13 @@ export default function SessionGate() {
     const timer = setInterval(load, HEARTBEAT_MS);
     return () => clearInterval(timer);
   }, [state.signedIn, load]);
+
+  // Each failure is a new state, so this waits and asks again until the server answers.
+  useEffect(() => {
+    if (!state.error) return undefined;
+    const timer = setTimeout(load, RETRY_MS);
+    return () => clearTimeout(timer);
+  }, [state, load]);
 
   const signOut = useCallback(async () => {
     await api.post("/api/auth/sign-out").catch(() => {});

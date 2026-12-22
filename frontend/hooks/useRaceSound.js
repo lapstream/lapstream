@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { TEST_GAP_MS, TEST_SOUNDS, howToPlay, unheard } from "@/lib/raceSounds";
+import { TEST_GAP_MS, TEST_SOUNDS, howToPlay, inTime, unheard } from "@/lib/raceSounds";
 
 // Which tab plays race control's sounds, and the playing (docs/design/race-control.md, "The race
 // bar"): the tab the race director turned the sound on in, as two would echo. The
@@ -83,10 +83,10 @@ function play(sound) {
   else if (how?.notes) playNotes(how.notes);
 }
 
-// For the race bar's `sounds`: whether this tab plays them (`here`), whether another tab does
+// For the race bar's `sounds`, timed by the server's clock (`serverNow`): whether this tab plays them (`here`), whether another tab does
 // (`elsewhere`), `toggle()` to turn this tab's on or off, and `test()` to hear a beep and the voice
 // here. Turning it on here takes it from any other tab.
-export default function useRaceSound(sounds) {
+export default function useRaceSound(sounds, serverNow) {
   const [here, setHere] = useState(storedOn);
   const [elsewhere, setElsewhere] = useState(false);
 
@@ -132,8 +132,8 @@ export default function useRaceSound(sounds) {
       primed = true;
       return;
     }
-    if (here) fresh.forEach(play);
-  }, [sounds, here]);
+    if (here) fresh.filter((sound) => inTime(sound, serverNow())).forEach(play);
+  }, [sounds, here, serverNow]);
 
   const toggle = () => {
     if (here) {

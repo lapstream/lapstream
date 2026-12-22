@@ -269,7 +269,7 @@ test("another timing system running shows what's arriving: the last frame, its r
       { why: "Its race isn't recorded: no event is active. Make one on the Events page", lastAtMs: now - 5000, times: 4 },
     ],
   };
-  await page.route("**/api/status", (route) => route.fulfill({ json: { data: { adapter: { type: "race-frame-url", status: { state: "connected" }, arriving } }, error: null } }));
+  await page.route("**/api/status", (route) => route.fulfill({ json: { data: { connection: { wsPort: "3001" }, adapter: { type: "race-frame-url", status: { state: "connected" }, arriving } }, error: null } }));
   await page.goto("/timing");
 
   const panel = page.locator("[data-slot=card]", { has: page.getByText("What's arriving", { exact: true }) });
@@ -288,7 +288,7 @@ test("stopped, what's arriving says nothing is read", async ({ page }) => {
   await signInAsAdmin(page);
   const errors = trackConsoleErrors(page);
   await answerSettings(page, { source: "mock", ...STOPPED, raceControlTimers: [] });
-  await page.route("**/api/status", (route) => route.fulfill({ json: { data: { adapter: { type: null, status: { state: "idle" }, arriving: null } }, error: null } }));
+  await page.route("**/api/status", (route) => route.fulfill({ json: { data: { connection: { wsPort: "3001" }, adapter: { type: null, status: { state: "idle" }, arriving: null } }, error: null } }));
   await page.goto("/timing");
   await expect(page.getByText("Nothing is read while it's stopped: start it to see what arrives.")).toBeVisible({ timeout: 15_000 });
   expect(errors).toEqual([]);

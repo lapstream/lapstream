@@ -128,13 +128,6 @@ Follow-ups to the pre-alpha release on GitHub.
   a feed's round numbers still match, since heat identity is round + heat number.
 
 ## Overlays
-- **P1** — **Open pages and overlays don't reconnect to the server.** `useRaceData` opens one
-  WebSocket and only notes when it closes, so after a server restart, or a network drop that closes
-  the connection, every admin page and every OBS source stays as it was until it is reloaded. Tried
-  on a scratch server: ten seconds after a restart the race bar still said Staged with a race being
-  flown, and a reload put it right. A page opened while `/api/status` can't answer never connects
-  either. The guide tells people to reload everything meanwhile
-  (`guide/race-day/when-something-goes-wrong.md`), which goes once this is fixed.
 - **P3** — **Race commentary: what is left.** Built
   ([`docs/design/race-commentary.md`](docs/design/race-commentary.md)). Not yet:
   - The phrase library edited from the app, per-event overrides, and a second language. Fine

@@ -233,7 +233,7 @@ function ControlBar({ status, serverNow, isAdmin }) {
   const now = useServerNow(serverNow, ticking);
   const { word, look } = CONTROL_STATES[status.state] || CONTROL_STATES.idle;
   const race = status.race;
-  const sound = useRaceSound(isAdmin ? status.sounds : null);
+  const sound = useRaceSound(isAdmin ? status.sounds : null, serverNow);
   return (
     <>
       <StateAndClock look={look} word={word} clock={formatRaceClock(controlClockMs(status, now))} live={status.toneAtMs !== null} />

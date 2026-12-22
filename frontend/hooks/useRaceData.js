@@ -1,14 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "@/lib/api";
+import { createFeedLink } from "@/lib/feedLink";
 import { nextClockOffset } from "@/lib/serverClock";
 
-function getDefaultWsPort() {
-  if (import.meta.env.VITE_WS_PORT) return import.meta.env.VITE_WS_PORT;
-  if (typeof window !== "undefined") {
-    if (window.location.port && window.location.port !== "3000") return window.location.port;
-    return "3001";
-  }
-  return "3001";
+// The feed's address, on the port the server says it is on.
+async function feedUrl() {
+  const { connection } = await api.get("/api/status");
+  const protocol = window.location.protocol === "https:" ? "wss" : "ws";
+  return `${protocol}://${window.location.hostname}:${connection.wsPort}`;
 }
 
 // The last message any connection on this page had, and its clock estimate. Each admin page
@@ -21,10 +20,7 @@ export default function useRaceData() {
   const [connectionStatus, setConnectionStatus] = useState("connecting");
   const [wsAge, setWsAge] = useState(0);
   const [serverAge, setServerAge] = useState(0);
-  const [wsPort, setWsPort] = useState(null);
-  const [wsReady, setWsReady] = useState(false);
 
-  const wsRef = useRef(null);
   // When the last message arrived, and how stale the SOURCE already was at that moment.
   // Age is derived from these rather than from the reported value changing -- see the
   // server-age timer below.
@@ -35,36 +31,26 @@ export default function useRaceData() {
   // markers. Stable, and read at call time, so a frame loop can hold it.
   const serverNow = useCallback(() => Date.now() + (clockRef.current?.offsetMs ?? 0), []);
 
-  // WebSocket connect logic (wait until wsReady)
+  // The link reconnects by itself (lib/feedLink.js), and what the page last had stays up meanwhile.
   useEffect(() => {
-    if (!wsReady) return;
-    const port = wsPort || getDefaultWsPort();
-    const protocol = typeof window !== "undefined" && window.location.protocol === "https:" ? "wss" : "ws";
-    const wsUrl = `${protocol}://${window.location.hostname}:${port}`;
-
-    const ws = new WebSocket(wsUrl);
-    wsRef.current = ws;
-
-    ws.onopen = () => setConnectionStatus("connected");
-    ws.onerror = () => setConnectionStatus("error");
-    ws.onclose = () => setConnectionStatus("disconnected");
-
-    ws.onmessage = (msg) => {
+    const onMessage = (incoming) => {
       setWsAge(0); // reset ws timer
-      const incoming = JSON.parse(msg.data);
       clockRef.current = nextClockOffset(clockRef.current, incoming.sentAtMs, Date.now());
+      last = { ...last, clock: clockRef.current };
+      // A heartbeat says the server is there, and nothing of how old the race data is.
+      if (incoming.heartbeat) return;
       lastMessageRef.current = {
         at: Date.now(),
-        baseAgeMs: Number.isFinite(incoming?.status?.ageMs) ? incoming.status.ageMs : 0,
+        baseAgeMs: Number.isFinite(incoming.status?.ageMs) ? incoming.status.ageMs : 0,
       };
 
       const next = { status: incoming.status, normalized: incoming.normalized || last.data?.normalized || null };
-      last = { data: next, clock: clockRef.current };
+      last = { ...last, data: next };
       setData(next);
     };
-
-    return () => ws.close();
-  }, [wsPort, wsReady]);
+    const link = createFeedLink({ urlOf: feedUrl, onMessage, onState: setConnectionStatus });
+    return () => link.close();
+  }, []);
 
   // WS AGE TIMER
   useEffect(() => {
@@ -93,21 +79,6 @@ export default function useRaceData() {
     recompute();
     const t = setInterval(recompute, 1000);
     return () => clearInterval(t);
-  }, []);
-
-  useEffect(() => {
-    // Fetch wsPort from status endpoint before connecting
-    const fetchPort = async () => {
-      try {
-        const wsPort = (await api.get("/api/status"))?.connection?.wsPort;
-        setWsPort(wsPort ? String(wsPort) : getDefaultWsPort());
-      } catch (_) {
-        setWsPort(getDefaultWsPort());
-      } finally {
-        setWsReady(true);
-      }
-    };
-    fetchPort();
   }, []);
 
   return { data, connectionStatus, wsAge, serverAge, serverNow };

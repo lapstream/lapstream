@@ -27,7 +27,7 @@ const LEVELS = [
 
 // Resolve age + socket state to a bar count and a tone class.
 function signalLevel(ageMs, connection) {
-  if (connection === "disconnected" || connection === "error") {
+  if (connection === "disconnected") {
     return { level: 0, tone: "lost", label: "No connection to server" };
   }
   if (!Number.isFinite(ageMs)) {

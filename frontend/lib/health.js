@@ -23,8 +23,6 @@ const SOURCE_STATES = {
 
 const seconds = (ms) => `${Math.max(0, Math.floor(ms / 1000))} s`;
 
-const linkIsDown = (connectionStatus) => connectionStatus === "error" || connectionStatus === "disconnected";
-
 // What runs the timing, by the source's type.
 const sourceName = (type) => (type === "race-control" ? "Race control" : feedSourceName(type));
 
@@ -45,9 +43,9 @@ function sourceReading(normalized, serverAge) {
 
 // This page's link to the server, while a source runs or once the link drops.
 function linkReading(normalized, connectionStatus, wsAge) {
-  const down = linkIsDown(connectionStatus);
+  const down = connectionStatus === "disconnected";
   if (!normalized?.source?.type && !down) return null;
-  if (down) return { key: "link", level: "bad", text: "Server link lost", detail: "This page has lost its link to the server. Reload it to connect again." };
+  if (down) return { key: "link", level: "bad", text: "Server link lost", detail: "This page has lost its link to the server, so what it shows may be out of date. It keeps trying to connect again." };
   if (connectionStatus === "connecting") return { key: "link", level: "warn", text: "Server link connecting" };
   return { key: "link", level: "ok", text: "Server link open", detail: Number.isFinite(wsAge) ? `Last message ${seconds(wsAge)} ago.` : undefined };
 }

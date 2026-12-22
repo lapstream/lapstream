@@ -42,8 +42,8 @@ npm --prefix guide install
 ```
 
 Environment: copy `.env.example` to `.env` (root). `frontend/.env.development` /
-`.env.production` (from their `.example` files) only hold optional `VITE_SERVER_PORT` /
-`VITE_WS_PORT` overrides. Server variables are in [`architecture.md`](architecture.md#config-and-endpoints).
+`.env.production` (from their `.example` files) only hold an optional `VITE_SERVER_PORT`
+override. Server variables are in [`architecture.md`](architecture.md#config-and-endpoints).
 
 ## Run (dev)
 

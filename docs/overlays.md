@@ -8,9 +8,9 @@ hand. Overlays only select and format fields; every value is calculated on the s
 ## Widgets, scenes and routes
 
 - A **widget** is a component in `frontend/components/overlays/`, listed in `registry.js`. It
-  reads the feed from the page's `<RaceDataProvider>` (one WebSocket per page) and takes its
-  options as **props, never from the URL** — several widgets share one query string. Each
-  maps URL params to props with a `paramsToProps` export beside it.
+  reads the feed from the page's `<RaceDataProvider>` (one WebSocket per page, reopened by
+  itself when lost) and takes its options as **props, never from the URL** — several widgets
+  share one query string. Each maps URL params to props with a `paramsToProps` export beside it.
 - **Routes:**
   - `/overlay/solo/:name` mounts one widget (e.g. `/overlay/solo/timing-tower`). Widgets
     flagged `belowTitle` in `registry.js` (the tower, stat cards, track graphics, pace cards)

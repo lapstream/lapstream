@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { TONES, howToPlay, soundMissing, unheard } from "../lib/raceSounds";
+import { TONES, howToPlay, inTime, soundMissing, unheard } from "../lib/raceSounds";
 
 // Race control's sounds as a tab plays them: the ones not heard yet, each spoken or as its tone,
 // and the bar's warning when no tab would play a start.
@@ -13,6 +13,12 @@ describe("race control's sounds", () => {
     ];
     expect(unheard(sounds, new Set(["1-1", "1-2"]))).toEqual([{ id: "1-3", sound: "tone" }]);
     expect(unheard(undefined, new Set())).toEqual([]);
+  });
+
+  it("are not played late, as after a lost connection", () => {
+    const tone = { id: "1-3", sound: "tone", atMs: 100_000 };
+    expect(inTime(tone, 100_200)).toBe(true);
+    expect(inTime(tone, 110_000)).toBe(false);
   });
 
   it("say their words when they have some, and otherwise play their tone", () => {
