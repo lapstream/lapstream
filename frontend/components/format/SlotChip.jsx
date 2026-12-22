@@ -24,7 +24,7 @@ const SLOT_STATES = {
   },
   "not-needed": {
     chip: "text-faint-foreground line-through",
-    text: "Not needed: the race before it settled it.",
+    text: "Not needed: nobody is in it, or the race before it settled it.",
   },
 };
 

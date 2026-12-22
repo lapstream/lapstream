@@ -1,6 +1,7 @@
 # Line-ups that fit the number of pilots
 
-**Status:** step 1, the Pilots column, is built. The rest is proposed.
+**Status:** steps 1 and 2, the Pilots column and empty line-ups not being races, are built. The rest is
+proposed.
 
 ## The problem
 
@@ -9,7 +10,7 @@ ready-made tiered finals always have four finals of six, A to D, and six qualify
 
 | Pilots | What happens today |
 |---|---|
-| 12 | Two pilots in each heat. The A and B Finals are full. C and D are empty, and the empty D Final, which is first in the running order, stops all the others |
+| 12 | Two pilots in each heat. The A and B Finals are full, and C and D are empty |
 | 24 | Works |
 | 30 | The A to D Finals are full, and the last six pilots get no final |
 
@@ -166,8 +167,8 @@ Each step works without the ones after it:
 
 1. **The Pilots column.** Built: a draw's `pilotCounts` and a group line-up's `pilotCount`
    (`server/services/formatEngine/serialize.js`).
-2. **An empty line-up isn't a race.** This ends the stuck running order ([`TODO.md`](../../TODO.md), "Data
-   model & ingest").
+2. **An empty line-up isn't a race.** Built: `stillToCome.js` says why more pilots could still
+   arrive, and a line-up with nobody in it and nobody to come is `empty`, its races `not-needed`.
 3. **The group's choices:** ranking and flying order.
 4. **The draw's choices:** how many line-ups, and how they fill.
 5. **The ready-made formats** built with them, and the guide's advice on removing heats and finals
@@ -181,9 +182,6 @@ Each step works without the ones after it:
   run's field size.
 - Line-ups are added and removed at the end only. A race is filed under its group, round and line-up number,
   so the ones that stay keep their races.
-- `waitsAtFilter` (`serialize.js`) already says when a line-up only looks empty because its pilots are still at
-  a class filter. The panel's "Nobody arrives here" and the "no pilots arrive" check need it too: both are
-  wrong for a class's finals until qualifying has a ranking.
 - After a class filter, the number comes from the classes on the Entrants node until the pilots are known.
 - A line-up made by **Enough for everyone** carries on the names before it: Heat 4 after Heat 3, and C Final
   after B Final. Today every added line-up is called "Heat".

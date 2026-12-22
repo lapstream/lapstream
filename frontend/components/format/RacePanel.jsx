@@ -41,7 +41,7 @@ export function Pilots({ lineup, ownTiming, pilotName }) {
             )}
           </li>
         ))}
-        {lineup.seats.length === 0 && <li className="text-sm text-muted-foreground">Nobody yet.</li>}
+        {lineup.seats.length === 0 && <li className="text-sm text-muted-foreground">{lineup.empty ? "Nobody is in it, so it won't run." : "Nobody yet."}</li>}
       </ul>
       {provisional && (
         <p className="px-3 py-2 text-[13px] text-muted-foreground">

@@ -13,7 +13,7 @@ function lineupStatus(lineup, titleOf) {
   if (lineup.runnable) return { text: "Ready to lock", tone: "text-foreground" };
   if (lineup.provisional) return { text: "Provisional", tone: "text-muted-foreground" };
   if (lineup.waitingOn.length) return { text: `Waiting on ${lineup.waitingOn.map(titleOf).join(", ")}`, tone: "text-faint-foreground" };
-  return { text: "Empty", tone: "text-faint-foreground" };
+  return { text: lineup.empty ? "Not needed" : "Waiting for pilots", tone: "text-faint-foreground" };
 }
 
 // One seat as a chip: a pilot, or the place a pilot will come from ("Q · 1st"), after the seat's
@@ -217,7 +217,7 @@ export default function LineupsBlock({ draw, view, pilotName, selectedPilot, onS
                     onClick={readOnly ? undefined : () => (pickingHere ? pick(seat.pilotId, "rest") : onSelectPilot(seat.pilotId))}
                   />
                 ))}
-                {seats.length === 0 && <span className="text-[13px] text-faint-foreground">Nobody arrives here.</span>}
+                {seats.length === 0 && <span className="text-[13px] text-faint-foreground">{fed?.lineup.empty ? "Nobody is in it, so it won't run." : "Nobody yet."}</span>}
               </div>
               {pickable(lu) && (
                 <PickToggle on={pickingHere} onClick={() => setPicking(pickingHere ? null : lu.key)} />

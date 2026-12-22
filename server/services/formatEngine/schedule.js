@@ -4,8 +4,8 @@ const { slotKey } = require("./evaluate");
 
 // Rounds an open session has so far: the latest round with a race in it, plus the next one
 // once the last heat of that round is up, so the next-heat graphic can name it before the
-// feed does. A stop fixes the count at the stop round.
-function openRounds(group, runs, stop) {
+// feed does. A stop fixes the count at the stop round. `lus` are the group's evaluated line-ups.
+function openRounds(group, runs, stop, lus) {
   if (stop) return Math.max(0, stop.round);
   let latest = 0;
   Object.keys(runs).forEach((key) => {
@@ -13,8 +13,8 @@ function openRounds(group, runs, stop) {
     if (groupId === group.id) latest = Math.max(latest, Number(round));
   });
   if (latest === 0) return 1;
-  const filled = group.lineups.filter((lu, li) => runs[slotKey(group.id, latest, li)]).length;
-  return filled >= group.lineups.length - 1 ? latest + 1 : latest;
+  const toRun = lus.filter((l) => !l.empty && !runs[slotKey(group.id, latest, l.li)]).length;
+  return toRun <= 1 ? latest + 1 : latest;
 }
 
 // The ranking groups of a session frame, in the order they race.
@@ -42,7 +42,7 @@ function fullSlotName(group, lineupName, round, open) {
 // round after round, at least to round `reach` unless stopped; a fixed one runs each group its
 // set number of times, interleaved (D1 C1 B1 A1 D2...) or one group at a time. A final run until
 // someone has won has the rounds so far, plus one more until `ev` says it is decided.
-function sessionSlots(graph, frame, state, ev = null, reach = 0) {
+function sessionSlots(graph, frame, state, ev, reach = 0) {
   const runs = state.runs || {};
   const stop = (state.stops || {})[frame.id] || null;
   const groups = frameGroups(graph, frame);
@@ -70,7 +70,7 @@ function sessionSlots(graph, frame, state, ev = null, reach = 0) {
   };
   if (!groups.length) return slots;
   if (groups.every((g) => g.repeats === "open")) {
-    const rounds = Math.max(stop ? 0 : reach, ...groups.map((g) => openRounds(g, runs, stop)));
+    const rounds = Math.max(stop ? 0 : reach, ...groups.map((g) => openRounds(g, runs, stop, ev.info[g.id].lus)));
     for (let r = 1; r <= rounds; r++) {
       groups.forEach((g) => g.lineups.forEach((lu, li) => make(g, r, li, lu.code || `H${li + 1}`, `R${r}`, true, `Round ${r}`)));
     }
@@ -85,7 +85,7 @@ function sessionSlots(graph, frame, state, ev = null, reach = 0) {
       const [groupId, round] = key.split(":");
       if (groupId === g.id) latest = Math.max(latest, Number(round));
     });
-    const decided = ev && ev.info[g.id] && ev.info[g.id].status === "final";
+    const decided = ev.info[g.id].status === "final";
     return decided ? latest : latest + 1;
   };
   const fixed = groups.filter((g) => g.repeats !== "open").map((g) => ({ g, count: runsOf(g) }));
@@ -109,8 +109,8 @@ function sessionSlots(graph, frame, state, ev = null, reach = 0) {
 
 // The whole event's running order: every session frame in turn, each slot with its state, and
 // the slot that runs next, and the pin while it still counts. A race that only runs if needed
-// is `if-needed` until that is known, then `not-needed` or ready to run. Next is the pinned slot when it
-// can run, otherwise the first empty
+// is `if-needed` until that is known, then `not-needed` or ready to run. One nobody can be in is
+// `not-needed` too. Next is the pinned slot when it can run, otherwise the first empty
 // slot after the most recently filled one. A slot the order moved past is `skipped` and is not
 // offered again until pinned, so a catch-up is always a deliberate choice. With `reach(frameId)`,
 // each open session not stopped lists rounds at least that far, for a race numbered in a round
@@ -122,14 +122,15 @@ function runningOrder(graph, ev, state = {}, { reach = () => 0 } = {}) {
   frames.forEach((f) => sessionSlots(graph, f, state, ev, reach(f.id)).forEach((sl) => slots.push(sl)));
   slots.forEach((sl) => {
     const stop = (state.stops || {})[sl.frame];
-    const lu = ev.info[sl.group] && ev.info[sl.group].lus && ev.info[sl.group].lus[sl.li];
-    sl.runnable = Boolean(lu && lu.runnable);
+    const { cond, lus } = ev.info[sl.group];
+    const lu = lus[sl.li];
+    sl.runnable = lu.runnable;
     if (runs[sl.id]) {
       sl.state = "done";
       sl.heatId = runs[sl.id].heatId;
     } else if (sl.open && stop && (sl.round > stop.round || (stop.mode === "now" && sl.round === stop.round))) sl.state = "unused";
-    else if (ev.info[sl.group] && ev.info[sl.group].cond === "no") sl.state = "not-needed";
-    else if (ev.info[sl.group] && ev.info[sl.group].cond === "pending") sl.state = "if-needed";
+    else if (cond === "no" || lu.empty) sl.state = "not-needed";
+    else if (cond === "pending") sl.state = "if-needed";
     else sl.state = sl.runnable ? "ready" : "wait";
   });
   // The order goes on from the slot whose fill last moved the marker. A fill that didn't (a

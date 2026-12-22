@@ -400,9 +400,6 @@
     }
   },
   "server/services/formatEngine/schedule.js": {
-    "complexity": {
-      "count": 1
-    },
     "max-params": {
       "count": 1
     }

@@ -324,7 +324,7 @@ The chip for each race in the running order shows one of these states:
 - **Skipped:** a later race in the running order has already run.
 - **Won't run:** the session was stopped before it.
 - **Runs only if needed:** the race before it decides.
-- **Not needed:** the race before it settled it.
+- **Not needed:** nobody is in it, or the race before it settled it.
 
 A warning mark on the chip's corner means a check is about that race; hover over the chip to read it. A
 group that repeats ends with a dotted chip of circling arrows after its last race, standing for the races

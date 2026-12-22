@@ -1,7 +1,9 @@
 "use strict";
 
 const { deal, mulberry32, hashString } = require("./deal");
+const { groupStatus, lineupOf } = require("./groupLineups");
 const { rankRuns } = require("./rank");
+const { stillToComeReader } = require("./stillToCome");
 
 // 1 -> "1st", 22 -> "22nd".
 function ordinal(n) {
@@ -22,7 +24,6 @@ function flow(items) {
 }
 
 const EMPTY = flow([]);
-const same = (a, b) => a.length === b.length && a.every((x) => b.includes(x));
 
 // Each pilot's place in a ranking, as Combined points and Team standings read one: the order
 // the pilots arrive in, top first, except that places a Standings node shared stay shared.
@@ -128,17 +129,18 @@ function byRunOrder(a, b) {
   return roundOf(a) - roundOf(b) || seqOf(a) - seqOf(b) || a.key.localeCompare(b.key);
 }
 
-// Whether every race of a group's round has run.
-const roundComplete = (group, round, runs) => group.lineups.every((lu, li) => Boolean((runs || {})[slotKey(group.id, round, li)]));
+// Whether every race of a group's round has run. `lus` are the group's evaluated line-ups: an
+// empty one has no race.
+const roundComplete = (group, round, runs, lus) => lus.every((l) => l.empty || Boolean((runs || {})[slotKey(group.id, round, l.li)]));
 
 // An open (until stopped) session is closed once it has been stopped and its last round is
 // complete, or stopped outright. Skipped heats in earlier rounds don't hold it open.
-function openClosed(graph, group, state) {
+function openClosed(graph, group, state, lus) {
   const frame = frameOf(graph, group.id);
   const stop = frame ? (state.stops || {})[frame.id] : null;
   if (!stop) return false;
   if (stop.mode === "now" || stop.round < 1) return true;
-  return roundComplete(group, stop.round, state.runs);
+  return roundComplete(group, stop.round, state.runs, lus);
 }
 
 // What a final's Ironman clause has come to, from its contender (ironmanOf in evaluate) and
@@ -206,6 +208,8 @@ function evaluate(graph, state = {}) {
     info[n.id] = result;
     return result;
   }
+
+  const stillToCome = stillToComeReader(nodes, node);
 
   // The rankings Combined points and a Pooled ranking read: what arrives on each, and whether it
   // is final yet.
@@ -342,7 +346,7 @@ function evaluate(graph, state = {}) {
       Object.keys(lists).forEach((key) => {
         outs[key] = flow(lists[key]);
       });
-      return { outs, inStatus: inFlow.status, edits: Object.keys(pins).filter((p) => idxOf[p] !== undefined).length + withdrawn.length };
+      return { outs, inStatus: inFlow.status, toCome: inRef ? [...stillToCome(inRef.node)] : [], edits: Object.keys(pins).filter((p) => idxOf[p] !== undefined).length + withdrawn.length };
     },
 
     // A group's line-ups come from its inputs until locked. A lock is a snapshot; if the pilots
@@ -354,7 +358,8 @@ function evaluate(graph, state = {}) {
       let cond = null;
       if (n.runsIf) {
         const decider = Object.prototype.hasOwnProperty.call(nodes, n.runsIf.winnerOf) ? node(nodes[n.runsIf.winnerOf]) : null;
-        if (!decider || decider.status !== "final") cond = "pending";
+        if (decider && decider.status === "skip") cond = "no";
+        else if (!decider || decider.status !== "final") cond = "pending";
         else {
           const winner = decider.ranking[0] && decider.ranking[0].p;
           cond = out(n.runsIf.cameFrom).items.some((i) => i.p === winner) ? "yes" : "no";
@@ -363,37 +368,13 @@ function evaluate(graph, state = {}) {
       const locks = (state.locks || {})[n.id] || {};
       const lus = n.lineups.map((lu, li) => {
         const refs = (n.ins || {})[`lu${li}`] || [];
-        const up = [];
-        refs.forEach((r) => out(r).items.forEach((it) => up.push({ ...it })));
-        const lock = locks[li];
-        let seats = up;
-        let conflict = null;
-        if (lock) {
-          const lockIds = lock.map(String);
-          seats = lockIds.map((pid) => ({ p: pid, st: "final", locked: true, src: n.id, hand: up.some((u) => u.p === pid && u.hand) }));
-          const upIds = up.map((i) => i.p);
-          if (up.length && up.every((i) => i.p && i.st === "final") && !same(upIds, lockIds)) {
-            const sig = [...upIds].sort().join(",");
-            if ((state.acks || {})[`${n.id}:${li}`] !== sig) {
-              conflict = { sig, added: upIds.filter((x) => !lockIds.includes(x)), removed: lockIds.filter((x) => !upIds.includes(x)) };
-            }
-          }
-        }
-        const ready = seats.length > 0 && seats.every((s) => s.p && s.st === "final");
-        const waitingOn = [...new Set(seats.filter((s) => !(s.p && s.st === "final")).map((s) => s.src).filter(Boolean))];
-        return {
-          lu,
-          li,
-          seats,
-          up,
-          lock: Boolean(lock),
-          conflict,
-          waitingOn,
-          runnable: ready && cond !== "no" && cond !== "pending",
-          prov: seats.length > 0 && seats.every((s) => s.p) && !ready,
-          overflow: seats.length > lu.seats,
-          refs: refs.length,
-        };
+        const lineup = lineupOf(n, li, {
+          up: refs.flatMap((r) => out(r).items.map((it) => ({ ...it }))),
+          lock: locks[li],
+          kept: (state.acks || {})[`${n.id}:${li}`],
+          toCome: [...new Set(refs.flatMap((r) => [...stillToCome(r.node)]))],
+        });
+        return { ...lineup, runnable: lineup.ready && cond !== "no" && cond !== "pending", refs: refs.length };
       });
       const runs = (runsByGroup[n.id] || []).slice().sort(byRunOrder);
       const seated = [];
@@ -403,12 +384,7 @@ function evaluate(graph, state = {}) {
       const contender = n.ironman ? ironmanOf(n.ironman, runs) : null;
       const ranking = rankRuns({ ...n, scoringLaps: windowOf(n) }, seated, runs, contender && contender.unbeaten ? contender.p : null);
       const ironman = contender && ironmanState(contender, ranking);
-      let status;
-      if (cond === "no") status = "skip";
-      else if (!runs.length) status = "none";
-      else if (n.repeats === "open") status = openClosed(graph, n, state) ? "final" : "prov";
-      else if (n.repeats === "untilWon") status = ranking[0] && ranking[0].won ? "final" : "prov";
-      else status = runs.length >= n.repeats * n.lineups.length ? "final" : "prov";
+      const status = groupStatus(n, { cond, lus, runs, ranking }, () => openClosed(graph, n, state, lus));
       const total = lus.reduce((sum, l) => sum + l.seats.length, 0);
       const tag = n.code || n.title;
       const outs = {};

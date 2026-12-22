@@ -245,4 +245,12 @@ function bracketGraph(pilotIds, settings, sessionId = 1) {
   ].reduce((g, edit) => applyEdit(g, edit).graph, empty);
 }
 
-module.exports = { bracketGraph, oneGroupFormat, handDrawnFormat, formatWithRaces, championship, championshipFor, DRAWN_ENTRANTS, DRAWN_HEATS, drawnRoundOne, raceRun };
+// Each group scored as its settings say, as the store would resolve them.
+const formatsOf = (graph) =>
+  Object.fromEntries(
+    Object.values(graph.nodes)
+      .filter((n) => n.type === "rankingGroup")
+      .map((n) => [n.id, { rankingMode: n.rankingMode, raceDistance: n.raceDistance, scoringLaps: n.scoringLaps ?? 3 }])
+  );
+
+module.exports = { formatsOf, bracketGraph, oneGroupFormat, handDrawnFormat, formatWithRaces, championship, championshipFor, DRAWN_ENTRANTS, DRAWN_HEATS, drawnRoundOne, raceRun };

@@ -317,7 +317,7 @@ function roundBoard(inputs) {
   const { graph, state, movementSlot } = inputs;
   const [groupId, round] = movementSlot.split(":");
   const group = graph.nodes[groupId];
-  if (!roundComplete(group, Number(round), state.runs)) return null;
+  if (!roundComplete(group, Number(round), state.runs, evaluate(graph, state).info[groupId].lus)) return null;
   if (onlyRace(state, groupId)) return null;
   const board = boardWithout(inputs, groupId, group.lineups.map((lu, li) => slotKey(groupId, Number(round), li)));
   return {

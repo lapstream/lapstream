@@ -70,6 +70,10 @@ Later, as they are needed: combined points across events, and team relays (below
 
 - **Wires carry one thing: an ordered list of pilots.** Colour shows the route (goes through,
   drops down, knocked out); line style shows state (final, provisional, not known yet).
+- **An empty line-up isn't a race.** Its slots are `not-needed` once nobody is in it and nobody can still
+  arrive, so a format built for more pilots than came runs past the finals and bracket races it can't fill.
+  One whose pilots may still come waits: before the ranking that feeds it has everyone, at a class filter, in a
+  draw by hand with pilots to place, or before anyone is entered (`stillToCome.js`).
 - **The running order is generated, never wired.** It comes from the dependencies plus the
   frame's order (linear, interleave, by stage). A race never runs before the races that feed it.
   An open session lists the rounds run so far and the next, and a final run until someone has won

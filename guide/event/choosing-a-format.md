@@ -10,16 +10,16 @@ works](../explanation/how-a-format-works).
 
 | What you want | Choose | Pilots | Races, as it comes |
 |---|---|---|---|
-| Everyone gets a final | [Qualifying into tiered finals](#tiered-finals) | 19 to 36 | 30, with 3 rounds of qualifying |
+| Everyone gets a final | [Qualifying into tiered finals](#tiered-finals) | 7 to 24 | 30 or fewer, with 3 rounds of qualifying |
 | A short event with one big final | [Qualifying into one final](#one-final) | 6 to 36 | 21, with 3 rounds of qualifying |
 | A double elimination to MultiGP's rules | [MultiGP](#multigp) | 10 to 24 | About 35, with 3 rounds of qualifying |
 | A double elimination to FAI's rules | [FAI](#fai) | 22 to 32 | 54 |
 | Two pilots at a time, and no qualifying | [Heads-up knockout](#heads-up) | 12 to 16 | 30 |
-| Teams as well as pilots | [Tiered finals with team standings](#teams) | 19 to 36 | 30, with 3 rounds of qualifying |
-| Two classes of drone, each with its own winner | [Qualifying split by class](#classes) | 14 to 36 | 30, with 3 rounds of qualifying |
+| Teams as well as pilots | [Tiered finals with team standings](#teams) | 7 to 24 | 30 or fewer, with 3 rounds of qualifying |
+| Two classes of drone, each with its own winner | [Qualifying split by class](#classes) | 8 to 24 | 30 or fewer, with 3 rounds of qualifying |
 | Flying for fun, with no result | [Practice](#practice) | Up to 8 | As many as you like |
 
-The number of pilots is what each format takes before you change anything. Most of them can be made to fit fewer pilots or more, which
+The number of pilots is what suits each format before you change anything. Most of them can be made to fit fewer pilots or more, which
 [Making it fit your pilots](#fit) explains.
 
 ### Have you got time for it? {#time}
@@ -56,8 +56,8 @@ A Final ends the day.
 This is a good choice for most club events. Nobody is knocked out, everyone flies a final against pilots of about their own speed, and one bad race doesn't end
 anyone's day.
 
-There are 24 places in the finals. If you have more pilots than that, the rest are placed by their qualifying. If you have 18 or fewer,
-[remove the finals you won't fill](#remove-finals).
+There are 24 places in the finals. If you have more pilots than that, the rest are placed by their qualifying. If you have fewer, there are
+[fewer finals](#small-finals).
 
 ### Qualifying into one final {#one-final}
 
@@ -71,7 +71,7 @@ another, so give those pilots time to change batteries.
 Open qualifying with four pilots in a race, then the top 16 go into a double elimination that follows MultiGP's rule book. In a **double elimination**, a pilot is out
 only when they have missed out twice. The final is **Chase the Ace**: it is flown again and again until one pilot has won two races.
 
-It needs at least 10 pilots to fill the bracket's first races. The qualifying has room for 24, and pilots below the top 16 are placed by their qualifying.
+It is best with at least 10 pilots, so that there is somebody in every race of the bracket. The qualifying has room for 24, and pilots below the top 16 are placed by their qualifying.
 
 ### FAI {#fai}
 
@@ -109,8 +109,8 @@ Lapstream needs to know who is in which class:
 3. Type `Spec`, with a capital S, beside each pilot in the spec class. Leave the others blank, and they fly in Open.
 4. Click **Save classes**.
 
-A class needs at least 7 pilots to use both of its finals. If either has 6 or fewer, [remove its B Final](#remove-finals). Work this out by counting the pilots in each class. With this
-format, the checks say that **no pilots arrive** in any of the finals until qualifying has finished, so they can't tell you which ones to remove.
+A class with 6 pilots or fewer has only an A Final, as nobody is left for its B Final. Lapstream can't show how many pilots each final has until qualifying has started, so there is a dash under
+**Pilots** before that.
 
 ### Practice {#practice}
 
@@ -137,34 +137,28 @@ The qualifying races change to match, and the pilots are shared out again.
 
 Don't set more seats than your pilots have video channels, or than your timer can follow. Six is common, and four gives everyone more room.
 
-### Remove the finals you won't fill {#remove-finals}
+### Finals with few pilots, or none {#small-finals}
 
-Tiered finals have places for 24 pilots. With 14 pilots, the A and B Finals are full, the C Final has two pilots and nobody is left for the D Final. Take out any final that would have nobody in
-it. Otherwise the running order has a race that can't be flown, and the finals can't start.
+Tiered finals have places for 24 pilots. If you have fewer, **a final with nobody in it isn't flown**. You don't need to remove it: Lapstream marks it **Not needed** and goes on to the next one. If more pilots
+enter before racing starts, it comes back by itself.
 
-To see how many pilots each final has, click the **Finals seeding** node and look under **Pilots**. The checks at the side of the page also tell you which ones are empty, with **no pilots arrive**. With 12 pilots, for example, they name the C and D Finals:
+What is worth checking is whether the last final has only one or two pilots in it. Click the **Finals seeding** node and look under **Pilots**. Here there are 13 pilots, so somebody would fly the C Final
+alone, and the D Final has nobody in it.
 
-![The checks on the Format page, which say that no pilots arrive in the C Final and the D Final](/images/unused-finals.png){width=560}
+![The line-ups of the finals, with 6 seats each. Under Pilots, the A and B Finals have 6, the C Final has 1 and the D Final has 0](/images/finals-pilots.png){width=430}
 
-To take out the D Final:
+There are two ways to avoid a lonely final:
 
-1. Click the **D Final** node, then click **Remove D Final**.
-2. Click the **Finals seeding** node, and remove the **D Final** line-up with the **×** beside it.
-
-Then do the same for any other final with nobody in it. For a final with only one or two pilots, you could remove it too, and those pilots are placed by their qualifying. Or you
-could have fewer seats in every final, which you set beside **All line-ups** on the same node: 14 pilots make an A Final of five, a B Final of five and a C Final of four.
-
-| Pilots | Finals of six to keep |
-|---|---|
-| 7 to 12 | A and B |
-| 13 to 18 | A, B and C |
-| 19 or more | A, B, C and D |
+- **Have fewer seats in every final.** Change the number beside **All line-ups**. With 5 seats, 13 pilots make finals of five, five and three.
+- **Do without that final.** Click the **C Final** node, then click **Remove C Final**. Then click **Finals seeding** again, and remove the **C Final** line-up with the **×** beside it. Do the same for any
+  finals below it, here the D Final, or the pilot will move down into the next one. The pilots who would have been in them are placed by their qualifying.
 
 ### Change the size of a bracket {#bracket-size}
 
-Click the bracket's node and choose another under **Bracket**. A bracket works with a few empty places, but it needs enough pilots for every race to have somebody in it:
+Click the bracket's node and choose another under **Bracket**. A bracket works with empty places, and a race with nobody in it isn't flown. But if there are too many empty places, some pilots fly
+races alone, which is dull for them and for anyone watching. These are the sizes to aim for:
 
-| Bracket | Pilots it needs | Races in it |
+| Bracket | Pilots | Races in it |
 |---|---|---|
 | Heads-up, 8 pilots | 6 or more | 14 |
 | Heads-up, 16 pilots | 12 or more | 30 |
@@ -173,7 +167,7 @@ Click the bracket's node and choose another under **Bracket**. A bracket works w
 | FAI, 32 pilots | 22 or more | 30 |
 | FAI, 64 pilots | 40 or more | 62 |
 
-If you have fewer pilots than this, choose a smaller bracket or a different format. As with an empty final, a race that can never have a pilot stops the ones after it.
+If you have fewer pilots than this, choose a smaller bracket or a different format.
 
 ### Check that everyone gets a result {#check}
 
@@ -181,7 +175,7 @@ When you have finished, look at the top of the Format page. **Checks pass** mean
 
 | What the check says | What to do |
 |---|---|
-| **no pilots arrive** | [Remove that final](#remove-finals), or choose a [smaller bracket](#bracket-size). |
+| **no pilots arrive, so it won't run** | Nothing, if you expected it. It means that [you don't have enough pilots](#small-finals) for that final, or for that race of the bracket. |
 | Some pilots **go nowhere**, or don't **reach the event result** | There are more pilots than places. [Add a heat](#heats) to the qualifying draw. |
 | A group **runs twice in a row**, or somebody **flies again straight away** | The same pilots fly one race straight after another. That may be what you want, as long as they have time to change batteries. |
 
@@ -190,12 +184,11 @@ When you have finished, look at the top of the Format page. **Checks pass** mean
 A **dry run** plays the whole event with made-up results, in a few seconds, and saves nothing. It is the best way to find out if a format works, and how many races it has.
 
 1. Click **Dry run** on the Format page.
-2. If you don't have your pilots yet, type how many you expect in **Field size**. This doesn't work for the format split by class, because made-up pilots have no class.
+2. If you don't have your pilots yet, type how many you expect in **Field size**. In the format split by class, the made-up pilots all fly in Open, because they have no class.
 3. Set **Open rounds stop after** to the number of qualifying rounds you plan to fly.
 4. Click **Play to the end**.
 
-The bar at the top says how many races were played, and which was the last. If that is your A Final, or the final of your bracket, every stage can be flown. If it stopped sooner, look for a
-final or a bracket race with nobody in it. Click **End dry run** when you have finished. The [Format page's reference](../reference/format#dry-run) explains the rest of it.
+The bar at the top says how many races were played, and which was the last. That should be your A Final, or the final of your bracket. Click **End dry run** when you have finished. The [Format page's reference](../reference/format#dry-run) explains the rest of it.
 
 ## Using the same format next time {#next-time}
 

@@ -268,9 +268,9 @@ async function answerReads(page, answers) {
 }
 
 // Tiered finals built for these pilots, as the server's view of it, before anyone has flown.
-function tieredFinalsView() {
+function tieredFinalsView(pilots) {
   const graph = structuredClone(getPreset("tiered-finals").graph);
-  graph.nodes.entrants.pilots = ROSTER.map((pilot) => pilot.id);
+  graph.nodes.entrants.pilots = pilots.map((pilot) => pilot.id);
   const sessions = graph.frames.map((frame, idx) => {
     frame.sessionId = idx + 1;
     return { frame: frame.id, name: frame.label, sessionId: frame.sessionId, active: idx === 0 };
@@ -286,12 +286,14 @@ Object.assign(PICTURES, {
     await page.goto("/format");
     return page.locator("section", { has: page.getByRole("heading", { name: "Start from" }) });
   },
-  "unused-finals": async (page) => {
+  // 13 pilots, so the C Final has one of them and the D Final none.
+  "finals-pilots": async (page) => {
+    const pilots = [...ROSTER, { ...ROSTER[0], id: ROSTER.length + 1 }];
     await page.setViewportSize({ width: 1500, height: 900 });
-    await answerReads(page, { "**/api/events/active": EVENT, "**/api/pilots": ROSTER, "**/api/events/1/format": tieredFinalsView() });
-    await page.goto("/format");
-    await button(page, /to look at/).click();
-    return page.getByText("no pilots arrive").first().locator("xpath=ancestor::ul[1]");
+    await answerReads(page, { "**/api/events/active": EVENT, "**/api/pilots": pilots, "**/api/events/1/format": tieredFinalsView(pilots) });
+    await page.goto("/format?node=finals-seeding");
+    await button(page, "Edit").click();
+    return page.getByText("All line-ups", { exact: true }).locator("xpath=../../..");
   },
   "event-actions": async (page) => {
     await page.setViewportSize({ width: 1200, height: 900 });

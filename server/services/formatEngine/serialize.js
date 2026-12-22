@@ -44,17 +44,10 @@ function teamsView(info) {
   };
 }
 
-// Whether some of a node's pilots are still waiting at a class filter, however far back. How many
-// will arrive isn't known until they pass it, so a count of its seats would read too low.
-function waitsAtFilter(graph, ev, id, seen = new Set()) {
-  const n = graph.nodes[id];
-  if (!n || seen.has(id)) return false;
-  seen.add(id);
-  if (n.type === "classFilter" && (ev.info[id] || {}).held > 0) return true;
-  // A bracket's Group input takes what is wired into the bracket.
-  const inputs = n.type === "groupInput" ? (graph.nodes[n.parent] || {}).ins : n.ins;
-  return Object.values(inputs || {}).flat().some((r) => waitsAtFilter(graph, ev, r.node, seen));
-}
+// Whether some pilots aren't known to be coming or not (`toCome`, stillToCome.js), so a count of the
+// seats would read too low. Pilots still to be placed by hand don't make it unknown: a count of
+// those placed so far is what someone placing them wants.
+const countUnknown = (toCome) => toCome.includes("class") || toCome.includes("race");
 
 // Where a group is in its life, worked out here so no page has to derive it.
 function groupState(n, info, slots, order) {
@@ -69,8 +62,9 @@ function groupState(n, info, slots, order) {
   if (order.next && order.next.group === n.id) return "next";
   if (done) return "running";
   if (info.lus.some((l) => l.conflict)) return "conflict";
-  if (info.lus.every((l) => l.runnable)) return "ready";
-  if (info.lus.every((l) => l.prov || l.runnable)) return "provisional";
+  const racing = info.lus.filter((l) => !l.empty);
+  if (racing.every((l) => l.runnable)) return "ready";
+  if (racing.every((l) => l.prov || l.runnable)) return "provisional";
   return "waiting";
 }
 
@@ -100,7 +94,6 @@ function serializeEvaluation(graph, { ev, order, checks }) {
     if (info.outs) view.outputs = Object.fromEntries(Object.entries(info.outs).map(([key, f]) => [key, flowView(f)]));
     if (n.type === "rankingGroup" && info.lus) {
       const slots = order.slots.filter((s) => s.group === n.id);
-      const unknown = waitsAtFilter(graph, ev, n.id);
       view.status = info.status;
       view.state = groupState(n, info, slots, order);
       view.runsDone = slots.filter((s) => s.state === "done").length;
@@ -109,7 +102,8 @@ function serializeEvaluation(graph, { ev, order, checks }) {
       if (info.ironman) view.ironman = { pilotId: pilotIdOf(info.ironman.p), state: info.ironman.state };
       view.lineups = info.lus.map((l) => ({
         seats: l.seats.map((s, i) => ({ ...seatView(s), frequencyMhz: channelOfSeat(n, i) })),
-        pilotCount: unknown && !l.lock ? null : l.seats.length,
+        pilotCount: countUnknown(l.toCome) ? null : l.seats.length,
+        empty: l.empty,
         locked: l.lock,
         runnable: l.runnable,
         provisional: l.prov,
@@ -133,7 +127,7 @@ function serializeEvaluation(graph, { ev, order, checks }) {
       view.edits = info.edits || 0;
       view.feeds = consumerLineups(graph, n.id).map(({ groupId, li, out }) => ({ out, group: groupId, lineup: li }));
       view.fills = (groupFilledBy(graph, n) || {}).id || null;
-      const unknown = waitsAtFilter(graph, ev, n.id);
+      const unknown = countUnknown(info.toCome);
       view.pilotCounts = Object.fromEntries(Object.entries(info.outs).map(([key, f]) => [key, unknown ? null : f.items.length]));
     }
     if (n.type === "standings" && info.tiers) {

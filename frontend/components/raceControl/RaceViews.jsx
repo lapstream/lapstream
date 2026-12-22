@@ -101,7 +101,7 @@ export function SlotToRun({ slot, view, pilotName }) {
   const waitingOn = slot.state === "wait" ? lineup.waitingOn.map((id) => view.graph.nodes[id]?.title || id) : [];
   return (
     <section aria-label="The race shown" className="flex flex-col gap-3 rounded-lg bg-card p-3">
-      <RaceTitle eyebrow={group?.title} name={slot.fullName || slot.name} tag="To run" />
+      <RaceTitle eyebrow={group?.title} name={slot.fullName || slot.name} tag={["unused", "not-needed"].includes(slot.state) ? "Won't run" : "To run"} />
       <p className="text-sm">
         {slotLook(slot.state).text}
         {waitingOn.length > 0 && ` Waiting on ${waitingOn.join(", ")}.`}

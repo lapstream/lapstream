@@ -2171,7 +2171,7 @@ paths:
                           properties:
                             slotKey: { type: string }
                             name: { type: string, description: "The slot's name in the running order." }
-                            state: { type: string, description: "Its state in the running order (done, next, ready, skipped, if-needed)." }
+                            state: { type: string, description: "Its state in the running order (done, next, ready, skipped, if-needed, not-needed)." }
                             lineup: { type: array, items: { type: integer }, description: "Its line-up's pilot ids." }
                             common: { type: array, items: { type: integer }, description: "The race's pilots in the line-up." }
                             exact: { type: boolean, description: "The race's pilots are the line-up." }
@@ -3701,6 +3701,7 @@ components:
                   the group's nth channel for seat n, null where the group has too few.
                 items: { $ref: "#/components/schemas/FormatSeat" }
               pilotCount: { type: integer, nullable: true, description: "How many pilots it has or will have, null as a draw's `pilotCounts` is." }
+              empty: { type: boolean, description: "Nobody is in it and nobody can be, so its races are `not-needed`." }
               locked: { type: boolean }
               runnable: { type: boolean, description: "Every seat has a final pilot." }
               provisional: { type: boolean, description: "Every seat has a pilot, not all final yet." }

@@ -30,6 +30,14 @@ const carrying = (n) =>
     .filter(([key]) => key !== "qualifying")
     .flatMap(([, refs]) => refs || []);
 
+// What to say of a line-up with nobody in it: { level, text }, or null while there is nothing to do
+// but wait. Its race is left out of the running order only once nobody can arrive.
+function emptyCheck(lineup) {
+  if (lineup.empty && !lineup.refs) return { level: "warn", text: " has nothing wired into it, so it won't run." };
+  if (lineup.empty) return { level: "info", text: ": no pilots arrive, so it won't run." };
+  return lineup.toCome.includes("placing") ? { level: "warn", text: ": no pilots are placed yet." } : null;
+}
+
 // Every node `start` leads to, `start` included, following `next` from node to node.
 function reach(start, next) {
   const seen = new Set([start]);
@@ -390,8 +398,8 @@ function computeChecks(graph, ev, order, entrantCount, { runs = {}, unslotted = 
         seatIssue = true;
         checks.push({ level: "bad", code: "overflow", node: n.id, text: `${where}: ${l.seats.length} pilots arrive for ${l.lu.seats} seats.` });
       } else if (!l.seats.length) {
-        seatIssue = true;
-        checks.push({ level: "warn", code: "empty", node: n.id, text: `${where}: no pilots arrive.` });
+        const check = emptyCheck(l);
+        if (check) checks.push({ code: "empty", node: n.id, level: check.level, text: `${where}${check.text}` });
       } else if (Number.isFinite(n.repeats) && n.repeats > 1 && l.seats.length < l.lu.seats) {
         checks.push({ level: "info", code: "underfilled", node: n.id, text: `${where}: ${l.seats.length} pilots for ${l.lu.seats} seats.` });
       }

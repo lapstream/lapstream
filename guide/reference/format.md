@@ -316,6 +316,11 @@ Beside the seats, **Pilots** shows how many pilots each line-up has, and the las
 it shows 6, 6 and 1, so you can see that somebody would fly the C Final alone. A number in amber means that a
 line-up has nobody in it, or more pilots than seats.
 
+A line-up with nobody in it isn't a race, so it is left out of the running order and marked **Not needed**. It is a
+race again as soon as somebody is in it. A line-up whose pilots could still come is different: it waits for them.
+That is so for a class's finals until the classes can be split, and in a draw by hand while there are pilots you
+haven't placed.
+
 You can see the numbers before you know who the pilots are. Ahead of qualifying, the A Final already shows 6.
 After a [Class filter](#class-filter) there is a dash instead, because nobody knows how many pilots of each class
 are coming until they have been ranked.

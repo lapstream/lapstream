@@ -163,19 +163,10 @@ Follow-ups to the pre-alpha release on GitHub.
   "Choosing the overlays' look" should show one per theme.
 
 ## Data model & ingest
-- **P1** — **Needs a decision** — **A race that can never have a pilot stops the running order.** An
-  empty line-up is never `runnable`, so its format slot waits for good and every slot after it is blocked
-  (`runningOrder`, `server/services/formatEngine/schedule.js`). Tiered finals with 18 pilots or fewer
-  flies its qualifying and then can't start the finals, as the D Final is first; Race control offers
-  **Jump to now**, greyed out. The same happens in a class split when a class has 6 or fewer, in
-  qualifying with more line-ups than pilots, and in a bracket with too few to fill it (MultiGP and FAI 16
-  under 10, FAI 32 under 22, FAI 64 under 40, heads-up 8 under 6 and 16 under 12). The checks only warn
-  that no pilots arrive. Likely fix: pass over a slot known to have nobody, once nothing it waits on can
-  still send it a pilot, and carry a bracket's empty places on. It is a step of
-  [`docs/ideas/lineups-that-fit.md`](docs/ideas/lineups-that-fit.md), which also makes the number of
-  line-ups follow the number of pilots. Until then the guide says to remove such
-  finals first ([`guide/event/choosing-a-format.md`](guide/event/choosing-a-format.md)), which should be
-  softened with the fix.
+- **P2** — **Next** — **Line-ups that follow the number of pilots**
+  ([`docs/ideas/lineups-that-fit.md`](docs/ideas/lineups-that-fit.md)). The Pilots column and empty line-ups not
+  being races are built. Still to build: a group's choice of ranking its line-ups one after another and flying the
+  last first, a draw's choice of as many line-ups as the pilots need, and the ready-made formats using them.
 - **P2** — **Next** — **Running our own timing** (the current focus;
   [`docs/ideas/timing-system.md`](docs/ideas/timing-system.md)). The app as the timing system at
   club events, and race frames from another system for events others run. Step 1, the race frame, is built and

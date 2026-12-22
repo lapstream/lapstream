@@ -7,6 +7,7 @@ const { evaluateFormat, dryRun } = require("../services/formatEngine");
 const { listPresets } = require("../services/formatEngine/presets");
 const { validateGraph } = require("../services/formatEngine/validate");
 const { framesWaitedOn } = require("../services/formatEngine/schedule");
+const { formatsOf } = require("./formatFixture");
 
 // The built-in formats are files, not code, so nothing else would notice one going stale when
 // the graph changes shape. Each is built as an event would build it -- stand-ins entered, a
@@ -27,14 +28,6 @@ function asEvent(preset) {
   });
   return graph;
 }
-
-// Each group scored as its settings say, as the store would resolve them.
-const formatsOf = (graph) =>
-  Object.fromEntries(
-    Object.values(graph.nodes)
-      .filter((n) => n.type === "rankingGroup")
-      .map((n) => [n.id, { rankingMode: n.rankingMode, raceDistance: n.raceDistance, scoringLaps: n.scoringLaps ?? 3 }])
-  );
 
 test("every preset file is offered, and every one offered has a name and a description", () => {
   const offered = listPresets();
