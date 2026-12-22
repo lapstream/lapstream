@@ -8,7 +8,7 @@ import GroupSettings from "./GroupSettings";
 import ItemList from "./ItemList";
 import PilotPicker from "./PilotPicker";
 import Section from "./Section";
-import { choices, COMBINES, IN_SESSION, RULES, TEAM_SCORING } from "./words";
+import { choices, COMBINES, RULES, TEAM_SCORING } from "./words";
 
 // Who is racing. Pilots are ticked in a picker and saved together, so entering a field of 30
 // is one version, not 30. Pilots already entered keep their order; new ones join at the end.
@@ -111,7 +111,7 @@ function ClassFilterSettings({ n, view, set }) {
   if (!options.length) return <p className="text-sm text-muted-foreground">No pilot has a class yet: give them one on the Entrants node.</p>;
   const toggle = (name, on) => set({ classes: on ? [...(n.classes || []), name] : (n.classes || []).filter((c) => c !== name) });
   return (
-    <Field label="Classes" hint="Ticked classes leave by their own output; everyone else leaves by Other classes">
+    <Field label="Classes" tip="Ticked classes leave by their own output. Everyone else leaves by Other classes.">
       <span className="flex flex-col gap-1">
         {options.map((name) => (
           <label key={name} className="flex items-center gap-2">
@@ -130,11 +130,11 @@ function ClassFilterSettings({ n, view, set }) {
 function PooledSettings({ n, set, onEdit }) {
   return (
     <>
-      <Field label="Rounds combine by" hint="Scored as the groups it pools">
+      <Field label="Rounds combine by" tip="Its races are scored as the groups it pools.">
         <SelectInput label="Rounds combine by" value={n.combine} options={choices(COMBINES).filter(([key]) => key === "best" || key === "points")} onCommit={(combine) => set({ combine })} />
       </Field>
       {n.combine === "points" && (
-        <Field label="Points" hint="For 1st, 2nd, 3rd... in each race">
+        <Field label="Points" tip="For 1st, 2nd, 3rd and so on, in each race.">
           <PointsInput label="Points" value={n.points} onCommit={(points) => set({ points })} />
         </Field>
       )}
@@ -215,11 +215,11 @@ function TeamSettings({ n, set }) {
       <Field label="Scored on">
         <SelectInput label="Scored on" value={n.scoring} options={choices(TEAM_SCORING)} onCommit={(scoring) => set({ scoring })} />
       </Field>
-      <Field label="Pilots who count" hint="A team's best; blank counts every pilot">
+      <Field label="Pilots who count" tip="A team's best. Leave it blank to count every pilot.">
         <NumberInput label="Pilots who count" value={n.counting} max={99} blank="Every pilot" onCommit={(counting) => set({ counting })} />
       </Field>
       {n.scoring === "points" && (
-        <Field label="Points" hint="For 1st, 2nd, 3rd... in the ranking wired in">
+        <Field label="Points" tip="For 1st, 2nd, 3rd and so on, in the ranking wired in.">
           <PointsInput label="Points" value={n.points} onCommit={(points) => set({ points })} />
         </Field>
       )}
@@ -227,51 +227,39 @@ function TeamSettings({ n, set }) {
   );
 }
 
-// Which session runs a node, picked from the format's sessions. A node group's session is the one
-// its races are in.
-function SessionField({ n, view, onEdit }) {
-  const frames = (view.graph.frames || []).filter((f) => f.sessionId != null);
-  const own = n.type === "nodeGroup" ? Object.values(view.graph.nodes).filter((m) => m.parent === n.id).map((m) => m.id) : [n.id];
-  const current = frames.find((f) => (f.nodes || []).some((id) => own.includes(id)));
-  const nameOf = (f) => view.sessions.find((s) => s.frame === f.id)?.name || f.id;
-  return (
-    <Field label="Session" hint={n.type === "draw" ? "Only draws the session's box around it on the canvas" : "The session that runs its races"}>
-      <SelectInput
-        label="Session"
-        value={current ? current.id : ""}
-        options={[["", "None"], ...frames.map((f) => [f.id, nameOf(f)])]}
-        onCommit={(session) => onEdit({ op: "setSession", node: n.id, session: session || null })}
-      />
-    </Field>
-  );
-}
+// The kinds of node with many settings, each in sections that fold.
+const FOLDING = { rankingGroup: GroupSettings, draw: DrawSettings, nodeGroup: BracketSettings };
 
 // The settings of the node selected on the canvas, as the server will take them. Each change
 // is sent on its own and comes back as a new version; a refusal is the server's toast.
 export default function NodeSettings({ n, view, pilots, pilotName, onEdit }) {
   const set = (fields) => onEdit({ op: "updateNode", node: n.id, set: fields });
   if (n.type === "reroute") return null;
+  const Folding = FOLDING[n.type];
+  if (Folding) {
+    return (
+      <div className="flex flex-col gap-0.5">
+        <Folding n={n} view={view} set={set} onEdit={onEdit} />
+      </div>
+    );
+  }
   return (
     <Section title="Settings">
       <Field label="Name">
         <TextInput label="Name" value={n.title} onCommit={(title) => set({ title })} />
       </Field>
       {(n.type === "board" || n.type === "teamStandings") && (
-        <Field label="Name for overlays" hint="The name an overlay uses to show this">
+        <Field label="Name for overlays" tip="The name an overlay uses to show this.">
           <TextInput label="Name for overlays" value={n.name} mono onCommit={(name) => set({ name })} />
         </Field>
       )}
       {n.type === "entrants" && <EntrantsSettings n={n} pilots={pilots} onEdit={onEdit} />}
       {n.type === "entrants" && <ClassesSettings n={n} view={view} pilotName={pilotName} onEdit={onEdit} />}
       {n.type === "classFilter" && <ClassFilterSettings n={n} view={view} set={set} />}
-      {n.type === "draw" && <DrawSettings n={n} view={view} set={set} onEdit={onEdit} />}
-      {n.type === "rankingGroup" && <GroupSettings n={n} view={view} set={set} onEdit={onEdit} />}
       {n.type === "standings" && <StandingsSettings n={n} view={view} set={set} onEdit={onEdit} />}
       {n.type === "points" && <PointsSettings n={n} onEdit={onEdit} />}
       {n.type === "pooled" && <PooledSettings n={n} set={set} onEdit={onEdit} />}
       {n.type === "teamStandings" && <TeamSettings n={n} set={set} />}
-      {n.type === "nodeGroup" && <BracketSettings n={n} view={view} set={set} />}
-      {IN_SESSION.has(n.type) && <SessionField n={n} view={view} onEdit={onEdit} />}
     </Section>
   );
 }

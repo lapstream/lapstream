@@ -1,21 +1,41 @@
-import { useEffect, useState } from "react";
-import { inputClass } from "../ui/input";
+import { createContext, useContext, useEffect, useId, useState } from "react";
+import { HelpTip } from "../ui/help-tip";
+import { inputClass as standardInput } from "../ui/input";
+import { cn } from "@/lib/utils";
 
 // The inputs of the Format page's settings panels. Each sends its value when it is left or
 // Enter is pressed, not on every keystroke, because every change the server takes is a new
 // version. `onCommit` answers the server's view, or null when it refused the change; a
 // refused value goes back to what the server has.
 
-// A label and its control on one line, as the settings panels lay them out. `group` is for a row
-// of buttons, which a <label> can't hold: a click anywhere on it would press the first.
-export function Field({ label, hint, children, group = false }) {
-  const Row = group ? "div" : "label";
+// Lower than the app's other inputs, so a panel of many settings stays short.
+const inputClass = cn(standardInput, "h-7");
+
+// The id tying a Field's label to the control inside it.
+const FieldId = createContext(undefined);
+
+// A label and its control on one line, as the settings panels lay them out. `tip` explains the
+// setting, behind a mark beside its label; `hint` is a line that has to be seen, such as why the
+// setting can't change. `about` names the setting for the mark when `label` isn't plain text.
+export function Field({ label, about = label, tip, hint, children }) {
+  const id = useId();
   return (
-    <Row className="grid grid-cols-[42%_minmax(0,1fr)] items-center gap-2 text-sm">
-      <span className="text-right text-muted-foreground">{label}</span>
-      <span className="min-w-0">{children}</span>
+    <div className="relative grid min-h-7 grid-cols-[134px_minmax(0,1fr)] items-center gap-x-2 gap-y-1 text-sm">
+      <span className="flex items-center justify-end gap-0.5">
+        {tip && (
+          <HelpTip label={`About ${about}`} overRow>
+            {tip}
+          </HelpTip>
+        )}
+        <label htmlFor={id} className="text-right leading-tight text-muted-foreground">
+          {label}
+        </label>
+      </span>
+      <span className="min-w-0">
+        <FieldId.Provider value={id}>{children}</FieldId.Provider>
+      </span>
       {hint && <span className="col-start-2 text-[13px] text-faint-foreground">{hint}</span>}
-    </Row>
+    </div>
   );
 }
 
@@ -46,6 +66,7 @@ export function TextInput({ value, onCommit, disabled, mono = false, placeholder
   const [draft, setDraft, commit, revert] = useDraft(value ?? "", (v) => onCommit(v.trim()), (a, b) => a.trim() === b);
   return (
     <input
+      id={useContext(FieldId)}
       aria-label={label}
       value={draft}
       disabled={disabled}
@@ -71,25 +92,34 @@ export function PointsInput({ value, onCommit, label }) {
   return <TextInput label={label} value={(value || []).join(", ")} mono onCommit={(text) => onCommit(pointsFrom(text))} />;
 }
 
-// A whole number; blank means none when `blank` says what that stands for.
-export function NumberInput({ value, onCommit, disabled, min = 1, max = 999, blank = null, label }) {
+// A whole number, with what it counts in `unit`; blank means none when `blank` says what that
+// stands for.
+export function NumberInput({ value, onCommit, disabled, min = 1, max = 999, blank = null, unit, label }) {
   const shown = value == null ? "" : String(value);
   const [draft, setDraft, commit, revert] = useDraft(shown, (v) => onCommit(v.trim() === "" ? null : Number(v)), (a, b) => a.trim() === b);
   return (
-    <input
-      aria-label={label}
-      type="number"
-      min={min}
-      max={max}
-      value={draft}
-      disabled={disabled}
-      placeholder={blank || undefined}
-      onChange={(e) => setDraft(e.target.value)}
-      onBlur={() => commit()}
-      onKeyDown={keys(revert)}
-      // No spinner arrows: they take half of a narrow box, and the keyboard's arrows still work.
-      className={`${inputClass} font-mono [-moz-appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none`}
-    />
+    <span className="relative block">
+      <input
+        id={useContext(FieldId)}
+        aria-label={label}
+        type="number"
+        min={min}
+        max={max}
+        value={draft}
+        disabled={disabled}
+        placeholder={blank || undefined}
+        onChange={(e) => setDraft(e.target.value)}
+        onBlur={() => commit()}
+        onKeyDown={keys(revert)}
+        // No spinner arrows: they take half of a narrow box, and the keyboard's arrows still work.
+        className={cn(
+          inputClass,
+          "font-mono [-moz-appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none",
+          unit && "pr-16"
+        )}
+      />
+      {unit && <span className={`pointer-events-none absolute inset-y-0 right-2 flex items-center text-[13px] text-faint-foreground ${disabled ? "opacity-45" : ""}`}>{unit}</span>}
+    </span>
   );
 }
 
@@ -98,6 +128,7 @@ export function SelectInput({ value, options, onCommit, disabled, label }) {
   const [draft, setDraft, commit] = useDraft(value, onCommit);
   return (
     <select
+      id={useContext(FieldId)}
       aria-label={label}
       value={draft}
       disabled={disabled}
@@ -128,7 +159,7 @@ export function ToggleSetInput({ value, options, onCommit, disabled, label }) {
     commit(next);
   };
   return (
-    <div role="group" aria-label={label} className="flex flex-wrap gap-1">
+    <div id={useContext(FieldId)} role="group" aria-label={label} className="grid grid-cols-5 gap-0.5">
       {options.map(([v, text]) => (
         <button
           key={String(v)}
@@ -136,7 +167,7 @@ export function ToggleSetInput({ value, options, onCommit, disabled, label }) {
           aria-pressed={draft.includes(v)}
           disabled={disabled}
           onClick={() => toggle(v)}
-          className={`h-7 min-w-9 rounded px-1.5 font-mono text-[13px] font-semibold ${
+          className={`h-7 min-w-0 rounded font-mono text-[13px] font-semibold ${
             draft.includes(v) ? "bg-primary text-primary-foreground" : "bg-field text-muted-foreground hover:text-foreground"
           }`}
         >
@@ -152,6 +183,7 @@ export function CheckInput({ value, onCommit, disabled, label }) {
   const [draft, setDraft, commit] = useDraft(Boolean(value), onCommit);
   return (
     <input
+      id={useContext(FieldId)}
       type="checkbox"
       aria-label={label}
       checked={draft}
@@ -160,7 +192,7 @@ export function CheckInput({ value, onCommit, disabled, label }) {
         setDraft(e.target.checked);
         commit(e.target.checked);
       }}
-      className="h-4 w-4 accent-primary"
+      className="block h-4 w-4 accent-primary"
     />
   );
 }

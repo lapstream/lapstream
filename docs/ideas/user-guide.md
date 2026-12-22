@@ -217,7 +217,7 @@ and not working on the code:
 - **Nodes that explain themselves.** A format node states what it will do with its current
   settings, for example "The top 8 by best 3 consecutive laps go to Winners, the rest to Losers."
   Static pages can't speak to one specific graph, so this may be worth more than any single page.
-  `combineHint` and `repeatsHint` in `NodeSettings.jsx` already do a little of this. The server
+  `combineTip` and `repeatsTip` in `GroupSettings.jsx` already do a little of this. The server
   writes the sentence, because it already evaluates the graph, and the page only shows it. This
   needs the names from phase 2 to have settled.
 - **A "What's new" page.** Dated, in plain words, for anyone returning after a gap. It shows what

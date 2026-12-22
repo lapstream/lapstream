@@ -47,10 +47,10 @@ export default function SessionSettings({ frame, session, view, onEdit, onRemove
         <Field label="Name">
           <TextInput label="Session name" value={session.name} onCommit={(name) => update({ name })} />
         </Field>
-        <Field label="Race type" hint="A relay: each of the timing system's rows is a team, shown by the pilot flying its stint">
+        <Field label="Race type" tip="In a relay, each of the timing system's rows is a team, shown by the pilot flying its stint.">
           <SelectInput label="Race type" value={session.raceType} options={RACE_TYPES} onCommit={(raceType) => update({ raceType })} />
         </Field>
-        <Field label="Running order" hint="Open rounds always run line-up by line-up, round after round">
+        <Field label="Running order" tip="Open rounds always run line-up by line-up, round after round.">
           <SelectInput label="Running order" value={frame.running?.order === "linear" ? "linear" : "interleave"} options={Object.entries(ORDERS)} onCommit={(order) => update({ order })} />
         </Field>
       </Section>

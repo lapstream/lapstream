@@ -148,7 +148,7 @@ function ControlNote({ status }) {
   return (
     <span className="text-[13px] text-muted-foreground">
       Countdown: {COUNTDOWNS[countdown] || countdown}, set on{" "}
-      <Link to={`/format?node=${encodeURIComponent(rulesNode.id)}`} className="text-link hover:underline">
+      <Link to={`/format?node=${encodeURIComponent(rulesNode.id)}&section=${encodeURIComponent("Race control")}`} className="text-link hover:underline">
         {rulesNode.title}
       </Link>
     </span>

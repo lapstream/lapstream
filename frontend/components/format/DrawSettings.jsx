@@ -1,24 +1,29 @@
 import { Field, SelectInput } from "./fields";
 import LineupList from "./LineupList";
-import { choices, FILL_HINTS, FILLS, LINEUP_COUNTS, SEEDINGS } from "./words";
+import NamesSection from "./NamesSection";
+import { FoldingSection } from "./Section";
+import { lineupsSummary, seedingSummary } from "./summaries";
+import { choices, FILLS, LINEUP_COUNTS, SEEDINGS } from "./words";
 
 // Whether a draw's line-ups are a list or made for everyone who arrives, and how they fill. A
 // bracket's pattern needs a set number of races, so it has neither; filling is for the two
 // seedings that can do either.
 function DrawChoices({ n, drawView, set }) {
-  const fill = n.fill || (n.seeding === "random" ? "even" : "top");
-  let hint = null;
-  if (n.enoughForAll) hint = drawView.lineupsStay ? "This stays as it is now that one is locked or has flown. To change it, choose A list you make" : "As many as it takes to seat every pilot who arrives";
+  const stays = n.enoughForAll && drawView.lineupsStay;
   return (
     <>
       {n.seeding !== "bracket" && (
-        <Field label="Line-ups" hint={hint}>
+        <Field
+          label="Line-ups"
+          tip="Enough for everyone makes as many as it takes to seat every pilot who arrives."
+          hint={stays ? "This stays as it is now that one is locked or has flown. To change it, choose A list you make" : null}
+        >
           <SelectInput label="Line-ups" value={n.enoughForAll ? "everyone" : "list"} options={choices(LINEUP_COUNTS)} onCommit={(value) => set({ enoughForAll: value === "everyone" })} />
         </Field>
       )}
       {(n.seeding === "inorder" || n.seeding === "random") && (
-        <Field label="Fill" hint={FILL_HINTS[fill]}>
-          <SelectInput label="Fill" value={fill} options={choices(FILLS)} onCommit={(value) => set({ fill: value })} />
+        <Field label="Fill" tip="From the top fills the first line-up, then the next, so the last may be short. Spread evenly makes the line-ups as equal as possible.">
+          <SelectInput label="Fill" value={n.fill || (n.seeding === "random" ? "even" : "top")} options={choices(FILLS)} onCommit={(value) => set({ fill: value })} />
         </Field>
       )}
     </>
@@ -37,19 +42,25 @@ function DrawLeads({ view, drawView }) {
   return text && <p className="text-[13px] text-faint-foreground">{text}</p>;
 }
 
-// A draw: how it deals, and its line-ups.
+// A draw: how it deals, its line-ups, and its names.
 export default function DrawSettings({ n, view, set, onEdit }) {
   const drawView = view.evaluation.nodes[n.id] || {};
-  const counts = drawView.pilotCounts || {};
+  const pilotCounts = drawView.pilotCounts || {};
+  const counts = n.lineups.map((lu) => pilotCounts[lu.key] ?? null);
   return (
     <>
-      <Field label="Seeding">
-        {/* Seeding by number is a built bracket's, set up from its chart. */}
-        <SelectInput label="Seeding" value={n.seeding} options={choices(SEEDINGS).filter(([key]) => key !== "seeds")} onCommit={(seeding) => set({ seeding })} />
-      </Field>
-      <DrawChoices n={n} drawView={drawView} set={set} />
-      <LineupList n={n} counts={n.lineups.map((lu) => counts[lu.key] ?? null)} left={counts.rest ?? null} made={Boolean(drawView.madeBy)} onEdit={onEdit} />
-      <DrawLeads view={view} drawView={drawView} />
+      <FoldingSection kind="draw" title="Seeding" summary={seedingSummary(n)}>
+        <Field label="Seeding">
+          {/* Seeding by number is a built bracket's, set up from its chart. */}
+          <SelectInput label="Seeding" value={n.seeding} options={choices(SEEDINGS).filter(([key]) => key !== "seeds")} onCommit={(seeding) => set({ seeding })} />
+        </Field>
+      </FoldingSection>
+      <FoldingSection kind="draw" title="Line-ups" {...lineupsSummary(n, counts)}>
+        <DrawChoices n={n} drawView={drawView} set={set} />
+        <LineupList n={n} counts={counts} left={pilotCounts.rest ?? null} made={Boolean(drawView.madeBy)} onEdit={onEdit} />
+        <DrawLeads view={view} drawView={drawView} />
+      </FoldingSection>
+      <NamesSection n={n} view={view} set={set} onEdit={onEdit} />
     </>
   );
 }

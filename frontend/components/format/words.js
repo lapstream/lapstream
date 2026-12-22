@@ -26,10 +26,6 @@ export const FILLS = {
   top: "From the top",
   even: "Spread evenly",
 };
-export const FILL_HINTS = {
-  top: "Fills the first line-up, then the next, so the last may be short",
-  even: "Makes the line-ups as equal as possible",
-};
 
 export const RANKING_MODES = {
   race_result: "Race result",
@@ -42,21 +38,12 @@ export const COUNTDOWNS = {
   random: "Random delay",
   beeps: "Beep, beep, beeeep",
 };
-export const COUNTDOWN_HINTS = {
-  random: '"Starting on the tone in less than five", then the tone 1 to 5 seconds later',
-  beeps: "Two beeps a second apart, then the tone",
-};
 
-// How a group's races are judged (docs/design/judging-penalties.md), and what that means.
+// How a group's races are judged (docs/design/judging-penalties.md).
 export const JUDGING_MODES = {
   "": "Off",
   advisory: "Advisory",
   judged: "Judged",
-};
-export const JUDGING_HINTS = {
-  "": "No judges",
-  advisory: "Penalties go to the race director to enter in the timing system",
-  judged: "Penalties count here; the timing system is never changed",
 };
 
 export const COMBINES = {
@@ -70,10 +57,6 @@ export const COMBINES = {
 export const LINEUP_RANKINGS = {
   together: "All together",
   byLineup: "Line-up by line-up",
-};
-export const LINEUP_RANKING_HINTS = {
-  together: "Every pilot is compared with every other. This suits qualifying",
-  byLineup: "Everyone in the first line-up, then everyone in the second, and so on. This suits finals",
 };
 export const FLYING_ORDERS = {
   first: "First line-up first",
@@ -132,18 +115,21 @@ export function racedText(n, v) {
   return null;
 }
 
+// What decides one race of a ranking group: "3 laps", or "Best 3 consecutive laps".
+export function scoringText(group) {
+  if (group.rankingMode === "race_result") return `${group.raceDistance} laps`;
+  if (group.rankingMode === "fastest_laps") return group.scoringLaps ? `Average of ${group.scoringLaps} fastest laps` : "Average of fastest laps";
+  return group.scoringLaps ? `Best ${group.scoringLaps} consecutive laps` : "Best consecutive laps";
+}
+
 // How a ranking group scores, from its own settings: "3 laps, 3 rounds, points 10-7-5-3-1-0, ranked
 // line-up by line-up".
 export function rulesText(group) {
-  let scoring = "Best consecutive laps";
-  if (group.rankingMode === "race_result") scoring = `${group.raceDistance} laps`;
-  else if (group.rankingMode === "fastest_laps") scoring = group.scoringLaps ? `Average of ${group.scoringLaps} fastest laps` : "Average of fastest laps";
-  else if (group.scoringLaps) scoring = `Best ${group.scoringLaps} consecutive laps`;
   let rounds = group.repeats === "open" ? "open rounds" : `${group.repeats} round${group.repeats === 1 ? "" : "s"}`;
   if (group.repeats === "untilWon") rounds = `until someone has won ${group.wins}`;
   const points = group.combine === "points" && group.points?.length ? `, points ${group.points.join("-")}` : "";
   const ranked = group.rankByLineup ? ", ranked line-up by line-up" : "";
-  return `${scoring}, ${rounds}${points}${ranked}`;
+  return `${scoringText(group)}, ${rounds}${points}${ranked}`;
 }
 
 // Milliseconds as seconds to the thousandth, the way lap times read elsewhere.

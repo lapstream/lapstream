@@ -15,14 +15,14 @@ export default function ItemList({ n, list, columns, addLabel, all, foot, onEdit
   const shared = all && items.every((item) => item[all.field] === items[0][all.field]) ? items[0][all.field] : null;
   const setAll = (value) => value != null && onEdit({ op: "updateNode", node: n.id, set: { [list]: items.map((item) => ({ ...item, [all.field]: value })) } });
   return (
-    <div className="flex flex-col gap-1">
-      <div className="grid gap-1 text-[13px] text-faint-foreground" style={grid}>
+    <div className="my-2 flex flex-col gap-0.5">
+      <div className="grid gap-0.5 text-[13px] text-faint-foreground" style={grid}>
         {columns.map((c) => (
           <span key={c.label}>{c.label}</span>
         ))}
       </div>
       {all && (
-        <div className="mb-1.5 grid items-center gap-1" style={grid}>
+        <div className="grid items-center gap-0.5" style={grid}>
           {columns.map((c, ci) => (
             <span key={c.label} className="min-w-0">
               {ci === 0 && <span className="px-2 text-sm font-semibold">{all.label}</span>}
@@ -33,7 +33,7 @@ export default function ItemList({ n, list, columns, addLabel, all, foot, onEdit
         </div>
       )}
       {items.map((item, i) => (
-        <div key={item.key || `${list}-${i}`} className="grid items-center gap-1" style={grid}>
+        <div key={item.key || `${list}-${i}`} className="grid items-center gap-0.5" style={grid}>
           {columns.map((c) => (
             <span key={c.label} className="min-w-0">
               {c.input(item, (patch) => change(i, patch), i)}
@@ -54,7 +54,7 @@ export default function ItemList({ n, list, columns, addLabel, all, foot, onEdit
         </div>
       ))}
       {foot && (
-        <div className="grid items-center gap-1 text-sm text-muted-foreground" style={grid}>
+        <div className="grid items-center gap-0.5 text-sm text-muted-foreground" style={grid}>
           {columns.map((c, ci) => (
             <span key={c.label} className="min-w-0">
               {ci === 0 && <span className="px-2">{foot.label}</span>}

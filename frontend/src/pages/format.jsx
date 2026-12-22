@@ -5,6 +5,7 @@ import { ToastProvider, useToast } from "../../components/Toast";
 import { api } from "@/lib/api";
 import SessionPanel from "../../components/format/SessionPanel";
 import { checkTextsBySlot } from "../../components/format/SlotChip";
+import { setSectionOpen } from "../../components/format/openSections";
 import { slotActions } from "../../components/format/slotActions";
 import RacePanel from "../../components/format/RacePanel";
 import ChecksPanel from "../../components/format/ChecksPanel";
@@ -66,16 +67,19 @@ function FormatEditor({ layout }) {
   const [scope, setScope] = useState(null);
   // A node opened from a link elsewhere, `/format?node=<id>`, such as the race bar's to where a
   // race's countdown is set: selected once the format has loaded, then dropped from the address.
+  // `&section=` unfolds that section of its settings, ready for Edit.
   const [searchParams, setSearchParams] = useSearchParams();
   const linkedNode = searchParams.get("node");
+  const linkedSection = searchParams.get("section");
   useEffect(() => {
     if (!linkedNode || !live) return;
     if (live.graph.nodes[linkedNode]) {
       setSelected({ kind: "node", id: linkedNode });
       setFocus({ id: linkedNode, at: Date.now() });
+      if (linkedSection) setSectionOpen(live.graph.nodes[linkedNode].type, linkedSection, true);
     }
     setSearchParams({}, { replace: true });
-  }, [linkedNode, live, setSearchParams]);
+  }, [linkedNode, linkedSection, live, setSearchParams]);
   const mainRef = useRef(null);
   const dryBarRef = useRef(null);
   const followNext = useFollowNext(mainRef, dryBarRef, layout === "preview");

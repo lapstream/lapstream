@@ -132,7 +132,8 @@ Click **Edit** on the Format page first. Each change saves as you make it. If so
 Qualifying heats have 6 seats in most of the formats, and 4 in MultiGP and FAI. If fewer pilots can fly at once, change the seats, and Lapstream works out the number of heats again.
 
 1. Click the **Qualifying draw** node.
-2. Change the number beside **All line-ups**.
+2. In the panel on the right, click **Line-ups** to open it.
+3. Change the number beside **All line-ups**.
 
 For example, 13 pilots in heats of 6 make three heats of five, four and four. With 4 seats they make four heats, one of four and three of three. The pilots are shared out as evenly as possible, so
 nobody qualifies alone.
@@ -143,7 +144,7 @@ The finals have their own seats, which you change in the same way on the **Final
 
 ### If somebody would fly a final alone {#small-finals}
 
-The finals fill from the top, so the A Final is always full and the last final takes whoever is left. Sometimes that is only one pilot. Click the **Finals seeding** node and look under **Pilots**. Here there are 13
+The finals fill from the top, so the A Final is always full and the last final takes whoever is left. Sometimes that is only one pilot. Click the **Finals seeding** node, open **Line-ups**, and look under **Pilots**. Here there are 13
 pilots, so somebody would fly the C Final alone.
 
 ![The line-ups of the finals, with 6 seats each. Under Pilots, the A and B Finals have 6 and the C Final has 1](/images/finals-pilots.png){width=430}
@@ -160,7 +161,7 @@ Somebody dropping out on the day can change this, so look again once qualifying 
 
 You may not have time for a final for everyone. To choose which finals there are:
 
-1. Click the **Finals seeding** node.
+1. Click the **Finals seeding** node, and open **Line-ups** in the panel on the right.
 2. Change **Line-ups** from **Enough for everyone** to **A list you make**.
 3. Remove each final you don't want with the **×** beside it, starting from the last one.
 
@@ -170,7 +171,7 @@ The list then stays as you made it, whoever enters. If you end up with fewer pil
 
 ### Change the size of a bracket {#bracket-size}
 
-Click the bracket's node and choose another under **Bracket**. A bracket works with empty places, and a race with nobody in it isn't flown. But if there are too many empty places, some pilots fly
+Click the bracket's node, open **Bracket** in the panel on the right, and choose another. A bracket works with empty places, and a race with nobody in it isn't flown. But if there are too many empty places, some pilots fly
 races alone, which is dull for them and for anyone watching. These are the sizes to aim for:
 
 | Bracket | Pilots | Races in it |

@@ -2,65 +2,21 @@ import { CheckInput, Field, NumberInput, PointsInput, SelectInput, TextInput } f
 import ItemList from "./ItemList";
 import JudgingField from "./JudgingField";
 import LineupList from "./LineupList";
-import RaceRulesFields from "./RaceRulesFields";
-import { choices, COMBINES, FLYING_ORDERS, LINEUP_RANKING_HINTS, LINEUP_RANKINGS, RANKING_MODES } from "./words";
+import NamesSection from "./NamesSection";
+import RaceControlSection from "./RaceControlSection";
+import { FoldingSection } from "./Section";
+import { lineupsSummary, outputsSummary, raceSummary, roundsSummary } from "./summaries";
+import { choices, COMBINES, FLYING_ORDERS, LINEUP_RANKINGS, RANKING_MODES } from "./words";
 
-// What a group's way of combining rounds means for its scoring, where that isn't obvious.
-function combineHint(n) {
-  if (n.combine === "wins") return "The rest place on their summed positions, then the last race";
-  if (n.combine === "best" && n.rankingMode === "fastest_laps") return "The fastest laps from all rounds together";
-  return null;
-}
+// The choices for a group with several line-ups are shown once it has them, or while one is still
+// set, so it can be put back.
+const hasLineupChoices = (n) => n.lineups.length > 1 || n.rankByLineup || n.lastLineupFirst;
 
-// What a group's short name does, shown on a race from the server's running order. Open rounds name
-// their races from the line-ups, so there it is the line-up's short name that shows.
-function codeHint(n, view) {
-  const race = view.evaluation.runningOrder.slots.find((slot) => slot.group === n.id);
-  if (!race) return "Names its races";
-  return race.open ? `Its races go by their line-ups' short names: ${race.name}` : `Names its races: ${race.name}`;
-}
-
-// How a group's line-ups count and fly beside each other. Shown once there are several, or while one
-// line-up still has a choice made for more.
-function LineupChoices({ n, set }) {
-  if (n.lineups.length < 2 && !n.rankByLineup && !n.lastLineupFirst) return null;
-  const ranking = n.rankByLineup ? "byLineup" : "together";
-  return (
-    <>
-      <Field label="Rank pilots" hint={LINEUP_RANKING_HINTS[ranking]}>
-        <SelectInput label="Rank pilots" value={ranking} options={choices(LINEUP_RANKINGS)} onCommit={(value) => set({ rankByLineup: value === "byLineup" })} />
-      </Field>
-      <Field label="Fly" hint="In every round">
-        <SelectInput label="Fly" value={n.lastLineupFirst ? "last" : "first"} options={choices(FLYING_ORDERS)} onCommit={(value) => set({ lastLineupFirst: value === "last" })} />
-      </Field>
-    </>
-  );
-}
-
-// A ranking group: how a race is scored, how many times its round repeats and how the rounds
-// add up, its line-ups,
-// and the cuts its ranking is split into. Places are shown from 1; the graph counts from 0.
-// Ranking on wins and running until someone has won go together, so choosing one sets both.
-export default function GroupSettings({ n, view, set, onEdit }) {
+// How one race is scored.
+function RaceSection({ n, set }) {
   const raceResult = n.rankingMode === "race_result";
-  const onWins = n.combine === "wins";
-  const combine = (next) => {
-    if (next === "wins") return set({ combine: next, repeats: "untilWon", wins: n.wins || 2 });
-    if (next === "position") return set({ combine: next, repeats: 1 });
-    return set(onWins ? { combine: next, repeats: 1 } : { combine: next });
-  };
-  const madeBy = view.graph.nodes[view.evaluation.nodes[n.id].madeBy];
-  let repeatsHint = "Blank is open: it runs until the session is stopped";
-  if (n.combine === "position") repeatsHint = "A finishing position comes from one race";
-  if (onWins) repeatsHint = "Until someone has won enough";
   return (
-    <>
-      <Field label="Short name" hint={codeHint(n, view)}>
-        <TextInput label="Short name" value={n.code} mono onCommit={(code) => set({ code })} />
-      </Field>
-      <Field label="Row label" hint="Its row in the running order, when the session runs one group at a time">
-        <TextInput label="Row label" value={n.stage || ""} onCommit={(stage) => set({ stage })} />
-      </Field>
+    <FoldingSection kind="rankingGroup" title="Race" summary={raceSummary(n)}>
       <Field label="Scored on">
         <SelectInput
           label="Scored on"
@@ -69,16 +25,44 @@ export default function GroupSettings({ n, view, set, onEdit }) {
           onCommit={(rankingMode) => set(rankingMode === "race_result" ? { rankingMode, raceDistance: n.raceDistance ?? 3 } : { rankingMode })}
         />
       </Field>
-      <Field label="Race distance" hint={raceResult ? "Laps" : "The most laps a pilot may fly. Blank is as many as the time allows"}>
-        <NumberInput label="Race distance" value={n.raceDistance} max={99} blank={raceResult ? null : "No limit"} onCommit={(raceDistance) => set({ raceDistance })} />
+      <Field label="Race distance" tip={raceResult ? null : "The most laps a pilot may fly. Leave it blank for as many as the time allows."}>
+        <NumberInput label="Race distance" value={n.raceDistance} max={99} blank={raceResult ? null : "No limit"} unit="laps" onCommit={(raceDistance) => set({ raceDistance })} />
       </Field>
       {!raceResult && (
-        <Field label="Laps counted" hint="Blank uses the event's">
+        <Field label="Laps counted" tip="Leave it blank to use the event's own setting, from the Events page.">
           <NumberInput label="Laps counted" value={n.scoringLaps} max={20} blank="Event's" onCommit={(scoringLaps) => set({ scoringLaps })} />
         </Field>
       )}
-      {!n.parent && <JudgingField n={n} set={set} />}
-      <Field label="Repeats" hint={repeatsHint}>
+      <JudgingField n={n} set={set} />
+    </FoldingSection>
+  );
+}
+
+// What a group's way of combining rounds means for its scoring, where that isn't obvious.
+function combineTip(n) {
+  if (n.combine === "wins") return "Everyone but the winner is placed on their summed positions, then on the last race.";
+  if (n.combine === "best" && n.rankingMode === "fastest_laps") return "Takes a pilot's fastest laps from all rounds together.";
+  return null;
+}
+
+function repeatsTip(n) {
+  if (n.combine === "position") return "A finishing position comes from one race.";
+  if (n.combine === "wins") return "It runs until someone has won enough.";
+  return "How many rounds it flies. Leave it blank to keep running them until the session is stopped.";
+}
+
+// How many times a group's round repeats, how the rounds add up, and how the ranking is made.
+// Ranking on wins and running until someone has won go together, so choosing one sets both.
+function RoundsSection({ n, set }) {
+  const onWins = n.combine === "wins";
+  const combine = (next) => {
+    if (next === "wins") return set({ combine: next, repeats: "untilWon", wins: n.wins || 2 });
+    if (next === "position") return set({ combine: next, repeats: 1 });
+    return set(onWins ? { combine: next, repeats: 1 } : { combine: next });
+  };
+  return (
+    <FoldingSection kind="rankingGroup" title="Rounds" summary={roundsSummary(n)}>
+      <Field label="Repeats" tip={repeatsTip(n)}>
         <NumberInput
           label="Repeats"
           value={n.repeats === "open" || onWins ? null : n.repeats}
@@ -88,7 +72,7 @@ export default function GroupSettings({ n, view, set, onEdit }) {
           onCommit={(repeats) => set({ repeats: repeats ?? "open" })}
         />
       </Field>
-      <Field label="Rounds combine by" hint={combineHint(n)}>
+      <Field label="Rounds combine by" tip={combineTip(n)}>
         <SelectInput label="Rounds combine by" value={n.combine} options={choices(COMBINES)} onCommit={combine} />
       </Field>
       {onWins && (
@@ -96,22 +80,58 @@ export default function GroupSettings({ n, view, set, onEdit }) {
           <Field label="Wins needed">
             <NumberInput label="Wins needed" value={n.wins} max={9} onCommit={(wins) => set({ wins })} />
           </Field>
-          <Field label="Winner must finish" hint="MultiGP's Ace: winning and completing the last lap">
+          <Field label="Winner must finish" tip="A win counts only if the winner completes the race distance, as in MultiGP's Chase the Ace.">
             <CheckInput label="Winner must finish" value={n.winNeedsDistance} onCommit={(winNeedsDistance) => set({ winNeedsDistance })} />
           </Field>
         </>
       )}
       {n.combine === "points" && (
-        <Field label="Points" hint="For 1st, 2nd, 3rd...">
+        <Field label="Points" tip="For 1st, 2nd, 3rd and so on, in each race.">
           <PointsInput label="Points" value={n.points} onCommit={(points) => set({ points })} />
         </Field>
       )}
-      <LineupChoices n={n} set={set} />
-      {!n.parent && <RaceRulesFields n={n} set={set} />}
-      <h4 className="mt-1 text-sm font-semibold">Line-ups</h4>
-      <LineupList n={n} counts={view.evaluation.nodes[n.id].lineups.map((lu) => lu.pilotCount)} made={Boolean(madeBy)} onEdit={onEdit} withCode />
+      {hasLineupChoices(n) && (
+        <Field
+          label="Rank pilots"
+          tip="All together compares every pilot with every other, which suits qualifying. Line-up by line-up places everyone in the first line-up, then everyone in the second, and so on, which suits finals."
+        >
+          <SelectInput label="Rank pilots" value={n.rankByLineup ? "byLineup" : "together"} options={choices(LINEUP_RANKINGS)} onCommit={(value) => set({ rankByLineup: value === "byLineup" })} />
+        </Field>
+      )}
+    </FoldingSection>
+  );
+}
+
+// A group's line-ups and which of them flies first.
+function LineupsSection({ n, view, set, onEdit }) {
+  const groupView = view.evaluation.nodes[n.id];
+  const madeBy = view.graph.nodes[groupView.madeBy];
+  const counts = groupView.lineups.map((lu) => lu.pilotCount);
+  return (
+    <FoldingSection kind="rankingGroup" title="Line-ups" {...lineupsSummary(n, counts)}>
+      {hasLineupChoices(n) && (
+        <Field label="Fly" tip="Which line-up starts each round.">
+          <SelectInput label="Fly" value={n.lastLineupFirst ? "last" : "first"} options={choices(FLYING_ORDERS)} onCommit={(value) => set({ lastLineupFirst: value === "last" })} />
+        </Field>
+      )}
+      <LineupList n={n} counts={counts} made={Boolean(madeBy)} onEdit={onEdit} withCode />
       {madeBy && <p className="text-[13px] text-faint-foreground">{madeBy.title} makes these, enough for everyone. To choose them yourself, open it and set Line-ups to A list you make.</p>}
-      <h4 className="mt-1 text-sm font-semibold">Outputs</h4>
+    </FoldingSection>
+  );
+}
+
+// What a group's short name does, shown on a race from the server's running order. Open rounds name
+// their races from the line-ups, so there it is the line-up's short name that shows.
+function codeTip(n, view) {
+  const race = view.evaluation.runningOrder.slots.find((slot) => slot.group === n.id);
+  if (!race) return "Names its races.";
+  return race.open ? `Its races go by their line-ups' short names: ${race.name}.` : `Names its races: ${race.name}.`;
+}
+
+// The cuts a group's ranking is split into. Places are shown from 1; the graph counts from 0.
+function OutputsSection({ n, onEdit }) {
+  return (
+    <FoldingSection kind="rankingGroup" title="Outputs" summary={outputsSummary(n)}>
       <ItemList
         n={n}
         list="outs"
@@ -131,6 +151,28 @@ export default function GroupSettings({ n, view, set, onEdit }) {
           },
         ]}
       />
+    </FoldingSection>
+  );
+}
+
+// A ranking group: how a race is scored, how its rounds add up, its line-ups, how race control
+// runs it, its names, and where its ranking goes.
+export default function GroupSettings({ n, view, set, onEdit }) {
+  return (
+    <>
+      <RaceSection n={n} set={set} />
+      <RoundsSection n={n} set={set} />
+      <LineupsSection n={n} view={view} set={set} onEdit={onEdit} />
+      <RaceControlSection n={n} set={set} />
+      <NamesSection n={n} view={view} set={set} onEdit={onEdit}>
+        <Field label="Short name" tip={codeTip(n, view)}>
+          <TextInput label="Short name" value={n.code} mono onCommit={(code) => set({ code })} />
+        </Field>
+        <Field label="Row label" tip="Its row in the running order, when the session runs one group at a time.">
+          <TextInput label="Row label" value={n.stage || ""} onCommit={(stage) => set({ stage })} />
+        </Field>
+      </NamesSection>
+      <OutputsSection n={n} onEdit={onEdit} />
     </>
   );
 }

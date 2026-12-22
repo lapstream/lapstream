@@ -35,6 +35,13 @@ off whenever the page opens, so a stray drag on race day can't rewire anything. 
 a node shows its settings in the side panel, and each change saves straight away as a new
 [version](#version).
 
+Ranking groups, draws and brackets have a lot of settings, so theirs are folded into sections. Each section has a line saying what it is set
+to, such as "Race result, 3 laps", so you can read the whole setup without opening anything. Click a section to open it. It stays
+open as you click from one node to the next, which makes it easy to compare the same setting on several groups. If a line turns amber,
+something in that section needs a look, such as a line-up with more pilots than seats.
+
+Many settings have a small **i** beside them. Point at it for a short explanation.
+
 While editing, you can use these controls on the canvas:
 
 - **Add a node:** right-click the canvas, or press Shift+A.
@@ -68,33 +75,18 @@ flew in A Final, so the change is refused.
 ## Ranking group {#ranking-group}
 
 A ranking group is the node that runs races. It holds the line-ups, the scoring rules and the results,
-and it passes on the pilots as a ranking. Qualifying is a ranking group, and so is each final.
+and it passes on the pilots as a ranking. Qualifying is a ranking group, and so are the finals.
 
-### Name {#group-name}
+Its settings are in six sections:
 
-What the node is called on the canvas and in the running order. Choose whatever reads best to you.
+- **Race:** how one race is scored
+- **Rounds:** how many times each line-up flies, and how those races add up to a ranking
+- **Line-ups:** the pilots who fly together
+- **Race control:** the channels, the time limit and the countdown
+- **Names:** what the group and its races are called, and the session it is in
+- **Outputs:** where its ranking goes next
 
-**During an event:** you can rename it at any time. No results change.
-
-### Short name {#group-short-name}
-
-A short code used to name the group's races. A group with the short name **A** and one line-up runs races
-called A1, A2 and A3. The short name also labels seats that are still waiting for a pilot, so "Q · 1st"
-means whoever finishes 1st in the group called Q.
-
-When a session runs [open rounds](#group-repeats), its races are named after their line-ups instead, such
-as H3 in the row R2. The hint under this field shows how the group's races are named at the moment.
-
-**During an event:** the races take the new name, and no results change.
-
-### Row label {#group-row-label}
-
-The name of the group's row in the running order, when its session runs [One group at a
-time](#session-running-order). Neighbouring groups with the same label share a row, which keeps several
-races of the same stage together. Under **Take turns, round by round**, the rows read Round 1, Round 2
-and so on, so this label isn't used.
-
-**During an event:** you can change it at any time. No results change.
+They are described below in the same order.
 
 ### Scored on {#group-scored-on}
 
@@ -278,6 +270,58 @@ the group each have their own, so if you rename one, rename the other as well.
 **During an event:** a line-up that has raced can't be removed. You can reduce a line-up's seats below
 the number of pilots already in it, but it then shows **More pilots than seats** until you sort it out.
 
+### Race control {#group-race-control}
+
+These settings say how the group's races are run. They apply when Lapstream does the timing. Another timing system runs its races by its
+own settings.
+
+- **Channels:** the video channels the pilots fly on. The pilot in the first seat gets the lowest channel you have picked, the second seat gets the
+  next, and so on, so pick at least one for every seat.
+- **Time limit:** how long the race lasts, in seconds from the start tone. Leave it blank for a race without one.
+- **Time to finish a lap:** how long a pilot has to finish the lap they are on when the time limit is up. It has no effect without a time
+  limit.
+- **Minimum lap:** a pass doesn't count if it comes sooner than this after the pilot's last one. It stops a drone that
+  lingers near the timer from being given extra laps.
+- **Countdown:** how the race counts down to its start tone. [Running a race](../race-day/running-a-race#start) describes the two kinds.
+
+A group inside a bracket takes these from its bracket, where they are the same for every race.
+
+**During an event:** a change applies to the races still to come, including one that is staged. Races already flown keep the settings they
+were flown with.
+
+### Name {#group-name}
+
+What the node is called on the canvas and in the running order. Choose whatever reads best to you.
+
+**During an event:** you can rename it at any time. No results change.
+
+### Short name {#group-short-name}
+
+A short code used to name the group's races. A group with the short name **A** and one line-up runs races
+called A1, A2 and A3. The short name also labels seats that are still waiting for a pilot, so "Q · 1st"
+means whoever finishes 1st in the group called Q.
+
+When a session runs [open rounds](#group-repeats), its races are named after their line-ups instead, such
+as H3 in the row R2. The mark beside this setting shows how the group's races are named at the moment.
+
+**During an event:** the races take the new name, and no results change.
+
+### Row label {#group-row-label}
+
+The name of the group's row in the running order, when its session runs [One group at a
+time](#session-running-order). Neighbouring groups with the same label share a row, which keeps several
+races of the same stage together. Under **Take turns, round by round**, the rows read Round 1, Round 2
+and so on, so this label isn't used.
+
+**During an event:** you can change it at any time. No results change.
+
+### Session {#group-session}
+
+Which [session](#session) runs the group. A group that isn't in a session never runs, and a check warns
+you about it. You can also drag the group onto a session's box on the canvas.
+
+**During an event:** a group that has raced has to stay in its session.
+
 ### Outputs {#group-outputs}
 
 Outputs let you send different parts of the ranking to different places. Each output takes a range of
@@ -303,13 +347,6 @@ third from 1 to Last and wire it only into a board, to show the whole ranking.
 
 **During an event:** the change is refused if it would alter a line-up that has raced. A check warns if
 an output leaves pilots with nowhere to go, meaning that no output takes them on to anything but a board.
-
-### Session {#group-session}
-
-Which [session](#session) runs the group. A group that isn't in a session never runs, and a check warns
-you about it. You can also drag the group onto a session's box on the canvas.
-
-**During an event:** a group that has raced has to stay in its session.
 
 ## Draw {#draw}
 
@@ -540,6 +577,13 @@ without double elimination, because the losers' side already separates those pil
 
 If you turn it off, those pilots are placed by [Knockout places](#bracket-knockout-places) instead.
 
+### Knockout places {#bracket-knockout-places}
+
+How to order pilots who go out of the bracket at the same stage. It offers the same three choices as
+[Knockout places on Standings](#standings-knockout-places), which has a worked example.
+
+**During an event:** the change is accepted.
+
 ### Race distance {#bracket-race-distance}
 
 How many laps each race in the bracket is flown over. Every race in a bracket uses the same distance, and
@@ -583,12 +627,10 @@ of each side. The pilot from the winners' side hasn't lost a life yet, so if the
 side beats them, each pilot has now lost once. With this on, the grand final then runs a second time to
 settle it.
 
-### Knockout places {#bracket-knockout-places}
+### Race control and names {#bracket-race-control}
 
-How to order pilots who go out of the bracket at the same stage. It offers the same three choices as
-[Knockout places on Standings](#standings-knockout-places), which has a worked example.
-
-**During an event:** the change is accepted.
+The channels, time limit, minimum lap and countdown are the same settings as [on a ranking group](#group-race-control), used for every race in the
+bracket. **Names** holds the bracket's name and its [session](#session).
 
 ### Ungroup and Remove {#bracket-actions}
 

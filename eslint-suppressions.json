@@ -70,14 +70,6 @@
       "count": 1
     }
   },
-  "frontend/components/format/GroupSettings.jsx": {
-    "complexity": {
-      "count": 1
-    },
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
   "frontend/components/judging/RecordingPanel.jsx": {
     "max-lines-per-function": {
       "count": 1

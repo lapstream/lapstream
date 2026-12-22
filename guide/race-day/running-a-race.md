@@ -60,8 +60,8 @@ There are two kinds of countdown:
   guess the moment, so nobody can time their take-off to it.
 - **Beep, beep, beeeep** is two short beeps, a second apart, and then the tone.
 
-New formats use the random delay. To change it, click the link beside the countdown in the race bar, which opens that setting on the
-[Format page](../reference/format).
+New formats use the random delay. To change it, click the link beside the countdown in the race bar, which opens the [Format page](../reference/format#group-race-control) at the
+right place. Click **Edit** there to change it.
 
 The race clock starts at the tone. Nothing that the timer sees before the tone counts.
 

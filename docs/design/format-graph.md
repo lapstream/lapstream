@@ -293,6 +293,11 @@ Later, as they are needed: combined points across events, and team relays (below
   Standings node shared stay shared.
 - **A class filter can only split pilots it knows:** a seat still waiting for its pilot
   ("A · 1st") waits at the filter, and the count of entrants allows for it.
+- **A node with many settings folds them into sections; it isn't split into two nodes.** Every setting of a
+  ranking group is about the same races, and scoring decides both who wins one and how the group ranks.
+  Ranking groups, draws and brackets fold; the rest are short enough to show whole. A folded section says what
+  it is set to, in amber for a line-up with more pilots than seats, so folding hides no problem. Which are
+  open carries over to the next node of the same kind, and a link can open one (`&section=`).
 - **What comes after the event result is a view of pilots already placed** (a class result, team
   standings, a board, combined points), so the checks don't count their outputs as pilots going
   nowhere.

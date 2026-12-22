@@ -163,12 +163,8 @@ Follow-ups to the pre-alpha release on GitHub.
   "Choosing the overlays' look" should show one per theme.
 
 ## Data model & ingest
-- **P2** — **Next** — **A ranking group's panel is too long**: about 17 settings and two tables, all shown
-  at once, with its races and ranking below them. Fold it into sections that each say what they are set
-  to, starting with a mock-up; the draw's and bracket's panels the
-  same way. Not two nodes: every setting is about the same races, and scoring decides both who
-  wins one and how the group ranks. Afterwards, decide whether channels, minimum lap and countdown belong
-  on the event or session, as they are now set on every group.
+- **P3** — **Channels, minimum lap and countdown are set on every ranking group.** They are usually the same all
+  event, so decide whether they belong on the event or the session instead, with a group able to differ.
 - **P2** — **Next** — **Running our own timing** (the current focus;
   [`docs/ideas/timing-system.md`](docs/ideas/timing-system.md)). The app as the timing system at
   club events, and race frames from another system for events others run. Step 1, the race frame, is built and

@@ -295,6 +295,7 @@ Object.assign(PICTURES, {
     await answerReads(page, { "**/api/events/active": EVENT, "**/api/pilots": pilots, "**/api/events/1/format": tieredFinalsView(pilots) });
     await page.goto("/format?node=finals-seeding");
     await button(page, "Edit").click();
+    await button(page, /^Line-ups/).click();
     return page.getByText("All line-ups", { exact: true }).locator("xpath=../../..");
   },
   "event-actions": async (page) => {

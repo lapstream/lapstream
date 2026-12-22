@@ -18,6 +18,12 @@ const SESSIONS = [
   { frame: "finals", name: "Finals", sessionId: 2, active: false },
 ];
 
+// Unfolds a section of the selected node's settings.
+const unfold = (page, title) => page.locator("aside").getByRole("button", { name: title, expanded: false }).click();
+
+// The setting called `name`, and not the mark beside it that explains it.
+const setting = (page, name) => page.locator("aside").getByLabel(name, { exact: true });
+
 // Qualifying with two groups far enough apart for a draw to sit between them, out of the session
 // but inside its box; a bracket and a board in no session; and an empty Finals session.
 function startingGraph() {
@@ -158,10 +164,12 @@ test("a board can't be put in a session: dropping one on a box does nothing, and
   expect(held.edits).toEqual([]);
 
   await nodeOf(page, "board").click();
-  await expect(page.getByLabel("Name for overlays")).toBeVisible();
+  await expect(setting(page, "Name for overlays")).toBeVisible();
   await expect(page.getByLabel("Session", { exact: true })).toHaveCount(0);
   await nodeOf(page, "draw").click();
-  await expect(page.getByText("Only draws the session's box around it on the canvas")).toBeVisible();
+  await unfold(page, "Names");
+  await page.getByRole("button", { name: "About Session" }).hover();
+  await expect(page.getByRole("tooltip")).toHaveText("Only draws the session's box around it on the canvas.");
   expect(errors).toEqual([]);
 });
 
@@ -189,7 +197,8 @@ test("a race's panel says why it can't be edited, and leads to the bracket's set
   await page.locator("main").getByRole("button", { name: "Bracket settings" }).click();
   await expect(closeBracket).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "Bracket", exact: true })).toBeVisible();
-  await expect(page.getByLabel("Race distance")).toBeVisible();
+  await unfold(page, /^Race \d/);
+  await expect(setting(page, "Race distance")).toBeVisible();
 
   await nodeOf(page, "bracket").dblclick();
   await nodeOf(page, "bracket.R1").click();
@@ -207,11 +216,11 @@ test("a group's race control settings start as a new group's, each is sent as it
   await openCanvas(page);
   await nodeOf(page, "group-a").click();
   const aside = page.locator("aside");
-  await expect(aside.getByRole("heading", { name: "Race control" })).toBeVisible();
-  await expect(aside.getByLabel("Time limit")).toHaveValue("");
-  await expect(aside.getByLabel("Time to finish a lap")).toBeDisabled();
-  await expect(aside.getByLabel("Minimum lap")).toHaveValue("3");
-  await expect(aside.getByLabel("Countdown")).toHaveValue("random");
+  await unfold(page, "Race control 6 channels · no time limit");
+  await expect(setting(page, "Time limit")).toHaveValue("");
+  await expect(setting(page, "Time to finish a lap")).toBeDisabled();
+  await expect(setting(page, "Minimum lap")).toHaveValue("3");
+  await expect(setting(page, "Countdown")).toHaveValue("random");
   // A new group has six seats, so IMD6, out of Raceband with F2 and F4.
   const channels = aside.getByRole("group", { name: "Channels" });
   const pressed = () => channels.locator('[aria-pressed="true"]').allTextContents();
@@ -228,22 +237,21 @@ test("a group's race control settings start as a new group's, each is sent as it
     .poll(() => held.edits.at(-1))
     .toEqual(expect.objectContaining({ op: "updateNode", node: "group-a", set: { channelsMhz: [5658, 5695, 5732, 5760, 5800, 5917] } }));
   await expect.poll(pressed).toEqual(["R1", "R2", "R3", "F2", "F4", "R8"]);
-  await aside.getByLabel("Time limit").fill("120");
-  await aside.getByLabel("Time limit").press("Enter");
+  await setting(page, "Time limit").fill("120");
+  await setting(page, "Time limit").press("Enter");
   await expect.poll(() => held.edits.at(-1)).toEqual(expect.objectContaining({ op: "updateNode", node: "group-a", set: { timeLimitSeconds: 120 } }));
-  await expect(aside.getByLabel("Time to finish a lap")).toBeEnabled();
-  await expect(aside.getByLabel("Time to finish a lap")).toHaveValue("30");
-  await aside.getByLabel("Countdown").selectOption("beeps");
+  await expect(setting(page, "Time to finish a lap")).toBeEnabled();
+  await expect(setting(page, "Time to finish a lap")).toHaveValue("30");
+  await setting(page, "Countdown").selectOption("beeps");
   await expect.poll(() => held.edits.at(-1)).toEqual(expect.objectContaining({ op: "updateNode", node: "group-a", set: { countdown: "beeps" } }));
-  await expect(aside.getByText("Two beeps a second apart, then the tone")).toBeVisible();
-  await aside.getByRole("heading", { name: "Race control" }).scrollIntoViewIfNeeded();
+  await channels.scrollIntoViewIfNeeded();
   await shoot(page, "format/race-control");
   // Every toggle fits the panel's width.
   expect(await channels.evaluate((row) => row.scrollWidth <= row.clientWidth)).toBe(true);
 
   await nodeOf(page, "bracket").click();
-  await expect(aside.getByRole("heading", { name: "Race control" })).toBeVisible();
-  await expect(aside.getByLabel("Countdown")).toHaveValue("random");
+  await unfold(page, "Race control");
+  await expect(setting(page, "Countdown")).toHaveValue("random");
   expect(errors).toEqual([]);
 });
 
@@ -252,10 +260,10 @@ test("a group has a race distance however it is scored, blank as no limit unless
   const held = await answer(page);
   await openCanvas(page);
   await nodeOf(page, "group-a").click();
-  const aside = page.locator("aside");
-  await aside.getByLabel("Scored on").selectOption("consecutive");
-  await expect(aside.getByLabel("Laps counted")).toBeVisible();
-  const distance = aside.getByLabel("Race distance");
+  await unfold(page, /^Race Race result/);
+  await setting(page, "Scored on").selectOption("consecutive");
+  await expect(setting(page, "Laps counted")).toBeVisible();
+  const distance = setting(page, "Race distance");
   await expect(distance).toHaveAttribute("placeholder", "No limit");
   await distance.fill("5");
   await distance.press("Enter");
@@ -284,7 +292,7 @@ test("a Standings node shows its Qualifying ranking socket once a rule and a tie
   await expect(standings).not.toContainText("Qualifying ranking");
 
   await standings.click();
-  await page.getByLabel("Knockout places").selectOption({ label: "By qualifying ranking" });
+  await setting(page, "Knockout places").selectOption({ label: "By qualifying ranking" });
   await expect.poll(() => held.graph.nodes.standings.rule).toBe("seed");
   await expect(standings).not.toContainText("Qualifying ranking");
   await page.getByLabel("Knocked out together").check();
@@ -303,7 +311,7 @@ test("a Standings node shows its Qualifying ranking socket once a rule and a tie
   await shoot(page, "format/qualifying-socket");
 
   // A wire already there keeps its socket, even under a rule that doesn't read it.
-  await page.getByLabel("Knockout places").selectOption({ label: "Tie: share the place" });
+  await setting(page, "Knockout places").selectOption({ label: "Tie: share the place" });
   await expect.poll(() => held.graph.nodes.standings.rule).toBe("tie");
   await expect(standings).toContainText("Qualifying ranking");
 
@@ -392,6 +400,7 @@ test("a draw's line-ups say how many pilots each has and how many are left over,
   ]);
   await openCanvas(page);
   await nodeOf(page, "draw").click({ position: { x: 20, y: 8 } });
+  await unfold(page, "Line-ups");
   // A line of the table: its name and its count, the other cells being inputs.
   const line = (text) => page.locator("aside").getByText(text, { exact: true }).locator("../..");
   await expect(line("All line-ups")).toHaveText("All line-ups12");
@@ -412,6 +421,7 @@ test("a draw that makes enough line-ups for everyone does so in its group too, a
   ]);
   await openCanvas(page);
   await nodeOf(page, "draw").click({ position: { x: 20, y: 8 } });
+  await unfold(page, "Line-ups");
   const aside = page.locator("aside");
   const add = aside.getByRole("button", { name: "Add a line-up" });
   const pilots = () => aside.getByLabel("Line-up name", { exact: true });
@@ -423,10 +433,10 @@ test("a draw that makes enough line-ups for everyone does so in its group too, a
 
   await aside.getByLabel("Fill", { exact: true }).selectOption("even");
   await expect.poll(() => held.edits.at(-1).set).toEqual({ fill: "even" });
-  await expect(aside.getByText("Makes the line-ups as equal as possible")).toBeVisible();
   await shoot(page, "format/draw-enough-for-everyone");
 
   await nodeOf(page, "group-a").click();
+  await unfold(page, "Line-ups");
   await expect(pilots()).toHaveCount(3);
   await expect(add).toHaveCount(0);
   await expect(aside.getByText("Draw makes these, enough for everyone")).toBeVisible();
@@ -440,15 +450,16 @@ test("a group with several line-ups can rank them one after another and fly the 
   await openCanvas(page);
   await nodeOf(page, "group-a").click();
   const aside = page.locator("aside");
-  const rankPilots = aside.getByLabel("Rank pilots");
-  await expect(aside.getByLabel("Rounds combine by")).toBeVisible();
+  const rankPilots = setting(page, "Rank pilots");
+  await unfold(page, "Rounds");
+  await unfold(page, "Line-ups");
+  await expect(setting(page, "Rounds combine by")).toBeVisible();
   await expect(rankPilots).toHaveCount(0);
 
   await aside.getByRole("button", { name: "Add a line-up" }).click();
   await expect(rankPilots).toHaveValue("together");
   await rankPilots.selectOption("byLineup");
   await expect.poll(() => held.edits.at(-1)).toEqual(expect.objectContaining({ op: "updateNode", node: "group-a", set: { rankByLineup: true } }));
-  await expect(aside.getByText("Everyone in the first line-up, then everyone in the second")).toBeVisible();
   await rankPilots.scrollIntoViewIfNeeded();
   await shoot(page, "format/line-up-choices");
 
@@ -457,4 +468,52 @@ test("a group with several line-ups can rank them one after another and fly the 
   await aside.getByLabel("Fly", { exact: true }).selectOption("last");
   await expect(races).toHaveText([...inOrder].reverse());
   expect(errors).toEqual([]);
+});
+
+test("a node's settings fold to lines that say what they are set to, and stay as they were left for the next node", async ({ page }) => {
+  const errors = trackConsoleErrors(page);
+  const held = await answer(page, [{ op: "connect", from: { node: "entrants", out: "out" }, to: { node: "group-a", in: "lu0" } }]);
+  const [first, second] = Object.values(held.graph.nodes).filter((n) => n.type === "rankingGroup" && !n.parent);
+  await openCanvas(page);
+  await nodeOf(page, first.id).click();
+  const aside = page.locator("main + aside");
+  const section = (title) => aside.getByRole("button", { name: new RegExp(`^${title}`) });
+  await expect(section("Names")).toContainText(`${first.code} · Qualifying session`);
+  await expect(setting(page, "Name")).toHaveCount(0);
+  await shoot(page, "format/settings-folded");
+
+  await section("Rounds").click();
+  await setting(page, "Rounds combine by").selectOption("wins");
+  await expect(setting(page, "Repeats")).toBeDisabled();
+  await page.getByRole("button", { name: "About Winner must finish" }).hover();
+  const tip = page.getByRole("tooltip");
+  await expect(tip).toBeVisible();
+  const [bubble, panel] = await Promise.all([tip.boundingBox(), aside.boundingBox()]);
+  expect(bubble.x).toBeGreaterThanOrEqual(panel.x);
+  expect(bubble.x + bubble.width).toBeLessThanOrEqual(panel.x + panel.width);
+  await shoot(page, "format/settings-tip");
+  await section("Rounds").click();
+  await expect(section("Rounds")).toContainText("First to 2 wins");
+
+  // Too few seats for the pilots wired in shows without unfolding anything.
+  await expect(section("Line-ups")).toContainText("1 line-up has more pilots than seats");
+  await section("Line-ups").click();
+  await setting(page, "Seats for every line-up").fill("16");
+  await setting(page, "Seats for every line-up").press("Enter");
+  await expect.poll(() => held.graph.nodes[first.id].lineups[0].seats).toBe(16);
+  await section("Line-ups").click();
+  await expect(section("Line-ups")).toContainText("1 with 16 seats");
+  await section("Line-ups").click();
+
+  await nodeOf(page, second.id).click();
+  await expect(aside.getByRole("button", { expanded: true })).toHaveText(["Line-ups"]);
+  expect(errors).toEqual([]);
+});
+
+test("a link to a node's section, as the race bar's countdown has, unfolds it", async ({ page }) => {
+  await answer(page);
+  await page.goto("/format?node=group-a&section=Race%20control");
+  await page.getByRole("button", { name: "Edit", exact: true }).click();
+  await expect(setting(page, "Countdown")).toBeVisible();
+  await expect(setting(page, "Race distance")).toHaveCount(0);
 });

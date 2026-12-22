@@ -42,19 +42,18 @@ function PlaceList({ seats, pilotName }) {
   );
 }
 
-// A ranking group: its rules, its races (each opens in the race panel), and its ranking.
+// A ranking group's races (each opens in the race panel) and its ranking.
 function GroupDetail({ n, v, slots, pilotName, onSelectRace }) {
   return (
     <>
-      <p className="text-sm">
-        {nodeBadge(n, v)} · {racedText(n, v)}
-      </p>
-      <p className="text-sm text-muted-foreground">{rulesText(n)}</p>
       {slots.length > 0 && (
-        <div className="flex flex-wrap gap-1">
-          {slots.map((slot) => (
-            <SlotChip key={slot.id} slot={slot} label={slot.name} onClick={() => onSelectRace(slot.id)} className="h-7 min-w-10 px-1.5" />
-          ))}
+        <div>
+          <h3 className="mb-1.5 text-sm font-semibold">Races</h3>
+          <div className="flex flex-wrap gap-1">
+            {slots.map((slot) => (
+              <SlotChip key={slot.id} slot={slot} label={slot.name} onClick={() => onSelectRace(slot.id)} className="h-7 min-w-10 px-1.5" />
+            ))}
+          </div>
         </div>
       )}
       <RankingTable combine={n.combine} ranking={v.ranking} pilotName={pilotName} />
@@ -279,6 +278,13 @@ export default function NodePanel({ nodeId, view, pilotName, pilots, lineups, on
           {!editing && <p className="text-[13px] text-muted-foreground">Press Edit to change its settings or ungroup it.</p>}
         </>
       )}
+      {n.type === "rankingGroup" && (
+        <p className="text-sm">
+          {nodeBadge(n, v)} · {racedText(n, v)}
+        </p>
+      )}
+      {/* While editing, the folded settings say this. */}
+      {n.type === "rankingGroup" && !(editing && !group) && <p className="text-sm text-muted-foreground">{rulesText(n)}</p>}
       {editing && !group && <NodeSettings key={n.id} n={n} view={view} pilots={pilots} pilotName={pilotName} onEdit={onEdit} />}
       {n.type === "entrants" && (
         <p className="text-sm">
