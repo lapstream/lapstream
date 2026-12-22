@@ -10,7 +10,7 @@ speaks this and nothing else.
 - **One file per race, one JSON record per line, only ever added to.** Each line is written to
   disk as it comes (`server/services/timing/raceLog.js`), so a crash loses at most the line being
   written. `readNdjson` reports a line it can't read (`unreadable`, by line number) and reads the
-  rest; a crash leaves the last line cut short.
+  rest; a crash leaves the last line cut short, and a log opened again goes on from a new line.
 - **Every line has `kind` and `atMs`.** `atMs` is when race control learnt of it, on race
   control's clock (ms since 1970). Nothing stamps a line as it is written, so a log played back
   keeps its own times.
@@ -65,6 +65,7 @@ A driver hands race control a timer object, and race control calls it
 | `setGain(receiver, gain)` | A receiver's gain (a LapRF has a receiver for each timer slot, FPVGate one for them all), from the timer's setup on the Timing page: each one's as race control starts, and one changed there at once, only between races. `null` sends nothing, leaving the timer's own; a gain sent before stays until the timer is switched off. |
 | `setExitBelow(percent)` | FPVGate's only, as its detection level is two numbers: the percentage each `exit` sits below its `enter`, for the whole timer ([`timing-paths.md`](timing-paths.md)), from the timer's setup. Sent as race control starts, before any threshold, which it needs, and when it changes on the Timing page, sending each `enter` again with its new `exit`. |
 | `start()`, `stop()` | The race starting at the tone, and ending. The LapRF driver will do nothing with them until we know what they do on a LapRF, and the virtual LapRF does nothing with them either. |
+| `recall(lines)` | Before it connects: a race log's lines, for a race being picked back up ([`race-control.md`](race-control.md), "Picking a race back up"). The driver reads the timer's own `raw` in them again, handing nothing on, so it knows the timer's clock and numbering as it did then. Passings numbered since are missed like any others, and any asked for that hadn't come are asked for again. |
 | `close()` | The source is stopping: send nothing more. |
 
 **Pilots never reach the timer.** Race control puts seat n on timer slot n and keeps who is on
@@ -87,7 +88,7 @@ Two real drivers implement it, each over the network: the LapRF driver
 real timer for its messages and setup writes, not yet for a drone's passes
 ([`../ideas/timing-system.md`](../ideas/timing-system.md), "FPVGate"). What
 both drivers' clock-offset and numbered-crossing bookkeeping share is pulled out to
-`server/services/driverSync.js`, so a third driver starts from the same two pieces.
+`server/services/driverSync.js`, so a third driver starts from the same pieces.
 
 `timing/virtualTimer.js` is the virtual LapRF (below), in process, standing in for any timer with
 no hardware at all: race control's own tests, and the Dashboard's demo. It doesn't need an
@@ -171,11 +172,12 @@ writes these among the driver's, in the order things happen:
 
 | `kind` | Fields | What it is |
 |---|---|---|
-| `race` | `race` | The first line: the race as staged, with its id, line-up (each pilot's timer slot, channel, threshold, and its receiver's gain and its background from the timer's setup), its spares (the timer slots in use with no seat, each with its receiver's gain and its background), rules, countdown, whether its event checks the pads, and its timer's `levels`, which the Race control page draws it with ([`race-control.md`](race-control.md), "The timer's setup"). A race line written before races kept their levels reads with a LapRF's, as race control ran on nothing else then. |
+| `race` | `race` | The first line: the race as staged, with its id, line-up (each pilot's timer slot, channel, threshold, and its receiver's gain and its background from the timer's setup), its spares (the timer slots in use with no seat, each with its receiver's gain and its background), rules, countdown, whether its event checks the pads, the `timer` it is run on (the name its setup is kept under, as a race can only be picked back up on the same one), and its timer's `levels`, which the Race control page draws it with ([`race-control.md`](race-control.md), "The timer's setup"). A race line written before races kept their levels reads with a LapRF's, as race control ran on nothing else then. |
 | `seat` | `pilotId`, `timerSlot` | A pilot on a timer slot, as staged. A swap mid-race is a `change` line (its `move` op), not another seat. |
 | `timer` | `command`, and `timerSlot` with `mhz` or `value` | What race control sent the timer: `frequency`, `threshold`, `start` or `stop`; at staging, and again for the timer slots a swap or its undo moves. |
 | `state` | `state`, `attempt`, and `toneAtMs` or `endedBy` | The race's state changing. A re-run is the next attempt. |
 | `sound` | `sound`, and `pilotId` for `done` | A sound race control played. |
+| `resumed` | `state`, `attempt` | Race control picked the race back up, in the state the log ended in. The timer is told its channels and thresholds again after it. |
 | `change` | `attempt`, `by`, and `ops` or `undo` | One of the race director's changes, or an undo ([`race-control.md`](race-control.md)). |
 | `finalised` | | The race was handed over. Only changes made after the race come after it. |
 

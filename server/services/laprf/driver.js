@@ -2,7 +2,7 @@
 
 const net = require("net");
 const { waitingOn } = require("../clock");
-const { createTimerClock, createNumberedCrossings, createQuietWatch } = require("../driverSync");
+const { createReading } = require("../driverSync");
 const { createRecordReader, decodeRecord, requests } = require("./protocol");
 
 // The LapRF driver (docs/design/race-log.md): its reading half, the
@@ -33,25 +33,11 @@ function levelsOf(fields) {
 // A LapRF reader on `clock`, handing each driver line to `onLine`. `bytes(chunk)` takes what
 // the timer sent; `connected()`, `disconnected()` and `failed(message)` say what the connection
 // did. Silence for `quietMs` while connected is reported. A timer serving another client, or one
-// that has hung, says nothing at all, so silence is the only sign of either.
+// that has hung, says nothing at all, so silence is the only sign of either. `recall(lines)`,
+// before it connects, carries on from a race log's lines (driverSync.createReading).
 function createLaprfReader({ clock, onLine, quietMs = QUIET_MS }) {
   const records = createRecordReader();
-  // The clocks drift about 23 parts per million (laprf.md, block 2b): over a minute, 1.4 ms,
-  // driverSync's default span to measure the drift over.
-  const timerClock = createTimerClock();
-  const book = createNumberedCrossings();
-  const emit = (kind, fields) => onLine({ kind, atMs: clock.now(), ...fields });
-  const health = (event, fields = {}) => emit("health", { event, ...fields });
-  const watch = createQuietWatch({ clock, quietMs, health });
-
-  // What a passing number or a status count says about the timer, as health lines.
-  function report({ restarted, missed }) {
-    if (restarted) {
-      timerClock.forget();
-      health("restarted");
-    }
-    if (missed) health("missed", missed);
-  }
+  const { timerClock, book, watch, now, emit, health, report, recall } = createReading({ clock, onLine, quietMs });
 
   function passing(values, raw) {
     const resent = values.flags === RESENT_FLAGS;
@@ -73,16 +59,21 @@ function createLaprfReader({ clock, onLine, quietMs = QUIET_MS }) {
   function time(values, raw) {
     const timerUs = Number(values.time);
     if (timerClock.goesBack(timerUs)) report({ ...book.forget(), restarted: true });
-    timerClock.measure(timerUs, clock.now());
+    timerClock.measure(timerUs, now());
     emit("clock", { timerUs, raw });
   }
 
-  // One whole record from the timer, as its driver line.
+  // One whole record from the timer.
   function record(raw) {
     const hex = raw.toString("hex");
     const decoded = decodeRecord(raw);
     if (!decoded.fields || !decoded.crcOk || !decoded.lengthOk) return health("garbled", { raw: hex });
     watch.heard();
+    return read(decoded, hex);
+  }
+
+  // A decoded record as its driver line.
+  function read(decoded, hex) {
     const values = valuesOf(decoded.fields);
     if (decoded.name === "passing") return passing(values, hex);
     if (decoded.name === "time") return time(values, hex);
@@ -100,6 +91,9 @@ function createLaprfReader({ clock, onLine, quietMs = QUIET_MS }) {
   return {
     bytes(chunk) {
       records.push(chunk).forEach((item) => (item.raw ? record(item.raw) : health("garbled", { raw: item.junk.toString("hex") })));
+    },
+    recall(lines) {
+      recall(lines, ({ raw }) => read(decodeRecord(Buffer.from(raw, "hex")), raw));
     },
     connected() {
       connected = true;
@@ -355,6 +349,7 @@ function createLaprfDriver({ clock, onLine, name = "LapRF" }) {
       return name;
     },
     timerSlots: TIMER_SLOTS,
+    recall: reader.recall,
     connect({ host, port = LAPRF_PORT }) {
       address = { host, port };
       open();

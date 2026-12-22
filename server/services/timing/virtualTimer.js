@@ -25,6 +25,7 @@ function createVirtualTimer({ clock, onLine, random = Math.random, pilots }) {
   return {
     name: device.name,
     timerSlots: device.timerSlots,
+    recall: reader.recall,
     setFrequency(timerSlot, mhz) {
       device.tune(timerSlot, { enabled: 1, frequencyMhz: mhz ?? PARKED_MHZ });
     },

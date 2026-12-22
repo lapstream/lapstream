@@ -237,8 +237,8 @@ control, and the README's status table lists the timer once they pass.
 
 ### Writing the driver yourself
 
-Pull requests are welcome, after an issue: the driver interface is internal, and will change when
-race control moves into a process of its own. A driver's pull request brings:
+Pull requests are welcome, after an issue: the driver interface is internal, and may still change.
+A driver's pull request brings:
 
 - the driver, in Node.js, in a folder of its own under `server/services/`, as the LapRF's is in
   `server/services/laprf/`, and registered in `server/services/timing/timers.js`;

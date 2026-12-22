@@ -10,6 +10,7 @@ const { resolvedRaceOf, stagedFrom } = require("./resolvedRace");
 const { racePageOf } = require("./racePage");
 const { checksOf } = require("./raceChecks");
 const { createTimerHealth } = require("./timerHealth");
+const { unfinishedRace } = require("./unfinishedRace");
 const { createRaceSounds } = require("./raceSounds");
 const { allSeenOf, createPadWatch } = require("./padWatch");
 const { LAPRF_SHAPE, MEASURE_MS, editedSetup, inUseTimerSlots, levelsOf, measuredBackgrounds, receiverOf, thresholdsOf, withBackgrounds } = require("./timerSetup");
@@ -299,6 +300,8 @@ function createRaceControlSource({ normalizedStore, raceStore, ws, state, raceLo
       rules: rulesOf(raceRules, format.raceDistance),
       countdown: raceRules.countdown,
       checkPads: Boolean(event.checkPads),
+      // The timer it is run on, as its log can only be carried on with the same one.
+      timer: timerKey,
       levels: levelsOf(timerShape),
     };
   }
@@ -350,6 +353,25 @@ function createRaceControlSource({ normalizedStore, raceStore, ws, state, raceLo
       next.lineup.map((entry) => entry.frequencyMhz),
       next.rules?.laps
     );
+  }
+
+  // As the source starts: the race it was stopped in the middle of, if there is one, and otherwise
+  // the next to stage. What the timer did and what we knew of it come from the race's log, so the
+  // passings missed meanwhile are asked for, and laps that can't be had are said to be missing.
+  function begin() {
+    const unfinished = unfinishedRace({ raceStore, raceLogDir, timerKey });
+    if (!unfinished) return stageNext();
+    const { read, lines } = unfinished;
+    ({ race, toneAtMs } = read);
+    staged = stagedFrom(race, raceStore.getPilot);
+    raceLog = `${race.id}.ndjson`;
+    heatId = unfinished.heatId;
+    timer.recall(lines);
+    health.recall(lines);
+    control.resume(read);
+    const channels = race.lineup.map((entry) => entry.frequencyMhz);
+    if (control.status().state === "racing") pilots?.rejoin(channels, race.rules.laps);
+    else pilots?.stage(channels, race.rules.laps);
   }
 
   // Whether a race is staged and hasn't run: one whose tone has sounded is being re-run, and is
@@ -478,6 +500,7 @@ function createRaceControlSource({ normalizedStore, raceStore, ws, state, raceLo
     health.stop();
     pilots?.close();
     timer.close();
+    control.close();
     ingest.stop();
     listeners.forEach((listener) => listener.end());
     listeners.clear();
@@ -487,7 +510,7 @@ function createRaceControlSource({ normalizedStore, raceStore, ws, state, raceLo
   // heat once the tone has sounded, each pilot's result, and the race last finalised.
   const raceControl = () => pageOf(control.status());
 
-  return { start: stageNext, stop, command, listen, raceControl, databaseChanged, getStatus: ingest.getStatus, timerSetup: timerSetupOf, saveTimerSetup, measureBackgrounds };
+  return { start: begin, stop, command, listen, raceControl, databaseChanged, getStatus: ingest.getStatus, timerSetup: timerSetupOf, saveTimerSetup, measureBackgrounds };
 }
 
 module.exports = { createRaceControlSource };

@@ -48,7 +48,7 @@ section below.
 | Lap rules: holeshot, minimum lap time, double crossings, when a pilot has finished | Built |
 | Radio setup: frequencies per race, gain, thresholds, calibration | Built, apart from calibration ([`laprf.md`](laprf.md), "Calibration, to explore") |
 | Recording and review: raw crossings, signal-strength graph, re-scoring | Built: the race log, and the race timeline and its table during and after a race. Re-scoring a finalised race with other rules is still to build (step 6) |
-| Surviving a crash mid-race | To build (step 5) |
+| Surviving a crash mid-race | Built, to be tried on real timers (step 5) |
 | Publishing results online | To build, or not needed |
 
 ## Change direction?
@@ -190,7 +190,7 @@ With the race frame and race control built:
 | Mock | Delegated | On the frame; a simulated timing system, no longer a second pipeline | Done |
 | RotorHazard races | Delegated | An adapter; the research is done | Medium |
 | FPVGate races | Delegated | An adapter; little of its race data is offered to other software yet | Unknown |
-| LapRF | Direct | Built and checked on a V1; the separate process (step 5) is not | Done, but for step 5 |
+| LapRF | Direct | Built and checked on a V1; picking a race up after a crash (step 5) not yet tried on one | Done, but for that try |
 | FPVGate | Direct | Built, from the v1 API's doc; checked on a timer without a drone; not wired into the Timing page | Small left |
 | RotorHazard receivers | Direct | A plugin on the timer, listed in Community Plugins, and a driver for it | Small, plus publishing the plugin |
 | Virtual LapRF and playback | Direct | A LapRF with no hardware behind it, and captures and race logs played back | Done |
@@ -250,7 +250,7 @@ The list, with additions.
 
 **What timing software does that isn't timing**
 
-- **Not losing a race:** the separate process, writing to disk as crossings arrive, resuming.
+- **Not losing a race:** writing to disk as crossings arrive (built), and resuming.
 - **Publishing results online**, if the club wants a public results page.
 - **The race director's screen:** one person, under pressure, big controls and keyboard shortcuts.
 
@@ -280,7 +280,9 @@ The design for seeing and correcting a race's laps, built as the Race control pa
 4. **The LapRF driver** and the timer's setup on the Timing page. Done and checked on the
    V1. FPVGate's driver is written, not yet tried on a real timer ("FPVGate", above). A new timer is
    brought up with [`../timing-hardware-testing.md`](../timing-hardware-testing.md).
-5. **The separate process and recovery**, before any live use.
+5. **Picking a race back up after a crash.** Built
+   ([`../design/race-control.md`](../design/race-control.md), "Picking a race back up"), to be tried on
+   real timers before any live use. A separate process is decided after it ([`../design/timing-paths.md`](../design/timing-paths.md)).
 6. **Review:** re-scoring a finalised race with other settings. The race timeline and its table
    after a race were built in step 3.
 7. **A trial at a club night alongside another timing system**, listening to the same timer

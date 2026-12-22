@@ -20,15 +20,15 @@ function signalOf(lines, fromMs) {
 // A race read back from its race log (docs/design/race-log.md), as race control wrote it
 // (raceControl.js): what was staged, who was on which timer slot, every crossing with the id race
 // control gave it, each timer slot's thresholds, and the last attempt, which is the one that
-// counts: its tone, how it ended and the race director's changes to it. `lines` are the log's,
-// in order.
-function raceFromLog(lines) {
+// counts: its state as the log ends, its tone (null before it), how it ended and the race
+// director's changes to it. `lines` are the log's, in order.
+function lastAttemptOf(lines) {
   const raceLine = lines.find((line) => line.kind === "race");
   if (!raceLine) throw new Error("This race log names no race");
   const states = lines.filter((line) => line.kind === "state");
+  if (!states.length) throw new Error("This race log's race was never staged");
   const attempt = Math.max(...states.map((line) => line.attempt));
   const toneLine = states.find((line) => line.attempt === attempt && line.state === "racing");
-  if (!toneLine) throw new Error("This race log's race never started");
   const endLine = states.find((line) => line.attempt === attempt && line.state === "ended");
   return {
     race: raceLine.race,
@@ -38,11 +38,20 @@ function raceFromLog(lines) {
       .map((line, idx) => ({ id: idx + 1, timerSlot: line.timerSlot, crossedAtMs: line.crossedAtMs, peak: line.peak })),
     thresholds: thresholdsOf(lines),
     attempt,
-    toneAtMs: toneLine.toneAtMs,
+    state: states.at(-1).state,
+    toneAtMs: toneLine?.toneAtMs ?? null,
     ended: endLine ? { by: endLine.endedBy, atMs: endLine.atMs } : null,
     changes: lines.filter((line) => line.kind === "change" && line.attempt === attempt),
     finalised: lines.some((line) => line.kind === "finalised"),
   };
+}
+
+// A race that has been flown, read back from its race log as above. Throws for one whose last
+// attempt never started.
+function raceFromLog(lines) {
+  const read = lastAttemptOf(lines);
+  if (read.toneAtMs === null) throw new Error("This race log's race never started");
+  return read;
 }
 
 // A race read from its log, scored with its rules and the race director's changes, as race
@@ -70,4 +79,4 @@ function statusOf(read) {
   };
 }
 
-module.exports = { raceFromLog, statusOf, signalOf };
+module.exports = { lastAttemptOf, raceFromLog, statusOf, signalOf };

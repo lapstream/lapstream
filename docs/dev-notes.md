@@ -36,8 +36,9 @@ each machine's own settings; without it the server runs on the defaults.
   replay leaves its line-ups locked as they raced and qualifying stopped after round 14, and
   the replayed races fill the same slots again. To start it truly fresh, delete its rows in
   `slot_races`, `lineup_locks` and the sessions' `stopAfterRound` / `stopMode` too.
-- No source starts on boot: `readSettings()` forces `sourceEnabled` off on every read, so a
-  fresh server shows placeholder overlays until a source is started.
+- No source starts on boot: `settingsAtStart()` turns `sourceEnabled` off, so a fresh server
+  shows placeholder overlays until a source is started. The exception is the packaged app starting
+  its server again after a crash (`APP_RESTARTED`); `npm run dev` never sets it.
 - `server/nodemon.json` ignores `config.json`, otherwise every settings save restarted the
   server and (with the rule above) silently stopped the source. nodemon reads that file only
   when it starts, so restart `npm run dev` after editing it.

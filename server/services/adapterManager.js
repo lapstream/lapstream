@@ -117,7 +117,7 @@ function createAdapterManager({ normalizedStore, raceStore, ws, state, raceLogDi
 
   // Runs `type` with `options`, as the settings say: started, unless it is running with them
   // already. Every settings save comes here, so a save that changes nothing about the source must
-  // leave it running: race control holds the race it is running, and restarting would lose it.
+  // leave it running: race control would pick its race up again, but miss what came meanwhile.
   async function apply(type, options = {}) {
     if (current && !paused && currentName === type && JSON.stringify(options) === JSON.stringify(currentOptions)) return;
     await start(type, options);

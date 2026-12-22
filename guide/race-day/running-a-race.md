@@ -10,7 +10,7 @@ races, start and stop them there.
 
 Do these once, when you set up at the venue:
 
-1. **Start the timing.** On the **Timing** page, click **Start**. Lapstream never starts it by itself.
+1. **Start the timing.** On the **Timing** page, click **Start**. It waits for you to do this each time you open Lapstream.
 2. **Turn the sound on.** Click **Sound off** in the race bar, so that it changes to **Sound on**, then click **Test**. You should
    hear a beep and the words "Sound check". The start tone comes from this browser tab, so connect the computer to a
    speaker that the pilots can hear.

@@ -90,14 +90,18 @@ What follows from that:
 - **Frequencies come from the format.** Heats keep the same pilots and channels for a whole session,
   so race control sends the line-up's channels to the timer when a race is staged: each format
   group lists its channels, and seat n takes the nth.
-- **Race control is to run in its own process** (step 5, not built; today it runs in the server).
+- **A race is picked back up after a crash first (built: [`race-control.md`](race-control.md), "Picking
+  a race back up"), and race control's own process is decided after that.** Race control runs in the server. A process of its own could crash
+  too, so it needs the recovery either way, and the recovery alone may be enough: the race log
+  has the race up to the crash, and a timer still switched on numbers its passings and sends the
+  missed ones when asked.
   [`../ideas/rotorhazard.md`](../ideas/rotorhazard.md) ("Companion apps, or all in Node?") says a
   separate program needs a concrete reason, and "must not be able to take the
   main process down" is one. Video recording in the main process made it unreliable at an event in
-  October; losing a race is worse. So the drivers and race control live in a small process that
-  writes every crossing to disk as it arrives, keeps timing if the dashboard server restarts, and
-  resumes a race after its own restart. The resolved race is what it sends the server, and the
-  packaged app starts both.
+  October; losing a race is worse. What the process would add to the recovery is the time the server
+  is down: the drivers and race control would keep timing and sounding while the dashboard server
+  restarts. The resolved race is what it would send the server, and the packaged app would start
+  both.
 
 ### The driver interface and the race log
 

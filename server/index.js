@@ -20,7 +20,7 @@ const { detectFfmpegDevices } = require("./services/ffmpegDevices");
 const {
   DEFAULT_SOURCE,
   SOURCES,
-  readSettings,
+  settingsAtStart,
   writeSettings,
   normalizeFrequencyOrder,
   normalizeVideoSlots,
@@ -31,7 +31,7 @@ const WSPORT = process.env.WS_PORT || 3001;
 const SCHEMA_VERSION = "1.0.0";
 const START_TIME = Date.now();
 
-const settings = readSettings();
+const settings = settingsAtStart();
 
 // The configured source, for the start-up line.
 function describeActiveSource(s) {
@@ -287,7 +287,7 @@ const adapterManager = createAdapterManager({
   // feed's status, which are not the source's either.
   baseState: () => [...databaseState(), { derived: { recording: recordingService.getStatus() } }, speechState()],
   // Race control's timer setups, kept by timer in the settings. They save through race control's
-  // own route, not the settings save, which would restart the source and lose its race.
+  // own route, not the settings save, which would restart the source in the middle of its race.
   timerSetups: {
     get: (key) => settingsBox.current.raceControlTimerSetups[key] ?? null,
     save(key, setup) {

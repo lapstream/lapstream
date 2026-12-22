@@ -630,7 +630,8 @@ paths:
         (idle, staged, armed, racing or ended), `raceId`, `attempt`, `toneAtMs`, `endedAtMs` (End
         Race's instant, which scoring cuts off at), `ended` (`{ by, atMs }`: by end-race, window or
         all-finished), `finaliseFromMs` (when Finalise is taken: later than 3 seconds after the
-        end while the timer is silent or owes passings, 15 seconds at most), `lapsMayBeMissing`
+        end while the timer is silent or owes passings, 15 seconds at most, counted from when race
+        control picked the race back up if it stopped meanwhile), `lapsMayBeMissing`
         (whether the result may lack laps flown), `timerRestarted` (whether the timer was off for
         any of the race), `crossings` (`{ id, timerSlot, crossedAtMs, peak }`),
         `score` (each pilot's passes and every crossing's status), `changes`, `thresholds` (each

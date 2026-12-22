@@ -392,6 +392,12 @@ module.exports = (ctx) => {
     return heatRow(heatId)?.raceLog ?? null;
   }
 
+  // The latest race race control started at an event and hasn't finalised ({ id, raceLog }), or
+  // null: what it picks up when it starts again, if it was stopped in the middle of it.
+  function unfinishedControlledRun(eventId) {
+    return get("SELECT id, raceLog FROM heats WHERE eventId = @eventId AND raceLog IS NOT NULL AND finishedAt IS NULL ORDER BY id DESC LIMIT 1", { eventId }) ?? null;
+  }
+
   // Every live frame, and the checkered: the heat this race was already written to, else
   // the latest run of this heat, created only if there is none at all. A finished run is
   // still the right answer for the frames that follow its checkered flag -- they are the
@@ -853,6 +859,7 @@ ${MISMATCHED_RESULTS}
     startControlledRun,
     createTypedInRace,
     raceLogOf,
+    unfinishedControlledRun,
     resolveHeatForLive,
     getHeat,
     listHeats,

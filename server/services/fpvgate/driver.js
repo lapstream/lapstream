@@ -2,7 +2,7 @@
 
 const WebSocket = require("ws");
 const { waitingOn } = require("../clock");
-const { createTimerClock, createNumberedCrossings, createQuietWatch } = require("../driverSync");
+const { createReading } = require("../driverSync");
 
 // The FPVGate driver (docs/design/race-log.md), against the versioned timing API firmware 1.9.1
 // added for clients such as ours (docs/ideas/timing-system.md, "FPVGate"): its reading half, the
@@ -51,24 +51,12 @@ const DEFAULT_TIMER_SLOTS = 8;
 // })` takes one parsed message from the timer (`sentAtMs` is when a ping it answers was sent, for
 // the clock); `connected()`, `disconnected()` and `failed(message)` say what the connection did;
 // `replaying(active)` says whether passes arriving now are a reply to `{"op":"replay"}`, so they
-// are told from live ones. Silence for `quietMs` while connected is reported.
+// are told from live ones. Silence for `quietMs` while connected is reported. `recall(lines)`,
+// before it connects, carries on from a race log's lines (driverSync.createReading).
 function createFpvgateReader({ clock, onLine, quietMs = QUIET_MS }) {
-  const timerClock = createTimerClock();
-  const book = createNumberedCrossings();
-  const emit = (kind, fields) => onLine({ kind, atMs: clock.now(), ...fields });
-  const health = (event, fields = {}) => emit("health", { event, ...fields });
-  const watch = createQuietWatch({ clock, quietMs, health });
+  const { timerClock, book, watch, now, emit, health, report, recall } = createReading({ clock, onLine, quietMs });
   let bootId = null;
   let replaying = false;
-
-  // What a pass's sequence number says about the timer, as health lines.
-  function report({ restarted, missed }) {
-    if (restarted) {
-      timerClock.forget();
-      health("restarted");
-    }
-    if (missed) health("missed", missed);
-  }
 
   // Every message carries the timer's boot id once connected; a changed one is a restart. In
   // practice a reboot drops the connection first, so this is mostly belt and braces.
@@ -94,7 +82,7 @@ function createFpvgateReader({ clock, onLine, quietMs = QUIET_MS }) {
   function pong(data, sentAtMs) {
     checkBoot(data.bootId);
     checkCount(data.latestPassSeq);
-    if (typeof data.us === "number" && typeof sentAtMs === "number") timerClock.measure(data.us, sentAtMs + (clock.now() - sentAtMs) / 2);
+    if (typeof data.us === "number" && typeof sentAtMs === "number") timerClock.measure(data.us, sentAtMs + (now() - sentAtMs) / 2);
     emit("clock", { timerUs: data.us, raw: data });
   }
 
@@ -117,18 +105,26 @@ function createFpvgateReader({ clock, onLine, quietMs = QUIET_MS }) {
   const rssi = (data) => emit("signal", { levels: data.rssi, raw: data });
   const slot = (data) => emit("device", { record: "slot", fields: Object.entries(data), raw: data });
 
+  // `replayEnd` is the driver's, which calls `replaying(false)`.
+  const readers = new Map(Object.entries({ hello, pong, pass, rssi, slot, replayEnd() {} }));
+  const device = (data) => emit("device", { record: data.type, fields: Object.entries(data), raw: data });
+  function read(data, sentAtMs) {
+    if (!data?.type || typeof data.type !== "string") return health("garbled", { raw: JSON.stringify(data) });
+    return (readers.get(data.type) ?? device)(data, sentAtMs);
+  }
+
   return {
     message(data, { sentAtMs } = {}) {
       watch.heard();
-      const name = typeof data?.type === "string" ? data.type : null;
-      if (name === "hello") return hello(data);
-      if (name === "pong") return pong(data, sentAtMs);
-      if (name === "replayEnd") return undefined; // handled by the driver's `replaying(false)`
-      if (name === "pass") return pass(data);
-      if (name === "rssi") return rssi(data);
-      if (name === "slot") return slot(data);
-      if (name) return emit("device", { record: name, fields: Object.entries(data), raw: data });
-      return health("garbled", { raw: JSON.stringify(data) });
+      return read(data, sentAtMs);
+    },
+    // A pong carries back when its ping was sent.
+    recall(lines) {
+      recall(lines, (line) => {
+        replaying = line.resent === true;
+        read(line.raw, line.raw.t);
+      });
+      replaying = false;
     },
     connected() {
       health("connected");
@@ -358,6 +354,7 @@ function createFpvgateDriver({ clock, onLine, name = "FPVGate", timerSlots = DEF
       return name;
     },
     timerSlots,
+    recall: reader.recall,
     connect({ host, port = 80 }) {
       address = { host, port };
       connection.open();

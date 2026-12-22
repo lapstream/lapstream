@@ -109,5 +109,5 @@ delete `%LOCALAPPDATA%\Programs\lapstream-electron` if it is still there.
 
 - A race-frame file's ENOENT: fix the path on the Timing page or `raceFramePath` in
   `server/config.json`.
-- Overlays show placeholder data after a restart: no source is running (sources never
-  auto-start).
+- Overlays show placeholder data after a restart: no source is running (sources wait
+  for Start, except after a crash).

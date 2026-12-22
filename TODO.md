@@ -7,7 +7,7 @@ item is deleted when it is done; git history is the changelog. What finishing it
 ## Where it is heading
 
 **Timing is where Lapstream grows.** First, hardening the LapRF support, the standard timer at any
-sizeable event: outdoor testing, a V2, setup presets, and race control in a process of its own.
+sizeable event: outdoor testing, a V2, setup presets, and trying a race's recovery after a crash.
 Then RotorHazard and FPVGate, the timers clubs can afford, and a couple of other timers worth
 adding. Any other timing system can feed the app race frames from a file or a URL, through a
 bridge written for it. Judging is deprioritized.
@@ -180,10 +180,17 @@ Follow-ups to the pre-alpha release on GitHub.
   - **A pits board, later**: a page or overlay listing the session's line-ups with
     each pilot's channel, so pilots can check for themselves rather than ask the race director.
     Line-ups are fixed for a session, so it holds all session.
-  - **Step 5, race control in a process of its own,** with recovery after a crash, before any
-    live use. Today a restart, or Stop on the Timing page, loses a race that has ended but isn't
-    finalised as well as one being flown: the same race is staged again. Its passings are in its
-    race log, but nothing in the app offers them.
+  - **Step 5, picking a race back up after a crash, on real timers,** before any live use. Built
+    ([`docs/design/race-control.md`](docs/design/race-control.md), "Picking a race back up") and
+    tried on the virtual LapRF only. On a LapRF and an FPVGate: end the server's process mid-race
+    while a drone is flying, and check that the passings missed come back at the right times.
+  - **A timer slot swap is lost by Re-run.** A re-run starts with none of the race director's
+    changes, a swap included, but the timer stays tuned to the swap: the pilot moved to a spare is
+    scored on the timer slot they left, which is parked, and gets no laps. Either the swap holds for
+    the re-run or the timer is tuned back; to decide.
+  - **Race control in a process of its own, to decide after step 5.** A crash of the server would
+    then not interrupt the timing or its sounds. That process could crash too, so it needs step 5
+    first. Weigh it by what a restart costs once a race is picked back up, tested on real timers.
   - **Step 6, re-scoring a finalised race** with its group's rules as they are now. A change
     after the race uses the rules it was run with.
 
@@ -458,6 +465,9 @@ worth planning. See [`docs/dev-notes.md`](docs/dev-notes.md), "Code health".
   [`docs/timing-hardware-testing.md`](docs/timing-hardware-testing.md), beside the LapRF's.
   The Timing page's timer picker offers it, and the Timing and Race control pages take its levels.
   Still to do:
+  - Review the changes in
+    [1.9.1-rc.3](https://github.com/LouisHitchcock/FPVGate/releases/tag/v1.9.1-rc.3), and rc.2
+    before it, against the driver, which is written and checked against rc.1.
   - Run races on a real one through race control, stage 5 of
     [`docs/timing-hardware-testing.md`](docs/timing-hardware-testing.md): none has been run yet.
   - Fly a second drone past it, and in a bigger room: the default `enter` of 100 and `exit` 20%

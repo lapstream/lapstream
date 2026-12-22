@@ -49,7 +49,9 @@ function limitSoundsOf({ timeLimitMs = null, windowMs = 0 }, toneAtMs) {
 // `onMessage`: `status` on every change, `sound` for each sound to play, and `finalised` with
 // the race to hand over. `command(message)` takes the race director's commands and throws on
 // one that doesn't apply now; `line(driverLine)` takes the driver's lines. The race's id is the
-// caller's, and each staging needs a new one, as it names the log.
+// caller's, and each staging needs a new one, as it names the log. `resume(read)` picks up a race
+// another race control was stopped in the middle of, and `close()` stops this one, leaving its race
+// in its log to be picked up.
 function createRaceControl({ clock, timer, thresholdRange, timerHearing, openLog, onMessage, random = Math.random }) {
   let race = null;
   let log = null;
@@ -105,12 +107,15 @@ function createRaceControl({ clock, timer, thresholdRange, timerHearing, openLog
     cancels = [];
   };
 
+  const scoreNow = () => (toneAtMs === null ? null : scoreRace({ crossings, seats, rules: race.rules, toneAtMs, endedAtMs, decisions: decisionsOf(changes) }));
+  const finishedPilots = () => score.pilots.filter((pilot) => pilot.finishedAtMs !== null);
+
   // The race scored again, then, while it is being raced, "done" for each pilot newly finished,
   // and the race ended once every pilot has.
   function rescore() {
-    score = toneAtMs === null ? null : scoreRace({ crossings, seats, rules: race.rules, toneAtMs, endedAtMs, decisions: decisionsOf(changes) });
+    score = scoreNow();
     if (state !== "racing") return publish();
-    const finished = score.pilots.filter((pilot) => pilot.finishedAtMs !== null);
+    const finished = finishedPilots();
     finished.filter((pilot) => !announced.has(pilot.pilotId)).forEach((pilot) => {
       announced.add(pilot.pilotId);
       sound("done", { pilotId: pilot.pilotId });
@@ -133,14 +138,26 @@ function createRaceControl({ clock, timer, thresholdRange, timerHearing, openLog
     rescore();
   }
 
-  // The tone: the race starts, and the time limit's sounds and the window's close are set.
+  // When the race's window closes, which ends it; null without a time limit.
+  function windowClosesAtMs() {
+    const { timeLimitMs = null, windowMs = 0 } = race.rules;
+    return timeLimitMs === null ? null : toneAtMs + timeLimitMs + windowMs;
+  }
+
+  // The time limit's sounds still to come and the window's close are set.
+  function setLimits() {
+    limitSoundsOf(race.rules, toneAtMs)
+      .filter(({ atMs }) => atMs > clock.now())
+      .forEach(({ atMs, sound: name }) => at(atMs, () => sound(name)));
+    if (windowClosesAtMs() !== null) at(windowClosesAtMs(), () => endRace("window"));
+  }
+
+  // The tone: the race starts.
   function sounded() {
     toneAtMs = clock.now();
     sound("tone");
     toTimer("start", {}, () => timer.start());
-    limitSoundsOf(race.rules, toneAtMs).forEach(({ atMs, sound: name }) => at(atMs, () => sound(name)));
-    const { timeLimitMs = null, windowMs = 0 } = race.rules;
-    if (timeLimitMs !== null) at(toneAtMs + timeLimitMs + windowMs, () => endRace("window"));
+    setLimits();
     state = "racing";
     write({ kind: "state", state, attempt, toneAtMs });
     rescore();
@@ -186,7 +203,6 @@ function createRaceControl({ clock, timer, thresholdRange, timerHearing, openLog
     if (state !== "idle" && state !== "staged") throw new Error(`A race can't be staged while one is ${state}`);
     if (!COUNTDOWNS.has(staged.countdown)) throw new Error(`There's no countdown called "${staged.countdown}"`);
     log?.close();
-    const unused = Array.from({ length: timer.timerSlots }, (_, idx) => idx + 1).filter((timerSlot) => !staged.lineup.some((entry) => entry.timerSlot === timerSlot));
     race = staged;
     log = openLog(staged.id);
     attempt = 1;
@@ -194,15 +210,54 @@ function createRaceControl({ clock, timer, thresholdRange, timerHearing, openLog
     crossings = [];
     seats = staged.lineup.map(({ pilotId, timerSlot }) => ({ pilotId, timerSlot }));
     seats.forEach((seat) => write({ kind: "seat", ...seat }));
-    unused.forEach((timerSlot) => toTimer("frequency", { timerSlot, mhz: null }, () => timer.setFrequency(timerSlot, null)));
     thresholds = {};
-    tunedFor = Object.fromEntries(staged.lineup.map(({ timerSlot, pilotId }) => [timerSlot, pilotId]));
-    for (const { timerSlot, frequencyMhz, threshold } of staged.lineup) {
+    tuneTo(staged.lineup);
+    resetAttempt();
+    setState("staged");
+  }
+
+  // The timer given `lineup`'s channels and thresholds, and every other timer slot out of use.
+  function tuneTo(lineup) {
+    for (let timerSlot = 1; timerSlot <= timer.timerSlots; timerSlot += 1) {
+      if (!lineup.some((entry) => entry.timerSlot === timerSlot)) toTimer("frequency", { timerSlot, mhz: null }, () => timer.setFrequency(timerSlot, null));
+    }
+    tunedFor = Object.fromEntries(lineup.map(({ timerSlot, pilotId }) => [timerSlot, pilotId]));
+    for (const { timerSlot, frequencyMhz, threshold } of lineup) {
       toTimer("frequency", { timerSlot, mhz: frequencyMhz }, () => timer.setFrequency(timerSlot, frequencyMhz));
       sendThreshold(timerSlot, threshold);
     }
-    resetAttempt();
-    setState("staged");
+  }
+
+  // Picks up the race `read` from its log (raceFromLog.lastAttemptOf), which race control was
+  // stopped in the middle of: the timer tuned as it was, swaps and thresholds included, and the
+  // race in the state it was in. One counting down is back to staged, as its tone never sounded.
+  // One still racing carries on, or is over if its window closed meanwhile, at the moment it did;
+  // the sounds missed are not played late.
+  function resume(read) {
+    if (state !== "idle") throw new Error(`A race can't be picked up while one is ${state}`);
+    ({ race, seats, crossings, thresholds, attempt, toneAtMs, ended, changes } = read);
+    endedAtMs = ended?.by === "end-race" ? ended.atMs : null;
+    log = openLog(race.id);
+    write({ kind: "resumed", state: read.state, attempt });
+    const now = clock.now();
+    tuneTo(
+      race.lineup.map((entry) => {
+        const timerSlot = timerSlotOf(seated(), entry.pilotId, now);
+        return { ...entry, timerSlot, threshold: thresholds[timerSlot]?.at(-1).value ?? entry.threshold };
+      })
+    );
+    if (read.state === "staged" || read.state === "armed") return setState("staged");
+    score = scoreNow();
+    state = read.state;
+    if (state === "racing") {
+      announced = new Set(finishedPilots().map((pilot) => pilot.pilotId));
+      if (windowClosesAtMs() !== null && windowClosesAtMs() <= now) {
+        ended = { by: "window", atMs: windowClosesAtMs() };
+        state = "ended";
+        log.write({ kind: "state", state, attempt, endedBy: ended.by, atMs: ended.atMs });
+      } else setLimits();
+    }
+    return rescore();
   }
 
   function resetAttempt() {
@@ -310,6 +365,12 @@ function createRaceControl({ clock, timer, thresholdRange, timerHearing, openLog
       run(message);
     },
     unstage,
+    resume,
+    close() {
+      cancelTimers();
+      log?.close();
+      log = null;
+    },
     // A driver line, logged as it came. Crossings are numbered in the order they arrive, so the
     // log gives every crossing the same id when it is read again; a repeat is logged and no more.
     line(driverLine) {

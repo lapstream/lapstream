@@ -3,7 +3,7 @@ const os = require("node:os");
 const path = require("node:path");
 const test = require("node:test");
 const assert = require("node:assert");
-const { readSettings } = require("../services/settings");
+const { readSettings, settingsAtStart } = require("../services/settings");
 
 // readSettings on a settings file of `saved`, in a folder of its own, removed when test `t` ends.
 function readSaved(t, saved) {
@@ -66,4 +66,18 @@ test("a file saved when race control had one timer gets it as a list of one, its
 test("a timer of a type no longer offered isn't kept, as it can't run", (t) => {
   const settings = readSaved(t, { raceControlTimers: [{ type: "stopwatch" }, { type: "virtual" }] });
   assert.deepStrictEqual(settings.raceControlTimers, [{ type: "virtual" }]);
+});
+
+test("timing waits for Start when the server starts, and carries on only when the app starts it again after a crash", (t) => {
+  t.after(() => delete process.env.APP_RESTARTED);
+  const atStart = (restarted) => {
+    if (restarted) process.env.APP_RESTARTED = "1";
+    else delete process.env.APP_RESTARTED;
+    const { sourceEnabled, sourcePaused } = settingsAtStart();
+    return [sourceEnabled, sourcePaused];
+  };
+  readSaved(t, { source: "mock", sourceEnabled: true, sourcePaused: true });
+  assert.deepStrictEqual(atStart(true), [true, true], "as the user left it");
+  assert.deepStrictEqual(atStart(false), [false, false]);
+  assert.deepStrictEqual(atStart(true), [false, false], "a crash before Start is clicked starts nothing");
 });

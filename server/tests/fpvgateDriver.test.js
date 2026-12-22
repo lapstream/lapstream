@@ -80,6 +80,34 @@ test("passes the timer counted while the connection was down are missed as soon 
   ]);
 });
 
+test("carried on from a race log, it knows the timer's clock and numbering, and asks again for what never came", () => {
+  const before = reading();
+  before.reader.connected();
+  before.reader.message({ type: "hello", bootId: 7, us: 0, latestPassSeq: 0 });
+  before.clock.runUntil(120);
+  before.reader.message({ type: "pong", bootId: 7, us: 1000, t: 100, latestPassSeq: 0 }, { sentAtMs: 100 });
+  before.clock.runUntil(500);
+  before.reader.message({ type: "pass", bootId: 7, seq: 1, slot: 2, us: 1400, peak: 90 });
+  before.reader.message({ type: "pass", bootId: 7, seq: 4, slot: 2, us: 2400, peak: 90 });
+
+  const { clock, lines, reader } = reading();
+  clock.runUntil(30000);
+  reader.recall(before.lines);
+  assert.deepStrictEqual(lines, [], "nothing in the log is handed on again");
+  reader.connected();
+  reader.message({ type: "hello", bootId: 7, us: 0, latestPassSeq: 6 });
+  assert.deepStrictEqual(lines.filter((line) => line.event === "missed").map(({ from, until }) => [from, until]), [[2, 6]]);
+  reader.replaying(true);
+  reader.message({ type: "pass", bootId: 7, seq: 5, slot: 2, us: 3000, peak: 90 });
+  assert.deepStrictEqual(
+    lines.filter((line) => line.kind === "crossing").map(({ number, crossedAtMs, repeat }) => ({ number, crossedAtMs, repeat })),
+    [{ number: 5, crossedAtMs: 112, repeat: false }],
+    "on our clock before it has been read again"
+  );
+  reader.message({ type: "hello", bootId: 8, us: 0, latestPassSeq: 0 });
+  assert.ok(lines.some((line) => line.event === "restarted"), "a timer switched off meanwhile is known by its boot id");
+});
+
 test("a changed boot id is a restart", () => {
   const { lines, reader } = reading();
   reader.message({ type: "hello", bootId: 1, us: 0, gateId: "g1" });

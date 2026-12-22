@@ -1,5 +1,7 @@
 "use strict";
 
+const { DRIVER_KINDS } = require("./raceLog");
+
 // The timer's health as the race bar's pill shows it (docs/design/race-control.md, "The race
 // bar"), from the driver's lines (docs/design/race-log.md): live while records arrive, slow after
 // a second without one, quiet after fifteen. A LapRF sends its status every 50 ms, so a second
@@ -89,9 +91,12 @@ function createClockReadings() {
 // since (`missing`), and each timer slot since then whose setup the timer didn't take or didn't
 // answer (`setupProblems`: [{ timerSlot, event }], by timer slot). `hearing()` gives what a race's
 // late laps are judged by (lateLaps.js): the level, when it was last heard, and its gaps
-// (`createGaps`). `stop()` ends the watching.
+// (`createGaps`). `recall(lines)` carries on from a race log's, heard before the server stopped, so
+// the time since is a silence like any other, waited out from now (`listeningFromMs`). `stop()`
+// ends the watching.
 function createTimerHealth({ clock, onChange }) {
   let lastHeardAtMs = null;
+  let listeningFromMs = clock.now();
   let level = "quiet";
   let connected = false;
   let firmware = null;
@@ -115,7 +120,7 @@ function createTimerHealth({ clock, onChange }) {
   };
   cancel = clock.schedule(tick, TICK_MS);
 
-  // Each health event the watch keeps something of.
+  // Each health event the watch keeps something of, and whether to call `onChange()` for it.
   const HEALTH = {
     connected: () => {
       connected = true;
@@ -125,26 +130,36 @@ function createTimerHealth({ clock, onChange }) {
     failed: (line) => (failure = line.message),
     missed(line) {
       gaps.missed(line);
-      onChange();
+      return true;
     },
     restarted: gaps.restarted,
     refused: (line) => setupProblems.set(line.timerSlot, "refused"),
     unanswered: (line) => setupProblems.set(line.timerSlot, "unanswered"),
   };
 
+  // What a line tells the watch, and whether `onChange()` is due for more than the level.
+  function take(driverLine) {
+    if (driverLine.kind === "health") return HEALTH[driverLine.event]?.(driverLine) === true;
+    if (driverLine.kind === "clock") clockReadings.read(driverLine);
+    if (driverLine.kind === "device" && driverLine.record === "descriptor") firmware = Object.fromEntries(driverLine.fields).firmware ?? null;
+    if (driverLine.kind === "device" && driverLine.record === "rfSetup") setupProblems.delete(Object.fromEntries(driverLine.fields).slot);
+    // Health lines aren't the timer speaking: "quiet" comes from the reader's watch.
+    gaps.heard(driverLine.atMs);
+    lastHeardAtMs = driverLine.atMs;
+    return driverLine.kind === "crossing" && gaps.came(driverLine.number);
+  }
+
   return {
     line(driverLine) {
-      if (driverLine.kind === "health") HEALTH[driverLine.event]?.(driverLine);
-      if (driverLine.kind === "clock") clockReadings.read(driverLine);
-      if (driverLine.kind === "device" && driverLine.record === "descriptor") firmware = Object.fromEntries(driverLine.fields).firmware ?? null;
-      if (driverLine.kind === "device" && driverLine.record === "rfSetup") setupProblems.delete(Object.fromEntries(driverLine.fields).slot);
-      // Its own health lines aren't the timer speaking: "quiet" comes from the reader's watch.
-      if (driverLine.kind !== "health") {
-        gaps.heard(driverLine.atMs);
-        lastHeardAtMs = driverLine.atMs;
-      }
-      if (driverLine.kind === "crossing" && gaps.came(driverLine.number)) onChange();
+      if (take(driverLine)) onChange();
       relevel();
+    },
+    recall(lines) {
+      lines.filter((line) => DRIVER_KINDS.has(line.kind)).forEach(take);
+      connected = false;
+      failure = null;
+      listeningFromMs = clock.now();
+      level = levelOf(lastHeardAtMs, listeningFromMs);
     },
     newRace() {
       gaps.forgetMissing();
@@ -160,7 +175,7 @@ function createTimerHealth({ clock, onChange }) {
       missing: gaps.now().missing,
       setupProblems: [...setupProblems].sort(([a], [b]) => a - b).map(([timerSlot, event]) => ({ timerSlot, event })),
     }),
-    hearing: () => ({ level, lastHeardAtMs, ...gaps.now() }),
+    hearing: () => ({ level, lastHeardAtMs, listeningFromMs, ...gaps.now() }),
     stop: () => cancel?.(),
   };
 }

@@ -21,27 +21,40 @@ It might have been closed by accident, or the computer might have lost power or 
 **You keep** every race that was finalised, with its results, and everything you had set up: the event, the pilots, the format and the
 timer's settings.
 
-**You lose** a race that hadn't been finalised. That means the one being flown, but also one that had ended and was waiting for you to click
-**Finalise**. Lapstream gets that same race ready again, so that you can fly it again.
+**You also keep** the race you were in the middle of. When you start the timing again, Lapstream picks that race up where it can:
 
-To get going again:
+| When Lapstream stopped | What you will find |
+|---|---|
+| The race was ready to start, or counting down | It is ready to start again |
+| The race was being flown, and still has time left | It is still being flown, with its laps so far |
+| The race was being flown, and its time has run out since | It has ended, and is waiting for you to click **Finalise** |
+| The race had ended, but you hadn't finalised it | It is still waiting for you to click **Finalise** |
 
-1. If a race was being flown, tell the pilots to land.
-2. Open Lapstream and click **Start** in its window. If the window is still open but nothing responds, close it first.
-3. Give your open pages and the overlays in OBS a few seconds to reconnect. They do this by themselves, on every computer, tablet and phone. While a
+A timer that stayed on keeps counting while Lapstream is closed. When Lapstream comes back, it asks the timer for the passes it missed, and they appear
+within a few seconds. If the timer was off as well, the passes from that time are gone, and Lapstream tells you that laps may be missing.
+
+### If Lapstream restarts itself {#restarts-itself}
+
+If the part of Lapstream that does the timing stops working, the Lapstream window starts it again within a few seconds, and the timing carries on. You don't
+need to do anything. The window tells you that it happened, and when. No sounds are played while it is down, so listen for the end of the race.
+
+If it keeps stopping, the window says so and stops trying. Follow the steps below.
+
+### If you have to open it again {#open-again}
+
+1. Open Lapstream and click **Start** in its window. If the window is still open but nothing responds, close it first.
+2. Give your open pages and the overlays in OBS a few seconds to reconnect. They do this by themselves, on every computer, tablet and phone. While a
    page is cut off, it says **Server link lost** at the top.
-4. If one of them doesn't come back, [reload it](#stuck).
-5. On the **Timing** page, click **Start**. Lapstream never starts the timing by itself.
-6. Wait for the timer's light to turn green.
-7. Make sure the race bar says **Sound on**, then click **Test** to check that you can hear it.
-8. Read the race's name in the race bar. It should be the first race that has no result.
+3. If one of them doesn't come back, [reload it](#stuck).
+4. On the **Timing** page, click **Start**, with the same timer as before. A race can only be picked up on the timer it was flown on.
+5. Wait for the timer's light to turn green.
+6. Make sure the race bar says **Sound on**, then click **Test** to check that you can hear it.
+7. Look at the race bar. It shows the race you were in the middle of. If you weren't in one, it shows the first race that has no result.
 
-If you had the lap times of the race you lost, for example from a photo of the screen, you can [type them in](#by-hand) instead of flying it again.
+If that race is still being flown, let it finish. If the pilots have already landed, click **End Race**.
 
-::: tip Finalise each race before you move on
-Once you have looked at a race's laps, click **Finalise** straight away. You can still [correct it afterwards](./fixing-laps#after-finalising), and
-from then on a restart can't lose it.
-:::
+Then check its laps before you click **Finalise**. If too much is missing, click **Re-run** and fly it again. If you have the lap times from
+somewhere else, for example a photo of the screen, you can [type them in](#by-hand) instead.
 
 ### If only the browser closed {#browser-closed}
 
@@ -70,9 +83,9 @@ If a page won't load at all, check that the Lapstream window is still open on th
 First, deal with the race you were in. [The timer's light turns amber or red](./running-a-race#timer-quiet) explains how to stop it, and how to tell whether
 its laps can be saved.
 
-::: warning Finalise before you click Stop
-If the last race has ended and you want to keep its laps, click **Finalise** before you click **Stop** on the Timing page. Stopping loses a race that
-hasn't been finalised, just as a restart does.
+::: warning Finalise before you change to another timer
+If the last race has ended and you want to keep its laps, click **Finalise** first. A race that hasn't been finalised can only be picked up on the timer it
+was flown on, so with another timer, Lapstream gets that race ready to be flown again.
 :::
 
 Then go through the checks for your timer: [LapRF](../timer/laprf#not-connecting) or [FPVGate](../timer/fpvgate#not-connecting). If

@@ -75,10 +75,11 @@ which pilot is on which timer slot. If the light turns amber or red, see
 
 Three things are worth knowing:
 
-- **Lapstream never starts the timing by itself.** If you restart Lapstream or the computer, come back to this page
+- **Lapstream waits for you to start the timing.** If you close Lapstream or restart the computer, come back to this page
   and click **Start** again.
-- **Stop it between races, not during one.** If you click **Stop** while a race is being flown, race control
-  lets go of the timer, and that race can't be picked up again. It has to be flown again.
+- **Stop it between races, not during one.** If you click **Stop** while a race is being flown, no sounds are played,
+  and nobody sees the laps. If you did it by accident, click **Start** again with the same timer, and
+  [the race is picked up](../race-day/when-something-goes-wrong#restart) where it was.
 - **You can't change timers while it's running.** **Replace timer** and **Remove timer** stay greyed out until you click
   **Stop**.
 

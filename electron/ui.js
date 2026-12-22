@@ -10,6 +10,7 @@ const statusBox = document.getElementById("statusBox");
 const modeLabel = document.getElementById("modeLabel");
 const setupBox = document.getElementById("setupBox");
 const setupCode = document.getElementById("setupCode");
+const restartNote = document.getElementById("restartNote");
 const resetAdminButton = document.getElementById("resetAdmin");
 
 // Shows the code that sets the admin password, or hides it (no code) once it has been used.
@@ -47,6 +48,7 @@ function setServerRunning(isRunning) {
     urlLink.innerText = "";
     urlLink.href = "#";
     statusBox.style.display = "none";
+    restartNote.style.display = "none";
     if (modeLabel) modeLabel.innerText = "idle";
   }
 }
@@ -96,6 +98,14 @@ stopButton.onclick = async () => {
 window.electronAPI.onBackendMessage((msg) => {
   if (msg.type === "error") {
     showError(msg.error.message);
+  }
+  if (msg.type === "serverRestarted") {
+    restartNote.innerText = `The server stopped unexpectedly at ${new Date(msg.atMs).toLocaleTimeString()} and was started again. A race under way carries on.`;
+    restartNote.style.display = "block";
+  }
+  if (msg.type === "serverStopped") {
+    setServerRunning(false);
+    showError(`The server keeps stopping, so it hasn't been started again. Click Start to try once more. What it said is in ${msg.logPath}`);
   }
   if (msg.type === "setupCode") showSetupCode(msg.code);
   if (msg.type === "setupDone") showSetupCode(null);

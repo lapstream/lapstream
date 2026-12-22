@@ -146,8 +146,8 @@ reader and checks the result the situation expects.
 `race-control` (`services/adapterManager.js`), "Race control (our own timing)" on the Timing page's
 source list. Its buttons are in the race bar (below), on admin routes: `GET /api/race-control`
 and `POST /api/race-control/commands` with `{ kind }` ([`../openapi.yaml`](../openapi.yaml)).
-The Timing page has no Pause for it, as pausing stops the source and loses the race it holds, and a
-settings save that changes nothing about the source leaves it running (`adapterManager.apply`).
+The Timing page has no Pause for it, as Stop already keeps the race it is in the middle of ("Picking
+a race back up", below), and a settings save that changes nothing about the source leaves it running (`adapterManager.apply`).
 
 - **Staging** takes the active session's next race in the running order
   (`raceStore.getRaceToStage`). Seat n is on the nth timer slot in use (the timer's setup, below:
@@ -247,8 +247,8 @@ settings save that changes nothing about the source leaves it running (`adapterM
     each of the club's timers keeps its own. The virtual LapRF starts knowing its own backgrounds;
     a LapRF's and an FPVGate's are unknown until measured.
   - *Its own routes* (`PUT /api/race-control/timer`, `POST
-    /api/race-control/timer/backgrounds`), not the settings save, which restarts the source and
-    would lose its race. They need race control running, as that is when the timer is connected.
+    /api/race-control/timer/backgrounds`), not the settings save, which restarts the source in
+    the middle of its race. They need race control running, as that is when the timer is connected.
     `GET /api/race-control/timers` lists every timer with its setup as saved, so the panel shows
     it, read only, while race control is stopped.
   - *A save* sends each changed gain to the timer at once (the driver's `setGain`), and a changed
@@ -338,6 +338,45 @@ settings save that changes nothing about the source leaves it running (`adapterM
 `raceControlTimerSetup.test.js` the timer's setup through the source, `timerSetup.test.js` its
 checks and measuring, and `http.raceControl.test.js` the routes. `e2e/timing.spec.js` covers
 the setup panel.
+
+## Picking a race back up
+
+Race control runs in the server, so a crash of the server, a power cut or **Stop** on the Timing page
+stops it in the middle of a race. Started again, it picks the race up from its race log. Nobody is
+asked whether to: **End Race** and **Re-run** already cover a race not worth carrying on with.
+
+| When it stopped | What it is picked up as |
+|---|---|
+| Staged, or counting down | Staged, ready to start. A first attempt is staged afresh, as nothing was flown |
+| Racing, with time left | Racing, with the passings the timer held filled in |
+| Racing, its window closed since | Ended when the window closed |
+| Ended, not finalised | Ended, waiting for Finalise |
+
+- **Which race** (`timing/unfinishedRace.js`): the active event's latest race whose tone has sounded
+  and which isn't finalised, found by its heat row. Not one run on another timer (the log's race line
+  has `timer`), as that timer's passings and thresholds mean nothing to this one; and not one its
+  session no longer runs next, since a result typed in or a race moved up is the user's choice. The
+  next race is staged instead, and the other stays among the races that fill no slot.
+- **What it was** is read back by `raceFromLog.lastAttemptOf`, and race control's `resume` carries on
+  from it: the same log, attempt, tone, crossings, changes and thresholds, the timer tuned to where
+  the pilots are now, swaps included, and the time limit's sounds still to come. A sound missed is
+  not played late.
+- **What the timer did meanwhile** is asked of the timer. The driver reads its own lines in the log
+  again (`recall`, [`race-log.md`](race-log.md)), so it knows the timer's clock and the last passing's
+  number, and finds the ones missed the way it does after a dropped connection. A timer switched off
+  meanwhile is known by its clock or its numbers, as ever. The timer's health reads the log too, so
+  the time down is a silence like any other: Finalise waits for the timer to come back, and says when
+  laps may be missing.
+- **The timing starts by itself only after a crash.** The app starts its server again when it stops by
+  itself (`electron/main.js`, up to three times in a minute), with `APP_RESTARTED` set, and the
+  source is then as the user left it (`settings.settingsAtStart`). Opened by the user, Lapstream
+  waits for Start, as the timer may not even be there.
+- **The virtual LapRF goes with the server,** so its race always reads as one whose timer was off. Its
+  pilots are put back on their channels and fly on.
+
+`server/tests/raceRecovery.test.js` stops race control in each of these states, and once with a
+timer that went on timing. A process of its own for race control is to be decided once this has been
+tried on real timers ([`timing-paths.md`](timing-paths.md)).
 
 ## The race bar
 

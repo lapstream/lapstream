@@ -11,10 +11,21 @@ const { LAPRF_SHAPE, levelsOf } = require("./timerSetup");
 // rest of a race log is race control's own.
 const DRIVER_KINDS = new Set(["crossing", "signal", "clock", "health", "device"]);
 
+// Whether the file open as `fd` ends part-way through a line, as a crash can leave it.
+function cutShort(fd) {
+  const { size } = fs.fstatSync(fd);
+  if (size === 0) return false;
+  const last = Buffer.alloc(1);
+  fs.readSync(fd, last, 0, 1, size - 1);
+  return last.toString() !== "\n";
+}
+
 // The race log at `file`, opened to add lines to: a new file, or one already there, which goes
-// on where it ended. `write(line)` adds a line exactly as given; nothing here stamps a time.
+// on where it ended, on a line of its own. `write(line)` adds a line exactly as given; nothing
+// here stamps a time.
 function openRaceLog(file) {
-  const fd = fs.openSync(file, "a");
+  const fd = fs.openSync(file, "a+");
+  if (cutShort(fd)) fs.writeSync(fd, "\n");
   return {
     file,
     write: (line) => fs.writeSync(fd, `${JSON.stringify(line)}\n`),

@@ -140,7 +140,8 @@ function timerInWords(timer) {
   return name ? `the ${name} at ${timer.address || "no address"}` : "the virtual LapRF";
 }
 
-// Read settings from disk and merge with defaults, keeping explicit env overrides.
+// Read settings from disk and merge with defaults, keeping explicit env overrides. Whether timing
+// is running is as last saved: settingsAtStart says whether it still is.
 function readSettings() {
   try {
     const raw = fs.readFileSync(settingsPath(), "utf8");
@@ -163,12 +164,20 @@ function readSettings() {
     if (ENV_SOURCE) cleaned.source = ENV_SOURCE;
     // A source no longer offered (an old file's) is nothing chosen, for the user to choose again.
     if (!SOURCES.includes(cleaned.source)) cleaned.source = DEFAULTS.source;
-    cleaned.sourceEnabled = false;
-    cleaned.sourcePaused = false;
     return cleaned;
   } catch (_) {
     return { ...DEFAULTS };
   }
+}
+
+// The settings the server starts with. Timing waits for Start, except when the app starts the
+// server again after a crash (APP_RESTARTED, electron/main.js): timing that was running or paused then
+// is as it was, as the user had chosen it. Stopped, the file says so too, or a crash before Start
+// is clicked would start timing that ran the last time the app was open.
+function settingsAtStart() {
+  const settings = readSettings();
+  if (process.env.APP_RESTARTED || !settings.sourceEnabled) return settings;
+  return writeSettings({ ...settings, sourceEnabled: false, sourcePaused: false });
 }
 
 // Persist merged settings to disk and return the saved payload.
@@ -212,6 +221,7 @@ module.exports = {
   timerEntry,
   timerInWords,
   readSettings,
+  settingsAtStart,
   writeSettings,
   normalizeFrequencyOrder,
   normalizeVideoSlots,

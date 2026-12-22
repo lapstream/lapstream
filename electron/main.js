@@ -61,6 +61,12 @@ function getLocalIp() {
   return "localhost";
 }
 
+// How often the server may be started again after stopping by itself: one that keeps crashing as it
+// starts would do so for ever.
+const MAX_RESTARTS = 3;
+const RESTARTS_WITHIN_MS = 60000;
+let restartedAtMs = [];
+
 let nextProcess = null;
 let nextStopRequested = false;
 // The Node that runs the server and the UI's server. In dev, the system Node, which
@@ -203,12 +209,13 @@ async function stopProcesses() {
   const errors = [];
 
   if (backendProcess) {
+    // Let go of first, which tells its exit from a crash (startBackend).
+    const stopping = backendProcess;
+    backendProcess = null;
     try {
-      await killProcessTree(backendProcess);
+      await killProcessTree(stopping);
     } catch (error) {
       errors.push(error.message);
-    } finally {
-      backendProcess = null;
     }
   }
 
@@ -292,6 +299,14 @@ async function startRole(ingestSettings) {
   const frontendResult = await startFrontend();
   if (!frontendResult.success) return frontendResult;
 
+  restartedAtMs = [];
+  startBackend(ingestSettings);
+  return { success: true };
+}
+
+// Starts the server. If it stops by itself it is started again, told so (APP_RESTARTED), which has
+// its timing carry on without waiting for Start (server/services/settings.js, settingsAtStart).
+function startBackend(ingestSettings, { restarted = false } = {}) {
   const serverEntry = isDev
     ? path.join(__dirname, "../server/index.js")
     : path.join(process.resourcesPath, "app.asar.unpacked", "server", "index.js");
@@ -301,41 +316,60 @@ async function startRole(ingestSettings) {
     APP_ROLE: "combined",
     DB_PATH: ensureDbPath(),
     ...settingsEnv(),
+    ...(restarted ? { APP_RESTARTED: "1" } : {}),
     ...(useElectronNode ? { ELECTRON_RUN_AS_NODE: "1" } : {}),
   };
   if (ingestSettings && ingestSettings.source) {
     env.SOURCE = ingestSettings.source;
   }
 
-  backendProcess = spawn(nodeBin, [serverEntry], {
+  const child = spawn(nodeBin, [serverEntry], {
     env,
     stdio: ["ignore", "pipe", "pipe"],
     shell: false,
   });
+  backendProcess = child;
 
-  backendProcess.stdout.on("data", (data) => {
+  child.stdout.on("data", (data) => {
     logLine(`backend stdout: ${data.toString().trim()}`);
     noticeAdminSetup(data.toString());
   });
 
-  backendProcess.stderr.on("data", (data) => {
+  child.stderr.on("data", (data) => {
     logLine(`backend stderr: ${data.toString().trim()}`);
   });
 
-  backendProcess.on("exit", (code, signal) => {
+  child.on("exit", (code, signal) => {
     logLine(`backend exited code=${code} signal=${signal}`);
+    if (backendProcess !== child) return;
     backendProcess = null;
+    restartBackend(ingestSettings);
   });
 
-  backendProcess.on("error", (err) => {
+  child.on("error", (err) => {
     logLine(`backend spawn error: ${err.message || err}`);
     sendBackendMessage({
       type: "error",
       error: { message: err.message },
     });
   });
+}
 
-  return { success: true };
+// Starts the server again after it stopped by itself, or, after MAX_RESTARTS in
+// RESTARTS_WITHIN_MS, stops the rest of the app's processes and says so in the window.
+function restartBackend(ingestSettings) {
+  const now = Date.now();
+  restartedAtMs = restartedAtMs.filter((atMs) => now - atMs < RESTARTS_WITHIN_MS);
+  if (restartedAtMs.length >= MAX_RESTARTS) {
+    logLine("backend keeps stopping: not started again");
+    stopProcesses();
+    sendBackendMessage({ type: "serverStopped", logPath });
+    return;
+  }
+  restartedAtMs.push(now);
+  logLine("backend stopped by itself: starting it again");
+  startBackend(ingestSettings, { restarted: true });
+  sendBackendMessage({ type: "serverRestarted", atMs: now });
 }
 
 ipcMain.handle("start-server", async (_event, ingestSettings = null) => {

@@ -27,6 +27,9 @@ const LATE_SHARE = 1 / 6;
 // after its last pass.
 const TAKE_OFF_MS = 1500;
 const LAND_AFTER_MS = 5000;
+// How long after a race is picked up again its pilots cross the line anew: longer than the LapRF
+// driver takes to tune a timer it has just connected to.
+const REJOIN_AFTER_MS = 12000;
 // Now and then a race has a trouble to put right: a bleed onto another timer slot,
 // a crossing missed over the top of the gate, or a double. Half the races have one, on a lap a
 // three-lap race flies.
@@ -105,31 +108,42 @@ function createMadeUpPilots({ clock, random = Math.random, dropShare = DROP_SHAR
     return bumps.map(({ atMs, height, timerSlot, what }) => ({ atMs, height, frequencyMhz: channelOf.get(timerSlot), what }));
   }
 
+  // A staged race's pilots, one on each of `channelsMhz`: each transmitter comes on a little
+  // later. A pilot already on one of the channels is the last race's, and makes way; those on
+  // other channels leave. `laps` is the race's, as pilots are told at the briefing.
+  function stage(channelsMhz, laps = null) {
+    pilots.clear();
+    lapsEach = Math.max(LAPS_EACH, (laps ?? 0) + 1);
+    for (const mhz of channelsMhz) {
+      const late = random() < LATE_SHARE;
+      pilots.set(mhz, { onAtMs: clock.now() + between(random, late ? LATE_POWER_ON_MS : POWER_ON_MS), flight: null });
+    }
+  }
+
+  // The tone: every pilot whose transmitter is on flies from now, and one not on yet misses the
+  // start, as at a real race. Flying again (a re-run) ends the last flight.
+  function fly() {
+    flightTimers.cancelAll();
+    const slots = timer.tuning();
+    const timerSlotOf = new Map();
+    slots.filter((slot) => slot.enabled).forEach((slot) => timerSlotOf.has(slot.frequencyMhz) || timerSlotOf.set(slot.frequencyMhz, slot.timerSlot));
+    const bumps = flyFrom(clock.now(), timerSlotOf, slots.map((slot) => slot.threshold));
+    nearby = nearbyBumps(bumps, DEFAULT_TIMER);
+    bumps.forEach((bump) => flightTimers.at(bump.atMs, () => timer.judge(bump)));
+  }
+
   return {
     watchedBy(given) {
       timer = given;
     },
-    // A staged race's pilots, one on each of `channelsMhz`: each transmitter comes on a little
-    // later. A pilot already on one of the channels is the last race's, and makes way; those on
-    // other channels leave. `laps` is the race's, as pilots are told at the briefing.
-    stage(channelsMhz, laps = null) {
-      pilots.clear();
-      lapsEach = Math.max(LAPS_EACH, (laps ?? 0) + 1);
-      for (const mhz of channelsMhz) {
-        const late = random() < LATE_SHARE;
-        pilots.set(mhz, { onAtMs: clock.now() + between(random, late ? LATE_POWER_ON_MS : POWER_ON_MS), flight: null });
-      }
-    },
-    // The tone: every pilot whose transmitter is on flies from now, and one not on yet misses the
-    // start, as at a real race. Flying again (a re-run) ends the last flight.
-    fly() {
-      flightTimers.cancelAll();
-      const slots = timer.tuning();
-      const timerSlotOf = new Map();
-      slots.filter((slot) => slot.enabled).forEach((slot) => timerSlotOf.has(slot.frequencyMhz) || timerSlotOf.set(slot.frequencyMhz, slot.timerSlot));
-      const bumps = flyFrom(clock.now(), timerSlotOf, slots.map((slot) => slot.threshold));
-      nearby = nearbyBumps(bumps, DEFAULT_TIMER);
-      bumps.forEach((bump) => flightTimers.at(bump.atMs, () => timer.judge(bump)));
+    stage,
+    fly,
+    // The pilots of a race picked up while it was being flown: they went with the server, so they
+    // are on `channelsMhz` at once, and fly on once the timer is tuned to them.
+    rejoin(channelsMhz, laps = null) {
+      stage(channelsMhz, laps);
+      pilots.forEach((pilot) => (pilot.onAtMs = clock.now()));
+      flightTimers.at(clock.now() + REJOIN_AFTER_MS, fly);
     },
     // The bumps near `atMs`, for times asked in order.
     bumpsNear: (atMs) => nearby(atMs),

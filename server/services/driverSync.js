@@ -1,10 +1,12 @@
 "use strict";
 
 // What every direct-timing driver needs to turn a timer's own clock and its numbered crossings
-// into ours, and to notice when it has gone quiet (docs/design/race-log.md). Pulled out once a
-// second driver (FPVGate, beside the LapRF's) needed the same three things, done the same way.
+// into ours, to notice when it has gone quiet, and to carry on from a race log
+// (docs/design/race-log.md). Pulled out once a second driver (FPVGate, beside the LapRF's) needed
+// the same things, done the same way.
 
-// How far apart two time records must be before the drift between them is used.
+// How far apart two time records must be before the drift between them is used. A LapRF's clock
+// drifts about 23 parts per million (docs/ideas/laprf.md, block 2b): over a minute, 1.4 ms.
 const DRIFT_SPAN_MS = 60000;
 
 // Our time for a time on the timer's clock, from readings of it: the latest one's offset, and
@@ -42,10 +44,14 @@ function createTimerClock({ driftSpanMs = DRIFT_SPAN_MS } = {}) {
 // one at or below the highest means the numbers have started again from 1.
 function createNumberedCrossings() {
   let seen = new Set();
+  // The numbers missed that haven't come since.
+  let owed = new Set();
+  let askForOwed = false;
   let highest = null;
   // The numbers after the highest known, up to `until`, haven't arrived.
   const missedUpTo = (until) => {
     const missed = highest !== null && until > highest ? { from: highest + 1, until } : null;
+    if (missed) for (let number = missed.from; number <= until; number += 1) owed.add(number);
     highest = Math.max(highest ?? until, until);
     return missed;
   };
@@ -53,6 +59,7 @@ function createNumberedCrossings() {
   // made while we weren't listening: missed, like any other.
   const restart = () => {
     seen = new Set();
+    owed = new Set();
     highest = 0;
   };
   return {
@@ -62,6 +69,7 @@ function createNumberedCrossings() {
       if (resent) {
         const repeat = seen.has(number);
         seen.add(number);
+        owed.delete(number);
         return { repeat, restarted: false, missed: null };
       }
       const restarted = highest !== null && number <= highest;
@@ -80,7 +88,15 @@ function createNumberedCrossings() {
       }
       const restarted = count < highest;
       if (restarted) restart();
-      return { restarted, missed: missedUpTo(count) };
+      const missed = missedUpTo(count);
+      const again = askForOwed && owed.size > 0;
+      askForOwed = false;
+      return { restarted, missed: again ? { from: Math.min(...owed), until: Math.max(...owed) } : missed };
+    },
+    // The next count says again what is still owed: the numbers so far were read back from a race
+    // log, and whatever was asked for then may never have been sent.
+    recalled() {
+      askForOwed = true;
     },
     // The timer's clock went back, or its boot id changed: it restarted, though no number has
     // said so yet.
@@ -121,4 +137,44 @@ function createQuietWatch({ clock, quietMs, health }) {
   };
 }
 
-module.exports = { createTimerClock, createNumberedCrossings, createQuietWatch };
+// What a driver's reader is built on, on `clock` with its lines to `onLine`: the timer's clock and
+// numbered crossings, and the watch for `quietMs` of silence (above); `now()` for its time;
+// `emit(kind, fields)` and `health(event, fields)` for its lines; and `report(said)`, for what a
+// crossing's number or the timer's count says about the timer, a restarted one having a new clock.
+// `recall(lines, read)` has the reader read the timer's own lines of a race log again
+// (`read(line)`, from its `raw`), as heard at the time and with nothing handed on, so it knows the
+// timer's clock and numbering as it did when the log was written.
+function createReading({ clock, onLine, quietMs }) {
+  let recalledAtMs = null;
+  const now = () => recalledAtMs ?? clock.now();
+  const emit = (kind, fields) => recalledAtMs === null && onLine({ kind, atMs: now(), ...fields });
+  const health = (event, fields = {}) => emit("health", { event, ...fields });
+  const timerClock = createTimerClock();
+  const book = createNumberedCrossings();
+  return {
+    timerClock,
+    book,
+    watch: createQuietWatch({ clock, quietMs, health }),
+    now,
+    emit,
+    health,
+    report({ restarted, missed }) {
+      if (restarted) {
+        timerClock.forget();
+        health("restarted");
+      }
+      if (missed) health("missed", missed);
+    },
+    recall(lines, read) {
+      for (const line of lines) {
+        if (line.kind === "health" || line.raw === undefined) continue;
+        recalledAtMs = line.atMs;
+        read(line);
+      }
+      recalledAtMs = null;
+      book.recalled();
+    },
+  };
+}
+
+module.exports = { createReading };

@@ -45,7 +45,7 @@ full location into **Race frame file**. To copy it in Windows, hold Shift, right
 **Refresh interval (ms)** sets how often Lapstream looks for changes, in thousandths of a second. It is 1000 to begin with, which is
 once a second. A smaller number makes the graphics follow the race more closely, and gives both computers a little more to do.
 
-Click **Start** when you are ready. Lapstream never starts by itself, so do this again whenever you restart it.
+Click **Start** when you are ready. Do this again each time you open Lapstream, as it waits for you.
 
 ## Checking that it works {#whats-arriving}
 

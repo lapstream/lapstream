@@ -78,7 +78,7 @@ test("a last line cut short by a crash is reported, and the rest still read", ()
   const resumed = openRaceLog(file);
   resumed.write({ kind: "health", atMs: 3, event: "heard" });
   resumed.close();
-  assert.strictEqual(readNdjson(file).lines.length, 1, "the cut line swallows the next");
+  assert.deepStrictEqual(readNdjson(file).lines.map((line) => line.atMs), [1, 3], "on a line of its own, not on the end of the cut one");
 });
 
 test("a log written when timer slots were called receivers reads in today's terms, beside a line added since", () => {

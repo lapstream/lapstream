@@ -148,8 +148,9 @@ a state every listener has seen.
 
 - Settings persist to `server/config.json`, not tracked (override with `SETTINGS_PATH`; the
   packaged app keeps them beside its database); edited from the admin pages. Without the file
-  the server runs on the defaults in `server/services/settings.js`. `sourceEnabled` is forced off
-  on every start, so ingest never resumes unasked.
+  the server runs on the defaults in `server/services/settings.js`. A source waits for
+  Start each time Lapstream is opened; only a server the app starts again after a crash carries on
+  as it was (`settingsAtStart`).
 - Storage: `DB_PATH`. Media (headshots, team logos, overlay CSS, race recordings) and race
   control's race logs (`race-logs`) live in folders beside the database.
 - Logins ([`design/logins.md`](design/logins.md)): every route but the overlays' reads needs a
@@ -186,8 +187,8 @@ traps, pit stops; see [`../TODO.md`](../TODO.md)). The short answer is not yet, 
 
 What more timers do raise is the cost of one part failing, not of it being slow. One timer
 dropping, a driver crashing or a slow database write must not hold up the rest. The answer to
-that is the planned step of running race control and its drivers in a process of their own,
-with recovery after a crash ([`../TODO.md`](../TODO.md), "Running our own timing"); race
+that starts with picking a race back up after a crash ([`design/race-control.md`](design/race-control.md),
+"Picking a race back up"), then deciding whether race control and its drivers need a process of their own ([`../TODO.md`](../TODO.md), "Running our own timing"); race
 recording once made the main process unreliable at an event, which was this problem, not a
 language one.
 Synchronising several timers' clocks is sensitive to delay on our side, as every reply's
@@ -196,7 +197,7 @@ trips) works the same in any language.
 
 If something is ever moved out of Node, it should be a driver. The driver interface is a
 narrow boundary (crossings, signal and health up; frequencies, thresholds, start and stop
-down), so once drivers run in their own process, one could be a small program in another
+down), so if drivers run in their own process, one could be a small program in another
 language without the rest noticing. The format engine, the API and the overlays would gain
 nothing. Measure before deciding: the event loop's delay under a several-timer load
 (`perf_hooks.monitorEventLoopDelay`), with the virtual LapRF standing in for the hardware.
