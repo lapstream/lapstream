@@ -169,10 +169,12 @@ a race back up", below), and a settings save that changes nothing about the sour
   and the next is staged in its place, or the race bar says why none can be (a stopped session's
   race used to stay up, ready to start). A race still next is staged again if it would
   now be staged differently (its rules, countdown, line-up, channels or pads check), with a log of
-  its own, and left alone otherwise. A time limit set after staging had left the race running
-  without one, with no way to stage it again. With nothing staged because nothing could be, a
-  change that makes a race next (the next session set active) stages it. A race staged again
-  after Re-run is the same race and keeps what it was staged with.
+  its own, and left alone otherwise. When only its pilots' channels differ, it stays as it is and just
+  those pilots are tuned (`rechannel`, [`channels.md`](channels.md)). A time limit set after
+  staging had left the race running without one, with no way to stage it again. With nothing
+  staged because nothing could be, a change that makes a race next (the next session set active)
+  stages it. A race staged again after Re-run is the same race and keeps what it was staged with,
+  except a channel given by hand since.
 - **A timer slot out of use is parked, not switched off**. The LapRF driver tunes it
   to 5945 MHz, off Raceband (`PARKED_MHZ`), and leaves it on. There is no setting for it. Why:
   - *The timer slot itself doesn't matter.* Its crossings go to no pilot (scored `no-pilot`), and
@@ -470,10 +472,12 @@ runs the race, and the page lists the races and places them.
   `inRaceOrder`). It is not the result, which is the slot's ranking and, in a qualifying race,
   can differ: the slot's "won by" says who ranked first. The table's column is headed **Track**,
   and it and the badge say so on hover (`ON_TRACK_TITLE`, `lib/raceLanes.js`).
+- **A pilot's channel** is a drop-down in their label while the race is staged, of their group's channels,
+  each free or whose it is ([`channels.md`](channels.md), "Changing one by hand").
 - **A pilot's timer slot** (above, "Moving a pilot to a spare timer slot"): while the race is staged,
   it is a drop-down in their label of the spares ("TS 3", the glossary's short form, named in
-  full on hover; "Move to timer slot 6", or "No spare timer slot"), a narrow chip so the name keeps
-  its room. From the start on, the timer slot shows only for a pilot who was moved, in amber, with
+  full on hover; "Move to timer slot 6", or "No spare timer slot"), a narrow chip on their status's
+  line, so the name keeps its room. From the start on, the timer slot shows only for a pilot who was moved, in amber, with
   the one they were moved from on hover (`movedFrom` on each seat, from the server).
 - **The holeshot is apart from lap 1** everywhere on the page, in every race: HS
   is the time from the tone to the holeshot, and each lap runs from the crossing before it, so

@@ -1915,6 +1915,33 @@ paths:
       responses:
         "200": { $ref: "#/components/responses/FormatView" }
         "422": { description: Races have already run with this line-up }
+  /api/events/{eventId}/format/nodes/{nodeId}/lineups/{lineup}/channels:
+    put:
+      summary: Put a pilot on another channel by hand
+      description: >-
+        For every race still to run of the line-up, held until it is changed again
+        (docs/design/channels.md). When another of its pilots has the channel, the two swap. A race
+        of it staged on race control is on the new channels at once.
+      parameters:
+        - $ref: "#/components/parameters/FormatEventId"
+        - $ref: "#/components/parameters/FormatNodeId"
+        - $ref: "#/components/parameters/FormatLineup"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [pilotId, frequencyMhz]
+              properties:
+                pilotId: { type: integer }
+                frequencyMhz: { type: number, description: One of the group's `channelsMhz` }
+      responses:
+        "200":
+          description: "The format view, with `channelResult: { swappedWith }`, the other pilot's id or null"
+        "400": { description: "No such pilot in the line-up or channel in the group, or no race left to run (NOT_PENDING)" }
+        "404": { description: No such line-up }
+        "409": { description: "The line-up is racing, from its countdown until it is finalised (RACING)" }
   /api/events/{eventId}/format/frames/{frameId}/stop:
     post:
       summary: Stop a session with open rounds
@@ -3683,6 +3710,12 @@ components:
             Draws: the ranking group they fill heat for heat (line-up i fed by output
             i alone, with as many of each), such as a qualifying draw's qualifying. Line-ups
             added to or removed from the generator go into or out of it too. Null otherwise.
+        channelsMhz:
+          type: array
+          description: >-
+            Ranking groups: the channels its pilots can be given, its own or the event's. Each seat's is
+            in `lineups`, and PUT .../lineups/{lineup}/channels changes one.
+          items: { type: number }
         eventRaceRules:
           type: object
           description: >-

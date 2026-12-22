@@ -68,9 +68,9 @@ Follow-ups to the pre-alpha release on GitHub.
   has no rules, so it has no ranking: the overlays show position on track, which they have
   anyway, it joins no board and gets no finish place, and it isn't judged. Looking to the
   session for rules was set aside as more work for a case that should be rare.
-- **P2** — **Changing a pilot's channel by hand on Race control.** Pilots keep their channels from one
-  session to the next by a rule, which nobody can overrule yet. Decided, to build:
-  [`docs/design/channels.md`](docs/design/channels.md), "Changing one by hand".
+- **P2** — **The guide on pilots' channels.** The Format page's reference says how they are given out;
+  the pages on finals and on running a race don't, nor how to change one by hand on Race control
+  ([`docs/design/channels.md`](docs/design/channels.md)).
 - **P3** — **Team relays in the format graph: needed before the next relay event.** Every race
   is meant to run under a format, but the graph has no race whose entrants are teams. In a relay
   the feed sends one row per team, so fitting a race to a slot by its line-up, and ranking it,
@@ -401,11 +401,12 @@ worth planning. See [`docs/dev-notes.md`](docs/dev-notes.md), "Code health".
   keyboard reorder's save never arrived (3 saves seen, 4 expected). It then passed ten times
   alone on the built app and six times on the dev server, so it is load-dependent: likely the
   grip's key press lands before the drag's state has settled.
-- **P3** — **Two track map e2e tests failed once in a full e2e run** and passed on their own:
+- **P3** — **Three track map e2e tests have each failed once in a full e2e run** and passed on their own:
   `trackEditor.spec.js`, "the estimated lap time saves on the event" (the last save seen wasn't the
-  cleared one), and `trackMap.spec.js`, "a marker waits for the timing at a timer as drawn" (the
-  marker was 639 px from the timer). Nothing in that change touched the track map, so most likely
-  timing under load. Not looked into.
+  cleared one), and two in `trackMap.spec.js`: "a marker waits for the timing at a timer as drawn" (the
+  marker was 639 px from the timer) and "a marker waiting at the line for the timing is greyed" (none
+  was grey yet). Nothing in those changes touched the track map, so most likely timing under load. Not
+  looked into.
 - **P3** — **`penaltyGraphics.spec.js` failed in two e2e runs on a "502 Bad Gateway"**, once timing out
   too, then passed in every later run. The 502 is `staticServer.js` failing to reach the server for
   `/api/teams`. With its errors logged it didn't happen again, and a connection closed while idle and

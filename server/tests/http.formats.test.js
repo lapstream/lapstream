@@ -374,6 +374,48 @@ test("a line-up's channels lock with it, and only a pilot new to it is given one
   assert.deepStrictEqual(channelsIn(taken, "final-A"), { ...stayed, [pilots[6]]: freed });
 });
 
+test("a pilot's channel changed by hand swaps with whoever has it, and holds through a corrected result and a lock", async () => {
+  const { eventId, pilots, view } = await buildChampionship("Format Hand Channels Event", "CHH");
+  const path = (node) => `/api/events/${eventId}/format/nodes/${node}/lineups/0/channels`;
+  const give = (node, pilotId, frequencyMhz) => call("put", path(node), { pilotId, frequencyMhz });
+
+  // Before anyone has flown: two of a heat's pilots swap, and nobody else moves.
+  const heat = channelsIn(view, "qualifying");
+  const [first, second, third] = idsIn(view, "qualifying");
+  let res = await give("qualifying", first, heat[third]);
+  assert.strictEqual(res.status, 200, JSON.stringify(res.body));
+  assert.deepStrictEqual(res.body.data.channelResult, { swappedWith: third });
+  assert.deepStrictEqual(channelsIn(res.body.data, "qualifying"), { ...heat, [first]: heat[third], [third]: heat[first] });
+  res = await give("qualifying", first, heat[first]);
+  assert.deepStrictEqual(channelsIn(res.body.data, "qualifying"), heat, "and back");
+
+  runQualifyingRound(eventId, view, pilots);
+  // Provisional: only the two changed are held.
+  const provisional = (await call("get", `/api/events/${eventId}/format`)).body.data;
+  const was = channelsIn(provisional, "final-A");
+  const [top, next] = pilots;
+  const swapped = { ...was, [top]: was[next], [next]: was[top] };
+  res = await give("final-A", top, was[next]);
+  assert.deepStrictEqual(channelsIn(res.body.data, "final-A"), swapped);
+  run("UPDATE laps SET lapTime = lapTime - 5 WHERE pilotId = @pilotId", { pilotId: pilots[4] });
+  const after = channelsIn((await call("get", `/api/events/${eventId}/format`)).body.data, "final-A");
+  assert.deepStrictEqual([after[top], after[next]], [swapped[top], swapped[next]], "held though another pilot is now the best qualifier");
+
+  await call("post", `/api/events/${eventId}/format/frames/qualifying/stop`, { mode: "round" });
+  const locked = (await call("post", `/api/events/${eventId}/format/nodes/finals-seeding/lock`)).body.data;
+  assert.deepStrictEqual([channelsIn(locked, "final-A")[top], locked.evaluation.nodes["final-A"].lineups[0].locked], [swapped[top], true]);
+  // On the whole event's channels there is one free, which nobody need swap for.
+  await call("put", `/api/events/${eventId}`, { channelsMhz: [...view.evaluation.nodes["final-A"].channelsMhz, 5732] });
+  res = await give("final-A", next, 5732);
+  assert.deepStrictEqual([res.body.data.channelResult.swappedWith, channelsIn(res.body.data, "final-A")], [null, { ...channelsIn(locked, "final-A"), [next]: 5732 }]);
+
+  assert.strictEqual((await give("final-A", next, 5999)).body.error.code, "UNKNOWN_CHANNEL");
+  assert.strictEqual((await give("final-A", pilots[11], 5732)).body.error.code, "UNKNOWN_PILOT");
+  assert.strictEqual((await give("nowhere", next, 5732)).status, 404);
+  assert.strictEqual((await give("qualifying", first, second)).status, 400);
+  assert.strictEqual((await give("qualifying", first, heat[second])).body.error.code, "NOT_PENDING", "qualifying was stopped, with no race left");
+});
+
 test("the race after the one staged has its pilots' channels again when a result is corrected", async () => {
   const { eventId, pilots, view } = await buildChampionship("Format Channels After Event", "CHA");
   runQualifyingRound(eventId, view, pilots);

@@ -7,13 +7,13 @@ const { NUMERIC_ID, ok, fail, typedEntries } = require("./shared");
 // /api/events/:eventId/format -- an event's format graph. Read it, save it (every save is a new
 // version), build it from a template, edit its structure one change at a time, move its nodes,
 // play it forward with made-up results, save it as a template (/api/format-templates), and
-// the live controls on it: line-up edits, locking, keep or take a late change, stop a
-// session, pin the next race, put a race in its slot by hand, pick which of a slot's races
+// the live controls on it: line-up edits, locking, keep or take a late change, a pilot's
+// channel, stop a session, pin the next race, put a race in its slot by hand, pick which of a slot's races
 // counts, type a race in, dismiss a check, and clear the feed-gap warning. A race's own place:
 // take it out of its slot (/api/heats/:id/slot).
 // See docs/design/format-graph.md.
 module.exports = function createFormatRouter(deps) {
-  const { raceStore, formatService, syncDatabaseState, feedOutage } = deps;
+  const { raceStore, formatService, syncDatabaseState, feedOutage, adapterManager } = deps;
   const router = express.Router();
   router.use("/api/events/:eventId/format", express.json({ limit: "20mb" }));
   router.use("/api/heats/:id/slot", express.json());
@@ -149,6 +149,28 @@ module.exports = function createFormatRouter(deps) {
     "/api/events/:eventId/format/nodes/:nodeId/lineups/:lineup/use-new",
     write((eventId, body, params) => {
       formatService.useNewLineup(eventId, params.nodeId, Number(params.lineup));
+    })
+  );
+
+  // Whether race control has a race of this line-up under way: counting down, racing, or over and not
+  // yet finalised. Never while another source runs.
+  function isFlying(eventId, groupId, li) {
+    let flying;
+    try {
+      flying = adapterManager.raceControl().flying();
+    } catch {
+      return false;
+    }
+    const [flyingGroup, , flyingLi] = flying ? flying.slotKey.split(":") : [];
+    return flying?.eventId === eventId && flyingGroup === groupId && Number(flyingLi) === li;
+  }
+
+  router.put(
+    "/api/events/:eventId/format/nodes/:nodeId/lineups/:lineup/channels",
+    write((eventId, body, params) => {
+      const li = Number(params.lineup);
+      if (isFlying(eventId, params.nodeId, li)) throw new FormatError("This line-up is racing now. Change its channels once the race is finalised, or before a re-run.", 409, "RACING");
+      return { channelResult: formatService.giveChannel(eventId, params.nodeId, li, body) };
     })
   );
 

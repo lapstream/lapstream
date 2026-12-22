@@ -226,6 +226,20 @@ function createRaceControl({ clock, timer, thresholdRange, timerHearing, openLog
     publish();
   }
 
+  // Puts the pilots of the staged race on the channels `next`, the same race with others, has them on.
+  // Only those that change are tuned, so timer slots moved to and thresholds sent stay as they are.
+  // The race's channels changing calls it, not the race director, whose commands the route lists.
+  function rechannel({ race: next }) {
+    if (state !== "staged") throw new Error(`Channels can be changed only before the start, not while a race is ${state}`);
+    const changed = next.lineup.filter((entry) => entry.frequencyMhz !== channelOf(entry.pilotId));
+    race = next;
+    changed.forEach(({ pilotId, frequencyMhz }) => {
+      write({ kind: "channel", pilotId, frequencyMhz });
+      tune(seats.find((taken) => taken.pilotId === pilotId).timerSlot, frequencyMhz);
+    });
+    publish();
+  }
+
   // Picks up the race `read` from its log (raceFromLog.lastAttemptOf), which race control was
   // stopped in the middle of: the timer tuned as it was, moves and thresholds included, and the
   // race in the state it was in. One counting down is back to staged, as its tone never sounded.
@@ -330,7 +344,7 @@ function createRaceControl({ clock, timer, thresholdRange, timerHearing, openLog
     publish();
   }
 
-  const COMMANDS = { stage: (message) => stage(message.race, message.seats), seat, start, end, "re-run": rerun, finalise, change, threshold };
+  const COMMANDS = { stage: (message) => stage(message.race, message.seats), seat, rechannel, start, end, "re-run": rerun, finalise, change, threshold };
 
   // Takes down a race staged and never started, as the running order no longer runs it next: its
   // session stopped, or another made active. Its log ends with the state going back to idle. Not a

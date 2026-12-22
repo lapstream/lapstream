@@ -123,7 +123,7 @@ export const bestText = (lane) => (lane.result?.bestSeconds ? formatSpan(lane.re
 
 // The line under a pilot's name: where they are in the race, and a tone for it (muted, ok, warn).
 export function laneStatus(lane, { state, race }) {
-  if (state === "staged" || state === "armed") return { text: "Waiting for the start", tone: "muted" };
+  if (state === "staged" || state === "armed") return { text: "Not started", tone: "muted" };
   const laps = lane.flags.length - 1;
   const flown = `${laps} lap${laps === 1 ? "" : "s"}`;
   if (lane.finishedAtMs !== null) return { text: `Finished · ${formatRaceTime((lane.result?.totalSeconds ?? 0) * 1000, 2)}`, tone: "ok" };

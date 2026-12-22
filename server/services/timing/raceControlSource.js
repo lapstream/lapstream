@@ -378,27 +378,57 @@ function createRaceControlSource({ normalizedStore, raceStore, ws, state, raceLo
   // attempt's behind.
   const unraced = () => control.status().state === "staged" && heatId === null;
 
+  // `staged` again with each pilot on the channel `mhzOf(pilotId)` gives, if any.
+  const onChannels = (from, mhzOf) => ({ ...from, lineup: from.lineup.map((entry) => ({ ...entry, frequencyMhz: mhzOf(entry.pilotId) ?? entry.frequencyMhz })) });
+
+  // The staged race with other channels for its pilots, and nothing else changed. The signal on the
+  // pads was the old ones'.
+  function rechannel(next) {
+    if (stagingOf(next) === stagingOf(race)) return;
+    race = next;
+    staged = stagedFrom(next, raceStore.getPilot);
+    pads.clear();
+    pilots?.stage(next.lineup.map((entry) => entry.frequencyMhz), next.rules.laps);
+    control.command({ kind: "rechannel", race: next });
+  }
+
+  // The race under way, counting down, racing, or over and not finalised, as { eventId, slotKey }, or null.
+  function flying() {
+    if (!race || !["armed", "racing", "ended"].includes(control.status().state)) return null;
+    return { eventId: raceStore.getSession(race.sessionId)?.eventId ?? null, slotKey: race.slotKey };
+  }
+
   // The format, the event or the sessions changed. A race staged and not yet run that the running
   // order no longer runs next (its session stopped, another made active, a race moved up) comes
   // down, and the next is staged in its place, or the race bar says why none can be. One still
   // next is staged again if it would now be staged differently (its rules, countdown, line-up,
   // channels or pads check), so a change on the Format page counts from its start; one that can't
-  // be staged now stays as it was. With nothing staged, as there was nothing to stage, a change that
-  // makes a race next (the next session set active) stages it.
+  // be staged now stays as it was. When only its channels change, it stays staged and is put on them.
+  // One being re-run changes only for a channel given by hand. With nothing staged, as there was
+  // nothing to stage, a change that makes a race next (the next session set active) stages it.
   function databaseChanged() {
     if (!control) return;
     if (race === null && control.status().state === "idle" && upcoming().next) {
       stageNext();
       return;
     }
-    if (!unraced()) return;
+    if (control.status().state !== "staged") return;
+    if (!unraced()) {
+      const given = raceStore.channelsGivenIn(raceStore.getSession(race.sessionId)?.eventId, race.slotKey);
+      rechannel(onChannels(race, (pilotId) => given[pilotId]));
+      return;
+    }
     if (upcoming().next?.slotKey !== race.slotKey) {
       control.unstage();
       stageNext();
       return;
     }
     try {
-      if (stagingOf(nextRace()) !== stagingOf(race)) stageNext();
+      const next = nextRace();
+      const mhzOf = (pilotId) => next.lineup.find((entry) => entry.pilotId === pilotId)?.frequencyMhz;
+      const channelled = onChannels(race, mhzOf);
+      if (stagingOf(next) === stagingOf(channelled)) rechannel(channelled);
+      else stageNext();
     } catch {
       // As above: the race staged stays.
     }
@@ -510,7 +540,7 @@ function createRaceControlSource({ normalizedStore, raceStore, ws, state, raceLo
   // heat once the tone has sounded, each pilot's result, and the race last finalised.
   const raceControl = () => pageOf(control.status());
 
-  return { start: begin, stop, command, listen, raceControl, databaseChanged, getStatus: ingest.getStatus, timerSetup: timerSetupOf, saveTimerSetup, measureBackgrounds };
+  return { start: begin, stop, command, listen, raceControl, databaseChanged, flying, getStatus: ingest.getStatus, timerSetup: timerSetupOf, saveTimerSetup, measureBackgrounds };
 }
 
 module.exports = { createRaceControlSource };

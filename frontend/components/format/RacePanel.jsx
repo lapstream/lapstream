@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import { MOVABLE, slotLook } from "./SlotChip";
 import { Eyebrow } from "../ui/eyebrow";
 import ChannelChip from "../ChannelChip";
+import ChannelPicker from "../ChannelPicker";
 import { seconds } from "./words";
 
 // The slot on Race control, where races are run and changed: the races that ran in it, counted,
@@ -24,8 +25,9 @@ function OnRaceControl({ slot, races }) {
 }
 
 // Who flies a race, each on their channel when race control is the timing, and which names are
-// provisional.
-export function Pilots({ lineup, ownTiming, pilotName }) {
+// provisional. On Race control their channels can be changed (`channels`, ChannelPicker's), but not
+// while the line-up is `flying`, which it says.
+export function Pilots({ lineup, ownTiming, pilotName, channels = null, flying = false }) {
   const provisional = lineup.seats.some((s) => s.state === "prov");
   return (
     <div className="rounded-md bg-muted">
@@ -33,7 +35,7 @@ export function Pilots({ lineup, ownTiming, pilotName }) {
       <ul className="flex flex-col gap-1 px-3 py-2">
         {lineup.seats.map((seat, i) => (
           <li key={seat.pilotId ?? `seat-${i}`} className="flex items-center gap-2 text-sm">
-            {ownTiming && seat.pilotId && <ChannelChip frequencyMhz={seat.frequencyMhz} />}
+            {ownTiming && seat.pilotId && (channels ? <ChannelPicker seat={seat} seats={lineup.seats} channels={channels} /> : <ChannelChip frequencyMhz={seat.frequencyMhz} />)}
             {seat.pilotId ? (
               <span className={seat.state === "prov" ? "italic text-muted-foreground" : ""}>{pilotName(seat.pilotId)}</span>
             ) : (
@@ -43,6 +45,7 @@ export function Pilots({ lineup, ownTiming, pilotName }) {
         ))}
         {lineup.seats.length === 0 && <li className="text-sm text-muted-foreground">{lineup.empty ? "Nobody is in it, so it won't run." : "Nobody yet."}</li>}
       </ul>
+      {flying && <p className="px-3 py-2 text-[13px] text-muted-foreground">This line-up is racing now. You can change its channels once that race is finalised.</p>}
       {provisional && (
         <p className="px-3 py-2 text-[13px] text-muted-foreground">
           Names in italics are provisional: they follow the ranking until the line-up is locked or its first race starts.

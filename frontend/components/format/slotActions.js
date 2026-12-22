@@ -36,8 +36,8 @@ export function slotActions(act, base) {
 }
 
 // Running the event, from Race control: a race moved up to run next and put back in order, a
-// session made active, stopped or carried on, and a locked line-up's change taken or kept, at the
-// race (`slot`) still to run that uses it. Each sent through `act`, as above.
+// session made active, stopped or carried on, and, at a race (`slot`) still to run, its locked
+// line-up's change taken or kept, or a pilot put on another channel. Each sent through `act`, as above.
 export function runActions(act, base) {
   const lineupPath = (slot, what) => `${base}/nodes/${slot.group}/lineups/${slot.lineup}/${what}`;
   return {
@@ -48,5 +48,11 @@ export function runActions(act, base) {
     resume: (session) => act(() => api.del(`${base}/frames/${session.frame}/stop`), `${session.name} carries on`),
     useNewLineup: (slot) => act(() => api.post(lineupPath(slot, "use-new")), "Took the new line-up"),
     keepLineup: (slot) => act(() => api.post(lineupPath(slot, "keep")), "Kept as it was"),
+    // For every race still to run of the line-up. Swaps with whoever has the channel.
+    giveChannel: (slot, pilotId, frequencyMhz, pilotName) =>
+      act(
+        () => api.put(lineupPath(slot, "channels"), { pilotId, frequencyMhz }),
+        ({ channelResult: { swappedWith } }) => (swappedWith ? `${pilotName(pilotId)} and ${pilotName(swappedWith)} swapped channels` : `${pilotName(pilotId)}'s channel changed`)
+      ),
   };
 }

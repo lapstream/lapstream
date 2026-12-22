@@ -654,6 +654,40 @@ function createFormatService({ raceStore }) {
     if (fitLineups(graph, state).notes.length) saveGraph(eventId, graph, { note: "Used a new line-up" });
   }
 
+  // The line-up whose channels are to be changed, in evaluation `result`. Refused with no race left
+  // to run, as a change would do nothing.
+  function lineupTakingChannels(result, groupId, li) {
+    const info = result && Object.prototype.hasOwnProperty.call(result.ev.info, groupId) ? result.ev.info[groupId] : null;
+    const lineup = info?.lus?.[li];
+    if (!lineup) throw new FormatError("That line-up isn't in the format.", 404, "NOT_FOUND");
+    const over = ["done", "unused", "not-needed"];
+    const toRun = result.order.slots.some((sl) => sl.group === groupId && sl.li === li && !over.includes(sl.state));
+    if (!toRun) throw new FormatError("That line-up has no race left to run.", 400, "NOT_PENDING");
+    return lineup;
+  }
+
+  // Puts a pilot on another of their group's channels by hand (docs/design/channels.md, "Changing one
+  // by hand"), for every race still to run of the line-up, and answers with the pilot they swapped
+  // with, or null. It is kept as given out, which the rule leaves alone. So are the others', once
+  // the line-up is known, as they may have been told theirs; before that they follow the ranking.
+  function giveChannel(eventId, groupId, li, { pilotId, frequencyMhz } = {}) {
+    const result = raceStore.evaluateEventFormat(eventId);
+    const lineup = lineupTakingChannels(result, groupId, li);
+    if (!result.raceRules[groupId].rules.channelsMhz.includes(frequencyMhz)) throw new FormatError("That isn't one of the group's channels.", 400, "UNKNOWN_CHANNEL");
+    const seats = raceStore.seatsToLock(result, groupId, li).filter((seat, i) => lineup.seats[i].p);
+    const pilot = seats.find((seat) => seat.pilotId === pilotId);
+    if (!pilot) throw new FormatError("That pilot isn't in this line-up.", 400, "UNKNOWN_PILOT");
+    const changed = [pilot];
+    const other = seats.find((seat) => seat !== pilot && seat.frequencyMhz === frequencyMhz);
+    if (other) {
+      other.frequencyMhz = pilot.frequencyMhz;
+      changed.push(other);
+    }
+    pilot.frequencyMhz = frequencyMhz;
+    raceStore.giveChannels(eventId, groupId, li, lineup.ready ? seats : changed);
+    return { swappedWith: other?.pilotId ?? null };
+  }
+
   // Stops an open session. "round" finishes the round in progress; "now" leaves its other heats
   // unrun. A round that hasn't started isn't run either way.
   function stopSession(eventId, frameId, mode) {
@@ -900,6 +934,7 @@ function createFormatService({ raceStore }) {
     lockLineups,
     keepLineup,
     useNewLineup,
+    giveChannel,
     stopSession,
     resumeSession,
     pinSlot,

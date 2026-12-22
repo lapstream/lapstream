@@ -194,7 +194,8 @@ function Checks({ page, lanes, edits, onCheck }) {
 }
 
 // The race after this one, each pilot with their channel, for the pilots who come to ask. A seat
-// whose pilot isn't known yet says where they will come from.
+// whose pilot isn't known yet says where they will come from. Its name opens it, where a channel can
+// be changed.
 function UpNext({ upNext }) {
   if (!upNext) {
     return (
@@ -204,7 +205,7 @@ function UpNext({ upNext }) {
     );
   }
   return (
-    <Block title="Next race" aside={<span className="text-[13px] text-muted-foreground">{upNext.name}</span>}>
+    <Block title="Next race" aside={<Link to={`/race-control?slot=${encodeURIComponent(upNext.slotKey)}`} className="text-[13px] text-link hover:underline">{upNext.name}</Link>}>
       {upNext.waiting && <p className="text-[13px] text-muted-foreground">Waiting on a result before it can run.</p>}
       <ul className="flex flex-col gap-1 text-[13px]">
         {upNext.seats.map((seat, i) => (

@@ -429,27 +429,38 @@ module.exports = (ctx) => {
     return given;
   }
 
-  // Gives a line-up's pilots their channels (`seats`, as seatsToLock's), in place of any it had. A
-  // pilot there was no channel left for has none.
-  function giveChannels(eventId, nodeId, lineupIndex, seats) {
-    run("DELETE FROM lineup_channels WHERE eventId = @eventId AND nodeId = @nodeId AND lineupIndex = @lineupIndex", { eventId, nodeId, lineupIndex });
-    seats
-      .filter((seat) => seat.frequencyMhz !== null)
-      .forEach(({ pilotId, frequencyMhz }) =>
-        run(
-          `INSERT INTO lineup_channels (eventId, nodeId, lineupIndex, pilotId, frequencyMhz)
-           VALUES (@eventId, @nodeId, @lineupIndex, @pilotId, @frequencyMhz)`,
-          { eventId, nodeId, lineupIndex, pilotId, frequencyMhz }
-        )
+  // Gives pilots in a line-up their channels (`seats`, as seatsToLock's), each off anyone in it who
+  // had that one. A pilot there was no channel left for has none.
+  const giveChannels = transaction((eventId, nodeId, lineupIndex, seats) =>
+    seats.forEach(({ pilotId, frequencyMhz }) => {
+      const row = { eventId, nodeId, lineupIndex, pilotId, frequencyMhz };
+      run(
+        `DELETE FROM lineup_channels WHERE eventId = @eventId AND nodeId = @nodeId AND lineupIndex = @lineupIndex
+            AND (pilotId = @pilotId OR frequencyMhz = @frequencyMhz)`,
+        row
       );
-  }
+      if (frequencyMhz === null) return;
+      run(
+        `INSERT INTO lineup_channels (eventId, nodeId, lineupIndex, pilotId, frequencyMhz)
+         VALUES (@eventId, @nodeId, @lineupIndex, @pilotId, @frequencyMhz)`,
+        row
+      );
+    })
+  );
+
+  // The channels given out to the pilots in a slot's line-up, by pilot id.
+  const channelsGivenIn = (eventId, slotKey) => {
+    const [nodeId, , li] = slotKey.split(":");
+    return givenChannels(eventId)[nodeId]?.[li] ?? {};
+  };
 
   const isLocked = (eventId, nodeId, lineupIndex) =>
     Boolean(get("SELECT 1 AS n FROM lineup_locks WHERE eventId = @eventId AND nodeId = @nodeId AND lineupIndex = @lineupIndex", { eventId, nodeId, lineupIndex }));
 
   // Locks a line-up with its pilots and their channels (`seats`, as seatsToLock's), replacing any
-  // earlier lock and anything kept against it.
+  // earlier lock, the channels given out before, and anything kept against it.
   const lockLineup = transaction((eventId, nodeId, lineupIndex, seats, reason) => {
+    run("DELETE FROM lineup_channels WHERE eventId = @eventId AND nodeId = @nodeId AND lineupIndex = @lineupIndex", { eventId, nodeId, lineupIndex });
     giveChannels(eventId, nodeId, lineupIndex, seats);
     run(
       `INSERT INTO lineup_locks (eventId, nodeId, lineupIndex, pilotIds, reason)
@@ -1201,6 +1212,8 @@ module.exports = (ctx) => {
     seqForPlacing,
     listLineupLocks,
     seatsToLock,
+    giveChannels,
+    channelsGivenIn,
     lockLineup,
     lockAtStart,
     markLineupRaced,

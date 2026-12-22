@@ -115,6 +115,7 @@ function serializeEvaluation(graph, { ev, order, raceRules, channels, checks }) 
       view.runsPlanned = plannedOf(slots);
       view.condition = info.cond || null;
       view.madeBy = madeBy(graph, n)?.id ?? null;
+      view.channelsMhz = raceRules[n.id].rules.channelsMhz;
       if (info.ironman) view.ironman = { pilotId: pilotIdOf(info.ironman.p), state: info.ironman.state };
       view.lineups = info.lus.map((l) => ({
         seats: l.seats.map((s, i) => ({ ...seatView(s), frequencyMhz: channels[n.id][l.li][i] })),

@@ -19,6 +19,14 @@ function seatsOf(lines) {
   return [...timerSlots].map(([pilotId, timerSlot]) => ({ pilotId, timerSlot }));
 }
 
+// The race as staged, with each pilot on the channel they were last put on, which is only ever changed
+// before a start.
+function raceOf(lines) {
+  const { race } = lines.find((line) => line.kind === "race");
+  const channels = new Map(lines.filter((line) => line.kind === "channel").map(({ pilotId, frequencyMhz }) => [pilotId, frequencyMhz]));
+  return { ...race, lineup: race.lineup.map((entry) => ({ ...entry, frequencyMhz: channels.get(entry.pilotId) ?? entry.frequencyMhz })) };
+}
+
 // The signal from `fromMs` on, each reading as [atMs, level on timer slot 1, timer slot 2, ...].
 function signalOf(lines, fromMs) {
   return lines.filter((line) => line.kind === "signal" && line.atMs >= fromMs).map((line) => [line.atMs, ...line.levels]);
@@ -30,15 +38,14 @@ function signalOf(lines, fromMs) {
 // counts: its state as the log ends, its tone (null before it), how it ended and the race
 // director's changes to it. `lines` are the log's, in order.
 function lastAttemptOf(lines) {
-  const raceLine = lines.find((line) => line.kind === "race");
-  if (!raceLine) throw new Error("This race log names no race");
+  if (!lines.some((line) => line.kind === "race")) throw new Error("This race log names no race");
   const states = lines.filter((line) => line.kind === "state");
   if (!states.length) throw new Error("This race log's race was never staged");
   const attempt = Math.max(...states.map((line) => line.attempt));
   const toneLine = states.find((line) => line.attempt === attempt && line.state === "racing");
   const endLine = states.find((line) => line.attempt === attempt && line.state === "ended");
   return {
-    race: raceLine.race,
+    race: raceOf(lines),
     seats: seatsOf(lines),
     crossings: lines
       .filter((line) => line.kind === "crossing" && !line.repeat)

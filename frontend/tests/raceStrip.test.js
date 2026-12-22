@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { nowOf, selectionOf, stepSlot, stripSessions } from "../lib/raceStrip";
+import { channelsChangeable, nowOf, selectionOf, stepSlot, stripSessions } from "../lib/raceStrip";
 
 // What the Race control page opens on and which race an address picks: "now" must be the race
 // the race bar names under either kind of timing, and a slot's item must open its counting race.
@@ -68,5 +68,25 @@ describe("the strip", () => {
     expect(stepSlot(order.slots, "q:2:0", 1)).toBe("a:1:0");
     expect(stepSlot(order.slots, "q:1:0", -1)).toBe(null);
     expect(stepSlot(order.slots, null, 1)).toBe(null);
+  });
+});
+
+describe("whether a race's channels can be changed", () => {
+  const view = { ownTiming: true };
+  const slot = { group: "q", lineup: 0, state: "ready" };
+  const racing = (state, slotKey) => ({ state, race: { slotKey } });
+
+  it("while it is still to run and our own timing runs it", () => {
+    expect(channelsChangeable(slot, view, null).changeable).toBe(true);
+    expect(channelsChangeable({ ...slot, state: "done" }, view, null).changeable).toBe(false);
+    expect(channelsChangeable(slot, { ownTiming: false }, null).changeable).toBe(false);
+    expect(channelsChangeable(null, view, null).changeable).toBe(false);
+  });
+
+  it("not while its line-up is racing, in any of its rounds, but while another is", () => {
+    expect(channelsChangeable(slot, view, racing("racing", "q:1:0"))).toEqual({ changeable: false, flying: true });
+    expect(channelsChangeable(slot, view, racing("ended", "q:1:0")).flying).toBe(true);
+    expect(channelsChangeable(slot, view, racing("staged", "q:1:0")).changeable).toBe(true);
+    expect(channelsChangeable(slot, view, racing("racing", "q:1:1")).changeable).toBe(true);
   });
 });

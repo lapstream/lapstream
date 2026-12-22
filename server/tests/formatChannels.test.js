@@ -152,3 +152,8 @@ test("with fewer channels than pilots, those left over have none", () => {
   assert.deepStrictEqual(result.channels.qualifying[0], [R1, R3, R5, null, null, null]);
   assert.strictEqual(result.channels["final-A"][0].filter((mhz) => mhz !== null).length, 3);
 });
+
+test("before anyone has flown, a channel given to one pilot leaves the others on their seats'", () => {
+  const swapped = { qualifying: { 0: { 1: R3, 3: R1 } } };
+  assert.deepStrictEqual(evaluated(twoHeats(), { channels: swapped }).channels.qualifying[0], [R3, R2, R1, R4, R5, R6]);
+});

@@ -53,8 +53,8 @@ function furthestFree(channels, taken) {
 
 // Gives `pilots`, best qualifier first, their channels out of `channels`, as a map by pilot. One
 // already given out in this line-up (`given`) stays, then each pilot keeps the one they last flew on
-// (`last`), then the rest are filled in: in that order, so that nobody changes who needn't.
-function giveOut(pilots, channels, given, last) {
+// (`toKeep`), then the rest are filled in: in that order, so that nobody changes who needn't.
+function giveOut(pilots, channels, given, toKeep) {
   const channelOf = new Map();
   const taken = new Set();
   const give = (p, mhz) => {
@@ -63,7 +63,7 @@ function giveOut(pilots, channels, given, last) {
     taken.add(mhz);
   };
   pilots.forEach((p) => give(p, given[p]));
-  pilots.forEach((p) => give(p, last.get(p)));
+  pilots.forEach((p) => give(p, toKeep.get(p)));
   pilots.forEach((p) => give(p, channelOf.has(p) ? null : furthestFree(channels, taken)));
   return channelOf;
 }
@@ -91,9 +91,9 @@ function channelsOf(graph, ev, order, raceRules, state = {}) {
     const { seats } = ev.info[groupId].lus[li];
     const { channelsMhz } = raceRules[groupId].rules;
     const given = state.channels?.[groupId]?.[li] || {};
-    // Nobody has a channel to keep, so they go out in seat order.
-    if (!seats.some((s) => s.p && (last.has(s.p) || given[s.p]))) return seats.map((s, i) => (s.p ? channelsMhz[i] ?? null : null));
-    const channelOf = giveOut(inQualifyingOrder(graph, ev, graph.nodes[groupId], li), channelsMhz, given, last);
+    // Where nobody has flown, each has their seat's channel to keep, so they go out in seat order.
+    const toKeep = seats.some((s) => last.has(s.p)) ? last : new Map(seats.map((s, i) => [s.p, channelsMhz[i]]));
+    const channelOf = giveOut(inQualifyingOrder(graph, ev, graph.nodes[groupId], li), channelsMhz, given, toKeep);
     return seats.map((s) => channelOf.get(s.p) ?? null);
   };
   const lineupChannels = (groupId, li) => (found[groupId][li] = found[groupId][li] || workOut(groupId, li));

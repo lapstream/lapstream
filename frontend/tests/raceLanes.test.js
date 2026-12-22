@@ -80,7 +80,7 @@ describe("the lanes", () => {
     expect(laneStatus(kpv, ended)).toEqual({ text: "2 laps · didn't finish", tone: "warn" });
     expect(laneStatus({ ...kpv, finishedAtMs: TONE + 70_000 }, ended)).toEqual({ text: "Finished · 0:46.00", tone: "ok" });
     expect(laneStatus({ ...kpv, flags: [] }, ended).text).toBe("Didn't start");
-    expect(laneStatus(kpv, { ...racing, state: "staged" }).text).toBe("Waiting for the start");
+    expect(laneStatus(kpv, { ...racing, state: "staged" }).text).toBe("Not started");
   });
 
   it("call a pilot short of a race's laps a DNF, but not one still on a lap when a time limit's window closes", () => {

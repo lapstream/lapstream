@@ -94,8 +94,9 @@ export function RecordedRace({ results, eyebrow, onChanged }) {
   );
 }
 
-// A race still to run: where it stands, what it waits on, and who flies it.
-export function SlotToRun({ slot, view, pilotName }) {
+// A race still to run: where it stands, what it waits on, and who flies it, on which channels, which
+// `channels` changes (Pilots', with `flying`).
+export function SlotToRun({ slot, view, pilotName, channels, flying }) {
   const group = view.graph.nodes[slot.group];
   const lineup = view.evaluation.nodes[slot.group].lineups[slot.lineup];
   const waitingOn = slot.state === "wait" ? lineup.waitingOn.map((id) => view.graph.nodes[id]?.title || id) : [];
@@ -106,7 +107,7 @@ export function SlotToRun({ slot, view, pilotName }) {
         {slotLook(slot.state).text}
         {waitingOn.length > 0 && ` Waiting on ${waitingOn.join(", ")}.`}
       </p>
-      <Pilots lineup={lineup} ownTiming={view.ownTiming} pilotName={pilotName} />
+      <Pilots lineup={lineup} ownTiming={view.ownTiming} pilotName={pilotName} channels={channels} flying={flying} />
     </section>
   );
 }

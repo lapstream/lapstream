@@ -235,8 +235,8 @@ function useThresholds(threshold) {
 // rules, the toolbar with the layout `switcher` first, the time axis, the whole race in a strip,
 // and a lane for each pilot (`lanes`, lib/raceLanes.js), with the race director's changes (`edits`,
 // useRaceEdits). Each new `focus` ({ view, seq }) moves it to that part of the race, as a check or
-// the table's "Show on the timeline" asks.
-export default function Timeline({ page, lanes, store, serverNow, live, selectedKey, onSelect, edits, switcher, focus }) {
+// the table's "Show on the timeline" asks. `channels` is what LaneLabel gives pilots theirs from.
+export default function Timeline({ page, lanes, store, serverNow, live, selectedKey, onSelect, edits, switcher, focus, channels }) {
   const running = live && SENDING.has(page.state);
   const nowMs = useServerNow(serverNow, running);
   // A race whose log stops without an end (the server stopped mid-race) ends where its signal does.
@@ -293,6 +293,7 @@ export default function Timeline({ page, lanes, store, serverNow, live, selected
                 editable={live && SENDING.has(page.state)}
                 movable={live && page.state === "staged"}
                 onMove={(timerSlot) => edits.moveTo(lane, timerSlot)}
+                channels={channels}
                 pending={thresholds.pendingFor(lane)}
                 onStep={(direction) => thresholds.step(lane, direction)}
                 onSend={() => thresholds.send(lane)}

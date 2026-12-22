@@ -2,6 +2,7 @@ import { cn } from "@/lib/utils";
 import { laneStatus, ON_TRACK_TITLE } from "@/lib/raceLanes";
 import { Button } from "../ui/button";
 import ChannelChip from "../ChannelChip";
+import ChannelPicker from "../ChannelPicker";
 
 const STATUS_TONES = { muted: "text-muted-foreground", ok: "text-ok", warn: "text-warn" };
 
@@ -50,9 +51,9 @@ function ThresholdControl({ lane, aboveBackground, editable, pending, onStep, on
 
 // The timer slot the pilot is on. Before the start (`movable`), a drop-down of the race's `spares`:
 // picking one moves the pilot onto it (`onMove(timerSlot)`), off a timer slot giving trouble.
-// Otherwise it is shown only for a pilot who has been moved, as the name needs the room. The chip
+// Otherwise it is shown only for a pilot who has been moved, as their status needs the room. The chip
 // says "TS 3", the glossary's short form, and its title names it in full: "Timer slot 3" would leave
-// no room for the name.
+// no room for the status beside it.
 function TimerSlotControl({ lane, movable, spares, onMove }) {
   const chip = "rounded bg-secondary px-1.5 py-0.5 font-mono text-[13px] leading-none font-bold";
   const { movedFrom } = lane.seat;
@@ -89,17 +90,17 @@ function TimerSlotControl({ lane, movable, spares, onMove }) {
   );
 }
 
-// The label beside a pilot's lane: their channel and timer slot, their place and name, where they
-// are in the race, and their threshold. Before the start (`movable`) they can be moved to one of the
-// race's spare timer slots (`onMove`).
-export default function LaneLabel({ lane, page, editable, movable, onMove, pending, onStep, onSend }) {
+// The label beside a pilot's lane: their channel, place and name; their timer slot and where they
+// are in the race; and their threshold. Before the start (`movable`) they can be moved to one of the
+// race's spare timer slots (`onMove`), and put on another channel (`channels`, ChannelPicker's, null
+// where they can't be).
+export default function LaneLabel({ lane, page, editable, movable, onMove, channels, pending, onStep, onSend }) {
   const status = laneStatus(lane, page);
   const { seat } = lane;
   return (
     <div className="flex min-w-0 flex-col justify-center gap-0.5 bg-muted/40 px-2.5 py-1.5">
       <div className="flex min-w-0 items-center gap-1.5">
-        <ChannelChip frequencyMhz={seat.frequencyMhz} />
-        <TimerSlotControl lane={lane} movable={movable} spares={page.race.spares} onMove={onMove} />
+        {movable && channels ? <ChannelPicker seat={seat} seats={page.race.seats} channels={channels} /> : <ChannelChip frequencyMhz={seat.frequencyMhz} />}
         {lane.result?.position && page.toneAtMs !== null && (
           <span title={ON_TRACK_TITLE} className="rounded bg-primary px-1 py-0.5 font-mono text-[13px] leading-none font-bold text-primary-foreground">
             P{lane.result.position}
@@ -107,7 +108,10 @@ export default function LaneLabel({ lane, page, editable, movable, onMove, pendi
         )}
         <span className="truncate font-cond text-[17px] leading-tight font-semibold">{seat.callsign || seat.name || `Pilot ${seat.pilotId}`}</span>
       </div>
-      <div className={cn("truncate text-[13px]", STATUS_TONES[status.tone])}>{status.text}</div>
+      <div className="flex min-w-0 items-center gap-1.5">
+        <TimerSlotControl lane={lane} movable={movable} spares={page.race.spares} onMove={onMove} />
+        <span className={cn("truncate text-[13px]", STATUS_TONES[status.tone])}>{status.text}</span>
+      </div>
       <ThresholdControl lane={lane} aboveBackground={page.race.levels.threshold.aboveBackground} editable={editable} pending={pending} onStep={onStep} onSend={onSend} />
     </div>
   );

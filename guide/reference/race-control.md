@@ -33,13 +33,24 @@ What shows under the strip depends on the race:
 - **Any other race that has run,** from another timing system or typed in: its results, lap by lap,
   ranked by its slot's rules. **Edit results** corrects them, and the history under them brings back
   any earlier version.
-- **A race still to run:** what it waits on, and who flies it.
+- **A race still to run:** what it waits on, and who flies it, each pilot with their channel.
 
 A pilot's place on this page, the **Track** column and the badge on a lane, is their **position on
 track**: most laps, then whoever crossed the line first, as the overlays' badge shows it. It isn't the
 result. In a race to a number of laps the two agree at the flag; in qualifying they can differ, as a
 pilot flying more laps leads on track without having the best laps. The result is the slot's ranking:
 its **won by** names who ranked first.
+
+### Changing a pilot's channel {#changing-a-channel}
+
+When Lapstream does the timing, you can put a pilot on another channel at any time before their race starts.
+Open the race in the strip, or use the pilot's lane if the race is the one about to start, and choose from the
+list beside their name. The list shows which channels are free and who has the others. If you choose one that
+another pilot has, the two pilots swap.
+
+The change is for every race that line-up still has to run, not only the one you have open, so remember to tell
+the pilots. It stays until you change it again. Once the line-up's race has started, you have to wait until
+that race is finalised before you can change its channels again.
 
 ## A race's slot {#slot}
 

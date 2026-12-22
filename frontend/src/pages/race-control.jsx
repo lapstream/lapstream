@@ -23,7 +23,7 @@ import useFormatView from "../../components/format/useFormatView";
 import { Segmented } from "../../components/ui/segmented";
 import { checkFocus } from "@/lib/raceChecks";
 import { lanesOf } from "@/lib/raceLanes";
-import { nowOf, raceInNoSlot, selectionOf } from "@/lib/raceStrip";
+import { channelsChangeable, nowOf, raceInNoSlot, selectionOf } from "@/lib/raceStrip";
 
 const LAYOUTS = [
   ["timeline", "Timeline"],
@@ -55,8 +55,8 @@ function useCheckParam(page, goTo) {
 // below on a narrow screen; and the race director's changes to it. The layout, and what the
 // table's cells show, last from race to race; a new race, or a re-run, starts each layout afresh.
 // `slot` is its slot's blocks for the side panel, and `onEdited` tells the page a change was saved,
-// as the race's slot shows its finishing order.
-function Race({ page, setPage, store, serverNow, live, slot, onEdited }) {
+// as the race's slot shows its finishing order. `channels` puts a pilot on another before the start.
+function Race({ page, setPage, store, serverNow, live, slot, channels, onEdited }) {
   const [selected, setSelected] = useState(null);
   const [cell, setCell] = useState(null);
   const [layout, setLayout] = useState("timeline");
@@ -91,7 +91,7 @@ function Race({ page, setPage, store, serverNow, live, slot, onEdited }) {
   const shared = { page, lanes, serverNow, onSelect: setSelected, edits, switcher };
   const main =
     layout === "timeline" ? (
-      <Timeline key={raceKey} {...shared} store={store} live={live} selectedKey={selected} focus={focus?.raceKey === raceKey ? focus : null} />
+      <Timeline key={raceKey} {...shared} store={store} live={live} selectedKey={selected} focus={focus?.raceKey === raceKey ? focus : null} channels={channels} />
     ) : (
       <RaceTable
         key={raceKey}
@@ -115,8 +115,8 @@ function Race({ page, setPage, store, serverNow, live, slot, onEdited }) {
 const NoticeLayout = ({ slot, children }) => <RaceLayout main={<Notice>{children}</Notice>} side={slot && <SideColumn>{slot}</SideColumn>} />;
 
 // What the page shows for the race race control is running, or, with `heatId`, one it ran,
-// with `slot` (its slot's blocks) in the side panel. `onEdited` as Race's.
-function RaceControlView({ heatId, slot, onEdited }) {
+// with `slot` (its slot's blocks) in the side panel. `channels` and `onEdited` as Race's.
+function RaceControlView({ heatId, slot, channels, onEdited }) {
   const { page, setPage, store, serverNow, problem, live } = useRaceControl(heatId);
   const notice = (children) => <NoticeLayout slot={slot}>{children}</NoticeLayout>;
   if (problem && !page?.race) {
@@ -147,7 +147,7 @@ function RaceControlView({ heatId, slot, onEdited }) {
       </>
     );
   }
-  return <Race page={page} setPage={setPage} store={store} serverNow={serverNow} live={live} slot={slot} onEdited={onEdited} />;
+  return <Race page={page} setPage={setPage} store={store} serverNow={serverNow} live={live} slot={slot} channels={channels} onEdited={onEdited} />;
 }
 
 // A race that has run, `heatId`: race control's own in its timeline and table, any other, from
@@ -162,13 +162,14 @@ function PastRace({ heatId, slot, onChanged }) {
 
 // What goes under the strip for `shown` (lib/raceStrip.js): race control's race live; the race on
 // a feed live; a race that has run; or a slot still to run, its line-up. `notice` says why there
-// is none. `side` is the slot's blocks, and `onChanged` is told of a past race's results changed.
-function Shown({ shown, normalized, view, slot, side, pilotName, notice, onChanged }) {
+// is none. `side` is the slot's blocks, `channels` and `flying` are channelsOf's, and `onChanged` is
+// told of a past race's results changed.
+function Shown({ shown, normalized, view, slot, side, pilotName, channels, flying, notice, onChanged }) {
   const column = side && <SideColumn>{side}</SideColumn>;
-  if (shown.live && normalized?.raceControl) return <RaceControlView key="live" heatId={null} slot={side} />;
+  if (shown.live && normalized?.raceControl) return <RaceControlView key="live" heatId={null} slot={side} channels={channels} />;
   if (shown.live) return <RaceLayout main={<LiveFeedRace normalized={normalized} />} side={column} />;
   if (shown.heatId != null) return <PastRace key={shown.heatId} heatId={shown.heatId} slot={side} onChanged={onChanged} />;
-  if (slot) return <RaceLayout main={<SlotToRun slot={slot} view={view} pilotName={pilotName} />} side={column} />;
+  if (slot) return <RaceLayout main={<SlotToRun slot={slot} view={view} pilotName={pilotName} channels={channels} flying={flying} />} side={column} />;
   return <NoticeLayout slot={side}>{notice}</NoticeLayout>;
 }
 
@@ -214,6 +215,15 @@ function useShownRace() {
 function pageActions(act, eventId) {
   const base = `/api/events/${eventId}/format`;
   return { ...slotActions(act, base), ...runActions(act, base) };
+}
+
+// What a pilot in the race shown can be put on another channel with (`channels`, ChannelPicker's), or
+// null where they can't be; `flying` when that is because their line-up is racing now.
+function channelsOf({ slot, view, normalized, actions, pilotName, busy }) {
+  const { changeable, flying } = channelsChangeable(slot, view, normalized?.raceControl);
+  if (!changeable) return { channels: null, flying };
+  const { channelsMhz: list } = view.evaluation.nodes[slot.group];
+  return { channels: { list, pilotName, busy, give: (pilotId, mhz) => actions.giveChannel(slot, pilotId, mhz, pilotName) }, flying };
 }
 
 // The session opened in the side panel from its name in the strip: `frame`, and `shown`, the
@@ -264,6 +274,7 @@ function RacesView() {
   const open = (heatId) => navigate(`/race-control?heat=${heatId}`);
   const strip = order && <Strip view={view} shown={shown} now={now} session={session} />;
   const shared = { pilotName, actions: view && pageActions(act, event.id), busy };
+  const { channels, flying } = channelsOf({ slot, view, normalized, ...shared });
   const moved = (done) => {
     move.done(done);
     open(done.heatId);
@@ -296,7 +307,7 @@ function RacesView() {
   );
   return (
     <PageGrid strip={strip}>
-      <Shown shown={shown} normalized={normalized} view={view} slot={slot} side={side} pilotName={pilotName} notice={noticeOf(event, view)} onChanged={refresh} />
+      <Shown shown={shown} normalized={normalized} view={view} slot={slot} side={side} pilotName={pilotName} channels={channels} flying={flying} notice={noticeOf(event, view)} onChanged={refresh} />
       {move.moving && (
         <MoveDialog
           race={move.moving}

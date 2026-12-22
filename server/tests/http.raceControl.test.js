@@ -71,9 +71,18 @@ test("race control's buttons", async () => {
   assert.deepStrictEqual([started.status, started.body.data.state], [200, "armed"]);
   const refused = await command("finalise");
   assert.deepStrictEqual([refused.status, refused.body.error.message], [409, "Only a race that has ended can be finalised, not one armed"]);
+  const [{ frequencyMhz: theirs }] = staged.body.data.race.seats.slice(1);
+  const giveChannel = () => request(server).put(`/api/events/${eventId}/format/nodes/group/lineups/0/channels`).send({ pilotId: pilots[0], frequencyMhz: theirs });
+  const racing = await giveChannel();
+  assert.deepStrictEqual([racing.status, racing.body.error.code], [409, "RACING"], "a pilot's channel can't change once their race is counting down");
   const ended = await command("end");
   assert.deepStrictEqual([ended.body.data.state, ended.body.data.ended.by], ["ended", "end-race"]);
+  assert.strictEqual((await giveChannel()).status, 409, "nor before it is finalised");
   assert.strictEqual((await command("re-run")).body.data.state, "staged");
+  const given = await giveChannel();
+  assert.deepStrictEqual([given.status, given.body.data?.channelResult], [200, { swappedWith: pilots[1] }], JSON.stringify(given.body.error));
+  const seats = (await request(server).get("/api/race-control")).body.data.race.seats;
+  assert.deepStrictEqual(seats.map((seat) => seat.frequencyMhz), staged.body.data.race.seats.map((seat) => seat.frequencyMhz).reverse(), "the staged race is on them at once");
 
   const anonymous = await request(server).get("/api/race-control").set("Authorization", "Bearer nobody");
   assert.strictEqual(anonymous.status, 401);

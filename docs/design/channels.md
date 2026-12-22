@@ -1,6 +1,6 @@
 # Who flies on which channel
 
-Built, except changing one by hand ([`TODO.md`](../../TODO.md)). The rule is `formatEngine/channels.js`.
+The rule is `formatEngine/channels.js`.
 
 Pilots keep their channel as far as they can. Some find changing hard, it takes time at the start line,
 and one on the wrong channel can cost another their video. A channel for each seat, as there was at first,
@@ -63,8 +63,8 @@ group has since stopped using is given again.
 On Race control, beside each pilot, the channel is a list of the group's channels, saying which are free and
 whose the others are:
 
-- in the side panel of any race still to run;
-- in the pilot's lane, for the race that is staged.
+- with the pilots of any race still to run, chosen in the strip or from Next race in the side panel;
+- in the pilot's lane, for the race that is staged, or waiting to be run again.
 
 Picking a taken channel swaps the two pilots, so nobody is left without one or sharing. The change:
 
@@ -72,6 +72,17 @@ Picking a taken channel swaps the two pilots, so nobody is left without one or s
 - **is for the line-up,** so for every race still to run of it, and then counts as the channel they last
   flew on;
 - **is made only before the start,** as a pilot's timer slot is ([`race-control.md`](race-control.md),
-  "Moving a pilot to a spare timer slot").
+  "Moving a pilot to a spare timer slot"). From the countdown until the race is finalised, the
+  line-up's channels are only shown, in its later races too.
+
+What else follows from it:
+
+- **Nobody but the two pilots moves.** Once a line-up's pilots are all known, one change keeps the others'
+  channels as they are too, as they may have been told them. While the line-up is provisional, only the
+  pilots changed are held, and the rest go on following the ranking.
+- **A staged race isn't staged again.** Race control tunes only the pilots who changed (`rechannel`), so a
+  timer slot a pilot was moved to and a threshold sent both stay.
+- **It is kept with the channels given out** (`lineup_channels`), with nothing to say it was by hand: the
+  rule leaves alone any channel given out.
 
 The Format page shows the channels but doesn't change a pilot's. It is still where a group's list is set.

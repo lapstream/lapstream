@@ -1,10 +1,13 @@
 const test = require("node:test");
 const assert = require("node:assert");
+const path = require("path");
 const { scratchStore, testEvent } = require("./testHarness");
 
 const { run, raceStore } = scratchStore("race-control-restage-");
 const { scratchRaceControl } = require("./raceControlSourceFixture");
 const { handDrawnFormat } = require("./formatFixture");
+const { raceFromLog } = require("../services/timing/raceFromLog");
+const { readNdjson } = require("../services/timing/raceLog");
 
 // A change on the Format page reaches a race staged and not yet run: it is staged
 // again when it would now be staged differently, left alone when it wouldn't, and a race being
@@ -21,7 +24,7 @@ const saveFormat = (rules) => raceStore.saveFormatVersion(event.id, handDrawnFor
 saveFormat({});
 
 const START = Date.parse("2026-11-22T16:40:00Z");
-const { source, clock } = scratchRaceControl(test, { raceStore, start: START });
+const { source, clock, logDir } = scratchRaceControl(test, { raceStore, start: START });
 const status = () => source.raceControl();
 const later = (ms) => clock.runUntil(clock.now() + ms);
 
@@ -75,4 +78,51 @@ test("a race being re-run keeps the rules it was staged with", () => {
   saveFormat({ timeLimitSeconds: 60 });
   source.databaseChanged();
   assert.deepStrictEqual([status().state, status().raceId, status().race.rules.timeLimitMs], ["staged", staged, 120000]);
+});
+
+test("a channel given by hand reaches the staged race and a re-run, and keeps the timer slot moved to and the threshold sent", () => {
+  source.command({ kind: "start" });
+  later(6000);
+  assert.deepStrictEqual(source.flying(), { eventId: event.id, slotKey: "group:1:0" });
+  source.command({ kind: "end" });
+  assert.ok(source.flying(), "over, and not finalised yet");
+  source.command({ kind: "re-run" });
+  assert.strictEqual(source.flying(), null);
+  const [spare] = status().race.spares;
+  source.command({ kind: "seat", pilotId: 401, timerSlot: spare });
+  source.command({ kind: "threshold", timerSlot: spare, value: 1234 });
+  const { raceId, race } = status();
+  const channelsOf = () => Object.fromEntries(status().race.seats.map((seat) => [seat.pilotId, seat.frequencyMhz]));
+  const was = channelsOf();
+  raceStore.giveChannels(event.id, "group", 0, [{ pilotId: 401, frequencyMhz: was[402] }, { pilotId: 402, frequencyMhz: was[401] }]);
+  source.databaseChanged();
+  const swapped = { 401: was[402], 402: was[401] };
+  assert.deepStrictEqual(channelsOf(), swapped);
+  const seat = status().race.seats.find(({ pilotId }) => pilotId === 401);
+  assert.deepStrictEqual([status().raceId, status().race.slotKey, seat.timerSlot, status().thresholds[spare].at(-1).value], [raceId, race.slotKey, spare, 1234]);
+
+  source.command({ kind: "start" });
+  later(6000);
+  const { lines } = readNdjson(path.join(logDir, `${raceId}.ndjson`));
+  const read = raceFromLog(lines);
+  assert.deepStrictEqual(Object.fromEntries(read.race.lineup.map((entry) => [entry.pilotId, entry.frequencyMhz])), swapped, "its log has the channels it was flown on");
+  source.command({ kind: "end" });
+  source.databaseChanged();
+  assert.strictEqual(status().state, "ended", "one under way or over is left alone");
+});
+
+test("a race staged and not yet run is put on a channel given by hand without being staged again", () => {
+  later(4000);
+  source.command({ kind: "finalise" });
+  assert.deepStrictEqual([status().state, status().race.slotKey], ["staged", "group:2:0"]);
+  const { raceId, race } = status();
+  const [a, b] = race.seats;
+  const [spare] = race.spares;
+  source.command({ kind: "threshold", timerSlot: a.timerSlot, value: 1111 });
+  raceStore.giveChannels(event.id, "group", 0, [{ pilotId: a.pilotId, frequencyMhz: b.frequencyMhz }, { pilotId: b.pilotId, frequencyMhz: a.frequencyMhz }]);
+  source.databaseChanged();
+  const now = status();
+  assert.ok(spare && now.raceId === raceId);
+  assert.deepStrictEqual(now.race.seats.map((seat) => seat.frequencyMhz), [b.frequencyMhz, a.frequencyMhz]);
+  assert.strictEqual(now.thresholds[a.timerSlot].at(-1).value, 1111);
 });

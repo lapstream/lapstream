@@ -174,15 +174,15 @@ function raceControlPage({
 }
 
 // The event's format as the page's strip reads it (GET /api/events/:id/format): a qualifying of
-// two rounds of three heats, the race (`race`, raceControlPage's) R2 H3, the rest raced before it
-// by its pilots, and it raced too once `finalised`.
-function formatView(race, { finalised }) {
+// `rounds` rounds of three heats, the race (`race`, raceControlPage's) R2 H3, those before it raced
+// by its pilots, and it raced too once `finalised`; any after it are still to run.
+function formatView(race, { finalised, rounds }) {
   const pilotIds = race.race.seats.map((seat) => seat.pilotId);
-  const keys = [1, 2].flatMap((round) => [0, 1, 2].map((li) => `qualifying:${round}:${li}`));
+  const keys = Array.from({ length: rounds }, (_, idx) => idx + 1).flatMap((round) => [0, 1, 2].map((li) => `qualifying:${round}:${li}`));
   const raced = keys.slice(0, finalised ? 6 : 5);
   const slot = (key) => {
     const [, round, li] = key.split(":").map(Number);
-    const state = raced.includes(key) ? "done" : "next";
+    const state = raced.includes(key) ? "done" : key === race.race.slotKey ? "next" : "ready";
     return { id: key, frame: "qualifying", group: "qualifying", lineup: li, code: `H${li + 1}`, round, label: `R${round}`, name: `R${round} H${li + 1}`, fullName: `Round ${round}, Heat ${li + 1}`, state, runnable: true, heatId: null, checks: [] };
   };
   const heatOf = (key) => (key === race.race.slotKey ? race.heatId : 7 + keys.indexOf(key));
@@ -198,7 +198,7 @@ function formatView(race, { finalised }) {
     notRaces: [],
     evaluation: {
       checks: [],
-      nodes: { qualifying: { lineups: [0, 1, 2].map(() => ({ seats, locked: true, runnable: true, waitingOn: [] })) } },
+      nodes: { qualifying: { channelsMhz: [5658, 5695, 5732, 5769, 5806, 5843, 5880, 5917], lineups: [0, 1, 2].map(() => ({ seats, locked: true, runnable: true, waitingOn: [] })) } },
       runningOrder: { slots: keys.map(slot), next: finalised ? null : race.race.slotKey, repeats: [] },
     },
   };
@@ -208,8 +208,9 @@ function formatView(race, { finalised }) {
 // `heat`): race control as the source on the feed, for the race bar; the race on the page's
 // stream (or, with `heat`, read back as finalised, race control having moved on from it); its
 // signal from the race's log; the event, its format and its pilots for the strip; and every
-// command and change answered with the race as it was, and kept in `sent`.
-async function openRaceControl(page, { size = { width: 1280, height: 720 }, heat = false, ...options } = {}) {
+// command and change answered with the race as it was, and kept in `sent`; and a channel given by
+// hand answered as a swap when another pilot has it, and kept in `given`.
+async function openRaceControl(page, { size = { width: 1280, height: 720 }, heat = false, rounds = 2, ...options } = {}) {
   await page.setViewportSize(size);
   await signInAsAdmin(page);
   const race = raceControlPage({ count: 5, ...options });
@@ -221,7 +222,15 @@ async function openRaceControl(page, { size = { width: 1280, height: 720 }, heat
   await page.routeWebSocket(/^ws:\/\//, (ws) => ws.send(JSON.stringify(frame)));
   const reply = (data) => (route) => route.fulfill({ json: { data, error: null } });
   await page.route("**/api/events/active", reply({ id: 1, name: "Test Event" }));
-  await page.route("**/api/events/1/format", reply(formatView(race.page, { finalised: heat })));
+  const view = formatView(race.page, { finalised: heat, rounds });
+  await page.route("**/api/events/1/format", reply(view));
+  const given = [];
+  await page.route("**/api/events/1/format/nodes/*/lineups/*/channels", (route) => {
+    const body = route.request().postDataJSON();
+    given.push({ path: new URL(route.request().url()).pathname, body });
+    const other = race.page.race.seats.find((seat) => seat.frequencyMhz === body.frequencyMhz);
+    return reply({ ...view, channelResult: { swappedWith: other?.pilotId ?? null } })(route);
+  });
   await page.route("**/api/pilots", reply(race.page.race.seats.map((seat) => ({ id: seat.pilotId, name: seat.name, nickname: seat.callsign }))));
   await page.route(`**/api/heats/${heatId}/results`, reply({ heat: { id: heatId, name: race.page.race.name, source: "feed", ranOnRaceControl: 1 }, results: [], history: [] }));
   await page.route("**/api/race-control/stream", (route) =>
@@ -238,7 +247,7 @@ async function openRaceControl(page, { size = { width: 1280, height: 720 }, heat
   await page.route("**/api/race-control/races/12/changes", answer);
   await page.goto(heat ? "/race-control?heat=12" : "/race-control");
   await expect(page.locator("[data-lane]")).toHaveCount(race.page.race.seats.length, { timeout: 15_000 });
-  return { race, sent };
+  return { race, sent, given };
 }
 
 module.exports = { openRaceControl };

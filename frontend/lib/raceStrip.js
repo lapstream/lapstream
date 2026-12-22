@@ -51,6 +51,16 @@ export function raceInNoSlot(view, heatId) {
   return marked ? { race: marked, notRace: true } : null;
 }
 
+// Whether the channels of the pilots in `slot`'s race can be changed (`changeable`): when our own
+// timing runs it and it is still to run. Not while race control (its `status` on the feed) has a race of
+// the same line-up under way, from its countdown until it is finalised, which is `flying`.
+export function channelsChangeable(slot, view, status) {
+  if (!slot || !view?.ownTiming || ["done", "unused", "not-needed"].includes(slot.state)) return { changeable: false, flying: false };
+  const [group, , lineup] = (status?.race?.slotKey ?? "").split(":");
+  const flying = ["armed", "racing", "ended"].includes(status?.state) && group === slot.group && Number(lineup) === slot.lineup;
+  return { changeable: !flying, flying };
+}
+
 // The slot `by` places from `slotKey` in the running order's `slots`, or null past either end or
 // from a race in no slot.
 export function stepSlot(slots, slotKey, by) {
