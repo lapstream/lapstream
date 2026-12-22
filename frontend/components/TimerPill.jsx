@@ -69,13 +69,20 @@ function TimerSlots({ timerSlots, seats }) {
   );
 }
 
+// What to do about a timer that has stopped sending, for each level but live.
+const ADVICE = {
+  slow: "Keep racing for now. The timer may come straight back, and this turns red if it doesn't.",
+  quiet: "Lapstream can't get the timer back. If a race is running, end it. Then check the timer's power and connection, and if both are fine, switch it off and on.",
+};
+
 // The timer's details, under the pill: its firmware, when it was last heard, and what to do when
-// it's quiet; why it isn't connected, and a timer slot that didn't take its setup; its clock and
-// how far it has drifted, how long it has been on, the passings this race and any missing; the
-// race's timer slots; and for an admin, the way to the timer's setup on the Timing page.
+// it has stopped sending; why it isn't connected, and a timer slot that didn't take its setup; its clock and
+// how far it has drifted, how long it has been on, the passings this race, any missing, and
+// whether it was off for any of the race; the race's timer slots; and for an admin, the way to the timer's setup on the Timing page.
 function TimerDetails({ timer, seats, now, isAdmin }) {
-  const quiet = timer.level !== "live";
-  const { passings, missed } = timer;
+  const { passings, missing } = timer;
+  // A silent timer can't say what it has counted.
+  const noneMissing = timer.level === "live" ? "none missing" : "none known to be missing";
   const drift = driftText(timer.clockDrift);
   return (
     <div role="dialog" aria-label="The timer" className="absolute top-[calc(100%+6px)] right-0 z-30 flex w-[min(440px,calc(100vw-32px))] flex-col gap-2.5 rounded-lg bg-popover p-3 text-[13px] shadow-2xl ring-1 ring-secondary">
@@ -84,12 +91,8 @@ function TimerDetails({ timer, seats, now, isAdmin }) {
         {timer.firmware && <span className="ml-2 font-sans text-[13px] font-normal text-faint-foreground">firmware {timer.firmware}</span>}
       </h2>
       <div className="flex flex-col gap-0.5">
-        <span className={cn(quiet && "text-destructive")}>{heardText(timer, now)}.</span>
-        {quiet && (
-          <span className="text-muted-foreground">
-            If its network dropped, the timer holds its passings and sends them once it's back. If it has hung, switch it off and on: passings since it hung are lost.
-          </span>
-        )}
+        <span className={TIMER_LOOKS[timer.level].text}>{heardText(timer, now)}.</span>
+        {ADVICE[timer.level] && <span className="text-muted-foreground">{ADVICE[timer.level]}</span>}
         {!timer.connected && <span className="text-destructive">{timer.failure ?? "Not connected."}</span>}
         {setupProblemTexts(timer.setupProblems).map((text) => (
           <span key={text} className="text-destructive">
@@ -103,8 +106,9 @@ function TimerDetails({ timer, seats, now, isAdmin }) {
         )}
         {timer.switchedOnAtMs !== null && <span>Switched on {onForText(now - timer.switchedOnAtMs)} ago.</span>}
         <span>
-          {passings} passing{passings === 1 ? "" : "s"} this race, {missed ? <span className="text-destructive">{missed} missing</span> : "none missing"}.
+          {passings} passing{passings === 1 ? "" : "s"} this race, {missing ? <span className="text-destructive">{missing} missing</span> : noneMissing}.
         </span>
+        {timer.restarted && <span className="text-destructive">It was off for part of this race, and any passings while it was off are lost.</span>}
       </div>
       {timer.timerSlots.length > 0 && <TimerSlots timerSlots={timer.timerSlots} seats={seats} />}
       <p className="text-muted-foreground">

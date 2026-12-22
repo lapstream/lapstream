@@ -4,7 +4,7 @@ const { manualClock } = require("../services/clock");
 const { createTimerHealth } = require("../services/timing/timerHealth");
 
 // The timer's health as the race bar's pill shows it: live while records arrive, slow after a
-// second without one, quiet after five (the race bar's design).
+// second without one, quiet after fifteen (docs/design/race-control.md, "The race bar").
 
 const START = Date.parse("2026-11-17T10:00:00Z");
 
@@ -17,7 +17,7 @@ function watched() {
   return { clock, health, hear, changes: () => changes, later: (ms) => clock.runUntil(clock.now() + ms) };
 }
 
-test("live while records arrive, slow after a second without one, quiet after five, and live again when heard", () => {
+test("live while records arrive, slow after a second without one, quiet after fifteen, and live again when heard", () => {
   const { health, hear, later, changes } = watched();
   assert.strictEqual(health.status().level, "quiet", "never heard");
   hear({ kind: "signal", levels: [] });
@@ -26,7 +26,9 @@ test("live while records arrive, slow after a second without one, quiet after fi
   assert.strictEqual(health.status().level, "live");
   later(400);
   assert.strictEqual(health.status().level, "slow");
-  later(4000);
+  later(13000);
+  assert.strictEqual(health.status().level, "slow", "the driver is still trying to connect again");
+  later(1000);
   assert.strictEqual(health.status().level, "quiet");
   hear({ kind: "signal", levels: [] });
   assert.strictEqual(health.status().level, "live");
@@ -39,9 +41,11 @@ test("its own health lines aren't the timer speaking, but say whether it is conn
   hear({ kind: "health", event: "connected" });
   assert.deepStrictEqual([health.status().level, health.status().connected], ["quiet", true]);
   hear({ kind: "health", event: "missed", from: 4, until: 6 });
-  assert.strictEqual(health.status().missed, 3);
+  assert.strictEqual(health.status().missing, 3);
+  hear({ kind: "crossing", number: 5, resent: true });
+  assert.strictEqual(health.status().missing, 2, "one sent again isn't missing any more");
   health.newRace();
-  assert.strictEqual(health.status().missed, 0, "counted again for each race");
+  assert.strictEqual(health.status().missing, 0, "counted again for each race");
   later(10);
   hear({ kind: "health", event: "disconnected" });
   assert.strictEqual(health.status().connected, false);

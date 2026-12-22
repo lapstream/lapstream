@@ -122,6 +122,8 @@ function raceControlPage({
       endedAtMs: ended?.atMs ?? null,
       ended,
       finaliseFromMs: ended ? ended.atMs + 3000 : null,
+      lapsMayBeMissing: false,
+      timerRestarted: false,
       crossings: (double ? [...crossings, double] : crossings).map(({ seat, ...crossing }) => crossing),
       score: {
         pilots,

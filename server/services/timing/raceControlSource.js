@@ -124,13 +124,15 @@ function createRaceControlSource({ normalizedStore, raceStore, ws, state, raceLo
   cancelHeartbeat = clock.schedule(heartbeat, HEARTBEAT_MS);
 
   // The timer as the race bar's pill shows it: the key its setup is kept under, which the Timing
-  // page's link names it by, its health (timerHealth.js), the passings since the race was staged,
+  // page's link names it by, its health (timerHealth.js), whether it was off for any of the race
+  // (`restarted`), the passings since the race was staged,
   // and the timer slot each pilot is on now, a spare after a swap, with its channel, background and
   // threshold.
   const timerOf = (status) => ({
     key: timerKey,
     name: timer.name,
     ...health.status(),
+    restarted: status.timerRestarted,
     passings: status.crossings.length,
     timerSlots: race
       ? seatsOfRace(race, status.changes, clock.now()).map(({ timerSlot, frequencyMhz, background }) => ({ timerSlot, frequencyMhz, background, threshold: status.thresholds[timerSlot]?.at(-1)?.value ?? null }))
@@ -139,7 +141,7 @@ function createRaceControlSource({ normalizedStore, raceStore, ws, state, raceLo
 
   // Race control as the race bar on every admin page shows it (`raceControl` in the store, which
   // feedView.js keeps off the overlays' feed): its state, the tone and the end, when Finalise can
-  // be pressed, the race staged with its seats, the checks waiting (not marked fine), whether every
+  // be pressed and whether laps may be missing then (lateLaps.js), the race staged with its seats, the checks waiting (not marked fine), whether every
   // pilot is seen before the start, the timer, its latest sounds, and with nothing staged, why.
   function barOf(status) {
     const seen = seenOf(status);
@@ -151,6 +153,7 @@ function createRaceControlSource({ normalizedStore, raceStore, ws, state, raceLo
       toneAtMs: status.toneAtMs,
       ended: status.ended,
       finaliseFromMs: status.finaliseFromMs,
+      lapsMayBeMissing: status.lapsMayBeMissing,
       heatId,
       race: race && { slotKey: race.slotKey, name: race.name, roundNumber: race.roundNumber, rulesNode: race.rulesNode, countdown: race.countdown, seats },
       checks: checks.map(({ key, level, kind, pilotId }) => ({ key, level, kind, pilotId })),
@@ -217,6 +220,7 @@ function createRaceControlSource({ normalizedStore, raceStore, ws, state, raceLo
     clock,
     timer,
     thresholdRange: thresholdsOf(timerShape),
+    timerHearing: health.hearing,
     random,
     openLog: (id) => openRaceLog(path.join(raceLogDir(), `${id}.ndjson`)),
     // The idle between a race finalised and the next staged isn't shown: the finished race stays

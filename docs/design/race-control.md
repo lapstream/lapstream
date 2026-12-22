@@ -38,7 +38,17 @@ timers too.
   ended stays in the log, but none of it counts, as it all comes before the new tone.
 - **Finalise** hands the race over as a `finalised` message, closes its log and goes back to idle.
   It is refused for 3 seconds after the race ended, as the timer can report a passing up to 2.5
-  seconds after it happened.
+  seconds after it happened, and longer when the timer was silent at the end
+  (`timing/lateLaps.js`): a passing arriving after Finalise is lost to its race, though the
+  timer held it all along (a cable out).
+  - **Silent,** it waits until the timer is heard again and 3 seconds more, for the passings asked
+    for again, or until 15 seconds of silence, when the pill turns red.
+  - **Passings known to be missing** are waited for as they are asked for, 15 seconds at most:
+    a LapRF is set up again on connecting, which takes about 4, before it is asked.
+  - **Then `lapsMayBeMissing` says so,** and the race bar asks for a second click. It never refuses
+    for good: a dead timer can't stop the event, and the choice is the race director's.
+  - **A timer that was off for any of the race** (`restarted`) counts as laps missing too, as what
+    crossed it then was never recorded and can't be asked for.
 - **A command that doesn't apply** is refused with the reason, as an error.
 - **The sounds are messages,** `{ kind: "sound", sound }`: `beep`, `starting-on-the-tone`,
   `tone`, `time`, `warning`, `end`, `done` (with `pilotId`) and `all-finished`. They come out of
@@ -279,7 +289,7 @@ settings save that changes nothing about the source leaves it running (`adapterM
     mid-race counts from that moment, as on a LapRF;
   - about one race in ten its network drops for 4 to 10 seconds, some time in the race's first
     minute and a half, so the race bar's timer pill can be seen going amber and
-    red: nothing arrives meanwhile, the status records sent then are lost, and the passings it
+    back: nothing arrives meanwhile, the status records sent then are lost, and the passings it
     judged come once it's back. The drop is drawn from a random stream of its own, so the races
     flown are the same with drops or without.
 - **Each timer slot's background,** its level with nothing on, comes from the timer's setup (null
@@ -289,7 +299,7 @@ settings save that changes nothing about the source leaves it running (`adapterM
   receiver's gain (null for the timer's own), as a pass's peak depends on it, for working out
   thresholds from a race's log later.
 - **The timer's health** (`timing/timerHealth.js`) is worked out from every line the timer sends:
-  live while records arrive, slow after a second without one, quiet after five. It goes to the
+  live while records arrive, slow after a second without one, quiet after fifteen. It goes to the
   race bar when the level changes, not with every record.
 - **Whether each pilot is seen on their channel** while a race is staged or counting down
   (`timing/padWatch.js`): their timer slot's median over the last second stands far enough above
@@ -329,15 +339,16 @@ One row under the header on every admin page, staying in view as the page scroll
 
 - **What it reads:** `raceControl` in the live feed, which the source sets on every change of
   race control's status and of the timer's health: `{ state, attempt, toneAtMs, ended,
-  finaliseFromMs, heatId, race, checks, allSeen, timer, problem }`. `race` is `{ slotKey, label,
+  finaliseFromMs, lapsMayBeMissing, heatId, race, checks, allSeen, timer, problem }`. `race` is `{ slotKey, label,
   roundNumber, rulesNode: { id, title }, countdown, seats }`; `checks` the checks waiting, not
   marked fine (`{ key, level, kind, pilotId }`); `allSeen` whether every pilot is seen on their
   channel before the start (null when that can't be told, and at an event that doesn't check the
   pads); `timer` the key its setup is kept under (`key`), its name, its health (`level`,
   `lastHeardAtMs`, `connected`, `failure`, `firmware`, `switchedOnAtMs` from its clock,
-  `lastClockAtMs`, `clockDrift` as `{ ms, overMs }` once read for a minute, `missed`,
+  `lastClockAtMs`, `clockDrift` as `{ ms, overMs }` once read for a minute, `missing`
+  (the passings missed that haven't come since),
   `setupProblems`: each timer slot the timer didn't take or answer a change from, cleared when it
-  answers one), the passings since the race was staged, and
+  answers one), whether it was off for any of the race (`restarted`), the passings since the race was staged, and
   each of the race's timer slots with its channel, background and threshold; `sounds` its latest
   sounds, `{ id, sound, pilotId, say, atMs }` ("As a source"); and `problem` says why nothing is
   staged. The feed sends it to sign-ins only (`services/feedView.js`): the
@@ -350,19 +361,23 @@ One row under the header on every admin page, staying in view as the page scroll
   racing, how many checks are waiting, red when one is bad. For an admin it opens the Race
   control page on the first check (`/race-control?check=<key>`).
 - **The timer's pill** (`frontend/components/TimerPill.jsx`): its name and "live", green, or
-  "nothing for 3 s", amber after a second and red after five. A click shows its details: when it
-  was last heard and, when quiet, what to do (a dropped network resends its passings; a hung
-  timer needs switching off and on, and loses those since it hung); why it isn't connected, in
+  "nothing for 3 s", amber after a second and red after fifteen. **Amber means keep racing, red
+  means end the race.** Red waits until the driver has tried connecting again (after 10 seconds'
+  silence) and that try has had its 5 seconds, so it is seen only when the timer isn't coming
+  back by itself. Nothing says from here whether its passings are being held (a cable out) or
+  lost (no power, or hung), so the rule is the same for all three. A click shows its details:
+  when it was last heard and, when amber or red, what to do; why it isn't connected, in
   the driver's words; a timer slot that didn't take or didn't answer the setup sent it this race
   (`timing/timerHealth.js`); its firmware; when its clock was read, and how far it has drifted
   from ours once read for a minute (less is mostly the network's jitter); how long it has been
-  on; the passings this race and any missing; each timer slot's channel, pilot, background and
+  on; the passings this race, any missing, and whether it was off for any of the race; each timer slot's channel, pilot, background and
   threshold; and for an admin, a link to the timer's setup on the Timing page, naming the timer
   by the key its setup is kept under (`/timing?timer=virtual`), which selects its card.
 - **Its buttons,** for an admin only, are only those that apply now (`frontend/lib/raceBar.js`):
   Stage the next race when nothing is staged, Start, End Race while armed or racing, then Re-run
   and Finalise. End Race and Re-run act on a second click within 3 seconds. Finalise is greyed
-  until `finaliseFromMs`. A refused button shows the server's reason in the bar. Space starts the
+  until `finaliseFromMs`, saying so beside it when it is the timer it waits for, and needs a
+  second click too when laps may be missing. A refused button shows the server's reason in the bar. Space starts the
   race from any page, except while typing in a field.
 - **The sound** (`hooks/useRaceSound.js`, `lib/raceSounds.js`), for an admin: one tab plays race
   control's sounds, the one the race director turned the sound on in, as two would echo. Turning it on in another tab moves it there: the tabs of one browser agree over a
@@ -641,7 +656,7 @@ Pilot 6     |          .|                .|
   and a slot that isn't working right means swapping to a spare one, so having to change it again
   each race is the reminder. An aborted race keeps its values, as the restart is the same race.
 - **The timer's status is a pill in the race bar**, on every admin page: green while records arrive, amber after
-  1 second without one, red after 5. A click shows the last record, the clock, the passings, and
+  1 second without one, red after 15. A click shows the last record, the clock, the passings, and
   each slot's background and threshold. Gain, the timer's address and the rest of its setup are on
   the Timing page, so race control has no timer screen of its own.
 - **Every detection is a peak; the ones race control counted carry a flag**: Start, the holeshot,

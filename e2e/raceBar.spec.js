@@ -125,6 +125,30 @@ test("once ended, Re-run needs a second click and Finalise waits for late passin
   await expect.poll(() => sent).toEqual(["re-run", "finalise"]);
 });
 
+test("with the timer silent at the end Finalise waits for it, then asks for a second click as laps may be missing", async ({ page }) => {
+  await signInAsAdmin(page);
+  const endedAtMs = Date.now() - 1000;
+  const timer = timerStatus(undefined, { level: "slow", lastHeardAtMs: endedAtMs - 1000 });
+  const ended = { state: "ended", toneAtMs: endedAtMs - 125_400, ended: { by: "window", atMs: endedAtMs }, heatId: 9, lapsMayBeMissing: true };
+  const sockets = await feedSockets(page, controlFrame(controlStatus({ ...ended, finaliseFromMs: Date.now() + 60_000, timer })));
+  const sent = await answerCommands(page);
+  await page.goto("/");
+  const finalise = bar(page).getByRole("button", { name: "Finalise" });
+  await expect(finalise).toBeDisabled({ timeout: 15_000 });
+  await expect(bar(page)).toContainText("Waiting for the timer, which may still have laps to send");
+  await shoot(page, "race-bar/ended-timer-slow", { clip: await bar(page).boundingBox() });
+
+  sockets.send(controlFrame(controlStatus({ ...ended, finaliseFromMs: Date.now() - 1000, timer: { ...timer, level: "quiet" } })));
+  await expect(finalise).toBeEnabled();
+  await expect(bar(page)).not.toContainText("Waiting for the timer");
+  await finalise.click();
+  const again = bar(page).getByRole("button", { name: "Laps may be missing: click again to finalise" });
+  await shoot(page, "race-bar/ended-timer-quiet", { clip: await bar(page).boundingBox() });
+  expect(sent).toEqual([]);
+  await again.click();
+  await expect.poll(() => sent).toEqual(["finalise"]);
+});
+
 test("a refused button says why, and with nothing staged the bar says why and offers to stage the next race", async ({ page }) => {
   await signInAsAdmin(page);
   const problem = "No race to stage: race control runs the next race in the active session's running order.";
@@ -178,6 +202,8 @@ test("the timer pill's details say why the timer isn't connected, and which time
   await expect(details).toContainText("Timer slot 3 didn't take the setup sent it.");
   await expect(details).toContainText("Timer slots 2, 5 and 6 didn't answer the setup sent them.");
   await expect(details).not.toContainText(failure);
+  sockets.send(controlFrame(controlStatus({ timer: timerStatus(undefined, { restarted: true }) })));
+  await expect(details).toContainText("It was off for part of this race");
   await shoot(page, "race-bar/timer-setup-problem");
   expect(errors).toEqual([]);
 });
@@ -192,12 +218,16 @@ test("the timer pill: green while records arrive, amber then red when they stop,
 
   sockets.send(controlFrame(controlStatus({ timer: timerStatus(undefined, { level: "slow", lastHeardAtMs: Date.now() - 2000 }) })));
   await expect(pill).toContainText(/nothing for [23] s/);
-  sockets.send(controlFrame(controlStatus({ timer: timerStatus(undefined, { level: "quiet", lastHeardAtMs: Date.now() - 6000 }) })));
   await pill.click();
   const details = page.getByRole("dialog", { name: "The timer" });
-  await expect(details).toContainText(/Nothing from it for [67] s/);
-  await expect(details).toContainText("If its network dropped, the timer holds its passings");
+  await expect(details).toContainText("Keep racing");
+  sockets.send(controlFrame(controlStatus({ timer: timerStatus(undefined, { level: "quiet", lastHeardAtMs: Date.now() - 16000 }) })));
+  await expect(details).toContainText(/Nothing from it for 1[67] s/);
+  await expect(details).toContainText("If a race is running, end it");
+  await expect(details).not.toContainText("Keep racing");
+  await expect(details).toContainText("none known to be missing");
   await expect(details).toContainText("Switched on 38 minutes ago.");
+  await expect(details).not.toContainText("It was off for part of this race");
   await expect(details).toContainText("firmware 6.0.0.1");
   await expect(details).toContainText(/Its clock was last read [45] s ago, and has run 14 ms ahead of ours in 10 minutes\./);
   await expect(details.getByRole("row")).toHaveCount(4);

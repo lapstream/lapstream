@@ -629,7 +629,10 @@ paths:
         Race control page shows it (services/timing/racePage.js). `data` is its status: `state`
         (idle, staged, armed, racing or ended), `raceId`, `attempt`, `toneAtMs`, `endedAtMs` (End
         Race's instant, which scoring cuts off at), `ended` (`{ by, atMs }`: by end-race, window or
-        all-finished), `finaliseFromMs`, `crossings` (`{ id, timerSlot, crossedAtMs, peak }`),
+        all-finished), `finaliseFromMs` (when Finalise is taken: later than 3 seconds after the
+        end while the timer is silent or owes passings, 15 seconds at most), `lapsMayBeMissing`
+        (whether the result may lack laps flown), `timerRestarted` (whether the timer was off for
+        any of the race), `crossings` (`{ id, timerSlot, crossedAtMs, peak }`),
         `score` (each pilot's passes and every crossing's status), `changes`, `thresholds` (each
         timer slot's, `[{ atMs, value }]` in the order sent), `heatId`; `race`, the race staged:
         `{ slotKey, name, roundNumber, rulesNode: { id, title }, countdown, startType, rules,

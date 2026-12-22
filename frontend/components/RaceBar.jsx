@@ -31,14 +31,14 @@ const PILL_LOOKS = {
   ended: "bg-done text-done-foreground",
 };
 
-// Each button: its words, its words while waiting for the second click (only End Race and Re-run
-// have one, as each loses part of a race), and its tone.
+// Each button: its words, its words while waiting for the second click (End Race and Re-run always
+// have one, as each loses part of a race; Finalise only when laps may be missing), and its tone.
 const BUTTONS = {
   stage: { label: "Stage the next race", tone: "primary" },
   start: { label: "Start the race", tone: "primary", key: "Space" },
   end: { label: "End Race", again: "Click again to end it", tone: "plain" },
   "re-run": { label: "Re-run", again: "Click again to run it again", tone: "plain" },
-  finalise: { label: "Finalise", tone: "primary" },
+  finalise: { label: "Finalise", again: "Laps may be missing: click again to finalise", tone: "primary" },
 };
 
 // The state's pill and the race's clock, which is dim until the tone.
@@ -66,8 +66,9 @@ function RaceName({ eyebrow, name }) {
 }
 
 // Race control's buttons for an admin: only those that apply now. End Race and Re-run act on a
-// second click within 3 s; Finalise waits for the passings the timer reports late; Space starts
-// the race from any page, except while typing in a field.
+// second click within 3 s, and so does Finalise when laps may be missing; Finalise waits for the
+// passings the timer reports late, saying so when the timer has gone silent; Space starts the race
+// from any page, except while typing in a field.
 function ControlButtons({ status, now }) {
   const [waiting, setWaiting] = useState(null);
   const [refusal, setRefusal] = useState(null);
@@ -91,7 +92,8 @@ function ControlButtons({ status, now }) {
     api.post("/api/race-control/commands", { kind }).catch((error) => setRefusal(error.message));
   };
   const press = (kind) => {
-    if (BUTTONS[kind].again && waiting !== kind) return setWaiting(kind);
+    const asksTwice = kind === "finalise" ? status.lapsMayBeMissing : BUTTONS[kind].again;
+    if (asksTwice && waiting !== kind) return setWaiting(kind);
     send(kind);
   };
   startRef.current = buttons.includes("start") ? () => send("start") : null;
@@ -114,6 +116,7 @@ function ControlButtons({ status, now }) {
           {refusal}
         </span>
       )}
+      {lateFor && status.lapsMayBeMissing && <span className="text-[13px] text-warn">Waiting for the timer, which may still have laps to send</span>}
       {buttons.map((kind) => {
         const { label, again, tone, key } = BUTTONS[kind];
         const asking = waiting === kind;

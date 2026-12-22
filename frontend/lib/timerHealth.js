@@ -1,7 +1,7 @@
 // The timer's health as the timer pill and the Timing page's cards show it, so the two never
 // disagree: a look for each level the server gives (server/services/timing/timerHealth.js), green
-// while records arrive, amber after a second without one, red after five; and when it was last
-// heard, in words.
+// while records arrive, amber after a second without one (keep racing), red after fifteen (end the
+// race); and when it was last heard, in words.
 export const TIMER_LOOKS = {
   live: { dot: "bg-ok", pill: "bg-ok/15 text-foreground", text: "text-foreground" },
   slow: { dot: "bg-warn", pill: "bg-warn/20 text-warn", text: "text-warn" },

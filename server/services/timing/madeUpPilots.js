@@ -35,7 +35,7 @@ const TROUBLE_KINDS = ["bleed", "over-the-top", "double"];
 const TROUBLE_LAPS = 3;
 // About one race in ten the timer's network drops for up to 10 seconds, some time in the race's
 // first minute and a half, so the race bar's timer pill can be seen going amber
-// and red. It is drawn with the race so that the races flown are the same with drops or without.
+// and back. It is drawn with the race so that the races flown are the same with drops or without.
 const DROP_SHARE = 0.1;
 const DROP_MS = [4000, 10000];
 const DROP_AFTER_MS = [10000, 90000];

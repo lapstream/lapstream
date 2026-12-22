@@ -2,6 +2,7 @@
 
 const { scoreRace } = require("./scoreRace");
 const { changeLine, decisionsOf, undoLine } = require("./raceChanges");
+const { lateLapsOf, restartedDuring } = require("./lateLaps");
 const { seatsInForce, pilotOn, timerSlotOf, sparesNow } = require("./seating");
 
 // Race control (docs/design/race-control.md): runs a race on our own timing hardware. Commands
@@ -10,9 +11,6 @@ const { seatsInForce, pilotOn, timerSlotOf, sparesNow } = require("./seating");
 // it changes, and everything goes in the race's log as it happens. All its time comes from
 // `clock`, so a race played back fast runs race control's timers on the same clock.
 
-// A LapRF reports a passing up to 2.5 s after it happened (race-log.md), so a race can be
-// finalised no sooner than this after it ended: the laps handed over include the late ones.
-const LATE_MS = 3000;
 // The warning before the window closes: "10 seconds remaining".
 const WARNING_MS = 10000;
 // How long "starting on the tone in less than five" takes to say, taken as this until something
@@ -46,13 +44,13 @@ function limitSoundsOf({ timeLimitMs = null, windowMs = 0 }, toneAtMs) {
 // A race control on `clock`, sending the timer's commands to `timer` ({ timerSlots, the count;
 // setFrequency(timerSlot, mhz), where null takes a timer slot out of use; setThreshold(timerSlot,
 // value); start(); stop() }), whose thresholds take `thresholdRange` ({ lowest, highest }, its
-// type's, timerSetup.thresholdsOf),
+// type's, timerSetup.thresholdsOf) and whose silences `timerHearing()` gives (timerHealth.js),
 // each race's lines to the log `openLog(raceId)` returns ({ write, close }), and its messages to
 // `onMessage`: `status` on every change, `sound` for each sound to play, and `finalised` with
 // the race to hand over. `command(message)` takes the race director's commands and throws on
 // one that doesn't apply now; `line(driverLine)` takes the driver's lines. The race's id is the
 // caller's, and each staging needs a new one, as it names the log.
-function createRaceControl({ clock, timer, thresholdRange, openLog, onMessage, random = Math.random }) {
+function createRaceControl({ clock, timer, thresholdRange, timerHearing, openLog, onMessage, random = Math.random }) {
   let race = null;
   let log = null;
   let state = "idle";
@@ -80,7 +78,8 @@ function createRaceControl({ clock, timer, thresholdRange, openLog, onMessage, r
     toneAtMs,
     endedAtMs,
     ended,
-    finaliseFromMs: ended && toneAtMs !== null ? ended.atMs + LATE_MS : null,
+    ...lateLapsOf({ toneAtMs, ended }, timerHearing()),
+    timerRestarted: restartedDuring({ toneAtMs, ended }, timerHearing()),
     crossings,
     score,
     changes,
@@ -240,8 +239,10 @@ function createRaceControl({ clock, timer, thresholdRange, openLog, onMessage, r
   function finalise() {
     if (state !== "ended") throw new Error(`Only a race that has ended can be finalised, not one ${state}`);
     if (toneAtMs === null) throw new Error("The race was ended before the tone, so there's nothing to finalise: run it again");
-    if (clock.now() < ended.atMs + LATE_MS) throw new Error("Still waiting for passings the timer reports late");
     const finalised = status();
+    if (clock.now() < finalised.finaliseFromMs) {
+      throw new Error(finalised.lapsMayBeMissing ? "Still waiting for the timer, which may still have laps to send" : "Still waiting for passings the timer reports late");
+    }
     write({ kind: "finalised" });
     log.close();
     log = null;
@@ -322,4 +323,4 @@ function createRaceControl({ clock, timer, thresholdRange, openLog, onMessage, r
   };
 }
 
-module.exports = { createRaceControl, LATE_MS };
+module.exports = { createRaceControl };

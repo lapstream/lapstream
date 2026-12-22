@@ -2,7 +2,8 @@ const test = require("node:test");
 const assert = require("node:assert");
 const { makeUpRace } = require("../services/timing/madeUpRace");
 const { playCapture } = require("../services/timing/playback");
-const { createRaceControl, LATE_MS } = require("../services/timing/raceControl");
+const { createRaceControl } = require("../services/timing/raceControl");
+const { LATE_MS } = require("../services/timing/lateLaps");
 const { LAPRF_SHAPE, thresholdsOf } = require("../services/timing/timerSetup");
 const { TONE, at, QUALIFYING, FINAL, TROUBLES, truthPasses } = require("./madeUpRaceFixture");
 
@@ -32,6 +33,7 @@ function run(options, { rules, commands }) {
     clock,
     timer,
     thresholdRange: thresholdsOf(LAPRF_SHAPE),
+    timerHearing: () => ({ level: "live", lastHeardAtMs: clock.now(), silence: null, missing: 0, missedAtMs: null, restart: null }),
     openLog: (id) => ({ write: (line) => log.push({ id, ...line }), close: () => log.push({ id, closed: true }) }),
     onMessage: (message) => messages.push({ atMs: clock.now(), ...message }),
   });

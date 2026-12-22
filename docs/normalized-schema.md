@@ -18,7 +18,7 @@
 ## Race control (direct timing only)
 - `raceControl`: race control's status for the race bar, set by the `race-control` source on
   every change and absent with any other source: `{ state, attempt, toneAtMs, ended,
-  finaliseFromMs, heatId, race, checks, allSeen, timer, sounds, problem }`
+  finaliseFromMs, lapsMayBeMissing, heatId, race, checks, allSeen, timer, sounds, problem }`
   ([`design/race-control.md`](design/race-control.md), "The race bar"). Replaced whole, never
   merged. **Sign-ins only:** an open connection (an overlay, OBS) never gets it
   (`server/services/feedView.js`); the overlays show the race as the feed's race.

@@ -186,7 +186,7 @@ test("with race control running, the timer's card shows the pill's words, and th
   await expect(page.getByRole("button", { name: "Pause", exact: true })).toHaveCount(0);
   await shoot(page, "timing/race-control-running");
 
-  sockets.send(controlFrame(controlStatus({ timer: timerStatus(undefined, { level: "quiet", lastHeardAtMs: Date.now() - 6000 }) })));
+  sockets.send(controlFrame(controlStatus({ timer: timerStatus(undefined, { level: "quiet", lastHeardAtMs: Date.now() - 16000 }) })));
   await expect(card).toContainText(/Nothing from it for \d+ s/);
   await expect(card.locator("img")).toHaveClass(/grayscale/);
   expect(errors).toEqual([]);
