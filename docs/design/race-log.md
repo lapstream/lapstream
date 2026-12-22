@@ -198,7 +198,10 @@ Drivers, playback and race control take their time from a clock they are given, 
 
 The LapRF driver converts the timer's clock to ours from its time records: the latest record's
 offset, corrected for the drift between the first and the latest once they are a minute apart
-(the clocks drift about 80 ms an hour). It never sets the timer's clock, because setting a V1's
+(the clocks drift about 80 ms an hour). A single reading can be tens of milliseconds out, most of all just after
+connecting, when the timer or the computer is busy. So a reading more than 5 ms from the middle one
+of the last five isn't used, and nor is one that far from the middle of the first five
+(`soundest` in `driverSync.js`, for both drivers). It never sets the timer's clock, because setting a V1's
 hung it.
 
 ## Playback

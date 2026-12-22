@@ -9,30 +9,49 @@
 // drifts about 23 parts per million (docs/ideas/laprf.md, block 2b): over a minute, 1.4 ms.
 const DRIFT_SPAN_MS = 60000;
 
-// Our time for a time on the timer's clock, from readings of it: the latest one's offset, and
-// the rate between the first and the latest once they are `driftSpanMs` apart. Null until the
-// first reading. `measure(timerUs, atMs)` takes the timer's time and when, on our clock, it was
-// read (or estimated, for a driver that corrects for a round trip). The timer's clock is read,
-// never set: setting a LapRF's hung it.
+// A reading can be far out on its own: a LapRF's first after connecting was 21 ms early and now and
+// then one was 54 ms late, and an FPVGate's first was 50 ms early (docs/timing-hardware-testing.md).
+// So one is held against the middle one of this many, and not used past this far from it.
+const READINGS = 5;
+const FAR_OUT_MS = 5;
+
+// How far apart a reading ({ timerMs, atMs }) has the two clocks.
+const offsetOf = (reading) => reading.atMs - reading.timerMs;
+
+// The latest of `readings` that isn't far out.
+function soundest(readings) {
+  const offsets = readings.map(offsetOf).sort((a, b) => a - b);
+  const middle = offsets[offsets.length >> 1];
+  return readings.findLast((reading) => Math.abs(offsetOf(reading) - middle) <= FAR_OUT_MS);
+}
+
+// Our time for a time on the timer's clock, from readings of it: the latest one's offset, and the
+// rate between one of the first few and that, once they are `driftSpanMs` apart, neither being far
+// out. Null until the first reading. `measure(timerUs, atMs)` takes the timer's time and when, on
+// our clock, it was read (or estimated, for a driver that corrects for a round trip). The timer's
+// clock is read, never set: setting a LapRF's hung it.
 function createTimerClock({ driftSpanMs = DRIFT_SPAN_MS } = {}) {
-  let first = null;
-  let latest = null;
+  let first = [];
+  let latest = [];
   return {
     measure(timerUs, atMs) {
-      latest = { timerMs: timerUs / 1000, atMs };
-      first ??= latest;
+      const reading = { timerMs: timerUs / 1000, atMs };
+      if (first.length < READINGS) first = [...first, reading];
+      latest = [...latest, reading].slice(-READINGS);
     },
     // Whether `timerUs` is earlier than the latest reading: the timer has restarted.
-    goesBack: (timerUs) => latest !== null && timerUs / 1000 < latest.timerMs,
+    goesBack: (timerUs) => latest.length > 0 && timerUs / 1000 < latest.at(-1).timerMs,
     toOurMs(timerUs) {
-      if (!latest) return null;
-      const span = latest.timerMs - first.timerMs;
-      const rate = span >= driftSpanMs ? (latest.atMs - first.atMs) / span : 1;
-      return Math.round((latest.atMs + (timerUs / 1000 - latest.timerMs) * rate) * 1000) / 1000;
+      if (!latest.length) return null;
+      const from = soundest(first);
+      const to = soundest(latest);
+      const span = to.timerMs - from.timerMs;
+      const rate = span >= driftSpanMs ? (to.atMs - from.atMs) / span : 1;
+      return Math.round((to.atMs + (timerUs / 1000 - to.timerMs) * rate) * 1000) / 1000;
     },
     forget() {
-      first = null;
-      latest = null;
+      first = [];
+      latest = [];
     },
   };
 }

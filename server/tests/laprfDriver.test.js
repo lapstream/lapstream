@@ -177,6 +177,21 @@ test("a gap in the passing numbers, or a count ahead of them, is reported as mis
   );
 });
 
+test("one clock reading far from the rest moves no crossing, whether early or late", () => {
+  const { clock, lines, send, passing, time } = handFed();
+  // Readings 10 s apart, the third heard 21 ms early, as after a reconnect, and the fifth 54 ms
+  // late, as now and then in a race: a crossing after each is still 10 s from the last.
+  const startMs = clock.now() + 1000;
+  [0, 0, -21, 0, 54, 0, 0, 0].forEach((lateMs, idx) => {
+    const timerMs = 600_000 + idx * 10_000;
+    send(time(timerMs), startMs + idx * 10_000 + lateMs - clock.now());
+    send(passing(idx + 1, timerMs + 40));
+  });
+  const at = crossingsOf(lines).map((crossing) => crossing.crossedAtMs);
+  const gaps = at.slice(1).map((atMs, idx) => atMs - at[idx]);
+  assert.ok(gaps.every((gapMs) => Math.abs(gapMs - 10_000) < 1), `gaps: ${gaps}`);
+});
+
 test("numbers starting again, or the timer's clock going back, mean the timer restarted", () => {
   const { clock, lines, send, status, passing, time } = handFed();
   send(time(600000));
