@@ -638,15 +638,14 @@ paths:
         timer slot's, `[{ atMs, value }]` in the order sent), `heatId`; `race`, the race staged:
         `{ slotKey, name, roundNumber, rulesNode: { id, title }, countdown, startType, rules,
         levels, seats: [{ pilotId, timerSlot, frequencyMhz, callsign, name, number, background,
-        stints }], spares }`, or null (`rulesNode` is the format node its rules and countdown are
+        movedFrom }], spares }`, or null (`rulesNode` is the format node its rules and countdown are
         set on; `levels` those of the timer it ran on, `{ threshold: { lowest, highest, step,
         aboveBackground }, signal: { lowest, highest }, peakAbove }`: the threshold's range, the
         steps the page moves it in, and whether it is a height above the background (a LapRF's)
         or a level of its own (FPVGate's `enter`), the lanes' signal scale, and how far over its
-        background a peak stands for the magnet; `timerSlot` the one the pilot is on now and
-        `background` its level with nothing on, or null; `stints` each stretch of the race the
-        pilot was on one timer slot, `{ timerSlot, fromMs, untilMs, background }`, more than one
-        after a swap; `spares` the timer slots still free to swap a pilot onto); `results` (each
+        background a peak stands for the magnet; `timerSlot` the one the pilot is on,
+        `background` its level with nothing on, or null, and `movedFrom` the timer slot they were
+        moved from before the start, or null; `spares` the timer slots a pilot can be moved to); `results` (each
         pilot's `{ pilotId, position, scoredLaps, totalSeconds, bestSeconds, bestLap, didNotStart
         }`, none before the tone:
         `bestLap` is which lap was the best, the first if tied, as the resolved race counts laps);
@@ -683,12 +682,13 @@ paths:
 
   /api/race-control/commands:
     post:
-      summary: A race control button, or a pilot's threshold
+      summary: A race control button, or a pilot's threshold or timer slot
       description: >
         `{ kind }`: `stage` (the running order's next race), `start`, `end`, `re-run` or
-        `finalise`, which records the race and stages the next; or `{ kind: "threshold",
-        timerSlot, value }`, a threshold from 100 to 3000 for the timer slot a pilot is on now, sent
-        to the timer from that moment, while the race is staged or under way. `data` is race control's
+        `finalise`, which records the race and stages the next; `{ kind: "threshold",
+        timerSlot, value }`, a threshold from 100 to 3000 for the timer slot a pilot is on, sent
+        to the timer from that moment, while the race is staged or under way; or `{ kind: "seat",
+        pilotId, timerSlot }`, a pilot moved to a spare timer slot, only while the race is staged. `data` is race control's
         race after it, as GET /api/race-control gives it. Admin only.
       requestBody:
         required: true
@@ -698,9 +698,10 @@ paths:
               type: object
               required: [kind]
               properties:
-                kind: { type: string, enum: [stage, start, end, re-run, finalise, threshold] }
-                timerSlot: { type: integer, description: "threshold only" }
+                kind: { type: string, enum: [stage, start, end, re-run, finalise, threshold, seat] }
+                timerSlot: { type: integer, description: "threshold and seat only" }
                 value: { type: integer, description: "threshold only" }
+                pilotId: { type: integer, description: "seat only" }
       responses:
         "200":
           description: Done
@@ -860,9 +861,8 @@ paths:
     post:
       summary: The race director's change to a race
       description: >
-        `{ ops }` (stop, count, add-lap, remove-lap, fine with a check's key, or move with a
-        pilot and the spare timer slot `to`, only while racing) or `{ undo: true }`, made by whoever is
-        signed in. While the race is being run it goes to race control; once finalised it is
+        `{ ops }` (stop, count, add-lap, remove-lap, or fine with a check's key) or
+        `{ undo: true }`, made by whoever is signed in. While the race is being run it goes to race control; once finalised it is
         added to the race's log and the race's result is recorded again. `data` is the race
         after it, as GET gives it. Admin only.
       parameters:

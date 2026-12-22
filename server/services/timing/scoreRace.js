@@ -5,7 +5,7 @@
 // a race later is the same call with other rules. It is tested against the race situations
 // (docs/design/race-situations.md).
 
-const { seatsInForce, pilotOn } = require("./seating");
+const { pilotOn } = require("./seating");
 
 // Why a pass of the line doesn't count, or "counted". A pass the race director set (a crossing
 // they made count, or a lap they timed by hand) counts whatever the minimum lap or the pilot's
@@ -45,16 +45,14 @@ function passesOf(items, { laps, timeLimitMs, minLapMs }, context) {
 }
 
 // Each pilot's crossings and hand-timed laps, unsorted, and the crossings no pilot can be given:
-// those not yet on our clock, and those on a timer slot nobody was on. A crossing goes to whoever
-// was on its timer slot then, swaps included (seating.js).
+// those not yet on our clock, and those on a timer slot nobody was on.
 function itemsOf(crossings, seats, decisions) {
   const counted = new Set(decisions.counted ?? []);
   const itemsByPilot = new Map(seats.map((seat) => [seat.pilotId, []]));
-  const seated = seatsInForce(seats, decisions.moves);
   const unscored = [];
   for (const crossing of crossings) {
     const placed = Number.isFinite(crossing.crossedAtMs);
-    const pilotId = placed ? pilotOn(seated, crossing.timerSlot, crossing.crossedAtMs) : null;
+    const pilotId = placed ? pilotOn(seats, crossing.timerSlot) : null;
     if (!placed) unscored.push({ id: crossing.id, pilotId, status: "unplaced" });
     else if (pilotId === null) unscored.push({ id: crossing.id, pilotId, status: "no-pilot" });
     else itemsByPilot.get(pilotId).push({ atMs: crossing.crossedAtMs, crossingId: crossing.id, how: "timer", set: counted.has(crossing.id) });
@@ -66,12 +64,11 @@ function itemsOf(crossings, seats, decisions) {
 }
 
 // Scores a race. `crossings` are the timer's ({ id, timerSlot, crossedAtMs }), `seats` who is on
-// which timer slot as staged ({ pilotId, timerSlot }), `rules` the race's ({ laps, timeLimitMs,
+// which timer slot ({ pilotId, timerSlot }), `rules` the race's ({ laps, timeLimitMs,
 // windowMs, minLapMs }; laps or the time limit may be null), `toneAtMs` the start tone and
 // `endedAtMs` when the race director pressed End Race, if they have. `decisions` are theirs:
 // crossings they stopped counting or made count (`stopped`, `counted`, by id; a crossing is in
-// one at most), laps timed by hand (`handLaps`, { id, pilotId, atMs, how }) and pilots moved to a
-// spare timer slot (`moves`, { pilotId, from, to, atMs }).
+// one at most), and laps timed by hand (`handLaps`, { id, pilotId, atMs, how }).
 //
 // Returns each pilot's counted passes and when they finished (null until they have), every
 // crossing's status, and when the race ends: End Race or the window closing, whichever is first,

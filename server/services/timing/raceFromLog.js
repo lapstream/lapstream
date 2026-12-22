@@ -12,6 +12,13 @@ function thresholdsOf(lines) {
   return thresholds;
 }
 
+// Who was on which timer slot: each pilot's latest seat line, in the order they were staged. A move
+// is made before a start, so for the last attempt that is where they were throughout.
+function seatsOf(lines) {
+  const timerSlots = new Map(lines.filter((line) => line.kind === "seat").map(({ pilotId, timerSlot }) => [pilotId, timerSlot]));
+  return [...timerSlots].map(([pilotId, timerSlot]) => ({ pilotId, timerSlot }));
+}
+
 // The signal from `fromMs` on, each reading as [atMs, level on timer slot 1, timer slot 2, ...].
 function signalOf(lines, fromMs) {
   return lines.filter((line) => line.kind === "signal" && line.atMs >= fromMs).map((line) => [line.atMs, ...line.levels]);
@@ -32,7 +39,7 @@ function lastAttemptOf(lines) {
   const endLine = states.find((line) => line.attempt === attempt && line.state === "ended");
   return {
     race: raceLine.race,
-    seats: lines.filter((line) => line.kind === "seat").map(({ pilotId, timerSlot }) => ({ pilotId, timerSlot })),
+    seats: seatsOf(lines),
     crossings: lines
       .filter((line) => line.kind === "crossing" && !line.repeat)
       .map((line, idx) => ({ id: idx + 1, timerSlot: line.timerSlot, crossedAtMs: line.crossedAtMs, peak: line.peak })),
@@ -72,6 +79,7 @@ function statusOf(read) {
     toneAtMs: read.toneAtMs,
     endedAtMs,
     ended: read.ended,
+    seats: read.seats,
     crossings: read.crossings,
     score,
     changes: read.changes,

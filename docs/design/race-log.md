@@ -173,9 +173,9 @@ writes these among the driver's, in the order things happen:
 | `kind` | Fields | What it is |
 |---|---|---|
 | `race` | `race` | The first line: the race as staged, with its id, line-up (each pilot's timer slot, channel, threshold, and its receiver's gain and its background from the timer's setup), its spares (the timer slots in use with no seat, each with its receiver's gain and its background), rules, countdown, whether its event checks the pads, the `timer` it is run on (the name its setup is kept under, as a race can only be picked back up on the same one), and its timer's `levels`, which the Race control page draws it with ([`race-control.md`](race-control.md), "The timer's setup"). A race line written before races kept their levels reads with a LapRF's, as race control ran on nothing else then. |
-| `seat` | `pilotId`, `timerSlot` | A pilot on a timer slot, as staged. A swap mid-race is a `change` line (its `move` op), not another seat. |
-| `timer` | `command`, and `timerSlot` with `mhz` or `value` | What race control sent the timer: `frequency`, `threshold`, `start` or `stop`; at staging, and again for the timer slots a swap or its undo moves. |
-| `state` | `state`, `attempt`, and `toneAtMs` or `endedBy` | The race's state changing. A re-run is the next attempt, and starts with a `change` line for each swap it keeps. |
+| `seat` | `pilotId`, `timerSlot` | A pilot on a timer slot: one for each as staged, and another for each moved to a spare before the start. The latest for a pilot is where they are. |
+| `timer` | `command`, and `timerSlot` with `mhz` or `value` | What race control sent the timer: `frequency`, `threshold`, `start` or `stop`; at staging, and again for the timer slots a move changes. |
+| `state` | `state`, `attempt`, and `toneAtMs` or `endedBy` | The race's state changing. A re-run is the next attempt, on the same seats. |
 | `sound` | `sound`, and `pilotId` for `done` | A sound race control played. |
 | `resumed` | `state`, `attempt` | Race control picked the race back up, in the state the log ended in. The timer is told its channels and thresholds again after it. |
 | `change` | `attempt`, `by`, and `ops` or `undo` | One of the race director's changes, or an undo ([`race-control.md`](race-control.md)). |

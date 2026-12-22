@@ -21,6 +21,7 @@ const STATUS = {
   state: "racing",
   toneAtMs: TONE,
   changes: [],
+  seats: [{ pilotId: 11, timerSlot: 1 }],
   score: { pilots: [{ pilotId: 11, passes: [at(0, 3), at(0, 33), at(1, 3)].map((atMs) => ({ atMs })), finishedAtMs: null }] },
 };
 const resultFor = (startType) => racePageOf({ status: STATUS, race: { ...RACE, startType }, pilotOf: () => ({ nickname: "KPV" }), heatId: 7 }).results[0];

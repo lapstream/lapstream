@@ -3,7 +3,7 @@ import { CircleAlert, CircleCheck, TriangleAlert } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { checkFocus, checkText } from "@/lib/raceChecks";
 import { countable } from "@/lib/raceEdits";
-import { HAND_HOW, beforeThisAttempt, bestText, changeText, lapMs, resultTime } from "@/lib/raceLanes";
+import { HAND_HOW, bestText, changeText, lapMs, resultTime } from "@/lib/raceLanes";
 import { formatRaceTime, formatSpan } from "@/lib/raceTimeline";
 import { Button } from "../ui/button";
 import ChannelChip from "../ChannelChip";
@@ -267,8 +267,7 @@ function Results({ page, lanes }) {
 }
 
 // The race director's changes to this race, newest first, with who made them, and undo: the
-// change it takes back next marked, as Ctrl+Z shows nothing first. A swap kept from the attempt
-// before the re-run has no time in this one.
+// change it takes back next marked, as Ctrl+Z shows nothing first.
 function Changes({ page, edits }) {
   const undo = edits.canUndo && (
     <Button size="sm" onClick={edits.undo} title={edits.undoTitle}>
@@ -281,7 +280,7 @@ function Changes({ page, edits }) {
         <ul className="flex flex-col gap-1 text-[13px]">
           {[...page.changes].reverse().map((change, idx) => (
             <li key={page.changes.length - idx} className="flex gap-2">
-              {!beforeThisAttempt(change.atMs, page) && <span className="font-mono whitespace-nowrap text-faint-foreground">{formatRaceTime(change.atMs - page.toneAtMs, 0)}</span>}
+              <span className="font-mono whitespace-nowrap text-faint-foreground">{formatRaceTime(change.atMs - page.toneAtMs, 0)}</span>
               <span>
                 {changeText(change, page)}
                 {change.by && <span className="text-faint-foreground"> · {change.by}</span>}

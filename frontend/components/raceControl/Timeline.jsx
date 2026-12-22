@@ -291,7 +291,7 @@ export default function Timeline({ page, lanes, store, serverNow, live, selected
                 lane={lane}
                 page={page}
                 editable={live && SENDING.has(page.state)}
-                movable={live && page.state === "racing"}
+                movable={live && page.state === "staged"}
                 onMove={(timerSlot) => edits.moveTo(lane, timerSlot)}
                 pending={thresholds.pendingFor(lane)}
                 onStep={(direction) => thresholds.step(lane, direction)}

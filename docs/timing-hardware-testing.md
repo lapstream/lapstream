@@ -155,7 +155,7 @@ on; race control judges a drone on the pads, and a pass, against it.
    without a pilot there.*
 4. **Two timer slots swap frequencies.** Swap the timer slots with the lowest and highest
    backgrounds, wait, and swap back. Does a background belong to the timer slot or to the frequency?
-   *On a V1 it belongs to the timer slot, so a spare retuned to a pilot's channel mid-race keeps its
+   *On a V1 it belongs to the timer slot, so a spare retuned to a pilot's channel keeps its
    own.* *On FPVGate it belongs to the frequency, in each of three runs, as its one receiver
    reads every timer slot's frequency in turn: a timer slot retuned takes on its new channel's
    background.*
@@ -262,10 +262,9 @@ races through it. Before starting:
 5. **The cable pulled mid-race.** Start, walk one pass, pull the network cable, walk another, wait
    15 seconds and plug it back in. The pill goes green within about 10 seconds, and the pass made
    with the cable out appears, asked for again by number, at its own time.
-6. **A timer slot swapped mid-race.** Start, walk the holeshot, then on the Race control page move
-   that pilot to a spare timer slot (the "TS" drop-down beside their channel, shown only while
-   racing). Walk two laps, press Undo, walk one more. All four passes should count: two on the
-   spare, the others on the pilot's own timer slot.
+6. **A pilot moved to a spare timer slot.** With the race staged, choose a spare in the list beside a
+   pilot's channel on the Race control page ("TS 2", say). Start, walk the holeshot and a lap, end the
+   race and run it again: they should still be on the spare, and every pass should count there.
 7. **A timer slot set aside.** On the Timing page's timer setup, untick a seat's timer slot's In use
    and save. The next race seats the pilots on the timer slots still in use. Run it, then tick it
    again.

@@ -36,7 +36,7 @@ timers too.
   only be run again.
 - **Re-run** goes back to staged for the race director to start again. Everything from the attempt
   ended stays in the log, but none of it counts, as it all comes before the new tone. A pilot moved
-  to a spare timer slot stays on it ("Swapping a timer slot", below).
+  to a spare timer slot stays on it ("Moving a pilot to a spare timer slot", below).
 - **Finalise** hands the race over as a `finalised` message, closes its log and goes back to idle.
   It is refused for 3 seconds after the race ended, as the timer can report a passing up to 2.5
   seconds after it happened, and longer when the timer was silent at the end
@@ -70,7 +70,7 @@ What goes in:
 | Input | What it is |
 |---|---|
 | `crossings` | The timer's, `{ id, timerSlot, crossedAtMs }`. Race control gives each its id. |
-| `seats` | Who is on which timer slot, `{ pilotId, timerSlot, fromMs }`. A spare swapped in takes the timer slot's crossings from `fromMs`. |
+| `seats` | Who is on which timer slot, `{ pilotId, timerSlot }`, the same for the whole of an attempt. |
 | `rules` | `{ laps, timeLimitMs, windowMs, minLapMs }`. A race may have a number of laps, a time limit, or both. |
 | `toneAtMs` | The start tone. |
 | `endedAtMs` | When the race director pressed End Race, if they have. |
@@ -155,7 +155,7 @@ a race back up", below), and a settings save that changes nothing about the sour
   one set aside is skipped), with its group's channel for seat n, and every timer slot without a
   seat is taken out of use: a LapRF comes up with all eight on Raceband, and one left on a
   pilot's channel would time them too. The timer slots in use without a seat, an empty seat's
-  among them, are the race's spares (`race.spares`), for a swap mid-race. Each timer slot starts the
+  among them, are the race's spares (`race.spares`), for a pilot to be moved to. Each timer slot starts the
   race at its default threshold from the timer's setup (800 until set). With no race to stage, or
   a line-up it can't stage (a seat with no channel, or no timer slot in use for it), the race bar
   says why and the last race stays up; Stage the next race tries again. A race staged can't be
@@ -185,42 +185,36 @@ a race back up", below), and a settings save that changes nothing about the sour
     (`raceStore/formats.js`), so an empty seat 3 leaves timer slot 3 unused under seated 4, 5 and 6.
     Switched off, those three would read through other circuits from their measured backgrounds.
   - *The main case: a faulty timer slot* (rare): one that reads wrongly for pilot after pilot,
-    marked not in use on the Timing page or swapped for a spare mid-race (step 4). If the fault
+    marked not in use on the Timing page, or its pilot moved to a spare. If the fault
     travels with the circuit, as the background does, switching that timer slot off would hand the
-    faulty circuit to the next timer slot up, and so to another pilot, mid-race in a swap. Parked,
+    faulty circuit to the next timer slot up, and so to another pilot. Parked,
     it stays on the faulty timer slot, with nobody on it.
   - *No setting,* as switching off is never better: a parked timer slot is ignored just as one
     switched off would be.
-- **Swapping a timer slot**, for one that reads wrongly
-  for pilot after pilot, two ways for two moments:
-  - *Between races,* untick its In use on the Timing page's timer setup. Seats skip it for the rest
-    of the day. A setup that leaves the staged race a seat with no timer slot in use is refused,
+- **Moving a pilot to a spare timer slot**, off one that reads wrongly
+  for pilot after pilot. Two ways:
+  - *For the rest of the day,* untick its In use on the Timing page's timer setup, and seats skip it. A
+    setup that leaves the staged race a seat with no timer slot in use is refused,
     keeping the old; between races it is taken, and the race bar says why the next race can't be
     staged.
-  - *During a race,* the pilot's timer slot on the Race control page is a drop-down of the race's
-    spares still free. Picking one is a change like the race director's others, `{ op: "move",
-    pilotId, to }`; race control fills in the timer slot left (`from`) and the moment (`atMs`). Only
-    while racing, as it re-tunes the timer, and only onto a spare still free: not one a pilot is
-    on, nor one a move in force took a pilot off.
-  - *Undo ends a move,* rather than unmaking it: the pilot is back on the timer slot they left from
-    that moment, and the spare's crossings until then stay theirs. The timer was tuned to the
-    move, so those crossings exist nowhere else; unmade, they belonged to nobody, and block E6
-    lost two laps that way. The spare is free again. Every other change is still
-    unmade by its undo, as it changes only what counts.
-  - *A re-run keeps the moves in force,* until the race director undoes them: the timer slot left was
-    giving trouble, and still may be. The next race is staged on the timer slots in use as ever. The
-    timer is tuned to the seats as a re-run is staged, since a move undone after the race had ended
-    left it as it was.
-  - *Who had a crossing* is worked out in one place, `timing/seating.js`: the seats as staged,
-    and for each move, the pilot on the spare from that moment and nobody on the timer slot they
-    left, and back again from its undo. Scoring, race control and the page all read it, so a swap
-    reads the same live and from a race's log. The move's change line is its record; the `seat`
-    lines stay the staged ones.
-  - *The timer is re-tuned* whenever a change or an undo alters the seats while racing: the
-    spare gets the pilot's channel and the threshold the timer slot they left had, and that one is
-    taken out of use (parked, so a faulty circuit stays where it is). Timer slots whose pilot hasn't
-    changed aren't touched. After the race, nothing is re-tuned.
-  - *The race director's threshold* for a pilot goes to the timer slot they are on now.
+  - *For this race,* the pilot's timer slot on the Race control page is a drop-down of the race's
+    spares, while the race is staged. Picking one is a command, `{ kind: "seat", pilotId,
+    timerSlot }`, onto any timer slot in use with nobody on it: the one a pilot was moved off is a
+    spare again, so choosing it moves them back.
+  - *Only before the start.* Moving re-tunes the timer, and with drones flying that costs the pilot
+    whatever they fly meanwhile. A race whose timer slot fails is stopped, the pilot moved, and
+    the race run again. So a pilot is on one timer slot for the whole of an attempt, and whose a
+    crossing is needs only its timer slot. (It could once be done mid-race, with the crossings
+    shared out by when each move was made or undone, and the drop-down was hard to find, as it
+    showed only while racing.)
+  - *A move is kept until the race director changes it:* through a re-run, and when the race is staged
+    again because its settings or the timer's setup changed (`seating.keptSeats`), unless the timer
+    slot moved to has gone from use. The next race is staged on the timer slots in use as ever.
+  - *Who is on which timer slot* is worked out in one place, `timing/seating.js`, which scoring, race
+    control and the page read. Each move is another `seat` line in the race's log.
+  - *The timer:* the spare gets the pilot's channel and its own default threshold (or the one it last
+    had this race), and the timer slot left is taken out of use (parked, so a faulty circuit stays
+    where it is). The others aren't touched.
 - **The race's heat row** is made at its first tone (`raceStore.startControlledRun`), numbered by
   the slot's round and its place in the round, as a feed's are; a re-run is the same row, started
   again. Before the tone a staged race can still be replaced, so it has no row.
@@ -364,7 +358,7 @@ asked whether to: **End Race** and **Re-run** already cover a race not worth car
   next race is staged instead, and the other stays among the races that fill no slot.
 - **What it was** is read back by `raceFromLog.lastAttemptOf`, and race control's `resume` carries on
   from it: the same log, attempt, tone, crossings, changes and thresholds, the timer tuned to where
-  the pilots are now, swaps included, and the time limit's sounds still to come. A sound missed is
+  the pilots are, moves included, and the time limit's sounds still to come. A sound missed is
   not played late.
 - **What the timer did meanwhile** is asked of the timer. The driver reads its own lines in the log
   again (`recall`, [`race-log.md`](race-log.md)), so it knows the timer's clock and the last passing's
@@ -473,14 +467,11 @@ runs the race, and the page lists the races and places them.
   `inRaceOrder`). It is not the result, which is the slot's ranking and, in a qualifying race,
   can differ: the slot's "won by" says who ranked first. The table's column is headed **Track**,
   and it and the badge say so on hover (`ON_TRACK_TITLE`, `lib/raceLanes.js`).
-- **A pilot moved to a spare** (above, "Swapping a timer slot"): while racing, the timer slot in
-  their label is a drop-down of the spares still free ("TS 3", the glossary's short form, named in
+- **A pilot's timer slot** (above, "Moving a pilot to a spare timer slot"): while the race is staged,
+  it is a drop-down in their label of the spares ("TS 3", the glossary's short form, named in
   full on hover; "Move to timer slot 6", or "No spare timer slot"), a narrow chip so the name keeps
-  its room. Their lane draws each timer slot's signal while they were on it, with the line broken
-  at the swap, each one's own threshold over its stretch, and a dashed amber line marking the swap
-  with the timer slot moved to. A lane's crossings are those on its timer slots while the pilot
-  was on each (`stints` on each seat, from the server). Outside racing the timer slot shows only
-  for a pilot who was moved, in amber.
+  its room. From the start on, the timer slot shows only for a pilot who was moved, in amber, with
+  the one they were moved from on hover (`movedFrom` on each seat, from the server).
 - **The holeshot is apart from lap 1** everywhere on the page, in every race: HS
   is the time from the tone to the holeshot, and each lap runs from the crossing before it, so
   the timeline, the table and the side panel agree and show what happened (`lapMs` in
@@ -708,7 +699,7 @@ Pilot 6     |          .|                .|
   race the values are only a record.
 - **Every race starts at the default thresholds set on the Timing page**, and a change is never
   kept for the next race. A weak signal means the pilot needs their drone fixed,
-  and a slot that isn't working right means swapping to a spare one, so having to change it again
+  and a timer slot that isn't working right means moving the pilot to a spare one, so having to change it again
   each race is the reminder. An aborted race keeps its values, as the restart is the same race.
 - **The timer's status is a pill in the race bar**, on every admin page: green while records arrive, amber after
   1 second without one, red after 15. A click shows the last record, the clock, the passings, and
@@ -797,14 +788,12 @@ make results that don't move as the race director expects, and is hard to debug.
 | `{ op: "add-lap", pilotId, atMs, how }` | A lap timed by hand: at the top of the signal (`peak`), where it was put (`hand`) or typed in (`typed`). It is given an id, `h1`, `h2`..., never used twice in a race. It has to fall between the tone and the end of the race. |
 | `{ op: "remove-lap", handLapId }` | A lap timed by hand taken away. |
 | `{ op: "fine", check }` | One of the race's checks, by its key, looked at and found right ("The checks", above). Nothing about the scoring changes. |
-| `{ op: "move", pilotId, to }` | The pilot moved onto the spare timer slot `to` from now ("Swapping a timer slot", above). Race control adds the timer slot left and the moment, `{ op, pilotId, from, to, atMs }`, and re-tunes the timer. Only while racing, onto a spare still free. |
 
 - **A change is one or more ops made together,** as moving a lap stops one crossing and counts
   another, or stops it and adds a hand lap. **Undo** takes back the latest change still in force,
-  all of it; a move it ends there instead ("Swapping a timer slot", above).
+  all of it.
 - **Each change and each undo is a line in the race log,** with who made it (the name signed in)
-  and when. A change belongs to its attempt: a re-run starts with none but
-  the moves in force, each written again as the new attempt's.
+  and when. A change belongs to its attempt: a re-run starts with none.
 - **During the race and after End Race,** a change goes to race control, which scores the race
   again at once.
 - **After Finalise,** a change is added to the race's log, which the heat row names

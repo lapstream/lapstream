@@ -13,8 +13,8 @@ function page(fields = {}) {
     race: {
       rules: RULES,
       seats: [
-        { pilotId: 7, timerSlot: 1, callsign: "KPV", frequencyMhz: 5658, stints: [{ timerSlot: 1, fromMs: null, untilMs: null, background: 840 }] },
-        { pilotId: 8, timerSlot: 3, callsign: "Ghost", frequencyMhz: 5843, stints: [{ timerSlot: 3, fromMs: null, untilMs: null, background: 925 }] },
+        { pilotId: 7, timerSlot: 1, callsign: "KPV", frequencyMhz: 5658 },
+        { pilotId: 8, timerSlot: 3, callsign: "Ghost", frequencyMhz: 5843 },
       ],
       spares: [5, 6],
     },
@@ -90,39 +90,6 @@ describe("the lanes", () => {
     const timed = { ...ended, race: { ...ended.race, rules: { ...RULES, laps: null, timeLimitMs: 120_000 } } };
     expect(laneStatus(kpv, timed)).toEqual({ text: "2 laps", tone: "muted" });
     expect(resultTime(kpv, timed)).toEqual({ text: "0:46.00", short: false, hand: false });
-  });
-
-  it("follow a pilot moved to a spare: their crossings on each timer slot while they were on it, and each timer slot's threshold", () => {
-    const moved = page();
-    // Ghost moved from timer slot 3 to 6 at 0:30: crossing 5, on 6 after, is theirs; 7, on 3 after,
-    // isn't.
-    moved.race.seats[1] = {
-      ...moved.race.seats[1],
-      timerSlot: 6,
-      stints: [
-        { timerSlot: 3, fromMs: null, untilMs: TONE + 30_000, background: 925 },
-        { timerSlot: 6, fromMs: TONE + 30_000, untilMs: null, background: 966 },
-      ],
-    };
-    moved.crossings = moved.crossings.map((crossing) => (crossing.id === 5 ? { ...crossing, timerSlot: 6 } : crossing));
-    moved.crossings.push({ id: 7, timerSlot: 3, crossedAtMs: TONE + 40_000, peak: 1900 });
-    moved.score.crossings.push({ id: 7, status: "no-pilot" });
-    moved.thresholds = { ...moved.thresholds, 3: [{ atMs: TONE - 20_000, value: 800 }], 6: [{ atMs: TONE + 30_000, value: 800 }] };
-    const [, ghost] = lanesOf(moved);
-    expect(ghost.timerSlot).toBe(6);
-    expect(ghost.detections.map((d) => d.key)).toEqual(["crossing:5"]);
-    expect(ghost.stints.map((stint) => [stint.timerSlot, stint.thresholds.length])).toEqual([
-      [3, 1],
-      [6, 1],
-    ]);
-    expect(changeText({ ops: [{ op: "move", pilotId: 8, from: 3, to: 6, atMs: TONE + 30_000 }] }, moved)).toBe("Moved Ghost from timer slot 3 to timer slot 6 at 0:30.00");
-    const kept = { ops: [{ op: "move", pilotId: 8, from: 3, to: 6, atMs: TONE - 300_000 }] };
-    const text = "Ghost stays on timer slot 6, where they were moved before the re-run";
-    expect([changeText(kept, moved), changeText(kept, { ...moved, toneAtMs: null, score: null, crossings: [] })]).toEqual([text, text]);
-    const swap = { ops: [{ op: "move", pilotId: 8, from: 3, to: 6, atMs: TONE + 30_000 }] };
-    expect(undoText(swap, moved, false)).toBe("End the move of Ghost to timer slot 6");
-    const undo = { undo: true };
-    expect(changeText(undo, { ...moved, changes: [swap, undo] })).toBe("Ended the move of Ghost to timer slot 6");
   });
 });
 

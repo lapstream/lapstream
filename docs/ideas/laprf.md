@@ -448,9 +448,9 @@ aren't committed.
   seated on timer slots 2 and 3, and each pass came on its pilot's timer slot.
 - **Undoing a move mid-race dropped the passes made on the spare** (E6). Undo takes a move back as
   if it never happened, so the two passes on timer slot 3 stopped counting, though timer slot 1 was
-  parked while the move was in force and those passes were the pilot's. **Changed the same day**:
-  an undone move ends at the undo, so the passes on the spare until then stay the
-  pilot's ([`design/race-control.md`](../design/race-control.md), "Swapping a timer slot").
+  parked while the move was in force and those passes were the pilot's. A pilot is now moved only
+  before the start, so no attempt has a pilot on two timer slots
+  ([`design/race-control.md`](../design/race-control.md), "Moving a pilot to a spare timer slot").
 - **Backgrounds measured before anything was parked still held.** E2.1 measured them with every
   timer slot on Raceband, and each read within about 15 of its background through the races that
   followed, parked or tuned. That fits a background belonging to the circuit (blocks A and B).

@@ -138,12 +138,11 @@ export function peakNear(store, column, { atMs, reachMs, range: [from, to], back
 }
 
 // A lane's signal drawn across a view: an SVG path for its line and one for the area under it, or
-// null with nothing to draw. `store` is the page's signal (signalStore.js), and `columnAt(atMs)`
-// the timer slot's column, from 0, at each moment: one timer slot all race, or another from a swap
-// on; `scale` the plot's, as levelY takes it. Where readings are finer than the pixels, each
-// pixel takes the top and bottom of the readings in its own slice of time, so a peak is never
-// lost or moved; a gap in the readings, or a change of timer slot, breaks the line.
-export function signalPaths(store, columnAt, [from, to], widthPx, scale) {
+// null with nothing to draw. `store` is the page's signal (signalStore.js), `column` the timer
+// slot's in it, from 0, and `scale` the plot's, as levelY takes it. Where readings are finer than
+// the pixels, each pixel takes the top and bottom of the readings in its own slice of time, so a
+// peak is never lost or moved; a gap in the readings breaks the line.
+export function signalPaths(store, column, [from, to], widthPx, scale) {
   const first = store.indexAt(from);
   const last = store.indexAt(to);
   if (last - first < 2) return null;
@@ -153,12 +152,9 @@ export function signalPaths(store, columnAt, [from, to], widthPx, scale) {
   const gap = () => runs[runs.length - 1].length && runs.push([]);
   const perPixel = (last - first) / widthPx;
   let previousMs = null;
-  let previousColumn = null;
   for (let idx = first; idx < last; ) {
     const atMs = store.timeAt(idx);
-    const column = columnAt(atMs);
-    if (previousMs !== null && (atMs - previousMs > GAP_MS || column !== previousColumn)) gap();
-    previousColumn = column;
+    if (previousMs !== null && atMs - previousMs > GAP_MS) gap();
     if (perPixel <= 1.5) {
       add([x(atMs), levelY(store.levelAt(idx, column), scale)]);
       previousMs = atMs;
@@ -176,7 +172,7 @@ export function signalPaths(store, columnAt, [from, to], widthPx, scale) {
       high = Math.max(high, level);
       previousMs = store.timeAt(idx);
       idx += 1;
-    } while (idx < last && store.timeAt(idx) < sliceEnd && columnAt(store.timeAt(idx)) === column);
+    } while (idx < last && store.timeAt(idx) < sliceEnd);
     add([pixel, levelY(high, scale)]);
     add([pixel + 0.5, levelY(low, scale)]);
   }

@@ -48,18 +48,19 @@ function ThresholdControl({ lane, aboveBackground, editable, pending, onStep, on
   );
 }
 
-// The timer slot the pilot is on. While the race is racing (`movable`), a drop-down of the race's
-// `spares`: picking one moves the pilot onto it from now (`onMove(timerSlot)`), for a timer slot
-// giving trouble, and the page's Undo takes it back. With none free, it says so. Otherwise it is
-// shown only once the pilot has been moved, as the name needs the room. The chip says "TS 3", the
-// glossary's short form, and its title names it in full: "Timer slot 3" would leave no room for
-// the name.
+// The timer slot the pilot is on. Before the start (`movable`), a drop-down of the race's `spares`:
+// picking one moves the pilot onto it (`onMove(timerSlot)`), off a timer slot giving trouble.
+// Otherwise it is shown only for a pilot who has been moved, as the name needs the room. The chip
+// says "TS 3", the glossary's short form, and its title names it in full: "Timer slot 3" would leave
+// no room for the name.
 function TimerSlotControl({ lane, movable, spares, onMove }) {
   const chip = "rounded bg-secondary px-1.5 py-0.5 font-mono text-[13px] leading-none font-bold";
+  const { movedFrom } = lane.seat;
+  const moved = movedFrom === null ? "" : `, moved from timer slot ${movedFrom}`;
   if (!movable) {
-    if (lane.stints.length < 2) return null;
+    if (!moved) return null;
     return (
-      <span className={cn(chip, "text-warn")} title={`Moved to timer slot ${lane.timerSlot}`}>
+      <span className={cn(chip, "text-warn")} title={`Timer slot ${lane.timerSlot}${moved}`}>
         TS {lane.timerSlot}
       </span>
     );
@@ -71,8 +72,8 @@ function TimerSlotControl({ lane, movable, spares, onMove }) {
       value={lane.timerSlot}
       onChange={(event) => onMove(Number(event.target.value))}
       // A select is as wide as its longest option; the menu shows those whole, so the chip needn't.
-      className={cn(chip, "h-[21px] w-[62px] shrink-0 py-0 hover:bg-accent")}
-      title={`Timer slot ${lane.timerSlot}: move to a spare if this one is giving trouble`}
+      className={cn(chip, "h-[21px] w-[62px] shrink-0 py-0 hover:bg-accent", moved && "text-warn")}
+      title={`Timer slot ${lane.timerSlot}${moved}. If it is giving trouble, choose a spare before the start.`}
     >
       <option value={lane.timerSlot}>TS {lane.timerSlot}</option>
       {spares.length ? (
@@ -89,8 +90,8 @@ function TimerSlotControl({ lane, movable, spares, onMove }) {
 }
 
 // The label beside a pilot's lane: their channel and timer slot, their place and name, where they
-// are in the race, and their threshold. While racing (`movable`) the timer slot can be swapped for
-// one of the race's spares (`onMove`).
+// are in the race, and their threshold. Before the start (`movable`) they can be moved to one of the
+// race's spare timer slots (`onMove`).
 export default function LaneLabel({ lane, page, editable, movable, onMove, pending, onStep, onSend }) {
   const status = laneStatus(lane, page);
   const { seat } = lane;

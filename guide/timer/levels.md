@@ -132,10 +132,13 @@ Sometimes a problem stays with the timer slot, whoever is flying on it. You may 
 same lane. Untick **In use** for that timer slot, and click **Save**. Pilots are then placed on the others. You need as
 many timer slots in use as there are pilots in your biggest race.
 
-If it happens in the middle of a race, you can move that pilot instead. In their lane on the **Race control** page, open the list
-that shows their timer slot, such as **TS 3**, and choose a spare. The laps they have already flown are kept.
-If you run the race again, they stay on the spare. The next race goes back to the usual timer slots, so untick **In use** as well if the
-problem is likely to come back.
+You can also move one pilot for one race. Before the race starts, find their lane on the **Race control** page, open the list beside their
+channel that shows their timer slot, such as **TS 3**, and choose a spare. There is a spare only if the race has fewer pilots than the timer has
+timer slots in use.
+
+You can't move a pilot once the race has started. If a timer slot lets someone down during a race, click **End Race**, then **Re-run**, and move them
+before you start again. They stay on the spare for as many times as you run that race. The next race goes back to the usual timer slots, so untick
+**In use** as well if the problem is likely to come back.
 
 ## Checking pilots before the start {#before-each-race}
 

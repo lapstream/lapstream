@@ -157,8 +157,9 @@ Look at the pilot's lane.
 - **If the signal peaks, but stays below the dashed line,** the threshold is too high for them. Click **−** beside **Threshold** until the line is below the
   peaks, then click **Send**. It applies from that moment, and for this race only. Add the laps that were missed when the race is over.
 - **If there is no signal at all,** their video transmitter is probably off, or on another channel.
-- **If the same lane has given trouble for other pilots too,** the fault may be in that part of the timer. Open the list beside the pilot's channel, such as **TS
-  3**, and move them to a spare timer slot. This only works if the race has fewer pilots than the timer has timer slots.
+- **If the same lane has given trouble for other pilots too,** the fault may be in that part of the timer. You can
+  [move the pilot to a spare timer slot](../timer/levels#in-use), but only before a race starts. If this race is already under way, end it, click
+  **Re-run**, move them, and start again.
 
 ### The timer's light turns amber or red {#timer-quiet}
 

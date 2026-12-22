@@ -231,7 +231,8 @@ The list, with additions.
 - **Gain, threshold and calibration per receiver.** Established software calibrates each slot,
   and how is unconfirmed. Default thresholds live on the Timing page; every race starts at them, and the race
   director changes one for that race only, on the race timeline.
-- **Swapping a slot** that isn't working right for a spare one, on the Timing page between races or the Race control page mid-race.
+- **Moving a pilot off a timer slot** that isn't working right to a spare one: on the Timing page for
+  the rest of the day, or on the Race control page for one race, before its start.
 - **A pre-race check that every pilot is seen on their channel** during staging, so a transmitter
   on the wrong channel, or not switched on, shows before the start rather than after the first lap.
 - **More than one timer:** sector timers anywhere on the course, their clocks synchronised, and one

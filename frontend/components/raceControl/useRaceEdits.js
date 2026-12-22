@@ -139,9 +139,13 @@ export default function useRaceEdits({ page, setPage, live, lanes, store, server
     markFine(key) {
       send({ ops: [{ op: "fine", check: key }] });
     },
-    // Moves `lane`'s pilot onto the spare `timerSlot` from now, for a timer slot giving trouble.
+    // Moves `lane`'s pilot onto the spare `timerSlot` before the start, off one giving trouble.
     moveTo(lane, timerSlot) {
-      send({ ops: [{ op: "move", pilotId: lane.seat.pilotId, to: timerSlot }] });
+      setNotice(null);
+      api
+        .post("/api/race-control/commands", { kind: "seat", pilotId: lane.seat.pilotId, timerSlot })
+        .then(setPage)
+        .catch((error) => setNotice(error.message));
     },
     // Counts a detection race control left out.
     count(timerSlot, detection) {

@@ -6,9 +6,9 @@ const { createFinishedRaces } = require("../services/timing/finishedRaces");
 const { timersOnCourse } = require("../services/timing/timers");
 const { MEASURE_MS } = require("../services/timing/timerSetup");
 
-// The race director's buttons, and the threshold under each pilot on the Race control page. A
-// change to the race has its own route, as it records who made it.
-const COMMANDS = new Set(["stage", "start", "end", "re-run", "finalise", "threshold"]);
+// The race director's buttons, and the threshold and timer slot beside each pilot on the Race
+// control page. A change to the race has its own route, as it records who made it.
+const COMMANDS = new Set(["stage", "start", "end", "re-run", "finalise", "threshold", "seat"]);
 // How often an open stream is sent a comment, so the page can tell a quiet spell from a dead link.
 const KEEP_ALIVE_MS = 15000;
 
@@ -105,15 +105,16 @@ module.exports = function createRaceControlRouter({ adapterManager, raceStore, r
   router.get("/api/race-control/stream", streamOf(adapterManager));
   addTimerSetupRoutes(router, adapterManager, settingsBox);
 
-  // A command: `{ kind }`, one of stage, start, end, re-run and finalise, or `{ kind: "threshold",
-  // timer slot, value }`. Answers with race control's race after it; one that doesn't apply now is
-  // refused as a conflict, saying why.
+  // A command: `{ kind }`, one of stage, start, end, re-run and finalise; `{ kind: "threshold",
+  // timerSlot, value }`; or `{ kind: "seat", pilotId, timerSlot }`, to move a pilot onto a spare
+  // timer slot. Answers with race control's race after it; one that doesn't apply now is refused as
+  // a conflict, saying why.
   router.post("/api/race-control/commands", (req, res) => {
     try {
-      const { kind, timerSlot, value } = req.body ?? {};
+      const { kind, timerSlot, value, pilotId } = req.body ?? {};
       if (!COMMANDS.has(kind)) throw new Error(`Race control has no command "${kind}"`);
       const source = adapterManager.raceControl();
-      source.command({ kind, timerSlot, value });
+      source.command({ kind, timerSlot, value, pilotId });
       ok(res, source.raceControl());
     } catch (error) {
       fail(res, error, error.status || 409, error.code || "REFUSED");

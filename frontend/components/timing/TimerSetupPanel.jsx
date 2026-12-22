@@ -144,8 +144,8 @@ function SetupNotes({ threshold }) {
     <ul className="flex flex-[1_1_320px] list-disc flex-col gap-1.5 pl-5 text-[13px] leading-normal text-faint-foreground">
       <li>Every race starts each timer slot at its {threshold.label.toLowerCase()}; a change on the Race control page lasts that race only.</li>
       <li>
-        A timer slot giving trouble, for pilot after pilot: untick In use, and seats skip it (seat n takes the nth timer slot in use). Mid-race, move the pilot onto a spare from their lane on the Race
-        control page instead.
+        A timer slot giving trouble, for pilot after pilot: untick In use, and seats skip it (seat n takes the nth timer slot in use). For one race, move the pilot to a spare from their lane on the Race
+        control page instead, before the start.
       </li>
       <li>Switch every video transmitter off before measuring: one left on reads as its timer slot&apos;s background. One switched on or carried past while measuring is caught, and the measurement refused.</li>
       <li>A blank gain leaves the timer&apos;s own. A gain set and then cleared stays on the timer until it&apos;s switched off.</li>

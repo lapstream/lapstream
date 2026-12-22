@@ -44,7 +44,7 @@ test("a race needs four laps before it has a usual lap to go by", () => {
 });
 
 test("before the start, a pilot not seen on their channel; nothing when it can't be told", () => {
-  const staged = { state: "staged", toneAtMs: null, score: null, changes: [] };
+  const staged = { state: "staged", toneAtMs: null, score: null, changes: [], seats: RACE.lineup };
   const seen = new Map([[1, true], [2, false]]);
   assert.deepStrictEqual(kinds(checksOf({ status: staged, race: RACE, seen })), [["not-seen", 12, null, "warn"]]);
   assert.deepStrictEqual(checksOf({ status: staged, race: RACE, seen: new Map([[1, null], [2, null]]) }), []);

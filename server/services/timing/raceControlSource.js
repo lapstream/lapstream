@@ -14,7 +14,7 @@ const { unfinishedRace } = require("./unfinishedRace");
 const { createRaceSounds } = require("./raceSounds");
 const { allSeenOf, createPadWatch } = require("./padWatch");
 const { LAPRF_SHAPE, MEASURE_MS, editedSetup, inUseTimerSlots, levelsOf, measuredBackgrounds, receiverOf, thresholdsOf, withBackgrounds } = require("./timerSetup");
-const { seatsOfRace } = require("./seating");
+const { keptSeats, seatsOfRace } = require("./seating");
 const { channelOfSeat } = require("../formatEngine/raceRules");
 
 // How often the signal goes to the Race control pages listening: five batches a second keeps the
@@ -101,7 +101,7 @@ function createRaceControlSource({ normalizedStore, raceStore, ws, state, raceLo
 
   // Whether each seat's pilot is seen on their channel (padWatch.js), by timer slot, while a race
   // is staged or counting down, at an event that checks the pads; null otherwise.
-  const seenOf = (status) => (race?.checkPads && (status.state === "staged" || status.state === "armed") ? pads.seen(seatsOfRace(race, status.changes, clock.now())) : null);
+  const seenOf = (status) => (race?.checkPads && (status.state === "staged" || status.state === "armed") ? pads.seen(seatsOfRace(race, status.seats)) : null);
   // Who is seen is looked at with each batch of signal, and published when it changes.
   let seenWas = null;
   let cancelBatch = null;
@@ -125,10 +125,9 @@ function createRaceControlSource({ normalizedStore, raceStore, ws, state, raceLo
   cancelHeartbeat = clock.schedule(heartbeat, HEARTBEAT_MS);
 
   // The timer as the race bar's pill shows it: the key its setup is kept under, which the Timing
-  // page's link names it by, its health (timerHealth.js), whether it was off for any of the race
-  // (`restarted`), the passings since the race was staged,
-  // and the timer slot each pilot is on now, a spare after a swap, with its channel, background and
-  // threshold.
+  // page's link names it by, its health (timerHealth.js), whether it was off for any of the
+  // race (`restarted`), the passings since the race was staged, and the timer slot each pilot is
+  // on, with its channel, background and threshold.
   const timerOf = (status) => ({
     key: timerKey,
     name: timer.name,
@@ -136,7 +135,7 @@ function createRaceControlSource({ normalizedStore, raceStore, ws, state, raceLo
     restarted: status.timerRestarted,
     passings: status.crossings.length,
     timerSlots: race
-      ? seatsOfRace(race, status.changes, clock.now()).map(({ timerSlot, frequencyMhz, background }) => ({ timerSlot, frequencyMhz, background, threshold: status.thresholds[timerSlot]?.at(-1)?.value ?? null }))
+      ? seatsOfRace(race, status.seats).map(({ timerSlot, frequencyMhz, background }) => ({ timerSlot, frequencyMhz, background, threshold: status.thresholds[timerSlot]?.at(-1)?.value ?? null }))
       : [],
   });
 
@@ -147,7 +146,8 @@ function createRaceControlSource({ normalizedStore, raceStore, ws, state, raceLo
   function barOf(status) {
     const seen = seenOf(status);
     const checks = race ? checksOf({ status, race, seen }).filter((check) => !check.fine) : [];
-    const seats = staged?.seats.map(({ pilotId, timerSlot, frequencyMhz, callsign, name }) => ({ pilotId, timerSlot, frequencyMhz, callsign, name }));
+    const seating = race && seatsOfRace(race, status.seats);
+    const seats = staged?.seats.map(({ pilotId, frequencyMhz, callsign, name }, idx) => ({ pilotId, timerSlot: seating[idx].timerSlot, frequencyMhz, callsign, name }));
     return {
       state: status.state,
       attempt: status.attempt,
@@ -261,7 +261,7 @@ function createRaceControlSource({ normalizedStore, raceStore, ws, state, raceLo
     });
     const spares = inUse
       .filter((timerSlot) => !lineup.some((entry) => entry.timerSlot === timerSlot))
-      .map((timerSlot) => ({ timerSlot, gain: gainOf(timerSlot), background: setup.timerSlots[timerSlot - 1].background }));
+      .map((timerSlot) => ({ timerSlot, threshold: setup.timerSlots[timerSlot - 1].threshold, gain: gainOf(timerSlot), background: setup.timerSlots[timerSlot - 1].background }));
     return { lineup, spares };
   }
 
@@ -334,6 +334,7 @@ function createRaceControlSource({ normalizedStore, raceStore, ws, state, raceLo
       return refused(error);
     }
     const was = { race, staged, raceLog, heatId, toneAtMs, problem };
+    const seats = race?.slotKey === next.slotKey && unraced() ? keptSeats({ race, seats: control.status().seats }, next) : undefined;
     race = next;
     staged = stagedFrom(next, raceStore.getPilot);
     raceLog = `${next.id}.ndjson`;
@@ -344,7 +345,7 @@ function createRaceControlSource({ normalizedStore, raceStore, ws, state, raceLo
     pads.clear();
     health.newRace();
     try {
-      control.command({ kind: "stage", race: next });
+      control.command({ kind: "stage", race: next, seats });
     } catch (error) {
       ({ race, staged, raceLog, heatId, toneAtMs, problem } = was);
       return refused(error);
@@ -406,8 +407,9 @@ function createRaceControlSource({ normalizedStore, raceStore, ws, state, raceLo
   }
 
   // A command from the race director ({ kind }: stage, start, end, re-run, finalise, threshold
-  // with its `timerSlot` and `value`, or change with its `ops` or `undo` and who made it, `by`).
-  // Finalising moves on to the next race. Throws on one that doesn't apply now, saying why.
+  // with its `timerSlot` and `value`, seat with its `pilotId` and `timerSlot`, or change with its
+  // `ops` or `undo` and who made it, `by`). Finalising moves on to the next race. Throws on one that
+  // doesn't apply now, saying why.
   function command(message) {
     if (message.kind === "stage") return stageNext();
     control.command(message);

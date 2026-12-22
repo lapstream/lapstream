@@ -74,23 +74,13 @@ describe("the signal", () => {
   });
 
   it("keeps a pass's peak when many readings share a pixel, and breaks the line at a gap", () => {
-    const paths = signalPaths(store(), () => 0, [TONE, TONE + 60_000], 300, SCALE);
+    const paths = signalPaths(store(), 0, [TONE, TONE + 60_000], 300, SCALE);
     const peakY = levelY(2500, SCALE).toFixed(1);
     expect(paths.line).toContain(`,${peakY}`);
     expect(paths.line.match(/M/g)).toHaveLength(2);
   });
 
   it("draws nothing where there are no readings", () => {
-    expect(signalPaths(store(), () => 0, [TONE + 41_000, TONE + 44_000], 300, SCALE)).toBeNull();
-  });
-
-  it("draws a lane swapped to another timer slot mid-race from each in turn, breaking the line at the swap", () => {
-    const columnAt = (atMs) => (atMs < TONE + 30_000 ? 0 : 1);
-    const paths = signalPaths(store(), columnAt, [TONE, TONE + 60_000], 300, SCALE);
-    expect(paths.line.match(/M/g)).toHaveLength(3);
-    const runs = paths.line.split("M").filter(Boolean);
-    expect(runs[0]).toContain(`,${levelY(900, SCALE).toFixed(1)}`);
-    expect(runs[1]).not.toContain(`,${levelY(900, SCALE).toFixed(1)}`);
-    expect(runs[1]).toContain(`,${levelY(1000, SCALE).toFixed(1)}`);
+    expect(signalPaths(store(), 0, [TONE + 41_000, TONE + 44_000], 300, SCALE)).toBeNull();
   });
 });

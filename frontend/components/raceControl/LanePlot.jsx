@@ -65,52 +65,6 @@ function Threshold({ thresholds, background, aboveBackground, pending, x, width,
   );
 }
 
-// The timer slot the pilot was on at `atMs`, from a lane's `stints`: the first stint's before any.
-const timerSlotAt = (stints, atMs) => stints.findLast((stint) => (stint.fromMs ?? -Infinity) <= atMs)?.timerSlot ?? stints[0].timerSlot;
-
-// Each stretch of the lane on one timer slot (`stints`) with its own threshold, drawn only over
-// that stretch: a nested svg clips it. A threshold not yet sent previews on the last, the timer
-// slot the pilot is on now. `threshold` is the race's levels' (Threshold).
-function StintThresholds({ stints, threshold, pending, x, width, height, view, fromX, scale }) {
-  return stints.map((stint, idx) => {
-    const left = clamp(stint.fromMs === null ? 0 : x(stint.fromMs), 0, width);
-    const right = clamp(stint.untilMs === null ? width : x(stint.untilMs), 0, width);
-    if (right <= left) return null;
-    return (
-      <svg key={stint.timerSlot} x={left} y={0} width={right - left} height={height} viewBox={`${left} 0 ${right - left} ${height}`} className="pointer-events-none overflow-hidden">
-        <Threshold
-          thresholds={stint.thresholds}
-          background={stint.background}
-          aboveBackground={threshold.aboveBackground}
-          pending={idx === stints.length - 1 ? pending : null}
-          x={x}
-          width={width}
-          view={view}
-          fromX={fromX}
-          scale={scale}
-        />
-      </svg>
-    );
-  });
-}
-
-// Where the pilot was moved to a spare timer slot mid-race: a dashed line down the lane, and the
-// timer slot they moved to.
-function SwapMarks({ stints, x, width, top, plot }) {
-  return stints.slice(1).map((stint) => {
-    const sx = x(stint.fromMs);
-    if (sx < 0 || sx > width) return null;
-    return (
-      <g key={stint.fromMs} className="pointer-events-none" data-swap={stint.timerSlot}>
-        <line x1={sx} x2={sx} y1={top} y2={top + plot} className="stroke-warn" strokeDasharray="2 3" strokeWidth={1.4} />
-        <text x={sx + 4} y={top + 14} className="fill-warn font-cond text-[13px] font-semibold">
-          Timer slot {stint.timerSlot}
-        </text>
-      </g>
-    );
-  });
-}
-
 // A lap's time coloured by the level of the check that flags it.
 const FLAGGED = { warn: "fill-warn font-semibold", bad: "fill-destructive font-semibold" };
 
@@ -214,8 +168,7 @@ function boundsOf(lane, toneAtMs, moving) {
 
 // One pilot's lane of the race timeline, `width` × `height` px across `view` (ms on the server's
 // clock): the grid, the time before the tone shaded, the threshold, the timer slot's signal from
-// `store` (each timer slot in turn after a swap, which is marked), each detection that doesn't
-// count as a ring, each pass that does as a flag with the lap times between, and the moment now
+// `store`, each detection that doesn't count as a ring, each pass that does as a flag with the lap times between, and the moment now
 // while the race runs, on the `levels` of the timer the race ran on (from the server). Clicking a
 // flag or a ring selects it.
 // While the race can be changed (`edits`, useRaceEdits) a flag drags, a double-click places a
@@ -231,7 +184,7 @@ export default function LanePlot({ lane, levels, view, width, height, ticks, sto
   const msPerPx = (to - from) / width;
   const x = (atMs) => ((atMs - from) / (to - from)) * width;
   const pointerX = (event) => event.clientX - svgRef.current.getBoundingClientRect().left;
-  const signal = signalPaths(store, (atMs) => timerSlotAt(lane.stints, atMs) - 1, view, width, scale);
+  const signal = signalPaths(store, lane.timerSlot - 1, view, width, scale);
   const bounds = boundsOf(lane, toneAtMs, moving);
   const toneX = toneAtMs === null ? null : clamp(x(toneAtMs), 0, width);
   const { editable } = edits;
@@ -262,18 +215,17 @@ export default function LanePlot({ lane, levels, view, width, height, ticks, sto
         onClick={(event) => edits.adding && place(event)}
         onDoubleClick={place}
       />
-      <StintThresholds
-        stints={lane.stints}
-        threshold={levels.threshold}
+      <Threshold
+        thresholds={lane.thresholds}
+        background={lane.background}
+        aboveBackground={levels.threshold.aboveBackground}
         pending={pending}
         x={x}
         width={width}
-        height={height}
         view={view}
         fromX={toneAtMs === null ? 0 : clamp(x(nowMs), 0, width)}
         scale={scale}
       />
-      <SwapMarks stints={lane.stints} x={x} width={width} top={top} plot={plot} />
       {signal && (
         <>
           <path d={signal.area} className="pointer-events-none fill-signal/10" />

@@ -27,17 +27,12 @@ export const HAND_HOW = {
   typed: "Timed by hand, typed into the table.",
 };
 
-// Whether `crossing` was on one of a lane's `stints`: its timer slot, while the pilot was on it.
-const onStint = (stints, crossing) =>
-  stints.some(({ timerSlot, fromMs, untilMs }) => timerSlot === crossing.timerSlot && (fromMs ?? -Infinity) <= crossing.crossedAtMs && (untilMs === null || crossing.crossedAtMs < untilMs));
-
-// One lane per seat, in seat order: { seat, timerSlot, background, stints, flags, detections,
-// finishedAtMs, result, thresholds }. `timerSlot` is the one the pilot is on now and `background`
+// One lane per seat, in seat order: { seat, timerSlot, background, flags, detections,
+// finishedAtMs, result, thresholds }. `timerSlot` is the one the pilot is on and `background`
 // its level with nothing on, as the timer's setup has it, or null: the threshold is a height
-// above it. `stints` are each stretch of the race the pilot was on one timer slot, more than one
-// after a swap (the server's seating.js), each with its background and thresholds. A flag is a
+// above it. A flag is a
 // pass that counts ({ key, atMs, label: HS or L1..., number, hand, how, peak, and its crossingId
-// or handLapId }); a detection is a crossing on one of the lane's stints that doesn't ({ key,
+// or handLapId }); a detection is a crossing on the lane's timer slot that doesn't ({ key,
 // crossingId, atMs, peak, status, reason }). Before the tone nothing is scored, so every crossing
 // is one before the start. A crossing the timer's clock hasn't placed yet has no time to draw.
 export function lanesOf(page) {
@@ -47,7 +42,6 @@ export function lanesOf(page) {
   const resultBy = new Map(page.results.map((result) => [result.pilotId, result]));
   return page.race.seats.map((seat) => {
     const scored = scoredBy.get(seat.pilotId);
-    const stints = seat.stints.map((stint) => ({ ...stint, thresholds: page.thresholds?.[stint.timerSlot] ?? [] }));
     const flags = (scored?.passes ?? []).map((pass, number) => ({
       key: pass.crossingId !== undefined ? `crossing:${pass.crossingId}` : `hand:${pass.handLapId}`,
       atMs: pass.atMs,
@@ -60,7 +54,7 @@ export function lanesOf(page) {
       peak: crossingById.get(pass.crossingId)?.peak ?? null,
     }));
     const detections = page.crossings
-      .filter((crossing) => Number.isFinite(crossing.crossedAtMs) && onStint(stints, crossing))
+      .filter((crossing) => Number.isFinite(crossing.crossedAtMs) && crossing.timerSlot === seat.timerSlot)
       .map((crossing) => ({ crossing, status: statusById.get(crossing.id) ?? "before-start" }))
       .filter(({ status }) => status !== "counted")
       .map(({ crossing, status }) => ({
@@ -75,7 +69,6 @@ export function lanesOf(page) {
       seat,
       timerSlot: seat.timerSlot,
       background: seat.background,
-      stints,
       flags,
       detections,
       finishedAtMs: scored?.finishedAtMs ?? null,
@@ -154,11 +147,11 @@ export function rulesText({ laps, timeLimitMs, windowMs, minLapMs }) {
 }
 
 // Where each op of a race's changes puts or takes a lap, { seat, atMs }: a crossing's, from the
-// seat on its timer slot then; a hand lap being added, from the op; one taken away, from the
+// seat on its timer slot; a hand lap being added, from the op; one taken away, from the
 // change that made it.
 function lapPlaces(page) {
   const seatBy = (match) => page.race.seats.find(match);
-  const crossings = new Map(page.crossings.map((crossing) => [crossing.id, { seat: seatBy((seat) => onStint(seat.stints, crossing)), atMs: crossing.crossedAtMs }]));
+  const crossings = new Map(page.crossings.map((crossing) => [crossing.id, { seat: seatBy((seat) => seat.timerSlot === crossing.timerSlot), atMs: crossing.crossedAtMs }]));
   const handLaps = new Map(
     page.changes.flatMap((change) => change.ops ?? []).filter((op) => op.op === "add-lap").map((op) => [op.handLapId, { seat: seatBy((seat) => seat.pilotId === op.pilotId), atMs: op.atMs }])
   );
@@ -184,26 +177,10 @@ function fineText(key, page) {
   return `Marked ${nameOf(Number(pilotId), page)}${FINE_WORDS[kind] ?? "'s check"} as fine`;
 }
 
-// A pilot moved to a spare timer slot, in words.
-// Whether something at `atMs` came before this attempt's tone, as only a swap kept by a re-run
-// does: it has no time in this attempt.
-export const beforeThisAttempt = (atMs, page) => page.toneAtMs === null || atMs < page.toneAtMs;
-const moveText = (op, page) =>
-  beforeThisAttempt(op.atMs, page)
-    ? `${nameOf(op.pilotId, page)} stays on timer slot ${op.to}, where they were moved before the re-run`
-    : `Moved ${nameOf(op.pilotId, page)} from timer slot ${op.from} to timer slot ${op.to} at ${formatRaceTime(op.atMs - page.toneAtMs, 2)}`;
-
 const lowerFirst = (text) => text.charAt(0).toLowerCase() + text.slice(1);
 
-// Undoing `change`, in words, `done` or still to come: a move ends, as the timer was tuned to it
-// till then (docs/design/race-control.md, "Swapping a timer slot"); any other change is taken back.
-export function undoText(change, page, done) {
-  const moves = change.ops.filter((op) => op.op === "move");
-  if (moves.length === change.ops.length) {
-    return `${done ? "Ended" : "End"} the move of ${moves.map((op) => `${nameOf(op.pilotId, page)} to timer slot ${op.to}`).join(" and ")}`;
-  }
-  return `${done ? "Undid" : "Undo"}: ${lowerFirst(changeText(change, page))}`;
-}
+// Undoing `change`, in words, `done` or still to come.
+export const undoText = (change, page, done) => `${done ? "Undid" : "Undo"}: ${lowerFirst(changeText(change, page))}`;
 
 // One of the race director's changes in `page.changes`, in words, for the side panel's list, with
 // the pilot's name and the race times. A lap taken away and one put back in the same change is a
@@ -223,7 +200,6 @@ export function changeText(change, page) {
   return change.ops
     .map((op) => {
       if (op.op === "fine") return fineText(op.check, page);
-      if (op.op === "move") return moveText(op, page);
       const place = placeOf(op);
       if (op.op === "stop") return `Stopped ${who(place)}'s crossing at ${at(place)} counting`;
       if (op.op === "count") return `Counted ${who(place)}'s crossing at ${at(place)}`;

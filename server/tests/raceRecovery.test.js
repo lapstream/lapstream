@@ -129,17 +129,22 @@ test("counting down to a re-run: the same race is ready to start again, in the h
   assert.deepStrictEqual([again.status().state, heats().length, Date.parse(heats()[0].startedAt)], ["racing", 1, again.status().toneAtMs]);
 });
 
-test("stopped and started again: the race director's changes and the thresholds they set are kept", (t) => {
+test("stopped and started again: the race director's changes, a pilot's move and the thresholds set are kept", (t) => {
   const race = started(t);
+  race.later(TONE_AFTER_MS + 1000);
+  race.command("end");
+  race.command("re-run");
+  race.source.command({ kind: "seat", pilotId: 502, timerSlot: 5 });
+  race.command("start");
   race.later(TONE_AFTER_MS + 60000);
   race.source.command({ kind: "threshold", timerSlot: 1, value: 950 });
-  race.source.command({ kind: "change", ops: [{ op: "move", pilotId: 502, to: 5 }], by: "race director" });
+  race.source.command({ kind: "change", ops: [{ op: "add-lap", pilotId: 502, atMs: race.clock.now() - 1000, how: "hand" }], by: "race director" });
   const was = race.status();
   race.source.stop();
   const again = race.after(3000);
   const now = again.status();
   assert.strictEqual(now.state, "racing");
-  assert.deepStrictEqual(now.changes, was.changes);
+  assert.deepStrictEqual([now.changes.length, now.changes], [1, was.changes]);
   assert.deepStrictEqual(now.race.seats.map((seat) => seat.timerSlot), [1, 5]);
   assert.deepStrictEqual([1, 5].map((timerSlot) => now.thresholds[timerSlot].at(-1).value), [950, was.thresholds[5].at(-1).value]);
   const told = race.logLines().slice(race.logLines().findIndex((line) => line.kind === "resumed"));

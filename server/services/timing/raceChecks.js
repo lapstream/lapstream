@@ -66,7 +66,7 @@ function finishChecks(pilots, { laps }) {
 function checksOf({ status, race, seen = null }) {
   const found = [];
   if (status.state === "staged" || status.state === "armed") {
-    for (const { pilotId, timerSlot } of seatsOfRace(race, status.changes ?? [], Infinity)) {
+    for (const { pilotId, timerSlot } of seatsOfRace(race, status.seats)) {
       if (seen?.get(timerSlot) === false) found.push({ key: `not-seen:${pilotId}`, level: "warn", kind: "not-seen", pilotId, timerSlot, atMs: null });
     }
   }

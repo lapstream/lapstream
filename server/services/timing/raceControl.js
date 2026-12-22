@@ -1,9 +1,9 @@
 "use strict";
 
 const { scoreRace } = require("./scoreRace");
-const { changeLine, decisionsOf, movesCarriedTo, undoLine } = require("./raceChanges");
+const { changeLine, decisionsOf, undoLine } = require("./raceChanges");
 const { lateLapsOf, restartedDuring } = require("./lateLaps");
-const { seatsInForce, pilotOn, timerSlotOf, sparesNow } = require("./seating");
+const { pilotOn, usableSlots, sparesOf } = require("./seating");
 
 // Race control (docs/design/race-control.md): runs a race on our own timing hardware. Commands
 // come in (stage, start, end, re-run, finalise, and the race director's changes) beside the
@@ -67,9 +67,6 @@ function createRaceControl({ clock, timer, thresholdRange, timerHearing, openLog
   let changes = [];
   // Each timer slot's thresholds this race, in the order sent: [{ atMs, value }].
   let thresholds = {};
-  // The pilot each timer slot was last tuned for (null for none, parked), so a swap re-tunes only
-  // the timer slots it moves.
-  let tunedFor = {};
   let cancels = [];
 
   const write = (line) => log.write({ ...line, atMs: clock.now() });
@@ -82,6 +79,7 @@ function createRaceControl({ clock, timer, thresholdRange, timerHearing, openLog
     ended,
     ...lateLapsOf({ toneAtMs, ended }, timerHearing()),
     timerRestarted: restartedDuring({ toneAtMs, ended }, timerHearing()),
+    seats,
     crossings,
     score,
     changes,
@@ -170,36 +168,13 @@ function createRaceControl({ clock, timer, thresholdRange, timerHearing, openLog
     thresholds[timerSlot] = [...(thresholds[timerSlot] ?? []), { atMs: clock.now(), value }];
   }
 
-  // Who is on which timer slot, the race director's swaps included (seating.js).
-  const seated = () => seatsInForce(seats, decisionsOf(changes).moves);
-
-  // The timer tuned to the seats now, after a swap or its undo: each timer slot a pilot has taken
-  // gets their channel and the threshold the timer slot they left had, and each one left is taken
-  // out of use (the LapRF driver parks it, so the faulty circuit stays with it). Timer slots whose
-  // pilot hasn't changed aren't touched.
-  function retune() {
-    const now = clock.now();
-    const left = new Map(Object.entries(tunedFor).filter(([, pilotId]) => pilotId !== null).map(([timerSlot, pilotId]) => [pilotId, Number(timerSlot)]));
-    for (let timerSlot = 1; timerSlot <= timer.timerSlots; timerSlot += 1) {
-      const pilotId = pilotOn(seated(), timerSlot, now);
-      if ((tunedFor[timerSlot] ?? null) === pilotId) continue;
-      tunedFor[timerSlot] = pilotId;
-      if (pilotId === null) {
-        toTimer("frequency", { timerSlot, mhz: null }, () => timer.setFrequency(timerSlot, null));
-        continue;
-      }
-      const entry = race.lineup.find((candidate) => candidate.pilotId === pilotId);
-      toTimer("frequency", { timerSlot, mhz: entry.frequencyMhz }, () => timer.setFrequency(timerSlot, entry.frequencyMhz));
-      sendThreshold(timerSlot, thresholds[left.get(pilotId)]?.at(-1)?.value ?? entry.threshold);
-    }
-  }
-
   // Stages `staged` ({ id, lineup: [{ pilotId, timerSlot, frequencyMhz, threshold }], rules,
   // countdown, ... }): its log opened, the timer given the line-up's channels and thresholds,
   // and every other timer slot taken out of use, as a timer comes up with all of them on and any
-  // one left on a pilot's channel would time them too. A race already staged but not started is
+  // one left on a pilot's channel would time them too. `seated` are the pilots' seats when some have
+  // been moved off the line-up's (seating.keptSeats). A race already staged but not started is
   // replaced, as when another is moved up.
-  function stage(staged) {
+  function stage(staged, seated = null) {
     if (state !== "idle" && state !== "staged") throw new Error(`A race can't be staged while one is ${state}`);
     if (!COUNTDOWNS.has(staged.countdown)) throw new Error(`There's no countdown called "${staged.countdown}"`);
     log?.close();
@@ -208,28 +183,51 @@ function createRaceControl({ clock, timer, thresholdRange, timerHearing, openLog
     attempt = 1;
     write({ kind: "race", race: staged });
     crossings = [];
-    seats = staged.lineup.map(({ pilotId, timerSlot }) => ({ pilotId, timerSlot }));
+    seats = (seated ?? staged.lineup).map(({ pilotId, timerSlot }) => ({ pilotId, timerSlot }));
     seats.forEach((seat) => write({ kind: "seat", ...seat }));
     thresholds = {};
-    tuneTo(staged.lineup);
+    tuneToSeats();
     resetAttempt();
     setState("staged");
   }
 
-  // The timer given `lineup`'s channels and thresholds, and every other timer slot out of use.
-  function tuneTo(lineup) {
-    for (let timerSlot = 1; timerSlot <= timer.timerSlots; timerSlot += 1) {
-      if (!lineup.some((entry) => entry.timerSlot === timerSlot)) toTimer("frequency", { timerSlot, mhz: null }, () => timer.setFrequency(timerSlot, null));
-    }
-    tunedFor = Object.fromEntries(lineup.map(({ timerSlot, pilotId }) => [timerSlot, pilotId]));
-    for (const { timerSlot, frequencyMhz, threshold } of lineup) {
-      toTimer("frequency", { timerSlot, mhz: frequencyMhz }, () => timer.setFrequency(timerSlot, frequencyMhz));
-      sendThreshold(timerSlot, threshold);
-    }
+  // `timerSlot` given to a pilot flying on `frequencyMhz`, at the threshold it last had this race, or
+  // else its default.
+  function tune(timerSlot, frequencyMhz) {
+    toTimer("frequency", { timerSlot, mhz: frequencyMhz }, () => timer.setFrequency(timerSlot, frequencyMhz));
+    sendThreshold(timerSlot, thresholds[timerSlot]?.at(-1).value ?? usableSlots(race).find((slot) => slot.timerSlot === timerSlot).threshold);
+  }
+
+  // `timerSlot` taken out of use, with nobody on it.
+  const park = (timerSlot) => toTimer("frequency", { timerSlot, mhz: null }, () => timer.setFrequency(timerSlot, null));
+
+  const channelOf = (pilotId) => race.lineup.find((entry) => entry.pilotId === pilotId).frequencyMhz;
+
+  // Every timer slot a pilot is on tuned for them, and every other out of use.
+  function tuneToSeats() {
+    for (let timerSlot = 1; timerSlot <= timer.timerSlots; timerSlot += 1) if (pilotOn(seats, timerSlot) === null) park(timerSlot);
+    seats.forEach(({ pilotId, timerSlot }) => tune(timerSlot, channelOf(pilotId)));
+  }
+
+  // Moves `pilotId` onto the spare `timerSlot`, off one giving trouble, for this race and any re-run
+  // of it. Only before the start: tuning the timer while drones are flying would cost a pilot laps,
+  // and every crossing of an attempt is then one pilot's by its timer slot alone. The one left is
+  // taken out of use (the LapRF driver parks it, so a faulty circuit stays with it).
+  function seat({ pilotId, timerSlot }) {
+    if (state !== "staged") throw new Error(`A pilot can be moved to another timer slot only before the start, not while a race is ${state}`);
+    const was = seats.find((taken) => taken.pilotId === pilotId);
+    if (!was) throw new Error(`Pilot ${pilotId} isn't in this race`);
+    const spares = sparesOf(race, seats);
+    if (!spares.includes(timerSlot)) throw new Error(spares.length ? `Timer slot ${timerSlot} isn't a spare: the spares are ${spares.join(", ")}` : "There's no spare timer slot: every timer slot in use has a pilot");
+    seats = seats.map((taken) => (taken === was ? { pilotId, timerSlot } : taken));
+    write({ kind: "seat", pilotId, timerSlot });
+    park(was.timerSlot);
+    tune(timerSlot, channelOf(pilotId));
+    publish();
   }
 
   // Picks up the race `read` from its log (raceFromLog.lastAttemptOf), which race control was
-  // stopped in the middle of: the timer tuned as it was, swaps and thresholds included, and the
+  // stopped in the middle of: the timer tuned as it was, moves and thresholds included, and the
   // race in the state it was in. One counting down is back to staged, as its tone never sounded.
   // One still racing carries on, or is over if its window closed meanwhile, at the moment it did;
   // the sounds missed are not played late.
@@ -240,12 +238,7 @@ function createRaceControl({ clock, timer, thresholdRange, timerHearing, openLog
     log = openLog(race.id);
     write({ kind: "resumed", state: read.state, attempt });
     const now = clock.now();
-    tuneTo(
-      race.lineup.map((entry) => {
-        const timerSlot = timerSlotOf(seated(), entry.pilotId, now);
-        return { ...entry, timerSlot, threshold: thresholds[timerSlot]?.at(-1).value ?? entry.threshold };
-      })
-    );
+    tuneToSeats();
     if (read.state === "staged" || read.state === "armed") return setState("staged");
     score = scoreNow();
     state = read.state;
@@ -283,17 +276,12 @@ function createRaceControl({ clock, timer, thresholdRange, timerHearing, openLog
   }
 
   // Runs the race again: back to staged, with nothing from the attempt ended counting (its
-  // crossings are all before the next tone) but the swaps in force, which hold. Its lines stay in
-  // the log. The timer is tuned to the seats again, as a swap undone once the race had ended left
-  // it as it was.
+  // crossings are all before the next tone), each pilot on the timer slot they were on. Its lines
+  // stay in the log.
   function rerun() {
     if (state !== "ended") throw new Error(`Only a race that has ended can be run again, not one ${state}`);
     attempt += 1;
-    const carried = movesCarriedTo(attempt, changes).map((change) => ({ ...change, atMs: clock.now() }));
     resetAttempt();
-    changes = carried;
-    changes.forEach(write);
-    retune();
     setState("staged");
   }
 
@@ -314,8 +302,7 @@ function createRaceControl({ clock, timer, thresholdRange, timerHearing, openLog
   }
 
   // The race director's change (`ops`) or an undo, by `by`, to the race being raced or ended and
-  // not yet finalised (raceChanges.js). A change finalised races need goes through their log. A
-  // swap, or its undo, while racing re-tunes the timer.
+  // not yet finalised (raceChanges.js). A change finalised races need goes through their log.
   function change({ ops, undo, by = null }) {
     if (toneAtMs === null || (state !== "racing" && state !== "ended")) throw new Error(`A race can be changed once the tone has sounded, not while it is ${state}`);
     const now = clock.now();
@@ -324,15 +311,10 @@ function createRaceControl({ clock, timer, thresholdRange, timerHearing, openLog
       pilotIds: new Set(seats.map((s) => s.pilotId)),
       fromMs: toneAtMs,
       untilMs: Math.min(now, score.endsAtMs ?? Infinity),
-      racing: state === "racing",
-      nowMs: now,
-      timerSlotOf: (pilotId) => timerSlotOf(seated(), pilotId, now),
-      spares: sparesNow(race, changes, now),
     };
     const line = undo ? undoLine({ by, attempt, changes }) : changeLine({ ops, by, attempt, changes, race: inRace });
     changes = [...changes, { ...line, atMs: now }];
     write(line);
-    if (state === "racing") retune();
     rescore();
   }
 
@@ -341,14 +323,14 @@ function createRaceControl({ clock, timer, thresholdRange, timerHearing, openLog
   // so there is nothing left for one to change.
   function threshold({ timerSlot, value }) {
     if (state !== "staged" && state !== "armed" && state !== "racing") throw new Error(`A threshold can be sent while a race is staged or under way, not while it is ${state}`);
-    if (pilotOn(seated(), timerSlot, clock.now()) === null) throw new Error(`Nobody in this race is on timer slot ${timerSlot}`);
+    if (pilotOn(seats, timerSlot) === null) throw new Error(`Nobody in this race is on timer slot ${timerSlot}`);
     const { lowest, highest } = thresholdRange;
     if (!Number.isInteger(value) || value < lowest || value > highest) throw new Error(`A threshold is a whole number from ${lowest} to ${highest}`);
     sendThreshold(timerSlot, value);
     publish();
   }
 
-  const COMMANDS = { stage: (message) => stage(message.race), start, end, "re-run": rerun, finalise, change, threshold };
+  const COMMANDS = { stage: (message) => stage(message.race, message.seats), seat, start, end, "re-run": rerun, finalise, change, threshold };
 
   // Takes down a race staged and never started, as the running order no longer runs it next: its
   // session stopped, or another made active. Its log ends with the state going back to idle. Not a
