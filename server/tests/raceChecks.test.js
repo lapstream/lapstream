@@ -2,6 +2,7 @@ const test = require("node:test");
 const assert = require("node:assert");
 const { checksOf } = require("../services/timing/raceChecks");
 const { createPadWatch } = require("../services/timing/padWatch");
+const { FPVGATE_SHAPE, LAPRF_SHAPE } = require("../services/timing/timerSetup");
 const { TONE, at } = require("./madeUpRaceFixture");
 
 // What needs the race director's look (the race timeline's design): a pilot not seen on
@@ -57,8 +58,8 @@ test("a check marked fine stays listed, with who marked it; undone, it is waitin
   assert.strictEqual(undone.find((check) => check.kind === "long-lap").fine, undefined);
 });
 
-test("a pilot is seen once their timer slot stands 200 above its background over the last second", () => {
-  const pads = createPadWatch();
+test("a pilot is seen once their timer slot stands clear of its background over the last second", () => {
+  const pads = createPadWatch(LAPRF_SHAPE);
   const lineup = [850, 960, null].map((background, idx) => ({ timerSlot: idx + 1, background }));
   assert.deepStrictEqual([...pads.seen(lineup)], [[1, null], [2, null], [3, null]], "no signal yet");
   for (let idx = 0; idx < 20; idx += 1) pads.signal([idx === 10 ? 2500 : 1300, 1100, 2000]);
@@ -67,4 +68,17 @@ test("a pilot is seen once their timer slot stands 200 above its background over
   assert.strictEqual(pads.seen(lineup.slice(0, 1)).get(1), true, "one low reading doesn't flicker it");
   pads.clear();
   assert.strictEqual(pads.seen(lineup.slice(0, 1)).get(1), null);
+});
+
+test("how far clear is the timer's own scale: a drone on an FPVGate's pads is seen, and its noise isn't", () => {
+  const lineup = [1, 2].map((timerSlot) => ({ timerSlot, background: 33 }));
+  // The weakest drone at 5 metres on the test timer, and the furthest a timer slot rose with none.
+  const levels = [42, 35];
+  const seenOn = (shape) => {
+    const pads = createPadWatch(shape);
+    for (let idx = 0; idx < 20; idx += 1) pads.signal(levels);
+    return [...pads.seen(lineup).values()];
+  };
+  assert.deepStrictEqual(seenOn(FPVGATE_SHAPE), [true, false]);
+  assert.deepStrictEqual(seenOn(LAPRF_SHAPE), [false, false], "a LapRF would take both for noise");
 });

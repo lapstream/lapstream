@@ -13,7 +13,8 @@
 // timer slots and receivers it has, and the fields each timer slot, each receiver and the whole
 // timer are set with, as the Timing page draws them, so their ranges are typed only here; and how
 // far a reading rises above its timer slot's middle one, while the backgrounds are measured, to be
-// a transmitter on or carried past. A field's `initial` is its value until the Timing page sets
+// a transmitter on or carried past; and how far it stands above its background with its pilot's
+// drone on the pads (`seenAbove`, padWatch.js). A field's `initial` is its value until the Timing page sets
 // one, and its `blank` what leaving it blank means, null for one that has to be set. Every
 // timer slot's `threshold` is the driver interface's (docs/design/race-log.md), and the race
 // director's for one race takes the same range (raceControl.js). `levels` are how the Race
@@ -23,7 +24,9 @@
 // in the race timeline mock-up's range, past anything block 2 needed, and start where block 2's
 // captures were taken; the timer's own go to about 3000. Its noise alone strayed at most 37 from
 // the mean (block 2d). A threshold is a height above the timer slot's background. The lanes'
-// scale takes in the club V1's backgrounds, near 850 to 1000, and passes 1000 to 1700 above them.
+// scale takes in the club V1's backgrounds, near 850 to 1000, and passes 1000 to 1700 above them. Its
+// `seenAbove` is a guess: the made-up pads stand 480 above, and a drone on the club V1's stood 220
+// to 720 above at 2 m, about 260 at 5 m and 12 to 40 at 10 m, all indoors.
 const LAPRF_SHAPE = {
   timerSlots: 8,
   receivers: 8,
@@ -31,6 +34,7 @@ const LAPRF_SHAPE = {
   receiverFields: [{ name: "gain", label: "Gain", lowest: 0, highest: 63, initial: null, blank: "Timer's own" }],
   timerFields: [],
   bumpAbove: 100,
+  seenAbove: 200,
   levels: { thresholdStep: 50, thresholdAboveBackground: true, signal: { lowest: 700, highest: 2900 }, peakAbove: 120 },
 };
 // FPVGate's, with the ESP32-C5 receiver, as the test timer reports it: levels 0 to 255, and one
@@ -42,6 +46,8 @@ const LAPRF_SHAPE = {
 // above their middle. An `enter` is a level of its own, not a height above the background. Its
 // lanes' levels are provisional too: a step of 2, about half the noise; the whole scale, as no
 // drone's peaks are known; and a peak 24 above, six times the noise, as the LapRF's 120 is.
+// Its `seenAbove` is measured, at gain 30: over a second a timer slot rose at most 2 with no drone of
+// its own on, and a drone on the pads 9 to 76 at 2 and 5 m, but at 10 m as little as nothing.
 const FPVGATE_SHAPE = {
   timerSlots: 8,
   receivers: 1,
@@ -49,6 +55,7 @@ const FPVGATE_SHAPE = {
   receiverFields: [{ name: "gain", label: "Gain", lowest: 0, highest: 89, initial: null, blank: "Timer's own" }],
   timerFields: [{ name: "exitBelowPercent", label: "Exit below enter (%)", lowest: 0, highest: 100, initial: 5, blank: null }],
   bumpAbove: 20,
+  seenAbove: 6,
   levels: { thresholdStep: 2, thresholdAboveBackground: false, signal: { lowest: 0, highest: 255 }, peakAbove: 24 },
 };
 // How long "Measure backgrounds" reads for. Over a minute with every transmitter off, a 5-second

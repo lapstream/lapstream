@@ -292,12 +292,15 @@ settings save that changes nothing about the source leaves it running (`adapterM
   live while records arrive, slow after a second without one, quiet after five. It goes to the
   race bar when the level changes, not with every record.
 - **Whether each pilot is seen on their channel** while a race is staged or counting down
-  (`timing/padWatch.js`): their timer slot's median over the last second stands at least 200 above
-  its background. The 200 is a guess (the made-up pads stand 480 above). It is looked at with each
+  (`timing/padWatch.js`): their timer slot's median over the last second stands far enough above
+  its background, by the timer's own scale (`seenAbove` in `timing/timerSetup.js`). A LapRF's 200
+  is a guess (the made-up pads stand 480 above); FPVGate's 6 is from a test timer, whose drones
+  stood 9 or more above at 2 and 5 metres, and too little to be sure of at 10
+  ([`timing-hardware-testing.md`](../timing-hardware-testing.md), stage 3). It is looked at with each
   batch of signal and published when it changes. It is **an opt-in on the event's setup, off by
   default** (`events.checkPads`, on the Timing page), read when each race is
   staged, so a race staged before the switch changed keeps the answer it was staged with. With it
-  off the race bar says nothing of who is seen. Why: the timer's patch antennas point upwards and
+  off the race bar says nothing of who is seen. Why: the LapRF's patch antennas point upwards and
   are highly directional, to narrow its detection window, so it barely sees the pads
   ([`ideas/laprf.md`](../ideas/laprf.md), blocks 2d, A and B):
   - outdoors, pads 20 to 30 metres away barely register and can't easily be told from the

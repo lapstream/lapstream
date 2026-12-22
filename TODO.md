@@ -454,10 +454,6 @@ worth planning. See [`docs/dev-notes.md`](docs/dev-notes.md), "Code health".
   - Fly the last step of the capture tool's guided run with drones, stage 4, and put what it finds
     in [`docs/timing-hardware-testing.md`](docs/timing-hardware-testing.md) beside the rest. It
     settles the `enter` and `exit` below: walked, 72 gave extra weak passes and 100 would not.
-  - "Check each pilot is seen on their channel" never sees a drone on an FPVGate: it wants 200
-    above the background (`SEEN_MARGIN` in `server/services/timing/padWatch.js`), the LapRF's
-    scale, where drones on the pads rose 3 to 77. It needs a margin for each kind of timer, as
-    `bumpAbove` is.
   - Revise the provisional numbers in `FPVGATE_SHAPE` (`server/services/timing/timerSetup.js`)
     from passes at stages 3 and 4: the 5% `exit` sits below `enter`, the one hardware-dependent
     part of [`docs/design/timing-paths.md`](docs/design/timing-paths.md)'s `enter`/`exit`

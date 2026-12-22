@@ -74,7 +74,7 @@ function createRaceControlSource({ normalizedStore, raceStore, ws, state, raceLo
   // The timer's health, for the race bar's pill, and whether each pilot is seen on the pads.
   const health = createTimerHealth({ clock, onChange: () => republish() });
   const sounds = createRaceSounds({ pilotOf: raceStore.getPilot, startMs: clock.now() });
-  const pads = createPadWatch();
+  const pads = createPadWatch(timerShape);
   // The timer's setup as it stands, and "Measure backgrounds" while it reads ({ readings, cancel,
   // reject }).
   let setup = timerSetup;
