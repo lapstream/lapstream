@@ -121,6 +121,8 @@ If the timer was off for the whole race, there are no lanes to correct. You can 
 1. On the **Race control** page, click the race in the strip.
 2. Click **Enter results by hand** in the panel on the right, and fill in each pilot's laps.
 
+[Carry on without a timer](./when-something-goes-wrong#by-hand) shows how to do this for the rest of an event.
+
 ## Keyboard shortcuts {#keys}
 
 These work on the **Race control** page, unless you are typing in a box.

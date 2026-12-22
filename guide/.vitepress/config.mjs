@@ -85,6 +85,7 @@ export default defineConfig({
         items: [
           { text: 'Running a race', link: '/race-day/running-a-race' },
           { text: 'Fixing laps', link: '/race-day/fixing-laps' },
+          { text: 'When something goes wrong', link: '/race-day/when-something-goes-wrong' },
         ],
       },
       {

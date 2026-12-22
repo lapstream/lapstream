@@ -1,0 +1,200 @@
+# When something goes wrong
+
+This page is for the bigger problems on a race day. Find what has happened, and go straight to it:
+
+| What has happened | Go to |
+|---|---|
+| Lapstream closed, or the computer restarted | [Lapstream stopped](#restart) |
+| The overlays on the stream are stuck, or a page shows an old race | [A page or an overlay is stuck](#stuck) |
+| The timer is dead, and you can't get it back | [The timer won't come back](#timer-gone) |
+| A race that has been recorded needs to be flown again | [Flying a race again](#fly-again) |
+| The wrong pilots flew, or a test flight was counted | [A race counted in the wrong place](#wrong-place) |
+| The computer itself has failed | [Moving to another computer](#new-computer) |
+
+For smaller things, such as a false start, a crash or the timer's light turning red, see [Running a race](./running-a-race#problems). To
+put a lap right, see [Fixing laps](./fixing-laps).
+
+## Lapstream stopped {#restart}
+
+It might have been closed by accident, or the computer might have lost power or restarted to install an update.
+
+**You keep** every race that was finalised, with its results, and everything you had set up: the event, the pilots, the format and the
+timer's settings.
+
+**You lose** a race that hadn't been finalised. That means the one being flown, but also one that had ended and was waiting for you to click
+**Finalise**. Lapstream gets that same race ready again, so that you can fly it again.
+
+To get going again:
+
+1. If a race was being flown, tell the pilots to land.
+2. Open Lapstream and click **Start** in its window. If the window is still open but nothing responds, close it first.
+3. **Reload every page you had open,** on every computer, tablet and phone. Press **F5**, or use the browser's reload button. Pages don't
+   reconnect by themselves, and one that you haven't reloaded can go on showing the race as it was before.
+4. **Refresh the overlays in OBS.** Click each browser source, then **Refresh** in the bar under the preview.
+5. On the **Timing** page, click **Start**. Lapstream never starts the timing by itself.
+6. Wait for the timer's light to turn green.
+7. Make sure the race bar says **Sound on**, then click **Test** to check that you can hear it.
+8. Read the race's name in the race bar. It should be the first race that has no result.
+
+If you had the lap times of the race you lost, for example from a photo of the screen, you can [type them in](#by-hand) instead of flying it again.
+
+::: tip Finalise each race before you move on
+Once you have looked at a race's laps, click **Finalise** straight away. You can still [correct it afterwards](./fixing-laps#after-finalising), and
+from then on a restart can't lose it.
+:::
+
+### If only the browser closed {#browser-closed}
+
+Nothing is lost, and the race carries on. Lapstream runs in its own window, and the browser only shows it. Open the dashboard again with the link in
+the Lapstream window.
+
+The sound plays from one browser tab, so if that was the tab you closed, turn the sound on again in the race bar. Until you do, nobody will hear the
+warning or the end of the race.
+
+## A page or an overlay is stuck {#stuck}
+
+An overlay on the stream has stopped moving, or the race bar shows a race that finished some time ago. That page has lost its connection to Lapstream, either
+because Lapstream was restarted or because the network dropped for a moment.
+
+- **For a page in a browser,** press **F5**.
+- **For an overlay in OBS,** click its browser source, then **Refresh** in the bar under the preview. Each overlay has a connection of its own, so
+  refresh every one that is stuck.
+
+If a page won't load at all, check that the Lapstream window is still open on the main computer, and that both computers are on the same network.
+
+## The timer won't come back {#timer-gone}
+
+First, deal with the race you were in. [The timer's light turns amber or red](./running-a-race#timer-quiet) explains how to stop it, and how to tell whether
+its laps can be saved.
+
+::: warning Finalise before you click Stop
+If the last race has ended and you want to keep its laps, click **Finalise** before you click **Stop** on the Timing page. Stopping loses a race that
+hasn't been finalised, just as a restart does.
+:::
+
+Then go through the checks for your timer: [LapRF](../timer/laprf#not-connecting) or [FPVGate](../timer/fpvgate#not-connecting). If
+it still doesn't answer, you have two choices.
+
+### Use another timer {#another-timer}
+
+1. On the **Timing** page, click **Stop**.
+2. Click **Replace timer**, choose the new timer, and type its address if it asks for one.
+3. Put the new timer where the old one was, and click **Start**.
+4. Measure its backgrounds and check its levels, as in [Setting the timer's levels](../timer/levels). Don't copy the old timer's numbers across,
+   because no two timers read a signal in quite the same way.
+
+The next race is ready, just as it was, and the results so far aren't affected.
+
+### Carry on without a timer {#by-hand}
+
+You can time the races with stopwatches and type the results into Lapstream. The standings, the finals and the running order all work from typed results
+in the same way.
+
+You need one person with a stopwatch for each pilot. Any phone has one, with a lap button. When to start it depends on the race:
+
+- **In a race that is won by finishing first,** such as a final, start it on the start signal. The first lap then includes the flight
+  from the start line.
+- **In qualifying,** where the best laps count, start it when the pilot first passes the start/finish line.
+
+Give the start signal yourself, because Lapstream won't sound the tone.
+
+After each race:
+
+1. On the **Race control** page, click the race in the strip along the top.
+2. Click **Enter results by hand** in the panel on the right.
+3. Type each pilot's lap times in seconds, with a space between them.
+4. If you know that a pilot flew a lap but not how long it took, type **x** for it.
+5. Tick **DNS** for anyone who didn't start.
+6. Click **Save typed-in race**.
+
+![The sheet for typing in a race: a row for each pilot with their lap times. One lap is an x, and the last pilot is ticked as DNS](/images/enter-results.png){width=530}
+
+The next race in the strip is then the one to fly. If the timer comes back later, click **Start** on the Timing page, and Lapstream carries on from the first race
+after the ones you typed in.
+
+## Flying a race again {#fly-again}
+
+**If you haven't finalised the race,** click **End Race** if it is still going, and then **Re-run**. Click each one twice.
+
+**If you have finalised it,** take its result out first:
+
+1. On the **Race control** page, click the race in the strip.
+2. In the panel on the right, click **Take out**. The result stops counting, and the race can be flown again.
+3. If it was the last race you ran, Lapstream gets it ready straight away. If other races have been flown since, it is marked **Skipped**. Click **Run
+   this next**.
+
+![A race's panel on the Race control page: its winner, that it counts, and the Move, Take out, Not a race and Enter results by hand buttons](/images/race-actions.png){width=530}
+
+When you finalise the new race, its result counts. The running order then carries on from where it was.
+
+The old result isn't deleted. It is listed in the same panel under **Races that count nowhere**, and you can put it back if you change your mind.
+
+## A race counted in the wrong place {#wrong-place}
+
+### The wrong pilots flew {#wrong-pilots}
+
+Heat 1 was ready to race, but heat 2's pilots went to the start line. Lapstream can't tell. It knows pilots only by their channels, so it gave heat 2's laps
+to the heat 1 pilots who use the same ones.
+
+**The simplest answer is to fly it again.** Click **Re-run** if you haven't finalised the race. If you have, see [Flying a race again](#fly-again). Then fly both
+heats with the right pilots.
+
+If there isn't time, you can keep the laps by typing them into the right race:
+
+1. If you haven't finalised the race, do it now, so that its laps are kept.
+2. On the **Race control** page, open the race and click **Table** above the lanes. Write down the lap times, and the channel each belongs to. A photo of the screen
+   will do.
+3. Click **Not a race** in the panel on the right. Heat 1 is then ready to be flown, by the right pilots this time.
+4. When heat 2 comes up, don't fly it. Click it in the strip, click **Enter results by hand**, and give each pilot the times from their own channel.
+
+The table shows the first pass, **HS**, apart from lap 1. If the race is won by finishing first, add the two together for the first lap.
+
+### A test flight was counted as a race {#test-flight}
+
+Somebody flew a few laps to try the timer, and it was finalised as the first race of the day.
+
+On the **Race control** page, click the race in the strip, then click **Not a race** in the panel on the right. It no longer counts for anything, and the real race
+is ready to be flown.
+
+### A result went to the wrong race {#move}
+
+This can happen when [another timing system](../timer/other-system) runs the races. Lapstream works out which race it is seeing from the pilots in it, and now
+and then it gets that wrong, for example when the same pilots fly twice in a row.
+
+1. On the **Race control** page, click the race in the strip, then click **Move…** in the panel on the right.
+2. Choose the race it should have been. The likeliest are at the top.
+3. Look at what would change, then click **Put here**.
+
+If every race since then is out by the same amount, for example because you started a round late, turn on **Bring the races after it too** before you
+click **Put here**. **Undo**, in the same panel, puts everything back.
+
+### The race that is ready is the wrong one {#wrong-next}
+
+- **To fly another race from the same session,** click it in the strip, then **Run this next**.
+- **If it is from the wrong session,** such as another round of qualifying when the finals should start, click the right session's name in the strip, then
+  **Set active**.
+
+## Moving to another computer {#new-computer}
+
+Everything Lapstream knows is in one folder. If you have a copy of it, another computer can take over.
+
+**Make a copy before the event,** and again whenever there is a long break, such as lunch or the end of the first day:
+
+1. Close Lapstream, so that nothing changes while you copy.
+2. Open File Explorer, type `%APPDATA%\lapstream-electron` in the address bar, and press **Enter**.
+3. Copy the whole **data** folder to a USB stick.
+
+**To carry on with another computer:**
+
+1. Install the same version of Lapstream on it. Open it, click **Start**, then close it again, so that it makes its own folder.
+2. Open the same address in File Explorer, and replace the **data** folder there with your copy.
+3. Open Lapstream, click **Start**, and sign in with the same password as before.
+4. Start the timing on the **Timing** page, and check the timer's light, the sound and the next race, as you would after [a restart](#restart).
+
+Two things will be different, because the new computer has an address of its own:
+
+- **The overlays.** If OBS is on a different computer, copy each overlay's address again from the **Broadcast** page.
+- **The timer.** If you gave the old computer a fixed address to reach the timer, give the new one the same address. See the page for your timer.
+
+You can avoid the most common problems before you start. Plug the computer into the mains, turn off sleep in the Windows power settings, and pause Windows updates
+until the event is over.

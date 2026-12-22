@@ -121,6 +121,9 @@ If you find a mistake later, you can still correct it. See [After the race has b
 
 ## When something doesn't go to plan {#problems}
 
+These are the everyday problems. If Lapstream has stopped, the timer is dead, or a race counted in the wrong place, see
+[When something goes wrong](./when-something-goes-wrong).
+
 ### Someone takes off too early {#false-start}
 
 Click **End Race** twice, then **Re-run** twice. The same race is ready to start again, and nothing from the false start counts.

@@ -128,6 +128,13 @@ Follow-ups to the pre-alpha release on GitHub.
   a feed's round numbers still match, since heat identity is round + heat number.
 
 ## Overlays
+- **P1** — **Open pages and overlays don't reconnect to the server.** `useRaceData` opens one
+  WebSocket and only notes when it closes, so after a server restart, or a network drop that closes
+  the connection, every admin page and every OBS source stays as it was until it is reloaded. Tried
+  on a scratch server: ten seconds after a restart the race bar still said Staged with a race being
+  flown, and a reload put it right. A page opened while `/api/status` can't answer never connects
+  either. The guide tells people to reload everything meanwhile
+  (`guide/race-day/when-something-goes-wrong.md`), which goes once this is fixed.
 - **P3** — **Race commentary: what is left.** Built
   ([`docs/design/race-commentary.md`](docs/design/race-commentary.md)). Not yet:
   - The phrase library edited from the app, per-event overrides, and a second language. Fine
@@ -176,7 +183,9 @@ Follow-ups to the pre-alpha release on GitHub.
     each pilot's channel, so pilots can check for themselves rather than ask the race director.
     Line-ups are fixed for a session, so it holds all session.
   - **Step 5, race control in a process of its own,** with recovery after a crash, before any
-    live use.
+    live use. Today a restart, or Stop on the Timing page, loses a race that has ended but isn't
+    finalised as well as one being flown: the same race is staged again. Its passings are in its
+    race log, but nothing in the app offers them.
   - **Step 6, re-scoring a finalised race** with its group's rules as they are now. A change
     after the race uses the rules it was run with.
 
@@ -379,8 +388,8 @@ worth planning. See [`docs/dev-notes.md`](docs/dev-notes.md), "Code health".
   all four parts of Diátaxis. Plan: [`docs/ideas/user-guide.md`](docs/ideas/user-guide.md).
   Phase 1 is done: the guide ships inside the app at `/guide/`, opened from the top bar's
   Guide link, with its CC BY 4.0 licence under every page. The tutorials, the timer
-  pages, running a race and fixing laps are written, ahead of their phases, and the menu follows an
-  event from setup to race day. Next: when something goes wrong. An online copy can follow with
+  pages and race day (running a race, fixing laps, when something goes wrong) are written, ahead of
+  their phases, and the menu follows an event from setup to race day. Next: the broadcast. An online copy can follow with
   the website.
 
 ## Build, packaging & tests

@@ -167,6 +167,21 @@ const PICTURES = {
     await page.getByRole("group", { name: "Layout" }).getByRole("button", { name: "Table" }).click();
     return page.getByRole("region", { name: "The race table" });
   },
+  // A finished race's own block, with what can be done to a race that went wrong.
+  "race-actions": async (page) => {
+    await openRaceControl(page, { ...ENDED, heat: true, size: BLOCK_WINDOW });
+    return blockOf(page, "R2 H3");
+  },
+  "enter-results": async (page) => {
+    await openRaceControl(page, { ...ENDED, heat: true, size: BLOCK_WINDOW });
+    await button(page, "Enter results by hand").click();
+    const typed = ["35.8 36.1 36.4", "36.9 37.2 36.5", "38.0 x 37.4", ""];
+    const sheet = blockOf(page, "R2 H3").getByRole("table").locator("..");
+    const boxes = sheet.getByRole("textbox");
+    for (const [idx, laps] of typed.entries()) await boxes.nth(idx).fill(laps);
+    await sheet.getByRole("checkbox").nth(3).check();
+    return sheet;
+  },
   "how-races-arrive": async (page) => {
     await chooseHowTimed(page, /^Another timing system/);
     return steps(page);

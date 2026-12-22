@@ -151,10 +151,10 @@ The FPVGate driver, over its WebSocket API (a timer's own port is 80 unless told
   some were missed, and so does the timer's count of them (`latestPassSeq`) in its hello and
   every pong running ahead of the passes heard, so passes made while the connection was down
   are asked for as soon as it is back, with no later pass needed to show the gap.
-- **Unlike the LapRF, it doesn't force a reconnect on silence:** the LapRF serves only its
-  newest connection, so silence is the only sign of a hung timer or one replaced by another
-  client; FPVGate's API supports more than one subscriber, so a dropped connection is left to
-  the WebSocket's own close.
+- **After 10 seconds without a word it connects again,** at once, as the LapRF driver does: a
+  cable pulled at a switch or a Wi-Fi link out of range closes nothing, and the computer can take
+  minutes to notice. FPVGate serves more than one client, so unlike a LapRF's, this connection
+  takes nothing from another.
 - **It never sends `/api/v1/race/start` or `/stop`,** so `start()` and `stop()` do nothing: a
   pass arrives whether or not the timer's own race is running.
 

@@ -4,9 +4,9 @@ The first work goes on its own `user-guide` branch, as the commentary did on
 `race-commentary`.
 
 **Status:** the VitePress site exists in `guide/` (VitePress 1.6.4). Written: the two tutorials, the
-timer pages, running a race and fixing laps, choosing the overlays' look, the Format and Race control
-pages' reference, the glossary and how a format works. Next, in this order: when something goes
-wrong; the broadcast, judging, and setting up an event. Run it with `npm --prefix guide run dev` (port 3200; 3100 is the full
+timer pages, running a race, fixing laps and when something goes wrong, choosing the overlays' look, the Format and Race control
+pages' reference, the glossary and how a format works. Next, in this order: the broadcast,
+judging, and setting up an event. Run it with `npm --prefix guide run dev` (port 3200; 3100 is the full
 e2e run's). It builds into `frontend/dist/guide`, and the app's static server serves it at
 `/guide/`. Links end in `.html` (`cleanUrls: false`) so plain `express.static` can serve them.
 
