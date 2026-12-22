@@ -6,7 +6,8 @@ what is running.
 
 This page explains each setting on the Format page: what it does, why you might change it, and what
 happens if you change it once racing has started. If you are new to formats, read [How a format
-works](../explanation/how-a-format-works) first. For a quick definition of any word, see the
+works](../explanation/how-a-format-works) first. To pick a ready-made format and fit it to your pilots,
+see [Choosing a format](../event/choosing-a-format). For a quick definition of any word, see the
 [Glossary](./glossary).
 
 ## The canvas {#canvas}

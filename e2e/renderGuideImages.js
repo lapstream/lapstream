@@ -20,6 +20,10 @@ const { openRaceControl } = require("./fixtures/raceControlPage");
 const { STOPPED, RUNNING, answerSettings, answerTimers, fpvgateTimer, laprfTimer, receiversOf, timerSlotsOf } = require("./fixtures/timingPage");
 
 const { colorForFrequency } = require("../server/services/channelColor");
+const { evaluateFormat } = require("../server/services/formatEngine");
+const { BRACKET_NAMES, IRONMAN_BRACKETS, SINGLE_BRACKETS } = require("../server/services/formatEngine/brackets");
+const { getPreset, listPresets } = require("../server/services/formatEngine/presets");
+const { serializeEvaluation } = require("../server/services/formatEngine/serialize");
 
 const OUT_DIR = path.resolve(__dirname, "../guide/public/images");
 const BASE_URL = "http://localhost:3000";
@@ -245,6 +249,73 @@ Object.assign(PICTURES, {
   },
 });
 
+// The demo's faces, logos and track, for the pictures that need some.
+const DEMO = path.resolve(__dirname, "../server/assets");
+const FACES = fs.readdirSync(path.join(DEMO, "demo-headshots"));
+
+// Setting up an event: its details, pilots, format and track.
+const EVENT = { id: 1, name: "Autumn Cup", organiser: "Riverside FPV", location: "Riverside", isActive: 1, scoringLaps: 3, createdAt: "2026-10-03" };
+const PAST_EVENT = { ...EVENT, id: 2, name: "Summer Cup", isActive: 0, createdAt: "2026-07-04" };
+const CALLSIGNS = ["Havoc", "Kestrel", "Bandit", "Ember", "Flux", "Isobar", "Magpie", "Nimbus", "Pepper", "Quill", "Rocket", "Tango"];
+const ROSTER = CALLSIGNS.map((nickname, idx) => ({ id: idx + 1, name: `Pilot ${idx + 1}`, nickname, code: nickname.slice(0, 3).toUpperCase(), teamId: null }));
+
+// Answers each address with its data, or with 404 where that is null.
+async function answerReads(page, answers) {
+  await signInAsAdmin(page);
+  for (const [address, data] of Object.entries(answers)) {
+    await page.route(address, (route) => route.fulfill(data ? { json: { data, error: null } } : { status: 404, json: { data: null, error: { message: "None yet", code: "NO_FORMAT" } } }));
+  }
+}
+
+// Tiered finals built for these pilots, as the server's view of it, before anyone has flown.
+function tieredFinalsView() {
+  const graph = structuredClone(getPreset("tiered-finals").graph);
+  graph.nodes.entrants.pilots = ROSTER.map((pilot) => pilot.id);
+  const sessions = graph.frames.map((frame, idx) => {
+    frame.sessionId = idx + 1;
+    return { frame: frame.id, name: frame.label, sessionId: frame.sessionId, active: idx === 0 };
+  });
+  const evaluation = serializeEvaluation(graph, evaluateFormat(graph, { runs: {} }));
+  return { eventId: EVENT.id, version: 1, note: "", savedAt: null, graph, evaluation, sessions, brackets: Object.entries(BRACKET_NAMES), ironmanBrackets: IRONMAN_BRACKETS, singleBrackets: SINGLE_BRACKETS, teams: [] };
+}
+
+Object.assign(PICTURES, {
+  "choose-a-format": async (page) => {
+    await page.setViewportSize({ width: 1000, height: 1000 });
+    await answerReads(page, { "**/api/events/active": EVENT, "**/api/pilots": ROSTER, "**/api/events/1/format": null, "**/api/format-presets": listPresets(), "**/api/format-templates": [] });
+    await page.goto("/format");
+    return page.locator("section", { has: page.getByRole("heading", { name: "Start from" }) });
+  },
+  "unused-finals": async (page) => {
+    await page.setViewportSize({ width: 1500, height: 900 });
+    await answerReads(page, { "**/api/events/active": EVENT, "**/api/pilots": ROSTER, "**/api/events/1/format": tieredFinalsView() });
+    await page.goto("/format");
+    await button(page, /to look at/).click();
+    return page.getByText("no pilots arrive").first().locator("xpath=ancestor::ul[1]");
+  },
+  "event-actions": async (page) => {
+    await page.setViewportSize({ width: 1200, height: 900 });
+    await answerReads(page, { "**/api/events": [EVENT, PAST_EVENT] });
+    await page.goto(`/events/${PAST_EVENT.id}`);
+    return page.getByRole("complementary").filter({ has: button(page, "Duplicate") });
+  },
+  "pilot-details": async (page) => {
+    await answerReads(page, { "**/api/pilots": ROSTER, "**/api/teams": [{ id: 1, name: "Night Owls", color: "#e8b23a" }], "**/api/pilot-aliases*": [] });
+    await page.route(/\/media\/headshot\?/, (route) => route.fulfill({ path: path.join(DEMO, "demo-headshots", FACES[0]) }));
+    await page.goto("/roster");
+    await button(page, /Havoc/).click();
+    return page.getByRole("dialog").locator("> *").first();
+  },
+  "track-map-trace": async (page) => {
+    await page.setViewportSize({ width: 1100, height: 1000 });
+    const { file, aspect, points } = JSON.parse(fs.readFileSync(path.join(DEMO, "demo-track", "track.json"), "utf8"));
+    await answerReads(page, { "**/api/events": [EVENT], "**/api/events/1/track": { points, sectorTimers: [], aspect, layout: true } });
+    await page.route("**/api/events/1/track/layout*", (route) => route.fulfill({ path: path.join(DEMO, "demo-track", file) }));
+    await page.goto("/events/1/track");
+    return page.locator("section", { has: page.getByLabel("Layout image") }).last();
+  },
+});
+
 // The overlays, each as a stream shows it: its address, the frame it is drawn from, and `clip` for
 // one that is only a band of the screen.
 // The race on screen with a last lap each, and a best this race a little off or under their own.
@@ -280,8 +351,6 @@ const OVERLAYS = {
   "overlay-battle": { route: "/overlay/solo/battle?chrome=0&live=0", clip: { x: 0, y: 0, width: 520, height: 150 } },
 };
 
-const DEMO = path.resolve(__dirname, "../server/assets");
-const FACES = fs.readdirSync(path.join(DEMO, "demo-headshots"));
 const TEAM_LOGOS = fs.readdirSync(path.join(DEMO, "demo-logos")).filter((file) => file.startsWith("team-"));
 // The Raceband channels a heat flies on, for the pilots' colours.
 const RACEBAND = [5658, 5695, 5732, 5769, 5806, 5843, 5880, 5917];

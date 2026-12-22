@@ -3,10 +3,11 @@
 The first work goes on its own `user-guide` branch, as the commentary did on
 `race-commentary`.
 
-**Status:** the VitePress site exists in `guide/` (VitePress 1.6.4). Written: the two tutorials, the
-timer pages, running a race, fixing laps and when something goes wrong, the broadcast (OBS, each overlay, the pilots'
-video, the overlays' look, the commentary), the Format and Race control pages' reference, the glossary and how a
-format works. Next, in this order: judging, and setting up an event. Run it with `npm --prefix guide run dev` (port 3200; 3100 is the full
+**Status:** the VitePress site exists in `guide/` (VitePress 1.6.4). Written: the two tutorials, setting up an
+event (events, pilots and teams, choosing a format), the timer pages, running a race, fixing laps and when
+something goes wrong, the broadcast (OBS, each overlay, the pilots' video, the overlays' look, the commentary),
+the Format and Race control pages' reference, the glossary and how a format works. Judging waits until
+the judging itself is further along (`TODO.md`, "Judging"). Run it with `npm --prefix guide run dev` (port 3200; 3100 is the full
 e2e run's). It builds into `frontend/dist/guide`, and the app's static server serves it at
 `/guide/`. Links end in `.html` (`cleanUrls: false`) so plain `express.static` can serve them.
 
@@ -63,7 +64,7 @@ part left its sections nearly empty. The menu follows the event, in the order it
 A page joins the menu when it is written, and a section with its first page. Nothing is listed as
 "not written yet": a reader looking for help gains nothing from it, and the list of what is left is
 here. `tutorial/`, `reference/` and `explanation/` keep their folders, as the app and the docs link
-into them; other pages are in their section's folder (`timer/`, `broadcast/`).
+into them; other pages are in their section's folder (`event/`, `timer/`, `broadcast/`).
 
 ## Pictures
 

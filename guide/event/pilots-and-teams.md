@@ -1,0 +1,72 @@
+# Pilots and teams
+
+Pilots belong to Lapstream and not to one event. You add someone once, and they can fly in every event after that. This page shows how to add them, what each detail is used for, and how to put them in teams.
+
+Everything here is on the **Roster** page, which has three tabs: **Pilots**, **Teams** and **Aliases**.
+
+## Adding a pilot {#add}
+
+1. Click **Roster** in the top bar, then **Add pilot**.
+2. Type their **Full name**. This is the only detail that you have to give.
+3. Fill in the others if you have them. The table below says what they are for.
+4. Click **Save**.
+
+![A pilot's details: full name, nickname, short code, how to say it, team and headshot](/images/pilot-details.png){width=690}
+
+| Detail | What it is for |
+|---|---|
+| **Nickname** | The name they race under. Lapstream uses it nearly everywhere, and most overlays let you choose between it and the full name. |
+| **Short code** | Three letters, such as `HAV` for Havoc, for overlays with no room for a whole name. No two pilots can have the same one. |
+| **Say it as** | How the [commentary](../broadcast/commentary) voice should say their name, if it gets it wrong. Spell it as it sounds, such as `Super Nova` for SUP3RN0VA. |
+| **Team** | The team they fly for, if they have one. See [Teams](#teams). |
+
+Pilots are added one at a time, so it is worth doing before the day if you have a lot of new ones. You only do it once for each person.
+
+::: tip Check before you add
+Someone may already be in the list from an earlier event. Type part of their name, nickname or code in the search box first. If the same person is in the list twice, their results are split between the two.
+:::
+
+## Adding a photo {#headshot}
+
+A headshot appears on the pilot grid and on other overlays that introduce the pilots. You can add one once the pilot has been saved:
+
+1. Click the pilot in the list to open their details.
+2. Click the picture beside their name, and choose a photo.
+3. Move and resize the square until it fits their face, and save it.
+
+Use a photo with some space around the head. Ask before you put anyone's photo on a stream, especially if they are under 18.
+
+## Putting pilots in an event {#enter}
+
+Adding a pilot to the Roster doesn't enter them in anything. You choose who is flying on the **Format** page:
+
+- **If the event has no format yet**, tick them under **Entrants** when you [build it](./choosing-a-format#build).
+- **If it has one**, click **Edit**, click the **Entrants** node, and then click **Change entrants**.
+
+Do this before racing starts if you can. Once a heat has been flown, a late pilot can't be added to a draw that Lapstream deals, because that would move everyone else. The Format page's reference explains
+[what you can do instead](../reference/format#entrants-pilots), and how to [withdraw someone](../reference/format#draw-hand-changes) who has to go home.
+
+## Teams {#teams}
+
+You only need teams if you want to show them on the overlays, or [rank them against each other](./choosing-a-format#teams).
+
+1. On the **Roster** page, open the **Teams** tab.
+2. Click **Add Team**, and give it a name, a colour and a logo. A square logo works best.
+3. Open each pilot in the **Pilots** tab, and choose the team under **Team**.
+
+A pilot can be in one team at a time. If they move to another, the change shows everywhere, including in events that have already been flown.
+
+A team can't be deleted, but it does no harm to leave one that isn't used. You can also rename it and use it again.
+
+## If a pilot turns up under another name {#aliases}
+
+This only matters if [another timing system](../timer/other-system) runs your races. That system sends a pilot's name with each race, and Lapstream has to know who it belongs to. If the name doesn't match a nickname in
+the Roster, it waits on the **Aliases** tab until you say whose it is. [When a pilot isn't recognised](../timer/other-system#pilots) shows what to do.
+
+An **alias** is another name for the same pilot. You can see a pilot's aliases in their details, and you never need to add them for races that Lapstream times itself.
+
+## Removing a pilot {#delete}
+
+Open the pilot and click **Delete**. This deletes their laps and results from **every** event they have flown in, and you can't undo it, so only use it for someone who was added by mistake.
+
+If someone has stopped racing, leave them in the list. They don't appear in an event unless you enter them. A pilot who is an entrant in any event can't be deleted.

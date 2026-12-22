@@ -163,6 +163,17 @@ Follow-ups to the pre-alpha release on GitHub.
   "Choosing the overlays' look" should show one per theme.
 
 ## Data model & ingest
+- **P1** — **Needs a decision** — **A race that can never have a pilot stops the running order.** An
+  empty line-up is never `runnable`, so its format slot waits for good and every slot after it is blocked
+  (`runningOrder`, `server/services/formatEngine/schedule.js`). Tiered finals with 18 pilots or fewer
+  flies its qualifying and then can't start the finals, as the D Final is first; Race control offers
+  **Jump to now**, greyed out. The same happens in a class split when a class has 6 or fewer, in
+  qualifying with more line-ups than pilots, and in a bracket with too few to fill it (MultiGP and FAI 16
+  under 10, FAI 32 under 22, FAI 64 under 40, heads-up 8 under 6 and 16 under 12). The checks only warn
+  that no pilots arrive. Likely fix: pass over a slot known to have nobody, once nothing it waits on can
+  still send it a pilot, and carry a bracket's empty places on. Until then the guide says to remove such
+  finals first ([`guide/event/choosing-a-format.md`](guide/event/choosing-a-format.md)), which should be
+  softened with the fix.
 - **P2** — **Next** — **Running our own timing** (the current focus;
   [`docs/ideas/timing-system.md`](docs/ideas/timing-system.md)). The app as the timing system at
   club events, and race frames from another system for events others run. Step 1, the race frame, is built and
@@ -385,10 +396,10 @@ worth planning. See [`docs/dev-notes.md`](docs/dev-notes.md), "Code health".
   guide shipped inside the app, with help bubbles that link into it, building in phases towards
   all four parts of Diátaxis. Plan: [`docs/ideas/user-guide.md`](docs/ideas/user-guide.md).
   Phase 1 is done: the guide ships inside the app at `/guide/`, opened from the top bar's
-  Guide link, with its CC BY 4.0 licence under every page. The tutorials, the timer
-  pages, race day (running a race, fixing laps, when something goes wrong) and the broadcast are written, ahead of
-  their phases, and the menu follows an event from setup to the stream. Next: judging. An online copy can follow with
-  the website.
+  Guide link, with its CC BY 4.0 licence under every page. The tutorials, setting up an event (events, pilots
+  and teams, choosing a format), the timer pages, race day (running a race, fixing laps, when something goes wrong)
+  and the broadcast are written, ahead of their phases, and the menu follows an event from setup to the stream.
+  Judging waits for its own work. An online copy can follow with the website.
 
 ## Build, packaging & tests
 - **P2** — **Needs data** — **The ingest replay has no race frames to replay.** The recorded

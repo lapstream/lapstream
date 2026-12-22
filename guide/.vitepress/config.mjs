@@ -55,6 +55,7 @@ export default defineConfig({
     search: { provider: 'local' },
     nav: [
       { text: 'Start here', link: '/tutorial/' },
+      { text: 'Your event', link: '/event/events' },
       { text: 'Timers', link: '/timer/' },
       { text: 'Race day', link: '/race-day/running-a-race' },
       { text: 'Broadcast', link: '/broadcast/' },
@@ -68,6 +69,14 @@ export default defineConfig({
         items: [
           { text: 'Your first practice event', link: '/tutorial/' },
           { text: 'Setting up your own event', link: '/tutorial/your-own-event' },
+        ],
+      },
+      {
+        text: 'Set up your event',
+        items: [
+          { text: 'Events', link: '/event/events' },
+          { text: 'Pilots and teams', link: '/event/pilots-and-teams' },
+          { text: 'Choosing a format', link: '/event/choosing-a-format' },
         ],
       },
       {

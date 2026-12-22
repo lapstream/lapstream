@@ -18,8 +18,8 @@ features:
     details: Run a whole practice event on your own computer, with made-up pilots and no equipment. It takes about half an hour.
     link: /tutorial/
   - title: Set up your own event
-    details: Add your pilots, build a format and run the first race.
-    link: /tutorial/your-own-event
+    details: Add your pilots, choose a format that suits how many there are, and draw your track.
+    link: /event/events
   - title: Set up your timer
     details: Choose and connect a timer, then set its levels so that every lap is counted.
     link: /timer/

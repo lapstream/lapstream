@@ -54,7 +54,7 @@ export default function PilotDialog({ pilot, teams, loadingTeams, headshotUrl, o
   };
 
   const remove = async () => {
-    const confirm = window.confirm("Delete this pilot- This will remove their aliases, laps, and results.");
+    const confirm = window.confirm("Delete this pilot? This will remove their aliases, laps, and results.");
     if (!confirm) return;
     setDeleting(true);
     try {

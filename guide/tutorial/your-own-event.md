@@ -16,6 +16,8 @@ to the page that does it.
 Only one event is active at a time, and races and results go to the active one. The demo stays as
 it is: to go back to it, choose it in the list and click **Make active**.
 
+[Events](../event/events) explains the rest of what an event can have, such as a logo, sponsors and a map of the track.
+
 ## Add the pilots {#pilots}
 
 Pilots belong to the app rather than to one event, so a pilot added once can fly at every event
@@ -32,6 +34,8 @@ To add a pilot:
    Choose their **Team**, if they have one.
 5. Click **Save**.
 
+You can add photos and teams later. See [Pilots and teams](../event/pilots-and-teams).
+
 ## Build the format {#format}
 
 1. Click **Format** in the top bar. With no format yet, the page asks you to
@@ -46,9 +50,9 @@ The page shows the format, and **Checks pass** at the top. You can change anythi
 afterwards, such as the line-ups, the seats or the channels: click **Edit** to start.
 [The Format page](../reference/format) explains every setting.
 
-The other formats are starting points for racing events: qualifying into finals, or a knockout.
-**Qualifying into one final** is the demo's. **MultiGP** and **FAI** follow those rule books'
-double elimination brackets.
+The other formats are for racing events: qualifying into finals, or a knockout. For your first real
+event, read [Choosing a format](../event/choosing-a-format), which says how many pilots each one suits
+and how long it takes.
 
 ## Set up the timing {#timing}
 
