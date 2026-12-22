@@ -96,7 +96,7 @@ test("with nothing chosen, the page asks how the races are timed, and its breadc
   await expect(heading(page, "Which timer is on the start/finish line?")).toBeVisible();
   await expect(page.locator("[aria-disabled=true]", { hasText: "RotorHazard's receivers" })).toContainText("Coming later");
   await expect(page.getByRole("button", { name: /RotorHazard's receivers/ })).toHaveCount(0);
-  await expect(page.getByRole("button", { name: /FPVGate/ })).toContainText("Coming later");
+  await expect(page.getByRole("button", { name: /FPVGate/ })).not.toContainText("Coming later");
   await shoot(page, "timing/timer-picker");
   await page.getByRole("button", { name: /LapRF 8-Way/ }).click();
   await expect(heading(page, "Where is the LapRF?")).toBeVisible();
@@ -167,7 +167,6 @@ test("a LapRF's address completes its choice, and its card shows the address", a
   expect(errors).toEqual([]);
 });
 
-// FPVGate says "Coming later" until its tests with a drone have run, but can be chosen.
 test("an FPVGate's address step starts where one is on a USB cable, and completes its choice", async ({ page }) => {
   await signInAsAdmin(page);
   const errors = trackConsoleErrors(page);

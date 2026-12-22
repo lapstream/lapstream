@@ -63,15 +63,15 @@ function StepTitle({ title, trail, children }) {
   );
 }
 
-// "Coming later", on a card not offered yet, or not finished.
+// "Coming later", on a card not offered yet.
 function ComingLater() {
   return <span className="inline-flex h-5 items-center rounded-full bg-muted px-2 text-xs font-semibold text-muted-foreground">Coming later</span>;
 }
 
 // One of a step's cards: `picture` above or beside, its `name`, a few words (`tag`) and a line on
 // what it is (`about`), or "Coming later" in place of the words when `later`. A button choosing it
-// (`onPick`), or, `disabled` (a card `later` is, unless told otherwise), greyed and not one.
-function PickCard({ picture, name, tag, about, later, disabled = later, onPick, across = false }) {
+// (`onPick`), or, when `later`, greyed and not one.
+function PickCard({ picture, name, tag, about, later, onPick, across = false }) {
   const body = (
     <>
       {picture}
@@ -80,12 +80,12 @@ function PickCard({ picture, name, tag, about, later, disabled = later, onPick, 
           <strong className="font-cond text-[21px] font-bold">{name}</strong>
           {later ? <ComingLater /> : tag && <span className="text-[13px] text-faint-foreground">{tag}</span>}
         </span>
-        <span className={cn("mt-1 block text-sm leading-snug", !disabled && "text-muted-foreground")}>{about}</span>
+        <span className={cn("mt-1 block text-sm leading-snug", !later && "text-muted-foreground")}>{about}</span>
       </span>
     </>
   );
   const frame = cn("flex flex-1 gap-4 rounded-[10px] p-[18px] text-left", across ? "items-start" : "flex-col");
-  if (disabled) {
+  if (later) {
     return (
       <div aria-disabled="true" className={cn(frame, "bg-popover text-faint-foreground ring-1 ring-muted ring-inset")}>
         {body}
@@ -175,7 +175,7 @@ export function HowTimed({ onPick, trail }) {
 }
 
 // "Which timer is on the start/finish line?": each type of timer, by its drawing (`onPick(type)`),
-// one not offered yet greyed, and one `choosable` while "Coming later" offered with the words.
+// one not offered yet greyed.
 export function TimerPicker({ onPick, trail }) {
   return (
     <section className="px-2 pt-6 pb-4">
@@ -183,19 +183,18 @@ export function TimerPicker({ onPick, trail }) {
         Race control starts with one timer, on the start/finish line. Choose the one you have.
       </StepTitle>
       <ul className="grid grid-cols-[repeat(auto-fit,minmax(280px,1fr))] gap-3.5">
-        {Object.entries(TIMER_TYPES).map(([type, { name, tag, about, later, choosable }]) => (
+        {Object.entries(TIMER_TYPES).map(([type, { name, tag, about, later }]) => (
           <li key={type} className="flex">
             <PickCard
               picture={
                 <span className="block h-32 rounded-lg bg-field p-2">
-                  <TimerArt type={type} greyed={later && !choosable} />
+                  <TimerArt type={type} greyed={later} />
                 </span>
               }
               name={name}
               tag={tag}
               about={about}
               later={later}
-              disabled={later && !choosable}
               onPick={() => onPick(type)}
             />
           </li>
