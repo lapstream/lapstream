@@ -4,9 +4,9 @@ The first work goes on its own `user-guide` branch, as the commentary did on
 `race-commentary`.
 
 **Status:** the VitePress site exists in `guide/` (VitePress 1.6.4). Written: the two tutorials, the
-timer pages, choosing the overlays' look, the Format and Race control pages' reference, the
-glossary and how a format works. Next, in this order: running a race and fixing laps, with
-pictures; when something goes wrong; the broadcast, judging, and setting up an event. Run it with `npm --prefix guide run dev` (port 3200; 3100 is the full
+timer pages, running a race and fixing laps, choosing the overlays' look, the Format and Race control
+pages' reference, the glossary and how a format works. Next, in this order: when something goes
+wrong; the broadcast, judging, and setting up an event. Run it with `npm --prefix guide run dev` (port 3200; 3100 is the full
 e2e run's). It builds into `frontend/dist/guide`, and the app's static server serves it at
 `/guide/`. Links end in `.html` (`cleanUrls: false`) so plain `express.static` can serve them.
 
@@ -182,7 +182,7 @@ Short pages for one job each, for someone who already knows what they want to do
 - **One per built-in format**, starting from its preset and saying why each node is set as it is:
   FAI, MultiGP, one final, tiered finals, tiered finals with teams, heads-up knockout and class
   split.
-- **Race-day jobs,** such as fixing a lap after a race or recovering after a restart. Take the final list from what phase 4 turns up.
+- **Race-day jobs,** such as recovering after a restart. Take the final list from what phase 4 turns up.
 - **One page per role:** head judge and judge need one page each, not the whole manual. The overlay
   operator gets one too.
 - **A printable race-day checklist.**

@@ -70,7 +70,8 @@ The card tells you how the timer is doing. **Records arriving**, with a green do
 hearing from it. The row of dots on the right stands for its eight [timer slots](../reference/glossary#timer-slot),
 one for each pilot it can follow. The same green light is in the race bar at the top of every page, so you can keep
 an eye on the timer from wherever you are. Click it there for more detail, such as when the timer was last heard and
-which pilot is on which timer slot.
+which pilot is on which timer slot. If the light turns amber or red, see
+[what to do during a race](../race-day/running-a-race#timer-quiet).
 
 Three things are worth knowing:
 

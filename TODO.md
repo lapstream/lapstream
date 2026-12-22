@@ -378,9 +378,9 @@ worth planning. See [`docs/dev-notes.md`](docs/dev-notes.md), "Code health".
   guide shipped inside the app, with help bubbles that link into it, building in phases towards
   all four parts of Diátaxis. Plan: [`docs/ideas/user-guide.md`](docs/ideas/user-guide.md).
   Phase 1 is done: the guide ships inside the app at `/guide/`, opened from the top bar's
-  Guide link, with its CC BY 4.0 licence under every page. The tutorials and the timer pages
-  are written, ahead of their phases, and the menu follows an event from setup to race day. Next:
-  running a race and fixing laps, then when something goes wrong. An online copy can follow with
+  Guide link, with its CC BY 4.0 licence under every page. The tutorials, the timer
+  pages, running a race and fixing laps are written, ahead of their phases, and the menu follows an
+  event from setup to race day. Next: when something goes wrong. An online copy can follow with
   the website.
 
 ## Build, packaging & tests

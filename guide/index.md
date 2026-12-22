@@ -23,13 +23,13 @@ features:
   - title: Set up your timer
     details: Choose and connect a timer, then set its levels so that every lap is counted.
     link: /timer/
+  - title: Race day
+    details: Start and finish a race, deal with a false start, and put a missed lap right.
+    link: /race-day/running-a-race
   - title: The broadcast
     details: Give the graphics on your stream the look you want for your event.
     link: /broadcast/overlay-theme
-  - title: Look up a setting
-    details: What each setting on the Format page does, and what happens if you change it during an event.
+  - title: Look something up
+    details: What each setting on the Format page does. For a word you don't know, there is a glossary in the menu.
     link: /reference/format
-  - title: What does that word mean?
-    details: The words Lapstream uses, explained in one place.
-    link: /reference/glossary
 ---

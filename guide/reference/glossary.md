@@ -98,6 +98,12 @@ more 1sts and then more 2nds, then to the better place in the latest ranking. Pi
 that share a place. To treat several groups' races as one group instead, use a [Pooled
 ranking](#pooled-ranking).
 
+## DNS and DNF {#dns-and-dnf}
+
+DNS, "did not start", is a pilot who never passed the timer in a race. DNF, "did not finish", is a pilot who started a race
+to a number of laps and didn't complete them. A race with only a time limit has no DNFs, as each pilot keeps the
+laps they flew.
+
 ## Double elimination {#double-elimination}
 
 A bracket where every pilot starts with two lives. Missing out on the places that go through costs a life
@@ -144,6 +150,11 @@ it. Without one, nobody gets a place.
 A bracket's last race, set to **One race** or **First to two wins**. With first to two wins, the final
 repeats until someone has won two races, and the others are placed by adding up their finishing
 positions, then by the last race. See [Final](./format#bracket-final).
+
+## Finalise {#finalise}
+
+Recording a race's result once it is over. Until you finalise it, nothing is recorded, and you can still run the race again.
+Finalising it also gets the next race ready. See [Running a race](../race-day/running-a-race#finalise).
 
 ## First to win N {#first-to-win-n}
 
@@ -346,6 +357,10 @@ The part of a [timer](#timer) that picks up the drones' radio signal. Its gain, 
 amplifies that signal, belongs to the receiver. A LapRF has a receiver for each [timer
 slot](#timer-slot), so each of its timer slots has a gain of its own. A timer with one receiver for all
 its timer slots has one gain for them all.
+
+## Re-run {#re-run}
+
+Flying a race again from the start, after a false start or a stop for safety. Nothing flown before the re-run counts.
 
 ## Repeats {#repeats}
 

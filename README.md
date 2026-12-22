@@ -83,7 +83,7 @@ penalties, pilot and team records, and a user guide built into the app.
 | Live track map | ✅ · one timing point per lap limits how smoothly pilots move |
 | Commentary ticker and spoken voice | ✅ · still being tuned by ear |
 | Judging: flags, penalties, judges' sign-in | 🚧 · race recording on hold, results not yet signed off as final |
-| User guide in the app | 🚧 · the tutorials, setting up a timer, the Format page's settings and a glossary written; race day, judging and the overlays to come |
+| User guide in the app | 🚧 · the tutorials, setting up a timer, running a race, the Format page's settings and a glossary written; judging and the overlays to come |
 | Windows installer | ✅ · not code-signed yet |
 | macOS and Linux | ⬜ · untested |
 

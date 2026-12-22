@@ -56,6 +56,7 @@ export default defineConfig({
     nav: [
       { text: 'Start here', link: '/tutorial/' },
       { text: 'Timers', link: '/timer/' },
+      { text: 'Race day', link: '/race-day/running-a-race' },
       { text: 'Broadcast', link: '/broadcast/overlay-theme' },
       { text: 'Glossary', link: '/reference/glossary' },
     ],
@@ -77,6 +78,13 @@ export default defineConfig({
           { text: 'Connecting an FPVGate', link: '/timer/fpvgate' },
           { text: 'Using another timing system', link: '/timer/other-system' },
           { text: "Setting the timer's levels", link: '/timer/levels' },
+        ],
+      },
+      {
+        text: 'Race day',
+        items: [
+          { text: 'Running a race', link: '/race-day/running-a-race' },
+          { text: 'Fixing laps', link: '/race-day/fixing-laps' },
         ],
       },
       {

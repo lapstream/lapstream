@@ -6,6 +6,7 @@ const { expect } = require("@playwright/test");
 const { signInAsAdmin } = require("./signInAsAdmin");
 const { buildFeedFrame } = require("./buildFeedFrame");
 const { controlStatus, timerStatus } = require("./raceBarStatus");
+const { checksOf } = require("../../server/services/timing/raceChecks");
 const { FPVGATE_SHAPE, LAPRF_SHAPE, levelsOf } = require("../../server/services/timing/timerSetup");
 
 const CHANNELS = [5658, 5695, 5732, 5769, 5806, 5843, 5880, 5917];
@@ -27,14 +28,14 @@ function passesOf(seat, toneAtMs, untilMs) {
 }
 
 // Every timer slot's signal every 50 ms from `fromMs` to `untilMs`, [atMs, levels x 8], in whole
-// numbers as a timer sends them: its `background`, and a bump `rise` high at each pass on it
-// (`passes`, by timer slot).
-function readingsOf(passes, fromMs, untilMs, { background, rise }) {
+// numbers as a timer sends them: its `background`, and a bump at each of `bumps` ({ atMs, rise },
+// by timer slot).
+function readingsOf(bumps, fromMs, untilMs, background) {
   const readings = [];
   for (let atMs = fromMs; atMs <= untilMs; atMs += 50) {
     const levels = Array.from({ length: 8 }, (_, idx) => {
-      const near = (passes[idx] ?? []).find((pass) => Math.abs(pass - atMs) < 600);
-      return Math.round(background + (near === undefined ? 0 : rise * Math.exp(-(((atMs - near) / 150) ** 2) / 2)));
+      const near = (bumps[idx] ?? []).find((bump) => Math.abs(bump.atMs - atMs) < 600);
+      return Math.round(background + (near === undefined ? 0 : near.rise * Math.exp(-(((atMs - near.atMs) / 150) ** 2) / 2)));
     });
     readings.push([atMs, ...levels]);
   }
@@ -42,7 +43,7 @@ function readingsOf(passes, fromMs, untilMs, { background, rise }) {
 }
 
 // A pilot's result as racePage.js gives it for a lap_only race, lap 1 from their first crossing:
-// their best lap, and which lap it was.
+// the time to their last, their best lap, and which lap it was.
 function resultOf(seat, position, passes) {
   const lapSeconds = passes.slice(1).map((atMs, idx) => (atMs - passes[idx]) / 1000);
   const bestSeconds = lapSeconds.length ? Math.min(...lapSeconds) : null;
@@ -50,7 +51,7 @@ function resultOf(seat, position, passes) {
     pilotId: seat.pilotId,
     position,
     scoredLaps: lapSeconds.length,
-    totalSeconds: null,
+    totalSeconds: lapSeconds.length ? Math.round(passes.at(-1) - passes[0]) / 1000 : null,
     bestSeconds,
     bestLap: bestSeconds === null ? null : lapSeconds.indexOf(bestSeconds) + 1,
     didNotStart: false,
@@ -65,7 +66,11 @@ function resultOf(seat, position, passes) {
 // moves seat `seat` (from 0) onto the spare `to`, `afterMs` after the tone, as the race director
 // would: its passes from then on that timer slot, with the change made. `upNext` is the race after
 // this one (raceControlSource's upNextOf), none unless given. `timer` is the type of timer it ran
-// on (TIMERS), a LapRF unless given, and every seat starts at its default threshold.
+// on (TIMERS), a LapRF unless given, and every seat starts at its default threshold. `missed`
+// ({ seat, lap, share }) is a pass the timer didn't report, its bump `share` of a usual one's
+// height, and `byHand` puts it back as a lap timed by hand at the top of the bump. `falseLap`
+// ({ seat, afterMs, share }) is a bump that counted as a pass, `afterMs` after the tone. For
+// `checks`, "worked out" has them from raceChecks.js rather than made up.
 function raceControlPage({
   count = 4,
   nowMs = Date.now(),
@@ -80,6 +85,9 @@ function raceControlPage({
   swapped = null,
   upNext = null,
   timer = "laprf",
+  missed = null,
+  byHand = false,
+  falseLap = null,
 } = {}) {
   const { shape, background, rise } = TIMERS[timer];
   const [{ initial: threshold }] = shape.timerSlotFields;
@@ -99,17 +107,26 @@ function raceControlPage({
     return { pilotId: 100 + idx, timerSlot: stints.at(-1).timerSlot, frequencyMhz: CHANNELS[idx], callsign: CALLSIGNS[idx], name: CALLSIGNS[idx], number: null, background, stints };
   });
   const passes = seats.map((seat, idx) => passesOf(idx, toneAtMs, nowMs));
+  const missedAtMs = missed ? passes[missed.seat].splice(missed.lap, 1)[0] : null;
+  const falseAtMs = falseLap ? toneAtMs + falseLap.afterMs : null;
+  if (falseLap) passes[falseLap.seat] = [...passes[falseLap.seat], falseAtMs].sort((a, b) => a - b);
+  const riseAt = (seat, atMs) => (falseLap?.seat === seat && atMs === falseAtMs ? rise * falseLap.share : rise);
   let id = 0;
-  const crossings = passes.flatMap((times, idx) => times.map((atMs) => ({ id: (id += 1), seat: idx, timerSlot: timerSlotAt(idx, atMs), crossedAtMs: atMs, peak: background + rise })));
+  const crossings = passes.flatMap((times, idx) =>
+    times.map((atMs) => ({ id: (id += 1), seat: idx, timerSlot: timerSlotAt(idx, atMs), crossedAtMs: atMs, peak: Math.round(background + riseAt(idx, atMs)) }))
+  );
   const double = doubled ? { id: (id += 1), seat: 0, timerSlot: 1, crossedAtMs: passes[0][1] + 1000, peak: background + (rise * 2) / 3 } : null;
   const pilots = seats.map((seat, idx) => ({
     pilotId: seat.pilotId,
     finishedAtMs: null,
     passes: crossings.filter((c) => c.seat === idx).map((c) => ({ atMs: c.crossedAtMs, crossingId: c.id, how: "timer" })),
   }));
-  const results = seats.map((seat, idx) => resultOf(seat, idx + 1, passes[idx]));
-  const onTimerSlots = Array.from({ length: 8 }, (_, timerSlot) => crossings.filter((c) => c.timerSlot === timerSlot + 1).map((c) => c.crossedAtMs));
-  const readings = readingsOf(onTimerSlots, toneAtMs - 15_000, nowMs, { background, rise });
+  if (byHand) pilots[missed.seat].passes.splice(missed.lap, 0, { atMs: missedAtMs, handLapId: "h1", how: "peak" });
+  const results = seats.map((seat, idx) => resultOf(seat, idx + 1, pilots[idx].passes.map((pass) => pass.atMs)));
+  const bumps = Array.from({ length: 8 }, (_, idx) => crossings.filter((c) => c.timerSlot === idx + 1).map((c) => ({ atMs: c.crossedAtMs, rise: c.peak - background })));
+  if (missed) bumps[missed.seat].push({ atMs: missedAtMs, rise: rise * missed.share });
+  const readings = readingsOf(bumps, toneAtMs - 15_000, nowMs, background);
+  const workedOut = () => checksOf({ status: { state, score: { pilots }, changes }, race: { rules, lineup: seats } });
   const move = swapped && { op: "move", pilotId: seats[swapped.seat].pilotId, from: swapped.seat + 1, to: swapped.to, atMs: swapAtMs };
   const thresholds = Object.fromEntries(seats.map((seat, idx) => [idx + 1, [{ atMs: toneAtMs - 20_000, value: threshold }]]));
   if (swapped) thresholds[swapped.to] = [{ atMs: swapAtMs, value: threshold }];
@@ -149,7 +166,7 @@ function raceControlPage({
         spares: spares ?? Array.from({ length: 8 - count }, (_, idx) => count + idx + 1).filter((timerSlot) => timerSlot !== swapped?.to),
       },
       results,
-      checks,
+      checks: checks === "worked out" ? workedOut() : checks,
       allSeen: null,
       previous: null,
       problem: null,

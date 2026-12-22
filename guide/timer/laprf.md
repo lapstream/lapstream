@@ -98,10 +98,12 @@ it. If another program is timing a race with it, that program stops receiving la
 thresholds you chose in Lapstream. These replace any that were set on the timer itself.
 
 **If the timer loses power,** it forgets those settings. That isn't a problem: when it comes back on, Lapstream
-reconnects and sends them again. Any passes while it was off are lost, and you can
-[add them by hand](../tutorial/#fix-a-lap).
+reconnects and sends them again. Any passes while it was off are lost, so the race usually has to be flown again.
+Lapstream tells you when this has happened: click the timer's light to see.
 
 **If the network cable comes out,** the timer keeps going and remembers the passes it saw. When you plug the cable back in,
-Lapstream asks for the ones it missed, and they appear at the times they really happened. You don't need to stop the race.
+Lapstream asks for the ones it missed, and they appear at the times they really happened.
 
-In both cases the timer's light in the race bar turns amber after a second of silence, and flashes red after five.
+In both cases the timer's light in the race bar turns amber after a second of silence, and flashes red after 15 seconds. Lapstream can't
+tell which of the two has happened, so the rule is the same for both: keep racing on amber, and
+[stop the race on red](../race-day/running-a-race#timer-quiet).

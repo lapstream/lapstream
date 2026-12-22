@@ -6,6 +6,9 @@ When another timing system runs the event, that system runs the race, and this p
 
 The [Format page](./format) says what is meant to run. This page shows what ran and what is running.
 
+This is the detail of every part of the page. If you want to start a race or correct a lap, read [Running a
+race](../race-day/running-a-race) or [Fixing laps](../race-day/fixing-laps) instead.
+
 ## The strip of races {#strip}
 
 The strip across the top lists every race of the event in running order, grouped by session, with each
