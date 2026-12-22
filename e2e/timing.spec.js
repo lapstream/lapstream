@@ -8,73 +8,8 @@ const { trackConsoleErrors } = require("./fixtures/trackConsoleErrors");
 const { shoot } = require("./fixtures/shoot");
 const { feedSockets, controlFrame } = require("./fixtures/feedSockets");
 const { controlStatus, timerStatus } = require("./fixtures/raceBarStatus");
-const { FPVGATE_SHAPE, LAPRF_SHAPE, blankSetup } = require("../server/services/timing/timerSetup");
-
-// The settings route answered here: `over` on top of the server's own, and every POST merged in
-// and kept in `saved`.
-async function answerSettings(page, over, saved = []) {
-  let settings = null;
-  await page.route("**/api/settings", async (route) => {
-    if (route.request().method() === "POST") {
-      const sent = route.request().postDataJSON();
-      saved.push(sent);
-      settings = { ...settings, ...sent };
-    } else {
-      settings = { ...(await (await route.fetch()).json()).data, ...over };
-    }
-    await route.fulfill({ json: { data: settings, error: null } });
-  });
-  return saved;
-}
-
-const STOPPED = { sourceEnabled: false, sourcePaused: false };
-const RUNNING = { sourceEnabled: true, sourcePaused: false };
-const BACKGROUNDS = [843, 969, 908, 909, 859, 954, 1009, 947];
-
-// Eight timer slots in use at a threshold of 800, with these backgrounds, timer slot 1's measured
-// at `measuredAtMs`.
-const timerSlotsOf = (backgrounds, measuredAtMs = null) => backgrounds.map((background, idx) => ({ inUse: true, threshold: 800, background, measuredAtMs: idx === 0 ? measuredAtMs : null }));
-// A LapRF's eight receivers, one for each timer slot, at these gains (null for the timer's own).
-const receiversOf = (gains = Array(8).fill(null)) => gains.map((gain) => ({ gain }));
-const LAPRF_FIELDS = { timerSlotFields: LAPRF_SHAPE.timerSlotFields, receiverFields: LAPRF_SHAPE.receiverFields, timerFields: LAPRF_SHAPE.timerFields };
-// The virtual LapRF on the start/finish line, as race control's timers are listed.
-const virtualTimer = (timerSlots = timerSlotsOf(BACKGROUNDS), receivers = receiversOf()) => ({
-  key: "virtual",
-  type: "virtual",
-  address: null,
-  role: "Start/finish line",
-  setup: { timerSlots, receivers },
-  ...LAPRF_FIELDS,
-});
-// A LapRF at `address`, its backgrounds not measured.
-const laprfTimer = (address, role = "Start/finish line") => ({
-  key: `laprf ${address}`,
-  type: "laprf",
-  address,
-  role,
-  setup: { timerSlots: timerSlotsOf(BACKGROUNDS.map(() => null)), receivers: receiversOf() },
-  ...LAPRF_FIELDS,
-});
-
-// An FPVGate on a USB cable, at its setup's starting values, its backgrounds measured.
-const fpvgateTimer = () => {
-  const setup = blankSetup(FPVGATE_SHAPE, { backgrounds: [33, 34, 31, 35, 32, 33, 34, 32] });
-  return {
-    key: "fpvgate 192.168.7.1",
-    type: "fpvgate",
-    address: "192.168.7.1",
-    role: "Start/finish line",
-    setup: { ...setup, timerSlots: setup.timerSlots.map((timerSlot) => ({ ...timerSlot, measuredAtMs: Date.now() - 60_000 })) },
-    timerSlotFields: FPVGATE_SHAPE.timerSlotFields,
-    receiverFields: FPVGATE_SHAPE.receiverFields,
-    timerFields: FPVGATE_SHAPE.timerFields,
-  };
-};
-
-// Race control's timers answered as `timers`, each read.
-async function answerTimers(page, timers) {
-  await page.route("**/api/race-control/timers", (route) => route.fulfill({ json: { data: { timers, measureMs: 5000 }, error: null } }));
-}
+const { STOPPED, RUNNING, answerSettings, answerTimers, fpvgateTimer, laprfTimer, receiversOf, timerSlotsOf, virtualTimer } = require("./fixtures/timingPage");
+const { FPVGATE_SHAPE } = require("../server/services/timing/timerSetup");
 
 const heading = (page, name) => page.getByRole("heading", { name });
 // The breadcrumbs above a step, and the one named `name`.

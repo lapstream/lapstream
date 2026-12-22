@@ -4,26 +4,32 @@ layout: home
 hero:
   name: Lapstream
   text: Guide for running an event
-  tagline: Set up a format, race it, and put the results on screen.
+  tagline: Set up a format, time the races, and put the results on screen.
   actions:
     - theme: brand
-      text: Start the tutorial
+      text: Run a practice event
       link: /tutorial/
     - theme: alt
-      text: Look up a setting
-      link: /reference/
+      text: Connect a timer
+      link: /timer/
 
 features:
-  - title: Tutorial
-    details: Run a practice event on the demo, from an empty install to the results, with no hardware.
+  - title: New to Lapstream?
+    details: Run a whole practice event on your own computer, with made-up pilots and no equipment. It takes about half an hour.
     link: /tutorial/
-  - title: How-to guides
-    details: Short steps for one job each, such as setting up a double elimination.
-    link: /how-to/
-  - title: Reference
-    details: What every page and setting does, and what changing it mid-event affects.
-    link: /reference/
-  - title: Explanation
-    details: Why the app works the way it does.
-    link: /explanation/
+  - title: Set up your own event
+    details: Add your pilots, build a format and run the first race.
+    link: /tutorial/your-own-event
+  - title: Set up your timer
+    details: Choose and connect a timer, then set its levels so that every lap is counted.
+    link: /timer/
+  - title: The broadcast
+    details: Give the graphics on your stream the look you want for your event.
+    link: /broadcast/overlay-theme
+  - title: Look up a setting
+    details: What each setting on the Format page does, and what happens if you change it during an event.
+    link: /reference/format
+  - title: What does that word mean?
+    details: The words Lapstream uses, explained in one place.
+    link: /reference/glossary
 ---

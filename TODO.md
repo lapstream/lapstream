@@ -378,8 +378,10 @@ worth planning. See [`docs/dev-notes.md`](docs/dev-notes.md), "Code health".
   guide shipped inside the app, with help bubbles that link into it, building in phases towards
   all four parts of Diátaxis. Plan: [`docs/ideas/user-guide.md`](docs/ideas/user-guide.md).
   Phase 1 is done: the guide ships inside the app at `/guide/`, opened from the top bar's
-  Guide link, with its CC BY 4.0 licence under every page. The tutorial is written, ahead
-  of its phase. An online copy can follow with the website.
+  Guide link, with its CC BY 4.0 licence under every page. The tutorials and the timer pages
+  are written, ahead of their phases, and the menu follows an event from setup to race day. Next:
+  running a race and fixing laps, then when something goes wrong. An online copy can follow with
+  the website.
 
 ## Build, packaging & tests
 - **P2** — **Needs data** — **The ingest replay has no race frames to replay.** The recorded
@@ -458,11 +460,6 @@ worth planning. See [`docs/dev-notes.md`](docs/dev-notes.md), "Code health".
     its lanes' `levels` on the Race control page, the threshold control's step of 2, the signal
     scale of 0 to 255 (fitted to the peaks, as the LapRF's is), and the magnet's
     24 over the background.
-  - The guide's page on FPVGate: the ways to connect it and what each costs, so the reader makes
-    an informed choice, with FPVGate's own pages for the setup steps. USB: one per computer,
-    about 5 m, Windows and Linux. For more than one, the Waveshare build with PoE, recommended,
-    and the alternatives beside it: a relay such as a travel router someone already has, untried;
-    Wi-Fi, for some, with its 2.4 GHz and range risks. At least one timer wired.
   - A timer's setup is kept by its address, which doesn't name an FPVGate: every one on a USB
     cable answers at 192.168.7.1, and one joining the venue's Wi-Fi gets its address from the
     router, which may change from one day to the next (fixed addresses are documented only for

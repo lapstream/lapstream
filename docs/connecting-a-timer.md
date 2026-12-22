@@ -13,7 +13,7 @@ Lapstream takes a race in one of two ways, named for who runs it
 | You've built | The way in | Who writes the code | Works today |
 |---|---|---|---|
 | Race software that runs its own races: heats, lap rules, results | **Race frames.** Your system writes each race as a small JSON object to a file or a URL, and Lapstream reads it. Your race director runs the race; Lapstream follows it for formats, overlays and results. | You: a small bridge, or a few lines in your own software | Yes |
-| Timing hardware that reports passes | **A driver.** Lapstream's race control runs the race, and your device reports the passes. | Lapstream, from your protocol's documentation, or you, as a pull request | For the LapRF; others to come |
+| Timing hardware that reports passes | **A driver.** Lapstream's race control runs the race, and your device reports the passes. | Lapstream, from your protocol's documentation, or you, as a pull request | For the LapRF and FPVGate; others to come |
 
 A system that is both, such as FPVGate or RotorHazard, can offer both. Each event picks one, as
 two race managers running the same race would disagree.

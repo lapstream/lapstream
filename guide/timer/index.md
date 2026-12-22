@@ -1,0 +1,95 @@
+# Choosing how the races are timed
+
+Every lap time starts with something at the start/finish line noticing a drone fly past. This page
+explains the ways Lapstream can get those times, helps you choose one, and shows how to switch it on.
+The pages after it cover each timer in turn.
+
+If you only want to try Lapstream out, you don't need any of this yet. The
+[virtual LapRF](#choose-a-timer) flies made-up pilots with no hardware at all, and
+[Your first practice event](../tutorial/) uses it.
+
+## Race control, or another timing system {#who-runs-the-race}
+
+Click **Timing** in the top bar. If nothing has been chosen yet, the page asks how the races are timed.
+
+![The Timing page asking "How are the races timed?", with two choices: Race control, and Another timing system](/images/how-timed.png)
+
+The question is really about who runs the race:
+
+- **Race control** is Lapstream's own timing. Your timer plugs into the computer or its network, and
+  Lapstream does the rest: it tunes the timer to each pilot's channel, sounds the start, counts the laps,
+  and ends the race. You run the whole event from one program, and you can correct a missed lap by
+  looking at the signal the timer recorded.
+- **Another timing system** is for when you already run your races in other software and want to keep doing
+  so. That software starts and stops the races and counts the laps. Lapstream follows along, and uses what it
+  is sent for the format, the results and the graphics on your stream.
+
+You choose one or the other, because two programs running the same race would soon disagree about it.
+If you are starting from scratch, choose **Race control**. If you already have a timing system you are happy
+with, read [Using another timing system](./other-system) to see whether it can send its races to Lapstream.
+
+## Choosing a timer {#choose-a-timer}
+
+When you choose **Race control**, the next step asks which timer is on the start/finish line.
+
+![The Timing page's choice of timers: LapRF 8-Way, FPVGate, Virtual LapRF, and RotorHazard's receivers, marked Coming later](/images/choose-a-timer.png)
+
+All of these timers work in the same way. Each pilot's video transmitter sends on a channel of its own, and
+the timer listens to those channels. As a drone flies past, its signal gets stronger, reaches a peak, and fades
+again. The timer works out when it was closest, and that is the time the pilot crossed the line.
+
+| | LapRF 8-Way | FPVGate | Virtual LapRF |
+|---|---|---|---|
+| **What it is** | A finished timer, made by ImmersionRC | An open design that you build from two small boards | A practice timer inside Lapstream |
+| **Pilots in a race** | Up to 8 | Up to 8, with the ESP32-C5 receiver | Up to 8 |
+| **How it listens** | Eight receivers, one for each pilot | One receiver, which switches quickly between the pilots' channels | It makes up the laps |
+| **How it connects** | Network cable | USB, network cable or Wi-Fi, depending on the board | Nothing to connect |
+| **How far we've tested it** | Raced indoors, on version 1 | One drone, walked and flown past it | Used in the tutorial |
+
+The last row matters. The LapRF is the timer Lapstream has had the most practice with, although it hasn't been
+tried outdoors or on a version 2 yet. FPVGate is newer to Lapstream, and hasn't timed a full race with several
+pilots. Whichever you use, hold a practice session with your own drones before you rely on it at an event.
+
+**RotorHazard's receivers** are shown because support for them is planned. You can't choose them yet.
+
+When you know which timer you have, follow its page:
+
+- [Connecting a LapRF 8-Way](./laprf)
+- [Connecting an FPVGate](./fpvgate)
+
+The virtual LapRF needs no more setting up: click it, then click **Start**.
+
+## Starting and stopping {#start-and-stop}
+
+Once a timer is chosen, the Timing page shows it as a card, with **Start** at the top right. Click
+**Start**, and Lapstream connects to the timer and gets the event's next race ready.
+
+![The Timing page with race control running. The LapRF's card says "Records arriving", and there is a Stop button](/images/laprf-running.png)
+
+The card tells you how the timer is doing. **Records arriving**, with a green dot, means that Lapstream is
+hearing from it. The row of dots on the right stands for its eight [timer slots](../reference/glossary#timer-slot),
+one for each pilot it can follow. The same green light is in the race bar at the top of every page, so you can keep
+an eye on the timer from wherever you are. Click it there for more detail, such as when the timer was last heard and
+which pilot is on which timer slot.
+
+Three things are worth knowing:
+
+- **Lapstream never starts the timing by itself.** If you restart Lapstream or the computer, come back to this page
+  and click **Start** again.
+- **Stop it between races, not during one.** If you click **Stop** while a race is being flown, race control
+  lets go of the timer, and that race can't be picked up again. It has to be flown again.
+- **You can't change timers while it's running.** **Replace timer** and **Remove timer** stay greyed out until you click
+  **Stop**.
+
+## Changing to a different timer {#change-timer}
+
+Click **Stop**, then **Replace timer**, and choose the new one. Lapstream remembers each timer's settings by its
+address. If you go back to a timer you used before, at the same address, its settings come back with it.
+
+Race control uses one timer for now, on the start/finish line. **Add timer**, for timing parts of the lap as well,
+is on the page to show where it will go, but it doesn't work yet.
+
+## Next {#next}
+
+Once your timer is connected, [set its levels](./levels). This decides how close a drone has to be before it counts
+as a pass, and it makes more difference to your lap times than anything else on the page.

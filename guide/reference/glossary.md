@@ -38,6 +38,12 @@ counted](#laps-counted) says how many, and they needn't be back to back. A pilot
 below everyone who has enough, by laps completed and then best lap. See [Scored
 on](./format#group-scored-on).
 
+## Background {#background}
+
+What a [timer](#timer) hears on a channel when no drone is close by. It is never quite zero, and it differs
+from one venue to the next, so you measure it on the Timing page before racing. See [Setting the timer's
+levels](../timer/levels#measure).
+
 ## Best consecutive laps {#best-consecutive-laps}
 
 A way to score a race, where a pilot's score is their fastest unbroken run of laps. [Laps
@@ -117,6 +123,12 @@ in a line-up](#not-in-a-line-up), and **Pick pilots** on a line-up lets you clic
 A rehearsal of the format with made-up results, to see how it behaves before anyone flies. Nothing is
 saved. See [Dry run](./format#dry-run).
 
+## Enter and exit {#enter-and-exit}
+
+The two levels an FPVGate uses to notice a drone. A pass begins when the signal rises above enter, and ends
+when it falls below exit. On a LapRF a single [threshold](#threshold) does this job. See [Setting the timer's
+levels](../timer/levels#fpvgate).
+
 ## Entrants {#entrants}
 
 The node listing who is racing. A pilot's **class** at this event is set here too. See
@@ -147,6 +159,11 @@ as a re-run beside the first attempt, and one of them counts. A race in no forma
 [A race's slot](./race-control#slot). Not to be confused with a [timer slot](#timer-slot) or a [video
 slot](#video-slot).
 
+## Gain {#gain}
+
+How much a [receiver](#receiver) amplifies the signal it picks up. Too little, and drones flying past are hard to
+notice. Too much, and a drone can show up on another pilot's channel as well as its own.
+
 ## Gate {#gate}
 
 The obstacle the drones fly through, often made of PVC pipe and fabric. A [timer](#timer) usually sits
@@ -170,6 +187,11 @@ The audience's word. Overlays and commentary say heat because viewers know it, a
 
 You will still see it in names. Some timing systems call their races things like "Heat 3/6", and a
 new line-up is called "Heat 1" until you rename it.
+
+## Holeshot {#holeshot}
+
+A pilot's first pass of the timer after the start. The Race control page marks it **HS** and gives it a time of its own,
+measured from the start tone. Lap 1 there runs from the holeshot to the next pass.
 
 ## In ranking order {#in-ranking-order}
 
@@ -435,6 +457,12 @@ A node that ranks teams from a ranking of pilots, on **Lowest sum of places** or
 
 A format saved for other events to start from. It keeps the nodes, wires, rules and layout, and the names
 of the sessions. It leaves out the entrants and any hand changes.
+
+## Threshold {#threshold}
+
+How strong a pilot's signal has to be for a [timer](#timer) to count a pass. It should be below the weakest real pass
+and above everything else. Race control starts every race at the default set on the Timing page, and you can change it
+for one pilot during a race. See [Setting the timer's levels](../timer/levels).
 
 ## Tier {#tier}
 

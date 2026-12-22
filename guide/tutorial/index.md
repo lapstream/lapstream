@@ -202,6 +202,7 @@ the strip and use **Enter results by hand**.
 ## Next {#next}
 
 - [Setting up your own event](./your-own-event): the same steps, for an event of your own.
+- [Choosing how the races are timed](../timer/): connecting a real timer in place of the virtual one.
 - [The Format page](../reference/format): every setting on it, and what changing one during an
   event does.
 - [Glossary](../reference/glossary): the one word the app uses for each idea.

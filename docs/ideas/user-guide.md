@@ -3,8 +3,10 @@
 The first work goes on its own `user-guide` branch, as the commentary did on
 `race-commentary`.
 
-**Status:** the VitePress site exists in `guide/` (VitePress 1.6.4), with a home page and
-a stub page for each part. Run it with `npm --prefix guide run dev` (port 3200; 3100 is the full
+**Status:** the VitePress site exists in `guide/` (VitePress 1.6.4). Written: the two tutorials, the
+timer pages, choosing the overlays' look, the Format and Race control pages' reference, the
+glossary and how a format works. Next, in this order: running a race and fixing laps, with
+pictures; when something goes wrong; the broadcast, judging, and setting up an event. Run it with `npm --prefix guide run dev` (port 3200; 3100 is the full
 e2e run's). It builds into `frontend/dist/guide`, and the app's static server serves it at
 `/guide/`. Links end in `.html` (`cleanUrls: false`) so plain `express.static` can serve them.
 
@@ -43,6 +45,32 @@ badly:
 
 We may never finish all four, and that is fine. Every phase below is useful if the work stops
 after it, so there is no half-built state to carry.
+
+## The menu
+
+The four parts say what kind of page to write. They don't make the menu: someone with a timer in
+front of them doesn't know whether the page they need is a how-to or an explanation, and a menu by
+part left its sections nearly empty. The menu follows the event, in the order it is set up and run:
+
+1. **Start here:** the tutorials.
+2. **Set up your event:** events, pilots and teams, choosing a format.
+3. **Set up your timer:** choosing one, a page for each, and setting its levels.
+4. **Race day:** running a race, fixing laps, when something goes wrong, judging.
+5. **The broadcast:** OBS, each overlay, themes, commentary.
+6. **Look it up:** the settings of each page, the keys, the glossary.
+7. **How it works:** the reasoning.
+
+A page joins the menu when it is written, and a section with its first page. Nothing is listed as
+"not written yet": a reader looking for help gains nothing from it, and the list of what is left is
+here. `tutorial/`, `reference/` and `explanation/` keep their folders, as the app and the docs link
+into them; other pages are in their section's folder (`timer/`, `broadcast/`).
+
+## Pictures
+
+`npm run guide:images` takes the guide's pictures of the app, with the dev server up, into
+`guide/public/images/` (`e2e/renderGuideImages.js`). They are drawn from the specs' made-up timers and
+races, at a width that stays readable in the guide's column. Run it after changing how a page in
+one looks. An out-of-date picture fails no test. `threshold.svg` beside them is drawn by hand.
 
 ## How help is layered
 
@@ -145,10 +173,7 @@ Cover the rest of the admin pages in the same way: Dashboard, Timing, Events, Pr
 Pilots, Aliases, Teams, and Judging's queue, Judge Panel and setup. Each overlay gets a section with its options and where
 it fits in an OBS scene. Add bubbles as the writing shows where they are needed.
 
-**Generate the screenshots.** `e2e/renderOverlayPreviews.js` already renders overlay images from
-fixtures, so a similar script can produce the guide's. Admin pages run against a scratch database.
-As with the previews, an out-of-date picture should not fail a test run: re-run the script when a
-page changes.
+Add each page's pictures to the script (above, "Pictures").
 
 ## Phase 5: how-to guides
 
@@ -157,8 +182,7 @@ Short pages for one job each, for someone who already knows what they want to do
 - **One per built-in format**, starting from its preset and saying why each node is set as it is:
   FAI, MultiGP, one final, tiered finals, tiered finals with teams, heads-up knockout and class
   split.
-- **Race-day jobs,** such as taking races from another timing system, fixing a lap after a race,
-  or recovering after a restart. Take the final list from what phase 4 turns up.
+- **Race-day jobs,** such as fixing a lap after a race or recovering after a restart. Take the final list from what phase 4 turns up.
 - **One page per role:** head judge and judge need one page each, not the whole manual. The overlay
   operator gets one too.
 - **A printable race-day checklist.**

@@ -54,8 +54,7 @@ double elimination brackets.
 
 1. Click **Timing** in the top bar. It asks **How are the races timed?**
 2. Click **Race control**, Lapstream's own timing.
-3. Click **Virtual LapRF** to practise. At an event with a timer, click **LapRF 8-Way**, type the
-   address set on the timer's own screen, and click **Save**.
+3. Click **Virtual LapRF** to practise.
 4. Click **Start**.
 
 If you tried the demo, the page already shows race control on the virtual LapRF, as the demo
@@ -64,14 +63,16 @@ chose it, and it may be running: there is nothing to choose, and nothing to star
 Race control gets the first race in the running order ready, and the race bar shows it. A source
 never starts by itself, so after restarting Lapstream, start it again here.
 
-The timer's card shows whether its records are arriving. Under the cards are its settings: each
-timer slot's default threshold, each receiver's gain, and **Measure backgrounds**, which work while
-race control runs. **Replace timer** and **Remove timer** wait until it's stopped.
+The timer's card says **Records arriving** while Lapstream is hearing from it.
 
-If another timing system runs the event's races, click **Another timing system** instead, then
-how its races reach Lapstream: **Race frames from a file** or **Race frames from a URL**.
-Lapstream then follows that system's races for the format, the overlays and the results, and race
-control stays off.
+When you are ready to use real equipment, click **Stop**, then **Replace timer**, and follow the page for
+what you have:
+
+- [Connecting a LapRF 8-Way](../timer/laprf)
+- [Connecting an FPVGate](../timer/fpvgate)
+- [Using another timing system](../timer/other-system), if other software runs your races
+
+[Choosing how the races are timed](../timer/) compares them, if you haven't decided yet.
 
 ## Run the first race {#first-race}
 

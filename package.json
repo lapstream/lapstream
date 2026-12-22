@@ -18,6 +18,7 @@
     "test:all": "npm --prefix server test && npm --prefix frontend test",
     "overlay:previews": "node e2e/renderOverlayPreviews.js",
     "demo:images": "node e2e/renderDemoImages.js",
+    "guide:images": "node e2e/renderGuideImages.js",
     "test:e2e": "playwright test",
     "test:e2e:full": "playwright test --config playwright.full.config.js",
     "test:packaged": "npm --prefix electron run test:packaged",

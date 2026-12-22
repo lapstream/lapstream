@@ -50,7 +50,7 @@ export default function OverlayCssOverride({ event, toast }) {
       <p className="text-muted-foreground">
         A .css file for anything the theme and its colours don&apos;t cover, such as a font of your own. It goes on top of both, every overlay loads it,
         and it saves as soon as it is chosen. How to write one:{" "}
-        <a href="/guide/how-to/overlay-theme#override" target="_blank" rel="noreferrer" className="text-primary hover:underline">
+        <a href="/guide/broadcast/overlay-theme.html#override" target="_blank" rel="noreferrer" className="text-primary hover:underline">
           Choosing the overlays&apos; look
         </a>
         .

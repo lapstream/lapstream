@@ -207,7 +207,7 @@ darkened, checked for colour blindness in phase 6.
    - The demo event sets a theme and can be switched to any of the three. It is left on the
      default for now.
    - *Done.* The guide: choosing a theme, and writing override CSS on top of one (no
-     `@layer`; a font installed on the OBS machine), in `guide/how-to/overlay-theme.md`.
+     `@layer`; a font installed on the OBS machine), in `guide/broadcast/overlay-theme.md`.
    - *Done.* The demo's logos, drawn for a dark ground, have light-ground versions for the
      light theme's screenshots only (`docs/screenshots/demo-logos-on-light`).
    - *Done.* Each theme has its own background picture, `--overlay-scene-image`: the title

@@ -54,39 +54,48 @@ export default defineConfig({
     // Local search runs in the browser, so it works at a venue with no internet.
     search: { provider: 'local' },
     nav: [
-      { text: 'Tutorial', link: '/tutorial/' },
-      { text: 'How-to', link: '/how-to/' },
-      { text: 'Reference', link: '/reference/' },
-      { text: 'Explanation', link: '/explanation/' },
+      { text: 'Start here', link: '/tutorial/' },
+      { text: 'Timers', link: '/timer/' },
+      { text: 'Broadcast', link: '/broadcast/overlay-theme' },
+      { text: 'Glossary', link: '/reference/glossary' },
     ],
+    // In the order an event is set up and run (docs/ideas/user-guide.md, "The menu"). A page is
+    // listed once it is written.
     sidebar: [
       {
-        text: 'Tutorial',
+        text: 'Start here',
         items: [
           { text: 'Your first practice event', link: '/tutorial/' },
           { text: 'Setting up your own event', link: '/tutorial/your-own-event' },
         ],
       },
       {
-        text: 'How-to guides',
+        text: 'Set up your timer',
         items: [
-          { text: 'All how-to guides', link: '/how-to/' },
-          { text: "Choosing the overlays' look", link: '/how-to/overlay-theme' },
+          { text: 'Choosing how the races are timed', link: '/timer/' },
+          { text: 'Connecting a LapRF 8-Way', link: '/timer/laprf' },
+          { text: 'Connecting an FPVGate', link: '/timer/fpvgate' },
+          { text: 'Using another timing system', link: '/timer/other-system' },
+          { text: "Setting the timer's levels", link: '/timer/levels' },
         ],
       },
       {
-        text: 'Reference',
+        text: 'The broadcast',
         items: [
-          { text: 'Overview', link: '/reference/' },
+          { text: "Choosing the overlays' look", link: '/broadcast/overlay-theme' },
+        ],
+      },
+      {
+        text: 'Look it up',
+        items: [
           { text: 'Format page', link: '/reference/format' },
           { text: 'Race control page', link: '/reference/race-control' },
           { text: 'Glossary', link: '/reference/glossary' },
         ],
       },
       {
-        text: 'Explanation',
+        text: 'How it works',
         items: [
-          { text: 'How the app thinks', link: '/explanation/' },
           { text: 'How a format works', link: '/explanation/how-a-format-works' },
         ],
       },

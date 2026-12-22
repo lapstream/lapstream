@@ -73,7 +73,8 @@ penalties, pilot and team records, and a user guide built into the app.
 | Area | Status |
 |---|---|
 | Race control on a LapRF 8-Way (version 1) | ✅ tested indoors · outdoor use and version 2 untested |
-| Other timers: RotorHazard, FPVGate | ⬜ |
+| Race control on an FPVGate, with its ESP32-C5 receiver | 🚧 · tried with one drone, no full race yet |
+| Race control on RotorHazard | ⬜ |
 | Alongside another timing system, reading its race frames from a file or URL | ✅ · needs a bridge for that system |
 | Replaying a recorded event | ✅ |
 | Formats: qualifying, ranking groups, FAI and MultiGP double elimination, single elimination | ✅ |
@@ -82,14 +83,14 @@ penalties, pilot and team records, and a user guide built into the app.
 | Live track map | ✅ · one timing point per lap limits how smoothly pilots move |
 | Commentary ticker and spoken voice | ✅ · still being tuned by ear |
 | Judging: flags, penalties, judges' sign-in | 🚧 · race recording on hold, results not yet signed off as final |
-| User guide in the app | 🚧 · the tutorial, the Format page's reference, a glossary and a first explanation written; how-to guides to come |
+| User guide in the app | 🚧 · the tutorials, setting up a timer, the Format page's settings and a glossary written; race day, judging and the overlays to come |
 | Windows installer | ✅ · not code-signed yet |
 | macOS and Linux | ⬜ · untested |
 
 <sub>✅ works today · 🚧 partly built · ⬜ not started</sub>
 
-**Next:** hardening the LapRF support, the standard timer at larger events, then RotorHazard
-and FPVGate, so clubs can race on timers they can afford. The rest of the open work is in
+**Next:** hardening the LapRF support, the standard timer at larger events, then full races
+on FPVGate, and RotorHazard, so clubs can race on timers they can afford. The rest of the open work is in
 [TODO.md](TODO.md).
 
 ## Install

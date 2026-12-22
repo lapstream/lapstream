@@ -1,0 +1,159 @@
+# Setting the timer's levels
+
+A timer doesn't see drones. It hears their video signals, and it has to decide when a signal is strong enough to mean
+that a drone has just crossed the line. You set where that point is. If it's set well, laps simply appear. If it isn't,
+laps go missing, or pilots are given laps they never flew.
+
+The settings Lapstream starts with are a sensible first try, and may be all you need. Every venue is different, though, so
+work through the steps on this page before your first race there.
+
+## How a timer decides {#how-it-works}
+
+This is what the timer hears on one pilot's channel. The signal is low while they are out on the course, and
+rises to a peak each time they fly past.
+
+![A drawing of one pilot's signal, with three tall peaks for passes and two small bumps between them. A threshold line that is too high misses the weakest pass, one that is too low also counts the bumps, and one between them counts all three passes](/images/threshold.svg)
+
+The timer counts a pass when the signal rises above a line, called the **threshold**. As the drawing shows, there is a right
+place for it:
+
+- **If the threshold is too high,** a weaker pass doesn't reach it, and the lap is missed. A pass is weaker when the pilot flies
+  high or wide of the timer.
+- **If the threshold is too low,** other bumps in the signal reach it, and the pilot gets extra laps. These bumps can
+  come from the pilot flying near the timer on another part of the course, or from another pilot whose
+  channel is close to theirs.
+
+So you are looking for a level **below the weakest real pass, and above everything else**.
+
+The low, steady part of the signal is the **background**: what the timer hears on that channel when no drone is close.
+It is never quite zero, and it differs from one venue to the next.
+
+## Step 1: measure the backgrounds {#measure}
+
+Start here, because the later steps depend on it.
+
+1. Put the timer where it will be for the event. Moving it changes what it hears.
+2. Switch off every video transmitter. The simplest way is to ask everyone to unplug their drones.
+3. On the **Timing** page, with race control running, click **Measure backgrounds**. It takes five seconds.
+
+The **Background** column fills in, and **Measured** says when it was done.
+
+![A LapRF's settings on the Timing page: a row for each of its eight timer slots, with In use, Gain, Default threshold, Background and Measured](/images/laprf-setup.png){width=530}
+
+If someone switches on a drone while you are measuring, Lapstream notices the signal rise, tells you, and keeps the
+old figures. It can't notice a drone that was on the whole time, because that looks the same as a noisy
+venue. If one timer slot's background is far above the rest, look for a drone that is still plugged in, and measure
+again.
+
+Measure again whenever you move the timer, change its gain, or set up at a new venue.
+
+## Step 2: fly some laps {#fly}
+
+Run a practice race with a few pilots, and ask them to fly as they would in a real one. Include some passes that
+aren't perfect, because the weakest real pass is the one that matters most.
+
+Then look at the pilots' lanes on the **Race control** page. Each lane shows the same picture as the drawing above, using
+your timer's real signal. The dashed line is the threshold, and each pass that counted has a flag.
+
+![One pilot's lane on the Race control page: the signal with three tall peaks crossing the dashed threshold line, each with a flag, and the Threshold control beside the pilot's name](/images/race-control-lane.png)
+
+Look for these in each lane:
+
+- **A peak below the line, with no flag, where a lap should have been.** The threshold is too high for that pass.
+- **A small ring.** The timer reported something there, but it didn't count, usually because it came too soon after the
+  last pass to be a real lap. One or two are nothing to worry about. If a pilot has a lot of them, the threshold may be too low.
+- **A flag in the middle of a lap, on a small bump.** The threshold is too low.
+
+To find out exactly how strong a pass was, click its flag. The panel on the right says, for example, "a peak of 2400 on
+timer slot 1".
+
+## Step 3: try a new threshold {#try-it}
+
+You can change one pilot's threshold for a single race, which is a good way to test an idea before you keep it.
+
+1. On the **Race control** page, find **Threshold** in the pilot's lane, and click **−** or **+**. The dashed line moves
+   to show where it would be, but the timer hasn't been told yet.
+2. Click **Send** to use it.
+
+This works while a race is being flown, so you can help a pilot whose laps are being missed without stopping the race. It
+lasts for that race only. The next race goes back to the setting on the Timing page.
+
+## Step 4: save it for every race {#save-it}
+
+When you have found a level that works, type it on the **Timing** page, in **Default threshold** (or **Default enter** on an FPVGate), and
+click **Save**. Every race starts from it.
+
+Start with the same level for every timer slot, and change one on its own only if its lane shows that it needs it. You can save
+changes between races, but not while one is counting down or being flown.
+
+## The numbers on each timer {#numbers}
+
+The two timers measure signals on different scales, so a good number for one means nothing on the other.
+
+### LapRF 8-Way {#laprf}
+
+**Default threshold** is how far the signal has to rise **above the background**. If the background is 900 and the threshold is 800, a pass
+counts when the signal reaches 1700. It starts at 800, and can be anything from 100 to 3000.
+
+To compare a peak with the threshold, take the background away first. A peak of 2400 over a background of 900 is a
+rise of 1500, well clear of 800.
+
+When we tested with a small indoor drone, its weakest pass rose 885 above the background, and another pilot's channel never
+rose by more than 346. Your figures will differ, but they show the sort of gap to aim for the middle of.
+
+**Gain** is how much the timer amplifies what it hears. The LapRF has a receiver for each timer slot, so each
+has its own gain, from 0 to 63. Leave it empty, and the timer keeps its own setting, which is the best place to start.
+
+### FPVGate {#fpvgate}
+
+FPVGate uses two levels. A pass begins when the signal rises above **enter**, and ends when it falls below
+**exit**. Having a gap between them stops a signal that wobbles around one level from counting several times.
+
+![An FPVGate's settings on the Timing page: Gain and Exit below enter for the whole timer, then a row for each timer slot with its Default enter](/images/fpvgate-setup.png){width=400}
+
+- **Default enter** is the level itself, not a rise above the background. It starts at 100, and can be from 1 to 255. In
+  our test the background was about 34, and a drone flying past reached between 153 and 191.
+- **Exit below enter (%)** sets exit for you, as a percentage below enter. At 20, an enter of 100 has an exit of 80.
+  If one pass is sometimes counted twice, try a higher percentage.
+- **Gain** is how much the timer amplifies what it hears. FPVGate has a single receiver, so it has one gain for every pilot, from
+  0 to 89. In our test 30 worked well. At 45 a drone began to show up on the next pilot's channel, and at 0 its passes
+  weren't seen at all. Leave it empty, and the timer keeps the setting made on its own page.
+
+If you change the gain, measure the backgrounds again, because they change with it.
+
+::: tip Clearing a gain
+Emptying the **Gain** box doesn't undo the last value you saved, because the timer goes on using it. To go back
+to the timer's own setting, empty the box, click **Save**, then switch the timer off and on.
+:::
+
+## If one timer slot gives trouble {#in-use}
+
+Sometimes a problem stays with the timer slot, whoever is flying on it. You may see one pilot after another miss laps in the
+same lane. Untick **In use** for that timer slot, and click **Save**. Pilots are then placed on the others. You need as
+many timer slots in use as there are pilots in your biggest race.
+
+If it happens in the middle of a race, you can move that pilot instead. In their lane on the **Race control** page, open the list
+that shows their timer slot, such as **TS 3**, and choose a spare. The laps they have already flown are kept.
+
+## Checking pilots before the start {#before-each-race}
+
+A pilot on the wrong channel, or whose transmitter hasn't come on, won't be timed at all. Lapstream can look out for this before each
+race. On the **Timing** page, under **Before each race**, tick **Check each pilot is seen on their channel before a race
+starts**.
+
+The timer has to be able to hear the drones where they wait to take off, so it depends on your venue:
+
+- **With a LapRF,** use it when the drones wait about 2 metres away, as they often do at a small indoor event. At
+  5 metres it heard them in some of our tests and not in others.
+- **With an FPVGate,** use it when they wait up to about 5 metres away.
+- **At 10 metres or more, or outdoors,** leave it off with either timer. The signal is too faint to be sure of, so
+  Lapstream would say that it can't see pilots who are ready to fly.
+
+It needs the backgrounds to have been measured. Each event has its own setting, and it's off until you tick it.
+
+## Keep waiting drones away from the timer {#keep-clear}
+
+A drone that sits close to the timer with its transmitter on can be heard as one long pass. Plugging in a battery right
+beside the timer can even set off a pass for several pilots at once. Ask pilots to plug in away from the
+start/finish line, and leave some space between the timer and the take-off area. With an FPVGate, 2 metres was close enough to
+cause this in our test, and 5 metres wasn't.
