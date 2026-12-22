@@ -2,7 +2,7 @@ import { ArrowDown, ArrowUp } from "lucide-react";
 import { shownIds } from "@/lib/formatCanvas";
 import { Button } from "../ui/button";
 import { Field, SelectInput, TextInput } from "./fields";
-import { Section } from "./NodeSettings";
+import Section from "./Section";
 import { ORDERS } from "./words";
 
 // The earlier and later arrows on a line of a running order, for the thing called `name`.

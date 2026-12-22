@@ -1,6 +1,9 @@
 // How the Format page puts a node's settings and states into words. Formatting only: every
 // state here is one the server worked out.
 
+// One of the lists below as a drop-down's [value, label] pairs.
+export const choices = (words) => Object.entries(words);
+
 // What can be in a session, the server's IN_SESSION. A bracket joins by its races, and a draw only
 // so that the session's box goes around it.
 export const IN_SESSION = new Set(["rankingGroup", "nodeGroup", "draw"]);
@@ -34,8 +37,7 @@ export const RANKING_MODES = {
   fastest_laps: "Average of fastest laps",
 };
 
-// How race control counts a group's races down to the start tone, and what each sounds like
-//.
+// How race control counts a group's races down to the start tone, and what each sounds like.
 export const COUNTDOWNS = {
   random: "Random delay",
   beeps: "Beep, beep, beeeep",

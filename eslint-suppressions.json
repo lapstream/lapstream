@@ -70,11 +70,8 @@
       "count": 1
     }
   },
-  "frontend/components/format/NodeSettings.jsx": {
+  "frontend/components/format/GroupSettings.jsx": {
     "complexity": {
-      "count": 1
-    },
-    "max-lines": {
       "count": 1
     },
     "max-lines-per-function": {

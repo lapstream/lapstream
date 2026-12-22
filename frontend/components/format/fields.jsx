@@ -58,6 +58,19 @@ export function TextInput({ value, onCommit, disabled, mono = false, placeholder
   );
 }
 
+// Points typed as "10, 7, 5": anything that isn't a number goes to the server as it is, and
+// the server's refusal says what is wrong.
+const pointsFrom = (text) =>
+  text
+    .split(/[\s,]+/)
+    .filter(Boolean)
+    .map((p) => (Number.isFinite(Number(p)) ? Number(p) : p));
+
+// A points scale, for 1st, 2nd, 3rd and so on.
+export function PointsInput({ value, onCommit, label }) {
+  return <TextInput label={label} value={(value || []).join(", ")} mono onCommit={(text) => onCommit(pointsFrom(text))} />;
+}
+
 // A whole number; blank means none when `blank` says what that stands for.
 export function NumberInput({ value, onCommit, disabled, min = 1, max = 999, blank = null, label }) {
   const shown = value == null ? "" : String(value);

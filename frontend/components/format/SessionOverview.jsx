@@ -1,6 +1,6 @@
 import { Eyebrow } from "../ui/eyebrow";
 import { frameMembers } from "@/lib/formatCanvas";
-import { Section } from "./NodeSettings";
+import Section from "./Section";
 import { SessionState } from "./SessionPanel";
 import SessionSettings from "./SessionSettings";
 import { SEEDINGS, nodeBadge, racedText, rulesText } from "./words";
