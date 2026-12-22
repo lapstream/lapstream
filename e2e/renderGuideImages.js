@@ -22,6 +22,7 @@ const { STOPPED, RUNNING, answerSettings, answerTimers, fpvgateTimer, laprfTimer
 const { colorForFrequency } = require("../server/services/channelColor");
 const { evaluateFormat } = require("../server/services/formatEngine");
 const { BRACKET_NAMES, IRONMAN_BRACKETS, SINGLE_BRACKETS } = require("../server/services/formatEngine/brackets");
+const { fitLineups } = require("../server/services/formatEngine/fitLineups");
 const { getPreset, listPresets } = require("../server/services/formatEngine/presets");
 const { serializeEvaluation } = require("../server/services/formatEngine/serialize");
 
@@ -275,8 +276,9 @@ function tieredFinalsView(pilots) {
     frame.sessionId = idx + 1;
     return { frame: frame.id, name: frame.label, sessionId: frame.sessionId, active: idx === 0 };
   });
-  const evaluation = serializeEvaluation(graph, evaluateFormat(graph, { runs: {} }));
-  return { eventId: EVENT.id, version: 1, note: "", savedAt: null, graph, evaluation, sessions, brackets: Object.entries(BRACKET_NAMES), ironmanBrackets: IRONMAN_BRACKETS, singleBrackets: SINGLE_BRACKETS, teams: [] };
+  const { graph: fitted } = fitLineups(graph);
+  const evaluation = serializeEvaluation(fitted, evaluateFormat(fitted, { runs: {} }));
+  return { eventId: EVENT.id, version: 1, note: "", savedAt: null, graph: fitted, evaluation, sessions, brackets: Object.entries(BRACKET_NAMES), ironmanBrackets: IRONMAN_BRACKETS, singleBrackets: SINGLE_BRACKETS, teams: [] };
 }
 
 Object.assign(PICTURES, {
@@ -286,7 +288,7 @@ Object.assign(PICTURES, {
     await page.goto("/format");
     return page.locator("section", { has: page.getByRole("heading", { name: "Start from" }) });
   },
-  // 13 pilots, so the C Final has one of them and the D Final none.
+  // 13 pilots, so the C Final has one of them.
   "finals-pilots": async (page) => {
     const pilots = [...ROSTER, { ...ROSTER[0], id: ROSTER.length + 1 }];
     await page.setViewportSize({ width: 1500, height: 900 });

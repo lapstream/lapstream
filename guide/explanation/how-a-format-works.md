@@ -20,10 +20,10 @@ Qualifying draw
 Qualifying
    │
 Finals seeding
-   ├──> A Final ──┐
-   ├──> B Final ──┤
-   ├──> C Final ──┼──> Event result
-   └──> D Final ──┘
+   │
+Finals
+   │
+Event result
 ```
 
 Read it from the top. The entrants go in as a list, and the event's final places come out at the bottom.
@@ -36,17 +36,17 @@ because a race can't run before the races that feed it.
 
 ## Following the pilots through {#following-the-pilots}
 
-**1. Before anyone flies.** The Qualifying draw deals the 24 pilots at random into six line-ups of four.
-The finals have no pilots yet, because nobody has a ranking. So A Final's seats read "Q · 1st", "Q · 2nd"
-and so on, meaning whoever finishes 1st or 2nd in Q, which is Qualifying's short name. A Final's state
-reads **Waiting**.
+**1. Before anyone flies.** The Qualifying draw deals the 24 pilots at random into four line-ups of six.
+Finals seeding makes four line-ups too, the A Final to the D Final, but they have no pilots yet, because
+nobody has a ranking. So the A Final's seats read "Q · 1st", "Q · 2nd" and so on, meaning whoever finishes
+1st or 2nd in Q, which is Qualifying's short name. The Finals group's state reads **Waiting**.
 
-**2. Qualifying, round 1.** Each of the six line-ups flies once, in races named H1 to H6 in the row R1.
+**2. Qualifying, round 1.** Each of the four line-ups flies once, in races named H1 to H4 in the row R1.
 Qualifying now has a ranking, so real names appear in the finals, shown in italics. Italics mean the
 names are [provisional](../reference/glossary#provisional): they follow the ranking, which can still
 change.
 
-**3. Qualifying, round 2.** The same six line-ups fly again. Pilots improve their times, so the ranking
+**3. Qualifying, round 2.** The same four line-ups fly again. Pilots improve their times, so the ranking
 moves, and the names in the finals change with it. Qualifying is [open](../reference/glossary#open), so
 another round is always waiting until you end it.
 
@@ -59,12 +59,13 @@ also locks by itself when its first race starts. From then on it keeps its pilot
 changes the ranking above it. The app [asks you what to do](../reference/race-control#late-changes) rather than
 reshuffling anyone behind your back.
 
-**6. The finals.** The Finals session takes turns, lowest final first: D1, C1, B1, A1, then D2 and so on.
-That gives pilots a break between their races. Each final runs three rounds, and pilots score points for
-where they finish in each one.
+**6. The finals.** The Finals group flies three rounds, each with the lowest final first: D1, C1, B1, A1, then
+D2 and so on. That gives pilots a break between their races. They score points for where they finish in each
+one.
 
-**7. The result.** Event result stacks the finals' rankings into the event's final places. Everyone in A
-Final places above everyone in B Final, and so on down.
+**7. The result.** The Finals group ranks its pilots [line-up by line-up](../reference/format#group-rank-pilots), so everyone in
+the A Final places above everyone in the B Final, and so on down. Event result takes that ranking as the event's
+final places, and adds anyone who wasn't in a final below it.
 
 ## How the words relate {#how-the-words-relate}
 
@@ -74,16 +75,16 @@ round and a line-up are two ways of slicing up the same races.
 | Word | What it is | In this format |
 |---|---|---|
 | **Session** | A block of the event | Qualifying, Finals |
-| **Ranking group** | Runs races and ranks its pilots | Qualifying, and each of the four finals |
-| **Line-up** | The pilots who fly together | Six in Qualifying, one in each final |
-| **Round** | One pass through all of a group's line-ups | Open in Qualifying, three in each final |
-| **Race** | One flight by one line-up | Two rounds of qualifying is 12 races, and each final is 3 |
+| **Ranking group** | Runs races and ranks its pilots | Qualifying, and Finals |
+| **Line-up** | The pilots who fly together | Four in Qualifying, and the A to D Finals |
+| **Round** | One pass through all of a group's line-ups | Open in Qualifying, three in Finals |
+| **Race** | One flight by one line-up | Two rounds of qualifying are 8 races, and three rounds of finals are 12 |
 
 Two things are easy to get wrong:
 
-- **A round belongs to a group, not a session.** The Finals session runs four groups of three rounds
-  each. Its running order has a row called "Round 1", but that row simply holds each group's first race,
-  because the session is taking turns.
+- **A round belongs to a group, not a session.** If a session has two groups that each run three rounds, it
+  doesn't have six rounds. When the session takes turns between them, a row of its running order called "Round 1"
+  holds the first round of both groups.
 - **A line-up stays the same in every round.** Pilots keep their line-up, and so their channel, for as
   long as the group runs. This makes it easier to get pilots to the start on time. They only change
   line-up when they reach the next [Draw](../reference/format#draw).

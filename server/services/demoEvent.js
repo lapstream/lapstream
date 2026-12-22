@@ -14,9 +14,6 @@ const { resolvedRaceOf } = require("./timing/resolvedRace");
 // same twelve rather than adding twelve more.
 
 const PRESET = "one-final";
-// The built-in format draws qualifying into six line-ups of six; two hold the twelve.
-const DRAW = "qualifying-draw";
-const LINEUPS = 2;
 // Each pilot flies this many laps of a qualifying heat: one more than the three scored.
 const LAPS_FLOWN = 4;
 // The same seed every demo, so the demo's results are the same each time.
@@ -59,12 +56,13 @@ function passesOf(random, paceMs, toneAtMs) {
 function raceFirstRound(raceStore, eventId, paceById) {
   const sessionId = raceStore.resolveActiveSessionId(eventId);
   const random = seededRandom(SEED);
-  for (let i = 0; i < LINEUPS; i += 1) {
+  const heats = raceStore.getFormat(eventId).graph.nodes.qualifying.lineups.length;
+  for (let i = 0; i < heats; i += 1) {
     const next = raceStore.getRaceToStage(sessionId);
     if (!next) return;
     const { slotKey, nameInRound, roundNumber, heatInRound, group, seats } = next;
     const { startType } = raceStore.resolveGroupFormat(eventId, group);
-    const toneAtMs = Date.now() - (LINEUPS - i) * HEAT_GAP_MS;
+    const toneAtMs = Date.now() - (heats - i) * HEAT_GAP_MS;
     const heat = raceStore.startControlledRun({ sessionId, roundNumber, heatInRound, className: null, startedAtMs: toneAtMs, raceLog: null });
     const staged = {
       slotKey,
@@ -92,10 +90,6 @@ function createDemoEvent({ raceStore, formatService }) {
     const teams = ensureTeams(raceStore);
     const entrants = ensurePilots(raceStore, teams);
     formatService.createFromTemplate(event.id, { preset: PRESET, params: { entrants } });
-    // Each removal is a version in the format's history, as it would be made by hand.
-    for (let index = raceStore.getFormat(event.id).graph.nodes[DRAW].lineups.length - 1; index >= LINEUPS; index -= 1) {
-      formatService.editStructure(event.id, { op: "removeItem", node: DRAW, list: "lineups", index });
-    }
     raceFirstRound(raceStore, event.id, new Map(entrants.map((id, i) => [id, PILOTS[i].paceMs])));
     return { event: raceStore.getEvent(event.id), pilotIds: entrants, teamIds: teams.map((team) => team.id) };
   })();

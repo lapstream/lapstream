@@ -303,20 +303,20 @@ An event's first format starts from a built-in format or a saved template, then 
 the editor; there is no sizing form (one way to start a format). Each built-in
 format is a file in `server/services/formatEngine/presets/`, in a saved template's shape (no
 pilots; each session frame names its session as `label`), listed in `presets.js` in the order
-the page offers them. Built for a large field, since trimming is cheaper than adding: a draw's
-heats and seats carry on into the group it fills, so resizing qualifying is a few edits, and so is adding
-finals where one group holds them (`one-final`). Where each final is a group, it is also a
-seeding line-up, a result tier and two wires. A line-up added after "Heat 3" is "Heat 4", and one after "B Final" is "C Final".
+the page offers them. Their qualifying draws and tiered finals make enough line-ups for everyone, so they fit
+whoever is entered; the line-ups in a file are what shows until somebody is. One group holds all the finals,
+ranked one after another with the last flying first. Finals in a group each still work, for rules of their own,
+but each one then takes a seeding line-up, a result tier and two wires by hand. A line-up added after "Heat 3" is "Heat 4", and one after "B Final" is "C Final".
 
 | Key | Format | From |
 |---|---|---|
-| `tiered-finals` | Open qualifying on the best 3 consecutive laps, 6 heats of 6, into A to D finals of 6, three runs on points | The championship form it replaces |
+| `tiered-finals` | Open qualifying on the best 3 consecutive laps, in heats of 6, into finals of 6 for everyone, three runs on points | The championship form it replaces |
 | `one-final` | The same qualifying into a Finals group with only an A Final in it, so more can be added | |
-| `multigp` | Open qualifying, 6 heats of 4, into MultiGP's 16 double elimination with Chase the Ace | 2026 Rule Book 7.9.1-7.9.3.1 |
-| `fai` | Three qualifying rounds, 8 heats of 4, on the fastest 3 consecutive laps, into FAI's 32 double elimination | Sporting Code F9 2026 V2, F9U.6.3 option 1, Annex B.3 |
+| `multigp` | Open qualifying, in heats of 4, into MultiGP's 16 double elimination with Chase the Ace | 2026 Rule Book 7.9.1-7.9.3.1 |
+| `fai` | Three qualifying rounds, in heats of 4, on the fastest 3 consecutive laps, into FAI's 32 double elimination | Sporting Code F9 2026 V2, F9U.6.3 option 1, Annex B.3 |
 | `heads-up-knockout` | Sixteen pilots in a heads-up double elimination, seeded in entry order | |
 | `tiered-finals-teams` | The tiered finals with team standings on the event result | |
-| `class-split` | One qualifying, then Spec and Open A and B finals each; boards for the whole result and each class | |
+| `class-split` | One qualifying, then Spec and Open finals each, for everyone in the class; boards for the whole result and each class | |
 | `practice` | One line-up of up to 8, seat n on Raceband n, run until the session is stopped; each race runs until End Race | For testing race control, and club practice |
 
 Things to know before running one:

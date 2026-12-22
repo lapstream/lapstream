@@ -1,25 +1,24 @@
 # Line-ups that fit the number of pilots
 
-**Status:** steps 1 to 4 are built: the Pilots column, empty line-ups not being races, and the group's and the
-draw's choices. The ready-made formats using them is proposed.
+**Status:** built, and kept for its reasons. The rules are in [`format-graph.md`](format-graph.md).
 
 ## The problem
 
-Nobody knows how many pilots will come until the day, but a format has a fixed number of line-ups. The
-ready-made tiered finals always have four finals of six, A to D, and six qualifying heats:
+Nobody knows how many pilots will come until the day, but a format had a fixed number of line-ups. The
+ready-made tiered finals always had four finals of six, A to D, and six qualifying heats:
 
-| Pilots | What happens today |
+| Pilots | What happened |
 |---|---|
 | 12 | Two pilots in each heat. The A and B Finals are full, and C and D are empty |
 | 24 | Works |
 | 30 | The A to D Finals are full, and the last six pilots get no final |
 
-Adding or removing a final by hand means a box, a line-up, a place in the event result and two wires.
+Adding or removing a final by hand meant a box, a line-up, a place in the event result and two wires.
 
 ## The approach
 
 No rules about finals. The draw and the group already decide who flies together and how they are ranked,
-but some of what they do is fixed. This makes it a choice, so the same two boxes can make heats, finals or
+but some of what they did was fixed. This makes it a choice, so the same two boxes can make heats, finals or
 anything else, and Lapstream never changes a choice by itself.
 
 The ready-made formats come with the choices made. Someone running a club night sets the seats and need
@@ -42,7 +41,7 @@ Not in a line-up                  0
 
 ### Line-ups: how many
 
-- **A list you make:** you add and remove line-ups. This is how it works today.
+- **A list you make:** you add and remove line-ups. This is how it always worked.
 - **Enough for everyone:** as many as it takes to seat every pilot who arrives, at the seats you set. 12
   pilots at 6 seats make two line-ups, and 30 make five.
 
@@ -57,8 +56,8 @@ After that it stays as it is.
 With 13 pilots at 6 seats, that is 6, 6 and 1, or 5, 4 and 4. Which is better is up to the person running
 the event: a full A Final, or no lone pilot.
 
-Today this is tied to the seeding: ranking order always fills from the top, and a random draw always
-spreads evenly. The choice is offered for those two. Snake and bracket seeding are patterns for spreading
+This used to be tied to the seeding: ranking order always filled from the top, and a random draw always
+spread evenly. Those are still the defaults. The choice is offered for those two. Snake and bracket seeding are patterns for spreading
 pilots out, and a draw by hand is filled by hand, so they don't have it.
 
 ### Pilots: the new column
@@ -80,8 +79,8 @@ Fly          [ Last line-up first v ]
 
 ### Rank pilots
 
-- **All together:** every pilot is compared with every other, whichever line-up they flew in. This is how it
-  works today, and it suits qualifying.
+- **All together:** every pilot is compared with every other, whichever line-up they flew in. This is the
+  default, and it suits qualifying.
 - **Line-up by line-up:** everyone in the first line-up, then everyone in the second, and so on. This
   suits finals.
 
@@ -92,7 +91,7 @@ Clicking **Add a line-up** on a draw that feeds one final does this, and no chec
 
 ### Fly
 
-Which line-up goes first in each round: the **first**, as today, or the **last**, which ends the round with
+Which line-up goes first in each round: the **first**, by default, or the **last**, which ends the round with
 the A Final.
 
 ## An empty line-up isn't a race
@@ -101,7 +100,7 @@ If nobody is in a line-up, there is no race to run, so it isn't in the running o
 line-up: heats, finals and the races inside a bracket. In a bracket, the race's places go on to the next
 races empty, as an unused seed's does now.
 
-**Empty means that nobody can arrive.** These line-ups still wait, as they do today:
+**Empty means that nobody can arrive.** These line-ups still wait:
 
 - One whose pilots aren't known yet, such as a final before qualifying has finished.
 - One after a class filter that is still waiting for its pilots.
@@ -112,7 +111,7 @@ it, it shows as skipped, as any missed race does.
 
 ## What tiered finals look like
 
-Today there is a box for every final:
+There used to be a box for every final:
 
 ```
                                      ┌─ A Final ─┐
@@ -122,7 +121,7 @@ Qualifying ──── Finals seeding ──────┤           ├──
                                      └─ D Final ─┘
 ```
 
-With these choices, one group holds them all, the way one group holds all the heats:
+Now one group holds them all, the way one group holds all the heats:
 
 ```
 Qualifying ──── Finals seeding ───────── Finals ────── Event result
@@ -137,7 +136,7 @@ when the others have three.
 | 14 turn up | A, B, C |
 | 12 left after qualifying | A, B |
 
-## What the ready-made formats would start with
+## What the ready-made formats start with
 
 | Format | Qualifying draw | Finals |
 |---|---|---|
@@ -161,30 +160,3 @@ Events that already have a format, and saved templates, keep theirs as they are.
   formats have to be right without touching them.
 - More pilots can mean more races: 40 pilots make seven finals, which is 21 races at three each. When there
   isn't time for that, a list of the finals you want does it.
-
-## Order of building
-
-Each step works without the ones after it:
-
-1. **The Pilots column.** Built: a draw's `pilotCounts` and a group line-up's `pilotCount`
-   (`server/services/formatEngine/serialize.js`).
-2. **An empty line-up isn't a race.** Built: `stillToCome.js` says why more pilots could still
-   arrive, and a line-up with nobody in it and nobody to come is `empty`, its races `not-needed`.
-3. **The group's choices:** ranking and flying order. Built: a group's `rankByLineup`
-   (`server/services/formatEngine/groupRanking.js`) and `lastLineupFirst`.
-4. **The draw's choices:** how many line-ups, and how they fill. Built: a draw's `enoughForAll`
-   (`server/services/formatEngine/fitLineups.js`) and `fill` (`deal.js`).
-5. **The ready-made formats** built with them, and the guide's advice on removing heats and finals
-   ([`choosing-a-format.md`](../../guide/event/choosing-a-format.md)) replaced.
-
-## Notes for building it
-
-- The server works out how many line-ups there are and stores ordinary ones in the graph, as a bracket's
-  settings build its races, so the engine, the locks and the overlays go on reading plain line-ups. It is
-  worked out again after a change to the entrants, their classes, a withdrawal or the seats, and for a dry
-  run's field size.
-- Line-ups are added and removed at the end only. A race is filed under its group, round and line-up number,
-  so the ones that stay keep their races.
-- After a class filter, the number comes from the classes on the Entrants node until the pilots are known.
-- A line-up made by **Enough for everyone** carries on the names before it, as one added by hand does
-  (`nextLineup` in `drawLineups.js`).

@@ -163,10 +163,12 @@ Follow-ups to the pre-alpha release on GitHub.
   "Choosing the overlays' look" should show one per theme.
 
 ## Data model & ingest
-- **P2** — **Next** — **Line-ups that follow the number of pilots**
-  ([`docs/ideas/lineups-that-fit.md`](docs/ideas/lineups-that-fit.md)). Built: the Pilots column, empty
-  line-ups not being races, a group's choice of ranking its line-ups one after another and flying the last first,
-  and a draw's choice of enough line-ups for everyone and how they fill. Still to build: the ready-made formats using them.
+- **P2** — **Next** — **A ranking group's panel is too long**: about 17 settings and two tables, all shown
+  at once, with its races and ranking below them. Fold it into sections that each say what they are set
+  to, starting with a mock-up; the draw's and bracket's panels the
+  same way. Not two nodes: every setting is about the same races, and scoring decides both who
+  wins one and how the group ranks. Afterwards, decide whether channels, minimum lap and countdown belong
+  on the event or session, as they are now set on every group.
 - **P2** — **Next** — **Running our own timing** (the current focus;
   [`docs/ideas/timing-system.md`](docs/ideas/timing-system.md)). The app as the timing system at
   club events, and race frames from another system for events others run. Step 1, the race frame, is built and

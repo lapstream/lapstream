@@ -1,6 +1,6 @@
 {
   "name": "Qualifying into tiered finals",
-  "description": "Open qualifying rounds on the best 3 consecutive laps, then A to D finals of 6, three runs each on points.",
+  "description": "Open qualifying rounds on the best 3 consecutive laps, then a final for everyone, 6 at a time from the A Final down, three runs each on points.",
   "graph": {
     "version": 1,
     "nodes": {
@@ -28,6 +28,7 @@
         "x": 220,
         "y": 40,
         "seeding": "random",
+        "enoughForAll": true,
         "lineups": [
           {
             "key": "H1",
@@ -200,6 +201,7 @@
         "x": 790,
         "y": 50,
         "seeding": "inorder",
+        "enoughForAll": true,
         "lineups": [
           {
             "key": "A",
@@ -226,19 +228,37 @@
         "pins": {},
         "withdrawn": []
       },
-      "final-A": {
+      "finals": {
         "ins": {
           "lu0": [
             {
               "node": "finals-seeding",
               "out": "A"
             }
+          ],
+          "lu1": [
+            {
+              "node": "finals-seeding",
+              "out": "B"
+            }
+          ],
+          "lu2": [
+            {
+              "node": "finals-seeding",
+              "out": "C"
+            }
+          ],
+          "lu3": [
+            {
+              "node": "finals-seeding",
+              "out": "D"
+            }
           ]
         },
-        "id": "final-A",
+        "id": "finals",
         "type": "rankingGroup",
-        "title": "A Final",
-        "code": "A",
+        "title": "Finals",
+        "code": "F",
         "x": 1070,
         "y": 0,
         "rankingMode": "race_result",
@@ -254,178 +274,24 @@
           1,
           0
         ],
+        "rankByLineup": true,
+        "lastLineupFirst": true,
         "lineups": [
           {
             "label": "A Final",
             "code": "A",
             "seats": 6
-          }
-        ],
-        "outs": [
-          {
-            "key": "rank",
-            "label": "Ranking",
-            "role": "flow",
-            "from": 0,
-            "to": null
-          }
-        ],
-        "timeLimitSeconds": null,
-        "windowSeconds": 30,
-        "minLapSeconds": 3,
-        "countdown": "random",
-        "channelsMhz": [
-          5658,
-          5695,
-          5760,
-          5800,
-          5880,
-          5917
-        ]
-      },
-      "final-B": {
-        "ins": {
-          "lu0": [
-            {
-              "node": "finals-seeding",
-              "out": "B"
-            }
-          ]
-        },
-        "id": "final-B",
-        "type": "rankingGroup",
-        "title": "B Final",
-        "code": "B",
-        "x": 1070,
-        "y": 214,
-        "rankingMode": "race_result",
-        "raceDistance": 3,
-        "scoringLaps": null,
-        "repeats": 3,
-        "combine": "points",
-        "points": [
-          10,
-          7,
-          5,
-          3,
-          1,
-          0
-        ],
-        "lineups": [
+          },
           {
             "label": "B Final",
             "code": "B",
             "seats": 6
-          }
-        ],
-        "outs": [
-          {
-            "key": "rank",
-            "label": "Ranking",
-            "role": "flow",
-            "from": 0,
-            "to": null
-          }
-        ],
-        "timeLimitSeconds": null,
-        "windowSeconds": 30,
-        "minLapSeconds": 3,
-        "countdown": "random",
-        "channelsMhz": [
-          5658,
-          5695,
-          5760,
-          5800,
-          5880,
-          5917
-        ]
-      },
-      "final-C": {
-        "ins": {
-          "lu0": [
-            {
-              "node": "finals-seeding",
-              "out": "C"
-            }
-          ]
-        },
-        "id": "final-C",
-        "type": "rankingGroup",
-        "title": "C Final",
-        "code": "C",
-        "x": 1070,
-        "y": 428,
-        "rankingMode": "race_result",
-        "raceDistance": 3,
-        "scoringLaps": null,
-        "repeats": 3,
-        "combine": "points",
-        "points": [
-          10,
-          7,
-          5,
-          3,
-          1,
-          0
-        ],
-        "lineups": [
+          },
           {
             "label": "C Final",
             "code": "C",
             "seats": 6
-          }
-        ],
-        "outs": [
-          {
-            "key": "rank",
-            "label": "Ranking",
-            "role": "flow",
-            "from": 0,
-            "to": null
-          }
-        ],
-        "timeLimitSeconds": null,
-        "windowSeconds": 30,
-        "minLapSeconds": 3,
-        "countdown": "random",
-        "channelsMhz": [
-          5658,
-          5695,
-          5760,
-          5800,
-          5880,
-          5917
-        ]
-      },
-      "final-D": {
-        "ins": {
-          "lu0": [
-            {
-              "node": "finals-seeding",
-              "out": "D"
-            }
-          ]
-        },
-        "id": "final-D",
-        "type": "rankingGroup",
-        "title": "D Final",
-        "code": "D",
-        "x": 1070,
-        "y": 642,
-        "rankingMode": "race_result",
-        "raceDistance": 3,
-        "scoringLaps": null,
-        "repeats": 3,
-        "combine": "points",
-        "points": [
-          10,
-          7,
-          5,
-          3,
-          1,
-          0
-        ],
-        "lineups": [
+          },
           {
             "label": "D Final",
             "code": "D",
@@ -458,29 +324,11 @@
         "ins": {
           "t0": [
             {
-              "node": "final-A",
+              "node": "finals",
               "out": "rank"
             }
           ],
           "t1": [
-            {
-              "node": "final-B",
-              "out": "rank"
-            }
-          ],
-          "t2": [
-            {
-              "node": "final-C",
-              "out": "rank"
-            }
-          ],
-          "t3": [
-            {
-              "node": "final-D",
-              "out": "rank"
-            }
-          ],
-          "t4": [
             {
               "node": "finals-seeding",
               "out": "rest"
@@ -495,19 +343,7 @@
         "rule": "tie",
         "tiers": [
           {
-            "label": "A Final",
-            "elim": false
-          },
-          {
-            "label": "B Final",
-            "elim": false
-          },
-          {
-            "label": "C Final",
-            "elim": false
-          },
-          {
-            "label": "D Final",
+            "label": "Finals",
             "elim": false
           },
           {
@@ -554,18 +390,12 @@
         "id": "finals",
         "sessionId": null,
         "nodes": [
-          "final-A",
-          "final-B",
-          "final-C",
-          "final-D"
+          "finals"
         ],
         "running": {
           "order": "interleave",
           "sequence": [
-            "final-D",
-            "final-C",
-            "final-B",
-            "final-A"
+            "finals"
           ]
         },
         "label": "Finals"

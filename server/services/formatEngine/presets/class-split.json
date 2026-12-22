@@ -1,6 +1,6 @@
 {
   "name": "Qualifying split by class",
-  "description": "Everyone qualifies together, then Spec and Open each race A and B finals of their own; a pilot's class is set on the Entrants node, and anyone not Spec races as Open. Boards for the whole result and each class's.",
+  "description": "Everyone qualifies together, then Spec and Open each race finals of their own, enough for everyone; a pilot's class is set on the Entrants node, and anyone not Spec races as Open. Boards for the whole result and each class's.",
   "graph": {
     "version": 1,
     "nodes": {
@@ -18,6 +18,7 @@
         "type": "draw",
         "title": "Qualifying draw",
         "seeding": "random",
+        "enoughForAll": true,
         "lineups": [
           {
             "key": "H1",
@@ -208,6 +209,7 @@
         "type": "draw",
         "title": "Spec seeding",
         "seeding": "inorder",
+        "enoughForAll": true,
         "lineups": [
           {
             "key": "A",
@@ -234,68 +236,27 @@
           ]
         }
       },
-      "group-a": {
-        "id": "group-a",
-        "type": "rankingGroup",
-        "title": "Spec A Final",
-        "code": "SA",
-        "rankingMode": "race_result",
-        "raceDistance": 3,
-        "scoringLaps": null,
-        "repeats": 3,
-        "combine": "points",
-        "points": [
-          10,
-          7,
-          5,
-          3,
-          1,
-          0
-        ],
-        "lineups": [
-          {
-            "label": "Spec A Final",
-            "code": "SA",
-            "seats": 6
-          }
-        ],
-        "outs": [
-          {
-            "key": "rank",
-            "label": "Ranking",
-            "role": "flow",
-            "from": 0,
-            "to": null
-          }
-        ],
-        "x": 1270,
-        "y": 0,
+      "spec-finals": {
         "ins": {
           "lu0": [
             {
               "node": "spec-seeding",
               "out": "A"
             }
+          ],
+          "lu1": [
+            {
+              "node": "spec-seeding",
+              "out": "B"
+            }
           ]
         },
-        "timeLimitSeconds": null,
-        "windowSeconds": 30,
-        "minLapSeconds": 3,
-        "countdown": "random",
-        "channelsMhz": [
-          5658,
-          5695,
-          5760,
-          5800,
-          5880,
-          5917
-        ]
-      },
-      "group-a-2": {
-        "id": "group-a-2",
+        "id": "spec-finals",
         "type": "rankingGroup",
-        "title": "Spec B Final",
-        "code": "SB",
+        "title": "Spec finals",
+        "code": "S",
+        "x": 1270,
+        "y": 0,
         "rankingMode": "race_result",
         "raceDistance": 3,
         "scoringLaps": null,
@@ -309,7 +270,14 @@
           1,
           0
         ],
+        "rankByLineup": true,
+        "lastLineupFirst": true,
         "lineups": [
+          {
+            "label": "Spec A Final",
+            "code": "SA",
+            "seats": 6
+          },
           {
             "label": "Spec B Final",
             "code": "SB",
@@ -325,16 +293,6 @@
             "to": null
           }
         ],
-        "x": 1270,
-        "y": 200,
-        "ins": {
-          "lu0": [
-            {
-              "node": "spec-seeding",
-              "out": "B"
-            }
-          ]
-        },
         "timeLimitSeconds": null,
         "windowSeconds": 30,
         "minLapSeconds": 3,
@@ -353,6 +311,7 @@
         "type": "draw",
         "title": "Open seeding",
         "seeding": "inorder",
+        "enoughForAll": true,
         "lineups": [
           {
             "key": "A",
@@ -379,68 +338,27 @@
           ]
         }
       },
-      "group-a-3": {
-        "id": "group-a-3",
-        "type": "rankingGroup",
-        "title": "Open A Final",
-        "code": "OA",
-        "rankingMode": "race_result",
-        "raceDistance": 3,
-        "scoringLaps": null,
-        "repeats": 3,
-        "combine": "points",
-        "points": [
-          10,
-          7,
-          5,
-          3,
-          1,
-          0
-        ],
-        "lineups": [
-          {
-            "label": "Open A Final",
-            "code": "OA",
-            "seats": 6
-          }
-        ],
-        "outs": [
-          {
-            "key": "rank",
-            "label": "Ranking",
-            "role": "flow",
-            "from": 0,
-            "to": null
-          }
-        ],
-        "x": 1270,
-        "y": 420,
+      "open-finals": {
         "ins": {
           "lu0": [
             {
               "node": "open-seeding",
               "out": "A"
             }
+          ],
+          "lu1": [
+            {
+              "node": "open-seeding",
+              "out": "B"
+            }
           ]
         },
-        "timeLimitSeconds": null,
-        "windowSeconds": 30,
-        "minLapSeconds": 3,
-        "countdown": "random",
-        "channelsMhz": [
-          5658,
-          5695,
-          5760,
-          5800,
-          5880,
-          5917
-        ]
-      },
-      "group-a-4": {
-        "id": "group-a-4",
+        "id": "open-finals",
         "type": "rankingGroup",
-        "title": "Open B Final",
-        "code": "OB",
+        "title": "Open finals",
+        "code": "O",
+        "x": 1270,
+        "y": 420,
         "rankingMode": "race_result",
         "raceDistance": 3,
         "scoringLaps": null,
@@ -454,7 +372,14 @@
           1,
           0
         ],
+        "rankByLineup": true,
+        "lastLineupFirst": true,
         "lineups": [
+          {
+            "label": "Open A Final",
+            "code": "OA",
+            "seats": 6
+          },
           {
             "label": "Open B Final",
             "code": "OB",
@@ -470,16 +395,6 @@
             "to": null
           }
         ],
-        "x": 1270,
-        "y": 620,
-        "ins": {
-          "lu0": [
-            {
-              "node": "open-seeding",
-              "out": "B"
-            }
-          ]
-        },
         "timeLimitSeconds": null,
         "windowSeconds": 30,
         "minLapSeconds": 3,
@@ -500,19 +415,11 @@
         "rule": "tie",
         "tiers": [
           {
-            "label": "Open A Final",
+            "label": "Open finals",
             "elim": false
           },
           {
-            "label": "Open B Final",
-            "elim": false
-          },
-          {
-            "label": "Spec A Final",
-            "elim": false
-          },
-          {
-            "label": "Spec B Final",
+            "label": "Spec finals",
             "elim": false
           },
           {
@@ -529,35 +436,23 @@
         "ins": {
           "t0": [
             {
-              "node": "group-a-3",
+              "node": "open-finals",
               "out": "rank"
             }
           ],
           "t1": [
             {
-              "node": "group-a-4",
+              "node": "spec-finals",
               "out": "rank"
             }
           ],
           "t2": [
             {
-              "node": "group-a",
-              "out": "rank"
-            }
-          ],
-          "t3": [
-            {
-              "node": "group-a-2",
-              "out": "rank"
-            }
-          ],
-          "t4": [
-            {
               "node": "open-seeding",
               "out": "rest"
             }
           ],
-          "t5": [
+          "t3": [
             {
               "node": "spec-seeding",
               "out": "rest"
@@ -653,18 +548,14 @@
         "id": "finals",
         "sessionId": null,
         "nodes": [
-          "group-a",
-          "group-a-2",
-          "group-a-3",
-          "group-a-4"
+          "spec-finals",
+          "open-finals"
         ],
         "running": {
           "order": "interleave",
           "sequence": [
-            "group-a-2",
-            "group-a-4",
-            "group-a",
-            "group-a-3"
+            "spec-finals",
+            "open-finals"
           ]
         },
         "label": "Finals"

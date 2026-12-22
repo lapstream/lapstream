@@ -18,6 +18,7 @@
         "type": "draw",
         "title": "Qualifying draw",
         "seeding": "random",
+        "enoughForAll": true,
         "lineups": [
           {
             "key": "H1",

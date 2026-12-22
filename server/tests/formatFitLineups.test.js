@@ -7,10 +7,10 @@ const { fitLineups } = require("../services/formatEngine/fitLineups");
 const { getPreset } = require("../services/formatEngine/presets");
 const { serializeEvaluation } = require("../services/formatEngine/serialize");
 const { validateGraph } = require("../services/formatEngine/validate");
-const { formatsOf } = require("./formatFixture");
+const { championship, formatsOf } = require("./formatFixture");
 
 // A draw that makes enough line-ups for everyone (`enoughForAll`), and how a draw fills them
-// (`fill`). See docs/ideas/lineups-that-fit.md.
+// (`fill`). See docs/design/lineups-that-fit.md.
 
 const entered = (count) => Array.from({ length: count }, (_, i) => i + 1);
 
@@ -72,6 +72,7 @@ test("the seats decide how many, and a class's letters carry on inside its name"
   const fours = fitLineups(seats(sixes, 4)).graph;
   assert.deepStrictEqual(fours.nodes.finals.lineups.map((lu) => lu.seats), [4, 4, 4]);
   const { nodes } = fitLineups(formatFor("class-split", 60)).graph;
+  assert.deepStrictEqual(nodes["spec-finals"].lineups.map((lu) => lu.code), ["SA", "SB", "SC", "SD"]);
   assert.deepStrictEqual(nodes["spec-seeding"].lineups.map((lu) => lu.label).slice(0, 4), ["Spec A Final", "Spec B Final", "Spec C Final", "Spec D Final"]);
 });
 
@@ -110,7 +111,9 @@ test("a line-up someone placed a pilot in, or wired to a group of its own, is ne
   const kept = fitLineups(pinned).graph;
   assert.deepStrictEqual([labels(kept, "finals").length, kept.nodes["finals-seeding"].pins[2]], [3, "C"]);
 
-  const boxes = fitLineups(formatFor("tiered-finals", 6)).graph;
+  const boxed = championship({ entrants: entered(6), qualifyingSessionId: 1, finalsSessionId: 2 });
+  ["qualifying-draw", "finals-seeding"].forEach((id) => Object.assign(boxed.nodes[id], { enoughForAll: true }));
+  const boxes = fitLineups(boxed).graph;
   assert.strictEqual(labels(boxes, "finals-seeding").length, 4, "a box for each final keeps its line-up");
   assert.strictEqual(labels(boxes, "qualifying").length, 1);
 });

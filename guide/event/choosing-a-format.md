@@ -8,26 +8,26 @@ works](../explanation/how-a-format-works).
 
 ## Which one suits your event? {#which-one}
 
-| What you want | Choose | Pilots | Races, as it comes |
+| What you want | Choose | Pilots | Races for 24 pilots |
 |---|---|---|---|
-| Everyone gets a final | [Qualifying into tiered finals](#tiered-finals) | 7 to 24 | 30 or fewer, with 3 rounds of qualifying |
-| A short event with one big final | [Qualifying into one final](#one-final) | 6 to 36 | 21, with 3 rounds of qualifying |
-| A double elimination to MultiGP's rules | [MultiGP](#multigp) | 10 to 24 | About 35, with 3 rounds of qualifying |
-| A double elimination to FAI's rules | [FAI](#fai) | 22 to 32 | 54 |
-| Two pilots at a time, and no qualifying | [Heads-up knockout](#heads-up) | 12 to 16 | 30 |
-| Teams as well as pilots | [Tiered finals with team standings](#teams) | 7 to 24 | 30 or fewer, with 3 rounds of qualifying |
-| Two classes of drone, each with its own winner | [Qualifying split by class](#classes) | 8 to 24 | 30 or fewer, with 3 rounds of qualifying |
+| Everyone gets a final | [Qualifying into tiered finals](#tiered-finals) | 7 or more | 24 |
+| A short event with one big final | [Qualifying into one final](#one-final) | 6 or more | 15 |
+| A double elimination to MultiGP's rules | [MultiGP](#multigp) | 10 or more | About 35 |
+| A double elimination to FAI's rules | [FAI](#fai) | 22 or more | 48 |
+| Two pilots at a time, and no qualifying | [Heads-up knockout](#heads-up) | 12 to 16 | 30, for 16 pilots |
+| Teams as well as pilots | [Tiered finals with team standings](#teams) | 7 or more | 24 |
+| Two classes of drone, each with its own winner | [Qualifying split by class](#classes) | 8 or more | 24 to 27 |
 | Flying for fun, with no result | [Practice](#practice) | Up to 8 | As many as you like |
 
-The number of pilots is what suits each format before you change anything. Most of them can be made to fit fewer pilots or more, which
-[Making it fit your pilots](#fit) explains.
+The number of races includes 3 rounds of qualifying. You don't have to know exactly how many pilots are coming. The formats with qualifying make enough heats for everyone you enter, and
+the tiered finals make enough finals too. If somebody drops out or turns up late before racing starts, the number changes by itself.
 
 ### Have you got time for it? {#time}
 
 Multiply the number of races by the time from the start of one race to the start of the next. That is usually much longer than the race itself, because pilots
 have to land, fetch their drones and get the next group ready.
 
-For example, 30 races at 5 minutes each take two and a half hours. FAI's 54 races would take four and a half. Leave some time over for lunch, repairs and races that
+For example, 24 races at 5 minutes each take two hours. FAI with 32 pilots is 54 races, which would take four and a half. Leave some time over for lunch, repairs and races that
 have to be flown again.
 
 In most of the formats, qualifying is **open**, which means that you decide on the day how many rounds to fly. That makes it the easiest place to save time. If you
@@ -50,14 +50,14 @@ You only get this choice once for each event. Afterwards you can change anything
 ### Qualifying into tiered finals {#tiered-finals}
 
 Everyone flies the same number of qualifying rounds, and pilots are ranked on their best 3 consecutive laps. The fastest six go into the A Final, the next six into the B
-Final, and so on down to the D Final. Each final is three races, with 10 points for a win, then 7, 5, 3, 1 and 0. The finals take turns, with the lowest first, so the
+Final, and so on until everyone is in one. Each final is three races, with 10 points for a win, then 7, 5, 3, 1 and 0. The finals take turns, with the lowest first, so the
 A Final ends the day.
 
 This is a good choice for most club events. Nobody is knocked out, everyone flies a final against pilots of about their own speed, and one bad race doesn't end
 anyone's day.
 
-There are 24 places in the finals. If you have more pilots than that, the rest are placed by their qualifying. If you have fewer, there are
-[fewer finals](#small-finals).
+There are as many finals as it takes, so 12 pilots have an A and a B Final, and 30 have an A to an E Final. Each one adds three races. If you don't have
+time for them all, you can [fly only the top few](#fewer-finals).
 
 ### Qualifying into one final {#one-final}
 
@@ -74,14 +74,14 @@ The B Final then flies before the A Final in each round, which also gives the pi
 Open qualifying with four pilots in a race, then the top 16 go into a double elimination that follows MultiGP's rule book. In a **double elimination**, a pilot is out
 only when they have missed out twice. The final is **Chase the Ace**: it is flown again and again until one pilot has won two races.
 
-It is best with at least 10 pilots, so that there is somebody in every race of the bracket. The qualifying has room for 24, and pilots below the top 16 are placed by their qualifying.
+It is best with at least 10 pilots, so that there is somebody in every race of the bracket. Pilots below the top 16 are placed by their qualifying.
 
 ### FAI {#fai}
 
 Three rounds of qualifying with four pilots in a race, then the top 32 go into FAI's double elimination. Choose it if your event has to follow the FAI rules, or if you have a
 large field and a full day.
 
-It is a long format, with 24 qualifying races and 30 in the bracket. For a smaller event, [change the bracket](#bracket-size) to the one for 16 pilots, which has 14 races.
+It is a long format. With 32 pilots there are 24 qualifying races and 30 in the bracket. For a smaller event, [change the bracket](#bracket-size) to the one for 16 pilots, which has 14 races.
 
 ### Heads-up knockout {#heads-up}
 
@@ -103,7 +103,7 @@ Only the best three count, so a large team has no unfair advantage. Every pilot 
 ### Qualifying split by class {#classes}
 
 For an event with two kinds of drone, such as a spec class where everyone flies the same equipment, and an open class for anything else. Everyone qualifies together. Then each class
-has its own A and B Finals, and its own results.
+has its own finals, enough for everyone in it, and its own results.
 
 Lapstream needs to know who is in which class:
 
@@ -112,7 +112,7 @@ Lapstream needs to know who is in which class:
 3. Type `Spec`, with a capital S, beside each pilot in the spec class. Leave the others blank, and they fly in Open.
 4. Click **Save classes**.
 
-A class with 6 pilots or fewer has only an A Final, as nobody is left for its B Final. Lapstream can't show how many pilots each final has until qualifying has started, so there is a dash under
+Each class gets a final for every six pilots in it. Enter the classes before racing starts, so that the right number of finals is made for each. Lapstream can't show how many pilots each final has until qualifying has started, so there is a dash under
 **Pilots** before that.
 
 ### Practice {#practice}
@@ -122,39 +122,51 @@ Raceband 2, and so on.
 
 ## Making it fit your pilots {#fit}
 
-The ready-made formats are starting points. It takes a few minutes to change one to suit the number of pilots you have. Do it **before the first race**, because
+The ready-made formats already fit the number of pilots, but you may want to change how many fly together, or how many finals there are. Do it **before the first race**, because
 a group of pilots that has raced can't be changed.
 
 Click **Edit** on the Format page first. Each change saves as you make it. If something goes wrong, open the list of [versions](../reference/format#version) and go back to an earlier one.
 
-### Change the number of heats {#heats}
+### Change how many fly together {#heats}
 
-Most of the formats share the pilots between six qualifying heats. With 12 pilots, that is only two in each, which makes for dull racing and a long day. With three heats
-there would be four in each, and a round would take half as long.
+Qualifying heats have 6 seats in most of the formats, and 4 in MultiGP and FAI. If fewer pilots can fly at once, change the seats, and Lapstream works out the number of heats again.
 
 1. Click the **Qualifying draw** node.
-2. Under its line-ups, remove the heats you don't need with the **×** beside each one, or click **Add a line-up** if you need more.
-3. If fewer pilots can fly at once, change the number of **seats** in each heat as well.
+2. Change the number beside **All line-ups**.
 
-The qualifying races change to match, and the pilots are shared out again.
+For example, 13 pilots in heats of 6 make three heats of five, four and four. With 4 seats they make four heats, one of four and three of three. The pilots are shared out as evenly as possible, so
+nobody qualifies alone.
 
 Don't set more seats than your pilots have video channels, or than your timer can follow. Six is common, and four gives everyone more room.
 
-### Finals with few pilots, or none {#small-finals}
+The finals have their own seats, which you change in the same way on the **Finals seeding** node.
 
-Tiered finals have places for 24 pilots. If you have fewer, **a final with nobody in it isn't flown**. You don't need to remove it: Lapstream marks it **Not needed** and goes on to the next one. If more pilots
-enter before racing starts, it comes back by itself.
+### If somebody would fly a final alone {#small-finals}
 
-What is worth checking is whether the last final has only one or two pilots in it. Click the **Finals seeding** node and look under **Pilots**. Here there are 13 pilots, so somebody would fly the C Final
-alone, and the D Final has nobody in it.
+The finals fill from the top, so the A Final is always full and the last final takes whoever is left. Sometimes that is only one pilot. Click the **Finals seeding** node and look under **Pilots**. Here there are 13
+pilots, so somebody would fly the C Final alone.
 
-![The line-ups of the finals, with 6 seats each. Under Pilots, the A and B Finals have 6, the C Final has 1 and the D Final has 0](/images/finals-pilots.png){width=430}
+![The line-ups of the finals, with 6 seats each. Under Pilots, the A and B Finals have 6 and the C Final has 1](/images/finals-pilots.png){width=430}
 
-There are two ways to avoid a lonely final:
+There are three ways to avoid it:
 
-- **Have fewer seats in every final.** Change the number beside **All line-ups**. With 5 seats, 13 pilots make finals of five, five and three.
-- **Do without that final.** Click the **C Final** node, then click **Remove C Final**. Then click **Finals seeding** again, and remove the **C Final** line-up with the **×** beside it. Do the same for any
-  finals below it, here the D Final, or the pilot will move down into the next one. The pilots who would have been in them are placed by their qualifying.
+- **Share the pilots out.** Change **Fill** to **Spread evenly**. 13 pilots then make finals of five, four and four. The fastest are still together in the A Final.
+- **Have different seats.** Change the number beside **All line-ups**. With 7 seats, 13 pilots make finals of seven and six, if you have the channels for it. With 5 seats they make finals of five, five and three.
+- **Do without the last final.** The next section explains how.
+
+Somebody dropping out on the day can change this, so look again once qualifying is over.
+
+### Fly fewer finals {#fewer-finals}
+
+You may not have time for a final for everyone. To choose which finals there are:
+
+1. Click the **Finals seeding** node.
+2. Change **Line-ups** from **Enough for everyone** to **A list you make**.
+3. Remove each final you don't want with the **×** beside it, starting from the last one.
+
+The pilots who would have been in those finals are placed below the others, in the order they qualified.
+
+The list then stays as you made it, whoever enters. If you end up with fewer pilots than you planned for, a final with nobody in it is marked **Not needed** and isn't flown.
 
 ### Change the size of a bracket {#bracket-size}
 
@@ -178,8 +190,8 @@ When you have finished, look at the top of the Format page. **Checks pass** mean
 
 | What the check says | What to do |
 |---|---|
-| **no pilots arrive, so it won't run** | Nothing, if you expected it. It means that [you don't have enough pilots](#small-finals) for that final, or for that race of the bracket. |
-| Some pilots **go nowhere**, or don't **reach the event result** | There are more pilots than places. [Add a heat](#heats) to the qualifying draw. |
+| **no pilots arrive, so it won't run** | Nothing, if you expected it. It means that there aren't enough pilots for that final, or for that race of the bracket. |
+| Some pilots **go nowhere**, or don't **reach the event result** | There are more pilots than places. On the draw it names, set **Line-ups** to **Enough for everyone**. |
 | A group **runs twice in a row**, or somebody **flies again straight away** | The same pilots fly one race straight after another. That may be what you want, as long as they have time to change batteries. |
 
 ### Try it before the day {#dry-run}
@@ -187,7 +199,7 @@ When you have finished, look at the top of the Format page. **Checks pass** mean
 A **dry run** plays the whole event with made-up results, in a few seconds, and saves nothing. It is the best way to find out if a format works, and how many races it has.
 
 1. Click **Dry run** on the Format page.
-2. If you don't have your pilots yet, type how many you expect in **Field size**. In the format split by class, the made-up pilots all fly in Open, because they have no class.
+2. If you don't have your pilots yet, type how many you expect in **Field size**. The heats and finals are worked out for that many. In the format split by class, the made-up pilots all fly in Open, because they have no class.
 3. Set **Open rounds stop after** to the number of qualifying rounds you plan to fly.
 4. Click **Play to the end**.
 

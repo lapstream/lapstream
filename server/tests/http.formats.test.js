@@ -82,7 +82,7 @@ const idsIn = (view, nodeId) => seatsOf(view, nodeId).map((s) => s.pilotId);
 test("a built-in format builds with its sessions, the entrants and a running order", async () => {
   const presets = (await call("get", "/api/format-presets")).body.data;
   assert.deepStrictEqual(presets.map((p) => p.key), ["tiered-finals", "one-final", "multigp", "fai", "heads-up-knockout", "tiered-finals-teams", "class-split", "practice"]);
-  assert.deepStrictEqual([presets[0].sessions, presets[0].groups], [["Qualifying", "Finals"], 5]);
+  assert.deepStrictEqual([presets[0].sessions, presets[0].groups], [["Qualifying", "Finals"], 2]);
 
   const eventId = await createEvent("Format Preset Event");
   const pilots = await createPilots("PRE", 12);
@@ -92,7 +92,8 @@ test("a built-in format builds with its sessions, the entrants and a running ord
   assert.strictEqual(view.graph.nodes.entrants.pilots.length, 12);
   // The event's own first session is renamed rather than left empty beside the new ones.
   assert.deepStrictEqual(raceStore.listSessions(eventId).map((s) => s.name), ["Qualifying", "Finals"]);
-  assert.strictEqual(view.evaluation.nodes["final-A"].state, "waiting");
+  assert.strictEqual(view.evaluation.nodes.finals.state, "waiting");
+  assert.deepStrictEqual(["qualifying", "finals"].map((id) => view.graph.nodes[id].lineups.length), [2, 2], "enough for the twelve");
   assert.strictEqual(view.evaluation.runningOrder.next, "qualifying:1:0");
   assert.ok(view.evaluation.checks.some((c) => c.code === "conservation" && c.level === "ok"));
 

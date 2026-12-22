@@ -826,8 +826,8 @@ all of its races skipped.
 
 ### Groups, in running order {#session-groups}
 
-The order the session's groups run in, which you change with the arrows. The built-in tiered finals run
-the lowest final first, so that the A Final comes last. Whatever this says, a race never runs before the
+The order the session's groups run in, which you change with the arrows. To choose which line-up goes first
+inside a group, such as the lowest final, use the group's own [Fly](#group-fly) setting. Whatever this says, a race never runs before the
 races that feed it.
 
 A bracket is one entry here. Its races always run in the bracket's own order, so you can move the whole

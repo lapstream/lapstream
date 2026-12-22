@@ -4,6 +4,7 @@ const fs = require("fs");
 const path = require("path");
 
 const { evaluateFormat, dryRun } = require("../services/formatEngine");
+const { fitLineups } = require("../services/formatEngine/fitLineups");
 const { listPresets } = require("../services/formatEngine/presets");
 const { validateGraph } = require("../services/formatEngine/validate");
 const { framesWaitedOn } = require("../services/formatEngine/schedule");
@@ -11,7 +12,7 @@ const { formatsOf } = require("./formatFixture");
 
 // The built-in formats are files, not code, so nothing else would notice one going stale when
 // the graph changes shape. Each is built as an event would build it -- stand-ins entered, a
-// session for each frame -- and played to the end with made-up results.
+// session for each frame, line-ups made for everyone -- and played to the end with made-up results.
 
 // A field that fills each preset's heats or bracket.
 const FIELDS = { "tiered-finals": 36, "one-final": 36, multigp: 24, fai: 32, "heads-up-knockout": 16, "tiered-finals-teams": 36, "class-split": 36, practice: 8 };
@@ -26,8 +27,18 @@ function asEvent(preset) {
     f.sessionId = i + 1;
     delete f.label;
   });
-  return graph;
+  return fitLineups(graph).graph;
 }
+
+test("every preset with qualifying makes heats for everyone, and tiered finals a final for everyone, the A Final last", () => {
+  const presets = listPresets();
+  presets.forEach(({ key, graph }) => {
+    if (graph.nodes["qualifying-draw"]) assert.ok(graph.nodes["qualifying-draw"].enoughForAll, key);
+  });
+  const { finals, "finals-seeding": seeding } = asEvent(presets.find((p) => p.key === "tiered-finals")).nodes;
+  assert.deepStrictEqual([seeding.lineups.length, finals.lineups.at(-1).label], [6, "F Final"]);
+  assert.ok(finals.rankByLineup && finals.lastLineupFirst);
+});
 
 test("every preset file is offered, and every one offered has a name and a description", () => {
   const offered = listPresets();

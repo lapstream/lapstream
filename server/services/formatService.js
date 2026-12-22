@@ -446,7 +446,8 @@ function createFormatService({ raceStore }) {
         n.pilots = i === 0 ? [...entrants] : [];
       });
     graph.frames = (graph.frames || []).map(({ label, ...frame }) => ({ ...frame, sessionId: sessionFor(label || frame.id) }));
-    return saveGraph(eventId, graph, { baseVersion, note: saved ? `Built from the template ${saved.name}` : `Built from ${builtIn.name}` });
+    // Fitted before saving, so the note doesn't call a new format's first line-ups a change.
+    return saveGraph(eventId, fitLineups(graph).graph, { baseVersion, note: saved ? `Built from the template ${saved.name}` : `Built from ${builtIn.name}` });
   }
 
   // A format made into a template: no pilots or their classes, no hand draw or hand edits, and

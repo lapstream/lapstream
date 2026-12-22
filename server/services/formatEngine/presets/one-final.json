@@ -28,6 +28,7 @@
         "x": 220,
         "y": 40,
         "seeding": "random",
+        "enoughForAll": true,
         "lineups": [
           {
             "key": "H1",
