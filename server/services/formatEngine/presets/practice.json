@@ -71,9 +71,9 @@
         ],
         "timeLimitSeconds": null,
         "windowSeconds": 30,
-        "minLapSeconds": 3,
+        "minLapSeconds": null,
         "countdown": "beeps",
-        "channelsMhz": [5658, 5695, 5732, 5769, 5806, 5843, 5880, 5917],
+        "channelsMhz": null,
         "lineups": [
           {
             "label": "Practice",

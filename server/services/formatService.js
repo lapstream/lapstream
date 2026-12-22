@@ -151,7 +151,7 @@ function createFormatService({ raceStore }) {
     const standIns = field ? standInsFor(field) : [];
     const graph = field ? fitLineups(withStandIns(result.graph, standIns)).graph : result.graph;
     const start = field
-      ? { runs: {}, locks: {}, acks: {}, stops: {}, pinned: null, unslotted: [], seed: result.state.seed, teamOf: {}, scoringLaps: result.state.scoringLaps }
+      ? { runs: {}, locks: {}, acks: {}, stops: {}, pinned: null, unslotted: [], seed: result.state.seed, teamOf: {}, scoringLaps: result.state.scoringLaps, eventRules: result.state.eventRules }
       : result.state;
     const formats = {};
     Object.values(graph.nodes)

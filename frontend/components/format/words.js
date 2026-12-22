@@ -38,6 +38,8 @@ export const COUNTDOWNS = {
   random: "Random delay",
   beeps: "Beep, beep, beeeep",
 };
+export const COUNTDOWN_TIP =
+  'Random delay says "Starting on the tone in less than five", then sounds the tone 1 to 5 seconds later. Beep, beep, beeeep is two beeps a second apart, then the tone.';
 
 // How a group's races are judged (docs/design/judging-penalties.md).
 export const JUDGING_MODES = {

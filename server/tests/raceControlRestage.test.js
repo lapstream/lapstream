@@ -15,8 +15,8 @@ run("DELETE FROM sessions");
 run("INSERT INTO sessions (id, eventId, name, orderNumber, isActive) VALUES (1, @eventId, 'Practice', 1, 1)", { eventId: event.id });
 const PILOTS = [401, 402];
 PILOTS.forEach((id) => run("INSERT INTO pilots (id, name, code, nickname) VALUES (@id, @name, @code, @nickname)", { id, name: `Pilot ${id}`, code: `P${id}`, nickname: `Nick${id}` }));
-// Practice: best 3 consecutive laps, open-ended, counted down by beeps.
-const PRACTICE = { rankingMode: "consecutive", raceDistance: null, scoringLaps: 3, repeats: 3, countdown: "beeps", channelsMhz: [5658, 5732] };
+// Practice: best 3 consecutive laps, open-ended, on the event's channels, minimum lap and countdown.
+const PRACTICE = { rankingMode: "consecutive", raceDistance: null, scoringLaps: 3, repeats: 3 };
 const saveFormat = (rules) => raceStore.saveFormatVersion(event.id, handDrawnFormat(1, [PILOTS], { ...PRACTICE, ...rules }));
 saveFormat({});
 
@@ -43,6 +43,25 @@ test("a change that doesn't alter the race leaves it staged as it was", () => {
   saveFormat({ timeLimitSeconds: 120 });
   source.databaseChanged();
   assert.strictEqual(status().raceId, staged);
+});
+
+test("the event's channels, minimum lap and countdown reach the staged race and the one after it, but not a setting the group has of its own", () => {
+  raceStore.updateEvent(event.id, { channelsMhz: [5695, 5880], minLapSeconds: 6, countdown: "beeps" });
+  source.databaseChanged();
+  const { race } = status();
+  assert.deepStrictEqual([race.seats.map((seat) => seat.frequencyMhz), race.rules.minLapMs, race.countdown], [[5695, 5880], 6000, "beeps"]);
+  const after = () => raceStore.getRaceAfter(1, race.slotKey).seats.map((seat) => seat.frequencyMhz);
+  assert.deepStrictEqual(after(), [5695, 5880]);
+  raceStore.updateEvent(event.id, { channelsMhz: [5732, 5843] });
+  assert.deepStrictEqual(after(), [5732, 5843]);
+
+  saveFormat({ timeLimitSeconds: 120, countdown: "random" });
+  source.databaseChanged();
+  assert.strictEqual(status().race.countdown, "random");
+
+  saveFormat({ timeLimitSeconds: 120 });
+  source.databaseChanged();
+  assert.strictEqual(status().race.countdown, "beeps", "its own taken off, it has the event's again");
 });
 
 test("a race being re-run keeps the rules it was staged with", () => {

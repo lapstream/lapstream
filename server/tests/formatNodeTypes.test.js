@@ -22,7 +22,7 @@ function twoRaces(extra = {}) {
   const race = (id, title) => ({
     id,
     type: "rankingGroup",
-    ...newRaceRules(8),
+    ...newRaceRules(),
     title,
     code: title[0],
     rankingMode: "race_result",

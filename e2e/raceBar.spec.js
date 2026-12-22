@@ -63,7 +63,7 @@ test("while staged, the bar names the countdown and links to where it is set, an
   await expect(bar(page).getByText("R2 H3")).toBeVisible();
   await expect(bar(page).getByText("0:00.0")).toBeVisible();
   await expect(bar(page).getByRole("link", { name: "Qualifying" })).toHaveAttribute("href", "/format?node=qualifying&section=Race%20control");
-  await expect(bar(page)).toContainText("Countdown: Random delay, set on Qualifying");
+  await expect(bar(page)).toContainText("Countdown: Random delay. Change it on Qualifying");
 
   // A field on the page: Space types a space there and doesn't start the race.
   await page.evaluate(() => {

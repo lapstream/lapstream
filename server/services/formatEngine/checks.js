@@ -105,17 +105,18 @@ function backToBack(graph, ev, order) {
   return found;
 }
 
-// Race control gives each seat its group's channel for that seat, so a line-up with more seats
-// than channels can't be staged. A bracket's races take the bracket's channels, so it is named
-// once, for its biggest race.
-function channelChecks(graph) {
+// Race control gives each seat its group's channel for that seat (`raceRules`, resolveRaceRules'),
+// so a line-up with more seats than channels can't be staged. A bracket's races take the
+// bracket's channels, so it is named once, for its biggest race.
+function channelChecks(graph, raceRules) {
   const seatsOf = (n) => Math.max(0, ...(n.lineups || []).map((lu) => lu.seats));
   const short = new Map();
   Object.values(graph.nodes).forEach((n) => {
-    if (n.type !== "rankingGroup" || !Array.isArray(n.channelsMhz)) return;
+    if (n.type !== "rankingGroup") return;
+    const channels = raceRules[n.id].rules.channelsMhz.length;
     const owner = n.parent && graph.nodes[n.parent] ? graph.nodes[n.parent] : n;
     const seats = seatsOf(n);
-    if (seats > n.channelsMhz.length && seats > (short.get(owner.id)?.seats ?? 0)) short.set(owner.id, { owner, seats, channels: n.channelsMhz.length });
+    if (seats > channels && seats > (short.get(owner.id)?.seats ?? 0)) short.set(owner.id, { owner, seats, channels });
   });
   return [...short.values()].map(({ owner, seats, channels }) => ({
     level: "warn",
@@ -274,7 +275,7 @@ function unassignedCheck(unslotted) {
   return { level: "warn", code: "unassigned", heatId: first.heatId, text: `${what}: put ${one ? "it" : "each"} in the race it was, on Race control.` };
 }
 
-function computeChecks(graph, ev, order, entrantCount, { runs = {}, unslotted = [], slotRaces = {}, dismissals = {} } = {}) {
+function computeChecks(graph, ev, order, entrantCount, { runs = {}, unslotted = [], slotRaces = {}, dismissals = {}, raceRules }) {
   const nodes = graph.nodes;
   const checks = [];
   const consumers = {};
@@ -414,7 +415,7 @@ function computeChecks(graph, ev, order, entrantCount, { runs = {}, unslotted = 
     });
   });
   if (!seatIssue) checks.push({ level: "ok", code: "seats", text: "Every line-up has room for the pilots it gets." });
-  checks.push(...channelChecks(graph));
+  checks.push(...channelChecks(graph, raceRules));
   // A race flown by other pilots than its line-up: a swap at the start line, or a race that
   // went in the wrong slot. The result stands as flown either way.
   order.slots.filter((sl) => sl.state === "done").forEach((sl) => {

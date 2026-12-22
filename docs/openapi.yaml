@@ -3682,6 +3682,16 @@ components:
             Draws: the ranking group they fill heat for heat (line-up i fed by output
             i alone, with as many of each), such as a qualifying draw's qualifying. Line-ups
             added to or removed from the generator go into or out of it too. Null otherwise.
+        eventRaceRules:
+          type: object
+          description: >-
+            Ranking groups and brackets: the channelsMhz, minLapSeconds and countdown it takes from
+            the event wherever its own is null. With no channels on the event, they are the
+            standard set for its most seats.
+          properties:
+            channelsMhz: { type: array, items: { type: integer } }
+            minLapSeconds: { type: number }
+            countdown: { type: string, enum: [random, beeps] }
         madeBy:
           type: string
           nullable: true
@@ -3898,6 +3908,16 @@ components:
             A format group with a window of its own overrides it; a race outside the
             format is scored on it. Distinct from a race distance, which is how many laps
             are actually flown. Anything not a positive integer falls back to 3.
+        channelsMhz:
+          type: array
+          nullable: true
+          items: { type: integer }
+          description: >-
+            The channels race control flies the event's races on, seat 1 on the first. Null for
+            the standard set for each race's number of seats. A ranking group or bracket with
+            channels of its own uses those; the same goes for minLapSeconds and countdown.
+        minLapSeconds: { type: number, description: "A pass sooner than this after a pilot's last one doesn't count, 0 for none." }
+        countdown: { type: string, enum: [random, beeps], description: "How race control counts a race down." }
         isActive: { type: integer }
         checkPads:
           type: integer
@@ -3973,6 +3993,9 @@ components:
             are actually flown. Anything not a positive integer falls back to 3.
         isActive: { type: boolean }
         checkPads: { type: boolean, description: "Whether race control checks each pilot is seen on their channel before a race starts. Read at each race's staging." }
+        channelsMhz: { type: array, nullable: true, items: { type: integer }, description: "As on the event; null for the standard set for each race's seats. Two alike, or an empty list, is refused." }
+        minLapSeconds: { type: number, nullable: true, description: "As on the event; null puts back 3." }
+        countdown: { type: string, nullable: true, enum: [random, beeps], description: "As on the event; null puts back random." }
         overlayTheme: { type: string, enum: [default, green-and-gold, light], description: "The built-in theme the overlays draw in. An unknown key is refused." }
         overlayThemeValues:
           $ref: "#/components/schemas/OverlayThemeValues"

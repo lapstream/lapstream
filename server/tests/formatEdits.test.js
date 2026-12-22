@@ -111,8 +111,7 @@ test("settings change in place: list items keep their keys, and only what a type
 });
 
 test("race rules: a new group and bracket start with a new group's, a bracket's races take its own, and nonsense is named", () => {
-  // A new group has six seats, so IMD6: R1, R2, F2, F4, R7 and R8.
-  const rules = { channelsMhz: [5658, 5695, 5760, 5800, 5880, 5917], timeLimitSeconds: null, windowSeconds: 30, minLapSeconds: 3, countdown: "random" };
+  const rules = { channelsMhz: null, timeLimitSeconds: null, windowSeconds: 30, minLapSeconds: null, countdown: null };
   let { graph, nodeId } = applyEdit(championship(), { op: "addNode", type: "rankingGroup", session: "finals" }, NAMES);
   assert.deepStrictEqual(
     Object.fromEntries(Object.keys(rules).map((field) => [field, graph.nodes[nodeId][field]])),
@@ -122,7 +121,7 @@ test("race rules: a new group and bracket start with a new group's, a bracket's 
   const races = Object.values(graph.nodes).filter((n) => n.parent === "bracket" && n.type === "rankingGroup");
   assert.ok(races.length > 1);
   races.forEach((race) =>
-    assert.deepStrictEqual([race.channelsMhz, race.timeLimitSeconds, race.windowSeconds, race.minLapSeconds, race.countdown], [[5658, 5732, 5843, 5917], 120, 30, 3, "beeps"])
+    assert.deepStrictEqual([race.channelsMhz, race.timeLimitSeconds, race.windowSeconds, race.minLapSeconds, race.countdown], [null, 120, 30, null, "beeps"])
   );
 
   const { note } = applyEdit(championship(), { op: "updateNode", node: "qualifying", set: { timeLimitSeconds: 120, minLapSeconds: 5 } });
@@ -130,18 +129,41 @@ test("race rules: a new group and bracket start with a new group's, a bracket's 
   ({ graph } = applyEdit(championship(), { op: "updateNode", node: "qualifying", set: { channelsMhz: [5658, 5658], timeLimitSeconds: 0, windowSeconds: -1, countdown: "klaxon" } }));
   assert.deepStrictEqual(validateGraph(graph, SESSIONS), [
     'Node "qualifying" gives two seats the same channel.',
+    'Node "qualifying" has an unknown countdown "klaxon".',
     `Node "qualifying" has a time limit that isn't a number of seconds.`,
     'Node "qualifying" needs the window to finish a lap, in seconds.',
-    'Node "qualifying" has an unknown countdown "klaxon".',
   ]);
+});
+
+test("a node races by the event's channels, minimum lap and countdown until it has its own, and by the standard channels for its seats when the event has none", () => {
+  const four = [5658, 5732, 5843, 5917];
+  const imd6 = [5658, 5695, 5760, 5800, 5880, 5917];
+  const { graph } = edit(
+    championship(),
+    { op: "addNode", type: "nodeGroup", session: "finals" },
+    { op: "updateNode", node: "bracket", set: { countdown: "beeps" } },
+    { op: "updateNode", node: "qualifying", set: { minLapSeconds: 0 } }
+  );
+  const rulesIn = (eventRules, id) => {
+    const { channelsMhz, minLapSeconds, countdown } = evaluateFormat(graph, { eventRules }).raceRules[id].rules;
+    return [channelsMhz, minLapSeconds, countdown];
+  };
+  assert.deepStrictEqual(rulesIn(undefined, "qualifying"), [imd6, 0, "random"], "none is a minimum lap of its own");
+  assert.deepStrictEqual(rulesIn(undefined, "bracket"), [four, 3, "beeps"]);
+  const event = { channelsMhz: [5695, 5760, 5800, 5880, 5917, 5658], minLapSeconds: 8, countdown: "random" };
+  assert.deepStrictEqual(rulesIn(event, "qualifying"), [event.channelsMhz, 0, "random"]);
+  assert.deepStrictEqual(rulesIn(event, "bracket.R1"), [event.channelsMhz, 8, "beeps"], "a bracket's races are run as it is");
+  assert.deepStrictEqual(rulesIn({ ...event, countdown: "beeps" }, "final-A")[2], "beeps");
 });
 
 test("a group with more seats than channels is a check, as race control can't run its races", () => {
   const { graph } = applyEdit(championship(), { op: "updateNode", node: "qualifying", set: { channelsMhz: [5658, 5732] } });
-  const channels = evaluateFormat(graph, {}).checks.filter((c) => c.code === "channels");
+  const { checks } = evaluateFormat(graph, {});
+  const channels = checks.filter((c) => c.code === "channels");
   assert.deepStrictEqual(channels, [
     { level: "warn", code: "channels", node: "qualifying", text: "Qualifying races 6 pilots but has channels for 2, so race control can't run its races." },
   ]);
+  assert.ok(checks.indexOf(channels[0]) < checks.findIndex((c) => c.level === "ok"), "listed above what is fine");
 });
 
 test("a line-up added to qualifying into one final is the B Final, in the draw and its group alike", () => {

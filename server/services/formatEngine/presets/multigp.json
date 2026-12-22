@@ -159,14 +159,9 @@
         },
         "timeLimitSeconds": 120,
         "windowSeconds": 30,
-        "minLapSeconds": 3,
-        "countdown": "random",
-        "channelsMhz": [
-          5658,
-          5732,
-          5843,
-          5917
-        ]
+        "minLapSeconds": null,
+        "countdown": null,
+        "channelsMhz": null
       },
       "board": {
         "id": "board",
@@ -208,14 +203,9 @@
         },
         "timeLimitSeconds": null,
         "windowSeconds": 30,
-        "minLapSeconds": 3,
-        "countdown": "random",
-        "channelsMhz": [
-          5658,
-          5732,
-          5843,
-          5917
-        ]
+        "minLapSeconds": null,
+        "countdown": null,
+        "channelsMhz": null
       },
       "bracket.in": {
         "id": "bracket.in",
@@ -356,14 +346,9 @@
         "y": 0,
         "timeLimitSeconds": null,
         "windowSeconds": 30,
-        "minLapSeconds": 3,
-        "countdown": "random",
-        "channelsMhz": [
-          5658,
-          5732,
-          5843,
-          5917
-        ]
+        "minLapSeconds": null,
+        "countdown": null,
+        "channelsMhz": null
       },
       "bracket.R2": {
         "id": "bracket.R2",
@@ -429,14 +414,9 @@
         "y": 250,
         "timeLimitSeconds": null,
         "windowSeconds": 30,
-        "minLapSeconds": 3,
-        "countdown": "random",
-        "channelsMhz": [
-          5658,
-          5732,
-          5843,
-          5917
-        ]
+        "minLapSeconds": null,
+        "countdown": null,
+        "channelsMhz": null
       },
       "bracket.R3": {
         "id": "bracket.R3",
@@ -502,14 +482,9 @@
         "y": 500,
         "timeLimitSeconds": null,
         "windowSeconds": 30,
-        "minLapSeconds": 3,
-        "countdown": "random",
-        "channelsMhz": [
-          5658,
-          5732,
-          5843,
-          5917
-        ]
+        "minLapSeconds": null,
+        "countdown": null,
+        "channelsMhz": null
       },
       "bracket.R4": {
         "id": "bracket.R4",
@@ -575,14 +550,9 @@
         "y": 750,
         "timeLimitSeconds": null,
         "windowSeconds": 30,
-        "minLapSeconds": 3,
-        "countdown": "random",
-        "channelsMhz": [
-          5658,
-          5732,
-          5843,
-          5917
-        ]
+        "minLapSeconds": null,
+        "countdown": null,
+        "channelsMhz": null
       },
       "bracket.R5": {
         "id": "bracket.R5",
@@ -660,14 +630,9 @@
         "y": 1080,
         "timeLimitSeconds": null,
         "windowSeconds": 30,
-        "minLapSeconds": 3,
-        "countdown": "random",
-        "channelsMhz": [
-          5658,
-          5732,
-          5843,
-          5917
-        ]
+        "minLapSeconds": null,
+        "countdown": null,
+        "channelsMhz": null
       },
       "bracket.R6": {
         "id": "bracket.R6",
@@ -745,14 +710,9 @@
         "y": 0,
         "timeLimitSeconds": null,
         "windowSeconds": 30,
-        "minLapSeconds": 3,
-        "countdown": "random",
-        "channelsMhz": [
-          5658,
-          5732,
-          5843,
-          5917
-        ]
+        "minLapSeconds": null,
+        "countdown": null,
+        "channelsMhz": null
       },
       "bracket.R7": {
         "id": "bracket.R7",
@@ -830,14 +790,9 @@
         "y": 1330,
         "timeLimitSeconds": null,
         "windowSeconds": 30,
-        "minLapSeconds": 3,
-        "countdown": "random",
-        "channelsMhz": [
-          5658,
-          5732,
-          5843,
-          5917
-        ]
+        "minLapSeconds": null,
+        "countdown": null,
+        "channelsMhz": null
       },
       "bracket.R8": {
         "id": "bracket.R8",
@@ -915,14 +870,9 @@
         "y": 250,
         "timeLimitSeconds": null,
         "windowSeconds": 30,
-        "minLapSeconds": 3,
-        "countdown": "random",
-        "channelsMhz": [
-          5658,
-          5732,
-          5843,
-          5917
-        ]
+        "minLapSeconds": null,
+        "countdown": null,
+        "channelsMhz": null
       },
       "bracket.R9": {
         "id": "bracket.R9",
@@ -1000,14 +950,9 @@
         "y": 1080,
         "timeLimitSeconds": null,
         "windowSeconds": 30,
-        "minLapSeconds": 3,
-        "countdown": "random",
-        "channelsMhz": [
-          5658,
-          5732,
-          5843,
-          5917
-        ]
+        "minLapSeconds": null,
+        "countdown": null,
+        "channelsMhz": null
       },
       "bracket.R10": {
         "id": "bracket.R10",
@@ -1085,14 +1030,9 @@
         "y": 1330,
         "timeLimitSeconds": null,
         "windowSeconds": 30,
-        "minLapSeconds": 3,
-        "countdown": "random",
-        "channelsMhz": [
-          5658,
-          5732,
-          5843,
-          5917
-        ]
+        "minLapSeconds": null,
+        "countdown": null,
+        "channelsMhz": null
       },
       "bracket.R11": {
         "id": "bracket.R11",
@@ -1170,14 +1110,9 @@
         "y": 0,
         "timeLimitSeconds": null,
         "windowSeconds": 30,
-        "minLapSeconds": 3,
-        "countdown": "random",
-        "channelsMhz": [
-          5658,
-          5732,
-          5843,
-          5917
-        ]
+        "minLapSeconds": null,
+        "countdown": null,
+        "channelsMhz": null
       },
       "bracket.R12": {
         "id": "bracket.R12",
@@ -1255,14 +1190,9 @@
         "y": 1080,
         "timeLimitSeconds": null,
         "windowSeconds": 30,
-        "minLapSeconds": 3,
-        "countdown": "random",
-        "channelsMhz": [
-          5658,
-          5732,
-          5843,
-          5917
-        ]
+        "minLapSeconds": null,
+        "countdown": null,
+        "channelsMhz": null
       },
       "bracket.R13": {
         "id": "bracket.R13",
@@ -1340,14 +1270,9 @@
         "y": 1080,
         "timeLimitSeconds": null,
         "windowSeconds": 30,
-        "minLapSeconds": 3,
-        "countdown": "random",
-        "channelsMhz": [
-          5658,
-          5732,
-          5843,
-          5917
-        ]
+        "minLapSeconds": null,
+        "countdown": null,
+        "channelsMhz": null
       },
       "bracket.final": {
         "id": "bracket.final",
@@ -1406,14 +1331,9 @@
         "y": 540,
         "timeLimitSeconds": null,
         "windowSeconds": 30,
-        "minLapSeconds": 3,
-        "countdown": "random",
-        "channelsMhz": [
-          5658,
-          5732,
-          5843,
-          5917
-        ]
+        "minLapSeconds": null,
+        "countdown": null,
+        "channelsMhz": null
       },
       "bracket.places": {
         "id": "bracket.places",

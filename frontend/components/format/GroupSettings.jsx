@@ -163,7 +163,7 @@ export default function GroupSettings({ n, view, set, onEdit }) {
       <RaceSection n={n} set={set} />
       <RoundsSection n={n} set={set} />
       <LineupsSection n={n} view={view} set={set} onEdit={onEdit} />
-      <RaceControlSection n={n} set={set} />
+      <RaceControlSection n={n} event={view.evaluation.nodes[n.id].eventRaceRules} set={set} />
       <NamesSection n={n} view={view} set={set} onEdit={onEdit}>
         <Field label="Short name" tip={codeTip(n, view)}>
           <TextInput label="Short name" value={n.code} mono onCommit={(code) => set({ code })} />

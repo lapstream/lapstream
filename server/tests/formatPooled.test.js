@@ -15,7 +15,7 @@ const ref = (node, out) => ({ node, out });
 const group = (id, title, lus) => ({
   id,
   type: "rankingGroup",
-  ...newRaceRules(8),
+  ...newRaceRules(),
   title,
   code: id === "q1" ? "Q" : "R",
   x: 0,

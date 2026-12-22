@@ -35,7 +35,7 @@ function finalsInOneGroup(pilots, finals = {}) {
       finals: {
         id: "finals",
         type: "rankingGroup",
-        ...newRaceRules(4),
+        ...newRaceRules(),
         title: "Finals",
         code: "F",
         rankingMode: "race_result",
@@ -76,9 +76,9 @@ test("ranked one line-up after another, the B Final's winner is below the whole 
   assert.deepStrictEqual(rankedIn(graph, TWO_FINALS), [1, 2, 3, 4, 5, 6, 7, 8]);
   assert.strictEqual(rankedIn(finalsInOneGroup(8, { rankByLineup: false }), TWO_FINALS)[0], 5, "all together, points alone decide");
 
-  const { ev, order, checks } = evaluateFormat(graph, stateOf(TWO_FINALS));
-  assert.strictEqual(ev.info.finals.status, "final", "without the C Final nobody is in");
-  const { result, finals } = serializeEvaluation(graph, { ev, order, checks }).nodes;
+  const evaluated = evaluateFormat(graph, stateOf(TWO_FINALS));
+  assert.strictEqual(evaluated.ev.info.finals.status, "final", "without the C Final nobody is in");
+  const { result, finals } = serializeEvaluation(graph, evaluated).nodes;
   assert.deepStrictEqual([finals.state, finals.runsDone, finals.runsPlanned], ["done", 4, 4], "the C Final's races aren't counted as still to run");
   const { tiers } = result;
   assert.deepStrictEqual(tiers.map((t) => [t.label, t.start, t.end]), [["A Final", 1, 4], ["B Final", 5, 8], ["Not in a final", 9, 8]], "the event result says which final each pilot was in");

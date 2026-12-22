@@ -1,4 +1,5 @@
 const { fitLineups } = require("../formatEngine/fitLineups");
+const { NEW_EVENT_RULES, sharedRuleErrors } = require("../formatEngine/raceRules");
 
 // The race director's estimated lap time, coerced to whole milliseconds or null.
 //
@@ -73,6 +74,16 @@ function checkOverlayTheme(value) {
   return value;
 }
 
+// One of the race rules the event sets for every group without its own; blank goes back to a new
+// event's.
+const raceRule = (field) => (value) => {
+  const rule = value === null || value === "" ? NEW_EVENT_RULES[field] : value;
+  const [error] = sharedRuleErrors({ ...NEW_EVENT_RULES, [field]: rule }, "The event");
+  if (error) throw new Error(error);
+  return rule;
+};
+const channelsRule = raceRule("channelsMhz");
+
 const trimmedOrNull = (value) => (value || "").trim() || null;
 
 // The event's settings updateEvent writes as given, each through its own normalising.
@@ -83,6 +94,12 @@ const EVENT_FIELDS = {
   overlayThemeValues: checkOverlayThemeValues,
   estimatedLapTimeMs: normalizeEstimatedLapTimeMs,
   scoringLaps: normalizeScoringLaps,
+  channelsMhz: (value) => {
+    const channels = channelsRule(value);
+    return channels && JSON.stringify(channels);
+  },
+  minLapSeconds: raceRule("minLapSeconds"),
+  countdown: raceRule("countdown"),
   organiser: trimmedOrNull,
   location: trimmedOrNull,
   spokenName: trimmedOrNull,
@@ -107,14 +124,14 @@ module.exports = (ctx) => {
   }
 
   // The row with its stored JSON read back.
-  const withThemeValues = (event) => event && { ...event, overlayThemeValues: JSON.parse(event.overlayThemeValues) };
+  const withJsonRead = (event) => event && { ...event, channelsMhz: JSON.parse(event.channelsMhz), overlayThemeValues: JSON.parse(event.overlayThemeValues) };
 
   function getEvent(id) {
     if (!id) return null;
-    return withThemeValues(
+    return withJsonRead(
       get(
         `
-          SELECT id, name, spokenName, organiser, spokenOrganiser, location, spokenLocation, estimatedLapTimeMs, scoringLaps, isActive, checkPads, overlayTheme, overlayThemeValues, createdAt
+          SELECT id, name, spokenName, organiser, spokenOrganiser, location, spokenLocation, estimatedLapTimeMs, scoringLaps, channelsMhz, minLapSeconds, countdown, isActive, checkPads, overlayTheme, overlayThemeValues, createdAt
           FROM events
           WHERE id = @id
         `,
@@ -128,12 +145,12 @@ module.exports = (ctx) => {
   function listEvents() {
     return query(
       `
-        SELECT id, name, spokenName, organiser, spokenOrganiser, location, spokenLocation, estimatedLapTimeMs, scoringLaps, isActive, checkPads, overlayTheme, overlayThemeValues, createdAt,
+        SELECT id, name, spokenName, organiser, spokenOrganiser, location, spokenLocation, estimatedLapTimeMs, scoringLaps, channelsMhz, minLapSeconds, countdown, isActive, checkPads, overlayTheme, overlayThemeValues, createdAt,
           COALESCE((SELECT json_array_length(pointsJson) FROM event_tracks WHERE eventId = events.id), 0) AS trackPoints
         FROM events
         ORDER BY isActive DESC, createdAt DESC
       `
-    ).map((event) => ({ ...withThemeValues(event), judgingEnabled: ctx.store.eventUsesJudging(event.id) }));
+    ).map((event) => ({ ...withJsonRead(event), judgingEnabled: ctx.store.eventUsesJudging(event.id) }));
   }
 
   const setActiveEvent = transaction((id) => {
@@ -256,9 +273,9 @@ module.exports = (ctx) => {
   const duplicateEvent = transaction((id) => {
     const from = getEvent(id);
     if (!from) throw new Error("Event not found");
-    const { name, organiser, location, spokenName, spokenOrganiser, spokenLocation, estimatedLapTimeMs, scoringLaps, checkPads, overlayTheme, overlayThemeValues } = from;
+    const { name, organiser, location, spokenName, spokenOrganiser, spokenLocation, estimatedLapTimeMs, scoringLaps, channelsMhz, minLapSeconds, countdown, checkPads, overlayTheme, overlayThemeValues } = from;
     const copy = createEvent({ name: `${name} (copy)`, organiser, location, spokenName, spokenOrganiser, spokenLocation, estimatedLapTimeMs, scoringLaps });
-    updateEvent(copy.id, { checkPads: Boolean(checkPads), overlayTheme, overlayThemeValues });
+    updateEvent(copy.id, { channelsMhz, minLapSeconds, countdown, checkPads: Boolean(checkPads), overlayTheme, overlayThemeValues });
 
     // The session createEvent makes takes the first's place, so the copy's sessions are the
     // original's, in its order.

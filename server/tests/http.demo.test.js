@@ -56,6 +56,8 @@ test("the demo makes an event ready to race, unasked with nothing chosen, and a 
     const control = await get("/api/race-control");
     assert.strictEqual(control.state, "staged");
     assert.strictEqual(control.race.roundNumber, 2, "the second round's first heat is next");
+    assert.deepStrictEqual(control.race.seats.map((seat) => seat.frequencyMhz), event.channelsMhz, "a seat on each of the event's channels");
+    assert.ok(!view.evaluation.checks.some((check) => check.code === "channels"), "and enough for every race");
 
     const events = raceStore.listEvents().length;
     assert.deepStrictEqual(await get("/api/demo"), { refused: "The timing source is running, so the demo can't switch it: stop it first", switches: null });

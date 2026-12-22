@@ -82,14 +82,21 @@ The rules come from the race's group in the format (`formatEngine/raceRules.js`)
 scoring window, as a group's races share their rules: the race
 distance, and race control's own settings: `channelsMhz`, a channel for each seat, seat 1 first;
 `timeLimitSeconds`, `windowSeconds` ("time to finish a lap" on the Format page), `minLapSeconds`
-and `countdown`. A new group has the standard channels for its seats (Raceband 1, 3, 6 and 8 for
-four or fewer, IMD6 for five or six, the whole of Raceband for more), no time limit, a 30-second
-window, a 3-second minimum lap and the random countdown; a bracket's races take the bracket's. The
+and `countdown`. A bracket's races take the bracket's.
+
+The channels, minimum lap and countdown are usually the same all day, so they are set once, on the
+event, and a group or bracket holds null for each until it is given its own (`resolveRaceRules`
+works out what applies). The time limit and window stay with the group, as they go with how it is
+scored. A new event has a 3-second minimum lap, the random countdown and no channels of its own,
+which gives each group the standard set for its most seats (Raceband 1, 3, 6 and 8 for
+four or fewer, IMD6 for five or six, the whole of Raceband for more): one set for every race would
+put four pilots closer together than they need be. A new group has no time limit and a 30-second
+window. The
 presets' qualifying groups have a 2-minute time limit: scored on consecutive laps, they
 have no race distance, so without one their races ran until End Race. Only the Practice preset's
 still do, as its description says. A group with more seats than channels is one of the format's
 checks. They are used only when our
-own timing runs the race. On the Format page the channels are a toggle each, Raceband with
+own timing runs the race. On the Events and Format pages the channels are a toggle each, Raceband with
 IMD6's F2 and F4, kept in frequency order, so seat 1 takes the lowest switched on.
 Which channel a seat flies is worked out in one place (`channelOfSeat`), and the format's view
 gives it with every seat; while race control is the timing source the Format page shows it before

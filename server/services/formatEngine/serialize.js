@@ -101,11 +101,12 @@ function tiersView(tiers) {
 }
 
 // A JSON view of one evaluation: every node's state and seats, the running order and the checks.
-function serializeEvaluation(graph, { ev, order, checks }) {
+function serializeEvaluation(graph, { ev, order, raceRules, checks }) {
   const nodes = {};
   Object.values(graph.nodes || {}).forEach((n) => {
     const info = ev.info[n.id] || {};
     const view = { type: n.type };
+    if (raceRules[n.id]) view.eventRaceRules = raceRules[n.id].fromEvent;
     if (info.outs) view.outputs = Object.fromEntries(Object.entries(info.outs).map(([key, f]) => [key, flowView(f)]));
     if (n.type === "rankingGroup" && info.lus) {
       const slots = order.slots.filter((s) => s.group === n.id);
@@ -117,7 +118,7 @@ function serializeEvaluation(graph, { ev, order, checks }) {
       view.madeBy = madeBy(graph, n)?.id ?? null;
       if (info.ironman) view.ironman = { pilotId: pilotIdOf(info.ironman.p), state: info.ironman.state };
       view.lineups = info.lus.map((l) => ({
-        seats: l.seats.map((s, i) => ({ ...seatView(s), frequencyMhz: channelOfSeat(n, i) })),
+        seats: l.seats.map((s, i) => ({ ...seatView(s), frequencyMhz: channelOfSeat(raceRules[n.id].rules, i) })),
         pilotCount: countUnknown(l.toCome) ? null : l.seats.length,
         empty: l.empty,
         locked: l.lock,

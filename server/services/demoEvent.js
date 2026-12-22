@@ -14,6 +14,9 @@ const { resolvedRaceOf } = require("./timing/resolvedRace");
 // same twelve rather than adding twelve more.
 
 const PRESET = "one-final";
+// IMD6, a channel for each of the preset's six seats: picked on the event, so its settings show
+// what a filled-in event looks like.
+const CHANNELS_MHZ = [5658, 5695, 5760, 5800, 5880, 5917];
 // Each pilot flies this many laps of a qualifying heat: one more than the three scored.
 const LAPS_FLOWN = 4;
 // The same seed every demo, so the demo's results are the same each time.
@@ -87,6 +90,7 @@ function raceFirstRound(raceStore, eventId, paceById) {
 function createDemoEvent({ raceStore, formatService }) {
   return transaction(() => {
     const event = raceStore.createEvent({ name: "Demo event", isActive: true });
+    raceStore.updateEvent(event.id, { channelsMhz: CHANNELS_MHZ });
     const teams = ensureTeams(raceStore);
     const entrants = ensurePilots(raceStore, teams);
     formatService.createFromTemplate(event.id, { preset: PRESET, params: { entrants } });

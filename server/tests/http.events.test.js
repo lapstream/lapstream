@@ -46,6 +46,21 @@ test("full events CRUD round-trip", async () => {
   assert.strictEqual(getAfterDelete.body.error.code, "NOT_FOUND");
 });
 
+test("an event's channels, minimum lap and countdown save, blank puts back a new event's, a copy has them, and nonsense is refused", async () => {
+  const { id, ...made } = (await request(server).post("/api/events").send({ name: "Rules" })).body.data;
+  const rulesOf = ({ channelsMhz, minLapSeconds, countdown }) => ({ channelsMhz, minLapSeconds, countdown });
+  const put = (body) => request(server).put(`/api/events/${id}`).send(body);
+  const own = { channelsMhz: [5658, 5732], minLapSeconds: 8, countdown: "beeps" };
+  assert.deepStrictEqual(rulesOf((await put(own)).body.data), own);
+  assert.deepStrictEqual(rulesOf((await request(server).post(`/api/events/${id}/duplicate`)).body.data), own);
+
+  const refused = await put({ channelsMhz: [5658, 5658] });
+  assert.deepStrictEqual([refused.status, refused.body.error.message], [400, "The event gives two seats the same channel."]);
+  assert.strictEqual((await put({ minLapSeconds: -1 })).status, 400);
+  assert.strictEqual((await put({ countdown: "klaxon" })).status, 400);
+  assert.deepStrictEqual(rulesOf((await put({ channelsMhz: null, minLapSeconds: null, countdown: null })).body.data), rulesOf(made));
+});
+
 test("activating an event makes it active", async () => {
   const create = await request(server).post("/api/events").send({ name: "Activation Test Event" });
   const id = create.body.data.id;

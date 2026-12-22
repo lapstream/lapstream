@@ -10,7 +10,7 @@ function oneGroupFormat(sessionId, rules = {}) {
       group: {
         id: "group",
         type: "rankingGroup",
-        ...newRaceRules(8),
+        ...newRaceRules(),
         title: "Race",
         code: "R",
         x: 0,
@@ -117,7 +117,7 @@ function championship({
   add({
     id: "qualifying",
     type: "rankingGroup",
-    ...newRaceRules(8),
+    ...newRaceRules(),
     title: "Qualifying",
     code: "Q",
     x: 470,
@@ -150,7 +150,7 @@ function championship({
     add({
       id: `final-${name}`,
       type: "rankingGroup",
-      ...newRaceRules(8),
+      ...newRaceRules(),
       title: `${name} Final`,
       code: name,
       x: 1070,

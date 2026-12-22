@@ -2756,6 +2756,38 @@ const MIGRATIONS = [
       db.exec("ALTER TABLE heats ADD COLUMN notARace INTEGER NOT NULL DEFAULT 0");
     },
   },
+  {
+    version: 83,
+    // The channels, minimum lap and countdown are set once on the event; null channels are the
+    // standard ones for each race's seats. A ranking group or bracket with the values every new one
+    // was given takes the event's (null); one with any other keeps it as its own, so no race
+    // changes. The standard sets are written out rather than imported, as migration 70's are.
+    up(db) {
+      db.exec(`
+        ALTER TABLE events ADD COLUMN channelsMhz TEXT;
+        ALTER TABLE events ADD COLUMN minLapSeconds REAL NOT NULL DEFAULT 3;
+        ALTER TABLE events ADD COLUMN countdown TEXT NOT NULL DEFAULT 'random';
+      `);
+      const sets = [
+        [4, [5658, 5732, 5843, 5917]],
+        [6, [5658, 5695, 5760, 5800, 5880, 5917]],
+        [Infinity, [5658, 5695, 5732, 5769, 5806, 5843, 5880, 5917]],
+      ];
+      editSavedGraphs(db, (graph) => {
+        const nodes = Object.values(graph.nodes || {});
+        const ownerOf = (n) => (graph.nodes[n.parent] ? n.parent : n.id);
+        const seatsOf = (n) => nodes.filter((m) => m.type === "rankingGroup" && ownerOf(m) === ownerOf(n)).flatMap((m) => (m.lineups || []).map((lu) => lu.seats));
+        nodes
+          .filter((n) => n.type === "rankingGroup" || n.type === "nodeGroup")
+          .forEach((n) => {
+            const standard = sets.find(([most]) => Math.max(0, ...seatsOf(n)) <= most)[1];
+            if (JSON.stringify(n.channelsMhz) === JSON.stringify(standard)) n.channelsMhz = null;
+            if (n.minLapSeconds === 3) n.minLapSeconds = null;
+            if (n.countdown === "random") n.countdown = null;
+          });
+      });
+    },
+  },
 ];
 
 function resolveDbPath() {

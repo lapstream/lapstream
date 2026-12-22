@@ -73,6 +73,35 @@ test("an event's say-it-as words show, each beside the field it says, and save",
   await expect(page.getByText("Not saved yet")).toHaveCount(0);
 });
 
+test("the event's channels, minimum lap and countdown are saved together, and with no channels picked each race has the standard ones", async ({ page }) => {
+  const errors = trackConsoleErrors(page);
+  const held = { ...EVENT, channelsMhz: null, minLapSeconds: 3, countdown: "random" };
+  await page.route("**/api/events", (route) => route.fulfill({ json: { data: [{ ...held }], error: null } }));
+  await page.route("**/api/events/1", async (route) => {
+    Object.assign(held, route.request().postDataJSON());
+    await route.fulfill({ json: { data: { ...held }, error: null } });
+  });
+  await page.goto("/events/1");
+
+  const settings = page.getByRole("region", { name: "Race control" });
+  const save = page.getByRole("button", { name: "Save" });
+  await expect(settings.getByText("None picked")).toBeVisible({ timeout: 15_000 });
+  await settings.getByRole("button", { name: "R8" }).click();
+  await settings.getByRole("button", { name: "R1" }).click();
+  await settings.getByLabel("Minimum lap").fill("8");
+  await settings.getByLabel("Countdown").selectOption("beeps");
+  await shoot(page, "events/race-control");
+  await save.click();
+  await expect.poll(() => held).toMatchObject({ channelsMhz: [5658, 5917], minLapSeconds: 8, countdown: "beeps" });
+  await expect(save).toBeDisabled();
+
+  await settings.getByRole("button", { name: "R8" }).click();
+  await settings.getByRole("button", { name: "R1" }).click();
+  await save.click();
+  await expect.poll(() => held.channelsMhz).toBe(null);
+  expect(errors).toEqual([]);
+});
+
 test("Duplicate makes a copy of the event and opens its Details to rename it", async ({ page }) => {
   const copy = { ...EVENT, id: 2, name: "BDRA Champs (copy)", isActive: 0 };
   let duplicated = false;

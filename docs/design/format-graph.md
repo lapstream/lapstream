@@ -345,7 +345,7 @@ Things to know before running one:
   Format page enters them by name; move a pilot on the canvas for another channel. Its entrants
   are picked like any format's: friends flying for fun want their own names, and
   where nobody's name is tracked, pilots named after the channels ("R1") in the pilot list
-  stand in. The countdown is the beeps, not the random one, as nobody is competing.
+  stand in. Its group has a countdown of its own, the beeps, as nobody is competing.
 
 To change one: build it in the editor, save it as a template, and put that template's graph in
 the file. `server/tests/formatPresets.test.js` builds every preset with stand-ins and plays it

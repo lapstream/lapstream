@@ -73,7 +73,7 @@ export default function BracketSettings({ n, view, set, onEdit }) {
         <JudgingField n={n} set={set} />
       </FoldingSection>
       <FinalSection n={n} view={view} set={set} />
-      <RaceControlSection n={n} set={set} />
+      <RaceControlSection n={n} event={view.evaluation.nodes[n.id].eventRaceRules} set={set} />
       <NamesSection n={n} view={view} set={set} onEdit={onEdit} />
     </>
   );

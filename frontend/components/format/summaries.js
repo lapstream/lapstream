@@ -39,8 +39,9 @@ export function lineupsSummary(n, counts) {
   return { warn: false, summary: `${n.lineups.length}${size}${note}` };
 }
 
-export function raceControlSummary(n) {
-  const channels = (n.channelsMhz || []).length;
+// `event` holds the channels the node takes from the event while it has none of its own.
+export function raceControlSummary(n, event) {
+  const channels = (n.channelsMhz ?? event.channelsMhz).length;
   return `${channels} channel${channels === 1 ? "" : "s"} · ${n.timeLimitSeconds == null ? "no time limit" : `${n.timeLimitSeconds} s limit`}`;
 }
 

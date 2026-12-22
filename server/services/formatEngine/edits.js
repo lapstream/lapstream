@@ -61,7 +61,7 @@ const NEW_NODE = {
       repeats: 1,
       combine: "position",
       points: [],
-      ...newRaceRules(6),
+      ...newRaceRules(),
       lineups: [{ label: "Heat 1", code: "H1", seats: 6 }],
       outs: [{ key: "rank", label: "Ranking", role: "flow", from: 0, to: null }],
     };

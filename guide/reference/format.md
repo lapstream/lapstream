@@ -275,14 +275,20 @@ the number of pilots already in it, but it then shows **More pilots than seats**
 These settings say how the group's races are run. They apply when Lapstream does the timing. Another timing system runs its races by its
 own settings.
 
-- **Channels:** the video channels the pilots fly on. The pilot in the first seat gets the lowest channel you have picked, the second seat gets the
-  next, and so on, so pick at least one for every seat.
+The channels, minimum lap and countdown are normally the same for the whole event, so you set them once, on the
+[Events page](../event/events#details), and every group uses them. Set one here only if this group needs something different. The group then
+keeps its own, even if you change the event's.
+
+- **Channels:** the video channels the pilots fly on. The pilot in the first seat gets the lowest channel, the second seat gets the
+  next, and so on, so there must be at least one for every seat. The event's channels are shown until you press one, which gives this group its
+  own. **Use the event's** puts them back.
 - **Time limit:** how long the race lasts, in seconds from the start tone. Leave it blank for a race without one.
 - **Time to finish a lap:** how long a pilot has to finish the lap they are on when the time limit is up. It has no effect without a time
   limit.
 - **Minimum lap:** a pass doesn't count if it comes sooner than this after the pilot's last one. It stops a drone that
-  lingers near the timer from being given extra laps.
-- **Countdown:** how the race counts down to its start tone. [Running a race](../race-day/running-a-race#start) describes the two kinds.
+  lingers near the timer from being given extra laps. Leave it blank to use the event's, or enter 0 for no minimum.
+- **Countdown:** how the race counts down to its start tone. [Running a race](../race-day/running-a-race#start) describes the two kinds. Choose
+  **Event's** to go back to the event's countdown.
 
 A group inside a bracket takes these from its bracket, where they are the same for every race.
 

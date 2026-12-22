@@ -69,12 +69,12 @@ Follow-ups to the pre-alpha release on GitHub.
   anyway, it joins no board and gets no finish place, and it isn't judged. Looking to the
   session for rules was set aside as more work for a case that should be rare.
 - **P2** — **Review how pilots get their channels over an event, above all from qualifying into
-  finals.** Today a channel belongs to a seat, not a pilot: each ranking group and bracket lists a
-  channel per seat (`channelsMhz`), and the Draw that seats a line-up decides who sits where. So a
+  finals.** Today a channel belongs to a seat, not a pilot: the event, or a ranking group or bracket
+  with its own, lists a channel per seat (`channelsMhz`), and the Draw that seats a line-up decides who sits where. So a
   pilot keeps one channel through a group's rounds (the line-ups are fixed), but when the next
   session's Draw re-seats them, their channel follows the new seat. The rule books have rules about
-  this that the format doesn't know yet, especially at the move from qualifying to finals. The Format page picks a group's channels as toggles and keeps them lowest first, so seat
-  1 always takes the lowest; a rule needing another order changes that too. **Needs a
+  this that the format doesn't know yet, especially at the move from qualifying to finals. The Events and Format pages pick channels as toggles and keep them
+  lowest first, so seat 1 always takes the lowest; a rule needing another order changes that too. **Needs a
   decision:** the rules to be set out, then check the Draw, the seat channels and race control
   against them.
 - **P3** — **Team relays in the format graph: needed before the next relay event.** Every race
@@ -163,8 +163,6 @@ Follow-ups to the pre-alpha release on GitHub.
   "Choosing the overlays' look" should show one per theme.
 
 ## Data model & ingest
-- **P3** — **Channels, minimum lap and countdown are set on every ranking group.** They are usually the same all
-  event, so decide whether they belong on the event or the session instead, with a group able to differ.
 - **P2** — **Next** — **Running our own timing** (the current focus;
   [`docs/ideas/timing-system.md`](docs/ideas/timing-system.md)). The app as the timing system at
   club events, and race frames from another system for events others run. Step 1, the race frame, is built and

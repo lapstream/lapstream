@@ -52,6 +52,20 @@ places them, click the **Qualifying draw** node on the Format page, and then **U
 - **Laps counted** is how many laps in a row pilots are compared on. If you leave it blank it is 3, which is the usual number. It is not the length of a race: pilots can fly six laps and be ranked on their
   best three in a row. A part of the format can use a different number of its own.
 
+Under **Race control** are three settings for how races are run. They apply when Lapstream does the timing, and they save you setting the
+same thing on every part of the format:
+
+- **Channels** are the video channels your pilots fly on. If you pick none, Lapstream chooses for you: each race gets the channels that keep its
+  number of pilots furthest apart. Pick your own if your event has to keep to certain channels, and pick at least as many as the pilots in
+  your biggest race.
+- **Minimum lap** stops a drone that lingers near the timer from being given extra laps. A pass that comes sooner than this after the pilot's
+  last one doesn't count. If you leave it blank it is 3 seconds, which suits a small indoor track. On a longer track you can raise it, as
+  long as it stays well below your fastest pilot's lap.
+- **Countdown** is how each race counts down to its start tone. [Running a race](../race-day/running-a-race#start) describes the two kinds.
+
+If one part of the format needs something different, such as a practice with the simpler countdown, set it
+[on that ranking group or bracket](../reference/format#group-race-control). It then keeps its own setting, whatever you change here.
+
 Click **Save** when you have finished. While there are changes to save, the page says **Not saved yet**.
 
 ## The logo and sponsors {#images}

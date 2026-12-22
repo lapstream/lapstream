@@ -602,7 +602,8 @@ module.exports = (ctx) => {
 
   // The engine's input for an event: every slot's counting race scored by its group's rules,
   // plus locks, stops, the live session's pin, the leftovers, each entrant's team, and the
-  // event's scoring window. The rules come from `graph`, which may be an edit not saved yet.
+  // event's scoring window and race rules. The groups' rules come from `graph`, which may be an
+  // edit not saved yet.
   function loadState(eventId, graph) {
     const formats = new Map();
     // A slot's group's rules, or null for a slot of no ranking group the graph has.
@@ -641,6 +642,7 @@ module.exports = (ctx) => {
       seed: graph.seed || 0,
       teamOf: teamsOfEntrants(graph),
       scoringLaps: ctx.store.resolveGroupFormat(eventId, null).scoringLaps,
+      eventRules: ctx.store.getEvent(eventId),
     };
   }
 
@@ -916,6 +918,7 @@ module.exports = (ctx) => {
       roundNumber,
       heatInRound,
       group,
+      raceRules: result.raceRules[group.id].rules,
       rulesNode: { id: rulesNode.id, title: rulesNode.title || rulesNode.id },
       seats: seats.map((s, seatIndex) => ({ seatIndex, pilotId: Number(s.p) })).filter((s) => Number.isInteger(s.pilotId) && s.pilotId > 0),
     };
@@ -928,11 +931,11 @@ module.exports = (ctx) => {
   // whether it can run yet (`waiting`, for one waiting on a result, or a race run only if needed),
   // and each seat's pilot, or where they will come from (`label`), with the seat's channel. Null
   // when nothing after it runs in the session. Race control asks on every update, so the answer
-  // is kept until something that moves the running order changes.
+  // is kept until something that moves the running order, or the event's channels, changes.
   let raceAfterKept = null;
   function getRaceAfter(sessionId, slotKey) {
     const session = ctx.store.getSession(sessionId);
-    const mark = session && `${orderMark(session.eventId)}|${sessionId}|${slotKey}`;
+    const mark = session && `${orderMark(session.eventId)}|${ctx.store.getEvent(session.eventId).channelsMhz}|${sessionId}|${slotKey}`;
     if (raceAfterKept?.mark === mark) return raceAfterKept.answer;
     let answer = null;
     try {
@@ -954,7 +957,7 @@ module.exports = (ctx) => {
     const order = runningOrder(result.graph, result.ev, { ...result.state, runs });
     const after = order.next || order.blocked;
     if (!after || after.frame !== frame.id) return null;
-    const group = result.graph.nodes[after.group];
+    const { rules } = result.raceRules[after.group];
     return {
       slotKey: after.id,
       ...namedBySlot(after),
@@ -963,7 +966,7 @@ module.exports = (ctx) => {
       seats: result.ev.info[after.group].lus[after.li].seats.map((s, seatIndex) => ({
         pilotId: Number(s.p) > 0 ? Number(s.p) : null,
         label: s.label || null,
-        frequencyMhz: channelOfSeat(group, seatIndex),
+        frequencyMhz: channelOfSeat(rules, seatIndex),
       })),
     };
   }

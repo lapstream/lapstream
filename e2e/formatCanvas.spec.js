@@ -210,7 +210,7 @@ test("a race's panel says why it can't be edited, and leads to the bracket's set
   expect(errors).toEqual([]);
 });
 
-test("a group's race control settings start as a new group's, each is sent as it changes, and a bracket has its own", async ({ page }) => {
+test("a group's race control settings start as the event's, each is sent as it changes and can go back to the event's, and a bracket has its own", async ({ page }) => {
   const errors = trackConsoleErrors(page);
   const held = await answer(page);
   await openCanvas(page);
@@ -219,9 +219,10 @@ test("a group's race control settings start as a new group's, each is sent as it
   await unfold(page, "Race control 6 channels · no time limit");
   await expect(setting(page, "Time limit")).toHaveValue("");
   await expect(setting(page, "Time to finish a lap")).toBeDisabled();
-  await expect(setting(page, "Minimum lap")).toHaveValue("3");
-  await expect(setting(page, "Countdown")).toHaveValue("random");
-  // A new group has six seats, so IMD6, out of Raceband with F2 and F4.
+  await expect(setting(page, "Minimum lap")).toHaveValue("");
+  await expect(setting(page, "Minimum lap")).toHaveAttribute("placeholder", "Event's: 3");
+  await expect(setting(page, "Countdown").locator("option:checked")).toHaveText("Event's: Random delay");
+  // The event has none picked, so the group's six seats get IMD6, out of Raceband with F2 and F4.
   const channels = aside.getByRole("group", { name: "Channels" });
   const pressed = () => channels.locator('[aria-pressed="true"]').allTextContents();
   await expect(channels.getByRole("button")).toHaveText(["R1", "R2", "R3", "F2", "R4", "F4", "R5", "R6", "R7", "R8"]);
@@ -237,6 +238,9 @@ test("a group's race control settings start as a new group's, each is sent as it
     .poll(() => held.edits.at(-1))
     .toEqual(expect.objectContaining({ op: "updateNode", node: "group-a", set: { channelsMhz: [5658, 5695, 5732, 5760, 5800, 5917] } }));
   await expect.poll(pressed).toEqual(["R1", "R2", "R3", "F2", "F4", "R8"]);
+  await aside.getByRole("button", { name: "Use the event's" }).click();
+  await expect.poll(() => held.edits.at(-1)).toEqual(expect.objectContaining({ op: "updateNode", node: "group-a", set: { channelsMhz: null } }));
+  await expect.poll(pressed).toEqual(["R1", "R2", "F2", "F4", "R7", "R8"]);
   await setting(page, "Time limit").fill("120");
   await setting(page, "Time limit").press("Enter");
   await expect.poll(() => held.edits.at(-1)).toEqual(expect.objectContaining({ op: "updateNode", node: "group-a", set: { timeLimitSeconds: 120 } }));
@@ -244,14 +248,16 @@ test("a group's race control settings start as a new group's, each is sent as it
   await expect(setting(page, "Time to finish a lap")).toHaveValue("30");
   await setting(page, "Countdown").selectOption("beeps");
   await expect.poll(() => held.edits.at(-1)).toEqual(expect.objectContaining({ op: "updateNode", node: "group-a", set: { countdown: "beeps" } }));
+  await setting(page, "Countdown").selectOption("");
+  await expect.poll(() => held.edits.at(-1)).toEqual(expect.objectContaining({ op: "updateNode", node: "group-a", set: { countdown: null } }));
   await channels.scrollIntoViewIfNeeded();
   await shoot(page, "format/race-control");
   // Every toggle fits the panel's width.
   expect(await channels.evaluate((row) => row.scrollWidth <= row.clientWidth)).toBe(true);
 
   await nodeOf(page, "bracket").click();
-  await unfold(page, "Race control");
-  await expect(setting(page, "Countdown")).toHaveValue("random");
+  await unfold(page, "Race control 4 channels · no time limit");
+  await expect(setting(page, "Countdown").locator("option:checked")).toHaveText("Event's: Random delay");
   expect(errors).toEqual([]);
 });
 

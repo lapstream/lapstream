@@ -1141,3 +1141,35 @@ test("migration 81 leaves each race only the label its timing sent", () => {
 
   tmp.done(db);
 });
+
+test("migration 83 moves the channels, minimum lap and countdown every new group was given onto the event, and keeps any other as the group's own", () => {
+  const tmp = tempDb();
+  const seed = tmp.at(82);
+  const four = [5658, 5732, 5843, 5917];
+  const imd6 = [5658, 5695, 5760, 5800, 5880, 5917];
+  const asMade = { minLapSeconds: 3, countdown: "random" };
+  const nodes = {
+    quali: { type: "rankingGroup", lineups: [{ seats: 4 }, { seats: 6 }], channelsMhz: imd6, ...asMade },
+    // Four pilots on the channels for six: someone's choice, or the group was once bigger.
+    small: { type: "rankingGroup", lineups: [{ seats: 4 }], channelsMhz: imd6, minLapSeconds: 5, countdown: "beeps" },
+    bracket: { type: "nodeGroup", channelsMhz: four, ...asMade },
+    "bracket.R1": { type: "rankingGroup", parent: "bracket", lineups: [{ seats: 4 }], channelsMhz: four, ...asMade },
+    board: { type: "board" },
+  };
+  Object.entries(nodes).forEach(([id, n]) => Object.assign(n, { id }));
+  seed.prepare("INSERT INTO events (id, name) VALUES (917, 'Once')").run();
+  seed.prepare("INSERT INTO format_versions (eventId, version, graph) VALUES (917, 1, ?)").run(JSON.stringify({ nodes, frames: [] }));
+  seed.close();
+  const db = tmp.at(83);
+
+  assert.deepStrictEqual(db.prepare("SELECT channelsMhz, minLapSeconds, countdown FROM events WHERE id = 917").get(), { channelsMhz: null, ...asMade });
+  const saved = JSON.parse(db.prepare("SELECT graph FROM format_versions WHERE eventId = 917").get().graph).nodes;
+  const fromEvent = { channelsMhz: null, minLapSeconds: null, countdown: null };
+  assert.deepStrictEqual(saved, {
+    ...nodes,
+    quali: { ...nodes.quali, ...fromEvent },
+    bracket: { ...nodes.bracket, ...fromEvent },
+    "bracket.R1": { ...nodes["bracket.R1"], ...fromEvent },
+  });
+  tmp.done(db);
+});

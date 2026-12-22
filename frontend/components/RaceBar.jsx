@@ -139,15 +139,15 @@ function ControlButtons({ status, now }) {
   );
 }
 
-// While a race is staged, the countdown it will use and where that is set, so nobody has to hunt
-// for it; with none staged, why.
+// While a race is staged, the countdown it will use and the node to change it on, so nobody has to
+// hunt for it; with none staged, why. The node may be using the event's, which its settings say.
 function ControlNote({ status }) {
   if (status.state === "idle") return status.problem ? <span className="max-w-[60ch] text-[13px] text-warn">{status.problem}</span> : null;
   if (status.state !== "staged" || !status.race) return null;
   const { countdown, rulesNode } = status.race;
   return (
     <span className="text-[13px] text-muted-foreground">
-      Countdown: {COUNTDOWNS[countdown] || countdown}, set on{" "}
+      Countdown: {COUNTDOWNS[countdown] || countdown}. Change it on{" "}
       <Link to={`/format?node=${encodeURIComponent(rulesNode.id)}&section=${encodeURIComponent("Race control")}`} className="text-link hover:underline">
         {rulesNode.title}
       </Link>

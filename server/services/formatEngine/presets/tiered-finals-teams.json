@@ -159,16 +159,9 @@
         ],
         "timeLimitSeconds": 120,
         "windowSeconds": 30,
-        "minLapSeconds": 3,
-        "countdown": "random",
-        "channelsMhz": [
-          5658,
-          5695,
-          5760,
-          5800,
-          5880,
-          5917
-        ]
+        "minLapSeconds": null,
+        "countdown": null,
+        "channelsMhz": null
       },
       "qualifying-board": {
         "ins": {
@@ -309,16 +302,9 @@
         ],
         "timeLimitSeconds": null,
         "windowSeconds": 30,
-        "minLapSeconds": 3,
-        "countdown": "random",
-        "channelsMhz": [
-          5658,
-          5695,
-          5760,
-          5800,
-          5880,
-          5917
-        ]
+        "minLapSeconds": null,
+        "countdown": null,
+        "channelsMhz": null
       },
       "event-result": {
         "ins": {

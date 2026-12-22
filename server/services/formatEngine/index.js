@@ -7,6 +7,7 @@
 const { evaluate } = require("./evaluate");
 const { runningOrder, slotForRace, isLineupOf } = require("./schedule");
 const { computeChecks } = require("./checks");
+const { resolveRaceRules } = require("./raceRules");
 const { rankRuns } = require("./rank");
 const { deal, bracketOrder } = require("./deal");
 const { dryRun } = require("./dryRun");
@@ -20,12 +21,14 @@ function entrantIds(graph) {
   return [...ids];
 }
 
-// Evaluates the graph, orders the races and checks the result in one pass.
+// Evaluates the graph, orders the races, works out the rules race control runs them by and checks
+// the result in one pass.
 function evaluateFormat(graph, state = {}) {
   const ev = evaluate(graph, state);
   const order = runningOrder(graph, ev, state);
-  const checks = computeChecks(graph, ev, order, entrantIds(graph).length, state);
-  return { ev, order, checks };
+  const raceRules = resolveRaceRules(graph, state.eventRules);
+  const checks = computeChecks(graph, ev, order, entrantIds(graph).length, { ...state, raceRules });
+  return { ev, order, raceRules, checks };
 }
 
 module.exports = { entrantIds, evaluateFormat, evaluate, runningOrder, slotForRace, isLineupOf, rankRuns, deal, bracketOrder, dryRun };

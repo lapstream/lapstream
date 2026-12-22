@@ -31,13 +31,13 @@ const stagingOf = ({ id: _id, ...staging }) => JSON.stringify(staging);
 // can't on Windows.
 const raceIdOf = (atMs, slotKey) => `${new Date(atMs).toISOString().replace(/[:.]/g, "-")}_${slotKey.replace(/:/g, "_")}`;
 
-// The rules race control scores a group's races by (scoreRace.js), from the group's settings and
-// its race distance, which formatFrom has made a whole number or null.
-const rulesOf = (group, raceDistance) => ({
+// The rules race control scores a group's races by (scoreRace.js), from its race rules
+// (resolveRaceRules) and its race distance, which formatFrom has made a whole number or null.
+const rulesOf = (raceRules, raceDistance) => ({
   laps: raceDistance,
-  timeLimitMs: group.timeLimitSeconds === null ? null : group.timeLimitSeconds * 1000,
-  windowMs: group.windowSeconds * 1000,
-  minLapMs: group.minLapSeconds * 1000,
+  timeLimitMs: raceRules.timeLimitSeconds === null ? null : raceRules.timeLimitSeconds * 1000,
+  windowMs: raceRules.windowSeconds * 1000,
+  minLapMs: raceRules.minLapSeconds * 1000,
 });
 
 // Direct timing as a source (docs/design/race-control.md): race control running the active
@@ -251,8 +251,8 @@ function createRaceControlSource({ normalizedStore, raceStore, ws, state, raceLo
     const inUse = inUseTimerSlots(setup);
     const named = next.group.title || next.group.id;
     const lineup = next.seats.map(({ seatIndex, pilotId }) => {
-      const frequencyMhz = channelOfSeat(next.group, seatIndex);
-      if (frequencyMhz === null) throw new Error(`${named} has no channel for seat ${seatIndex + 1}: add one on the Format page`);
+      const frequencyMhz = channelOfSeat(next.raceRules, seatIndex);
+      if (frequencyMhz === null) throw new Error(`${named} has no channel for seat ${seatIndex + 1}: add one on the Events page, or on the Format page if it has channels of its own`);
       const timerSlot = inUse[seatIndex];
       if (timerSlot === undefined) throw new Error(`${named}'s seat ${seatIndex + 1} has no timer slot: only ${inUse.length} of the timer's are in use. Put another in use on the Timing page's timer setup`);
       const { threshold, background } = setup.timerSlots[timerSlot - 1];
@@ -280,7 +280,7 @@ function createRaceControlSource({ normalizedStore, raceStore, ws, state, raceLo
     if (!event) throw new Error("No event is active, so there's no race to stage: make one on the Events page.");
     if (!next) throw new Error("No race to stage: race control runs the next race in the active session's running order.");
     const format = raceStore.resolveGroupFormat(event.id, next.group);
-    const { slotKey, name, nameInRound, roundNumber, heatInRound, group, rulesNode } = next;
+    const { slotKey, name, nameInRound, roundNumber, heatInRound, raceRules, rulesNode } = next;
     // Everything a change after the race needs to score and record it again goes in the log, and
     // what the Race control page shows of it, its timer's levels included. `label` is what race
     // control sends the overlays as a timing system would, the line-up's own name beside its
@@ -296,8 +296,8 @@ function createRaceControlSource({ normalizedStore, raceStore, ws, state, raceLo
       rulesNode,
       startType: format.startType,
       ...seatingOf(next),
-      rules: rulesOf(group, format.raceDistance),
-      countdown: group.countdown,
+      rules: rulesOf(raceRules, format.raceDistance),
+      countdown: raceRules.countdown,
       checkPads: Boolean(event.checkPads),
       levels: levelsOf(timerShape),
     };

@@ -60,6 +60,7 @@ export function channelListText(frequencies) {
   return (frequencies || []).map((frequency) => getFrequencyLabels(frequency)[0] ?? String(frequency)).join(" ");
 }
 
-// The channels a group's races can be given, in frequency order: Raceband, with IMD6's F2 and F4
-//. Every standard set (raceRules.js on the server) is drawn from these.
-export const RACE_CHANNELS = [5658, 5695, 5732, 5760, 5769, 5800, 5806, 5843, 5880, 5917];
+// The channels races can be given, in frequency order, as a toggle's [value, label] pairs:
+// Raceband, with IMD6's F2 and F4. Every standard set (raceRules.js on the server) is drawn from
+// these.
+export const RACE_CHANNEL_OPTIONS = [5658, 5695, 5732, 5760, 5769, 5800, 5806, 5843, 5880, 5917].map((mhz) => [mhz, channelListText([mhz])]);

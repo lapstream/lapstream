@@ -137,7 +137,8 @@ export function SelectInput({ value, options, onCommit, disabled, label }) {
         setDraft(next);
         commit(next);
       }}
-      className={inputClass}
+      // The browser pads a select's text by 4px of its own, so this lines it up with the inputs'.
+      className={cn(inputClass, "px-1")}
     >
       {options.map(([v, text]) => (
         <option key={String(v)} value={String(v)}>

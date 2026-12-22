@@ -15,8 +15,8 @@ const { newRaceRules, raceRulesOf } = require("./raceRules");
 // { bracket, doubleElimination, smallFinal, raceDistance, final, reset, ironman, rule, judging },
 // and the race rules every race of it takes (raceRules.js).
 
-// The settings a new bracket starts with. Every bracket's races have four pilots or fewer.
-const NEW_BRACKET = { bracket: "fai16", doubleElimination: true, smallFinal: false, raceDistance: 3, final: "single", reset: false, ironman: false, rule: "seed", ...newRaceRules(4) };
+// The settings a new bracket starts with.
+const NEW_BRACKET = { bracket: "fai16", doubleElimination: true, smallFinal: false, raceDistance: 3, final: "single", reset: false, ironman: false, rule: "seed", ...newRaceRules() };
 
 // "2@7" -> { place: 2, race: 7 }; "s16" -> { seed: 16 }.
 function seatOf(text) {

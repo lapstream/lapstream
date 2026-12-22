@@ -422,7 +422,7 @@ function knockoutPlaces(rule, qualifying = [{ node: "entrants", out: "out" }]) {
   const race = (id, key) => ({
     id,
     type: "rankingGroup",
-    ...newRaceRules(8),
+    ...newRaceRules(),
     title: id,
     rankingMode: "race_result",
     raceDistance: 3,
@@ -471,7 +471,7 @@ function winsFinal(extra = {}) {
       final: {
         id: "final",
         type: "rankingGroup",
-        ...newRaceRules(8),
+        ...newRaceRules(),
         title: "Final",
         code: "F",
         rankingMode: "race_result",
@@ -541,7 +541,7 @@ function grandFinal() {
   const race = (id, extra) => ({
     id,
     type: "rankingGroup",
-    ...newRaceRules(8),
+    ...newRaceRules(),
     title: id,
     code: id.toUpperCase(),
     rankingMode: "race_result",
