@@ -15,6 +15,8 @@ const heading = (page, name) => page.getByRole("heading", { name });
 // The breadcrumbs above a step, and the one named `name`.
 const breadcrumbs = (page) => page.getByRole("navigation", { name: "Breadcrumb" });
 const crumb = (page, name) => breadcrumbs(page).getByRole("button", { name, exact: true });
+// Not the top bar's status, which is a "Race control" button too while the server runs it.
+const raceControlChoice = (page) => page.getByRole("button", { name: /^Race control Lapstream/ });
 
 test("with nothing chosen, the page asks how the races are timed, and its breadcrumbs go back without saving", async ({ page }) => {
   await signInAsAdmin(page);
@@ -27,7 +29,7 @@ test("with nothing chosen, the page asks how the races are timed, and its breadc
   await expect(page.getByRole("banner").getByRole("link", { name: "Timing", exact: true })).toHaveAttribute("aria-current", "page");
   await shoot(page, "timing/how-timed");
 
-  await page.getByRole("button", { name: /^Race control/ }).click();
+  await raceControlChoice(page).click();
   await expect(heading(page, "Which timer is on the start/finish line?")).toBeVisible();
   await expect(page.locator("[aria-disabled=true]", { hasText: "RotorHazard's receivers" })).toContainText("Coming later");
   await expect(page.getByRole("button", { name: /RotorHazard's receivers/ })).toHaveCount(0);
@@ -67,7 +69,7 @@ test("choosing the virtual LapRF saves race control on it, stopped, and shows it
   const saved = await answerSettings(page, { source: "none", ...STOPPED, raceControlTimers: [] });
   await answerTimers(page, [virtualTimer()]);
   await page.goto("/timing");
-  await page.getByRole("button", { name: /^Race control/ }).click({ timeout: 15_000 });
+  await raceControlChoice(page).click({ timeout: 15_000 });
   await page.getByRole("button", { name: /Virtual LapRF/ }).click();
 
   await expect.poll(() => saved.length).toBe(1);
@@ -88,7 +90,7 @@ test("a LapRF's address completes its choice, and its card shows the address", a
   const saved = await answerSettings(page, { source: "none", ...STOPPED, raceControlTimers: [] });
   await answerTimers(page, [laprfTimer("192.168.1.10")]);
   await page.goto("/timing");
-  await page.getByRole("button", { name: /^Race control/ }).click({ timeout: 15_000 });
+  await raceControlChoice(page).click({ timeout: 15_000 });
   await page.getByRole("button", { name: /LapRF 8-Way/ }).click();
   await page.getByLabel("The LapRF's address").fill(" 192.168.1.10 ");
   await shoot(page, "timing/laprf-address");
