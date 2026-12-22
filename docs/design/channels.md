@@ -1,0 +1,68 @@
+# Who flies on which channel
+
+Decided, not built yet ([`TODO.md`](../../TODO.md)). Today a channel belongs to a seat: seat n of a
+line-up takes the nth channel of its group's list (`channelOfSeat`, `formatEngine/raceRules.js`). That
+works through a group's rounds, whose line-ups are fixed, but each new Draw re-seats the pilots, so
+nearly everyone changes channel between qualifying and the finals, and again from race to race of
+a bracket. Some pilots find changing hard, it takes time at the start line, and one on the wrong channel
+can cost another their video.
+
+This is about races our own timing runs. Another timing system gives its races their channels itself.
+
+## The rule
+
+Every race gives out its channels in two steps, with no setting:
+
+1. **Keep.** Down the qualifying order, each pilot keeps the channel they last flew on, unless a better
+   qualifier in the race has it, or the group doesn't use it.
+2. **Fill in.** Then each pilot left without one, best qualifier first, gets the free channel furthest
+   from those taken, or the lowest of any level.
+
+Six channels, R1 to R6, in a final of six:
+
+| Qualified | Flew on | Gets |
+|---|---|---|
+| 1st | R5 | R5 |
+| 2nd | R5 | R2 |
+| 3rd | R1 | R1 |
+| 4th | R3 | R3 |
+| 5th | R1 | R4 |
+| 6th | R6 | R6 |
+
+- **Two steps, not one pass,** as that makes the fewest changes. In one pass, 2nd would be given R1, the
+  next in order, and 3rd would have to change for no reason.
+- **The channel they last flew on, not the one they qualified on.** A pilot moved off a channel in a
+  bracket stays on the new one. Going back whenever the old one was free would mean more changes.
+- **No channel flown yet,** as in practice: seat order, lowest first.
+- **No ranking yet,** as from practice into qualifying: line-up order stands in for qualifying order.
+- **A group's channels are the ones it can use,** no longer one for each seat in order. There must still be
+  at least as many as its biggest line-up has seats.
+- **No setting,** as the rule covers every case met so far, and a race that needs something else is changed by
+  hand.
+
+## When they are fixed
+
+The channels lock with the line-up: by hand, or as its first race starts. Until then they follow the
+ranking, and are shown as provisional with the pilots.
+
+- A result corrected afterwards leaves them alone, even if the qualifying order changed.
+- When it changes who should be in the line-up and **Use the new line-up** is chosen, only a pilot new
+  to it needs a channel. The others stay put whoever qualified higher, as they may have set theirs.
+
+## Changing one by hand
+
+On Race control, beside each pilot, the channel is a list of the group's channels, saying which are free and
+whose the others are:
+
+- in the side panel of any race still to run;
+- in the pilot's lane, for the race that is staged.
+
+Picking a taken channel swaps the two pilots, so nobody is left without one or sharing. The change:
+
+- **holds until it is changed again,** locked or not, over anything the rule works out;
+- **is for the line-up,** so for every race still to run of it, and then counts as the channel they last
+  flew on;
+- **is made only before the start,** as a pilot's timer slot is ([`race-control.md`](race-control.md),
+  "Moving a pilot to a spare timer slot").
+
+The Format page shows the channels but doesn't change a pilot's. It is still where a group's list is set.

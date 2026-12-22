@@ -68,15 +68,9 @@ Follow-ups to the pre-alpha release on GitHub.
   has no rules, so it has no ranking: the overlays show position on track, which they have
   anyway, it joins no board and gets no finish place, and it isn't judged. Looking to the
   session for rules was set aside as more work for a case that should be rare.
-- **P2** — **Review how pilots get their channels over an event, above all from qualifying into
-  finals.** Today a channel belongs to a seat, not a pilot: the event, or a ranking group or bracket
-  with its own, lists a channel per seat (`channelsMhz`), and the Draw that seats a line-up decides who sits where. So a
-  pilot keeps one channel through a group's rounds (the line-ups are fixed), but when the next
-  session's Draw re-seats them, their channel follows the new seat. The rule books have rules about
-  this that the format doesn't know yet, especially at the move from qualifying to finals. The Events and Format pages pick channels as toggles and keep them
-  lowest first, so seat 1 always takes the lowest; a rule needing another order changes that too. **Needs a
-  decision:** the rules to be set out, then check the Draw, the seat channels and race control
-  against them.
+- **P2** — **Pilots keep their channel from one session to the next.** Today a channel belongs to a
+  seat, so nearly everyone changes between qualifying and the finals. Decided, to build:
+  [`docs/design/channels.md`](docs/design/channels.md).
 - **P3** — **Team relays in the format graph: needed before the next relay event.** Every race
   is meant to run under a format, but the graph has no race whose entrants are teams. In a relay
   the feed sends one row per team, so fitting a race to a slot by its line-up, and ranking it,
