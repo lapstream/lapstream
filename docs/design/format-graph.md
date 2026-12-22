@@ -45,7 +45,7 @@ few node types. A new format is a new graph; code changes only for a new kind of
 |---|---|---|
 | Entrants | The event's pilots | The only place pilots are named, so templates stay pilot-free |
 | Draw | Deals a ranking into line-ups | Seeding: by hand, in order, snake, bracket seeding, random (spread across the line-ups, so spare seats fall evenly rather than emptying the last heats). One output per line-up, plus "Not in a line-up" |
-| Ranking Group | Holds its line-ups, owns the rules and results | Scoring, distance, repeats (how many rounds: N, until stopped, or until someone has won N; a round is one pass of its heats), how rounds combine (points, best result, single race, wins), tie break, output cuts ("top 2 / rest"), stage name, judging mode (off, advisory, judged; see [`judging-penalties.md`](judging-penalties.md)); how race control runs its races when our own timing does (a channel for each seat, time limit, time to finish a lap, minimum lap, countdown; [`race-control.md`](race-control.md)); a race can run only if needed (`runsIf`) |
+| Ranking Group | Holds its line-ups, owns the rules and results | Scoring, distance, repeats (how many rounds: N, until stopped, or until someone has won N; a round is one pass of its heats), how rounds combine (points, best result, single race, wins), whether its line-ups are ranked all together or one after another (`rankByLineup`) and whether the last flies first (`lastLineupFirst`), tie break, output cuts ("top 2 / rest"), stage name, judging mode (off, advisory, judged; see [`judging-penalties.md`](judging-penalties.md)); how race control runs its races when our own timing does (a channel for each seat, time limit, time to finish a lap, minimum lap, countdown; [`race-control.md`](race-control.md)); a race can run only if needed (`runsIf`) |
 | Standings | Stacks rankings into places, top tier first | Knockout places, for elimination tiers: tied, by qualifying ranking, or by race position then qualifying ranking |
 | Board | A named result the overlays read | Name, e.g. `qualifying`, `event-result` |
 | Node group | A reusable sub-graph built from parameters; its nodes carry `parent` and can only change through it, or by ungrouping | A bracket: FAI 16, 32 or 64 and MultiGP 16 as their rule books chart them (`formatEngine/brackets.js`), or heads-up 8 or 16; double elimination, or for FAI and heads-up single elimination with an optional small final; a grand-final reset for heads-up double elimination; laps; final as one race or first to two wins; MultiGP's Ironman clause (the top qualifier, unbeaten in the bracket, wins by winning the first final race); same-stage rule; judging mode and race control's settings, which every race of the bracket takes |
@@ -74,6 +74,12 @@ Later, as they are needed: combined points across events, and team relays (below
   arrive, so a format built for more pilots than came runs past the finals and bracket races it can't fill.
   One whose pilots may still come waits: before the ranking that feeds it has everyone, at a class filter, in a
   draw by hand with pilots to place, or before anyone is entered (`stillToCome.js`).
+- **A group can hold several finals.** With `rankByLineup`, each line-up is ranked as if it were a group of its own
+  and the group's ranking is one after another (`groupRanking.js`). Everything about one race follows its
+  line-up: its name ("A2"), the live board, the final it decides, its own winner in a run until someone has
+  won, and its heading in the event result. A line-up still waiting for pilots keeps its places. A pilot who flies in
+  another line-up is ranked once, where they have a seat. A Pooled ranking ignores it, as it pools the races themselves.
+  A final whose winner moves up into the next has to be a group of its own, since a group can't feed itself.
 - **The running order is generated, never wired.** It comes from the dependencies plus the
   frame's order (linear, interleave, by stage). A race never runs before the races that feed it.
   An open session lists the rounds run so far and the next, and a final run until someone has won
@@ -288,13 +294,14 @@ the editor; there is no sizing form (one way to start a format). Each built-in
 format is a file in `server/services/formatEngine/presets/`, in a saved template's shape (no
 pilots; each session frame names its session as `label`), listed in `presets.js` in the order
 the page offers them. Built for a large field, since trimming is cheaper than adding: a draw's
-heats and seats carry on into the group it fills, so resizing qualifying is a few edits, but a
-final is a group, its seeding line-up, a result tier and two wires.
+heats and seats carry on into the group it fills, so resizing qualifying is a few edits, and so is adding
+finals where one group holds them (`one-final`). Where each final is a group, it is also a
+seeding line-up, a result tier and two wires. A line-up added after "Heat 3" is "Heat 4", and one after "B Final" is "C Final".
 
 | Key | Format | From |
 |---|---|---|
 | `tiered-finals` | Open qualifying on the best 3 consecutive laps, 6 heats of 6, into A to D finals of 6, three runs on points | The championship form it replaces |
-| `one-final` | The same qualifying into one A final | |
+| `one-final` | The same qualifying into a Finals group with only an A Final in it, so more can be added | |
 | `multigp` | Open qualifying, 6 heats of 4, into MultiGP's 16 double elimination with Chase the Ace | 2026 Rule Book 7.9.1-7.9.3.1 |
 | `fai` | Three qualifying rounds, 8 heats of 4, on the fastest 3 consecutive laps, into FAI's 32 double elimination | Sporting Code F9 2026 V2, F9U.6.3 option 1, Annex B.3 |
 | `heads-up-knockout` | Sixteen pilots in a heads-up double elimination, seeded in entry order | |

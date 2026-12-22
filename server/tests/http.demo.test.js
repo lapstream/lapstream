@@ -48,6 +48,8 @@ test("the demo makes an event ready to race, unasked with nothing chosen, and a 
       [6, 6]
     );
     assert.strictEqual(raceStore.listHeats(event.id).length, 2, "qualifying's first round raced");
+    const { title, lineups } = view.graph.nodes.finals;
+    assert.deepStrictEqual([title, lineups.map((lineup) => lineup.label)], ["Finals", ["A Final"]], "a group that can take more finals");
 
     const settings = await get("/api/settings");
     assert.deepStrictEqual([settings.source, settings.raceControlTimers, settings.sourceEnabled], ["race-control", [{ type: "virtual" }], true]);

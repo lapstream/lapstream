@@ -1051,6 +1051,7 @@ module.exports = (ctx) => {
       liveSlot: next ? { id: next.id, group: next.group } : null,
       raceSlot: placed ? placed.id : null,
       liveGroupId: shown ? shown.group : null,
+      liveLineup: shown ? shown.li : null,
       movementSlot,
       // The movement heat is the race running now, else the last to finish; once it is in a slot,
       // the race on the feed is already there, counting or not, and must not be added again live.

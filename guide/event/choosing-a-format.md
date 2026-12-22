@@ -66,6 +66,9 @@ The same qualifying, followed by a single A Final for the fastest six. It is flo
 It suits a club evening, when there isn't time for more. Most of the pilots are finished once qualifying ends, so plan plenty of rounds. The three final races also come one after
 another, so give those pilots time to change batteries.
 
+You can add more finals to it. Click **Edit**, then the **Finals seeding** node, then **Add a line-up**. The new line-up is called B Final, and the **Finals** group gets it too.
+The B Final then flies before the A Final in each round, which also gives the pilots in the A Final a rest.
+
 ### MultiGP {#multigp}
 
 Open qualifying with four pilots in a race, then the top 16 go into a double elimination that follows MultiGP's rule book. In a **double elimination**, a pilot is out

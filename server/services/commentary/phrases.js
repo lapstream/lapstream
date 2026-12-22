@@ -4,7 +4,7 @@ const fs = require("fs");
 const path = require("path");
 const { KINDS } = require("./kinds");
 const { mulberry32, hashString } = require("../formatEngine/deal");
-const { ordinal } = require("../formatEngine/evaluate");
+const { ordinal } = require("../formatEngine/groupRanking");
 
 // The phrase library: the words for each kind of moment (docs/design/race-commentary-log.md,
 // "The phrase library"). A text file with a section per kind and one template per line:

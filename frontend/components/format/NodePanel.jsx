@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { Lock } from "lucide-react";
 import { SlotChip } from "./SlotChip";
 import { Button } from "../ui/button";
@@ -62,7 +62,8 @@ function GroupDetail({ n, v, slots, pilotName, onSelectRace }) {
   );
 }
 
-// A ranking with each pilot's figure for how its rounds combine: a group's, or a Pooled ranking's.
+// A ranking with each pilot's figure for how its rounds combine: a group's, or a Pooled ranking's. Under
+// the name of each line-up when a group ranks them one after another.
 function RankingTable({ combine, ranking, pilotName }) {
   return (
     <div className="rounded-md bg-muted">
@@ -72,16 +73,25 @@ function RankingTable({ combine, ranking, pilotName }) {
           <tbody>
             {/* The server sends the ranking in order, so a row's place is its number. */}
             {ranking.map((r, i) => (
-              <tr key={r.pilotId}>
-                <td className="w-8 py-0.5 pl-3 text-right font-mono text-[13px] text-faint-foreground">{i + 1}</td>
-                <td className="px-2 py-0.5">{pilotName(r.pilotId)}</td>
-                <td className="py-0.5 pr-3 text-right font-mono text-[13px] text-muted-foreground">
-                  {combine === "wins" && `${r.wins} won · ${r.positionSum}`}
-                  {combine === "points" && `${r.points} pts`}
-                  {combine === "position" && seconds(r.timeMs || null)}
-                  {combine === "best" && seconds(r.bestMs)}
-                </td>
-              </tr>
+              <Fragment key={r.pilotId}>
+                {r.lineup && r.lineup !== ranking[i - 1]?.lineup && (
+                  <tr>
+                    <th colSpan={3} scope="colgroup" className="px-3 pt-1.5 text-left text-[13px] font-semibold text-muted-foreground">
+                      {r.lineup}
+                    </th>
+                  </tr>
+                )}
+                <tr>
+                  <td className="w-8 py-0.5 pl-3 text-right font-mono text-[13px] text-faint-foreground">{i + 1}</td>
+                  <td className="px-2 py-0.5">{pilotName(r.pilotId)}</td>
+                  <td className="py-0.5 pr-3 text-right font-mono text-[13px] text-muted-foreground">
+                    {combine === "wins" && `${r.wins} won · ${r.positionSum}`}
+                    {combine === "points" && `${r.points} pts`}
+                    {combine === "position" && seconds(r.timeMs || null)}
+                    {combine === "best" && seconds(r.bestMs)}
+                  </td>
+                </tr>
+              </Fragment>
             ))}
           </tbody>
         </table>

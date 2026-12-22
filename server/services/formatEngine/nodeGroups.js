@@ -1,7 +1,7 @@
 "use strict";
 
 const { bracketDefinition } = require("./brackets");
-const { ordinal } = require("./evaluate");
+const { ordinal } = require("./groupRanking");
 const { newRaceRules, raceRulesOf } = require("./raceRules");
 
 // A node group is a sub-graph built from a few settings (docs/design/format-graph.md). Its

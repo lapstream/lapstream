@@ -162,6 +162,11 @@ A way to run and rank a group, where it keeps racing until someone has won as ma
 needed** says. The others are placed by adding up their finishing positions, then by the last race. See
 also [Winner must finish](#winner-must-finish).
 
+## Fly {#fly}
+
+The setting that decides whether the first or the last of a group's line-ups flies first in each round. Flying the last
+one first ends every round of finals with the A Final. See [Fly](./format#group-fly).
+
 ## Format slot {#format-slot}
 
 A place in the event's format for a race to fill, such as round 2 of Qualifying's H3, with its pilots.
@@ -341,6 +346,12 @@ the wrong place, or type in one the timing missed.
 
 A way for a [Draw](#draw) to deal pilots at random, usually for qualifying, when nobody has a ranking
 yet. Pilots are spread across the line-ups so that spare seats fall evenly.
+
+## Rank pilots {#rank-pilots}
+
+The setting that decides how a group with several line-ups places its pilots: **All together**, as in
+qualifying, or **Line-up by line-up**, which places everyone in the A Final above everyone in the B Final. See
+[Rank pilots](./format#group-rank-pilots).
 
 ## Ranking {#ranking}
 

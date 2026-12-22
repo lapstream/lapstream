@@ -258,7 +258,7 @@
   `pilot.videoFrequency` quietly gets callsign order instead.
 - `derived.liveBoard` and `derived.boards`: rankings ready to render. `liveBoard` is the one
   the race in progress counts towards — the qualifying ranking while qualifying runs, each
-  final while it runs — and is what an overlay shows unless its URL names a board
+  final while it runs, also when one group holds several (`rankByLineup`) — and is what an overlay shows unless its URL names a board
   (`?board=`). `boards` holds every board the event's format names (a Board node's `name`),
   keyed by that name; `{}` for an event without a format. A board is
   `{ name, title, sections: [{ label, figure, figureLabel }], rows, paceClusters,
@@ -271,7 +271,8 @@
   an event without a format has no boards (`liveBoard` null, `boards` `{}`), and a session
   the format doesn't run has no live board.
   - `sections`: a board fed by one group has one section; a stacked board (the event
-    result) has one per row of its Standings node, and each row carries its `section` label.
+    result) has one per row of its Standings node, or per line-up when a row's group ranks its
+    line-ups one after another, and each row carries its `section` label.
     `figure` is `"time"`, `"points"` or `"wins"`, and `figureLabel` is the header for the
     scoring column: `"3 LAP"`, `"TOTAL"` (a race time), `"POINTS"` or `"WINS"`. Seats still
     waiting for a pilot ("A · 1st" before the A final has run) are left out.
@@ -690,7 +691,8 @@
     `boards.roundBoard`; the commentary reads its top places and climbers.
   - `finalDecided`: `{ title, decidesEvent, pilots: [{ pilotId, name }] } | null` — the final
     this race decided: a group whose whole result is a block of the event's places, as the A
-    to D Finals or a bracket's final are, not seats in later races. `decidesEvent` when that
+    to D Finals or a bracket's final are, not seats in later races. In a group whose line-ups
+    are ranked one after another, each line-up is a final. `decidesEvent` when that
     block is the event's first. `pilots` are the places it settles, in order: the event
     result's when it decides the event (which places pilots the final didn't race, such as a
     knockout's third), else the final's own result. Null when the race decided no final, or

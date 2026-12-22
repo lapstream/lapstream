@@ -50,6 +50,20 @@ export const COMBINES = {
   wins: "First to win N",
 };
 
+// How a group with several line-ups ranks its pilots, and which line-up flies first in each round.
+export const LINEUP_RANKINGS = {
+  together: "All together",
+  byLineup: "Line-up by line-up",
+};
+export const LINEUP_RANKING_HINTS = {
+  together: "Every pilot is compared with every other. This suits qualifying",
+  byLineup: "Everyone in the first line-up, then everyone in the second, and so on. This suits finals",
+};
+export const FLYING_ORDERS = {
+  first: "First line-up first",
+  last: "Last line-up first",
+};
+
 // How pilots knocked out at the same stage are placed.
 export const RULES = {
   tie: "Tie: share the place",
@@ -102,7 +116,8 @@ export function racedText(n, v) {
   return null;
 }
 
-// How a ranking group scores, from its own settings: "3 laps, 3 rounds, points 10-7-5-3-1-0".
+// How a ranking group scores, from its own settings: "3 laps, 3 rounds, points 10-7-5-3-1-0, ranked
+// line-up by line-up".
 export function rulesText(group) {
   let scoring = "Best consecutive laps";
   if (group.rankingMode === "race_result") scoring = `${group.raceDistance} laps`;
@@ -111,7 +126,8 @@ export function rulesText(group) {
   let rounds = group.repeats === "open" ? "open rounds" : `${group.repeats} round${group.repeats === 1 ? "" : "s"}`;
   if (group.repeats === "untilWon") rounds = `until someone has won ${group.wins}`;
   const points = group.combine === "points" && group.points?.length ? `, points ${group.points.join("-")}` : "";
-  return `${scoring}, ${rounds}${points}`;
+  const ranked = group.rankByLineup ? ", ranked line-up by line-up" : "";
+  return `${scoring}, ${rounds}${points}${ranked}`;
 }
 
 // Milliseconds as seconds to the thousandth, the way lap times read elsewhere.

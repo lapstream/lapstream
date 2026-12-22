@@ -222,6 +222,45 @@ A place beyond the end of the list scores nothing.
 
 **During an event:** the races already flown are re-scored, and the event result follows.
 
+### Rank pilots {#group-rank-pilots}
+
+This setting appears once a group has more than one line-up. It decides how pilots from different line-ups
+are placed against each other:
+
+- **All together:** every pilot is compared with every other, whichever line-up they flew in. This suits
+  qualifying, where the heats are only a way of getting everyone round the track.
+- **Line-up by line-up:** everyone in the first line-up is placed first, then everyone in the second, and so
+  on. Within a line-up, pilots are placed on their results as usual. This suits finals.
+
+The second choice lets one group hold all of your finals. Say the A and B Finals are two line-ups in the same
+group, and the winner of the B Final scores 30 points while the best pilot in the A Final scores 22. Ranked
+**All together**, the winner of the B Final would win the whole event. Ranked **Line-up by line-up**, they are placed
+7th, just below the six pilots in the A Final.
+
+Ranked this way, each line-up is treated as a race of its own. Its races are named after it, so the A Final's are
+A1, A2 and A3. The boards show it by itself while it flies, and the event result lists the pilots under
+the name of their final. With [First to win N](#group-rounds-combine-by), each line-up carries on until it has its
+own winner.
+
+You still need a group for each final if you want them to have different rules, such as more races in the A Final, or
+if the winner of one final moves up into the next.
+
+**During an event:** no races are lost, but the ranking can change a lot, and the event result follows.
+Later line-ups then react as described in [Changing things during an event](#during-an-event).
+
+### Fly {#group-fly}
+
+This also appears once a group has more than one line-up. It decides which line-up flies first in each round:
+
+- **First line-up first:** the order they are listed in.
+- **Last line-up first:** the other way round. With finals listed from A to D, each round then starts with the D Final
+  and ends with the A Final.
+
+The ranking isn't affected.
+
+**During an event:** change it between rounds. In the middle of a round, the races that should now have
+come earlier are marked as skipped, and you would have to use [Run this next](./race-control#run-this-next) on each of them.
+
 ### Line-ups {#group-line-ups}
 
 The sets of pilots who fly together. Each has a name, a short name and a number of **seats**, which is
@@ -232,7 +271,8 @@ A group runs the same line-ups in every round, so pilots keep their channel and 
 fly next. Pilots only change line-up when they reach the next [Draw](#draw).
 
 You will normally change line-ups at the [Draw](#draw-line-ups) that fills them, rather than here,
-because that keeps the two in step. A change made here stays on the group.
+because that keeps the two in step. A change made here stays on the group. The exception is a line-up's name: the draw and
+the group each have their own, so if you rename one, rename the other as well.
 
 **During an event:** a line-up that has raced can't be removed. You can reduce a line-up's seats below
 the number of pilots already in it, but it then shows **More pilots than seats** until you sort it out.
@@ -309,12 +349,13 @@ where they are.
 
 Each line-up has a name and a number of seats. When a draw fills one group line-up for line-up, as a
 qualifying draw does, it leads that group: adding, removing or resizing a line-up here does the same
-there. This means you can resize qualifying for a different number of pilots in one place.
+there. This means you can resize qualifying for a different number of pilots in one place. A new line-up is
+named after the last one, so Heat 4 follows Heat 3, and the C Final follows the B Final.
 
 Beside the seats, **Pilots** shows how many pilots each line-up has, and the last row counts those who are
 [not in a line-up](#draw-not-in-a-line-up). Watch it as you change the seats: with 13 pilots and finals of 6,
 it shows 6, 6 and 1, so you can see that somebody would fly the C Final alone. A number in amber means that a
-line-up has nobody in it, or more pilots than seats.
+line-up has more pilots than seats.
 
 A line-up with nobody in it isn't a race, so it is left out of the running order and marked **Not needed**. It is a
 race again as soon as somebody is in it. A line-up whose pilots could still come is different: it waits for them.

@@ -52,6 +52,10 @@ function reach(start, next) {
   return seen;
 }
 
+// What a group's line-up is called in a check: by its own name when it is ranked on its own, as a
+// final is, else as one of its group's.
+const lineupName = (graph, n, li) => (n.rankByLineup ? n.lineups[li].label : `${nameOf(graph, n.id)}${n.lineups.length > 1 ? ` ${n.lineups[li].label}` : ""}`);
+
 const nameOf = (graph, id) => {
   const n = graph.nodes[id];
   return n ? n.code || n.title || id : id;
@@ -85,7 +89,7 @@ function backToBack(graph, ev, order) {
     let text = null;
     if (a.group === b.group && againByDesign(nb)) continue;
     if (a.group === b.group && a.li === b.li) {
-      text = `${nb.title} runs twice in a row (${a.name}, then ${b.name}).`;
+      text = `${nb.rankByLineup ? nb.lineups[b.li].label : nb.title} runs twice in a row (${a.name}, then ${b.name}).`;
     } else {
       const ref = ((nb.ins || {})[`lu${b.li}`] || []).find((r) => groupBehind(graph.nodes, r.node) === a.group);
       if (ref) {
@@ -393,7 +397,7 @@ function computeChecks(graph, ev, order, entrantCount, { runs = {}, unslotted = 
     const nodeInfo = ev.info[n.id];
     if (n.type !== "rankingGroup" || !nodeInfo || !nodeInfo.lus) return;
     nodeInfo.lus.forEach((l) => {
-      const where = `${nameOf(graph, n.id)}${n.lineups.length > 1 ? ` ${l.lu.label}` : ""}`;
+      const where = lineupName(graph, n, l.li);
       if (l.overflow) {
         seatIssue = true;
         checks.push({ level: "bad", code: "overflow", node: n.id, text: `${where}: ${l.seats.length} pilots arrive for ${l.lu.seats} seats.` });

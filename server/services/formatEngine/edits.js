@@ -40,6 +40,25 @@ function freeKey(prefix, taken, start) {
   return `${prefix}${i}`;
 }
 
+// The name that carries on from `name`, or null when it ends in no number and starts with no letter
+// of its own: "Heat 4" after "Heat 3", "C Final" after "B Final", and so for their codes, H4 and C.
+// Names in `taken` are passed over.
+function nextName(name, taken) {
+  const numbered = /^(.*?)(\d+)$/.exec(name || "");
+  if (numbered) return freeKey(numbered[1], taken, Number(numbered[2]) + 1);
+  const lettered = /^([A-Z])( .*)?$/.exec(name || "");
+  if (!lettered) return null;
+  const letter = [...LETTERS.slice(LETTERS.indexOf(lettered[1]) + 1)].find((l) => !taken.has(l + (lettered[2] || "")));
+  return letter ? letter + (lettered[2] || "") : null;
+}
+
+// What a new line-up at the end of `lineups` is called: `field` ("label", "code", or a draw's "key")
+// carrying on from the last, else numbered as a heat.
+function nextLineup(lineups, field, heat) {
+  const taken = new Set(lineups.map((lu) => lu[field]));
+  return nextName(lineups[lineups.length - 1]?.[field], taken) || freeKey(heat, taken, lineups.length + 1);
+}
+
 // A new group's code: the first letter no group uses, as finals are lettered.
 function freeCode(graph) {
   const used = new Set(Object.values(graph.nodes).filter((n) => n.type === "rankingGroup").map((n) => n.code));
@@ -306,7 +325,7 @@ function disconnect(graph, { from, to }) {
 const SETTABLE = {
   entrants: ["title", "pilots", "classes"],
   draw: ["title", "seeding", "lineups"],
-  rankingGroup: ["title", "code", "stage", "rankingMode", "raceDistance", "scoringLaps", "repeats", "combine", "wins", "winNeedsDistance", "points", "judging", ...RACE_RULE_FIELDS, "lineups", "outs"],
+  rankingGroup: ["title", "code", "stage", "rankingMode", "raceDistance", "scoringLaps", "repeats", "combine", "wins", "winNeedsDistance", "points", "rankByLineup", "lastLineupFirst", "judging", ...RACE_RULE_FIELDS, "lineups", "outs"],
   standings: ["title", "rule", "tiers"],
   points: ["title", "rankings"],
   pooled: ["title", "combine", "points", "rankings"],
@@ -338,6 +357,8 @@ const FIELD_WORDS = {
   wins: "wins needed",
   winNeedsDistance: "what counts as a win",
   points: "points",
+  rankByLineup: "how pilots are ranked",
+  lastLineupFirst: "which line-up flies first",
   lineups: "line-ups",
   outs: "outputs",
   rule: "knockout places",
@@ -458,11 +479,9 @@ function addItem(graph, { node, list }) {
   const last = items[items.length - 1] || {};
   let item;
   if (list === "lineups" && n.type === "draw") {
-    const key = freeKey("H", new Set(items.map((lu) => lu.key)), items.length + 1);
-    item = { key, label: `Heat ${key.slice(1)}`, seats: last.seats || 6 };
+    item = { key: nextLineup(items, "key", "H"), label: nextLineup(items, "label", "Heat "), seats: last.seats || 6 };
   } else if (list === "lineups") {
-    const number = items.length + 1;
-    item = { label: `Heat ${number}`, code: `H${number}`, seats: last.seats || 6 };
+    item = { label: nextLineup(items, "label", "Heat "), code: nextLineup(items, "code", "H"), seats: last.seats || 6 };
   } else if (list === "outs") {
     item = { key: freeKey("cut", new Set(items.map((o) => o.key)), items.length + 1), label: "Rest", role: "flow", from: Number.isInteger(last.to) ? last.to : 0, to: null };
   } else if (n.type === "points") {
@@ -474,9 +493,8 @@ function addItem(graph, { node, list }) {
   }
   n[list] = items.concat([item]);
   if (filled) {
-    const number = filled.lineups.length + 1;
-    filled.lineups = filled.lineups.concat([{ label: item.label, code: `H${number}`, seats: item.seats }]);
-    filled.ins[`lu${number - 1}`] = [{ node: n.id, out: item.key }];
+    filled.ins[`lu${filled.lineups.length}`] = [{ node: n.id, out: item.key }];
+    filled.lineups = filled.lineups.concat([{ label: item.label, code: nextLineup(filled.lineups, "code", "H"), seats: item.seats }]);
     return { note: `Added ${item.label} to ${nameOf(n)} and ${nameOf(filled)}, wired together` };
   }
   return { note: `Added ${item.label} to ${nameOf(n)}` };

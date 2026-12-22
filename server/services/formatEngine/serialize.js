@@ -49,11 +49,14 @@ function teamsView(info) {
 // those placed so far is what someone placing them wants.
 const countUnknown = (toCome) => toCome.includes("class") || toCome.includes("race");
 
+// How many of some slots have raced or still can.
+const plannedOf = (slots) => slots.filter((s) => s.state !== "unused" && s.state !== "not-needed").length;
+
 // Where a group is in its life, worked out here so no page has to derive it.
 function groupState(n, info, slots, order) {
   if (info.status === "skip") return "not-needed";
   const done = slots.filter((s) => s.state === "done").length;
-  const planned = slots.filter((s) => s.state !== "unused").length;
+  const planned = plannedOf(slots);
   if (n.repeats === "open") {
     if (info.status === "final") return "done";
     return done ? "running" : "not-started";
@@ -82,7 +85,22 @@ function rankingView(ranking) {
     position: r.pos,
     wins: r.wins,
     positionSum: r.positionSum,
+    lineup: r.lineup ?? null,
   }));
+}
+
+// A Standings node's tiers as the admin page reads them. A tier fed by line-ups ranked one after
+// another is a tier for each, as `it.tier` names them.
+function tiersView(tiers) {
+  return tiers.flatMap(({ tier, items, start, end }) => {
+    const labels = [...new Set(items.map((it) => it.tier))];
+    if (!labels.length) return [{ label: tier.label, start, end, seats: [] }];
+    return labels.map((label) => {
+      const own = items.filter((it) => it.tier === label);
+      const from = start + items.indexOf(own[0]);
+      return { label, start: from, end: from + own.length - 1, seats: own.map(seatView) };
+    });
+  });
 }
 
 // A JSON view of one evaluation: every node's state and seats, the running order and the checks.
@@ -97,7 +115,7 @@ function serializeEvaluation(graph, { ev, order, checks }) {
       view.status = info.status;
       view.state = groupState(n, info, slots, order);
       view.runsDone = slots.filter((s) => s.state === "done").length;
-      view.runsPlanned = slots.filter((s) => s.state !== "unused" && s.state !== "not-needed").length;
+      view.runsPlanned = plannedOf(slots);
       view.condition = info.cond || null;
       if (info.ironman) view.ironman = { pilotId: pilotIdOf(info.ironman.p), state: info.ironman.state };
       view.lineups = info.lus.map((l) => ({
@@ -131,7 +149,7 @@ function serializeEvaluation(graph, { ev, order, checks }) {
       view.pilotCounts = Object.fromEntries(Object.entries(info.outs).map(([key, f]) => [key, unknown ? null : f.items.length]));
     }
     if (n.type === "standings" && info.tiers) {
-      view.tiers = info.tiers.map((tier) => ({ label: tier.tier.label, start: tier.start, end: tier.end, seats: tier.items.map(seatView) }));
+      view.tiers = tiersView(info.tiers);
     }
     if (n.type === "points" && info.ranking) {
       view.inputs = info.inputs.map((input) => ({ label: input.spec.label, status: input.status }));
@@ -154,7 +172,7 @@ function serializeEvaluation(graph, { ev, order, checks }) {
     if (n.type === "nodeGroup") {
       const slots = order.slots.filter((s) => graph.nodes[s.group] && graph.nodes[s.group].parent === n.id);
       view.racesDone = slots.filter((s) => s.state === "done").length;
-      view.racesPlanned = slots.filter((s) => !["unused", "not-needed"].includes(s.state)).length;
+      view.racesPlanned = plannedOf(slots);
       view.next = order.next && slots.includes(order.next) ? order.next.code : null;
     }
     nodes[n.id] = view;

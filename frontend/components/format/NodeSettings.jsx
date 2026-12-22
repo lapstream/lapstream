@@ -6,7 +6,7 @@ import { ExperimentalTag } from "../ui/experimental-tag";
 import { CheckInput, Field, NumberInput, SelectInput, TextInput } from "./fields";
 import PilotPicker from "./PilotPicker";
 import RaceRulesFields from "./RaceRulesFields";
-import { COMBINES, IN_SESSION, JUDGING_HINTS, JUDGING_MODES, SEEDINGS, RANKING_MODES, RULES, TEAM_SCORING } from "./words";
+import { COMBINES, FLYING_ORDERS, IN_SESSION, JUDGING_HINTS, JUDGING_MODES, LINEUP_RANKING_HINTS, LINEUP_RANKINGS, SEEDINGS, RANKING_MODES, RULES, TEAM_SCORING } from "./words";
 
 const choices = (words) => Object.entries(words);
 
@@ -242,12 +242,12 @@ const ALL_SEATS = {
   input: (value, commit) => <NumberInput label="Seats for every line-up" value={value} max={64} blank="Mixed" onCommit={commit} />,
 };
 
-// How many pilots a line-up has, in amber when that is none or too many for its `seats`. A dash
-// while the server can't say yet (`count` null).
+// How many pilots a line-up has: in amber when that is too many for its `seats`, and faint when it is
+// none. A dash while the server can't say yet (`count` null).
 function PilotCount({ count, seats }) {
-  const wrong = seats != null && count != null && (count === 0 || count > seats);
+  const tone = seats != null && count > seats ? "text-warn" : count === 0 ? "text-faint-foreground" : "";
   return (
-    <span className={`block px-1 text-right font-mono text-sm ${wrong ? "text-warn" : ""}`} title={count == null ? "Not known until their classes can be split" : undefined}>
+    <span className={`block px-1 text-right font-mono text-sm ${tone}`} title={count == null ? "Not known until their classes can be split" : undefined}>
       {count ?? "–"}
     </span>
   );
@@ -343,6 +343,23 @@ function codeHint(n, view) {
   return race.open ? `Its races go by their line-ups' short names: ${race.name}` : `Names its races: ${race.name}`;
 }
 
+// How a group's line-ups count and fly beside each other. Shown once there are several, or while one
+// line-up still has a choice made for more.
+function LineupChoices({ n, set }) {
+  if (n.lineups.length < 2 && !n.rankByLineup && !n.lastLineupFirst) return null;
+  const ranking = n.rankByLineup ? "byLineup" : "together";
+  return (
+    <>
+      <Field label="Rank pilots" hint={LINEUP_RANKING_HINTS[ranking]}>
+        <SelectInput label="Rank pilots" value={ranking} options={choices(LINEUP_RANKINGS)} onCommit={(value) => set({ rankByLineup: value === "byLineup" })} />
+      </Field>
+      <Field label="Fly" hint="In every round">
+        <SelectInput label="Fly" value={n.lastLineupFirst ? "last" : "first"} options={choices(FLYING_ORDERS)} onCommit={(value) => set({ lastLineupFirst: value === "last" })} />
+      </Field>
+    </>
+  );
+}
+
 // A ranking group: how a race is scored, how many times its round repeats and how the rounds
 // add up, its line-ups,
 // and the cuts its ranking is split into. Places are shown from 1; the graph counts from 0.
@@ -411,6 +428,7 @@ function GroupSettings({ n, view, set, onEdit }) {
           <TextInput label="Points" value={(n.points || []).join(", ")} mono onCommit={(text) => set({ points: pointsFrom(text) })} />
         </Field>
       )}
+      <LineupChoices n={n} set={set} />
       {!n.parent && <RaceRulesFields n={n} set={set} />}
       <h4 className="mt-1 text-sm font-semibold">Line-ups</h4>
       <LineupList n={n} counts={view.evaluation.nodes[n.id].lineups.map((lu) => lu.pilotCount)} onEdit={onEdit} withCode />

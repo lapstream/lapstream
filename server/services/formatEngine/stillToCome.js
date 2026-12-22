@@ -21,10 +21,11 @@ function heldAt(n, info) {
 }
 
 // A ranking group's reasons: its line-ups', until its ranking is settled. One with a race run
-// ranks the pilots it knows, so while a line-up is unknown the ranking is short.
-function reasonsOfGroup({ status, lus, runs }) {
+// ranks the pilots it knows, so while a line-up is unknown the ranking is short, unless its
+// line-ups are ranked one after another: that keeps their places (groupRanking.js).
+function reasonsOfGroup(n, { status, lus, runs }) {
   if (status === "final" || status === "skip") return [];
-  const short = runs.length > 0 && lus.some((l) => l.seats.some((s) => !s.p));
+  const short = !n.rankByLineup && runs.length > 0 && lus.some((l) => l.seats.some((s) => !s.p));
   return [...lus.flatMap((l) => l.toCome), ...(short ? ["race"] : [])];
 }
 
@@ -41,7 +42,7 @@ function stillToComeReader(nodes, node) {
     const n = nodes[id];
     const info = n && node(n);
     if (!info || info.loop) return found[id];
-    if (n.type === "rankingGroup") found[id] = new Set(reasonsOfGroup(info));
+    if (n.type === "rankingGroup") found[id] = new Set(reasonsOfGroup(n, info));
     else {
       const held = heldAt(n, info);
       found[id] = new Set([...(held ? [held] : []), ...wiresInto(nodes, n).flatMap((ref) => [...stillToCome(ref.node)])]);

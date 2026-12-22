@@ -41,14 +41,19 @@ function lineupOf(n, li, { up, lock, kept, toCome }) {
 }
 
 // Whether a group's ranking is settled: "none" before its first race, "prov", "final", or "skip"
-// for a group that won't race. `closed()` says whether an open one's rounds are over.
+// for a group that won't race. `closed()` says whether an open one's rounds are over. A line-up
+// ranked on its own is settled the same way, as the group's only one; a group of them run until
+// someone has won goes on until each has a winner.
 function groupStatus(n, { cond, lus, runs, ranking }, closed) {
   const racing = lus.filter((l) => !l.empty).length;
   if (cond === "no" || (!racing && !runs.length)) return "skip";
   if (!runs.length) return "none";
   let settled = runs.length >= n.repeats * racing;
   if (n.repeats === "open") settled = closed();
-  else if (n.repeats === "untilWon") settled = Boolean(ranking[0] && ranking[0].won);
+  else if (n.repeats === "untilWon") {
+    const rankings = n.rankByLineup ? lus.filter((l) => !l.empty).map((l) => l.ranking) : [ranking];
+    settled = rankings.every((ranked) => Boolean(ranked[0] && ranked[0].won));
+  }
   return settled ? "final" : "prov";
 }
 

@@ -1657,8 +1657,9 @@ paths:
         `updateNode` { node, set } changes settings: title on any node, plus pilots and
         classes (entrants; classes maps a pilot id to their class at this event, and a pilot
         taken out of the entrants loses theirs), seeding and lineups (draw), code, stage, rankingMode,
-        raceDistance, scoringLaps, runs (a number, "open", or "untilWon" with combine "wins"),
-        combine, wins, winNeedsDistance, points, lineups and outs (ranking group), rule
+        raceDistance, scoringLaps, repeats (a number, "open", or "untilWon" with combine "wins"),
+        combine, wins, winNeedsDistance, points, rankByLineup (its line-ups are ranked one after another,
+        not all together), lastLineupFirst (which flies first in a round), lineups and outs (ranking group), rule
         and tiers (standings; its `qualifying` input is wired, not set, and takes one wire), rankings (combined points: each a label and a list of
         points for 1st, 2nd, 3rd...), combine ("best" or "points"), points and rankings (pooled
         ranking: each a label; what comes in must be a ranking group's), name (board), name, scoring ("places" or "points"),
@@ -3685,7 +3686,7 @@ components:
           type: array
           items: { type: string }
           description: "Pooled rankings: the ranking groups whose races they pool, in the order of their rankings." 
-        state: { type: string, enum: [waiting, provisional, ready, next, running, done, conflict, not-started], description: "Ranking groups." }
+        state: { type: string, enum: [waiting, provisional, ready, next, running, done, conflict, not-started, not-needed], description: "Ranking groups." }
         runsDone: { type: integer }
         runsPlanned: { type: integer }
         lineups:
@@ -3731,6 +3732,7 @@ components:
             type: object
             properties:
               pilotId: { type: integer }
+              lineup: { type: string, nullable: true, description: "Ranking groups: the name of the pilot's line-up when its line-ups are ranked one after another." }
               points: { type: number }
               state: { type: string, enum: [final, prov], description: "Combined points: final once every ranking is." }
               place: { type: integer, description: "Combined points: pilots level on points, countback and the latest ranking share a place." }

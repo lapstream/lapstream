@@ -2,15 +2,9 @@
 
 const { deal, mulberry32, hashString } = require("./deal");
 const { groupStatus, lineupOf } = require("./groupLineups");
+const { ordinal, placesOf, rankGroup } = require("./groupRanking");
 const { rankRuns } = require("./rank");
 const { stillToComeReader } = require("./stillToCome");
-
-// 1 -> "1st", 22 -> "22nd".
-function ordinal(n) {
-  const suffix = ["th", "st", "nd", "rd"];
-  const v = n % 100;
-  return n + (suffix[(v - 20) % 10] || suffix[v] || suffix[0]);
-}
 
 // A flow is the ordered list of seats travelling along one wire. Each seat is
 // { p: pilotId or null, st: "final" | "prov" | "none", label, src, ... }; `src` is the node
@@ -377,31 +371,18 @@ function evaluate(graph, state = {}) {
         return { ...lineup, runnable: lineup.ready && cond !== "no" && cond !== "pending", refs: refs.length };
       });
       const runs = (runsByGroup[n.id] || []).slice().sort(byRunOrder);
-      const seated = [];
-      lus.forEach((l) => l.seats.forEach((s) => {
-        if (s.p && !seated.includes(s.p)) seated.push(s.p);
-      }));
       const contender = n.ironman ? ironmanOf(n.ironman, runs) : null;
-      const ranking = rankRuns({ ...n, scoringLaps: windowOf(n) }, seated, runs, contender && contender.unbeaten ? contender.p : null);
+      const ranking = rankGroup({ ...n, scoringLaps: windowOf(n) }, lus, runs, contender && contender.unbeaten ? contender.p : null);
       const ironman = contender && ironmanState(contender, ranking);
-      const status = groupStatus(n, { cond, lus, runs, ranking }, () => openClosed(graph, n, state, lus));
-      const total = lus.reduce((sum, l) => sum + l.seats.length, 0);
-      const tag = n.code || n.title;
+      const closed = () => openClosed(graph, n, state, lus);
+      if (n.rankByLineup) lus.forEach((l) => Object.assign(l, { status: groupStatus(n, { cond, lus: [l], runs: l.runs, ranking: l.ranking }, closed) }));
+      const status = groupStatus(n, { cond, lus, runs, ranking }, closed);
+      const places = status === "skip" ? [] : placesOf(n, lus, ranking, status);
       const outs = {};
       (n.outs || []).forEach((o) => {
-        const from = Math.min(o.from || 0, total);
-        const to = o.to == null ? total : Math.min(o.to, total);
-        const items = [];
-        if (status === "none") {
-          for (let i = from; i < to; i++) items.push({ p: null, st: "none", label: `${tag} · ${ordinal(i + 1)}`, src: n.id, pos: i + 1 });
-        } else if (status !== "skip") {
-          ranking.slice(from, to).forEach((r, j) =>
-            items.push({ p: r.p, st: status, src: n.id, pos: from + j + 1, m: r, label: `${tag} · ${ordinal(from + j + 1)}` })
-          );
-        }
-        outs[o.key] = flow(items);
+        outs[o.key] = flow(places.slice(o.from || 0, o.to ?? undefined));
       });
-      return { lus, runs, ranking, status, outs, total, cond, ironman };
+      return { lus, runs, ranking, status, outs, cond, ironman };
     },
 
     // Stacks rankings into places, top tier first. Tiers marked `elim` hold pilots knocked out at
@@ -441,8 +422,9 @@ function evaluate(graph, state = {}) {
             it.tied = false;
           });
         }
+        // A group's line-ups ranked one after another are each a block of the tier, under their own names.
         items.forEach((it) => {
-          it.tier = tier.label;
+          it.tier = (!tier.elim && it.lineup) || tier.label;
         });
         tiers.push(entry);
         all.push(...items);
@@ -595,4 +577,4 @@ function evaluate(graph, state = {}) {
   return { info, out, errors };
 }
 
-module.exports = { evaluate, ordinal, slotKey, roundComplete, consumerLineups, soleConsumers, groupFilledBy, groupBehind, pooledSources, pooledInto };
+module.exports = { evaluate, slotKey, roundComplete, consumerLineups, soleConsumers, groupFilledBy, groupBehind, pooledSources, pooledInto };

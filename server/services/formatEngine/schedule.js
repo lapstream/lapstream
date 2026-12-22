@@ -26,9 +26,11 @@ function frameGroups(graph, frame) {
 // A slot's race in full, as commentary calls it. An open round's is its round and line-up,
 // "Round 1, Heat 3 of 6"; any other's is its group's title, with a bracket race's stage after it
 // ("Race 5, winners round 2"), the race of a group run more than once ("A Final, race 2"), and
-// the line-up when the group has several.
+// the line-up when the group has several. Line-ups ranked one after another are races in their own
+// right, so theirs is the line-up's name, as it is for a final in a group of its own.
 function fullSlotName(group, lineupName, round, open) {
   const count = group.lineups.length;
+  if (!open && group.rankByLineup) return `${lineupName}${group.repeats === 1 ? "" : `, race ${round}`}`;
   if (open) return `Round ${round}, ${lineupName}${count > 1 ? ` of ${count}` : ""}`;
   const title = group.title || group.code;
   const parts = [title];
@@ -36,6 +38,15 @@ function fullSlotName(group, lineupName, round, open) {
   if (group.repeats !== 1) parts.push(`race ${round}`);
   if (count > 1) parts.push(lineupName);
   return parts.join(", ");
+}
+
+// A fixed race's code: the group's and the round, with the line-up's when there are several
+// ("Q2/H1"); a race that runs once has no round (R5, not R51). A line-up ranked on its own names its
+// races as a group does ("A2"), unless its code ends in a number, which the round would run into.
+function slotCode(group, round, lu) {
+  const times = group.repeats === 1 ? "" : round;
+  if (group.rankByLineup && lu.code && !/\d$/.test(lu.code)) return `${lu.code}${times}`;
+  return `${group.code || group.title}${times}${group.lineups.length > 1 ? `/${lu.code || ""}` : ""}`;
 }
 
 // The planned slots of one session frame, in running order. An open session runs its heats
@@ -69,15 +80,18 @@ function sessionSlots(graph, frame, state, ev, reach = 0) {
     });
   };
   if (!groups.length) return slots;
+  // Calls `fn(lineup, index)` for each of a group's line-ups, in the order they fly in a round.
+  const eachLineup = (g, fn) => {
+    const inOrder = g.lineups.map((lu, li) => [lu, li]);
+    (g.lastLineupFirst ? inOrder.reverse() : inOrder).forEach(([lu, li]) => fn(lu, li));
+  };
   if (groups.every((g) => g.repeats === "open")) {
     const rounds = Math.max(stop ? 0 : reach, ...groups.map((g) => openRounds(g, runs, stop, ev.info[g.id].lus)));
     for (let r = 1; r <= rounds; r++) {
-      groups.forEach((g) => g.lineups.forEach((lu, li) => make(g, r, li, lu.code || `H${li + 1}`, `R${r}`, true, `Round ${r}`)));
+      groups.forEach((g) => eachLineup(g, (lu, li) => make(g, r, li, lu.code || `H${li + 1}`, `R${r}`, true, `Round ${r}`)));
     }
     return slots;
   }
-  // A race that runs once is its code alone (R5), not R51.
-  const codeFor = (g, r, lu) => `${g.code || g.title}${g.repeats === 1 ? "" : r}${g.lineups.length > 1 ? `/${lu.code || ""}` : ""}`;
   const runsOf = (g) => {
     if (g.repeats !== "untilWon") return g.repeats;
     let latest = 0;
@@ -93,24 +107,27 @@ function sessionSlots(graph, frame, state, ev, reach = 0) {
     fixed.forEach(({ g, count }) => {
       const label = g.stage || g.title;
       for (let r = 1; r <= count; r++) {
-        g.lineups.forEach((lu, li) => make(g, r, li, codeFor(g, r, lu), label, false, g.repeats === 1 ? label : `${label} round ${r}`));
+        eachLineup(g, (lu, li) => make(g, r, li, slotCode(g, r, lu), label, false, g.repeats === 1 ? label : `${label} round ${r}`));
       }
     });
   } else {
     const most = Math.max(...fixed.map((f) => f.count));
     for (let r = 1; r <= most; r++) {
       fixed.forEach(({ g, count }) => {
-        if (r <= count) g.lineups.forEach((lu, li) => make(g, r, li, codeFor(g, r, lu), `Round ${r}`, false, `Round ${r}`));
+        if (r <= count) eachLineup(g, (lu, li) => make(g, r, li, slotCode(g, r, lu), `Round ${r}`, false, `Round ${r}`));
       });
     }
   }
   return slots;
 }
 
+// Whether a line-up ranked on its own already has its winner, while others in the group race on.
+const wonAlready = (group, lu) => group.repeats === "untilWon" && lu.status === "final";
+
 // The whole event's running order: every session frame in turn, each slot with its state, and
 // the slot that runs next, and the pin while it still counts. A race that only runs if needed
 // is `if-needed` until that is known, then `not-needed` or ready to run. One nobody can be in is
-// `not-needed` too. Next is the pinned slot when it can run, otherwise the first empty
+// `not-needed` too, as is a race of a line-up ranked on its own that is already won. Next is the pinned slot when it can run, otherwise the first empty
 // slot after the most recently filled one. A slot the order moved past is `skipped` and is not
 // offered again until pinned, so a catch-up is always a deliberate choice. With `reach(frameId)`,
 // each open session not stopped lists rounds at least that far, for a race numbered in a round
@@ -129,7 +146,7 @@ function runningOrder(graph, ev, state = {}, { reach = () => 0 } = {}) {
       sl.state = "done";
       sl.heatId = runs[sl.id].heatId;
     } else if (sl.open && stop && (sl.round > stop.round || (stop.mode === "now" && sl.round === stop.round))) sl.state = "unused";
-    else if (cond === "no" || lu.empty) sl.state = "not-needed";
+    else if (cond === "no" || lu.empty || wonAlready(graph.nodes[sl.group], lu)) sl.state = "not-needed";
     else if (cond === "pending") sl.state = "if-needed";
     else sl.state = sl.runnable ? "ready" : "wait";
   });

@@ -1,8 +1,9 @@
 const test = require("node:test");
 const assert = require("node:assert");
 
-const { evaluateFormat } = require("../services/formatEngine");
-const { championship: buildChampionship } = require("./formatFixture");
+const { evaluateFormat, dryRun } = require("../services/formatEngine");
+const { getPreset } = require("../services/formatEngine/presets");
+const { championship: buildChampionship, formatsOf } = require("./formatFixture");
 const { applyEdit, EditError } = require("../services/formatEngine/edits");
 const { validateGraph } = require("../services/formatEngine/validate");
 
@@ -143,6 +144,24 @@ test("a group with more seats than channels is a check, as race control can't ru
   ]);
 });
 
+test("a line-up added to qualifying into one final is the B Final, in the draw and its group alike", () => {
+  const add = { op: "addItem", node: "finals-seeding", list: "lineups" };
+  const { graph } = applyEdit(applyEdit(getPreset("one-final").graph, add).graph, add);
+  assert.deepStrictEqual(graph.nodes["finals-seeding"].lineups.map((lu) => lu.label), ["A Final", "B Final", "C Final"]);
+  const { title, lineups } = graph.nodes.finals;
+  assert.deepStrictEqual([title, lineups.map((lu) => [lu.code, lu.label])], ["Finals", [["A", "A Final"], ["B", "B Final"], ["C", "C Final"]]]);
+
+  graph.nodes.entrants.pilots = [...Array(13).keys()].map((i) => i + 1);
+  graph.frames.forEach((f, i) => (f.sessionId = i + 1));
+  const { state } = dryRun(graph, {}, { formats: formatsOf(graph), then: "end" });
+  const { order, checks } = evaluateFormat(graph, state);
+  assert.deepStrictEqual(order.slots.filter((sl) => sl.group === "finals").map((sl) => sl.code), ["C1", "B1", "A1", "C2", "B2", "A2", "C3", "B3", "A3"]);
+  assert.deepStrictEqual(checks.filter((c) => ["bad", "warn"].includes(c.level)), [], "nothing more to set up");
+
+  const renamed = applyEdit(graph, { op: "updateNode", node: "finals-seeding", set: { lineups: [{}, {}, { label: "Consolation" }] } }).graph;
+  assert.strictEqual(applyEdit(renamed, add).graph.nodes["finals-seeding"].lineups[3].label, "Heat 4", "a name that doesn't count on");
+});
+
 test("adding and removing line-ups, outputs and tiers keeps every wire on the item it named", () => {
   const base = championship();
   // The draw fills Qualifying heat for heat, so a heat added to it is added there too, wired.
@@ -174,7 +193,7 @@ test("adding and removing line-ups, outputs and tiers keeps every wire on the it
   // Finals seeding feeds a group per final, so a line-up added there is its own.
   ({ graph, note } = applyEdit(base, { op: "addItem", node: "finals-seeding", list: "lineups" }));
   assert.deepStrictEqual([graph.nodes["final-A"].lineups.length, graph.nodes["final-B"].lineups.length], [1, 1]);
-  assert.strictEqual(note, "Added Heat 3 to Finals seeding");
+  assert.strictEqual(note, "Added C Final to Finals seeding", "named on from the last");
 
   ({ graph } = applyEdit(base, { op: "removeItem", node: "event-result", list: "tiers", index: 1 }));
   assert.deepStrictEqual(graph.nodes["event-result"].tiers.map((r) => r.label), ["A Final", "Not in a final"]);

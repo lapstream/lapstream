@@ -211,7 +211,7 @@
         "pins": {},
         "withdrawn": []
       },
-      "final-A": {
+      "finals": {
         "ins": {
           "lu0": [
             {
@@ -220,10 +220,10 @@
             }
           ]
         },
-        "id": "final-A",
+        "id": "finals",
         "type": "rankingGroup",
-        "title": "A Final",
-        "code": "A",
+        "title": "Finals",
+        "code": "F",
         "x": 1070,
         "y": 0,
         "rankingMode": "race_result",
@@ -239,6 +239,8 @@
           1,
           0
         ],
+        "rankByLineup": true,
+        "lastLineupFirst": true,
         "lineups": [
           {
             "label": "A Final",
@@ -272,7 +274,7 @@
         "ins": {
           "t0": [
             {
-              "node": "final-A",
+              "node": "finals",
               "out": "rank"
             }
           ],
@@ -291,7 +293,7 @@
         "rule": "tie",
         "tiers": [
           {
-            "label": "A Final",
+            "label": "Finals",
             "elim": false
           },
           {
@@ -338,12 +340,12 @@
         "id": "finals",
         "sessionId": null,
         "nodes": [
-          "final-A"
+          "finals"
         ],
         "running": {
           "order": "interleave",
           "sequence": [
-            "final-A"
+            "finals"
           ]
         },
         "label": "Finals"

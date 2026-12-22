@@ -1,11 +1,13 @@
 "use strict";
 
 const { evaluate } = require("./formatEngine");
+const { rankingOfRace } = require("./formatEngine/groupRanking");
 
 // The finals of an event's format. A final is a group whose whole result becomes a block of the
 // event's places (a tier of a Standings node) rather than seats in later races: the A to D
 // Finals, a bracket's final. It decides the event when that tier is the first, and so is each tier
-// it is carried on into on the way to the event result. Pure, like boards.js.
+// it is carried on into on the way to the event result. In a group whose line-ups are ranked one after
+// another each line-up is a final, and the first with pilots decides the event. Pure, like boards.js.
 
 // Where a node's output lands in the event's places: `{ standings, tier }` at each Standings node
 // on the way, carried out of a node group by its Group output, the event result last. Empty when
@@ -41,18 +43,19 @@ function finalTiers(graph, groupId) {
 function finalDecided(inputs) {
   if (!inputs || !inputs.movementSlot) return null;
   const { graph, state, movementSlot } = inputs;
-  const groupId = movementSlot.slice(0, movementSlot.indexOf(":"));
+  const [groupId, , li] = movementSlot.split(":");
   const tiers = finalTiers(graph, groupId);
   if (!tiers) return null;
   const ev = evaluate(graph, state);
-  const now = ev.info[groupId];
-  if (now?.status !== "final") return null;
+  const now = rankingOfRace(graph, ev, groupId, Number(li));
+  if (now.status !== "final") return null;
   const settled = { ...state.runs };
   delete settled[movementSlot];
-  if (evaluate(graph, { ...state, runs: settled }).info[groupId]?.status === "final") return null;
-  const decidesEvent = tiers.every((at) => at.tier === 0);
+  if (rankingOfRace(graph, evaluate(graph, { ...state, runs: settled }), groupId, Number(li)).status === "final") return null;
+  const below = graph.nodes[groupId].rankByLineup && ev.info[groupId].lus.some((l) => l.li < Number(li) && !l.empty);
+  const decidesEvent = !below && tiers.every((at) => at.tier === 0);
   const placed = decidesEvent ? ev.info[tiers[tiers.length - 1].standings].outs.out.items.filter((it) => it.p) : now.ranking;
-  return { title: graph.nodes[groupId].title, decidesEvent, pilots: placed.map((it) => ({ pilotId: String(it.p) })) };
+  return { title: now.title, decidesEvent, pilots: placed.map((it) => ({ pilotId: String(it.p) })) };
 }
 
 module.exports = { finalDecided, finalTiers };

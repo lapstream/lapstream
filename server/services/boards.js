@@ -1,7 +1,8 @@
 "use strict";
 
 const { evaluate, runningOrder } = require("./formatEngine");
-const { pooledInto, roundComplete, slotKey } = require("./formatEngine/evaluate");
+const { pooledInto, roundComplete } = require("./formatEngine/evaluate");
+const { rankingOfRace } = require("./formatEngine/groupRanking");
 const { buildBrackets, stakesOf } = require("./bracketBoards");
 const { seedingOf } = require("./seeding");
 const { teamsView } = require("./formatEngine/serialize");
@@ -83,7 +84,7 @@ function sectionsOf(ev, boardId, graph) {
   const items = input ? input.items.filter((it) => it.p && it.m) : [];
   const sections = [];
   items.forEach((it) => {
-    const label = it.tier !== undefined ? it.tier : (graph.nodes[it.m.group] || {}).title || null;
+    const label = it.tier ?? it.lineup ?? graph.nodes[it.m.group]?.title ?? null;
     let section = sections[sections.length - 1];
     if (!section || section.label !== label) {
       section = { label, figure: figureOf(it.m.kind), group: it.m.group, items: [] };
@@ -180,23 +181,24 @@ const NOBODY = { pilotBest: {}, pilotBestConsecutive: {}, pilotFastestLaps: {}, 
 // there is no movement to measure). The live board is this for the group the race in progress
 // counts towards, not a board node's slice -- or for the Pooled ranking that group's races are
 // pooled into, so qualifying split across sessions shows every round. A Pooled ranking reads
-// as a group here: it has a title, a way of combining runs and a ranking.
-function groupBoard(graph, groupId, now, before, context) {
-  const group = graph.nodes[groupId];
+// as a group here: it has a title, a way of combining runs and a ranking. In a group whose line-ups are
+// ranked one after another, it is only the ranking of the race's own line-up, `li`.
+function groupBoard(graph, { groupId, li }, now, before, context) {
+  const { title } = rankingOfRace(graph, now, groupId, li);
   const sections = (ev) => [
     {
-      label: group.title,
-      figure: figureOf(group.combine),
+      label: title,
+      figure: figureOf(graph.nodes[groupId].combine),
       group: groupId,
-      items: ((ev.info[groupId] && ev.info[groupId].ranking) || []).map((m, i) => ({ p: m.p, m, pos: i + 1 })),
+      items: (rankingOfRace(graph, ev, groupId, li).ranking || []).map((m, i) => ({ p: m.p, m, pos: i + 1 })),
     },
   ];
-  return dress({ ...context, name: null, title: group.title, sections: sections(now), before: before && placesOf(sections(before)) });
+  return dress({ ...context, name: null, title, sections: sections(now), before: before && placesOf(sections(before)) });
 }
 
 // The boards of an event's format; see buildBoards.
 function formatBoards(inputs, standings, live) {
-  const { graph, state, liveSlot, liveGroupId, movementSlot, liveRaceSlotted, formats } = inputs;
+  const { graph, state, liveSlot, liveGroupId, liveLineup, movementSlot, liveRaceSlotted, formats } = inputs;
 
   const group = liveSlot ? graph.nodes[liveSlot.group] : null;
   const flowing = live && group && !liveRaceSlotted && group.rankingMode !== "race_result" && group.combine === "best";
@@ -222,7 +224,7 @@ function formatBoards(inputs, standings, live) {
         before: before && placesOf(sectionsOf(before, n.id, graph)),
       });
     });
-  const liveBoard = liveGroupId ? groupBoard(graph, (pooledInto(graph, liveGroupId) || { id: liveGroupId }).id, now, before, context) : null;
+  const liveBoard = liveGroupId ? groupBoard(graph, { groupId: (pooledInto(graph, liveGroupId) || { id: liveGroupId }).id, li: liveLineup }, now, before, context) : null;
   // The running order is only worked out again for a format with a bracket to draw.
   const bracketed = Object.values(graph.nodes).some((n) => n.type === "nodeGroup");
   const brackets = bracketed ? buildBrackets(graph, now, runningOrder(graph, now, { ...state, runs }), inputs.pilots) : [];
@@ -282,30 +284,40 @@ function buildBoards({ inputs = null, standings = null, live = null }) {
 }
 
 // A group's board measured against the same group without the races in `slots`: where they
-// left each pilot, and how many places they moved them. Rows carry no consistency figures:
+// left each pilot, and how many places they moved them. `at` is groupBoard's. Rows carry no consistency figures:
 // nothing that reads these boards shows them.
-function boardWithout({ graph, state, formats }, groupId, slots) {
+function boardWithout({ graph, state, formats }, at, slots) {
   const settled = { ...state.runs };
   slots.forEach((slot) => delete settled[slot]);
-  return groupBoard(graph, groupId, evaluate(graph, state), evaluate(graph, { ...state, runs: settled }), {
+  return groupBoard(graph, at, evaluate(graph, state), evaluate(graph, { ...state, runs: settled }), {
     formats,
     standings: null,
     live: NOBODY,
   });
 }
 
-// Whether a group's board is one race alone (a bracket race; a final's first run), which that
-// race's result already tells.
-const onlyRace = (state, groupId) => Object.keys(state.runs).filter((key) => key.startsWith(`${groupId}:`)).length < 2;
+// The slots whose races count towards the same ranking as the race in `slot`: its group's, or only
+// its line-up's when the group ranks its line-ups one after another.
+function countedWith(graph, runs, slot) {
+  const [groupId, , li] = slot.split(":");
+  return Object.keys(runs).filter((key) => {
+    const [otherGroup, , otherLi] = key.split(":");
+    return otherGroup === groupId && (!graph.nodes[groupId].rankByLineup || otherLi === li);
+  });
+}
+
+// Whether a race's board is that race alone (a bracket race; a final's first run), which its
+// result already tells.
+const onlyRace = ({ graph, state, movementSlot }) => countedWith(graph, state.runs, movementSlot).length < 2;
 
 // The board of the group a finished race counted towards, measured without it. `inputs` are the
 // store's with the race as the movement heat; null when the race fills no slot, or is the only
 // race on its board ("P1 NEW" after a bracket race says nothing).
 function raceBoard(inputs) {
   if (!inputs || !inputs.movementSlot) return null;
-  const groupId = inputs.movementSlot.slice(0, inputs.movementSlot.indexOf(":"));
-  if (onlyRace(inputs.state, groupId)) return null;
-  return boardWithout(inputs, groupId, [inputs.movementSlot]);
+  if (onlyRace(inputs)) return null;
+  const [groupId, , li] = inputs.movementSlot.split(":");
+  return boardWithout(inputs, { groupId, li: Number(li) }, [inputs.movementSlot]);
 }
 
 // The board at the end of the round a finished race completed: `{ round, title, rows: [{
@@ -315,11 +327,14 @@ function raceBoard(inputs) {
 function roundBoard(inputs) {
   if (!inputs || !inputs.movementSlot) return null;
   const { graph, state, movementSlot } = inputs;
-  const [groupId, round] = movementSlot.split(":");
+  const [groupId, round, li] = movementSlot.split(":");
   const group = graph.nodes[groupId];
-  if (!roundComplete(group, Number(round), state.runs, evaluate(graph, state).info[groupId].lus)) return null;
-  if (onlyRace(state, groupId)) return null;
-  const board = boardWithout(inputs, groupId, group.lineups.map((lu, li) => slotKey(groupId, Number(round), li)));
+  const { lus } = evaluate(graph, state).info[groupId];
+  // The race is a whole round of a line-up ranked on its own.
+  if (!group.rankByLineup && !roundComplete(group, Number(round), state.runs, lus)) return null;
+  if (onlyRace(inputs)) return null;
+  const ofRound = countedWith(graph, state.runs, movementSlot).filter((key) => key.split(":")[1] === round);
+  const board = boardWithout(inputs, { groupId, li: Number(li) }, ofRound);
   return {
     round: Number(round),
     title: board.title,

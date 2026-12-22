@@ -210,8 +210,8 @@ function createFormatService({ raceStore }) {
     return raced;
   };
 
-  // The title of a group with a line-up that has raced whose incoming pilots this edit would
-  // change, or null. Taken from before the edit if the edit removes the group.
+  // The name of a line-up that has raced whose incoming pilots this edit would change, or null: its
+  // group's title, or its own when the group ranks its line-ups one after another. Taken from before the edit if the edit removes the group.
   function racedLineupChanged(eventId, before, after, afterGraph) {
     const raced = racedLineups(eventId);
     for (const key of raced) {
@@ -221,7 +221,9 @@ function createFormatService({ raceStore }) {
       if (!was) continue;
       const wasIds = was.up.map((s) => s.p);
       const nowIds = now ? now.up.map((s) => s.p) : [];
-      if (!sameMembers(wasIds, nowIds)) return (afterGraph.nodes[groupId] || before.graph.nodes[groupId]).title || groupId;
+      if (sameMembers(wasIds, nowIds)) continue;
+      const group = afterGraph.nodes[groupId] || before.graph.nodes[groupId];
+      return (group.rankByLineup && was.lu.label) || group.title || groupId;
     }
     return null;
   }

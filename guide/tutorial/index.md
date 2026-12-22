@@ -150,7 +150,7 @@ The **Preview** tab shows it as a list:
 - **Qualifying** is marked **Active**: it is the session races count towards now. Its rows, R1 to
   R3, are its rounds, with a square for each of its two races. Below them are the two line-ups
   the qualifying draw dealt, with each pilot's channel.
-- **Finals** shows the A Final, run three times. **Finals seeding** shows who would fly it if
+- **Finals** has only an A Final, run three times. **Finals seeding** shows who would fly it if
   qualifying ended now. Their names are in italics because they are provisional: they follow the
   qualifying standings, so the race you have just run may already have moved someone in or out.
 

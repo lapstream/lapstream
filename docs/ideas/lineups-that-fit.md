@@ -1,7 +1,7 @@
 # Line-ups that fit the number of pilots
 
-**Status:** steps 1 and 2, the Pilots column and empty line-ups not being races, are built. The rest is
-proposed.
+**Status:** steps 1 to 3 are built: the Pilots column, empty line-ups not being races, and the group's
+choices. The rest is proposed.
 
 ## The problem
 
@@ -74,7 +74,7 @@ shows a dash rather than 0. The group's own line-ups have the same column.
 ## The group
 
 ```
-Rank pilots  [ One line-up after another v ]
+Rank pilots  [ Line-up by line-up v ]
 Fly          [ Last line-up first v ]
 ```
 
@@ -82,12 +82,13 @@ Fly          [ Last line-up first v ]
 
 - **All together:** every pilot is compared with every other, whichever line-up they flew in. This is how it
   works today, and it suits qualifying.
-- **One line-up after another:** everyone in the first line-up, then everyone in the second, and so on. This
+- **Line-up by line-up:** everyone in the first line-up, then everyone in the second, and so on. This
   suits finals.
 
 With only the first of these, one group can't hold two finals. In a dry run with 12 pilots, the second
 final's winner scored 30 points and was placed 1st in the event, above the A Final's best pilot on 25.
-Clicking **Add a line-up** on a draw that feeds one final does this today, and no check warns about it.
+Clicking **Add a line-up** on a draw that feeds one final does this, and no check warns about it. The ready-made
+**Qualifying into one final** ranks its Finals group line-up by line-up, so it doesn't.
 
 ### Fly
 
@@ -169,7 +170,8 @@ Each step works without the ones after it:
    (`server/services/formatEngine/serialize.js`).
 2. **An empty line-up isn't a race.** Built: `stillToCome.js` says why more pilots could still
    arrive, and a line-up with nobody in it and nobody to come is `empty`, its races `not-needed`.
-3. **The group's choices:** ranking and flying order.
+3. **The group's choices:** ranking and flying order. Built: a group's `rankByLineup`
+   (`server/services/formatEngine/groupRanking.js`) and `lastLineupFirst`.
 4. **The draw's choices:** how many line-ups, and how they fill.
 5. **The ready-made formats** built with them, and the guide's advice on removing heats and finals
    ([`choosing-a-format.md`](../../guide/event/choosing-a-format.md)) replaced.
@@ -183,7 +185,5 @@ Each step works without the ones after it:
 - Line-ups are added and removed at the end only. A race is filed under its group, round and line-up number,
   so the ones that stay keep their races.
 - After a class filter, the number comes from the classes on the Entrants node until the pilots are known.
-- A line-up made by **Enough for everyone** carries on the names before it: Heat 4 after Heat 3, and C Final
-  after B Final. Today every added line-up is called "Heat".
-- A race in a group of several finals should keep the name it has now ("A1", "A Final, race 2"), and the event
-  result should still say which final each pilot was in.
+- A line-up made by **Enough for everyone** carries on the names before it, as one added by hand does
+  (`nextLineup` in `edits.js`).

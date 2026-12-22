@@ -402,3 +402,28 @@ test("a draw's line-ups say how many pilots each has and how many are left over,
   await expect(line("All line-ups")).toHaveText("All line-ups16");
   await expect(line("Not in a line-up")).toHaveText("Not in a line-up0");
 });
+
+test("a group with several line-ups can rank them one after another and fly the last first", async ({ page }) => {
+  const errors = trackConsoleErrors(page);
+  const held = await answer(page);
+  await openCanvas(page);
+  await nodeOf(page, "group-a").click();
+  const aside = page.locator("aside");
+  const rankPilots = aside.getByLabel("Rank pilots");
+  await expect(aside.getByLabel("Rounds combine by")).toBeVisible();
+  await expect(rankPilots).toHaveCount(0);
+
+  await aside.getByRole("button", { name: "Add a line-up" }).click();
+  await expect(rankPilots).toHaveValue("together");
+  await rankPilots.selectOption("byLineup");
+  await expect.poll(() => held.edits.at(-1)).toEqual(expect.objectContaining({ op: "updateNode", node: "group-a", set: { rankByLineup: true } }));
+  await expect(aside.getByText("Everyone in the first line-up, then everyone in the second")).toBeVisible();
+  await rankPilots.scrollIntoViewIfNeeded();
+  await shoot(page, "format/line-up-choices");
+
+  const races = aside.getByRole("button", { name: /A\/H\d/ });
+  const inOrder = await races.allTextContents();
+  await aside.getByLabel("Fly", { exact: true }).selectOption("last");
+  await expect(races).toHaveText([...inOrder].reverse());
+  expect(errors).toEqual([]);
+});

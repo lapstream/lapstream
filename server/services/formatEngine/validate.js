@@ -181,6 +181,7 @@ const CHECKS = {
     if ((n.combine === "wins") !== (n.repeats === "untilWon")) errors.push(`${where}: running until someone has won goes with ranking on wins, and only with it.`);
     if (n.combine === "wins" && !positiveInt(n.wins)) errors.push(`${where} needs the number of wins that decides it.`);
     if (n.winNeedsDistance && !positiveInt(n.raceDistance)) errors.push(`${where}: a win that needs the race finished needs a race distance.`);
+    if ([n.rankByLineup, n.lastLineupFirst].some((v) => v != null && typeof v !== "boolean")) errors.push(`${where} needs a yes or no for how its line-ups are ranked and flown.`);
     if (n.stage != null && typeof n.stage !== "string") errors.push(`${where} has a stage name that isn't text.`);
     if (n.runsIf != null) {
       const decider = isMap(n.runsIf) && nodes && Object.prototype.hasOwnProperty.call(nodes, n.runsIf.winnerOf) ? nodes[n.runsIf.winnerOf] : null;
