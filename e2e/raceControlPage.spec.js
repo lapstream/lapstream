@@ -8,6 +8,7 @@ const { trackConsoleErrors } = require("./fixtures/trackConsoleErrors");
 const { buildFeedFrame } = require("./fixtures/buildFeedFrame");
 const { openRaceControl: openPage } = require("./fixtures/raceControlPage");
 const { shoot } = require("./fixtures/shoot");
+const { FPVGATE_SHAPE } = require("../server/services/timing/timerSetup");
 
 const LAPTOP = { width: 1280, height: 720 };
 const WIDE = { width: 1920, height: 1080 };
@@ -67,12 +68,13 @@ test("a threshold raised for one pilot previews on their lane, and Send gives it
 
 test("on an FPVGate, the threshold moves in its own steps, from its own default", async ({ page }) => {
   const { sent } = await openPage(page, { timer: "fpvgate" });
+  const raised = FPVGATE_SHAPE.timerSlotFields[0].initial + 2 * FPVGATE_SHAPE.levels.thresholdStep;
   const raise = page.getByRole("button", { name: "Raise KPV's threshold" });
   await raise.click();
   await raise.click();
-  await expect(page.locator("[data-lane='1']")).toContainText("76 · not sent");
+  await expect(page.locator("[data-lane='1']")).toContainText(`${raised} · not sent`);
   await page.locator("[data-lane='1']").getByRole("button", { name: "Send" }).click();
-  await expect.poll(() => sent).toEqual([{ kind: "threshold", timerSlot: 1, value: 76 }]);
+  await expect.poll(() => sent).toEqual([{ kind: "threshold", timerSlot: 1, value: raised }]);
   await expect(page.locator("[data-lane='1']").getByText("Threshold")).toHaveAttribute("title", /level the signal has to rise above/);
   await shoot(page, "race-control/fpvgate-1280");
 });

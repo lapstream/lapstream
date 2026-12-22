@@ -34,7 +34,7 @@ test("FPVGate's setup with nothing set has one receiver, every enter inside its 
     blank.timerSlots.every(({ threshold }) => threshold === FPVGATE_ENTER.initial && threshold <= FPVGATE_ENTER.highest),
     "each timer slot starts at FPVGate's own enter"
   );
-  assert.ok(FPVGATE_ENTER.initial < LAPRF_THRESHOLD.lowest, "which a LapRF's range would refuse");
+  assert.ok(FPVGATE_ENTER.lowest < LAPRF_THRESHOLD.lowest, "and can go below a LapRF's range");
   assert.strictEqual(blank.exitBelowPercent, EXIT_BELOW.initial);
   assert.strictEqual("exitBelowPercent" in blankSetup(LAPRF_SHAPE), false, "a LapRF has nothing set for the whole timer");
 });

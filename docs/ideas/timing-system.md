@@ -140,8 +140,8 @@ per event:
   choose), `POST /api/v1/slots` to tune a timer slot (frequency, or `enter`/`exit` levels, or
   both), and a ping every few seconds that doubles as the clock reading and keeps a 15-second
   timing lease alive. Written from the API's own doc, and checked on a timer for its messages and
-  setup writes, with what that showed at the top of `driver.js`; a drone has been walked past it
-  but not yet flown ([`../timing-hardware-testing.md`](../timing-hardware-testing.md)).
+  setup writes, with what that showed at the top of `driver.js`; a drone has been walked and
+  flown past it ([`../timing-hardware-testing.md`](../timing-hardware-testing.md)).
 - **Delegated timing: later.** The device also manages races: pilots, groups, formats, seeding,
   heats, race history and lap corrections on the signal graph. What it documents for other
   software is webhooks for race start, stop and laps, and exports; moving on to the next heat on

@@ -40,20 +40,19 @@ const LAPRF_SHAPE = {
 // FPVGate's, with the ESP32-C5 receiver, as the test timer reports it: levels 0 to 255, and one
 // receiver whose gain runs 0 to 89 (docs/timing-hardware-testing.md). A threshold is its `enter`,
 // which the timer takes only above its `exit`, so from 1; `exit` follows it, a percentage below
-// set for the whole timer (docs/design/timing-paths.md). The starting `enter`, the percentage and
-// the bump are provisional until a drone's passes are measured: 72 and 5% give 72 and 68, the
-// pair the test timer came with and the API doc's own example, and quiet readings rose at most 4
-// above their middle. An `enter` is a level of its own, not a height above the background. Its
-// lanes' levels are provisional too: a step of 2, about half the noise; the whole scale, as no
-// drone's peaks are known; and a peak 24 above, six times the noise, as the LapRF's 120 is.
+// set for the whole timer (docs/design/timing-paths.md). The starting `enter` and the
+// percentage come from one drone, walked and flown past the test timer (docs/design/
+// timing-paths.md). The bump is provisional: quiet readings rose at most 4 above their middle. An `enter` is a level of its own, not a height above the background. Its
+// lanes' levels are provisional too: a step of 2, about half the noise; the whole scale, as a
+// drone right beside the timer read 235; and a peak 24 above, six times the noise, as the LapRF's 120 is.
 // Its `seenAbove` is measured, at gain 30: over a second a timer slot rose at most 2 with no drone of
 // its own on, and a drone on the pads 9 to 76 at 2 and 5 m, but at 10 m as little as nothing.
 const FPVGATE_SHAPE = {
   timerSlots: 8,
   receivers: 1,
-  timerSlotFields: [{ name: "threshold", label: "Default enter", lowest: 1, highest: 255, initial: 72, blank: null }],
+  timerSlotFields: [{ name: "threshold", label: "Default enter", lowest: 1, highest: 255, initial: 100, blank: null }],
   receiverFields: [{ name: "gain", label: "Gain", lowest: 0, highest: 89, initial: null, blank: "Timer's own" }],
-  timerFields: [{ name: "exitBelowPercent", label: "Exit below enter (%)", lowest: 0, highest: 100, initial: 5, blank: null }],
+  timerFields: [{ name: "exitBelowPercent", label: "Exit below enter (%)", lowest: 0, highest: 100, initial: 20, blank: null }],
   bumpAbove: 20,
   seenAbove: 6,
   levels: { thresholdStep: 2, thresholdAboveBackground: false, signal: { lowest: 0, highest: 255 }, peakAbove: 24 },

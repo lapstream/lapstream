@@ -145,7 +145,7 @@ The two devices in view already line up with it:
 
 The LapRF side was settled from the home captures and checked on a V1. FPVGate's is built
 (`server/services/fpvgate/driver.js`) from its API's own doc, and checked on a timer for its
-messages and setup writes, not yet for a drone's passes. One place it doesn't fit this table:
+messages, setup writes and a drone's passes. One place it doesn't fit this table:
 gain is one setting for FPVGate's one receiver, so its setup has one receiver and its driver's
 `setGain(receiver, gain)` takes only receiver 1. The timer refuses a gain with no timer slot
 beside it, so the driver sends it beside a bare timer slot 1.
@@ -166,9 +166,13 @@ rather than a fixed number of levels: a margin big enough for a strong pilot's h
 could put a weak pilot's `exit`, near the background, at or under it, so their signal might
 never stay below `exit` long enough to commit the pass.
 
-The percentage starts at 5%, provisional until a drone's passes are measured on a real timer
-(stages 3 and 4 of [`../timing-hardware-testing.md`](../timing-hardware-testing.md)), as the
-LapRF's defaults were. With each timer slot's default `enter` of 72, provisional too, it gives
-an `exit` of 68: the pair the test timer came with, and the API doc's own example. The timer's
+The percentage starts at 20% and each timer slot's `enter` at 100, an `exit` of 80, from one drone
+walked and flown past the test timer at gain 30 (stages 1 and 4 of
+[`../timing-hardware-testing.md`](../timing-hardware-testing.md)). The timer's own pair, 72 and 68,
+gave several weak passes around each real one, some of them before it, where race control would
+count the weak one and drop the real. At 100 the flight's few extras came about 2 seconds after
+the real pass, inside race control's usual minimum lap. An `enter` of 120 gave none, but would
+have missed weaker passes flown the same day, at 109 and 113, and a missed lap costs more than an
+extra that the minimum lap drops. The timer's
 setup keeps it (`exitBelowPercent`, `server/services/timing/timerSetup.js`), and the driver's
 `setExitBelow` sends every `enter` again with its new `exit` when it changes.

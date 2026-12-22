@@ -222,8 +222,15 @@ weakest pass was 885 above background and its worst bleed 346. That was one dron
 with walls between the timer and most of the lap, so a race's own numbers decide. In an open hall
 a whoop's signal stays raised all lap.*
 
-*FPVGate is still to be flown. From the walks' signal, read 20 times a second, an enter of 100 would
-have given one pass for each walk, where its own 72 gave several; the flight settles it.*
+*FPVGate, at gain 30 and its own enter of 72, was flown past by one whoop in one room, with a crash
+part-way, so in two runs of four laps rather than ten. The eight passes peaked at 153 to 191 over a
+background of 34, 6 to 11 seconds apart and up to 4.4 seconds from enter to exit. The signal fell to
+35 or lower in every lap, and no other timer slot read above 37. Eleven weak passes came around the
+eight, peaking at 72 to 93. Played back at other levels from the signal, read 47 times a second, an
+enter of 100 with an exit 20% below gave the eight and two extras about 2 seconds after a real one,
+120 the eight alone, and 130 an extra before a real one. Earlier attempts that day gave passes at
+109 and 113, which 120 would have missed, though whether each was a clean pass isn't known. The
+walks gave one pass each at 100. A second drone, and a bigger room, are still to be tried.*
 
 ## 5. Race control on the timer
 

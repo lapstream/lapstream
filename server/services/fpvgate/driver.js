@@ -11,7 +11,7 @@ const { createTimerClock, createNumberedCrossings, createQuietWatch } = require(
 //
 // Written from the API's own doc (github.com/LouisHitchcock/FPVGate, docs/FPVGATE_API_V1.md at
 // v1.9.1-rc.1), and checked on a timer running it (its C5 on C5MK 1.3.1) for its messages and
-// setup writes, and through the capture tool for a walked drone's passes, not yet a flown one's
+// setup writes, and through the capture tool for a drone's passes, walked and flown
 // (docs/timing-hardware-testing.md). What that showed:
 //   - Every message arrives flat, its event in `type` (`{"type":"pass", ...}`).
 //   - Every change the timer takes is confirmed by a `slot` line, before the HTTP answer.

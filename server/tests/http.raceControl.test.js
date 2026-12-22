@@ -141,7 +141,7 @@ test("race control's timers are listed with their place on the course and the ke
     "eight timer slots, one receiver, and its exit percentage for the whole timer"
   );
   const [enter] = fpvgate.setup.timerSlots;
-  assert.ok(enter.threshold <= fpvgate.timerSlotFields[0].highest && enter.threshold < timers[0].timerSlotFields[0].lowest, "its enter on its own levels, under a LapRF's lowest threshold");
+  assert.ok(enter.threshold <= fpvgate.timerSlotFields[0].highest && enter.threshold < timers[0].setup.timerSlots[0].threshold, "its enter on its own levels, not at a LapRF's starting threshold");
   await request(server).post("/api/settings").send({ raceControlTimers: [] });
   assert.deepStrictEqual((await request(server).get("/api/race-control/timers")).body.data.timers, []);
   await request(server).post("/api/settings").send({ raceControlTimers: [{ type: "virtual" }] });

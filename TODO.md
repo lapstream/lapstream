@@ -443,23 +443,20 @@ worth planning. See [`docs/dev-notes.md`](docs/dev-notes.md), "Code health".
   (`server/services/fpvgate/driver.js`, `createFpvgateDriver`) is written against that API's own
   doc, and its reading half is tested against crafted messages and a recording of the guided run
   of the test timer on its own (`server/tests/fpvgateDriver.test.js`). Its messages and setup
-  writes, and a walked drone's passes, are checked on that timer (a XIAO ESP32-S3 with a XIAO
-  ESP32-C5, on 1.9.1-rc.1 and C5MK 1.3.1), as the top of `driver.js` says, but not a flown
-  drone's; what the runs found is
-  in [`docs/timing-hardware-testing.md`](docs/timing-hardware-testing.md), beside the LapRF's.
-  The Timing and Race control pages take its levels. The Timing page's timer picker offers it,
-  so the tests below can run, but it says "Coming later" there until every test with a drone has
-  been run on a real timer, at home if need be.
+  writes, and a drone's passes, are checked on that timer (a XIAO ESP32-S3 with a XIAO
+  ESP32-C5, on 1.9.1-rc.1 and C5MK 1.3.1), as the top of `driver.js` says, walked and flown;
+  what the runs found is in
+  [`docs/timing-hardware-testing.md`](docs/timing-hardware-testing.md), beside the LapRF's.
+  The Timing page's timer picker offers it, and the Timing and Race control pages take its levels.
   Still to do:
-  - Fly the last step of the capture tool's guided run with drones, stage 4, and put what it finds
-    in [`docs/timing-hardware-testing.md`](docs/timing-hardware-testing.md) beside the rest. It
-    settles the `enter` and `exit` below: walked, 72 gave extra weak passes and 100 would not.
-  - Revise the provisional numbers in `FPVGATE_SHAPE` (`server/services/timing/timerSetup.js`)
-    from passes at stages 3 and 4: the 5% `exit` sits below `enter`, the one hardware-dependent
-    part of [`docs/design/timing-paths.md`](docs/design/timing-paths.md)'s `enter`/`exit`
-    mapping; the default `enter` of 72; the rise of 20 "Measure backgrounds" takes for a
-    transmitter; and its lanes' `levels` on the Race control page, the threshold control's step
-    of 2, the signal scale of 0 to 255 (fitted to the peaks, as the LapRF's is), and the magnet's
+  - Run races on a real one through race control, stage 5 of
+    [`docs/timing-hardware-testing.md`](docs/timing-hardware-testing.md): none has been run yet.
+  - Fly a second drone past it, and in a bigger room: the default `enter` of 100 and `exit` 20%
+    below come from one drone in one room ([`docs/design/timing-paths.md`](docs/design/timing-paths.md)).
+  - Revise the other provisional numbers in `FPVGATE_SHAPE` (`server/services/timing/timerSetup.js`)
+    from what stages 3 and 4 found: the rise of 20 "Measure backgrounds" takes for a transmitter; and
+    its lanes' `levels` on the Race control page, the threshold control's step of 2, the signal
+    scale of 0 to 255 (fitted to the peaks, as the LapRF's is), and the magnet's
     24 over the background.
   - The guide's page on FPVGate: the ways to connect it and what each costs, so the reader makes
     an informed choice, with FPVGate's own pages for the setup steps. USB: one per computer,
