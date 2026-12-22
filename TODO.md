@@ -171,7 +171,9 @@ Follow-ups to the pre-alpha release on GitHub.
   qualifying with more line-ups than pilots, and in a bracket with too few to fill it (MultiGP and FAI 16
   under 10, FAI 32 under 22, FAI 64 under 40, heads-up 8 under 6 and 16 under 12). The checks only warn
   that no pilots arrive. Likely fix: pass over a slot known to have nobody, once nothing it waits on can
-  still send it a pilot, and carry a bracket's empty places on. Until then the guide says to remove such
+  still send it a pilot, and carry a bracket's empty places on. It is a step of
+  [`docs/ideas/lineups-that-fit.md`](docs/ideas/lineups-that-fit.md), which also makes the number of
+  line-ups follow the number of pilots. Until then the guide says to remove such
   finals first ([`guide/event/choosing-a-format.md`](guide/event/choosing-a-format.md)), which should be
   softened with the fix.
 - **P2** — **Next** — **Running our own timing** (the current focus;

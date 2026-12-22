@@ -3667,6 +3667,12 @@ components:
               out: { type: string, description: "The generator's output, a line-up key such as \"A\"." }
               group: { type: string }
               lineup: { type: integer }
+        pilotCounts:
+          type: object
+          description: >-
+            Draws: how many pilots each output has, keyed as `outputs` is, whether or not they are
+            known yet. Null while some still wait at a class filter, as nobody can say how many will come.
+          additionalProperties: { type: integer, nullable: true }
         fills:
           type: string
           nullable: true
@@ -3694,6 +3700,7 @@ components:
                   In seat order, each with `frequencyMhz`, the channel race control runs it on:
                   the group's nth channel for seat n, null where the group has too few.
                 items: { $ref: "#/components/schemas/FormatSeat" }
+              pilotCount: { type: integer, nullable: true, description: "How many pilots it has or will have, null as a draw's `pilotCounts` is." }
               locked: { type: boolean }
               runnable: { type: boolean, description: "Every seat has a final pilot." }
               provisional: { type: boolean, description: "Every seat has a pilot, not all final yet." }

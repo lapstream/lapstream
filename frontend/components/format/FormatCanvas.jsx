@@ -246,9 +246,10 @@ function NodeRowsClassFilter({ n, v }) {
   );
 }
 
-// A draw's rows: its seeding, then one output per line-up and "Not in a line-up".
+// A draw's rows: its seeding, then one output per line-up and "Not in a line-up", each with how many
+// pilots it has or will have, or a dash while the server can't say.
 function NodeRowsGenerator({ n, v }) {
-  const count = (key) => (v.outputs?.[key]?.seats || []).filter((s) => s.pilotId).length;
+  const count = (key) => v.pilotCounts?.[key] ?? "–";
   return (
     <>
       <Row className="text-muted-foreground">{SEEDINGS[n.seeding] || n.seeding}</Row>

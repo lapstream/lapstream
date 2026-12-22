@@ -383,3 +383,22 @@ test("a session's running order moves a bracket as one entry, keeping its races 
   await expect(order.nth(1)).toContainText("Bracket");
   expect(errors).toEqual([]);
 });
+
+test("a draw's line-ups say how many pilots each has and how many are left over, as the seats change", async ({ page }) => {
+  await answer(page, [
+    { op: "addItem", node: "draw", list: "lineups" },
+    { op: "connect", from: { node: "entrants", out: "out" }, to: { node: "draw", in: "in" } },
+  ]);
+  await openCanvas(page);
+  await nodeOf(page, "draw").click({ position: { x: 20, y: 8 } });
+  // A line of the table: its name and its count, the other cells being inputs.
+  const line = (text) => page.locator("aside").getByText(text, { exact: true }).locator("../..");
+  await expect(line("All line-ups")).toHaveText("All line-ups12");
+  await expect(line("Not in a line-up")).toHaveText("Not in a line-up4");
+  await shoot(page, "format-draw-pilot-counts");
+
+  await page.getByLabel("Seats for every line-up").fill("8");
+  await page.getByLabel("Seats for every line-up").press("Enter");
+  await expect(line("All line-ups")).toHaveText("All line-ups16");
+  await expect(line("Not in a line-up")).toHaveText("Not in a line-up0");
+});

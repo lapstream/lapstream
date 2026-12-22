@@ -142,7 +142,7 @@ Don't set more seats than your pilots have video channels, or than your timer ca
 Tiered finals have places for 24 pilots. With 14 pilots, the A and B Finals are full, the C Final has two pilots and nobody is left for the D Final. Take out any final that would have nobody in
 it. Otherwise the running order has a race that can't be flown, and the finals can't start.
 
-The checks at the side of the Format page tell you which ones they are, with **no pilots arrive**. With 12 pilots, for example, they name the C and D Finals:
+To see how many pilots each final has, click the **Finals seeding** node and look under **Pilots**. The checks at the side of the page also tell you which ones are empty, with **no pilots arrive**. With 12 pilots, for example, they name the C and D Finals:
 
 ![The checks on the Format page, which say that no pilots arrive in the C Final and the D Final](/images/unused-finals.png){width=560}
 

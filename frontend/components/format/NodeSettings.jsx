@@ -21,11 +21,13 @@ export function Section({ title, children }) {
 }
 
 // A node's line-ups, outputs, tiers or rankings: one line per item with its fields, a button to remove
-// it, and one to add another. `columns` are { label, width, input(item, change) }, where
+// it, and one to add another. `columns` are { label, width, input(item, change, index) }, where
 // `change(patch)` sends the whole list with that item changed, as the server takes lists.
 // `all`, when given, is a first line setting one field on every item at once: { label, field,
 // column, input(value, commit) }, drawn under `column`, its value blank while the items differ.
-function ItemList({ n, list, columns, addLabel, all, onEdit }) {
+// A column's `total` is drawn on that line too. `foot` is a last line, under the items: { label,
+// column, value }.
+function ItemList({ n, list, columns, addLabel, all, foot, onEdit }) {
   const items = n[list];
   const grid = { gridTemplateColumns: `${columns.map((c) => c.width).join(" ")} 28px` };
   const change = (i, patch) => onEdit({ op: "updateNode", node: n.id, set: { [list]: items.map((item, j) => (j === i ? { ...item, ...patch } : item)) } });
@@ -44,6 +46,7 @@ function ItemList({ n, list, columns, addLabel, all, onEdit }) {
             <span key={c.label} className="min-w-0">
               {ci === 0 && <span className="px-2 text-sm font-semibold">{all.label}</span>}
               {c.label === all.column && all.input(shared, setAll)}
+              {c.total}
             </span>
           ))}
         </div>
@@ -52,7 +55,7 @@ function ItemList({ n, list, columns, addLabel, all, onEdit }) {
         <div key={item.key || `${list}-${i}`} className="grid items-center gap-1" style={grid}>
           {columns.map((c) => (
             <span key={c.label} className="min-w-0">
-              {c.input(item, (patch) => change(i, patch))}
+              {c.input(item, (patch) => change(i, patch), i)}
             </span>
           ))}
           <button
@@ -67,6 +70,16 @@ function ItemList({ n, list, columns, addLabel, all, onEdit }) {
           </button>
         </div>
       ))}
+      {foot && (
+        <div className="grid items-center gap-1 text-sm text-muted-foreground" style={grid}>
+          {columns.map((c, ci) => (
+            <span key={c.label} className="min-w-0">
+              {ci === 0 && <span className="px-2">{foot.label}</span>}
+              {c.label === foot.column && foot.value}
+            </span>
+          ))}
+        </div>
+      )}
       <button
         type="button"
         onClick={() => onEdit({ op: "addItem", node: n.id, list })}
@@ -229,15 +242,30 @@ const ALL_SEATS = {
   input: (value, commit) => <NumberInput label="Seats for every line-up" value={value} max={64} blank="Mixed" onCommit={commit} />,
 };
 
-// A node's line-ups, with seats for all of them at once. A group's also have a code, which
+// How many pilots a line-up has, in amber when that is none or too many for its `seats`. A dash
+// while the server can't say yet (`count` null).
+function PilotCount({ count, seats }) {
+  const wrong = seats != null && count != null && (count === 0 || count > seats);
+  return (
+    <span className={`block px-1 text-right font-mono text-sm ${wrong ? "text-warn" : ""}`} title={count == null ? "Not known until their classes can be split" : undefined}>
+      {count ?? "–"}
+    </span>
+  );
+}
+
+// A node's line-ups, with seats for all of them at once and how many pilots each has: `counts`, in
+// the line-ups' order, and `left`, a draw's pilots with no seat. A group's also have a code, which
 // names its races.
-function LineupList({ n, onEdit, withCode = false }) {
+function LineupList({ n, counts, left, onEdit, withCode = false }) {
+  const seated = counts.includes(null) ? null : counts.reduce((sum, count) => sum + count, 0);
   const columns = [
     { label: "Line-up", width: "minmax(0,1fr)", input: (lu, change) => <TextInput label="Line-up name" value={lu.label} onCommit={(label) => change({ label })} /> },
     ...(withCode ? [{ label: "Short name", width: "72px", input: (lu, change) => <TextInput label="Line-up short name" value={lu.code} mono onCommit={(code) => change({ code })} /> }] : []),
     { label: "Seats", width: withCode ? "56px" : "64px", input: (lu, change) => <NumberInput label="Seats" value={lu.seats} max={64} onCommit={(seats) => change({ seats })} /> },
+    { label: "Pilots", width: "44px", input: (lu, change, i) => <PilotCount count={counts[i]} seats={lu.seats} />, total: <PilotCount count={seated} /> },
   ];
-  return <ItemList n={n} list="lineups" addLabel="Add a line-up" all={ALL_SEATS} onEdit={onEdit} columns={columns} />;
+  const foot = left === undefined ? null : { label: "Not in a line-up", column: "Pilots", value: <PilotCount count={left} /> };
+  return <ItemList n={n} list="lineups" addLabel="Add a line-up" all={ALL_SEATS} foot={foot} onEdit={onEdit} columns={columns} />;
 }
 
 // A draw: how it deals, and its line-ups. What follows its line-ups is the server's
@@ -245,13 +273,14 @@ function LineupList({ n, onEdit, withCode = false }) {
 function GeneratorSettings({ n, view, set, onEdit }) {
   const drawView = view.evaluation.nodes[n.id] || {};
   const filled = drawView.fills && view.graph.nodes[drawView.fills];
+  const counts = drawView.pilotCounts || {};
   return (
     <>
       <Field label="Seeding">
         {/* Seeding by number is a built bracket's, set up from its chart. */}
         <SelectInput label="Seeding" value={n.seeding} options={choices(SEEDINGS).filter(([key]) => key !== "seeds")} onCommit={(seeding) => set({ seeding })} />
       </Field>
-      <LineupList n={n} onEdit={onEdit} />
+      <LineupList n={n} counts={n.lineups.map((lu) => counts[lu.key] ?? null)} left={counts.rest ?? null} onEdit={onEdit} />
       {filled && <p className="text-[13px] text-faint-foreground">{filled.title} follows these line-ups: adding, removing or resizing one here does the same there.</p>}
       {!filled && drawView.feeds?.length > 0 && <p className="text-[13px] text-faint-foreground">Seats carry on to the line-ups these fill.</p>}
     </>
@@ -384,7 +413,7 @@ function GroupSettings({ n, view, set, onEdit }) {
       )}
       {!n.parent && <RaceRulesFields n={n} set={set} />}
       <h4 className="mt-1 text-sm font-semibold">Line-ups</h4>
-      <LineupList n={n} onEdit={onEdit} withCode />
+      <LineupList n={n} counts={view.evaluation.nodes[n.id].lineups.map((lu) => lu.pilotCount)} onEdit={onEdit} withCode />
       <h4 className="mt-1 text-sm font-semibold">Outputs</h4>
       <ItemList
         n={n}

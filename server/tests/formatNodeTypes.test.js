@@ -342,6 +342,52 @@ test("class filter: a seat still waiting for its pilot waits at the filter, and 
   assert.match(conservation.text, /0 entrants reach the event result, and 6 more wait at a class filter/);
 });
 
+// The class graph with each side of its filter dealt into a final: Juniors by a draw, and
+// everyone else by a bracket's first races.
+function classFinals() {
+  const { nodes, frames } = classGraph();
+  const final = { ...nodes.race1, id: "final", title: "Junior Final", code: "J", ins: { lu0: [ref("seeding", "H1")] } };
+  const graph = {
+    version: 1,
+    nodes: { ...nodes, final, seeding: { ...nodes.draw, id: "seeding", ins: { in: [ref("filter", "match")] } } },
+    frames: [{ ...frames[0], nodes: ["race1", "final"], running: { order: "linear", sequence: ["race1", "final"] } }],
+    sink: "result",
+  };
+  const { graph: withBracket, nodeId } = applyEdit(graph, { op: "addNode", type: "nodeGroup", x: 0, y: 0 });
+  withBracket.nodes[nodeId].ins = { in: [ref("filter", "rest")] };
+  return { graph: withBracket, bracket: nodeId };
+}
+
+test("pilot counts: known before the pilots are, except past a class filter still waiting for them", () => {
+  const { graph, bracket } = classFinals();
+  const countsWith = (runs) => {
+    const { nodes } = serializeEvaluation(graph, evaluateFormat(graph, { runs }));
+    const firstRaces = Object.values(graph.nodes).find((n) => n.parent === bracket && n.type === "draw");
+    return {
+      heat: nodes.draw.pilotCounts,
+      juniors: nodes.seeding.pilotCounts,
+      final: nodes.final.lineups.map((lu) => lu.pilotCount),
+      bracket: Object.values(nodes[firstRaces.id].pilotCounts),
+    };
+  };
+  const before = countsWith({});
+  assert.deepStrictEqual(before.heat, { rest: 0, H1: 6 });
+  assert.deepStrictEqual([before.juniors, before.final], [{ rest: null, H1: null }, [null]]);
+  assert.ok(before.bracket.length > 1 && before.bracket.every((count) => count === null), "a bracket's races too");
+
+  const after = countsWith({ "race1:1:0": raceRun([6, 5, 4, 3, 2, 1], 1) });
+  assert.deepStrictEqual([after.juniors, after.final], [{ rest: 0, H1: 2 }, [2]]);
+  assert.strictEqual(after.bracket.reduce((sum, count) => sum + count, 0), 4);
+});
+
+test("pilot counts: a final's are known ahead of qualifying", () => {
+  const graph = twoRaces();
+  graph.nodes.race2.ins = { lu0: [ref("race1", "rank")] };
+  const { nodes } = serializeEvaluation(graph, evaluateFormat(graph, { runs: {} }));
+  assert.strictEqual(nodes.race2.lineups[0].pilotCount, 6);
+  assert.ok(nodes.race2.lineups[0].seats.every((s) => s.pilotId === null), "though nobody knows who");
+});
+
 test("class filter: a class result after the event result is a view, not pilots going nowhere", () => {
   const graph = classGraph({
     juniors: { id: "juniors", type: "classFilter", title: "Junior result", classes: ["Junior"], ins: { in: [ref("result", "out")] } },

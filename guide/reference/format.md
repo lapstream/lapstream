@@ -225,7 +225,8 @@ A place beyond the end of the list scores nothing.
 ### Line-ups {#group-line-ups}
 
 The sets of pilots who fly together. Each has a name, a short name and a number of **seats**, which is
-how many pilots it holds. **All line-ups** sets the seats on every line-up at once.
+how many pilots it holds. **All line-ups** sets the seats on every line-up at once. **Pilots** shows how
+many pilots each one has, as it does at the [Draw](#draw-line-ups).
 
 A group runs the same line-ups in every round, so pilots keep their channel and know roughly when they
 fly next. Pilots only change line-up when they reach the next [Draw](#draw).
@@ -309,6 +310,15 @@ where they are.
 Each line-up has a name and a number of seats. When a draw fills one group line-up for line-up, as a
 qualifying draw does, it leads that group: adding, removing or resizing a line-up here does the same
 there. This means you can resize qualifying for a different number of pilots in one place.
+
+Beside the seats, **Pilots** shows how many pilots each line-up has, and the last row counts those who are
+[not in a line-up](#draw-not-in-a-line-up). Watch it as you change the seats: with 13 pilots and finals of 6,
+it shows 6, 6 and 1, so you can see that somebody would fly the C Final alone. A number in amber means that a
+line-up has nobody in it, or more pilots than seats.
+
+You can see the numbers before you know who the pilots are. Ahead of qualifying, the A Final already shows 6.
+After a [Class filter](#class-filter) there is a dash instead, because nobody knows how many pilots of each class
+are coming until they have been ranked.
 
 **During an event:** with a dealt draw, adding or removing a line-up reshuffles the pilots, so it is
 refused once any line-up has raced. With **Drawn by hand**, nobody is reshuffled, so you can add a
