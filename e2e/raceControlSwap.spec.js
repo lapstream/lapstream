@@ -41,6 +41,16 @@ test("with every timer slot in use taken, the timer slot's menu says there's no 
 test("once the race is over, the timer slot isn't offered, and is shown only for a pilot who was moved", async ({ page }) => {
   await openRaceControl(page, { state: "ended", swapped: { seat: 1, to: 7, afterMs: 40_000 } });
   await expect(page.getByLabel("Vortex's timer slot")).toHaveCount(0);
-  await expect(page.locator("[data-lane='7']").getByTitle("Moved to timer slot 7 during the race")).toHaveText("TS 7");
+  await expect(page.locator("[data-lane='7']").getByTitle("Moved to timer slot 7")).toHaveText("TS 7");
   await expect(page.locator("[data-lane='1']")).not.toContainText("TS 1");
+});
+
+test("in a re-run, a pilot moved before it is shown staying on the spare, and the move can still be undone", async ({ page }) => {
+  const errors = trackConsoleErrors(page);
+  await openRaceControl(page, { swapped: { seat: 1, to: 7, afterMs: -300_000 } });
+  await expect(page.getByLabel("Vortex's timer slot")).toHaveValue("7");
+  await expect(page.getByText("Vortex stays on timer slot 7, where they were moved before the re-run")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Undo", exact: true })).toHaveAttribute("title", "End the move of Vortex to timer slot 7 (Ctrl+Z)");
+  await shoot(page, "race-control/swap-kept");
+  expect(errors).toEqual([]);
 });

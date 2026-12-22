@@ -131,10 +131,19 @@ function changeLine({ ops, by, attempt, changes, race }) {
   return { kind: "change", attempt, by, ops: named };
 }
 
+// The change lines a re-run, `attempt`, starts with: the moves still in force, as a pilot moved off
+// a timer slot giving trouble stays off it until the race director moves them back. Everything
+// else changed the laps flown, which the re-run leaves behind.
+function movesCarriedTo(attempt, changes) {
+  return inForce(changes)
+    .map(({ by, ops }) => ({ kind: "change", attempt, by, ops: ops.filter((op) => op.op === "move") }))
+    .filter((change) => change.ops.length);
+}
+
 // The undo line, or a refusal when there is nothing to take back.
 function undoLine({ by, attempt, changes }) {
   if (!inForce(changes).length) throw new Error("There's nothing to undo");
   return { kind: "change", attempt, by, undo: true };
 }
 
-module.exports = { decisionsOf, finesOf, changeLine, undoLine };
+module.exports = { decisionsOf, finesOf, changeLine, movesCarriedTo, undoLine };

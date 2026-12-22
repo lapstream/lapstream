@@ -116,6 +116,9 @@ describe("the lanes", () => {
       [6, 1],
     ]);
     expect(changeText({ ops: [{ op: "move", pilotId: 8, from: 3, to: 6, atMs: TONE + 30_000 }] }, moved)).toBe("Moved Ghost from timer slot 3 to timer slot 6 at 0:30.00");
+    const kept = { ops: [{ op: "move", pilotId: 8, from: 3, to: 6, atMs: TONE - 300_000 }] };
+    const text = "Ghost stays on timer slot 6, where they were moved before the re-run";
+    expect([changeText(kept, moved), changeText(kept, { ...moved, toneAtMs: null, score: null, crossings: [] })]).toEqual([text, text]);
     const swap = { ops: [{ op: "move", pilotId: 8, from: 3, to: 6, atMs: TONE + 30_000 }] };
     expect(undoText(swap, moved, false)).toBe("End the move of Ghost to timer slot 6");
     const undo = { undo: true };

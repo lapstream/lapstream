@@ -1,7 +1,7 @@
 "use strict";
 
 const { scoreRace } = require("./scoreRace");
-const { changeLine, decisionsOf, undoLine } = require("./raceChanges");
+const { changeLine, decisionsOf, movesCarriedTo, undoLine } = require("./raceChanges");
 const { lateLapsOf, restartedDuring } = require("./lateLaps");
 const { seatsInForce, pilotOn, timerSlotOf, sparesNow } = require("./seating");
 
@@ -283,11 +283,17 @@ function createRaceControl({ clock, timer, thresholdRange, timerHearing, openLog
   }
 
   // Runs the race again: back to staged, with nothing from the attempt ended counting (its
-  // crossings are all before the next tone). Its lines stay in the log.
+  // crossings are all before the next tone) but the swaps in force, which hold. Its lines stay in
+  // the log. The timer is tuned to the seats again, as a swap undone once the race had ended left
+  // it as it was.
   function rerun() {
     if (state !== "ended") throw new Error(`Only a race that has ended can be run again, not one ${state}`);
     attempt += 1;
+    const carried = movesCarriedTo(attempt, changes).map((change) => ({ ...change, atMs: clock.now() }));
     resetAttempt();
+    changes = carried;
+    changes.forEach(write);
+    retune();
     setState("staged");
   }
 

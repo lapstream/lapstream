@@ -101,7 +101,7 @@ function createRaceControlSource({ normalizedStore, raceStore, ws, state, raceLo
 
   // Whether each seat's pilot is seen on their channel (padWatch.js), by timer slot, while a race
   // is staged or counting down, at an event that checks the pads; null otherwise.
-  const seenOf = (status) => (race?.checkPads && (status.state === "staged" || status.state === "armed") ? pads.seen(race.lineup) : null);
+  const seenOf = (status) => (race?.checkPads && (status.state === "staged" || status.state === "armed") ? pads.seen(seatsOfRace(race, status.changes, clock.now())) : null);
   // Who is seen is looked at with each batch of signal, and published when it changes.
   let seenWas = null;
   let cancelBatch = null;

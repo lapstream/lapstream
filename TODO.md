@@ -184,10 +184,6 @@ Follow-ups to the pre-alpha release on GitHub.
     ([`docs/design/race-control.md`](docs/design/race-control.md), "Picking a race back up") and
     tried on the virtual LapRF only. On a LapRF and an FPVGate: end the server's process mid-race
     while a drone is flying, and check that the passings missed come back at the right times.
-  - **A timer slot swap is lost by Re-run.** A re-run starts with none of the race director's
-    changes, a swap included, but the timer stays tuned to the swap: the pilot moved to a spare is
-    scored on the timer slot they left, which is parked, and gets no laps. Either the swap holds for
-    the re-run or the timer is tuned back; to decide.
   - **Race control in a process of its own, to decide after step 5.** A crash of the server would
     then not interrupt the timing or its sounds. That process could crash too, so it needs step 5
     first. Weigh it by what a restart costs once a race is picked back up, tested on real timers.

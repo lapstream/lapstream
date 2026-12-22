@@ -134,6 +134,8 @@ many timer slots in use as there are pilots in your biggest race.
 
 If it happens in the middle of a race, you can move that pilot instead. In their lane on the **Race control** page, open the list
 that shows their timer slot, such as **TS 3**, and choose a spare. The laps they have already flown are kept.
+If you run the race again, they stay on the spare. The next race goes back to the usual timer slots, so untick **In use** as well if the
+problem is likely to come back.
 
 ## Checking pilots before the start {#before-each-race}
 

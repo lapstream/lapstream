@@ -59,7 +59,7 @@ function TimerSlotControl({ lane, movable, spares, onMove }) {
   if (!movable) {
     if (lane.stints.length < 2) return null;
     return (
-      <span className={cn(chip, "text-warn")} title={`Moved to timer slot ${lane.timerSlot} during the race`}>
+      <span className={cn(chip, "text-warn")} title={`Moved to timer slot ${lane.timerSlot}`}>
         TS {lane.timerSlot}
       </span>
     );

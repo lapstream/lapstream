@@ -1,6 +1,7 @@
 "use strict";
 
 const { finesOf } = require("./raceChanges");
+const { seatsOfRace } = require("./seating");
 
 // What in a race needs the race director's look (docs/design/race-control.md, "The checks"), from
 // From the race timeline's design: before the start, a pilot not seen on their channel;
@@ -65,7 +66,7 @@ function finishChecks(pilots, { laps }) {
 function checksOf({ status, race, seen = null }) {
   const found = [];
   if (status.state === "staged" || status.state === "armed") {
-    for (const { pilotId, timerSlot } of race.lineup) {
+    for (const { pilotId, timerSlot } of seatsOfRace(race, status.changes ?? [], Infinity)) {
       if (seen?.get(timerSlot) === false) found.push({ key: `not-seen:${pilotId}`, level: "warn", kind: "not-seen", pilotId, timerSlot, atMs: null });
     }
   }

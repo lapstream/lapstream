@@ -35,7 +35,8 @@ timers too.
 - **End Race** plays the end. Pressed during the countdown, there is no tone, and the race can
   only be run again.
 - **Re-run** goes back to staged for the race director to start again. Everything from the attempt
-  ended stays in the log, but none of it counts, as it all comes before the new tone.
+  ended stays in the log, but none of it counts, as it all comes before the new tone. A pilot moved
+  to a spare timer slot stays on it ("Swapping a timer slot", below).
 - **Finalise** hands the race over as a `finalised` message, closes its log and goes back to idle.
   It is refused for 3 seconds after the race ended, as the timer can report a passing up to 2.5
   seconds after it happened, and longer when the timer was silent at the end
@@ -206,6 +207,10 @@ a race back up", below), and a settings save that changes nothing about the sour
     move, so those crossings exist nowhere else; unmade, they belonged to nobody, and block E6
     lost two laps that way. The spare is free again. Every other change is still
     unmade by its undo, as it changes only what counts.
+  - *A re-run keeps the moves in force,* until the race director undoes them: the timer slot left was
+    giving trouble, and still may be. The next race is staged on the timer slots in use as ever. The
+    timer is tuned to the seats as a re-run is staged, since a move undone after the race had ended
+    left it as it was.
   - *Who had a crossing* is worked out in one place, `timing/seating.js`: the seats as staged,
     and for each move, the pilot on the spare from that moment and nobody on the timer slot they
     left, and back again from its undo. Scoring, race control and the page all read it, so a swap
@@ -796,7 +801,8 @@ make results that don't move as the race director expects, and is hard to debug.
   another, or stops it and adds a hand lap. **Undo** takes back the latest change still in force,
   all of it; a move it ends there instead ("Swapping a timer slot", above).
 - **Each change and each undo is a line in the race log,** with who made it (the name signed in)
-  and when. A change belongs to its attempt: a re-run starts with none.
+  and when. A change belongs to its attempt: a re-run starts with none but
+  the moves in force, each written again as the new attempt's.
 - **During the race and after End Race,** a change goes to race control, which scores the race
   again at once.
 - **After Finalise,** a change is added to the race's log, which the heat row names

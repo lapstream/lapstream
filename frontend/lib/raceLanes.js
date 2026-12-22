@@ -185,7 +185,13 @@ function fineText(key, page) {
 }
 
 // A pilot moved to a spare timer slot, in words.
-const moveText = (op, page) => `Moved ${nameOf(op.pilotId, page)} from timer slot ${op.from} to timer slot ${op.to} at ${formatRaceTime(op.atMs - page.toneAtMs, 2)}`;
+// Whether something at `atMs` came before this attempt's tone, as only a swap kept by a re-run
+// does: it has no time in this attempt.
+export const beforeThisAttempt = (atMs, page) => page.toneAtMs === null || atMs < page.toneAtMs;
+const moveText = (op, page) =>
+  beforeThisAttempt(op.atMs, page)
+    ? `${nameOf(op.pilotId, page)} stays on timer slot ${op.to}, where they were moved before the re-run`
+    : `Moved ${nameOf(op.pilotId, page)} from timer slot ${op.from} to timer slot ${op.to} at ${formatRaceTime(op.atMs - page.toneAtMs, 2)}`;
 
 const lowerFirst = (text) => text.charAt(0).toLowerCase() + text.slice(1);
 

@@ -23,6 +23,8 @@ const PILOTS = [501, 502, 503];
 PILOTS.forEach((id) => run("INSERT INTO pilots (id, name, code, nickname) VALUES (@id, @name, @code, @nickname)", { id, name: `Pilot ${id}`, code: `P${id}`, nickname: `Nick${id}` }));
 raceStore.saveFormatVersion(event.id, handDrawnFormat(1, [PILOTS], { rankingMode: "race_result", raceDistance: 3, repeats: 2, countdown: "beeps", channelsMhz: [5658, 5732, 5843] }));
 
+raceStore.updateEvent(event.id, { checkPads: true });
+
 const START = Date.parse("2026-11-22T10:00:00Z");
 // Timer slot 2 set aside, as one giving trouble would be.
 const setAside = { ...VIRTUAL_SETUP, timerSlots: VIRTUAL_SETUP.timerSlots.map((timerSlot, idx) => ({ ...timerSlot, inUse: idx !== 1 })) };
@@ -119,6 +121,37 @@ test("moved again, the pilot finishes on the new spare", () => {
   const onSpare = status().crossings.filter((crossing) => crossing.timerSlot === 7);
   assert.ok(onSpare.length > 0 && pilot.passes.some((pass) => onSpare.some((crossing) => crossing.id === pass.crossingId)), "the spare's crossings count for them");
   assert.throws(() => move(503, 8), /only while the race is racing/);
+});
+
+// The race ended, run again and flown until pilot 502 has crossed the line.
+const flyAgain = () => {
+  source.command({ kind: "re-run" });
+  const at = { seat: seatOf(502).timerSlot, seen: null };
+  // The made-up pilots fly on after the race: back on the pads by now, whatever they had left.
+  later(5 * 60000);
+  at.seen = !status().checks.some((check) => check.kind === "not-seen" && check.pilotId === 502);
+  source.command({ kind: "start" });
+  until(() => status().state === "racing", "the tone sounds");
+  later(60000);
+  const { passes } = status().score.pilots.find((scored) => scored.pilotId === 502);
+  return { ...at, passes: passes.length };
+};
+
+test("run again, the pilot stays on the spare they were moved to, and is timed there, until the move is undone", () => {
+  const again = flyAgain();
+  assert.deepStrictEqual([again.seat, again.seen], [7, true]);
+  assert.ok(again.passes > 0, "timed on the spare");
+  assert.deepStrictEqual(status().changes.map(({ by, ops }) => [by, ops.map((op) => op.op)]), [["Robin", ["move"]]], "nothing else of the first attempt's");
+
+  source.command({ kind: "end" });
+  source.command({ kind: "change", undo: true, by: "Robin" });
+  const back = flyAgain();
+  assert.deepStrictEqual([back.seat, back.seen], [3, true]);
+  assert.ok(back.passes > 0, "timed on the timer slot they were moved back to, though the race had ended");
+  assert.deepStrictEqual(status().changes, []);
+
+  move(502, 7);
+  source.command({ kind: "end" });
 });
 
 test("finalised and read back from its log, the race keeps the move", () => {
