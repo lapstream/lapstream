@@ -1173,3 +1173,45 @@ test("migration 83 moves the channels, minimum lap and countdown every new group
   });
   tmp.done(db);
 });
+
+test("migration 84 keeps the channels of the line-ups already locked, the nth for seat n", () => {
+  const tmp = tempDb();
+  const seed = tmp.at(83);
+  const group = (id, seats, own = {}) => ({ id, type: "rankingGroup", lineups: [{ seats }], channelsMhz: null, ...own });
+  const nodes = {
+    standard: group("standard", 4),
+    own: group("own", 4, { channelsMhz: [5880, 5695] }),
+    bracket: { id: "bracket", type: "nodeGroup", channelsMhz: null },
+    "bracket.R1": group("bracket.R1", 4, { parent: "bracket" }),
+    "bracket.F": group("bracket.F", 6, { parent: "bracket" }),
+  };
+  const event = seed.prepare("INSERT INTO events (id, name, channelsMhz) VALUES (?, ?, ?)");
+  event.run(950, "Standard", null);
+  event.run(951, "Its own", "[5800,5732,5658]");
+  const format = seed.prepare("INSERT INTO format_versions (eventId, version, graph) VALUES (?, 1, ?)");
+  [950, 951].forEach((id) => format.run(id, JSON.stringify({ nodes, frames: [] })));
+  const lock = seed.prepare("INSERT INTO lineup_locks (eventId, nodeId, lineupIndex, pilotIds, reason) VALUES (?, ?, 0, ?, 'raced')");
+  lock.run(950, "standard", "[2,1]");
+  lock.run(950, "own", "[3,1,2]");
+  lock.run(950, "bracket.R1", "[4,5]");
+  lock.run(951, "standard", "[7,6]");
+  lock.run(951, "gone", "[1]");
+  seed.close();
+  const db = tmp.open();
+
+  assert.deepStrictEqual(
+    db.prepare("SELECT eventId, nodeId, pilotId, frequencyMhz FROM lineup_channels ORDER BY eventId, nodeId, frequencyMhz").all().map(Object.values),
+    [
+      [950, "bracket.R1", 4, 5658],
+      [950, "bracket.R1", 5, 5695],
+      [950, "own", 1, 5695],
+      [950, "own", 3, 5880],
+      [950, "standard", 2, 5658],
+      [950, "standard", 1, 5732],
+      [951, "standard", 6, 5732],
+      [951, "standard", 7, 5800],
+    ],
+    "a bracket's channels are for its biggest race, and one there was no channel for has none"
+  );
+  tmp.done(db);
+});

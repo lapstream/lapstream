@@ -84,7 +84,7 @@ function createFormatService({ raceStore }) {
   // brackets a node group can be built as, for its settings (`ironmanBrackets` the ones that
   // offer Ironman, `singleBrackets` the ones that can be single elimination), and `teams` the
   // entrants' teams, for team standings to name. `ownTiming` is whether race control is the
-  // timing source, the only time the seats' channels are the ones flown: another timing system
+  // timing source, the only time the pilots' channels are the ones flown: another timing system
   // gives out its own.
   function viewOf(eventId, result) {
     return {
@@ -532,23 +532,25 @@ function createFormatService({ raceStore }) {
   }
 
   // Keeps the line-ups a hand edit changed locked, if they were only locked by hand: the
-  // operator just asked for the change, so the lock follows it instead of flagging it. `before`
-  // is lineupsFedBy() from before the edit. A line-up the edit didn't change keeps its lock, and
-  // one already flagged is left for the operator to keep or take.
+  // operator just asked for the change, so the lock follows it instead of flagging it, and only the
+  // pilots new to a line-up are given a channel. `before` is lineupsFedBy() from before the edit. A
+  // line-up the edit didn't change keeps its lock, and one already flagged is left for the operator
+  // to keep or take.
   function relockAfterEdit(eventId, genId, before) {
     const result = raceStore.evaluateEventFormat(eventId);
     const locks = raceStore.listLineupLocks(eventId);
     const idsOf = (seats) => seats.map((s) => Number(s.p));
-    lineupsFedBy(result, genId).forEach(({ groupId, li, up }, key) => {
+    const changed = [...lineupsFedBy(result, genId)].filter(([key, { groupId, li, up }]) => {
       const lock = locks.find((l) => l.nodeId === groupId && l.lineupIndex === li);
       const was = before.get(key);
-      if (!lock || lock.reason !== "hand" || !was || was.flagged) return;
+      if (!lock || lock.reason !== "hand" || !was || was.flagged) return false;
       const upIds = idsOf(up);
-      if (sameMembers(upIds, idsOf(was.up))) return;
-      if (up.every((s) => s.p && s.st === "final") && !sameMembers(upIds, lock.pilotIds)) {
-        raceStore.lockLineup(eventId, groupId, li, upIds, "hand");
-      }
+      return !sameMembers(upIds, idsOf(was.up)) && up.every((s) => s.p && s.st === "final") && !sameMembers(upIds, lock.pilotIds);
     });
+    if (!changed.length) return;
+    changed.forEach(([, { groupId, li }]) => raceStore.unlockLineup(eventId, groupId, li));
+    const after = raceStore.evaluateEventFormat(eventId);
+    changed.forEach(([, { groupId, li }]) => raceStore.lockLineup(eventId, groupId, li, raceStore.seatsToLock(after, groupId, li), "hand"));
   }
 
   // A hand edit on a draw: move, swap, withdraw, restore or clear. Each is a new version.
@@ -625,7 +627,7 @@ function createFormatService({ raceStore }) {
       const lineup = result.ev.info[groupId].lus[li];
       if (lineup.lock) return;
       if (lineup.runnable) {
-        raceStore.lockLineup(eventId, groupId, li, lineup.seats.map((s) => Number(s.p)), "hand");
+        raceStore.lockLineup(eventId, groupId, li, raceStore.seatsToLock(result, groupId, li), "hand");
         locked++;
       } else {
         notReady++;
@@ -642,8 +644,9 @@ function createFormatService({ raceStore }) {
     raceStore.keepLineup(eventId, groupId, li, lineup.conflict.sig);
   }
 
-  // Takes the new pilots into a locked line-up. Refused once it has raced. A draw that makes its own
-  // line-ups kept to its number while this was locked, so it may now need another.
+  // Takes the new pilots into a locked line-up, the others keeping their channels. Refused once it
+  // has raced. A draw that makes its own line-ups kept to its number while this was locked, so it may
+  // now need another.
   function useNewLineup(eventId, groupId, li) {
     if (racedLineups(eventId).has(`${groupId}:${li}`)) throw new FormatError("Races have already run with this line-up, so it stays.", 422, "RACED");
     raceStore.unlockLineup(eventId, groupId, li);
@@ -787,7 +790,7 @@ function createFormatService({ raceStore }) {
   function settleLineups(eventId, result, now, was) {
     new Set(now.map((p) => p.slotKey).filter(Boolean)).forEach((key) => {
       const [groupId, , li] = key.split(":");
-      raceStore.markLineupRaced(eventId, groupId, Number(li), result.ev.info[groupId].lus[Number(li)].seats.map((seat) => Number(seat.p)));
+      raceStore.markLineupRaced(eventId, groupId, Number(li), raceStore.seatsToLock(result, groupId, Number(li)));
     });
     new Set(was.map((p) => p.slotKey).filter(Boolean)).forEach((key) => unraceIfEmpty(eventId, key));
   }

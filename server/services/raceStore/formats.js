@@ -1,7 +1,6 @@
 const { evaluateFormat, slotForRace, isLineupOf } = require("../formatEngine");
 const { runningOrder } = require("../formatEngine/schedule");
 const { refusalOf, agreement, distanceFrom, rankPlaces } = require("../formatEngine/places");
-const { channelOfSeat } = require("../formatEngine/raceRules");
 const { pooledSources } = require("../formatEngine/evaluate");
 const { stakesOf } = require("../bracketBoards");
 const { namedBySlot, raceNameOf } = require("../raceNames");
@@ -415,27 +414,67 @@ module.exports = (ctx) => {
     );
   }
 
-  // Locks a line-up as it stands now, replacing any earlier lock and anything kept against it.
-  function lockLineup(eventId, nodeId, lineupIndex, pilotIds, reason) {
+  // A line-up's pilots with the channel each is given (formatEngine/channels.js), as lockLineup
+  // takes them, from an evaluation.
+  const seatsToLock = ({ ev, channels }, nodeId, lineupIndex) =>
+    ev.info[nodeId].lus[lineupIndex].seats.map((s, i) => ({ pilotId: Number(s.p), frequencyMhz: channels[nodeId][lineupIndex][i] }));
+
+  // The channels given out to line-ups' pilots, as the engine's `channels`: by group, line-up and pilot.
+  function givenChannels(eventId) {
+    const given = {};
+    query("SELECT nodeId, lineupIndex, pilotId, frequencyMhz FROM lineup_channels WHERE eventId = @eventId", { eventId }).forEach((row) => {
+      const lineups = (given[row.nodeId] = given[row.nodeId] || {});
+      (lineups[row.lineupIndex] = lineups[row.lineupIndex] || {})[row.pilotId] = row.frequencyMhz;
+    });
+    return given;
+  }
+
+  // Gives a line-up's pilots their channels (`seats`, as seatsToLock's), in place of any it had. A
+  // pilot there was no channel left for has none.
+  function giveChannels(eventId, nodeId, lineupIndex, seats) {
+    run("DELETE FROM lineup_channels WHERE eventId = @eventId AND nodeId = @nodeId AND lineupIndex = @lineupIndex", { eventId, nodeId, lineupIndex });
+    seats
+      .filter((seat) => seat.frequencyMhz !== null)
+      .forEach(({ pilotId, frequencyMhz }) =>
+        run(
+          `INSERT INTO lineup_channels (eventId, nodeId, lineupIndex, pilotId, frequencyMhz)
+           VALUES (@eventId, @nodeId, @lineupIndex, @pilotId, @frequencyMhz)`,
+          { eventId, nodeId, lineupIndex, pilotId, frequencyMhz }
+        )
+      );
+  }
+
+  const isLocked = (eventId, nodeId, lineupIndex) =>
+    Boolean(get("SELECT 1 AS n FROM lineup_locks WHERE eventId = @eventId AND nodeId = @nodeId AND lineupIndex = @lineupIndex", { eventId, nodeId, lineupIndex }));
+
+  // Locks a line-up with its pilots and their channels (`seats`, as seatsToLock's), replacing any
+  // earlier lock and anything kept against it.
+  const lockLineup = transaction((eventId, nodeId, lineupIndex, seats, reason) => {
+    giveChannels(eventId, nodeId, lineupIndex, seats);
     run(
       `INSERT INTO lineup_locks (eventId, nodeId, lineupIndex, pilotIds, reason)
        VALUES (@eventId, @nodeId, @lineupIndex, @pilotIds, @reason)
        ON CONFLICT(eventId, nodeId, lineupIndex) DO UPDATE SET
          pilotIds = excluded.pilotIds, reason = excluded.reason, keptSignature = NULL,
          lockedAt = strftime('%Y-%m-%dT%H:%M:%fZ','now')`,
-      { eventId, nodeId, lineupIndex, pilotIds: JSON.stringify(pilotIds), reason }
+      { eventId, nodeId, lineupIndex, pilotIds: JSON.stringify(seats.map((seat) => seat.pilotId)), reason }
     );
-  }
+  });
 
   // Freezes a line-up once a race has run in it. A lock made by hand becomes a raced one,
-  // keeping its pilots and any change already kept against it.
-  function markLineupRaced(eventId, nodeId, lineupIndex, pilotIds) {
-    run(
-      `INSERT INTO lineup_locks (eventId, nodeId, lineupIndex, pilotIds, reason)
-       VALUES (@eventId, @nodeId, @lineupIndex, @pilotIds, 'raced')
-       ON CONFLICT(eventId, nodeId, lineupIndex) DO UPDATE SET reason = 'raced'`,
-      { eventId, nodeId, lineupIndex, pilotIds: JSON.stringify(pilotIds) }
-    );
+  // keeping its pilots, their channels and any change already kept against it.
+  function markLineupRaced(eventId, nodeId, lineupIndex, seats) {
+    if (!isLocked(eventId, nodeId, lineupIndex)) return lockLineup(eventId, nodeId, lineupIndex, seats, "raced");
+    run("UPDATE lineup_locks SET reason = 'raced' WHERE eventId = @eventId AND nodeId = @nodeId AND lineupIndex = @lineupIndex", { eventId, nodeId, lineupIndex });
+  }
+
+  // Locks the line-up of a race our own timing starts, with the pilots and channels it is started with
+  // (`seats`), so that a result corrected while it runs can't change what its record says. Locked as
+  // by hand until the race counts (fillRaceSlot).
+  function lockAtStart(eventId, slotKey, seats) {
+    const [nodeId, , li] = slotKey.split(":");
+    if (isLocked(eventId, nodeId, Number(li))) giveChannels(eventId, nodeId, Number(li), seats);
+    else lockLineup(eventId, nodeId, Number(li), seats, "hand");
   }
 
   // A line-up whose only race was taken out of it hasn't raced any more. It stays locked as
@@ -447,38 +486,47 @@ module.exports = (ctx) => {
     );
   }
 
-  // Unlocks a line-up so it follows its inputs again; a change kept against it goes too.
+  // Unlocks a line-up so it follows its inputs again; a change kept against it goes too. The pilots
+  // who stay in it keep the channels they were given, as they may have set theirs.
   function unlockLineup(eventId, nodeId, lineupIndex) {
     run("DELETE FROM lineup_locks WHERE eventId = @eventId AND nodeId = @nodeId AND lineupIndex = @lineupIndex", { eventId, nodeId, lineupIndex });
   }
 
-  // A group's line-ups are numbered by position, so removing one moves the locks after it up
-  // to follow their line-ups. One row at a time, lowest first, so no two rows ever share a
-  // number on the way.
+  // What is kept of a line-up, by its group and its number there: who is in it, and their channels.
+  // A line-up has channels without a lock once it has been unlocked.
+  const LINEUP_TABLES = ["lineup_locks", "lineup_channels"];
+
+  // A group's line-ups are numbered by position, so removing one moves what is kept of those after
+  // it up to follow them. One line-up at a time, lowest first, so no two ever share a number on the
+  // way.
   const shiftLineupLocks = transaction((eventId, nodeId, removedIndex) => {
-    run("DELETE FROM lineup_locks WHERE eventId = @eventId AND nodeId = @nodeId AND lineupIndex = @removedIndex", { eventId, nodeId, removedIndex });
-    query("SELECT lineupIndex FROM lineup_locks WHERE eventId = @eventId AND nodeId = @nodeId AND lineupIndex > @removedIndex ORDER BY lineupIndex", {
-      eventId,
-      nodeId,
-      removedIndex,
-    }).forEach(({ lineupIndex }) =>
-      run("UPDATE lineup_locks SET lineupIndex = @to WHERE eventId = @eventId AND nodeId = @nodeId AND lineupIndex = @from", {
+    LINEUP_TABLES.forEach((table) => {
+      run(`DELETE FROM ${table} WHERE eventId = @eventId AND nodeId = @nodeId AND lineupIndex = @removedIndex`, { eventId, nodeId, removedIndex });
+      query(`SELECT DISTINCT lineupIndex FROM ${table} WHERE eventId = @eventId AND nodeId = @nodeId AND lineupIndex > @removedIndex ORDER BY lineupIndex`, {
         eventId,
         nodeId,
-        from: lineupIndex,
-        to: lineupIndex - 1,
-      })
-    );
+        removedIndex,
+      }).forEach(({ lineupIndex }) =>
+        run(`UPDATE ${table} SET lineupIndex = @to WHERE eventId = @eventId AND nodeId = @nodeId AND lineupIndex = @from`, {
+          eventId,
+          nodeId,
+          from: lineupIndex,
+          to: lineupIndex - 1,
+        })
+      );
+    });
   });
 
-  // Drops the locks of line-ups `graph` no longer has: a removed group, or a line-up past its
-  // last. Saving refuses to lose a line-up that has raced, so these are only ever by hand.
+  // Drops what is kept of line-ups `graph` no longer has: a removed group's, or one past its
+  // last. Saving refuses to lose a line-up that has raced, so these are only ever locked by hand.
   function pruneLineupLocks(eventId, graph) {
-    listLineupLocks(eventId).forEach((lock) => {
-      const n = Object.prototype.hasOwnProperty.call(graph.nodes, lock.nodeId) ? graph.nodes[lock.nodeId] : null;
-      if (n && n.type === "rankingGroup" && lock.lineupIndex < n.lineups.length) return;
-      unlockLineup(eventId, lock.nodeId, lock.lineupIndex);
-    });
+    LINEUP_TABLES.forEach((table) =>
+      query(`SELECT DISTINCT nodeId, lineupIndex FROM ${table} WHERE eventId = @eventId`, { eventId }).forEach(({ nodeId, lineupIndex }) => {
+        const n = Object.prototype.hasOwnProperty.call(graph.nodes, nodeId) ? graph.nodes[nodeId] : null;
+        if (n && n.type === "rankingGroup" && lineupIndex < n.lineups.length) return;
+        run(`DELETE FROM ${table} WHERE eventId = @eventId AND nodeId = @nodeId AND lineupIndex = @lineupIndex`, { eventId, nodeId, lineupIndex });
+      })
+    );
   }
 
   // Records that the operator saw a change to a locked line-up and kept the line-up as it was.
@@ -601,8 +649,8 @@ module.exports = (ctx) => {
   }
 
   // The engine's input for an event: every slot's counting race scored by its group's rules,
-  // plus locks, stops, the live session's pin, the leftovers, each entrant's team, and the
-  // event's scoring window and race rules. The groups' rules come from `graph`, which may be an
+  // plus locks, the channels given out, stops, the live session's pin, the leftovers, each
+  // entrant's team, and the event's scoring window and race rules. The groups' rules come from `graph`, which may be an
   // edit not saved yet.
   function loadState(eventId, graph) {
     const formats = new Map();
@@ -634,6 +682,7 @@ module.exports = (ctx) => {
       runs,
       locks,
       acks,
+      channels: givenChannels(eventId),
       stops,
       pinned,
       unslotted: listUnslottedRaces(eventId),
@@ -815,7 +864,7 @@ module.exports = (ctx) => {
     const slot = result && orderReaching(result, heat.roundNumber).slots.find((sl) => sl.id === slotKey);
     if (!slot) return;
     fillSlot(heat.eventId, slotKey, heat.id, { movesMarker: movesMarker(heat.eventId, result, slotKey, heat.source === "manual") });
-    if (first) markLineupRaced(heat.eventId, slot.group, slot.li, result.ev.info[slot.group].lus[slot.li].seats.map((s) => Number(s.p)));
+    if (first) markLineupRaced(heat.eventId, slot.group, slot.li, seatsToLock(result, slot.group, slot.li));
   });
 
   // The running order's next race in a session: the evaluated format, the slot and the seats of
@@ -902,9 +951,9 @@ module.exports = (ctx) => {
 
   // The next race in a session as race control stages it (docs/design/race-control.md): its
   // slot, names and numbers, the group whose rules it runs by and the node they are set on (its
-  // bracket, for a bracket's race), and each seat's pilot with the seat's place in the line-up,
-  // which gives it its channel. An empty seat is left out, and the seats after it keep their
-  // places. Null whenever nextInSession is.
+  // bracket, for a bracket's race), and each seat's pilot with their channel and the seat's place
+  // in the line-up, which gives it its timer slot. An empty seat is left out, and the seats after
+  // it keep their places. Null whenever nextInSession is.
   function getRaceToStage(sessionId) {
     const found = nextInSession(sessionId);
     if (!found) return null;
@@ -920,7 +969,7 @@ module.exports = (ctx) => {
       group,
       raceRules: result.raceRules[group.id].rules,
       rulesNode: { id: rulesNode.id, title: rulesNode.title || rulesNode.id },
-      seats: seats.map((s, seatIndex) => ({ seatIndex, pilotId: Number(s.p) })).filter((s) => Number.isInteger(s.pilotId) && s.pilotId > 0),
+      seats: seats.map((s, seatIndex) => ({ seatIndex, pilotId: Number(s.p), frequencyMhz: result.channels[next.group][next.li][seatIndex] })).filter((s) => Number.isInteger(s.pilotId) && s.pilotId > 0),
     };
   }
 
@@ -929,9 +978,9 @@ module.exports = (ctx) => {
   // filled, so it follows a pin or a skip as the real order will; after the pinned race, that is
   // the race after the marker. Its slot, names and round,
   // whether it can run yet (`waiting`, for one waiting on a result, or a race run only if needed),
-  // and each seat's pilot, or where they will come from (`label`), with the seat's channel. Null
-  // when nothing after it runs in the session. Race control asks on every update, so the answer
-  // is kept until something that moves the running order, or the event's channels, changes.
+  // and each seat's pilot with their channel, or where they will come from (`label`). Null when
+  // nothing after it runs in the session. Race control asks on every update, so the answer is kept
+  // until something that moves the running order, or gives out other channels, changes.
   let raceAfterKept = null;
   function getRaceAfter(sessionId, slotKey) {
     const session = ctx.store.getSession(sessionId);
@@ -957,7 +1006,6 @@ module.exports = (ctx) => {
     const order = runningOrder(result.graph, result.ev, { ...result.state, runs });
     const after = order.next || order.blocked;
     if (!after || after.frame !== frame.id) return null;
-    const { rules } = result.raceRules[after.group];
     return {
       slotKey: after.id,
       ...namedBySlot(after),
@@ -966,24 +1014,28 @@ module.exports = (ctx) => {
       seats: result.ev.info[after.group].lus[after.li].seats.map((s, seatIndex) => ({
         pilotId: Number(s.p) > 0 ? Number(s.p) : null,
         label: s.label || null,
-        frequencyMhz: channelOfSeat(rules, seatIndex),
+        frequencyMhz: result.channels[after.group][after.li][seatIndex],
       })),
     };
   }
 
-  // What decides which race is next, leaving out the race results: the saved version, the
-  // races in slots, the locks, and each session's stop, pin and live flag. Null without a format.
+  // What decides which race is next and its pilots' channels: the saved version, the races in slots
+  // and their results, the locks and channels given out, and each session's stop, pin and live flag.
+  // The race being flown is in no slot yet, so its laps don't change this. Null without a format.
   function orderMark(eventId) {
     const row = get(
       `SELECT (SELECT MAX(version) FROM format_versions WHERE eventId = @eventId) AS version,
-              (SELECT COUNT(*) || ':' || IFNULL(MAX(seq), 0) FROM slot_races WHERE eventId = @eventId) AS slots,
+              (SELECT COUNT(*) || ':' || IFNULL(MAX(sr.seq), 0) || ':' || IFNULL(SUM(hv.version), 0)
+                 FROM slot_races sr LEFT JOIN heat_versions hv ON hv.heatId = sr.heatId WHERE sr.eventId = @eventId) AS slots,
               (SELECT COUNT(*) || ':' || IFNULL(MAX(lockedAt), '') FROM lineup_locks WHERE eventId = @eventId) AS locks,
+              (SELECT group_concat(nodeId || '/' || lineupIndex || '/' || pilotId || '/' || frequencyMhz, ',')
+                 FROM lineup_channels WHERE eventId = @eventId) AS channels,
               (SELECT group_concat(id || '/' || IFNULL(stopAfterRound, '') || '/' || IFNULL(stopMode, '') || '/' ||
                       IFNULL(pinnedSlot, '') || '/' || isActive, ',')
                  FROM sessions WHERE eventId = @eventId) AS sessions`,
       { eventId }
     );
-    return row.version == null ? null : `${row.version}|${row.slots}|${row.locks}|${row.sessions}`;
+    return row.version == null ? null : `${row.version}|${row.slots}|${row.locks}|${row.channels}|${row.sessions}`;
   }
 
   // The slot the race running in a session frame is taken to be: the race the running order
@@ -1148,7 +1200,9 @@ module.exports = (ctx) => {
     tryPlacing,
     seqForPlacing,
     listLineupLocks,
+    seatsToLock,
     lockLineup,
+    lockAtStart,
     markLineupRaced,
     unmarkLineupRaced,
     unlockLineup,

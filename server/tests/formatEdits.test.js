@@ -128,7 +128,7 @@ test("race rules: a new group and bracket start with a new group's, a bracket's 
   assert.strictEqual(note, "Changed Qualifying: time limit, minimum lap");
   ({ graph } = applyEdit(championship(), { op: "updateNode", node: "qualifying", set: { channelsMhz: [5658, 5658], timeLimitSeconds: 0, windowSeconds: -1, countdown: "klaxon" } }));
   assert.deepStrictEqual(validateGraph(graph, SESSIONS), [
-    'Node "qualifying" gives two seats the same channel.',
+    'Node "qualifying" has the same channel twice.',
     'Node "qualifying" has an unknown countdown "klaxon".',
     `Node "qualifying" has a time limit that isn't a number of seconds.`,
     'Node "qualifying" needs the window to finish a lap, in seconds.',

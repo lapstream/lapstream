@@ -2788,6 +2788,51 @@ const MIGRATIONS = [
       });
     },
   },
+  {
+    version: 84,
+    // The channels given out to a line-up's pilots, kept once it locks (docs/design/channels.md).
+    // Until now seat n flew the nth channel, so the line-ups locked already keep those. The standard
+    // sets are written out rather than imported, as migration 70's are.
+    up(db) {
+      db.exec(`
+        CREATE TABLE lineup_channels (
+          eventId      INTEGER NOT NULL,
+          nodeId       TEXT NOT NULL,
+          lineupIndex  INTEGER NOT NULL,
+          pilotId      INTEGER NOT NULL,
+          frequencyMhz REAL NOT NULL,
+          PRIMARY KEY(eventId, nodeId, lineupIndex, pilotId),
+          FOREIGN KEY(eventId) REFERENCES events(id) ON DELETE CASCADE
+        );
+      `);
+      const sets = [
+        [4, [5658, 5732, 5843, 5917]],
+        [6, [5658, 5695, 5760, 5800, 5880, 5917]],
+        [Infinity, [5658, 5695, 5732, 5769, 5806, 5843, 5880, 5917]],
+      ];
+      const channelsOf = (graph, group, eventChannels) => {
+        const ownerOf = (n) => (graph.nodes[n.parent] ? n.parent : n.id);
+        const alike = Object.values(graph.nodes).filter((n) => n.type === "rankingGroup" && ownerOf(n) === ownerOf(group));
+        const seats = Math.max(0, ...alike.flatMap((n) => n.lineups.map((lu) => lu.seats)));
+        return group.channelsMhz ?? eventChannels ?? sets.find(([most]) => seats <= most)[1];
+      };
+      const insert = db.prepare("INSERT OR IGNORE INTO lineup_channels (eventId, nodeId, lineupIndex, pilotId, frequencyMhz) VALUES (?, ?, ?, ?, ?)");
+      db.prepare(
+        `SELECT l.eventId, l.nodeId, l.lineupIndex, l.pilotIds, e.channelsMhz, f.graph
+           FROM lineup_locks l
+           JOIN events e ON e.id = l.eventId
+           JOIN format_versions f ON f.eventId = l.eventId AND f.version = (SELECT MAX(version) FROM format_versions WHERE eventId = l.eventId)`
+      )
+        .all()
+        .forEach(({ eventId, nodeId, lineupIndex, pilotIds, channelsMhz, graph: saved }) => {
+          const graph = JSON.parse(saved);
+          const group = graph.nodes[nodeId];
+          if (group?.type !== "rankingGroup") return;
+          const channels = channelsOf(graph, group, JSON.parse(channelsMhz));
+          JSON.parse(pilotIds).forEach((pilotId, i) => channels[i] !== undefined && insert.run(eventId, nodeId, lineupIndex, pilotId, channels[i]));
+        });
+    },
+  },
 ];
 
 function resolveDbPath() {

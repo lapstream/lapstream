@@ -339,8 +339,9 @@ module.exports = (ctx) => {
   // the race is finalised is the same row (`heatId`), started again. Race control knows which
   // race it is, so nothing is inferred as startHeatRun must. Its source is the timing, as a
   // feed's is, but it has no label: its slot names it. `raceLog` is the race log's file name,
-  // for re-scoring it later.
-  function startControlledRun({ heatId = null, sessionId, roundNumber, heatInRound, className, startedAtMs, raceLog }) {
+  // for re-scoring it later. The first tone locks its line-up, on the channels it is flown on
+  // (`seats`); a fault in that never stops the race being recorded.
+  function startControlledRun({ heatId = null, sessionId, slotKey, seats, roundNumber, heatInRound, className, startedAtMs, raceLog }) {
     const startedAt = new Date(startedAtMs).toISOString();
     if (heatId) {
       run("UPDATE heats SET startedAt = @startedAt, feedStartUtc = @startedAt WHERE id = @id", { id: heatId, startedAt });
@@ -363,6 +364,11 @@ module.exports = (ctx) => {
       feedStartUtc: startedAt,
     });
     run("UPDATE heats SET raceLog = @raceLog WHERE id = @id", { id, raceLog });
+    try {
+      ctx.store.lockAtStart(session.eventId, slotKey, seats);
+    } catch (error) {
+      console.warn("[format] could not lock the race's line-up:", error.message);
+    }
     return heatRow(id);
   }
 

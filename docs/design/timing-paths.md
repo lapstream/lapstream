@@ -89,7 +89,7 @@ What follows from that:
   delegated timing.
 - **Frequencies come from the format.** Heats keep the same pilots and channels for a whole session,
   so race control sends the line-up's channels to the timer when a race is staged: each format
-  group lists its channels, and seat n takes the nth.
+  group lists its channels, and gives them to its pilots by the rule in [`channels.md`](channels.md).
 - **A crash is recovered from, rather than kept away from race control.** Race control runs in the
   server, and a race it was in the middle of is picked back up ([`race-control.md`](race-control.md),
   "Picking a race back up"): the race log has the race up to the crash, and a timer still switched on

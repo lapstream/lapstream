@@ -83,7 +83,7 @@ status, and `endsAtMs`, when the race ends (End Race or the window closing, whic
 
 The rules come from the race's group in the format (`formatEngine/raceRules.js`), beside its
 scoring window, as a group's races share their rules: the race
-distance, and race control's own settings: `channelsMhz`, a channel for each seat, seat 1 first;
+distance, and race control's own settings: `channelsMhz`, the channels its pilots can be given;
 `timeLimitSeconds`, `windowSeconds` ("time to finish a lap" on the Format page), `minLapSeconds`
 and `countdown`. A bracket's races take the bracket's.
 
@@ -100,9 +100,9 @@ have no race distance, so without one their races ran until End Race. Only the P
 still do, as its description says. A group with more seats than channels is one of the format's
 checks. They are used only when our
 own timing runs the race. On the Events and Format pages the channels are a toggle each, Raceband with
-IMD6's F2 and F4, kept in frequency order, so seat 1 takes the lowest switched on.
-Which channel a seat flies is worked out in one place (`channelOfSeat`), and the format's view
-gives it with every seat; while race control is the timing source the Format page shows it before
+IMD6's F2 and F4, kept in frequency order.
+Which channel each pilot flies on is worked out in one place (`formatEngine/channels.js`, by the rule
+in [`channels.md`](channels.md)), and the format's view gives it with every seat; while race control is the timing source the Format page shows it before
 each pilot in a line-up, so a pilot's channel can be found without opening the group's settings.
 Under another timing system it isn't shown, as that system gives out its own channels.
 
@@ -154,12 +154,12 @@ a race back up", below), and a settings save that changes nothing about the sour
 
 - **Staging** takes the active session's next race in the running order
   (`raceStore.getRaceToStage`). Seat n is on the nth timer slot in use (the timer's setup, below:
-  one set aside is skipped), with its group's channel for seat n, and every timer slot without a
+  one set aside is skipped), on the channel its pilot is given ([`channels.md`](channels.md)), and every timer slot without a
   seat is taken out of use: a LapRF comes up with all eight on Raceband, and one left on a
   pilot's channel would time them too. The timer slots in use without a seat, an empty seat's
   among them, are the race's spares (`race.spares`), for a pilot to be moved to. Each timer slot starts the
   race at its default threshold from the timer's setup (800 until set). With no race to stage, or
-  a line-up it can't stage (a seat with no channel, or no timer slot in use for it), the race bar
+  a line-up it can't stage (a pilot with no channel, or no timer slot in use for it), the race bar
   says why and the last race stays up; Stage the next race tries again. A race staged can't be
   replaced by one that can't be staged.
 - **A change on the Format page, to the event or to its sessions reaches a race staged and not

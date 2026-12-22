@@ -21,14 +21,14 @@ function ChannelsField({ n, event, set }) {
     "The event's. Press one to set them here."
   );
   return (
-    <Field label="Channels" tip="One for each seat: seat 1 takes the lowest, seat 2 the next, and so on." hint={hint}>
+    <Field label="Channels" tip="Each pilot keeps the channel they last flew on if they can. If two pilots flew on the same one, the better qualifier keeps it and the other is given a free one." hint={hint}>
       <ToggleSetInput label="Channels" value={n.channelsMhz ?? event.channelsMhz} options={RACE_CHANNEL_OPTIONS} onCommit={(channelsMhz) => set({ channelsMhz })} />
     </Field>
   );
 }
 
-// How race control runs a group's races: each seat's channel, the time limit, the time to finish a
-// lap, the minimum lap and the countdown. Seats take the channels switched on from the lowest up.
+// How race control runs a group's races: the channels its pilots can be given, the time limit, the
+// time to finish a lap, the minimum lap and the countdown.
 // Only our own timing uses them: another timing system runs its races by its own settings. A
 // bracket's races take the bracket's, so they are set there. The channels, minimum lap and
 // countdown are the event's (`event`, the node's view's `eventRaceRules`) until the node has its

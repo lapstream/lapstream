@@ -658,8 +658,8 @@ paths:
         frequencyMhz, callsign, name }] }` or null. A race's `name`, `fullName` and
         `nameInRound` are what it is called (docs/design/slot-races.md, "What a race is called");
         `waiting` while it waits on a result or runs only if needed; a seat's `label`
-        says where a pilot not yet known comes from; `frequencyMhz` is null for a seat its group
-        has no channel for. Admin only.
+        says where a pilot not yet known comes from; `frequencyMhz` is null for one, and for a
+        pilot the group has no channel left for. Admin only.
       responses:
         "200":
           description: The status
@@ -3460,7 +3460,7 @@ components:
         ownTiming:
           type: boolean
           description: >-
-            Whether race control is the timing source, the only time the seats' channels are
+            Whether race control is the timing source, the only time the pilots' channels are
             the ones flown: another timing system gives out its own.
         feedGap:
           type: object
@@ -3720,8 +3720,9 @@ components:
               seats:
                 type: array
                 description: >-
-                  In seat order, each with `frequencyMhz`, the channel race control runs it on:
-                  the group's nth channel for seat n, null where the group has too few.
+                  In seat order, each with `frequencyMhz`, the channel race control flies its pilot
+                  on (docs/design/channels.md): null for a pilot not yet known, or where the group
+                  has too few. It can change until the line-up is `locked`.
                 items: { $ref: "#/components/schemas/FormatSeat" }
               pilotCount: { type: integer, nullable: true, description: "How many pilots it has or will have, null as a draw's `pilotCounts` is." }
               empty: { type: boolean, description: "Nobody is in it and nobody can be, so its races are `not-needed`." }
@@ -3914,7 +3915,7 @@ components:
           nullable: true
           items: { type: integer }
           description: >-
-            The channels race control flies the event's races on, seat 1 on the first. Null for
+            The channels race control gives the event's pilots, in their races. Null for
             the standard set for each race's number of seats. A ranking group or bracket with
             channels of its own uses those; the same goes for minLapSeconds and countdown.
         minLapSeconds: { type: number, description: "A pass sooner than this after a pilot's last one doesn't count, 0 for none." }

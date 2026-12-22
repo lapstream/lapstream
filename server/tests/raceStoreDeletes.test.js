@@ -196,7 +196,7 @@ test("an event with aliases, results, feed changes and a format still deletes", 
     "INSERT INTO pilot_aliases (eventId, pilotId, rawNickname, normalizedNickname) VALUES (@e, @p, 'EVDEL', 'evdel')",
     { e: doomed.id, p: pilotId }
   );
-  raceStore.lockLineup(doomed.id, "qualifying", 0, [Number(pilotId)], "raced");
+  raceStore.lockLineup(doomed.id, "qualifying", 0, [{ pilotId: Number(pilotId), frequencyMhz: 5658 }], "raced");
 
   raceStore.deleteEvent(doomed.id);
 
@@ -205,7 +205,7 @@ test("an event with aliases, results, feed changes and a format still deletes", 
     query("SELECT id FROM pilot_aliases WHERE eventId = @id", { id: doomed.id }).length,
     0
   );
-  ["format_versions", "slot_races", "lineup_locks"].forEach((table) =>
+  ["format_versions", "slot_races", "lineup_locks", "lineup_channels"].forEach((table) =>
     assert.strictEqual(
       query(`SELECT eventId FROM ${table} WHERE eventId = @id`, { id: doomed.id }).length,
       0,

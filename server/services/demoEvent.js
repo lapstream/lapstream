@@ -66,7 +66,7 @@ function raceFirstRound(raceStore, eventId, paceById) {
     const { slotKey, nameInRound, roundNumber, heatInRound, group, seats } = next;
     const { startType } = raceStore.resolveGroupFormat(eventId, group);
     const toneAtMs = Date.now() - (heats - i) * HEAT_GAP_MS;
-    const heat = raceStore.startControlledRun({ sessionId, roundNumber, heatInRound, className: null, startedAtMs: toneAtMs, raceLog: null });
+    const heat = raceStore.startControlledRun({ sessionId, slotKey, seats, roundNumber, heatInRound, className: null, startedAtMs: toneAtMs, raceLog: null });
     const staged = {
       slotKey,
       sessionId,

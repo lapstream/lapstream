@@ -1,15 +1,15 @@
 "use strict";
 
-// How race control runs a group's races (docs/design/race-control.md, "The rules"): each seat's channel,
-// the time limit, the window to finish a lap in progress, the minimum lap and the countdown. Each
-// ranking group and bracket carries them, and a bracket's races take the bracket's. The channels,
-// minimum lap and countdown are set on the event, and a node's own, null until it is given one,
-// replaces it. They are used only when our own timing runs the race; another timing system has
-// its own.
+// How race control runs a group's races (docs/design/race-control.md, "The rules"): the channels its
+// pilots are given (channels.js), the time limit, the window to finish a lap in progress, the
+// minimum lap and the countdown. Each ranking group and bracket carries them, and a bracket's races
+// take the bracket's. The channels, minimum lap and countdown are set on the event, and a node's
+// own, null until it is given one, replaces it. They are used only when our own timing runs the
+// race; another timing system has its own.
 
 // The standard channel sets, in MHz, by the most seats they serve: Raceband 1, 3, 6 and 8 for four
-// pilots or fewer, IMD6 for five or six, and the whole of Raceband for seven or eight. Seat 1 takes
-// the first channel. A LapRF has eight timer slots, so no set is longer.
+// pilots or fewer, IMD6 for five or six, and the whole of Raceband for seven or eight. A LapRF has
+// eight timer slots, so no set is longer.
 const STANDARD_CHANNELS = [
   { seats: 4, channelsMhz: [5658, 5732, 5843, 5917] },
   { seats: 6, channelsMhz: [5658, 5695, 5760, 5800, 5880, 5917] },
@@ -64,10 +64,6 @@ function resolveRaceRules(graph, eventRules = NEW_EVENT_RULES) {
   );
 }
 
-// The channel a seat races on by its group's resolved `rules`, the seat counted from 0: seat 1
-// takes the first. Null when there are fewer channels than seats, which the checks flag.
-const channelOfSeat = (rules, seatIndex) => rules.channelsMhz[seatIndex] ?? null;
-
 const isSeconds = (v) => typeof v === "number" && Number.isFinite(v) && v >= 0;
 
 // What is wrong with the three rules an event sets and a node may, as messages for `where`.
@@ -75,8 +71,8 @@ function sharedRuleErrors({ channelsMhz, minLapSeconds, countdown }, where) {
   const errors = [];
   if (channelsMhz !== null) {
     if (!Array.isArray(channelsMhz) || !channelsMhz.length || channelsMhz.some((mhz) => !(typeof mhz === "number" && mhz > 0))) {
-      errors.push(`${where} needs a channel for each seat, as frequencies in MHz.`);
-    } else if (new Set(channelsMhz).size !== channelsMhz.length) errors.push(`${where} gives two seats the same channel.`);
+      errors.push(`${where} needs its channels, as frequencies in MHz.`);
+    } else if (new Set(channelsMhz).size !== channelsMhz.length) errors.push(`${where} has the same channel twice.`);
   }
   if (minLapSeconds !== null && !isSeconds(minLapSeconds)) errors.push(`${where} needs a minimum lap, in seconds.`);
   if (countdown !== null && !COUNTDOWNS.has(countdown)) errors.push(`${where} has an unknown countdown "${countdown}".`);
@@ -93,4 +89,4 @@ function raceRuleErrors(n, where) {
   return errors;
 }
 
-module.exports = { NEW_EVENT_RULES, newRaceRules, RACE_RULE_FIELDS, raceRulesOf, resolveRaceRules, channelOfSeat, sharedRuleErrors, raceRuleErrors };
+module.exports = { NEW_EVENT_RULES, newRaceRules, RACE_RULE_FIELDS, raceRulesOf, resolveRaceRules, sharedRuleErrors, raceRuleErrors };

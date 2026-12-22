@@ -59,7 +59,7 @@ function RaceControlFields({ fields, set, disabled }) {
         </div>
         <p className="mt-1 text-xs text-faint-foreground">
           {fields.channelsMhz.length
-            ? "The first seat takes the lowest, the second the next, and so on."
+            ? "Pilots keep the channel they last flew on if they can. If two flew on the same one, the better qualifier keeps it."
             : "None picked, so each race uses the channels that keep its number of pilots furthest apart."}
         </p>
       </div>

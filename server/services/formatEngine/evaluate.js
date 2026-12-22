@@ -147,10 +147,10 @@ function ironmanState(contender, ranking) {
 }
 
 // Evaluates every node of a format graph against the runtime state.
-// state: { runs, locks, acks, stops, pinned, unslotted, slotRaces, dismissals, seed, teamOf,
-// scoringLaps }, `teamOf` mapping each pilot id to their team's and `scoringLaps` the event's
-// scoring window, for a group that sets none; the checks alone read `unslotted`, `slotRaces` and
-// `dismissals`. See docs/design/format-graph.md.
+// state: { runs, locks, acks, channels, stops, pinned, unslotted, slotRaces, dismissals, seed,
+// teamOf, scoringLaps }, `teamOf` mapping each pilot id to their team's and `scoringLaps` the
+// event's scoring window, for a group that sets none; the checks alone read `unslotted`,
+// `slotRaces` and `dismissals`, and channels.js alone `channels`. See docs/design/format-graph.md.
 // Pilot ids arrive as the database's integers and are strings in here, because hand-edit pins
 // key on them and JSON keys are strings; serialize.js turns them back.
 // Returns per-node info, an `out(ref)` reader for any output, and the ids of nodes caught in a loop.

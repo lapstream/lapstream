@@ -33,7 +33,7 @@ export function Pilots({ lineup, ownTiming, pilotName }) {
       <ul className="flex flex-col gap-1 px-3 py-2">
         {lineup.seats.map((seat, i) => (
           <li key={seat.pilotId ?? `seat-${i}`} className="flex items-center gap-2 text-sm">
-            {ownTiming && <ChannelChip frequencyMhz={seat.frequencyMhz} />}
+            {ownTiming && seat.pilotId && <ChannelChip frequencyMhz={seat.frequencyMhz} />}
             {seat.pilotId ? (
               <span className={seat.state === "prov" ? "italic text-muted-foreground" : ""}>{pilotName(seat.pilotId)}</span>
             ) : (

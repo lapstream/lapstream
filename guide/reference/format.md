@@ -279,8 +279,10 @@ The channels, minimum lap and countdown are normally the same for the whole even
 [Events page](../event/events#details), and every group uses them. Set one here only if this group needs something different. The group then
 keeps its own, even if you change the event's.
 
-- **Channels:** the video channels the pilots fly on. The pilot in the first seat gets the lowest channel, the second seat gets the
-  next, and so on, so there must be at least one for every seat. The event's channels are shown until you press one, which gives this group its
+- **Channels:** the video channels the pilots can be given. Each pilot keeps the channel they last flew on if they can. If two of them flew on the
+  same one, the better qualifier keeps it, and the other gets a free channel as far as possible from those in use. In their first
+  races, when nobody has flown yet, the pilot in the first seat gets the lowest channel, the second seat gets the next, and so on. There must be at
+  least one channel for every seat. The event's channels are shown until you press one, which gives this group its
   own. **Use the event's** puts them back.
 - **Time limit:** how long the race lasts, in seconds from the start tone. Leave it blank for a race without one.
 - **Time to finish a lap:** how long a pilot has to finish the lap they are on when the time limit is up. It has no effect without a time
@@ -902,6 +904,10 @@ a pin on the race moved up. Locking line-ups is done here, as it is line-up work
 Until a line-up is locked, it follows the ranking above it, so its pilots can change. Locking fixes them,
 which is useful once you have announced who is flying. **Lock line-ups**, in a draw's panel, locks those
 line-ups whose pilots are all known. A line-up also locks by itself when its first race starts.
+
+When Lapstream does the timing, locking fixes the pilots' [channels](#group-race-control) as well, so you can read those out too. If a result is corrected
+later, nobody has to change channel. If you choose **Use the new line-up**, only a pilot who is new to it is given a channel, and
+everyone else keeps theirs.
 
 ### Changed since it was locked {#late-changes}
 

@@ -122,6 +122,15 @@ test("a race flown by the virtual LapRF is recorded as it runs, and only Finalis
     heats().map(({ roundNumber, heatInRound, runNumber, finishedAt }) => [roundNumber, heatInRound, runNumber, finishedAt]),
     [[1, 1, 1, null]]
   );
+  assert.deepStrictEqual(
+    query("SELECT nodeId, lineupIndex, pilotId, frequencyMhz FROM lineup_locks JOIN lineup_channels USING (eventId, nodeId, lineupIndex) ORDER BY pilotId").map(Object.values),
+    [
+      ["group", 0, 301, 5658],
+      ["group", 0, 302, 5732],
+      ["group", 0, 303, 5843],
+    ],
+    "its line-up is locked from the start, on the channels it flies"
+  );
   const [heat] = heats();
   // Six made-up laps of about 35 seconds each, past the third: every pilot finishes, which ends it.
   later(4 * 60000);

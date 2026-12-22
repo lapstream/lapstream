@@ -15,7 +15,6 @@ const { createRaceSounds } = require("./raceSounds");
 const { allSeenOf, createPadWatch } = require("./padWatch");
 const { LAPRF_SHAPE, MEASURE_MS, editedSetup, inUseTimerSlots, levelsOf, measuredBackgrounds, receiverOf, thresholdsOf, withBackgrounds } = require("./timerSetup");
 const { keptSeats, seatsOfRace } = require("./seating");
-const { channelOfSeat } = require("../formatEngine/raceRules");
 
 // How often the signal goes to the Race control pages listening: five batches a second keeps the
 // lanes moving smoothly at a quarter of the messages.
@@ -241,19 +240,18 @@ function createRaceControlSource({ normalizedStore, raceStore, ws, state, raceLo
   });
 
   // The line-up of `next` (raceStore.getRaceToStage): seat n on the nth timer slot in use (one set
-  // aside on the Timing page is skipped), on its group's channel for the seat, at the timer slot's
+  // aside on the Timing page is skipped), on the channel its pilot is given, at the timer slot's
   // default threshold, with its gain and background as the timer's setup has them (null where the
   // timer's own, or not known), which the race log keeps for working out thresholds later; and the
   // timer slots in use with no seat, the race's spares, with the same. An empty seat keeps its
-  // number, so its timer slot is a spare. Throws when a seat has no channel, or no timer slot in
+  // number, so its timer slot is a spare. Throws when a pilot has no channel, or no timer slot in
   // use. A timer slot's gain is its receiver's.
   function seatingOf(next) {
     const gainOf = (timerSlot) => setup.receivers[receiverOf(setup, timerSlot) - 1].gain;
     const inUse = inUseTimerSlots(setup);
     const named = next.group.title || next.group.id;
-    const lineup = next.seats.map(({ seatIndex, pilotId }) => {
-      const frequencyMhz = channelOfSeat(next.raceRules, seatIndex);
-      if (frequencyMhz === null) throw new Error(`${named} has no channel for seat ${seatIndex + 1}: add one on the Events page, or on the Format page if it has channels of its own`);
+    const lineup = next.seats.map(({ seatIndex, pilotId, frequencyMhz }) => {
+      if (frequencyMhz === null) throw new Error(`${named} has fewer channels than pilots: add one on the Events page, or on the Format page if it has channels of its own`);
       const timerSlot = inUse[seatIndex];
       if (timerSlot === undefined) throw new Error(`${named}'s seat ${seatIndex + 1} has no timer slot: only ${inUse.length} of the timer's are in use. Put another in use on the Timing page's timer setup`);
       const { threshold, background } = setup.timerSlots[timerSlot - 1];

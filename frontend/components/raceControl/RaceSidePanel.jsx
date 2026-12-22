@@ -209,7 +209,7 @@ function UpNext({ upNext }) {
       <ul className="flex flex-col gap-1 text-[13px]">
         {upNext.seats.map((seat, i) => (
           <li key={seat.pilotId ?? `seat-${i}`} className="flex items-center gap-2">
-            <ChannelChip frequencyMhz={seat.frequencyMhz} />
+            {seat.pilotId && <ChannelChip frequencyMhz={seat.frequencyMhz} />}
             {seat.pilotId ? (
               <span>{seat.callsign || seat.name || `Pilot ${seat.pilotId}`}</span>
             ) : (

@@ -1,7 +1,6 @@
 "use strict";
 
 const { consumerLineups, groupFilledBy } = require("./evaluate");
-const { channelOfSeat } = require("./raceRules");
 const { lineupChangeSlot } = require("./checks");
 const { madeBy, lineupsStay } = require("./fitLineups");
 const { countUnknown } = require("./stillToCome");
@@ -101,7 +100,7 @@ function tiersView(tiers) {
 }
 
 // A JSON view of one evaluation: every node's state and seats, the running order and the checks.
-function serializeEvaluation(graph, { ev, order, raceRules, checks }) {
+function serializeEvaluation(graph, { ev, order, raceRules, channels, checks }) {
   const nodes = {};
   Object.values(graph.nodes || {}).forEach((n) => {
     const info = ev.info[n.id] || {};
@@ -118,7 +117,7 @@ function serializeEvaluation(graph, { ev, order, raceRules, checks }) {
       view.madeBy = madeBy(graph, n)?.id ?? null;
       if (info.ironman) view.ironman = { pilotId: pilotIdOf(info.ironman.p), state: info.ironman.state };
       view.lineups = info.lus.map((l) => ({
-        seats: l.seats.map((s, i) => ({ ...seatView(s), frequencyMhz: channelOfSeat(raceRules[n.id].rules, i) })),
+        seats: l.seats.map((s, i) => ({ ...seatView(s), frequencyMhz: channels[n.id][l.li][i] })),
         pilotCount: countUnknown(l.toCome) ? null : l.seats.length,
         empty: l.empty,
         locked: l.lock,

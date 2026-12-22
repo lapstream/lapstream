@@ -68,9 +68,9 @@ Follow-ups to the pre-alpha release on GitHub.
   has no rules, so it has no ranking: the overlays show position on track, which they have
   anyway, it joins no board and gets no finish place, and it isn't judged. Looking to the
   session for rules was set aside as more work for a case that should be rare.
-- **P2** — **Pilots keep their channel from one session to the next.** Today a channel belongs to a
-  seat, so nearly everyone changes between qualifying and the finals. Decided, to build:
-  [`docs/design/channels.md`](docs/design/channels.md).
+- **P2** — **Changing a pilot's channel by hand on Race control.** Pilots keep their channels from one
+  session to the next by a rule, which nobody can overrule yet. Decided, to build:
+  [`docs/design/channels.md`](docs/design/channels.md), "Changing one by hand".
 - **P3** — **Team relays in the format graph: needed before the next relay event.** Every race
   is meant to run under a format, but the graph has no race whose entrants are teams. In a relay
   the feed sends one row per team, so fitting a race to a slot by its line-up, and ranking it,
@@ -406,6 +406,11 @@ worth planning. See [`docs/dev-notes.md`](docs/dev-notes.md), "Code health".
   cleared one), and `trackMap.spec.js`, "a marker waits for the timing at a timer as drawn" (the
   marker was 639 px from the timer). Nothing in that change touched the track map, so most likely
   timing under load. Not looked into.
+- **P3** — **`penaltyGraphics.spec.js` failed in two e2e runs on a "502 Bad Gateway"**, once timing out
+  too, then passed in every later run. The 502 is `staticServer.js` failing to reach the server for
+  `/api/teams`. With its errors logged it didn't happen again, and a connection closed while idle and
+  reused didn't cause one when tried. The packaged app uses the same proxy, so if it comes back, log
+  the error's code in `passThrough`.
 - **P3** — **Race control's lap-nudge e2e test failed once in a full e2e run**
   (`e2e/raceControlChanges.spec.js`, "the arrows nudge the selected lap..."): the change sent
   was one nudge off. It then passed five times alone on the built app, so it is load-dependent:

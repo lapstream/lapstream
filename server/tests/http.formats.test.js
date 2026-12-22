@@ -4,7 +4,7 @@ const request = require("supertest");
 const { bootServer } = require("./testHarness");
 
 const server = bootServer();
-const { run } = require("../db/db");
+const { run, query } = require("../db/db");
 const raceStore = require("../services/raceStore");
 const { championshipFor } = require("./formatFixture");
 
@@ -353,6 +353,48 @@ test("a late change to a locked line-up is flagged, then kept or taken", async (
   assert.strictEqual(current.evaluation.nodes["final-A"].lineups[0].locked, false);
 });
 
+// The channels each pilot in a line-up is shown on, by pilot id.
+const channelsIn = (data, nodeId) => Object.fromEntries(seatsOf(data, nodeId).map((s) => [s.pilotId, s.frequencyMhz]));
+
+test("a line-up's channels lock with it, and only a pilot new to it is given one when the new line-up is used", async () => {
+  const { eventId, pilots, view } = await buildChampionship("Format Channels Event", "CHN");
+  runQualifyingRound(eventId, view, pilots);
+  await call("post", `/api/events/${eventId}/format/frames/qualifying/stop`, { mode: "round" });
+  const locked = (await call("post", `/api/events/${eventId}/format/nodes/finals-seeding/lock`)).body.data;
+  const given = channelsIn(locked, "final-A");
+  assert.strictEqual(new Set(Object.values(given)).size, 6, "a channel each");
+
+  // The 7th qualifier's laps turn out quicker than everyone's, so the 6th drops out of the final.
+  run("UPDATE laps SET lapTime = 20 WHERE pilotId = @pilotId", { pilotId: pilots[6] });
+  const flagged = (await call("get", `/api/events/${eventId}/format`)).body.data;
+  assert.deepStrictEqual(channelsIn(flagged, "final-A"), given);
+
+  const taken = (await call("post", `/api/events/${eventId}/format/nodes/final-A/lineups/0/use-new`)).body.data;
+  const { [pilots[5]]: freed, ...stayed } = given;
+  assert.deepStrictEqual(channelsIn(taken, "final-A"), { ...stayed, [pilots[6]]: freed });
+});
+
+test("the race after the one staged has its pilots' channels again when a result is corrected", async () => {
+  const { eventId, pilots, view } = await buildChampionship("Format Channels After Event", "CHA");
+  runQualifyingRound(eventId, view, pilots);
+  await call("post", `/api/events/${eventId}/format/frames/qualifying/stop`, { mode: "round" });
+  const { graph, evaluation } = (await call("get", `/api/events/${eventId}/format`)).body.data;
+  const finals = graph.frames.find((f) => f.id === "finals").sessionId;
+  const [first, second] = evaluation.runningOrder.slots.filter((s) => s.frame === "finals");
+  const after = () => raceStore.getRaceAfter(finals, first.id);
+  const group = after().slotKey.split(":")[0];
+  assert.strictEqual(after().slotKey, second.id);
+  const before = after().seats.map((s) => s.pilotId);
+  // The last of them is ruled the quickest, or the slowest, of all.
+  run("UPDATE laps SET lapTime = @lapTime WHERE pilotId = @pilotId", { lapTime: group === "final-A" ? 90 : 20, pilotId: before[0] });
+  const current = (await call("get", `/api/events/${eventId}/format`)).body.data;
+  assert.notDeepStrictEqual(idsIn(current, group), before);
+  assert.deepStrictEqual(
+    after().seats.map((s) => [s.pilotId, s.frequencyMhz]),
+    seatsOf(current, group).map((s) => [s.pilotId, s.frequencyMhz])
+  );
+});
+
 // Settled on Race control, at a race of the line-up: the chip that needs the decision is marked.
 test("a late change to a locked line-up is settled at the line-up's next race still to run", async () => {
   const { eventId, pilots, view } = await buildChampionship("Format Late Change Race Event", "LCR");
@@ -692,10 +734,12 @@ test("removing a line-up moves the locks after it with their line-ups", async ()
     [["qualifying", 0, second]]
   );
   assert.strictEqual(res.body.data.evaluation.nodes.qualifying.lineups[0].locked, true);
+  const channelled = () => query("SELECT lineupIndex, pilotId FROM lineup_channels WHERE eventId = @eventId ORDER BY frequencyMhz", { eventId }).map(Object.values);
+  assert.deepStrictEqual(channelled(), second.map((id) => [0, id]), "with the channels given out");
 
   res = await call("post", `/api/events/${eventId}/format/edits`, { op: "removeNode", node: "qualifying" });
   assert.strictEqual(res.status, 200, JSON.stringify(res.body));
-  assert.deepStrictEqual(raceStore.listLineupLocks(eventId), [], "a removed group's locks go with it");
+  assert.deepStrictEqual([raceStore.listLineupLocks(eventId), channelled()], [[], []], "a removed group's locks go with it");
 });
 
 test("a heat removed at the draw moves the locks of the group it fills", async () => {

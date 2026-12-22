@@ -1,11 +1,11 @@
 # Who flies on which channel
 
-Decided, not built yet ([`TODO.md`](../../TODO.md)). Today a channel belongs to a seat: seat n of a
-line-up takes the nth channel of its group's list (`channelOfSeat`, `formatEngine/raceRules.js`). That
-works through a group's rounds, whose line-ups are fixed, but each new Draw re-seats the pilots, so
-nearly everyone changes channel between qualifying and the finals, and again from race to race of
-a bracket. Some pilots find changing hard, it takes time at the start line, and one on the wrong channel
-can cost another their video.
+Built, except changing one by hand ([`TODO.md`](../../TODO.md)). The rule is `formatEngine/channels.js`.
+
+Pilots keep their channel as far as they can. Some find changing hard, it takes time at the start line,
+and one on the wrong channel can cost another their video. A channel for each seat, as there was at first,
+works through a group's rounds, whose line-ups are fixed, but each new Draw re-seats the pilots, so nearly
+everyone changed between qualifying and the finals, and again from race to race of a bracket.
 
 This is about races our own timing runs. Another timing system gives its races their channels itself.
 
@@ -34,7 +34,11 @@ Six channels, R1 to R6, in a final of six:
 - **The channel they last flew on, not the one they qualified on.** A pilot moved off a channel in a
   bracket stays on the new one. Going back whenever the old one was free would mean more changes.
 - **No channel flown yet,** as in practice: seat order, lowest first.
+- **Qualifying order** is the ranking the line-up's draw seeds it from, and for a bracket's races the
+  bracket's seeding. A line-up fed straight from a ranking is in that order already.
 - **No ranking yet,** as from practice into qualifying: line-up order stands in for qualifying order.
+- **Races still to come** are worked out as though those before them had flown, so a final shows the
+  channels it would have as the results stand.
 - **A group's channels are the ones it can use,** no longer one for each seat in order. There must still be
   at least as many as its biggest line-up has seats.
 - **No setting,** as the rule covers every case met so far, and a race that needs something else is changed by
@@ -44,6 +48,11 @@ Six channels, R1 to R6, in a final of six:
 
 The channels lock with the line-up: by hand, or as its first race starts. Until then they follow the
 ranking, and are shown as provisional with the pilots.
+
+They are kept by pilot in `lineup_channels`, apart from the lock, as they outlast it: that is how the
+others stay put when a new line-up is used. A race our own timing runs locks its line-up at the start
+tone, on the channels it is flown on; any other locks its line-up as its result comes in. A channel the
+group has since stopped using is given again.
 
 - A result corrected afterwards leaves them alone, even if the qualifying order changed.
 - When it changes who should be in the line-up and **Use the new line-up** is chosen, only a pilot new

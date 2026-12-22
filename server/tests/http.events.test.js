@@ -55,7 +55,7 @@ test("an event's channels, minimum lap and countdown save, blank puts back a new
   assert.deepStrictEqual(rulesOf((await request(server).post(`/api/events/${id}/duplicate`)).body.data), own);
 
   const refused = await put({ channelsMhz: [5658, 5658] });
-  assert.deepStrictEqual([refused.status, refused.body.error.message], [400, "The event gives two seats the same channel."]);
+  assert.deepStrictEqual([refused.status, refused.body.error.message], [400, "The event has the same channel twice."]);
   assert.strictEqual((await put({ minLapSeconds: -1 })).status, 400);
   assert.strictEqual((await put({ countdown: "klaxon" })).status, 400);
   assert.deepStrictEqual(rulesOf((await put({ channelsMhz: null, minLapSeconds: null, countdown: null })).body.data), rulesOf(made));
@@ -238,7 +238,7 @@ test("a duplicated event has the original's setup, format and files, and none of
   };
   raceStore.saveFormatVersion(id, graph, { note: "first" });
   raceStore.saveFormatVersion(id, graph, { note: "second" });
-  raceStore.lockLineup(id, "entrants", 0, [7, 8], "hand");
+  raceStore.lockLineup(id, "entrants", 0, [7, 8].map((pilotId) => ({ pilotId, frequencyMhz: 5658 + pilotId })), "hand");
   await request(server).post(`/api/events/${id}/penalty-types`).send({ name: "Cut a gate", kind: "laps", amount: 1 });
   await request(server).put(`/api/events/${id}/track`).send({ points: LOOP, sectorTimers: [[0.1, 0.5]], aspect: 1.5 });
   await request(server).post(`/api/events/${id}/track/layout`).send({ imageData: PNG, aspect: 1.5 });

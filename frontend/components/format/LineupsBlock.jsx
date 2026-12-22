@@ -16,19 +16,14 @@ function lineupStatus(lineup, titleOf) {
   return { text: lineup.empty ? "Not needed" : "Waiting for pilots", tone: "text-faint-foreground" };
 }
 
-// One seat as a chip: a pilot, or the place a pilot will come from ("Q · 1st"), after the seat's
-// channel when `channel` is given (null for a seat with none). `disabled` while picking another
+// One seat as a chip: a pilot, or the place a pilot will come from ("Q · 1st"), a pilot after their
+// channel when `channel` is given (null for one with none). `disabled` while picking another
 // heat's pilots, and `seat.pending` while the pick is being saved. Without `onClick`, only shown.
 function SeatChip({ seat, channel, pilotName, selected, onClick, disabled = false }) {
-  const chip = channel !== undefined && <ChannelChip frequencyMhz={channel} className="bg-field" />;
   if (!seat.pilotId) {
-    return (
-      <span className="inline-flex h-7 items-center gap-1.5 rounded px-2 font-mono text-[13px] text-faint-foreground">
-        {chip}
-        {seat.label || "To come"}
-      </span>
-    );
+    return <span className="inline-flex h-7 items-center rounded px-2 font-mono text-[13px] text-faint-foreground">{seat.label || "To come"}</span>;
   }
+  const chip = channel !== undefined && <ChannelChip frequencyMhz={channel} className="bg-field" />;
   const look =
     seat.state === "prov"
       ? "bg-transparent italic text-[#cdd2da]"

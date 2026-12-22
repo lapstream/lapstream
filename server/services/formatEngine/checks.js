@@ -105,8 +105,8 @@ function backToBack(graph, ev, order) {
   return found;
 }
 
-// Race control gives each seat its group's channel for that seat (`raceRules`, resolveRaceRules'),
-// so a line-up with more seats than channels can't be staged. A bracket's races take the
+// Race control gives each pilot in a race a channel of its group's (`raceRules`, resolveRaceRules'),
+// so a line-up with more seats than channels can't be staged full. A bracket's races take the
 // bracket's channels, so it is named once, for its biggest race.
 function channelChecks(graph, raceRules) {
   const seatsOf = (n) => Math.max(0, ...(n.lineups || []).map((lu) => lu.seats));
