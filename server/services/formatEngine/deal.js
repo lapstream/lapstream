@@ -40,13 +40,55 @@ function bracketTops(k) {
   return tops;
 }
 
-// Deals `n` ranked positions (0-based) into line-ups with the given capacities.
-// Returns the positions per line-up and the ones that did not fit, the latter in ranking order.
-// `bracket` snakes seeds across the races, so it expects every line-up to hold the same count.
-function deal(seeding, n, capacities, rng) {
+// Deals `order` across the line-ups and back, a seat at a time, skipping full ones.
+function dealAcross(order, capacities) {
   const count = capacities.length;
   const outs = capacities.map(() => []);
-  const total = capacities.reduce((sum, cap) => sum + cap, 0);
+  const target = Math.min(order.length, capacities.reduce((sum, cap) => sum + cap, 0));
+  let placed = 0;
+  for (let pass = 0; placed < target; pass++) {
+    for (let pos = 0; pos < count && placed < target; pos++) {
+      const lineup = pass % 2 === 0 ? pos : count - 1 - pos;
+      if (outs[lineup].length < capacities[lineup]) outs[lineup].push(order[placed++]);
+    }
+  }
+  return outs;
+}
+
+// Deals seeds into a bracket's first races, snaked across them, so every one must hold the same count.
+function dealBracket(n, capacities) {
+  const count = capacities.length;
+  const tops = bracketTops(count);
+  return capacities.map((cap, race) => {
+    const seeds = [...Array(capacities[0] || 0).keys()].map((row) => (row % 2 === 0 ? row * count + tops[race] : (row + 1) * count + 1 - tops[race]));
+    return seeds.filter((seed) => seed <= n).map((seed) => seed - 1);
+  });
+}
+
+// How many of `n` pilots each line-up takes to come out as equal as it can: 5, 4 and 4 for 13. Each
+// goes to the line-up with fewest, counting those `held` there by hand, the first of them if level.
+function evenSizes(n, capacities, held) {
+  const sizes = capacities.map(() => 0);
+  for (let k = 0; k < n; k++) {
+    const open = [...sizes.keys()].filter((i) => sizes[i] < capacities[i]);
+    if (!open.length) break;
+    const fewest = Math.min(...open.map((i) => sizes[i] + (held[i] || 0)));
+    sizes[open.find((i) => sizes[i] + (held[i] || 0) === fewest)] += 1;
+  }
+  return sizes;
+}
+
+// Fills each line-up in turn with `sizes` of them.
+function dealInTurn(order, sizes) {
+  let start = 0;
+  return sizes.map((size) => order.slice(start, (start += size)));
+}
+
+// Deals `n` ranked positions (0-based) into line-ups with the given capacities.
+// Returns the positions per line-up and the ones that did not fit, the latter in ranking order.
+// `fill` is "top" or "even", for ranking order and a random draw alone; unset, ranking order fills
+// from the top and a random draw evenly. `held` is how many each line-up already has by hand.
+function deal(seeding, n, capacities, rng, { fill = null, held = [] } = {}) {
   const order = [...Array(n).keys()];
   if (seeding === "random") {
     for (let i = order.length - 1; i > 0; i--) {
@@ -54,35 +96,10 @@ function deal(seeding, n, capacities, rng) {
       [order[i], order[j]] = [order[j], order[i]];
     }
   }
-  if (seeding === "bracket") {
-    const perRace = capacities[0] || 0;
-    const tops = bracketTops(count);
-    for (let race = 0; race < count; race++) {
-      for (let row = 0; row < perRace; row++) {
-        const seed = row % 2 === 0 ? row * count + tops[race] : (row + 1) * count + 1 - tops[race];
-        if (seed <= n) outs[race].push(seed - 1);
-      }
-    }
-  } else if (seeding === "snake" || seeding === "random") {
-    // Across the line-ups and back, a seat at a time, skipping full ones. A random draw is
-    // spread the same way: filled in turn, spare seats would leave its last heats short or
-    // empty, and an empty heat holds up the running order.
-    const target = Math.min(n, total);
-    let placed = 0;
-    for (let pass = 0; placed < target; pass++) {
-      for (let pos = 0; pos < count && placed < target; pos++) {
-        const lineup = pass % 2 === 0 ? pos : count - 1 - pos;
-        if (outs[lineup].length < capacities[lineup]) outs[lineup].push(order[placed++]);
-      }
-    }
-  } else {
-    let lineup = 0;
-    for (let k = 0; k < Math.min(n, total); k++) {
-      while (lineup < count && outs[lineup].length >= capacities[lineup]) lineup++;
-      if (lineup >= count) break;
-      outs[lineup].push(order[k]);
-    }
-  }
+  let outs;
+  if (seeding === "bracket") outs = dealBracket(n, capacities);
+  else if (seeding === "snake" || (seeding === "random" && fill !== "top")) outs = dealAcross(order, capacities);
+  else outs = dealInTurn(order, fill === "even" ? evenSizes(n, capacities, held) : capacities);
   const used = new Set(outs.flat());
   return { outs, rest: [...Array(n).keys()].filter((i) => !used.has(i)) };
 }

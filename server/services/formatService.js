@@ -10,6 +10,7 @@ const { validateGraph } = require("./formatEngine/validate");
 const { serializeEvaluation } = require("./formatEngine/serialize");
 const { consumerLineups } = require("./formatEngine/evaluate");
 const { applyEdit, EditError } = require("./formatEngine/edits");
+const { fitLineups } = require("./formatEngine/fitLineups");
 const { BRACKET_NAMES, IRONMAN_BRACKETS, SINGLE_BRACKETS } = require("./formatEngine/brackets");
 const { getPreset, listPresets } = require("./formatEngine/presets");
 const { scoringFigure } = require("./raceRanking");
@@ -148,7 +149,7 @@ function createFormatService({ raceStore }) {
     const then = params.then || null;
     if (then && !["round", "end"].includes(then)) throw new FormatError('A dry run carries on to the "round" or the "end".', 400, "BAD_DRY_RUN");
     const standIns = field ? standInsFor(field) : [];
-    const graph = field ? withStandIns(result.graph, standIns) : result.graph;
+    const graph = field ? fitLineups(withStandIns(result.graph, standIns)).graph : result.graph;
     const start = field
       ? { runs: {}, locks: {}, acks: {}, stops: {}, pinned: null, unslotted: [], seed: result.state.seed, teamOf: {}, scoringLaps: result.state.scoringLaps }
       : result.state;
@@ -243,14 +244,16 @@ function createFormatService({ raceStore }) {
   }
 
   // Saves a new version after checking it: structure first, then that it has no loop, changes no
-  // line-up that has already raced and leaves no race outside its group's Repeats. Locks of
+  // line-up that has already raced and leaves no race outside its group's Repeats. Draws that make
+  // enough line-ups for everyone are given them here, which the note then says. Locks of
   // line-ups the new version no longer has go; `moveLocks` first moves any that a removed line-up
   // shifted.
-  function saveGraph(eventId, graph, { baseVersion = null, note = null, moveLocks = null } = {}) {
+  function saveGraph(eventId, wanted, { baseVersion = null, note = null, moveLocks = null } = {}) {
     const sessionIds = raceStore.listSessions(eventId).map((s) => s.id);
     const pilotIds = raceStore.listPilots().map((p) => p.id);
-    const errors = validateGraph(graph, { sessionIds, pilotIds });
+    const errors = validateGraph(wanted, { sessionIds, pilotIds });
     if (errors.length) throw new FormatError(errors.join(" "), 400, "INVALID_FORMAT");
+    const { graph, notes } = fitLineups(wanted, raceStore.evaluateEventFormat(eventId, wanted).state);
     const after = raceStore.evaluateEventFormat(eventId, graph);
     if (after.ev.errors.length) throw new FormatError("That would make a loop: pilots would feed back into a race they came from.", 422, "LOOP");
     const current = raceStore.getFormat(eventId);
@@ -265,7 +268,7 @@ function createFormatService({ raceStore }) {
     }
     let version;
     try {
-      version = raceStore.saveFormatVersion(eventId, graph, { baseVersion, note });
+      version = raceStore.saveFormatVersion(eventId, graph, { baseVersion, note: [note, ...notes].filter(Boolean).join(". ") || null });
     } catch (error) {
       if (error.code === "CONFLICT") throw new FormatError(error.message, 409, "CONFLICT");
       throw error;
@@ -638,10 +641,13 @@ function createFormatService({ raceStore }) {
     raceStore.keepLineup(eventId, groupId, li, lineup.conflict.sig);
   }
 
-  // Takes the new pilots into a locked line-up. Refused once it has raced.
+  // Takes the new pilots into a locked line-up. Refused once it has raced. A draw that makes its own
+  // line-ups kept to its number while this was locked, so it may now need another.
   function useNewLineup(eventId, groupId, li) {
     if (racedLineups(eventId).has(`${groupId}:${li}`)) throw new FormatError("Races have already run with this line-up, so it stays.", 422, "RACED");
     raceStore.unlockLineup(eventId, groupId, li);
+    const { graph, state } = raceStore.evaluateEventFormat(eventId);
+    if (fitLineups(graph, state).notes.length) saveGraph(eventId, graph, { note: "Used a new line-up" });
   }
 
   // Stops an open session. "round" finishes the round in progress; "now" leaves its other heats

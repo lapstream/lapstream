@@ -1,3 +1,5 @@
+const { fitLineups } = require("../formatEngine/fitLineups");
+
 // The race director's estimated lap time, coerced to whole milliseconds or null.
 //
 // Anything unparseable, zero or negative becomes null rather than throwing: it is an
@@ -269,7 +271,9 @@ module.exports = (ctx) => {
     );
     const format = ctx.store.getFormat(id);
     if (format) {
-      const graph = { ...format.graph, frames: (format.graph.frames || []).map((frame) => ({ ...frame, sessionId: frame.sessionId == null ? null : sessionIds.get(Number(frame.sessionId)) })) };
+      const copied = { ...format.graph, frames: (format.graph.frames || []).map((frame) => ({ ...frame, sessionId: frame.sessionId == null ? null : sessionIds.get(Number(frame.sessionId)) })) };
+      // The original's may have been kept from changing by a race the copy doesn't have.
+      const { graph } = fitLineups(copied);
       ctx.store.saveFormatVersion(copy.id, graph, { note: `Copied from ${name}` });
     }
 

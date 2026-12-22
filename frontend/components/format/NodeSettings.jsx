@@ -6,7 +6,7 @@ import { ExperimentalTag } from "../ui/experimental-tag";
 import { CheckInput, Field, NumberInput, SelectInput, TextInput } from "./fields";
 import PilotPicker from "./PilotPicker";
 import RaceRulesFields from "./RaceRulesFields";
-import { COMBINES, FLYING_ORDERS, IN_SESSION, JUDGING_HINTS, JUDGING_MODES, LINEUP_RANKING_HINTS, LINEUP_RANKINGS, SEEDINGS, RANKING_MODES, RULES, TEAM_SCORING } from "./words";
+import { COMBINES, FILL_HINTS, FILLS, FLYING_ORDERS, IN_SESSION, JUDGING_HINTS, JUDGING_MODES, LINEUP_COUNTS, LINEUP_RANKING_HINTS, LINEUP_RANKINGS, SEEDINGS, RANKING_MODES, RULES, TEAM_SCORING } from "./words";
 
 const choices = (words) => Object.entries(words);
 
@@ -26,10 +26,11 @@ export function Section({ title, children }) {
 // `all`, when given, is a first line setting one field on every item at once: { label, field,
 // column, input(value, commit) }, drawn under `column`, its value blank while the items differ.
 // A column's `total` is drawn on that line too. `foot` is a last line, under the items: { label,
-// column, value }.
+// column, value }. Without an `addLabel` the list is the server's to make, and nothing is added or
+// removed here.
 function ItemList({ n, list, columns, addLabel, all, foot, onEdit }) {
   const items = n[list];
-  const grid = { gridTemplateColumns: `${columns.map((c) => c.width).join(" ")} 28px` };
+  const grid = { gridTemplateColumns: columns.map((c) => c.width).concat(addLabel ? ["28px"] : []).join(" ") };
   const change = (i, patch) => onEdit({ op: "updateNode", node: n.id, set: { [list]: items.map((item, j) => (j === i ? { ...item, ...patch } : item)) } });
   const shared = all && items.every((item) => item[all.field] === items[0][all.field]) ? items[0][all.field] : null;
   const setAll = (value) => value != null && onEdit({ op: "updateNode", node: n.id, set: { [list]: items.map((item) => ({ ...item, [all.field]: value })) } });
@@ -58,16 +59,18 @@ function ItemList({ n, list, columns, addLabel, all, foot, onEdit }) {
               {c.input(item, (patch) => change(i, patch), i)}
             </span>
           ))}
-          <button
-            type="button"
-            aria-label={`Remove ${item.label || item.key}`}
-            title={items.length === 1 ? "It needs at least one" : `Remove ${item.label || item.key}`}
-            disabled={items.length === 1}
-            onClick={() => onEdit({ op: "removeItem", node: n.id, list, index: i })}
-            className="inline-flex h-7 w-7 items-center justify-center rounded text-muted-foreground hover:bg-secondary hover:text-destructive disabled:opacity-30"
-          >
-            <X size={14} aria-hidden="true" />
-          </button>
+          {addLabel && (
+            <button
+              type="button"
+              aria-label={`Remove ${item.label || item.key}`}
+              title={items.length === 1 ? "It needs at least one" : `Remove ${item.label || item.key}`}
+              disabled={items.length === 1}
+              onClick={() => onEdit({ op: "removeItem", node: n.id, list, index: i })}
+              className="inline-flex h-7 w-7 items-center justify-center rounded text-muted-foreground hover:bg-secondary hover:text-destructive disabled:opacity-30"
+            >
+              <X size={14} aria-hidden="true" />
+            </button>
+          )}
         </div>
       ))}
       {foot && (
@@ -80,14 +83,16 @@ function ItemList({ n, list, columns, addLabel, all, foot, onEdit }) {
           ))}
         </div>
       )}
-      <button
-        type="button"
-        onClick={() => onEdit({ op: "addItem", node: n.id, list })}
-        className="inline-flex items-center gap-1 self-start rounded px-1 py-0.5 text-sm text-link hover:underline"
-      >
-        <Plus size={14} aria-hidden="true" />
-        {addLabel}
-      </button>
+      {addLabel && (
+        <button
+          type="button"
+          onClick={() => onEdit({ op: "addItem", node: n.id, list })}
+          className="inline-flex items-center gap-1 self-start rounded px-1 py-0.5 text-sm text-link hover:underline"
+        >
+          <Plus size={14} aria-hidden="true" />
+          {addLabel}
+        </button>
+      )}
     </div>
   );
 }
@@ -255,8 +260,8 @@ function PilotCount({ count, seats }) {
 
 // A node's line-ups, with seats for all of them at once and how many pilots each has: `counts`, in
 // the line-ups' order, and `left`, a draw's pilots with no seat. A group's also have a code, which
-// names its races.
-function LineupList({ n, counts, left, onEdit, withCode = false }) {
+// names its races. `made` is whether a draw makes them, so they aren't added or removed by hand.
+function LineupList({ n, counts, left, made, onEdit, withCode = false }) {
   const seated = counts.includes(null) ? null : counts.reduce((sum, count) => sum + count, 0);
   const columns = [
     { label: "Line-up", width: "minmax(0,1fr)", input: (lu, change) => <TextInput label="Line-up name" value={lu.label} onCommit={(label) => change({ label })} /> },
@@ -265,14 +270,47 @@ function LineupList({ n, counts, left, onEdit, withCode = false }) {
     { label: "Pilots", width: "44px", input: (lu, change, i) => <PilotCount count={counts[i]} seats={lu.seats} />, total: <PilotCount count={seated} /> },
   ];
   const foot = left === undefined ? null : { label: "Not in a line-up", column: "Pilots", value: <PilotCount count={left} /> };
-  return <ItemList n={n} list="lineups" addLabel="Add a line-up" all={ALL_SEATS} foot={foot} onEdit={onEdit} columns={columns} />;
+  return <ItemList n={n} list="lineups" addLabel={made ? null : "Add a line-up"} all={ALL_SEATS} foot={foot} onEdit={onEdit} columns={columns} />;
 }
 
-// A draw: how it deals, and its line-ups. What follows its line-ups is the server's
-// to say (`fills`, `feeds`): the group it fills heat for heat, and the line-ups it seats.
+// Whether a draw's line-ups are a list or made for everyone who arrives, and how they fill. A
+// bracket's pattern needs a set number of races, so it has neither; filling is for the two
+// seedings that can do either.
+function DrawChoices({ n, drawView, set }) {
+  const fill = n.fill || (n.seeding === "random" ? "even" : "top");
+  let hint = null;
+  if (n.enoughForAll) hint = drawView.lineupsStay ? "This stays as it is now that one is locked or has flown. To change it, choose A list you make" : "As many as it takes to seat every pilot who arrives";
+  return (
+    <>
+      {n.seeding !== "bracket" && (
+        <Field label="Line-ups" hint={hint}>
+          <SelectInput label="Line-ups" value={n.enoughForAll ? "everyone" : "list"} options={choices(LINEUP_COUNTS)} onCommit={(value) => set({ enoughForAll: value === "everyone" })} />
+        </Field>
+      )}
+      {(n.seeding === "inorder" || n.seeding === "random") && (
+        <Field label="Fill" hint={FILL_HINTS[fill]}>
+          <SelectInput label="Fill" value={fill} options={choices(FILLS)} onCommit={(value) => set({ fill: value })} />
+        </Field>
+      )}
+    </>
+  );
+}
+
+// What follows a draw's line-ups, as the server says (`fills`, `feeds`): the group it fills heat for
+// heat, or the line-ups it seats.
+function DrawLeads({ view, drawView }) {
+  const filled = drawView.fills && view.graph.nodes[drawView.fills];
+  let text = null;
+  if (filled && drawView.madeBy) text = `${filled.title} always has the same line-ups as this draw.`;
+  else if (filled) text = `${filled.title} follows these line-ups: adding, removing or resizing one here does the same there.`;
+  else if (drawView.madeBy) text = "New line-ups aren't wired to anything. To have a ranking group gain them too, wire each line-up here to the same one in the group.";
+  else if (drawView.feeds?.length > 0) text = "Seats carry on to the line-ups these fill.";
+  return text && <p className="text-[13px] text-faint-foreground">{text}</p>;
+}
+
+// A draw: how it deals, and its line-ups.
 function GeneratorSettings({ n, view, set, onEdit }) {
   const drawView = view.evaluation.nodes[n.id] || {};
-  const filled = drawView.fills && view.graph.nodes[drawView.fills];
   const counts = drawView.pilotCounts || {};
   return (
     <>
@@ -280,9 +318,9 @@ function GeneratorSettings({ n, view, set, onEdit }) {
         {/* Seeding by number is a built bracket's, set up from its chart. */}
         <SelectInput label="Seeding" value={n.seeding} options={choices(SEEDINGS).filter(([key]) => key !== "seeds")} onCommit={(seeding) => set({ seeding })} />
       </Field>
-      <LineupList n={n} counts={n.lineups.map((lu) => counts[lu.key] ?? null)} left={counts.rest ?? null} onEdit={onEdit} />
-      {filled && <p className="text-[13px] text-faint-foreground">{filled.title} follows these line-ups: adding, removing or resizing one here does the same there.</p>}
-      {!filled && drawView.feeds?.length > 0 && <p className="text-[13px] text-faint-foreground">Seats carry on to the line-ups these fill.</p>}
+      <DrawChoices n={n} drawView={drawView} set={set} />
+      <LineupList n={n} counts={n.lineups.map((lu) => counts[lu.key] ?? null)} left={counts.rest ?? null} made={Boolean(drawView.madeBy)} onEdit={onEdit} />
+      <DrawLeads view={view} drawView={drawView} />
     </>
   );
 }
@@ -372,6 +410,7 @@ function GroupSettings({ n, view, set, onEdit }) {
     if (next === "position") return set({ combine: next, repeats: 1 });
     return set(onWins ? { combine: next, repeats: 1 } : { combine: next });
   };
+  const madeBy = view.graph.nodes[view.evaluation.nodes[n.id].madeBy];
   let repeatsHint = "Blank is open: it runs until the session is stopped";
   if (n.combine === "position") repeatsHint = "A finishing position comes from one race";
   if (onWins) repeatsHint = "Until someone has won enough";
@@ -431,7 +470,8 @@ function GroupSettings({ n, view, set, onEdit }) {
       <LineupChoices n={n} set={set} />
       {!n.parent && <RaceRulesFields n={n} set={set} />}
       <h4 className="mt-1 text-sm font-semibold">Line-ups</h4>
-      <LineupList n={n} counts={view.evaluation.nodes[n.id].lineups.map((lu) => lu.pilotCount)} onEdit={onEdit} withCode />
+      <LineupList n={n} counts={view.evaluation.nodes[n.id].lineups.map((lu) => lu.pilotCount)} made={Boolean(madeBy)} onEdit={onEdit} withCode />
+      {madeBy && <p className="text-[13px] text-faint-foreground">{madeBy.title} makes these, enough for everyone. To choose them yourself, open it and set Line-ups to A list you make.</p>}
       <h4 className="mt-1 text-sm font-semibold">Outputs</h4>
       <ItemList
         n={n}

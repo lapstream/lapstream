@@ -165,8 +165,8 @@ Follow-ups to the pre-alpha release on GitHub.
 ## Data model & ingest
 - **P2** — **Next** — **Line-ups that follow the number of pilots**
   ([`docs/ideas/lineups-that-fit.md`](docs/ideas/lineups-that-fit.md)). Built: the Pilots column, empty
-  line-ups not being races, and a group's choice of ranking its line-ups one after another and flying the last first.
-  Still to build: a draw's choice of as many line-ups as the pilots need, and the ready-made formats using them.
+  line-ups not being races, a group's choice of ranking its line-ups one after another and flying the last first,
+  and a draw's choice of enough line-ups for everyone and how they fill. Still to build: the ready-made formats using them.
 - **P2** — **Next** — **Running our own timing** (the current focus;
   [`docs/ideas/timing-system.md`](docs/ideas/timing-system.md)). The app as the timing system at
   club events, and race frames from another system for events others run. Step 1, the race frame, is built and

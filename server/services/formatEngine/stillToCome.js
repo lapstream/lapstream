@@ -51,4 +51,9 @@ function stillToComeReader(nodes, node) {
   };
 }
 
-module.exports = { stillToComeReader };
+// Whether some pilots aren't known to be coming or not (`toCome`, the reasons above), so a count of the
+// seats would read too low. Pilots still to be placed by hand don't make it unknown: a count of
+// those placed so far is what someone placing them wants.
+const countUnknown = (toCome) => toCome.includes("class") || toCome.includes("race");
+
+module.exports = { stillToComeReader, countUnknown, wiresInto };

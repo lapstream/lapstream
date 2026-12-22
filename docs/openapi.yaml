@@ -1656,7 +1656,7 @@ paths:
         (a draw, board or reroute takes one wire, so connecting replaces it);
         `updateNode` { node, set } changes settings: title on any node, plus pilots and
         classes (entrants; classes maps a pilot id to their class at this event, and a pilot
-        taken out of the entrants loses theirs), seeding and lineups (draw), code, stage, rankingMode,
+        taken out of the entrants loses theirs), seeding, enoughForAll (it makes the line-ups it takes to seat everyone who arrives), fill ("top" or "even", for seeding "inorder" and "random") and lineups (draw), code, stage, rankingMode,
         raceDistance, scoringLaps, repeats (a number, "open", or "untilWon" with combine "wins"),
         combine, wins, winNeedsDistance, points, rankByLineup (its line-ups are ranked one after another,
         not all together), lastLineupFirst (which flies first in a round), lineups and outs (ranking group), rule
@@ -1678,7 +1678,8 @@ paths:
         `addItem` / `removeItem` { node, list, index } add or remove a line-up, output, tier
         or ranking; inputs numbered after a removed one move up, and so do the locks of a group's
         line-ups. A draw's line-up is added to or removed from the group it fills
-        heat for heat too (its `fills`), wired, in the same version.
+        heat for heat too (its `fills`), wired, in the same version. Refused for line-ups a draw makes
+        for everyone, there or in that group (400 MADE_BY_DRAW).
         `setSession` { node, session } puts a ranking group, bracket or draw in a session frame (null for none; any other node is refused, 400 NOT_FOR_SESSION);
         `addSession` { name } adds a frame for a session of that name, made if the event has
         none spare; `updateSession` { session, set: { order, sequence, name, raceType, place } } sets its
@@ -3681,6 +3682,16 @@ components:
             Draws: the ranking group they fill heat for heat (line-up i fed by output
             i alone, with as many of each), such as a qualifying draw's qualifying. Line-ups
             added to or removed from the generator go into or out of it too. Null otherwise.
+        madeBy:
+          type: string
+          nullable: true
+          description: >-
+            Draws and ranking groups: the draw that makes this node's line-ups, enough for everyone who arrives
+            (its `enoughForAll`): the draw itself, or the one that fills the group heat for heat. Null
+            when they are a list somebody made. They are worked out on every save, whose note says so.
+        lineupsStay:
+          type: boolean
+          description: "Draws: one of its line-ups is locked or has flown, so `enoughForAll` no longer changes how many there are."
         status: { type: string, enum: [none, prov, final], description: "Ranking groups and pooled rankings: whether the ranking is settled." }
         sources:
           type: array

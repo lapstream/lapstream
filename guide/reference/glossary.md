@@ -135,6 +135,12 @@ The two levels an FPVGate uses to notice a drone. A pass begins when the signal 
 when it falls below exit. On a LapRF a single [threshold](#threshold) does this job. See [Setting the timer's
 levels](../timer/levels#fpvgate).
 
+## Enough for everyone {#enough-for-everyone}
+
+A [Draw](#draw)'s **Line-ups** setting that makes as many line-ups as it takes to seat every pilot who arrives.
+The other choice is **A list you make**, where you add and remove them yourself. See
+[Line-ups](./format#draw-line-ups).
+
 ## Entrants {#entrants}
 
 The node listing who is racing. A pilot's **class** at this event is set here too. See
@@ -144,6 +150,11 @@ The node listing who is racing. A pilot's **class** at this event is set here to
 
 The [Standings](#standings) node that gives the event's final places. **Make this the event result** sets
 it. Without one, nobody gets a place.
+
+## Fill {#fill}
+
+A [Draw](#draw)'s setting for sharing pilots out when there are seats to spare. **From the top** fills the first
+line-up, then the next, and **Spread evenly** makes them as equal as possible. See [Fill](./format#draw-fill).
 
 ## Final {#final}
 
@@ -211,7 +222,7 @@ measured from the start tone. Lap 1 there runs from the holeshot to the next pas
 
 ## In ranking order {#in-ranking-order}
 
-A way for a [Draw](#draw) to deal pilots, filling each line-up in turn from the top of the ranking. This
+A way for a [Draw](#draw) to deal pilots, usually filling each line-up in turn from the top of the ranking. This
 puts the fastest pilots together, as tiered finals need. Twelve pilots in four line-ups come out as 1, 2,
 3 / 4, 5, 6 / 7, 8, 9 / 10, 11, 12. If there are spare seats, the last line-up is the short one.
 
@@ -345,7 +356,7 @@ the wrong place, or type in one the timing missed.
 ## Random draw {#random-draw}
 
 A way for a [Draw](#draw) to deal pilots at random, usually for qualifying, when nobody has a ranking
-yet. Pilots are spread across the line-ups so that spare seats fall evenly.
+yet. Unless you change its [Fill](#fill), pilots are spread across the line-ups so that spare seats fall evenly.
 
 ## Rank pilots {#rank-pilots}
 

@@ -8,6 +8,7 @@ const { signInAsAdmin } = require("./fixtures/signInAsAdmin");
 const { trackConsoleErrors } = require("./fixtures/trackConsoleErrors");
 const { evaluateFormat } = require("../server/services/formatEngine");
 const { applyEdit } = require("../server/services/formatEngine/edits");
+const { fitLineups } = require("../server/services/formatEngine/fitLineups");
 const { serializeEvaluation } = require("../server/services/formatEngine/serialize");
 const { BRACKET_NAMES, IRONMAN_BRACKETS, SINGLE_BRACKETS } = require("../server/services/formatEngine/brackets");
 
@@ -68,7 +69,7 @@ async function answer(page, extra = []) {
     const edit = route.request().postDataJSON();
     held.edits.push(edit);
     const { graph, note } = applyEdit(held.graph, edit, { sessionNames: { quali: "Qualifying", finals: "Finals" } });
-    held.graph = graph;
+    held.graph = fitLineups(graph).graph;
     held.version += 1;
     return reply(route, view({ note, edit: {} }));
   });
@@ -401,6 +402,36 @@ test("a draw's line-ups say how many pilots each has and how many are left over,
   await page.getByLabel("Seats for every line-up").press("Enter");
   await expect(line("All line-ups")).toHaveText("All line-ups16");
   await expect(line("Not in a line-up")).toHaveText("Not in a line-up0");
+});
+
+test("a draw that makes enough line-ups for everyone does so in its group too, and offers no adding by hand", async ({ page }) => {
+  const errors = trackConsoleErrors(page);
+  const held = await answer(page, [
+    { op: "connect", from: { node: "entrants", out: "out" }, to: { node: "draw", in: "in" } },
+    { op: "connect", from: { node: "draw", out: "H1" }, to: { node: "group-a", in: "lu0" } },
+  ]);
+  await openCanvas(page);
+  await nodeOf(page, "draw").click({ position: { x: 20, y: 8 } });
+  const aside = page.locator("aside");
+  const add = aside.getByRole("button", { name: "Add a line-up" });
+  const pilots = () => aside.getByLabel("Line-up name", { exact: true });
+  await expect(add).toBeVisible();
+  await aside.getByLabel("Line-ups", { exact: true }).selectOption("everyone");
+  await expect(pilots()).toHaveCount(3);
+  await expect(add).toHaveCount(0);
+  await expect(aside.getByRole("button", { name: /^Remove Heat/ })).toHaveCount(0);
+
+  await aside.getByLabel("Fill", { exact: true }).selectOption("even");
+  await expect.poll(() => held.edits.at(-1).set).toEqual({ fill: "even" });
+  await expect(aside.getByText("Makes the line-ups as equal as possible")).toBeVisible();
+  await shoot(page, "format/draw-enough-for-everyone");
+
+  await nodeOf(page, "group-a").click();
+  await expect(pilots()).toHaveCount(3);
+  await expect(add).toHaveCount(0);
+  await expect(aside.getByText("Draw makes these, enough for everyone")).toBeVisible();
+  await shoot(page, "format/group-made-by-draw");
+  expect(errors).toEqual([]);
 });
 
 test("a group with several line-ups can rank them one after another and fly the last first", async ({ page }) => {

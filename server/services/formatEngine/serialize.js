@@ -3,6 +3,8 @@
 const { consumerLineups, groupFilledBy } = require("./evaluate");
 const { channelOfSeat } = require("./raceRules");
 const { lineupChangeSlot } = require("./checks");
+const { madeBy, lineupsStay } = require("./fitLineups");
+const { countUnknown } = require("./stillToCome");
 
 // The engine keys pilots by string; everything outside it uses the database's integer ids.
 const pilotIdOf = (p) => (p ? Number(p) : null);
@@ -43,11 +45,6 @@ function teamsView(info) {
     })),
   };
 }
-
-// Whether some pilots aren't known to be coming or not (`toCome`, stillToCome.js), so a count of the
-// seats would read too low. Pilots still to be placed by hand don't make it unknown: a count of
-// those placed so far is what someone placing them wants.
-const countUnknown = (toCome) => toCome.includes("class") || toCome.includes("race");
 
 // How many of some slots have raced or still can.
 const plannedOf = (slots) => slots.filter((s) => s.state !== "unused" && s.state !== "not-needed").length;
@@ -117,6 +114,7 @@ function serializeEvaluation(graph, { ev, order, checks }) {
       view.runsDone = slots.filter((s) => s.state === "done").length;
       view.runsPlanned = plannedOf(slots);
       view.condition = info.cond || null;
+      view.madeBy = madeBy(graph, n)?.id ?? null;
       if (info.ironman) view.ironman = { pilotId: pilotIdOf(info.ironman.p), state: info.ironman.state };
       view.lineups = info.lus.map((l) => ({
         seats: l.seats.map((s, i) => ({ ...seatView(s), frequencyMhz: channelOfSeat(n, i) })),
@@ -145,6 +143,8 @@ function serializeEvaluation(graph, { ev, order, checks }) {
       view.edits = info.edits || 0;
       view.feeds = consumerLineups(graph, n.id).map(({ groupId, li, out }) => ({ out, group: groupId, lineup: li }));
       view.fills = (groupFilledBy(graph, n) || {}).id || null;
+      view.madeBy = madeBy(graph, n)?.id ?? null;
+      view.lineupsStay = lineupsStay(graph, ev, n.id);
       const unknown = countUnknown(info.toCome);
       view.pilotCounts = Object.fromEntries(Object.entries(info.outs).map(([key, f]) => [key, unknown ? null : f.items.length]));
     }

@@ -44,7 +44,7 @@ few node types. A new format is a new graph; code changes only for a new kind of
 | Node | Job | Settings |
 |---|---|---|
 | Entrants | The event's pilots | The only place pilots are named, so templates stay pilot-free |
-| Draw | Deals a ranking into line-ups | Seeding: by hand, in order, snake, bracket seeding, random (spread across the line-ups, so spare seats fall evenly rather than emptying the last heats). One output per line-up, plus "Not in a line-up" |
+| Draw | Deals a ranking into line-ups | Seeding: by hand, in order, snake, bracket seeding, random. For in order and random, whether line-ups fill from the top or evenly. Its line-ups are a list, or enough for everyone who arrives. One output per line-up, plus "Not in a line-up" |
 | Ranking Group | Holds its line-ups, owns the rules and results | Scoring, distance, repeats (how many rounds: N, until stopped, or until someone has won N; a round is one pass of its heats), how rounds combine (points, best result, single race, wins), whether its line-ups are ranked all together or one after another (`rankByLineup`) and whether the last flies first (`lastLineupFirst`), tie break, output cuts ("top 2 / rest"), stage name, judging mode (off, advisory, judged; see [`judging-penalties.md`](judging-penalties.md)); how race control runs its races when our own timing does (a channel for each seat, time limit, time to finish a lap, minimum lap, countdown; [`race-control.md`](race-control.md)); a race can run only if needed (`runsIf`) |
 | Standings | Stacks rankings into places, top tier first | Knockout places, for elimination tiers: tied, by qualifying ranking, or by race position then qualifying ranking |
 | Board | A named result the overlays read | Name, e.g. `qualifying`, `event-result` |
@@ -104,6 +104,16 @@ Later, as they are needed: combined points across events, and team relays (below
   wired, and its seats carry on into every line-up one of its outputs fills alone (finals
   seeding into each final). Not the other way: an edit on the group stays on the group. So a
   fixed graph is a few edits from any field size.
+- **A draw can make enough line-ups for everyone** (`enoughForAll`). It is worked out when a format is saved
+  and for a dry run's field size (`fitLineups.js`), and what it makes are ordinary line-ups in the graph, as a
+  bracket's settings build its races, so nothing that reads a format knows the difference. They come and
+  go at the end only, since a race is filed by its line-up's number, and never one with a pilot placed in it
+  or a wire to anywhere but the group it leads. The number stays once one is locked or has flown. Before a
+  class filter can split its pilots it is the most who could come (`arrivals.js`): one too many is an empty
+  line-up, which isn't a race, and one too few would leave a pilot without a seat. Adding or removing one by
+  hand is refused, as the next save would undo it.
+- **How a draw fills is separate from its seeding** (`fill`: `top` or `even`) for ranking order and random. Unset,
+  ranking order fills from the top and random spreads evenly.
 - **Repeats belong to the Ranking Group.** How many rounds a group runs is set on it, and it can't be
   set below a round that has raced: the ranking counts every race in a group's slots, and the running
   order only shows those up to Repeats, so the race would go on scoring out of sight.

@@ -14,6 +14,20 @@ export const SEEDINGS = {
   seeds: "Seeded by number",
 };
 
+// How many line-ups a draw has, and how it fills them.
+export const LINEUP_COUNTS = {
+  list: "A list you make",
+  everyone: "Enough for everyone",
+};
+export const FILLS = {
+  top: "From the top",
+  even: "Spread evenly",
+};
+export const FILL_HINTS = {
+  top: "Fills the first line-up, then the next, so the last may be short",
+  even: "Makes the line-ups as equal as possible",
+};
+
 export const RANKING_MODES = {
   race_result: "Race result",
   consecutive: "Best consecutive laps",

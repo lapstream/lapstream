@@ -13,6 +13,8 @@ const TEAM_SCORING = new Set(["places", "points"]);
 // The nodes an overlay finds by name: a board, and team standings, which publish a team board.
 const NAMED = new Set(["board", "teamStandings"]);
 const SEEDINGS = new Set(["hand", "inorder", "snake", "bracket", "random", "seeds"]);
+// How a draw's line-ups fill (deal.js); none set is as its seeding always has.
+const FILLS = new Set(["top", "even"]);
 // The nodes that only exist inside a node group.
 const INNER_ONLY = new Set(["groupInput", "groupOutput"]);
 const RANKING_MODES = new Set(["consecutive", "fastest_laps", "race_result"]);
@@ -154,6 +156,8 @@ const CHECKS = {
       } else if (duplicates(seeds).length) errors.push(`${where} seats a seed twice.`);
     }
     if (!SEEDINGS.has(n.seeding)) errors.push(`${where} has an unknown seeding "${n.seeding}".`);
+    if (n.fill != null && !FILLS.has(n.fill)) errors.push(`${where} has an unknown way of filling its line-ups "${n.fill}".`);
+    if (n.enoughForAll != null && typeof n.enoughForAll !== "boolean") errors.push(`${where} needs a yes or no for making enough line-ups for everyone.`);
     const keys = Array.isArray(n.lineups) ? n.lineups.map((lu) => lu.key) : [];
     if (!keys.length) errors.push(`${where} needs at least one line-up.`);
     else {

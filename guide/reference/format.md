@@ -271,7 +271,8 @@ A group runs the same line-ups in every round, so pilots keep their channel and 
 fly next. Pilots only change line-up when they reach the next [Draw](#draw).
 
 You will normally change line-ups at the [Draw](#draw-line-ups) that fills them, rather than here,
-because that keeps the two in step. A change made here stays on the group. The exception is a line-up's name: the draw and
+because that keeps the two in step. If that draw makes [enough line-ups for everyone](#draw-line-ups), you can only
+add or remove them there. A change made here stays on the group. The exception is a line-up's name: the draw and
 the group each have their own, so if you rename one, rename the other as well.
 
 **During an event:** a line-up that has raced can't be removed. You can reduce a line-up's seats below
@@ -334,7 +335,7 @@ The other two choices ignore the ranking's order:
 
 - **Random draw** deals pilots at random. It is the usual choice for qualifying, because nobody has a
   ranking yet. Pilots are spread evenly, so 24 pilots in six line-ups of 6 become six line-ups of 4
-  rather than four full ones and two empty ones.
+  rather than four full ones and two empty ones. [Fill](#draw-fill) can change that.
 - **Drawn by hand** leaves everyone in [Not in a line-up](#draw-not-in-a-line-up) until you choose. Use
   **Pick pilots** on a line-up, then click the names to put in it.
 
@@ -347,10 +348,29 @@ where they are.
 
 ### Line-ups {#draw-line-ups}
 
+The **Line-ups** setting decides how many there are:
+
+- **A list you make** has the line-ups you add and remove yourself. Use it when you know how many you want,
+  such as an A and a B Final and nothing after them because there isn't time.
+- **Enough for everyone** makes as many as it takes to seat every pilot who arrives, with the seats you set.
+  Use it when you don't know how many pilots will come. With 6 seats, 12 pilots make an A and a B Final, and 30
+  make an A to an E Final.
+
+With **Enough for everyone**, the number of line-ups changes by itself when you add or remove a pilot, withdraw
+one, give pilots classes or change the seats. A new line-up has the same seats as the last one. Two kinds of
+line-up are never removed: one you have moved a pilot into by hand, and one that is wired somewhere other than
+the group this draw fills. Until pilots have been entered, the draw keeps the line-ups it has.
+
+Bracket seeding doesn't have this setting, because a bracket starts with a set number of races.
+
 Each line-up has a name and a number of seats. When a draw fills one group line-up for line-up, as a
 qualifying draw does, it leads that group: adding, removing or resizing a line-up here does the same
-there. This means you can resize qualifying for a different number of pilots in one place. A new line-up is
-named after the last one, so Heat 4 follows Heat 3, and the C Final follows the B Final.
+there. This means you can resize qualifying for a different number of pilots in one place, and **Enough for
+everyone** changes the group as well as the draw. A new line-up is named after the last one, so Heat 4 follows
+Heat 3, and the C Final follows the B Final.
+
+If each of your finals is a ranking group of its own, a new line-up has no group to go to until you add one and
+wire it. A check warns you that its pilots go nowhere.
 
 Beside the seats, **Pilots** shows how many pilots each line-up has, and the last row counts those who are
 [not in a line-up](#draw-not-in-a-line-up). Watch it as you change the seats: with 13 pilots and finals of 6,
@@ -366,9 +386,27 @@ You can see the numbers before you know who the pilots are. Ahead of qualifying,
 After a [Class filter](#class-filter) there is a dash instead, because nobody knows how many pilots of each class
 are coming until they have been ranked.
 
-**During an event:** with a dealt draw, adding or removing a line-up reshuffles the pilots, so it is
-refused once any line-up has raced. With **Drawn by hand**, nobody is reshuffled, so you can add a
-line-up, or remove one that hasn't raced. Adding seats is accepted as long as no pilot has to move.
+**During an event:** a change that would move a pilot out of a line-up that has raced, or into one, is refused.
+A draw that spreads pilots across its line-ups reshuffles them all when you add or remove one, so it can't
+be done after the first race. With **Drawn by hand**, or when a draw fills [from the top](#draw-fill), a new line-up only
+takes pilots who had no seat, so you can still add one. Adding seats is accepted as long as no pilot has to move.
+
+With **Enough for everyone**, the number of line-ups stays as it is once one of them is
+[locked](#lock-line-ups) or has flown, so that a late change can't rearrange an event that is under way. If you
+need another line-up after that, change the setting to **A list you make**, and then add it as above.
+
+### Fill {#draw-fill}
+
+This decides what happens when there are more seats than pilots. With 13 pilots and three line-ups of 6:
+
+| Fill | Line-ups | When to use it |
+|---|---|---|
+| **From the top** | 6, 6 and 1 | Finals, when you want a full A Final |
+| **Spread evenly** | 5, 4 and 4 | Qualifying, or finals where you don't want anyone to fly alone |
+
+It is offered for **In ranking order**, which fills from the top unless you change it, and **Random draw**,
+which spreads evenly unless you change it. Ranking order stays in order either way, so the fastest pilots are
+still together in the first line-up. The other seedings have a pattern of their own.
 
 ### Not in a line-up {#draw-not-in-a-line-up}
 

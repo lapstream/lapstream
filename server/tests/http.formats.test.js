@@ -551,6 +551,51 @@ test("a dry run plays the format forward without saving anything", async () => {
   assert.strictEqual(res.body.error.code, "BAD_DRY_RUN");
 });
 
+// The one-final format with `count` pilots and both its draws making enough line-ups for everyone.
+async function buildFitted(name, prefix, count) {
+  const eventId = await createEvent(name);
+  const pilots = await createPilots(prefix, count);
+  let res = await call("post", `/api/events/${eventId}/format/template`, { preset: "one-final", params: { entrants: pilots } });
+  assert.strictEqual(res.status, 200, JSON.stringify(res.body));
+  for (const node of ["qualifying-draw", "finals-seeding"]) {
+    res = await call("post", `/api/events/${eventId}/format/edits`, { op: "updateNode", node, set: { enoughForAll: true } });
+    assert.strictEqual(res.status, 200, JSON.stringify(res.body));
+  }
+  return { eventId, pilots, view: res.body.data };
+}
+
+test("line-ups made for everyone follow who is entered until one is locked, and say so in the history", async () => {
+  const { eventId, pilots, view } = await buildFitted("Format Fitted Event", "FIT", 13);
+  const lineupsOf = (data) => ["qualifying", "finals"].map((id) => data.graph.nodes[id].lineups.length);
+  const enter = async (ids) => {
+    const res = await call("post", `/api/events/${eventId}/format/edits`, { op: "updateNode", node: "entrants", set: { pilots: ids } });
+    assert.strictEqual(res.status, 200, JSON.stringify(res.body));
+    return res.body.data;
+  };
+  assert.deepStrictEqual(lineupsOf(view), [3, 3]);
+  const twelve = await enter(pilots.slice(0, 12));
+  assert.deepStrictEqual(lineupsOf(twelve), [2, 2]);
+  assert.match(twelve.note, /who is entered.*Qualifying draw now has 2 line-ups.*Finals seeding now has 2 line-ups/);
+
+  const dry = await call("get", `/api/events/${eventId}/format/dry-run?field=20&then=end&rounds=1`);
+  assert.deepStrictEqual([lineupsOf(dry.body.data), dry.body.data.dryRun.done], [[4, 4], true]);
+
+  let res = await call("post", `/api/events/${eventId}/format/nodes/qualifying-draw/lock`);
+  assert.strictEqual(res.status, 200, JSON.stringify(res.body));
+  const late = await enter(pilots);
+  assert.deepStrictEqual(lineupsOf(late), [2, 2], "the 13th has no heat, so doesn't reach the finals");
+  assert.strictEqual(late.evaluation.nodes["qualifying-draw"].lineupsStay, true);
+
+  const copyId = (await call("post", `/api/events/${eventId}/duplicate`)).body.data.id;
+  assert.deepStrictEqual(lineupsOf(raceStore.getFormat(copyId)), [3, 3], "the copy has no lock to keep it at two");
+
+  // Taking the new pilots into the last locked line-up lets the number follow again.
+  const locked = raceStore.listLineupLocks(eventId);
+  assert.strictEqual(locked.length, 2);
+  for (const { lineupIndex } of locked) res = await call("post", `/api/events/${eventId}/format/nodes/qualifying/lineups/${lineupIndex}/use-new`);
+  assert.deepStrictEqual(lineupsOf(res.body.data), [3, 3]);
+});
+
 test("a dry run with a field size plays the format from the start with stand-ins for the pilots", async () => {
   const { eventId, pilots } = await buildChampionship("Format Stand-in Event", "STD");
   const withdrawn = await call("post", `/api/events/${eventId}/format/nodes/qualifying-draw/lineups`, { action: "withdraw", pilotId: pilots[0] });

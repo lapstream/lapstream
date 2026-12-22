@@ -327,8 +327,9 @@ function evaluate(graph, state = {}) {
         });
         const withdrawnIdx = withdrawn.filter((p) => idxOf[p] !== undefined).map((p) => idxOf[p]).sort((a, b) => a - b);
         const free = input.map((it, i) => i).filter((i) => !held.has(i) && !withdrawnIdx.includes(i));
-        const capacities = n.lineups.map((lu) => Math.max(0, lu.seats - pinnedTo(lu.key).length));
-        const dealt = deal(n.seeding, free.length, capacities, mulberry32(hashString(`${state.seed || 0}:${n.id}`)));
+        const byHand = n.lineups.map((lu) => pinnedTo(lu.key).length);
+        const capacities = n.lineups.map((lu, li) => Math.max(0, lu.seats - byHand[li]));
+        const dealt = deal(n.seeding, free.length, capacities, mulberry32(hashString(`${state.seed || 0}:${n.id}`)), { fill: n.fill, held: byHand });
         n.lineups.forEach((lu, li) => {
           const seats = dealt.outs[li].map((j) => mkItem(free[j])).concat(pinnedTo(lu.key).map((p) => mkItem(idxOf[p], { hand: true })));
           if (n.seeding === "inorder") seats.sort((a, b) => a.rank - b.rank);

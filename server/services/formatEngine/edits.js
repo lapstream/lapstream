@@ -3,7 +3,9 @@
 const { outputKeys, inputKeys, takesOneWire, IN_SESSION } = require("./validate");
 const { NEW_BRACKET, rebuildGroup, innerIds, misorderedBracket } = require("./nodeGroups");
 const { BRACKET_NAMES, SINGLE_BRACKETS, bracketDefinition } = require("./brackets");
-const { groupFilledBy, soleConsumers } = require("./evaluate");
+const { soleConsumers } = require("./evaluate");
+const { LETTERS, freeKey, nextLineup, dropWiresFrom, closeGap, dropGroupLineup, addDrawLineup, dropDrawLineup } = require("./drawLineups");
+const { madeBy } = require("./fitLineups");
 const { newRaceRules, RACE_RULE_FIELDS } = require("./raceRules");
 
 // Structural edits to a format graph, one small change at a time: add, remove and wire nodes,
@@ -23,7 +25,6 @@ class EditError extends Error {
 const clone = (value) => JSON.parse(JSON.stringify(value));
 const isMap = (v) => Boolean(v) && typeof v === "object" && !Array.isArray(v);
 const nameOf = (n) => (n.type === "reroute" ? "a reroute" : n.title || n.id);
-const LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
 
 // The first of `base`, `base-2`, `base-3`... that `taken` doesn't hold.
 function freeName(base, taken) {
@@ -31,32 +32,6 @@ function freeName(base, taken) {
   let i = 2;
   while (taken.has(`${base}-${i}`)) i++;
   return `${base}-${i}`;
-}
-
-// The first prefix-and-number key not taken, counting up from `start`: H5, H6...
-function freeKey(prefix, taken, start) {
-  let i = Math.max(1, start);
-  while (taken.has(`${prefix}${i}`)) i++;
-  return `${prefix}${i}`;
-}
-
-// The name that carries on from `name`, or null when it ends in no number and starts with no letter
-// of its own: "Heat 4" after "Heat 3", "C Final" after "B Final", and so for their codes, H4 and C.
-// Names in `taken` are passed over.
-function nextName(name, taken) {
-  const numbered = /^(.*?)(\d+)$/.exec(name || "");
-  if (numbered) return freeKey(numbered[1], taken, Number(numbered[2]) + 1);
-  const lettered = /^([A-Z])( .*)?$/.exec(name || "");
-  if (!lettered) return null;
-  const letter = [...LETTERS.slice(LETTERS.indexOf(lettered[1]) + 1)].find((l) => !taken.has(l + (lettered[2] || "")));
-  return letter ? letter + (lettered[2] || "") : null;
-}
-
-// What a new line-up at the end of `lineups` is called: `field` ("label", "code", or a draw's "key")
-// carrying on from the last, else numbered as a heat.
-function nextLineup(lineups, field, heat) {
-  const taken = new Set(lineups.map((lu) => lu[field]));
-  return nextName(lineups[lineups.length - 1]?.[field], taken) || freeKey(heat, taken, lineups.length + 1);
 }
 
 // A new group's code: the first letter no group uses, as finals are lettered.
@@ -153,28 +128,6 @@ function joinFrame(graph, n, frame) {
   leaveFrames(graph, n.id);
   frame.nodes = (frame.nodes || []).concat([n.id]);
   if (n.type === "rankingGroup" && frame.running && Array.isArray(frame.running.sequence)) frame.running.sequence = frame.running.sequence.concat([n.id]);
-}
-
-// Removes the wires leaving one output of a node, or all of its outputs when `outKey` is null.
-function dropWiresFrom(graph, nodeId, outKey) {
-  Object.values(graph.nodes).forEach((n) => {
-    Object.keys(n.ins || {}).forEach((key) => {
-      n.ins[key] = n.ins[key].filter((r) => !(r.node === nodeId && (outKey == null || r.out === outKey)));
-      if (!n.ins[key].length) delete n.ins[key];
-    });
-  });
-}
-
-// Inputs keyed by position ("lu2", "t3") move up one past a removed line-up, tier or ranking. Any other
-// input, such as a qualifying ranking, stays as it is.
-function closeGap(n, prefix, index) {
-  const ins = {};
-  Object.entries(n.ins || {}).forEach(([key, refs]) => {
-    const i = /^\D+\d+$/.test(key) ? Number(key.slice(prefix.length)) : -1;
-    if (i < index) ins[key] = refs;
-    else if (i > index) ins[`${prefix}${i - 1}`] = refs;
-  });
-  n.ins = ins;
 }
 
 // A new node of `type` at (x, y), in a session frame if one is named.
@@ -324,7 +277,7 @@ function disconnect(graph, { from, to }) {
 // one list at a time; their keys stay, because wires and hand edits name them.
 const SETTABLE = {
   entrants: ["title", "pilots", "classes"],
-  draw: ["title", "seeding", "lineups"],
+  draw: ["title", "seeding", "enoughForAll", "fill", "lineups"],
   rankingGroup: ["title", "code", "stage", "rankingMode", "raceDistance", "scoringLaps", "repeats", "combine", "wins", "winNeedsDistance", "points", "rankByLineup", "lastLineupFirst", "judging", ...RACE_RULE_FIELDS, "lineups", "outs"],
   standings: ["title", "rule", "tiers"],
   points: ["title", "rankings"],
@@ -347,6 +300,8 @@ const FIELD_WORDS = {
   pilots: "who is entered",
   classes: "classes",
   seeding: "seeding",
+  enoughForAll: "how many line-ups there are",
+  fill: "how line-ups fill",
   rankingMode: "scoring",
   judging: "judging",
   raceDistance: "race distance",
@@ -469,18 +424,27 @@ function updateNode(graph, { node, set }) {
   return { note: changed.length ? `Changed ${before}: ${changed.join(", ")}` : `Changed ${before}` };
 }
 
+// Refuses adding or removing a line-up where a draw makes its own, there or in the group it fills.
+function refuseMade(graph, n, list) {
+  const draw = list === "lineups" ? madeBy(graph, n) : null;
+  if (!draw) return;
+  throw new EditError(`${nameOf(draw)} makes enough line-ups for everyone. To add or remove one yourself, set its Line-ups to A list you make.`, "MADE_BY_DRAW");
+}
+
 // Adds a line-up, output, tier or ranking at the end, sized and named after the one before it. A heat
 // draw's new line-up goes into the group it fills heat for heat too, wired.
 function addItem(graph, { node, list }) {
   const n = need(graph, node);
   if (!(ITEM_FIELDS[n.type] || {})[list]) throw new EditError(`${nameOf(n)} has no ${list} to add to.`, "UNKNOWN_LIST");
-  const filled = n.type === "draw" ? groupFilledBy(graph, n) : null;
+  refuseMade(graph, n, list);
+  if (n.type === "draw") {
+    const { item, filled } = addDrawLineup(graph, n);
+    return { note: filled ? `Added ${item.label} to ${nameOf(n)} and ${nameOf(filled)}, wired together` : `Added ${item.label} to ${nameOf(n)}` };
+  }
   const items = n[list];
   const last = items[items.length - 1] || {};
   let item;
-  if (list === "lineups" && n.type === "draw") {
-    item = { key: nextLineup(items, "key", "H"), label: nextLineup(items, "label", "Heat "), seats: last.seats || 6 };
-  } else if (list === "lineups") {
+  if (list === "lineups") {
     item = { label: nextLineup(items, "label", "Heat "), code: nextLineup(items, "code", "H"), seats: last.seats || 6 };
   } else if (list === "outs") {
     item = { key: freeKey("cut", new Set(items.map((o) => o.key)), items.length + 1), label: "Rest", role: "flow", from: Number.isInteger(last.to) ? last.to : 0, to: null };
@@ -492,19 +456,7 @@ function addItem(graph, { node, list }) {
     item = { label: `Tier ${items.length + 1}`, elim: false };
   }
   n[list] = items.concat([item]);
-  if (filled) {
-    filled.ins[`lu${filled.lineups.length}`] = [{ node: n.id, out: item.key }];
-    filled.lineups = filled.lineups.concat([{ label: item.label, code: nextLineup(filled.lineups, "code", "H"), seats: item.seats }]);
-    return { note: `Added ${item.label} to ${nameOf(n)} and ${nameOf(filled)}, wired together` };
-  }
   return { note: `Added ${item.label} to ${nameOf(n)}` };
-}
-
-// Removes a group's line-up and closes the gap: its line-ups are numbered by position, so the
-// ones after it move up.
-function dropGroupLineup(group, index) {
-  group.lineups = group.lineups.filter((x, i) => i !== index);
-  closeGap(group, "lu", index);
 }
 
 // Removes a line-up, output, tier or ranking, with the wires and hand edits that named it. A heat
@@ -515,16 +467,12 @@ function removeItem(graph, { node, list, index }) {
   if (!(ITEM_FIELDS[n.type] || {})[list]) throw new EditError(`${nameOf(n)} has no ${list} to remove.`, "UNKNOWN_LIST");
   if (!Number.isInteger(index) || index < 0 || index >= n[list].length) throw new EditError(`${nameOf(n)} has no such ${LIST_WORDS[list]}.`, "NOT_FOUND");
   if (n[list].length === 1) throw new EditError(`${nameOf(n)} needs at least one ${LIST_WORDS[list]}.`, "LAST_ONE");
+  refuseMade(graph, n, list);
   const item = n[list][index];
   const label = item.label || item.key;
   if (n.type === "draw") {
-    const filled = groupFilledBy(graph, n);
-    n[list] = n[list].filter((x, i) => i !== index);
-    dropWiresFrom(graph, n.id, item.key);
-    if (n.hand) delete n.hand[item.key];
-    n.pins = Object.fromEntries(Object.entries(n.pins || {}).filter(([, key]) => key !== item.key));
+    const filled = dropDrawLineup(graph, n, index);
     if (!filled) return { note: `Removed ${label} from ${nameOf(n)}` };
-    dropGroupLineup(filled, index);
     return { note: `Removed ${label} from ${nameOf(n)} and ${nameOf(filled)}`, removedLineup: { node: filled.id, index } };
   }
   if (list === "lineups") {

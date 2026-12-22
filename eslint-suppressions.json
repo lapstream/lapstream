@@ -360,11 +360,6 @@
       "count": 1
     }
   },
-  "server/services/formatEngine/deal.js": {
-    "complexity": {
-      "count": 1
-    }
-  },
   "server/services/formatEngine/dryRun.js": {
     "complexity": {
       "count": 1
@@ -372,7 +367,7 @@
   },
   "server/services/formatEngine/edits.js": {
     "complexity": {
-      "count": 2
+      "count": 1
     }
   },
   "server/services/formatEngine/evaluate.js": {

@@ -1,7 +1,7 @@
 # Line-ups that fit the number of pilots
 
-**Status:** steps 1 to 3 are built: the Pilots column, empty line-ups not being races, and the group's
-choices. The rest is proposed.
+**Status:** steps 1 to 4 are built: the Pilots column, empty line-ups not being races, and the group's and the
+draw's choices. The ready-made formats using them is proposed.
 
 ## The problem
 
@@ -172,7 +172,8 @@ Each step works without the ones after it:
    arrive, and a line-up with nobody in it and nobody to come is `empty`, its races `not-needed`.
 3. **The group's choices:** ranking and flying order. Built: a group's `rankByLineup`
    (`server/services/formatEngine/groupRanking.js`) and `lastLineupFirst`.
-4. **The draw's choices:** how many line-ups, and how they fill.
+4. **The draw's choices:** how many line-ups, and how they fill. Built: a draw's `enoughForAll`
+   (`server/services/formatEngine/fitLineups.js`) and `fill` (`deal.js`).
 5. **The ready-made formats** built with them, and the guide's advice on removing heats and finals
    ([`choosing-a-format.md`](../../guide/event/choosing-a-format.md)) replaced.
 
@@ -186,4 +187,4 @@ Each step works without the ones after it:
   so the ones that stay keep their races.
 - After a class filter, the number comes from the classes on the Entrants node until the pilots are known.
 - A line-up made by **Enough for everyone** carries on the names before it, as one added by hand does
-  (`nextLineup` in `edits.js`).
+  (`nextLineup` in `drawLineups.js`).
