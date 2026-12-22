@@ -140,16 +140,13 @@ function stepContext({ capture, listen, scale, signal }) {
       stop();
     }
   }
-  // The passes from now until `count` have come on timer slot `slot` (0-based), or until
-  // `quietS` seconds go by with none there: every timer slot's, each with `arrivedMs`, when it
-  // came by our clock.
-  async function passesUntil({ slot, count, quietS }) {
+  // The passes that come while `action()` runs, on every timer slot, each with `arrivedMs`, when
+  // it came by our clock.
+  async function passesDuring(action) {
     const got = [];
     const stop = listen((line) => isMessage(line, "pass") && got.push({ ...line.data, arrivedMs: line.ms }));
-    const onSlot = () => got.filter((pass) => pass.slot === slot).length;
     try {
-      let heard = true;
-      while (heard && onSlot() < count) heard = Boolean(await waitFor(quietS, (line) => isMessage(line, "pass") && line.data.slot === slot));
+      await action();
     } finally {
       stop();
     }
@@ -171,7 +168,7 @@ function stepContext({ capture, listen, scale, signal }) {
     get,
     write,
     collect,
-    passesUntil,
+    passesDuring,
     send: (name, message) => capture.send(name, message),
     frames: async (seconds, connection) => (await gather(seconds, (line) => isMessage(line, "rssi", connection))).map((line) => ({ ms: line.ms, rssi: line.data.rssi, inMask: line.data.inMask })),
     count: async (seconds, type, connection) => (await gather(seconds, (line) => isMessage(line, type, connection))).length,
@@ -524,4 +521,4 @@ const ALONE_STEPS = [
   },
 ];
 
-module.exports = { ALONE_STEPS, createFpvgateContext, swapVerdict, driftOf, SETTLE_S, round, byTimerSlot, meansOf, windowsOf, isMessage };
+module.exports = { ALONE_STEPS, createFpvgateContext, swapVerdict, driftOf, SETTLE_S, round, named, byTimerSlot, meansOf, windowsOf, isMessage };

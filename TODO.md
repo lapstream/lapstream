@@ -443,16 +443,21 @@ worth planning. See [`docs/dev-notes.md`](docs/dev-notes.md), "Code health".
   (`server/services/fpvgate/driver.js`, `createFpvgateDriver`) is written against that API's own
   doc, and its reading half is tested against crafted messages and a recording of the guided run
   of the test timer on its own (`server/tests/fpvgateDriver.test.js`). Its messages and setup
-  writes are checked on that timer (a XIAO ESP32-S3 with a XIAO ESP32-C5, on 1.9.1-rc.1 and
-  C5MK 1.3.1), as the top of `driver.js` says, but not a drone's passes; what the run found is
+  writes, and a walked drone's passes, are checked on that timer (a XIAO ESP32-S3 with a XIAO
+  ESP32-C5, on 1.9.1-rc.1 and C5MK 1.3.1), as the top of `driver.js` says, but not a flown
+  drone's; what the runs found is
   in [`docs/timing-hardware-testing.md`](docs/timing-hardware-testing.md), beside the LapRF's.
   The Timing and Race control pages take its levels. The Timing page's timer picker offers it,
   so the tests below can run, but it says "Coming later" there until every test with a drone has
   been run on a real timer, at home if need be.
   Still to do:
-  - Take the test timer through the capture tool's guided run with drones, and put what it finds
-    in [`docs/timing-hardware-testing.md`](docs/timing-hardware-testing.md) beside the LapRF's.
-    Its steps are tested against a stand-in timer only, not yet with a real transmitter.
+  - Fly the last step of the capture tool's guided run with drones, stage 4, and put what it finds
+    in [`docs/timing-hardware-testing.md`](docs/timing-hardware-testing.md) beside the rest. It
+    settles the `enter` and `exit` below: walked, 72 gave extra weak passes and 100 would not.
+  - "Check each pilot is seen on their channel" never sees a drone on an FPVGate: it wants 200
+    above the background (`SEEN_MARGIN` in `server/services/timing/padWatch.js`), the LapRF's
+    scale, where drones on the pads rose 3 to 77. It needs a margin for each kind of timer, as
+    `bumpAbove` is.
   - Revise the provisional numbers in `FPVGATE_SHAPE` (`server/services/timing/timerSetup.js`)
     from passes at stages 3 and 4: the 5% `exit` sits below `enter`, the one hardware-dependent
     part of [`docs/design/timing-paths.md`](docs/design/timing-paths.md)'s `enter`/`exit`

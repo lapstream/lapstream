@@ -48,6 +48,8 @@ Stages 1 to 4 need no driver and decide how it is written. Stage 5 checks the dr
     1's steps 7 and 8, stage 2's step 5, and stages 3 and 4 the same way. It checks first that
     timer slots 1 and 4 are on the drones' channels, R1 and R4, and waits for Enter each time a
     drone is to be moved, plugged in or unplugged, so a measurement starts once that is done.
+    A walk or a flight ends only at your Enter once you are back, not after a number of passes,
+    as lifting a drone near the timer sets off passes too.
     Stage 3 is a step at each of 2, 5 and 10 metres, so a distance there's no room for can be
     skipped. The tool holds what to do, and this doc why each step matters and what other timers
     did, under the same step numbers.
@@ -105,10 +107,17 @@ behaviour, including its limits, found where a mistake costs a power cycle rathe
    peak), how long after the peak it arrives, and whether passings are numbered, and if so whether
    missed ones can be asked for again. *A LapRF's arrive 0.05 to 2.5 seconds after the peak, are
    numbered from power-on, and come back flagged when asked for again, so a driver that loses the
-   connection can fill the gap.*
+   connection can fill the gap.* *FPVGate sends a pass once the crossing ends, up to 0.3 seconds
+   after the signal falls below exit, so a slow walk's, 6 to 9 seconds inside, came 3 to 4
+   seconds after its peak. Passes are numbered, and came back the same when asked for again. At
+   its own enter of 72 and exit of 68, each walk also gave weak passes (peaks of 72 to 90, against
+   167 to 180 for the walks) as the drone came into range and left it.*
 8. **The minimum lap.** Read the timer's own minimum lap, then set the lowest it will take and
    walk past again. Race control applies its own minimum lap per race, so the timer's should drop
    nothing. *A LapRF comes up at 1500 ms and takes 1 ms.*
+   *FPVGate reports none and showed none: weak passes came 0.8 seconds apart on one timer slot,
+   and in a stronger signal under 0.1. Walked past and straight back it gave one long pass, as
+   the signal never fell below exit at the turn.*
 9. **Switched off and on.** Set the status rate and a timer slot's setup, switch the timer off for
    10 seconds and on again, and read everything back. Whatever it forgets, the driver has to set
    on every connection. Don't save anything to the timer's memory if it also goes to events run
@@ -155,8 +164,10 @@ on; race control judges a drone on the pads, and a pass, against it.
    peaks, so nothing needs measuring again after a gain change.* *FPVGate's backgrounds moved a
    few levels between gain 0 and 45. At 89, its highest, the receiver was swamped with nothing
    on, differently in each of four runs: some or all timer slots read 80 to 140 and sat inside
-   a crossing, setting off passes up to 12 seconds long, and in two runs the rest read 0. What
-   gain does to a drone's peaks is still to try.*
+   a crossing, setting off passes up to 12 seconds long, and in two runs the rest read 0. A
+   walk peaked at 61 at gain 0, below enter, so with no pass; at 168 at gain 30; and at 228 at
+   45, where the timer slot of the next channel, 37 MHz away, read up to 86 and gave four false
+   passes, against 39 at gain 30.*
 
 ## 3. Signal at event distances
 
@@ -181,6 +192,21 @@ raised slot 6 by up to 350, as much as the R4 drone's own weakest rise. A transm
 beside the timer set off passings on six timer slots within 150 ms, and unplugging a drone 2 metres
 away set off one.*
 
+*FPVGate, at gain 30, in 1-second averages above the background, over one placing alone and one
+with both drones on:*
+
+| Distance | The R1 drone | The R4 drone |
+|---|---|---|
+| 2 metres | 24 to 28, then 42 to 45 | 73 to 77, then 73 to 75 |
+| 5 metres | 32 to 35, then 10 to 12 | 9 to 11, then 17 to 22 |
+| 10 metres | 5 to 9, then 11 to 16 | 3 to 6, then 4 to 7 |
+
+*How a drone sat mattered as much as how far away it was. No other timer slot rose by more than 1.1,
+so even the weakest stood clear of the bleed. At 2 metres the R4 drone was above enter the whole
+time, one crossing of up to 50 seconds whose pass came when it ended; a race started from there
+could lose its holeshot in it. A drone plugged in beside the timer read 235 and put the next
+channel's timer slot (94) inside a crossing too, and both passes came when it was unplugged.*
+
 ## 4. Flown at race pace
 
 If there is room to fly. Walking can't give real signal shapes, or laps in sequence.
@@ -195,6 +221,9 @@ If there is room to fly. Walking can't give real signal shapes, or laps in seque
 weakest pass was 885 above background and its worst bleed 346. That was one drone in one house,
 with walls between the timer and most of the lap, so a race's own numbers decide. In an open hall
 a whoop's signal stays raised all lap.*
+
+*FPVGate is still to be flown. From the walks' signal, read 20 times a second, an enter of 100 would
+have given one pass for each walk, where its own 72 gave several; the flight settles it.*
 
 ## 5. Race control on the timer
 

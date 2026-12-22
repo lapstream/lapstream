@@ -2,7 +2,7 @@ const test = require("node:test");
 const assert = require("node:assert");
 const { createGuide } = require("../services/captureGuide");
 const { ALONE_STEPS, createFpvgateContext, swapVerdict, driftOf } = require("../services/fpvgate/guide");
-const { DRONE_STEPS, replayVerdict, standing, flightOf } = require("../services/fpvgate/droneSteps");
+const { DRONE_STEPS, walkedPast, replayVerdict, minimumLapVerdict, stillInside, standing, flightOf } = require("../services/fpvgate/droneSteps");
 const { standInTimer, capturing, until } = require("./fpvgateStandIn");
 
 // The capture tool's guided run: the runner on made-up steps, FPVGate's steps against a stand-in
@@ -107,9 +107,9 @@ test("stopping during a step ends the run only once its setup is put back", asyn
 });
 
 // One of FPVGate's steps, the one titled `title`, run by a guide on a capture of `timer`, waits
-// shortened by `scale`; `whileRunning()` is called once it has started. Resolves, once the run is
-// over, with what the step found.
-async function ranOn(t, timer, title, { whileRunning = () => {}, scale = 0.01 } = {}) {
+// shortened by `scale`; `onReady(press)` is called each time the step waits on you, `press` being
+// Enter. Resolves, once the run is over, with what the step found.
+async function ranOn(t, timer, title, { onReady = (press) => press(), scale = 0.01 } = {}) {
   let context = null;
   const capture = capturing(t, timer, { onLine: (line) => context?.feed(line) });
   context = createFpvgateContext({ capture, rssiHz: 20, scale });
@@ -121,14 +121,14 @@ async function ranOn(t, timer, title, { whileRunning = () => {}, scale = 0.01 } 
     contextFor: context.contextFor,
     putBack: context.putBack,
     write: (line) => line.kind === "finding" && findings.push(line.text),
-    print: () => {},
+    // Once the step is waiting, which it is only after this returns.
+    print: (text) => text.endsWith("Then press Enter.") && setImmediate(onReady, () => guide.answer("")),
     onEnd: () => {
       ended = true;
     },
   });
   guide.begin();
   guide.answer("");
-  whileRunning();
   await until(() => ended);
   return findings;
 }
@@ -171,31 +171,35 @@ test("a timer clock that runs fast is reported fast, and one that runs slow slow
   assert.ok(driftOf(pongs(-50)).ppm < 0);
 });
 
-test("only passes on the walked timer slot count towards the walks, though every one is kept", async () => {
-  const context = createFpvgateContext({ capture: {}, rssiHz: 20 });
-  const gathering = context.contextFor(new AbortController().signal).passesUntil({ slot: 0, count: 3, quietS: 60 });
-  for (const [seq, slot] of [[8, 0], [9, 3], [10, 0], [11, 0]]) {
-    context.feed({ kind: "message", ms: seq, data: { type: "pass", seq, slot } });
-    // Lets the gathering see each pass before the next comes, as passes on a walk would.
-    await new Promise(setImmediate);
-  }
-
-  assert.deepStrictEqual((await gathering).map((pass) => pass.seq), [8, 9, 10, 11]);
-});
-
-test("each pass of the walks is read, and the replay is checked by number", async (t) => {
+test("a walk ends only at Enter, however many passes come first, and every pass is read and asked for again by number", async (t) => {
   const timer = await standInTimer();
   const pass = (seq, slot, peak) => ({ type: "pass", bootId: 1, seq, slot, frequencyMhz: timer.setup.slots[slot].frequencyMhz, us: seq * 1e7, peakUs: seq * 1e7, peak });
+  // Three weak passes from lifting the drone, then, well after them, the walks.
+  const onReady = async (press) => {
+    [pass(8, 0, 75), pass(9, 0, 90), pass(10, 0, 72)].forEach(timer.pass);
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    [pass(11, 0, 186), pass(12, 3, 90), pass(13, 0, 176), pass(14, 0, 179)].forEach(timer.pass);
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    press();
+  };
   // A tenth of the real waits, not a hundredth: the step waits on the replay's answer, which a
   // loaded test run can hold up past a tenth of a second.
-  const whileRunning = () => [pass(8, 0, 140), pass(9, 3, 90), pass(10, 0, 150), pass(11, 0, 145)].forEach(timer.pass);
-  const findings = await ranOn(t, timer, "Passings", { whileRunning, scale: 0.1 });
+  const findings = await ranOn(t, timer, "Passings", { onReady, scale: 0.1 });
 
   assert.deepStrictEqual(
-    findings.filter((text) => text.startsWith("Pass ")).map((text) => text.slice(0, 26)),
-    ["Pass 8 on timer slot 1: pe", "Pass 9 on timer slot 4: pe", "Pass 10 on timer slot 1: p", "Pass 11 on timer slot 1: p"],
+    findings.filter((text) => text.startsWith("Pass ")).map((text) => Number(text.split(" ")[1])),
+    [8, 9, 10, 11, 12, 13, 14],
   );
-  assert.match(findings.at(-1), /after number 7 again: 4 passes came back, each as it came the first time\. Then it said the replay had ended/);
+  assert.ok(findings.some((text) => text.startsWith("3 strong passes on timer slot 1 for 3 walks, and 4 others")), findings.join("\n"));
+  assert.match(findings.at(-1), /after number 7 again: 7 passes came back, each as it came the first time\. Then it said the replay had ended/);
+});
+
+test("a walk's passes are told from the weak ones that come of handling the drone", () => {
+  // The peaks on the test timer, over a background of 31, as the drone was lifted and then walked past three times.
+  const passes = [75, 90, 72, 74, 186, 176, 90, 80, 179].map((peak) => ({ slot: 0, peak }));
+
+  assert.deepStrictEqual(walkedPast([...passes, { slot: 3, peak: 200 }], 0, 31).map((pass) => pass.peak), [186, 176, 179]);
+  assert.deepStrictEqual(walkedPast([], 0, 31), []);
 });
 
 test("a replay is reported with the passes missing from it and the fields that differ", () => {
@@ -224,8 +228,35 @@ test("a flight's laps show a pass seen twice and one missed, and the enter level
   // Before the holeshot, timer slot 3 read 200, which doesn't count; while flying, 60 at most.
   const frames = [reading(-1, [200]), reading(6, [60]), reading(30, [45])];
 
-  const flight = flightOf({ passes, frames, slot: 0 });
+  const flight = flightOf({ passes, frames, slot: 0, background: 33 });
   assert.deepStrictEqual({ doubles: flight.doubles, missed: flight.missed, bleed: flight.bleed, enter: flight.enter }, { doubles: 1, missed: 1, bleed: { slot: 2, level: 60 }, enter: 78 });
   assert.strictEqual(flight.elsewhere.length, 1);
-  assert.strictEqual(flightOf({ passes, frames: [reading(6, [100])], slot: 0 }).enter, null, "a bleed above the weakest pass leaves no enter level between");
+  assert.strictEqual(flightOf({ passes, frames: [reading(6, [100])], slot: 0, background: 33 }).enter, null, "a bleed above the weakest pass leaves no enter level between");
+});
+
+test("weak passes as a drone comes and goes aren't laps, and the enter level is set above them", () => {
+  // Laps of 10 s, a weak pass 2 s before each strong one, and a signal that falls to 40 in between.
+  const strong = [10, 20, 30, 40].map((seconds) => ({ slot: 0, us: seconds * 1e6, enterUs: (seconds - 0.5) * 1e6, exitUs: (seconds + 0.5) * 1e6, peak: 170 }));
+  const passes = strong.flatMap((pass) => [{ ...pass, us: pass.us - 2e6, peak: 80 }, pass]);
+  const frames = [15, 25, 35].map((seconds) => ({ us: seconds * 1e6, rssi: [40, 36, 33] }));
+
+  const flight = flightOf({ passes, frames, slot: 0, background: 33 });
+  assert.deepStrictEqual({ laps: flight.laps, doubles: flight.doubles, settles: flight.settles }, { laps: [10, 10, 10], doubles: 0, settles: 40 });
+  assert.strictEqual(flight.weaker.length, 4);
+  assert.ok(flight.enter > 80 && flight.enter < 170, flight.enter);
+});
+
+test("the minimum lap is only suspected when the signal fell between the passes", () => {
+  const pass = (seconds, inside) => ({ us: seconds * 1e6, enterUs: (seconds - inside / 2) * 1e6, exitUs: (seconds + inside / 2) * 1e6 });
+
+  assert.match(minimumLapVerdict([pass(0, 0.5), pass(2, 0.5), pass(12, 0.5)], 6), /doesn't drop a pass/);
+  assert.match(minimumLapVerdict([pass(0, 8), pass(14, 9), pass(34, 9)], 6), /doesn't show a minimum lap/);
+  assert.match(minimumLapVerdict([pass(0, 0.5), pass(14, 0.5), pass(34, 0.5)], 6), /may be dropping a pass/);
+});
+
+test("a timer slot still inside a crossing is named, as its pass is yet to come", () => {
+  const frame = (inMask) => ({ rssi: Array(8).fill(33), inMask });
+
+  assert.match(stillInside([frame(0), frame(0b1001)]), /Timer slots 1, 4 were still inside a crossing/);
+  assert.strictEqual(stillInside([frame(0b1001), frame(0)]), "", "a crossing that has ended has sent its pass");
 });
