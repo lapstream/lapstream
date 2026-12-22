@@ -128,6 +128,11 @@ Follow-ups to the pre-alpha release on GitHub.
   a feed's round numbers still match, since heat identity is round + heat number.
 
 ## Overlays
+- **P2** — **The Quad Scene's fourth quarter is a placeholder.** It reads "Bottom right"
+  (`frontend/src/pages/overlay/quad.jsx`), on a scene offered on the Broadcast page. Decide what goes there, or
+  let the organiser choose each quarter. The guide says it isn't finished until then.
+- **P3** — **Race Recap breaks a long callsign mid-word.** The winner's name is 62px and wraps anywhere, so a
+  ten-letter one splits ("NINE_LI / VES"). It should shrink to fit instead.
 - **P3** — **Race commentary: what is left.** Built
   ([`docs/design/race-commentary.md`](docs/design/race-commentary.md)). Not yet:
   - The phrase library edited from the app, per-event overrides, and a second language. Fine
@@ -381,8 +386,8 @@ worth planning. See [`docs/dev-notes.md`](docs/dev-notes.md), "Code health".
   all four parts of Diátaxis. Plan: [`docs/ideas/user-guide.md`](docs/ideas/user-guide.md).
   Phase 1 is done: the guide ships inside the app at `/guide/`, opened from the top bar's
   Guide link, with its CC BY 4.0 licence under every page. The tutorials, the timer
-  pages and race day (running a race, fixing laps, when something goes wrong) are written, ahead of
-  their phases, and the menu follows an event from setup to race day. Next: the broadcast. An online copy can follow with
+  pages, race day (running a race, fixing laps, when something goes wrong) and the broadcast are written, ahead of
+  their phases, and the menu follows an event from setup to the stream. Next: judging. An online copy can follow with
   the website.
 
 ## Build, packaging & tests

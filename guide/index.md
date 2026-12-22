@@ -27,8 +27,8 @@ features:
     details: Start and finish a race, deal with a false start, and put a missed lap right.
     link: /race-day/running-a-race
   - title: The broadcast
-    details: Give the graphics on your stream the look you want for your event.
-    link: /broadcast/overlay-theme
+    details: Put live graphics on your stream, lay them over the pilots' video, and add a commentary.
+    link: /broadcast/
   - title: Look something up
     details: What each setting on the Format page does. For a word you don't know, there is a glossary in the menu.
     link: /reference/format

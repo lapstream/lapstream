@@ -189,6 +189,8 @@ scene instead.
 There is nothing to save. The settings are part of the address, so if you change one, copy the
 address again. Start the next race and watch the tower follow it.
 
+To use more than one overlay, or put them over live video, see [Putting overlays in OBS](/broadcast/).
+
 ## Read the results {#results}
 
 Click **Dashboard**. The cards and the **Qualifying** standings now include your race. The

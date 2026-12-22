@@ -216,8 +216,7 @@ const LapHistorySelect = ({ value, onChange }) => (
     options={[1, 2, 3, 4, 5, 6, 7, 8].map((n) => [n, n === 1 ? "1 lap" : `${n} laps`])}
   >
     Length of the LAP TIMES list in each tile. The lap-trend sparkline is unaffected and
-    always shows the last 5. Tiles are only 640x360 in the 3x2 layout, so long lists get
-    cramped.
+    always shows the last 5. The six-pilot grid's tiles are small, so long lists get cramped.
   </SelectRow>
 );
 

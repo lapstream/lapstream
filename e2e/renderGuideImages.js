@@ -5,15 +5,21 @@
 //   npm run guide:images -- fpvgate     just those whose name contains "fpvgate"
 //
 // Drawn from the specs' made-up timers and races, with the pages' reads answered here and nothing
-// saved. Not a spec: nothing should fail when a picture goes out of date.
+// saved. The overlays' are <name>.jpg, as they are photographs' size, with the demo's faces and
+// logos. Not a spec: nothing should fail when a picture goes out of date.
 const fs = require("node:fs");
 const path = require("node:path");
 const { chromium } = require("@playwright/test");
 const { signInAsAdmin } = require("./fixtures/signInAsAdmin");
 const { feedSockets, controlFrame } = require("./fixtures/feedSockets");
 const { controlStatus, timerStatus } = require("./fixtures/raceBarStatus");
+const { buildHeadsUpFrame } = require("./fixtures/headsUpFrame");
+const { openOnFrame } = require("./fixtures/openOverlay");
+const { feed, midRace, withBracket, withTeams } = require("./fixtures/overlayFrames");
 const { openRaceControl } = require("./fixtures/raceControlPage");
 const { STOPPED, RUNNING, answerSettings, answerTimers, fpvgateTimer, laprfTimer, receiversOf, timerSlotsOf } = require("./fixtures/timingPage");
+
+const { colorForFrequency } = require("../server/services/channelColor");
 
 const OUT_DIR = path.resolve(__dirname, "../guide/public/images");
 const BASE_URL = "http://localhost:3000";
@@ -199,6 +205,109 @@ const PICTURES = {
   },
 };
 
+// The Broadcast page's pictures: the options of an overlay, the video wall and the commentary.
+const VIDEO_SLOTS = [5658, 5695, 5760, 5800, 5880, 5917, null, null, null];
+const COMMENTARY = [
+  ["race-start", "Qualifying, Heat 2 of 4: Havoc, Kestrel, Bandit and Ember are away", "said", 300],
+  ["consec-record", "1:24.7 over 3 laps in a row for Havoc, the best of the event", "said", 900],
+  ["off-pace", "Ember has dropped off their usual pace", "stale", null],
+  ["result-provisional", "Provisionally in Heat 2 of 4: Havoc 1:24.7, Bandit 1:31.2, Kestrel 1:33.9, Ember 1:39.7", "said", 500],
+];
+
+// The Commentary view's lines and what a voice did with them, on the feed.
+function commentaryFrame() {
+  const frame = feed()();
+  const lines = COMMENTARY.map(([kind, text], idx) => ({ id: idx + 1, kind, text, atMs: Date.now() - (COMMENTARY.length - idx) * 21_000 }));
+  frame.normalized.derived.commentary = { lines };
+  const decisions = COMMENTARY.map(([, , decision, afterMs], idx) => ({ id: idx + 1, decision, afterMs }));
+  frame.normalized.derived.speech = { listening: 1, file: "C:\\Lapstream\\data\\speech.txt", lines: decisions };
+  return frame;
+}
+
+Object.assign(PICTURES, {
+  "overlay-options": async (page) => {
+    await signInAsAdmin(page);
+    await page.goto("/broadcast");
+    await page.getByRole("button", { name: /^Timing Tower/ }).click();
+    return page.getByRole("dialog").locator("> *").first();
+  },
+  "video-wall": async (page) => {
+    await signInAsAdmin(page);
+    await page.route("**/api/overlay-order", (route) => route.fulfill({ json: { data: { overlayVideoSlots: VIDEO_SLOTS, overlayFrequencyOrder: [] }, error: null } }));
+    await page.goto("/broadcast/video-wall");
+    return page.getByText("Slot 1", { exact: true }).locator("xpath=ancestor::div[4]");
+  },
+  "commentary-log": async (page) => {
+    await signInAsAdmin(page);
+    await feedSockets(page, commentaryFrame());
+    await page.goto("/broadcast/commentary");
+    return page.getByText("Voice: 1 listening").locator("xpath=ancestor::div[3]");
+  },
+});
+
+// The overlays, each as a stream shows it: its address, the frame it is drawn from, and `clip` for
+// one that is only a band of the screen.
+// The race on screen with a last lap each, and a best this race a little off or under their own.
+function withLastLaps() {
+  const frame = midRace();
+  const { lastLapsByPilot = {}, pilots, derived } = frame.normalized;
+  derived.pilotDelta = {};
+  [[19402, 212], [19655, -184], [21034, 655], [22918, 1310]].forEach(([lapTimeMs, pbDeltaMs], idx) => {
+    const { id } = pilots[idx];
+    lastLapsByPilot[id] = { lapTimeMs };
+    derived.pilotDelta[id] = { pbDeltaMs, pbStatus: pbDeltaMs < 0 ? "personal-best" : "regular" };
+  });
+  frame.normalized.lastLapsByPilot = lastLapsByPilot;
+  return frame;
+}
+
+const CANVAS = { width: 1920, height: 1080 };
+const OVERLAY_SCALE = 0.72;
+const OVERLAYS = {
+  "overlay-timing-tower": { route: "/overlay/solo/timing-tower" },
+  "overlay-leaderboard": { route: "/overlay/solo/leaderboard" },
+  "overlay-pace-cards": { route: "/overlay/solo/pace-cards", frame: withLastLaps, clip: { x: 0, y: 840, width: 1920, height: 240 } },
+  "overlay-race-progress": { route: "/overlay/solo/track-bar?chrome=0", frame: midRace, clip: { x: 0, y: 0, width: 1920, height: 220 } },
+  "overlay-track-lanes": { route: "/overlay/solo/track-lanes?chrome=0", frame: midRace, clip: { x: 0, y: 0, width: 1920, height: 250 } },
+  "overlay-track-map": { route: "/overlay/solo/track-map", frame: midRace },
+  "overlay-pace-spread": { route: "/overlay/solo/pace-spread" },
+  "overlay-form-chart": { route: "/overlay/solo/form-chart" },
+  "overlay-gap-graph": { route: "/overlay/solo/gap-graph", frame: () => buildHeadsUpFrame({ race: "bracket" }) },
+  "overlay-bracket": { route: "/overlay/solo/bracket", frame: withBracket },
+  "overlay-heat-lineup": { route: "/overlay/solo/heat-lineup" },
+  "overlay-race-recap": { route: "/overlay/solo/race-recap" },
+  "overlay-team-standings": { route: "/overlay/solo/team-standings", frame: withTeams },
+  "overlay-battle": { route: "/overlay/solo/battle?chrome=0&live=0", clip: { x: 0, y: 0, width: 520, height: 150 } },
+};
+
+const DEMO = path.resolve(__dirname, "../server/assets");
+const FACES = fs.readdirSync(path.join(DEMO, "demo-headshots"));
+const TEAM_LOGOS = fs.readdirSync(path.join(DEMO, "demo-logos")).filter((file) => file.startsWith("team-"));
+// The Raceband channels a heat flies on, for the pilots' colours.
+const RACEBAND = [5658, 5695, 5732, 5769, 5806, 5843, 5880, 5917];
+
+// Takes one overlay's picture. The fixture's pilots have no faces or colours, so they are given
+// the demo's faces, in turn, and a channel's colour each.
+async function renderOverlay(browser, name) {
+  const { route, frame = feed(), clip = { x: 0, y: 0, ...CANVAS } } = OVERLAYS[name];
+  const context = await browser.newContext({ viewport: CANVAS, deviceScaleFactor: OVERLAY_SCALE, baseURL: BASE_URL });
+  const page = await context.newPage();
+  const imageFor = (folder, files) => (asked) => {
+    const id = Number(new URL(asked.request().url()).searchParams.get("id")) || 0;
+    return asked.fulfill({ path: path.join(DEMO, folder, files[id % files.length]) });
+  };
+  await page.route(/:3001\/|\/api\//, (asked) => asked.fulfill({ status: 404, body: "" }));
+  await page.route(/\/media\/headshot\?/, imageFor("demo-headshots", FACES));
+  await page.route(/\/media\/teamLogo\?/, imageFor("demo-logos", TEAM_LOGOS));
+  const drawn = frame();
+  drawn.normalized.pilots.forEach((pilot, idx) => {
+    pilot.color = colorForFrequency(RACEBAND[idx % RACEBAND.length]);
+  });
+  await openOnFrame(page, route, drawn, null, 1200);
+  await page.screenshot({ path: path.join(OUT_DIR, `${name}.jpg`), clip, type: "jpeg", quality: 82, animations: "disabled" });
+  await context.close();
+}
+
 // The area that holds every one of `boxes`, and a margin, within a page `pageWidth` wide.
 function around(boxes, pageWidth) {
   const x = Math.max(0, Math.min(...boxes.map((box) => box.x)) - MARGIN);
@@ -230,9 +339,14 @@ async function main() {
   const wanted = process.argv.slice(2);
   const browser = await chromium.launch();
   try {
-    for (const name of Object.keys(PICTURES).filter((key) => !wanted.length || wanted.some((part) => key.includes(part)))) {
+    const asked = (name) => !wanted.length || wanted.some((part) => name.includes(part));
+    for (const name of Object.keys(PICTURES).filter(asked)) {
       await render(browser, name);
       console.log(`${name}.png`);
+    }
+    for (const name of Object.keys(OVERLAYS).filter(asked)) {
+      await renderOverlay(browser, name);
+      console.log(`${name}.jpg`);
     }
   } finally {
     await browser.close();

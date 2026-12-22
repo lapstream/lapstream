@@ -60,7 +60,7 @@ import TrackMapConfigurator from "../../components/overlays/configurators/TrackM
 // reason this grouping is by composition rather than by feel.
 //
 // The two pilot grids are listed by PILOT COUNT because that is what separates them. It
-// is not a display option on one scene: six tiles are 640x360 and four are 816x459, the
+// is not a display option on one scene: six tiles are 624x351 and four are 704x396, the
 // canvas each leaves over is a different shape, and the OBS scene behind each has its own
 // video transform. Picking the wrong one does not look slightly off -- the graphics come
 // away from the video entirely.
@@ -78,13 +78,13 @@ const SCENES = [
   {
     key: "pilotGrid6",
     title: "Six-Pilot Grid",
-    blurb: "Header strip over 3x2 tiles at 640x360, with a records bar along the foot",
+    blurb: "A header strip over six tiles, three across and two down, with records along the foot",
     Configurator: PilotGrid6Configurator,
   },
   {
     key: "pilotGrid4",
     title: "Four-Pilot Grid",
-    blurb: "The same strip over 2x2 tiles at 816x459, with a timing tower down the right",
+    blurb: "The same strip over four bigger tiles, two across and two down, with a timing tower and track map beside them",
     Configurator: PilotGrid4Configurator,
   },
 ];

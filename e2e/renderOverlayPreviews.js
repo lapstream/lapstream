@@ -15,6 +15,7 @@ const { buildFeedFrame } = require("./fixtures/buildFeedFrame");
 const { buildHeadsUpFrame } = require("./fixtures/headsUpFrame");
 const { judgedFrame } = require("./fixtures/judgedFrame");
 const { openOnFrame } = require("./fixtures/openOverlay");
+const { feed, midRace, withBracket, withTeams } = require("./fixtures/overlayFrames");
 const { computeSectorRecords } = require("../server/services/raceDeltas");
 
 const OUT_DIR = path.resolve(__dirname, "../frontend/public/img/overlay-previews");
@@ -26,20 +27,6 @@ const PREVIEW = { width: 320, height: 180 };
 const SETTLE_MS = 1200;
 // Space kept around a cropped graphic.
 const CROP_MARGIN = 24;
-
-const TEAMS = {
-  members: [
-    [2, 5, 16, 24],
-    [1, 12, 18, 25],
-    [3, 9, 22],
-    [4, 11, 20, 27],
-  ],
-};
-const BRACKET = { settings: { bracket: "multigp16" }, size: 16, races: 9 };
-// Far enough into a long race that the pilots are spread along the rails.
-const MID_RACE = { raceLaps: 6, lapsFlown: 2 };
-
-const feed = (options) => () => buildFeedFrame(options);
 
 // The usual frame, with a record in every sector: the fixture's race has no sector timers.
 function sectorFrame() {
@@ -59,7 +46,7 @@ function sectorFrame() {
 // the width of the canvas). Either way without the show's chrome, whose edge would show.
 const PREVIEWS = [
   { key: "battle", route: "/overlay/solo/battle", crop: true },
-  { key: "bracket", route: "/overlay/solo/bracket", frame: feed({ bracket: BRACKET }) },
+  { key: "bracket", route: "/overlay/solo/bracket", frame: withBracket },
   { key: "commentaryTicker", route: "/overlay/solo/commentary-ticker?clear=0", clip: { x: 0, y: 880, width: 900, height: 200 } },
   { key: "fastestLap", route: "/overlay/solo/fastest-lap", crop: true },
   { key: "fastestLaps", route: "/overlay/solo/fastest-laps", crop: true },
@@ -74,15 +61,15 @@ const PREVIEWS = [
   { key: "pilotGrid4", route: "/overlay/pilot-grid-4" },
   { key: "pilotGrid6", route: "/overlay/pilot-grid-6" },
   { key: "quad", route: "/overlay/quad" },
-  { key: "raceProgress", route: "/overlay/solo/track-bar", frame: feed(MID_RACE), clip: { x: 960, y: 0, width: 960, height: 210 } },
+  { key: "raceProgress", route: "/overlay/solo/track-bar", frame: midRace, clip: { x: 960, y: 0, width: 960, height: 210 } },
   { key: "raceRecap", route: "/overlay/solo/race-recap" },
   { key: "raceStatus", route: "/overlay/solo/race-status", crop: true },
   { key: "sectorRecords", route: "/overlay/solo/sector-records", frame: sectorFrame, crop: true },
   { key: "sessionTitle", route: "/overlay/solo/session-title", clip: { x: 0, y: 450, width: 640, height: 180 } },
-  { key: "teamStandings", route: "/overlay/solo/team-standings", frame: feed({ teams: TEAMS }) },
-  { key: "teamStandingsCard", route: "/overlay/solo/team-standings-card", frame: feed({ teams: TEAMS }), crop: true },
+  { key: "teamStandings", route: "/overlay/solo/team-standings", frame: withTeams },
+  { key: "teamStandingsCard", route: "/overlay/solo/team-standings-card", frame: withTeams, crop: true },
   { key: "tower", route: "/overlay/solo/timing-tower", clip: { x: 0, y: 130, width: 700, height: 394 } },
-  { key: "trackLanes", route: "/overlay/solo/track-lanes", frame: feed(MID_RACE), clip: { x: 960, y: 0, width: 960, height: 237 } },
+  { key: "trackLanes", route: "/overlay/solo/track-lanes", frame: midRace, clip: { x: 960, y: 0, width: 960, height: 237 } },
   { key: "trackMap", route: "/overlay/solo/track-map" },
 ];
 

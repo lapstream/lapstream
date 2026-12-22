@@ -57,7 +57,7 @@ export default defineConfig({
       { text: 'Start here', link: '/tutorial/' },
       { text: 'Timers', link: '/timer/' },
       { text: 'Race day', link: '/race-day/running-a-race' },
-      { text: 'Broadcast', link: '/broadcast/overlay-theme' },
+      { text: 'Broadcast', link: '/broadcast/' },
       { text: 'Glossary', link: '/reference/glossary' },
     ],
     // In the order an event is set up and run (docs/ideas/user-guide.md, "The menu"). A page is
@@ -91,7 +91,11 @@ export default defineConfig({
       {
         text: 'The broadcast',
         items: [
+          { text: 'Putting overlays in OBS', link: '/broadcast/' },
+          { text: 'What each overlay shows', link: '/broadcast/overlays' },
+          { text: "Overlays over the pilots' video", link: '/broadcast/pilot-video' },
           { text: "Choosing the overlays' look", link: '/broadcast/overlay-theme' },
+          { text: 'Commentary', link: '/broadcast/commentary' },
         ],
       },
       {

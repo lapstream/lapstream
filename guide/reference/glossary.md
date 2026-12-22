@@ -508,7 +508,7 @@ raced.
 
 One of the nine cells of the video wall, on the Broadcast page, each holding one channel. The pilot grid
 overlays place each pilot's tile in the video slot holding their channel, and leave out a pilot whose
-channel has none. Not to be confused with a [format slot](#format-slot) or a [timer slot](#timer-slot).
+channel has none. See [Say which channel is in which tile](/broadcast/pilot-video#video-wall). Not to be confused with a [format slot](#format-slot) or a [timer slot](#timer-slot).
 
 ## Winner must finish {#winner-must-finish}
 

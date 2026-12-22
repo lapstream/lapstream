@@ -19,8 +19,8 @@ import { useRace } from "./RaceDataProvider";
 
 // The pilot grid: one tile per pilot, laid out to sit over a multiplexed video wall.
 //
-// Unlike every other widget this one is geometrically PINNED. Its cells are 640x360 (3x2)
-// or 816x459 (2x2) because those are the sizes of the video behind them, and the OBS scene
+// Unlike every other widget this one is geometrically PINNED. Its tiles are 624x351 (3x2)
+// or 704x396 (2x2) because those are the sizes of the video behind them, and the OBS scene
 // has a matching video transform. That is why the layout is a fixed table rather than
 // something that reflows to the pilot count, and why dropping this into a smaller slot
 // clips rather than shrinks -- it is a full-canvas graphic that happens to be mountable.

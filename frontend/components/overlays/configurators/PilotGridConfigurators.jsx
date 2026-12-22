@@ -75,12 +75,12 @@ function PilotGridConfigurator({ scene, open, onClose }) {
   );
 }
 
-// The six-pilot scene: 3x2 tiles at 640x360.
+// The six-pilot scene: 3x2 tiles.
 export function PilotGrid6Configurator(props) {
   return <PilotGridConfigurator scene={SIX} {...props} />;
 }
 
-// The four-pilot scene: 2x2 tiles at 816x459, with a timing tower down the right.
+// The four-pilot scene: 2x2 tiles, with a timing tower and track map down the right.
 export function PilotGrid4Configurator(props) {
   return <PilotGridConfigurator scene={FOUR} {...props} />;
 }

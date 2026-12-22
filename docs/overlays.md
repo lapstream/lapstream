@@ -46,12 +46,12 @@ hand. Overlays only select and format fields; every value is calculated on the s
   copy a neighbour) and an entry in `SCENES` or `OVERLAYS` in `src/pages/broadcast.jsx`. Write
   only what differs from the overlay's own defaults, so an untouched copy is a bare URL;
   `baseParams` in `OverlayControls.jsx` does that for the background and live signal. Add
-  its launcher to `e2e/overlaysAdmin.spec.js`.
+  its launcher to `e2e/broadcast.spec.js`.
 - **Its picture on that page** is `frontend/public/img/overlay-previews/<launcher key>.jpg`:
   add it to `PREVIEWS` in `e2e/renderOverlayPreviews.js` and run `npm run overlay:previews --
   <key>`, with the dev server up (it draws from fixture frames, not your database). The page
   sorts launchers by title itself. Run it again for any launcher whose look changes; nothing
-  fails when a picture goes out of date, though a missing one fails `overlaysAdmin.spec.js`.
+  fails when a picture goes out of date, though a missing one fails `broadcast.spec.js`.
 
 **Every browser source must be 1920x1080.** Every overlay sits on the fixed `OverlayCanvas`,
 so a source at another size crops rather than scales. Scale it in the OBS scene instead.

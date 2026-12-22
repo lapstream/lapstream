@@ -39,7 +39,7 @@ import { getBoolParam, getSearchParams } from "@/lib/overlayParams";
 // Every widget in the registry MOUNTS here -- none of them opens its own socket, reads
 // the query string, or claims the document body. Whether one is a good fit for a 945x525
 // quadrant is a separate question, and three answer it differently:
-//   - `pilot-grid` is pinned to 640x360 / 816x459 cells to line up with the video wall
+//   - `pilot-grid` is pinned to 624x351 / 704x396 tiles to line up with the video wall
 //     behind it, so in a quadrant it clips rather than shrinks. It mounts cleanly; it is
 //     just not a quarter-canvas graphic.
 //   - `track-bar` and `track-lanes` are full-width bands that take their own height, so
@@ -183,7 +183,7 @@ export default function QuadOverlay() {
           */}
 
           {/* PILOT GRID -- the tile grid that sits over a multiplexed video wall. PINNED
-              to 640x360 (3x2) or 816x459 (2x2) cells, so in a quadrant it clips rather
+              to 624x351 (3x2) or 704x396 (2x2) tiles, so in a quadrant it clips rather
               than shrinks. Mounts cleanly; it is a full-canvas graphic.
             <PilotGridWidget
               maxPilots={6}

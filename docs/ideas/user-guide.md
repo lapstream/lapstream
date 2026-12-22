@@ -4,9 +4,9 @@ The first work goes on its own `user-guide` branch, as the commentary did on
 `race-commentary`.
 
 **Status:** the VitePress site exists in `guide/` (VitePress 1.6.4). Written: the two tutorials, the
-timer pages, running a race, fixing laps and when something goes wrong, choosing the overlays' look, the Format and Race control
-pages' reference, the glossary and how a format works. Next, in this order: the broadcast,
-judging, and setting up an event. Run it with `npm --prefix guide run dev` (port 3200; 3100 is the full
+timer pages, running a race, fixing laps and when something goes wrong, the broadcast (OBS, each overlay, the pilots'
+video, the overlays' look, the commentary), the Format and Race control pages' reference, the glossary and how a
+format works. Next, in this order: judging, and setting up an event. Run it with `npm --prefix guide run dev` (port 3200; 3100 is the full
 e2e run's). It builds into `frontend/dist/guide`, and the app's static server serves it at
 `/guide/`. Links end in `.html` (`cleanUrls: false`) so plain `express.static` can serve them.
 
@@ -70,7 +70,8 @@ into them; other pages are in their section's folder (`timer/`, `broadcast/`).
 `npm run guide:images` takes the guide's pictures of the app, with the dev server up, into
 `guide/public/images/` (`e2e/renderGuideImages.js`). They are drawn from the specs' made-up timers and
 races, at a width that stays readable in the guide's column. Run it after changing how a page in
-one looks. An out-of-date picture fails no test. `threshold.svg` beside them is drawn by hand.
+one looks. An out-of-date picture fails no test. The pilot grid's (`overlay-pilot-grid.jpg`) is the first frame of the README's
+`docs/screenshots/overlay-scene.webp`, scaled down. `threshold.svg` beside them is drawn by hand.
 
 ## How help is layered
 
