@@ -26,8 +26,12 @@ const { createReading } = require("../driverSync");
 // The timer sends RSSI and, while a race is on, passes; nothing at all for this long is as
 // telling as the LapRF's silence (driver.js), since a working connection always carries RSSI.
 const QUIET_MS = 5000;
-// Keeps the 15-second timing lease renewed with a comfortable margin, and is the driver's only
-// clock reading: a round trip's halfway point, rather than the unused `/api/v1/clock`.
+// The timer times only for a client it has heard from within this long: a new connection starts its
+// timing lease, and each ping renews it. Once it runs out no pass is made at all, so there is none
+// to ask for later (seen on a timer, docs/timing-hardware-testing.md).
+const LEASE_MS = 15000;
+// Keeps the lease renewed with a comfortable margin, and is the driver's only clock reading: a
+// round trip's halfway point, rather than the unused `/api/v1/clock`.
 const PING_EVERY_MS = 5000;
 // 20 readings a second, as the race timeline wants (docs/design/race-log.md); down from the
 // default 30.
@@ -51,12 +55,15 @@ const DEFAULT_TIMER_SLOTS = 8;
 // })` takes one parsed message from the timer (`sentAtMs` is when a ping it answers was sent, for
 // the clock); `connected()`, `disconnected()` and `failed(message)` say what the connection did;
 // `replaying(active)` says whether passes arriving now are a reply to `{"op":"replay"}`, so they
-// are told from live ones. Silence for `quietMs` while connected is reported. `recall(lines)`,
-// before it connects, carries on from a race log's lines (driverSync.createReading).
+// are told from live ones. Silence for `quietMs` while connected is reported, and so, on connecting
+// again, is a timing lease that ran out meanwhile (`lapsed`). `recall(lines)`, before it connects,
+// carries on from a race log's lines (driverSync.createReading).
 function createFpvgateReader({ clock, onLine, quietMs = QUIET_MS }) {
   const { timerClock, book, watch, now, emit, health, report, recall } = createReading({ clock, onLine, quietMs });
   let bootId = null;
   let replaying = false;
+  // When the timing lease the timer was last known to have runs out.
+  let leasedUntilMs = null;
 
   // Every message carries the timer's boot id once connected; a changed one is a restart. In
   // practice a reboot drops the connection first, so this is mostly belt and braces.
@@ -73,7 +80,9 @@ function createFpvgateReader({ clock, onLine, quietMs = QUIET_MS }) {
     if (Number.isInteger(latestPassSeq)) report(book.count(latestPassSeq));
   }
 
+  // A race log's lines have no `connected` for `recall` to read, so a hello says it for them.
   function hello(data) {
+    leasedUntilMs = now() + LEASE_MS;
     checkBoot(data.bootId);
     checkCount(data.latestPassSeq);
     emit("device", { record: "hello", fields: Object.entries(data), raw: data });
@@ -82,6 +91,7 @@ function createFpvgateReader({ clock, onLine, quietMs = QUIET_MS }) {
   function pong(data, sentAtMs) {
     checkBoot(data.bootId);
     checkCount(data.latestPassSeq);
+    if (typeof sentAtMs === "number") leasedUntilMs = sentAtMs + LEASE_MS;
     if (typeof data.us === "number" && typeof sentAtMs === "number") timerClock.measure(data.us, sentAtMs + (now() - sentAtMs) / 2);
     emit("clock", { timerUs: data.us, raw: data });
   }
@@ -128,6 +138,8 @@ function createFpvgateReader({ clock, onLine, quietMs = QUIET_MS }) {
     },
     connected() {
       health("connected");
+      if (leasedUntilMs !== null && now() > leasedUntilMs) health("lapsed", { fromMs: leasedUntilMs });
+      leasedUntilMs = now() + LEASE_MS;
       watch.listen();
     },
     disconnected() {

@@ -22,7 +22,7 @@ function timerStatus(seats = SEATS, fields = {}) {
     lastClockAtMs: now - 4000,
     clockDrift: { ms: 14, overMs: 10 * 60_000 },
     missing: 0,
-    restarted: false,
+    stoppedTiming: false,
     setupProblems: [],
     passings: 0,
     timerSlots: seats.map(({ timerSlot, frequencyMhz }) => ({ timerSlot, frequencyMhz, background: 900, threshold: 800 })),

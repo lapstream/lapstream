@@ -48,8 +48,10 @@ timers too.
     a LapRF is set up again on connecting, which takes about 4, before it is asked.
   - **Then `lapsMayBeMissing` says so,** and the race bar asks for a second click. It never refuses
     for good: a dead timer can't stop the event, and the choice is the race director's.
-  - **A timer that was off for any of the race** (`restarted`) counts as laps missing too, as what
-    crossed it then was never recorded and can't be asked for.
+  - **A timer that wasn't timing for any of the race** (`stoppedTiming`) counts as laps missing too,
+    as what crossed it then was never recorded and can't be asked for: it was switched off, or it is
+    an FPVGate that heard nothing from us for 15 seconds, which stops its timing
+    ([`race-log.md`](race-log.md), "What race control sends the timer").
 - **A command that doesn't apply** is refused with the reason, as an error.
 - **The sounds are messages,** `{ kind: "sound", sound }`: `beep`, `starting-on-the-tone`,
   `tone`, `time`, `warning`, `end`, `done` (with `pilotId`) and `all-finished`. They come out of
@@ -393,7 +395,7 @@ One row under the header on every admin page, staying in view as the page scroll
   `lastClockAtMs`, `clockDrift` as `{ ms, overMs }` once read for a minute, `missing`
   (the passings missed that haven't come since),
   `setupProblems`: each timer slot the timer didn't take or answer a change from, cleared when it
-  answers one), whether it was off for any of the race (`restarted`), the passings since the race was staged, and
+  answers one), whether it stopped timing for any of the race (`stoppedTiming`), the passings since the race was staged, and
   each of the race's timer slots with its channel, background and threshold; `sounds` its latest
   sounds, `{ id, sound, pilotId, say, atMs }` ("As a source"); and `problem` says why nothing is
   staged. The feed sends it to sign-ins only (`services/feedView.js`): the

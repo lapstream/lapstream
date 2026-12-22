@@ -47,6 +47,7 @@ The health events:
 | `heard` | The timer spoke again after going quiet. |
 | `missed` (`from`, `until`) | Crossings by number that haven't arrived: a gap in the numbers, a separate count running ahead of them (the LapRF's status record, FPVGate's `latestPassSeq` in its hello and every pong), or ones a restarted timer counted before it was heard. Each driver asks for them again its own way: the LapRF a ranged resend, flagged when they come back; FPVGate an open-ended replay since the last number known, ended by a `replayEnd` message. The crossings a timer counted before its first connection aren't missed. |
 | `restarted` | The timer was switched off and on: its numbers started again from 1, its count went down, its clock went back, or (FPVGate) its boot id changed. Its old clock reading is forgotten, so crossings have no `crossedAtMs` until the next one. |
+| `lapsed` (`fromMs`) | FPVGate only: it was out of touch for longer than its 15-second timing lease, so it has timed nothing from `fromMs` until now. There are no passes to ask for, and its count of them hasn't moved, so nothing else shows it. |
 | `garbled` (`raw`) | Something that wasn't a crossing or any other known record: on the LapRF, bytes with a bad CRC or length, or outside any record; on FPVGate, text that wasn't JSON, or JSON with no event name. A message with a name the reader doesn't read is a `device` record. |
 | `refused` (`timerSlot`, `wanted`, `got`) | A timer slot's setup, once the timer has answered every change sent it, isn't what was sent. |
 | `unanswered` (`timerSlot`) | A change sent a timer slot got no good answer: on the LapRF, none within 2 seconds, twice (a V1 answered each within a few milliseconds); on FPVGate, the `POST` itself failed or came back past 299. |
@@ -136,7 +137,7 @@ The LapRF driver:
 The FPVGate driver, over its WebSocket API (a timer's own port is 80 unless told otherwise):
 
 - **`connect({ host, port })`** subscribes to `pass`, `rssi` and `slot` events and starts a ping
-  every few seconds, which both keeps the timer's 15-second timing lease alive and is the
+  every few seconds, which both keeps the timer's timing lease alive and is the
   driver's only clock reading (a round trip's midpoint), in place of the unused
   `/api/v1/clock`. A connection that never opens times out and is tried again 3 seconds later.
 - **Every connection sends what race control has set every timer slot to again,** as 1.9.1's
@@ -156,6 +157,11 @@ The FPVGate driver, over its WebSocket API (a timer's own port is 80 unless told
   cable pulled at a switch or a Wi-Fi link out of range closes nothing, and the computer can take
   minutes to notice. FPVGate serves more than one client, so unlike a LapRF's, this connection
   takes nothing from another.
+- **It says when the timer stopped timing** (`lapsed`). FPVGate times only for a client it has heard
+  from in the last 15 seconds: connecting starts that lease, each ping renews it, and once it has run out no
+  pass is made at all. The driver knows when the last one ran out, and reads it from the race's log
+  after a restart (`recall`). Lapstream crashing is back well inside it; Stop, or a cable out for
+  longer, isn't.
 - **It never sends `/api/v1/race/start` or `/stop`,** so `start()` and `stop()` do nothing: a
   pass arrives whether or not the timer's own race is running.
 

@@ -278,7 +278,7 @@ Each race race control staged has its own race log in `data/race-logs`, one JSON
 several of the V1's problems showed only there.
 
 - **Health lines:** `connected`, `quiet`, `heard`, `disconnected`, `failed` (with the reason),
-  `restarted`, `missed`, `refused` and `unanswered`. A `quiet` that isn't a test step, or a change
+  `restarted`, `lapsed`, `missed`, `refused` and `unanswered`. A `quiet` that isn't a test step, or a change
   `refused` or `unanswered`, wants explaining.
 - **The timer's answers** (`device` lines): one for every change race control sent (`timer`
   lines), and how far apart they arrive.

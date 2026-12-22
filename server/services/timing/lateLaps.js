@@ -9,11 +9,10 @@ const { QUIET_MS } = require("./timerHealth");
 // finalised no sooner than this after it ended: the laps handed over include the late ones.
 const LATE_MS = 3000;
 
-// Whether the timer was off for any of the race: what crossed it then was never recorded, so it
-// can't be asked for. `timer` is the health watch's `hearing()`, as below.
-function restartedDuring({ toneAtMs, ended }, { restart }) {
-  if (toneAtMs === null || !restart || restart.atMs < toneAtMs) return false;
-  return ended === null || restart.offFromMs < ended.atMs;
+// Whether the timer wasn't timing for any of the race: what crossed it then was never recorded, so
+// it can't be asked for. `timer` is the health watch's `hearing()`, as below.
+function stoppedTimingDuring({ toneAtMs, ended }, { notTiming }) {
+  return toneAtMs !== null && notTiming.some(({ fromMs, untilMs }) => untilMs >= toneAtMs && (ended === null || fromMs < ended.atMs));
 }
 
 // For a race with its tone at `toneAtMs`, over as `ended` ({ atMs }): `finaliseFromMs`, when it can
@@ -33,7 +32,7 @@ function lateLapsOf({ toneAtMs, ended }, timer) {
   if (silence && silence.fromMs < lateUntilMs) waits.push(silence.untilMs + LATE_MS);
   if (silent) waits.push(Math.max(lastHeardAtMs, listeningFromMs) + QUIET_MS);
   if (owed) waits.push(missedAtMs + QUIET_MS);
-  return { finaliseFromMs: Math.max(...waits), lapsMayBeMissing: silent || owed || restartedDuring({ toneAtMs, ended }, timer) };
+  return { finaliseFromMs: Math.max(...waits), lapsMayBeMissing: silent || owed || stoppedTimingDuring({ toneAtMs, ended }, timer) };
 }
 
-module.exports = { lateLapsOf, restartedDuring, LATE_MS };
+module.exports = { lateLapsOf, stoppedTimingDuring, LATE_MS };

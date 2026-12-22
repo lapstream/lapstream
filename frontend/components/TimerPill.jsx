@@ -78,11 +78,11 @@ const ADVICE = {
 // The timer's details, under the pill: its firmware, when it was last heard, and what to do when
 // it has stopped sending; why it isn't connected, and a timer slot that didn't take its setup; its clock and
 // how far it has drifted, how long it has been on, the passings this race, any missing, and
-// whether it was off for any of the race; the race's timer slots; and for an admin, the way to the timer's setup on the Timing page.
+// whether it stopped timing for any of the race; the race's timer slots; and for an admin, the way to the timer's setup on the Timing page.
 function TimerDetails({ timer, seats, now, isAdmin }) {
   const { passings, missing } = timer;
-  // A silent timer can't say what it has counted.
-  const noneMissing = timer.level === "live" ? "none missing" : "none known to be missing";
+  // A silent timer can't say what it has counted, and one that stopped timing counted nothing then.
+  const noneMissing = timer.level === "live" && !timer.stoppedTiming ? "none missing" : "none known to be missing";
   const drift = driftText(timer.clockDrift);
   return (
     <div role="dialog" aria-label="The timer" className="absolute top-[calc(100%+6px)] right-0 z-30 flex w-[min(440px,calc(100vw-32px))] flex-col gap-2.5 rounded-lg bg-popover p-3 text-[13px] shadow-2xl ring-1 ring-secondary">
@@ -108,7 +108,7 @@ function TimerDetails({ timer, seats, now, isAdmin }) {
         <span>
           {passings} passing{passings === 1 ? "" : "s"} this race, {missing ? <span className="text-destructive">{missing} missing</span> : noneMissing}.
         </span>
-        {timer.restarted && <span className="text-destructive">It was off for part of this race, and any passings while it was off are lost.</span>}
+        {timer.stoppedTiming && <span className="text-destructive">It stopped timing for part of this race, so any laps flown then are lost.</span>}
       </div>
       {timer.timerSlots.length > 0 && <TimerSlots timerSlots={timer.timerSlots} seats={seats} />}
       <p className="text-muted-foreground">

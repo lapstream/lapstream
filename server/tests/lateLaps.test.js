@@ -120,7 +120,7 @@ test("a timer switched off and on during the race may have lost laps; between ra
   race.quietFor(6000);
   race.hear({ kind: "health", event: "restarted" });
   race.heardFor(2000);
-  assert.strictEqual(race.status().timerRestarted, true);
+  assert.strictEqual(race.status().timerStoppedTiming, true);
   race.command("end");
   race.heardFor(LATE_MS + 500);
   assert.deepStrictEqual([race.waits(), race.status().lapsMayBeMissing], [false, true]);
@@ -128,11 +128,25 @@ test("a timer switched off and on during the race may have lost laps; between ra
   race.command("re-run");
   race.command("start");
   race.heardFor(6000);
-  assert.strictEqual(race.status().timerRestarted, false, "the race flown again is on a timer that stayed on");
+  assert.strictEqual(race.status().timerStoppedTiming, false, "the race flown again is on a timer that stayed on");
   race.command("end");
   race.heardFor(LATE_MS + 500);
   race.quietFor(6000);
   race.hear({ kind: "health", event: "restarted" });
   race.heardFor(LATE_MS + 500);
-  assert.deepStrictEqual([race.status().timerRestarted, race.status().lapsMayBeMissing], [false, false], "off only after the race");
+  assert.deepStrictEqual([race.status().timerStoppedTiming, race.status().lapsMayBeMissing], [false, false], "off only after the race");
+});
+
+test("a timer that stopped timing while out of touch may have lost laps, whatever happens to it after the race", () => {
+  const race = raced();
+  race.quietFor(30_000);
+  race.hear({ kind: "health", event: "lapsed", fromMs: race.clock.now() - 15_000 });
+  race.heardFor(2000);
+  assert.strictEqual(race.status().timerStoppedTiming, true);
+  race.command("end");
+  race.heardFor(LATE_MS + 500);
+  race.quietFor(30_000);
+  race.hear({ kind: "health", event: "lapsed", fromMs: race.clock.now() - 15_000 });
+  race.heardFor(LATE_MS + 500);
+  assert.deepStrictEqual([race.status().timerStoppedTiming, race.status().lapsMayBeMissing], [true, true]);
 });

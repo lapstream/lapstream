@@ -139,6 +139,19 @@ a signal counts as a pass, so go on to [Setting the timer's levels](./levels#fpv
 Leave the races to Lapstream from now on. FPVGate can run races from its own page too, but starting one there while race
 control is using the timer means that two programs are giving it orders.
 
+## It needs Lapstream to keep timing {#fifteen-seconds}
+
+An FPVGate only times while a program is listening to it. If it hears nothing from Lapstream for 15 seconds, it stops counting passes until
+Lapstream is back. Nobody can recover the laps flown in between, because the timer never recorded them.
+
+A short break does no harm. When the connection comes back within 15 seconds, Lapstream asks for the passes it missed. So:
+
+- **Don't click Stop on the Timing page while a race is being flown,** and don't close Lapstream.
+- **If the timer was out of contact for longer,** Lapstream tells you that laps may be missing when the race ends. Look at the laps before you
+  finalise, and fly the race again if too much is missing.
+
+This is another reason to use a cable for the start/finish line. With Wi-Fi, a long dropout costs you laps.
+
 ## If nothing arrives {#not-connecting}
 
 Click the timer's name in the race bar, at the top of the page. It says why Lapstream couldn't connect. Then check these, in

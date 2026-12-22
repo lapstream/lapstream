@@ -234,8 +234,8 @@ test("a timer that went on timing while race control was down sends the passings
   again.source.start();
   assert.deepStrictEqual(passesOf(again.status()), was);
   await later(10000);
-  const { score, lapsMayBeMissing, timerRestarted } = again.status();
-  assert.strictEqual(timerRestarted, false);
+  const { score, lapsMayBeMissing, timerStoppedTiming } = again.status();
+  assert.strictEqual(timerStoppedTiming, false);
   for (const pilot of score.pilots) {
     const times = pilot.passes.map((pass) => pass.atMs);
     assert.ok(times.length > was[pilot.pilotId].length, "the laps flown meanwhile are in");

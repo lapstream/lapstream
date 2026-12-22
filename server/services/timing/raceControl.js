@@ -2,7 +2,7 @@
 
 const { scoreRace } = require("./scoreRace");
 const { changeLine, decisionsOf, undoLine } = require("./raceChanges");
-const { lateLapsOf, restartedDuring } = require("./lateLaps");
+const { lateLapsOf, stoppedTimingDuring } = require("./lateLaps");
 const { pilotOn, usableSlots, sparesOf } = require("./seating");
 
 // Race control (docs/design/race-control.md): runs a race on our own timing hardware. Commands
@@ -78,7 +78,7 @@ function createRaceControl({ clock, timer, thresholdRange, timerHearing, openLog
     endedAtMs,
     ended,
     ...lateLapsOf({ toneAtMs, ended }, timerHearing()),
-    timerRestarted: restartedDuring({ toneAtMs, ended }, timerHearing()),
+    timerStoppedTiming: stoppedTimingDuring({ toneAtMs, ended }, timerHearing()),
     seats,
     crossings,
     score,

@@ -33,7 +33,7 @@ function run(options, { rules, commands }) {
     clock,
     timer,
     thresholdRange: thresholdsOf(LAPRF_SHAPE),
-    timerHearing: () => ({ level: "live", lastHeardAtMs: clock.now(), silence: null, missing: 0, missedAtMs: null, restart: null }),
+    timerHearing: () => ({ level: "live", lastHeardAtMs: clock.now(), silence: null, missing: 0, missedAtMs: null, notTiming: [] }),
     openLog: (id) => ({ write: (line) => log.push({ id, ...line }), close: () => log.push({ id, closed: true }) }),
     onMessage: (message) => messages.push({ atMs: clock.now(), ...message }),
   });

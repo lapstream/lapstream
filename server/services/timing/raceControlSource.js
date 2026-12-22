@@ -125,14 +125,14 @@ function createRaceControlSource({ normalizedStore, raceStore, ws, state, raceLo
   cancelHeartbeat = clock.schedule(heartbeat, HEARTBEAT_MS);
 
   // The timer as the race bar's pill shows it: the key its setup is kept under, which the Timing
-  // page's link names it by, its health (timerHealth.js), whether it was off for any of the
-  // race (`restarted`), the passings since the race was staged, and the timer slot each pilot is
+  // page's link names it by, its health (timerHealth.js), whether it wasn't timing for any of the
+  // race (`stoppedTiming`), the passings since the race was staged, and the timer slot each pilot is
   // on, with its channel, background and threshold.
   const timerOf = (status) => ({
     key: timerKey,
     name: timer.name,
     ...health.status(),
-    restarted: status.timerRestarted,
+    stoppedTiming: status.timerStoppedTiming,
     passings: status.crossings.length,
     timerSlots: race
       ? seatsOfRace(race, status.seats).map(({ timerSlot, frequencyMhz, background }) => ({ timerSlot, frequencyMhz, background, threshold: status.thresholds[timerSlot]?.at(-1)?.value ?? null }))

@@ -80,6 +80,31 @@ test("passes the timer counted while the connection was down are missed as soon 
   ]);
 });
 
+test("out of touch for longer than its timing lease, it says from when the timer wasn't timing", () => {
+  const { clock, lines, reader } = reading();
+  const lapses = () => lines.filter((line) => line.event === "lapsed").map(({ atMs, fromMs }) => [fromMs, atMs]);
+  const backAt = (atMs, from = reader) => {
+    from.disconnected();
+    clock.runUntil(atMs);
+    from.connected();
+  };
+  reader.connected();
+  reader.message({ type: "hello", bootId: 7, us: 0 });
+  clock.runUntil(5000);
+  reader.message({ type: "pong", bootId: 7, us: 1000, t: 4990 }, { sentAtMs: 4990 });
+  backAt(19_000);
+  assert.deepStrictEqual(lapses(), [], "back within the lease its last ping gave it");
+  backAt(40_000);
+  assert.deepStrictEqual(lapses(), [[34_000, 40_000]]);
+
+  // Race control stopped and started again: what it knew of the lease comes from the race log.
+  const again = createFpvgateReader({ clock, onLine: (line) => lines.push(line) });
+  again.recall([{ kind: "clock", atMs: 41_000, raw: { type: "pong", bootId: 7, us: 2000, t: 41_000 } }]);
+  clock.runUntil(100_000);
+  again.connected();
+  assert.deepStrictEqual(lapses().at(-1), [56_000, 100_000]);
+});
+
 test("carried on from a race log, it knows the timer's clock and numbering, and asks again for what never came", () => {
   const before = reading();
   before.reader.connected();
@@ -182,7 +207,7 @@ test("the timer switched off and on: the drop, the tries while it was off, and i
   const health = played().filter((line) => line.kind === "health");
   assert.deepStrictEqual(
     health.map((line) => line.event),
-    ["connected", "disconnected", "failed", "failed", "failed", "failed", "connected", "restarted", "disconnected"]
+    ["connected", "disconnected", "failed", "failed", "failed", "failed", "connected", "lapsed", "restarted", "disconnected"]
   );
   // The last is the tool stopping; the rest of the drop and the restart were in the step.
   assert.ok(health.slice(1, -1).every((line) => during("Switched off and on", line)));
@@ -324,5 +349,5 @@ test("a link that goes silent without closing is given up and made again, not le
   standIn.link.silent = false;
   clock.runUntil(clock.now());
   await until(() => health().filter((event) => event === "connected").length === 2);
-  assert.deepStrictEqual(health(), ["connected", "quiet", "disconnected", "connected"]);
+  assert.deepStrictEqual(health(), ["connected", "quiet", "disconnected", "connected", "lapsed"]);
 });

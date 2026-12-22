@@ -202,8 +202,8 @@ test("the timer pill's details say why the timer isn't connected, and which time
   await expect(details).toContainText("Timer slot 3 didn't take the setup sent it.");
   await expect(details).toContainText("Timer slots 2, 5 and 6 didn't answer the setup sent them.");
   await expect(details).not.toContainText(failure);
-  sockets.send(controlFrame(controlStatus({ timer: timerStatus(undefined, { restarted: true }) })));
-  await expect(details).toContainText("It was off for part of this race");
+  sockets.send(controlFrame(controlStatus({ timer: timerStatus(undefined, { stoppedTiming: true }) })));
+  await expect(details).toContainText("It stopped timing for part of this race");
   await shoot(page, "race-bar/timer-setup-problem");
   expect(errors).toEqual([]);
 });
@@ -227,7 +227,7 @@ test("the timer pill: green while records arrive, amber then red when they stop,
   await expect(details).not.toContainText("Keep racing");
   await expect(details).toContainText("none known to be missing");
   await expect(details).toContainText("Switched on 38 minutes ago.");
-  await expect(details).not.toContainText("It was off for part of this race");
+  await expect(details).not.toContainText("It stopped timing for part of this race");
   await expect(details).toContainText("firmware 6.0.0.1");
   await expect(details).toContainText(/Its clock was last read [45] s ago, and has run 14 ms ahead of ours in 10 minutes\./);
   await expect(details.getByRole("row")).toHaveCount(4);

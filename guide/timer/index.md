@@ -79,7 +79,8 @@ Three things are worth knowing:
   and click **Start** again.
 - **Stop it between races, not during one.** If you click **Stop** while a race is being flown, no sounds are played,
   and nobody sees the laps. If you did it by accident, click **Start** again with the same timer, and
-  [the race is picked up](../race-day/when-something-goes-wrong#restart) where it was.
+  [the race is picked up](../race-day/when-something-goes-wrong#restart) where it was. With an FPVGate, be quick:
+  [it stops timing after 15 seconds](./fpvgate#fifteen-seconds) without Lapstream.
 - **You can't change timers while it's running.** **Replace timer** and **Remove timer** stay greyed out until you click
   **Stop**.
 

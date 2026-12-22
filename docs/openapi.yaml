@@ -632,8 +632,8 @@ paths:
         all-finished), `finaliseFromMs` (when Finalise is taken: later than 3 seconds after the
         end while the timer is silent or owes passings, 15 seconds at most, counted from when race
         control picked the race back up if it stopped meanwhile), `lapsMayBeMissing`
-        (whether the result may lack laps flown), `timerRestarted` (whether the timer was off for
-        any of the race), `crossings` (`{ id, timerSlot, crossedAtMs, peak }`),
+        (whether the result may lack laps flown), `timerStoppedTiming` (whether the timer was off, or
+        out of touch for too long to go on timing, for any of the race), `crossings` (`{ id, timerSlot, crossedAtMs, peak }`),
         `score` (each pilot's passes and every crossing's status), `changes`, `thresholds` (each
         timer slot's, `[{ atMs, value }]` in the order sent), `heatId`; `race`, the race staged:
         `{ slotKey, name, roundNumber, rulesNode: { id, title }, countdown, startType, rules,

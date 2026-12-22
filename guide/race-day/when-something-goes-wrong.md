@@ -30,8 +30,13 @@ timer's settings.
 | The race was being flown, and its time has run out since | It has ended, and is waiting for you to click **Finalise** |
 | The race had ended, but you hadn't finalised it | It is still waiting for you to click **Finalise** |
 
-A timer that stayed on keeps counting while Lapstream is closed. When Lapstream comes back, it asks the timer for the passes it missed, and they appear
-within a few seconds. If the timer was off as well, the passes from that time are gone, and Lapstream tells you that laps may be missing.
+Whether you also keep the laps flown while Lapstream was closed depends on the timer:
+
+- **A LapRF** goes on timing by itself. When Lapstream comes back, it asks the timer for the passes it missed, and they appear within a few seconds.
+- **An FPVGate** goes on timing for only 15 seconds without Lapstream. Any laps flown after that are lost.
+- **A timer that was switched off** has lost everything from that time.
+
+If any passes can't be recovered, Lapstream tells you that laps may be missing.
 
 ### If Lapstream restarts itself {#restarts-itself}
 

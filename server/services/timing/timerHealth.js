@@ -27,15 +27,16 @@ function levelOf(lastHeardAtMs, nowMs) {
 
 // What the timer's silences may have cost: the last of SLOW_MS or more (`silence`, { fromMs,
 // untilMs }), the passings missed that haven't come since (`missing`, how many, and `missedAtMs`,
-// when the latest were noticed), and its last restart (`restart`, { offFromMs, atMs }), each null
-// until there is one. `heard(atMs)` takes each time the timer speaks, `came(number)` a passing,
-// true for one that was missing, and the rest the driver's health lines of the same names.
+// when the latest were noticed), each null until there is one, and each stretch since `newRace()`
+// that it wasn't timing, switched off or out of touch too long (`notTiming`, [{ fromMs, untilMs }]).
+// `heard(atMs)` takes each time the timer speaks, `came(number)` a passing, true for one that was
+// missing, and the rest the driver's health lines of the same names.
 function createGaps() {
   const missing = new Set();
   let lastHeardAtMs = null;
   let silence = null;
   let missedAtMs = null;
-  let restart = null;
+  let notTiming = [];
   const silentUntil = (atMs) => lastHeardAtMs !== null && atMs - lastHeardAtMs >= SLOW_MS;
   return {
     heard(atMs) {
@@ -51,10 +52,16 @@ function createGaps() {
     // noticed in the first record heard or one soon after, so it was off from the silence before.
     restarted({ atMs }) {
       missing.clear();
-      restart = { offFromMs: silentUntil(atMs) ? lastHeardAtMs : (silence?.fromMs ?? atMs), atMs };
+      notTiming = [...notTiming, { fromMs: silentUntil(atMs) ? lastHeardAtMs : (silence?.fromMs ?? atMs), untilMs: atMs }];
     },
-    forgetMissing: () => missing.clear(),
-    now: () => ({ silence, missing: missing.size, missedAtMs, restart }),
+    lapsed({ fromMs, atMs }) {
+      notTiming = [...notTiming, { fromMs, untilMs: atMs }];
+    },
+    newRace() {
+      missing.clear();
+      notTiming = [];
+    },
+    now: () => ({ silence, missing: missing.size, missedAtMs, notTiming }),
   };
 }
 
@@ -133,6 +140,7 @@ function createTimerHealth({ clock, onChange }) {
       return true;
     },
     restarted: gaps.restarted,
+    lapsed: gaps.lapsed,
     refused: (line) => setupProblems.set(line.timerSlot, "refused"),
     unanswered: (line) => setupProblems.set(line.timerSlot, "unanswered"),
   };
@@ -162,7 +170,7 @@ function createTimerHealth({ clock, onChange }) {
       level = levelOf(lastHeardAtMs, listeningFromMs);
     },
     newRace() {
-      gaps.forgetMissing();
+      gaps.newRace();
       setupProblems.clear();
     },
     status: () => ({
