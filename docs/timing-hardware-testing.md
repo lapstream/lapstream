@@ -268,8 +268,23 @@ races through it. Before starting:
 7. **A timer slot set aside.** On the Timing page's timer setup, untick a seat's timer slot's In use
    and save. The next race seats the pilots on the timer slots still in use. Run it, then tick it
    again.
-8. **Finish.** Stop the source on the Timing page, and switch the timer off and on, so it goes back to
-   its own setup.
+8. **Lapstream crashing mid-race.** Start, walk two passes, end the server's process, not the app's
+   window, walk three more. The app starts the server again by itself, and every pass should be there,
+   at its own time.
+9. **The timing stopped mid-race.** Start, walk two passes, click Stop on the Timing page, walk three
+   more over about a minute, and click Start. A timer that times by itself has kept them. One that times
+   only for a client it can hear hasn't, and the race bar should say laps may be missing.
+10. **Finish.** Stop the source on the Timing page, and switch the timer off and on, so it goes back to
+    its own setup.
+
+*What steps 8 and 9 showed, with one whoop walked past. LapRF V1: after the crash the server was
+back in 0.9 seconds, and all 10 passes of the race were there. Stopped for 62 seconds, all 3 passes
+walked meanwhile arrived about 5 seconds after Start. FPVGate: after the crash, back in 0.8 seconds with all 5
+passes, and one false detection of 104 against a threshold of 100 (the real ones peaked at 189 to
+208). Stopped for 64 seconds, none of the 3 came, and its count of passes hadn't moved, as its 15-second
+timing lease had run out. A clock reading soon after connecting again was sometimes out, and moved
+the crossings worked out from it by up to 46 ms. The drivers now leave such a reading out
+(`driverSync.js`).*
 
 ## Reading the results
 

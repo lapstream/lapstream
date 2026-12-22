@@ -376,8 +376,9 @@ asked whether to: **End Race** and **Re-run** already cover a race not worth car
   pilots are put back on their channels and fly on.
 
 `server/tests/raceRecovery.test.js` stops race control in each of these states, and once with a
-timer that went on timing. A process of its own for race control is to be decided once this has been
-tried on real timers ([`timing-paths.md`](timing-paths.md)).
+timer that went on timing. On real timers ([`timing-hardware-testing.md`](../timing-hardware-testing.md),
+stage 5), a crash cost under a second and no passes on either, so race control doesn't get a process
+of its own, which would have been there to time through one.
 
 ## The race bar
 

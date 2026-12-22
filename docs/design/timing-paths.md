@@ -90,18 +90,14 @@ What follows from that:
 - **Frequencies come from the format.** Heats keep the same pilots and channels for a whole session,
   so race control sends the line-up's channels to the timer when a race is staged: each format
   group lists its channels, and seat n takes the nth.
-- **A race is picked back up after a crash first (built: [`race-control.md`](race-control.md), "Picking
-  a race back up"), and race control's own process is decided after that.** Race control runs in the server. A process of its own could crash
-  too, so it needs the recovery either way, and the recovery alone may be enough: the race log
-  has the race up to the crash, and a timer still switched on numbers its passings and sends the
-  missed ones when asked.
-  [`../ideas/rotorhazard.md`](../ideas/rotorhazard.md) ("Companion apps, or all in Node?") says a
-  separate program needs a concrete reason, and "must not be able to take the
-  main process down" is one. Video recording in the main process made it unreliable at an event in
-  October; losing a race is worse. What the process would add to the recovery is the time the server
-  is down: the drivers and race control would keep timing and sounding while the dashboard server
-  restarts. The resolved race is what it would send the server, and the packaged app would start
-  both.
+- **A crash is recovered from, rather than kept away from race control.** Race control runs in the
+  server, and a race it was in the middle of is picked back up ([`race-control.md`](race-control.md),
+  "Picking a race back up"): the race log has the race up to the crash, and a timer still switched on
+  numbers its passings and sends the missed ones when asked. A process of its own would have kept
+  the timing and its sounds going while the server restarted, but it could crash too, so it needed the
+  recovery either way. On a LapRF and an FPVGate the server was back in under a second with every
+  pass, which leaves such a process nothing worth its cost to add. A server that hangs instead of stopping is in
+  [`TODO.md`](../../TODO.md).
 
 ### The driver interface and the race log
 
