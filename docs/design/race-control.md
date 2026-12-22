@@ -492,8 +492,10 @@ runs the race, and the page lists the races and places them.
   five pilots fit.
 - **The view** follows the race live: a minute from the tone, growing to two and a half
   minutes, then the newest two and a half. Fit, zoom (Ctrl + scroll), moving along (Shift +
-  scroll, or the whole-race strip above the lanes) stop it following; Fit follows again. Before
-  the tone it shows the last 15 seconds, as the pilots power up on the pads.
+  scroll, or the whole-race strip above the lanes) stop it following; Fit follows again. Plain
+  scrolling is left to the page and the lanes, and the zoom buttons' tooltips name the keys. The
+  strip's box is dragged from where it is held, and a press outside it brings its middle there. Before
+  the tone it shows the last 15 seconds, as the pilots power up on the pads, and nothing moves it.
 - **Selecting** a flag or a ring shows it in the side panel: when it was, its lap time, and how
   it was timed (the timer's peak, or how a hand lap was placed), or why a detection doesn't
   count. Esc clears it.

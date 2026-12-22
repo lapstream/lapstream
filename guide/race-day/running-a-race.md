@@ -83,6 +83,10 @@ In each lane:
 - **P1, P2** and so on are the pilots' positions on track. In qualifying, where a pilot's best laps are what count, the pilot in front on
   track may not be the one with the best result.
 
+To look at part of the race more closely, hold **Ctrl** and scroll with the mouse wheel over the lanes. The strip above them, **Whole race**, shows
+the race from start to finish, and the blue box in it is the part you are looking at. Drag the box to move along. Click **Fit** to see the
+whole race again, or **Follow live** to go back to the latest laps.
+
 The panel on the right keeps the results up to date. Its **Checks** point out any lap that looks wrong, and the race bar shows how many there
 are. You can put a lap right during the race, but there's no hurry, because you can do it just as well when the race is over. See
 [Fixing laps](./fixing-laps).

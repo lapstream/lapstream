@@ -38,27 +38,39 @@ function Ruler({ ticks, width, toneAtMs }) {
   );
 }
 
-// The whole race in a strip: a mark for each lap that counts, a row a pilot, and the part the
-// lanes show, which a click or a drag moves.
-function Overview({ lanes, extent, view, width, nowMs, running, onMove }) {
+// The whole race in a strip: a mark for each lap that counts, a row a pilot, and a box for the part
+// the lanes show. While it can be moved (`movable`), the box is dragged from wherever it is held,
+// and a press outside it brings its middle there first.
+function Overview({ lanes, extent, view, width, nowMs, running, movable, onMove }) {
   const [first, last] = extent;
   const x = (atMs) => ((atMs - first) / (last - first)) * width;
   const row = 26 / Math.max(lanes.length, 1);
-  const move = (event) => {
-    const box = event.currentTarget.getBoundingClientRect();
-    onMove(first + ((event.clientX - box.left) / box.width) * (last - first));
+  // How far from the box's middle it is held, in ms, or null while it isn't.
+  const heldRef = useRef(null);
+  const timeAt = (event) => {
+    const strip = event.currentTarget.getBoundingClientRect();
+    return first + ((event.clientX - strip.left) / strip.width) * (last - first);
+  };
+  const letGo = () => (heldRef.current = null);
+  const take = (event) => {
+    if (!movable || event.button !== 0) return;
+    event.currentTarget.setPointerCapture(event.pointerId);
+    const atMs = timeAt(event);
+    const inside = atMs >= view[0] && atMs <= view[1];
+    heldRef.current = inside ? atMs - (view[0] + view[1]) / 2 : 0;
+    if (!inside) onMove(atMs);
   };
   return (
     <svg
       width={width}
       height={34}
-      className="block cursor-pointer touch-none"
+      className={`block touch-none ${movable ? "cursor-pointer" : ""}`}
       aria-label="The whole race; click or drag to move along"
-      onPointerDown={(event) => {
-        event.currentTarget.setPointerCapture(event.pointerId);
-        move(event);
-      }}
-      onPointerMove={(event) => event.buttons === 1 && move(event)}
+      // Or a drag off the strip selects the page's text, and the next one picks that text up.
+      onMouseDown={(event) => event.preventDefault()}
+      onPointerDown={take}
+      onPointerMove={(event) => heldRef.current !== null && onMove(timeAt(event) - heldRef.current)}
+      onLostPointerCapture={letGo}
     >
       <rect x={0} y={0} width={width} height={34} rx={4} className="fill-field" />
       {lanes.map((lane, idx) =>
@@ -107,10 +119,10 @@ function Toolbar({ switcher, control, toneAtMs, edits }) {
       <Button size="sm" onClick={control.fit} disabled={!control.movable} title="Fit the race (F)">
         Fit
       </Button>
-      <Button size="sm" className="w-7 px-0" onClick={() => control.zoom(1.25)} disabled={!control.movable} aria-label="Zoom out">
+      <Button size="sm" className="w-7 px-0" onClick={() => control.zoom(1.25)} disabled={!control.movable} aria-label="Zoom out" title="Zoom out (Ctrl+scroll over the lanes)">
         −
       </Button>
-      <Button size="sm" className="w-7 px-0" onClick={() => control.zoom(0.8)} disabled={!control.movable} aria-label="Zoom in">
+      <Button size="sm" className="w-7 px-0" onClick={() => control.zoom(0.8)} disabled={!control.movable} aria-label="Zoom in" title="Zoom in (Ctrl+scroll over the lanes)">
         +
       </Button>
       <Button size="sm" onClick={control.follow} disabled={!control.racing} aria-pressed={control.following} className={control.following ? "bg-primary text-primary-foreground" : undefined}>
@@ -270,7 +282,7 @@ export default function Timeline({ page, lanes, store, serverNow, live, selected
         </div>
         <div className={`${LABEL_COLUMN} mb-1.5 items-center`}>
           <span className="pr-2.5 text-right text-[13px] text-faint-foreground">Whole race</span>
-          <Overview lanes={lanes} extent={control.extent} view={control.view} width={width} nowMs={nowMs} running={control.racing} onMove={control.centreOn} />
+          <Overview lanes={lanes} extent={control.extent} view={control.view} width={width} nowMs={nowMs} running={control.racing} movable={control.movable} onMove={control.centreOn} />
         </div>
         <div ref={lanesRef} data-lanes className="flex flex-col overflow-y-auto select-none" style={{ gap: LANE_GAP, maxHeight: scrolls ? room : undefined }}>
           {lanes.map((lane) => (

@@ -16,6 +16,9 @@ const LEGAL_FILES = ["../LICENSE", "../NOTICE.md"].map((file) => path.resolve(__
 export default defineConfig(({ mode }) => {
   // The API server's port, the same override serverOrigin() reads for media.
   const apiPort = loadEnv(mode, __dirname, "VITE_").VITE_SERVER_PORT || "3001";
+  // Vite's proxy leaves a page's stream open when the server behind it dies part-way, so the Race
+  // control page would wait on it for good: closed, the page connects again.
+  const closeWithServer = (proxy) => proxy.on("proxyRes", (answer, _req, res) => answer.on("close", () => answer.complete || res.destroy()));
   return {
     plugins: [react()],
     define: { __APP_VERSION__: JSON.stringify(version), __APP_SOURCE_URL__: JSON.stringify(sourceUrl) },
@@ -31,7 +34,7 @@ export default defineConfig(({ mode }) => {
       // packaged app, so the browser sends its cookies with every call (docs/design/logins.md).
       // The user guide's own dev server (guide/, `npm run dev` starts it) answers /guide, as the
       // packaged app serves the built guide there.
-      proxy: { "/api": `http://127.0.0.1:${apiPort}`, "/guide": { target: "http://localhost:3200", ws: true } },
+      proxy: { "/api": { target: `http://127.0.0.1:${apiPort}`, configure: closeWithServer }, "/guide": { target: "http://localhost:3200", ws: true } },
       // Just the licence files beyond frontend/: the dev server listens on the network, and the
       // rest of the repo (the database among it) must stay out of its reach.
       fs: { allow: [searchForWorkspaceRoot(__dirname), ...LEGAL_FILES] },

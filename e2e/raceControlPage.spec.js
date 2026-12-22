@@ -43,6 +43,53 @@ test("eight pilots on a laptop: each lane at its least, and the lanes scroll", a
   await shoot(page, "race-control/eight-1280");
 });
 
+// The whole race's strip, the box in it for the part the lanes show, and where that box is.
+const overview = (page) => {
+  const strip = page.getByLabel(/^The whole race/);
+  return { strip, box: strip.locator("rect.stroke-ring"), left: async () => (await strip.locator("rect.stroke-ring").boundingBox()).x };
+};
+
+test("the box in the whole race's strip is dragged from where it is held, past the start and back", async ({ page }) => {
+  await openPage(page, { state: "ended", racedMs: 170_000 });
+  for (let press = 0; press < 5; press += 1) await page.getByRole("button", { name: "Zoom in" }).click();
+  const { strip, box, left } = overview(page);
+  await page.evaluate(() => {
+    window.dragsStarted = 0;
+    window.addEventListener("dragstart", () => (window.dragsStarted += 1));
+  });
+  const first = await box.boundingBox();
+  const heldAt = first.x + 6;
+  const y = first.y + 16;
+  await page.mouse.move(heldAt, y);
+  await page.mouse.down();
+  await page.mouse.move(heldAt + 40, y, { steps: 4 });
+  expect(Math.abs((await left()) - first.x - 40)).toBeLessThan(2);
+  // Off the strip to the left, over the words beside it, where the browser would select them.
+  const start = await strip.boundingBox();
+  await page.mouse.move(start.x - 80, y + 30, { steps: 10 });
+  expect(Math.abs((await left()) - start.x)).toBeLessThan(2);
+  await page.mouse.up();
+  expect(await page.evaluate(() => window.getSelection().toString())).toBe("");
+  await page.mouse.move(start.x + 6, y);
+  await page.mouse.down();
+  await page.mouse.move(start.x + 106, y, { steps: 10 });
+  expect(Math.abs((await left()) - start.x - 100)).toBeLessThan(2);
+  await page.mouse.up();
+  expect(await page.evaluate(() => window.dragsStarted)).toBe(0);
+});
+
+test("Ctrl and scroll over the lanes zooms in on the moment under the pointer", async ({ page }) => {
+  await openPage(page, { state: "ended", racedMs: 170_000 });
+  const { box } = overview(page);
+  const before = await box.boundingBox();
+  await page.locator("[data-lane='1'] [data-flag='L2']").hover();
+  await page.keyboard.down("Control");
+  await page.mouse.wheel(0, -300);
+  await page.keyboard.up("Control");
+  await expect.poll(async () => (await box.boundingBox()).width).toBeLessThan(before.width - 20);
+  await expect(page.locator("[data-lane='1'] [data-flag='L2']")).toHaveCount(1);
+});
+
 test("a lap selected on the timeline says when and how it was timed, and Esc clears it", async ({ page }) => {
   const { race } = await openPage(page);
   await page.locator("[data-lane='1'] [data-flag='L1']").click();
