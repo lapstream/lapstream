@@ -796,8 +796,7 @@ with fewer rounds than it has raced.
 Two views of the same format, the tabs at the top of the main column. **Canvas** shows the graph of nodes
 and wires, and is where the format is built. **Preview** shows what it will run: the sessions, with their
 races in running order and the line-ups that feed them. It only shows; the event is run from [Race
-control](./race-control#running). Clicking Format in the top bar opens whichever of the two you used last,
-the canvas at first.
+control](./race-control#running). Clicking Format in the top bar always opens the canvas.
 
 The side panel is the same in both. A session, a node or a race shows the same panel whichever view you
 clicked it in, and it stays open when you switch between them.
