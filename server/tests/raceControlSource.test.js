@@ -273,10 +273,10 @@ test("a re-run is the same race: one heat, with only the laps flown after it", (
 test("with the running order run out, race control says there's no race to stage", () => {
   const status = source.raceControl();
   assert.deepStrictEqual([status.state, status.race], ["idle", null]);
-  assert.match(source.getStatus().lastError, /No race to stage/);
+  assert.deepStrictEqual([source.getStatus().state, source.getStatus().lastError], ["idle", null]);
   const bar = store.getState().raceControl;
   assert.deepStrictEqual([bar.state, bar.race, bar.heatId], ["idle", null, null]);
-  assert.match(bar.problem, /No race to stage/);
+  assert.deepStrictEqual([bar.problem, bar.nextSession], ["Finals has no races left to run.", null]);
   assert.strictEqual(status.heatId, null, "a change to the race just finalised goes to its log, not to race control");
   assert.throws(() => source.command({ kind: "start" }), /only once staged/);
   source.stop();

@@ -65,7 +65,8 @@ function RaceName({ eyebrow, name }) {
   );
 }
 
-// Race control's buttons for an admin: only those that apply now. End Race and Re-run act on a
+// Race control's buttons for an admin: only those that apply now, and with the active session's
+// races all run, the one that sets the next session active. End Race and Re-run act on a
 // second click within 3 s, and so does Finalise when laps may be missing; Finalise waits for the
 // passings the timer reports late, saying so when the timer has gone silent; Space starts the race
 // from any page, except while typing in a field.
@@ -90,6 +91,10 @@ function ControlButtons({ status, now }) {
     setWaiting(null);
     setRefusal(null);
     api.post("/api/race-control/commands", { kind }).catch((error) => setRefusal(error.message));
+  };
+  const activate = () => {
+    setRefusal(null);
+    api.post(`/api/sessions/${status.nextSession.id}/activate`).catch((error) => setRefusal(error.message));
   };
   const press = (kind) => {
     const asksTwice = kind === "finalise" ? status.lapsMayBeMissing : BUTTONS[kind].again;
@@ -117,6 +122,11 @@ function ControlButtons({ status, now }) {
         </span>
       )}
       {lateFor && status.lapsMayBeMissing && <span className="text-[13px] text-warn">Waiting for the timer, which may still have laps to send</span>}
+      {status.nextSession && (
+        <Button tone="primary" className="h-9 px-3.5 text-[15px] font-semibold" title="Races from now on count in this session, and its next race is staged" onClick={activate}>
+          Set {status.nextSession.name} active
+        </Button>
+      )}
       {buttons.map((kind) => {
         const { label, again, tone, key } = BUTTONS[kind];
         const asking = waiting === kind;

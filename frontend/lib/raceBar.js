@@ -48,10 +48,11 @@ export function formatRaceClock(ms) {
   return `${Math.floor(tenths / 600)}:${seconds}`;
 }
 
-// The buttons race control's status calls for, in the bar's order: only those that apply now
-//. A race ended before its tone has nothing to finalise, only a re-run.
-export function controlButtons({ state, toneAtMs }) {
-  if (state === "idle") return ["stage"];
+// The buttons race control's status calls for, in the bar's order: only those that apply now. A
+// race ended before its tone has nothing to finalise, only a re-run. With the next race in another
+// session (`nextSession`), staging would only be refused.
+export function controlButtons({ state, toneAtMs, nextSession }) {
+  if (state === "idle") return nextSession ? [] : ["stage"];
   if (state === "staged") return ["start"];
   if (state === "armed" || state === "racing") return ["end"];
   if (state === "ended") return toneAtMs === null ? ["re-run"] : ["re-run", "finalise"];

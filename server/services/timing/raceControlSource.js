@@ -10,6 +10,7 @@ const { resolvedRaceOf, stagedFrom } = require("./resolvedRace");
 const { racePageOf } = require("./racePage");
 const { checksOf } = require("./raceChecks");
 const { createTimerHealth } = require("./timerHealth");
+const { noRaceToStage } = require("./noRaceToStage");
 const { unfinishedRace } = require("./unfinishedRace");
 const { createRaceSounds } = require("./raceSounds");
 const { allSeenOf, createPadWatch } = require("./padWatch");
@@ -56,8 +57,9 @@ function createRaceControlSource({ normalizedStore, raceStore, ws, state, raceLo
   let toneAtMs = null;
   let previous = null;
   let control = null;
-  // Why nothing is staged, when nothing is.
+  // Why nothing is staged, when nothing is, and the session to set active to go on, if that's it.
   let problem = null;
+  let nextSession = null;
   // The Race control pages listening ({ send(event, data), end() }), and the signal readings not
   // yet sent them.
   const listeners = new Set();
@@ -153,6 +155,7 @@ function createRaceControlSource({ normalizedStore, raceStore, ws, state, raceLo
       timer: timerOf(status),
       sounds: sounds.list(),
       problem,
+      nextSession,
     };
   }
 
@@ -265,11 +268,14 @@ function createRaceControlSource({ normalizedStore, raceStore, ws, state, raceLo
   }
 
   // The running order's next race in the active session, as race control is given it. Throws
-  // saying why there's none to stage.
+  // saying why there's none to stage, with `none` (noRaceToStage.js) when there is simply none.
   function nextRace() {
     const { event, sessionId, next } = upcoming();
     if (!event) throw new Error("No event is active, so there's no race to stage: make one on the Events page.");
-    if (!next) throw new Error("No race to stage: race control runs the next race in the active session's running order.");
+    if (!next) {
+      const none = noRaceToStage(raceStore, event.id);
+      throw Object.assign(new Error(none.why), { none });
+    }
     const format = raceStore.resolveGroupFormat(event.id, next.group);
     const { slotKey, name, nameInRound, roundNumber, heatInRound, raceRules, rulesNode } = next;
     // Everything a change after the race needs to score and record it again goes in the log, and
@@ -296,15 +302,18 @@ function createRaceControlSource({ normalizedStore, raceStore, ws, state, raceLo
     };
   }
 
-  // Nothing staged, and `why`. The last race stays up, as it would until the next was staged.
-  function nothingStaged(why) {
+  // Nothing staged, and why, from the error `nextRace` or staging it gave. Having no race to run
+  // isn't a fault, so the source is only idle. The last race stays up, as it would until the next
+  // was staged.
+  function nothingStaged({ message: why, none = null }) {
     race = null;
     staged = null;
     heatId = null;
     toneAtMs = null;
     problem = why;
+    nextSession = none?.nextSession ?? null;
     normalizedStore.setState({ raceControl: barOf(control.status()) });
-    ingest.setStatus({ state: "error", lastUpdateMs: clock.now(), lastError: why });
+    ingest.setStatus({ state: none ? "idle" : "error", lastUpdateMs: clock.now(), lastError: none ? null : why });
     ws.broadcast({ status: { ageMs: null, isActive: false }, normalized: normalizedStore.getState() });
     if (listeners.size) emit("race", pageOf(control.status()));
   }
@@ -315,7 +324,7 @@ function createRaceControlSource({ normalizedStore, raceStore, ws, state, raceLo
   function stageNext() {
     const refused = (error) => {
       if (control.status().state !== "idle") throw error;
-      nothingStaged(error.message);
+      nothingStaged(error);
     };
     let next;
     try {
@@ -323,7 +332,7 @@ function createRaceControlSource({ normalizedStore, raceStore, ws, state, raceLo
     } catch (error) {
       return refused(error);
     }
-    const was = { race, staged, raceLog, heatId, toneAtMs, problem };
+    const was = { race, staged, raceLog, heatId, toneAtMs, problem, nextSession };
     const seats = race?.slotKey === next.slotKey && unraced() ? keptSeats({ race, seats: control.status().seats }, next) : undefined;
     race = next;
     staged = stagedFrom(next, raceStore.getPilot);
@@ -331,13 +340,14 @@ function createRaceControlSource({ normalizedStore, raceStore, ws, state, raceLo
     heatId = null;
     toneAtMs = null;
     problem = null;
+    nextSession = null;
     // The signal on the pads was the last race's channels'.
     pads.clear();
     health.newRace();
     try {
       control.command({ kind: "stage", race: next, seats });
     } catch (error) {
-      ({ race, staged, raceLog, heatId, toneAtMs, problem } = was);
+      ({ race, staged, raceLog, heatId, toneAtMs, problem, nextSession } = was);
       return refused(error);
     }
     pilots?.stage(
@@ -397,10 +407,11 @@ function createRaceControlSource({ normalizedStore, raceStore, ws, state, raceLo
   // channels or pads check), so a change on the Format page counts from its start; one that can't
   // be staged now stays as it was. When only its channels change, it stays staged and is put on them.
   // One being re-run changes only for a channel given by hand. With nothing staged, as there was
-  // nothing to stage, a change that makes a race next (the next session set active) stages it.
+  // nothing to stage, a change that makes a race next (the next session set active) stages it, and
+  // any other brings why there's none up to date.
   function databaseChanged() {
     if (!control) return;
-    if (race === null && control.status().state === "idle" && upcoming().next) {
+    if (race === null && control.status().state === "idle") {
       stageNext();
       return;
     }

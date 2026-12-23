@@ -45,6 +45,7 @@ function controlStatus(fields = {}) {
     timer: timerStatus(),
     sounds: [],
     problem: null,
+    nextSession: null,
     ...fields,
   };
 }

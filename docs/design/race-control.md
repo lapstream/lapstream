@@ -160,7 +160,10 @@ a race back up", below), and a settings save that changes nothing about the sour
   among them, are the race's spares (`race.spares`), for a pilot to be moved to. Each timer slot starts the
   race at its default threshold from the timer's setup (800 until set). With no race to stage, or
   a line-up it can't stage (a pilot with no channel, or no timer slot in use for it), the race bar
-  says why and the last race stays up; Stage the next race tries again. A race staged can't be
+  says why and the last race stays up; Stage the next race tries again. With the active session's races
+  run and the next race in another session, the bar names it with a button that sets it active
+  (`noRaceToStage.js`): race control never changes the active session itself. That isn't a fault, so
+  the source shows as idle, not as an error. A race staged can't be
   replaced by one that can't be staged.
 - **A change on the Format page, to the event or to its sessions reaches a race staged and not
   yet run**: every save through those routes asks race control (`databaseChanged`). A race the
@@ -389,7 +392,7 @@ One row under the header on every admin page, staying in view as the page scroll
 
 - **What it reads:** `raceControl` in the live feed, which the source sets on every change of
   race control's status and of the timer's health: `{ state, attempt, toneAtMs, ended,
-  finaliseFromMs, lapsMayBeMissing, heatId, race, checks, allSeen, timer, problem }`. `race` is `{ slotKey, label,
+  finaliseFromMs, lapsMayBeMissing, heatId, race, checks, allSeen, timer, problem, nextSession }`. `race` is `{ slotKey, label,
   roundNumber, rulesNode: { id, title }, countdown, seats }`; `checks` the checks waiting, not
   marked fine (`{ key, level, kind, pilotId }`); `allSeen` whether every pilot is seen on their
   channel before the start (null when that can't be told, and at an event that doesn't check the
@@ -400,8 +403,8 @@ One row under the header on every admin page, staying in view as the page scroll
   `setupProblems`: each timer slot the timer didn't take or answer a change from, cleared when it
   answers one), whether it stopped timing for any of the race (`stoppedTiming`), the passings since the race was staged, and
   each of the race's timer slots with its channel, background and threshold; `sounds` its latest
-  sounds, `{ id, sound, pilotId, say, atMs }` ("As a source"); and `problem` says why nothing is
-  staged. The feed sends it to sign-ins only (`services/feedView.js`): the
+  sounds, `{ id, sound, pilotId, say, atMs }` ("As a source"); `problem` says why nothing is
+  staged, and `nextSession` (`{ id, name }`, or null) is the session to set active for the next race. The feed sends it to sign-ins only (`services/feedView.js`): the
   overlays never get it.
 - **What it shows:** the state and the clock, which runs from the tone and stops where the race
   ended; the race's group (the node its rules are set on) and name; while staged, the countdown

@@ -47,12 +47,14 @@ test("the active session's next race is staged", () => {
   assert.deepStrictEqual(staged(), ["staged", QUALIFIERS]);
 });
 
-test("its session stopped, the race staged comes down, and the race bar says there's nothing to stage", () => {
+test("its session stopped, the race staged comes down, and the race bar offers the session the next race is in", () => {
   clock.runUntil(START + 1000);
   raceStore.setSessionStop(1, { round: 0, mode: "round" });
   source.databaseChanged();
   assert.deepStrictEqual(staged(), ["idle", null]);
-  assert.match(store.getState().raceControl.problem, /No race to stage/);
+  const bar = store.getState().raceControl;
+  assert.deepStrictEqual([bar.problem, bar.nextSession], ["Qualifying has no races left to run.", { id: 2, name: "Finals" }]);
+  assert.deepStrictEqual([source.getStatus().state, source.getStatus().lastError], ["idle", null], "a session that has finished isn't a fault");
   assert.throws(() => source.command({ kind: "start" }), /only once staged/, "nothing is left to start");
 });
 
@@ -61,7 +63,15 @@ test("another session made active, its next race is staged", () => {
   raceStore.setActiveSession(2);
   source.databaseChanged();
   assert.deepStrictEqual(staged(), ["staged", FINALISTS]);
-  assert.strictEqual(store.getState().raceControl.problem, null);
+  assert.deepStrictEqual([store.getState().raceControl.problem, store.getState().raceControl.nextSession], [null, null]);
+});
+
+test("a session made active while the one before still has races is told where the next race is", () => {
+  clock.runUntil(START + 2500);
+  raceStore.setSessionStop(1, null);
+  source.databaseChanged();
+  const bar = store.getState().raceControl;
+  assert.deepStrictEqual([bar.problem, bar.nextSession], ["The next race, R1 L1, is in Qualifying.", { id: 1, name: "Qualifying" }]);
 });
 
 test("made active again with its race still to run, the first session's race takes the place of the one staged", () => {

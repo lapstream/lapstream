@@ -151,7 +151,7 @@ test("with the timer silent at the end Finalise waits for it, then asks for a se
 
 test("a refused button says why, and with nothing staged the bar says why and offers to stage the next race", async ({ page }) => {
   await signInAsAdmin(page);
-  const problem = "No race to stage: race control runs the next race in the active session's running order.";
+  const problem = "Finals has no races left to run.";
   await feedSockets(page, controlFrame(controlStatus({ state: "idle", race: null, problem })));
   await page.route("**/api/race-control/commands", (route) =>
     route.fulfill({ status: 409, json: { data: null, error: { message: problem, code: "REFUSED" } } })
@@ -161,6 +161,22 @@ test("a refused button says why, and with nothing staged the bar says why and of
   await expect(bar(page).getByText(problem)).toBeVisible();
   await bar(page).getByRole("button", { name: "Stage the next race" }).click();
   await expect(bar(page).getByRole("alert")).toHaveText(problem);
+});
+
+test("with the active session's races all run, the bar offers the next session", async ({ page }) => {
+  await signInAsAdmin(page);
+  await feedSockets(page, controlFrame(controlStatus({ state: "idle", race: null, problem: "Qualifying has no races left to run.", nextSession: { id: 2, name: "Finals" } })));
+  const activated = [];
+  await page.route("**/api/sessions/*/activate", (route) => {
+    activated.push(new URL(route.request().url()).pathname);
+    return route.fulfill({ json: { data: {}, error: null } });
+  });
+  await page.goto("/");
+  await expect(bar(page).getByText("Qualifying has no races left to run.")).toBeVisible({ timeout: 15_000 });
+  await expect(bar(page).getByRole("button", { name: "Stage the next race" })).toHaveCount(0);
+  await shoot(page, "race-bar/next-session", { clip: await bar(page).boundingBox() });
+  await bar(page).getByRole("button", { name: "Set Finals active" }).click();
+  await expect.poll(() => activated).toEqual(["/api/sessions/2/activate"]);
 });
 
 test("at an event another timing system runs, the bar shows the feed's race and no buttons", async ({ page }) => {

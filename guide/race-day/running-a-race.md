@@ -208,8 +208,11 @@ If the light is red before a race, don't start until it is green.
 
 ### The bar says "Nothing staged" {#nothing-staged}
 
-Lapstream has no race to run, and the message beside it says why. The usual reasons are that no event is active, or that every race in the active session has been run.
-In that case, set the next session active on the **Race control** page.
+Lapstream has no race to run, and the message beside it says why.
+
+The usual reason is that every race in the active session has been run. If there are more races in another session, the bar has a button for
+it, such as **Set Finals active**. Click it when you are ready to go on, and the first race of that session is staged. Lapstream never changes the
+session for you.
 
 ### You want to run a different race next {#another-race}
 
