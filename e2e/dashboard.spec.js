@@ -72,7 +72,8 @@ async function startsTheDemo(page, demo, counts) {
   await demo.click();
   await expect(page.getByText("The demo is ready: start the race from the bar above")).toBeVisible();
   expect(counts.demos).toBe(1);
-  expect(counts.reads).toBeGreaterThan(before);
+  // The message can show just before the read goes out. Well short of the poll's 5 s.
+  await expect.poll(() => counts.reads, { timeout: 2000 }).toBeGreaterThan(before);
 }
 
 // The demo is offered beside the next step while the event has no format.
