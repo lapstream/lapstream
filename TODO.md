@@ -68,9 +68,6 @@ Follow-ups to the pre-alpha release on GitHub.
   has no rules, so it has no ranking: the overlays show position on track, which they have
   anyway, it joins no board and gets no finish place, and it isn't judged. Looking to the
   session for rules was set aside as more work for a case that should be rare.
-- **P2** — **The guide on pilots' channels.** The Format page's reference says how they are given out;
-  the pages on finals and on running a race don't, nor how to change one by hand on Race control
-  ([`docs/design/channels.md`](docs/design/channels.md)).
 - **P3** — **Team relays in the format graph: needed before the next relay event.** Every race
   is meant to run under a format, but the graph has no race whose entrants are teams. In a relay
   the feed sends one row per team, so fitting a race to a slot by its line-up, and ranking it,

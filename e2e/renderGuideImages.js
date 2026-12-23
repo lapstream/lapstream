@@ -149,6 +149,11 @@ const PICTURES = {
     await openRaceControl(page, { count: 4, racedMs: 82_000, rules: QUALIFYING, size: RACE_WINDOW });
     return page.getByRole("region", { name: "The race timeline" });
   },
+  "change-channel": async (page) => {
+    await openRaceControl(page, { state: "staged", size: RACE_WINDOW });
+    await page.getByLabel("Vortex's channel").waitFor();
+    return [page.locator("[data-lane='1']"), page.locator("[data-lane='2']")];
+  },
   "next-race": async (page) => {
     const seat = (pilotId, callsign, frequencyMhz) => ({ pilotId, label: null, frequencyMhz, callsign, name: callsign });
     const seats = [seat(21, "Sparky", 5658), seat(22, "Halo", 5732), seat(23, "Drift", 5843), seat(24, "Comet", 5917)];

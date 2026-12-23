@@ -132,7 +132,7 @@ Sometimes a problem stays with the timer slot, whoever is flying on it. You may 
 same lane. Untick **In use** for that timer slot, and click **Save**. Pilots are then placed on the others. You need as
 many timer slots in use as there are pilots in your biggest race.
 
-You can also move one pilot for one race. Before the race starts, find their lane on the **Race control** page, open the list beside their
+You can also move one pilot for one race. Before the race starts, find their lane on the **Race control** page, open the list under their
 channel that shows their timer slot, such as **TS 3**, and choose a spare. There is a spare only if the race has fewer pilots than the timer has
 timer slots in use.
 

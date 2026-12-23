@@ -54,9 +54,9 @@ another round is always waiting until you end it.
 more start. The ranking is now final, so the names in the finals are too, and the first final is ready to
 run.
 
-**5. Locking.** Before the finals fly, you can press **Lock line-ups** to fix who is in them. A line-up
-also locks by itself when its first race starts. From then on it keeps its pilots, even if a late ruling
-changes the ranking above it. The app [asks you what to do](../reference/race-control#late-changes) rather than
+**5. Locking.** Before the finals fly, you can press **Lock line-ups** to fix who is in them, and which channel
+each pilot flies on. A line-up also locks by itself when its first race starts. From then on it keeps its pilots
+and their channels, even if a late ruling changes the ranking above it. The app [asks you what to do](../reference/race-control#late-changes) rather than
 reshuffling anyone behind your back.
 
 **6. The finals.** The Finals group flies three rounds, each with the lowest final first: D1, C1, B1, A1, then
@@ -87,7 +87,8 @@ Two things are easy to get wrong:
   holds the first round of both groups.
 - **A line-up stays the same in every round.** Pilots keep their line-up, and so their channel, for as
   long as the group runs. This makes it easier to get pilots to the start on time. They only change
-  line-up when they reach the next [Draw](../reference/format#draw).
+  line-up when they reach the next [Draw](../reference/format#draw), and even then most of them
+  [keep their channel](../event/choosing-a-format#channels).
 
 ## Brackets {#brackets}
 

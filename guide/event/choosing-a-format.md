@@ -185,7 +185,35 @@ races alone, which is dull for them and for anyone watching. These are the sizes
 
 If you have fewer pilots than this, choose a smaller bracket or a different format.
 
-### Check that everyone gets a result {#check}
+## Which channel each pilot flies on {#channels}
+
+When Lapstream times your races, it also gives each pilot their video channel. You don't have to set anything up for this. Changing channel
+takes time, and a pilot who gets it wrong can spoil somebody else's video, so Lapstream asks as few pilots as possible to change.
+
+- **In qualifying,** a pilot flies on the same channel in every round.
+- **In the finals, or a bracket,** the pilots come from different heats, so two of them may have been on the same channel. The one who qualified
+  higher keeps it. The other gets a free channel, as far as possible from the ones in use. Everyone else stays where they were.
+
+For example, these six pilots meet in the A Final, and the event uses channels R1 to R6:
+
+| Qualified | Flew qualifying on | Flies the final on | |
+|---|---|---|---|
+| 1st | R5 | R5 | |
+| 2nd | R5 | **R2** | Changes, because 1st has R5 |
+| 3rd | R1 | R1 | |
+| 4th | R3 | R3 | |
+| 5th | R1 | **R4** | Changes, because 3rd has R1 |
+| 6th | R6 | R6 | |
+
+Until the pilots in a final are settled, their channels can change along with the names. Click **Lock line-ups** on the draw that fills the finals to fix both, and you can then
+read them out. See [Lock line-ups](../reference/format#lock-line-ups).
+
+You choose which channels your event uses on the [Events page](./events#details). If a pilot needs a different one from the one they were given,
+[change it on the Race control page](../race-day/running-a-race#change-channel).
+
+If other software times your races, it gives out the channels itself.
+
+## Check that everyone gets a result {#check}
 
 When you have finished, look at the top of the Format page. **Checks pass** means that Lapstream found nothing wrong. Otherwise it lists what it found. These are the ones you are most likely to see:
 
@@ -195,7 +223,7 @@ When you have finished, look at the top of the Format page. **Checks pass** mean
 | Some pilots **go nowhere**, or don't **reach the event result** | There are more pilots than places. On the draw it names, set **Line-ups** to **Enough for everyone**. |
 | A group **runs twice in a row**, or somebody **flies again straight away** | The same pilots fly one race straight after another. That may be what you want, as long as they have time to change batteries. |
 
-### Try it before the day {#dry-run}
+## Try it before the day {#dry-run}
 
 A **dry run** plays the whole event with made-up results, in a few seconds, and saves nothing. It is the best way to find out if a format works, and how many races it has.
 

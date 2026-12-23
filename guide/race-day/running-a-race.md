@@ -43,12 +43,28 @@ the race. Lapstream takes the next one in the running order each time you finish
 
 Pilots will ask which channel they are on. The race you are about to run is on the **Race control** page, with a lane for each
 pilot and their channel at the left of it. **Next race**, in the panel on the right, lists who flies after them, so those pilots can get
-ready too.
+ready too. Most pilots keep the same channel all day, but some have to change for the finals, so tell them before they go to the start line.
+See [which channel each pilot flies on](../event/choosing-a-format#channels).
 
 ![The Next race list: R1 Sparky, R3 Halo, R6 Drift, R8 Comet](/images/next-race.png){width=560}
 
 Wait until everyone is on the start line with their video on. At a small indoor event Lapstream can check this for you, and name anyone it
 can't see. See [Checking pilots before the start](../timer/levels#before-each-race).
+
+### If a pilot needs another channel {#change-channel}
+
+Perhaps their video is poor on the channel they were given, or their goggles can't use it. You can change it before the race starts:
+
+1. On the **Race control** page, find the pilot's lane, and open the list beside their name that shows their channel, such as **R2**.
+2. Choose another. The list says which channels are free, and who has the others.
+
+![Two lanes before a race. Each has a list with the pilot's channel beside their name, and a list with their timer slot under it](/images/change-channel.png)
+
+If you choose a channel that another pilot has, the two pilots swap. Tell both of them, because the timer listens on the new channels
+straight away.
+
+They stay on those channels for the rest of the races this group of pilots flies together. To change a race that is further ahead, click
+it in the strip and use the lists beside its pilots.
 
 ## 2. Start it {#start}
 
@@ -156,7 +172,8 @@ Look at the pilot's lane.
 
 - **If the signal peaks, but stays below the dashed line,** the threshold is too high for them. Click **−** beside **Threshold** until the line is below the
   peaks, then click **Send**. It applies from that moment, and for this race only. Add the laps that were missed when the race is over.
-- **If there is no signal at all,** their video transmitter is probably off, or on another channel.
+- **If there is no signal at all,** their video transmitter is probably off, or on another channel. Ask them to check that it is on the channel
+  shown in their lane.
 - **If the same lane has given trouble for other pilots too,** the fault may be in that part of the timer. You can
   [move the pilot to a spare timer slot](../timer/levels#in-use), but only before a race starts. If this race is already under way, end it, click
   **Re-run**, move them, and start again.

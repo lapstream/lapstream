@@ -283,7 +283,8 @@ keeps its own, even if you change the event's.
   same one, the better qualifier keeps it, and the other gets a free channel as far as possible from those in use. In their first
   races, when nobody has flown yet, the pilot in the first seat gets the lowest channel, the second seat gets the next, and so on. There must be at
   least one channel for every seat. The event's channels are shown until you press one, which gives this group its
-  own. **Use the event's** puts them back.
+  own. **Use the event's** puts them back. There is [an example](../event/choosing-a-format#channels) of how a final's channels work out, and
+  you can [change one pilot's channel](./race-control#changing-a-channel) on the Race control page.
 - **Time limit:** how long the race lasts, in seconds from the start tone. Leave it blank for a race without one.
 - **Time to finish a lap:** how long a pilot has to finish the lap they are on when the time limit is up. It has no effect without a time
   limit.
