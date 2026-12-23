@@ -12,7 +12,7 @@
 </p>
 
 <p align="center">
-  <img alt="Status: pre-alpha" src="https://img.shields.io/badge/status-pre--alpha-FF5CA8?style=flat-square">
+  <img alt="Status: beta" src="https://img.shields.io/badge/status-beta-FF5CA8?style=flat-square">
   <img alt="Windows" src="https://img.shields.io/badge/platform-Windows-35D0E5?style=flat-square">
   <img alt="License: AGPL-3.0-or-later" src="https://img.shields.io/badge/license-AGPL--3.0--or--later-FFB547?style=flat-square">
 </p>
@@ -29,20 +29,29 @@
 </p>
 
 > [!WARNING]
-> **Lapstream is pre-alpha.** An earlier version ran the overlays at a real event, alongside
-> another timing system; its own timing hasn't been used at an event yet. It changes quickly,
-> and some of what's listed below is half built. Try it on a test event first.
+> **Lapstream is in beta.** It has run whole events in rehearsal, and an earlier version ran the
+> overlays at a real event alongside another timing system. Its own timing hasn't been used at a
+> real event yet, so try it on a practice day first, and please report anything that goes wrong.
 
 ## What it does
 
 Lapstream is built for the people running a drone-racing event: the race director, the person
 on the stream, and the organiser putting the results together afterwards.
 
-**Timing.** Lapstream times races itself with **race control** on an ImmersionRC LapRF 8-Way:
-staging, start tones, crossings, and lap corrections on a timeline, each change kept on top of
-the timer's own data and undoable. The virtual LapRF lets you try all of it with no hardware.
-Events that already run another timing system can use Lapstream for formats and overlays
-alongside it: a small bridge writes that system's races as **race frames**, a short JSON
+**Timing.** Lapstream times races itself with **race control**, on an ImmersionRC LapRF 8-Way or an
+FPVGate: staging, start tones and crossings, with each pilot's signal drawn on a timeline. It points
+out laps that look wrong, and putting one right never changes the timer's own data, so every
+correction can be undone. If Lapstream stops in the middle of a race, start it again and the race
+carries on with its laps kept. A virtual LapRF lets you try all of it with no hardware.
+
+**Fair results.** If a setting was wrong, such as a minimum lap that threw away good laps, Lapstream
+lists the races that would come out differently and scores the ones you choose again. Once pilots
+have had time to query their results, lock them and nothing can change them by accident.
+
+![The Race control page during a race: each pilot's signal and laps on a timeline, with the checks, the order on track and the next race beside it](docs/screenshots/race-control.png)
+
+**Alongside another timing system.** Events that already run another timing system can use Lapstream
+for formats and overlays: a small bridge writes that system's races as **race frames**, a short JSON
 format, to a file or a URL, and Lapstream reads them. A recorded event replays the same way.
 
 **Formats, nearly any you can think of.** Most race software offers a list of formats to pick
@@ -53,26 +62,33 @@ a later session, or follow a rule book exactly: the FAI and MultiGP double-elimi
 are built in, transcribed from their rule books. It doesn't cover everything yet (team relays
 and triple elimination are still to come), but the aim is that any format an organiser can
 describe, Lapstream can run. Races fill the format's slots as they're run, so the standings, the
-next heat's line-up and each pilot's route through the event are always current.
+next heat's line-up and each pilot's route through the event are always current. A dry run plays the
+whole event through with made-up results, so you can check a format before anyone flies.
 
 ![The Format page's canvas: twelve pilots drawn into three qualifying heats, then MultiGP's double elimination and the event result, played through by a dry run](docs/screenshots/format-canvas.png)
 
 **Broadcast graphics.** Twenty-five overlays for OBS (a timing tower, leaderboards, a live track
 map, gap graphs, brackets, pace cards, pilot grids over the video wall) each opened from a URL
 you paste into a browser source. The server works out every figure, so all of them agree. The
-styling is a CSS file per event, and each event brings its own logo and sponsors.
+look is one of three built-in themes or your own CSS, and each event brings its own logo and
+sponsors.
+
+| Leaderboard | Race recap |
+|---|---|
+| ![The leaderboard during qualifying, grouped by the finals each pilot is heading for](guide/public/images/overlay-leaderboard.jpg) | ![The race recap: the finishing order of the last race, with laps, times and gaps](guide/public/images/overlay-race-recap.jpg) |
 
 **And around it:** a commentary ticker with an optional spoken voice, judging with flags and
-penalties, pilot and team records, and a user guide built into the app.
+penalties, pilot and team records, a user guide built into the app, and a Dashboard that says what is
+left to set up, then shows how the day is going.
 
-![The Race control page as a race ends: each pilot's signal and laps on a timeline, with the results, the next race and the checks beside it](docs/screenshots/race-control.png)
+![The Dashboard on race day: the next race ready to start, the races run and still to come, the fastest lap and best three in a row, the qualifying standings, who is up next and the latest commentary](docs/screenshots/dashboard.png)
 
 ## Status
 
 | Area | Status |
 |---|---|
 | Race control on a LapRF 8-Way (version 1) | ✅ tested indoors · outdoor use and version 2 untested |
-| Race control on an FPVGate, with its ESP32-C5 receiver | 🚧 · tried with one drone, no full race yet |
+| Race control on an FPVGate, with its ESP32-C5 receiver | 🚧 · built, and tested with one drone walked and flown past it; no full race yet |
 | Race control on RotorHazard | ⬜ |
 | Alongside another timing system, reading its race frames from a file or URL | ✅ · needs a bridge for that system |
 | Replaying a recorded event | ✅ |
@@ -82,7 +98,7 @@ penalties, pilot and team records, and a user guide built into the app.
 | Live track map | ✅ · one timing point per lap limits how smoothly pilots move |
 | Commentary ticker and spoken voice | ✅ · still being tuned by ear |
 | Judging: flags, penalties, judges' sign-in | 🚧 · race recording on hold, results not yet signed off as final |
-| User guide in the app | 🚧 · the tutorials, setting up a timer, running a race, the Format page's settings and a glossary written; judging and the overlays to come |
+| User guide in the app | ✅ · except judging, which is still to be written |
 | Windows installer | ✅ · not code-signed yet |
 | macOS and Linux | ⬜ · untested |
 

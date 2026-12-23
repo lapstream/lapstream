@@ -71,7 +71,8 @@ into them; other pages are in their section's folder (`event/`, `timer/`, `broad
 `npm run guide:images` takes the guide's pictures of the app, with the dev server up, into
 `guide/public/images/` (`e2e/renderGuideImages.js`). They are drawn from the specs' made-up timers and
 races, at a width that stays readable in the guide's column. Run it after changing how a page in
-one looks. An out-of-date picture fails no test. The pilot grid's (`overlay-pilot-grid.jpg`) is the first frame of the README's
+one looks. An out-of-date picture fails no test. The README shows two of them,
+`overlay-leaderboard.jpg` and `overlay-race-recap.jpg`. The pilot grid's (`overlay-pilot-grid.jpg`) is the first frame of the README's
 `docs/screenshots/overlay-scene.webp`, scaled down. `threshold.svg` beside them is drawn by hand.
 
 ## How help is layered

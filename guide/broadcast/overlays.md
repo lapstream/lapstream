@@ -87,7 +87,7 @@ A line of text along the bottom of the screen that says what is happening, such 
 
 The standings of the whole event on a full screen, split into groups. It fits up to 54 pilots.
 
-![The leaderboard, with 30 pilots in groups of six](/images/overlay-leaderboard.jpg){width=560}
+![The leaderboard during qualifying, with a group for each of the four finals, and the six pilots who would miss them last](/images/overlay-leaderboard.jpg){width=560}
 
 During qualifying, each group is one of your finals, with its letter behind it, so viewers can see who would be in the A Final if qualifying ended now. The
 groups follow your format, whatever size your finals are, and there is nothing to set. Pilots who would miss the finals come last, with no letter.
