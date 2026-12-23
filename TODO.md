@@ -175,8 +175,11 @@ Follow-ups to the pre-alpha release on GitHub.
     and a crash mid-race then costs under a second on a real timer. One still running but no longer
     answering is left alone. The app could ask it now and then, and start it again when
     it doesn't answer (`electron/main.js`).
-  - **Step 6, re-scoring a finalised race** with its group's rules as they are now. A change
-    after the race uses the rules it was run with.
+  - **Step 6, scoring a finalised race again** with its group's rules as they are now. Designed, in
+    four parts ([`docs/design/scoring-again.md`](docs/design/scoring-again.md)): a check on a lap the
+    minimum lap left out, the list of flown races a new setting would change, a way back to that
+    list from a race, and locking a session's results. A change after the race uses the rules it was
+    run with.
 
   Ask a maintainer about any other screens and tools before proposing them.
 - **P3** — **More than one timer in a race, for split timing, speed traps and pit stops.**

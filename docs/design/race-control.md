@@ -818,5 +818,5 @@ make results that don't move as the race director expects, and is hard to debug.
   log, with its score and changes) and `POST /api/race-control/races/:heatId/changes` with
   `{ ops }` or `{ undo: true }`.
 
-Re-scoring a finalised race with its group's rules as they are now, rather than as it was raced,
-is not built yet: a change after the race uses the rules in its log.
+A change after the race uses the rules in its log. Scoring it with its group's rules as they are now is
+designed but not built ([`scoring-again.md`](scoring-again.md)).

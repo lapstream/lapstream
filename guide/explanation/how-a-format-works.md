@@ -57,7 +57,8 @@ run.
 **5. Locking.** Before the finals fly, you can press **Lock line-ups** to fix who is in them, and which channel
 each pilot flies on. A line-up also locks by itself when its first race starts. From then on it keeps its pilots
 and their channels, even if a late ruling changes the ranking above it. The app [asks you what to do](../reference/race-control#late-changes) rather than
-reshuffling anyone behind your back.
+reshuffling anyone behind your back. It is a good idea to
+[give pilots time to question their results](../race-day/fixing-laps#questions) before you lock.
 
 **6. The finals.** The Finals group flies three rounds, each with the lowest final first: D1, C1, B1, A1, then
 D2 and so on. That gives pilots a break between their races. They score points for where they finish in each

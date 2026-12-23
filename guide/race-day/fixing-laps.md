@@ -114,6 +114,23 @@ The race's result and the standings are worked out again straight away. If the n
 follows. The exception is a line-up that is [locked](../reference/glossary#locked): Lapstream then leaves it alone, shows a warning and lets you decide, as described in
 [Use the new line-up and Keep this one](../reference/race-control#late-changes).
 
+## Give pilots time to question their results {#questions}
+
+A pilot often notices a missing lap before you do, and a mistake in qualifying can put the wrong pilots in a final. So leave
+some time for questions before you settle the finals:
+
+1. When qualifying is over, announce the results, and say when you will stop taking questions about them. For example, give
+   everyone 15 minutes.
+2. Put right any mistakes that pilots find. While the finals aren't [locked](../reference/glossary#locked), their line-ups follow the
+   corrected standings.
+3. When the time is up, open the **Format** page, click the draw that fills the finals, and click **Lock line-ups**. You can then
+   read out who is in each final, and which channel each pilot flies on.
+
+Don't start the first final before the time is up, because its line-up locks as soon as the race starts.
+
+Lapstream doesn't stop you correcting a qualifying race after this. The standings would change, but a locked final keeps its
+pilots unless you choose otherwise. It is up to you to hold to the time you announced, so that every pilot is treated the same.
+
 ## If the race wasn't timed at all {#not-timed}
 
 If the timer was off for the whole race, there are no lanes to correct. You can type the results in instead:

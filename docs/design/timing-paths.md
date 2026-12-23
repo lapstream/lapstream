@@ -82,7 +82,7 @@ What follows from that:
 - **The race log is the record that never changes.** Laps are worked out from the timer's
   crossings in it by race control's rules, with the race director's decisions on top, so a wrong
   call can be traced and a race can be re-scored later with a different minimum lap time. That
-  re-scoring isn't built yet: a change after the race uses the rules the race was run with.
+  isn't built yet ([`scoring-again.md`](scoring-again.md)): a change after the race uses the rules the race was run with.
 - **A race carries its slot from the start.** Race control knows which race it is running (the
   running order's next, or the one moved up). Fitting a race to a slot by its pilots
   ([`slot-races.md`](slot-races.md), "A race from another timing system") is only needed for

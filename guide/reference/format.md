@@ -903,7 +903,8 @@ a pin on the race moved up. Locking line-ups is done here, as it is line-up work
 ### Lock line-ups {#lock-line-ups}
 
 Until a line-up is locked, it follows the ranking above it, so its pilots can change. Locking fixes them,
-which is useful once you have announced who is flying. **Lock line-ups**, in a draw's panel, locks those
+which is useful once you have announced who is flying. Before you do, [give pilots time to question their
+results](../race-day/fixing-laps#questions). **Lock line-ups**, in a draw's panel, locks those
 line-ups whose pilots are all known. A line-up also locks by itself when its first race starts.
 
 When Lapstream does the timing, locking fixes the pilots' [channels](#group-race-control) as well, so you can read those out too. If a result is corrected
