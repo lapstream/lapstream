@@ -105,7 +105,7 @@ window.electronAPI.onBackendMessage((msg) => {
   }
   if (msg.type === "serverStopped") {
     setServerRunning(false);
-    showError(`The server keeps stopping, so it hasn't been started again. Click Start to try once more. What it said is in ${msg.logPath}`);
+    showError(msg.reason ?? `The server keeps stopping, so it hasn't been started again. Click Start to try once more. What it said is in ${msg.logPath}`);
   }
   if (msg.type === "setupCode") showSetupCode(msg.code);
   if (msg.type === "setupDone") showSetupCode(null);

@@ -88,6 +88,10 @@ function sendBackendMessage(msg) {
 const SETUP_CODE_LINE = /Admin set-up code: ([A-Z0-9]{4}-[A-Z0-9]{4})/;
 const SETUP_DONE_LINE = /Admin password set/;
 
+// The line the server prints before it stops because it can't use the database (server/index.js),
+// such as one from a newer version. Starting it again would only end the same way.
+const DATABASE_REFUSED_LINE = /^Can't open the database: (.+)$/m;
+
 // Passes the admin set-up code, or the news that it has been used, to the window.
 function noticeAdminSetup(text) {
   const code = SETUP_CODE_LINE.exec(text)?.[1];
@@ -329,6 +333,7 @@ function startBackend(ingestSettings, { restarted = false } = {}) {
     shell: false,
   });
   backendProcess = child;
+  let databaseRefused = null;
 
   child.stdout.on("data", (data) => {
     logLine(`backend stdout: ${data.toString().trim()}`);
@@ -337,12 +342,18 @@ function startBackend(ingestSettings, { restarted = false } = {}) {
 
   child.stderr.on("data", (data) => {
     logLine(`backend stderr: ${data.toString().trim()}`);
+    databaseRefused ??= DATABASE_REFUSED_LINE.exec(data.toString())?.[1] ?? null;
   });
 
   child.on("exit", (code, signal) => {
     logLine(`backend exited code=${code} signal=${signal}`);
     if (backendProcess !== child) return;
     backendProcess = null;
+    if (databaseRefused) {
+      stopProcesses();
+      sendBackendMessage({ type: "serverStopped", reason: databaseRefused });
+      return;
+    }
     restartBackend(ingestSettings);
   });
 

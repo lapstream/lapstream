@@ -10,6 +10,7 @@ This page is for the bigger problems on a race day. Find what has happened, and 
 | A race that has been recorded needs to be flown again | [Flying a race again](#fly-again) |
 | The wrong pilots flew, or a test flight was counted | [A race counted in the wrong place](#wrong-place) |
 | The computer itself has failed | [Moving to another computer](#new-computer) |
+| A new version of Lapstream doesn't work for you | [Going back to the version you had](#go-back) |
 
 For smaller things, such as a false start, a crash or the timer's light turning red, see [Running a race](./running-a-race#problems). To
 put a lap right, see [Fixing laps](./fixing-laps).
@@ -194,6 +195,26 @@ click **Put here**. **Undo**, in the same panel, puts everything back.
 - **To fly another race from the same session,** click it in the strip, then **Run this next**.
 - **If it is from the wrong session,** such as another round of qualifying when the finals should start, click the right session's name in the strip, then
   **Set active**.
+
+## Going back to the version you had {#go-back}
+
+The first time a new version of Lapstream starts, it upgrades your event data, and older versions can't read it after that. Just before it does,
+it saves a copy, so you can go back if you need to.
+
+::: warning What you have done since isn't in the copy
+The copy is from the moment you upgraded. Anything you have done since, such as races flown or pilots added, isn't in it.
+:::
+
+1. Close Lapstream.
+2. Open File Explorer, type `%APPDATA%\lapstream-electron` in the address bar, and press **Enter**.
+3. Make a copy of the whole **data** folder somewhere else, so that you keep what you have done since the upgrade.
+4. Open the **data** folder. Delete **db.sqlite**, and delete **db.sqlite-wal** and **db.sqlite-shm** if they are there.
+5. Open the **before-upgrade** folder. Each folder in it is named with the date and time of an upgrade. Open the one you want to go back to.
+6. Copy the files in it into the **data** folder. If Windows asks, replace the files that are there.
+7. Install the version of Lapstream that you had before, open it, and click **Start**.
+
+If Lapstream can't upgrade your event data, it says why when you click **Start**. It leaves the data as it was, so you can install the version you
+had before and carry on without following these steps.
 
 ## Moving to another computer {#new-computer}
 

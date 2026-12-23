@@ -2,6 +2,7 @@ const fs = require("fs");
 const path = require("path");
 const Database = require("better-sqlite3");
 const { normalizeToken } = require("../services/raceStore/utils");
+const { upgradeDatabase } = require("./upgrade");
 
 let dbInstance = null;
 const READ_ONLY_DB = process.env.READ_ONLY_DB === "1";
@@ -2869,7 +2870,8 @@ function ensureDir(filePath) {
 }
 
 // Runs every migration newer than the database's `user_version`, or only those up to `upTo`
-// -- which the migration tests use to build a database as it stood at an earlier version.
+// -- which the migration tests use to build a database as it stood at an earlier version. All of
+// them or none: the version before can't open a database part-way to this one.
 function applyMigrations(db, upTo = Infinity) {
   const currentVersion = db.pragma("user_version", { simple: true });
   const pending = MIGRATIONS.filter((m) => m.version > currentVersion && m.version <= upTo).sort(
@@ -2881,26 +2883,26 @@ function applyMigrations(db, upTo = Infinity) {
   // It cannot be toggled inside a transaction, and a table rebuild (drop + recreate --
   // migration 19 does this to `heats`) trips the deferred-constraint counter even when
   // nothing ends up orphaned. Re-enabled after a full `foreign_key_check` once every
-  // pending migration has run. Each migration still gets its own transaction.
+  // pending migration has run.
   const fkWasOn = db.pragma("foreign_keys", { simple: true });
   if (fkWasOn) db.pragma("foreign_keys = OFF");
 
-  pending.forEach((migration) => {
+  try {
     db.transaction(() => {
-      migration.up(db);
-      db.pragma(`user_version = ${migration.version}`);
+      pending.forEach((migration) => {
+        migration.up(db);
+        db.pragma(`user_version = ${migration.version}`);
+      });
+      const violations = fkWasOn ? db.pragma("foreign_key_check") : [];
+      if (violations.length) {
+        throw new Error(
+          `Migrations left ${violations.length} foreign-key violation(s): ` +
+            JSON.stringify(violations.slice(0, 5))
+        );
+      }
     })();
-  });
-
-  if (fkWasOn) {
-    const violations = db.pragma("foreign_key_check");
-    if (violations.length) {
-      throw new Error(
-        `Migrations left ${violations.length} foreign-key violation(s): ` +
-          JSON.stringify(violations.slice(0, 5))
-      );
-    }
-    db.pragma("foreign_keys = ON");
+  } finally {
+    if (fkWasOn) db.pragma("foreign_keys = ON");
   }
 }
 
@@ -2911,9 +2913,14 @@ function getDb() {
   if (!READ_ONLY_DB) {
     ensureDir(dbPath);
     const db = new Database(dbPath);
+    try {
+      upgradeDatabase(db, { file: dbPath, latest: Math.max(...MIGRATIONS.map((m) => m.version)), migrate: () => applyMigrations(db) });
+    } catch (error) {
+      db.close();
+      throw error;
+    }
     db.pragma("journal_mode = WAL");
     db.pragma("synchronous = NORMAL");
-    applyMigrations(db);
     dbInstance = db;
     return dbInstance;
   }

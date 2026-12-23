@@ -6,9 +6,10 @@ const os = require("os");
 
 // A temporary database for one test, with DB_PATH pointed at it. `at(version)` builds it as it
 // stood after that migration, to seed; `open()` loads db.js afresh, so every pending migration
-// runs against the file; `done(db)` closes it, puts DB_PATH back and deletes the file.
+// runs against the file; `done(db)` closes it, puts DB_PATH back and deletes its folder.
 function tempDb() {
-  const file = path.join(os.tmpdir(), `race-db-${Date.now()}-${Math.random()}.sqlite`);
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "race-db-"));
+  const file = path.join(dir, "db.sqlite");
   const prevPath = process.env.DB_PATH;
   process.env.DB_PATH = file;
   return {
@@ -26,7 +27,7 @@ function tempDb() {
       db.close();
       delete require.cache[require.resolve("../db/db")];
       process.env.DB_PATH = prevPath;
-      fs.rmSync(file, { force: true });
+      fs.rmSync(dir, { recursive: true, force: true });
     },
   };
 }

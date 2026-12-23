@@ -214,6 +214,7 @@ const SOURCE_SETTINGS = [
 ];
 
 module.exports = {
+  settingsPath,
   DEFAULT_SOURCE,
   SOURCES,
   SOURCE_SETTINGS,

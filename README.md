@@ -30,9 +30,8 @@
 
 > [!WARNING]
 > **Lapstream is pre-alpha.** An earlier version ran the overlays at a real event, alongside
-> another timing system; its own timing hasn't been used at an event yet. It changes quickly, data
-> isn't kept between versions, and some of what's listed below is half built. Try it on a test
-> event first.
+> another timing system; its own timing hasn't been used at an event yet. It changes quickly,
+> and some of what's listed below is half built. Try it on a test event first.
 
 ## What it does
 
@@ -112,8 +111,9 @@ on the same network.
 The user guide's [tutorial](guide/tutorial/index.md) (also under **Guide** in the app) walks
 through racing the demo, then setting up an event of your own.
 
-**Upgrading.** While Lapstream is pre-alpha, a new version may not read an older version's data.
-Before upgrading, back up the data folder, `%APPDATA%\lapstream-electron\data`.
+**Upgrading.** Install the new version over the old one. The first time it starts, it saves a copy of
+your event data, then upgrades it. The user guide says how to
+[go back to the version you had](guide/race-day/when-something-goes-wrong.md).
 
 ## Run from source
 
