@@ -210,13 +210,14 @@ function formatView(race, { finalised, rounds, resultsLocked }) {
 // The Race control page opened on a made-up race (raceControlPage's `options`, with `size` and
 // `heat`): race control as the source on the feed, for the race bar; the race on the page's
 // stream (or, with `heat`, read back as finalised, race control having moved on from it); its
-// signal from the race's log; the event, its format and its pilots for the strip; and every
+// signal from the race's log; its result, for one read back (`ranked`), its order on track unless given; the event, its format and its pilots for the strip; and every
 // command and change answered with the race as it was, and kept in `sent`; and a channel given by
 // hand answered as a swap when another pilot has it, and kept in `given`.
-async function openRaceControl(page, { size = { width: 1280, height: 720 }, heat = false, rounds = 2, resultsLocked = null, ...options } = {}) {
+async function openRaceControl(page, { size = { width: 1280, height: 720 }, heat = false, rounds = 2, resultsLocked = null, ranked = null, ...options } = {}) {
   await page.setViewportSize(size);
   await signInAsAdmin(page);
   const race = raceControlPage({ count: 5, ...options });
+  const readBack = { ...race.page, finalised: true, ranked: ranked ?? race.page.results };
   const frame = buildFeedFrame();
   frame.normalized.source = { id: "race-control", type: "race-control" };
   const { state, attempt, toneAtMs, ended, finaliseFromMs, heatId, checks } = race.page;
@@ -240,13 +241,13 @@ async function openRaceControl(page, { size = { width: 1280, height: 720 }, heat
     route.fulfill({ status: 200, headers: { "Content-Type": "text/event-stream" }, body: `event: race\ndata: ${JSON.stringify(race.page)}\n\n` })
   );
   await page.route("**/api/race-control/races/12/signal", (route) => route.fulfill({ json: { data: { readings: race.readings }, error: null } }));
-  await page.route("**/api/race-control/races/12", (route) => route.fulfill({ json: { data: { ...race.page, finalised: true }, error: null } }));
+  await page.route("**/api/race-control/races/12", (route) => route.fulfill({ json: { data: readBack, error: null } }));
   // The race would come out the same with its group's settings now, unless a test says otherwise.
   await page.route(`**/api/events/1/scoring-again/${heatId}`, reply(null));
   const sent = [];
   const answer = (route) => {
     sent.push(route.request().postDataJSON());
-    route.fulfill({ json: { data: heat ? { ...race.page, finalised: true } : race.page, error: null } });
+    route.fulfill({ json: { data: heat ? readBack : race.page, error: null } });
   };
   await page.route("**/api/race-control/commands", answer);
   await page.route("**/api/race-control/races/12/changes", answer);

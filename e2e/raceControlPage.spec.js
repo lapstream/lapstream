@@ -6,7 +6,7 @@ const { test, expect } = require("@playwright/test");
 const { signInAsAdmin } = require("./fixtures/signInAsAdmin");
 const { trackConsoleErrors } = require("./fixtures/trackConsoleErrors");
 const { buildFeedFrame } = require("./fixtures/buildFeedFrame");
-const { openRaceControl: openPage } = require("./fixtures/raceControlPage");
+const { openRaceControl: openPage, raceControlPage } = require("./fixtures/raceControlPage");
 const { shoot } = require("./fixtures/shoot");
 const { FPVGATE_SHAPE } = require("../server/services/timing/timerSetup");
 
@@ -137,6 +137,21 @@ test("a race read back after it was finalised: no controls, and a way back to th
   await shoot(page, "race-control/finished-1280");
   await expect(panel.getByRole("heading", { name: "Next race" })).toHaveCount(0);
   expect(errors).toEqual([]);
+});
+
+test("the side panel has the pilots by position on track until the race is finalised, then by its result", async ({ page }) => {
+  const placesUnder = (heading) => {
+    const block = page.getByRole("complementary", { name: "The race's details" }).locator("section", { has: page.getByRole("heading", { name: heading }) });
+    return block.locator("tbody tr td:nth-child(2)");
+  };
+  await openPage(page, { count: 3, state: "ended" });
+  await expect(placesUnder("On track")).toHaveText(["KPV", "Vortex", "Ghost"]);
+
+  const [first, second, third] = raceControlPage({ count: 3 }).page.results;
+  const ranked = [second, first, third].map((result, idx) => ({ ...result, position: idx + 1, disqualified: false }));
+  await openPage(page, { count: 3, heat: true, state: "ended", ranked });
+  await expect(placesUnder("Results")).toHaveText(["Vortex", "KPV", "Ghost"]);
+  await expect(page.getByRole("heading", { name: "On track" })).toHaveCount(0);
 });
 
 test("the side panel lists the next race, each pilot with their channel, for pilots who ask", async ({ page }) => {

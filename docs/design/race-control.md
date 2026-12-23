@@ -475,6 +475,10 @@ runs the race, and the page lists the races and places them.
   `inRaceOrder`). It is not the result, which is the slot's ranking and, in a qualifying race,
   can differ: the slot's "won by" says who ranked first. The table's column is headed **Track**,
   and it and the badge say so on hover (`ON_TRACK_TITLE`, `lib/raceLanes.js`).
+  The side panel's list is headed **On track** too, until the race is finalised. Then it is
+  **Results**, in the order and with the figures of the race's result as it counts (`ranked`,
+  `finishedRaces.js`), so it agrees with the standings and the recap. A finalised race in no slot
+  isn't ranked, so it stays On track.
 - **A pilot's channel and timer slot are changed in one menu** (`components/SeatMenu.jsx`), opened from
   the channel in their label while the race is staged. It offers their group's channels, each free or whose
   it is ([`channels.md`](channels.md), "Changing one by hand"), and the race's spare timer slots (above,
@@ -559,8 +563,9 @@ runs the race, and the page lists the races and places them.
   the timer slot's background, from the timer's setup (above, "As a source"), so it is right
   before the tone too; with none known it isn't drawn. FPVGate's `enter` is drawn at its own
   level. With no background known the magnet takes no peaks, on either.
-- **The side panel:** the selection, the checks (below), the results (place, laps, time, best
-  lap), the next race with each pilot's channel, the race director's changes with who made them,
+- **The side panel:** the selection, the checks (below), the pilots in order (place,
+  laps, time, best lap; on track or in the result, as above), the next race with each pilot's
+  channel, the race director's changes with who made them,
   and the keys. The next race is there for the pilots who come to ask their channel: it is the running order worked out again as though this race were filled
   (`raceStore.getRaceAfter`), so it follows a pin or a skip as the real order will; after a
   pinned race, a detour, that is the race after the last race the order went on from. Only a race

@@ -647,7 +647,7 @@ paths:
         `background` its level with nothing on, or null, and `movedFrom` the timer slot they were
         moved from before the start, or null; `spares` the timer slots a pilot can be moved to); `results` (each
         pilot's `{ pilotId, position, scoredLaps, totalSeconds, bestSeconds, bestLap, didNotStart
-        }`, none before the tone:
+        }`, `position` their place on track, none before the tone:
         `bestLap` is which lap was the best, the first if tied, as the resolved race counts laps);
         `checks` (what needs a look, worst first: `{ key, level, kind, pilotId, ... }`, with
         `fine: { by, atMs }` once marked fine); `allSeen` (before the tone, whether every pilot is
@@ -822,8 +822,10 @@ paths:
       summary: A race race control ran
       description: >
         The race in `heatId`: race control's status while it is the race being run, otherwise
-        the finalised race read back from its race log, in the same shape with `finalised`, and
-        every change the race director made (docs/design/race-control.md). Admin only.
+        the finalised race read back from its race log, in the same shape with `finalised`,
+        every change the race director made, and `ranked`, its result as it counts, by its slot's
+        rules, best first: `[{ pilotId, position, scoredLaps, totalSeconds, bestSeconds,
+        didNotStart, disqualified }]`, or null in no slot (docs/design/race-control.md). Admin only.
       parameters:
         - name: heatId
           in: path

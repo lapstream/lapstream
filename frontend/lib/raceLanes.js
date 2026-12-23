@@ -10,6 +10,18 @@ import { formatRaceTime, formatSpan } from "./raceTimeline";
 // it, not the race's result, which is its slot's ranking and can differ (a qualifying race's).
 export const ON_TRACK_TITLE = "Position on track: most laps, then whoever crossed the line first. The result is the slot's ranking.";
 
+// What a finalised race's places are, for the side panel's heading.
+export const RESULTS_TITLE = "The race's result, ranked by its slot's rules, as the standings have it.";
+
+// The race's pilots as the side panel lists them, first place first: by position on track, or,
+// once it is finalised in a slot, by its result (`ranked`, finishedRaces.js), whose figures each
+// lane then has as its `result`.
+export function pilotsInOrder(page, lanes) {
+  const ranked = page.ranked && new Map(page.ranked.map((result) => [result.pilotId, result]));
+  const rows = ranked ? lanes.map((lane) => ({ ...lane, result: ranked.get(lane.seat.pilotId) ?? null })) : [...lanes];
+  return rows.sort((a, b) => (a.result?.position ?? Infinity) - (b.result?.position ?? Infinity));
+}
+
 // Why a crossing doesn't count, by its status, as the side panel says it.
 const REASONS = {
   "before-start": "it came before the start tone",
@@ -84,18 +96,22 @@ export function lanesOf(page) {
 // Nobody in either is a DNF.
 const hasDistance = ({ laps }) => laps !== null;
 
+// What stands in for the time of a pilot who has none once the race has ended.
+const noTimeText = (result) => (result?.didNotStart ? "DNS" : "DNF");
+
 // A pilot's time as the results show it, { text, short, hand }: to their finish, or to their
 // last lap once a race with no number of laps has ended; DNS, or DNF once a race to a number of
 // laps has ended without their finish (`short`); "–" until then. `hand` when their finish was
-// timed by hand.
+// timed by hand. DQ for a disqualified pilot, in a race's result.
 export function resultTime(lane, { race, state }) {
+  if (lane.result?.disqualified) return { text: "DQ", short: false, hand: false };
   const distance = hasDistance(race.rules);
   const total = lane.result?.totalSeconds ?? null;
   const short = distance && lane.finishedAtMs === null && state === "ended";
   const hand = lane.finishedAtMs !== null && lane.flags.at(-1)?.hand === true;
   if (lane.finishedAtMs !== null || (!distance && state === "ended" && total !== null)) return { text: formatRaceTime(total * 1000, 2), short, hand };
   if (state !== "ended") return { text: "–", short, hand };
-  return { text: lane.result?.didNotStart ? "DNS" : "DNF", short, hand };
+  return { text: noTimeText(lane.result), short, hand };
 }
 
 // How long pass `idx` in `lane` took from the pass before, the holeshot's from the tone: a lap as

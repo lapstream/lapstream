@@ -39,7 +39,8 @@ A pilot's place on this page, the **Track** column and the badge on a lane, is t
 track**: most laps, then whoever crossed the line first, as the overlays' badge shows it. It isn't the
 result. In a race to a number of laps the two agree at the flag; in qualifying they can differ, as a
 pilot flying more laps leads on track without having the best laps. The result is the slot's ranking:
-its **won by** names who ranked first.
+its **won by** names who ranked first. The list in the side panel is headed **On track** while the race
+runs, and **Results** once it is finalised, when it shows the result.
 
 ### Changing a pilot's channel {#changing-a-channel}
 

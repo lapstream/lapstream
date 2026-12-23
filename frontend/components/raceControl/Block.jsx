@@ -1,12 +1,12 @@
 import { cn } from "@/lib/utils";
 
 // One block of the Race control page's side panel, with its heading and, on the right, anything
-// beside it.
-export default function Block({ title, aside, className, children }) {
+// beside it. `hint` says more about the heading on hover.
+export default function Block({ title, hint, aside, className, children }) {
   return (
     <section className={cn("flex flex-col gap-2 rounded-md bg-muted p-2.5", className)}>
       <div className="flex items-baseline justify-between gap-2">
-        <h3 className="font-cond text-[15px] font-semibold tracking-[0.06em] uppercase">{title}</h3>
+        <h3 title={hint} className="font-cond text-[15px] font-semibold tracking-[0.06em] uppercase">{title}</h3>
         {aside}
       </div>
       {children}

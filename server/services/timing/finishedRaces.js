@@ -26,12 +26,31 @@ function createFinishedRaces({ raceStore, raceLogDir, now = () => Date.now() }) 
     return { file, lines, read: raceFromLog(lines) };
   }
 
+  // The race's result as it counts, its slot's ranking, best first: each pilot's as racePage.js
+  // gives their figures, with whether they were disqualified. Null for a race in no slot, which
+  // nothing ranks.
+  function rankedOf(heatId) {
+    const { format, results } = raceStore.getHeatResults(heatId);
+    if (!format) return null;
+    const seconds = (ms) => (ms === null ? null : ms / 1000);
+    return results.map(({ pilotId, position, laps, totalTimeMs, bestLapMs, didNotStart, disqualified }) => ({
+      pilotId: Number(pilotId),
+      position,
+      scoredLaps: laps,
+      totalSeconds: seconds(totalTimeMs),
+      bestSeconds: seconds(bestLapMs),
+      didNotStart,
+      disqualified,
+    }));
+  }
+
   // The race as the Race control page shows it (racePage.js), scored with every change made, and
   // named as the store names it now: a log keeps the race as it was staged, and the race may have
-  // been put in another slot since.
+  // been put in another slot since. Once finalised it has its result too (`ranked`).
   const pageOf = (read, heatId) => ({
     ...racePageOf({ status: statusOf(read), race: { ...read.race, rules: rulesInForce(read.changes, read.race.rules) }, name: raceStore.nameOfRace(heatId)?.name, pilotOf: raceStore.getPilot, heatId }),
     finalised: read.finalisedAtMs !== null,
+    ranked: read.finalisedAtMs !== null ? rankedOf(heatId) : null,
   });
 
   // The race in `heatId`, read back from its log, as the Race control page shows it.

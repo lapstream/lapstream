@@ -3,7 +3,7 @@ import { CircleAlert, CircleCheck, TriangleAlert } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { checkFocus, checkText } from "@/lib/raceChecks";
 import { countable } from "@/lib/raceEdits";
-import { HAND_HOW, bestText, changeText, lapMs, resultTime } from "@/lib/raceLanes";
+import { HAND_HOW, ON_TRACK_TITLE, RESULTS_TITLE, bestText, changeText, lapMs, pilotsInOrder, resultTime } from "@/lib/raceLanes";
 import { formatRaceTime, formatSpan } from "@/lib/raceTimeline";
 import { Button } from "../ui/button";
 import ChannelChip from "../ChannelChip";
@@ -223,18 +223,19 @@ function UpNext({ upNext }) {
   );
 }
 
-// Each pilot's place, laps, time and best lap as race control has the race now.
-function Results({ page, lanes }) {
+// Each pilot's place, laps, time and best lap: in their order on track as race control has the race
+// now, and, once it is finalised, as its result. A race in no slot has none, so it stays on track.
+function Places({ page, lanes }) {
+  const heading = page.ranked ? { title: "Results", hint: RESULTS_TITLE } : { title: "On track", hint: ON_TRACK_TITLE };
   if (page.toneAtMs === null) {
     return (
-      <Block title="Results">
+      <Block {...heading}>
         <p className="text-[13px] text-muted-foreground">Places, laps and times show from the holeshot on, worked out as each crossing comes in.</p>
       </Block>
     );
   }
-  const rows = [...lanes].sort((a, b) => (a.result?.position ?? 99) - (b.result?.position ?? 99));
   return (
-    <Block title="Results" aside={<span className="text-[13px] text-faint-foreground">* timed by hand</span>}>
+    <Block {...heading} aside={<span className="text-[13px] text-faint-foreground">* timed by hand</span>}>
       <table className="w-full text-[13px] tabular-nums">
         <thead>
           <tr className="text-left text-faint-foreground">
@@ -246,7 +247,7 @@ function Results({ page, lanes }) {
           </tr>
         </thead>
         <tbody>
-          {rows.map((lane) => {
+          {pilotsInOrder(page, lanes).map((lane) => {
             const time = resultTime(lane, page);
             return (
               <tr key={lane.timerSlot}>
@@ -335,7 +336,7 @@ const KEYS = {
 
 // The side panel beside the race's layout (`layout`, the timeline or the table): the race, its
 // slot (`slot`, the format's blocks for it), what is selected, the checks (a click going to one
-// with `onCheck`), the results, the changes and the keys.
+// with `onCheck`), the pilots in order, the changes and the keys.
 export default function RaceSidePanel({ page, lanes, live, selected, onSelect, edits, layout, onCheck, slot }) {
   const { look, change } = KEYS[layout];
   const keys = edits.editable ? [...look, ...change] : look;
@@ -345,7 +346,7 @@ export default function RaceSidePanel({ page, lanes, live, selected, onSelect, e
       {selected && <Selected page={page} lanes={lanes} selected={selected} onClose={() => onSelect(null)} edits={edits} layout={layout} />}
       {slot}
       <Checks page={page} lanes={lanes} edits={edits} onCheck={onCheck} />
-      <Results page={page} lanes={lanes} />
+      <Places page={page} lanes={lanes} />
       {live && <UpNext upNext={page.upNext} />}
       <Changes page={page} edits={edits} />
       <Block title="Keys">

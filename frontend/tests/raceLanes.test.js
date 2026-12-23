@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { changeText, focusOf, lanesOf, laneStatus, resultTime, rulesText, undoText } from "../lib/raceLanes";
+import { changeText, focusOf, lanesOf, laneStatus, pilotsInOrder, resultTime, rulesText, undoText } from "../lib/raceLanes";
 
 const TONE = 1_000_000;
 const RULES = { laps: 3, timeLimitMs: null, windowMs: 30_000, minLapMs: 5000 };
@@ -90,6 +90,23 @@ describe("the lanes", () => {
     const timed = { ...ended, race: { ...ended.race, rules: { ...RULES, laps: null, timeLimitMs: 120_000 } } };
     expect(laneStatus(kpv, timed)).toEqual({ text: "2 laps", tone: "muted" });
     expect(resultTime(kpv, timed)).toEqual({ text: "0:46.00", short: false, hand: false });
+  });
+});
+
+describe("the pilots in order", () => {
+  const results = [
+    { pilotId: 7, position: 1, scoredLaps: 2, totalSeconds: 46 },
+    { pilotId: 8, position: 2, scoredLaps: 1, totalSeconds: 21.4 },
+  ];
+  const orderOf = (race) => pilotsInOrder(race, lanesOf(race)).map((lane) => [lane.seat.callsign, lane.result?.position]);
+
+  it("are by position on track until the race has a result, then by the result", () => {
+    const race = { ...page(), state: "ended", results };
+    expect(orderOf(race)).toEqual([["KPV", 1], ["Ghost", 2]]);
+    const ranked = [{ ...results[1], position: 1 }, { ...results[0], position: 2, totalSeconds: null, disqualified: true }];
+    expect(orderOf({ ...race, ranked })).toEqual([["Ghost", 1], ["KPV", 2]]);
+    const disqualified = pilotsInOrder({ ...race, ranked }, lanesOf(race))[1];
+    expect(resultTime(disqualified, race).text).toBe("DQ");
   });
 });
 

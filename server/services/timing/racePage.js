@@ -6,7 +6,7 @@ const { allSeenOf } = require("./padWatch");
 const { seatsOfRace, sparesOf } = require("./seating");
 
 // One pilot's result as the Race control page shows it, from their entrant in the resolved race:
-// place, laps, time to their last pass, the best lap and which lap it was (the first, if tied),
+// place on track, laps, time to their last pass, the best lap and which lap it was (the first, if tied),
 // and whether they started. Laps are the record's, so a heads-up race's lap 1 has the holeshot
 // in it.
 function resultOf(entrant) {
@@ -27,9 +27,9 @@ function resultOf(entrant) {
 // as race control was given it) and called (`name`), with each seat's pilot as our records name
 // them now (`pilotOf`), the timer slot they are on, its background and the one they were moved
 // from if they were, the spare timer slots, and the levels of the timer it ran on
-// (timerSetup.levelsOf), which the lanes are drawn with; each pilot's result as it
-// stands, from the resolved race the race ingest records, so the page and the record agree; and
-// the race's checks (raceChecks.js), with `seen` before the tone and whether every pilot is
+// (timerSetup.levelsOf), which the lanes are drawn with; each pilot's place on
+// track and figures as they stand, from the resolved race the race ingest records, not the result,
+// which its slot ranks once it is finalised (finishedRaces.js); and the race's checks (raceChecks.js), with `seen` before the tone and whether every pilot is
 // (`allSeen`). No results before the tone.
 function racePageOf({ status, race, name, pilotOf, heatId, seen = null }) {
   if (!race) return { ...status, heatId, race: null, results: [], checks: [], allSeen: null };

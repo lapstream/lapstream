@@ -191,9 +191,11 @@ function Shown({ shown, normalized, view, slot, side, pilotName, channels, flyin
   const column = side && <SideColumn>{side}</SideColumn>;
   if (shown.live && normalized?.raceControl) return <RaceControlView key="live" heatId={null} slot={side} channels={channels} locked={locked} />;
   if (shown.live) return <RaceLayout main={<LiveFeedRace normalized={normalized} />} side={column} />;
-  if (shown.heatId != null) {
+  // Read once the format view says which slot it is in, and again in another: its name and its
+  // result are that slot's.
+  if (shown.heatId != null && view !== undefined) {
     const counts = view?.slotRaces[shown.slotKey]?.some((race) => race.heatId === shown.heatId && race.counts);
-    return <PastRace key={shown.heatId} heatId={shown.heatId} slot={side} countsIn={counts && !locked ? view.eventId : null} locked={locked} onChanged={onChanged} />;
+    return <PastRace key={`${shown.heatId}:${shown.slotKey}`} heatId={shown.heatId} slot={side} countsIn={counts && !locked ? view.eventId : null} locked={locked} onChanged={onChanged} />;
   }
   if (slot) return <RaceLayout main={<SlotToRun slot={slot} view={view} pilotName={pilotName} channels={channels} flying={flying} />} side={column} />;
   return <NoticeLayout slot={side}>{notice}</NoticeLayout>;

@@ -93,7 +93,7 @@ async function openRaceLeft(page) {
     scored.push(route.request().postDataJSON());
     return reply(route, { scored: 2 });
   });
-  await page.route("**/api/race-control/races/12", (route) => reply(route, { ...race.page, finalised: true, race: { ...race.page.race, name: scored.length ? "R2 H3 scored again" : "R2 H3" } }));
+  await page.route("**/api/race-control/races/12", (route) => reply(route, { ...race.page, finalised: true, ranked: race.page.results, race: { ...race.page.race, name: scored.length ? "R2 H3 scored again" : "R2 H3" } }));
   await page.reload();
   return scored;
 }

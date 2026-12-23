@@ -103,7 +103,9 @@ To look at part of the race more closely, hold **Ctrl** and scroll with the mous
 the race from start to finish, and the blue box in it is the part you are looking at. Drag the box to move along. Click **Fit** to see the
 whole race again, or **Follow live** to go back to the latest laps.
 
-The panel on the right keeps the results up to date. Its **Checks** point out any lap that looks wrong, and the race bar shows how many there
+The panel on the right lists the pilots in their order **on track**, with their laps and times, and keeps it up to date. Once you have finalised
+the race, open it again and the panel shows its **results** instead. In qualifying the two can differ, because the pilot who flew the most laps
+may not have flown the best ones. The panel's **Checks** point out any lap that looks wrong, and the race bar shows how many there
 are. You can put a lap right during the race, but there's no hurry, because you can do it just as well when the race is over. See
 [Fixing laps](./fixing-laps).
 
