@@ -233,6 +233,22 @@ test("a change after Finalise goes in the race's log, and the race is scored and
   assert.ok(readings.at(-1)[0] > page.ended.atMs, "to the end of the log");
 });
 
+test("a change after the race leaves it in the slot it has been moved to, or in none", () => {
+  const finished = createFinishedRaces({ raceStore, raceLogDir: () => logDir, now: () => clock.now() });
+  const [heat] = heats();
+  const was = raceStore.placementsOf([heat.id]);
+  const slotAfterChange = () => {
+    finished.change(heat.id, { ops: [{ op: "stop", crossingId: 1 }], by: "Robin" });
+    finished.change(heat.id, { undo: true, by: "Robin" });
+    return raceStore.placementsOf([heat.id])[0].slotKey;
+  };
+  raceStore.placeRaces(event.id, [{ ...was[0], slotKey: "group:2:0" }]);
+  assert.strictEqual(slotAfterChange(), "group:2:0");
+  raceStore.takeOutOfSlot(heat.id);
+  assert.strictEqual(slotAfterChange(), null);
+  raceStore.placeRaces(event.id, was);
+});
+
 test("a re-run is the same race: one heat, with only the laps flown after it", () => {
   later(10000); // the pilots' transmitters come on, a few seconds after staging
   source.command({ kind: "start" });

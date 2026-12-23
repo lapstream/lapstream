@@ -64,7 +64,9 @@ function createFinishedRaces({ raceStore, raceLogDir, now = () => Date.now() }) 
     log.close();
     const changes = [...read.changes, line];
     const status = statusOf({ ...read, changes });
-    raceStore.recordRaceFinish(resolvedRaceOf({ staged: stagedFrom(read.race, raceStore.getPilot), status, heatId }));
+    // In no slot, as Finalise put it in its own: it may have been moved or taken out since.
+    const staged = stagedFrom({ ...read.race, slotKey: null }, raceStore.getPilot);
+    raceStore.recordRaceFinish(resolvedRaceOf({ staged, status, heatId }));
     return pageOf(read, heatId, changes);
   }
 
