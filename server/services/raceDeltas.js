@@ -493,7 +493,7 @@ function dressBoard(entries, { figure = "time", baselineByPilot = new Map(), pos
     // formatGapDisplay); the metric column keeps its "+". Same magnitude, two long-
     // standing conventions, so neither column changes how it reads.
     const gapDisplay = (ms) => (isLeader ? "0.000" : formatGapDisplay(ms) || "-");
-    const pointsDisplay = (n) => (isLeader ? "0" : Number.isFinite(n) ? `-${n}` : "-");
+    const pointsDisplay = (n) => (isLeader || n === 0 ? "0" : Number.isFinite(n) ? `-${n}` : "-");
     const gapOf = (points, ms) => (onTime ? gapDisplay(ms) : onPoints ? pointsDisplay(points) : "-");
     const leaderGapDisplay = gapOf(pointsBehind, deltaMs);
     return {

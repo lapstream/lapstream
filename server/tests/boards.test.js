@@ -103,6 +103,13 @@ test("the event result stacks its finals, each section with its own figure", () 
   assert.strictEqual(board.rows[6].leaderGapDisplay, "0", "each final leads its own section");
 });
 
+test("a pilot level on points with the leader is 0 behind", () => {
+  const runs = { ...roundOne(), "final-A:1:0": raceRun([1, 2, 3, 4, 5, 6], 10), "final-A:2:0": raceRun([2, 1, 3, 4, 5, 6], 11) };
+  const { liveBoard } = buildBoards({ inputs: inputs(runs, { stops: STOPPED, liveGroupId: "final-A" }), live: NOBODY });
+  assert.strictEqual(liveBoard.rows[0].points, liveBoard.rows[1].points);
+  assert.deepStrictEqual([liveBoard.rows[1].leaderGapDisplay, liveBoard.rows[1].gapAheadDisplay], ["0", "0"]);
+});
+
 test("every board carries each pilot's event-wide top speed and pit stops, and whether anyone has one", () => {
   const runs = roundOne();
   const standings = { totalsByPilot: { 3: { topSpeedKph: 131.2, pitStopCount: 2, pitStopMs: 9500 } } };
