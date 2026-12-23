@@ -6,6 +6,10 @@ const { app, BrowserWindow, ipcMain, shell } = require("electron");
 const path = require("path");
 const { spawn } = require("child_process");
 
+// The name on the window's message boxes. The data folder is pinned first, as it would follow the name.
+app.setPath("userData", app.getPath("userData"));
+app.setName("Lapstream");
+
 let mainWindow;
 let backendProcess = null;
 const logPath = path.join(app.getPath("userData"), "lapstream.log");

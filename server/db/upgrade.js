@@ -33,12 +33,24 @@ function copyBeforeUpgrade(db, file) {
   return folder;
 }
 
+// The version of the database open as `db`, from `file`. Its first read, so a file that isn't a
+// database any more is found here. The message names the folder, not the file: a copy of db.sqlite
+// put back beside another's -wal can be damaged by it.
+function versionOf(db, file) {
+  try {
+    return db.pragma("user_version", { simple: true });
+  } catch (error) {
+    if (!/^SQLITE_(NOTADB|CORRUPT)/.test(error.code)) throw error;
+    throw refused(`Your event data is damaged, so Lapstream can't read it. To carry on, put back a copy of your data folder, or move the folder somewhere else to start again with no events. The folder is ${path.dirname(path.resolve(file))}`, error);
+  }
+}
+
 // Brings the database open as `db`, from `file`, up to version `latest` with `migrate()`, which must
 // change all of it or nothing. An older one is copied first, the copy kept only if the upgrade works,
 // as without it the database is still what the copy holds. Throws DATABASE_REFUSED for a newer one,
-// and for one that can't be copied or upgraded.
+// a damaged one, and one that can't be copied or upgraded.
 function upgradeDatabase(db, { file, latest, migrate }) {
-  const version = db.pragma("user_version", { simple: true });
+  const version = versionOf(db, file);
   if (version === latest) return;
   if (version > latest) {
     throw refused("This event data was last used by a newer version of Lapstream, and this version can't read it. Install the newest version of Lapstream to carry on with it.");

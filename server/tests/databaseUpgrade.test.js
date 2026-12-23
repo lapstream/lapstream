@@ -7,7 +7,7 @@ const { spawnSync } = require("child_process");
 const Database = require("better-sqlite3");
 
 // Opening a database another version of Lapstream made: an older one is copied, then upgraded or
-// left as it was; a newer one is refused.
+// left as it was; a newer or damaged one is refused.
 
 const V0_2_0 = 78;
 
@@ -51,6 +51,9 @@ function dataFolder(t, version) {
   };
 }
 
+// Runs the server on the data folder, for a database it stops at.
+const startServer = () => spawnSync(process.execPath, [path.join(__dirname, "../index.js")], { env: { ...process.env, WS_PORT: "0" }, encoding: "utf8", timeout: 20000 });
+
 // A database file's version and its pilots.
 function read(file) {
   const db = new Database(file, { readonly: true });
@@ -86,10 +89,21 @@ test("an upgrade that fails part-way leaves the database as it was, for the vers
   assert.deepStrictEqual(data.copies(), [], "no copy piles up for each try");
 });
 
+test("a damaged database stops the server, saying so and leaving it alone", (t) => {
+  const data = dataFolder(t, V0_2_0);
+  const damaged = Buffer.alloc(8192, "A");
+  fs.writeFileSync(data.file, damaged);
+  const run = startServer();
+  assert.notStrictEqual(run.status, 0);
+  assert.match(run.stderr, /^Can't open the database: .*damaged/m);
+  assert.ok(run.stderr.includes(path.dirname(data.file)), "says which folder");
+  assert.deepStrictEqual(fs.readFileSync(data.file), damaged);
+});
+
 test("a database from a newer version stops the server, saying so and leaving it alone", (t) => {
   const data = dataFolder(t, V0_2_0);
   data.edit("PRAGMA user_version = 9999");
-  const run = spawnSync(process.execPath, [path.join(__dirname, "../index.js")], { env: { ...process.env, WS_PORT: "0" }, encoding: "utf8", timeout: 20000 });
+  const run = startServer();
   assert.notStrictEqual(run.status, 0);
   assert.match(run.stderr, /^Can't open the database: .*newer version of Lapstream/m, "the line the launcher shows (electron/main.js)");
   assert.strictEqual(read(data.file).version, 9999);

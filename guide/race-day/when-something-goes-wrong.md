@@ -10,6 +10,7 @@ This page is for the bigger problems on a race day. Find what has happened, and 
 | A race that has been recorded needs to be flown again | [Flying a race again](#fly-again) |
 | The wrong pilots flew, or a test flight was counted | [A race counted in the wrong place](#wrong-place) |
 | The computer itself has failed | [Moving to another computer](#new-computer) |
+| Lapstream says your event data is damaged | [If your event data is damaged](#damaged) |
 | A new version of Lapstream doesn't work for you | [Going back to the version you had](#go-back) |
 
 For smaller things, such as a false start, a crash or the timer's light turning red, see [Running a race](./running-a-race#problems). To
@@ -215,6 +216,17 @@ The copy is from the moment you upgraded. Anything you have done since, such as 
 
 If Lapstream can't upgrade your event data, it says why when you click **Start**. It leaves the data as it was, so you can install the version you
 had before and carry on without following these steps.
+
+## If your event data is damaged {#damaged}
+
+It is rare, but a failing disk or a power cut can damage the file your events are in. When you click **Start**, the Lapstream window then says that your event
+data is damaged, and shows you which folder it is in.
+
+1. Close Lapstream.
+2. Open File Explorer, type `%APPDATA%\lapstream-electron` in the address bar, and press **Enter**.
+3. Rename the **data** folder to **data damaged**. Keep it, as someone may be able to get your events back from it.
+4. If you have [a copy of the data folder](#new-computer), put it here and make sure it is called **data**. If you don't, Lapstream makes a new folder with no events in it.
+5. Open Lapstream and click **Start**.
 
 ## Moving to another computer {#new-computer}
 

@@ -26,7 +26,8 @@ each machine's own settings; without it the server runs on the defaults.
   The database and settings are first copied to `before-upgrade/<date and time>/` beside the
   database, development ones included, and copies are never deleted. A database from a newer
   version is refused, so switching to an older branch after a new migration needs the copy put
-  back. The server prints why it stopped, which the launcher shows rather than starting it again.
+  back. A damaged one is refused too. The server prints why it stopped, which the launcher shows
+  rather than starting it again.
   A migration covers the database only: race logs and the settings file are brought up to date as
   they are read (`raceLog.js`, `settings.js`).
 - To drive admin UI that **writes**, run a second server on a scratch DB and a spare port
