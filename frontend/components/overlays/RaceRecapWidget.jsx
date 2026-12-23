@@ -1,3 +1,4 @@
+import { HeadshotAvatar } from "@/components/OverlayMedia";
 import { formatPitStops, formatTopSpeed, parseColumns, pickFigures } from "@/lib/figureColumns";
 import { identityStyle } from "@/lib/overlayColor";
 import { getBoolParam, getNumberParam } from "@/lib/overlayParams";
@@ -277,13 +278,7 @@ function LapRow({ pilot, mediaBase, lapColumns, chipsOnly, figures, nameMode }) 
         >
           {pilot.position}
         </div>
-        <div className="overlay-avatar recap-row__avatar">
-          <img
-            key={pilot.pilotId}
-            src={`${mediaBase}/media/headshot?id=${pilot.pilotId}`}
-            alt={`${pilot.name} headshot`}
-          />
-        </div>
+        <HeadshotAvatar mediaBase={mediaBase} pilotId={pilot.pilotId} name={pilot.name} className="recap-row__avatar" />
         <div className="recap-row__names">
           <div className="overlay-truncate recap-row__name">{pilotDisplayName(pilot, nameMode)}</div>
           {/* The team, and a judged race's penalties -- where a short race's pilots find out.

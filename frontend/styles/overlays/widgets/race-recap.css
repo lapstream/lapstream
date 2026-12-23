@@ -393,9 +393,7 @@
 
 /* The board's one circular headshot: a row badge, not a cutout. */
 .recap-row__avatar {
-  --overlay-avatar-size: 42px;
   --overlay-avatar-background: var(--identity-color);
-  flex: 0 0 auto;
 }
 
 .recap-row__names {
