@@ -33,7 +33,7 @@ export const TIMER_TYPES = {
       starting: "192.168.7.1",
       where: "When connected by USB, an FPVGate always has the address 192.168.7.1. This means each computer can use only one FPVGate over USB, and only on Windows or Linux. If the FPVGate is on Ethernet or Wi-Fi, enter the address your network gave it.",
       caution: "Requires FPVGate firmware 1.9.1 or later.",
-      guide: "https://github.com/LouisHitchcock/FPVGate/blob/v1.9.1-rc.1/docs/NETWORKING.md",
+      guide: "https://github.com/LouisHitchcock/FPVGate/blob/v1.9.1-rc.3/docs/NETWORKING.md",
       inCard: "When connected by USB, this is 192.168.7.1. Otherwise, it's the address your network gave it.",
     },
   },

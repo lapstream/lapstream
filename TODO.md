@@ -460,9 +460,8 @@ worth planning. See [`docs/dev-notes.md`](docs/dev-notes.md), "Code health".
   [`docs/timing-hardware-testing.md`](docs/timing-hardware-testing.md), beside the LapRF's.
   The Timing page's timer picker offers it, and the Timing and Race control pages take its levels.
   Still to do:
-  - Review the changes in
-    [1.9.1-rc.3](https://github.com/LouisHitchcock/FPVGate/releases/tag/v1.9.1-rc.3), and rc.2
-    before it, against the driver, which is written and checked against rc.1.
+  - When 1.9.1 is released, point the links to FPVGate's docs at it: they name 1.9.1-rc.3, in
+    `guide/timer/fpvgate.md` and `frontend/components/timing/timerTypes.js`.
   - Run races on a real one through race control, stage 5 of
     [`docs/timing-hardware-testing.md`](docs/timing-hardware-testing.md): only steps 8 and 9 have been.
   - Whether the 15-second timing lease can be longer, which is FPVGate's to say. Until then, laps flown while

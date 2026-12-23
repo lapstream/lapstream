@@ -13,7 +13,7 @@ pilots yet. Hold a practice session with your own drones before you use it at an
 
 - **An FPVGate with the ESP32-C5 receiver.** This is the version that follows up to eight pilots. The version with an RX5808
   receiver times only one pilot, and Lapstream doesn't support it. FPVGate's
-  [guide to the ESP32-C5 receiver](https://github.com/LouisHitchcock/FPVGate/blob/v1.9.1/docs/C5_MULTI_PILOT.md) shows how to
+  [guide to the ESP32-C5 receiver](https://github.com/LouisHitchcock/FPVGate/blob/v1.9.1-rc.3/docs/C5_MULTI_PILOT.md) shows how to
   build one.
 - **FPVGate firmware 1.9.1 or later.** Earlier versions can't talk to Lapstream. You can update a timer from a web browser with
   [FPVGate's flasher](https://fpvgate.xyz/flasher).
@@ -41,7 +41,7 @@ network to set up, and the timer always has the same address.
 Its limit is distance. USB cables stop working reliably at about 5 metres, so the computer has to be near the start/finish
 line. That is often fine in a small hall, and rarely outdoors. A computer can also use only one FPVGate over USB, because they
 all have the same address. A few FPVGate boards can't connect this way at all, so check yours in the
-[list of boards](https://github.com/LouisHitchcock/FPVGate/blob/v1.9.1/docs/NETWORKING.md#usb-networking-rndis).
+[list of boards](https://github.com/LouisHitchcock/FPVGate/blob/v1.9.1-rc.3/docs/NETWORKING.md#usb-networking-rndis).
 
 Use a cable that carries data. Some USB-C cables only charge, and the timer lights up on those but never connects.
 
@@ -54,7 +54,7 @@ It works only if your FPVGate is built on the **Waveshare ESP32-S3-ETH**, which 
 module and connect it to a PoE switch, and the network cable powers the timer too. You then have one cable to run and no
 battery to go flat halfway through the day. PoE stands for Power over Ethernet, and the switch has to support it.
 
-FPVGate's [guide to this board](https://github.com/LouisHitchcock/FPVGate/blob/v1.9.1/docs/WAVESHARE_S3_ETH.md) lists the parts.
+FPVGate's [guide to this board](https://github.com/LouisHitchcock/FPVGate/blob/v1.9.1-rc.3/docs/WAVESHARE_S3_ETH.md) lists the parts.
 
 ### Wi-Fi {#wifi}
 
@@ -82,7 +82,7 @@ router to your computer. We haven't tried this, so test it well before an event.
 ## Connecting it {#connect}
 
 These are the steps in outline. FPVGate's own
-[networking guide](https://github.com/LouisHitchcock/FPVGate/blob/v1.9.1/docs/NETWORKING.md) covers each one in detail, and is
+[networking guide](https://github.com/LouisHitchcock/FPVGate/blob/v1.9.1-rc.3/docs/NETWORKING.md) covers each one in detail, and is
 kept up to date with its firmware.
 
 ### By USB {#connect-usb}
@@ -161,9 +161,12 @@ order:
    connection is fine, so check that the address on the Timing page is the same.
 2. **By USB,** try another cable, in case yours only charges. Then unplug it and plug it in again.
 3. **By network cable or Wi-Fi,** check that the address hasn't changed since last time.
-4. **Is the firmware new enough?** FPVGate's own page shows its version. It needs to be 1.9.1 or later.
+4. **By Wi-Fi,** check that the timer hasn't switched to its own hotspot, which it does after about two minutes without your
+   network, even during a race. If a network whose name starts with `FPVGate_` is in your computer's Wi-Fi list, make sure your
+   own network is working, then unplug the timer and plug it in again.
+5. **Is the firmware new enough?** FPVGate's own page shows its version. It needs to be 1.9.1 or later.
 
-FPVGate's [troubleshooting page](https://github.com/LouisHitchcock/FPVGate/blob/v1.9.1/docs/TROUBLESHOOTING.md) covers problems with the
+FPVGate's [troubleshooting page](https://github.com/LouisHitchcock/FPVGate/blob/v1.9.1-rc.3/docs/TROUBLESHOOTING.md) covers problems with the
 timer itself.
 
 ## If you have more than one {#more-than-one}
