@@ -200,6 +200,8 @@ export function changeText(change, page) {
   return change.ops
     .map((op) => {
       if (op.op === "fine") return fineText(op.check, page);
+      // Only in races flown when a pilot could be moved mid-race (movedMidRace.js on the server).
+      if (op.op === "move") return `Moved ${nameOf(op.pilotId, page)} to timer slot ${op.to}`;
       if (op.op === "rules") return `Scored again with new settings: ${rulesText(op.rules)}`;
       const place = placeOf(op);
       if (op.op === "stop") return `Stopped ${who(place)}'s crossing at ${at(place)} counting`;

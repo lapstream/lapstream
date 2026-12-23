@@ -56,3 +56,8 @@ it("a check marked fine reads as such in the race director's changes", () => {
   expect(changeText({ ops: [{ op: "fine", check: LEFT_OUT.key }] }, page)).toBe("Marked KPV's left-out pass as fine");
   expect(changeText({ ops: [{ op: "fine", check: "no-finish:7" }] }, page)).toBe("Marked KPV not finishing as fine");
 });
+
+it("a pilot moved mid-race, in an older race's log, reads as such in its changes", () => {
+  const page = { toneAtMs: TONE, crossings: [], changes: [], race: { seats: [SEAT] } };
+  expect(changeText({ ops: [{ op: "move", pilotId: 7, from: 3, to: 8 }] }, page)).toBe("Moved KPV to timer slot 8");
+});

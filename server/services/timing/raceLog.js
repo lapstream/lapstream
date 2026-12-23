@@ -1,6 +1,7 @@
 "use strict";
 
 const fs = require("fs");
+const { withMovesSettled } = require("./movedMidRace");
 const { LAPRF_SHAPE, levelsOf } = require("./timerSetup");
 
 // A race's log (docs/design/race-log.md): one JSON record per line, only ever added to, each
@@ -77,7 +78,7 @@ const withLevels = (line) => (line.kind === "race" && line.race && !line.race.le
 // A race log's lines, as `readNdjson` reads them, each in today's terms.
 function readRaceLog(file, options) {
   const { lines, unreadable } = readNdjson(file, options);
-  return { lines: lines.map((line) => withLevels(withTimerSlots(line))), unreadable };
+  return { lines: withMovesSettled(lines.map((line) => withLevels(withTimerSlots(line)))), unreadable };
 }
 
 module.exports = { DRIVER_KINDS, openRaceLog, readNdjson, readRaceLog };

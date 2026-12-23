@@ -197,6 +197,12 @@ writes these among the driver's, in the order things happen:
 A crossing's id in race control is its place among the log's crossings, counting from 1 and
 leaving out repeats, so the log gives each crossing the same id when it is read again.
 
+Logs from v0.2.0 and before can have a `move` among a change's `ops`: a pilot moved to a spare timer
+slot while racing. Such a log reads with the pilot on the timer slot they finished on for the whole
+attempt, with their crossings, thresholds and signal from the other brought to it
+(`server/services/timing/movedMidRace.js`), so correcting the race keeps all their laps. The file
+isn't changed.
+
 ## Clocks
 
 Drivers, playback and race control take their time from a clock they are given, `now()` and
