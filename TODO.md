@@ -396,9 +396,10 @@ worth planning. See [`docs/dev-notes.md`](docs/dev-notes.md), "Code health".
   keyboard reorder's save never arrived (3 saves seen, 4 expected). It then passed ten times
   alone on the built app and six times on the dev server, so it is load-dependent: likely the
   grip's key press lands before the drag's state has settled.
-- **P3** — **Three track map e2e tests have each failed once in a full e2e run** and passed on their own:
+- **P3** — **Four track map e2e tests have each failed once in a full e2e run** and passed on their own:
   `trackEditor.spec.js`, "the estimated lap time saves on the event" (the last save seen wasn't the
-  cleared one), and two in `trackMap.spec.js`: "a marker waits for the timing at a timer as drawn" (the
+  cleared one), and "tracing: click to add..." ("4 points · Saved" never showed after its four clicks);
+  and two in `trackMap.spec.js`: "a marker waits for the timing at a timer as drawn" (the
   marker was 639 px from the timer) and "a marker waiting at the line for the timing is greyed" (none
   was grey yet). Nothing in those changes touched the track map, so most likely timing under load. Not
   looked into.
