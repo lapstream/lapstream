@@ -89,8 +89,12 @@ The standings of the whole event on a full screen, split into groups. It fits up
 
 ![The leaderboard, with 30 pilots in groups of six](/images/overlay-leaderboard.jpg){width=560}
 
-The groups are lettered **A**, **B**, **C** and so on. If your finals take six pilots each, leave **Pilots per group** at 6. Viewers can then see who would be in the A Final if qualifying
-ended now. If your finals are a different size, change it to match.
+During qualifying, each group is one of your finals, with its letter behind it, so viewers can see who would be in the A Final if qualifying ended now. The
+groups follow your format, whatever size your finals are, and there is nothing to set. Pilots who would miss the finals come last, with no letter.
+
+Any other leaderboard, such as a final's own or the event result, has no letters. It is still split into groups so that it fits the screen, and
+**Pilots per group** sets how many go in each. The same goes for qualifying if its places don't fill your next races in order, as when each race
+has a mix of fast and slow pilots, or if it leads to a bracket.
 
 You can choose up to three columns, from the time that decides the place, the gap to first, top speed and pit stops.
 

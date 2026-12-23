@@ -4,7 +4,7 @@ const { evaluate, runningOrder } = require("./formatEngine");
 const { pooledInto, roundComplete } = require("./formatEngine/evaluate");
 const { rankingOfRace } = require("./formatEngine/groupRanking");
 const { buildBrackets, stakesOf } = require("./bracketBoards");
-const { seedingOf } = require("./seeding");
+const { seedingOf, seededInto } = require("./seeding");
 const { teamsView } = require("./formatEngine/serialize");
 const { dressBoard, consistencyOf, trapsAndStopsRow, computeConsistencySpread } = require("./raceDeltas");
 
@@ -133,7 +133,8 @@ function asAtOf({ graph, state, slots }, nodeId, li = null) {
 // Dresses a board's sections against where its pilots stood before the movement heat, or
 // with no movement when `before` is null. A pilot not on the board before -- one who flew
 // without a seat -- held no place, so arrives with the heat like a pilot who had no figure.
-function dress({ name, title, asAt = null, sections, before, formats, standings, live }) {
+// `into` is where the board's pilots are heading, from a board of one ranking (seedsOf).
+function dress({ name, title, asAt = null, sections, into, before, formats, standings, live }) {
   const baselineByPilot = new Map();
   if (before) {
     sections.forEach((section) => section.items.forEach((it) => baselineByPilot.set(it.p, { position: null, achieved: false })));
@@ -165,6 +166,7 @@ function dress({ name, title, asAt = null, sections, before, formats, standings,
       figureLabel: figureLabel(formats[section.group], section.figure),
     })),
     rows,
+    seededInto: into,
     paceClusters,
     consistencySpread: computeConsistencySpread(rows),
     // Whether anyone on the board has a reading, so a column stays hidden until someone
@@ -173,6 +175,11 @@ function dress({ name, title, asAt = null, sections, before, formats, standings,
     hasPitStops: rows.some((row) => row.pitStopCount > 0),
   };
 }
+
+// The later line-ups a board's pilots are heading for (seededInto), from its sections: a board of
+// one ranking's. Stacked tiers are where pilots finished, so they seed nothing.
+const seedsOf = (graph, ev, sections) =>
+  sections.length === 1 ? seededInto(graph, ev, sections[0].group, sections[0].items.map((it) => it.p)) : [];
 
 // The race in progress as a run the engine can rank: each pilot's best window, N-fastest
 // average and best lap so far, their lap times, and their laps.
@@ -216,7 +223,8 @@ function groupBoard(graph, { groupId, li }, now, before, context) {
       items: (rankingOfRace(graph, ev, groupId, li).ranking || []).map((m, i) => ({ p: m.p, m, pos: i + 1 })),
     },
   ];
-  return dress({ ...context, name: null, title, sections: sections(now), before: before && placesOf(sections(before)) });
+  const shown = sections(now);
+  return dress({ ...context, name: null, title, sections: shown, into: seedsOf(graph, now, shown), before: before && placesOf(sections(before)) });
 }
 
 // The boards of an event's format; see buildBoards.
@@ -239,12 +247,14 @@ function formatBoards(inputs, standings, live) {
     .filter((n) => n.type === "board")
     .forEach((n) => {
       const source = sourceOf(graph, n.id);
+      const sections = sectionsOf(now, n.id, graph);
       boards[n.name] = dress({
         ...context,
         name: n.name,
         title: source ? source.title : n.title,
         asAt: asAtOf(inputs, n.id),
-        sections: sectionsOf(now, n.id, graph),
+        sections,
+        into: seedsOf(graph, now, sections),
         before: before && placesOf(sectionsOf(before, n.id, graph)),
       });
     });

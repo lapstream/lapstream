@@ -62,7 +62,7 @@ so a source at another size crops rather than scales. Scale it in the OBS scene 
 |---|---|
 | `pilot-grid` | Per-pilot tiles over the video wall (pinned geometry; see below) |
 | `timing-tower` | A board as a vertical tower |
-| `leaderboard` | A board as a table, grouped a final's size at a time |
+| `leaderboard` | A board as a table, grouped by the finals it seeds |
 | `pace-cards` | Per pilot: race position, last lap, best window this race, TO PB |
 | `commentary-ticker` | The race commentary as a lower third, a line at a time ([design](design/race-commentary-log.md)) |
 | `pace-spread` | The field on a time axis, banded into pace groups |
@@ -125,8 +125,10 @@ Notes:
   Pilot columns are as many as the biggest team, so they line up. A pilot who doesn't count
   is dimmed; a team short of the pilots that count shows how many it has under its total,
   since on places that is why it sits below bigger totals. The card has no logos or pilots.
-- **The leaderboard fits a big field by measuring itself.** It cuts the field into groups of
-  `?group=` (default 6) and steps to a tighter layout when they don't fit above the sponsor
+- **The leaderboard's groups are the finals its board seeds** (the board's `seededInto`), each at its
+  own size with its code behind it. Pilots heading for none, and the whole field on a board that
+  seeds nothing, have no letter and are cut into groups of `?group=` (default 6) for the layout.
+- **The leaderboard fits a big field by measuring itself.** It steps to a tighter layout when they don't fit above the sponsor
   row: 18px text in two columns up to 27 pilots, 16px up to 36, 16px in three columns up to 54.
   Bigger than that clips at the foot. Text never drops below 16px.
 - **The leaderboard and the recap take their figure columns from `?cols=`**: keys, in the

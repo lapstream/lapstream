@@ -261,8 +261,8 @@
   final while it runs, also when one group holds several (`rankByLineup`) — and is what an overlay shows unless its URL names a board
   (`?board=`). `boards` holds every board the event's format names (a Board node's `name`),
   keyed by that name; `{}` for an event without a format. A board is
-  `{ name, title, asAt, sections: [{ label, figure, figureLabel }], rows, paceClusters,
-  consistencySpread, hasTopSpeed, hasPitStops }`; `name` is null on the live board.
+  `{ name, title, asAt, sections: [{ label, figure, figureLabel }], rows, seededInto,
+  paceClusters, consistencySpread, hasTopSpeed, hasPitStops }`; `name` is null on the live board.
   `hasTopSpeed` / `hasPitStops` say whether anyone on the board has a reading, so a column
   can stay hidden until someone does: the feed can't say an event has traps or pit stops
   before the first one. Built by `buildBoards()` in
@@ -279,6 +279,14 @@
     `figure` is `"time"`, `"points"` or `"wins"`, and `figureLabel` is the header for the
     scoring column: `"3 LAP"`, `"TOTAL"` (a race time), `"POINTS"` or `"WINS"`. Seats still
     waiting for a pilot ("A · 1st" before the A final has run) are left out.
+  - `seededInto`: the later line-ups the board's pilots are heading for as it stands, best first:
+    `[{ code, pilotIds }]`, `code` the line-up's own (`"A"` for the A final) and `pilotIds` in board
+    order. The leaderboard groups by it. It follows who is really in each line-up, so a withdrawn
+    pilot is in none and one moved by hand is where they were put; a pilot in none is going nowhere
+    from this ranking. `[]` before a race is flown, on a stacked board, for a ranking that seeds
+    nothing but a bracket or a single seat (a B final's winner moving up), and where the line-ups
+    mix the ranking (heats dealt fast and slow). Built by `seededInto()` in
+    `server/services/seeding.js`, with the race in progress counted, unlike `derived.seeding`.
   - `rows`: `[{ pilotId, position, section, scoringMs, points, wins, pointsBehind, deltaMs,
     deltaDisplay, scoringDisplay, gapAheadMs, gapAheadDisplay, leaderGapDisplay, status,
     achieved, laps, bestLapMs, lapConsistencyPct, lapConsistencyBands,

@@ -342,7 +342,7 @@ function withTeamStandings(inputs, pilots, { members, ...settings }) {
 // The event's format as raceStore.getBoardInputs hands it to the boards: the championship
 // template, six to a qualifying heat in id order, each pilot's window flown in round one, and
 // qualifying still running, so its ranking is the live board.
-function qualifyingInputs(pilots, totalsByPilot, scoringLaps) {
+function qualifyingInputs(pilots, totalsByPilot, scoringLaps, finals) {
   const ids = pilots.map((pilot) => Number(pilot.id));
   const hand = {};
   for (let i = 0; i < ids.length; i += 6) hand[`H${i / 6 + 1}`] = ids.slice(i, i + 6);
@@ -354,6 +354,7 @@ function qualifyingInputs(pilots, totalsByPilot, scoringLaps) {
     seatsPerHeat: 6,
     hand,
     qualifying: { scoringLaps },
+    finals,
   });
   const runs = {};
   Object.values(hand).forEach((heat, li) => {
@@ -425,7 +426,8 @@ function bracketInputs(pilots, { settings, size, races = 0, seed = 1 }) {
 // the recap; `recapLaps` gives the recap's pilots that many laps (recapLapsOf). `raceLaps` is
 // the race distance, and `lapsFlown` puts the race that many laps further on, for a long race.
 // A `pilotCount` past the real times gets made-up ones, a second apart behind the slowest,
-// for big-field layouts. `nowMs` is the moment the frame describes; a test that freezes the
+// for big-field layouts. `finals` ({ names, seats }) are the ones qualifying seeds, A to D of six
+// unless given. `nowMs` is the moment the frame describes; a test that freezes the
 // page's clock passes the same moment, so the race clock and the markers come out the same
 // on every run.
 function buildFeedFrame({
@@ -437,6 +439,7 @@ function buildFeedFrame({
   recapLaps = null,
   raceLaps = 3,
   lapsFlown = 0,
+  finals = {},
   nowMs = Date.now(),
 } = {}) {
   const slowest = QUALIFIER_SECONDS[QUALIFIER_SECONDS.length - 1];
@@ -492,7 +495,7 @@ function buildFeedFrame({
   });
 
   const standings = { rankingMode: "consecutive", scoringLaps, totalsByPilot, pilots };
-  const qualifying = qualifyingInputs(pilots, totalsByPilot, scoringLaps);
+  const qualifying = qualifyingInputs(pilots, totalsByPilot, scoringLaps, finals);
   const inputs = teams ? withTeamStandings(qualifying, pilots, teams) : qualifying;
   const { liveBoard, boards, teamBoards } = buildBoards({ inputs, standings });
   const { brackets } = bracket ? buildBoards({ inputs: bracketInputs(pilots, bracket), standings }) : { brackets: [] };

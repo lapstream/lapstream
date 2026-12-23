@@ -62,23 +62,18 @@ export const LEADERBOARD_MAX_COLUMNS = Math.max(...Object.values(MAX_FIGURES_AT)
 const GROUP_HEADSHOT_SIZE = 26;
 const GROUP_LOGO_SIZE = 24;
 
-// Split the field into the groups it is racing toward.
+// The board's `rows` as the panels they are drawn in, `[{ code, rows }]`.
 //
-// A qualifying board is read for one thing above all: which final a pilot is currently in.
-// A flat list of 24 makes a viewer count rows to work that out; cut into sixes and labelled
-// A, B, C, D it is the first thing they see. The letters are positional -- the top group is
-// the A final, the next the B, and so on -- so they follow the order, not any stored name.
-//
-// The last group takes whatever is left, which is usually fewer than `size`. That is the
-// truth of the situation rather than a ragged edge to hide: the D final really does have
-// three pilots in it when 21 turn up.
-function groupRows(rows, size) {
-  const step = Math.max(1, Math.floor(size) || 1);
-  const out = [];
-  for (let i = 0; i < rows.length; i += step) {
-    out.push({ letter: String.fromCharCode(65 + out.length), rows: rows.slice(i, i + step) });
-  }
-  return out;
+// A qualifying board is read for one thing above all: which final a pilot is currently in. So
+// the pilots heading for each later line-up have a panel with its code, as the server says who
+// they are (`seededInto`, boards.js). Everyone else, which is the whole field on a board that
+// seeds nothing, is cut into plain panels of `size` for the sake of the layout.
+function panelsOf(rows, seededInto, size) {
+  const seeded = seededInto.map(({ code, pilotIds }) => ({ code, rows: rows.filter((row) => pilotIds.includes(row.pilotId)) }));
+  const rest = rows.filter((row) => !seededInto.some(({ pilotIds }) => pilotIds.includes(row.pilotId)));
+  const plain = [];
+  for (let i = 0; i < rest.length; i += size) plain.push({ code: null, rows: rest.slice(i, i + size) });
+  return [...seeded, ...plain];
 }
 
 // The layouts the groups can take, roomiest first; leaderboard.css sizes each one.
@@ -141,7 +136,21 @@ function placeholderRows() {
   }));
 }
 
-// A board as a table, cut into groups a final's size, mountable on its own or in a scene
+// Which final a group is heading for, by its `code`; nothing for a group heading for none. Set huge
+// and faint behind the rows rather than as a caption above them: it is a label for the block, and
+// at this size it is legible from across a room without taking a line of the board for itself.
+// `aria-hidden` because it is decoration of the order, not a name anything can act on. A class's
+// finals have two letters ("OA").
+function GroupLetter({ code }) {
+  if (!code) return null;
+  return (
+    <span className="leaderboard-group__letter" data-long={code.length > 1 || undefined} aria-hidden="true">
+      {code}
+    </span>
+  );
+}
+
+// A board as a table, in a group for each final it seeds, mountable on its own or in a scene
 // slot. The board its URL names, else the live board: the ranking the race in progress
 // counts towards, which between heats is the standings as the races left them.
 export default function LeaderboardWidget({
@@ -155,7 +164,7 @@ export default function LeaderboardWidget({
   showPlaces = true,
   // "full" | "nickname" | "code" -- which name the callsign column carries.
   pilotNameMode = DEFAULT_PILOT_NAME_MODE,
-  // How many pilots make up one final. Six by default because that is a full gate.
+  // Pilots to a group where the board has no finals to group by. Six is a full gate.
   groupSize = 6,
   // A board the event's format names; the live board when unset. See selectBoard.
   boardName = null,
@@ -180,7 +189,7 @@ export default function LeaderboardWidget({
 
   const picked = pickFigures(LEADERBOARD_FIGURES, columns, LEADERBOARD_MAX_COLUMNS);
   const hasReadings = (figure) => !figure.shownOn || figure.shownOn(board);
-  const groups = useMemo(() => groupRows(displayRows, groupSize), [displayRows, groupSize]);
+  const groups = useMemo(() => panelsOf(displayRows, board?.seededInto ?? [], groupSize), [displayRows, board, groupSize]);
   const asAt = asAtText(board);
   const groupsRef = useRef(null);
   const fit = useFitStep(
@@ -218,16 +227,9 @@ export default function LeaderboardWidget({
             falls out of the grid's normal flow rather than needing per-group placement, so
             a field that grows to an E final simply starts a third row. */}
         <div className="leaderboard-groups" ref={groupsRef} data-fit={fit}>
-          {groups.map((group) => (
-            <section className="leaderboard-group" key={group.letter}>
-              {/* Which final this group is racing for. Set huge and faint behind the rows
-                  rather than as a caption above them: it is a label for the block, and at
-                  this size it is legible from across a room without taking a line of the
-                  board for itself. `aria-hidden` because the letter is decoration of the
-                  order, not a name anything can act on. */}
-              <span className="leaderboard-group__letter" aria-hidden="true">
-                {group.letter}
-              </span>
+          {groups.map((group, idx) => (
+            <section className="leaderboard-group" key={group.code ?? idx}>
+              <GroupLetter code={group.code} />
               <div className="leaderboard-group__panel">
               <table className="leaderboard-table">
                 <thead className="overlay-eyebrow">
@@ -319,7 +321,7 @@ export function paramsToProps(params) {
   };
 }
 
-// How many pilots make one final. Anything unparseable, zero or negative falls back to the
+// How many pilots make a group with no final. Anything unparseable, zero or negative falls back to the
 // default rather than producing one group per pilot or an infinite loop.
 function groupSizeParam(params) {
   const raw = Number(params.get("group"));

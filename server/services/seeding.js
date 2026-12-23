@@ -101,4 +101,29 @@ function seedingOf(graph, ev) {
   });
 }
 
-module.exports = { seedingOf };
+// The later line-ups a ranking fills, best first, as a leaderboard of it groups its pilots:
+// `[{ code, pilotIds }]`, `code` the line-up's own ("A"), and `pilotIds` those of the board's, in its
+// order, who are in the line-up now, as the ranking stands. A pilot in none is going nowhere from it.
+// `rankingId` is a group or a Pooled ranking, and `pilotIds` its board's, best first: a class's own
+// board has only that class.
+//
+// A line-up is the ranking's when it fills most of its seats, so a B final whose winner moves up
+// doesn't fill the A final. None before a race is flown, for a bracket, which has no one place for a
+// pilot to be heading, or when the line-ups mix the ranking (heats dealt fast and slow): grouped, the
+// board would be out of order. A seat given by hand doesn't count as mixing it.
+function seededInto(graph, ev, rankingId, pilotIds) {
+  const placeOf = new Map(pilotIds.map((p, i) => [p, i]));
+  const onBoard = (seats) => seats.filter((seat) => placeOf.has(seat.p)).map((seat) => placeOf.get(seat.p)).sort((a, b) => a - b);
+  const fromRanking = (seat) => (seat.m?.group || seat.src) === rankingId;
+  const filled = Object.values(graph.nodes)
+    .filter((node) => node.type === "rankingGroup" && node.id !== rankingId && !inBracket(graph, node))
+    .flatMap((node) => (ev.info[node.id]?.lus || []).map(({ up, seats }, li) => ({ code: node.lineups[li].code, up, seats })))
+    .filter(({ up }) => up.filter(fromRanking).length * 2 > up.length)
+    .map(({ code, up, seats }) => ({ code, dealt: onBoard(up.filter((seat) => fromRanking(seat) && !seat.hand)), places: onBoard(seats) }))
+    .filter(({ places }) => places.length)
+    .sort((a, b) => (a.dealt[0] ?? a.places[0]) - (b.dealt[0] ?? b.places[0]));
+  const mixed = filled.some(({ dealt }, i) => i > 0 && dealt[0] < filled[i - 1].dealt.at(-1));
+  return mixed ? [] : filled.map(({ code, places }) => ({ code, pilotIds: places.map((place) => pilotIds[place]) }));
+}
+
+module.exports = { seedingOf, seededInto };

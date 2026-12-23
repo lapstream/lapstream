@@ -22,8 +22,7 @@ const DEFAULTS = {
   ordering: "position",
   pilotName: DEFAULT_PILOT_NAME_MODE,
   cols: LEADERBOARD_DEFAULT_COLUMNS,
-  // Pilots per group on the between-heats board -- one group per final, labelled A, B,
-  // C... Six is a full gate.
+  // Pilots per group on a board with no finals to group by. Six is a full gate.
   group: 6,
   board: "",
 };
@@ -87,8 +86,8 @@ export default function LeaderboardConfigurator({ open, onClose, boards }) {
           className={inputClass}
         />
         <p className="text-xs text-faint-foreground">
-          The board splits the field into groups this size and labels them A, B, C... for
-          the final each one is racing toward. Six is a full gate.
+          When the leaderboard decides who goes into which final, it is grouped by those finals,
+          each with its letter. Any other leaderboard is split into groups of this size.
         </p>
       </div>
     </OverlayConfigurator>

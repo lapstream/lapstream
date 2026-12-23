@@ -50,6 +50,8 @@ test("the live board is the running group's ranking, with the race in progress j
   assert.strictEqual(liveBoard.rows[1].placesGained, -1, "everyone it passed lost a place");
   assert.ok(liveBoard.paceClusters.length > 0);
   assert.strictEqual(ids(boards.qualifying)[0], "23", "the named board it feeds moves too");
+  assert.deepStrictEqual(liveBoard.seededInto[0], { code: "A", pilotIds: ids(liveBoard).slice(0, 6) }, "and is heading for the A final");
+  assert.deepStrictEqual(boards.qualifying.seededInto, liveBoard.seededInto);
 });
 
 // The race in progress joins qualifying on the boards, but must not complete it: the run-down

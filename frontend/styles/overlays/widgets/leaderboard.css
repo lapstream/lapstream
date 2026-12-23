@@ -3,8 +3,8 @@
 @layer overlays.widgets.components {
 
 /* ==========================================================================
-   The event board, as a full 1920x1080 graphic: the field cut into groups the size of a
-   gate, each labelled with the final it is racing for, in two columns.
+   The event board, as a full 1920x1080 graphic: the field in groups, each
+   labelled with the final it is heading for if the board seeds any, in two columns.
    ========================================================================== */
 .leaderboard-board {
   position: absolute;
@@ -109,7 +109,7 @@
   width: 30px;
 }
 
-/* The final this group races for. It straddles the panel's leading edge, mostly in the
+/* The final this group is heading for. It straddles the panel's leading edge, mostly in the
    gutter and the rest ghosted behind the panel, so it reads as a tab on the block and
    costs the table no width. Centred on the panel's height. */
 .leaderboard-group__letter {
@@ -126,6 +126,11 @@
   opacity: 0.16;
   pointer-events: none;
   user-select: none;
+}
+
+/* Two letters ("OA") fit in the gutter whole: the second is the one that says which final. */
+.leaderboard-group__letter[data-long] {
+  font-size: calc(var(--leaderboard-letter) * 0.34);
 }
 
 .leaderboard-table {

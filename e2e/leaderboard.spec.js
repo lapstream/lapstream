@@ -123,3 +123,29 @@ test("goes back to the roomiest layout when the field shrinks", async ({ page })
   await expect(page.locator(".leaderboard-row")).toHaveCount(24);
   expect((await measure(page)).fit).toBe("full");
 });
+
+// Each group's letter and how many pilots it has, "" for one with no letter.
+function groupsDrawn(page) {
+  return page.locator(".leaderboard-group").evaluateAll((groups) =>
+    groups.map((group) => [group.querySelector(".leaderboard-group__letter")?.textContent ?? "", group.querySelectorAll(".leaderboard-row").length])
+  );
+}
+
+test("is grouped by the finals its board seeds, at their own sizes, with nobody else lettered", async ({ page }) => {
+  const seeding = buildFeedFrame({ pilotCount: 16, finals: { names: ["A", "B"], seats: 4 } });
+  await openOnFrame(page, "/overlay/solo/leaderboard", seeding, ".leaderboard-row");
+  expect(await groupsDrawn(page)).toEqual([["A", 4], ["B", 4], ["", 6], ["", 2]]);
+  await shoot(page, "leaderboard-finals-of-four");
+
+  const seedsNothing = buildFeedFrame({ pilotCount: 8 });
+  seedsNothing.normalized.derived.liveBoard.seededInto = [];
+  await openOnFrame(page, "/overlay/solo/leaderboard?group=4", seedsNothing, ".leaderboard-row");
+  expect(await groupsDrawn(page)).toEqual([["", 4], ["", 4]]);
+});
+
+test("a class's final, with two letters, has them beside its group", async ({ page }) => {
+  const frame = buildFeedFrame({ pilotCount: 12, finals: { names: ["OA", "OB"], seats: 6 } });
+  await openOnFrame(page, "/overlay/solo/leaderboard", frame, ".leaderboard-row");
+  expect(await groupsDrawn(page)).toEqual([["OA", 6], ["OB", 6]]);
+  await shoot(page, "leaderboard-class-finals");
+});
