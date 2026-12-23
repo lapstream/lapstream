@@ -31,7 +31,7 @@ speaks this and nothing else.
 | `signal` | `levels`, `raw` | Every timer slot's signal level, timer slot 1 first, in the timer's own units (ADC codes on the LapRF). It carries no time from the timer: `atMs` is when it arrived, about a millisecond after the reading. |
 | `clock` | `timerUs`, `raw` | The timer's clock, read. The driver works out `crossedAtMs` from these. |
 | `health` | `event`, and more per event | See below. |
-| `device` | `record`, `fields`, `raw` | Any other record from the timer, such as the LapRF's descriptor or its RF setup, with its fields as `[name, value]` pairs in order. |
+| `device` | `record`, `fields`, `raw`, and `timerSlot` for a timer slot's setup | Any other record from the timer, such as the LapRF's descriptor or its RF setup, with its fields as `[name, value]` pairs in order. |
 
 **Order crossings by their time, never by `number` or by when they arrived.** A LapRF reports a
 passing 0.07 to 2.5 seconds after its peak, and passings on different timer slots arrive out of
@@ -49,8 +49,8 @@ The health events:
 | `restarted` | The timer was switched off and on: its numbers started again from 1, its count went down, its clock went back, or (FPVGate) its boot id changed. Its old clock reading is forgotten, so crossings have no `crossedAtMs` until the next one. |
 | `lapsed` (`fromMs`) | FPVGate only: it was out of touch for longer than its 15-second timing lease, so it has timed nothing from `fromMs` until now. There are no passes to ask for, and its count of them hasn't moved, so nothing else shows it. |
 | `garbled` (`raw`) | Something that wasn't a crossing or any other known record: on the LapRF, bytes with a bad CRC or length, or outside any record; on FPVGate, text that wasn't JSON, or JSON with no event name. A message with a name the reader doesn't read is a `device` record. |
-| `refused` (`timerSlot`, `wanted`, `got`) | A timer slot's setup, once the timer has answered every change sent it, isn't what was sent. |
-| `unanswered` (`timerSlot`) | A change sent a timer slot got no good answer: on the LapRF, none within 2 seconds, twice (a V1 answered each within a few milliseconds); on FPVGate, the `POST` itself failed or came back past 299. |
+| `refused` (`timerSlot`, `wanted`, `got`) | A timer slot's setup, once the timer has answered every change sent it, isn't what was sent; or, on FPVGate, the timer refused the `POST`, and `got` is null. |
+| `unanswered` (`timerSlot`) | A change sent a timer slot got no good answer: on the LapRF, none within 2 seconds, twice (a V1 answered each within a few milliseconds); on FPVGate, none within 3 seconds, twice, and no `slot` line confirming it either. |
 
 ## What race control sends the timer
 
@@ -144,10 +144,16 @@ The FPVGate driver, over its WebSocket API (a timer's own port is 80 unless told
   API doc says a reboot restores the timer's saved profile over whatever RAM-only change we last
   made. A plain drop and reconnect may not have lost anything, so this is a safe superset
   rather than something only done after a detected restart.
-- **A timer-slot write goes as one `POST /api/v1/slots`,** not spaced out as the LapRF's records
-  are: nothing in FPVGate's doc suggests its firmware minds several close together. It is checked
-  against the `slot` line the timer sends back once every timer slot changed in it has had time
-  to answer.
+- **Changes go together, one `POST /api/v1/slots` at a time** (`fpvgate/slotWriter.js`). A staging's
+  14, each sent as its own `POST` at once, left some unanswered after 3 seconds; sent as one, the test
+  timer confirmed every timer slot of a six, a seven and an eight-pilot staging within 0.12 seconds.
+  What changes while one is on its way goes in the next, only the newest value of each, so an older
+  one can't land last.
+  - *A `POST` with no answer is sent again,* once, for the timer slots no `slot` line has
+    confirmed.
+  - *One refused is sent again a timer slot at a time,* as the timer refuses the whole of a batch for one
+    bad entry: a channel it can't tune to would leave every pilot's timer slot as it was.
+  - *Each timer slot is checked* against the `slot` line the timer sends as it takes a change.
 - **It asks for missed passes again** with `{"op":"replay","since":N}`, flagging what comes back
   until the timer's `replayEnd` says the replay is over. A gap in the passes' numbers shows
   some were missed, and so does the timer's count of them (`latestPassSeq`) in its hello and

@@ -465,10 +465,6 @@ worth planning. See [`docs/dev-notes.md`](docs/dev-notes.md), "Code health".
     before it, against the driver, which is written and checked against rc.1.
   - Run races on a real one through race control, stage 5 of
     [`docs/timing-hardware-testing.md`](docs/timing-hardware-testing.md): only steps 8 and 9 have been.
-  - The race bar can say a timer slot didn't take its setup when it did. Staging sends each timer
-    slot its own `POST`, 14 at once, and some time out after 3 seconds (`unanswered`); one `POST` can
-    carry them all. And the message stays, as a later good answer clears it only on the
-    LapRF (`timerHealth.take`).
   - Whether the 15-second timing lease can be longer, which is FPVGate's to say. Until then, laps flown while
     Lapstream is stopped, or cut off for longer, are lost.
   - Fly a second drone past it, and in a bigger room: the default `enter` of 100 and `exit` 20%
@@ -497,6 +493,11 @@ worth planning. See [`docs/dev-notes.md`](docs/dev-notes.md), "Code health".
   only clutter the Timing page's picker for little gain. The narrower need, exercising the
   driver's own network code without a timer, is covered by a test fixture
   (`server/tests/fpvgateDriver.test.js`'s stand-in timer), which has no reason to be user-facing.
+- **P3** — **Needs data** — **A quicker setup for the LapRF.** The driver sends a timer slot's channel and
+  threshold as two records a quarter of a second apart, so a six-pilot staging's 14 changes take about
+  3.5 seconds. One record can carry both, or, as ImmersionRC's demo does, all eight timer slots, which
+  needs trying on a V1 first, as records sent too fast hung it (`docs/ideas/laprf.md`, "What
+  block E showed").
 - **P3** — **The LapRF: what is left to capture** (`docs/ideas/laprf.md`). Race control times races
   on the club's V1. Still to capture: another timing program driving the timer, through the relay or a mirrored
   port, as the timer serves only its newest connection;

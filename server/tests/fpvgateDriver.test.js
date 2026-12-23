@@ -215,10 +215,14 @@ test("the timer switched off and on: the drop, the tries while it was off, and i
 
 // A stand-in timer: a WebSocket at /api/v1/ws sending `hello` on connect and `pong` for a ping,
 // each with `counted.passes` as its count of passes, and keeping in `ops` what it was sent; and
-// an HTTP POST /api/v1/slots that answers ok and echoes each timer slot back as a `slot` event,
-// except the one `unconfirmedSlot` names (as the API numbers them). While `link.silent`, nothing
-// it sends arrives and nothing closes, as with a cable pulled at a switch.
-async function standInTimer({ unconfirmedSlot } = {}) {
+// an HTTP POST /api/v1/slots that sends each timer slot changed back as a `slot` event, then answers
+// ok, as a real one does. `replyTo(body, nth)` can say otherwise for the nth request: a status to
+// refuse it with, changing nothing; "lost", as one that never arrived; or "late", taken but never
+// answered. `confirms(setup)` can change what is sent back for a timer slot, or be null to send
+// nothing. While `link.silent`, nothing it sends arrives and nothing closes, as with a cable pulled at
+// a switch.
+async function standInTimer({ replyTo = () => 200, confirms = (setup) => setup } = {}) {
+  const setups = Array.from({ length: 8 }, (_, slot) => ({ slot, frequencyMhz: 5658, enter: 72, exit: 68 }));
   const posts = [];
   const ops = [];
   const counted = { passes: 0 };
@@ -234,11 +238,15 @@ async function standInTimer({ unconfirmedSlot } = {}) {
     req.on("end", () => {
       const parsed = JSON.parse(body);
       posts.push(parsed);
-      res.end(JSON.stringify({ ok: true }));
-      for (const slot of parsed.slots) {
-        if (slot.slot === unconfirmedSlot || link.silent) continue; // say nothing: the driver's change goes unconfirmed
-        ws?.send(JSON.stringify({ type: "slot", slot: slot.slot, frequencyMhz: slot.frequencyMhz ?? 5658, enter: slot.enter ?? 70, exit: slot.exit ?? 65 }));
+      const reply = replyTo(parsed, posts.length);
+      if (reply === "lost") return;
+      if (reply !== 200 && reply !== "late") return void res.writeHead(reply).end(JSON.stringify({ error: "invalid slot configuration" }));
+      for (const change of parsed.slots) {
+        Object.assign(setups[change.slot], change);
+        const said = link.silent ? null : confirms(setups[change.slot]);
+        if (said) ws?.send(JSON.stringify({ type: "slot", ...said }));
       }
+      if (reply === 200) res.end(JSON.stringify({ ok: true }));
     });
   });
   const wss = new WebSocket.Server({ server, path: "/api/v1/ws" });
@@ -254,15 +262,21 @@ async function standInTimer({ unconfirmedSlot } = {}) {
   });
   server.listen(0, "127.0.0.1");
   await once(server, "listening");
-  return { port: server.address().port, posts, ops, counted, link, close: () => server.close(), dropConnection: () => ws?.close() };
+  const close = () => {
+    server.closeAllConnections();
+    server.close();
+  };
+  return { port: server.address().port, posts, ops, counted, link, close, dropConnection: () => ws?.close() };
 }
 
 // A driver on `clock` connected to a stand-in timer made with `standInOptions`, both closed when
-// test `t` ends, with every line the driver has handed over.
+// test `t` ends, with every line the driver has handed over. It waits half a second for an
+// answer, so a test of one that never comes needn't take six; less, and a first request under load
+// can be late.
 async function connectedToTimer(t, standInOptions, clock = realClock) {
   const standIn = await standInTimer(standInOptions);
   const lines = [];
-  const driver = createFpvgateDriver({ clock, onLine: (line) => lines.push(line) });
+  const driver = createFpvgateDriver({ clock, onLine: (line) => lines.push(line), answerWithinMs: 500 });
   t.after(() => {
     driver.close();
     standIn.close();
@@ -272,17 +286,76 @@ async function connectedToTimer(t, standInOptions, clock = realClock) {
   return { standIn, driver, lines };
 }
 
-test("a timer slot's frequency and threshold are written to the timer, confirmed by its answer", async (t) => {
+// The timer slots whose change was refused or unanswered, in the order reported: "3 refused".
+const problemsIn = (lines) => lines.filter((line) => ["refused", "unanswered"].includes(line.event)).map(({ timerSlot, event }) => `${timerSlot} ${event}`);
+const confirmationsOf = (lines, timerSlot) => lines.filter((line) => line.record === "slot" && line.timerSlot === timerSlot);
+
+test("a race's setup, every timer slot's channel and threshold, goes to the timer in one request", async (t) => {
   const { standIn, driver, lines } = await connectedToTimer(t);
   driver.setExitBelow(5);
-  driver.setFrequency(3, 5658);
+  driver.setFrequency(8, null);
+  driver.setFrequency(3, 5732);
   driver.setThreshold(3, 70);
-  await until(() => standIn.posts.length >= 2);
+  driver.setFrequency(4, 5769);
+  driver.setThreshold(4, 80);
+  await until(() => [3, 4, 8].every((timerSlot) => confirmationsOf(lines, timerSlot).length));
 
-  assert.deepStrictEqual(standIn.posts[0].slots, [{ slot: 2, frequencyMhz: 5658 }]);
-  assert.deepStrictEqual(standIn.posts[1].slots, [{ slot: 2, enter: 70, exit: 66 }], "exit 5% below, rounded down");
-  await until(() => lines.some((line) => line.kind === "device" && line.record === "slot"));
-  assert.ok(!lines.some((line) => line.kind === "health" && line.event === "refused"), "the timer's own answer matched what was sent");
+  assert.deepStrictEqual(
+    standIn.posts.map((post) => post.slots),
+    [
+      [
+        { slot: 7, frequencyMhz: 0 },
+        { slot: 2, frequencyMhz: 5732, enter: 70, exit: 66 },
+        { slot: 3, frequencyMhz: 5769, enter: 80, exit: 76 },
+      ],
+    ],
+    "exit 5% below, rounded down"
+  );
+  assert.deepStrictEqual(problemsIn(lines), []);
+});
+
+test("a change made while a request is on its way waits for it, and only the newest is sent", async (t) => {
+  let answered = 0;
+  const { standIn, driver, lines } = await connectedToTimer(t, { replyTo: (body, nth) => (nth === 1 ? "late" : (answered += 1) && 200) });
+  driver.setFrequency(1, 5658);
+  await until(() => standIn.posts.length === 1);
+  driver.setFrequency(1, 5695);
+  driver.setFrequency(1, 5732);
+  assert.strictEqual(standIn.posts.length, 1);
+  await until(() => answered === 1);
+  assert.deepStrictEqual(standIn.posts[1].slots, [{ slot: 0, frequencyMhz: 5732 }]);
+  assert.deepStrictEqual(problemsIn(lines), [], "the first was confirmed, though never answered");
+});
+
+test("a request refused for one timer slot is sent again a timer slot at a time, so the others are still set", async (t) => {
+  const outOfRange = (body) => body.slots.some((slot) => slot.frequencyMhz > 5917);
+  const { driver, lines } = await connectedToTimer(t, { replyTo: (body) => (outOfRange(body) ? 400 : 200) });
+  driver.setFrequency(1, 5658);
+  driver.setFrequency(2, 5945);
+  driver.setFrequency(3, 5732);
+  await until(() => confirmationsOf(lines, 1).length && confirmationsOf(lines, 3).length);
+  assert.deepStrictEqual(problemsIn(lines), ["2 refused"]);
+});
+
+test("a request the timer never answers is sent again once, then said for the timer slots it didn't confirm", async (t) => {
+  const once = await connectedToTimer(t, { replyTo: (body, nth) => (nth === 1 ? "lost" : 200) });
+  once.driver.setFrequency(1, 5732);
+  await until(() => confirmationsOf(once.lines, 1).length);
+  assert.deepStrictEqual(problemsIn(once.lines), []);
+
+  const never = await connectedToTimer(t, { replyTo: () => "late", confirms: (setup) => (setup.slot === 1 ? null : setup) });
+  never.driver.setFrequency(1, 5658);
+  never.driver.setFrequency(2, 5695);
+  await until(() => problemsIn(never.lines).length);
+  assert.deepStrictEqual(problemsIn(never.lines), ["2 unanswered"]);
+  assert.deepStrictEqual(never.standIn.posts.map((post) => post.slots.map(({ slot }) => slot)), [[0, 1], [1]]);
+});
+
+test("a timer slot that comes back set to something else is refused, however soon it says so", async (t) => {
+  const { driver, lines } = await connectedToTimer(t, { confirms: (setup) => ({ ...setup, frequencyMhz: 5800 }) });
+  driver.setFrequency(1, 5732);
+  await until(() => problemsIn(lines).length);
+  assert.deepStrictEqual(problemsIn(lines), ["1 refused"]);
 });
 
 test("every enter goes with an exit below it, at least one level below, and a new percentage sends each enter again at once", async (t) => {
@@ -291,24 +364,26 @@ test("every enter goes with an exit below it, at least one level below, and a ne
   driver.setExitBelow(0);
   driver.setThreshold(1, 72);
   driver.setThreshold(2, 1);
-  await until(() => standIn.posts.length >= 2);
-  // Two writes sent at once can arrive in either order.
+  await until(() => standIn.posts.length >= 1);
   assert.deepStrictEqual(
-    standIn.posts.map((post) => post.slots).sort((a, b) => a[0].slot - b[0].slot),
-    [[{ slot: 0, enter: 72, exit: 71 }], [{ slot: 1, enter: 1, exit: 0 }]],
+    standIn.posts[0].slots,
+    [
+      { slot: 0, enter: 72, exit: 71 },
+      { slot: 1, enter: 1, exit: 0 },
+    ],
     "at 0% exit still sits a level below"
   );
 
   driver.setExitBelow(10);
-  await until(() => standIn.posts.length >= 3);
-  assert.deepStrictEqual(standIn.posts[2].slots, [
+  await until(() => standIn.posts.length >= 2);
+  assert.deepStrictEqual(standIn.posts[1].slots, [
     { slot: 0, enter: 72, exit: 64 },
     { slot: 1, enter: 1, exit: 0 },
   ]);
 });
 
 test("a change the timer accepts but never confirms isn't reported as unanswered", async (t) => {
-  const { standIn, driver, lines } = await connectedToTimer(t, { unconfirmedSlot: 1 });
+  const { standIn, driver, lines } = await connectedToTimer(t, { confirms: (setup) => (setup.slot === 1 ? null : setup) });
   driver.setFrequency(2, 5800);
   await until(() => standIn.posts.length >= 1);
 
@@ -316,8 +391,8 @@ test("a change the timer accepts but never confirms isn't reported as unanswered
   // against; the write just never gets a `slot` line confirming it. Send a harmless change to
   // another timer slot to prove the stream itself is still alive.
   driver.setFrequency(3, 5658);
-  await until(() => lines.some((line) => line.kind === "device" && line.record === "slot" && Object.fromEntries(line.fields).slot === 2));
-  assert.ok(!lines.some((line) => line.kind === "health" && line.event === "unanswered"), "the POST itself was answered ok");
+  await until(() => confirmationsOf(lines, 3).length);
+  assert.deepStrictEqual(problemsIn(lines), [], "the request itself was answered");
 });
 
 test("a dropped connection is made again, and asks for the passes the timer counted while it was down", async (t) => {

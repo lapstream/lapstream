@@ -113,6 +113,7 @@ function createTimerHealth({ clock, onChange }) {
   // Each timer slot's last problem, "refused" or "unanswered". The timer slot answering clears it:
   // a refusal comes after the answer it was found in.
   const setupProblems = new Map();
+  const setupProblem = ({ timerSlot, event }) => Boolean(setupProblems.set(timerSlot, event));
 
   const relevel = () => {
     const next = levelOf(lastHeardAtMs, clock.now());
@@ -141,8 +142,8 @@ function createTimerHealth({ clock, onChange }) {
     },
     restarted: gaps.restarted,
     lapsed: gaps.lapsed,
-    refused: (line) => setupProblems.set(line.timerSlot, "refused"),
-    unanswered: (line) => setupProblems.set(line.timerSlot, "unanswered"),
+    refused: setupProblem,
+    unanswered: setupProblem,
   };
 
   // What a line tells the watch, and whether `onChange()` is due for more than the level.
@@ -150,11 +151,12 @@ function createTimerHealth({ clock, onChange }) {
     if (driverLine.kind === "health") return HEALTH[driverLine.event]?.(driverLine) === true;
     if (driverLine.kind === "clock") clockReadings.read(driverLine);
     if (driverLine.kind === "device" && driverLine.record === "descriptor") firmware = Object.fromEntries(driverLine.fields).firmware ?? null;
-    if (driverLine.kind === "device" && driverLine.record === "rfSetup") setupProblems.delete(Object.fromEntries(driverLine.fields).slot);
     // Health lines aren't the timer speaking: "quiet" comes from the reader's watch.
     gaps.heard(driverLine.atMs);
     lastHeardAtMs = driverLine.atMs;
-    return driverLine.kind === "crossing" && gaps.came(driverLine.number);
+    if (driverLine.kind === "crossing") return gaps.came(driverLine.number);
+    // Only a timer slot's setup, as the timer answers it, names its timer slot.
+    return driverLine.kind === "device" && setupProblems.delete(driverLine.timerSlot);
   }
 
   return {

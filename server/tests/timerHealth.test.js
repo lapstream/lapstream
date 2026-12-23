@@ -58,7 +58,7 @@ test("it keeps why the last connection failed until one opens, and each timer sl
   assert.deepStrictEqual([health.status().connected, health.status().failure], [false, "192.168.1.10 refused the connection"]);
   hear({ kind: "health", event: "connected" });
   assert.strictEqual(health.status().failure, null);
-  const answered = (timerSlot) => hear({ kind: "device", record: "rfSetup", fields: [["slot", timerSlot], ["frequencyMhz", 5658]] });
+  const answered = (timerSlot) => hear({ kind: "device", record: "rfSetup", timerSlot, fields: [["slot", timerSlot], ["frequencyMhz", 5658]] });
   hear({ kind: "health", event: "unanswered", timerSlot: 5 });
   answered(3);
   hear({ kind: "health", event: "refused", timerSlot: 3 });
@@ -72,6 +72,20 @@ test("it keeps why the last connection failed until one opens, and each timer sl
   assert.deepStrictEqual(health.status().setupProblems.map(({ timerSlot }) => timerSlot), [2, 3], "an answer clears its timer slot");
   health.newRace();
   assert.deepStrictEqual(health.status().setupProblems, [], "forgotten with each race");
+  health.stop();
+});
+
+test("a setup problem is told of at once, and again when the timer slot answers, whichever timer it is", () => {
+  const { health, hear, changes } = watched();
+  hear({ kind: "signal", levels: [] });
+  const before = changes();
+  hear({ kind: "health", event: "unanswered", timerSlot: 3 });
+  assert.strictEqual(changes(), before + 1);
+  // An FPVGate numbers its timer slots from 0.
+  hear({ kind: "device", record: "slot", timerSlot: 3, fields: [["slot", 2], ["frequencyMhz", 5732]] });
+  assert.deepStrictEqual([health.status().setupProblems, changes()], [[], before + 2]);
+  hear({ kind: "device", record: "slot", timerSlot: 3, fields: [["slot", 2], ["frequencyMhz", 5732]] });
+  assert.strictEqual(changes(), before + 2, "nothing new to tell");
   health.stop();
 });
 

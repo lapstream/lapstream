@@ -82,7 +82,7 @@ function createLaprfReader({ clock, onLine, quietMs = QUIET_MS }) {
       return emit("signal", { levels: levelsOf(decoded.fields), raw: hex });
     }
     const fields = decoded.fields.map((f) => [f.name || `0x${f.signature.toString(16)}`, f.value ?? f.hex]);
-    return emit("device", { record: decoded.name || decoded.type, fields, raw: hex });
+    return emit("device", { record: decoded.name || decoded.type, ...(decoded.name === "rfSetup" && { timerSlot: values.slot }), fields, raw: hex });
   }
 
   // A connection attempt that fails closes without ever having connected, so only one that did
@@ -210,8 +210,7 @@ function createOutbox({ clock, write, unanswered }) {
 }
 
 // The answer each request waits for: a timer slot's new setup, the timer's descriptor, its clock.
-const slotOf = (fields) => fields.find(([name]) => name === "slot")?.[1];
-const setupOf = (timerSlot) => (line) => line.kind === "device" && line.record === "rfSetup" && slotOf(line.fields) === timerSlot;
+const setupOf = (timerSlot) => (line) => line.kind === "device" && line.record === "rfSetup" && line.timerSlot === timerSlot;
 const DESCRIPTOR = (line) => line.kind === "device" && line.record === "descriptor";
 const CLOCK = (line) => line.kind === "clock";
 
