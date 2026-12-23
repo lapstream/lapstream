@@ -767,16 +767,18 @@ the pilot, worst first and then in time order:
 | `not-seen` | Before the tone, a pilot's timer slot not standing clear of its background ("As a source") | warn |
 | `short-lap` | A lap under half the race's usual lap: a false crossing has probably split it | bad |
 | `long-lap` | A lap over 1.6 times the usual lap: a crossing has probably been missed | warn |
+| `left-out-lap` | A pass the minimum lap left out, at least half the usual lap from the pilot's counted passes either side: the minimum lap is probably too long ([`scoring-again.md`](scoring-again.md), "Noticing it") | bad |
 | `no-finish` | Once the race is over, a pilot who didn't fly a race's laps, with their last counted pass. A race with a time limit alone has none: its window closing on a lap leaves the pilot the laps they flew | warn |
 
 - **A lap runs from the crossing before it,** the holeshot apart, as the race director's screens
-  show it. The usual lap is the median of every lap in the race, once there are four.
+  show it. The usual lap is the median of every lap in the race, once there are four, with the laps the
+  minimum lap left out put back.
 - **Marked fine:** a lap that is genuinely slow, after a crash, is looked at and marked fine:
   a `fine` change with the check's key, so it is logged with who did it and can
   be undone. A check marked fine stays listed, with a tick and who marked it, but flags its lap
   no more and isn't counted on the race bar. Its key names the lap's end, so moving that end
   makes a new check.
-- **On the page** the side panel lists them, each going to its lap on a click (selected, and the
+- **On the page** the side panel lists them, each going to its lap, or the pass left out, on a click (selected, and the
   timeline shown it); for a pilot who didn't finish, to the empty cell after their last lap. The
   timeline colours a flagged lap's time, and the table tints its cell, amber or red by level.
 - **The timer going quiet isn't a check:** the pill says it, in the same bar.

@@ -1,20 +1,23 @@
 "use strict";
 
+const { lapTimesPutBack, leftOutLaps } = require("./leftOutLaps");
 const { finesOf } = require("./raceChanges");
 const { seatsOfRace } = require("./seating");
 
-// What in a race needs the race director's look (docs/design/race-control.md, "The checks"), from
-// From the race timeline's design: before the start, a pilot not seen on their channel;
-// once racing, a lap far shorter or longer than the race's usual lap, which a false or a missed
-// crossing makes; once over, a pilot who didn't finish a race that has a finish. A lap runs from
-// the crossing before it, the holeshot apart, as the race director's screens show it. The race director can mark a check as fine (a `fine` change), which keeps it listed but
-// no longer waiting.
+// What in a race needs the race director's look (docs/design/race-control.md, "The checks"):
+// before the start, a pilot not seen on their channel; once racing, a lap far shorter or longer
+// than the race's usual lap, which a false or a missed crossing makes, and a pass the minimum lap
+// left out that looks like a lap; once over, a pilot who didn't finish a race that has a finish. A
+// lap runs from the crossing before it, the holeshot apart, as the race director's screens show it.
+// The race director can mark a check as fine (a `fine` change), which keeps it listed but no longer
+// waiting.
 
 // A lap under half the usual lap has probably been split by a false crossing, such as another
 // channel's bleed; one over 1.6 times it has probably lost a crossing (the mock-up's figures).
 const SHORT_SHARE = 0.5;
 const LONG_SHARE = 1.6;
-// The usual lap is the median of every lap in the race, once there are this many to go on.
+// The usual lap is the median of every lap in the race, those the minimum lap left out among them,
+// once there are this many to go on.
 const USUAL_FROM = 4;
 const LEVELS = { bad: 0, warn: 1 };
 
@@ -35,16 +38,22 @@ function lapsOf(pilots) {
   );
 }
 
-// The laps far from the race's usual lap, once it has enough laps to say what usual is.
-function lapChecks(pilots) {
-  const laps = lapsOf(pilots);
-  if (laps.length < USUAL_FROM) return [];
-  const usualMs = median(laps.map((lap) => lap.lapMs));
-  return laps.flatMap(({ pilotId, lap, lapMs, atMs, key }) => {
+// The laps far from the race's usual lap, once it has enough laps to say what usual is, and the
+// passes left out that look like laps. A long lap one of those is in isn't listed as well: it is
+// long for want of that pass.
+function lapChecks(status, { minLapMs }) {
+  const lapTimes = lapTimesPutBack(status, minLapMs);
+  if (lapTimes.length < USUAL_FROM) return [];
+  const usualMs = median(lapTimes);
+  const leftOut = leftOutLaps(status, minLapMs, SHORT_SHARE * usualMs);
+  const missesOne = ({ pilotId, lapMs, atMs }) => leftOut.some((pass) => pass.pilotId === pilotId && pass.atMs < atMs && pass.atMs > atMs - lapMs);
+  const farOff = lapsOf(status.score.pilots).flatMap((found) => {
+    const { pilotId, lap, lapMs, atMs, key } = found;
     if (lapMs < SHORT_SHARE * usualMs) return [{ key: `short-lap:${pilotId}:${key}`, level: "bad", kind: "short-lap", pilotId, lap, lapMs, usualMs, atMs }];
-    if (lapMs > LONG_SHARE * usualMs) return [{ key: `long-lap:${pilotId}:${key}`, level: "warn", kind: "long-lap", pilotId, lap, lapMs, usualMs, atMs }];
+    if (lapMs > LONG_SHARE * usualMs && !missesOne(found)) return [{ key: `long-lap:${pilotId}:${key}`, level: "warn", kind: "long-lap", pilotId, lap, lapMs, usualMs, atMs }];
     return [];
   });
+  return [...farOff, ...leftOut.map((pass) => ({ key: `left-out-lap:${pass.pilotId}:${passKey(pass)}`, level: "bad", kind: "left-out-lap", ...pass, minLapMs }))];
 }
 
 // The pilots who didn't fly a race's laps, with their last counted pass, if any. Only a race to a
@@ -70,7 +79,7 @@ function checksOf({ status, race, seen = null }) {
       if (seen?.get(timerSlot) === false) found.push({ key: `not-seen:${pilotId}`, level: "warn", kind: "not-seen", pilotId, timerSlot, atMs: null });
     }
   }
-  if (status.score) found.push(...lapChecks(status.score.pilots));
+  if (status.score) found.push(...lapChecks(status, race.rules));
   if (status.score && status.state === "ended") found.push(...finishChecks(status.score.pilots, race.rules));
   const fines = finesOf(status.changes ?? []);
   return found

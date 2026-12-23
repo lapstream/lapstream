@@ -1,6 +1,6 @@
 # Scoring a flown race again
 
-**Not built yet.** The numbered parts are in the order they are to be built.
+The numbered parts are in the order they are built. **Part 1 is built;** the rest isn't yet.
 
 A race keeps the rules it was flown with (`race.rules` in its log): the laps, time limit, time to finish a
 lap and minimum lap. Changing one of them on the event, a ranking group or a bracket is for the races still to
@@ -13,17 +13,26 @@ moved the pilots who qualify at the top.
 
 ## 1. Noticing it
 
-Nothing says a pass was left out for the minimum lap. The `long-lap` check may catch the two laps that became one,
-but not once most of the field is affected, as the usual lap has then doubled too.
-
-A new check, `left-out-lap` ([`race-control.md`](race-control.md), "The checks"): a pass that was `too-soon` but
+The `long-lap` check alone may catch the two laps that became one, but not once most of the field is affected, as
+the usual lap has then doubled too. So there is a check of its own, `left-out-lap`
+([`race-control.md`](race-control.md), "The checks"): a pass that was `too-soon` but
 looks like a lap. A drone lingering by the timer gives passes too soon as well, and those are what the minimum
-lap is for, so the check compares the time since the pilot's last counted pass with the race's usual lap: at least half of
-it, as `short-lap` has it. The usual lap for this one is worked out with the left-out passes put back, so
-that a field of doubled laps can't hide the fault. To be tried against recorded races before it is settled.
+lap is for, so the check asks that it be at least half the race's usual lap, as `short-lap` has it, from the pilot's
+counted passes on both sides (`server/services/timing/leftOutLaps.js`).
 
-It is worded with both figures: "Pilot's pass at 0:41 was left out: 9.5 seconds after the last one, and the minimum
-lap is 10."
+- **The usual lap has the left-out passes put back,** for every check on a lap, so that a field of doubled laps can't
+  hide the fault. One within half the minimum lap of the pass before isn't put back, or a double crossing on
+  each lap would halve it.
+- **Both sides, because of laps set by hand.** A pass the race director counts holds the minimum lap before it and after it
+  ([`race-control.md`](race-control.md), "The rules"), so counting one of these can leave out the passes beside it.
+  They are flagged in their turn, so working down the list ends with every lap counted. Scoring again (part 2) is
+  the way to do it in one go.
+- **The long lap it leaves isn't listed as well,** being the same fault.
+- **Tried on recorded races:** a drone lingering gave passes 0.3 to 2.7 seconds after the last, with usual laps of 12 to 14
+  seconds, and none is flagged. Scored with a minimum lap just over their typical lap, the laps lost are.
+
+It is worded with both figures: "KPV: the pass at 0:43.50 was left out. It is 9.50 after the last one, and the minimum lap
+is 10.00. It may be a real lap." A click goes to the pass, where **Count it as a lap** is.
 
 ## 2. Finding the other races
 
@@ -89,10 +98,9 @@ Each lock and unlock is kept with who did it and when.
 - **By hand, not after a set time,** so a question still being looked at isn't cut off.
 - **"Lock", not "finalise" or "final":** Finalise records one race, which can still be corrected, and a final is a race.
   Locked already means kept as it is.
-- **Apart from locking line-ups.** One holds results, the other who flies in a race.
+- **It takes over from the Lock line-ups button,** which goes. What that button guards against is mostly a late
+  correction, which locked results refuse. Locking a session's results also fixes the line-ups it fills and their
+  channels, so they can be read out straight away.
+- **A line-up still locks by itself** when its first race starts, and the race director can still withdraw or move a pilot by hand.
 - **It is a step towards results being declared final,** which judging and the commentary wait for (`TODO.md`, "A race's
   result is never declared final").
-
-**Open: whether the Lock line-ups button is still needed then.** It can only be used once a line-up's pilots are settled, and
-what it guards against is mostly a late correction above, which locked results refuse. What would be left is
-holding the other pilots' channels when one withdraws. A line-up would still lock as its first race starts.

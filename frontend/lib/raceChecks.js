@@ -22,13 +22,17 @@ export function checkText(check, seat, toneAtMs) {
   if (check.kind === "not-seen") return `${who} isn't seen on ${channel} yet. Check their video transmitter is on, and on ${channel}.`;
   if (check.kind === "short-lap") return `${who}: lap ${check.lap} is ${formatSpan(check.lapMs)}, under half the usual lap of ${formatSpan(check.usualMs)}. A false crossing may have split it.`;
   if (check.kind === "long-lap") return `${who}: lap ${check.lap} is ${formatSpan(check.lapMs)}, against a usual lap of ${formatSpan(check.usualMs)}. A crossing may have been missed.`;
+  if (check.kind === "left-out-lap") {
+    const gap = `${formatSpan(check.gapMs)} ${check.from === "last" ? "after the last one" : "before the next one"}`;
+    return `${who}: the pass at ${formatRaceTime(check.atMs - toneAtMs, 2)} was left out. It is ${gap}, and the minimum lap is ${formatSpan(check.minLapMs)}. It may be a real lap.`;
+  }
   if (check.atMs === null) return `${who} has no crossings counted.`;
   return `${who} didn't finish: the last crossing counted on ${channel} was at ${formatRaceTime(check.atMs - toneAtMs, 2)}.`;
 }
 
 // Where a click on a check goes ({ selected, cell, view }), or null for one with nowhere to go
-// (a pilot not seen, before the start): a flagged lap selected and shown; for a pilot who didn't
-// finish, the empty cell after their last lap, and the timeline from just before it.
+// (a pilot not seen, before the start): a flagged lap or a pass left out selected and shown; for a
+// pilot who didn't finish, the empty cell after their last lap, and the timeline from just before it.
 export function checkFocus(check, lanes, toneAtMs) {
   const lane = laneOf(lanes, check.pilotId);
   if (!lane || check.kind === "not-seen") return null;
@@ -36,9 +40,9 @@ export function checkFocus(check, lanes, toneAtMs) {
     const fromMs = check.atMs ?? toneAtMs;
     return { selected: null, cell: { timerSlot: lane.timerSlot, col: lane.flags.length }, view: [fromMs - BEFORE_LAST_MS, fromMs + AFTER_LAST_MS] };
   }
-  const flag = lane.flags[check.lap];
-  if (!flag) return null;
-  const selected = { timerSlot: lane.timerSlot, key: flag.key };
+  const key = check.kind === "left-out-lap" ? `crossing:${check.crossingId}` : lane.flags[check.lap]?.key;
+  if (!key) return null;
+  const selected = { timerSlot: lane.timerSlot, key };
   return { selected, cell: null, view: focusOf(lanes, selected, toneAtMs) };
 }
 

@@ -163,7 +163,7 @@ function lapPlaces(page) {
 }
 
 // What each kind of check marked fine was about, after the pilot's name.
-const FINE_WORDS = { "short-lap": "'s short lap", "long-lap": "'s long lap", "no-finish": " not finishing" };
+const FINE_WORDS = { "short-lap": "'s short lap", "long-lap": "'s long lap", "left-out-lap": "'s left-out pass", "no-finish": " not finishing" };
 
 // A pilot in the race, by name.
 function nameOf(pilotId, page) {

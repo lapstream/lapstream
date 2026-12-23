@@ -16,6 +16,7 @@ right of the **Race control** page.
 |---|---|
 | A lap is **much longer** than usual | The timer missed a pass, so two laps were counted as one. Or the pilot crashed and carried on. |
 | A lap is **under half** the usual lap | Something that wasn't a real pass was counted, and split one lap into two. |
+| A pass **was left out** | It came sooner than the minimum lap allows, but it looks like a real lap. The minimum lap is probably too long. See [When real laps are left out](#left-out-laps). |
 | A pilot **didn't finish** | They crashed, or the timer missed their last pass. |
 
 Click a check to go straight to the lap. A check is only a suggestion, so look before you change anything. If the lap really was slow, click **Mark as fine**.
@@ -54,6 +55,23 @@ they crossed, you can still add the lap:
 It is often easier to type the time instead. See [Using the table](#table).
 
 If you can't tell when the pilot crossed, or whether they did, think before adding anything. A made-up time can change who goes through to the next stage.
+
+## When real laps are left out {#left-out-laps}
+
+The **minimum lap** stops a drone that lingers near the timer from being given extra laps. If it is longer than your fastest pilot's lap, it throws away
+real laps too. With a minimum lap of 10 seconds, a pilot who laps in 9.5 loses every other one.
+
+First, lower the minimum lap so that it doesn't happen again. It is on the [Events page](../event/events#details), unless the ranking group or bracket has
+[its own](../reference/format#group-race-control). The new setting is for the races still to run. It doesn't change the ones already flown.
+
+Then put back the laps that were lost, in each race that was affected:
+
+1. Click the check. The pass is selected, and the panel on the right says why it wasn't counted.
+2. Click **Count it as a lap**.
+3. Do the same for the next one, until there are none left in the list.
+
+The list can grow before it shrinks. The minimum lap still applies on both sides of a pass that you count, so the passes next to it may be left out in their
+turn. Carry on, and every lap is counted by the end.
 
 ## Removing a lap that wasn't flown {#remove-a-lap}
 

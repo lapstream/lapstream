@@ -4,7 +4,7 @@
 // control's checks are made up here; the page is fed over intercepted routes.
 const { test, expect } = require("@playwright/test");
 const { trackConsoleErrors } = require("./fixtures/trackConsoleErrors");
-const { openRaceControl } = require("./fixtures/raceControlPage");
+const { openRaceControl, raceControlPage } = require("./fixtures/raceControlPage");
 const { shoot } = require("./fixtures/shoot");
 
 // Vortex's lap 1 flagged as long, and Ghost's lap 2 as short, as race control would.
@@ -28,6 +28,16 @@ test("the checks are listed worst first; a click goes to the lap, and Mark as fi
   await rows.nth(1).getByRole("button", { name: "Mark as fine" }).click();
   await expect.poll(() => sent).toEqual([{ ops: [{ op: "fine", check: LONG.key }] }]);
   expect(errors).toEqual([]);
+});
+
+test("a pass the minimum lap left out opens on that pass, to count it as a lap", async ({ page }) => {
+  const { page: made } = raceControlPage({ count: 5, doubled: true });
+  const { id: crossingId } = made.score.crossings.find((crossing) => crossing.status === "too-soon");
+  const leftOut = { key: `left-out-lap:100:c${crossingId}`, level: "bad", kind: "left-out-lap", pilotId: 100, crossingId, gapMs: 9500, from: "last", minLapMs: 10_000, atMs: Date.now() };
+  const { sent } = await openRaceControl(page, { doubled: true, checks: [leftOut] });
+  await panel(page).getByRole("button", { name: /was left out\. It is 9\.50 after the last one, and the minimum lap is 10\.00/ }).click();
+  await panel(page).getByRole("button", { name: "Count it as a lap" }).click();
+  await expect.poll(() => sent).toEqual([{ ops: [{ op: "count", crossingId }] }]);
 });
 
 test("a check marked fine says who marked it, and flags its lap no more", async ({ page }) => {

@@ -1,13 +1,14 @@
 const test = require("node:test");
 const assert = require("node:assert");
 const { checksOf } = require("../services/timing/raceChecks");
+const { scoreRace } = require("../services/timing/scoreRace");
 const { createPadWatch } = require("../services/timing/padWatch");
 const { FPVGATE_SHAPE, LAPRF_SHAPE } = require("../services/timing/timerSetup");
 const { TONE, at } = require("./madeUpRaceFixture");
 
 // What needs the race director's look (the race timeline's design): a pilot not seen on
-// their channel before the start, a lap far from the race's usual lap, a pilot who didn't finish;
-// and a check marked fine.
+// their channel before the start, a lap far from the race's usual lap, a pass left out that looks like
+// a lap, a pilot who didn't finish; and a check marked fine.
 
 const RACE = { rules: { laps: 3, timeLimitMs: null, windowMs: 30000, minLapMs: 3000 }, lineup: [{ pilotId: 11, timerSlot: 1 }, { pilotId: 12, timerSlot: 2 }] };
 const pass = (atMs, crossingId) => ({ atMs, crossingId });
@@ -17,7 +18,7 @@ const PILOTS = [
   { pilotId: 11, finishedAtMs: at(1, 59), passes: [pass(at(0, 4), 1), pass(at(0, 34), 2), pass(at(1, 29), 3), pass(at(1, 59), 4)] },
   { pilotId: 12, finishedAtMs: null, passes: [pass(at(0, 5), 5), pass(at(0, 17), 6), pass(at(0, 35), 7), pass(at(1, 5), 8)] },
 ];
-const status = (state, changes = []) => ({ state, toneAtMs: TONE, score: { pilots: PILOTS }, changes });
+const status = (state, changes = []) => ({ state, toneAtMs: TONE, score: { pilots: PILOTS, crossings: [] }, crossings: [], changes });
 const kinds = (checks) => checks.map(({ kind, pilotId, lap = null, level }) => [kind, pilotId, lap, level]);
 
 test("a lap under half the usual lap and one over 1.6 times it, laps running crossing to crossing", () => {
@@ -39,8 +40,57 @@ test("once the race is over, a pilot who didn't fly the race's laps, with their 
 });
 
 test("a race needs four laps before it has a usual lap to go by", () => {
-  const few = { ...status("racing"), score: { pilots: [{ ...PILOTS[0], passes: PILOTS[0].passes.slice(0, 3) }, { ...PILOTS[1], passes: PILOTS[1].passes.slice(0, 2) }] } };
+  const few = { ...status("racing"), score: { crossings: [], pilots: [{ ...PILOTS[0], passes: PILOTS[0].passes.slice(0, 3) }, { ...PILOTS[1], passes: PILOTS[1].passes.slice(0, 2) }] } };
   assert.deepStrictEqual(checksOf({ status: few, race: RACE }), []);
+});
+
+// The checks on a qualifying race with a 10-second minimum lap, scored by race control's own rules:
+// `passesBySlot` is each pilot's passes in seconds from the tone, pilot 11's first, and `counted`
+// the crossings the race director made count, numbered from 1 in the order given.
+function checksWith(passesBySlot, { counted = [], changes = [] } = {}) {
+  const rules = { laps: null, timeLimitMs: 120000, windowMs: 30000, minLapMs: 10000 };
+  const seats = passesBySlot.map((_, idx) => ({ pilotId: 11 + idx, timerSlot: idx + 1 }));
+  const crossings = passesBySlot.flatMap((passes, idx) => passes.map((sec) => ({ timerSlot: idx + 1, crossedAtMs: at(0, sec) }))).map((crossing, idx) => ({ id: idx + 1, ...crossing }));
+  const score = scoreRace({ crossings, seats, rules, toneAtMs: TONE, decisions: { counted } });
+  return checksOf({ status: { state: "racing", toneAtMs: TONE, score, crossings, changes }, race: { rules, lineup: seats } });
+}
+const STEADY = [3, 15, 27, 39, 51];
+const FAST = [2, 11.5, 21, 30.5, 40];
+const leftOut = (checks) => checks.map(({ kind, pilotId, atMs, gapMs, from }) => [kind, pilotId, (atMs - TONE) / 1000, gapMs, from]);
+
+test("a fast pilot's laps under the minimum lap are flagged, and the long laps they leave aren't as well", () => {
+  const checks = checksWith([FAST, STEADY]);
+  assert.deepStrictEqual(leftOut(checks), [["left-out-lap", 11, 11.5, 9500, "last"], ["left-out-lap", 11, 30.5, 9500, "last"]]);
+  assert.deepStrictEqual([checks[0].level, checks[0].minLapMs], ["bad", 10000]);
+});
+
+test("a whole field under the minimum lap is flagged, though every counted lap is then twice as long", () => {
+  assert.deepStrictEqual(leftOut(checksWith([FAST, FAST.map((sec) => sec + 1)])).map(([kind, pilotId, sec]) => [kind, pilotId, sec]), [
+    ["left-out-lap", 11, 11.5],
+    ["left-out-lap", 12, 12.5],
+    ["left-out-lap", 11, 30.5],
+    ["left-out-lap", 12, 31.5],
+  ]);
+});
+
+test("a drone lingering by the timer is what the minimum lap is for, and isn't flagged", () => {
+  assert.deepStrictEqual(checksWith([STEADY.flatMap((sec) => [sec, sec + 0.3, sec + 2.7]), STEADY]), []);
+});
+
+test("a pass just ahead of one the race director set isn't flagged", () => {
+  assert.deepStrictEqual(checksWith([[3, 15, 26.2, 27, 39, 51], STEADY], { counted: [4] }), []);
+});
+
+test("counting the flagged passes one by one ends with every lap counted", () => {
+  // A pass set by hand holds the minimum lap on both sides, so each one counted leaves out the
+  // passes beside it, which have to be flagged in their turn.
+  const counted = [];
+  for (let checks = checksWith([FAST, STEADY]); checks.length; checks = checksWith([FAST, STEADY], { counted })) {
+    assert.ok(counted.length < FAST.length, "it comes to an end");
+    counted.push(FAST.indexOf((checks[0].atMs - TONE) / 1000) + 1);
+    if (counted.length === 1) assert.deepStrictEqual(leftOut(checksWith([FAST, STEADY], { counted }))[0], ["left-out-lap", 11, 2, 9500, "next"]);
+  }
+  assert.deepStrictEqual(counted.sort(), [1, 2, 3, 4, 5]);
 });
 
 test("before the start, a pilot not seen on their channel; nothing when it can't be told", () => {

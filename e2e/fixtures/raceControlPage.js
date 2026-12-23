@@ -125,7 +125,16 @@ function raceControlPage({
   const bumps = Array.from({ length: 8 }, (_, idx) => crossings.filter((c) => c.timerSlot === idx + 1).map((c) => ({ atMs: c.crossedAtMs, rise: c.peak - background })));
   if (missed) bumps[missed.seat].push({ atMs: missedAtMs, rise: rise * missed.share });
   const readings = readingsOf(bumps, toneAtMs - 15_000, nowMs, background);
-  const workedOut = () => checksOf({ status: { state, score: { pilots }, changes, seats }, race: { rules, lineup: seats } });
+  const timed = (double ? [...crossings, double] : crossings).map(({ seat, ...crossing }) => crossing);
+  const score = {
+    pilots,
+    crossings: [
+      ...crossings.map((c) => ({ id: c.id, pilotId: seats[c.seat].pilotId, status: "counted" })),
+      ...(double ? [{ id: double.id, pilotId: seats[0].pilotId, status: "too-soon" }] : []),
+    ],
+    endsAtMs: ended?.atMs ?? null,
+  };
+  const workedOut = () => checksOf({ status: { state, score, crossings: timed, changes, seats }, race: { rules, lineup: seats } });
   const thresholds = Object.fromEntries(seats.map((seat) => [seat.timerSlot, [{ atMs: toneAtMs - 20_000, value: threshold }]]));
   return {
     page: {
@@ -138,15 +147,8 @@ function raceControlPage({
       finaliseFromMs: ended ? ended.atMs + 3000 : null,
       lapsMayBeMissing: false,
       timerStoppedTiming: false,
-      crossings: (double ? [...crossings, double] : crossings).map(({ seat, ...crossing }) => crossing),
-      score: staged ? null : {
-        pilots,
-        crossings: [
-          ...crossings.map((c) => ({ id: c.id, pilotId: seats[c.seat].pilotId, status: "counted" })),
-          ...(double ? [{ id: double.id, pilotId: seats[0].pilotId, status: "too-soon" }] : []),
-        ],
-        endsAtMs: ended?.atMs ?? null,
-      },
+      crossings: timed,
+      score: staged ? null : score,
       changes,
       thresholds,
       heatId,
@@ -250,4 +252,4 @@ async function openRaceControl(page, { size = { width: 1280, height: 720 }, heat
   return { race, sent, given };
 }
 
-module.exports = { openRaceControl };
+module.exports = { openRaceControl, raceControlPage };
