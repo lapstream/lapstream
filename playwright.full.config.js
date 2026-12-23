@@ -1,4 +1,4 @@
-// The full run before a commit: the same tests as playwright.config.js, against a fresh
+// The full run before a push: the same tests as playwright.config.js, against a fresh
 // production build instead of the dev server.
 //
 // A page loads in about a sixth of the time built (10 requests, not Vite's 215 modules), which

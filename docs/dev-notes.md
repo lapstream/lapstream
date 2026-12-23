@@ -449,8 +449,10 @@ Both need the app running; `test:e2e` starts one only if none is. A fresh clone 
 - **While working, run the area you touched against the dev server**:
   `npm run test:e2e -- e2e/trackBar.spec.js`, or `-g "<test name>"`. The dev build also
   reports React's development-only warnings, which fail a test.
-- **Before a commit, run everything against a fresh build**: `npm run test:e2e:full` (about
-  4 minutes, against about 5 on the dev server). `playwright.full.config.js` builds into
+- **Before a push, run everything against a fresh build**: `npm run test:e2e:full` (about
+  6 minutes). Not before every commit: that cost more time than it caught, and the commits
+  going out together are checked together. A change to something many pages share is the
+  exception ([`AGENTS.md`](../AGENTS.md), "Checks"). `playwright.full.config.js` builds into
   `e2e-build/`, serves it on :3100, and reuses the API server on :3001 if one is up.
 - Both run three tests at a time (`workers` in `playwright.config.js`), which is safe because
   each test has its own page and almost all feed it a fixture frame.

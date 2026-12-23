@@ -128,8 +128,12 @@ Express and WebSocket server with SQLite (`server/`), a React admin app and over
 
 - `npm run test:all`: the server's tests (`node --test`) and the frontend's (Vitest). Run the
   server's against scratch copies of the database and settings (below).
-- `npm run test:e2e -- <spec>` for the overlays you touched (Playwright, against the dev
-  server); `npm run test:e2e:full` for all of them on a fresh build, before a commit.
+- `npm run test:e2e -- <spec>` before a commit, for the pages and overlays you touched
+  (Playwright, against the dev server).
+- `npm run test:e2e:full`, every spec on a fresh build, once before a push, a pull request or a
+  release. Run it before the commit when the change is to something many pages share: the
+  overlays' common styles, the frame they read, the admin's shared components.
+- A change to text or pictures only needs no browser tests.
 - `npm run test:packaged` after `npm run dist`: the packaged app's servers on a scratch data
   folder.
 - `python -m unittest` in `voice/` (standard library only).
