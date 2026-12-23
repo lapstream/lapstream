@@ -144,13 +144,15 @@
   text-transform: uppercase;
 }
 
+/* Sized so its longest word (`--longest-word`, in letters) fits the 280px the cutout leaves, at
+   0.74em for a wide capital. */
 .recap-win__name {
-  font-size: 62px;
+  font-size: clamp(28px, calc(280px / (var(--longest-word) * 0.74)), 62px);
   font-weight: var(--overlay-font-weight-display);
   line-height: 0.98;
   letter-spacing: var(--overlay-tracking-tight);
   text-transform: uppercase;
-  /* A long callsign wraps rather than running under the field divider. */
+  /* One too long even at its smallest wraps rather than running under the field divider. */
   overflow-wrap: anywhere;
 }
 

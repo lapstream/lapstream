@@ -195,13 +195,17 @@ function Cutout({ pilot, mediaBase, className }) {
 }
 
 function Winner({ pilot, mediaBase, scoringLabel, nameMode, vocab, showStanding, showPlaces }) {
+  const name = pilotDisplayName(pilot, nameMode);
+  const longestWord = Math.max(1, ...String(name).split(/\s+/).map((word) => word.length));
   return (
     <div className="overlay-identity recap-win" style={identityStyle(pilot)}>
       <Cutout pilot={pilot} mediaBase={mediaBase} className="recap-win__cutout" />
       <div className="recap-win__slot" />
       <div className="recap-win__identity">
         <div className="recap-win__rank">{vocab.lead}</div>
-        <div className="recap-win__name">{pilotDisplayName(pilot, nameMode)}</div>
+        <div className="recap-win__name" style={{ "--longest-word": longestWord }}>
+          {name}
+        </div>
         {pilot.teamName && <div className="recap-win__team">{pilot.teamName}</div>}
         <div className="recap-win__metric">
           <div className="overlay-figure recap-win__figure">{pilot.scoringDisplay}</div>

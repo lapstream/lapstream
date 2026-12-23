@@ -116,3 +116,23 @@ test("the heat map shades every lap against the whole field", async ({ page }) =
   expect(rows.flat().every((chip) => chip.record || chip.band !== null)).toBe(true);
   await expect(page.locator(".recap-key__swatch")).toHaveCount(6);
 });
+
+test("the winner's callsign is sized to stay in one piece", async ({ page }) => {
+  // How many lines the name takes, and its size, for a winner called `nickname`.
+  const drawn = async (nickname) => {
+    const frame = buildFeedFrame();
+    const winner = frame.normalized.derived.lastRace.pilots[0];
+    Object.assign(winner, { name: nickname, nickname });
+    await openOnFrame(page, "/overlay/solo/race-recap", frame, ".recap-win__name");
+    return page.locator(".recap-win__name").evaluate((el) => {
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      return { lines: new Set([...range.getClientRects()].map((rect) => Math.round(rect.top))).size, px: parseFloat(getComputedStyle(el).fontSize) };
+    });
+  };
+  const short = await drawn("Havoc");
+  const long = await drawn("NINE_LIVES");
+  expect([short.lines, long.lines]).toEqual([1, 1]);
+  expect(long.px).toBeLessThan(short.px);
+  expect((await drawn("Night Owl")).px, "a name of two words wraps between them").toBeGreaterThan(long.px);
+});
