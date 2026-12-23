@@ -4,7 +4,7 @@ import { formatPitStops, formatTopSpeed, parseColumns, pickFigures } from "@/lib
 import { displayPosition } from "@/lib/raceUtils";
 import { identityStyle } from "@/lib/overlayColor";
 import { orderEntriesByFrequencyOrder } from "@/lib/overlayUtils";
-import { DEFAULT_PILOT_NAME_MODE, PILOT_NAME_MODES, pilotDisplayName, PLACEHOLDER_NAME, resolvePilotNameMode } from "@/lib/pilotName";
+import { DEFAULT_PILOT_NAME_MODE, pilotDisplayName, PLACEHOLDER_NAME, resolvePilotNameMode } from "@/lib/pilotName";
 import { useRace } from "./RaceDataProvider";
 import { boardLabel, boardParamsToProps, buildDrivers, buildPilotIndex, placesChip, selectBoard } from "./eventBoardData";
 
@@ -317,7 +317,7 @@ export function paramsToProps(params) {
     ...boardParamsToProps(params),
     columns: parseColumns(params.get("cols"), LEADERBOARD_DEFAULT_COLUMNS),
     // `?name=`, the same key the recap and lineup boards take for the same choice.
-    pilotNameMode: resolvePilotNameMode(params.get("name"), PILOT_NAME_MODES[0]),
+    pilotNameMode: resolvePilotNameMode(params.get("name")),
     // `?group=` is how the Overlays screen passes the operator's choice through.
     groupSize: groupSizeParam(params),
   };

@@ -2,7 +2,7 @@ import { formatPitStops, formatTopSpeed, parseColumns, pickFigures } from "@/lib
 import { identityStyle } from "@/lib/overlayColor";
 import { getBoolParam, getNumberParam } from "@/lib/overlayParams";
 import { shownPenalties } from "@/lib/penalties";
-import { DEFAULT_PILOT_NAME_MODE, PILOT_NAME_MODES, pilotDisplayName, resolvePilotNameMode } from "@/lib/pilotName";
+import { DEFAULT_PILOT_NAME_MODE, pilotDisplayName, resolvePilotNameMode } from "@/lib/pilotName";
 import { placesChip } from "./eventBoardData";
 import { useRace } from "./RaceDataProvider";
 
@@ -458,7 +458,7 @@ export default function RaceRecapWidget({
 export function paramsToProps(params) {
   return {
     maxPilots: getNumberParam(params, "max"),
-    pilotNameMode: resolvePilotNameMode(params.get("name"), PILOT_NAME_MODES[0]),
+    pilotNameMode: resolvePilotNameMode(params.get("name")),
     showTeam: getBoolParam(params, "team", true),
     showPlaces: getBoolParam(params, "places", true),
     columns: parseColumns(params.get("cols"), RECAP_DEFAULT_COLUMNS),
