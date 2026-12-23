@@ -5,7 +5,7 @@ const fs = require("fs");
 
 const normalizeRace = require("../services/normalizeRace");
 const { unmatchedRace } = require("./unmatchedRace");
-const { bracketGraph, championship } = require("./formatFixture");
+const { boardFormat, bracketGraph, championship } = require("./formatFixture");
 
 // The figures of a race frame with nobody matched, so each pilot keeps the source's id.
 const figures = (frame, options) => normalizeRace(frame && unmatchedRace(frame), options);
@@ -298,8 +298,7 @@ test("the live board ranks the race on the feed with the group it counts towards
   const ids = figures(frame, {}).pilots.map((pilot) => pilot.id);
   const graph = championship({ entrants: ids, qualifyingSessionId: 1, finalsSessionId: 2, heats: 1, seatsPerHeat: ids.length, hand: { H1: ids } });
   const boardInputs = {
-    graph,
-    state: { runs: {}, locks: {}, acks: {}, stops: {}, pinned: null, unslotted: [], seed: 0 },
+    ...boardFormat(graph, { runs: {}, locks: {}, acks: {}, stops: {}, pinned: null, unslotted: [], seed: 0 }),
     liveSlot: { id: "qualifying:1:0", group: "qualifying" },
     liveGroupId: "qualifying",
     movementSlot: null,
@@ -326,7 +325,7 @@ test("a bracket race on the feed publishes each pilot's gap to the last place th
   const on = (group, options = { rankingMode: "race_result", raceDistance: 3 }) =>
     figures(frame, {
       ...options,
-      boardInputs: { graph, state: { runs: {}, locks: {}, acks: {}, stops: {}, pinned: null, unslotted: [], seed: 0 }, liveSlot: { id: `${group}:1:0`, group }, liveGroupId: group, movementSlot: null, liveRaceSlotted: false, formats },
+      boardInputs: { ...boardFormat(graph, { runs: {}, locks: {}, acks: {}, stops: {}, pinned: null, unslotted: [], seed: 0 }), liveSlot: { id: `${group}:1:0`, group }, liveGroupId: group, movementSlot: null, liveRaceSlotted: false, formats },
     }).derived.throughGap;
   assert.strictEqual(on("bracket.R1").places, 2);
   const finalId = Object.values(graph.nodes).find((n) => n.side === "final").id;

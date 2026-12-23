@@ -37,6 +37,12 @@ export function selectBoard(normalized, name = null) {
   return derived?.liveBoard ?? null;
 }
 
+// The last race a board counts, under its title; null before the first (`asAt`, the server's).
+export function asAtText(board) {
+  const race = [board?.asAt?.nameInRound, board?.asAt?.roundName].filter(Boolean).join(", ");
+  return race ? `At the end of ${race}` : null;
+}
+
 // The header for a board's scoring column ("3 LAP", "TOTAL", "POINTS"), as the server
 // words it for the board's first section.
 export function boardLabel(board) {

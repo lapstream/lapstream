@@ -261,7 +261,7 @@
   final while it runs, also when one group holds several (`rankByLineup`) — and is what an overlay shows unless its URL names a board
   (`?board=`). `boards` holds every board the event's format names (a Board node's `name`),
   keyed by that name; `{}` for an event without a format. A board is
-  `{ name, title, sections: [{ label, figure, figureLabel }], rows, paceClusters,
+  `{ name, title, asAt, sections: [{ label, figure, figureLabel }], rows, paceClusters,
   consistencySpread, hasTopSpeed, hasPitStops }`; `name` is null on the live board.
   `hasTopSpeed` / `hasPitStops` say whether anyone on the board has a reading, so a column
   can stay hidden until someone does: the feed can't say an event has traps or pit stops
@@ -270,6 +270,9 @@
   [`design/format-graph.md`](design/format-graph.md). Races outside the format rank nothing:
   an event without a format has no boards (`liveBoard` null, `boards` `{}`), and a session
   the format doesn't run has no live board.
+  - `asAt`: the last race that counts towards the board, `{ nameInRound, roundName }`, which the
+    leaderboard says it is at the end of; null before the first. Not `derived.lastRace`, the event's
+    last race: during the first final that is still qualifying's.
   - `sections`: a board fed by one group has one section; a stacked board (the event
     result) has one per row of its Standings node, or per line-up when a row's group ranks its
     line-ups one after another, and each row carries its `section` label.
@@ -487,7 +490,7 @@
 - `derived.teamBoards`: every Team standings node in the event's format, keyed by its name;
   `{}` without one. The `team-standings` board and `team-standings-card` read it (see
   [`overlays.md`](overlays.md)). Built by `buildBoards()` in `server/services/boards.js`:
-  `{ name, title, scoring, counting, status, rows }`.
+  `{ name, title, asAt, scoring, counting, status, rows }`, `asAt` as on a board.
   - `scoring` is `places` (the lowest sum of the counting pilots' places wins) or `points`
     (points per place on the node's scale, most wins); `counting` is how many of each team's
     best pilots count, null for all of them. `status` is what is known of the pilot ranking

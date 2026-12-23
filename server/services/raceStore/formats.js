@@ -1118,6 +1118,8 @@ module.exports = (ctx) => {
     return {
       graph: result.graph,
       state: result.state,
+      // The running order, for a board to name the last race it counts.
+      slots: result.order.slots,
       liveSlot: next ? { id: next.id, group: next.group } : null,
       raceSlot: placed ? placed.id : null,
       liveGroupId: shown ? shown.group : null,

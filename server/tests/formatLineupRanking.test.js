@@ -7,7 +7,7 @@ const { serializeEvaluation } = require("../services/formatEngine/serialize");
 const { newRaceRules } = require("../services/formatEngine/raceRules");
 const { buildBoards, raceBoard, roundBoard } = require("../services/boards");
 const { finalDecided } = require("../services/finals");
-const { formatsOf, raceRun } = require("./formatFixture");
+const { boardFormat, formatsOf, raceRun } = require("./formatFixture");
 
 // A group that ranks its line-ups one after another (`rankByLineup`) and flies the last first
 // (`lastLineupFirst`): three finals of four held in one group, from the entrants in ranking order.
@@ -60,7 +60,7 @@ function finalsInOneGroup(pilots, finals = {}) {
 
 const stateOf = (runs = {}) => ({ runs, locks: {}, acks: {}, stops: {}, pinned: null, unslotted: [], seed: 0 });
 const rankedIn = (graph, runs) => evaluateFormat(graph, stateOf(runs)).ev.info.finals.ranking.map((r) => Number(r.p));
-const inputs = (graph, runs, movementSlot, more = {}) => ({ graph, state: stateOf(runs), movementSlot, formats: formatsOf(graph), liveSlot: null, liveGroupId: null, liveLineup: null, liveRaceSlotted: false, ...more });
+const inputs = (graph, runs, movementSlot, more = {}) => ({ ...boardFormat(graph, stateOf(runs)), movementSlot, formats: formatsOf(graph), liveSlot: null, liveGroupId: null, liveLineup: null, liveRaceSlotted: false, ...more });
 
 // Both finals with their wins shared differently: pilot 5 wins both B Finals for 20 points, while
 // the A Final's best has 17.
@@ -142,6 +142,7 @@ test("the boards around a race are its own final's", () => {
   const graph = finalsInOneGroup(8);
   const rows = (board) => board.rows.map((row) => [Number(row.pilotId), row.position]);
   const { liveBoard } = buildBoards({ inputs: inputs(graph, TWO_FINALS, "finals:2:1", { liveGroupId: "finals", liveLineup: 1, liveRaceSlotted: true }) });
+  assert.strictEqual(liveBoard.asAt.nameInRound, "B Final", "though the A Final has raced since");
   assert.deepStrictEqual([liveBoard.title, rows(liveBoard)], ["B Final", [[5, 1], [6, 2], [7, 3], [8, 4]]]);
   assert.strictEqual(raceBoard(inputs(graph, TWO_FINALS, "finals:2:0")).title, "A Final");
   assert.deepStrictEqual(roundBoard(inputs(graph, TWO_FINALS, "finals:2:1")).rows.map((r) => r.pilotId), ["5", "6", "7", "8"]);

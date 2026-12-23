@@ -2,7 +2,7 @@ const test = require("node:test");
 const assert = require("node:assert");
 const createMockAdapter = require("../services/adapters/mockAdapter");
 const { createRaceStoreStub } = require("./mockRaceStore");
-const { oneGroupFormat } = require("./formatFixture");
+const { boardFormat, oneGroupFormat } = require("./formatFixture");
 const { createStore, defaultState } = require("../services/normalizedStore");
 
 // What the stand-in store answers from (mockRaceStore.js), so none of this touches a DB.
@@ -1041,8 +1041,7 @@ test("the mock's race joins the group the event's format is running", () => {
   resetStore({
     pilots: DB_PILOTS,
     boardInputs: {
-      graph: oneGroupFormat(1),
-      state: {
+      ...boardFormat(oneGroupFormat(1), {
         runs: { "group:1:0": { heatId: 1, seq: 1, entries: [{ pilotId: 99, position: 1, laps: 3, bestConsecMs: 62000, bestLapMs: 20000, totalTimeMs: 62000 }] } },
         locks: {},
         acks: {},
@@ -1050,7 +1049,7 @@ test("the mock's race joins the group the event's format is running", () => {
         pinned: null,
         unslotted: [],
         seed: 0,
-      },
+      }),
       liveSlot: { id: "group:2:0", group: "group" },
       liveGroupId: "group",
       movementSlot: null,

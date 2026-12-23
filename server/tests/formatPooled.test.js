@@ -5,6 +5,7 @@ const { evaluateFormat } = require("../services/formatEngine");
 const { applyEdit } = require("../services/formatEngine/edits");
 const { validateGraph } = require("../services/formatEngine/validate");
 const { newRaceRules } = require("../services/formatEngine/raceRules");
+const { boardFormat } = require("./formatFixture");
 const { buildBoards } = require("../services/boards");
 
 // A Pooled ranking ranks the races of several ranking groups as one. The case it was built for
@@ -138,8 +139,7 @@ test("the live board shows the pooled ranking while a race of either group is fl
   const runs = { "q1:1:0": race({ 1: 40, 2: 41, 3: 30 }), "q1:1:1": race({ 4: 42, 5: 43, 6: 44 }) };
   const format = { rankingMode: "consecutive", scoringLaps: 3, raceDistance: null };
   const inputs = {
-    graph,
-    state: { runs, stops: { early: { round: 1, mode: "round" } } },
+    ...boardFormat(graph, { runs, stops: { early: { round: 1, mode: "round" } } }),
     liveSlot: { id: "q2:1:0", group: "q2" },
     liveGroupId: "q2",
     movementSlot: null,
@@ -150,6 +150,7 @@ test("the live board shows the pooled ranking while a race of either group is fl
   };
   const { liveBoard, boards } = buildBoards({ inputs });
   assert.strictEqual(liveBoard.title, "Qualifying, all rounds");
+  assert.ok(liveBoard.asAt, "as at a race of a group it pools");
   assert.deepStrictEqual(liveBoard.rows.map((r) => r.pilotId).slice(0, 3), ["3", "1", "2"]);
   assert.strictEqual(boards.qualifying.sections[0].figureLabel, "3 LAP");
 });

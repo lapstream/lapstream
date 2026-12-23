@@ -6,7 +6,7 @@ import { identityStyle } from "@/lib/overlayColor";
 import { orderEntriesByFrequencyOrder } from "@/lib/overlayUtils";
 import { DEFAULT_PILOT_NAME_MODE, pilotDisplayName, PLACEHOLDER_NAME, resolvePilotNameMode } from "@/lib/pilotName";
 import { useRace } from "./RaceDataProvider";
-import { boardLabel, boardParamsToProps, buildDrivers, buildPilotIndex, placesChip, selectBoard } from "./eventBoardData";
+import { asAtText, boardLabel, boardParamsToProps, buildDrivers, buildPilotIndex, placesChip, selectBoard } from "./eventBoardData";
 
 // Leaderboard rows from a board: the tower's rows (see buildDrivers), with the team and the
 // video channel the table also shows. Already in board order.
@@ -164,10 +164,6 @@ export default function LeaderboardWidget({
   const { data, frequencyOrder, mediaBase, teamColors } = useRace();
   const normalized = data?.normalized || null;
   const board = selectBoard(normalized, boardName);
-  // The heat this board is "as at". Same source the recap board names itself from, so the
-  // two agree about which race just finished. Absent before anything has run, and the line
-  // drops out rather than saying so.
-  const lastRace = data?.normalized?.derived?.lastRace || null;
 
   const leaderboard = useMemo(() => buildLeaderboard(board, normalized), [board, normalized]);
 
@@ -185,7 +181,7 @@ export default function LeaderboardWidget({
   const picked = pickFigures(LEADERBOARD_FIGURES, columns, LEADERBOARD_MAX_COLUMNS);
   const hasReadings = (figure) => !figure.shownOn || figure.shownOn(board);
   const groups = useMemo(() => groupRows(displayRows, groupSize), [displayRows, groupSize]);
-  const asAt = [lastRace?.nameInRound, lastRace?.roundName].filter(Boolean).join(", ");
+  const asAt = asAtText(board);
   const groupsRef = useRef(null);
   const fit = useFitStep(
     groupsRef,
@@ -212,7 +208,7 @@ export default function LeaderboardWidget({
         <div className="overlay-board-header">
           <div className="overlay-board-header__title">Leaderboard</div>
           {asAt ? (
-            <div className="overlay-board-header__detail">At the end of {asAt}</div>
+            <div className="overlay-board-header__detail">{asAt}</div>
           ) : (
             !leaderboard.length && <div className="overlay-board-header__detail">Awaiting data</div>
           )}

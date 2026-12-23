@@ -6,6 +6,7 @@ const { applyEdit } = require("../services/formatEngine/edits");
 const { validateGraph } = require("../services/formatEngine/validate");
 const { newRaceRules } = require("../services/formatEngine/raceRules");
 const { serializeEvaluation } = require("../services/formatEngine/serialize");
+const { boardFormat } = require("./formatFixture");
 const { buildBoards } = require("../services/boards");
 
 // The node types of step 5 of the format graph (docs/design/format-graph.md): combined
@@ -139,7 +140,7 @@ test("combined points: the Format page's view, and a board that reads it", () =>
 
   const formats = { race1: { rankingMode: "race_result", raceDistance: 3 }, race2: { rankingMode: "race_result", raceDistance: 3 } };
   const state = { runs, locks: {}, acks: {}, stops: {}, pinned: null, unslotted: [], seed: 0 };
-  const { boards } = buildBoards({ inputs: { graph, state, liveSlot: null, liveGroupId: null, movementSlot: null, liveRaceSlotted: false, formats } });
+  const { boards } = buildBoards({ inputs: { ...boardFormat(graph, state), liveSlot: null, liveGroupId: null, movementSlot: null, liveRaceSlotted: false, formats } });
   assert.deepStrictEqual(boards.points.sections, [{ label: "Combined points", figure: "points", figureLabel: "POINTS" }]);
   assert.deepStrictEqual(boards.points.rows.map((r) => [r.pilotId, r.points]), [["2", 18], ["1", 18], ["4", 11], ["3", 11], ["6", 7], ["5", 7]]);
 });
@@ -290,10 +291,10 @@ test("team standings: read pilots without taking them, share board names, and pu
   const state = { runs, locks: {}, acks: {}, stops: {}, pinned: null, unslotted: [], seed: 0, teamOf: TEAM_OF };
   const teams = [{ teamId: 10, name: "Red", color: "#ff0000", logoExt: null }, { teamId: 20, name: "Blue", color: null, logoExt: "png" }];
   const formats = { race1: { rankingMode: "race_result", raceDistance: 3 }, race2: { rankingMode: "race_result", raceDistance: 3 } };
-  const { teamBoards } = buildBoards({ inputs: { graph, state, liveSlot: null, liveGroupId: null, movementSlot: null, liveRaceSlotted: false, formats, teams } });
+  const { teamBoards } = buildBoards({ inputs: { ...boardFormat(graph, state), liveSlot: null, liveGroupId: null, movementSlot: null, liveRaceSlotted: false, formats, teams } });
   assert.deepStrictEqual(Object.keys(teamBoards), ["teams"]);
   const { rows, ...head } = teamBoards.teams;
-  assert.deepStrictEqual(head, { name: "teams", title: "Team standings", scoring: "places", counting: 2, status: "final" });
+  assert.deepStrictEqual(head, { name: "teams", title: "Team standings", asAt: teamBoards.teams.asAt, scoring: "places", counting: 2, status: "final" });
   assert.deepStrictEqual(rows.map((r) => [r.name, r.color, r.total, r.place]), [["Red", "#ff0000", 5, 1], ["Blue", null, 7, 2], ["Team 30", null, 3, 3]]);
   assert.deepStrictEqual(rows[0].pilots, [{ pilotId: 1, place: 1, points: 0, counts: true }, { pilotId: 4, place: 4, points: 0, counts: true }]);
 });

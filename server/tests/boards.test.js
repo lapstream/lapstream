@@ -1,7 +1,7 @@
 const test = require("node:test");
 const assert = require("node:assert");
 
-const { oneGroupFormat, championship, DRAWN_ENTRANTS: ENTRANTS, DRAWN_HEATS: HAND, drawnRoundOne: roundOne, raceRun } = require("./formatFixture");
+const { boardFormat, oneGroupFormat, championship, DRAWN_ENTRANTS: ENTRANTS, DRAWN_HEATS: HAND, drawnRoundOne: roundOne, raceRun } = require("./formatFixture");
 const { buildBoards, raceBoard, roundBoard } = require("../services/boards");
 
 // The boards are built from a format and its races, with the race in progress joined to the
@@ -20,8 +20,7 @@ const STOPPED = { qualifying: { round: 1, mode: "round" } };
 
 function inputs(runs, { stops = {}, liveSlot = null, liveGroupId = null, movementSlot = null, liveRaceSlotted = false } = {}) {
   return {
-    graph,
-    state: { runs, locks: {}, acks: {}, stops, pinned: null, unslotted: [], seed: 0 },
+    ...boardFormat(graph, { runs, locks: {}, acks: {}, stops, pinned: null, unslotted: [], seed: 0 }),
     liveSlot,
     liveGroupId,
     movementSlot,
@@ -110,6 +109,20 @@ test("a pilot level on points with the leader is 0 behind", () => {
   assert.deepStrictEqual([liveBoard.rows[1].leaderGapDisplay, liveBoard.rows[1].gapAheadDisplay], ["0", "0"]);
 });
 
+// A leaderboard is said to be "at the end of" this race, so it can't be one the board doesn't count.
+test("each board is as at the last race that counts towards it, and a final's at none before its first", () => {
+  const runs = roundOne();
+  const before = buildBoards({ inputs: inputs(runs, { stops: STOPPED, liveGroupId: "final-B" }), live: NOBODY });
+  assert.strictEqual(before.liveBoard.asAt, null);
+  assert.deepStrictEqual(before.boards.qualifying.asAt, { nameInRound: "Heat 5", roundName: "Round 1" });
+
+  runs["final-B:1:0"] = raceRun([7, 8, 9, 10, 11, 12], 10);
+  const after = buildBoards({ inputs: inputs(runs, { stops: STOPPED, liveGroupId: "final-A" }), live: NOBODY });
+  assert.strictEqual(after.liveBoard.asAt, null, "the B Final isn't the A Final's");
+  assert.strictEqual(after.boards["event-result"].asAt.nameInRound, "B Final");
+  assert.deepStrictEqual(after.boards.qualifying.asAt, before.boards.qualifying.asAt);
+});
+
 test("every board carries each pilot's event-wide top speed and pit stops, and whether anyone has one", () => {
   const runs = roundOne();
   const standings = { totalsByPilot: { 3: { topSpeedKph: 131.2, pitStopCount: 2, pitStopMs: 9500 } } };
@@ -133,8 +146,7 @@ test("a final run until someone has won twice shows each pilot's wins, and no ga
   const runs = { "group:1:0": raceRun([3, 1, 2, 4], 1), "group:2:0": raceRun([1, 3, 4, 2], 2), "group:3:0": raceRun([3, 2, 4, 1], 3) };
   const board = buildBoards({
     inputs: {
-      graph: oneGroupFormat(1, rules),
-      state: { runs, locks: {}, acks: {}, stops: {}, pinned: null, unslotted: [], seed: 0 },
+      ...boardFormat(oneGroupFormat(1, rules), { runs, locks: {}, acks: {}, stops: {}, pinned: null, unslotted: [], seed: 0 }),
       liveGroupId: "group",
       formats: { group: { rankingMode: "race_result", scoringLaps: 3, raceDistance: 3 } },
     },

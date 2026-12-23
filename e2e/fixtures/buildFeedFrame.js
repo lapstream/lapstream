@@ -23,7 +23,7 @@ const {
 const { FIXTURE_LOGO, FIXTURE_SPONSORS } = require("./logos");
 const { buildBoards } = require("../../server/services/boards");
 const { dryRun } = require("../../server/services/formatEngine");
-const { bracketGraph, championship } = require("../../server/tests/formatFixture");
+const { boardFormat, bracketGraph, championship } = require("../../server/tests/formatFixture");
 const { shippedPhrasebook } = require("../../server/services/commentary/phrases");
 
 // A real 30-pilot regional qualifier: a leading pair, a big midfield, and a long tail.
@@ -375,8 +375,7 @@ function qualifyingInputs(pilots, totalsByPilot, scoringLaps) {
     };
   });
   return {
-    graph,
-    state: { runs, locks: {}, acks: {}, stops: {}, pinned: null, unslotted: [], seed: 0 },
+    ...boardFormat(graph, { runs, locks: {}, acks: {}, stops: {}, pinned: null, unslotted: [], seed: 0 }),
     liveSlot: null,
     liveGroupId: "qualifying",
     movementSlot: null,
@@ -399,8 +398,7 @@ function bracketInputs(pilots, { settings, size, races = 0, seed = 1 }) {
   );
   const sim = dryRun(graph, {}, { formats, ...(races === null ? { then: "end" } : { races }), seed });
   return {
-    graph,
-    state: sim.state,
+    ...boardFormat(graph, sim.state),
     liveSlot: null,
     liveGroupId: null,
     movementSlot: null,

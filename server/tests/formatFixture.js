@@ -1,3 +1,4 @@
+const { evaluateFormat } = require("../services/formatEngine");
 const { newRaceRules } = require("../services/formatEngine/raceRules");
 
 // A format of one ranking group, run by one session: the least a race needs to count towards
@@ -253,4 +254,7 @@ const formatsOf = (graph) =>
       .map((n) => [n.id, { rankingMode: n.rankingMode, raceDistance: n.raceDistance, scoringLaps: n.scoringLaps ?? 3 }])
   );
 
-module.exports = { formatsOf, bracketGraph, oneGroupFormat, handDrawnFormat, formatWithRaces, championship, championshipFor, DRAWN_ENTRANTS, DRAWN_HEATS, drawnRoundOne, raceRun };
+// The format, its state and its running order, as raceStore.getBoardInputs hands them to the boards.
+const boardFormat = (graph, state) => ({ graph, state, slots: evaluateFormat(graph, state).order.slots });
+
+module.exports = { boardFormat, formatsOf, bracketGraph, oneGroupFormat, handDrawnFormat, formatWithRaces, championship, championshipFor, DRAWN_ENTRANTS, DRAWN_HEATS, drawnRoundOne, raceRun };

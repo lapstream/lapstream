@@ -3,7 +3,7 @@ import { identityStyle } from "@/lib/overlayColor";
 import { DEFAULT_PILOT_NAME_MODE, pilotDisplayName, resolvePilotNameMode } from "@/lib/pilotName";
 import { ordinalSuffix } from "@/lib/raceUtils";
 import { useRace } from "./RaceDataProvider";
-import { buildTeamRows, placeholderTeamRows, selectTeamBoard, teamScoring } from "./eventBoardData";
+import { asAtText, buildTeamRows, placeholderTeamRows, selectTeamBoard, teamScoring } from "./eventBoardData";
 
 const PLACEHOLDERS = placeholderTeamRows();
 
@@ -78,15 +78,13 @@ function TeamRow({ team, counting, mediaBase, pilotName, onPoints }) {
   );
 }
 
-// What the header says under the title: the heat the standings are as at, as the leaderboard
+// What the header says under the title: the last race the standings count, as the leaderboard
 // says it; else why there is nothing to show.
 function headDetail(normalized, board, rows) {
   if (!normalized) return "Awaiting data";
   if (!board) return "No team standings in the format";
   if (!rows) return "Awaiting results";
-  const lastRace = normalized.derived?.lastRace;
-  const asAt = [lastRace?.nameInRound, lastRace?.roundName].filter(Boolean).join(", ");
-  return asAt ? `At the end of ${asAt}` : null;
+  return asAtText(board);
 }
 
 // A team board (`derived.teamBoards`) as a full-canvas graphic between heats: a row per team

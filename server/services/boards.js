@@ -108,10 +108,32 @@ function placesOf(sections) {
   return places;
 }
 
+// The ranking groups whose races a node is worked out from: the ones feeding it, past any draws,
+// standings and pools, but not the earlier groups that seeded those.
+function groupsBehind(graph, nodeId) {
+  const node = graph.nodes[nodeId];
+  if (!node) return [];
+  if (node.type === "rankingGroup") return [nodeId];
+  return Object.values(node.ins || {}).flat().flatMap((ref) => groupsBehind(graph, ref.node));
+}
+
+// The last race that counts towards a node's ranking, `{ nameInRound, roundName }`, or null before
+// the first: what an overlay says a board is "at the end of". The event's last race isn't it, as a
+// final's board has had none while qualifying's last heat is still the event's. `li` is the line-up
+// alone when its group ranks them one after another.
+function asAtOf({ graph, state, slots }, nodeId, li = null) {
+  const groups = groupsBehind(graph, nodeId);
+  const counts = (slot) => groups.includes(slot.group) && (!graph.nodes[slot.group].rankByLineup || li == null || slot.li === li);
+  const raced = slots.filter((slot) => state.runs[slot.id] && counts(slot));
+  if (!raced.length) return null;
+  const last = raced.reduce((latest, slot) => (state.runs[slot.id].seq > state.runs[latest.id].seq ? slot : latest));
+  return { nameInRound: last.nameInRound, roundName: last.roundName };
+}
+
 // Dresses a board's sections against where its pilots stood before the movement heat, or
 // with no movement when `before` is null. A pilot not on the board before -- one who flew
 // without a seat -- held no place, so arrives with the heat like a pilot who had no figure.
-function dress({ name, title, sections, before, formats, standings, live }) {
+function dress({ name, title, asAt = null, sections, before, formats, standings, live }) {
   const baselineByPilot = new Map();
   if (before) {
     sections.forEach((section) => section.items.forEach((it) => baselineByPilot.set(it.p, { position: null, achieved: false })));
@@ -136,6 +158,7 @@ function dress({ name, title, sections, before, formats, standings, live }) {
   return {
     name,
     title,
+    asAt,
     sections: sections.map((section) => ({
       label: section.label,
       figure: section.figure,
@@ -220,11 +243,13 @@ function formatBoards(inputs, standings, live) {
         ...context,
         name: n.name,
         title: source ? source.title : n.title,
+        asAt: asAtOf(inputs, n.id),
         sections: sectionsOf(now, n.id, graph),
         before: before && placesOf(sectionsOf(before, n.id, graph)),
       });
     });
-  const liveBoard = liveGroupId ? groupBoard(graph, { groupId: (pooledInto(graph, liveGroupId) || { id: liveGroupId }).id, li: liveLineup }, now, before, context) : null;
+  const shownId = liveGroupId && (pooledInto(graph, liveGroupId)?.id ?? liveGroupId);
+  const liveBoard = shownId ? groupBoard(graph, { groupId: shownId, li: liveLineup }, now, before, { ...context, asAt: asAtOf(inputs, shownId, liveLineup) }) : null;
   // The running order is only worked out again for a format with a bracket to draw.
   const bracketed = Object.values(graph.nodes).some((n) => n.type === "nodeGroup");
   const brackets = bracketed ? buildBrackets(graph, now, runningOrder(graph, now, { ...state, runs }), inputs.pilots) : [];
@@ -232,7 +257,7 @@ function formatBoards(inputs, standings, live) {
   // would complete qualifying when it went green.
   const seeding = seedingOf(graph, flowing ? evaluate(graph, state) : now);
   const throughPlaces = liveSlot ? throughPlacesOf(graph, liveSlot.group) : null;
-  return { liveBoard, boards, brackets, teamBoards: teamBoardsOf(graph, now, inputs.teams || []), seeding, throughPlaces };
+  return { liveBoard, boards, brackets, teamBoards: teamBoardsOf(inputs, now), seeding, throughPlaces };
 }
 
 // How many of a race's top places go through, when the places below them go another way; null
@@ -245,7 +270,8 @@ function throughPlacesOf(graph, raceId) {
 
 // Every Team standings node's teams, keyed by its name: each team's place, total and pilots,
 // with the team's name and colour, for the team standings overlays.
-function teamBoardsOf(graph, ev, teams) {
+function teamBoardsOf(inputs, ev) {
+  const { graph, teams = [] } = inputs;
   const byId = new Map(teams.map((t) => [t.teamId, t]));
   const teamBoards = {};
   Object.values(graph.nodes)
@@ -255,6 +281,7 @@ function teamBoardsOf(graph, ev, teams) {
       teamBoards[n.name] = {
         name: n.name,
         title: n.title,
+        asAt: asAtOf(inputs, n.id),
         scoring: n.scoring,
         counting: n.counting ?? null,
         status: view.status,
