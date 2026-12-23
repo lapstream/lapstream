@@ -205,8 +205,8 @@ For example, these six pilots meet in the A Final, and the event uses channels R
 | 5th | R1 | **R4** | Changes, because 3rd has R1 |
 | 6th | R6 | R6 | |
 
-Until the pilots in a final are settled, their channels can change along with the names. Click **Lock line-ups** on the draw that fills the finals to fix both, and you can then
-read them out. See [Lock line-ups](../reference/format#lock-line-ups).
+Until the pilots in a final are settled, their channels can change along with the names. Once qualifying is over and pilots have had time to question it,
+[lock its results](../race-day/fixing-laps#questions) to fix both, and you can then read them out.
 
 You choose which channels your event uses on the [Events page](./events#details). If a pilot needs a different one from the one they were given,
 [change it on the Race control page](../race-day/running-a-race#change-channel).

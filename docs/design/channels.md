@@ -46,7 +46,8 @@ Six channels, R1 to R6, in a final of six:
 
 ## When they are fixed
 
-The channels lock with the line-up: by hand, or as its first race starts. Until then they follow the
+The channels lock with the line-up: as the results that fill it are locked
+([`scoring-again.md`](scoring-again.md)), or as its first race starts. Until then they follow the
 ranking, and are shown as provisional with the pilots.
 
 They are kept by pilot in `lineup_channels`, apart from the lock, as they outlast it: that is how the

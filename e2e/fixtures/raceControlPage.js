@@ -177,8 +177,9 @@ function raceControlPage({
 
 // The event's format as the page's strip reads it (GET /api/events/:id/format): a qualifying of
 // `rounds` rounds of three heats, the race (`race`, raceControlPage's) R2 H3, those before it raced
-// by its pilots, and it raced too once `finalised`; any after it are still to run.
-function formatView(race, { finalised, rounds }) {
+// by its pilots, and it raced too once `finalised`; any after it are still to run. `resultsLocked` is
+// the session's lock.
+function formatView(race, { finalised, rounds, resultsLocked }) {
   const pilotIds = race.race.seats.map((seat) => seat.pilotId);
   const keys = Array.from({ length: rounds }, (_, idx) => idx + 1).flatMap((round) => [0, 1, 2].map((li) => `qualifying:${round}:${li}`));
   const raced = keys.slice(0, finalised ? 6 : 5);
@@ -194,7 +195,7 @@ function formatView(race, { finalised, rounds }) {
     version: 1,
     ownTiming: true,
     graph: { nodes: { qualifying: { id: "qualifying", type: "rankingGroup", title: "Qualifying", lineups: [0, 1, 2].map((li) => ({ key: `H${li + 1}`, label: `Heat ${li + 1}` })) } }, frames: [{ id: "qualifying", nodes: ["qualifying"] }] },
-    sessions: [{ frame: "qualifying", sessionId: 1, name: "Qualifying", active: true }],
+    sessions: [{ frame: "qualifying", sessionId: 1, name: "Qualifying", active: true, resultsLocked }],
     slotRaces: Object.fromEntries(raced.map((key) => [key, [{ heatId: heatOf(key), name: key === race.race.slotKey ? "R2 H3" : `Race ${heatOf(key)}`, typedIn: false, counts: true, countsByHand: false, winner: pilotIds[0] }]])),
     leftovers: [],
     notRaces: [],
@@ -212,7 +213,7 @@ function formatView(race, { finalised, rounds }) {
 // signal from the race's log; the event, its format and its pilots for the strip; and every
 // command and change answered with the race as it was, and kept in `sent`; and a channel given by
 // hand answered as a swap when another pilot has it, and kept in `given`.
-async function openRaceControl(page, { size = { width: 1280, height: 720 }, heat = false, rounds = 2, ...options } = {}) {
+async function openRaceControl(page, { size = { width: 1280, height: 720 }, heat = false, rounds = 2, resultsLocked = null, ...options } = {}) {
   await page.setViewportSize(size);
   await signInAsAdmin(page);
   const race = raceControlPage({ count: 5, ...options });
@@ -224,7 +225,7 @@ async function openRaceControl(page, { size = { width: 1280, height: 720 }, heat
   await page.routeWebSocket(/^ws:\/\//, (ws) => ws.send(JSON.stringify(frame)));
   const reply = (data) => (route) => route.fulfill({ json: { data, error: null } });
   await page.route("**/api/events/active", reply({ id: 1, name: "Test Event" }));
-  const view = formatView(race.page, { finalised: heat, rounds });
+  const view = formatView(race.page, { finalised: heat, rounds, resultsLocked });
   await page.route("**/api/events/1/format", reply(view));
   const given = [];
   await page.route("**/api/events/1/format/nodes/*/lineups/*/channels", (route) => {

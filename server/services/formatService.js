@@ -2,7 +2,7 @@
 
 const { dryRun, evaluateFormat } = require("./formatEngine");
 const { MAX_RACES } = require("./formatEngine/dryRun");
-const { framesWaitedOn } = require("./formatEngine/schedule");
+const { allRaced, framesWaitedOn, isOver } = require("./formatEngine/schedule");
 const { dismissState } = require("./formatEngine/checks");
 const { refusalOf, planMove } = require("./formatEngine/places");
 const { raceNameOf } = require("./raceNames");
@@ -179,10 +179,11 @@ function createFormatService({ raceStore }) {
   }
 
   // Each session frame's session: its name and race type, whether races attach to it now, its
-  // stop, whether it can be stopped (only open rounds can), and the race pinned to run next. A
-  // pin only counts in the live session, and only while its race is still to run.
+  // stop, whether it can be stopped (only open rounds can), whether its results are locked, by
+  // whom and when, or can be, and the race pinned to run next. A pin only counts in the live session, and only while its race is still to run.
   function sessionsView(eventId, result) {
     const sessions = new Map(raceStore.listSessions(eventId).map((s) => [s.id, s]));
+    const locked = raceStore.lockedSessions(eventId);
     return (result.graph.frames || [])
       .filter((f) => f.sessionId != null && sessions.has(Number(f.sessionId)))
       .map((f) => {
@@ -195,6 +196,8 @@ function createFormatService({ raceStore }) {
           raceType: session.raceType,
           active: Boolean(session.isActive),
           stop: result.state.stops[f.id] || null,
+          resultsLocked: locked.get(session.id) ?? null,
+          resultsLockable: !locked.has(session.id) && allRaced(slots),
           stoppable: slots.length > 0 && slots.every((s) => s.open),
           pinned: session.isActive && result.order.pinned ? result.order.pinned.id : null,
         };
@@ -614,28 +617,6 @@ function createFormatService({ raceStore }) {
     return version;
   }
 
-  // Locks line-ups that are ready: every line-up a draw fills, or a group's own.
-  function lockLineups(eventId, nodeId) {
-    const result = raceStore.evaluateEventFormat(eventId);
-    if (!result) throw new FormatError("This event has no format yet.", 404, "NO_FORMAT");
-    const node = result.graph.nodes[nodeId];
-    if (!node) throw new FormatError("That node doesn't exist.", 404, "NOT_FOUND");
-    const targets = node.type === "draw" ? consumerLineups(result.graph, nodeId) : node.lineups.map((lu, li) => ({ groupId: nodeId, li }));
-    let locked = 0;
-    let notReady = 0;
-    targets.forEach(({ groupId, li }) => {
-      const lineup = result.ev.info[groupId].lus[li];
-      if (lineup.lock) return;
-      if (lineup.runnable) {
-        raceStore.lockLineup(eventId, groupId, li, raceStore.seatsToLock(result, groupId, li), "hand");
-        locked++;
-      } else {
-        notReady++;
-      }
-    });
-    return { locked, notReady };
-  }
-
   // Keeps a locked line-up as it is after the pilots arriving at it changed.
   function keepLineup(eventId, groupId, li) {
     const result = raceStore.evaluateEventFormat(eventId);
@@ -660,8 +641,7 @@ function createFormatService({ raceStore }) {
     const info = result && Object.prototype.hasOwnProperty.call(result.ev.info, groupId) ? result.ev.info[groupId] : null;
     const lineup = info?.lus?.[li];
     if (!lineup) throw new FormatError("That line-up isn't in the format.", 404, "NOT_FOUND");
-    const over = ["done", "unused", "not-needed"];
-    const toRun = result.order.slots.some((sl) => sl.group === groupId && sl.li === li && !over.includes(sl.state));
+    const toRun = result.order.slots.some((sl) => sl.group === groupId && sl.li === li && !isOver(sl));
     if (!toRun) throw new FormatError("That line-up has no race left to run.", 400, "NOT_PENDING");
     return lineup;
   }
@@ -723,6 +703,7 @@ function createFormatService({ raceStore }) {
     const frame = result.graph.frames.find((f) => f.id === slot.frame);
     const session = raceStore.listSessions(eventId).find((s) => s.id === Number(frame.sessionId));
     if (!session || !session.isActive) throw new FormatError("Only races in the live session can be moved up.", 400, "NOT_LIVE");
+    if (raceStore.lockedSessions(eventId).has(session.id)) throw new FormatError(`${session.name}'s results are locked. Unlock them to run another race.`, 409, "RESULTS_LOCKED");
     raceStore.setSessionPin(session.id, slotKey);
   }
 
@@ -931,7 +912,6 @@ function createFormatService({ raceStore }) {
     listTemplates,
     deleteTemplate,
     editLineups,
-    lockLineups,
     keepLineup,
     useNewLineup,
     giveChannel,

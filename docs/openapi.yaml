@@ -1953,21 +1953,6 @@ paths:
       responses:
         "200": { $ref: "#/components/responses/FormatView" }
         "422": { description: The edit would change a line-up that has raced }
-  /api/events/{eventId}/format/nodes/{nodeId}/lock:
-    post:
-      summary: Lock the line-ups that are ready
-      description: >-
-        For a draw, every line-up it fills; for a ranking group, its own. Line-ups
-        that are still provisional are counted and left alone.
-      parameters:
-        - $ref: "#/components/parameters/FormatEventId"
-        - $ref: "#/components/parameters/FormatNodeId"
-      responses:
-        "200":
-          description: The view, plus `lockResult` { locked, notReady }
-          content:
-            application/json:
-              schema: { $ref: "#/components/schemas/FormatViewResponse" }
   /api/events/{eventId}/format/nodes/{nodeId}/lineups/{lineup}/keep:
     post:
       summary: Keep a locked line-up after the pilots arriving at it changed
@@ -2047,6 +2032,33 @@ paths:
         - $ref: "#/components/parameters/FormatFrameId"
       responses:
         "200": { $ref: "#/components/responses/FormatView" }
+  /api/events/{eventId}/format/frames/{frameId}/lock:
+    post:
+      summary: Lock a session's results
+      description: >-
+        Once it has raced and has no race left to run. Until they are unlocked, any change that
+        would move its rankings or its races' results is refused (409 RESULTS_LOCKED), by whichever
+        route. The line-ups filled only from sessions with locked results are locked too, with
+        their channels.
+      parameters:
+        - $ref: "#/components/parameters/FormatEventId"
+        - $ref: "#/components/parameters/FormatFrameId"
+      responses:
+        "200":
+          description: The view, plus `lockResult` { session, lineups }, its name and how many line-ups were locked
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/FormatViewResponse" }
+        "409": { description: "It has races left to run (NOT_FINISHED), or is locked already (RESULTS_LOCKED)" }
+    delete:
+      summary: Unlock a session's results
+      description: The line-ups locked with them stay locked.
+      parameters:
+        - $ref: "#/components/parameters/FormatEventId"
+        - $ref: "#/components/parameters/FormatFrameId"
+      responses:
+        "200": { $ref: "#/components/responses/FormatView" }
+        "409": { description: They aren't locked (NOT_LOCKED) }
   /api/events/{eventId}/format/next:
     put:
       summary: Run this race next
@@ -3676,6 +3688,14 @@ components:
                   round: { type: integer }
                   mode: { type: string, enum: [round, now] }
               stoppable: { type: boolean, description: "It runs open rounds, so it can be stopped." }
+              resultsLocked:
+                type: object
+                nullable: true
+                description: Who locked its results, and when; null while they aren't locked.
+                properties:
+                  by: { type: string, nullable: true }
+                  at: { type: string }
+              resultsLockable: { type: boolean, description: "It has raced and has no race left to run, so its results can be locked." }
               pinned: { type: string, nullable: true, description: "The slot pinned to run next; only the live session has one." }
         slotRaces:
           type: object

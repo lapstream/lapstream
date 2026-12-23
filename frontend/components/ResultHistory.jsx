@@ -2,7 +2,7 @@
 // switch back to the timing feed) with what it changed from the one before, and last the timing
 // feed itself, with the laps it changed while the race ran. Restore makes an older entry current again by saving it as a new version, so
 // nothing here is ever lost. The server works out every change; this only words them.
-// See server/services/raceStore/official.js: getResultHistory.
+// See server/services/raceStore/official.js: getResultHistory. With no `onRestore` it only lists them.
 import { useState } from "react";
 import { Button } from "./ui/button";
 import { formatMs, formatStamp } from "@/lib/timeUtils";
@@ -56,7 +56,7 @@ function HistoryEntry({ entry, busy, onRestore }) {
         )}
         <span className="flex-1" />
         {entry.current && <span className="text-faint-foreground">current</span>}
-        {entry.restorable && (
+        {entry.restorable && onRestore && (
           <Button size="sm" disabled={busy} onClick={() => onRestore(entry)}>
             Restore
           </Button>

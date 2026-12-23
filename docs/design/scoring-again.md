@@ -1,6 +1,6 @@
 # Scoring a flown race again
 
-The numbered parts are in the order they are built. **Parts 1 to 3 are built;** part 4 isn't yet.
+The numbered parts are in the order they are built. All four are built.
 
 A race keeps the rules it was flown with (`race.rules` in its log) until it is scored again: the laps, time limit, time to finish a
 lap and minimum lap. Changing one of them on the event, a ranking group or a bracket is for the races still to
@@ -103,23 +103,37 @@ follows, and a locked one is flagged for the race director to choose **Use the n
 ## 4. Locking a session's results
 
 Pilots are given time to question their qualifying results, as the guide advises. When it is up, nothing should
-move them, and today nothing stops that: locking a line-up holds the pilots in a final, not the results behind it.
+move them. Locking a line-up holds the pilots in a final, not the results behind it.
 
-**Lock results**, on a session once it has no race left to run, refuses anything that would change its rankings until
-**Unlock results**:
+**Lock results**, on a session on Race control once it has no race left to run, refuses anything that would change its
+rankings until **Unlock results**:
 
-- a change to a race's laps, a result typed in, and scoring it again;
-- counting, moving or taking out one of its races;
-- the scoring settings of its groups.
+- a change to a race's laps, a result typed in, a penalty, and scoring it again;
+- counting, moving or taking out one of its races, or running another in it;
+- a setting of the format or the event that would move its results.
 
-Each lock and unlock is kept with who did it and when.
+Each lock and unlock is kept with who did it and when (`results_locks`).
 
 - **By hand, not after a set time,** so a question still being looked at isn't cut off.
 - **"Lock", not "finalise" or "final":** Finalise records one race, which can still be corrected, and a final is a race.
   Locked already means kept as it is.
-- **It takes over from the Lock line-ups button,** which goes. What that button guards against is mostly a late
-  correction, which locked results refuse. Locking a session's results also fixes the line-ups it fills and their
-  channels, so they can be read out straight away.
+- **It took over from the Lock line-ups button.** What that button guarded against was mostly a late
+  correction, which locked results refuse. Locking a session's results also locks the line-ups they fill, with their
+  channels, so they can be read out straight away. A line-up filled from several sessions locks once all their results are.
 - **A line-up still locks by itself** when its first race starts, and the race director can still withdraw or move a pilot by hand.
+- **Unlocking leaves the line-ups locked,** as they may have been read out. A correction that changes one flags it, for the race
+  director to choose, as any late correction does.
 - **It is a step towards results being declared final,** which judging and the commentary wait for (`TODO.md`, "A race's
   result is never declared final").
+
+How they are held:
+
+- **A correction to a race is refused before it is made** (`raceStore.refuseLockedRace`), as it may write to the race's log.
+- **A change to the format or the event is made, compared and taken back** if a ranking, a race's result or a race left to run in a
+  locked session differs (`services/resultsLock.js`, `guarded`). A list of the settings that can move a ranking would have to be
+  kept up with, and would refuse changes that move nothing: a new minimum lap for the finals is fine.
+- **A race the order moved past doesn't stop a session locking,** as it only comes back by hand. It can't be run once the results
+  are locked.
+- **Another timing system's late changes to a locked race are left out,** and its re-run of one counts nowhere, for the race
+  director to see.
+- **Locked races aren't offered to score again,** whatever setting changes.

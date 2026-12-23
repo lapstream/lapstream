@@ -2833,6 +2833,24 @@ const MIGRATIONS = [
         });
     },
   },
+  {
+    version: 85,
+    // Locking a session's results (docs/design/scoring-again.md): a row for each lock and unlock,
+    // with who and when, the newest saying how the session stands.
+    up(db) {
+      db.exec(`
+        CREATE TABLE results_locks (
+          id        INTEGER PRIMARY KEY AUTOINCREMENT,
+          sessionId INTEGER NOT NULL,
+          locked    INTEGER NOT NULL,
+          changedBy TEXT,
+          changedAt TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+          FOREIGN KEY(sessionId) REFERENCES sessions(id) ON DELETE CASCADE
+        );
+        CREATE INDEX idx_results_locks_session ON results_locks(sessionId, id);
+      `);
+    },
+  },
 ];
 
 function resolveDbPath() {

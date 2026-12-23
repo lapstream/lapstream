@@ -453,7 +453,8 @@ export function ResultsEditor({ copyPath = null, blankFor = null, onSave, note, 
   );
 }
 
-export default function HeatResultsPanel({ data, loading, error, onRetry, onChanged }) {
+// `locked` shows the results with nothing to change them.
+export default function HeatResultsPanel({ data, loading, error, onRetry, locked = false, onChanged }) {
   // Null while closed; open, the lap it was opened on ({} for none).
   const [editing, setEditing] = useState(null);
   const [reverting, setReverting] = useState(false);
@@ -523,12 +524,12 @@ export default function HeatResultsPanel({ data, loading, error, onRetry, onChan
     <div className="flex items-center gap-2 flex-wrap">
       <SourceLine data={data} />
       <span className="flex-1" />
-      {!editing && (
+      {!editing && !locked && (
         <Button size="sm" onClick={() => setEditing({})}>
           {results.length ? "Edit results" : "Enter results"}
         </Button>
       )}
-      {official && !editing && (
+      {official && !editing && !locked && (
         <Button
           size="sm"
           className="text-warn"
@@ -686,7 +687,7 @@ export default function HeatResultsPanel({ data, loading, error, onRetry, onChan
                       <StartMark
                         row={row}
                         busy={markingPilot === row.pilotId}
-                        onSet={(value) => setDidNotStart(row, value)}
+                        onSet={locked ? null : (value) => setDidNotStart(row, value)}
                       />
                       {(row.lapList || []).map((lap, lapIndex) => {
                         const isHeatBest = Number.isFinite(heatBestMs) && lap.lapTimeMs === heatBestMs;
@@ -700,7 +701,7 @@ export default function HeatResultsPanel({ data, loading, error, onRetry, onChan
                             isHeatBest={isHeatBest}
                             inWindow={inWindow}
                             windowName={ranked ? scoreName(onFastest, scoringLaps) : null}
-                            onEdit={() => setEditing({ pilotId: row.pilotId, lapIndex })}
+                            onEdit={locked ? null : () => setEditing({ pilotId: row.pilotId, lapIndex })}
                           />
                         );
                       })}
@@ -716,12 +717,12 @@ export default function HeatResultsPanel({ data, loading, error, onRetry, onChan
       <p className="text-[13px] leading-relaxed text-faint-foreground">
         <span className="text-fastest">Violet</span> is the fastest lap of the heat,{" "}
         <span className="text-ok">green</span> a pilot&apos;s own best
-        {ranked ? `, and a blue outline marks the laps making up their ${scoreName(onFastest, scoringLaps)}` : ""}. Click a lap
-        to edit it.
+        {ranked ? `, and a blue outline marks the laps making up their ${scoreName(onFastest, scoringLaps)}` : ""}.
+        {!locked && " Click a lap to edit it."}
       </p>
 
       <PenaltyChecklist penalties={data.penalties} judging={data.format?.judging} onChanged={onChanged} />
-      <ResultHistory history={data.history} busy={restoring} onRestore={restore} />
+      <ResultHistory history={data.history} busy={restoring} onRestore={locked ? null : restore} />
     </div>
   );
 }

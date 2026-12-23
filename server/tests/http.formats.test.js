@@ -76,6 +76,12 @@ function runQualifyingRound(eventId, view, pilots) {
   });
 }
 
+// Locks a group's line-ups as their first races starting does.
+function lockLineups(eventId, groupId) {
+  const result = raceStore.evaluateEventFormat(eventId);
+  result.graph.nodes[groupId].lineups.forEach((_, li) => raceStore.lockAtStart(eventId, `${groupId}:1:${li}`, raceStore.seatsToLock(result, groupId, li)));
+}
+
 const seatsOf = (view, nodeId) => view.evaluation.nodes[nodeId].lineups[0].seats;
 const idsIn = (view, nodeId) => seatsOf(view, nodeId).map((s) => s.pilotId);
 
@@ -181,8 +187,9 @@ test("locking, stop and pin steer the running order, and a raced line-up can't b
   const { eventId, pilots, view } = await buildChampionship("Format Live Event", "LIV");
   runQualifyingRound(eventId, view, pilots);
 
-  let res = await call("post", `/api/events/${eventId}/format/nodes/finals-seeding/lock`);
-  assert.deepStrictEqual(res.body.data.lockResult, { locked: 0, notReady: 2 });
+  const lock = () => call("post", `/api/events/${eventId}/format/frames/qualifying/lock`);
+  let res = await lock();
+  assert.deepStrictEqual([res.status, res.body.error.code], [409, "NOT_FINISHED"]);
 
   res = await call("post", `/api/events/${eventId}/format/frames/qualifying/stop`, { mode: "round" });
   assert.strictEqual(res.status, 200, JSON.stringify(res.body));
@@ -194,8 +201,8 @@ test("locking, stop and pin steer the running order, and a raced line-up can't b
   assert.strictEqual(sessionOf(res.body.data, "qualifying").stoppable, true);
   assert.strictEqual(sessionOf(res.body.data, "finals").stoppable, false, "finals run a fixed number of races");
 
-  res = await call("post", `/api/events/${eventId}/format/nodes/finals-seeding/lock`);
-  assert.deepStrictEqual(res.body.data.lockResult, { locked: 2, notReady: 0 });
+  res = await lock();
+  assert.deepStrictEqual(res.body.data.lockResult, { session: "Qualifying", lineups: 2 });
   assert.ok(res.body.data.evaluation.nodes["final-A"].lineups[0].locked);
 
   // Locked but not raced: a hand edit still goes through and the lock follows it.
@@ -334,7 +341,7 @@ test("a late change to a locked line-up is flagged, then kept or taken", async (
   const { eventId, pilots, view } = await buildChampionship("Format Late Change Event", "LAT");
   runQualifyingRound(eventId, view, pilots);
   await call("post", `/api/events/${eventId}/format/frames/qualifying/stop`, { mode: "round" });
-  await call("post", `/api/events/${eventId}/format/nodes/finals-seeding/lock`);
+  await call("post", `/api/events/${eventId}/format/frames/qualifying/lock`);
 
   // A ruling after the lock: the 7th qualifier's laps turn out quicker than everyone's.
   run("UPDATE laps SET lapTime = 20 WHERE pilotId = @pilotId", { pilotId: pilots[6] });
@@ -360,7 +367,7 @@ test("a line-up's channels lock with it, and only a pilot new to it is given one
   const { eventId, pilots, view } = await buildChampionship("Format Channels Event", "CHN");
   runQualifyingRound(eventId, view, pilots);
   await call("post", `/api/events/${eventId}/format/frames/qualifying/stop`, { mode: "round" });
-  const locked = (await call("post", `/api/events/${eventId}/format/nodes/finals-seeding/lock`)).body.data;
+  const locked = (await call("post", `/api/events/${eventId}/format/frames/qualifying/lock`)).body.data;
   const given = channelsIn(locked, "final-A");
   assert.strictEqual(new Set(Object.values(given)).size, 6, "a channel each");
 
@@ -402,7 +409,7 @@ test("a pilot's channel changed by hand swaps with whoever has it, and holds thr
   assert.deepStrictEqual([after[top], after[next]], [swapped[top], swapped[next]], "held though another pilot is now the best qualifier");
 
   await call("post", `/api/events/${eventId}/format/frames/qualifying/stop`, { mode: "round" });
-  const locked = (await call("post", `/api/events/${eventId}/format/nodes/finals-seeding/lock`)).body.data;
+  const locked = (await call("post", `/api/events/${eventId}/format/frames/qualifying/lock`)).body.data;
   assert.deepStrictEqual([channelsIn(locked, "final-A")[top], locked.evaluation.nodes["final-A"].lineups[0].locked], [swapped[top], true]);
   // On the whole event's channels there is one free, which nobody need swap for.
   await call("put", `/api/events/${eventId}`, { channelsMhz: [...view.evaluation.nodes["final-A"].channelsMhz, 5732] });
@@ -442,7 +449,7 @@ test("a late change to a locked line-up is settled at the line-up's next race st
   const { eventId, pilots, view } = await buildChampionship("Format Late Change Race Event", "LCR");
   runQualifyingRound(eventId, view, pilots);
   await call("post", `/api/events/${eventId}/format/frames/qualifying/stop`, { mode: "round" });
-  await call("post", `/api/events/${eventId}/format/nodes/finals-seeding/lock`);
+  await call("post", `/api/events/${eventId}/format/frames/qualifying/lock`);
   run("UPDATE laps SET lapTime = 20 WHERE pilotId = @pilotId", { pilotId: pilots[6] });
 
   // The A final's change; the B final's, as the pilot moving up leaves it, is the same at its races.
@@ -468,7 +475,7 @@ test("a hand edit leaves a flagged line-up for the operator to settle", async ()
   const { eventId, pilots, view } = await buildChampionship("Format Flag Survives Edit Event", "FSE");
   runQualifyingRound(eventId, view, pilots);
   await call("post", `/api/events/${eventId}/format/frames/qualifying/stop`, { mode: "round" });
-  await call("post", `/api/events/${eventId}/format/nodes/finals-seeding/lock`);
+  await call("post", `/api/events/${eventId}/format/frames/qualifying/lock`);
   run("UPDATE laps SET lapTime = 20 WHERE pilotId = @pilotId", { pilotId: pilots[6] });
 
   // Withdrawing a B finalist is an edit on the same seeding; the A final's late change is still
@@ -665,8 +672,7 @@ test("line-ups made for everyone follow who is entered until one is locked, and 
   const dry = await call("get", `/api/events/${eventId}/format/dry-run?field=20&then=end&rounds=1`);
   assert.deepStrictEqual([lineupsOf(dry.body.data), dry.body.data.dryRun.done], [[4, 4], true]);
 
-  let res = await call("post", `/api/events/${eventId}/format/nodes/qualifying-draw/lock`);
-  assert.strictEqual(res.status, 200, JSON.stringify(res.body));
+  lockLineups(eventId, "qualifying");
   const late = await enter(pilots);
   assert.deepStrictEqual(lineupsOf(late), [2, 2], "the 13th has no heat, so doesn't reach the finals");
   assert.strictEqual(late.evaluation.nodes["qualifying-draw"].lineupsStay, true);
@@ -677,6 +683,7 @@ test("line-ups made for everyone follow who is entered until one is locked, and 
   // Taking the new pilots into the last locked line-up lets the number follow again.
   const locked = raceStore.listLineupLocks(eventId);
   assert.strictEqual(locked.length, 2);
+  let res;
   for (const { lineupIndex } of locked) res = await call("post", `/api/events/${eventId}/format/nodes/qualifying/lineups/${lineupIndex}/use-new`);
   assert.deepStrictEqual(lineupsOf(res.body.data), [3, 3]);
 });
@@ -765,8 +772,8 @@ test("a format saved as a template carries no pilots, classes or sessions, and b
 
 test("removing a line-up moves the locks after it with their line-ups", async () => {
   const { eventId } = await buildChampionship("Format Lock Shift Event", "LCK");
-  let res = await call("post", `/api/events/${eventId}/format/nodes/qualifying-draw/lock`);
-  assert.deepStrictEqual(res.body.data.lockResult, { locked: 2, notReady: 0 });
+  lockLineups(eventId, "qualifying");
+  let res = await call("get", `/api/events/${eventId}/format`);
   const second = res.body.data.evaluation.nodes.qualifying.lineups[1].seats.map((s) => s.pilotId);
 
   res = await call("post", `/api/events/${eventId}/format/edits`, { op: "removeItem", node: "qualifying", list: "lineups", index: 0 });
@@ -786,7 +793,8 @@ test("removing a line-up moves the locks after it with their line-ups", async ()
 
 test("a heat removed at the draw moves the locks of the group it fills", async () => {
   const { eventId } = await buildChampionship("Format Draw Lock Shift Event", "DLS");
-  let res = await call("post", `/api/events/${eventId}/format/nodes/qualifying-draw/lock`);
+  lockLineups(eventId, "qualifying");
+  let res = await call("get", `/api/events/${eventId}/format`);
   const second = res.body.data.evaluation.nodes.qualifying.lineups[1].seats.map((s) => s.pilotId);
   assert.strictEqual(res.body.data.evaluation.nodes["qualifying-draw"].fills, "qualifying");
 

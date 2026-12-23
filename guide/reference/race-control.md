@@ -120,7 +120,7 @@ ahead by mistake, move it to the race it really was, and the running order carri
 ## Running the event {#running}
 
 The event is run from here, where its races are: which session is active, when open rounds end, a race
-moved up to run next, and a locked line-up whose pilots changed. The [Format page](./format#running)
+moved up to run next, locking a session's results, and a locked line-up whose pilots changed. The [Format page](./format#running)
 shows which session is active and where one stopped, but changes neither.
 
 A session's controls are in its own side panel: click its name in the strip, at its left edge.
@@ -142,6 +142,22 @@ ranking final, so that the next stage can start.
   run out of time. Their chips are struck through, as races that won't run.
 - **Carry on** undoes either of them.
 
+### Lock results and Unlock results {#lock-results}
+
+**Lock results** stops anything from changing the results of a session. You can use it once the session has no
+races left to run, so stop any open rounds first. Before you do, [give pilots time to question their
+results](../race-day/fixing-laps#questions).
+
+While the results are locked:
+
+- you can open the session's races, but you can't correct, move or take out any of them;
+- a setting that would change the results is refused, on the Format page and on the Events page;
+- the line-ups that the results fill are locked too, with each pilot's channel, so you can read them out;
+- the session has a padlock beside its name in the strip.
+
+The side panel shows who locked the results and when. **Unlock results** lets you change them again. The line-ups
+stay locked, so if a correction changes who should be in one, you [choose what to do](#late-changes).
+
 ### Run this next {#run-this-next}
 
 A race still to run in the active session has **Run this next** in its side panel. It moves the race up
@@ -156,7 +172,7 @@ it had moved past stays **Skipped**.
 
 ### Use the new line-up and Keep this one {#late-changes}
 
-A late ruling can change the ranking above a [locked](./format#lock-line-ups) line-up, so the pilots who
+A late ruling can change the ranking above a [locked](./format#locked-line-ups) line-up, so the pilots who
 should be in it no longer match the pilots who are. The app doesn't reshuffle anyone without asking. The
 race still to run that uses the line-up gets a warning mark in the strip, and its side panel says, under
 its checks, who is now in and who is now out, with two choices:

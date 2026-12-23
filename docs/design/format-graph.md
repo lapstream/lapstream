@@ -88,7 +88,8 @@ Later, as they are needed: combined points across events, and team relays (below
   (`repeats`) so nothing that walks the slots meets it, until the session is stopped or the final
   decided.
 - **Line-ups are live until locked.** They follow the ranking above them while it changes,
-  and lock by hand or when their first race starts. If the pilots arriving at a locked
+  and lock when the results that fill them are locked ([`scoring-again.md`](scoring-again.md)) or
+  their first race starts. If the pilots arriving at a locked
   line-up change, it flags the change (use the new line-up, or keep this one) instead of
   reshuffling, settled on Race control at the race still to run that uses the line-up. A
   line-up that has raced never changes.
@@ -176,7 +177,7 @@ Later, as they are needed: combined points across events, and team relays (below
 - **Admin.** A Format page replaces Running Order in the nav: the canvas first, where the format
   is built, and Preview, which only shows it. Race control is the record of what ran, its strip
   naming each race by its slot, such as "A2", and runs the event: the session's active flag and
-  stop, Run this next, and a locked line-up's change. The canvas uses React Flow
+  stop, locking its results, Run this next, and a locked line-up's change. The canvas uses React Flow
   (`@xyflow/react`, MIT).
   The page never calculates: edits go to the server, and the results come back on the feed.
 - **Overlays.** A leaderboard picks a board by name in its URL (`?board=`); with no board it

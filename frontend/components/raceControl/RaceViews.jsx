@@ -74,8 +74,9 @@ export function LiveFeedRace({ normalized }) {
 }
 
 // A race recorded by another timing system, or typed in: its results, lap by lap, with
-// correcting them and their history (HeatResultsPanel), from `results` (useHeatResults).
-export function RecordedRace({ results, eyebrow, onChanged }) {
+// correcting them, unless `locked`, and their history (HeatResultsPanel), from `results`
+// (useHeatResults).
+export function RecordedRace({ results, eyebrow, locked, onChanged }) {
   const heat = results.data?.heat;
   return (
     <section aria-label="The race shown" className="flex flex-col rounded-lg bg-card p-3">
@@ -85,6 +86,7 @@ export function RecordedRace({ results, eyebrow, onChanged }) {
         loading={results.loading}
         error={results.error}
         onRetry={results.reload}
+        locked={locked}
         onChanged={() => {
           results.reload();
           onChanged?.();

@@ -36,7 +36,7 @@ export function slotActions(act, base) {
 }
 
 // Running the event, from Race control: a race moved up to run next and put back in order, a
-// session made active, stopped or carried on, and, at a race (`slot`) still to run, its locked
+// session made active, stopped or carried on, its results locked or unlocked, and, at a race (`slot`) still to run, its locked
 // line-up's change taken or kept, or a pilot put on another channel. Each sent through `act`, as above.
 export function runActions(act, base) {
   const lineupPath = (slot, what) => `${base}/nodes/${slot.group}/lineups/${slot.lineup}/${what}`;
@@ -46,6 +46,12 @@ export function runActions(act, base) {
     activate: (session) => act(() => api.post(`/api/sessions/${session.sessionId}/activate`), `${session.name} is active`),
     stop: (session, mode) => act(() => api.post(`${base}/frames/${session.frame}/stop`, { mode }), `${session.name} will stop`),
     resume: (session) => act(() => api.del(`${base}/frames/${session.frame}/stop`), `${session.name} carries on`),
+    lockResults: (session) =>
+      act(
+        () => api.post(`${base}/frames/${session.frame}/lock`),
+        ({ lockResult: { lineups } }) => `${session.name}'s results are locked${lineups ? `, and the ${lineups === 1 ? "line-up they fill" : `${lineups} line-ups they fill`}` : ""}`
+      ),
+    unlockResults: (session) => act(() => api.del(`${base}/frames/${session.frame}/lock`), `${session.name}'s results are unlocked`),
     useNewLineup: (slot) => act(() => api.post(lineupPath(slot, "use-new")), "Took the new line-up"),
     keepLineup: (slot) => act(() => api.post(lineupPath(slot, "keep")), "Kept as it was"),
     // For every race still to run of the line-up. Swaps with whoever has the channel.

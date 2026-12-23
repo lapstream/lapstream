@@ -130,6 +130,19 @@ test("the keys leave the race alone while a dialog is open over it", async ({ pa
   await expect.poll(() => sent).toEqual([{ undo: true }]);
 });
 
+test("a race whose results are locked can be looked at but not changed", async ({ page }) => {
+  const changes = [{ kind: "change", attempt: 1, by: "Robin", ops: [{ op: "stop", crossingId: 2 }], atMs: Date.now() - 40_000 }];
+  const { sent } = await openRaceControl(page, { heat: true, state: "ended", changes, resultsLocked: { by: "Robin", at: "2026-11-16T10:00:00Z" } });
+  await expect(page.getByRole("button", { name: "Add a lap" })).toHaveCount(0);
+  await page.locator("[data-lane='2'] [data-flag='L1']").click();
+  const panel = page.getByRole("complementary", { name: "The race's details" });
+  await expect(panel).toContainText("Vortex");
+  await expect(panel.getByRole("button", { name: /Don't count it|Undo|Move/ })).toHaveCount(0);
+  await page.keyboard.press("Delete");
+  await page.keyboard.press("Control+z");
+  expect(sent).toEqual([]);
+});
+
 test("a race read back after Finalise can still be changed", async ({ page }) => {
   const { race, sent } = await openRaceControl(page, { heat: true, state: "ended" });
   await expect(page.getByRole("button", { name: "Add a lap" })).toBeVisible();

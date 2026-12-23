@@ -54,8 +54,9 @@ another round is always waiting until you end it.
 more start. The ranking is now final, so the names in the finals are too, and the first final is ready to
 run.
 
-**5. Locking.** Before the finals fly, you can press **Lock line-ups** to fix who is in them, and which channel
-each pilot flies on. A line-up also locks by itself when its first race starts. From then on it keeps its pilots
+**5. Locking.** Before the finals fly, you can press **Lock results** on qualifying. Nothing can then change its
+ranking, which also fixes who is in the finals and which channel each pilot flies on. A line-up locks by itself
+as well, when its first race starts. From then on it keeps its pilots
 and their channels, even if a late ruling changes the ranking above it. The app [asks you what to do](../reference/race-control#late-changes) rather than
 reshuffling anyone behind your back. It is a good idea to
 [give pilots time to question their results](../race-day/fixing-laps#questions) before you lock.

@@ -69,15 +69,16 @@ export function stepSlot(slots, slotKey, by) {
 }
 
 // The running order (`order`, with its `repeats`) as the strip lays it out: by session, each
-// named from `sessions`, then by round, a new round where the server's label changes, each
+// named from `sessions`, with its results' lock, then by round, a new round where the server's label changes, each
 // item a slot or a repeat item after the slot it follows.
 export function stripSessions(order, sessions) {
-  const names = new Map(sessions.map((session) => [session.frame, session.name]));
+  const byFrame = new Map(sessions.map((session) => [session.frame, session]));
   const groups = [];
   order.slots.forEach((slot) => {
     let session = groups.at(-1);
     if (!session || session.frame !== slot.frame) {
-      session = { frame: slot.frame, name: names.get(slot.frame) ?? "", rounds: [] };
+      const { name = "", resultsLocked = null } = byFrame.get(slot.frame) ?? {};
+      session = { frame: slot.frame, name, resultsLocked, rounds: [] };
       groups.push(session);
     }
     let round = session.rounds.at(-1);

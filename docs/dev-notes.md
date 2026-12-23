@@ -32,10 +32,10 @@ each machine's own settings; without it the server runs on the defaults.
   overridden to hidden so a reload can't land mid-step. Compare parallel GETs as a set, not
   in order, and mask the top bar's WS/Updates ages and any clock times.
 - **An event with a format keeps state beside its races.** Deleting a heat deletes its slot,
-  but line-up locks and a session's stop stay. So emptying British Championships 2026 for a
+  but line-up locks, a session's stop and its results' lock stay. So emptying British Championships 2026 for a
   replay leaves its line-ups locked as they raced and qualifying stopped after round 14, and
   the replayed races fill the same slots again. To start it truly fresh, delete its rows in
-  `slot_races`, `lineup_locks` and the sessions' `stopAfterRound` / `stopMode` too.
+  `slot_races`, `lineup_locks`, `results_locks` and the sessions' `stopAfterRound` / `stopMode` too.
 - No source starts on boot: `settingsAtStart()` turns `sourceEnabled` off, so a fresh server
   shows placeholder overlays until a source is started. The exception is the packaged app starting
   its server again after a crash (`APP_RESTARTED`); `npm run dev` never sets it.

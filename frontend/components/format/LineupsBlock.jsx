@@ -10,7 +10,7 @@ function lineupStatus(lineup, titleOf) {
   if (lineup.conflict) return { text: "Changed since it was locked", tone: "text-warn" };
   if (lineup.overflow) return { text: "More pilots than seats", tone: "text-warn" };
   if (lineup.locked) return { text: "Locked", tone: "text-muted-foreground", locked: true };
-  if (lineup.runnable) return { text: "Ready to lock", tone: "text-foreground" };
+  if (lineup.runnable) return { text: "Pilots known", tone: "text-foreground" };
   if (lineup.provisional) return { text: "Provisional", tone: "text-muted-foreground" };
   if (lineup.waitingOn.length) return { text: `Waiting on ${lineup.waitingOn.map(titleOf).join(", ")}`, tone: "text-faint-foreground" };
   return { text: lineup.empty ? "Not needed" : "Waiting for pilots", tone: "text-faint-foreground" };
@@ -98,13 +98,9 @@ function ChangedSinceLocked({ conflict, raced, pilotName }) {
 }
 
 // A draw's heading: its name and seeding, how many pilots were placed by hand, and, unless
-// `readOnly`, undoing those changes and locking the line-ups whose pilots are all known.
-function DrawHeading({ draw, view, onLock, onClear, busy, readOnly }) {
+// `readOnly`, undoing those changes.
+function DrawHeading({ draw, view, onClear, busy, readOnly }) {
   const drawView = view.evaluation.nodes[draw.id];
-  const lockable = !readOnly && drawView.feeds.some((f) => {
-    const lineup = view.evaluation.nodes[f.group].lineups[f.lineup];
-    return !lineup.locked && lineup.runnable;
-  });
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
       <h3 className="font-cond text-base font-semibold">{draw.title}</h3>
@@ -119,11 +115,6 @@ function DrawHeading({ draw, view, onLock, onClear, busy, readOnly }) {
         {!readOnly && drawView.edits > 0 && (
           <Button disabled={busy} onClick={onClear} title="Every pilot goes back where the rule puts them">
             Undo hand changes
-          </Button>
-        )}
-        {lockable && (
-          <Button tone="primary" disabled={busy} onClick={onLock} title="Lock the line-ups whose pilots are all known">
-            Lock line-ups
           </Button>
         )}
       </div>
@@ -141,7 +132,7 @@ function DrawHeading({ draw, view, onLock, onClear, busy, readOnly }) {
 // picker is turned off. Only for a draw by hand: in the others, moving a pilot refills the seats
 // around them, so a heat can't be filled by picking. `onPick(edit)` sends a move or a restore, one
 // after another, so a quick run of clicks isn't refused as stale.
-export default function LineupsBlock({ draw, view, pilotName, selectedPilot, onSelectPilot, onPick, canPick, onLock, onClear, busy, readOnly }) {
+export default function LineupsBlock({ draw, view, pilotName, selectedPilot, onSelectPilot, onPick, canPick, onClear, busy, readOnly }) {
   // The key of the heat being picked for, or null.
   const [picking, setPicking] = useState(null);
   // Picks still being saved, shown where they are going: { pilotId: heat key, or "rest" }.
@@ -180,7 +171,7 @@ export default function LineupsBlock({ draw, view, pilotName, selectedPilot, onS
 
   return (
     <div className="px-3 py-3">
-      <DrawHeading draw={draw} view={view} onLock={onLock} onClear={onClear} busy={busy} readOnly={readOnly} />
+      <DrawHeading draw={draw} view={view} onClear={onClear} busy={busy} readOnly={readOnly} />
 
       <div className="mt-2 grid gap-2 [grid-template-columns:repeat(auto-fill,minmax(15rem,1fr))]">
         {draw.lineups.map((lu) => {

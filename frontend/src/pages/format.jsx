@@ -127,8 +127,6 @@ function FormatEditor({ layout }) {
   };
   const editLineups = (draw, edit, message) =>
     act(() => api.post(`${base}/nodes/${draw.id}/lineups`, { ...edit, baseVersion: view.version }), message);
-  const lockedMessage = ({ lockResult: r }) =>
-    r.locked ? `Locked ${r.locked} line-up${r.locked === 1 ? "" : "s"}` : "Nothing to lock: no line-up has all its pilots yet";
   const sessionFor = (frameId) => view.sessions.find((s) => s.frame === frameId);
   const checks = [...liveProblems, ...view.evaluation.checks];
   const marks = checkTextsBySlot(view.evaluation.checks);
@@ -144,7 +142,6 @@ function FormatEditor({ layout }) {
       onSelectPilot={(pilotId) => toggle({ kind: "seat", draw: draw.id, pilotId })}
       onPick={(edit) => actInTurn((baseVersion) => api.post(`${base}/nodes/${draw.id}/lineups`, { ...edit, baseVersion }))}
       canPick={!dry}
-      onLock={() => act(() => api.post(`${base}/nodes/${draw.id}/lock`), lockedMessage)}
       onClear={() => editLineups(draw, { action: "clear" }, "Hand changes undone")}
       busy={locked}
       readOnly={readOnly}

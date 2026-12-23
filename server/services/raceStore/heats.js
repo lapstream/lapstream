@@ -811,21 +811,23 @@ ${MISMATCHED_RESULTS}
   // race"), for each entrant matched to one of our pilots. The laps follow the source while it
   // is racing or finished -- from the green flag until the next race is staged, which is when
   // the race leaves the feed; the race director's edits after the checkered arrive in that
-  // window. Staging and arming list no laps and never touch saved ones.
+  // window. Staging and arming list no laps and never touch saved ones, and nor does anything that
+  // arrives once the race's results are locked.
   const recordRaceProgress = transaction((race) => {
     const { heatId, state } = race?.race || {};
-    if (!heatId || (state !== "racing" && state !== "finished")) return;
+    if (!heatId || (state !== "racing" && state !== "finished") || ctx.store.lockedSessionOfRace(heatId)) return;
     race.entrants.forEach((entrant) => {
       if (entrant.pilotId != null) recordLaps(entrant.pilotId, heatId, entrant);
     });
   });
 
   // A resolved race's finish: recorded in its heat -- the finish stamp, each matched pilot's
-  // laps, result, speed traps and pit stops -- and counted in the slot it fills. Returns the
-  // heat, or null for a race with none.
+  // laps, result, speed traps and pit stops -- and counted in the slot it fills. One amended after
+  // its results were locked is left as it is. Returns the heat, or null for a race with none.
   const recordRaceFinish = transaction((race) => {
     const heat = heatRow(race?.race?.heatId);
     if (!heat) return null;
+    if (ctx.store.lockedSessionOfRace(heat.id)) return heat;
 
     // Reaching here IS the checkered flag, and that is the only finish signal there is: a race
     // frame states no finish time, so the finish is stamped on our clock.

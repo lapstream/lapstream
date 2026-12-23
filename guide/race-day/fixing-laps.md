@@ -74,6 +74,8 @@ If you change your mind about a race, open it on the **Race control** page and c
 You can also leave the races for now and come back to them. A race that would come out differently says so under **Settings changed since** when you
 open it on the **Race control** page. Click **See what would change** to open the list again.
 
+Races whose results are [locked](#questions) are left out of the list, and keep the settings they were flown with.
+
 The same list appears when you change the time limit, the time to finish a lap or the race distance. A longer race can only gain the laps that the pilots
 flew before you clicked **Finalise**.
 
@@ -154,13 +156,15 @@ some time for questions before you settle the finals:
    everyone 15 minutes.
 2. Put right any mistakes that pilots find. While the finals aren't [locked](../reference/glossary#locked), their line-ups follow the
    corrected standings.
-3. When the time is up, open the **Format** page, click the draw that fills the finals, and click **Lock line-ups**. You can then
-   read out who is in each final, and which channel each pilot flies on.
+3. When the time is up, open the **Race control** page, click the session's name in the strip of races, and click **Lock results**.
+   You can then read out who is in each final, and which channel each pilot flies on.
 
 Don't start the first final before the time is up, because its line-up locks as soon as the race starts.
 
-Lapstream doesn't stop you correcting a qualifying race after this. The standings would change, but a locked final keeps its
-pilots unless you choose otherwise. It is up to you to hold to the time you announced, so that every pilot is treated the same.
+Once the results are locked, nothing can change them: not a corrected lap, a typed result or a new setting. That way, every pilot is
+treated the same. If you do need to put something right, click **Unlock results** in the same place. The finals stay locked, so if your
+correction changes who should be in one, Lapstream shows a warning and lets you
+[choose what to do](../reference/race-control#late-changes).
 
 ## If the race wasn't timed at all {#not-timed}
 

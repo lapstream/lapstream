@@ -75,7 +75,7 @@ function addTimerSetupRoutes(router, adapterManager, settingsBox) {
 // Race control's buttons and status (docs/design/race-control.md), for the race bar, the timer's
 // setup, and the race director's changes to a race, live or finalised. Admin only, as no line in
 // access.js opens them: they run and change races.
-module.exports = function createRaceControlRouter({ adapterManager, finishedRaces, publishStandings, settingsBox }) {
+module.exports = function createRaceControlRouter({ raceStore, adapterManager, finishedRaces, publishStandings, settingsBox }) {
   const router = express.Router();
   router.use("/api/race-control", express.json());
 
@@ -144,12 +144,14 @@ module.exports = function createRaceControlRouter({ adapterManager, finishedRace
 
   // The race director's change to a race: `{ ops }`, or `{ undo: true }` (services/timing/
   // raceChanges.js), made by whoever is signed in. Answers with the race after it, as GET gives
-  // it; a change that can't be made is refused as a conflict, saying why.
+  // it; a change that can't be made, or to a race whose results are locked, is refused as a
+  // conflict, saying why.
   router.post("/api/race-control/races/:heatId/changes", (req, res) => {
     if (!NUMERIC_ID.test(req.params.heatId)) return fail(res, "Missing race id");
     const heatId = Number(req.params.heatId);
     const change = { ops: req.body?.ops, undo: req.body?.undo === true, by: req.signedIn?.name ?? null };
     try {
+      raceStore.refuseLockedRace(heatId);
       const live = liveFor(heatId);
       if (live) {
         live.command({ kind: "change", ...change });

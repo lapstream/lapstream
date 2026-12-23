@@ -12,6 +12,7 @@ const { tokenFrom } = require("./routes/access");
 const state = require("./services/state");
 const raceStore = require("./services/raceStore");
 const { createFormatService } = require("./services/formatService");
+const { createResultsLock } = require("./services/resultsLock");
 const { createFinishedRaces } = require("./services/timing/finishedRaces");
 const { createScoringAgain } = require("./services/timing/scoringAgain");
 const { createFeedOutageTracker } = require("./services/feedOutage");
@@ -124,6 +125,7 @@ function republishScores() {
 }
 
 const formatService = createFormatService({ raceStore });
+const resultsLock = createResultsLock({ raceStore });
 // The races race control has run, read back from their logs, and scoring them again.
 const finishedRaces = createFinishedRaces({ raceStore, raceLogDir });
 const scoringAgain = createScoringAgain({ raceStore, finished: finishedRaces });
@@ -355,6 +357,7 @@ const app = createApp({
   auth,
   raceStore,
   formatService,
+  resultsLock,
   normalizedStore,
   recordingService,
   syncEventState,

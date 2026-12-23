@@ -439,7 +439,7 @@ be done after the first race. With **Drawn by hand**, or when a draw fills [from
 takes pilots who had no seat, so you can still add one. Adding seats is accepted as long as no pilot has to move.
 
 With **Enough for everyone**, the number of line-ups stays as it is once one of them is
-[locked](#lock-line-ups) or has flown, so that a late change can't rearrange an event that is under way. If you
+[locked](#locked-line-ups) or has flown, so that a late change can't rearrange an event that is under way. If you
 need another line-up after that, change the setting to **A list you make**, and then add it as above.
 
 ### Fill {#draw-fill}
@@ -899,14 +899,14 @@ canvas, but its groups won't run until you put them in a session again.
 The event is run from the [Race control page](./race-control#running): making a session active,
 stopping open rounds, moving a race up to run next, and settling a locked line-up whose pilots changed.
 Preview and a session's panel here say which session is active and where one stopped, and a chip shows
-a pin on the race moved up. Locking line-ups is done here, as it is line-up work.
+a pin on the race moved up.
 
-### Lock line-ups {#lock-line-ups}
+### Locked line-ups {#locked-line-ups}
 
-Until a line-up is locked, it follows the ranking above it, so its pilots can change. Locking fixes them,
-which is useful once you have announced who is flying. Before you do, [give pilots time to question their
-results](../race-day/fixing-laps#questions). **Lock line-ups**, in a draw's panel, locks those
-line-ups whose pilots are all known. A line-up also locks by itself when its first race starts.
+Until a line-up is locked, it follows the ranking above it, so its pilots can change. It locks when you
+[lock the results](./race-control#lock-results) of the session that fills it, or when its first race starts, whichever
+comes first. If more than one session fills it, it locks once the results of all of them are locked.
+You can still [move or withdraw a pilot](#draw-hand-changes) by hand in a locked line-up that hasn't raced.
 
 When Lapstream does the timing, locking fixes the pilots' [channels](#group-race-control) as well, so you can read those out too. If a result is corrected
 later, nobody has to change channel. If you choose **Use the new line-up**, only a pilot who is new to it is given a channel, and

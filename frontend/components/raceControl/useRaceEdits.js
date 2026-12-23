@@ -76,14 +76,14 @@ function useNudge({ page, lanes, serverNow, move, selected }) {
 // The race director's changes on the Race control page (lib/raceEdits.js), each sent to race
 // control as one change (`POST /api/race-control/races/:heatId/changes`) and the race shown as it
 // comes back (`setPage`). A live race can be changed once its tone has sounded; one read back,
-// once it has been finalised. `serverNow()` is the server's clock; `selected` and `onSelect` the
+// once it has been finalised, and neither once its results are `locked`. `serverNow()` is the server's clock; `selected` and `onSelect` the
 // timeline's selection, which follows a lap moved or made.
-export default function useRaceEdits({ page, setPage, live, lanes, store, serverNow, selected, onSelect }) {
+export default function useRaceEdits({ page, setPage, live, locked, lanes, store, serverNow, selected, onSelect }) {
   const toast = useToast();
   const [magnet, setMagnet] = useState(true);
   const [adding, setAdding] = useState(false);
   const [notice, setNotice] = useState(null);
-  const editable = page.heatId !== null && (live ? page.state === "racing" || page.state === "ended" : page.finalised === true);
+  const editable = !locked && page.heatId !== null && (live ? page.state === "racing" || page.state === "ended" : page.finalised === true);
 
   // Sends one change, shows the race it gives, and selects the lap made at `selectAtMs` in
   // `timerSlot`'s lane, if any. A refusal is said on the page.

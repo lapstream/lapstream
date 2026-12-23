@@ -7,13 +7,13 @@ const { NUMERIC_ID, ok, fail, typedEntries } = require("./shared");
 // /api/events/:eventId/format -- an event's format graph. Read it, save it (every save is a new
 // version), build it from a template, edit its structure one change at a time, move its nodes,
 // play it forward with made-up results, save it as a template (/api/format-templates), and
-// the live controls on it: line-up edits, locking, keep or take a late change, a pilot's
+// the live controls on it: line-up edits, locking a session's results, keep or take a late change, a pilot's
 // channel, stop a session, pin the next race, put a race in its slot by hand, pick which of a slot's races
 // counts, type a race in, dismiss a check, and clear the feed-gap warning. A race's own place:
 // take it out of its slot (/api/heats/:id/slot).
 // See docs/design/format-graph.md.
 module.exports = function createFormatRouter(deps) {
-  const { raceStore, formatService, scoringAgain, syncDatabaseState, feedOutage, adapterManager } = deps;
+  const { raceStore, formatService, resultsLock, scoringAgain, syncDatabaseState, feedOutage, adapterManager } = deps;
   const router = express.Router();
   router.use("/api/events/:eventId/format", express.json({ limit: "20mb" }));
   router.use("/api/heats/:id/slot", express.json());
@@ -38,11 +38,12 @@ module.exports = function createFormatRouter(deps) {
   // Any of them can change the boards, the race after this one and whether the active event is
   // judged (its groups decide), so the database's state is pushed straight away rather than
   // waiting for a race to carry it. `rulesChanged` is the groups whose flown races are now on other
-  // rules than theirs, for the page to ask about (docs/design/scoring-again.md).
+  // rules than theirs, for the page to ask about (docs/design/scoring-again.md). One that would move
+  // results that are locked is refused.
   const write = (fn) => (req, res) => {
     try {
       const eventId = eventIdFrom(req);
-      const { answer, groups } = scoringAgain.watching(eventId, () => fn(eventId, req.body || {}, req.params));
+      const { answer, groups } = resultsLock.guarded(eventId, () => scoringAgain.watching(eventId, () => fn(eventId, req.body || {}, req.params)));
       syncDatabaseState();
       ok(res, { ...pageView(eventId), ...(answer || {}), rulesChanged: groups });
     } catch (error) {
@@ -55,7 +56,8 @@ module.exports = function createFormatRouter(deps) {
   const raceWrite = (fn) => (req, res) => {
     try {
       if (!NUMERIC_ID.test(String(req.params.id))) throw new FormatError("Missing race id");
-      const eventId = fn(Number(req.params.id), req.body || {});
+      const heatId = Number(req.params.id);
+      const eventId = resultsLock.guarded(raceStore.getHeat(heatId)?.eventId, () => fn(heatId, req.body || {}));
       syncDatabaseState();
       ok(res, pageView(eventId));
     } catch (error) {
@@ -135,11 +137,6 @@ module.exports = function createFormatRouter(deps) {
   );
 
   router.post(
-    "/api/events/:eventId/format/nodes/:nodeId/lock",
-    write((eventId, body, params) => ({ lockResult: formatService.lockLineups(eventId, params.nodeId) }))
-  );
-
-  router.post(
     "/api/events/:eventId/format/nodes/:nodeId/lineups/:lineup/keep",
     write((eventId, body, params) => {
       formatService.keepLineup(eventId, params.nodeId, Number(params.lineup));
@@ -186,6 +183,21 @@ module.exports = function createFormatRouter(deps) {
       formatService.resumeSession(eventId, params.frameId);
     })
   );
+
+  // Locks a session's results, or unlocks them, as whoever is signed in. Not a `write`, which would
+  // hold them as they were.
+  const setLock = (act) => (req, res) => {
+    try {
+      const eventId = eventIdFrom(req);
+      const lockResult = act(eventId, req.params.frameId, req.signedIn?.name ?? null);
+      syncDatabaseState();
+      ok(res, { ...pageView(eventId), lockResult });
+    } catch (error) {
+      fail(res, error);
+    }
+  };
+  router.post("/api/events/:eventId/format/frames/:frameId/lock", setLock(resultsLock.lock));
+  router.delete("/api/events/:eventId/format/frames/:frameId/lock", setLock(resultsLock.unlock));
 
   router.put(
     "/api/events/:eventId/format/next",
@@ -273,7 +285,9 @@ module.exports = function createFormatRouter(deps) {
     try {
       if (!NUMERIC_ID.test(String(req.params.id))) throw new FormatError("Missing race id");
       const body = req.body || {};
-      const answer = formatService.moveRace(Number(req.params.id), { slotKey: body.slotKey, bringAfter: body.bringAfter === true, preview: body.preview === true });
+      const heatId = Number(req.params.id);
+      const move = () => formatService.moveRace(heatId, { slotKey: body.slotKey, bringAfter: body.bringAfter === true, preview: body.preview === true });
+      const answer = resultsLock.guarded(raceStore.getHeat(heatId)?.eventId, move);
       if (answer.preview) {
         ok(res, answer.preview);
         return;

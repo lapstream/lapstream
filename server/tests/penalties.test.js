@@ -64,6 +64,18 @@ test("an event's penalty list says what each one does", () => {
   assert.deepStrictEqual(raceStore.listPenaltyTypes(event.id).map((t) => t.name), ["Cut a gate"]);
 });
 
+test("a race whose results are locked takes no penalty, and keeps the ones it has", () => {
+  const race = judgedRace("Locked", "judged");
+  const type = raceStore.createPenaltyType(race.event.id, { name: "Cut a gate", kind: "laps", amount: 1 });
+  const given = raceStore.confirmFlag(flag(race).id, { typeId: type.id });
+  const late = flag(race);
+  raceStore.setResultsLock(race.session.id, { locked: true });
+  assert.throws(() => raceStore.confirmFlag(late.id, { typeId: type.id }), /results are locked/);
+  assert.throws(() => raceStore.withdrawPenalty(given.id), /results are locked/);
+  raceStore.setResultsLock(race.session.id, { locked: false });
+  assert.ok(raceStore.withdrawPenalty(given.id).withdrawnAt);
+});
+
 test("upholding a flag gives its pilot a penalty in its race, and closes the flag", () => {
   const race = judgedRace("Confirm");
   const type = raceStore.createPenaltyType(race.event.id, { name: "Cut a gate", kind: "laps", amount: 1 });

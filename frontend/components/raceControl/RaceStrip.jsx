@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useRef } from "react";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight, Lock } from "lucide-react";
 import { Button } from "../ui/button";
 import { RepeatItem, SlotChip } from "../format/SlotChip";
 import { stepSlot, stripSessions } from "@/lib/raceStrip";
 
 // Each session's races in the strip: its name, which stays pinned at the strip's left edge while
-// its races scroll under it and opens the session (`onSession`), then a mark and label at each
+// its races scroll under it and opens the session (`onSession`), a lock on it once its results are
+// locked, then a mark and label at each
 // round, and each race's chip, with a pin on the one moved up to run next (`pinned`), a repeat
 // item where its group goes on.
 function SessionRaces({ session, marks, pinned, selectedKey, onSelect, sessionOpen, onSession }) {
@@ -15,10 +16,11 @@ function SessionRaces({ session, marks, pinned, selectedKey, onSelect, sessionOp
         type="button"
         aria-pressed={sessionOpen}
         onClick={onSession}
-        title="Show this session in the side panel: whether it is active, and stopping it"
-        className="sticky left-0 z-10 flex items-center self-stretch bg-card pr-2 pl-3 font-cond text-[13px] font-semibold tracking-[0.08em] whitespace-nowrap text-muted-foreground uppercase hover:underline aria-pressed:text-selected"
+        title="Show this session in the side panel: whether it is active, stopping it, and locking its results"
+        className="sticky left-0 z-10 flex items-center gap-1 self-stretch bg-card pr-2 pl-3 font-cond text-[13px] font-semibold tracking-[0.08em] whitespace-nowrap text-muted-foreground uppercase hover:underline aria-pressed:text-selected"
       >
         {session.name}
+        {session.resultsLocked && <Lock size={12} aria-label="Results locked" />}
       </button>
       {session.rounds.map((round) => (
         <div key={`${round.label}-${round.items[0].slot.id}`} className="flex items-center gap-1 px-1.5 shadow-[inset_1px_0_0_var(--secondary)]">

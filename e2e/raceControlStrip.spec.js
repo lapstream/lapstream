@@ -23,7 +23,7 @@ const race = (heatId, name, counts) => ({ heatId, name, typedIn: false, counts, 
 
 // The format view: `races` R1 H1's races, `checks` the checks, `slotRaces` other slots' races,
 // the races in no slot, `leftovers` and `notRaces`, `session` what differs in the session (active,
-// stoppable, where it stopped, the race moved up), and `change` heat 2's line-up's since it was
+// stoppable, where it stopped, its results' lock, the race moved up), and `change` heat 2's line-up's since it was
 // locked.
 function viewOf({ races = [race(20, "Heat 1/2 (2)", true), race(19, "Heat 1/2", false)], checks = [RERUN], slotRaces = {}, leftovers = [], notRaces = [], session = {}, change = null } = {}) {
   const slot = (key, idx) => {
@@ -431,6 +431,44 @@ test("a session's name in the strip opens it in the side panel, to stop it, carr
   await strip(page).locator("[data-slot='q:2:0']").click();
   await expect(side(page).getByRole("button", { name: "Carry on" })).toHaveCount(0);
   await expect(name).toHaveAttribute("aria-pressed", "false");
+  expect(errors).toEqual([]);
+});
+
+test("a session's results are locked in the side panel, and its races can't be changed until they are unlocked", async ({ page }) => {
+  const errors = trackConsoleErrors(page);
+  const session = { stop: { round: 1, mode: "round" }, resultsLockable: true, resultsLocked: null };
+  const view = () => viewOf({ session });
+  const writes = await openUnderFeed(page, view(), ({ method }) => {
+    session.resultsLocked = method === "POST" ? { by: "Robin", at: new Date().toISOString() } : null;
+    session.resultsLockable = method !== "POST";
+    return { ...view(), lockResult: { session: "Qualifying", lineups: 2 } };
+  });
+  await page.route("**/api/events/1/format", (route) => route.fulfill({ json: { data: view(), error: null } }));
+  const [name, race] = [strip(page).getByRole("button", { name: /^Qualifying/ }), strip(page).locator("[data-slot='q:1:0']")];
+  const main = page.getByRole("region", { name: "The race shown" });
+  await race.click();
+  await expect(main.getByRole("button", { name: "Edit results" })).toBeVisible();
+  await expect(side(page).getByRole("button", { name: "Take out" })).toBeVisible();
+
+  await name.click();
+  await shoot(page, "race-control/lock-results");
+  await side(page).getByRole("button", { name: "Lock results" }).click();
+  await expect(page.getByText("Qualifying's results are locked, and the 2 line-ups they fill")).toBeVisible();
+  await expect(side(page)).toContainText("Results locked by Robin");
+  await expect(side(page).getByRole("button", { name: "Carry on" })).toHaveCount(0);
+  await expect(name.getByLabel("Results locked")).toBeVisible();
+  await race.click();
+  await expect(side(page)).toContainText("Qualifying's results are locked.");
+  await expect(main.getByRole("button")).toHaveCount(0);
+  await expect(side(page).getByRole("button", { name: /Move|Take out|Not a race|Count this|Enter results/ })).toHaveCount(0);
+  await shoot(page, "race-control/locked-race");
+
+  await name.click();
+  await side(page).getByRole("button", { name: "Unlock results" }).click();
+  await race.click();
+  await expect(main.getByRole("button", { name: "Edit results" })).toBeVisible();
+  const lock = "/api/events/1/format/frames/f1/lock";
+  expect(writes.map(({ method, path }) => [method, path])).toEqual([["POST", lock], ["DELETE", lock]]);
   expect(errors).toEqual([]);
 });
 

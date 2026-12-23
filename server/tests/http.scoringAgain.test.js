@@ -39,5 +39,16 @@ test("a new minimum lap names the group whose flown race it changes, which is th
   assert.deepStrictEqual(scored.body.data, { scored: 1 });
   assert.deepStrictEqual((await request(server).get(`${url}?groups=group`)).body.data.races, []);
   assert.strictEqual((await request(server).get(`${url}/${heatId}`)).body.data, null);
+
+  // Once the session's results are locked, its races aren't offered, and can't be changed.
+  await request(server).post(`/api/events/${eventId}/format/frames/session/stop`).send({ mode: "round" });
+  assert.strictEqual((await request(server).post(`/api/events/${eventId}/format/frames/session/lock`)).status, 200);
+  const later = await request(server).put(`/api/events/${eventId}`).send({ minLapSeconds: 4 });
+  const group = await request(server).post(`/api/events/${eventId}/format/edits`).send({ op: "updateNode", node: "group", set: { minLapSeconds: 9 } });
+  assert.deepStrictEqual([later.status, later.body.data.rulesChanged, group.body.data.rulesChanged], [200, [], []]);
+  assert.strictEqual((await request(server).get(`${url}/${heatId}`)).body.data, null);
+  assert.deepStrictEqual((await request(server).post(url).send({ races: [heatId] })).body.data, { scored: 0 });
+  const undone = await request(server).post(`/api/race-control/races/${heatId}/changes`).send({ undo: true });
+  assert.deepStrictEqual([undone.status, undone.body.error.code], [409, "RESULTS_LOCKED"]);
   assert.strictEqual((await request(server).get("/api/events/987654/scoring-again?groups=group")).status, 404);
 });

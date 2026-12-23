@@ -270,7 +270,7 @@ module.exports = (ctx) => {
   // with it, what it holds, a typed-in race in it beside this one, and how far it is from where
   // the race flew. An open session not stopped lists the round after its last, and the race's own
   // round when that is further, so a race can go to a round not listed yet. Its own slot isn't
-  // one. Null when there is no such race or its event has no format.
+  // one, nor are those of a session whose results are locked. Null when there is no such race or its event has no format.
   function racePlaces(heatId) {
     const heat = ctx.store.getHeat(heatId);
     const result = heat && evaluateEventFormat(heat.eventId);
@@ -281,9 +281,10 @@ module.exports = (ctx) => {
     const index = new Map(order.slots.map((sl, i) => [sl.id, i]));
     const typedIn = heat.source === "manual";
     const flewAt = typedIn ? {} : slotsFlownAround(heat);
+    const locked = new Set(ctx.store.lockedFrames(heat.eventId, result.graph).map((frame) => frame.id));
     const distance = (sl) => distanceFrom(index.get(sl.id), index.get(flewAt.before) ?? null, index.get(flewAt.after) ?? null);
     const places = order.slots
-      .filter((sl) => sl.id !== own && refusalOf(result.ev, sl) == null)
+      .filter((sl) => sl.id !== own && !locked.has(sl.frame) && refusalOf(result.ev, sl) == null)
       .map((sl) => {
         const lineup = result.ev.info[sl.group].lus[sl.li].seats.map((seat) => Number(seat.p));
         const common = pilots.filter((id) => lineup.includes(id));
@@ -830,7 +831,7 @@ module.exports = (ctx) => {
   // re-ran (rerunSlot); else the race its pilots fit anywhere in the event (slotForRace). Either
   // can be in another session than the one the race was stored under. Null for a race stored
   // under a session the format doesn't run, such as a practice flown in the qualifying heats,
-  // which ranks nothing.
+  // which ranks nothing, and it joins no slot of a session whose results are locked.
   function feedRaceSlot(eventId, result, race, pilotIds) {
     const known =
       race.id != null && get("SELECT h.finishedAt, sr.slotKey FROM heats h LEFT JOIN slot_races sr ON sr.heatId = h.id WHERE h.id = @heatId", { heatId: race.id });
@@ -838,9 +839,12 @@ module.exports = (ctx) => {
     if (known && known.finishedAt) return null;
     const frame = sessionFrame(result.graph, race.sessionId);
     if (!frame) return null;
+    const locked = new Set(ctx.store.lockedFrames(eventId, result.graph).map(({ id }) => id));
     const rerun = pilotIds.length ? rerunSlot(eventId, result, race, pilotIds) : null;
-    if (rerun) return rerun;
-    const choice = slotForRace(orderReaching(result, race.roundNumber), result.ev, pilotIds, { roundNumber: race.roundNumber, frameId: frame.id });
+    if (rerun) return locked.has(rerun.frame) ? null : rerun;
+    const reached = orderReaching(result, race.roundNumber);
+    const order = { ...reached, slots: reached.slots.filter((sl) => !locked.has(sl.frame)) };
+    const choice = slotForRace(order, result.ev, pilotIds, { roundNumber: race.roundNumber, frameId: frame.id });
     return choice ? choice.slot : null;
   }
 
@@ -879,11 +883,11 @@ module.exports = (ctx) => {
   });
 
   // The running order's next race in a session: the evaluated format, the slot and the seats of
-  // its line-up, with its name and numbers. Null for a session the format doesn't run, while the
-  // race after this one can't be named, or when the format can't be evaluated, which is reported.
+  // its line-up, with its name and numbers. Null for a session the format doesn't run or whose
+  // results are locked, while the race after this one can't be named, or when the format can't be evaluated, which is reported.
   function nextInSession(sessionId) {
     const session = sessionId ? ctx.store.getSession(sessionId) : null;
-    if (!session) return null;
+    if (!session || ctx.store.lockedSessions(session.eventId).has(session.id)) return null;
     const format = getFormat(session.eventId);
     const frame = format && sessionFrame(format.graph, session.id);
     if (!frame) return null;

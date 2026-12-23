@@ -264,10 +264,13 @@ channel and has a rough idea of when they fly next. See also [Heat](#heat).
 
 ## Locked {#locked}
 
-A locked line-up keeps its pilots rather than following the ranking above it. **Lock line-ups** locks
-those whose pilots are all known, and a line-up also locks when its first race starts. If the pilots
+A locked line-up keeps its pilots rather than following the ranking above it. A line-up locks when you
+[lock the results](./race-control#lock-results) that fill it, or when its first race starts. If the pilots
 arriving at a locked line-up later change, it shows **Changed**, and you choose **Use the new line-up**
 or **Keep this one** on [Race control](./race-control#late-changes). A line-up that has raced can't change, so there only **Keep this one** works.
+
+Locked results can't be changed by anything until you unlock them. You lock them for a whole session, once all of
+its races have run.
 
 ## Not in a line-up {#not-in-a-line-up}
 

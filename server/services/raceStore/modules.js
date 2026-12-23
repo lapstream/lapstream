@@ -9,6 +9,7 @@ module.exports = [
   require("./pilots"),
   require("./heats"),
   require("./formats"),
+  require("./resultsLocks"),
   require("./official"),
   require("./history"),
   require("./standings"),

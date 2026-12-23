@@ -659,7 +659,10 @@ are called from moved (`runActions` in `format/slotActions.js`).
 - **A session**, opened from its name in the strip (`raceControl/SessionBlock.jsx`), takes the
   slot's place in the side panel: Active, or Set active (`POST /api/sessions/:id/activate`);
   Stop after this round and Stop now on a session of open rounds, or Carry on once it has
-  stopped (`POST` and `DELETE /api/events/:id/format/frames/:frame/stop`), with where it stopped.
+  stopped (`POST` and `DELETE /api/events/:id/format/frames/:frame/stop`), with where it stopped;
+  and Lock results or Unlock results (`.../frames/:frame/lock`,
+  [`scoring-again.md`](scoring-again.md), "Locking a session's results"), which puts a lock by its
+  name in the strip and takes away what would change its races.
   It closes with Close, and when the address picks another race. Local to the page, not in the
   address: it is a panel over whatever race is open.
 - **Run this next** on a slot still to run (ready or skipped) whose pilots are known, in the

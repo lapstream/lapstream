@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
+import { Lock } from "lucide-react";
 import { Button } from "../ui/button";
 import { ResultsEditor } from "../HeatResultsPanel";
 import { CHECK_LOOK } from "../format/ChecksPanel";
@@ -17,8 +18,9 @@ import useHeatResults from "./useHeatResults";
 const raceLink = (heatId) => `/race-control?heat=${heatId}`;
 
 // The slot's races, the counting one first and the rest newest first, as the server lists them:
-// each opens its own results, the one shown is marked, and each counts or has Count this.
-function Races({ slot, races, shownHeatId, pilotName, actions, busy }) {
+// each opens its own results, the one shown is marked, and each counts or, unless `locked`, has
+// Count this.
+function Races({ slot, races, shownHeatId, pilotName, actions, busy, locked }) {
   if (!races.length) return <p className="text-[13px] text-muted-foreground">No race yet.</p>;
   return (
     <ul className="flex flex-col gap-1.5 text-[13px]">
@@ -37,9 +39,11 @@ function Races({ slot, races, shownHeatId, pilotName, actions, busy }) {
           {race.counts ? (
             <span className="text-ok">{race.countsByHand ? "Counts · Picked by hand" : "Counts"}</span>
           ) : (
-            <Button size="sm" disabled={busy} onClick={() => actions.count(slot.id, race.heatId)}>
-              Count this
-            </Button>
+            !locked && (
+              <Button size="sm" disabled={busy} onClick={() => actions.count(slot.id, race.heatId)}>
+                Count this
+              </Button>
+            )
           )}
         </li>
       ))}
@@ -232,7 +236,7 @@ function Runs({ slot, view, pilotName }) {
 
 // The slot's blocks: its name and session, where it stands, its races and what can be done to
 // the one open, typing one in, moving it up to run next, its checks, what counts when another race
-// is open, and its runs.
+// is open, and its runs. Nothing to change its races once its session's results are locked.
 // `shownHeatId` is the race open under the strip, and `live` says it is the race on the timing:
 // race control's (`raceControl`) joins the slot once it is finalised, a feed's as it finishes.
 // A race being run has no results to type in. `onMove` opens Move… for a race.
@@ -241,14 +245,24 @@ export default function SlotPanel({ slot, view, shownHeatId, live, raceControl, 
   const counting = races.find((race) => race.counts);
   const session = view.sessions.find((s) => s.frame === slot.frame);
   const lineup = view.evaluation.nodes[slot.group].lineups[slot.lineup];
+  const locked = Boolean(session?.resultsLocked);
   return (
     <>
       <Block title={slot.name} aside={<span className="text-[13px] text-faint-foreground">{session?.name}</span>}>
         <p className="text-[13px] text-muted-foreground">{live ? `Being run now: the race joins this slot ${raceControl ? "once it is finalised" : "as it finishes"}.` : slotLook(slot.state).text}</p>
-        <Races slot={slot} races={races} shownHeatId={shownHeatId} pilotName={pilotName} actions={actions} busy={busy} />
-        <RaceActions slot={slot} race={races.find((race) => race.heatId === shownHeatId)} live={live} actions={actions} busy={busy} onMove={onMove} />
-        {!live && <EnterResults key={slot.id} slot={slot} lineup={lineup} actions={actions} busy={busy} />}
-        <RunNext slot={slot} session={session} actions={actions} busy={busy} />
+        <Races slot={slot} races={races} shownHeatId={shownHeatId} pilotName={pilotName} actions={actions} busy={busy} locked={locked} />
+        {locked ? (
+          <p className="flex gap-1.5 text-[13px] text-muted-foreground">
+            <Lock size={14} className="mt-0.5 shrink-0" aria-hidden="true" />
+            {session.name}'s results are locked. To change a race, click {session.name} above the races and unlock them.
+          </p>
+        ) : (
+          <>
+            <RaceActions slot={slot} race={races.find((race) => race.heatId === shownHeatId)} live={live} actions={actions} busy={busy} onMove={onMove} />
+            {!live && <EnterResults key={slot.id} slot={slot} lineup={lineup} actions={actions} busy={busy} />}
+            <RunNext slot={slot} session={session} actions={actions} busy={busy} />
+          </>
+        )}
       </Block>
       <SlotChecks slot={slot} checks={view.evaluation.checks.filter((check) => check.slot === slot.id)} lineup={lineup} pilotName={pilotName} actions={actions} busy={busy} />
       {counting && counting.heatId !== shownHeatId && <CountingOrder heatId={counting.heatId} />}

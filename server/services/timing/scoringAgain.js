@@ -31,6 +31,9 @@ function placeMoves(before, after) {
   return after.map((ranked, idx) => ({ pilotId: Number(ranked.p), from: was.get(ranked.p) ?? null, to: idx + 1 })).filter(({ from, to }) => from !== to);
 }
 
+// The groups whose session's results are locked, whose races can't be scored again.
+const lockedGroups = (raceStore, eventId) => new Set(raceStore.lockedFrames(eventId).flatMap((frame) => frame.nodes || []));
+
 // `finished` reads the races back from their logs (finishedRaces.js).
 function createScoringAgain({ raceStore, finished }) {
   // The rules each of the format's ranking groups' races are scored by, by group id. None for an
@@ -44,22 +47,24 @@ function createScoringAgain({ raceStore, finished }) {
   }
 
   // The groups with flown races whose rules `write()` changed, and its answer: { answer, groups }.
+  // None whose results are locked.
   function watching(eventId, write) {
     const before = rulesByGroup(eventId);
     const answer = write();
     const now = rulesByGroup(eventId);
     const flown = new Set(raceStore.listSlots(eventId).filter(({ heatId }) => raceStore.raceLogOf(heatId)).map(({ slotKey }) => groupOf(slotKey)));
-    return { answer, groups: Object.keys(now).filter((id) => flown.has(id) && before[id] && !sameRules(before[id], now[id])) };
+    return { answer, groups: Object.keys(now).filter((id) => flown.has(id) && !lockedGroups(raceStore, eventId).has(id) && before[id] && !sameRules(before[id], now[id])) };
   }
 
-  // The counting races `wanted({ heatId, group })` picks that are scored by other rules than their
-  // group's now, in running order: { heatId, slotKey, scoring } (finishedRaces.scoringBy).
+  // The counting races `wanted({ heatId, group })` picks, but for those whose results are locked,
+  // scored by other rules than their group's now: { heatId, slotKey, scoring } (scoringBy), in order.
   async function racesOnOtherRules(eventId, result, wanted) {
     const rules = rulesByGroup(eventId);
+    const locked = lockedGroups(raceStore, eventId);
     const races = [];
     for (const { id: slotKey } of result.order.slots) {
       const heatId = result.state.runs[slotKey]?.heatId;
-      if (heatId === undefined || !wanted({ heatId, group: groupOf(slotKey) }) || !raceStore.raceLogOf(heatId)) continue;
+      if (heatId === undefined || locked.has(groupOf(slotKey)) || !wanted({ heatId, group: groupOf(slotKey) }) || !raceStore.raceLogOf(heatId)) continue;
       const scoring = finished.scoringBy(heatId, rules[groupOf(slotKey)]);
       if (!sameRules(scoring.scoredBy, rules[groupOf(slotKey)])) races.push({ heatId, slotKey, scoring });
       await giveWay();

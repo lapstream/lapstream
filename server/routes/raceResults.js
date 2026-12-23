@@ -38,10 +38,13 @@ module.exports = function createRaceResultsRouter(deps) {
     return heatId;
   }
 
-  // A change to the race's result, with the boards republished after it.
+  // A change to the race's result, with the boards republished after it. Refused where its results
+  // are locked.
   const change = (act) => (req, res) => {
     try {
-      const data = act(raceFrom(req), req.body || {});
+      const heatId = raceFrom(req);
+      raceStore.refuseLockedRace(heatId);
+      const data = act(heatId, req.body || {});
       try {
         publishStandings?.();
       } catch {

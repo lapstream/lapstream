@@ -98,6 +98,7 @@ module.exports = (ctx) => {
     const flag = ctx.store.getJudgingEvent(Number(flagId));
     if (!flag) throw new Error("No such flag");
     if (!flag.heatId || !flag.pilotId) throw new Error("This flag isn't tied to a pilot in a race");
+    ctx.store.refuseLockedRace(flag.heatId);
     const type = getPenaltyType(typeId);
     const heat = ctx.store.getHeat(flag.heatId);
     if (!type || !heat || type.eventId !== heat.eventId) throw new Error("Pick a penalty from this event's list");
@@ -130,6 +131,7 @@ module.exports = (ctx) => {
     const penalty = getPenalty(id);
     if (!penalty) throw new Error("No such penalty");
     if (penalty.withdrawnAt) throw new Error("That penalty is already withdrawn");
+    ctx.store.refuseLockedRace(penalty.heatId);
     run("UPDATE penalties SET withdrawnAt = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id = @id", { id: penalty.id });
     if (penalty.flagId) ctx.store.updateJudgingEvent(penalty.flagId, { status: "flagged", resolvedBy: null, resolvedAt: null });
     return getPenalty(penalty.id);

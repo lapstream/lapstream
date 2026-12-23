@@ -215,6 +215,13 @@ function repeatItems(graph, ev, state, slots) {
   return items;
 }
 
+// Whether a slot's race has run, or won't.
+const isOver = (slot) => ["done", "unused", "not-needed"].includes(slot.state);
+
+// Whether a session (its `slots`) has raced and has no race left to run. A race the order moved past
+// isn't left to run, as it only comes back by hand.
+const allRaced = (slots) => slots.some((slot) => slot.state === "done") && slots.every((slot) => isOver(slot) || slot.state === "skipped");
+
 // Whether `pilotIds` are exactly the line-up of the slot `sl`, as `ev` seats it now.
 function isLineupOf(ev, sl, pilotIds) {
   const flown = new Set((pilotIds || []).map(String));
@@ -261,4 +268,4 @@ function framesWaitedOn(graph, frame) {
   return waited;
 }
 
-module.exports = { runningOrder, frameGroups, slotForRace, isLineupOf, framesWaitedOn };
+module.exports = { runningOrder, frameGroups, isOver, allRaced, slotForRace, isLineupOf, framesWaitedOn };

@@ -1,5 +1,5 @@
 import { Fragment } from "react";
-import { Pin } from "lucide-react";
+import { Lock, Pin } from "lucide-react";
 import { RepeatItem, SlotChip } from "./SlotChip";
 import { stopText } from "./words";
 
@@ -27,13 +27,19 @@ export function ActiveMark() {
   );
 }
 
-// Whether a session is active and where it stopped, as text: Format shows them, and Race
-// control, where the session is run, changes them.
+// Whether a session is active, where it stopped and whether its results are locked: Format shows
+// them, and Race control, where the session is run, changes them.
 export function SessionState({ session }) {
   return (
     <>
       {session.active && <ActiveMark />}
       {session.stop && <span className="text-sm text-muted-foreground">{stopText(session.stop)}</span>}
+      {session.resultsLocked && (
+        <span className="inline-flex items-center gap-1 text-sm text-muted-foreground">
+          <Lock size={13} aria-hidden="true" />
+          Results locked
+        </span>
+      )}
     </>
   );
 }
