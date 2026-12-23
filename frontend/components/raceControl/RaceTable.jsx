@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
-import { typesText } from "@/lib/raceBar";
+import { isRaceKey } from "@/lib/raceBar";
 import { flaggedLaps } from "@/lib/raceChecks";
 import { editUntilMs } from "@/lib/raceEdits";
 import { bestText, focusOf, ON_TRACK_TITLE, resultTime, rulesText } from "@/lib/raceLanes";
@@ -226,7 +226,7 @@ function useTableKeys(actions) {
   useEffect(() => {
     const onKey = (event) => {
       const act = latest.current;
-      if (typesText(event.target) || event.altKey || event.metaKey || event.ctrlKey) return;
+      if (!isRaceKey(event) || event.ctrlKey) return;
       const keyed = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] };
       const runs = Object.fromEntries(Object.entries(keyed).map(([key, step]) => [key, () => act.move(step)]));
       runs.Escape = act.clear;

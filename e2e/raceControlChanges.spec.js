@@ -118,6 +118,18 @@ test("the changes are listed with who made them, the next to undo marked, and Ct
   await expect.poll(() => sent).toEqual([{ undo: true }]);
 });
 
+test("the keys leave the race alone while a dialog is open over it", async ({ page }) => {
+  const changes = [{ kind: "change", attempt: 1, by: "Robin", ops: [{ op: "stop", crossingId: 2 }], atMs: Date.now() - 40_000 }];
+  const { sent } = await openRaceControl(page, { heat: true, state: "ended", changes });
+  await page.getByRole("button", { name: "Move…" }).click();
+  await page.keyboard.press("Control+z");
+  await page.getByRole("dialog").getByRole("button", { name: "Close" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  expect(sent).toEqual([]);
+  await page.keyboard.press("Control+z");
+  await expect.poll(() => sent).toEqual([{ undo: true }]);
+});
+
 test("a race read back after Finalise can still be changed", async ({ page }) => {
   const { race, sent } = await openRaceControl(page, { heat: true, state: "ended" });
   await expect(page.getByRole("button", { name: "Add a lap" })).toBeVisible();

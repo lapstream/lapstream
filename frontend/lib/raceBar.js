@@ -63,10 +63,16 @@ const UNTYPED_INPUTS = new Set(["button", "checkbox", "radio", "range", "submit"
 
 // Whether a key pressed in `target` is typing: in a text field, a box of text, a drop-down or
 // anything editable. Keys that act on the page leave these alone.
-export function typesText(target) {
+function typesText(target) {
   if (!target?.tagName) return false;
   if (target.isContentEditable || target.tagName === "TEXTAREA" || target.tagName === "SELECT") return true;
   return target.tagName === "INPUT" && !UNTYPED_INPUTS.has(target.type);
+}
+
+// Whether a key press is for the race on the Race control page: not typed into a field, and not
+// made with a dialog open over the page, where Ctrl+Z would undo a change nobody can see.
+export function isRaceKey(event) {
+  return !event.altKey && !event.metaKey && !typesText(event.target) && !document.querySelector('[aria-modal="true"]');
 }
 
 // Whether Space should start the race for a key press: a plain Space, not held down, and not

@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Magnet } from "lucide-react";
 import { api } from "@/lib/api";
-import { typesText } from "@/lib/raceBar";
+import { isRaceKey } from "@/lib/raceBar";
 import { flaggedLaps } from "@/lib/raceChecks";
 import { rulesText } from "@/lib/raceLanes";
 import { LANE_GAP, formatRaceTime, laneHeight, ticksOf } from "@/lib/raceTimeline";
@@ -185,7 +185,7 @@ function useTimelineKeys({ control, edits, onSelect }) {
   useEffect(() => {
     const onKey = (event) => {
       const { control: view, edits: changes, onSelect: select } = latest.current;
-      if (typesText(event.target) || event.altKey || event.metaKey || event.ctrlKey) return;
+      if (!isRaceKey(event) || event.ctrlKey) return;
       const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
       const acts = {
         f: () => view.movable && view.fit(),

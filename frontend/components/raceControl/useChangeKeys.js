@@ -1,8 +1,8 @@
 import { useEffect, useRef } from "react";
-import { typesText } from "@/lib/raceBar";
+import { isRaceKey } from "@/lib/raceBar";
 
-// The keys that change the race in either layout, from anywhere on the page but a field being
-// typed in, while it can be changed (`edits`, useRaceEdits): Del or Backspace takes the
+// The keys that change the race in either layout, from anywhere on the page but a field or a
+// dialog, while it can be changed (`edits`, useRaceEdits): Del or Backspace takes the
 // `selected` lap away, and Ctrl+Z undoes the last change. Each layout adds its own keys.
 export default function useChangeKeys({ edits, selected }) {
   const latest = useRef(null);
@@ -10,7 +10,7 @@ export default function useChangeKeys({ edits, selected }) {
   useEffect(() => {
     const onKey = (event) => {
       const { edits: changes, selected: lap } = latest.current;
-      if (!changes.editable || typesText(event.target) || event.altKey || event.metaKey) return;
+      if (!changes.editable || !isRaceKey(event)) return;
       const takeAway = ["Delete", "Backspace"].includes(event.key) && !event.ctrlKey && lap;
       const undo = event.ctrlKey && event.key.toLowerCase() === "z" && changes.canUndo;
       if (!takeAway && !undo) return;
