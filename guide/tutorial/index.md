@@ -80,9 +80,8 @@ warning, which [See the race in the format](#format) explains.
    the tone in less than five", and sounds the tone a few seconds later, at random, so that
    nobody can time their take-off to it.
 
-The page shows a lane for each pilot. On its left are the pilot's channel (R1 is Raceband 1), the
-[timer slot](../reference/glossary#timer-slot) tuned to it (TS 1 is timer slot 1), their place in
-the race (P1 is first), their name and their laps. Across the lane runs the signal from the
+The page shows a lane for each pilot. On its left are the pilot's channel (R1 is Raceband 1), their
+place in the race (P1 is first), their name and their laps. Across the lane runs the signal from the
 pilot's video transmitter. It peaks each time they pass the timer, and the dashed line is the
 threshold a peak has to reach to count as a pass. Each pass that counts gets a flag: **HS** for
 the holeshot, their first pass after the tone, then **L1**, **L2** and so on for each lap, with the

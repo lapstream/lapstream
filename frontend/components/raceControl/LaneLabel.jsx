@@ -2,7 +2,7 @@ import { cn } from "@/lib/utils";
 import { laneStatus, ON_TRACK_TITLE } from "@/lib/raceLanes";
 import { Button } from "../ui/button";
 import ChannelChip from "../ChannelChip";
-import ChannelPicker from "../ChannelPicker";
+import SeatMenu from "../SeatMenu";
 
 const STATUS_TONES = { muted: "text-muted-foreground", ok: "text-ok", warn: "text-warn" };
 
@@ -49,67 +49,42 @@ function ThresholdControl({ lane, aboveBackground, editable, pending, onStep, on
   );
 }
 
-// The timer slot the pilot is on. Before the start (`movable`), a drop-down of the race's `spares`:
-// picking one moves the pilot onto it (`onMove(timerSlot)`), off a timer slot giving trouble.
-// Otherwise it is shown only for a pilot who has been moved, as their status needs the room. The chip
-// says "TS 3", the glossary's short form, and its title names it in full: "Timer slot 3" would leave
-// no room for the status beside it.
-function TimerSlotControl({ lane, movable, spares, onMove }) {
-  const chip = "rounded bg-secondary px-1.5 py-0.5 font-mono text-[13px] leading-none font-bold";
+// The timer slot a pilot was moved to (SeatMenu), in amber, as "TS 3", the glossary's short form, named in
+// full on hover. One on their usual timer slot has nothing shown, as their status needs the room.
+function MovedTimerSlot({ lane }) {
   const { movedFrom } = lane.seat;
-  const moved = movedFrom === null ? "" : `, moved from timer slot ${movedFrom}`;
-  if (!movable) {
-    if (!moved) return null;
-    return (
-      <span className={cn(chip, "text-warn")} title={`Timer slot ${lane.timerSlot}${moved}`}>
-        TS {lane.timerSlot}
-      </span>
-    );
-  }
-  const name = lane.seat.callsign || lane.seat.name;
+  if (movedFrom === null) return null;
   return (
-    <select
-      aria-label={`${name}'s timer slot`}
-      value={lane.timerSlot}
-      onChange={(event) => onMove(Number(event.target.value))}
-      // A select is as wide as its longest option; the menu shows those whole, so the chip needn't.
-      className={cn(chip, "h-[21px] w-[62px] shrink-0 py-0 hover:bg-accent", moved && "text-warn")}
-      title={`Timer slot ${lane.timerSlot}${moved}. If it is giving trouble, choose a spare before the start.`}
-    >
-      <option value={lane.timerSlot}>TS {lane.timerSlot}</option>
-      {spares.length ? (
-        spares.map((timerSlot) => (
-          <option key={timerSlot} value={timerSlot}>
-            Move to timer slot {timerSlot}
-          </option>
-        ))
-      ) : (
-        <option disabled>No spare timer slot</option>
-      )}
-    </select>
+    <span className="shrink-0 rounded bg-secondary px-1.5 py-0.5 font-mono text-[13px] leading-none font-bold text-warn" title={`Timer slot ${lane.timerSlot}, moved from timer slot ${movedFrom}`}>
+      TS {lane.timerSlot}
+    </span>
   );
 }
 
-// The label beside a pilot's lane: their channel, place and name; their timer slot and where they
-// are in the race; and their threshold. Before the start (`movable`) they can be moved to one of the
-// race's spare timer slots (`onMove`), and put on another channel (`channels`, ChannelPicker's, null
-// where they can't be).
+// The label beside a pilot's lane: their channel, place and name; where they are in the race; and
+// their threshold. Before the start (`movable`) the channel opens a menu, to put them on another
+// (`channels`, SeatMenu's, null where they can't be) or move them to a spare timer slot (`onMove`).
 export default function LaneLabel({ lane, page, editable, movable, onMove, channels, pending, onStep, onSend }) {
   const status = laneStatus(lane, page);
   const { seat } = lane;
+  const name = seat.callsign || seat.name || `Pilot ${seat.pilotId}`;
   return (
     <div className="flex min-w-0 flex-col justify-center gap-0.5 bg-muted/40 px-2.5 py-1.5">
       <div className="flex min-w-0 items-center gap-1.5">
-        {movable && channels ? <ChannelPicker seat={seat} seats={page.race.seats} channels={channels} /> : <ChannelChip frequencyMhz={seat.frequencyMhz} />}
+        {movable ? (
+          <SeatMenu seat={seat} seats={page.race.seats} name={name} channels={channels} timerSlots={{ current: lane.timerSlot, spares: page.race.spares, onMove }} />
+        ) : (
+          <ChannelChip frequencyMhz={seat.frequencyMhz} />
+        )}
         {lane.result?.position && page.toneAtMs !== null && (
           <span title={ON_TRACK_TITLE} className="rounded bg-primary px-1 py-0.5 font-mono text-[13px] leading-none font-bold text-primary-foreground">
             P{lane.result.position}
           </span>
         )}
-        <span className="truncate font-cond text-[17px] leading-tight font-semibold">{seat.callsign || seat.name || `Pilot ${seat.pilotId}`}</span>
+        <span className="truncate font-cond text-[17px] leading-tight font-semibold">{name}</span>
       </div>
       <div className="flex min-w-0 items-center gap-1.5">
-        <TimerSlotControl lane={lane} movable={movable} spares={page.race.spares} onMove={onMove} />
+        <MovedTimerSlot lane={lane} />
         <span className={cn("truncate text-[13px]", STATUS_TONES[status.tone])}>{status.text}</span>
       </div>
       <ThresholdControl lane={lane} aboveBackground={page.race.levels.threshold.aboveBackground} editable={editable} pending={pending} onStep={onStep} onSend={onSend} />

@@ -44,13 +44,17 @@ its **won by** names who ranked first.
 ### Changing a pilot's channel {#changing-a-channel}
 
 When Lapstream does the timing, you can put a pilot on another channel at any time before their race starts.
-Open the race in the strip, or use the pilot's lane if the race is the one about to start, and choose from the
-list beside their name. The list shows which channels are free and who has the others. If you choose one that
-another pilot has, the two pilots swap.
+Open the race in the strip, or use the pilot's lane if the race is the one about to start, and click the channel
+beside their name. The menu shows which channels are free and who has the others. If you choose one that another
+pilot has, the two pilots swap.
 
 The change is for every race that line-up still has to run, not only the one you have open, so remember to tell
 the pilots. It stays until you change it again. Once the line-up's race has started, you have to wait until
 that race is finalised before you can change its channels again.
+
+For the race about to start, the same menu has the pilot's **timer slot**. That is the part of the timer that
+listens to them, and changing it doesn't change their channel. See [If one timer slot gives
+trouble](../timer/levels#in-use).
 
 ## A race's slot {#slot}
 

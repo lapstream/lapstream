@@ -60,8 +60,8 @@ group has since stopped using is given again.
 
 ## Changing one by hand
 
-On Race control, beside each pilot, the channel is a list of the group's channels, saying which are free and
-whose the others are:
+On Race control, each pilot's channel is a button that opens a menu of the group's channels, saying which are
+free and whose the others are:
 
 - with the pilots of any race still to run, chosen in the strip or from Next race in the side panel;
 - in the pilot's lane, for the race that is staged, or waiting to be run again.

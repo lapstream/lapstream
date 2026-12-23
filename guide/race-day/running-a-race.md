@@ -55,16 +55,16 @@ can't see. See [Checking pilots before the start](../timer/levels#before-each-ra
 
 Perhaps their video is poor on the channel they were given, or their goggles can't use it. You can change it before the race starts:
 
-1. On the **Race control** page, find the pilot's lane, and open the list beside their name that shows their channel, such as **R2**.
-2. Choose another. The list says which channels are free, and who has the others.
+1. On the **Race control** page, find the pilot's lane, and click their channel, such as **R2**, beside their name.
+2. Under **Channel**, choose another. The menu says which channels are free, and who has the others.
 
-![Two lanes before a race. Each has a list with the pilot's channel beside their name, and a list with their timer slot under it](/images/change-channel.png)
+![The menu at Vortex's channel, R2. Under Channel, R1 and R3 to R5 say who they would swap with, and R6 to R8 are free. Under Timer slot, 2 is ticked, and 6, 7 and 8 are spare](/images/change-channel.png){width=560}
 
 If you choose a channel that another pilot has, the two pilots swap. Tell both of them, because the timer listens on the new channels
 straight away.
 
 They stay on those channels for the rest of the races this group of pilots flies together. To change a race that is further ahead, click
-it in the strip and use the lists beside its pilots.
+it in the strip, then click the channel beside the pilot's name there.
 
 ## 2. Start it {#start}
 

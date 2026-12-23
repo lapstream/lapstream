@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { api } from "@/lib/api";
 import { changesInForce, dragRange, editUntilMs, handTime, moveOps, placeOps, placeProblem, removeOps, snapTarget } from "@/lib/raceEdits";
 import { undoText } from "@/lib/raceLanes";
+import { useToast } from "../Toast";
 
 // A run of nudges is sent as one change once the arrows have been left this long, so holding an
 // arrow down is one undo, not twenty.
@@ -78,6 +79,7 @@ function useNudge({ page, lanes, serverNow, move, selected }) {
 // once it has been finalised. `serverNow()` is the server's clock; `selected` and `onSelect` the
 // timeline's selection, which follows a lap moved or made.
 export default function useRaceEdits({ page, setPage, live, lanes, store, serverNow, selected, onSelect }) {
+  const toast = useToast();
   const [magnet, setMagnet] = useState(true);
   const [adding, setAdding] = useState(false);
   const [notice, setNotice] = useState(null);
@@ -144,7 +146,10 @@ export default function useRaceEdits({ page, setPage, live, lanes, store, server
       setNotice(null);
       api
         .post("/api/race-control/commands", { kind: "seat", pilotId: lane.seat.pilotId, timerSlot })
-        .then(setPage)
+        .then((next) => {
+          setPage(next);
+          toast(`${lane.seat.callsign || lane.seat.name} moved to timer slot ${timerSlot}`, "success");
+        })
         .catch((error) => setNotice(error.message));
     },
     // Counts a detection race control left out.

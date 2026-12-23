@@ -2,7 +2,7 @@ import { Link } from "react-router-dom";
 import { MOVABLE, slotLook } from "./SlotChip";
 import { Eyebrow } from "../ui/eyebrow";
 import ChannelChip from "../ChannelChip";
-import ChannelPicker from "../ChannelPicker";
+import SeatMenu from "../SeatMenu";
 import { seconds } from "./words";
 
 // The slot on Race control, where races are run and changed: the races that ran in it, counted,
@@ -25,7 +25,7 @@ function OnRaceControl({ slot, races }) {
 }
 
 // Who flies a race, each on their channel when race control is the timing, and which names are
-// provisional. On Race control their channels can be changed (`channels`, ChannelPicker's), but not
+// provisional. On Race control their channels can be changed (`channels`, SeatMenu's), but not
 // while the line-up is `flying`, which it says.
 export function Pilots({ lineup, ownTiming, pilotName, channels = null, flying = false }) {
   const provisional = lineup.seats.some((s) => s.state === "prov");
@@ -35,7 +35,7 @@ export function Pilots({ lineup, ownTiming, pilotName, channels = null, flying =
       <ul className="flex flex-col gap-1 px-3 py-2">
         {lineup.seats.map((seat, i) => (
           <li key={seat.pilotId ?? `seat-${i}`} className="flex items-center gap-2 text-sm">
-            {ownTiming && seat.pilotId && (channels ? <ChannelPicker seat={seat} seats={lineup.seats} channels={channels} /> : <ChannelChip frequencyMhz={seat.frequencyMhz} />)}
+            {ownTiming && seat.pilotId && (channels ? <SeatMenu seat={seat} seats={lineup.seats} name={pilotName(seat.pilotId)} channels={channels} /> : <ChannelChip frequencyMhz={seat.frequencyMhz} />)}
             {seat.pilotId ? (
               <span className={seat.state === "prov" ? "italic text-muted-foreground" : ""}>{pilotName(seat.pilotId)}</span>
             ) : (

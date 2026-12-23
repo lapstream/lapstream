@@ -217,7 +217,7 @@ function pageActions(act, eventId) {
   return { ...slotActions(act, base), ...runActions(act, base) };
 }
 
-// What a pilot in the race shown can be put on another channel with (`channels`, ChannelPicker's), or
+// What a pilot in the race shown can be put on another channel with (`channels`, SeatMenu's), or
 // null where they can't be; `flying` when that is because their line-up is racing now.
 function channelsOf({ slot, view, normalized, actions, pilotName, busy }) {
   const { changeable, flying } = channelsChangeable(slot, view, normalized?.raceControl);

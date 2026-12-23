@@ -201,7 +201,7 @@ a race back up", below), and a settings save that changes nothing about the sour
     setup that leaves the staged race a seat with no timer slot in use is refused,
     keeping the old; between races it is taken, and the race bar says why the next race can't be
     staged.
-  - *For this race,* the pilot's timer slot on the Race control page is a drop-down of the race's
+  - *For this race,* the menu at the pilot's channel on the Race control page offers the race's
     spares, while the race is staged. Picking one is a command, `{ kind: "seat", pilotId,
     timerSlot }`, onto any timer slot in use with nobody on it: the one a pilot was moved off is a
     spare again, so choosing it moves them back.
@@ -209,7 +209,7 @@ a race back up", below), and a settings save that changes nothing about the sour
     whatever they fly meanwhile. A race whose timer slot fails is stopped, the pilot moved, and
     the race run again. So a pilot is on one timer slot for the whole of an attempt, and whose a
     crossing is needs only its timer slot. (It could once be done mid-race, with the crossings
-    shared out by when each move was made or undone, and the drop-down was hard to find, as it
+    shared out by when each move was made or undone, and the way to do it was hard to find, as it
     showed only while racing.)
   - *A move is kept until the race director changes it:* through a re-run, and when the race is staged
     again because its settings or the timer's setup changed (`seating.keptSeats`), unless the timer
@@ -472,13 +472,20 @@ runs the race, and the page lists the races and places them.
   `inRaceOrder`). It is not the result, which is the slot's ranking and, in a qualifying race,
   can differ: the slot's "won by" says who ranked first. The table's column is headed **Track**,
   and it and the badge say so on hover (`ON_TRACK_TITLE`, `lib/raceLanes.js`).
-- **A pilot's channel** is a drop-down in their label while the race is staged, of their group's channels,
-  each free or whose it is ([`channels.md`](channels.md), "Changing one by hand").
-- **A pilot's timer slot** (above, "Moving a pilot to a spare timer slot"): while the race is staged,
-  it is a drop-down in their label of the spares ("TS 3", the glossary's short form, named in
-  full on hover; "Move to timer slot 6", or "No spare timer slot"), a narrow chip on their status's
-  line, so the name keeps its room. From the start on, the timer slot shows only for a pilot who was moved, in amber, with
-  the one they were moved from on hover (`movedFrom` on each seat, from the server).
+- **A pilot's channel and timer slot are changed in one menu** (`components/SeatMenu.jsx`), opened from
+  the channel in their label while the race is staged. It offers their group's channels, each free or whose
+  it is ([`channels.md`](channels.md), "Changing one by hand"), and the race's spare timer slots (above,
+  "Moving a pilot to a spare timer slot"), and says what each is and how long a change lasts.
+  - *One menu, not a drop-down each:* side by side in the label, "R2" and "TS 2" were mixed up, had no
+    room to say what they were, and took the name's.
+  - *It opens beside the button,* moved up only as far as keeps it on the screen, so the race bar
+    stays in view.
+  - *It keeps its keys from the page,* where Space starts the race from any other button, and opens on
+    the channel in use, so a stray Space only closes it.
+  - *A race still to run* has the same menu without the timer slots, which it is given at its staging.
+- **A pilot's timer slot shows in their lane only once they have been moved,** in amber ("TS 3", the
+  glossary's short form, named in full on hover with the one they were moved from: `movedFrom` on each
+  seat, from the server).
 - **The holeshot is apart from lap 1** everywhere on the page, in every race: HS
   is the time from the tone to the holeshot, and each lap runs from the crossing before it, so
   the timeline, the table and the side panel agree and show what happened (`lapMs` in

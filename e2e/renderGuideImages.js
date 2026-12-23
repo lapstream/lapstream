@@ -151,8 +151,8 @@ const PICTURES = {
   },
   "change-channel": async (page) => {
     await openRaceControl(page, { state: "staged", size: RACE_WINDOW });
-    await page.getByLabel("Vortex's channel").waitFor();
-    return [page.locator("[data-lane='1']"), page.locator("[data-lane='2']")];
+    await page.getByLabel("Vortex's channel and timer slot").click();
+    return [page.getByRole("dialog"), page.locator("[data-lane='2']").getByText("Not started")];
   },
   "next-race": async (page) => {
     const seat = (pilotId, callsign, frequencyMhz) => ({ pilotId, label: null, frequencyMhz, callsign, name: callsign });
