@@ -40,14 +40,21 @@ export function Field({ label, about = label, tip, hint, children }) {
 }
 
 // A draft of a server value: follows the server until edited, and goes back to it when the
-// server refuses the edit.
+// server refuses the edit. While an edit is unanswered (`sent`, the latest), the next is compared
+// with that and not the server's value, or putting a setting back would look like no change; and
+// the answer to an earlier one leaves the draft alone.
 function useDraft(value, onCommit, same = (a, b) => a === b) {
   const [draft, setDraft] = useState(value);
-  useEffect(() => setDraft(value), [value]);
+  const [sent, setSent] = useState(null);
+  useEffect(() => {
+    if (!sent) setDraft(value);
+  }, [value, sent]);
   const commit = async (next = draft) => {
-    if (same(next, value)) return;
-    const answer = await onCommit(next);
-    if (!answer) setDraft(value);
+    if (same(next, sent ? sent.value : value)) return;
+    const edit = { value: next };
+    setSent(edit);
+    await onCommit(next);
+    setSent((latest) => (latest === edit ? null : latest));
   };
   return [draft, setDraft, commit, () => setDraft(value)];
 }

@@ -51,10 +51,7 @@ function RaceControlFields({ fields, set, disabled }) {
             value={fields.channelsMhz}
             options={RACE_CHANNEL_OPTIONS}
             disabled={disabled}
-            onCommit={(channels) => {
-              set("channelsMhz")(channels);
-              return true;
-            }}
+            onCommit={set("channelsMhz")}
           />
         </div>
         <p className="mt-1 text-xs text-faint-foreground">

@@ -44,7 +44,7 @@ function startingGraph() {
 // Answers the format's routes from a graph held here, with `extra` edits made to it first, and
 // returns what it was sent.
 async function answer(page, extra = []) {
-  const held = { graph: extra.reduce((graph, edit) => applyEdit(graph, edit).graph, startingGraph()), version: 1, edits: [] };
+  const held = { graph: extra.reduce((graph, edit) => applyEdit(graph, edit).graph, startingGraph()), version: 1, edits: [], hold: false, answers: [] };
   const view = (extra = {}) => ({
     eventId: 1,
     version: held.version,
@@ -71,13 +71,15 @@ async function answer(page, extra = []) {
     });
     return reply(route, view());
   });
-  await page.route("**/api/events/1/format/edits", (route) => {
+  await page.route("**/api/events/1/format/edits", async (route) => {
     const edit = route.request().postDataJSON();
     held.edits.push(edit);
     const { graph, note } = applyEdit(held.graph, edit, { sessionNames: { quali: "Qualifying", finals: "Finals" } });
     held.graph = fitLineups(graph).graph;
     held.version += 1;
-    return reply(route, view({ note, edit: {} }));
+    const answered = view({ note, edit: {} });
+    if (held.hold) await new Promise((resolve) => held.answers.push(resolve));
+    return reply(route, answered);
   });
   return held;
 }
@@ -259,6 +261,25 @@ test("a group's race control settings start as the event's, each is sent as it c
   await unfold(page, "Race control 4 channels · no time limit");
   await expect(setting(page, "Countdown").locator("option:checked")).toHaveText("Event's: Random delay");
   expect(errors).toEqual([]);
+});
+
+test("a setting changed again before the first change is saved keeps the later one", async ({ page }) => {
+  const held = await answer(page);
+  await openCanvas(page);
+  await nodeOf(page, "group-a").click();
+  await unfold(page, "Race control 6 channels · no time limit");
+  const countdown = setting(page, "Countdown");
+  held.hold = true;
+  await countdown.selectOption("beeps");
+  await expect.poll(() => held.edits.map((edit) => edit.set)).toEqual([{ countdown: "beeps" }]);
+  await countdown.selectOption("");
+  held.answers.shift()();
+  // The second is sent once the first is answered, and that answer doesn't put the first back.
+  await expect.poll(() => held.edits.map((edit) => edit.set)).toEqual([{ countdown: "beeps" }, { countdown: null }]);
+  await expect(countdown).toHaveValue("");
+  held.answers.shift()();
+  await expect(page.getByRole("button", { name: "Duplicate" })).toBeEnabled();
+  await expect(countdown).toHaveValue("");
 });
 
 test("a group has a race distance however it is scored, blank as no limit unless scored on race result", async ({ page }) => {
