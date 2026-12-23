@@ -15,6 +15,7 @@ const { createRaceSounds } = require("./raceSounds");
 const { allSeenOf, createPadWatch } = require("./padWatch");
 const { LAPRF_SHAPE, MEASURE_MS, editedSetup, inUseTimerSlots, levelsOf, measuredBackgrounds, receiverOf, thresholdsOf, withBackgrounds } = require("./timerSetup");
 const { keptSeats, seatsOfRace } = require("./seating");
+const { rulesOf } = require("./scoringRules");
 
 // How often the signal goes to the Race control pages listening: five batches a second keeps the
 // lanes moving smoothly at a quarter of the messages.
@@ -30,15 +31,6 @@ const stagingOf = ({ id: _id, ...staging }) => JSON.stringify(staging);
 // A race log's file name: when it was staged and its slot, which has ":" in it, as a file name
 // can't on Windows.
 const raceIdOf = (atMs, slotKey) => `${new Date(atMs).toISOString().replace(/[:.]/g, "-")}_${slotKey.replace(/:/g, "_")}`;
-
-// The rules race control scores a group's races by (scoreRace.js), from its race rules
-// (resolveRaceRules) and its race distance, which formatFrom has made a whole number or null.
-const rulesOf = (raceRules, raceDistance) => ({
-  laps: raceDistance,
-  timeLimitMs: raceRules.timeLimitSeconds === null ? null : raceRules.timeLimitSeconds * 1000,
-  windowMs: raceRules.windowSeconds * 1000,
-  minLapMs: raceRules.minLapSeconds * 1000,
-});
 
 // Direct timing as a source (docs/design/race-control.md): race control running the active
 // session's races from its running order, on the timer `makeTimer` makes (timers.js; the virtual

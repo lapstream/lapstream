@@ -45,6 +45,13 @@ function decisionsOf(changes) {
   return { stopped: [...stopped], counted: [...counted], handLaps: [...handLaps.values()] };
 }
 
+// The rules a race is scored by: the last it was scored again with by a change still in force,
+// else those it was flown with (`flown`).
+function rulesInForce(changes, flown) {
+  const taken = inForce(changes).flatMap((change) => change.ops).filter((op) => op.op === "rules");
+  return taken.at(-1)?.rules ?? flown;
+}
+
 // The checks marked fine by changes still in force, by key, with who marked each and when.
 function finesOf(changes) {
   const fines = new Map();
@@ -90,10 +97,14 @@ function changeLine({ ops, by, attempt, changes, race }) {
   return { kind: "change", attempt, by, ops: named };
 }
 
+// The change line that scores a race again by `rules`, made by `by`. A line of its own rather than
+// an op anyone can send: the rules are the race's group's, never the caller's.
+const rulesLine = ({ rules, by, attempt }) => ({ kind: "change", attempt, by, ops: [{ op: "rules", rules }] });
+
 // The undo line, or a refusal when there is nothing to take back.
 function undoLine({ by, attempt, changes }) {
   if (!inForce(changes).length) throw new Error("There's nothing to undo");
   return { kind: "change", attempt, by, undo: true };
 }
 
-module.exports = { decisionsOf, finesOf, changeLine, undoLine };
+module.exports = { decisionsOf, finesOf, rulesInForce, changeLine, rulesLine, undoLine };

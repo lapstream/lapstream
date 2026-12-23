@@ -12,6 +12,8 @@ const { tokenFrom } = require("./routes/access");
 const state = require("./services/state");
 const raceStore = require("./services/raceStore");
 const { createFormatService } = require("./services/formatService");
+const { createFinishedRaces } = require("./services/timing/finishedRaces");
+const { createScoringAgain } = require("./services/timing/scoringAgain");
 const { createFeedOutageTracker } = require("./services/feedOutage");
 const { createStore } = require("./services/normalizedStore");
 const createAdapterManager = require("./services/adapterManager");
@@ -122,6 +124,9 @@ function republishScores() {
 }
 
 const formatService = createFormatService({ raceStore });
+// The races race control has run, read back from their logs, and scoring them again.
+const finishedRaces = createFinishedRaces({ raceStore, raceLogDir });
+const scoringAgain = createScoringAgain({ raceStore, finished: finishedRaces });
 // Publishes the active event, for an edit that changes nothing else (its track map).
 function syncEventState(event) {
   normalizedStore.setState(eventState(event));
@@ -375,7 +380,8 @@ const app = createApp({
   overlayCssDir,
   raceRecordingDir,
   trackLayoutDir,
-  raceLogDir,
+  finishedRaces,
+  scoringAgain,
   settingsBox,
   writeSettings,
   normalizeFrequencyOrder,

@@ -12,7 +12,7 @@ const { getById, byId, ok, fail } = require("./shared");
 // before the generic "/api/events/:id" route so it wins precedence, matching the original
 // code's explicit "check /active first" branch order.
 module.exports = function createEventsRouter(deps) {
-  const { raceStore, syncDatabaseState, settingsBox, overlayCssDir, trackLayoutDir } = deps;
+  const { raceStore, scoringAgain, syncDatabaseState, settingsBox, overlayCssDir, trackLayoutDir } = deps;
   const router = express.Router();
 
   // --- /api/events/:id/overlay-css --------------------------------------------------
@@ -123,9 +123,10 @@ module.exports = function createEventsRouter(deps) {
     .get(getById({ get: raceStore.getEvent, list: listHandler, notFound: "Event not found" }))
     .put(
       byId("event", (id, body) => {
-        const data = raceStore.updateEvent(id, body);
+        // `rulesChanged` as a change to the format answers it (routes/formats.js).
+        const { answer: data, groups } = scoringAgain.watching(id, () => raceStore.updateEvent(id, body));
         if (data?.isActive) syncDatabaseState();
-        return data;
+        return data && { ...data, rulesChanged: groups };
       })
     )
     .delete(

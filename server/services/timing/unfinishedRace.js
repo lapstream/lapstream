@@ -23,8 +23,8 @@ function unfinishedRace({ raceStore, raceLogDir, timerKey }) {
     console.error(`The race log ${heat.raceLog} can't be read, so its race can't be picked up: ${error.message}`);
     return null;
   }
-  const { race, finalised } = read;
-  if (finalised || race.timer !== timerKey) return null;
+  const { race, finalisedAtMs } = read;
+  if (finalisedAtMs !== null || race.timer !== timerKey) return null;
   if (raceStore.getRaceToStage(race.sessionId)?.slotKey !== race.slotKey) return null;
   return { heatId: heat.id, lines, read };
 }

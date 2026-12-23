@@ -804,6 +804,7 @@ make results that don't move as the race director expects, and is hard to debug.
 | `{ op: "add-lap", pilotId, atMs, how }` | A lap timed by hand: at the top of the signal (`peak`), where it was put (`hand`) or typed in (`typed`). It is given an id, `h1`, `h2`..., never used twice in a race. It has to fall between the tone and the end of the race. |
 | `{ op: "remove-lap", handLapId }` | A lap timed by hand taken away. |
 | `{ op: "fine", check }` | One of the race's checks, by its key, looked at and found right ("The checks", above). Nothing about the scoring changes. |
+| `{ op: "rules", rules }` | The race scored by these rules from now on, its group's when it was made. Not one the changes route takes: it comes from scoring the race again ([`scoring-again.md`](scoring-again.md)), after the race. |
 
 - **A change is one or more ops made together,** as moving a lap stops one crossing and counts
   another, or stops it and adds a hand lap. **Undo** takes back the latest change still in force,
@@ -815,10 +816,10 @@ make results that don't move as the race director expects, and is hard to debug.
 - **After Finalise,** a change is added to the race's log, which the heat row names
   (`heats.raceLog`), and the race is read back from the log (`timing/raceFromLog.js`), scored
   again and its result recorded again (`timing/finishedRaces.js`). Race control need not be
-  running.
+  running. The race stays in the slot it is in by then, or in none.
 - **The routes,** admin only: `GET /api/race-control/races/:heatId` (the race, live or from its
   log, with its score and changes) and `POST /api/race-control/races/:heatId/changes` with
   `{ ops }` or `{ undo: true }`.
 
-A change after the race uses the rules in its log. Scoring it with its group's rules as they are now is
-designed but not built ([`scoring-again.md`](scoring-again.md)).
+A change after the race uses the rules in its log, or those it was last scored again with. Scoring it with its group's rules
+as they are now is offered when a save changes them ([`scoring-again.md`](scoring-again.md)).

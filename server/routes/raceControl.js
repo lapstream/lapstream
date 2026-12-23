@@ -2,7 +2,6 @@
 
 const express = require("express");
 const { ok, fail, NUMERIC_ID } = require("./shared");
-const { createFinishedRaces } = require("../services/timing/finishedRaces");
 const { timersOnCourse } = require("../services/timing/timers");
 const { MEASURE_MS } = require("../services/timing/timerSetup");
 
@@ -76,10 +75,9 @@ function addTimerSetupRoutes(router, adapterManager, settingsBox) {
 // Race control's buttons and status (docs/design/race-control.md), for the race bar, the timer's
 // setup, and the race director's changes to a race, live or finalised. Admin only, as no line in
 // access.js opens them: they run and change races.
-module.exports = function createRaceControlRouter({ adapterManager, raceStore, raceLogDir, publishStandings, settingsBox }) {
+module.exports = function createRaceControlRouter({ adapterManager, finishedRaces, publishStandings, settingsBox }) {
   const router = express.Router();
   router.use("/api/race-control", express.json());
-  const finished = createFinishedRaces({ raceStore, raceLogDir });
 
   // Race control, when the race it is running is in `heatId`; null for any other race.
   function liveFor(heatId) {
@@ -126,7 +124,7 @@ module.exports = function createRaceControlRouter({ adapterManager, raceStore, r
     if (!NUMERIC_ID.test(req.params.heatId)) return fail(res, "Missing race id");
     const heatId = Number(req.params.heatId);
     try {
-      ok(res, liveFor(heatId)?.raceControl() ?? finished.get(heatId));
+      ok(res, liveFor(heatId)?.raceControl() ?? finishedRaces.get(heatId));
     } catch (error) {
       fail(res, error);
     }
@@ -138,7 +136,7 @@ module.exports = function createRaceControlRouter({ adapterManager, raceStore, r
   router.get("/api/race-control/races/:heatId/signal", (req, res) => {
     if (!NUMERIC_ID.test(req.params.heatId)) return fail(res, "Missing race id");
     try {
-      ok(res, finished.signal(Number(req.params.heatId)));
+      ok(res, finishedRaces.signal(Number(req.params.heatId)));
     } catch (error) {
       fail(res, error);
     }
@@ -157,7 +155,7 @@ module.exports = function createRaceControlRouter({ adapterManager, raceStore, r
         live.command({ kind: "change", ...change });
         return ok(res, live.raceControl());
       }
-      const changed = finished.change(heatId, change);
+      const changed = finishedRaces.change(heatId, change);
       try {
         publishStandings?.();
       } catch {

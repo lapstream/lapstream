@@ -776,14 +776,14 @@ function createFormatService({ raceStore }) {
     return { [to.frame]: session[session.length - 1].round + Math.ceil(by / perRound) };
   }
 
-  // What a move would change, worked out by making it and undoing it (raceStore.tryPlacing): each
+  // What a move would change, worked out by making it and undoing it (raceStore.tryOut): each
   // race moving, each slot a race leaves or joins with the race counting there before and after,
   // where the running order goes on before and after, and the picks dropped because the slot a
   // race joins has its own.
   function previewOf(eventId, result, order, { moves, after, dropped }) {
     const touched = [...new Set(moves.flatMap((move) => [move.from, move.to]).filter(Boolean))];
     const counting = (r) => Object.fromEntries(touched.map((key) => [key, (r.state.runs[key] || {}).heatId ?? null]));
-    const then = raceStore.tryPlacing(eventId, after, () => {
+    const then = raceStore.tryOut(() => raceStore.placeRaces(eventId, after), () => {
       const r = raceStore.evaluateEventFormat(eventId);
       return { counting: counting(r), next: r.order.next ? { slotKey: r.order.next.id, name: r.order.next.name } : null };
     });

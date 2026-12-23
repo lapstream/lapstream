@@ -3,6 +3,7 @@ import { Button } from "../ui/button";
 import { Eyebrow } from "../ui/eyebrow";
 import { inputClass } from "../ui/input";
 import { ToggleSetInput } from "../format/fields";
+import useScoreAgain from "../raceControl/ScoreAgain";
 import { choices, COUNTDOWN_TIP, COUNTDOWNS } from "../format/words";
 import { RACE_CHANNEL_OPTIONS } from "../../lib/frequencyCatalog";
 import { api } from "@/lib/api";
@@ -90,6 +91,7 @@ function RaceControlFields({ fields, set, disabled }) {
 export default function EventDetails({ event, onChanged, toast }) {
   const [fields, setFields] = useState(() => fieldsOf(event));
   const [saving, setSaving] = useState(false);
+  const scoreAgain = useScoreAgain(event.id);
   const set = (name) => (value) => setFields((prev) => ({ ...prev, [name]: value }));
   const changed = Object.entries(fieldsOf(event)).some(([name, value]) => String(fields[name]) !== String(value));
 
@@ -108,6 +110,7 @@ export default function EventDetails({ event, onChanged, toast }) {
       setFields(fieldsOf(saved));
       await onChanged();
       toast("Event updated", "success");
+      scoreAgain.ask(saved.rulesChanged);
     } catch (err) {
       toast(err.message, "error");
     } finally {
@@ -116,53 +119,56 @@ export default function EventDetails({ event, onChanged, toast }) {
   };
 
   return (
-    <form
-      className="max-w-6xl space-y-6"
-      onSubmit={(e) => {
-        e.preventDefault();
-        save();
-      }}
-    >
-      <div className="grid items-start gap-x-10 gap-y-6 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-        {/* Each field beside how the voice says it, a row each, so the pair reads as one. */}
-        <section aria-label="The event" className="grid grid-cols-2 gap-x-4 gap-y-3">
-          <Eyebrow>On screen</Eyebrow>
-          <Eyebrow>Said by the commentary voice</Eyebrow>
-          <Field id="event-name" label="Event name" value={fields.name} onChange={set("name")} disabled={saving} />
-          <Field id="event-spoken-name" label="Say the name as" value={fields.spokenName} onChange={set("spokenName")} disabled={saving} />
-          <Field id="event-organiser" label="Organiser" value={fields.organiser} onChange={set("organiser")} disabled={saving} placeholder="e.g. BDRA" />
-          <Field id="event-spoken-organiser" label="Say the organiser as" value={fields.spokenOrganiser} onChange={set("spokenOrganiser")} disabled={saving} placeholder="e.g. B D R A" />
-          <Field id="event-location" label="Location" value={fields.location} onChange={set("location")} disabled={saving} placeholder="e.g. Buckminster" />
-          <Field id="event-spoken-location" label="Say the location as" value={fields.spokenLocation} onChange={set("spokenLocation")} disabled={saving} />
-          <p className="text-xs text-faint-foreground">
-            The organiser and location are shown together above the event name in the pilot grid&apos;s title block, as &quot;Organiser -
-            Location&quot;. Leave either blank to omit it.
-          </p>
-          <p className="text-xs text-faint-foreground">
-            Spelled as it sounds, for when the voice welcomes everyone to the event. Leave empty to say it as written.
-          </p>
-        </section>
-        <div className="space-y-6">
-          <section className="space-y-3">
-            <Eyebrow>Scoring</Eyebrow>
-            <div className="max-w-40">
-              <Field id="event-scoring-laps" label="Laps counted" type="number" min="1" value={fields.scoringLaps} onChange={set("scoringLaps")} disabled={saving} placeholder="3" />
-            </div>
+    <>
+      <form
+        className="max-w-6xl space-y-6"
+        onSubmit={(e) => {
+          e.preventDefault();
+          save();
+        }}
+      >
+        <div className="grid items-start gap-x-10 gap-y-6 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+          {/* Each field beside how the voice says it, a row each, so the pair reads as one. */}
+          <section aria-label="The event" className="grid grid-cols-2 gap-x-4 gap-y-3">
+            <Eyebrow>On screen</Eyebrow>
+            <Eyebrow>Said by the commentary voice</Eyebrow>
+            <Field id="event-name" label="Event name" value={fields.name} onChange={set("name")} disabled={saving} />
+            <Field id="event-spoken-name" label="Say the name as" value={fields.spokenName} onChange={set("spokenName")} disabled={saving} />
+            <Field id="event-organiser" label="Organiser" value={fields.organiser} onChange={set("organiser")} disabled={saving} placeholder="e.g. BDRA" />
+            <Field id="event-spoken-organiser" label="Say the organiser as" value={fields.spokenOrganiser} onChange={set("spokenOrganiser")} disabled={saving} placeholder="e.g. B D R A" />
+            <Field id="event-location" label="Location" value={fields.location} onChange={set("location")} disabled={saving} placeholder="e.g. Buckminster" />
+            <Field id="event-spoken-location" label="Say the location as" value={fields.spokenLocation} onChange={set("spokenLocation")} disabled={saving} />
             <p className="text-xs text-faint-foreground">
-              How many laps this event scores and compares on &mdash; the yardstick every pilot&apos;s personal best is measured at, so it rarely changes
-              within an event. A ranking group uses this unless it sets its own. Not the same thing as the race distance, also set on the ranking group:
-              a race can score best-3-consecutive while letting pilots fly five or six.
+              The organiser and location are shown together above the event name in the pilot grid&apos;s title block, as &quot;Organiser -
+              Location&quot;. Leave either blank to omit it.
+            </p>
+            <p className="text-xs text-faint-foreground">
+              Spelled as it sounds, for when the voice welcomes everyone to the event. Leave empty to say it as written.
             </p>
           </section>
-          <RaceControlFields fields={fields} set={set} disabled={saving} />
+          <div className="space-y-6">
+            <section className="space-y-3">
+              <Eyebrow>Scoring</Eyebrow>
+              <div className="max-w-40">
+                <Field id="event-scoring-laps" label="Laps counted" type="number" min="1" value={fields.scoringLaps} onChange={set("scoringLaps")} disabled={saving} placeholder="3" />
+              </div>
+              <p className="text-xs text-faint-foreground">
+                How many laps this event scores and compares on &mdash; the yardstick every pilot&apos;s personal best is measured at, so it rarely changes
+                within an event. A ranking group uses this unless it sets its own. Not the same thing as the race distance, also set on the ranking group:
+                a race can score best-3-consecutive while letting pilots fly five or six.
+              </p>
+            </section>
+            <RaceControlFields fields={fields} set={set} disabled={saving} />
+          </div>
         </div>
-      </div>
-      <div className="flex items-center gap-3">
-        <Button type="submit" tone="primary" disabled={saving || !changed}>
-          {saving ? "Saving..." : "Save"}
-        </Button>
-        {changed && !saving && <span className="text-sm text-warn">Not saved yet</span>}
-      </div>
-    </form>
+        <div className="flex items-center gap-3">
+          <Button type="submit" tone="primary" disabled={saving || !changed}>
+            {saving ? "Saving..." : "Save"}
+          </Button>
+          {changed && !saving && <span className="text-sm text-warn">Not saved yet</span>}
+        </div>
+      </form>
+      {scoreAgain.dialog}
+    </>
   );
 }

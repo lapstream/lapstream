@@ -43,7 +43,7 @@ function startingGraph() {
 
 // Answers the format's routes from a graph held here, with `extra` edits made to it first, and
 // returns what it was sent.
-async function answer(page, extra = []) {
+async function answer(page, extra = [], also = {}) {
   const held = { graph: extra.reduce((graph, edit) => applyEdit(graph, edit).graph, startingGraph()), version: 1, edits: [], hold: false, answers: [] };
   const view = (extra = {}) => ({
     eventId: 1,
@@ -77,7 +77,7 @@ async function answer(page, extra = []) {
     const { graph, note } = applyEdit(held.graph, edit, { sessionNames: { quali: "Qualifying", finals: "Finals" } });
     held.graph = fitLineups(graph).graph;
     held.version += 1;
-    const answered = view({ note, edit: {} });
+    const answered = view({ note, edit: {}, ...also });
     if (held.hold) await new Promise((resolve) => held.answers.push(resolve));
     return reply(route, answered);
   });
@@ -280,6 +280,20 @@ test("a setting changed again before the first change is saved keeps the later o
   held.answers.shift()();
   await expect(page.getByRole("button", { name: "Duplicate" })).toBeEnabled();
   await expect(countdown).toHaveValue("");
+});
+
+test("a group's new rules bring up its flown races that they would change", async ({ page }) => {
+  await answer(page, [], { rulesChanged: ["group-a"] });
+  const rules = { laps: 3, timeLimitMs: null, windowMs: 30_000, minLapMs: 3_000 };
+  const pilots = [{ pilotId: 1, before: { laps: 2, position: 2 }, after: { laps: 3, position: 1 } }];
+  const found = { races: [{ heatId: 5, name: "A", group: "group-a", rules, pilots }], same: 0, groups: [{ id: "group-a", title: "Group A", rules: { ...rules, minLapMs: 2_000 }, moves: [] }], names: { 1: "Vortex" } };
+  await page.route("**/api/events/1/scoring-again?groups=group-a", (route) => route.fulfill({ json: { data: found, error: null } }));
+  await openCanvas(page);
+  await nodeOf(page, "group-a").click();
+  await unfold(page, "Race control 6 channels · no time limit");
+  await setting(page, "Minimum lap").fill("2");
+  await setting(page, "Minimum lap").press("Enter");
+  await expect(page.getByRole("dialog")).toContainText("Minimum lap 3 s → 2 s");
 });
 
 test("a group has a race distance however it is scored, blank as no limit unless scored on race result", async ({ page }) => {

@@ -324,7 +324,7 @@ hand, marking it Not a race, typing one in and dismissing a check, in `server/se
 `racePlaces` in `server/services/raceStore/formats.js`, ranked in
 `server/services/formatEngine/places.js`, on `GET /api/heats/:id/places`; a move is planned there
 too (`planMove`), put on `PUT /api/heats/:id/slot`, and undone on `PUT
-/api/events/:eventId/format/placements` (`placeRaces`, `tryPlacing` for the preview). The checks are `slotRaceChecks`
+/api/events/:eventId/format/placements` (`placeRaces`, `tryOut` for the preview). The checks are `slotRaceChecks`
 and `skippedChecks` in `server/services/formatEngine/checks.js`, with `stillDismissed`;
 `check_dismissals` is migration 80, `heats.notARace` migration 82, and a flown race, neither typed
 in nor Not a race, is `flownRace` in `server/services/raceStore/utils.js`. A race's names are

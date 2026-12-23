@@ -1,7 +1,7 @@
 "use strict";
 
 const { scoreRace } = require("./scoreRace");
-const { decisionsOf } = require("./raceChanges");
+const { decisionsOf, rulesInForce } = require("./raceChanges");
 
 // Each timer slot's thresholds as race control sent them: [{ atMs, value }] in order.
 function thresholdsOf(lines) {
@@ -56,7 +56,7 @@ function lastAttemptOf(lines) {
     toneAtMs: toneLine?.toneAtMs ?? null,
     ended: endLine ? { by: endLine.endedBy, atMs: endLine.atMs } : null,
     changes: lines.filter((line) => line.kind === "change" && line.attempt === attempt),
-    finalised: lines.some((line) => line.kind === "finalised"),
+    finalisedAtMs: lines.find((line) => line.kind === "finalised")?.atMs ?? null,
   };
 }
 
@@ -68,14 +68,24 @@ function raceFromLog(lines) {
   return read;
 }
 
+// How a race scored by rules it wasn't flown with ended, `{ by, atMs }`, as race control would have
+// ended it: once everyone had finished, or as its window closed. With neither, its passes went on
+// being recorded until Finalise.
+function endedBy(rules, { score, read }) {
+  const finishes = score.pilots.map((pilot) => pilot.finishedAtMs);
+  if (!finishes.includes(null)) return { by: "all-finished", atMs: Math.max(...finishes) };
+  return rules.timeLimitMs === null ? { by: read.ended.by, atMs: read.finalisedAtMs } : { by: "window", atMs: score.endsAtMs };
+}
+
 // A race read from its log, scored with its rules and the race director's changes, as race
-// control's status gives a race that has ended.
+// control's status gives a race that has ended. End Race ends it whatever its rules.
 function statusOf(read) {
+  const rules = rulesInForce(read.changes, read.race.rules);
   const endedAtMs = read.ended?.by === "end-race" ? read.ended.atMs : null;
   const score = scoreRace({
     crossings: read.crossings,
     seats: read.seats,
-    rules: read.race.rules,
+    rules,
     toneAtMs: read.toneAtMs,
     endedAtMs,
     decisions: decisionsOf(read.changes),
@@ -85,7 +95,7 @@ function statusOf(read) {
     attempt: read.attempt,
     toneAtMs: read.toneAtMs,
     endedAtMs,
-    ended: read.ended,
+    ended: rules === read.race.rules || endedAtMs !== null ? read.ended : endedBy(rules, { score, read }),
     seats: read.seats,
     crossings: read.crossings,
     score,

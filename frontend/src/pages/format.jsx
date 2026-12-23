@@ -22,6 +22,7 @@ import FormatHeader from "../../components/format/FormatHeader";
 import { ViewSwitch } from "../../components/ui/view-switch";
 import FeedGap from "../../components/format/FeedGap";
 import useFormatView from "../../components/format/useFormatView";
+import useScoreAgain from "../../components/raceControl/ScoreAgain";
 import useDryRun from "../../components/format/useDryRun";
 import useFollowNext from "../../components/format/useFollowNext";
 
@@ -48,7 +49,8 @@ function FormatEditor({ layout }) {
   const toast = useToast();
   // How the race on the feed is scored, listed first among the checks (session.scoringProblems).
   const liveProblems = useLiveScoringProblems();
-  const { event, live, pilots, presets, templates, busy, loadError, act, actInTurn } = useFormatView();
+  const { event, live, pilots, presets, templates, busy, loadError, act, actInTurn, refresh } = useFormatView({ onRulesChanged: (groups) => scoreAgain.ask(groups) });
+  const scoreAgain = useScoreAgain(event?.id, { onScored: refresh });
   const { dry, playDry, leaveDry } = useDryRun(event, live);
   // What the side panel shows: { kind: "race", id }, { kind: "seat", draw, pilotId },
   // { kind: "node", id }, { kind: "session", id } (a frame), { kind: "history" } or
@@ -183,6 +185,7 @@ function FormatEditor({ layout }) {
   // over the side panel.
   return (
     <div className="flex flex-col gap-2">
+      {scoreAgain.dialog}
       {!dry && view.feedGap && <FeedGap gap={view.feedGap} busy={locked} onDismiss={() => act(() => api.del(`${base}/feed-gap`))} />}
 
       <div className="grid gap-2 lg:grid-cols-[minmax(0,1fr)_340px]">

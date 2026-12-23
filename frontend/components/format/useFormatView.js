@@ -12,8 +12,9 @@ const REFRESH_MS = 5000;
 // `live` is null when the event has no format, and `presets` and `templates` then list the
 // built-in formats and the saved templates it can start from, unless `starts` is false, for a
 // page that doesn't build formats. `refresh` reloads it now, for a change made through another
-// route, such as a race's results.
-export default function useFormatView({ starts: offerStarts = true } = {}) {
+// route, such as a race's results. `onRulesChanged(groups)` is told of a change that gives groups
+// other rules than their flown races were scored by (raceControl/ScoreAgain.jsx).
+export default function useFormatView({ starts: offerStarts = true, onRulesChanged = () => {} } = {}) {
   const toast = useToast();
   const [event, setEvent] = useState(undefined);
   const [live, setLive] = useState(undefined);
@@ -79,6 +80,7 @@ export default function useFormatView({ starts: offerStarts = true } = {}) {
       else await refresh();
       const message = typeof success === "function" ? success(data) : success;
       if (message) toast(message, "success");
+      if (data?.rulesChanged?.length) onRulesChanged(data.rulesChanged);
       return data;
     } catch (error) {
       toast(error.message, "error");

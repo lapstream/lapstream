@@ -1,11 +1,11 @@
 # Scoring a flown race again
 
-The numbered parts are in the order they are built. **Part 1 is built;** the rest isn't yet.
+The numbered parts are in the order they are built. **Parts 1 and 2 are built;** the rest isn't yet.
 
-A race keeps the rules it was flown with (`race.rules` in its log): the laps, time limit, time to finish a
+A race keeps the rules it was flown with (`race.rules` in its log) until it is scored again: the laps, time limit, time to finish a
 lap and minimum lap. Changing one of them on the event, a ranking group or a bracket is for the races still to
-run. When the setting was wrong, the races already flown may be wrong too, and today each lap has to be put right
-by hand. Scoring a race again takes the rules its group has now.
+run. When the setting was wrong, the races already flown may be wrong too, and putting each lap right by hand is slow.
+Scoring a race again takes the rules its group has now.
 
 The case it is designed for: the minimum lap is 10 seconds in qualifying and a fast pilot laps in 9.5, so
 every other pass is thrown away. It is noticed in round 3, when it has already happened in rounds 1 and 2 and
@@ -45,7 +45,16 @@ dialog lists the ones that would change:
 - how many more were flown with the old value and wouldn't change;
 - **Score these again** and **Leave them as they are**.
 
-It opens only when a race would change.
+It opens only when a race would change. The places are worked out again as races are ticked and unticked.
+
+- **How it is worked out** (`server/services/timing/scoringAgain.js`): the races are scored again and the format
+  evaluated in the database, and then it is all taken back (`raceStore.tryOut`), so the list can't differ from what
+  scoring them does.
+- **A save says which groups' rules it changed,** of those with flown races (`rulesChanged`), and the page then asks
+  what that would do. The save itself doesn't wait on reading every race's log.
+- **Only the race that counts in each slot,** and only races race control ran, which have a log.
+- **Not a race still waiting for Finalise,** which is finalised by the rules it was flown with, as it has no result to change yet. Part 3 is
+  the way to it afterwards.
 
 - **Never on its own.** Results may already have been announced, so a flown race changes only when the race
   director says so.
@@ -63,6 +72,7 @@ Race control, with a button to the same list.
 - **A result typed in** still overrides the race.
 - **It is a change like any other,** a line in the race's log with who made it, holding the rules taken, so Undo takes
   it back and the race's **Changes** list shows it.
+- **The slot it is in,** wherever it has been moved to since it was flown, as with any change after the race.
 
 ## What can be recovered
 
@@ -72,7 +82,8 @@ Race control, with a button to the same list.
 | Fewer laps, or less time | Every pass |
 | More laps, or more time | Passes made after the race closed, up to Finalise. The timer goes on reporting until then, but the pilots may have stopped flying |
 
-A race ended with End Race still ends there, whatever the rules. More laps or more time can also count a pass made on the
+A race ended with End Race still ends there, whatever the rules. Any other ends where its new rules end it, so a lap can be
+added by hand up to there. More laps or more time can also count a pass made on the
 way in to land, which is another reason to show the changes first.
 
 ## Line-ups that follow

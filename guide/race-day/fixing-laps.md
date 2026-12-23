@@ -61,10 +61,20 @@ If you can't tell when the pilot crossed, or whether they did, think before addi
 The **minimum lap** stops a drone that lingers near the timer from being given extra laps. If it is longer than your fastest pilot's lap, it throws away
 real laps too. With a minimum lap of 10 seconds, a pilot who laps in 9.5 loses every other one.
 
-First, lower the minimum lap so that it doesn't happen again. It is on the [Events page](../event/events#details), unless the ranking group or bracket has
-[its own](../reference/format#group-race-control). The new setting is for the races still to run. It doesn't change the ones already flown.
+To put it right, lower the minimum lap. It is on the [Events page](../event/events#details), unless the ranking group or bracket has
+[its own](../reference/format#group-race-control). The new setting is for the races still to run. If it would also change races that have already been
+flown, Lapstream lists them, with the laps each pilot would gain or lose and the places that would move:
 
-Then put back the laps that were lost, in each race that was affected:
+- **Score these again** works out the ticked races again with the new setting. Untick any that you want to leave.
+- **Leave them as they are** keeps every result as it is.
+
+Look through the list before you decide, especially if you have already announced the results. Any laps that you corrected by hand stay as you left them.
+If you change your mind about a race, open it on the **Race control** page and click **Undo**.
+
+The same list appears when you change the time limit, the time to finish a lap or the race distance. A longer race can only gain the laps that the pilots
+flew before you clicked **Finalise**.
+
+If only one or two laps are affected, you can count them by hand instead:
 
 1. Click the check. The pass is selected, and the panel on the right says why it wasn't counted.
 2. Click **Count it as a lap**.

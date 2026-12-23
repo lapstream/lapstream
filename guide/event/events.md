@@ -60,7 +60,8 @@ same thing on every part of the format:
   your biggest race.
 - **Minimum lap** stops a drone that lingers near the timer from being given extra laps. A pass that comes sooner than this after the pilot's
   last one doesn't count. If you leave it blank it is 3 seconds, which suits a small indoor track. On a longer track you can raise it, as
-  long as it stays well below your fastest pilot's lap.
+  long as it stays well below your fastest pilot's lap. If you find out later that it was too long, you can
+  [score the races again](../race-day/fixing-laps#left-out-laps).
 - **Countdown** is how each race counts down to its start tone. [Running a race](../race-day/running-a-race#start) describes the two kinds.
 
 If one part of the format needs something different, such as a practice with the simpler countdown, set it

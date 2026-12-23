@@ -35,14 +35,15 @@ function openRaceLog(file) {
 
 // The lines of an NDJSON file, and any that can't be read, by line number. A crash part-way
 // through a line leaves the last one cut short, which is reported here rather than failing the
-// whole file.
-function readNdjson(file) {
+// whole file. With `signal` false the signal's readings are passed over unread: they are nearly all
+// of a race log, and nothing that scores a race reads them.
+function readNdjson(file, { signal = true } = {}) {
   const lines = [];
   const unreadable = [];
   fs.readFileSync(file, "utf8")
     .split(/\r?\n/)
     .forEach((text, idx) => {
-      if (!text.trim()) return;
+      if (!text.trim() || (!signal && text.startsWith('{"kind":"signal"'))) return;
       try {
         lines.push(JSON.parse(text));
       } catch {
@@ -74,8 +75,8 @@ function withTimerSlots(line) {
 const withLevels = (line) => (line.kind === "race" && line.race && !line.race.levels ? { ...line, race: { ...line.race, levels: levelsOf(LAPRF_SHAPE) } } : line);
 
 // A race log's lines, as `readNdjson` reads them, each in today's terms.
-function readRaceLog(file) {
-  const { lines, unreadable } = readNdjson(file);
+function readRaceLog(file, options) {
+  const { lines, unreadable } = readNdjson(file, options);
   return { lines: lines.map((line) => withLevels(withTimerSlots(line))), unreadable };
 }
 

@@ -888,6 +888,56 @@ paths:
         "404": { description: Race control didn't run this race }
         "409": { description: The change can't be made, with why }
 
+  /api/events/{eventId}/scoring-again:
+    get:
+      summary: What scoring flown races again would change
+      description: >
+        For the groups a save answers as `rulesChanged`: their counting races, of those race
+        control ran, scored with the group's laps, time limit, time to finish a lap and minimum lap
+        as they are now. Nothing is changed. `data` is `races`, those that would come out differently, in
+        running order (`{ heatId, name, group, rules, pilots: [{ pilotId, before, after }] }`, `rules`
+        those it is scored by now and `before` and `after` a pilot's `{ position, laps,
+        totalTimeMs, bestLapMs }`, for the pilots it changes); `same`, how many more are scored by
+        other rules but wouldn't change; `groups`, those with a race listed (`{ id, title, rules,
+        moves: [{ pilotId, from, to }] }`, the places that move in its ranking); and `names`, the pilots'
+        by id. Admin only.
+      parameters:
+        - { name: eventId, in: path, required: true, schema: { type: integer } }
+        - { name: groups, in: query, required: true, description: "Ranking groups' node ids, with commas between", schema: { type: string } }
+        - { name: races, in: query, description: "The heat ids `moves` is worked out for, with commas between; every race listed unless given", schema: { type: string } }
+      responses:
+        "200":
+          description: What would change
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DataResponse" }
+        "404": { description: No event with that id (NOT_FOUND) }
+    post:
+      summary: Score flown races again
+      description: >
+        `{ races: [heatId] }`, each scored with its group's rules as they are now, as a change in its
+        log with its own undo. The race director's other changes to it stand. `data` is `{ scored }`,
+        how many were: a race already on those rules is left alone. Admin only.
+      parameters:
+        - { name: eventId, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [races]
+              properties:
+                races: { type: array, items: { type: integer } }
+      responses:
+        "200":
+          description: Scored
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DataResponse" }
+        "400": { description: No races given }
+        "404": { description: No event with that id (NOT_FOUND) }
+
   /api/ffmpeg/devices:
     post:
       summary: Detect ffmpeg capture devices
@@ -1028,6 +1078,9 @@ paths:
         "404": { description: No event with that id (NOT_FOUND) }
     put:
       summary: Update event
+      description: >
+        `data` also has `rulesChanged`, the ids of the ranking groups whose flown races are now
+        scored by other rules than their group's (`GET /api/events/{eventId}/scoring-again`).
       parameters:
         - name: id
           in: path
@@ -1641,7 +1694,9 @@ paths:
       summary: Change the format's structure, one small change at a time
       description: >-
         Each edit is a new version, with a note the server writes ("Wired Qualifying
-        (Ranking) into Board"). `op` picks the edit:
+        (Ranking) into Board"). `data` also has `rulesChanged`, as every change to the format does: the
+        ids of the ranking groups whose flown races are now scored by other rules than their group's
+        (`GET /api/events/{eventId}/scoring-again`). `op` picks the edit:
         `addNode` { type, x, y, session? } adds a node with its type's defaults, in a session
         frame if given; type "nodeGroup" is an elimination bracket, built inside the node;
         `removeNode` { node } takes it out with every wire to and from it (a node group with

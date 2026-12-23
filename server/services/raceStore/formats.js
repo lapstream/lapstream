@@ -347,14 +347,14 @@ module.exports = (ctx) => {
     });
   });
 
-  // What `read()` answers with `placements` made, which are then undone: Move…'s preview, worked
-  // out by the same rules as the move.
+  // What `read()` answers once `write()` has written to the database, which is then undone: a
+  // preview worked out by the same rules as the change it is of, such as Move…'s.
   const PREVIEWED = Symbol("previewed");
-  function tryPlacing(eventId, placements, read) {
+  function tryOut(write, read) {
     let answer;
     try {
       transaction(() => {
-        placeRaces(eventId, placements);
+        write();
         answer = read();
         throw PREVIEWED;
       })();
@@ -1208,7 +1208,7 @@ module.exports = (ctx) => {
     orderReaching,
     placementsOf,
     placeRaces,
-    tryPlacing,
+    tryOut,
     seqForPlacing,
     listLineupLocks,
     seatsToLock,

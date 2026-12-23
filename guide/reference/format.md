@@ -296,7 +296,8 @@ keeps its own, even if you change the event's.
 A group inside a bracket takes these from its bracket, where they are the same for every race.
 
 **During an event:** a change applies to the races still to come, including one that is staged. Races already flown keep the settings they
-were flown with.
+were flown with, unless you choose to [score them again](../race-day/fixing-laps#left-out-laps). If a new time limit, time to finish a lap or minimum lap
+would change any of them, Lapstream lists those races and asks.
 
 ### Name {#group-name}
 

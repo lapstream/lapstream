@@ -200,6 +200,7 @@ export function changeText(change, page) {
   return change.ops
     .map((op) => {
       if (op.op === "fine") return fineText(op.check, page);
+      if (op.op === "rules") return `Scored again with new settings: ${rulesText(op.rules)}`;
       const place = placeOf(op);
       if (op.op === "stop") return `Stopped ${who(place)}'s crossing at ${at(place)} counting`;
       if (op.op === "count") return `Counted ${who(place)}'s crossing at ${at(place)}`;
