@@ -938,6 +938,25 @@ paths:
         "400": { description: No races given }
         "404": { description: No event with that id (NOT_FOUND) }
 
+  /api/events/{eventId}/scoring-again/{heatId}:
+    get:
+      summary: Whether one flown race would come out differently
+      description: >
+        With its group's laps, time limit, time to finish a lap and minimum lap as they are now.
+        Nothing is changed. `data` is `{ group: { id, title }, rules, now }`, `rules` those the race is
+        scored by and `now` its group's, or null where it would come out the same, doesn't count
+        in a slot or wasn't run by race control. Admin only.
+      parameters:
+        - { name: eventId, in: path, required: true, schema: { type: integer } }
+        - { name: heatId, in: path, required: true, schema: { type: integer } }
+      responses:
+        "200":
+          description: The race's rules and its group's, or null
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DataResponse" }
+        "404": { description: No event with that id (NOT_FOUND) }
+
   /api/ffmpeg/devices:
     post:
       summary: Detect ffmpeg capture devices

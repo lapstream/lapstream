@@ -240,6 +240,8 @@ async function openRaceControl(page, { size = { width: 1280, height: 720 }, heat
   );
   await page.route("**/api/race-control/races/12/signal", (route) => route.fulfill({ json: { data: { readings: race.readings }, error: null } }));
   await page.route("**/api/race-control/races/12", (route) => route.fulfill({ json: { data: { ...race.page, finalised: true }, error: null } }));
+  // The race would come out the same with its group's settings now, unless a test says otherwise.
+  await page.route(`**/api/events/1/scoring-again/${heatId}`, reply(null));
   const sent = [];
   const answer = (route) => {
     sent.push(route.request().postDataJSON());

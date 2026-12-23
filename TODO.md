@@ -177,8 +177,8 @@ Follow-ups to the pre-alpha release on GitHub.
     it doesn't answer (`electron/main.js`).
   - **Step 6, scoring a finalised race again** with its group's rules as they are now. Designed
     ([`docs/design/scoring-again.md`](docs/design/scoring-again.md)), with the check on a lap the
-    minimum lap left out, and the list of flown races a new setting would change, built. Next are a
-    way back to that list from a race, and locking a session's results, which replaces the **Lock
+    minimum lap left out, the list of flown races a new setting would change, and the way back to
+    it from a race, built. Next is locking a session's results, which replaces the **Lock
     line-ups** button.
 
   Ask a maintainer about any other screens and tools before proposing them.

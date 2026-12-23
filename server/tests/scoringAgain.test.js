@@ -70,6 +70,18 @@ test("the list has the races that would come out differently, with the places th
   assert.deepStrictEqual((await scoring.preview(event.id, ["group"], [])).groups[0].moves, [], "with none of them chosen, nobody moves");
 });
 
+test("a race says it would come out differently only if it would, and only while it counts", async () => {
+  const [first, , unchanged] = heats;
+  const differs = await scoring.raceDiffers(event.id, first);
+  assert.deepStrictEqual([differs.group.id, differs.rules.minLapMs, differs.now.minLapMs], ["group", 10000, 5000]);
+  assert.strictEqual(lapsOf(first)[FAST], 3, "asking changes nothing");
+  assert.strictEqual(await scoring.raceDiffers(event.id, unchanged), null, "nobody in it laps under 10 seconds");
+  const extra = fly(4);
+  assert.strictEqual((await scoring.raceDiffers(event.id, extra)).group.id, "group");
+  raceStore.takeOutOfSlot(extra);
+  assert.strictEqual(await scoring.raceDiffers(event.id, extra), null, "in no slot");
+});
+
 test("the races chosen are scored again, each as a change that Undo takes back, and the rest stay listed", async () => {
   assert.deepStrictEqual(await scoring.score(event.id, [heats[0]], "Robin"), { scored: 1 });
   assert.deepStrictEqual([lapsOf(heats[0])[FAST], lapsOf(heats[1])[FAST]], [6, 3]);
@@ -104,7 +116,7 @@ test("a longer time limit counts the passes made up to Finalise, and laps can be
 });
 
 test("End Race still ends a race scored again with more time", async () => {
-  const ended = fly(4, { endedAt: 30 });
+  const ended = fly(5, { endedAt: 30 });
   setRules({ timeLimitSeconds: 90 });
   await scoring.score(event.id, [ended], "Robin");
   assert.strictEqual(lapsOf(ended)[STEADY], 2, "passes at 3, 15 and 27 seconds");

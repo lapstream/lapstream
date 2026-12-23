@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import AdminLayout from "../../components/AdminLayout";
-import { ToastProvider } from "../../components/Toast";
+import { ToastProvider, useToast } from "../../components/Toast";
 import { useSharedRaceData } from "../../components/raceDataContext";
 import { PageGrid, RaceLayout, SideColumn } from "../../components/raceControl/Block";
+import useRaceDiffers from "../../components/raceControl/RaceDiffers";
 import RaceSidePanel from "../../components/raceControl/RaceSidePanel";
 import RaceStrip from "../../components/raceControl/RaceStrip";
 import RaceTable from "../../components/raceControl/RaceTable";
@@ -21,6 +22,7 @@ import { checkTextsBySlot } from "../../components/format/SlotChip";
 import { runActions, slotActions } from "../../components/format/slotActions";
 import useFormatView from "../../components/format/useFormatView";
 import { Segmented } from "../../components/ui/segmented";
+import { api } from "@/lib/api";
 import { checkFocus } from "@/lib/raceChecks";
 import { lanesOf } from "@/lib/raceLanes";
 import { channelsChangeable, nowOf, raceInNoSlot, selectionOf } from "@/lib/raceStrip";
@@ -56,7 +58,9 @@ function useCheckParam(page, goTo) {
 // table's cells show, last from race to race; a new race, or a re-run, starts each layout afresh.
 // `slot` is its slot's blocks for the side panel, and `onEdited` tells the page a change was saved,
 // as the race's slot shows its finishing order. `channels` puts a pilot on another before the start.
-function Race({ page, setPage, store, serverNow, live, slot, channels, onEdited }) {
+// `countsIn` is the event whose format the race counts in, null for one that doesn't, or is live.
+function Race({ page, setPage, store, serverNow, live, slot, channels, countsIn = null, onEdited }) {
+  const toast = useToast();
   const [selected, setSelected] = useState(null);
   const [cell, setCell] = useState(null);
   const [layout, setLayout] = useState("timeline");
@@ -70,6 +74,11 @@ function Race({ page, setPage, store, serverNow, live, slot, channels, onEdited 
     setPage(race);
     onEdited?.();
   };
+  const differs = useRaceDiffers({
+    eventId: countsIn,
+    page,
+    onScored: () => api.get(`/api/race-control/races/${page.heatId}`).then(saved, (error) => toast(error.message, "error")),
+  });
   const edits = useRaceEdits({ page, setPage: saved, live, lanes, store, serverNow, selected, onSelect: setSelected });
   useChangeKeys({ edits, selected });
   const show = (view) => setFocus((was) => ({ raceKey, view, seq: (was?.seq ?? 0) + 1 }));
@@ -107,16 +116,27 @@ function Race({ page, setPage, store, serverNow, live, slot, channels, onEdited 
         }}
       />
     );
-  const side = <RaceSidePanel page={page} lanes={lanes} live={live} selected={selected} onSelect={setSelected} edits={edits} layout={layout} onCheck={goToCheck} slot={slot} />;
-  return <RaceLayout main={main} side={side} />;
+  const blocks = (
+    <>
+      {slot}
+      {differs.block}
+    </>
+  );
+  const side = <RaceSidePanel page={page} lanes={lanes} live={live} selected={selected} onSelect={setSelected} edits={edits} layout={layout} onCheck={goToCheck} slot={blocks} />;
+  return (
+    <>
+      <RaceLayout main={main} side={side} />
+      {differs.dialog}
+    </>
+  );
 }
 
 // A message in place of the race, with the slot's blocks beside it if any.
 const NoticeLayout = ({ slot, children }) => <RaceLayout main={<Notice>{children}</Notice>} side={slot && <SideColumn>{slot}</SideColumn>} />;
 
 // What the page shows for the race race control is running, or, with `heatId`, one it ran,
-// with `slot` (its slot's blocks) in the side panel. `channels` and `onEdited` as Race's.
-function RaceControlView({ heatId, slot, channels, onEdited }) {
+// with `slot` (its slot's blocks) in the side panel. `channels`, `countsIn` and `onEdited` as Race's.
+function RaceControlView({ heatId, slot, channels, countsIn, onEdited }) {
   const { page, setPage, store, serverNow, problem, live } = useRaceControl(heatId);
   const notice = (children) => <NoticeLayout slot={slot}>{children}</NoticeLayout>;
   if (problem && !page?.race) {
@@ -147,16 +167,16 @@ function RaceControlView({ heatId, slot, channels, onEdited }) {
       </>
     );
   }
-  return <Race page={page} setPage={setPage} store={store} serverNow={serverNow} live={live} slot={slot} channels={channels} onEdited={onEdited} />;
+  return <Race page={page} setPage={setPage} store={store} serverNow={serverNow} live={live} slot={slot} channels={channels} countsIn={countsIn} onEdited={onEdited} />;
 }
 
 // A race that has run, `heatId`: race control's own in its timeline and table, any other, from
 // a feed or typed in, as its results. `onChanged` is told when its results are changed, so its
-// slot's blocks show them at once rather than at the format view's next reload.
-function PastRace({ heatId, slot, onChanged }) {
+// slot's blocks show them at once rather than at the format view's next reload. `countsIn` as Race's.
+function PastRace({ heatId, slot, countsIn, onChanged }) {
   const results = useHeatResults(heatId);
   if (results.loading) return <NoticeLayout slot={slot}>Loading the race...</NoticeLayout>;
-  if (results.data?.heat.ranOnRaceControl) return <RaceControlView heatId={heatId} slot={slot} onEdited={onChanged} />;
+  if (results.data?.heat.ranOnRaceControl) return <RaceControlView heatId={heatId} slot={slot} countsIn={countsIn} onEdited={onChanged} />;
   return <RaceLayout main={<RecordedRace results={results} onChanged={onChanged} />} side={slot && <SideColumn>{slot}</SideColumn>} />;
 }
 
@@ -168,7 +188,10 @@ function Shown({ shown, normalized, view, slot, side, pilotName, channels, flyin
   const column = side && <SideColumn>{side}</SideColumn>;
   if (shown.live && normalized?.raceControl) return <RaceControlView key="live" heatId={null} slot={side} channels={channels} />;
   if (shown.live) return <RaceLayout main={<LiveFeedRace normalized={normalized} />} side={column} />;
-  if (shown.heatId != null) return <PastRace key={shown.heatId} heatId={shown.heatId} slot={side} onChanged={onChanged} />;
+  if (shown.heatId != null) {
+    const counts = view?.slotRaces[shown.slotKey]?.some((race) => race.heatId === shown.heatId && race.counts);
+    return <PastRace key={shown.heatId} heatId={shown.heatId} slot={side} countsIn={counts ? view.eventId : null} onChanged={onChanged} />;
+  }
   if (slot) return <RaceLayout main={<SlotToRun slot={slot} view={view} pilotName={pilotName} channels={channels} flying={flying} />} side={column} />;
   return <NoticeLayout slot={side}>{notice}</NoticeLayout>;
 }

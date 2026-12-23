@@ -30,6 +30,12 @@ module.exports = function createScoringAgainRouter({ raceStore, scoringAgain, sy
     forEvent((eventId, { query }) => scoringAgain.preview(eventId, listed(query.groups ?? ""), query.races === undefined ? null : listed(query.races).map(Number)))
   );
 
+  // Whether one race would come out differently (scoringAgain.raceDiffers), for its own page.
+  router.get(
+    "/api/events/:id/scoring-again/:heatId",
+    forEvent((eventId, { params }) => scoringAgain.raceDiffers(eventId, Number(params.heatId)))
+  );
+
   // `{ races: [heatId] }` scored again, each a change of its own with an undo.
   router.post(
     "/api/events/:id/scoring-again",

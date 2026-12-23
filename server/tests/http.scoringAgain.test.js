@@ -33,8 +33,11 @@ test("a new minimum lap names the group whose flown race it changes, which is th
   const listed = (await request(server).get(`${url}?groups=group`)).body.data;
   assert.deepStrictEqual(listed.races.map((race) => [race.heatId, race.pilots.map((pilot) => [pilot.before.laps, pilot.after.laps])]), [[heatId, [[2, 4]]]]);
   assert.strictEqual((await request(server).post(url).send({ races: [] })).status, 400);
+  const { data: race } = (await request(server).get(`${url}/${heatId}`)).body;
+  assert.deepStrictEqual([race.group.id, race.rules.minLapMs, race.now.minLapMs], ["group", 10000, 6000]);
   const scored = await request(server).post(url).send({ races: [heatId] });
   assert.deepStrictEqual(scored.body.data, { scored: 1 });
   assert.deepStrictEqual((await request(server).get(`${url}?groups=group`)).body.data.races, []);
+  assert.strictEqual((await request(server).get(`${url}/${heatId}`)).body.data, null);
   assert.strictEqual((await request(server).get("/api/events/987654/scoring-again?groups=group")).status, 404);
 });

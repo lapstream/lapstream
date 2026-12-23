@@ -1,6 +1,6 @@
 # Scoring a flown race again
 
-The numbered parts are in the order they are built. **Parts 1 and 2 are built;** the rest isn't yet.
+The numbered parts are in the order they are built. **Parts 1 to 3 are built;** part 4 isn't yet.
 
 A race keeps the rules it was flown with (`race.rules` in its log) until it is scored again: the laps, time limit, time to finish a
 lap and minimum lap. Changing one of them on the event, a ranking group or a bracket is for the races still to
@@ -64,7 +64,15 @@ It opens only when a race would change. The places are worked out again as races
 ## 3. Coming back to it
 
 A race left as it was, which would come out differently under its group's rules now, says so in its side panel on
-Race control, with a button to the same list.
+Race control, with a button to the same list (`raceControl/RaceDiffers.jsx`).
+
+- **The list is the whole group's,** as a setting wrong for one race was wrong for the others flown with it.
+- **Only a race that counts in its slot,** and has been finalised.
+- **It is asked of the one race** (`GET /api/events/:id/scoring-again/:heatId`), so opening race after race doesn't read
+  every log of the group while another race may be running.
+- **Asked when the race is opened and after each change to it.** A setting changed in another window while it is open shows
+  the next time it is opened.
+- **Undoing a race scored again brings it back,** as the race is then on its old rules once more.
 
 ## What scoring again keeps
 

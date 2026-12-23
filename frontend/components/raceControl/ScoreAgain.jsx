@@ -6,7 +6,10 @@ import { Button } from "../ui/button";
 import { Dialog } from "../ui/dialog";
 
 // Scoring flown races again (docs/design/scoring-again.md): after a save that changes the rules of
-// races already flown, a dialog of those that would come out differently, to score again or leave.
+// races already flown, or from one of them left as it was (RaceDiffers.jsx), a dialog of those that
+// would come out differently, to score again or leave.
+
+const AFTER_A_SAVE = "The new setting is saved for the races still to run. These have already been flown, and would come out differently with it.";
 
 // One race: its tick box, the rules it was scored by against its group's now, and what changes for
 // each pilot.
@@ -55,8 +58,8 @@ function GroupRaces({ group, races, names, chosen, onToggle }) {
 }
 
 // The dialog on `found`, the server's answer for `groups`. The places that move are worked out
-// again by the server as races are ticked. `onClose(scored)` closes it, with how many were scored.
-function ScoreAgainDialog({ base, groups, found, onClose }) {
+// again by the server as races are ticked. `why` is the line under its title, and `onClose(scored)` closes it, with how many were scored.
+function ScoreAgainDialog({ base, groups, found, why, onClose }) {
   const [chosen, setChosen] = useState(() => new Set(found.races.map((race) => race.heatId)));
   const [shown, setShown] = useState(found.groups);
   const [problem, setProblem] = useState(null);
@@ -103,7 +106,7 @@ function ScoreAgainDialog({ base, groups, found, onClose }) {
   return (
     <Dialog
       title="Races already flown"
-      subtitle="The new setting is saved for the races still to run. These have already been flown, and would come out differently with it."
+      subtitle={why}
       onClose={() => onClose(0)}
       footer={footer}
       className="max-w-2xl"
@@ -120,19 +123,22 @@ function ScoreAgainDialog({ base, groups, found, onClose }) {
 }
 
 // `ask(groups)`, for the groups a save answers as `rulesChanged`, and `dialog`, to render: open
-// only when one of their flown races would come out differently. `onScored` is called once any are
-// scored again.
-export default function useScoreAgain(eventId, { onScored = () => {} } = {}) {
+// only when one of their flown races would come out differently, which `ask` answers (null if it
+// couldn't tell). `why` is the line under its title, and `onScored` is called once any are scored
+// again.
+export default function useScoreAgain(eventId, { why = AFTER_A_SAVE, onScored = () => {} } = {}) {
   const toast = useToast();
   const [asking, setAsking] = useState(null);
   const base = `/api/events/${eventId}/scoring-again`;
   const ask = async (groups) => {
-    if (!groups?.length) return;
+    if (!groups?.length) return false;
     try {
       const found = await api.get(`${base}?groups=${groups.join(",")}`);
       setAsking(found.races.length ? { groups, found } : null);
+      return found.races.length > 0;
     } catch (error) {
       toast(`Couldn't check the races already flown: ${error.message}`, "error");
+      return null;
     }
   };
   const close = (scored) => {
@@ -141,6 +147,6 @@ export default function useScoreAgain(eventId, { onScored = () => {} } = {}) {
     toast(`Scored ${scored} race${scored === 1 ? "" : "s"} again`, "success");
     onScored();
   };
-  const dialog = asking && <ScoreAgainDialog key={asking.groups.join()} base={base} groups={asking.groups} found={asking.found} onClose={close} />;
+  const dialog = asking && <ScoreAgainDialog key={asking.groups.join()} base={base} groups={asking.groups} found={asking.found} why={why} onClose={close} />;
   return { ask, dialog };
 }

@@ -822,4 +822,5 @@ make results that don't move as the race director expects, and is hard to debug.
   `{ ops }` or `{ undo: true }`.
 
 A change after the race uses the rules in its log, or those it was last scored again with. Scoring it with its group's rules
-as they are now is offered when a save changes them ([`scoring-again.md`](scoring-again.md)).
+as they are now is offered when a save changes them, and from then on in the race's side panel
+([`scoring-again.md`](scoring-again.md)).

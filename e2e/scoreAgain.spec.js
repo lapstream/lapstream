@@ -1,7 +1,9 @@
 // Scoring flown races again (docs/design/scoring-again.md): a save that changes the rules of races
-// already flown lists those that would come out differently, to score again or leave. The server's
+// already flown lists those that would come out differently, to score again or leave, and a race
+// left as it was leads back to the list from the Race control page. The server's
 // answers are made up here; server/tests/scoringAgain.test.js works them out.
 const { test, expect } = require("@playwright/test");
+const { openRaceControl } = require("./fixtures/raceControlPage");
 const { signInAsAdmin } = require("./fixtures/signInAsAdmin");
 const { shoot } = require("./fixtures/shoot");
 const { trackConsoleErrors } = require("./fixtures/trackConsoleErrors");
@@ -77,4 +79,40 @@ test("leaving the races as they are scores none of them", async ({ page }) => {
   await page.getByRole("dialog").getByRole("button", { name: "Leave them as they are" }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
   expect(scored).toEqual([]);
+});
+
+// A finalised race that counts in Qualifying, saying it would come out differently until `scored`
+// has something in it.
+async function openRaceLeft(page) {
+  const { race } = await openRaceControl(page, { heat: true, state: "ended" });
+  const scored = [];
+  const reply = (route, data) => route.fulfill({ json: { data, error: null } });
+  await page.route("**/api/events/1/scoring-again/12", (route) => reply(route, scored.length ? null : { group: { id: "quali", title: "Qualifying" }, rules: WAS, now: NOW }));
+  await page.route(/\/api\/events\/1\/scoring-again(\?.*)?$/, (route) => {
+    if (route.request().method() === "GET") return reply(route, answerWith(MOVES));
+    scored.push(route.request().postDataJSON());
+    return reply(route, { scored: 2 });
+  });
+  await page.route("**/api/race-control/races/12", (route) => reply(route, { ...race.page, finalised: true, race: { ...race.page.race, name: scored.length ? "R2 H3 scored again" : "R2 H3" } }));
+  await page.reload();
+  return scored;
+}
+
+test("a race left as it was says so on Race control, and leads back to the list", async ({ page }) => {
+  const scored = await openRaceLeft(page);
+  const panel = page.getByRole("complementary", { name: "The race's details" });
+  await expect(panel).toContainText("differently with the settings Qualifying has now: Minimum lap 10 s → 7 s", { timeout: 15_000 });
+  await shoot(page, "race-control/settings-changed");
+  await panel.getByRole("button", { name: "See what would change" }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByRole("checkbox")).toHaveCount(2);
+  await shoot(page, "race-control/score-again");
+  await dialog.getByRole("button", { name: "Leave them as they are" }).click();
+  await expect(panel).toContainText("differently with the settings");
+
+  await panel.getByRole("button", { name: "See what would change" }).click();
+  await dialog.getByRole("button", { name: "Score these again" }).click();
+  await expect(panel, "the race is read again").toContainText("R2 H3 scored again");
+  await expect(panel).not.toContainText("differently with the settings");
+  expect(scored).toEqual([{ races: [11, 14] }]);
 });

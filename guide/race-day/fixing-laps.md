@@ -71,6 +71,9 @@ flown, Lapstream lists them, with the laps each pilot would gain or lose and the
 Look through the list before you decide, especially if you have already announced the results. Any laps that you corrected by hand stay as you left them.
 If you change your mind about a race, open it on the **Race control** page and click **Undo**.
 
+You can also leave the races for now and come back to them. A race that would come out differently says so under **Settings changed since** when you
+open it on the **Race control** page. Click **See what would change** to open the list again.
+
 The same list appears when you change the time limit, the time to finish a lap or the race distance. A longer race can only gain the laps that the pilots
 flew before you clicked **Finalise**.
 

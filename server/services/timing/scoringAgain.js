@@ -52,19 +52,37 @@ function createScoringAgain({ raceStore, finished }) {
     return { answer, groups: Object.keys(now).filter((id) => flown.has(id) && before[id] && !sameRules(before[id], now[id])) };
   }
 
-  // The counting races of `groups` scored by other rules than their group's now, in running order:
-  // { heatId, slotKey, scoring } (finishedRaces.scoringBy).
-  async function racesOnOtherRules(eventId, result, groups) {
+  // The counting races `wanted({ heatId, group })` picks that are scored by other rules than their
+  // group's now, in running order: { heatId, slotKey, scoring } (finishedRaces.scoringBy).
+  async function racesOnOtherRules(eventId, result, wanted) {
     const rules = rulesByGroup(eventId);
     const races = [];
     for (const { id: slotKey } of result.order.slots) {
       const heatId = result.state.runs[slotKey]?.heatId;
-      if (heatId === undefined || !groups.includes(groupOf(slotKey)) || !raceStore.raceLogOf(heatId)) continue;
+      if (heatId === undefined || !wanted({ heatId, group: groupOf(slotKey) }) || !raceStore.raceLogOf(heatId)) continue;
       const scoring = finished.scoringBy(heatId, rules[groupOf(slotKey)]);
       if (!sameRules(scoring.scoredBy, rules[groupOf(slotKey)])) races.push({ heatId, slotKey, scoring });
       await giveWay();
     }
     return races;
+  }
+
+  // The event's format evaluated as if `races` (racesOnOtherRules) had been scored again.
+  const tried = (eventId, races) => raceStore.tryOut(() => races.forEach((race) => race.scoring.tryOut()), () => raceStore.evaluateEventFormat(eventId));
+
+  // Whether the race `heatId` would come out differently by its group's rules now: { group: { id,
+  // title }, rules (it is scored by), now (its group's) }, or null where it wouldn't, or where it
+  // doesn't count in a slot.
+  async function raceDiffers(eventId, heatId) {
+    const result = raceStore.evaluateEventFormat(eventId);
+    if (!result) return null;
+    const [race] = await racesOnOtherRules(eventId, result, (candidate) => candidate.heatId === heatId);
+    if (!race) return null;
+    const { slotKey, scoring } = race;
+    const then = tried(eventId, [race]);
+    if (!pilotChanges(result.state.runs[slotKey].entries, then.state.runs[slotKey].entries).length) return null;
+    const id = groupOf(slotKey);
+    return { group: { id, title: result.graph.nodes[id].title || id }, rules: scoring.scoredBy, now: rulesByGroup(eventId)[id] };
   }
 
   // What scoring `groups`' races again would change, for the race director to choose from:
@@ -78,9 +96,8 @@ function createScoringAgain({ raceStore, finished }) {
   async function preview(eventId, groups, chosen = null) {
     const result = raceStore.evaluateEventFormat(eventId);
     if (!result) return { races: [], same: 0, groups: [], names: {} };
-    const others = await racesOnOtherRules(eventId, result, groups);
-    const tried = (races) => raceStore.tryOut(() => races.forEach((race) => race.scoring.tryOut()), () => raceStore.evaluateEventFormat(eventId));
-    const all = tried(others);
+    const others = await racesOnOtherRules(eventId, result, ({ group }) => groups.includes(group));
+    const all = tried(eventId, others);
     const slotNames = new Map(result.order.slots.map((slot) => [slot.id, slot.name]));
     const races = others
       .map(({ heatId, slotKey, scoring }) => ({
@@ -91,7 +108,7 @@ function createScoringAgain({ raceStore, finished }) {
         pilots: pilotChanges(result.state.runs[slotKey].entries, all.state.runs[slotKey].entries),
       }))
       .filter((race) => race.pilots.length);
-    const then = chosen ? tried(others.filter((race) => chosen.includes(race.heatId))) : all;
+    const then = chosen ? tried(eventId, others.filter((race) => chosen.includes(race.heatId))) : all;
     const rules = rulesByGroup(eventId);
     const flown = (id) => Object.keys(result.state.runs).filter((slotKey) => groupOf(slotKey) === id).length;
     const changing = [...new Set(races.map((race) => race.group))].map((id) => ({
@@ -113,12 +130,12 @@ function createScoringAgain({ raceStore, finished }) {
   async function score(eventId, heatIds, by) {
     const result = raceStore.evaluateEventFormat(eventId);
     if (!result) return { scored: 0 };
-    const races = (await racesOnOtherRules(eventId, result, Object.keys(result.graph.nodes))).filter((race) => heatIds.includes(race.heatId));
+    const races = await racesOnOtherRules(eventId, result, ({ heatId }) => heatIds.includes(heatId));
     races.forEach((race) => race.scoring.keep(by));
     return { scored: races.length };
   }
 
-  return { watching, preview, score };
+  return { watching, preview, raceDiffers, score };
 }
 
 module.exports = { createScoringAgain };
