@@ -1,6 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert");
-const { LAPRF_SHAPE, FPVGATE_SHAPE, blankSetup, receiverOf, normalizeSetup, editedSetup, inUseTimerSlots, measuredBackgrounds, withBackgrounds } = require("../services/timing/timerSetup");
+const { LAPRF_SHAPE, FPVGATE_SHAPE, ROTORHAZARD_SHAPE, blankSetup, receiverOf, normalizeSetup, editedSetup, inUseTimerSlots, measuredBackgrounds, withBackgrounds } = require("../services/timing/timerSetup");
 
 // The timer's setup as the Timing page keeps it (docs/design/race-control.md, "The timer's
 // setup"): each timer slot's default threshold and background, each receiver's gain, and what is
@@ -166,6 +166,14 @@ test("a measurement with a transmitter rising in it is refused, naming the timer
   readings[65][6] += 300;
   assert.throws(() => measuredBackgrounds(readings, LAPRF_SHAPE), /timer slots 2, 5 and 7 rose/);
   assert.throws(() => measuredBackgrounds(quiet(20), LAPRF_SHAPE), /too little signal/, "a second's readings from a LapRF");
+});
+
+test("a timer slot with no receiver answering has no background, and the others are still measured", () => {
+  const readings = quiet(50, 1, [31, 32, 33, 34, 0, 0, 0, 0]).map((levels) => levels.map((level, idx) => (idx < 4 ? level : null)));
+  const backgrounds = measuredBackgrounds(readings, ROTORHAZARD_SHAPE);
+  assert.deepStrictEqual(backgrounds, [32, 33, 34, 35, null, null, null, null]);
+  const { timerSlots } = withBackgrounds(blankSetup(ROTORHAZARD_SHAPE), backgrounds, 1000);
+  assert.deepStrictEqual([timerSlots[3].measuredAtMs, timerSlots[4].measuredAtMs], [1000, null]);
 });
 
 test("on FPVGate's levels, a rise a LapRF's noise would hide is a transmitter", () => {

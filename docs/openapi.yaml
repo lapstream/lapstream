@@ -729,13 +729,14 @@ paths:
         LapRF's, and the virtual LapRF's, are each timer slot's default threshold (100 to 3000)
         and each receiver's gain (0 to 63), with nothing for the whole timer. An FPVGate's are
         each timer slot's default `enter` (1 to 255), its one receiver's gain (0 to 89), and the
-        percentage its `exit` sits below `enter`, `exitBelowPercent`, for the whole timer.
+        percentage its `exit` sits below `enter`, `exitBelowPercent`, for the whole timer. A
+        RotorHazard timer's are the same without a gain, `enter` from 2 to 254.
         `timerSlots` are timer slot 1 first, each `{ inUse, threshold, background, measuredAtMs
         }`: `inUse` false for one set aside, which seats skip; `threshold` the one every race
         starts it at; `background` its level with nothing on, or null when not known;
         `measuredAtMs` when that was measured, or null for a background known without measuring
         (the virtual LapRF's own) or none. `receivers` are receiver 1 first, each `{ gain }`, or
-        null for the timer's own; a LapRF has one for each timer slot, FPVGate one for them all.
+        null for the timer's own; a LapRF has one for each timer slot, FPVGate one for them all, and RotorHazard's have no gain.
         Race control saves every change, so this is the setup it runs on too. Measuring the
         backgrounds takes `measureMs`. Read from the settings, so answered whether race control
         runs or not. Admin only.
@@ -4666,16 +4667,17 @@ components:
             properties:
               type:
                 type: string
-                enum: [virtual, laprf, fpvgate]
+                enum: [virtual, laprf, fpvgate, rotorhazard]
                 description: >
-                  The virtual LapRF, for trying race control with no hardware, a LapRF 8-Way, or
-                  an FPVGate.
+                  The virtual LapRF, for trying race control with no hardware, a LapRF 8-Way, an
+                  FPVGate, or a RotorHazard timer with Lapstream's plugin. The Timing page doesn't
+                  offer RotorHazard yet, as it hasn't been tried on a real timer.
               address:
                 type: string
                 description: >
-                  A LapRF's or an FPVGate's address, "192.168.1.10", with ":port" for one not on
-                  its own port (a LapRF's 5403, FPVGate's 80). Trimmed. Race control can't be
-                  started on either without one (400).
+                  The timer's address, "192.168.1.10", with ":port" for one not on its own port (a
+                  LapRF's 5403, FPVGate's 80, RotorHazard's 5000). Trimmed. Race control can't be
+                  started on any but the virtual LapRF without one (400).
         raceControlTimerSetups:
           type: object
           description: >

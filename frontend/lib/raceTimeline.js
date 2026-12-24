@@ -23,8 +23,9 @@ const TICK_STEPS = [0.5, 1, 2, 5, 10, 15, 30, 60, 120, 300, 600];
 const TICK_ROOM_PX = 84;
 // The narrowest view, so zooming in stops at a couple of seconds across.
 const MIN_SPAN_MS = 2000;
-// Readings further apart than this are a gap in the signal (the timer quiet), not a line.
-const GAP_MS = 200;
+// Readings further apart than this are a gap in the signal (the timer quiet), not a line. The
+// slowest timer, RotorHazard, sends one every 100 ms, and now and then misses one.
+const GAP_MS = 300;
 
 // How tall each lane is for `count` lanes in `available` px, and whether the lanes must scroll.
 export function laneHeight(count, available) {
@@ -141,7 +142,8 @@ export function peakNear(store, column, { atMs, reachMs, range: [from, to], back
 // null with nothing to draw. `store` is the page's signal (signalStore.js), `column` the timer
 // slot's in it, from 0, and `scale` the plot's, as levelY takes it. Where readings are finer than
 // the pixels, each pixel takes the top and bottom of the readings in its own slice of time, so a
-// peak is never lost or moved; a gap in the readings breaks the line.
+// peak is never lost or moved; a gap in the readings breaks the line, and so does one with no
+// level for this timer slot, whose receiver has stopped answering.
 export function signalPaths(store, column, [from, to], widthPx, scale) {
   const first = store.indexAt(from);
   const last = store.indexAt(to);
@@ -156,7 +158,9 @@ export function signalPaths(store, column, [from, to], widthPx, scale) {
     const atMs = store.timeAt(idx);
     if (previousMs !== null && atMs - previousMs > GAP_MS) gap();
     if (perPixel <= 1.5) {
-      add([x(atMs), levelY(store.levelAt(idx, column), scale)]);
+      const level = store.levelAt(idx, column);
+      if (Number.isNaN(level)) gap();
+      else add([x(atMs), levelY(level, scale)]);
       previousMs = atMs;
       idx += 1;
       continue;
@@ -168,11 +172,15 @@ export function signalPaths(store, column, [from, to], widthPx, scale) {
     // At least one reading each time round, as rounding can put a reading's time on its slice's end.
     do {
       const level = store.levelAt(idx, column);
-      low = Math.min(low, level);
-      high = Math.max(high, level);
+      if (level < low) low = level;
+      if (level > high) high = level;
       previousMs = store.timeAt(idx);
       idx += 1;
     } while (idx < last && store.timeAt(idx) < sliceEnd);
+    if (high < low) {
+      gap();
+      continue;
+    }
     add([pixel, levelY(high, scale)]);
     add([pixel + 0.5, levelY(low, scale)]);
   }

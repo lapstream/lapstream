@@ -269,8 +269,9 @@ a race back up", below), and a settings save that changes nothing about the sour
     transmitter rising or carried past, and the measurement is refused naming the timer slots: 100
     on a LapRF, whose quiet readings strayed at most 37; 20 on FPVGate, whose rose at most 4,
     provisional until a drone has been measured on one. One left on steadily can't be told from a
-    background, which is why the panel says to switch them all off. Fewer than 40 readings means
-    the timer wasn't sending, and is refused too.
+    background, which is why the panel says to switch them all off. Fewer than 25 readings means
+    the timer wasn't sending, and is refused too; from one timer slot alone, its receiver isn't
+    there or isn't answering, and it has no background.
   - *Measured with every timer slot on,* tuned or parked, so each background is its circuit's and
     holds for any line-up (timer slots are parked, not switched off, above).
   - *Refused while a race is counting down or racing:* its timer slots are timing pilots, and gain
@@ -401,7 +402,7 @@ One row under the header on every admin page, staying in view as the page scroll
   `lastClockAtMs`, `clockDrift` as `{ ms, overMs }` once read for a minute, `missing`
   (the passings missed that haven't come since),
   `setupProblems`: each timer slot the timer didn't take or answer a change from, cleared when it
-  answers one), whether it stopped timing for any of the race (`stoppedTiming`), the passings since the race was staged, and
+  answers one, `quietTimerSlots`: each whose receiver has stopped answering), whether it stopped timing for any of the race (`stoppedTiming`), the passings since the race was staged, and
   each of the race's timer slots with its channel, background and threshold; `sounds` its latest
   sounds, `{ id, sound, pilotId, say, atMs }` ("As a source"); `problem` says why nothing is
   staged, and `nextSession` (`{ id, name }`, or null) is the session to set active for the next race. The feed sends it to sign-ins only (`services/feedView.js`): the
@@ -410,7 +411,8 @@ One row under the header on every admin page, staying in view as the page scroll
   ended; the race's group (the node its rules are set on) and name; while staged, the countdown
   and a link to where it is set (`/format?node=<id>` opens that node on the Format page).
 - **A note when something needs a look:** before the start, who isn't
-  seen on their channel ("KPV not seen on R1", or how many pilots), or that every pilot is; once
+  seen on their channel ("KPV not seen on R1", or how many pilots), or that every pilot is; before or
+  during the race, whose timer slot has stopped answering, over anything else; once
   racing, how many checks are waiting, red when one is bad. For an admin it opens the Race
   control page on the first check (`/race-control?check=<key>`).
 - **The timer's pill** (`frontend/components/TimerPill.jsx`): its name and "live", green, or
@@ -775,6 +777,7 @@ the pilot, worst first and then in time order:
 
 | Kind | When | Level |
 |---|---|---|
+| `not-answering` | Until the race is over, a pilot's timer slot whose receiver has stopped answering while the timer hasn't, so their laps are being lost (`slot-quiet`, [`race-log.md`](race-log.md)). Listed instead of `not-seen`. A live race only | bad |
 | `not-seen` | Before the tone, a pilot's timer slot not standing clear of its background ("As a source") | warn |
 | `short-lap` | A lap under half the race's usual lap: a false crossing has probably split it | bad |
 | `long-lap` | A lap over 1.6 times the usual lap: a crossing has probably been missed | warn |
@@ -793,6 +796,7 @@ the pilot, worst first and then in time order:
   timeline shown it); for a pilot who didn't finish, to the empty cell after their last lap. The
   timeline colours a flagged lap's time, and the table tints its cell, amber or red by level.
 - **The timer going quiet isn't a check:** the pill says it, in the same bar.
+- **`not-seen` and `not-answering` can't be marked fine,** and go by themselves once put right.
 
 `server/tests/raceChecks.test.js` checks the rules, and `e2e/raceControlChecks.spec.js` the page.
 

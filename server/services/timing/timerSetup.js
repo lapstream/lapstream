@@ -57,12 +57,26 @@ const FPVGATE_SHAPE = {
   seenAbove: 6,
   levels: { thresholdStep: 2, thresholdAboveBackground: false, signal: { lowest: 0, highest: 255 }, peakAbove: 24 },
 };
+// RotorHazard's receivers', levels 0 to 255 as FPVGate's, an `enter` with its `exit` following it,
+// and no gain, as an RX5808 has none to set. All of it is provisional until it has been tried on
+// real receivers (docs/ideas/rotorhazard.md): the starting levels are the receivers' firmware's
+// own, 96 and 80, and the rest is FPVGate's.
+const ROTORHAZARD_SHAPE = {
+  timerSlots: 8,
+  receivers: 8,
+  timerSlotFields: [{ name: "threshold", label: "Default enter", lowest: 2, highest: 254, initial: 96, blank: null }],
+  receiverFields: [],
+  timerFields: [{ name: "exitBelowPercent", label: "Exit below enter (%)", lowest: 0, highest: 100, initial: 16, blank: null }],
+  bumpAbove: 20,
+  seenAbove: 6,
+  levels: { thresholdStep: 2, thresholdAboveBackground: false, signal: { lowest: 0, highest: 255 }, peakAbove: 24 },
+};
 // How long "Measure backgrounds" reads for. Over a minute with every transmitter off, a 5-second
 // average strayed at most 5 from the minute's on a LapRF (block 2d), and within 0.4 on FPVGate.
 const MEASURE_MS = 5000;
-// Fewer readings than this means the timer wasn't sending: a LapRF sends 20 a second, and the
-// FPVGate driver asks for 20.
-const FEWEST_READINGS = 40;
+// Fewer readings than this means the timer wasn't sending: a LapRF sends 20 a second, the FPVGate
+// driver asks for 20, and RotorHazard's receivers give 10.
+const FEWEST_READINGS = 25;
 
 const finiteOrNull = (value) => (Number.isFinite(value) ? value : null);
 const inRange = (value, { lowest, highest }) => Number.isInteger(value) && value >= lowest && value <= highest;
@@ -175,23 +189,24 @@ const median = (values) => {
 // the signal lines carry them) on a timer of `shape`: the middle of its readings. Throws when too
 // few came to measure, or when any timer slot rose by more than the shape's bump, naming them: a
 // transmitter rising and falling is caught, but one left on steadily isn't, which is why the
-// button says to switch them all off.
+// button says to switch them all off. Null for a timer slot with too few levels of its own, as a
+// RotorHazard timer with four receivers sends none for the other four.
 function measuredBackgrounds(readings, shape) {
   if (readings.length < FEWEST_READINGS) throw new Error("The timer sent too little signal to measure: check it's connected, and measure again");
-  const levels = Array.from({ length: shape.timerSlots }, (_, idx) => readings.map((reading) => reading[idx]));
-  const middles = levels.map(median);
-  const bumped = middles.map((middle, idx) => (Math.max(...levels[idx]) - middle > shape.bumpAbove ? idx + 1 : null)).filter((timerSlot) => timerSlot !== null);
+  const levels = Array.from({ length: shape.timerSlots }, (_, idx) => readings.map((reading) => reading[idx]).filter((level) => level !== null));
+  const middles = levels.map((read) => (read.length < FEWEST_READINGS ? null : median(read)));
+  const bumped = middles.map((middle, idx) => (middle !== null && Math.max(...levels[idx]) - middle > shape.bumpAbove ? idx + 1 : null)).filter((timerSlot) => timerSlot !== null);
   if (bumped.length) {
     const which = bumped.length === 1 ? `timer slot ${bumped[0]}` : `timer slots ${bumped.slice(0, -1).join(", ")} and ${bumped.at(-1)}`;
     throw new Error(`A transmitter seems to be on: ${which} rose while measuring. Switch every video transmitter off, and measure again.`);
   }
-  return middles.map(Math.round);
+  return middles.map((middle) => (middle === null ? null : Math.round(middle)));
 }
 
 // `setup` with `backgrounds` (by timer slot) measured at `atMs`.
 const withBackgrounds = (setup, backgrounds, atMs) => ({
   ...setup,
-  timerSlots: setup.timerSlots.map((timerSlot, idx) => ({ ...timerSlot, background: backgrounds[idx], measuredAtMs: atMs })),
+  timerSlots: setup.timerSlots.map((timerSlot, idx) => ({ ...timerSlot, background: backgrounds[idx], measuredAtMs: backgrounds[idx] === null ? null : atMs })),
 });
 
-module.exports = { LAPRF_SHAPE, FPVGATE_SHAPE, MEASURE_MS, thresholdsOf, levelsOf, blankSetup, receiverOf, normalizeSetup, editedSetup, inUseTimerSlots, measuredBackgrounds, withBackgrounds };
+module.exports = { LAPRF_SHAPE, FPVGATE_SHAPE, ROTORHAZARD_SHAPE, MEASURE_MS, thresholdsOf, levelsOf, blankSetup, receiverOf, normalizeSetup, editedSetup, inUseTimerSlots, measuredBackgrounds, withBackgrounds };

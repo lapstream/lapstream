@@ -119,3 +119,16 @@ test("the timer's firmware comes from its descriptor", () => {
   assert.strictEqual(health.status().firmware, "6.0.0.1");
   health.stop();
 });
+
+test("a timer slot whose receiver stops answering is told of until it is back, a new race or not", () => {
+  const { health, hear, changes } = watched();
+  hear({ kind: "signal", levels: [] });
+  const before = changes();
+  hear({ kind: "health", event: "slot-quiet", timerSlot: 4 });
+  hear({ kind: "health", event: "slot-quiet", timerSlot: 2 });
+  health.newRace();
+  assert.deepStrictEqual([health.status().quietTimerSlots, health.status().level, changes()], [[2, 4], "live", before + 2]);
+  hear({ kind: "health", event: "slot-heard", timerSlot: 4 });
+  assert.deepStrictEqual([health.status().quietTimerSlots, changes()], [[2], before + 3]);
+  health.stop();
+});

@@ -80,6 +80,18 @@ describe("the signal", () => {
     expect(paths.line.match(/M/g)).toHaveLength(2);
   });
 
+  it("breaks the line where one timer slot has no level, zoomed in or out, and draws the others through it", () => {
+    const signal = createSignalStore();
+    signal.add(Array.from({ length: 600 }, (_, idx) => [TONE + idx * 100, idx > 200 && idx < 300 ? null : 900, 1000]));
+    for (const view of [[TONE, TONE + 60_000], [TONE + 18_000, TONE + 32_000]]) {
+      const linesOf = (column) => signalPaths(signal, column, view, 300, SCALE).line;
+      expect(linesOf(0).match(/M/g)).toHaveLength(2);
+      expect(linesOf(0)).not.toContain("NaN");
+      expect(linesOf(1).match(/M/g)).toHaveLength(1);
+    }
+    expect(signalPaths(signal, 0, [TONE + 22_000, TONE + 28_000], 300, SCALE)).toBeNull();
+  });
+
   it("draws nothing where there are no readings", () => {
     expect(signalPaths(store(), 0, [TONE + 41_000, TONE + 44_000], 300, SCALE)).toBeNull();
   });

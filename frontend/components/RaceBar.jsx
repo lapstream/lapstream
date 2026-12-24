@@ -165,7 +165,24 @@ function ControlNote({ status }) {
   );
 }
 
-// What needs a look, in the bar: before the start, who isn't seen on
+// What the bar says of the `checks` waiting in `race`: a timer slot not answering before a pilot not
+// seen, each by the pilot when there is one, and otherwise how many checks there are.
+function checksText(checks, race) {
+  const [notAnswering, unseen] = ["not-answering", "not-seen"].map((kind) => checks.filter((check) => check.kind === kind));
+  const seatOf = ([check, ...others]) => !others.length && race?.seats.find((seat) => seat.pilotId === check.pilotId);
+  const nameOf = (seat) => seat.callsign || seat.name;
+  if (notAnswering.length) {
+    const seat = seatOf(notAnswering);
+    return seat ? `${nameOf(seat)}'s timer slot has stopped answering` : `${notAnswering.length} timer slots have stopped answering`;
+  }
+  if (unseen.length) {
+    const seat = seatOf(unseen);
+    return seat ? `${nameOf(seat)} not seen on ${channelListText([seat.frequencyMhz])}` : `${unseen.length} pilots not seen on their channels`;
+  }
+  return `${checks.length} check${checks.length === 1 ? "" : "s"} to look at`;
+}
+
+// What needs a look, in the bar: a pilot whose timer slot has stopped answering; before the start, who isn't seen on
 // their channel, or that every pilot is; once racing, how many checks are waiting (red if any is
 // bad). For an admin each opens the Race control page on the first check.
 function CheckNote({ status, isAdmin }) {
@@ -181,17 +198,12 @@ function CheckNote({ status, isAdmin }) {
     );
   }
   if (!checks.length) return null;
-  const unseen = checks.filter((check) => check.kind === "not-seen");
-  const seat = unseen.length === 1 && race?.seats.find((candidate) => candidate.pilotId === unseen[0].pilotId);
-  let text = `${checks.length} check${checks.length === 1 ? "" : "s"} to look at`;
-  if (seat) text = `${seat.callsign || seat.name} not seen on ${channelListText([seat.frequencyMhz])}`;
-  else if (unseen.length) text = `${unseen.length} pilots not seen on their channels`;
   const bad = checks.some((check) => check.level === "bad");
   const look = cn(pill, bad ? "bg-destructive/20 text-destructive" : "bg-warn/15 text-warn");
   const words = (
     <>
       {dot(bad ? "bg-destructive" : "bg-warn")}
-      {text}
+      {checksText(checks, race)}
     </>
   );
   if (!isAdmin) return <span className={look}>{words}</span>;

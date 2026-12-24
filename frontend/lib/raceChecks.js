@@ -11,6 +11,10 @@ import { formatRaceTime, formatSpan } from "./raceTimeline";
 const BEFORE_LAST_MS = 6000;
 const AFTER_LAST_MS = 40000;
 
+// Whether a check is about the timer or a pilot's transmitter as they are now: it goes when that is
+// put right, so there is nothing to go to or to mark as fine.
+export const isLive = (check) => check.kind === "not-seen" || check.kind === "not-answering";
+
 const laneOf = (lanes, pilotId) => lanes.find((lane) => lane.seat.pilotId === pilotId);
 const whoIs = (seat) => seat.callsign || seat.name || `Pilot ${seat.pilotId}`;
 
@@ -19,6 +23,7 @@ const whoIs = (seat) => seat.callsign || seat.name || `Pilot ${seat.pilotId}`;
 export function checkText(check, seat, toneAtMs) {
   const who = whoIs(seat);
   const channel = channelListText([seat.frequencyMhz]);
+  if (check.kind === "not-answering") return `${who}'s timer slot, ${check.timerSlot}, has stopped answering, so their laps aren't being timed. Check its receiver's connection to the timer.`;
   if (check.kind === "not-seen") return `${who} isn't seen on ${channel} yet. Check their video transmitter is on, and on ${channel}.`;
   if (check.kind === "short-lap") return `${who}: lap ${check.lap} is ${formatSpan(check.lapMs)}, under half the usual lap of ${formatSpan(check.usualMs)}. A false crossing may have split it.`;
   if (check.kind === "long-lap") return `${who}: lap ${check.lap} is ${formatSpan(check.lapMs)}, against a usual lap of ${formatSpan(check.usualMs)}. A crossing may have been missed.`;
@@ -31,11 +36,12 @@ export function checkText(check, seat, toneAtMs) {
 }
 
 // Where a click on a check goes ({ selected, cell, view }), or null for one with nowhere to go
-// (a pilot not seen, before the start): a flagged lap or a pass left out selected and shown; for a
-// pilot who didn't finish, the empty cell after their last lap, and the timeline from just before it.
+// (a pilot not seen before the start, or whose timer slot isn't answering): a flagged lap or a pass
+// left out selected and shown; for a pilot who didn't finish, the empty cell after their last lap,
+// and the timeline from just before it.
 export function checkFocus(check, lanes, toneAtMs) {
   const lane = laneOf(lanes, check.pilotId);
-  if (!lane || check.kind === "not-seen") return null;
+  if (!lane || isLive(check)) return null;
   if (check.kind === "no-finish") {
     const fromMs = check.atMs ?? toneAtMs;
     return { selected: null, cell: { timerSlot: lane.timerSlot, col: lane.flags.length }, view: [fromMs - BEFORE_LAST_MS, fromMs + AFTER_LAST_MS] };

@@ -1,9 +1,11 @@
 # RotorHazard
 
-Research only. Nothing for RotorHazard is built:
-`server/services/adapters/rotorhazardAdapter.js` is still the stub. The race frame it proposed
-has been built (below). Read against RotorHazard's development branch (4.5.0-beta.2 plus 79
-commits); the last stable release is 4.4.0, so check which version an event's timer runs.
+Direct timing is built and works on RotorHazard's simulated receivers, but has never been tried on
+real ones ("Its receivers under our race control"). Delegated timing is research only:
+`server/services/adapters/rotorhazardAdapter.js` is still the stub. The race frame this note
+proposed has been built (below). Read against RotorHazard's development branch (4.5.0-beta.2 plus 79
+commits), and the crossings part against 4.4.0, 4.5.2 (the latest stable release) and the
+4.6.0-dev.2 development version. Check which version an event's timer runs.
 The source is [github.com/RotorHazard/RotorHazard](https://github.com/RotorHazard/RotorHazard);
 clone it beside this repo to follow the file references below.
 
@@ -129,8 +131,78 @@ as a prototype speaking the connector's `ts_*` messages:
 - It gains nothing over direct timing for a club, which still installs a plugin, and nothing
   over delegated timing for an event run on RotorHazard, which still has two race programs.
 
-So our plugin sends crossings, and RotorHazard's own race logic is set to stay out of the way
-(Open questions, below).
+So our plugin sends crossings, and RotorHazard runs no race at all ("Where the crossings come
+from", below).
+
+### Where the crossings come from
+
+**Decided: the plugin takes each crossing from the receivers' own callback, and no race is run on
+the timer.** That leaves RotorHazard close to being only hardware.
+
+- **The receivers find the crossings, not us.** Each one's firmware starts a pass when the signal
+  reaches its enter level and ends it when the signal falls below its exit level, and times it at
+  the middle of its peak (`src/node/RssiNode.cpp`). It does this whenever it is tuned, race or no
+  race. Race control sets the levels and decides which crossings are laps.
+- **The callback** is `pass_record_callback(node, timestamp, source, peak=...)`, on the interface
+  object each seat has as `provider` (`rhapi.interface.seats`). It is called for every pass before
+  any lap rule, with the time on the timer's monotonic clock. The plugin puts its own function in
+  front of it, and numbers the passes so a missed one can be asked for again.
+- **It isn't a documented part of RHAPI.** It is the same in 4.4.0, 4.5.2 and 4.6.0-dev.2, but may
+  change. The plugin checks it at startup and says so if it can't attach, so an update to
+  RotorHazard can't lose laps silently.
+- **4.6.0-dev.2 sets the callback again** when a USB receiver is added or removed
+  (`add_callbacks`, in `src/server/server.py`), so the plugin has to keep checking it is attached.
+- **Not the documented event,** `RACE_LAP_RECORDED`. It needs a race run on the timer, and comes
+  after RotorHazard has dropped some passes (above).
+
+Channels and levels can be set with no race on:
+
+- **The plugin sets both through the `provider`** (`set_frequency`, `set_enter_at_level`,
+  `set_exit_at_level`), so the club's saved frequency sets are untouched and come back when
+  RotorHazard restarts.
+- **The documented way changes the club's setup:** `db.frequencyset_alter` on the current frequency
+  set tunes the receivers at once but only stores the levels, which take effect when the set is
+  chosen again. RHAPI 1.8, newer than 4.5.2's 1.7, adds `interface.seat_enter_at_set` and
+  `seat_exit_at_set`.
+- **A timer slot out of use is parked on 5945 MHz,** as a LapRF's is. RotorHazard's own way, 0 MHz,
+  stops the receiver being read, so its background couldn't be measured.
+
+### Levels, signal and health
+
+**Decided: `exit` follows `enter`, a percentage below it,** one percentage for the whole timer, as
+on FPVGate ([`../design/timing-paths.md`](../design/timing-paths.md)). RotorHazard's adaptive
+calibration learns from saved races, and with no race run on the timer there are none.
+
+**Decided: the plugin sends all the signal it has from its first version, and the timeline draws
+only the plain readings to begin with.**
+
+- The plain readings come about 10 times a second by default, where the timeline wants 20.
+- Between reads, a receiver's firmware keeps the highest peak and the lowest dip not yet sent, each
+  with its own time (`src/node/util/single-sendbuffer.h`). RotorHazard puts them in each seat's
+  `history_values` and `history_times`, and with no race on keeps the last 60 seconds. So the top
+  of a pass the timer didn't detect should survive.
+- They go in the race log with the rest of the timer's raw data, so the magnet can use them later,
+  on races already recorded too, with no new plugin to install. It needs a signal point to carry
+  its own time: a `signal` line has only when it arrived
+  ([`../design/race-log.md`](../design/race-log.md)).
+
+**Decided: three things are watched.**
+
+- **The Pi or the network:** the plugin's regular messages stop, and the driver says so and
+  connects again, as the others do.
+- **One receiver:** RotorHazard leaves a receiver's last level in place when it stops answering,
+  which would draw as a flat line on a healthy channel while that pilot's laps go missing. The time
+  it works out with every good reading (`lap_timestamp`) stops changing, so after 2 seconds of that
+  the plugin sends no level for it, leaving a gap in the lane, and Lapstream warns, naming the timer
+  slot and its pilot.
+- **The callback:** the plugin checks it is still attached, attaches it again, and warns if it
+  can't.
+
+**A receiver that restarts is set up again by the plugin.** Its firmware times nothing until it is
+given a channel, and reports a level of 0 until then, which is how the plugin tells one that has
+restarted from one that has stopped answering. RotorHazard 4.5.2 doesn't do this at all, and
+4.6.0-dev.2 only for one on USB. It also counts its passes from 0 again, which 4.5.2 would take for
+another pass, so the plugin has RotorHazard read the count afresh.
 
 ### Community Plugins: installing it, and being found
 
@@ -149,12 +221,30 @@ so RotorHazard users want overlays.
 Modelled on the connector's shape, with a contract we version, but sending crossings. Written
 from RHAPI's documentation, not by copying the connector's code. Like the flag buttons' firmware
 ([`../design/logins.md`](../design/logins.md), "Flag buttons"), it is code that runs on someone
-else's device; whether it lives in this repo or its own is to decide, though Community Plugins
-wants a repository with releases.
+else's device.
 
-The driver on our side is small: one more device behind the driver interface, brought up with
-[`../timing-hardware-testing.md`](../timing-hardware-testing.md), and tried first against
-RotorHazard's simulated receivers ("Testing without hardware", below).
+**Decided: it lives in a repository of its own,** in Lapstream's GitHub organisation, beside the
+app's and the website's. Community Plugins lists only a repository with published releases, and
+the plugin has to be released when RotorHazard changes, not when Lapstream does. The driver stays
+in this repo with the others.
+
+The driver on our side is one more device behind the driver interface
+([`../design/race-log.md`](../design/race-log.md)).
+
+### Tried on simulated receivers
+
+A whole race under race control, on 4.5.2 and 4.6.0-dev.2 with four simulated receivers:
+
+- **No crossing was lost** when the network was cut for 4 seconds mid-race. The 11 to 13 made
+  meanwhile were asked for and came once it was back.
+- **Crossings arrived** within a few milliseconds of happening, and the signal every 100 ms. A real
+  receiver's crossing comes only once the signal has fallen below its exit level.
+- **A receiver made to stop answering** was named, with its pilot, and left a gap in the lane.
+  Made to restart, it was set up again within a third of a second, with no false crossing.
+- **After RotorHazard was restarted,** race control's channels and levels were sent again.
+
+The simulated receivers cross at random whatever their channel and levels, so nothing here says how
+well real ones detect a drone.
 
 ### What it costs
 
@@ -164,24 +254,19 @@ RotorHazard's simulated receivers ("Testing without hardware", below).
 - Two devices on the field's network, the laptop and the Pi, and the Pi's clock measured
   against ours (Clocks, below), as the connector does with `ts_server_time`.
 
-### Open questions
+### To try on real receivers
 
-- **Where to take the crossings from.** `RACE_LAP_RECORDED` is too late (above). `pass_record`
-  is closer to a raw crossing but carries no peak and stamps the wall clock. Which event, or
-  which hook in RHAPI, gives each crossing with its peak on the monotonic clock, including one
-  RotorHazard would itself discard?
-- **Whose detection levels?** RotorHazard has an enter and an exit level per timer slot, and
-  adaptive calibration, which learns from saved races and needs pilots on the timer (the
-  connector imports them for it). Pilots never come from the timer to us, but we may have to
-  send them down. Does calibration still work in lean mode, or do we set the levels ourselves,
-  as with FPVGate?
-- **What race does it run?** Staging a race on the timer runs RotorHazard's race format too.
-  Which format, set by the plugin, keeps it out of the way: no laps limit, no win condition,
-  no minimum lap time beyond ours?
-- **Health:** what tells us a receiver or the Pi has stopped, beyond the connection dropping?
-- **Signal for the race timeline:** the connector serves a saved race's history on request.
-  Can the plugin stream signal strength during a race, as FPVGate's timing API does?
-- **Where the plugin lives,** and who maintains it once listed.
+With [`../timing-hardware-testing.md`](../timing-hardware-testing.md):
+
+- **What the levels start at:** each timer slot's `enter`, and the percentage `exit` sits below it.
+  They are the firmware's own, 96 and 80, until then. FPVGate's came from flying past the timer.
+- **Unplugging a receiver mid-race,** and plugging it in again: that it is named, that it is set up
+  again, and that neither makes a false crossing. All of it is read from RotorHazard's source. One
+  that restarts within 2 seconds may differ, as one read at 0 between good readings isn't noticed.
+- **Whether tuning one receiver holds up the others,** as they share a connection.
+- **How late a crossing arrives,** and whether the timed peaks and dips draw a true picture of a pass.
+
+Still open: **who maintains the plugin** once it is listed.
 
 ## How its data differs from a race frame
 

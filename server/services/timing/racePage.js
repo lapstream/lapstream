@@ -29,9 +29,10 @@ function resultOf(entrant) {
 // from if they were, the spare timer slots, and the levels of the timer it ran on
 // (timerSetup.levelsOf), which the lanes are drawn with; each pilot's place on
 // track and figures as they stand, from the resolved race the race ingest records, not the result,
-// which its slot ranks once it is finalised (finishedRaces.js); and the race's checks (raceChecks.js), with `seen` before the tone and whether every pilot is
-// (`allSeen`). No results before the tone.
-function racePageOf({ status, race, name, pilotOf, heatId, seen = null }) {
+// which its slot ranks once it is finalised (finishedRaces.js); and the race's checks (raceChecks.js), with
+// `seen` before the tone and, on a live race, the timer slots not answering (`quietTimerSlots`),
+// and whether every pilot is seen (`allSeen`). No results before the tone.
+function racePageOf({ status, race, name, pilotOf, heatId, seen = null, quietTimerSlots }) {
   if (!race) return { ...status, heatId, race: null, results: [], checks: [], allSeen: null };
   const staged = stagedFrom(race, pilotOf);
   const { slotKey, roundNumber, rulesNode, countdown, startType, rules, levels } = race;
@@ -43,7 +44,7 @@ function racePageOf({ status, race, name, pilotOf, heatId, seen = null }) {
     heatId,
     race: { slotKey, name, roundNumber, rulesNode, countdown, startType, rules, levels, seats, spares: sparesOf(race, status.seats) },
     results,
-    checks: checksOf({ status, race, seen }),
+    checks: checksOf({ status, race, seen, quietTimerSlots }),
     allSeen: allSeenOf(seen),
   };
 }

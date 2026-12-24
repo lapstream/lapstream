@@ -2,11 +2,12 @@
 
 const { createLaprfDriver } = require("../laprf/driver");
 const { createFpvgateDriver } = require("../fpvgate/driver");
+const { createRotorhazardDriver } = require("../rotorhazard/driver");
 const { DEFAULT_TIMER } = require("./madeUpRace");
 const { createMadeUpPilots } = require("./madeUpPilots");
 const { createVirtualLaprfServer } = require("./virtualLaprf");
 const { createVirtualTimer } = require("./virtualTimer");
-const { LAPRF_SHAPE, FPVGATE_SHAPE, blankSetup, normalizeSetup } = require("./timerSetup");
+const { LAPRF_SHAPE, FPVGATE_SHAPE, ROTORHAZARD_SHAPE, blankSetup, normalizeSetup } = require("./timerSetup");
 const { TIMERS_AT_AN_ADDRESS } = require("../settings");
 
 // The timers race control can run on (docs/design/race-control.md, "As a source"). Each is made from
@@ -43,7 +44,7 @@ function virtualLaprf({ clock, random, onLine }) {
 
 // A timer found by its address on the network, through `createDriver`, named `${named} at
 // ${address}`: `address` is "192.168.1.10", with ":port" for one not on the driver's own port
-// (a LapRF's 5403, FPVGate's 80). Real pilots fly past it, so there are no made-up ones.
+// (a LapRF's 5403, FPVGate's 80, RotorHazard's 5000). Real pilots fly past it, so there are no made-up ones.
 function timerAt(createDriver, named) {
   return (address) => {
     const [host, port] = address.split(":");
@@ -57,16 +58,18 @@ function timerAt(createDriver, named) {
 
 const laprfAt = timerAt(createLaprfDriver, TIMERS_AT_AN_ADDRESS.laprf);
 const fpvgateAt = timerAt(createFpvgateDriver, TIMERS_AT_AN_ADDRESS.fpvgate);
+const rotorhazardAt = timerAt(createRotorhazardDriver, TIMERS_AT_AN_ADDRESS.rotorhazard);
 
 // One of race control's timers as the settings keep it (`{ type, address }`, settings.js): how to
 // make it (`make`), the name its setup is saved under (`key`), the shape of its setup
-// (timerSetup.js), and its setup before the Timing page sets one. A LapRF's or an FPVGate's setup
-// is kept by its address, as each of the club's timers keeps its own; their backgrounds aren't
+// (timerSetup.js), and its setup before the Timing page sets one. The setup of a timer at an address
+// is kept by it, as each of the club's timers keeps its own; their backgrounds aren't
 // known until the Timing page measures them. The settings route starts race control only with a
 // timer, so `timer` is one.
 function timerFor(timer) {
   if (timer.type === "laprf") return { make: laprfAt(timer.address), key: `laprf ${timer.address}`, shape: LAPRF_SHAPE, defaultSetup: blankSetup(LAPRF_SHAPE) };
   if (timer.type === "fpvgate") return { make: fpvgateAt(timer.address), key: `fpvgate ${timer.address}`, shape: FPVGATE_SHAPE, defaultSetup: blankSetup(FPVGATE_SHAPE) };
+  if (timer.type === "rotorhazard") return { make: rotorhazardAt(timer.address), key: `rotorhazard ${timer.address}`, shape: ROTORHAZARD_SHAPE, defaultSetup: blankSetup(ROTORHAZARD_SHAPE) };
   return { make: virtualLaprf, key: "virtual", shape: LAPRF_SHAPE, defaultSetup: VIRTUAL_SETUP };
 }
 

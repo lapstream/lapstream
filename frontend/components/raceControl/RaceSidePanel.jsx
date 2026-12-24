@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import { CircleAlert, CircleCheck, TriangleAlert } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { checkFocus, checkText } from "@/lib/raceChecks";
+import { checkFocus, checkText, isLive } from "@/lib/raceChecks";
 import { countable } from "@/lib/raceEdits";
 import { HAND_HOW, ON_TRACK_TITLE, RESULTS_TITLE, bestText, changeText, lapMs, pilotsInOrder, resultTime } from "@/lib/raceLanes";
 import { formatRaceTime, formatSpan } from "@/lib/raceTimeline";
@@ -148,7 +148,7 @@ function CheckRow({ check, text, onGo, edits }) {
         <span className="pl-7 text-faint-foreground">Marked fine{check.fine.by ? ` by ${check.fine.by}` : ""}</span>
       ) : (
         edits.editable &&
-        check.kind !== "not-seen" && (
+        !isLive(check) && (
           <div className="pl-7">
             <Button size="sm" onClick={() => edits.markFine(check.key)} title="It has been looked at and is right: the race bar stops counting it">
               Mark as fine

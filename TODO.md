@@ -434,12 +434,13 @@ worth planning. See [`docs/dev-notes.md`](docs/dev-notes.md), "Code health".
   17 s alone one evening and 28 to 35 s on another, against Playwright's 30 s default; 5 in 6
   timed out at HEAD. Split it into one test per column set, or give it a stated timeout.
 - **P2** — **RotorHazard's receivers under our race control** (direct timing), so a club with
-  RotorHazard hardware runs only Lapstream: a plugin of our own on the timer, listed in
-  RotorHazard's Community Plugins, sending each crossing, and a driver for it behind the driver
-  interface. FPVTrackSide's connector is the precedent; ours sends crossings, not RotorHazard's
-  laps, and the mix of our control with its laps is not offered. Design, costs and open
-  questions: [`docs/ideas/rotorhazard.md`](docs/ideas/rotorhazard.md), "Its receivers under our
-  race control". Can be built at a desk against RotorHazard's simulated receivers.
+  RotorHazard hardware runs only Lapstream. The plugin for the timer and the driver are built, and
+  time whole races on RotorHazard's simulated receivers. What is left needs a real timer:
+  - **Try it on real receivers:** the list is in
+    [`docs/ideas/rotorhazard.md`](docs/ideas/rotorhazard.md), "To try on real receivers". The
+    starting levels are the receivers' firmware's own until then.
+  - **Then offer it:** choosable on the Timing page, which greys it as "Coming later"; its pages in
+    the user guide; and the plugin released and listed in RotorHazard's Community Plugins.
   - **Then reading its races** (delegated timing), when an event run on RotorHazard needs it.
     The adapter is still a deliberate stub (a reminder to stay source-agnostic); for delegated
     timing it is one more frame producer, mapped in that doc ("What it means for the app's

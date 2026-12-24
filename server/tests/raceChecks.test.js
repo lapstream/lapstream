@@ -132,3 +132,14 @@ test("how far clear is the timer's own scale: a drone on an FPVGate's pads is se
   assert.deepStrictEqual(seenOn(FPVGATE_SHAPE), [true, false]);
   assert.deepStrictEqual(seenOn(LAPRF_SHAPE), [false, false], "a LapRF would take both for noise");
 });
+
+test("a pilot whose timer slot has stopped answering, until the race is over, and not also as not seen", () => {
+  const seats = [{ pilotId: 11, timerSlot: 1 }, { pilotId: 12, timerSlot: 2 }];
+  const race = { ...RACE, setup: null };
+  const found = (state, seen = null) =>
+    checksOf({ status: { state, seats, crossings: [], changes: [] }, race, seen, quietTimerSlots: [2, 5] }).map(({ key, level, timerSlot }) => [key, level, timerSlot]);
+  const quiet = ["not-answering:12", "bad", 2];
+  assert.deepStrictEqual(found("staged", new Map([[1, false], [2, false]])), [quiet, ["not-seen:11", "warn", 1]]);
+  assert.deepStrictEqual(found("racing"), [quiet]);
+  assert.deepStrictEqual(found("ended"), []);
+});

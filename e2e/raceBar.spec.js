@@ -270,6 +270,17 @@ test("before the start the bar names a pilot not seen on their channel, and says
   await expect(bar(page).getByText("Every pilot seen on their channel")).toBeVisible();
 });
 
+test("while racing the bar names the pilot whose timer slot has stopped answering, over the other checks", async ({ page }) => {
+  await signInAsAdmin(page);
+  const checks = [
+    { key: "not-answering:101", level: "bad", kind: "not-answering", pilotId: 101, timerSlot: 2 },
+    { key: "long-lap:100:c3", level: "warn", kind: "long-lap", pilotId: 100 },
+  ];
+  await feedSockets(page, controlFrame(controlStatus({ state: "racing", toneAtMs: Date.now() - 65_000, checks })));
+  await page.goto("/");
+  await expect(bar(page).getByRole("link", { name: "Vortex's timer slot has stopped answering" })).toBeVisible({ timeout: 15_000 });
+});
+
 test("once racing, the bar counts the checks waiting, red when one is bad, and opens the race page on the first", async ({ page }) => {
   await signInAsAdmin(page);
   const checks = [

@@ -5,7 +5,8 @@ const { finesOf } = require("./raceChanges");
 const { seatsOfRace } = require("./seating");
 
 // What in a race needs the race director's look (docs/design/race-control.md, "The checks"):
-// before the start, a pilot not seen on their channel; once racing, a lap far shorter or longer
+// until it is over, a pilot whose timer slot's receiver has stopped answering, whose laps are being
+// lost; before the start, a pilot not seen on their channel; once racing, a lap far shorter or longer
 // than the race's usual lap, which a false or a missed crossing makes, and a pass the minimum lap
 // left out that looks like a lap; once over, a pilot who didn't finish a race that has a finish. A
 // lap runs from the crossing before it, the holeshot apart, as the race director's screens show it.
@@ -67,18 +68,25 @@ function finishChecks(pilots, { laps }) {
     .map((pilot) => ({ key: `no-finish:${pilot.pilotId}`, level: "warn", kind: "no-finish", pilotId: pilot.pilotId, atMs: pilot.passes.at(-1)?.atMs ?? null }));
 }
 
+// The checks on the timer slots the race's pilots are on, from what `checksOf` is given of them.
+function timerSlotChecks({ status, race, seen, quietTimerSlots }) {
+  if (status.state === "ended" || !(seen || quietTimerSlots.length)) return [];
+  const before = status.state === "staged" || status.state === "armed";
+  return seatsOfRace(race, status.seats).flatMap(({ pilotId, timerSlot }) => {
+    // One not answering has no signal to be seen by either.
+    if (quietTimerSlots.includes(timerSlot)) return [{ key: `not-answering:${pilotId}`, level: "bad", kind: "not-answering", pilotId, timerSlot, atMs: null }];
+    if (before && seen?.get(timerSlot) === false) return [{ key: `not-seen:${pilotId}`, level: "warn", kind: "not-seen", pilotId, timerSlot, atMs: null }];
+    return [];
+  });
+}
+
 // The checks on a race (`status`, race control's, live or read back from its log, and `race`, as
 // staged): each { key, level (bad or warn), kind, pilotId, ... } with `fine` ({ by, atMs }) once
 // the race director has marked it so; worst first, then in time order. `seen`, before the tone,
 // says by timer slot whether each pilot is seen on their channel (true, false, or null when that
-// can't be told).
-function checksOf({ status, race, seen = null }) {
-  const found = [];
-  if (status.state === "staged" || status.state === "armed") {
-    for (const { pilotId, timerSlot } of seatsOfRace(race, status.seats)) {
-      if (seen?.get(timerSlot) === false) found.push({ key: `not-seen:${pilotId}`, level: "warn", kind: "not-seen", pilotId, timerSlot, atMs: null });
-    }
-  }
+// can't be told), and `quietTimerSlots`, on a live race, is the timer's health's (timerHealth.js).
+function checksOf({ status, race, seen = null, quietTimerSlots = [] }) {
+  const found = timerSlotChecks({ status, race, seen, quietTimerSlots });
   if (status.score) found.push(...lapChecks(status, race.rules));
   if (status.score && status.state === "ended") found.push(...finishChecks(status.score.pilots, race.rules));
   const fines = finesOf(status.changes ?? []);

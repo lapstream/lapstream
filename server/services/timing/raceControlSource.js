@@ -89,7 +89,7 @@ function createRaceControlSource({ normalizedStore, raceStore, ws, state, raceLo
     },
   });
   setup.receivers.forEach(({ gain }, idx) => timer.setGain(idx + 1, gain));
-  // A timer whose `exit` follows `enter` (FPVGate's) has it before any threshold is sent.
+  // A timer whose `exit` follows `enter` (FPVGate's and RotorHazard's) has it before any threshold is sent.
   if (setup.exitBelowPercent !== undefined) timer.setExitBelow(setup.exitBelowPercent);
 
   // Whether each seat's pilot is seen on their channel (padWatch.js), by timer slot, while a race
@@ -138,7 +138,7 @@ function createRaceControlSource({ normalizedStore, raceStore, ws, state, raceLo
   // pilot is seen before the start, the timer, its latest sounds, and with nothing staged, why.
   function barOf(status) {
     const seen = seenOf(status);
-    const checks = race ? checksOf({ status, race, seen }).filter((check) => !check.fine) : [];
+    const checks = race ? checksOf({ status, race, seen, quietTimerSlots: health.status().quietTimerSlots }).filter((check) => !check.fine) : [];
     const seating = race && seatsOfRace(race, status.seats);
     const seats = staged?.seats.map(({ pilotId, frequencyMhz, callsign, name }, idx) => ({ pilotId, timerSlot: seating[idx].timerSlot, frequencyMhz, callsign, name }));
     return {
@@ -162,7 +162,7 @@ function createRaceControlSource({ normalizedStore, raceStore, ws, state, raceLo
   // The race at `status` as the Race control page shows it (racePage.js), with the race last
   // finalised and the one after this (upNextOf).
   const pageOf = (status) => ({
-    ...racePageOf({ status, race, name: race?.name, pilotOf: raceStore.getPilot, heatId, seen: seenOf(status) }),
+    ...racePageOf({ status, race, name: race?.name, pilotOf: raceStore.getPilot, heatId, seen: seenOf(status), quietTimerSlots: health.status().quietTimerSlots }),
     previous,
     problem,
     upNext: upNextOf(),
@@ -242,7 +242,7 @@ function createRaceControlSource({ normalizedStore, raceStore, ws, state, raceLo
   // number, so its timer slot is a spare. Throws when a pilot has no channel, or no timer slot in
   // use. A timer slot's gain is its receiver's.
   function seatingOf(next) {
-    const gainOf = (timerSlot) => setup.receivers[receiverOf(setup, timerSlot) - 1].gain;
+    const gainOf = (timerSlot) => setup.receivers[receiverOf(setup, timerSlot) - 1].gain ?? null;
     const inUse = inUseTimerSlots(setup);
     const named = next.group.title || next.group.id;
     const lineup = next.seats.map(({ seatIndex, pilotId, frequencyMhz }) => {

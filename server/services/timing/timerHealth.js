@@ -89,6 +89,26 @@ function createClockReadings() {
   };
 }
 
+// What is wrong with single timer slots while the timer itself is there: each one's last setup
+// problem, "refused" or "unanswered", until it answers (a refusal comes after the answer it was found
+// in) or `newRace()`; and those whose own receiver has stopped answering, kept through `newRace()`,
+// as the timer says only when one goes quiet and when it is back. Each says whether it changed anything.
+function createTimerSlotProblems() {
+  const setupProblems = new Map();
+  const quietTimerSlots = new Set();
+  return {
+    notSet: ({ timerSlot, event }) => Boolean(setupProblems.set(timerSlot, event)),
+    answered: (timerSlot) => setupProblems.delete(timerSlot),
+    quiet: ({ timerSlot }) => Boolean(quietTimerSlots.add(timerSlot)),
+    heard: ({ timerSlot }) => quietTimerSlots.delete(timerSlot),
+    newRace: () => setupProblems.clear(),
+    now: () => ({
+      setupProblems: [...setupProblems].sort(([a], [b]) => a - b).map(([timerSlot, event]) => ({ timerSlot, event })),
+      quietTimerSlots: [...quietTimerSlots].sort((a, b) => a - b),
+    }),
+  };
+}
+
 // Watches the timer's lines (`line(driverLine)`) on `clock`, calling `onChange()` whenever the
 // level changes. `status()` gives the level, when the timer was last heard, its firmware once it
 // has said, when it was switched on (from its clock, in whole ms since power-on), when its clock
@@ -96,8 +116,9 @@ function createClockReadings() {
 // ms ahead of ours; null until read for DRIFT_AFTER_MS), whether it is connected and why the last
 // try at connecting failed, how many passings it has missed since `newRace()` that haven't come
 // since (`missing`), and each timer slot since then whose setup the timer didn't take or didn't
-// answer (`setupProblems`: [{ timerSlot, event }], by timer slot). `hearing()` gives what a race's
-// late laps are judged by (lateLaps.js): the level, when it was last heard, and its gaps
+// answer (`setupProblems`: [{ timerSlot, event }], by timer slot), and the timer slots whose own
+// receiver has stopped answering while the timer hasn't (`quietTimerSlots`). `hearing()` gives what
+// a race's late laps are judged by (lateLaps.js): the level, when it was last heard, and its gaps
 // (`createGaps`). `recall(lines)` carries on from a race log's, heard before the server stopped, so
 // the time since is a silence like any other, waited out from now (`listeningFromMs`). `stop()`
 // ends the watching.
@@ -110,10 +131,7 @@ function createTimerHealth({ clock, onChange }) {
   const clockReadings = createClockReadings();
   const gaps = createGaps();
   let failure = null;
-  // Each timer slot's last problem, "refused" or "unanswered". The timer slot answering clears it:
-  // a refusal comes after the answer it was found in.
-  const setupProblems = new Map();
-  const setupProblem = ({ timerSlot, event }) => Boolean(setupProblems.set(timerSlot, event));
+  const timerSlots = createTimerSlotProblems();
 
   const relevel = () => {
     const next = levelOf(lastHeardAtMs, clock.now());
@@ -142,8 +160,10 @@ function createTimerHealth({ clock, onChange }) {
     },
     restarted: gaps.restarted,
     lapsed: gaps.lapsed,
-    refused: setupProblem,
-    unanswered: setupProblem,
+    refused: timerSlots.notSet,
+    unanswered: timerSlots.notSet,
+    "slot-quiet": timerSlots.quiet,
+    "slot-heard": timerSlots.heard,
   };
 
   // What a line tells the watch, and whether `onChange()` is due for more than the level.
@@ -156,7 +176,7 @@ function createTimerHealth({ clock, onChange }) {
     lastHeardAtMs = driverLine.atMs;
     if (driverLine.kind === "crossing") return gaps.came(driverLine.number);
     // Only a timer slot's setup, as the timer answers it, names its timer slot.
-    return driverLine.kind === "device" && setupProblems.delete(driverLine.timerSlot);
+    return driverLine.kind === "device" && timerSlots.answered(driverLine.timerSlot);
   }
 
   return {
@@ -173,7 +193,7 @@ function createTimerHealth({ clock, onChange }) {
     },
     newRace() {
       gaps.newRace();
-      setupProblems.clear();
+      timerSlots.newRace();
     },
     status: () => ({
       level,
@@ -183,7 +203,7 @@ function createTimerHealth({ clock, onChange }) {
       firmware,
       ...clockReadings.now(),
       missing: gaps.now().missing,
-      setupProblems: [...setupProblems].sort(([a], [b]) => a - b).map(([timerSlot, event]) => ({ timerSlot, event })),
+      ...timerSlots.now(),
     }),
     hearing: () => ({ level, lastHeardAtMs, listeningFromMs, ...gaps.now() }),
     stop: () => cancel?.(),

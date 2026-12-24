@@ -5,8 +5,8 @@
 // with nothing on, from the timer's setup: the virtual LapRF's own, a LapRF's
 // measured on the Timing page. An event opts in, as a LapRF barely sees outdoor pads.
 
-// The signal is judged over the last second (20 readings, at the 20 a second every timer is asked for), by its median, so
-// noise and a pass flying by don't flicker the answer.
+// The signal is judged over the last 20 readings, a second's from most timers and two seconds' from
+// RotorHazard's receivers, by its median, so noise and a pass flying by don't flicker the answer.
 const WINDOW = 20;
 
 const median = (values) => {

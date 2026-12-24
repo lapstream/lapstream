@@ -45,12 +45,13 @@ The health events:
 | `failed` (`message`) | A connection failed, or a try at making one did. |
 | `quiet` (`lastHeardAtMs`) | Nothing from the timer for several seconds while connected. The LapRF serves only its newest connection and never closes an old one, so for it this is the only sign that another client has taken over, or that it has hung. On either timer a link that dies without closing (a cable pulled at a switch, Wi-Fi out of range) is quiet too, as the computer can take minutes to notice. After 10 seconds of silence both drivers give the connection up and connect again at once (`disconnected`, then `connected`); FPVGate's API serves more than one client, so that takes nothing from another. |
 | `heard` | The timer spoke again after going quiet. |
-| `missed` (`from`, `until`) | Crossings by number that haven't arrived: a gap in the numbers, a separate count running ahead of them (the LapRF's status record, FPVGate's `latestPassSeq` in its hello and every pong), or ones a restarted timer counted before it was heard. Each driver asks for them again its own way: the LapRF a ranged resend, flagged when they come back; FPVGate an open-ended replay since the last number known, ended by a `replayEnd` message. The crossings a timer counted before its first connection aren't missed. |
-| `restarted` | The timer was switched off and on: its numbers started again from 1, its count went down, its clock went back, or (FPVGate) its boot id changed. Its old clock reading is forgotten, so crossings have no `crossedAtMs` until the next one. |
+| `slot-quiet`, `slot-heard` (`timerSlot`) | RotorHazard only, whose receivers can fail one at a time: the timer slot's receiver has given no reading for 2 seconds while the timer itself answers, and has given one again. Meanwhile its level is null, as RotorHazard would go on showing its last. |
+| `missed` (`from`, `until`) | Crossings by number that haven't arrived: a gap in the numbers, a separate count running ahead of them (the LapRF's status record, FPVGate's `latestPassSeq` in its hello and every pong), or ones a restarted timer counted before it was heard. Each driver asks for them again its own way: the LapRF a ranged resend, flagged when they come back; FPVGate an open-ended replay since the last number known, ended by a `replayEnd` message; RotorHazard's plugin the crossings since a number, together in one message. The crossings a timer counted before its first connection aren't missed. |
+| `restarted` | The timer was switched off and on: its numbers started again from 1, its count went down, its clock went back, or (FPVGate and RotorHazard) its boot id changed. Its old clock reading is forgotten, so crossings have no `crossedAtMs` until the next one. |
 | `lapsed` (`fromMs`) | FPVGate only: it was out of touch for longer than its 15-second timing lease, so it has timed nothing from `fromMs` until now. There are no passes to ask for, and its count of them hasn't moved, so nothing else shows it. |
 | `garbled` (`raw`) | Something that wasn't a crossing or any other known record: on the LapRF, bytes with a bad CRC or length, or outside any record; on FPVGate, text that wasn't JSON, or JSON with no event name. A message with a name the reader doesn't read is a `device` record. |
-| `refused` (`timerSlot`, `wanted`, `got`) | A timer slot's setup, once the timer has answered every change sent it, isn't what was sent; or, on FPVGate, the timer refused the `POST`, and `got` is null. |
-| `unanswered` (`timerSlot`) | A change sent a timer slot got no good answer: on the LapRF, none within 2 seconds, twice (a V1 answered each within a few milliseconds); on FPVGate, none within 3 seconds, twice, and no `slot` line confirming it either. |
+| `refused` (`timerSlot`, `wanted`, `got`) | A timer slot's setup, once the timer has answered every change sent it, isn't what was sent; or, on FPVGate and RotorHazard, the timer refused the change, and `got` is null. |
+| `unanswered` (`timerSlot`) | A change sent a timer slot got no good answer: on the LapRF, none within 2 seconds, twice (a V1 answered each within a few milliseconds); on FPVGate and RotorHazard, none within 3 seconds, twice, and no `slot` line confirming it either. |
 
 ## What race control sends the timer
 
@@ -63,8 +64,8 @@ A driver hands race control a timer object, and race control calls it
 | `timerSlots` | How many timer slots it has. |
 | `setFrequency(timerSlot, mhz)` | Tune a timer slot; `null` takes it out of use, which the LapRF driver does by parking it on 5945 MHz (not switching it off, which shifts a V1's backgrounds). At staging each seat's timer slot gets its channel and every other timer slot is taken out of use, as a LapRF comes up with all eight on Raceband. |
 | `setThreshold(timerSlot, value)` | A timer slot's detection level, in the timer's units. Sent for each seat's timer slot at staging, and when the race director changes one. |
-| `setGain(receiver, gain)` | A receiver's gain (a LapRF has a receiver for each timer slot, FPVGate one for them all), from the timer's setup on the Timing page: each one's as race control starts, and one changed there at once, only between races. `null` sends nothing, leaving the timer's own; a gain sent before stays until the timer is switched off. |
-| `setExitBelow(percent)` | FPVGate's only, as its detection level is two numbers: the percentage each `exit` sits below its `enter`, for the whole timer ([`timing-paths.md`](timing-paths.md)), from the timer's setup. Sent as race control starts, before any threshold, which it needs, and when it changes on the Timing page, sending each `enter` again with its new `exit`. |
+| `setGain(receiver, gain)` | A receiver's gain (a LapRF has a receiver for each timer slot, FPVGate one for them all, and RotorHazard's have none to set), from the timer's setup on the Timing page: each one's as race control starts, and one changed there at once, only between races. `null` sends nothing, leaving the timer's own; a gain sent before stays until the timer is switched off. |
+| `setExitBelow(percent)` | FPVGate's and RotorHazard's only, as their detection level is two numbers: the percentage each `exit` sits below its `enter`, for the whole timer ([`timing-paths.md`](timing-paths.md)), from the timer's setup. Sent as race control starts, before any threshold, which it needs, and when it changes on the Timing page, sending each `enter` again with its new `exit`. |
 | `start()`, `stop()` | The race starting at the tone, and ending. The LapRF driver will do nothing with them until we know what they do on a LapRF, and the virtual LapRF does nothing with them either. |
 | `recall(lines)` | Before it connects: a race log's lines, for a race being picked back up ([`race-control.md`](race-control.md), "Picking a race back up"). The driver reads the timer's own `raw` in them again, handing nothing on, so it knows the timer's clock and numbering as it did then. Passings numbered since are missed like any others, and any asked for that hadn't come are asked for again. |
 | `close()` | The source is stopping: send nothing more. |
@@ -72,24 +73,25 @@ A driver hands race control a timer object, and race control calls it
 **Pilots never reach the timer.** Race control puts seat n on timer slot n and keeps who is on
 which. Each command goes in the race log as a `timer` line (below).
 
-**Levels are in the device's own terms.** A LapRF has a threshold and a gain; FPVGate has enter
-and exit levels, `exit` following `enter` ([`timing-paths.md`](timing-paths.md)). Race control
+**Levels are in the device's own terms.** A LapRF has a threshold and a gain; FPVGate and
+RotorHazard's receivers have enter and exit levels, `exit` following `enter` ([`timing-paths.md`](timing-paths.md)). Race control
 sets the threshold per race, in the range the timer's type gives it, and passes on the gain the
-timer's setup gives each receiver, and FPVGate's `exit` percentage. Each
+timer's setup gives each receiver, and the `exit` percentage. Each
 timer slot's background isn't the timer's: it is our measurement,
 kept in the timer's setup with the default thresholds (`timing/timerSetup.js`,
 [`race-control.md`](race-control.md), "The timer's setup"), and goes in each line-up entry. The
 timer's address is the Timing page's, so it isn't in this interface either.
 
-Two real drivers implement it, each over the network: the LapRF driver
+Three real drivers implement it, each over the network: the LapRF driver
 (`server/services/laprf/driver.js`, `createLaprfDriver`), with the reading half
-(`createLaprfReader`) making the driver's lines from the timer's bytes; and the FPVGate driver
+(`createLaprfReader`) making the driver's lines from the timer's bytes; the FPVGate driver
 (`server/services/fpvgate/driver.js`, `createFpvgateDriver`, with its own reading half
 `createFpvgateReader`), built the same way against the timer's WebSocket API, and checked on a
 real timer, a drone's passes included
-([`../ideas/timing-system.md`](../ideas/timing-system.md), "FPVGate"). What
-both drivers' clock-offset and numbered-crossing bookkeeping share is pulled out to
-`server/services/driverSync.js`, so a third driver starts from the same pieces.
+([`../ideas/timing-system.md`](../ideas/timing-system.md), "FPVGate"); and the RotorHazard driver
+(`server/services/rotorhazard/driver.js`, `createRotorhazardDriver` and
+`createRotorhazardReader`), against our own plugin on the timer, and never yet on a real one. The
+clock-offset and numbered-crossing bookkeeping they share is in `server/services/driverSync.js`.
 
 `timing/virtualTimer.js` is the virtual LapRF (below), in process, standing in for any timer with
 no hardware at all: race control's own tests, and the Dashboard's demo. It doesn't need an
@@ -144,7 +146,7 @@ The FPVGate driver, over its WebSocket API (a timer's own port is 80 unless told
   API doc says a reboot restores the timer's saved profile over whatever RAM-only change we last
   made. A plain drop and reconnect may not have lost anything, so this is a safe superset
   rather than something only done after a detected restart.
-- **Changes go together, one `POST /api/v1/slots` at a time** (`fpvgate/slotWriter.js`). A staging's
+- **Changes go together, one `POST /api/v1/slots` at a time** (`server/services/slotWriter.js`). A staging's
   14, each sent as its own `POST` at once, left some unanswered after 3 seconds; sent as one, the test
   timer confirmed every timer slot of a six, a seven and an eight-pilot staging within 0.12 seconds.
   What changes while one is on its way goes in the next, only the newest value of each, so an older
@@ -176,6 +178,27 @@ doc describes them and against a recording of the test timer (Playback, below), 
 driver's connection and writes against a stand-in timer (a plain WebSocket and HTTP server, not
 a simulation of a real one's quirks). It has run short races on the test timer, with a drone walked past
 ([`timing-hardware-testing.md`](../timing-hardware-testing.md), stage 5).
+
+The RotorHazard driver, over Socket.IO (RotorHazard's own port is 5000) to Lapstream's plugin on the
+timer. The plugin is in a repository of its own, whose `docs/messages.md` defines the messages, and
+why it is built this way is in [`../ideas/rotorhazard.md`](../ideas/rotorhazard.md):
+
+- **It is connected once the plugin has said hello,** not once the connection opens, as RotorHazard
+  without the plugin opens one too. Until then, and whenever the plugin can't give crossings, it is
+  `failed`, with what to do about it: the plugin isn't installed, is the wrong version, or can't get
+  crossings from this version of RotorHazard.
+- **It asks for the timer's clock every 5 seconds,** taken at the round trip's midpoint. That also
+  tells the plugin Lapstream is there: it stops sending the signal 15 seconds after the last word.
+- **Changes go together, one at a time,** by the same `slotWriter.js` as FPVGate's, and each
+  connection sends them all again, as a restarted RotorHazard comes back with the club's own setup.
+- **A timer slot out of use is parked on 5945 MHz,** as on a LapRF. At 0 MHz, RotorHazard's own way,
+  its receiver isn't read, so its background couldn't be measured.
+- **It takes the timer to have as many timer slots as it has receivers.** Those past them aren't
+  sent anything unless a pilot is on one, which is then `refused`.
+- **`setGain`, `start` and `stop` do nothing:** an RX5808 has no gain to set, and crossings come with
+  no race run on the timer.
+
+`server/tests/rotorhazardDriver.test.js` checks it against a stand-in for the plugin.
 
 ## Race control's lines
 

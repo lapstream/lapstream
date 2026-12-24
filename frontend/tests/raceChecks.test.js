@@ -25,6 +25,7 @@ describe("a check", () => {
     expect(checkText(LONG, SEAT, TONE)).toBe("KPV: lap 2 is 55.00, against a usual lap of 30.00. A crossing may have been missed.");
     expect(checkText({ kind: "short-lap", lap: 1, lapMs: 12_000, usualMs: 30_000 }, SEAT, TONE)).toBe("KPV: lap 1 is 12.00, under half the usual lap of 30.00. A false crossing may have split it.");
     expect(checkText({ kind: "not-seen" }, SEAT, TONE)).toBe("KPV isn't seen on R1 yet. Check their video transmitter is on, and on R1.");
+    expect(checkText({ kind: "not-answering", timerSlot: 1 }, SEAT, TONE)).toBe("KPV's timer slot, 1, has stopped answering, so their laps aren't being timed. Check its receiver's connection to the timer.");
     expect(checkText({ kind: "no-finish", atMs: s(89) }, SEAT, TONE)).toBe("KPV didn't finish: the last crossing counted on R1 was at 1:29.00.");
     expect(checkText({ kind: "no-finish", atMs: null }, SEAT, TONE)).toBe("KPV has no crossings counted.");
   });
