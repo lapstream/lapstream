@@ -158,8 +158,9 @@ function createQuietWatch({ clock, quietMs, health }) {
 
 // What a driver's reader is built on, on `clock` with its lines to `onLine`: the timer's clock and
 // numbered crossings, and the watch for `quietMs` of silence (above); `now()` for its time;
-// `emit(kind, fields)` and `health(event, fields)` for its lines; and `report(said)`, for what a
-// crossing's number or the timer's count says about the timer, a restarted one having a new clock.
+// `emit(kind, fields)` and `health(event, fields)` for its lines; `report(said)`, for what a
+// crossing's number or the timer's count says about the timer, a restarted one having a new clock;
+// and `crossing(sent)` for a crossing as the timer sent it, `resent` when it was asked for again.
 // `recall(lines, read)` has the reader read the timer's own lines of a race log again
 // (`read(line)`, from its `raw`), as heard at the time and with nothing handed on, so it knows the
 // timer's clock and numbering as it did when the log was written.
@@ -170,6 +171,13 @@ function createReading({ clock, onLine, quietMs }) {
   const health = (event, fields = {}) => emit("health", { event, ...fields });
   const timerClock = createTimerClock();
   const book = createNumberedCrossings();
+  function report({ restarted, missed }) {
+    if (restarted) {
+      timerClock.forget();
+      health("restarted");
+    }
+    if (missed) health("missed", missed);
+  }
   return {
     timerClock,
     book,
@@ -177,12 +185,11 @@ function createReading({ clock, onLine, quietMs }) {
     now,
     emit,
     health,
-    report({ restarted, missed }) {
-      if (restarted) {
-        timerClock.forget();
-        health("restarted");
-      }
-      if (missed) health("missed", missed);
+    report,
+    crossing({ timerSlot, timerUs, peak, number, resent, raw }) {
+      const { repeat, ...said } = book.number(number, resent);
+      report(said);
+      emit("crossing", { timerSlot, timerUs, crossedAtMs: timerClock.toOurMs(timerUs), peak, number, resent, repeat, raw });
     },
     recall(lines, read) {
       for (const line of lines) {

@@ -3,7 +3,7 @@
 const WebSocket = require("ws");
 const { waitingOn } = require("../clock");
 const { createReading } = require("../driverSync");
-const { createSlotWriter } = require("./slotWriter");
+const { ANSWER_WITHIN_MS, createSlotWriter } = require("../slotWriter");
 
 // The FPVGate driver (docs/design/race-log.md), against the versioned timing API firmware 1.9.1
 // added for clients such as ours (docs/ideas/timing-system.md, "FPVGate"): its reading half, the
@@ -17,7 +17,7 @@ const { createSlotWriter } = require("./slotWriter");
 //   - Every message arrives flat, its event in `type` (`{"type":"pass", ...}`).
 //   - Every change the timer takes is confirmed by a `slot` line, before the HTTP answer.
 //   - A gain needs a timer slot beside it: alone, or with an empty `slots`, it is refused with a
-//     400 (slotWriter.js).
+//     400 (../slotWriter.js).
 //
 // `setThreshold` sets `enter`, the race director's line, drawn over the live signal on the Race
 // control page, and `exit` goes with every `enter`, a percentage below it set for the whole timer
@@ -59,7 +59,7 @@ const DEFAULT_TIMER_SLOTS = 8;
 // again, is a timing lease that ran out meanwhile (`lapsed`). `recall(lines)`, before it connects,
 // carries on from a race log's lines (driverSync.createReading).
 function createFpvgateReader({ clock, onLine, quietMs = QUIET_MS }) {
-  const { timerClock, book, watch, now, emit, health, report, recall } = createReading({ clock, onLine, quietMs });
+  const { timerClock, book, watch, now, emit, health, report, crossing, recall } = createReading({ clock, onLine, quietMs });
   let bootId = null;
   let replaying = false;
   // When the timing lease the timer was last known to have runs out.
@@ -98,18 +98,7 @@ function createFpvgateReader({ clock, onLine, quietMs = QUIET_MS }) {
 
   function pass(data) {
     checkBoot(data.bootId);
-    const { repeat, ...said } = book.number(data.seq, replaying);
-    report(said);
-    emit("crossing", {
-      timerSlot: data.slot + 1,
-      timerUs: data.us,
-      crossedAtMs: timerClock.toOurMs(data.us),
-      peak: data.peak,
-      number: data.seq,
-      resent: replaying,
-      repeat,
-      raw: data,
-    });
+    crossing({ timerSlot: data.slot + 1, timerUs: data.us, peak: data.peak, number: data.seq, resent: replaying, raw: data });
   }
 
   const rssi = (data) => emit("signal", { levels: data.rssi, raw: data });
@@ -154,6 +143,23 @@ function createFpvgateReader({ clock, onLine, quietMs = QUIET_MS }) {
       replaying = active;
     },
   };
+}
+
+// Sends `body` to the timer at `address` (`POST /api/v1/slots`): "taken", "refused" (it changes
+// nothing), or "unanswered".
+async function postSlots({ host, port }, body, answerWithinMs) {
+  try {
+    const { status } = await fetch(`http://${host}:${port}/api/v1/slots`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(answerWithinMs),
+    });
+    if (status < 300) return "taken";
+    return status < 500 ? "refused" : "unanswered";
+  } catch {
+    return "unanswered";
+  }
 }
 
 // Why a connection to the timer at `host` failed, in words that say what to check.
@@ -226,8 +232,8 @@ function createConnection({ clock, url, onOpen, onText, onClosed, onFailed }) {
 // with `timerSlots` timer slots (the C5's 8 unless given). `connect({ host, port })` starts it
 // connecting over the API's WebSocket (a timer's own port is 80 unless `port` says otherwise),
 // and it keeps connecting until `close()`. `answerWithinMs` is how long the timer has to answer a
-// change (slotWriter.js's own unless given).
-function createFpvgateDriver({ clock, onLine, name = "FPVGate", timerSlots = DEFAULT_TIMER_SLOTS, answerWithinMs }) {
+// change.
+function createFpvgateDriver({ clock, onLine, name = "FPVGate", timerSlots = DEFAULT_TIMER_SLOTS, answerWithinMs = ANSWER_WITHIN_MS }) {
   let address = null;
   let lastPingSentAtMs = null;
   let lastHeardAtMs = null;
@@ -279,7 +285,13 @@ function createFpvgateDriver({ clock, onLine, name = "FPVGate", timerSlots = DEF
     onFailed: (message) => reader.failed(message),
   });
 
-  const writer = createSlotWriter({ address: () => address, isConnected: () => connection.isOpen, health, timerSlots, answerWithinMs });
+  const writer = createSlotWriter({
+    send: (body) => postSlots(address, body, answerWithinMs),
+    isConnected: () => connection.isOpen,
+    health,
+    timerSlots,
+    outOfUseMhz: 0,
+  });
 
   return {
     get name() {

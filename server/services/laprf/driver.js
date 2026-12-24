@@ -37,21 +37,15 @@ function levelsOf(fields) {
 // before it connects, carries on from a race log's lines (driverSync.createReading).
 function createLaprfReader({ clock, onLine, quietMs = QUIET_MS }) {
   const records = createRecordReader();
-  const { timerClock, book, watch, now, emit, health, report, recall } = createReading({ clock, onLine, quietMs });
+  const { timerClock, book, watch, now, emit, health, report, crossing, recall } = createReading({ clock, onLine, quietMs });
 
   function passing(values, raw) {
-    const resent = values.flags === RESENT_FLAGS;
-    const { repeat, ...said } = book.number(values.passingNumber, resent);
-    report(said);
-    const timerUs = Number(values.time);
-    emit("crossing", {
+    crossing({
       timerSlot: values.slot,
-      timerUs,
-      crossedAtMs: timerClock.toOurMs(timerUs),
+      timerUs: Number(values.time),
       peak: values.peakHeight,
       number: values.passingNumber,
-      resent,
-      repeat,
+      resent: values.flags === RESENT_FLAGS,
       raw,
     });
   }

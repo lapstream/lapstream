@@ -1,16 +1,18 @@
 "use strict";
 
-// Sets an FPVGate's timer slots over its HTTP API (`POST /api/v1/slots`), for the driver beside it.
+// Sets the timer slots of a timer with an `enter` and an `exit` level, FPVGate and RotorHazard's
+// receivers, for its driver.
 // All that is waiting to go is sent together, one request at a time: a request for each change, 14 at
-// once at a six-pilot race's staging, left some unanswered after three seconds, where one for them
-// all is confirmed within 0.12 (docs/design/race-log.md). It also keeps an older
+// once at a six-pilot race's staging, left some unanswered by an FPVGate after three seconds, where
+// one for them all is confirmed within 0.12 (docs/design/race-log.md). It also keeps an older
 // change from landing after a newer one.
 
+// How long a driver gives a request to be answered.
 const ANSWER_WITHIN_MS = 3000;
 // A request with no answer is sent again, as the LapRF driver's records are.
 const SENDS = 2;
 
-// The API's `slot` (0-based) for the driver interface's `timerSlot` (1-based, as every driver's
+// The timers' own `slot` (0-based) for the driver interface's `timerSlot` (1-based, as every driver's
 // is), both naming one timer slot.
 const slotOf = (timerSlot) => timerSlot - 1;
 const timerSlotOf = (slot) => slot + 1;
@@ -21,22 +23,6 @@ const exitOf = (enter, percent) => Math.min(enter - 1, Math.floor((enter * (100 
 
 // Whether a timer slot's setup as the timer has it (`got`) is what was sent it (`wanted`).
 const isAsSent = (wanted, got) => Object.entries(wanted).every(([field, value]) => got[field] === value);
-
-// Sends `body` to the timer at `address`: "taken", "refused" (it changes nothing), or "unanswered".
-async function post({ host, port }, body, answerWithinMs) {
-  try {
-    const { status } = await fetch(`http://${host}:${port}/api/v1/slots`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-      signal: AbortSignal.timeout(answerWithinMs),
-    });
-    if (status < 300) return "taken";
-    return status < 500 ? "refused" : "unanswered";
-  } catch {
-    return "unanswered";
-  }
-}
 
 // The body of the request for a batch (createWaiting's `take`), each value as last `wanted`. A gain needs
 // a timer slot beside it, or it is refused, so alone it goes with slot 0 and nothing to change on it.
@@ -66,10 +52,12 @@ function createWaiting() {
 }
 
 // What race control wants every timer slot set to, each `enter` with its `exit` from the timer's one
-// percentage, and the receiver's one gain, sent as they change and checked against the `slot` line
-// the timer confirms each with. `address()` and `isConnected()` read the driver's connection as it
-// is when a request is made; nothing is sent while it is down, as `setUp()` sends it all once back.
-function createSlotWriter({ address, isConnected, health, timerSlots, answerWithinMs = ANSWER_WITHIN_MS }) {
+// percentage, and an FPVGate's one gain, sent as they change and checked against the `slot` line
+// the timer confirms each with. `send(body)` sends the timer a request ({ slots: [{ slot, ... }],
+// gain }) and resolves "taken", "refused" (it changes nothing) or "unanswered". `isConnected()`
+// reads the driver's connection as it is when a request is made; nothing is sent while it is down,
+// as `setUp()` sends it all once back. A timer slot out of use is tuned to `outOfUseMhz`.
+function createSlotWriter({ send, isConnected, health, timerSlots, outOfUseMhz }) {
   const wanted = Array.from({ length: timerSlots }, () => ({}));
   let wantedGain = null;
   let exitBelowPercent = null;
@@ -92,7 +80,7 @@ function createSlotWriter({ address, isConnected, health, timerSlots, answerWith
   async function request(batch) {
     onItsWay = batch.changes.map(([slot]) => slot);
     onItsWay.forEach((slot) => confirmed.delete(slot));
-    const answer = await post(address(), bodyOf(batch, wanted, wantedGain), answerWithinMs);
+    const answer = await send(bodyOf(batch, wanted, wantedGain));
     onItsWay = [];
     return answer;
   }
@@ -141,12 +129,11 @@ function createSlotWriter({ address, isConnected, health, timerSlots, answerWith
   }
 
   return {
-    // Frequency 0 takes a timer slot out of use.
-    setFrequency: (timerSlot, mhz) => change(slotOf(timerSlot), { frequencyMhz: mhz ?? 0 }),
+    setFrequency: (timerSlot, mhz) => change(slotOf(timerSlot), { frequencyMhz: mhz ?? outOfUseMhz }),
     // Sets `enter`, with its `exit`. Until `setExitBelow` there is no `exit` to send with it, and
     // a null percentage would read as 0%, so it throws.
     setThreshold(timerSlot, value) {
-      if (exitBelowPercent === null) throw new Error("FPVGate's exit percentage has to be set before any enter is sent");
+      if (exitBelowPercent === null) throw new Error("The timer's exit percentage has to be set before any enter is sent");
       change(slotOf(timerSlot), { enter: value, exit: exitOf(value, exitBelowPercent) });
     },
     // The percentage every `exit` sits below its `enter`, for the whole timer, from the timer's
@@ -163,8 +150,8 @@ function createSlotWriter({ address, isConnected, health, timerSlots, answerWith
       waiting.changeGain();
       sendSoon();
     },
-    // Everything race control has sent the timer, sent again: a reboot keeps a saved profile but
-    // drops the RAM overlay our changes live in until they are saved.
+    // Everything race control has sent the timer, sent again: neither timer saves our changes, so
+    // one that restarts comes back with its own setup.
     setUp() {
       wanted.forEach((sent, slot) => Object.keys(sent).length && waiting.change(slot, Object.keys(sent)));
       if (wantedGain !== null) waiting.changeGain();
@@ -178,4 +165,4 @@ function createSlotWriter({ address, isConnected, health, timerSlots, answerWith
   };
 }
 
-module.exports = { createSlotWriter };
+module.exports = { ANSWER_WITHIN_MS, createSlotWriter };
