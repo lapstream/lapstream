@@ -38,32 +38,67 @@
 Lapstream is built for the people running a drone-racing event: the race director, the person
 on the stream, and the organiser putting the results together afterwards.
 
-**Timing.** Lapstream times races itself with **race control**, on an ImmersionRC LapRF 8-Way or an
-FPVGate: staging, start tones and crossings, with each pilot's signal drawn on a timeline. It points
-out laps that look wrong, and putting one right never changes the timer's own data, so every
-correction can be undone. If Lapstream stops in the middle of a race, start it again and the race
-carries on with its laps kept. A virtual LapRF lets you try all of it with no hardware.
+**Timing.** Lapstream times races itself with **race control**: staging, start tones and crossings, with
+each pilot's signal drawn on a timeline. It points out laps that look wrong, and putting one right never
+changes the timer's own data, so every correction can be undone. If Lapstream stops in the middle of a
+race, start it again and the race carries on with its laps kept.
+
+It's built for four kinds of timer, and a virtual one lets you try everything with no hardware:
+
+<table>
+  <tr>
+    <td align="center" width="20%"><img alt="A drawing of a LapRF 8-Way" src="frontend/public/assets/timers/laprf.svg" height="80"></td>
+    <td align="center" width="20%"><img alt="A drawing of a RotorHazard timer" src="frontend/public/assets/timers/rotorhazard.svg" height="80"></td>
+    <td align="center" width="20%"><img alt="A drawing of an FPVGate" src="frontend/public/assets/timers/fpvgate.svg" height="80"></td>
+    <td align="center" width="20%"><img alt="A drawing of a NaeTime timer" src="frontend/public/assets/timers/naetime.svg" height="80"></td>
+    <td align="center" width="20%"><img alt="A dashed outline of a LapRF, for the virtual one" src="frontend/public/assets/timers/virtual-laprf.svg" height="80"></td>
+  </tr>
+  <tr>
+    <td align="center"><b>LapRF 8-Way</b></td>
+    <td align="center"><b>RotorHazard</b></td>
+    <td align="center"><b>FPVGate</b></td>
+    <td align="center"><b>NaeTime</b></td>
+    <td align="center"><b>Virtual LapRF</b></td>
+  </tr>
+</table>
+
+So far only the LapRF and the FPVGate have timed a real drone. The [status table](#status) says how far each one
+has been tested.
+
+![The Race control page during a race: each pilot's signal and laps on a timeline, with the passes at two split timers between them, and the checks, the order on track and the next race beside it](docs/screenshots/race-control.png)
+
+**Split timing.** Put more timers part of the way round the course, and the overlays show each pilot's
+time in every sector as well as their lap times. You can mix types, so a club can use its best timer on
+the start/finish line and cheaper ones round the lap. Results only ever come from the start/finish line,
+so a split timer that misses a drone or stops working never changes one.
+
+![The Timing page with a LapRF on the start/finish line, an FPVGate at the first timing point, a RotorHazard timer at the third, and the second still free to add one](docs/screenshots/timing.png)
 
 **Fair results.** If a setting was wrong, such as a minimum lap that threw away good laps, Lapstream
 lists the races that would come out differently and scores the ones you choose again. Once pilots
 have had time to query their results, lock them and nothing can change them by accident.
 
-![The Race control page during a race: each pilot's signal and laps on a timeline, with the checks, the order on track and the next race beside it](docs/screenshots/race-control.png)
-
 **Alongside another timing system.** Events that already run another timing system can use Lapstream
 for formats and overlays: a small bridge writes that system's races as **race frames**, a short JSON
 format, to a file or a URL, and Lapstream reads them. A recorded event replays the same way.
 
-**Formats, nearly any you can think of.** Most race software offers a list of formats to pick
-from. Lapstream lets you draw your own: an event's format is a graph of building blocks
-(qualifying rounds, ranking groups, brackets, finals) wired together however your event runs.
-Seed a bracket from several qualifying groups, run classes side by side, carry qualifying on into
-a later session, or follow a rule book exactly: the FAI and MultiGP double-elimination brackets
-are built in, transcribed from their rule books. It doesn't cover everything yet (team relays
-and triple elimination are still to come), but the aim is that any format an organiser can
-describe, Lapstream can run. Races fill the format's slots as they're run, so the standings, the
-next heat's line-up and each pilot's route through the event are always current. A dry run plays the
-whole event through with made-up results, so you can check a format before anyone flies.
+**Formats, nearly any you can think of.** Most race software offers a list of formats to pick from.
+Lapstream lets you draw your own: a graph of building blocks, such as qualifying rounds, ranking groups,
+brackets and finals, wired together however your event runs. For example, you can:
+
+- seed a bracket from several qualifying groups
+- run classes side by side
+- carry qualifying on into a later session
+- follow a rule book exactly, with the FAI and MultiGP double-elimination brackets built in.
+
+Races fill the format's slots as they're run, so the standings, the next heat's line-up and each pilot's
+route through the event are always current.
+
+A **dry run** plays the whole event through with made-up results, so you can check a format before anyone
+flies.
+
+The aim is that any format an organiser can describe, Lapstream can run. It isn't there yet: team relays
+and triple elimination are still to come.
 
 ![The Format page's canvas: twelve pilots drawn into three qualifying heats, then MultiGP's double elimination and the event result, played through by a dry run](docs/screenshots/format-canvas.png)
 
@@ -91,12 +126,13 @@ left to set up, then shows how the day is going.
 | Race control on RotorHazard, 4.4.0 or later, through [Lapstream's plugin](https://github.com/lapstream/lapstream-rotorhazard) | 🚧 · built, and tested on its simulated receivers, but not tried on a real timer yet |
 | Race control on an FPVGate, with its ESP32-C5 receiver | 🚧 · built, and tested with one drone walked and flown past it; no full race yet |
 | Race control on a NaeTime timer | 🚧 · built, but not tried on a real timer yet |
+| Split timing, with more than one timer in a race | 🚧 · built, but run only on virtual timers so far |
 | Alongside another timing system, reading its race frames from a file or URL | ✅ · needs a bridge for that system |
 | Replaying a recorded event | ✅ |
 | Formats: qualifying, ranking groups, FAI and MultiGP double elimination, single elimination | ✅ |
 | Formats: team relays, triple elimination | ⬜ |
 | Overlays for OBS, per-event styling, logos and sponsors | ✅ |
-| Live track map | ✅ · one timing point per lap limits how smoothly pilots move |
+| Live track map | ✅ · with one timer, pilots' positions are corrected only once a lap |
 | Commentary ticker and spoken voice | ✅ · still being tuned by ear |
 | Judging: flags, penalties, judges' sign-in | 🚧 · race recording on hold, results not yet signed off as final |
 | User guide in the app | ✅ · except judging, which is still to be written |
@@ -188,7 +224,7 @@ Lapstream name or logo. Copyright © 2025 Karl Payne and contributors. The user 
 
 The overlays' background is a photograph by Karl Payne of the quarry that hosted the British
 Championships 2026. The demo event's pilots, teams and sponsors, and their pictures, are made
-up. Fonts are under the SIL Open Font License.
+up. The drawings of the timers were made for Lapstream. Fonts are under the SIL Open Font License.
 
 Lapstream is an independent project, not affiliated with or endorsed by ImmersionRC,
 RotorHazard, FPVGate, NaeTime, MultiGP, the FAI or the OBS Project. Their names are used only to say what
