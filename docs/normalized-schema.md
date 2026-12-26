@@ -18,7 +18,7 @@
 ## Race control (direct timing only)
 - `raceControl`: race control's status for the race bar, set by the `race-control` source on
   every change and absent with any other source: `{ state, attempt, toneAtMs, ended,
-  finaliseFromMs, lapsMayBeMissing, heatId, race, checks, allSeen, timer, sounds, problem, nextSession }`
+  finaliseFromMs, lapsMayBeMissing, heatId, race, checks, allSeen, timer, splits, sounds, problem, nextSession }`
   ([`design/race-control.md`](design/race-control.md), "The race bar"). Replaced whole, never
   merged. **Sign-ins only:** an open connection (an overlay, OBS) never gets it
   (`server/services/feedView.js`); the overlays show the race as the feed's race.
@@ -1242,6 +1242,8 @@ race
 entrants[]
   pilotId                           ours; null for an entrant nobody matched
   ref                               the source's id, kept only on an unmatched entrant, whom the figures name by it
+  laps[].sectors[].intoLapSeconds   from race control: how far into the lap the sector ended, known after a
+                                    missed split too
                                     the rest as in the frame
 ```
 
@@ -1264,7 +1266,9 @@ entrants[]
   pilot's first pass (the holeshot) ends no lap, and lap n ends at the nth pass after it. Lap 1
   runs from the tone in a heads-up race, so the holeshot is part of it, as timing systems count it,
   and from the pilot's first pass otherwise, which is then their `startedAtMs`. Every lap
-  `counts`, a hand-timed one included, and laps have no sectors, speed traps or pit stops yet. An
+  `counts`, a hand-timed one included. With split timers a lap has its sectors, and the lap in progress is
+  listed with those flown so far (`server/services/timing/lapSectors.js`); there are no speed traps or
+  pit stops yet. An
   ended race is `finished`, with its laps and order as they ended, but its result is recorded only
   at Finalise ([`design/race-control.md`](design/race-control.md), "Running a race").
 - **The race ingest's API** (`createRaceIngest`) is the frame ingest's, with `race(resolved, {

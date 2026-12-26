@@ -93,6 +93,33 @@ test("race control's buttons", async () => {
   assert.strictEqual((await command("start")).status, 409);
 });
 
+test("a split timer is stopped by itself and stays so until started again, through stopping them all; the start/finish timer can't be", async () => {
+  const settings = (fields) => request(server).post("/api/settings").send(fields);
+  const setStopped = (key, stopped) => request(server).put("/api/race-control/timers/stopped").send({ key, stopped });
+  const listed = async () => (await request(server).get("/api/race-control/timers")).body.data.timers.map((timer) => [timer.key, timer.role, timer.stopped]);
+  const running = async () => (await request(server).get("/api/feed")).body.data.raceControl.splits.map((split) => split.stopped);
+  await settings({ source: "race-control", raceControlTimers: [{ type: "virtual" }, { type: "virtual", number: 2 }, { type: "virtual", number: 3 }], sourceEnabled: true });
+  assert.deepStrictEqual(await running(), [false, false]);
+
+  assert.deepStrictEqual((await setStopped("virtual 2", true)).body.data, ["virtual 2"]);
+  assert.deepStrictEqual(await running(), [true, false], "while race control goes on");
+  const refused = await setStopped("virtual", true);
+  assert.deepStrictEqual([refused.status, refused.body.error.message], [400, "The start/finish timer can't be stopped by itself: stop all the timers instead"]);
+  assert.strictEqual((await setStopped("laprf 10.0.0.1", true)).status, 404);
+
+  await settings({ sourceEnabled: false });
+  await settings({ sourceEnabled: true });
+  assert.deepStrictEqual(await running(), [true, false]);
+  assert.deepStrictEqual(await listed(), [["virtual", "Start/finish line", false], ["virtual 2", "Split 1", true], ["virtual 3", "Split 2", false]]);
+  await setStopped("virtual 2", false);
+  assert.deepStrictEqual(await running(), [false, false]);
+
+  await setStopped("virtual 3", true);
+  await settings({ sourceEnabled: false });
+  await settings({ raceControlTimers: [{ type: "virtual" }] });
+  assert.deepStrictEqual(raceStore.getEventTiming(raceStore.getActiveEvent().id).raceControlStoppedTimers, [], "a timer taken away isn't left stopped");
+});
+
 test("the timer's setup reads while stopped, saves through its own route leaving the race staged, and a settings save keeps it", async () => {
   const firstTimer = async () => (await request(server).get("/api/race-control/timers")).body.data.timers[0];
   const stopped = await firstTimer();
@@ -103,9 +130,9 @@ test("the timer's setup reads while stopped, saves through its own route leaving
   );
   // The setup as the Timing page sends it, `change(idx)` made to timer slot idx + 1, at
   // `receivers`' gains.
-  const edit = (change, receivers = stopped.setup.receivers) => ({ timerSlots: stopped.setup.timerSlots.map(({ inUse, threshold }, idx) => ({ inUse, threshold, ...change(idx) })), receivers });
+  const edit = (change, receivers = stopped.setup.receivers) => ({ key: "virtual", timerSlots: stopped.setup.timerSlots.map(({ inUse, threshold }, idx) => ({ inUse, threshold, ...change(idx) })), receivers });
   assert.strictEqual((await request(server).put("/api/race-control/timer").send(edit(() => ({})))).status, 409, "changed only while race control runs");
-  assert.strictEqual((await request(server).post("/api/race-control/timer/backgrounds")).status, 409);
+  assert.strictEqual((await request(server).post("/api/race-control/timer/backgrounds").send({ key: "virtual" })).status, 409);
 
   await request(server).post("/api/settings").send({ sourceEnabled: true, source: "race-control" });
   const bad = await request(server).put("/api/race-control/timer").send(edit((idx) => (idx === 3 ? { threshold: 0 } : {})));

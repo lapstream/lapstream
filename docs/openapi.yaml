@@ -640,7 +640,9 @@ paths:
         out of touch for too long to go on timing, for any of the race), `crossings` (`{ id, timerSlot, crossedAtMs, peak }`),
         `score` (each pilot's passes and every crossing's status), `changes`, `thresholds` (each
         timer slot's, `[{ atMs, value }]` in the order sent, or as a timer that sets its own said they
-        moved), `heatId`; `race`, the race staged:
+        moved), `heatId`; `splits`, each split timer's `{ split, seats, crossings, thresholds }`, `split`
+        its place on the course from 1, `seats` who is on which of its timer slots, and the rest as
+        above, on that timer; `race`, the race staged:
         `{ slotKey, name, roundNumber, rulesNode: { id, title }, countdown, startType, rules,
         levels, seats: [{ pilotId, timerSlot, frequencyMhz, callsign, name, number, background,
         movedFrom }], spares }`, or null (`rulesNode` is the format node its rules and countdown are
@@ -760,10 +762,10 @@ paths:
       description: >
         Race control's timers as the Timing page shows them (docs/design/race-control.md, "The
         timer's setup"): `{ timers, measureMs }`. `timers` are in the settings' order, the
-        course's, each `{ key, type, address, role, setup, timerSlotFields, receiverFields,
-        timerFields }`: `key` the name its setup is kept under ("virtual", or the type and the
+        course's, each `{ key, type, address, role, stopped, setup, timerSlotFields, receiverFields,
+        timerFields }`: `key` the name its setup is kept under ("virtual", "virtual 2", or the type and the
         address, "laprf 192.168.1.10"), `address` null for a timer without one, `role` its place
-        on the course ("Start/finish line"), `setup` `{ timerSlots, receivers }` and the fields
+        on the course ("Start/finish line"), `stopped` whether it is a split timer stopped by itself, `setup` `{ timerSlots, receivers }` and the fields
         set for the whole timer, as saved, or as the timer starts before one is, and
         `timerSlotFields`, `receiverFields` and `timerFields` what its type sets each timer slot,
         each receiver and the whole timer with, in the order the Timing page shows them: each
@@ -795,11 +797,37 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/DataResponse" }
 
+  /api/race-control/timers/stopped:
+    put:
+      summary: Stop a split timer by itself, or start it again
+      description: >
+        At any time, a race included: a split timer changes no lap or result, and the laps flown while it
+        is stopped have a gap there. It stays stopped until it is started again here, through stopping and
+        starting the timing too. `data` is the keys of every split timer stopped. Admin only.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [key, stopped]
+              properties:
+                key: { type: string, description: "The timer's, as GET /api/race-control/timers gives it" }
+                stopped: { type: boolean }
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DataResponse" }
+        "400": { description: The timer is the start/finish line's, which can't be stopped by itself }
+        "404": { description: The event has no such timer }
+
   /api/race-control/timer:
     put:
       summary: Save which timer slots are in use, their default thresholds, and the receivers' gains
       description: >
-        `{ timerSlots: [{ inUse, threshold }], receivers: [{ gain }] }`, every one of each, and
+        `{ key, timerSlots: [{ inUse, threshold }], receivers: [{ gain }] }`, the timer's key, every one of each, and
         each of the timer's `timerFields` beside them (the `exitBelowPercent` of a RotorHazard, FPVGate or NaeTime timer, and a NaeTime timer's `levelsSetBy` too): `inUse`
         true or false, at least one true (seat n takes the nth in use); `threshold`, `gain` and the
         rest each a whole number in the range GET /api/race-control/timers lists with the timer,
@@ -819,8 +847,9 @@ paths:
           application/json:
             schema:
               type: object
-              required: [timerSlots, receivers]
+              required: [key, timerSlots, receivers]
               properties:
+                key: { type: string, description: "The timer's, as GET /api/race-control/timers gives it" }
                 timerSlots:
                   type: array
                   minItems: 8
@@ -847,26 +876,35 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/DataResponse" }
         "400": { description: A value the timer can't take, naming its timer slot or receiver }
-        "409": { description: "Race control isn't running, a race is counting down or racing, the staged race would have a seat with no timer slot in use, or `levelsSetBy` changed before a race flown was finalised" }
+        "409": { description: "Race control isn't running, the timer is stopped, a race is counting down or racing, the staged race would have a seat with no timer slot in use, or `levelsSetBy` changed before a race flown was finalised" }
 
   /api/race-control/timer/backgrounds:
     post:
-      summary: Measure every timer slot's background
+      summary: Measure every timer slot's background on one timer
       description: >
-        Reads every timer slot for 5 seconds with every video transmitter off, and keeps each
+        Reads every timer slot of the timer `key` names for 5 seconds with every video transmitter off, and keeps each
         one's middle reading as its background, with when; answers once done, with the setup as
         PUT /api/race-control/timer does. A race staged but not started is staged again with
         them. Refused, keeping the old backgrounds, when a timer slot rose above its middle reading
         by more than its type's rise, 100 on a LapRF and 20 on FPVGate, say (a transmitter switched on
         or carried past; the timer slots are named), when
         too little signal came, or when a race was counting down or racing. Admin only.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [key]
+              properties:
+                key: { type: string, description: "The timer's, as GET /api/race-control/timers gives it" }
       responses:
         "200":
           description: Measured
           content:
             application/json:
               schema: { $ref: "#/components/schemas/DataResponse" }
-        "409": { description: Race control isn't running, already measuring, a race is counting down or racing, or the measurement was refused, with why }
+        "409": { description: Race control isn't running, the timer is stopped, already measuring, a race is counting down or racing, or the measurement was refused, with why }
 
   /api/race-control/races/{heatId}:
     get:
@@ -4643,7 +4681,7 @@ components:
       type: object
       description: >
         This computer's settings (whether the source is started, recording and the video wall), kept in
-        server/config.json, with how the active event is timed (`source` to `raceControlTimerSetups`),
+        server/config.json, with how the active event is timed (`source` to `raceControlStoppedTimers`),
         kept with that event. A POST changes only the fields it sends; the response is the whole set
         after the change.
       properties:
@@ -4688,11 +4726,11 @@ components:
             - type: number
         raceControlTimers:
           type: array
-          maxItems: 1
           description: >
-            Race control's timers. The first is in use, on the start/finish line, and race control
-            runs on one for now: a list of two is refused (400). Empty on a fresh install, and race
-            control can't be started without one (400).
+            Race control's timers, in course order: the first on the start/finish line, the rest split
+            timers. The same timer twice is refused (400). Empty on a fresh install, and race
+            control can't be started without one, or with a virtual split timer after a real start/finish
+            timer (400).
           items:
             type: object
             required: [type]
@@ -4711,6 +4749,16 @@ components:
                   LapRF's 5403, RotorHazard's 5000, FPVGate's 80, NaeTime's 5005). Trimmed, and a web address
                   ("http://192.168.1.20:5000/") keeps only its host and port. Race control can't be
                   started on any but the virtual LapRF without one (400).
+              number:
+                type: integer
+                minimum: 2
+                description: Tells a virtual timer after the first from the others, as an address does.
+        raceControlStoppedTimers:
+          type: array
+          items: { type: string }
+          description: >
+            The split timers stopped by themselves, by key. Read-only here: PUT
+            /api/race-control/timers/stopped changes it.
         raceControlTimerSetups:
           type: object
           description: >

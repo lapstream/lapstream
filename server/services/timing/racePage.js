@@ -10,7 +10,7 @@ const { seatsOfRace, sparesOf } = require("./seating");
 // and whether they started. Laps are the record's, so a heads-up race's lap 1 has the holeshot
 // in it.
 function resultOf(entrant) {
-  const best = entrant.laps.reduce((fastest, lap) => (fastest && fastest.seconds <= lap.seconds ? fastest : lap), null);
+  const best = entrant.laps.filter((lap) => lap.counts).reduce((fastest, lap) => (fastest && fastest.seconds <= lap.seconds ? fastest : lap), null);
   return {
     pilotId: entrant.pilotId,
     position: entrant.position,

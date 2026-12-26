@@ -25,12 +25,12 @@ function eventsWithTimers(raceStore, eventId) {
 }
 
 // The settings that put event `id`'s timers in use, in its order: their setups come too, but not the
-// backgrounds, which are the venue's. `setups` are those the active event has already.
+// backgrounds, which are the venue's, nor which were stopped. `setups` are those the active event has already.
 function takingTimersFrom(raceStore, id, setups) {
   const { timers, setups: theirs } = timersAt(raceStore, id);
   if (!timers.length) throw new Error("That event has no race control timers to use");
   const taken = Object.fromEntries(timers.map((timer) => timerFor(timer).key).filter((key) => theirs[key]).map((key) => [key, theirs[key]]));
-  return { source: "race-control", raceControlTimers: timers, raceControlTimerSetups: { ...setups, ...withoutBackgrounds(taken) } };
+  return { source: "race-control", raceControlTimers: timers, raceControlTimerSetups: { ...setups, ...withoutBackgrounds(taken) }, raceControlStoppedTimers: [] };
 }
 
 module.exports = { eventsWithTimers, takingTimersFrom };

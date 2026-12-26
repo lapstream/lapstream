@@ -89,6 +89,10 @@ const TIMING_DEFAULTS = {
   // or the type and the address ("laprf 192.168.1.10"). Saved through race control's own route,
   // not the settings save.
   raceControlTimerSetups: {},
+  // The split timers stopped by themselves, by that name: each stays stopped until it is started again,
+  // through stopping and starting the timing (docs/design/split-timing.md, decision 8). Saved through
+  // race control's own route too.
+  raceControlStoppedTimers: [],
 };
 const TIMING_KEYS = Object.keys(TIMING_DEFAULTS);
 
@@ -137,9 +141,10 @@ const TIMERS_AT_AN_ADDRESS = { laprf: "LapRF", fpvgate: "FPVGate", rotorhazard: 
 
 // One of race control's timers as it is kept: its type, and the address of one found by its
 // address, trimmed. A web address keeps only its host and port, as RotorHazard's is copied from a
-// browser. Null for anything else, which is no timer race control can run.
+// browser. A virtual one after the first has its `number`, which tells them apart as an address does.
+// Null for anything else, which is no timer race control can run.
 function timerEntry(entry) {
-  if (entry?.type === "virtual") return { type: "virtual" };
+  if (entry?.type === "virtual") return Number.isInteger(entry.number) && entry.number > 1 ? { type: "virtual", number: entry.number } : { type: "virtual" };
   if (TIMERS_AT_AN_ADDRESS[entry?.type]) return { type: entry.type, address: typeof entry.address === "string" ? entry.address.trim().replace(/^https?:\/\//i, "").replace(/\/.*$/, "") : "" };
   return null;
 }
@@ -147,7 +152,7 @@ function timerEntry(entry) {
 // One of race control's timers in words: "the LapRF at 192.168.1.10", or "the virtual LapRF".
 function timerInWords(timer) {
   const name = TIMERS_AT_AN_ADDRESS[timer.type];
-  return name ? `the ${name} at ${timer.address || "no address"}` : "the virtual LapRF";
+  return name ? `the ${name} at ${timer.address || "no address"}` : `the virtual LapRF${timer.number ? ` ${timer.number}` : ""}`;
 }
 
 // The settings file as it is, or null for none, or one that can't be read.
@@ -219,8 +224,9 @@ function writeSettings(nextSettings) {
 const SOURCES = ["none", "race-control", "race-frame-file", "race-frame-url", "race-frame-replay", "rotorhazard", "mock"];
 // What a running or paused source holds: the source, race control's timers and each source's own
 // settings. The settings route refuses a change to them until it stops (docs/design/timing-page.md,
-// decision 7). The timer's setup is race control's own route's, with its own rule.
-const SOURCE_SETTINGS = TIMING_KEYS.filter((key) => key !== "raceControlTimerSetups");
+// decision 7). Each timer's setup, and which split timers are stopped, are race control's own routes',
+// with their own rules.
+const SOURCE_SETTINGS = TIMING_KEYS.filter((key) => !["raceControlTimerSetups", "raceControlStoppedTimers"].includes(key));
 
 module.exports = {
   settingsPath,

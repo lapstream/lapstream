@@ -301,6 +301,7 @@ const adapterManager = createAdapterManager({
       settingsBox.save({ raceControlTimerSetups: { ...settingsBox.current.raceControlTimerSetups, [key]: setup } });
     },
   },
+  stoppedTimers: () => settingsBox.current.raceControlStoppedTimers,
 });
 
 // Puts the settings in force: the recorder's, and the timing source, started, paused or stopped.
@@ -336,8 +337,7 @@ async function applySettings() {
     mockSplitCount,
     mockRaceLaps,
     mockSeed,
-    // The first is in use: race control runs on one timer for now.
-    timer: raceControlTimers[0] ?? null,
+    timers: raceControlTimers,
   });
 }
 

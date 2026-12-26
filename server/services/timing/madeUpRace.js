@@ -280,6 +280,7 @@ module.exports = {
   // The timer model, for the made-up pilots and the virtual LapRF, which fly and time their races
   // as they happen.
   DEFAULT_TIMER,
+  PASS_HEIGHT,
   between,
   planRace,
   nearbyBumps,

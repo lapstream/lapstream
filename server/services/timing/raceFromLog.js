@@ -2,6 +2,7 @@
 
 const { scoreRace } = require("./scoreRace");
 const { decisionsOf, rulesInForce } = require("./raceChanges");
+const { linesOf } = require("./raceLog");
 
 // `thresholds`, each timer slot's as [{ atMs, value }] in order, with those a timer that sets its own
 // says it has now: `line`'s `values`, timer slot 1 first, null for one it said nothing of.
@@ -14,9 +15,10 @@ function withTimersOwn(thresholds, { atMs, values }) {
   return next;
 }
 
-// Each timer slot's thresholds, as race control sent them or a timer that sets its own said they were.
-function thresholdsOf(lines) {
-  const levelsAreTimers = raceOf(lines).levels?.threshold.automatic === true;
+// Each timer slot's thresholds from one timer's `lines`, as race control sent them, or as the timer said
+// they were if it sets its own (`levels`, those the race was staged with on it).
+function thresholdsOf(lines, levels) {
+  const levelsAreTimers = levels?.threshold.automatic === true;
   return lines.reduce((thresholds, line) => {
     if (line.kind === "thresholds" && levelsAreTimers) return withTimersOwn(thresholds, line);
     if (line.kind !== "timer" || line.command !== "threshold") return thresholds;
@@ -39,30 +41,46 @@ function raceOf(lines) {
   return { ...race, lineup: race.lineup.map((entry) => ({ ...entry, frequencyMhz: channels.get(entry.pilotId) ?? entry.frequencyMhz })) };
 }
 
-// The signal from `fromMs` on, each reading as [atMs, level on timer slot 1, timer slot 2, ...].
+// Every crossing in one timer's `lines`, with the id race control gave it.
+const crossingsOf = (lines) =>
+  lines
+    .filter((line) => line.kind === "crossing" && !line.repeat)
+    .map((line, idx) => ({ id: idx + 1, timerSlot: line.timerSlot, crossedAtMs: line.crossedAtMs, peak: line.peak }));
+
+// Each split timer's seats, crossings and thresholds in `race`, from the whole log's `lines`. A race
+// staged before there were split timers has none.
+const splitsOf = (lines, race) =>
+  (race.splits ?? []).map(({ split, lineup, levels }) => {
+    const own = linesOf(lines, split);
+    return { split, seats: lineup.map(({ pilotId, timerSlot }) => ({ pilotId, timerSlot })), crossings: crossingsOf(own), thresholds: thresholdsOf(own, levels) };
+  });
+
+// The start/finish timer's signal from `fromMs` on, each reading as [atMs, level on timer slot 1, timer slot 2, ...].
 function signalOf(lines, fromMs) {
-  return lines.filter((line) => line.kind === "signal" && line.atMs >= fromMs).map((line) => [line.atMs, ...line.levels]);
+  return linesOf(lines).filter((line) => line.kind === "signal" && line.atMs >= fromMs).map((line) => [line.atMs, ...line.levels]);
 }
 
 // A race read back from its race log (docs/design/race-log.md), as race control wrote it
 // (raceControl.js): what was staged, who was on which timer slot, every crossing with the id race
 // control gave it, each timer slot's thresholds, and the last attempt, which is the one that
 // counts: its state as the log ends, its tone (null before it), how it ended and the race
-// director's changes to it. `lines` are the log's, in order.
-function lastAttemptOf(lines) {
+// director's changes to it; and what each split timer had of it (`splits`). `all` are the log's
+// lines, in order.
+function lastAttemptOf(all) {
+  const lines = linesOf(all);
   if (!lines.some((line) => line.kind === "race")) throw new Error("This race log names no race");
   const states = lines.filter((line) => line.kind === "state");
   if (!states.length) throw new Error("This race log's race was never staged");
   const attempt = Math.max(...states.map((line) => line.attempt));
   const toneLine = states.find((line) => line.attempt === attempt && line.state === "racing");
   const endLine = states.find((line) => line.attempt === attempt && line.state === "ended");
+  const race = raceOf(lines);
   return {
-    race: raceOf(lines),
+    race,
     seats: seatsOf(lines),
-    crossings: lines
-      .filter((line) => line.kind === "crossing" && !line.repeat)
-      .map((line, idx) => ({ id: idx + 1, timerSlot: line.timerSlot, crossedAtMs: line.crossedAtMs, peak: line.peak })),
-    thresholds: thresholdsOf(lines),
+    crossings: crossingsOf(lines),
+    thresholds: thresholdsOf(lines, race.levels),
+    splits: splitsOf(all, race),
     attempt,
     state: states.at(-1).state,
     toneAtMs: toneLine?.toneAtMs ?? null,
@@ -113,6 +131,7 @@ function statusOf(read) {
     score,
     changes: read.changes,
     thresholds: read.thresholds,
+    splits: read.splits,
   };
 }
 

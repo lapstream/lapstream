@@ -1,9 +1,9 @@
 # More than one timer in a race
 
 Split timing on Lapstream's own race control: a timer on the start/finish line, and others part of
-the way round. Designed, and the first step built: each event keeps its own timers, and race control
-still drives one. Speed traps and pit stops, which need timers with other
-roles, are in [`TODO.md`](../../TODO.md), "More than one timer in a race".
+the way round. Designed, and the first two steps built: each event keeps its own timers, and race
+control runs all of them, though the Timing page still offers only one. Speed traps and pit stops, which
+need timers with other roles, are in [`TODO.md`](../../TODO.md), "More than one timer in a race".
 
 ## Decided
 
@@ -113,7 +113,7 @@ roles, are in [`TODO.md`](../../TODO.md), "More than one timer in a race".
    race log with the timer it came from, the splits worked out into each lap's sectors, and one split
    timer stopped and started by itself (8). With
    virtual split timers beside the virtual LapRF, so all of it can be tried and tested without
-   hardware.
+   hardware. Built ([`race-control.md`](race-control.md), "Split timers").
 3. The Timing page adds, orders and removes timers, and stops and starts them (8).
 4. The timer pill, its panel and the checks (6).
 5. The race timeline (5).

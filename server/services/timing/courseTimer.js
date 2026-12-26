@@ -1,7 +1,7 @@
 "use strict";
 
 const { createTimerHealth } = require("./timerHealth");
-const { MEASURE_MS, editedSetup, inUseTimerSlots, measuredBackgrounds, receiverOf, withBackgrounds } = require("./timerSetup");
+const { MEASURE_MS, editedSetup, measuredBackgrounds, timerSlotsInUse, withBackgrounds } = require("./timerSetup");
 
 const refused = (message, code = "REFUSED") => Object.assign(new Error(message), { status: 409, code });
 
@@ -34,14 +34,6 @@ function createCourseTimer({ clock, random, make, key, shape, setup: given, onSe
   // timer slot's default threshold and background with when it was measured, what is set for the
   // whole timer, whether the backgrounds are being measured, and how long that takes.
   const timerSetup = () => ({ name: timer.name, ...setup, measuring: measuring !== null, measureMs: MEASURE_MS });
-
-  // The timer slots in use, in order, each as a race is staged on it: its default threshold, and its
-  // gain (its receiver's) and background as the setup has them, null where the timer's own, or not known.
-  const timerSlotsInUse = () =>
-    inUseTimerSlots(setup).map((timerSlot) => {
-      const { threshold, background } = setup.timerSlots[timerSlot - 1];
-      return { timerSlot, threshold, gain: setup.receivers[receiverOf(setup, timerSlot) - 1].gain ?? null, background };
-    });
 
   // The new setup, saved, and a race staged but not yet run staged again, so it starts at it. One
   // that race can't be staged on is refused, keeping the old: between races it is taken, and the race
@@ -108,7 +100,7 @@ function createCourseTimer({ clock, random, make, key, shape, setup: given, onSe
     timer.close();
   }
 
-  return { key, shape, timer, pilots, health, setup: () => setup, timerSetup, timerSlotsInUse, saveSetup, measureBackgrounds, close };
+  return { key, shape, timer, pilots, health, setup: () => setup, timerSetup, timerSlotsInUse: () => timerSlotsInUse(setup), saveSetup, measureBackgrounds, close };
 }
 
 module.exports = { createCourseTimer };

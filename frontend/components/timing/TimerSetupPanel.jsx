@@ -227,9 +227,9 @@ export default function TimerSetupPanel({ timer, measureMs, running, onSetup }) 
     }
   };
   const save = () =>
-    act("saving", () => api.put("/api/race-control/timer", savedOf(typed, fields)), { done: "Timer setup saved", retype: true });
+    act("saving", () => api.put("/api/race-control/timer", { key: timer.key, ...savedOf(typed, fields) }), { done: "Timer setup saved", retype: true });
   // Anything set but not saved is kept.
-  const measure = () => act("measuring", () => api.post("/api/race-control/timer/backgrounds"), { done: "Backgrounds measured", retype: false });
+  const measure = () => act("measuring", () => api.post("/api/race-control/timer/backgrounds", { key: timer.key }), { done: "Backgrounds measured", retype: false });
 
   return (
     <div className="flex flex-wrap gap-x-8 gap-y-5 text-sm">

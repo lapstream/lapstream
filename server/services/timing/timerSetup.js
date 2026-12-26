@@ -146,10 +146,10 @@ function blankSetup(shape, { backgrounds = null } = {}) {
 }
 
 // Timers' setups (`setups`, by the name each is kept under) for another event, their backgrounds not yet
-// measured there. The virtual LapRF knows its own.
+// measured there. A virtual LapRF knows its own.
 function withoutBackgrounds(setups) {
   const unmeasured = (setup) => ({ ...setup, timerSlots: setup.timerSlots.map((timerSlot) => ({ ...timerSlot, background: null, measuredAtMs: null })) });
-  return Object.fromEntries(Object.entries(setups).map(([key, setup]) => [key, key === "virtual" ? setup : unmeasured(setup)]));
+  return Object.fromEntries(Object.entries(setups).map(([key, setup]) => [key, key.startsWith("virtual") ? setup : unmeasured(setup)]));
 }
 
 // The receiver timer slot `timerSlot` listens through (the glossary's "Receiver"): its own, on a
@@ -220,8 +220,13 @@ function editedSetup(setup, edit, shape) {
   return { timerSlots, receivers, ...editedValues(edit, shape.timerFields, "The timer's") };
 }
 
-// The timer slots in use, in order: seat n of a race takes the nth.
-const inUseTimerSlots = (setup) => setup.timerSlots.flatMap((timerSlot, idx) => (timerSlot.inUse ? [idx + 1] : []));
+// The timer slots in use, in order, seat n of a race taking the nth: each with its default threshold, and
+// its gain (its receiver's) and background, null where the timer's own, or not known.
+const timerSlotsInUse = (setup) =>
+  setup.timerSlots.flatMap(({ inUse, threshold, background }, idx) => {
+    const timerSlot = idx + 1;
+    return inUse ? [{ timerSlot, threshold, gain: setup.receivers[receiverOf(setup, timerSlot) - 1].gain ?? null, background }] : [];
+  });
 
 const median = (values) => {
   const sorted = [...values].sort((a, b) => a - b);
@@ -252,4 +257,4 @@ const withBackgrounds = (setup, backgrounds, atMs) => ({
   timerSlots: setup.timerSlots.map((timerSlot, idx) => ({ ...timerSlot, background: backgrounds[idx], measuredAtMs: backgrounds[idx] === null ? null : atMs })),
 });
 
-module.exports = { LAPRF_SHAPE, FPVGATE_SHAPE, ROTORHAZARD_SHAPE, NAETIME_SHAPE, MEASURE_MS, thresholdsOf, setsOwnLevels, levelsOf, blankSetup, withoutBackgrounds, receiverOf, normalizeSetup, editedSetup, inUseTimerSlots, measuredBackgrounds, withBackgrounds };
+module.exports = { LAPRF_SHAPE, FPVGATE_SHAPE, ROTORHAZARD_SHAPE, NAETIME_SHAPE, MEASURE_MS, thresholdsOf, setsOwnLevels, levelsOf, blankSetup, withoutBackgrounds, receiverOf, normalizeSetup, editedSetup, timerSlotsInUse, measuredBackgrounds, withBackgrounds };

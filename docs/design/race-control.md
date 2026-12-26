@@ -230,7 +230,8 @@ a race back up", below), and a settings save that changes nothing about the sour
   finished, with its laps and order as they ended; Finalise records its result, fills its slot
   and puts it on the results board, then the next race is staged.
 - **The timer is the Timing page's choice for the event**, the first of its race control timers
-  (`raceControlTimers`, `timing/timers.js`), as it runs on one for now: a LapRF 8-Way at its
+  (`raceControlTimers`, `timing/timers.js`), on the start/finish line; those after it are the split
+  timers (below): a LapRF 8-Way at its
   `address`, or the virtual LapRF ([`race-log.md`](race-log.md), "The virtual LapRF") on a local
   port, both behind the real LapRF driver, so trying race control without a timer runs the
   driver's own code; or a RotorHazard, FPVGate or NaeTime timer at its `address`, each behind its own
@@ -252,7 +253,7 @@ a race back up", below), and a settings save that changes nothing about the sour
     each of the event's timers keeps its own. The virtual LapRF starts knowing its own backgrounds;
     a LapRF's and an FPVGate's are unknown until measured.
   - *Its own routes* (`PUT /api/race-control/timer`, `POST
-    /api/race-control/timer/backgrounds`), not the settings save, which restarts the source in
+    /api/race-control/timer/backgrounds`, each naming the timer by its `key`), not the settings save, which restarts the source in
     the middle of its race. They need race control running, as that is when the timer is connected.
     `GET /api/race-control/timers` lists every timer with its setup as saved, so the panel shows
     it, read only, while race control is stopped.
@@ -291,6 +292,24 @@ a race back up", below), and a settings save that changes nothing about the sour
     FPVGate's whole 0 to 255), and how far over its background a peak stands for the magnet to
     take it (120; 24). The race log keeps them, so a race read back is drawn on its own timer's.
     FPVGate's are provisional, as its setup's numbers are.
+- **Split timers** ([`split-timing.md`](split-timing.md)) are the event's timers after the first, in
+  course order, each of any type. `timing/splitTimers.js` runs them beside the race, and nothing in it
+  can refuse, hold up or change one:
+  - *Each is run as the start/finish timer is,* by the same two modules: `courseTimer.js` (its driver,
+    health and setup) and `timerTuning.js` (what a race has it tuned to). So each keeps its own setup,
+    levels and way of matching clocks.
+  - *Each race staged says who is on which of its timer slots* (`race.splits`), seat n on the nth in use.
+    A race picked back up keeps the split timers it was staged on; ones added since join in from the next.
+  - *The sectors* (`timing/lapSectors.js`): with n split timers a lap has n + 1. Each split is the
+    pilot's first crossing of that timer after the split before, inside the lap. One missed leaves the
+    sectors either side of it with no time. In a heads-up race lap 1's first sector runs from the tone,
+    as the lap does, but a split counts only once the pilot has crossed the line. Until a split timer has timed
+    somebody since the tone, the race has no sectors at all.
+  - *Stopped by itself* (`PUT /api/race-control/timers/stopped`, `raceControlStoppedTimers`), a split
+    timer is let go of, so another program can use it. Started again, mid-race too, it is tuned to the
+    race there is, at the thresholds it had. Its setup can't be changed while it is stopped.
+  - *On the race bar,* `splits` gives each one's health, whether it is stopped, how many passings it has
+    given and the pilots with no timer slot there. Nothing shows it yet.
 - **The virtual LapRF** shares race control's clock, moved with real time. It times the
   made-up pilots (`timing/madeUpPilots.js`), whom the source moves as a race director's screens
   and sounds move real ones: each race staged brings them onto its channels, and each tone sends

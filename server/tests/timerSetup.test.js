@@ -1,6 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert");
-const { LAPRF_SHAPE, FPVGATE_SHAPE, ROTORHAZARD_SHAPE, NAETIME_SHAPE, blankSetup, receiverOf, normalizeSetup, editedSetup, levelsOf, inUseTimerSlots, measuredBackgrounds, withBackgrounds } = require("../services/timing/timerSetup");
+const { LAPRF_SHAPE, FPVGATE_SHAPE, ROTORHAZARD_SHAPE, NAETIME_SHAPE, blankSetup, receiverOf, normalizeSetup, editedSetup, levelsOf, timerSlotsInUse, measuredBackgrounds, withBackgrounds } = require("../services/timing/timerSetup");
 
 // The timer's setup as the Timing page keeps it (docs/design/race-control.md, "The timer's
 // setup"): each timer slot's default threshold and background, each receiver's gain, and what is
@@ -87,7 +87,7 @@ test("the Timing page's edit sets each timer slot in use or not and its threshol
   const edited = editedSetup(setup, edit(edits), LAPRF_SHAPE);
   assert.deepStrictEqual(edited.timerSlots[0], { inUse: true, threshold: 1100, background: 837, measuredAtMs: 5000 });
   assert.deepStrictEqual(edited.receivers[0], { gain: null }, "a blank gain leaves the timer's own");
-  assert.deepStrictEqual(inUseTimerSlots(edited), [1, 2, 4, 5, 6, 7, 8], "timer slot 3 set aside");
+  assert.deepStrictEqual(timerSlotsInUse(edited).map((slot) => slot.timerSlot), [1, 2, 4, 5, 6, 7, 8], "timer slot 3 set aside");
   assert.throws(() => editedSetup(setup, edit(eight({ inUse: false, threshold: 800 })), LAPRF_SHAPE), /At least one timer slot has to be in use/);
   assert.throws(() => editedSetup(setup, edit(eight({ threshold: 800 })), LAPRF_SHAPE), /has to be in use or not/);
   const inUse = eight({ inUse: true, threshold: 800 });

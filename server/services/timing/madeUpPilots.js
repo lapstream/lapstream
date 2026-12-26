@@ -2,7 +2,7 @@
 
 const { waitingOn } = require("../clock");
 const { seededRandom } = require("../raceDraws");
-const { DEFAULT_TIMER, between, planRace, nearbyBumps } = require("./madeUpRace");
+const { DEFAULT_TIMER, PASS_HEIGHT, between, planRace, nearbyBumps } = require("./madeUpRace");
 
 // The made-up pilots race control's virtual LapRF times (virtualLaprf.js): each one a video
 // transmitter on a channel, sitting on the pads until the tone, then flying a made-up race past the
@@ -43,6 +43,11 @@ const DROP_SHARE = 0.1;
 const DROP_MS = [4000, 10000];
 const DROP_AFTER_MS = [10000, 90000];
 
+// Part-way round the course, a pilot passes a split timer about its share of the way through the lap,
+// give or take this much of it, and now and then too high over the gate for it to see.
+const SPLIT_STRAY_SHARE = 0.03;
+const SPLIT_MISSED_SHARE = 0.03;
+
 const pick = (random, items) => items[Math.floor(random() * items.length)];
 
 // The trouble a race flown by the pilots on `timerSlots` has, if any: on one pilot's lap, and for a
@@ -57,6 +62,48 @@ function troublesFor(timerSlots, random) {
   return [{ kind, pilotId, lap, onto: pick(random, timerSlots.filter((timerSlot) => timerSlot !== pilotId)) }];
 }
 
+// The bumps split timer `split` of `of` sees of a race's `passes` of the line, one in each lap flown:
+// { atMs, height, timerSlot, what }, the timer slot the start/finish timer's, which names the pilot.
+function splitBumps(passes, { split, of }, random) {
+  return passes
+    .flatMap((pass) => {
+      const next = passes.find((later) => later.timerSlot === pass.timerSlot && later.pass === pass.pass + 1);
+      const share = split / (of + 1) + between(random, [-SPLIT_STRAY_SHARE, SPLIT_STRAY_SHARE]);
+      const missed = random() < SPLIT_MISSED_SHARE;
+      if (!next || missed) return [];
+      return [{ atMs: pass.atMs + share * (next.atMs - pass.atMs), height: between(random, PASS_HEIGHT), timerSlot: pass.timerSlot, what: "pass" }];
+    })
+    .sort((a, b) => a.atMs - b.atMs);
+}
+
+// The split timers' places round the course, for the pilots below. `atSplit(split, of)` is what the timer
+// at split `split` of `of` sees of them: the start pads are out of its reach. `fly(passes, { seed,
+// channelOf, flightTimers })` has each judge its bumps as they come, whichever timer is there by then, as
+// it can be stopped and started again mid-race.
+function createSplitPlaces() {
+  const places = new Map();
+  return {
+    atSplit(split, of) {
+      if (!places.has(split)) places.set(split, { split, of, timer: null, nearby: () => [] });
+      const place = places.get(split);
+      return {
+        watchedBy(given) {
+          place.timer = given;
+        },
+        bumpsNear: (atMs) => place.nearby(atMs),
+        padOn: () => 0,
+      };
+    },
+    fly(passes, { seed, channelOf, flightTimers }) {
+      for (const place of places.values()) {
+        const bumps = splitBumps(passes, place, seededRandom(seed + place.split)).map(({ timerSlot, ...bump }) => ({ ...bump, frequencyMhz: channelOf.get(timerSlot) }));
+        place.nearby = nearbyBumps(bumps, DEFAULT_TIMER);
+        bumps.forEach((bump) => flightTimers.at(bump.atMs, () => place.timer?.judge(bump)));
+      }
+    },
+  };
+}
+
 // A transmitter's level above the background at `atMs`: off until it comes on, then on the pads,
 // fading as the drone takes off and back once it has landed.
 function padAt(pilot, atMs) {
@@ -66,7 +113,8 @@ function padAt(pilot, atMs) {
   return PAD_HEIGHT * Math.max(0, 1 - (atMs - flight.fromMs) / TAKE_OFF_MS);
 }
 
-// The made-up pilots on `clock`, timed by the one timer that `watchedBy(timer)` names. The timer
+// The made-up pilots on `clock`, timed at the start/finish line by the timer `watchedBy(timer)` names, and
+// at a split by the one `atSplit(split, of).watchedBy(timer)` does. The start/finish timer
 // gives `tuning()`, its timer slots as [{ timerSlot, enabled, frequencyMhz, threshold }], and
 // takes `judge(bump)` at each bump's top and, with each flight, `dropNetwork({ fromMs, untilMs })`
 // for the `dropShare` of races whose network drops, or `dropNetwork(null)`. A bump is { atMs,
@@ -78,6 +126,7 @@ function createMadeUpPilots({ clock, random = Math.random, dropShare = DROP_SHAR
   const flightTimers = waitingOn(clock);
   let timer = null;
   let nearby = () => [];
+  const splits = createSplitPlaces();
 
   // Each pilot of `channels` (timer slots by channel) whose transmitter is on now flies, and the
   // timer judges their bumps, which are planned on the timer slots tuned to them now: a bleed onto
@@ -105,6 +154,7 @@ function createMadeUpPilots({ clock, random = Math.random, dropShare = DROP_SHAR
       const lastMs = Math.max(...passes.filter((pass) => pass.timerSlot === timerSlot).map((pass) => pass.atMs));
       pilots.get(channelOf.get(timerSlot)).flight = { fromMs: startAtMs, untilMs: lastMs + LAND_AFTER_MS };
     }
+    splits.fly(passes, { seed: seed + 1, channelOf, flightTimers });
     return bumps.map(({ atMs, height, timerSlot, what }) => ({ atMs, height, frequencyMhz: channelOf.get(timerSlot), what }));
   }
 
@@ -136,6 +186,7 @@ function createMadeUpPilots({ clock, random = Math.random, dropShare = DROP_SHAR
     watchedBy(given) {
       timer = given;
     },
+    atSplit: splits.atSplit,
     stage,
     fly,
     // The pilots of a race picked up while it was being flown: they went with the server, so they

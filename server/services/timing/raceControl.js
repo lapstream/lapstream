@@ -14,6 +14,8 @@ const { createTimerTuning } = require("./timerTuning");
 
 // The warning before the window closes: "10 seconds remaining".
 const WARNING_MS = 10000;
+// With one timer, no split timers (splitTimers.js) to stage beside it.
+const NO_SPLITS = { stage() {}, rechannel() {}, resume() {}, clear() {}, status: () => [] };
 // How long "starting on the tone in less than five" takes to say, taken as this until something
 // says it (the plan's decision 4: what plays the sounds, and when they come out).
 const ANNOUNCEMENT_MS = 3000;
@@ -46,6 +48,7 @@ function limitSoundsOf({ timeLimitMs = null, windowMs = 0 }, toneAtMs) {
 // setFrequency(timerSlot, mhz), where null takes a timer slot out of use; setThreshold(timerSlot,
 // value); start(); stop() }), whose thresholds take `thresholdRange` ({ lowest, highest }, its
 // type's, timerSetup.thresholdsOf) and whose silences `timerHearing()` gives (timerHealth.js),
+// with the split timers `splits` staged and tuned beside it (splitTimers.js), whose lines join its log,
 // each race's lines to the log `openLog(raceId)` returns ({ write, close }), and its messages to
 // `onMessage`: `status` on every change, `sound` for each sound to play, and `finalised` with
 // the race to hand over. `command(message)` takes the race director's commands and throws on
@@ -53,7 +56,7 @@ function limitSoundsOf({ timeLimitMs = null, windowMs = 0 }, toneAtMs) {
 // caller's, and each staging needs a new one, as it names the log. `resume(read)` picks up a race
 // another race control was stopped in the middle of, and `close()` stops this one, leaving its race
 // in its log to be picked up.
-function createRaceControl({ clock, timer, thresholdRange, timerHearing, openLog, onMessage, random = Math.random }) {
+function createRaceControl({ clock, timer, splits = NO_SPLITS, thresholdRange, timerHearing, openLog, onMessage, random = Math.random }) {
   let race = null;
   let log = null;
   let state = "idle";
@@ -69,6 +72,8 @@ function createRaceControl({ clock, timer, thresholdRange, timerHearing, openLog
   let cancels = [];
 
   const write = (line) => log.write({ ...line, atMs: clock.now() });
+  // The split timers' lines, which can come with no race to log them for.
+  const writeForSplits = (line) => log?.write(line);
   const tuning = createTimerTuning({ clock, timer, write });
   const status = () => ({
     state,
@@ -84,6 +89,7 @@ function createRaceControl({ clock, timer, thresholdRange, timerHearing, openLog
     score,
     changes,
     thresholds: tuning.thresholds(),
+    splits: splits.status(),
   });
   const publish = () => onMessage({ kind: "status", status: status() });
   const setState = (next) => {
@@ -175,6 +181,7 @@ function createRaceControl({ clock, timer, thresholdRange, timerHearing, openLog
     seats.forEach((seat) => write({ kind: "seat", ...seat }));
     tuning.begin({ ownLevels: levelsAreTimers() });
     tuneToSeats();
+    splits.stage(race, writeForSplits);
     resetAttempt();
     setState("staged");
   }
@@ -220,6 +227,7 @@ function createRaceControl({ clock, timer, thresholdRange, timerHearing, openLog
       write({ kind: "channel", pilotId, frequencyMhz });
       tuning.tune(tunedFor(seats.find((taken) => taken.pilotId === pilotId)));
     });
+    splits.rechannel(race, changed);
     publish();
   }
 
@@ -237,6 +245,7 @@ function createRaceControl({ clock, timer, thresholdRange, timerHearing, openLog
     write({ kind: "resumed", state: read.state, attempt });
     const now = clock.now();
     tuneToSeats();
+    splits.resume(read, writeForSplits);
     if (read.state === "staged" || read.state === "armed") return setState("staged");
     score = scoreNow();
     state = read.state;
@@ -294,6 +303,7 @@ function createRaceControl({ clock, timer, thresholdRange, timerHearing, openLog
     log.close();
     log = null;
     race = null;
+    splits.clear();
     state = "idle";
     onMessage({ kind: "finalised", status: finalised });
     publish();
@@ -342,6 +352,7 @@ function createRaceControl({ clock, timer, thresholdRange, timerHearing, openLog
     log.close();
     log = null;
     race = null;
+    splits.clear();
     publish();
   }
 

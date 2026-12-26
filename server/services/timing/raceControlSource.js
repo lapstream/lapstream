@@ -4,8 +4,9 @@ const path = require("path");
 const { manualClock, pace } = require("../clock");
 const { createRaceIngest } = require("../raceIngest");
 const { createRaceControl } = require("./raceControl");
-const { virtualLaprf, VIRTUAL_SETUP } = require("./timers");
-const { openRaceLog } = require("./raceLog");
+const { createSplitTimers } = require("./splitTimers");
+const { timerFor, VIRTUAL_SETUP } = require("./timers");
+const { linesOf, openRaceLog } = require("./raceLog");
 const { resolvedRaceOf, stagedFrom } = require("./resolvedRace");
 const { racePageOf } = require("./racePage");
 const { checksOf } = require("./raceChecks");
@@ -41,9 +42,10 @@ const raceIdOf = (atMs, slotKey) => `${new Date(atMs).toISOString().replace(/[:.
 // as a timing feed's is; Finalise records its result and fills its slot, and the next race is
 // staged. Race control and the timer run on one clock, moved with real time, unless a test gives
 // one. Race logs go in the folder `raceLogDir()` names, and each change to the timer's setup goes
-// to `onTimerSetup(setup)` to be saved.
+// to `onTimerSetup(setup)` to be saved. That timer is the one on the start/finish line; `splits` are the
+// split timers after it, in course order (splitTimers.js), each with the same of its own.
 // eslint-disable-next-line max-lines-per-function -- a closure over the staged race; its steps are functions of their own
-function createRaceControlSource({ normalizedStore, raceStore, ws, state, raceLogDir, clock: given, random = Math.random, makeTimer = virtualLaprf, timerKey = "virtual", timerShape = LAPRF_SHAPE, timerSetup = VIRTUAL_SETUP, onTimerSetup = () => {} }) {
+function createRaceControlSource({ normalizedStore, raceStore, ws, state, raceLogDir, clock: given, random = Math.random, makeTimer = timerFor({ type: "virtual" }).make, timerKey = "virtual", timerShape = LAPRF_SHAPE, timerSetup = VIRTUAL_SETUP, onTimerSetup = () => {}, splits: splitsGiven = [] }) {
   const clock = given ?? manualClock(Date.now());
   const pacing = given ? null : pace(clock);
   const ingest = createRaceIngest({ normalizedStore, raceStore, ws, state });
@@ -103,6 +105,13 @@ function createRaceControlSource({ normalizedStore, raceStore, ws, state, raceLo
     },
   });
   const { timer, pilots, health } = startFinish;
+  const splits = createSplitTimers({
+    clock,
+    random,
+    given: splitsGiven.map((split, idx) => ({ ...split, make: (options) => split.make({ ...options, watched: pilots?.atSplit(idx + 1, splitsGiven.length) }) })),
+    race: raceForSetup,
+    onChange: () => republish(),
+  });
 
   // Whether each seat's pilot is seen on their channel (padWatch.js), by timer slot, while a race
   // is staged or counting down, at an event that checks the pads; null otherwise.
@@ -148,7 +157,7 @@ function createRaceControlSource({ normalizedStore, raceStore, ws, state, raceLo
   // Race control as the race bar on every admin page shows it (`raceControl` in the store, which
   // feedView.js keeps off the overlays' feed): its state, the tone and the end, when Finalise can
   // be pressed and whether laps may be missing then (lateLaps.js), the race staged with its seats, the checks waiting (not marked fine), whether every
-  // pilot is seen before the start, the timer, its latest sounds, and with nothing staged, why.
+  // pilot is seen before the start, the timer, the split timers (splitTimers.js), its latest sounds, and with nothing staged, why.
   function barOf(status) {
     const seen = seenOf(status);
     const checks = race ? checksOf({ status, race, seen, quietTimerSlots: health.status().quietTimerSlots }).filter((check) => !check.fine) : [];
@@ -166,6 +175,7 @@ function createRaceControlSource({ normalizedStore, raceStore, ws, state, raceLo
       checks: checks.map(({ key, level, kind, pilotId }) => ({ key, level, kind, pilotId })),
       allSeen: allSeenOf(seen),
       timer: timerOf(status),
+      splits: splits.timers(),
       sounds: sounds.list(),
       problem,
       nextSession,
@@ -227,6 +237,7 @@ function createRaceControlSource({ normalizedStore, raceStore, ws, state, raceLo
   control = createRaceControl({
     clock,
     timer,
+    splits,
     thresholdRange: thresholdsOf(timerShape),
     timerHearing: health.hearing,
     random,
@@ -306,6 +317,7 @@ function createRaceControlSource({ normalizedStore, raceStore, ws, state, raceLo
       // The timer it is run on, as its log can only be carried on with the same one.
       timer: timerKey,
       levels: levelsOf(timerShape, startFinish.setup()),
+      splits: splits.staged(next.seats),
     };
   }
 
@@ -374,8 +386,9 @@ function createRaceControlSource({ normalizedStore, raceStore, ws, state, raceLo
     staged = stagedFrom(race, raceStore.getPilot);
     raceLog = `${race.id}.ndjson`;
     heatId = unfinished.heatId;
-    timer.recall(lines);
-    health.recall(lines);
+    timer.recall(linesOf(lines));
+    health.recall(linesOf(lines));
+    splits.recall(lines);
     control.resume(read);
     const channels = race.lineup.map((entry) => entry.frequencyMhz);
     if (control.status().state === "racing") pilots?.rejoin(channels, race.rules.laps);
@@ -469,6 +482,7 @@ function createRaceControlSource({ normalizedStore, raceStore, ws, state, raceLo
     cancelBatch?.();
     cancelHeartbeat?.();
     startFinish.close();
+    splits.close();
     control.close();
     ingest.stop();
     listeners.forEach((listener) => listener.end());
@@ -479,7 +493,24 @@ function createRaceControlSource({ normalizedStore, raceStore, ws, state, raceLo
   // heat once the tone has sounded, each pilot's result, and the race last finalised.
   const raceControl = () => pageOf(control.status());
 
-  return { start: begin, stop, command, listen, raceControl, databaseChanged, flying, getStatus: ingest.getStatus, timerSetup: startFinish.timerSetup, saveTimerSetup: startFinish.saveSetup, measureBackgrounds: startFinish.measureBackgrounds };
+  // The timer kept under `key`, for its setup.
+  const timerCalled = (key) => (key === timerKey ? startFinish : splits.connected(key));
+
+  return {
+    start: begin,
+    stop,
+    command,
+    listen,
+    raceControl,
+    databaseChanged,
+    flying,
+    getStatus: ingest.getStatus,
+    // Each timer's setup by the key it is kept under, the start/finish timer's unless one is given.
+    timerSetup: (key = timerKey) => timerCalled(key).timerSetup(),
+    saveTimerSetup: (edit, key = timerKey) => timerCalled(key).saveSetup(edit),
+    measureBackgrounds: (key = timerKey) => timerCalled(key).measureBackgrounds(),
+    setTimerStopped: splits.setStopped,
+  };
 }
 
 module.exports = { createRaceControlSource };

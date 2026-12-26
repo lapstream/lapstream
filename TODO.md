@@ -177,16 +177,16 @@ Follow-ups to the pre-alpha release on GitHub.
 
   Ask a maintainer about any other screens and tools before proposing them.
 - **P3** — **More than one timer in a race, for split timing, speed traps and pit stops.**
-  Race control drives one timer today, on the start/finish line. Comes after the Timing page
-  keeps race control's timers as a list and FPVGate's driver is built (both P2). The race frame
+  Race control runs split timers as well as the start/finish line's, but the Timing page can't add one
+  yet. The race frame
   and the overlays already carry sectors, speed traps and pit stops from another timing system
   ([`docs/normalized-schema.md`](docs/normalized-schema.md)); with direct timing, each needs
   timers of its own placed on the course: a timer at each sector split, two timers a known
   distance apart for a speed trap, and timers at the pit lane's entry and exit for a pit stop. Race
   control would merge every timer's crossings into one race log, on one clock, with each timer
   given its role and place in the lap. Split timing comes first, designed in
-  [`docs/design/split-timing.md`](docs/design/split-timing.md) with the order to build it in. Its first
-  step is built: each event keeps its own timers and how it is timed. How the track map's sector
+  [`docs/design/split-timing.md`](docs/design/split-timing.md) with the order to build it in. Its first two
+  steps are built: each event keeps its own timers and how it is timed, and race control runs them all. How the track map's sector
   timers are tied to the split timers is still to be designed.
   - **Later, tighten up the sector times,** once split timing works well: they are taken as good to
     about ±10 ms, and less certain over Wi-Fi. First measure how far apart two types put the same

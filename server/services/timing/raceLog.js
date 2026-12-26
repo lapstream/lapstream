@@ -81,4 +81,8 @@ function readRaceLog(file, options) {
   return { lines: withMovesSettled(lines.map((line) => withLevels(withTimerSlots(line)))), unreadable };
 }
 
-module.exports = { DRIVER_KINDS, openRaceLog, readNdjson, readRaceLog };
+// Of a race log's lines, those of split timer `split`, or for null, all the rest: the start/finish
+// timer's, and race control's own.
+const linesOf = (lines, split = null) => lines.filter((line) => (line.split ?? null) === split);
+
+module.exports = { DRIVER_KINDS, openRaceLog, readNdjson, readRaceLog, linesOf };

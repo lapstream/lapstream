@@ -4,7 +4,7 @@ const { manualClock } = require("../clock");
 const { createLaprfReader } = require("../laprf/driver");
 const { createFpvgateReader, EVENTS: FPVGATE_EVENTS } = require("../fpvgate/driver");
 const { ALL_EVENTS: CAPTURED_EVENTS } = require("../fpvgate/capture");
-const { DRIVER_KINDS } = require("./raceLog");
+const { DRIVER_KINDS, linesOf } = require("./raceLog");
 
 // Playback (docs/design/race-log.md): a driver that plays a recording back as if the
 // timer were sending it, each line at its own time, on a clock of its own that starts at the
@@ -92,10 +92,10 @@ function playFpvgateCapture(lines, { onLine, onEnd = () => {}, quietMs, clock } 
   return playInto(lines, { clock, onEnd, callOf: fpvgateReaderCall, readerOn: (on) => createFpvgateReader({ clock: on, onLine, quietMs }) });
 }
 
-// A race log's driver lines handed to `onLine` at the times they were written, exactly as
+// A race log's lines from the start/finish timer's driver handed to `onLine` at the times they were written, exactly as
 // stored: nothing is worked out again. Returns `{ clock, stop }`.
 function playRaceLog(lines, { onLine, onEnd = () => {} } = {}) {
-  const events = lines.filter((line) => DRIVER_KINDS.has(line.kind)).map((line) => ({ atMs: line.atMs, play: () => onLine(line) }));
+  const events = linesOf(lines).filter((line) => DRIVER_KINDS.has(line.kind)).map((line) => ({ atMs: line.atMs, play: () => onLine(line) }));
   const clock = manualClock(events[0]?.atMs ?? 0);
   const stop = schedulePlay(clock, events, onEnd);
   return { clock, stop };

@@ -2,7 +2,7 @@
 
 const express = require("express");
 const { ok, fail, NUMERIC_ID } = require("./shared");
-const { timersOnCourse } = require("../services/timing/timers");
+const { timerFor, timersOnCourse } = require("../services/timing/timers");
 const { MEASURE_MS } = require("../services/timing/timerSetup");
 const { eventsWithTimers, takingTimersFrom } = require("../services/timing/earlierTimers");
 const { refuseWhileTiming } = require("../services/settingsBox");
@@ -37,6 +37,12 @@ function streamOf(adapterManager) {
   };
 }
 
+// The key a change to a timer's setup names it by.
+function keySent(key) {
+  if (typeof key !== "string" || !key) throw Object.assign(new Error("Say which timer the setup is for"), { status: 400, code: "BAD_REQUEST" });
+  return key;
+}
+
 // Race control's timers on the Timing page (docs/design/race-control.md, "The timer's setup"), on
 // `router`: each receiver's gain, and each timer slot's default threshold and background. The
 // list reads from the settings, so the page shows each timer's setup while race control is
@@ -46,8 +52,28 @@ function addTimerSetupRoutes(router, { adapterManager, raceStore, settingsBox })
   // `{ timers, measureMs }`: each timer in its place on the course (timersOnCourse), and how long
   // measuring the backgrounds takes.
   router.get("/api/race-control/timers", (req, res) => {
-    const { raceControlTimers, raceControlTimerSetups } = settingsBox.current;
-    ok(res, { timers: timersOnCourse(raceControlTimers, (key) => raceControlTimerSetups[key] ?? null), measureMs: MEASURE_MS });
+    const { raceControlTimers, raceControlTimerSetups, raceControlStoppedTimers } = settingsBox.current;
+    ok(res, { timers: timersOnCourse(raceControlTimers, (key) => raceControlTimerSetups[key] ?? null, raceControlStoppedTimers), measureMs: MEASURE_MS });
+  });
+
+  // `{ key, stopped }`: that split timer stopped by itself or started again, at any time, a race included.
+  // The start/finish timer can't be, as without it there are no laps (docs/design/split-timing.md,
+  // decision 8). Answers with the keys of those stopped.
+  router.put("/api/race-control/timers/stopped", (req, res) => {
+    try {
+      const { key, stopped } = req.body ?? {};
+      const { raceControlTimers, raceControlStoppedTimers } = settingsBox.current;
+      const at = raceControlTimers.findIndex((timer) => timerFor(timer).key === key);
+      if (at === -1) return fail(res, "Race control has no such timer", 404, "NO_TIMER");
+      if (at === 0) throw new Error("The start/finish timer can't be stopped by itself: stop all the timers instead");
+      if (typeof stopped !== "boolean") throw new Error("Say whether the timer is stopped");
+      const others = raceControlStoppedTimers.filter((other) => other !== key);
+      settingsBox.save({ raceControlStoppedTimers: stopped ? [...others, key] : others });
+      adapterManager.setTimerStopped(key, stopped);
+      ok(res, settingsBox.current.raceControlStoppedTimers);
+    } catch (error) {
+      fail(res, error);
+    }
   });
 
   // The other events whose timers can be used at this one: [{ eventId, name, timers }].
@@ -64,24 +90,25 @@ function addTimerSetupRoutes(router, { adapterManager, raceStore, settingsBox })
     }
   });
 
-  // `{ timerSlots: [{ inUse, threshold }], receivers: [{ gain }] }`, every one of each: saved, the
-  // gains sent at once. A value the
-  // timer can't take is refused as a bad request, and any change while a race is counting down or
-  // racing as a conflict.
+  // `{ key, timerSlots: [{ inUse, threshold }], receivers: [{ gain }] }`, the timer's key and every one
+  // of each: saved, the gains sent at once. A value the timer can't take is refused as a bad request,
+  // and any change while a race is counting down or racing, or to a split timer stopped by itself, as a
+  // conflict.
   router.put("/api/race-control/timer", (req, res) => {
     try {
-      ok(res, adapterManager.raceControl().saveTimerSetup(req.body));
+      const { key, ...edit } = req.body ?? {};
+      ok(res, adapterManager.raceControl().saveTimerSetup(edit, keySent(key)));
     } catch (error) {
       fail(res, error, error.status || 400, error.code);
     }
   });
 
-  // Measures every timer slot's background over a few seconds, answering once it has. Refused as a
-  // conflict, keeping the old backgrounds, when a transmitter seemed to be on, too little signal
-  // came, or a race was counting down or racing.
+  // `{ key }`: measures the background of every timer slot of that timer over a few seconds, answering
+  // once it has. Refused as a conflict, keeping the old backgrounds, when a transmitter seemed to be on,
+  // too little signal came, or a race was counting down or racing.
   router.post("/api/race-control/timer/backgrounds", async (req, res) => {
     try {
-      ok(res, await adapterManager.raceControl().measureBackgrounds());
+      ok(res, await adapterManager.raceControl().measureBackgrounds(keySent(req.body?.key)));
     } catch (error) {
       fail(res, error, error.status || 409, error.code || "REFUSED");
     }

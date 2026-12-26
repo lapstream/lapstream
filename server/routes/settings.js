@@ -4,29 +4,39 @@ const express = require("express");
 const { ok, fail } = require("./shared");
 const { SOURCES, SOURCE_SETTINGS, TIMERS_AT_AN_ADDRESS, timerEntry } = require("../services/settings");
 const { refuseWhileTiming } = require("../services/settingsBox");
+const { timerFor } = require("../services/timing/timers");
 
-// The timers a save sends, each as it is kept, or the `current` ones when it sends none. Refused:
-// one of no known type, and more than one, as race control runs on one for now.
+// The timers a save sends, in course order, each as it is kept, or the `current` ones when it sends none.
+// Refused: one of no known type, and the same one twice.
 function timersOf(sent, current) {
   if (sent === undefined) return current;
   if (!Array.isArray(sent)) throw new Error("raceControlTimers must be a list");
   const timers = sent.map(timerEntry);
   if (timers.includes(null)) throw new Error("Invalid race control timer");
-  if (timers.length > 1) throw new Error("Race control runs on one timer for now");
+  const again = timers.find((timer, idx) => timer.address !== "" && timers.findIndex((other) => timerFor(other).key === timerFor(timer).key) < idx);
+  if (again) throw new Error(`${again.address ? `Two timers have the address ${again.address}` : "The same virtual timer is there twice"}: each has to be a different timer`);
   return timers;
+}
+
+// Why race control can't start on `timers`, or null. Only the made-up pilots a virtual start/finish timer
+// brings fly past a virtual split timer.
+function timersCannotStart(timers) {
+  if (!timers.length) return "Choose race control's timer before starting it";
+  const unplaced = timers.find((timer) => TIMERS_AT_AN_ADDRESS[timer.type] && !timer.address);
+  if (unplaced) return `Give the ${TIMERS_AT_AN_ADDRESS[unplaced.type]}'s address before starting race control on it`;
+  if (timers[0].type !== "virtual" && timers.some((timer) => timer.type === "virtual")) return "A virtual split timer only works with a virtual timer on the start/finish line, as nobody real flies past it";
+  return null;
 }
 
 // Why `next` can't start as it is, or null: each source needs what it reads from, and race control a
 // timer to run on.
 function cannotStart(next) {
   if (!next.sourceEnabled) return null;
-  const [timer] = next.raceControlTimers;
   switch (next.source) {
     case "none":
       return "Choose how the races are timed before starting";
     case "race-control":
-      if (!timer) return "Choose race control's timer before starting it";
-      return TIMERS_AT_AN_ADDRESS[timer.type] && !timer.address ? `Give the ${TIMERS_AT_AN_ADDRESS[timer.type]}'s address before starting race control on it` : null;
+      return timersCannotStart(next.raceControlTimers);
     case "race-frame-file":
       return next.raceFramePath ? null : "Give the race frame file's path before starting it";
     case "race-frame-url":
@@ -129,7 +139,10 @@ module.exports = function createSettingsRouter(deps) {
           }
           const nextRaceControlTimers = timersOf(payload.raceControlTimers, settingsBox.current.raceControlTimers);
 
+          // A split timer stopped by itself stays so while it is one of them.
+          const splitKeys = nextRaceControlTimers.slice(1).map((timer) => timerFor(timer).key);
           const next = {
+            raceControlStoppedTimers: settingsBox.current.raceControlStoppedTimers.filter((key) => splitKeys.includes(key)),
             sourceEnabled: nextSourceEnabled,
             sourcePaused: normalizedSourcePaused,
             source,

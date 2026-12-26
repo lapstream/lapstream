@@ -9,8 +9,10 @@ const { timerFor, setupOf } = require("./timing/timers");
 // `baseState` returns the patches every reset starts from: what the server owns rather than
 // the source, built by index.js. Without it a reset leaves the store at its defaults.
 // `raceLogDir()` is the folder race control's race logs go in, and `timerSetups` keeps each
-// timer's setup by name (`get(key)`, null for none yet; `save(key, setup)`).
-function createAdapterManager({ normalizedStore, raceStore, ws, state, raceLogDir, baseState = () => [], timerSetups = { get: () => null, save: () => {} } }) {
+// timer's setup by name (`get(key)`, null for none yet; `save(key, setup)`). `stoppedTimers()` names the
+// split timers stopped by themselves. Neither is among the source's options, so changing one doesn't
+// restart it.
+function createAdapterManager({ normalizedStore, raceStore, ws, state, raceLogDir, baseState = () => [], timerSetups = { get: () => null, save: () => {} }, stoppedTimers = () => [] }) {
   let current = null;
   let currentName = null;
   let currentOptions = null;
@@ -103,9 +105,24 @@ function createAdapterManager({ normalizedStore, raceStore, ws, state, raceLogDi
     }
 
     if (type === "race-control") {
-      const { make, key, shape } = timerFor(options.timer);
-      const timerSetup = setupOf(options.timer, timerSetups.get);
-      current = createRaceControlSource({ normalizedStore, raceStore, ws: wsRef, state, raceLogDir, makeTimer: make, timerKey: key, timerShape: shape, timerSetup, onTimerSetup: (setup) => timerSetups.save(key, setup) });
+      const timers = options.timers.map((timer) => {
+        const { key, ...made } = timerFor(timer);
+        return { key, ...made, setup: setupOf(timer, timerSetups.get), onSetup: (setup) => timerSetups.save(key, setup), stopped: stoppedTimers().includes(key) };
+      });
+      const [startFinish, ...splits] = timers;
+      current = createRaceControlSource({
+        normalizedStore,
+        raceStore,
+        ws: wsRef,
+        state,
+        raceLogDir,
+        makeTimer: startFinish.make,
+        timerKey: startFinish.key,
+        timerShape: startFinish.shape,
+        timerSetup: startFinish.setup,
+        onTimerSetup: startFinish.onSetup,
+        splits,
+      });
       current.start();
       return;
     }
@@ -163,6 +180,11 @@ function createAdapterManager({ normalizedStore, raceStore, ws, state, raceLogDi
     current?.refresh?.();
   }
 
+  // Split timer `key` stopped by itself, or started again, if race control is running it now.
+  function setTimerStopped(key, stopped) {
+    if (!paused) current?.setTimerStopped?.(key, stopped);
+  }
+
   // The database changed (the format, the event): race control, if it is the running source,
   // stages its staged race again where that race would now be staged differently.
   function databaseChanged() {
@@ -178,7 +200,7 @@ function createAdapterManager({ normalizedStore, raceStore, ws, state, raceLogDi
     return current;
   }
 
-  return { start, apply, stop, pause, resume, getCurrent, setWS, refresh, databaseChanged, raceControl };
+  return { start, apply, stop, pause, resume, getCurrent, setWS, refresh, setTimerStopped, databaseChanged, raceControl };
 }
 
 module.exports = createAdapterManager;
