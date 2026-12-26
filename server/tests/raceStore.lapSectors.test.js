@@ -50,6 +50,14 @@ test("recording the same laps again adds no sectors", () => {
   assert.strictEqual(savedSectors(heatId).length, 6);
 });
 
+test("a split that comes after its lap was saved is added to it, and isn't a change to the lap", () => {
+  const { pilotId, heatId } = setup("late");
+  raceStore.recordLaps(pilotId, heatId, ENTRANT);
+  raceStore.recordLaps(pilotId, heatId, { laps: [ENTRANT.laps[0], lap(2, 29.9, [9.9, 10.0, 10.0])] });
+  assert.deepStrictEqual(savedSectors(heatId).slice(3), [[2, 1, 9900], [2, 2, 10000], [2, 3, 10000]]);
+  assert.strictEqual(query("SELECT COUNT(*) AS n FROM feed_lap_changes WHERE heatId = @heatId", { heatId })[0].n, 0);
+});
+
 test("a lap the feed changes takes its new sectors, and a lap it drops takes its sectors with it", () => {
   const { pilotId, heatId } = setup("c");
   raceStore.recordLaps(pilotId, heatId, ENTRANT);

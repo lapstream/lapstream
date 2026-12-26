@@ -161,14 +161,44 @@ test("lapLineMs keeps every lap line, even when a lap's final split was missed",
   assert.deepStrictEqual(crossings.lapLineMs, [21000, 41000], "one per completed lap, none for lap 3");
 });
 
-test("crossingTimesByPilot reduces to the bare arrays computeRaceGaps takes", () => {
+test("crossingTimesByPilot puts each pilot's time at a timing point in the same place", () => {
   const byPilot = buildCrossingsByPilot({
     a: [lapWithSectors(1, 21000, 3)],
     b: [{ idx: 1, lapTimeMs: 24000, sectors: [] }],
   });
   assert.deepStrictEqual(crossingTimesByPilot(byPilot), {
     a: [7000, 14000, 21000],
-    b: [24000],
+    b: [null, null, 24000],
+  });
+  assert.deepStrictEqual(crossingTimesByPilot({ b: byPilot.b }), { b: [24000] }, "with no splits, the lap lines alone");
+});
+
+// A lap of three sectors on our own timers, its first split missed: how long the sectors either side
+// of it took isn't known, but the second split still says how far into the lap it was.
+const FIRST_SPLIT_MISSED = (idx, lapTimeMs, secondSplitMs) => ({
+  idx,
+  lapTimeMs,
+  sectors: [
+    { idx: 1, sectorTimeMs: null, intoLapMs: null },
+    { idx: 2, sectorTimeMs: null, intoLapMs: secondSplitMs },
+    ...(lapTimeMs === null ? [] : [{ idx: 3, sectorTimeMs: lapTimeMs - secondSplitMs, intoLapMs: lapTimeMs }]),
+  ],
+});
+
+test("a split after a missed one is crossed at its own time", () => {
+  const crossings = buildCrossings([lapWithSectors(1, 21000, 3), FIRST_SPLIT_MISSED(2, 20000, 13000), FIRST_SPLIT_MISSED(3, null, 12500)]);
+  assert.deepStrictEqual(crossings.times, [7000, 14000, 21000, 34000, 41000, 53500]);
+  assert.deepStrictEqual(crossings.sectorOf, [1, 2, 3, 2, 3, 2]);
+});
+
+test("a missed split leaves a gap in a pilot's times, not every later one against the wrong point", () => {
+  const byPilot = buildCrossingsByPilot({
+    a: [lapWithSectors(1, 21000, 3), lapWithSectors(2, 21000, 3)],
+    b: [FIRST_SPLIT_MISSED(1, 24000, 16000), lapWithSectors(2, 21000, 3)],
+  });
+  assert.deepStrictEqual(crossingTimesByPilot(byPilot), {
+    a: [7000, 14000, 21000, 28000, 35000, 42000],
+    b: [null, 16000, 24000, 31000, 38000, 45000],
   });
 });
 

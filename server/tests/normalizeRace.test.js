@@ -222,6 +222,32 @@ test("startTime is the frame's start, and null without one", () => {
   assert.strictEqual(figures(null, {}).session.startTime, null, "no race at all");
 });
 
+// Our own split timers: pilot 2 misses split 1 on lap 2, so its first two sectors have no time, and is
+// then through split 2 while pilot 1, who crossed split 1 after them, is still on the way to it.
+test("a missed split is a gap: no time, no lost place, and gaps taken where both have a time", () => {
+  const sector = (number, seconds, intoLapSeconds) => ({ number, seconds, intoLapSeconds });
+  const full = (number, seconds, [s1, s2]) => ({
+    number,
+    seconds,
+    counts: true,
+    sectors: [sector(1, s1, s1), sector(2, s2, s1 + s2), sector(3, seconds - s1 - s2, seconds)],
+  });
+  const flying = (number, sectors) => ({ number, seconds: null, counts: false, sectors });
+  const race = {
+    race: { ref: { round: 1, heat: 1 }, state: "racing", startedAtMs: Date.now() - 50000 },
+    entrants: [
+      { ref: 1, callsign: "One", position: 1, scoredLaps: 1, totalSeconds: 30, laps: [full(1, 30, [10, 10]), flying(2, [sector(1, 12, 12)])] },
+      { ref: 2, callsign: "Two", position: 2, scoredLaps: 1, totalSeconds: 31, laps: [full(1, 31, [10, 11]), flying(2, [sector(1, null, null), sector(2, null, 18)])] },
+    ],
+  };
+  const { derived, laps } = normalizeRace(race, { rankingMode: "race_result", raceDistance: 3 });
+  assert.deepStrictEqual(laps.at(-1).sectors.map((s) => [s.idx, s.sectorTimeMs, s.intoLapMs]), [[1, null, null], [2, null, 18000]]);
+  assert.strictEqual(derived.positionByPilot["2"].trackPosition, 1, "past split 2, so ahead of the pilot past split 1");
+  assert.strictEqual(derived.sectorBoard.byPilot["2"].currentSectorIdx, 3);
+  assert.strictEqual(derived.sectorBoard.byPilot["2"].sectors[1].sectorTimeMs, 11000, "still the time from lap 1");
+  assert.strictEqual(derived.gapsByPilot["2"].ahead.ms, 1000, "at the line, the last point both have a time at");
+});
+
 // A source that times sectors may send the lap in progress, with the sectors banked so far (the
 // mock does). With no time yet it is nobody's last lap and
 // in nobody's totals, but its sectors say how far round the pilot is.

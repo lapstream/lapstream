@@ -782,9 +782,10 @@ function gapBetween(behindId, aheadId, { totalsByPilot = {}, crossingTimesByPilo
   if (crossingTimesByPilot) {
     const behind = crossingTimesByPilot[behindId];
     const ahead = crossingTimesByPilot[aheadId];
-    if (Array.isArray(behind) && Array.isArray(ahead) && behind.length && ahead.length) {
-      const common = Math.min(behind.length, ahead.length);
-      return behind[common - 1] - ahead[common - 1];
+    if (!Array.isArray(behind) || !Array.isArray(ahead)) return null;
+    // The last timing point both have a time at: either may have been missed at one.
+    for (let i = Math.min(behind.length, ahead.length) - 1; i >= 0; i -= 1) {
+      if (Number.isFinite(behind[i]) && Number.isFinite(ahead[i])) return behind[i] - ahead[i];
     }
     return null;
   }
@@ -1156,7 +1157,6 @@ function computeSectorBoard({ pilotIds = [], lapsByPilot = {}, finished = false,
       let maxInLap = 0;
       (lap?.sectors || []).forEach((sector) => {
         const idx = sector?.idx || sector?.sectorNumber;
-        if (!idx || typeof sector?.sectorTimeMs !== "number") return;
         if (idx > maxInLap) maxInLap = idx;
       });
       if (maxInLap > sectorCount) sectorCount = maxInLap;
@@ -1177,8 +1177,10 @@ function computeSectorBoard({ pilotIds = [], lapsByPilot = {}, finished = false,
       (lap?.sectors || []).forEach((sector) => {
         const idx = sector?.idx || sector?.sectorNumber;
         const time = sector?.sectorTimeMs;
-        if (!idx || typeof time !== "number") return;
-        latestBySector[idx] = { sectorTimeMs: time, lapIdx };
+        const timed = typeof time === "number";
+        // A sector can end at a split that was timed and have no time itself, the split before missed.
+        if (!idx || !(timed || Number.isFinite(sector?.intoLapMs))) return;
+        if (timed) latestBySector[idx] = { sectorTimeMs: time, lapIdx };
         lastBanked = { idx, lapIdx };
       });
     });
@@ -1940,7 +1942,8 @@ function recentCrossings(crossings, markerSectors, anchorMs) {
 // being flown, and the race-relative time they got there. Null before the first.
 //
 // Laps come from the lap-line crossings rather than a count of all crossings, so a missed
-// split detection costs a pilot that split, not a lap. With a race distance, a pilot who
+// split detection costs a pilot that split, not a lap, and splits by which one was crossed last, so
+// it costs them nothing once they cross the next. With a race distance, a pilot who
 // has done it is held at the finish line: anything the feed times after the flag (a pass
 // over the line on the way in to land) does not move them.
 function lastTimingPoint(crossings, raceDistance) {
@@ -1948,9 +1951,10 @@ function lastTimingPoint(crossings, raceDistance) {
   const finished = Number.isFinite(raceDistance) && lapLines.length >= raceDistance;
   const laps = finished ? raceDistance : lapLines.length;
   const lapLineMs = laps > 0 ? lapLines[laps - 1] : 0;
-  const splits = finished ? [] : (crossings?.times || []).filter((ms) => ms > lapLineMs);
-  if (laps === 0 && splits.length === 0) return null;
-  return { laps, splits: splits.length, raceMs: splits.length ? splits.at(-1) : lapLineMs };
+  const last = (crossings?.times.length ?? 0) - 1;
+  const pastASplit = !finished && last >= 0 && crossings.times[last] > lapLineMs;
+  if (!pastASplit) return laps === 0 ? null : { laps, splits: 0, raceMs: lapLineMs };
+  return { laps, splits: crossings.sectorOf[last], raceMs: crossings.times[last] };
 }
 
 // "m:ss.mmm" for a race duration. Minutes are dropped below 60s so a 3-lap heat reads
@@ -2099,6 +2103,7 @@ function resolveDisplayDistance({ raceDistance = null, scoringLaps = 3, leaderLa
 }
 
 module.exports = {
+  crossingTimesFromLaps,
   lapNumberOf,
   dressBoard,
   consistencyOf,
@@ -2129,7 +2134,6 @@ module.exports = {
   computeGapHistory,
   computeBattles,
   computeThroughGap,
-  crossingTimesFromLaps,
   computeEventRecords,
   median,
 };

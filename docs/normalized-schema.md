@@ -102,7 +102,10 @@
     See [`design/ranking-modes.md`](design/ranking-modes.md).
 
 ## Timing Data
-- `laps`: `[{ pilotId, idx, lapTimeMs, valid: bool, status, struck, flags?, speedTraps?, pitStops? }]`
+- `laps`: `[{ pilotId, idx, lapTimeMs, valid: bool, status, struck, flags?, sectors: [{ idx, lapIdx, sectorTimeMs, intoLapMs, sectorNumber }], speedTraps?, pitStops? }]`
+  - A sector's `sectorTimeMs` is null when a split at either end of it was missed. `intoLapMs` is how
+    far into the lap it ended, from a source that says so (null otherwise), which places a split
+    after a missed one.
   - `lapTimeMs` is null for the lap in progress, which a source that times sectors may list
     with the sectors banked so far (the mock does).
   - `status` is the lap's tone, decided by `toneLaps()` so overlays only map it to a colour:
@@ -840,6 +843,8 @@
     with no point. Sector timers join once someone has finished a lap: until then the sector
     count is a guess (`derived.sectorBoard.sectorCount` learns it), and a point placed
     against it would move.
+  - The gap a graphic states between two pilots (`gapsByPilot`, the battles) is likewise taken at the
+    last timing point both have a time at, so a split either missed is passed over.
   - `lap` counts laps completed, so in a judged race a struck lap is not one.
   - `capMs` is the largest gap the graph shows; a line above it is clipped. It is one of
     the leader's laps (their `paceByPilot.estimateMs`) or a fifth of their race time at

@@ -50,7 +50,8 @@ function spansOnLap(spans, lapNumber, lapCount) {
 }
 
 // One entrant's laps as the figures read them, in ms, each with its sectors, speed traps and
-// pit stops. A lap with no time is the one in progress, with the sectors banked so far.
+// pit stops. A lap with no time is the one in progress, with the sectors banked so far. A sector
+// with no time stays without one: a split was missed.
 function lapsOf(entrant, pilotId) {
   const listed = entrant.laps || [];
   return listed.map((lap) => {
@@ -64,7 +65,8 @@ function lapsOf(entrant, pilotId) {
       sectors: lap.sectors.map((s, sIdx) => ({
         idx: sIdx + 1,
         lapIdx,
-        sectorTimeMs: (s.seconds ?? 0) * 1000,
+        sectorTimeMs: Number.isFinite(s.seconds) ? s.seconds * 1000 : null,
+        intoLapMs: Number.isFinite(s.intoLapSeconds) ? s.intoLapSeconds * 1000 : null,
         sectorNumber: s.number ?? sIdx + 1,
       })),
       speedTraps: spansOnLap(entrant.speedTraps, lap.number, listed.length).map((t) => ({

@@ -26,7 +26,7 @@
 //   valid: boolean,
 //   flags: any,
 //   sectors: Array<{ idx: number, lapIdx: number, sectorTimeMs: number|null,
-//                    sectorNumber: number }>,
+//                    intoLapMs: number|null, sectorNumber: number }>,
 //   speedTraps: Array<object>,
 //   pitStops: Array<object>,
 // }} Lap
@@ -105,6 +105,9 @@ const LINE_MS = 1;
 // summing to within LINE_MS of the lap reach the line; short of it, the final split was
 // missed. A lap with no sector data contributes a single boundary at the lap line.
 //
+// A split missed on our own timers leaves the sectors either side of it with no time, and
+// `intoLapMs` then says how far into the lap the later ones ended, which no sum can.
+//
 // Returns three parallel arrays rather than an array of objects: this is rebuilt for
 // every pilot on every tick and never leaves the server, so the allocation-free form
 // is worth the small readability cost. `times[i]`, `lapOf[i]` and `sectorOf[i]`
@@ -138,8 +141,9 @@ function buildCrossings(lapsForPilot) {
     let pushed = 0;
 
     sectors.forEach((sector) => {
-      if (!Number.isFinite(sector?.sectorTimeMs)) return;
-      cumulative += sector.sectorTimeMs;
+      if (Number.isFinite(sector?.intoLapMs)) cumulative = sector.intoLapMs;
+      else if (Number.isFinite(sector?.sectorTimeMs)) cumulative += sector.sectorTimeMs;
+      else return;
       times.push(base + cumulative);
       lapOf.push(lapIdx);
       sectorOf.push(sector.idx ?? sector.sectorNumber ?? pushed + 1);
@@ -172,16 +176,29 @@ function buildCrossingsByPilot(lapsByPilot) {
   return byPilot;
 }
 
-// Just the crossing times, in the shape `computeRaceGaps()` takes.
-//
-// Kept separate so the gap path does not have to know about the lap/sector labels it
-// has no use for.
+// The splits among a pilot's crossings, as { laps, sector, ms }: those that aren't also a lap
+// line, with the laps completed before each. `laps` is counted off the lap lines, as a judged
+// race's crossings have the laps that don't count taken out.
+function splitsAmong({ times, sectorOf, lapLineMs }) {
+  const lines = new Set(lapLineMs);
+  return times
+    .map((ms, i) => ({ ms, sector: sectorOf[i], laps: lapLineMs.filter((line) => line < ms).length }))
+    .filter(({ ms, sector }) => sector !== null && !lines.has(ms));
+}
+
+// Each pilot's crossing times by timing point, in the shape `computeRaceGaps()` takes: the same
+// place in two pilots' lists is the same timing point, and a point a pilot has no time at is null.
+// By the order they came, one missed split would set every later gap against the wrong point.
 function crossingTimesByPilot(crossingsByPilot) {
-  const byPilot = {};
-  Object.keys(crossingsByPilot || {}).forEach((pilotId) => {
-    byPilot[pilotId] = crossingsByPilot[pilotId]?.times || [];
-  });
-  return byPilot;
+  const splitsByPilot = Object.fromEntries(Object.entries(crossingsByPilot || {}).map(([pilotId, crossings]) => [pilotId, splitsAmong(crossings)]));
+  const pointsPerLap = 1 + Math.max(0, ...Object.values(splitsByPilot).flatMap((splits) => splits.map((split) => split.sector)));
+  return Object.fromEntries(
+    Object.entries(splitsByPilot).map(([pilotId, splits]) => {
+      const at = new Map(splits.map(({ laps, sector, ms }) => [laps * pointsPerLap + sector - 1, ms]));
+      crossingsByPilot[pilotId].lapLineMs.forEach((ms, i) => at.set((i + 1) * pointsPerLap - 1, ms));
+      return [pilotId, Array.from({ length: Math.max(-1, ...at.keys()) + 1 }, (_, i) => at.get(i) ?? null)];
+    })
+  );
 }
 
 module.exports = {

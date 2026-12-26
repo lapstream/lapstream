@@ -681,6 +681,18 @@ ${MISMATCHED_RESULTS}
     return { eventId: resolvedEventId, removed, multiRunHeats: kept };
   });
 
+  // Each of a pilot's saved laps in a heat with sectors, by lap id: their times in ms, in order,
+  // joined, for telling whether they have changed.
+  function sectorsInHeat(pilotId, heatId) {
+    const byLap = new Map();
+    query(
+      `SELECT s.lapId, s.timeMs FROM lap_sectors s JOIN laps l ON l.id = s.lapId
+        WHERE l.pilotId = @pilotId AND l.heatId = @heatId ORDER BY s.lapId, s.sectorIndex`,
+      { pilotId, heatId }
+    ).forEach(({ lapId, timeMs }) => byLap.set(lapId, [...(byLap.get(lapId) ?? []), timeMs === null ? null : Math.round(timeMs)]));
+    return new Map([...byLap].map(([lapId, times]) => [lapId, times.join()]));
+  }
+
   // Replaces a saved lap's sectors with the feed's.
   function writeSectors(lapId, sectors) {
     run("DELETE FROM lap_sectors WHERE lapId = @lapId", { lapId });
@@ -707,6 +719,7 @@ ${MISMATCHED_RESULTS}
   // yet) is saved once it has one.
   function recordLaps(pilotId, heatId, entrant) {
     if (!Array.isArray(entrant?.laps) || !heatId || !pilotId) return;
+    const sectorsSaved = sectorsInHeat(pilotId, heatId);
     const saved = new Map(
       query("SELECT id, lapNumber, lapTime FROM laps WHERE pilotId = @pilotId AND heatId = @heatId", {
         pilotId,
@@ -737,7 +750,11 @@ ${MISMATCHED_RESULTS}
         writeSectors(lastInsertRowid, sectors);
         return;
       }
-      if (toMs(row.lapTime) === toMs(lapTime)) return;
+      if (toMs(row.lapTime) === toMs(lapTime)) {
+        // A split can come after its lap: a split timer back from being out of touch sends it late.
+        if ((sectorsSaved.get(row.id) ?? "") !== (sectors || []).map((s) => toMs(s.seconds)).join()) writeSectors(row.id, sectors);
+        return;
+      }
       run("UPDATE laps SET lapTime = @lapTime WHERE id = @id", { id: row.id, lapTime });
       writeSectors(row.id, sectors);
       logChange(lapNumber, row.lapTime, lapTime);

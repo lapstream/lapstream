@@ -353,6 +353,18 @@ test("gaps compare pilots at the last boundary both have crossed", () => {
   assert.strictEqual(gaps.b.leader.display, "-2.000");
 });
 
+test("a gap is taken at the last point both have a time at, whichever of them missed one", () => {
+  const gaps = computeRaceGaps({
+    order: ["a", "b", "c"],
+    totalsByPilot: { a: { position: 1 }, b: { position: 2 }, c: { position: 3 } },
+    hasProgressByPilot: { a: true, b: true, c: true },
+    crossingTimesByPilot: { a: [10000, null, 30000], b: [12000, 22000], c: [15000, 26000] },
+  });
+  assert.strictEqual(gaps.b.ahead.ms, 2000, "a missed the second, so at the first");
+  assert.strictEqual(gaps.c.ahead.ms, 4000, "b and c both have the second");
+  assert.strictEqual(gaps.c.leader.ms, 5000);
+});
+
 // The regression that made the mock's leader gap go negative: comparing each
 // pilot at their own most recent boundary rather than a shared one.
 test("a trailing pilot never shows a negative gap", () => {
