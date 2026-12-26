@@ -31,9 +31,9 @@ export function driftText(drift) {
 export const secondsSince = (atMs, now) => Math.max(0, Math.floor((now - atMs) / 1000));
 
 // When the timer (race control's, from the race bar's feed) was last heard from, at `now`:
-// "Records arriving", "Nothing from it for 7 s".
+// "Working", "Nothing from it for 7 s".
 export function heardText(timer, now) {
   if (timer.lastHeardAtMs === null) return "Nothing heard from it yet";
-  if (timer.level === "live") return "Records arriving";
+  if (timer.level === "live") return TIMER_LOOKS.live.word;
   return `Nothing from it for ${secondsSince(timer.lastHeardAtMs, now)} s`;
 }

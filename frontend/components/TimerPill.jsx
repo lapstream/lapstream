@@ -1,4 +1,5 @@
 import { useCallback, useRef, useState } from "react";
+import { ChevronDown } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { TIMER_LOOKS, secondsSince } from "@/lib/timerHealth";
 import useServerNow from "../hooks/useServerNow";
@@ -12,10 +13,21 @@ function quietSplitsText(splits) {
   return quiet.length ? `Split${quiet.length === 1 ? "" : "s"} ${new Intl.ListFormat("en-GB").format(quiet)} quiet` : null;
 }
 
-// The timer's pill in the race bar, on every admin page: its name and
-// whether records are arriving, and how every timer is doing on a click (`timer`, race control's, with the
+// What the pill says: with one timer its name and state, and with more how many are working, so it reads as being
+// about them all. The start/finish timer gone silent is named by its place instead, as its colour is.
+function pillText(timer, splits, now) {
+  const state = timer.level === "live" ? "working" : timer.lastHeardAtMs === null ? "not heard" : `nothing for ${secondsSince(timer.lastHeardAtMs, now)} s`;
+  if (!splits.length) return { name: timer.name, state };
+  if (timer.level !== "live") return { name: "Start/finish line", state };
+  const every = splits.length + 1;
+  const working = 1 + splits.filter((split) => !split.stopped && split.level !== "quiet").length;
+  return { name: working === every ? `${every} timers` : `${working} of ${every} timers`, state };
+}
+
+// The timers' pill in the race bar, on every admin page: whether they are
+// working (pillText), and how each one is doing on a click (`timer`, race control's, with the
 // race's `seats` to name its pilots; `isAdmin` for the way to each one's settings). Esc or a
-// click elsewhere closes them. The pill is the start/finish timer's alone, so its red always means laps are
+// click elsewhere closes them. The pill's colour is the start/finish timer's alone, so its red always means laps are
 // being lost; a split timer gone quiet (`splits`) is an amber note beside it (docs/design/split-timing.md, 6).
 export default function TimerPill({ timer, splits, seats, serverNow, isAdmin }) {
   const [open, setOpen] = useState(false);
@@ -25,7 +37,7 @@ export default function TimerPill({ timer, splits, seats, serverNow, isAdmin }) 
   const close = useCallback(() => setOpen(false), []);
   useDismiss(open, close, boxRef);
   const look = TIMER_LOOKS[timer.level];
-  const state = timer.level === "live" ? "live" : timer.lastHeardAtMs === null ? "not heard" : `nothing for ${secondsSince(timer.lastHeardAtMs, now)} s`;
+  const { name, state } = pillText(timer, splits, now);
   return (
     <div ref={boxRef} className="relative ml-auto flex items-center gap-2">
       {quietSplits && (
@@ -41,7 +53,8 @@ export default function TimerPill({ timer, splits, seats, serverNow, isAdmin }) 
         title="Click to see how each timer is doing"
       >
         <span className={cn("size-2 rounded-full", look.dot)} aria-hidden="true" />
-        {timer.name} <span className={cn(timer.level === "live" && "text-muted-foreground")}>{state}</span>
+        {name} <span className={cn(timer.level === "live" && "text-muted-foreground")}>{state}</span>
+        <ChevronDown size={14} aria-hidden="true" className="-mr-1" />
       </button>
       {open && <TimersPanel timer={timer} splits={splits} seats={seats} now={now} isAdmin={isAdmin} onClose={close} />}
     </div>

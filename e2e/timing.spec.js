@@ -218,7 +218,7 @@ test("with race control running, the timer's card shows the pill's words, and th
   const sockets = await feedSockets(page, controlFrame(controlStatus()));
   await page.goto("/timing");
   const card = page.getByRole("tab", { name: /Virtual LapRF/ });
-  await expect(card).toContainText("Records arriving", { timeout: 15_000 });
+  await expect(card).toContainText("Working", { timeout: 15_000 });
   await expect(card.locator("img")).not.toHaveClass(/grayscale/);
   await expect(page.getByRole("tabpanel")).toContainText("Stop the timer first");
   await expect(page.getByRole("button", { name: /^Add timer/ })).toBeDisabled();
@@ -378,7 +378,7 @@ test("while racing, a split timer can be stopped by itself and started again, an
   const sockets = await feedSockets(page, barWith({}));
   const { cardOf } = await openCourse(page, RUNNING);
   const card = cardOf("Split 1");
-  await expect(card).toContainText("Records arriving");
+  await expect(card).toContainText("Working");
   await expect(page.getByRole("button", { name: "Stop all timers", exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "Stop this timer" })).toHaveCount(0);
 
@@ -388,7 +388,7 @@ test("while racing, a split timer can be stopped by itself and started again, an
   sockets.send(barWith({ stopped: true, level: undefined }));
   await expect(card).toContainText("Stopped");
   await expect(page.getByText("Start this timer to change these settings")).toBeVisible();
-  await expect(cardOf("Start/finish line")).toContainText("Records arriving");
+  await expect(cardOf("Start/finish line")).toContainText("Working");
   await shoot(page, "timing/split-stopped");
   await page.getByRole("button", { name: "Start this timer" }).click();
   sockets.send(barWith({ level: "quiet", lastHeardAtMs: Date.now() - 16_000 }));

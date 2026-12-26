@@ -67,13 +67,13 @@ The virtual LapRF needs no more setting up: click it, then click **Start**.
 Once a timer is chosen, the Timing page shows it as a card, with **Start** at the top right. Click
 **Start**, and Lapstream connects to the timer and gets the event's next race ready.
 
-![The Timing page with race control running. The LapRF's card says "Records arriving", and there is a Stop button](/images/laprf-running.png)
+![The Timing page with race control running. The LapRF's card says "Working", and there is a Stop button](/images/laprf-running.png)
 
-The card tells you how the timer is doing. **Records arriving**, with a green dot, means that Lapstream is
+The card tells you how the timer is doing. **Working**, with a green dot, means that Lapstream is
 hearing from it. The row of dots on the right stands for its eight [timer slots](../reference/glossary#timer-slot),
 one for each pilot it can follow. The same green light is in the race bar at the top of every page, so you can keep
-an eye on the timer from wherever you are. Click it there for more detail, such as when the timer was last heard and
-which pilot is on which timer slot. If the light turns amber or red, see
+an eye on the timer from wherever you are. Click it there for more detail, such as when each timer was last seen and
+how many passes it has counted this race. If the light turns amber or red, see
 [what to do during a race](../race-day/running-a-race#timer-quiet).
 
 Three things are worth knowing:

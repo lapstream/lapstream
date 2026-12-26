@@ -32,7 +32,7 @@ subnet mask `255.255.255.0`. The LapRF page shows [where to set this in Windows]
 3. Check the address, and change it if yours is different.
 4. Click **Save**, then **Start**.
 
-Within a few seconds the timer's card should say **Records arriving**, with a green dot.
+Within a few seconds the timer's card should say **Working**, with a green dot.
 
 ## Let the timer set its levels, or set them yourself {#levels}
 
@@ -58,7 +58,7 @@ race again if too much is missing.
 
 ## If nothing arrives {#not-connecting}
 
-Click the timer's name in the race bar, at the top of the page. It says why Lapstream couldn't connect. Then check these:
+Click the timer's light in the race bar, at the top of the page. It says why Lapstream couldn't connect. Then check these:
 
 1. **Is another program using the timer?** Close NaeTime's own app on every computer.
 2. **Is the address right?** Compare the one on the Timing page with the **Network** menu on the timer's screen.

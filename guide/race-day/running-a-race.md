@@ -32,7 +32,7 @@ It shows:
 - **what the race is doing**, and its clock
 - **the race's name.** R2 H3 is round 2, heat 3
 - **the countdown** the race will use, with a link to change it
-- **the timer**, with a green light while Lapstream is hearing from it
+- **the timer**, with a green light while Lapstream is hearing from it. With more than one, it says how many are working
 - **the sound button**
 - **the buttons you can use now.** They change as the race goes on.
 
@@ -205,8 +205,8 @@ timing for part of the race, it says that too, because passes from that time can
 when an [FPVGate](../timer/fpvgate#fifteen-seconds) has been out of contact for more than 15 seconds,
 or a [NaeTime timer](../timer/naetime#connection-lost) for any time at all.
 
-**If you use [split timers](../timer/#split-timers),** the light is only about the timer on the start/finish line. When a split timer goes
-quiet, a note such as "Split 2 quiet" appears beside the light. Keep racing, because lap times and results aren't affected. Only
+**If you use [split timers](../timer/#split-timers),** the race bar says how many timers are working, such as "3 timers working". The colour of the light is only about the
+timer on the start/finish line. When a split timer goes quiet, a note such as "Split 2 quiet" appears beside the light. Keep racing, because lap times and results aren't affected. Only
 some sector times will be missing. The split timer carries on by itself if it comes back. Click the light to see how every timer is doing, and what to do about one that isn't working.
 
 **If this happens as a race ends,** Lapstream helps you not to finalise too soon. **Finalise** stays grey for up to 15 seconds, while the timer may

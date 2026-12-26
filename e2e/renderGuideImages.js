@@ -55,13 +55,13 @@ async function chooseHowTimed(page, name) {
   await button(page, name).click();
 }
 
-// The Timing page with race control running on `timer`, its records arriving.
+// The Timing page with race control running on `timer`, and the timer working.
 async function openRunning(page, { type, address, key, ...timer }, name) {
   await openTiming(page, { source: "race-control", ...RUNNING, raceControlTimers: [{ type, address }] }, {
     timers: [{ type, address, key, ...timer }],
     status: controlStatus({ timer: timerStatus({ key, name }) }),
   });
-  await page.getByText("Records arriving").waitFor();
+  await page.getByRole("tab").getByText("Working").waitFor();
 }
 
 // A LapRF whose backgrounds were measured a few minutes ago.

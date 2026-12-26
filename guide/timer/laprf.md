@@ -66,16 +66,16 @@ different port, add it after a colon, as in `192.168.1.10:5404`.
 
 ## 4. Start it {#start}
 
-Click **Start**. Within a few seconds the timer's card should say **Records arriving**, with a green dot.
+Click **Start**. Within a few seconds the timer's card should say **Working**, with a green dot.
 
-![The Timing page with the LapRF running, its card showing Records arriving](/images/laprf-running.png)
+![The Timing page with the LapRF running, its card showing Working](/images/laprf-running.png)
 
 The connection is working. The timer still needs to know how strong a signal counts as a pass, so go on to
 [Setting the timer's levels](./levels) before you race.
 
 ## If nothing arrives {#not-connecting}
 
-Click the timer's name in the race bar, at the top of the page. It says why Lapstream couldn't connect. Then check these,
+Click the timer's light in the race bar, at the top of the page. It says why Lapstream couldn't connect. Then check these,
 in order:
 
 1. **Is the timer on?** Check that its screen is lit and that the lights beside its network socket are too. If they

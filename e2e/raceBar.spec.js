@@ -234,7 +234,7 @@ test("the timer pill: green while records arrive, amber then red when they stop,
   const sockets = await feedSockets(page, controlFrame(controlStatus()));
   await page.goto("/");
   const pill = bar(page).getByRole("button", { name: /Virtual LapRF/ });
-  await expect(pill).toContainText("live", { timeout: 15_000 });
+  await expect(pill).toContainText("Virtual LapRF working", { timeout: 15_000 });
 
   sockets.send(controlFrame(controlStatus({ timer: timerStatus({ level: "slow", lastHeardAtMs: Date.now() - 2000 }) })));
   await expect(pill).toContainText(/nothing for [23] s/);
@@ -265,15 +265,16 @@ test("a quiet split timer is an amber note beside a pill still green, and the pa
   const heard = splitStatus(1, { pilotsWithoutTimes: [102] });
   const sockets = await feedSockets(page, controlFrame(controlStatus({ splits: [heard, splitStatus(2)] })));
   await page.goto("/");
-  const pill = bar(page).getByRole("button", { name: /Virtual LapRF/ });
-  await expect(pill).toContainText("live", { timeout: 15_000 });
+  const pill = bar(page).getByRole("button", { expanded: false });
+  await expect(pill).toContainText("3 timers working", { timeout: 15_000 });
   await expect(bar(page).getByText(/quiet/)).toHaveCount(0);
 
   const quiet = { level: "quiet", lastHeardAtMs: Date.now() - 16_000 };
   sockets.send(controlFrame(controlStatus({ splits: [heard, splitStatus(2, quiet)] })));
   const note = bar(page).getByRole("button", { name: "Split 2 quiet", exact: true });
   await expect(note).toHaveClass(/text-warn/);
-  await expect(pill).toContainText("live");
+  await expect(pill).toContainText("2 of 3 timers working");
+  await expect(pill).toHaveClass(/bg-ok/);
   await note.click();
   const panel = page.getByRole("dialog", { name: "The timers" });
   const rowsOf = (name) => panel.getByRole("rowgroup", { name });
@@ -288,6 +289,8 @@ test("a quiet split timer is an amber note beside a pill still green, and the pa
   await expect(bar(page).getByRole("button", { name: "Split 1 quiet", exact: true })).toBeVisible();
   await expect(rowsOf("Split 2")).toContainText("Stopped");
   await expect(rowsOf("Split 2"), "somebody chose that, so there is nothing to do").not.toContainText("Keep racing");
+  sockets.send(controlFrame(controlStatus({ timer: timerStatus(quiet), splits: [splitStatus(1), splitStatus(2)] })));
+  await expect(bar(page).getByRole("button", { name: /^Start\/finish line nothing for \d+ s/ })).toHaveClass(/text-destructive/);
   expect(errors).toEqual([]);
 });
 

@@ -133,7 +133,7 @@ To use the hotspot instead, stop after step 1. The timer's address is then `192.
 
 ![The step that asks "Where is the FPVGate?", with the USB address 192.168.7.1 filled in](/images/fpvgate-address.png)
 
-Within a few seconds the timer's card should say **Records arriving**, with a green dot. The timer still needs to know how strong
+Within a few seconds the timer's card should say **Working**, with a green dot. The timer still needs to know how strong
 a signal counts as a pass, so go on to [Setting the timer's levels](./levels#fpvgate).
 
 Leave the races to Lapstream from now on. FPVGate can run races from its own page too, but starting one there while race
@@ -154,7 +154,7 @@ This is another reason to use a cable for the start/finish line. With Wi-Fi, a l
 
 ## If nothing arrives {#not-connecting}
 
-Click the timer's name in the race bar, at the top of the page. It says why Lapstream couldn't connect. Then check these, in
+Click the timer's light in the race bar, at the top of the page. It says why Lapstream couldn't connect. Then check these, in
 order:
 
 1. **Can the computer reach it at all?** Type the timer's address into a web browser. If FPVGate's own page opens, the

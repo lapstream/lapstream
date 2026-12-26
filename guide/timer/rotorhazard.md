@@ -73,7 +73,7 @@ device, which saves you looking it up each time.
 
 ![The step that asks "Where is the RotorHazard timer?", with the address 192.168.1.20 typed in](/images/rotorhazard-address.png)
 
-Within a few seconds the timer's card should say **Records arriving**, with a green dot.
+Within a few seconds the timer's card should say **Working**, with a green dot.
 
 RotorHazard normally uses port 5000, and Lapstream does too unless you say otherwise. If yours has been set to a different one, add it after a
 colon, as in `192.168.1.20:80`.
@@ -111,7 +111,7 @@ that spectators can join.
 
 ## If nothing arrives {#not-connecting}
 
-Click the timer's name in the race bar, at the top of the page. It says why Lapstream couldn't connect:
+Click the timer's light in the race bar, at the top of the page. It says why Lapstream couldn't connect:
 
 | What it says | What to do |
 |---|---|

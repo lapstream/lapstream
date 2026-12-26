@@ -443,13 +443,15 @@ One row under the header on every admin page, staying in view as the page scroll
   during the race, whose timer slot isn't answering, over anything else; once
   racing, how many checks are waiting, red when one is bad. For an admin it opens the Race
   control page on the first check (`/race-control?check=<key>`).
-- **The timer's pill** (`frontend/components/TimerPill.jsx`): its name and "live", green, or
+- **The timer's pill** (`frontend/components/TimerPill.jsx`): its name and "working", green, or
   "nothing for 3 s", amber after a second and red after fifteen. **Amber means keep racing, red
   means end the race.** Red waits until the driver has tried connecting again (after 10 seconds'
   silence) and that try has had its 5 seconds, so it is seen only when the timer isn't coming
   back by itself. Nothing says from here whether its passings are being held (a cable out) or
-  lost (no power, or hung), so the rule is the same for all three. The pill is the start/finish timer's
-  alone. A split timer quiet for 15 seconds is an amber note beside it, "Split 2 quiet".
+  lost (no power, or hung), so the rule is the same for all three. Its colour is the start/finish timer's
+  alone. A split timer quiet for 15 seconds is an amber note beside it, "Split 2 quiet". With split timers it says how many
+  timers are working ("3 timers working", "2 of 3 timers working"), as one timer's name didn't suggest that a click shows them
+  all; and "Start/finish line nothing for 3 s" when that one is silent.
 - **A click on the pill or the note opens the panel** (`frontend/components/TimersPanel.jsx`), which answers one
   question: are the timers working, and if not, what to do. Every timer has the same row, in the order the lap
   meets them: its status as a coloured pill (Working, Slow, Quiet, Stopped), when it was last seen, how long
