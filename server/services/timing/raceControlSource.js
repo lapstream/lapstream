@@ -9,12 +9,12 @@ const { openRaceLog } = require("./raceLog");
 const { resolvedRaceOf, stagedFrom } = require("./resolvedRace");
 const { racePageOf } = require("./racePage");
 const { checksOf } = require("./raceChecks");
-const { createTimerHealth } = require("./timerHealth");
+const { createCourseTimer } = require("./courseTimer");
 const { noRaceToStage } = require("./noRaceToStage");
 const { unfinishedRace } = require("./unfinishedRace");
 const { createRaceSounds } = require("./raceSounds");
 const { allSeenOf, createPadWatch } = require("./padWatch");
-const { LAPRF_SHAPE, MEASURE_MS, editedSetup, inUseTimerSlots, levelsOf, measuredBackgrounds, receiverOf, setsOwnLevels, thresholdsOf, withBackgrounds } = require("./timerSetup");
+const { LAPRF_SHAPE, levelsOf, setsOwnLevels, thresholdsOf } = require("./timerSetup");
 const { keptSeats, seatsOfRace } = require("./seating");
 const { rulesOf } = require("./scoringRules");
 
@@ -65,33 +65,44 @@ function createRaceControlSource({ normalizedStore, raceStore, ws, state, raceLo
   const listeners = new Set();
   let readings = [];
   const emit = (event, data) => listeners.forEach((listener) => listener.send(event, data));
-  // The timer's health, for the race bar's pill, and whether each pilot is seen on the pads.
-  const health = createTimerHealth({ clock, onChange: () => republish() });
   const sounds = createRaceSounds({ pilotOf: raceStore.getPilot, startMs: clock.now() });
+  // Whether each pilot is seen on the pads.
   const pads = createPadWatch(timerShape);
-  // The timer's setup as it stands, and "Measure backgrounds" while it reads ({ readings, cancel,
-  // reject }).
-  let setup = timerSetup;
-  let measuring = null;
+
+  // What a change to a timer's setup must fit in with (courseTimer.js). A race counting down or racing
+  // has its timer slots timing pilots: gain changes only between races (docs/design/race-control.md,
+  // "The timer's setup"). One staged and not yet run is staged again.
+  const raceForSetup = {
+    refuseWhileFlying() {
+      const { state: now } = control.status();
+      if (now === "armed" || now === "racing") throw Object.assign(new Error("The timer's setup can't change while a race is counting down or racing"), { status: 409, code: "REFUSED" });
+    },
+    refuseUntilFinalised() {
+      if (race && !unraced()) throw Object.assign(new Error("Finalise the race before changing who sets the timer's levels"), { status: 409, code: "REFUSED" });
+    },
+    stageAgain: () => unraced() && stageNext(),
+  };
   // The timer, and the made-up pilots a made-up one times, whom each race staged brings onto its
   // channels and each tone sends flying. The timer speaks as soon as it is made, before race
   // control is; nothing is staged to log those first lines in anyway.
-  const { timer, pilots } = makeTimer({
+  const startFinish = createCourseTimer({
     clock,
     random,
-    onLine(line) {
-      health.line(line);
-      control?.line(line);
-      if (line.kind !== "signal") return;
-      pads.signal(line.levels);
-      measuring?.readings.push(line.levels);
-      if (listeners.size) readings.push([line.atMs, ...line.levels]);
+    make: makeTimer,
+    key: timerKey,
+    shape: timerShape,
+    setup: timerSetup,
+    onSetup: onTimerSetup,
+    onHealth: () => republish(),
+    race: raceForSetup,
+    onLine(driverLine) {
+      control?.line(driverLine);
+      if (driverLine.kind !== "signal") return;
+      pads.signal(driverLine.levels);
+      if (listeners.size) readings.push([driverLine.atMs, ...driverLine.levels]);
     },
   });
-  setup.receivers.forEach(({ gain }, idx) => timer.setGain(idx + 1, gain));
-  // A timer whose `exit` follows `enter` (FPVGate's, RotorHazard's and NaeTime's) has it before any threshold is sent.
-  if (setup.exitBelowPercent !== undefined) timer.setExitBelow(setup.exitBelowPercent);
-  if (setup.levelsSetBy !== undefined) timer.setLevelsSetBy(setup.levelsSetBy);
+  const { timer, pilots, health } = startFinish;
 
   // Whether each seat's pilot is seen on their channel (padWatch.js), by timer slot, while a race
   // is staged or counting down, at an event that checks the pads; null otherwise.
@@ -128,7 +139,7 @@ function createRaceControlSource({ normalizedStore, raceStore, ws, state, raceLo
     ...health.status(),
     stoppedTiming: status.timerStoppedTiming,
     passings: status.crossings.length,
-    setsOwnLevels: setsOwnLevels(setup),
+    setsOwnLevels: setsOwnLevels(startFinish.setup()),
     timerSlots: race
       ? seatsOfRace(race, status.seats).map(({ timerSlot, frequencyMhz, background }) => ({ timerSlot, frequencyMhz, background, threshold: status.thresholds[timerSlot]?.at(-1)?.value ?? null }))
       : [],
@@ -238,26 +249,20 @@ function createRaceControlSource({ normalizedStore, raceStore, ws, state, raceLo
 
   // The line-up of `next` (raceStore.getRaceToStage): seat n on the nth timer slot in use (one set
   // aside on the Timing page is skipped), on the channel its pilot is given, at the timer slot's
-  // default threshold, with its gain and background as the timer's setup has them (null where the
-  // timer's own, or not known), which the race log keeps for working out thresholds later; and the
-  // timer slots in use with no seat, the race's spares, with the same. An empty seat keeps its
-  // number, so its timer slot is a spare. Throws when a pilot has no channel, or no timer slot in
-  // use. A timer slot's gain is its receiver's.
+  // default threshold, with its gain and background, which the race log keeps for working out
+  // thresholds later; and the timer slots in use with no seat, the race's spares, with the same. An
+  // empty seat keeps its number, so its timer slot is a spare. Throws when a pilot has no channel, or
+  // no timer slot in use.
   function seatingOf(next) {
-    const gainOf = (timerSlot) => setup.receivers[receiverOf(setup, timerSlot) - 1].gain ?? null;
-    const inUse = inUseTimerSlots(setup);
+    const inUse = startFinish.timerSlotsInUse();
     const named = next.group.title || next.group.id;
     const lineup = next.seats.map(({ seatIndex, pilotId, frequencyMhz }) => {
       if (frequencyMhz === null) throw new Error(`${named} has fewer channels than pilots: add one on the Events page, or on the Format page if it has channels of its own`);
-      const timerSlot = inUse[seatIndex];
-      if (timerSlot === undefined) throw new Error(`${named}'s seat ${seatIndex + 1} has no timer slot: only ${inUse.length} of the timer's are in use. Put another in use on the Timing page's timer setup`);
-      const { threshold, background } = setup.timerSlots[timerSlot - 1];
-      return { pilotId, timerSlot, frequencyMhz, threshold, gain: gainOf(timerSlot), background };
+      const slot = inUse[seatIndex];
+      if (slot === undefined) throw new Error(`${named}'s seat ${seatIndex + 1} has no timer slot: only ${inUse.length} of the timer's are in use. Put another in use on the Timing page's timer setup`);
+      return { pilotId, frequencyMhz, ...slot };
     });
-    const spares = inUse
-      .filter((timerSlot) => !lineup.some((entry) => entry.timerSlot === timerSlot))
-      .map((timerSlot) => ({ timerSlot, threshold: setup.timerSlots[timerSlot - 1].threshold, gain: gainOf(timerSlot), background: setup.timerSlots[timerSlot - 1].background }));
-    return { lineup, spares };
+    return { lineup, spares: inUse.filter(({ timerSlot }) => !lineup.some((entry) => entry.timerSlot === timerSlot)) };
   }
 
   // The active session's next race in the running order as the store has it, with its event and
@@ -300,7 +305,7 @@ function createRaceControlSource({ normalizedStore, raceStore, ws, state, raceLo
       checkPads: Boolean(event.checkPads),
       // The timer it is run on, as its log can only be carried on with the same one.
       timer: timerKey,
-      levels: levelsOf(timerShape, setup),
+      levels: levelsOf(timerShape, startFinish.setup()),
     };
   }
 
@@ -449,79 +454,6 @@ function createRaceControlSource({ normalizedStore, raceStore, ws, state, raceLo
     if (message.kind === "finalise") stageNext();
   }
 
-  // The timer's setup as the Timing page shows it: the timer's name, each receiver's gain, each
-  // timer slot's default threshold and background with when it was measured, what is set for the
-  // whole timer, whether the backgrounds are being measured, and how long that takes.
-  const timerSetupOf = () => ({ name: timer.name, ...setup, measuring: measuring !== null, measureMs: MEASURE_MS });
-
-  // Refuses a change to the timer's setup while a race is counting down or racing, as its timer
-  // slots are timing pilots: gain changes only between races (docs/design/race-control.md, "The
-  // timer's setup").
-  function betweenRaces() {
-    const { state: now } = control.status();
-    if (now === "armed" || now === "racing") throw Object.assign(new Error("The timer's setup can't change while a race is counting down or racing"), { status: 409, code: "REFUSED" });
-  }
-
-  // The new setup, saved, and a race staged but not yet run staged again, so it starts at it. One
-  // the staged race can't be staged on (a seat left with no timer slot in use) is refused, keeping
-  // the old: between races it is taken, and the race bar says why the next can't be staged.
-  function adopt(next) {
-    const was = setup;
-    setup = next;
-    if (unraced()) {
-      try {
-        stageNext();
-      } catch (error) {
-        setup = was;
-        throw Object.assign(error, { status: 409, code: "REFUSED" });
-      }
-    }
-    onTimerSetup(setup);
-  }
-
-  // The Timing page's `edit` to the setup ({ timerSlots: [{ inUse, threshold }], receivers: [{
-  // gain }] }, timerSetup.js): a changed gain or `exit` percentage, or who sets the levels, goes to the
-  // timer at once, and the rest is each race's from the next staged. Throws on a value the timer can't
-  // take, on one the staged race can't be staged on, or while a race is counting down or racing; and on
-  // a change of who sets the levels until a race flown is finalised, as it is drawn, and would be run
-  // again, with the levels it was staged with.
-  function saveTimerSetup(edit) {
-    betweenRaces();
-    const was = setup;
-    const next = editedSetup(setup, edit, timerShape);
-    if (next.levelsSetBy !== was.levelsSetBy && race && !unraced()) {
-      throw Object.assign(new Error("Finalise the race before changing who sets the timer's levels"), { status: 409, code: "REFUSED" });
-    }
-    adopt(next);
-    setup.receivers.forEach(({ gain }, idx) => gain !== was.receivers[idx].gain && timer.setGain(idx + 1, gain));
-    if (setup.exitBelowPercent !== was.exitBelowPercent) timer.setExitBelow(setup.exitBelowPercent);
-    if (setup.levelsSetBy !== was.levelsSetBy) timer.setLevelsSetBy(setup.levelsSetBy);
-    return timerSetupOf();
-  }
-
-  // Reads every timer slot for MEASURE_MS and keeps each one's middle reading as its background
-  // (timerSetup.js). Resolves with the setup; rejects, keeping the old backgrounds, when a
-  // transmitter seemed to be on, too little signal came, a race started meanwhile, or race
-  // control stopped. Refused while a race is counting down or racing, or while measuring.
-  function measureBackgrounds() {
-    betweenRaces();
-    if (measuring) throw Object.assign(new Error("The backgrounds are being measured already"), { status: 409, code: "REFUSED" });
-    return new Promise((resolve, reject) => {
-      const finish = () => {
-        const { readings } = measuring;
-        measuring = null;
-        try {
-          betweenRaces();
-          adopt(withBackgrounds(setup, measuredBackgrounds(readings, timerShape), clock.now()));
-          resolve(timerSetupOf());
-        } catch (error) {
-          reject(error);
-        }
-      };
-      measuring = { readings: [], reject, cancel: clock.schedule(finish, MEASURE_MS) };
-    });
-  }
-
   // A Race control page listening: sent the race now and on every change (`race`), and the
   // signal as it comes (`signal`, { readings: [[atMs, level on timer slot 1, ...]] }), batched.
   // `end()` is called when the source stops. Returns a function that stops the listening.
@@ -536,12 +468,7 @@ function createRaceControlSource({ normalizedStore, raceStore, ws, state, raceLo
     pacing?.stop();
     cancelBatch?.();
     cancelHeartbeat?.();
-    measuring?.cancel();
-    measuring?.reject(Object.assign(new Error("Race control stopped while measuring the backgrounds"), { status: 409, code: "NOT_RUNNING" }));
-    measuring = null;
-    health.stop();
-    pilots?.close();
-    timer.close();
+    startFinish.close();
     control.close();
     ingest.stop();
     listeners.forEach((listener) => listener.end());
@@ -552,7 +479,7 @@ function createRaceControlSource({ normalizedStore, raceStore, ws, state, raceLo
   // heat once the tone has sounded, each pilot's result, and the race last finalised.
   const raceControl = () => pageOf(control.status());
 
-  return { start: begin, stop, command, listen, raceControl, databaseChanged, flying, getStatus: ingest.getStatus, timerSetup: timerSetupOf, saveTimerSetup, measureBackgrounds };
+  return { start: begin, stop, command, listen, raceControl, databaseChanged, flying, getStatus: ingest.getStatus, timerSetup: startFinish.timerSetup, saveTimerSetup: startFinish.saveSetup, measureBackgrounds: startFinish.measureBackgrounds };
 }
 
 module.exports = { createRaceControlSource };

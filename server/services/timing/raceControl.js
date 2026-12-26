@@ -4,7 +4,7 @@ const { scoreRace } = require("./scoreRace");
 const { changeLine, decisionsOf, undoLine } = require("./raceChanges");
 const { lateLapsOf, stoppedTimingDuring } = require("./lateLaps");
 const { pilotOn, usableSlots, sparesOf } = require("./seating");
-const { withTimersOwn } = require("./raceFromLog");
+const { createTimerTuning } = require("./timerTuning");
 
 // Race control (docs/design/race-control.md): runs a race on our own timing hardware. Commands
 // come in (stage, start, end, re-run, finalise, and the race director's changes) beside the
@@ -66,11 +66,10 @@ function createRaceControl({ clock, timer, thresholdRange, timerHearing, openLog
   let score = null;
   let announced = new Set();
   let changes = [];
-  // Each timer slot's thresholds this race, in the order sent, or said by a timer that sets its own: [{ atMs, value }].
-  let thresholds = {};
   let cancels = [];
 
   const write = (line) => log.write({ ...line, atMs: clock.now() });
+  const tuning = createTimerTuning({ clock, timer, write });
   const status = () => ({
     state,
     raceId: race?.id ?? null,
@@ -84,7 +83,7 @@ function createRaceControl({ clock, timer, thresholdRange, timerHearing, openLog
     crossings,
     score,
     changes,
-    thresholds,
+    thresholds: tuning.thresholds(),
   });
   const publish = () => onMessage({ kind: "status", status: status() });
   const setState = (next) => {
@@ -95,10 +94,6 @@ function createRaceControl({ clock, timer, thresholdRange, timerHearing, openLog
   const sound = (name, fields = {}) => {
     write({ kind: "sound", sound: name, ...fields });
     onMessage({ kind: "sound", sound: name, ...fields });
-  };
-  const toTimer = (command, fields, send) => {
-    write({ kind: "timer", command, ...fields });
-    send();
   };
   const at = (atMs, fn) => cancels.push(clock.schedule(fn, Math.max(0, atMs - clock.now())));
   const cancelTimers = () => {
@@ -130,7 +125,7 @@ function createRaceControl({ clock, timer, thresholdRange, timerHearing, openLog
     cancelTimers();
     ended = { by, atMs: clock.now() };
     if (by === "end-race") endedAtMs = clock.now();
-    if (toneAtMs !== null) toTimer("stop", {}, () => timer.stop());
+    if (toneAtMs !== null) tuning.stop();
     sound(by === "all-finished" ? "all-finished" : "end");
     state = "ended";
     write({ kind: "state", state, attempt, endedBy: by });
@@ -155,24 +150,16 @@ function createRaceControl({ clock, timer, thresholdRange, timerHearing, openLog
   function sounded() {
     toneAtMs = clock.now();
     sound("tone");
-    toTimer("start", {}, () => timer.start());
+    tuning.start();
     setLimits();
     state = "racing";
     write({ kind: "state", state, attempt, toneAtMs });
     rescore();
   }
 
-  // A threshold to the timer for `timerSlot`, counting from now, as the timer judges a crossing
-  // by the threshold in force as it passes.
-  function sendThreshold(timerSlot, value) {
-    toTimer("threshold", { timerSlot, value }, () => timer.setThreshold(timerSlot, value));
-    thresholds[timerSlot] = [...(thresholds[timerSlot] ?? []), { atMs: clock.now(), value }];
-  }
-
   // Stages `staged` ({ id, lineup: [{ pilotId, timerSlot, frequencyMhz, threshold }], rules,
-  // countdown, ... }): its log opened, the timer given the line-up's channels and thresholds,
-  // and every other timer slot taken out of use, as a timer comes up with all of them on and any
-  // one left on a pilot's channel would time them too. `seated` are the pilots' seats when some have
+  // countdown, ... }): its log opened, and the timer given the line-up's channels and thresholds.
+  // `seated` are the pilots' seats when some have
   // been moved off the line-up's (seating.keptSeats). A race already staged but not started is
   // replaced, as when another is moved up.
   function stage(staged, seated = null) {
@@ -186,7 +173,7 @@ function createRaceControl({ clock, timer, thresholdRange, timerHearing, openLog
     crossings = [];
     seats = (seated ?? staged.lineup).map(({ pilotId, timerSlot }) => ({ pilotId, timerSlot }));
     seats.forEach((seat) => write({ kind: "seat", ...seat }));
-    thresholds = {};
+    tuning.begin({ ownLevels: levelsAreTimers() });
     tuneToSeats();
     resetAttempt();
     setState("staged");
@@ -195,24 +182,15 @@ function createRaceControl({ clock, timer, thresholdRange, timerHearing, openLog
   // Whether the race is on a timer that sets its own levels (timerSetup.levelsOf).
   const levelsAreTimers = () => race.levels?.threshold.automatic === true;
 
-  // `timerSlot` given to a pilot flying on `frequencyMhz`, at the threshold it last had this race, or
-  // else its default, unless the timer sets its own.
-  function tune(timerSlot, frequencyMhz) {
-    toTimer("frequency", { timerSlot, mhz: frequencyMhz }, () => timer.setFrequency(timerSlot, frequencyMhz));
-    if (levelsAreTimers()) return;
-    sendThreshold(timerSlot, thresholds[timerSlot]?.at(-1).value ?? usableSlots(race).find((slot) => slot.timerSlot === timerSlot).threshold);
-  }
-
-  // `timerSlot` taken out of use, with nobody on it.
-  const park = (timerSlot) => toTimer("frequency", { timerSlot, mhz: null }, () => timer.setFrequency(timerSlot, null));
-
   const channelOf = (pilotId) => race.lineup.find((entry) => entry.pilotId === pilotId).frequencyMhz;
 
-  // Every timer slot a pilot is on tuned for them, and every other out of use.
-  function tuneToSeats() {
-    for (let timerSlot = 1; timerSlot <= timer.timerSlots; timerSlot += 1) if (pilotOn(seats, timerSlot) === null) park(timerSlot);
-    seats.forEach(({ pilotId, timerSlot }) => tune(timerSlot, channelOf(pilotId)));
-  }
+  // A pilot's timer slot as it is tuned for them: their channel, and its default threshold.
+  const tunedFor = ({ pilotId, timerSlot }) => ({
+    timerSlot,
+    frequencyMhz: channelOf(pilotId),
+    threshold: usableSlots(race).find((slot) => slot.timerSlot === timerSlot).threshold,
+  });
+  const tuneToSeats = () => tuning.tuneAll(seats.map(tunedFor));
 
   // Moves `pilotId` onto the spare `timerSlot`, off one giving trouble, for this race and any re-run
   // of it. Only before the start: tuning the timer while drones are flying would cost a pilot laps,
@@ -226,8 +204,8 @@ function createRaceControl({ clock, timer, thresholdRange, timerHearing, openLog
     if (!spares.includes(timerSlot)) throw new Error(spares.length ? `Timer slot ${timerSlot} isn't a spare: the spares are ${spares.join(", ")}` : "There's no spare timer slot: every timer slot in use has a pilot");
     seats = seats.map((taken) => (taken === was ? { pilotId, timerSlot } : taken));
     write({ kind: "seat", pilotId, timerSlot });
-    park(was.timerSlot);
-    tune(timerSlot, channelOf(pilotId));
+    tuning.park(was.timerSlot);
+    tuning.tune(tunedFor({ pilotId, timerSlot }));
     publish();
   }
 
@@ -240,7 +218,7 @@ function createRaceControl({ clock, timer, thresholdRange, timerHearing, openLog
     race = next;
     changed.forEach(({ pilotId, frequencyMhz }) => {
       write({ kind: "channel", pilotId, frequencyMhz });
-      tune(seats.find((taken) => taken.pilotId === pilotId).timerSlot, frequencyMhz);
+      tuning.tune(tunedFor(seats.find((taken) => taken.pilotId === pilotId)));
     });
     publish();
   }
@@ -252,7 +230,8 @@ function createRaceControl({ clock, timer, thresholdRange, timerHearing, openLog
   // the sounds missed are not played late.
   function resume(read) {
     if (state !== "idle") throw new Error(`A race can't be picked up while one is ${state}`);
-    ({ race, seats, crossings, thresholds, attempt, toneAtMs, ended, changes } = read);
+    ({ race, seats, crossings, attempt, toneAtMs, ended, changes } = read);
+    tuning.begin({ ownLevels: levelsAreTimers(), thresholds: read.thresholds });
     endedAtMs = ended?.by === "end-race" ? ended.atMs : null;
     log = openLog(race.id);
     write({ kind: "resumed", state: read.state, attempt });
@@ -346,7 +325,7 @@ function createRaceControl({ clock, timer, thresholdRange, timerHearing, openLog
     if (pilotOn(seats, timerSlot) === null) throw new Error(`Nobody in this race is on timer slot ${timerSlot}`);
     const { lowest, highest } = thresholdRange;
     if (!Number.isInteger(value) || value < lowest || value > highest) throw new Error(`A threshold is a whole number from ${lowest} to ${highest}`);
-    sendThreshold(timerSlot, value);
+    tuning.setThreshold(timerSlot, value);
     publish();
   }
 
@@ -384,10 +363,7 @@ function createRaceControl({ clock, timer, thresholdRange, timerHearing, openLog
     line(driverLine) {
       if (!log) return;
       log.write(driverLine);
-      if (driverLine.kind === "thresholds" && levelsAreTimers()) {
-        thresholds = withTimersOwn(thresholds, driverLine);
-        publish();
-      }
+      if (tuning.line(driverLine)) publish();
       if (driverLine.kind !== "crossing" || driverLine.repeat) return;
       crossings.push({ id: crossings.length + 1, timerSlot: driverLine.timerSlot, crossedAtMs: driverLine.crossedAtMs, peak: driverLine.peak });
       if (toneAtMs !== null) rescore();
