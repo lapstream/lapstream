@@ -110,7 +110,7 @@ need timers with other roles, are in [`TODO.md`](../../TODO.md), "More than one 
    map is often traced the day before, with the pilots' details, when nobody knows which timers will
    turn up or work. A place on the course is known then; the timer standing there isn't.
    - *The map editor adds, moves and removes timing points,* and says nothing of timers.
-   - *The Timing page shows the points* in its strip, in course order, each with its timer or "no timer".
+   - *The Timing page shows the points* in its strip, in course order, each with its timer or "Add a timer here".
      A timer added takes the next empty point, and Move earlier and Move later move it into empty
      ones too, so nobody goes back and forth between the two pages.
    - *An empty point is fine,* with no warning.

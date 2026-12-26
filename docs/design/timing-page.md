@@ -197,7 +197,7 @@ The maintainer's sketch:
 21. **With more than one timer** ([`split-timing.md`](split-timing.md)): an
     arrow between each two cards, and a line saying the lap runs left to right, then back to the
     start/finish line. A card's role comes from its place in the strip; Move earlier and Move
-    later change it. The track map's timing points are in the strip too, each with its timer or "No timer",
+    later change it. The track map's timing points are in the strip too, each with its timer or "Add a timer here",
     and a line under the strip names a split timer with none (`split-timing.md`, 9). The heading's buttons say "Start all timers" and "Stop all timers", and a split
     timer's settings have a Stop and Start of its own, which work at any time. Its card is amber when
     it is quiet, not red, which means laps are being lost. An FPVGate's settings are its receiver's one gain and the percentage `exit`

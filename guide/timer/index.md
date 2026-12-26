@@ -124,10 +124,10 @@ timers can be of different types.
 ![The Timing page with two timers, a LapRF on the start/finish line and an FPVGate at Split 1, and the Add timer card after them](/images/split-timers.png)
 
 If you have drawn the [track map](../event/events#timing-points), the page also shows its timing points in the order the
-drones pass them. Each timer you add goes to the next timing point that has none, and **Move earlier** and **Move later**
-move it to another. A timing point can stay empty, so you can draw more than you have timers for. If you have more split
-timers than timing points, the page tells you which timer has none. Its sector times still count, but the dots on the map
-aren't corrected there.
+drones pass them. To put a timer at an empty timing point, click that point. A timer added with the **Add timer** card
+goes to the first empty one, and **Move earlier** and **Move later** move it to another. A timing point can stay empty,
+so you can draw more than you have timers for. If you have more split timers than timing points, the page tells you which
+timer has none. Its sector times still count, but the dots on the map aren't corrected there.
 
 To stop just one split timer, to change its battery, say, click its card and then **Stop this timer**. You can do this
 at any time, even during a race. It stays stopped until you click **Start this timer**. While a split timer is stopped or

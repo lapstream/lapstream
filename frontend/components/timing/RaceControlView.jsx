@@ -87,6 +87,9 @@ function TimerCard({ timer, point, status, selected, tab }) {
   );
 }
 
+// The plus of a card that adds a timer.
+const ADD = "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 8v8M8 12h8";
+
 // What has to be stopped before the timers can be changed, `count` of them.
 const stopFirst = (count) => (count > 1 ? "Stop all timers first" : "Stop the timer first");
 
@@ -108,10 +111,11 @@ function EmptyPointCard({ number, locked, onAdd }) {
         aria-label={`Add a timer at timing point ${number}`}
         disabled={locked}
         onClick={onAdd}
-        className="flex flex-1 flex-col items-center justify-center gap-1 rounded-[10px] border border-dashed border-secondary px-3 py-4 text-center enabled:hover:border-primary disabled:border-muted"
+        className="flex flex-1 flex-col items-center justify-center gap-2 rounded-[10px] border border-dashed border-secondary px-3 py-4 text-center enabled:hover:border-primary disabled:border-muted disabled:text-faint-foreground"
       >
+        <LineIcon d={ADD} size={34} />
         <span className="text-base font-semibold">Point {number}</span>
-        <span className="text-[13px] leading-snug text-faint-foreground">No timer</span>
+        <span className="text-[13px] leading-snug text-faint-foreground">Add a timer here</span>
       </button>
     </div>
   );
@@ -129,7 +133,7 @@ function AddTimerCard({ lockedBy, onAdd }) {
         onClick={onAdd}
         className="flex flex-1 flex-col items-center justify-center gap-2 rounded-[10px] px-5 py-4 text-center ring-1 ring-secondary ring-inset enabled:hover:ring-2 enabled:hover:ring-primary disabled:text-faint-foreground disabled:ring-muted"
       >
-        <LineIcon d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 8v8M8 12h8" size={34} />
+        <LineIcon d={ADD} size={34} />
         <span className="text-base font-semibold">Add timer</span>
         <span className="text-[13px] leading-snug text-faint-foreground">{lockedBy ?? "Add one part of the way round the lap to time each sector."}</span>
       </button>
