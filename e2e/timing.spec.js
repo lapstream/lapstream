@@ -348,6 +348,14 @@ test("the track map's timing points show in the strip, and a timer is moved to a
   expect(errors).toEqual([]);
 });
 
+test("while the timers run, an empty timing point is off and says what to do first", async ({ page }) => {
+  await signInAsAdmin(page);
+  await openCourse(page, RUNNING, { course: [COURSE[0], { ...COURSE[1], timingPoint: "a" }], timingPoints: ["a", "b"] });
+  const emptyPoint = page.getByRole("button", { name: "Add a timer at timing point 2" });
+  await expect(emptyPoint).toBeDisabled();
+  await expect(emptyPoint).toContainText("Stop all timers first");
+});
+
 test("a split timer with no timing point is named, with the way to the track map", async ({ page }) => {
   await signInAsAdmin(page);
   await openCourse(page, STOPPED, { course: [...COURSE, { type: "naetime", address: "192.168.1.4" }].map((timer, idx) => (idx === 1 ? { ...timer, timingPoint: "a" } : timer)), timingPoints: ["a"] });

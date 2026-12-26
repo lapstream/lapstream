@@ -101,21 +101,21 @@ function startsWith(state, count) {
 }
 
 // A timing point of the track map with no timer at it, `number` in course order, which adds one there
-// (`onAdd`). Off until the timers are stopped (`locked`).
-function EmptyPointCard({ number, locked, onAdd }) {
+// (`onAdd`). Off, saying `lockedBy`, until the timers are stopped.
+function EmptyPointCard({ number, lockedBy, onAdd }) {
   return (
     <div className="flex w-[130px] flex-none flex-col gap-1.5">
       <div className="h-[18px]" />
       <button
         type="button"
         aria-label={`Add a timer at timing point ${number}`}
-        disabled={locked}
+        disabled={lockedBy !== null}
         onClick={onAdd}
-        className="flex flex-1 flex-col items-center justify-center gap-2 rounded-[10px] border border-dashed border-secondary px-3 py-4 text-center enabled:hover:border-primary disabled:border-muted disabled:text-faint-foreground"
+        className="flex flex-1 flex-col items-center justify-center gap-2 rounded-[10px] border border-dashed border-secondary px-3 py-4 text-center enabled:hover:border-solid enabled:hover:border-primary enabled:hover:ring-1 enabled:hover:ring-primary enabled:hover:ring-inset disabled:border-muted disabled:text-faint-foreground"
       >
         <LineIcon d={ADD} size={34} />
         <span className="text-base font-semibold">Point {number}</span>
-        <span className="text-[13px] leading-snug text-faint-foreground">Add a timer here</span>
+        <span className="text-[13px] leading-snug text-faint-foreground">{lockedBy ?? "Add a timer here"}</span>
       </button>
     </div>
   );
@@ -173,7 +173,7 @@ function TimerStrip({ timers, places, mapped, at, onSelect, statusAt, lockedBy, 
               <Fragment key={idx === null ? `point ${place.timingPoint}` : timers[idx].key}>
                 {placeIdx > 0 && <ArrowRight size={20} aria-hidden="true" className="mt-6 flex-none self-center text-faint-foreground" />}
                 {idx === null ? (
-                  <EmptyPointCard number={place.number} locked={lockedBy !== null} onAdd={() => onAdd(placeIdx)} />
+                  <EmptyPointCard number={place.number} lockedBy={lockedBy} onAdd={() => onAdd(placeIdx)} />
                 ) : (
                   <TimerCard
                     timer={timers[idx]}
