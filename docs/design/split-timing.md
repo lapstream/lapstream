@@ -133,6 +133,17 @@ need timers with other roles, are in [`TODO.md`](../../TODO.md), "More than one 
     - *When it comes back,* it is used again from the next crossing it sees.
     - *A working timer that misses one pilot* still holds that pilot's marker until the next timer sees
       them, as a missed crossing can't be told from a crash until then.
+11. **Sector times are only compared over the same stretch of track** (not built). Sectors are known only by
+    number, so a split timer added part way through an event shortens a sector, and the first pilot
+    through it would take a record set over a longer one.
+    - *Each race keeps where its split timers stood,* so a sector is known by the timing points (9) at its
+      two ends.
+    - *A timer at a new place* starts new records for the sectors it makes. One whose two ends are as
+      they were keeps its record, whatever its number is now.
+    - *A timer replaced by another at the same point* changes nothing: the earlier times are still valid.
+    - *Going back to earlier places* brings their records back.
+    - *With no track map* the number of split timers is all there is to go by: a different number starts
+      every sector's records again.
 
 ## The order to build it in
 
@@ -150,4 +161,5 @@ need timers with other roles, are in [`TODO.md`](../../TODO.md), "More than one 
    director's changes").
 6. The guide. Built ([Split timers](../../guide/timer/index.md#split-timers), and
    [Correcting a split](../../guide/race-day/fixing-laps.md#splits)).
-7. The track map's timing points, filled by the event's split timers (9, 10). Still being designed.
+7. The track map's timing points, filled by the event's split timers (9, 10), and sector
+   records kept to the same stretch (11). Still being designed.
