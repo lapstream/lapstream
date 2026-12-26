@@ -194,8 +194,8 @@ lost for as long as the race goes on.
 2. Check that the timer's cable or Wi-Fi is connected, and that it has power. If both are fine, switch it off and on again. Leave that until
    last, because switching the timer off makes it forget any passes it hasn't sent.
 3. Wait for the light to turn green. If it doesn't, see the page for your timer: [LapRF](../timer/laprf#not-connecting),
-   [FPVGate](../timer/fpvgate#not-connecting) or [NaeTime](../timer/naetime#not-connecting).
-4. Look at the laps. If only the connection was lost, a LapRF kept counting, and the laps it held will appear within a few
+   [RotorHazard](../timer/rotorhazard#not-connecting), [FPVGate](../timer/fpvgate#not-connecting) or [NaeTime](../timer/naetime#not-connecting).
+4. Look at the laps. If only the connection was lost, a LapRF or a RotorHazard timer kept counting, and the laps it held will appear within a few
    seconds. An FPVGate stops counting after 15 seconds, so any laps flown after that are lost. With a NaeTime timer, every lap flown while the connection
    was down is lost.
 5. If every pilot had finished and their laps are all there, click **Finalise**. If not, click **Re-run** twice and fly the race again.

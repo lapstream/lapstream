@@ -32,29 +32,30 @@ with, read [Using another timing system](./other-system) to see whether it can s
 
 When you choose **Race control**, the next step asks which timer is on the start/finish line.
 
-![The Timing page's choice of timers: LapRF 8-Way, FPVGate, NaeTime, Virtual LapRF, and RotorHazard's receivers, marked Coming later](/images/choose-a-timer.png)
+![The Timing page's choice of timers: LapRF 8-Way, RotorHazard's receivers, FPVGate, NaeTime and the Virtual LapRF](/images/choose-a-timer.png)
 
 All of these timers work in the same way. Each pilot's video transmitter sends on a channel of its own, and
 the timer listens to those channels. As a drone flies past, its signal gets stronger, reaches a peak, and fades
 again. The timer works out when it was closest, and that is the time the pilot crossed the line.
 
-| | LapRF 8-Way | FPVGate | NaeTime | Virtual LapRF |
-|---|---|---|---|---|
-| **What it is** | A finished timer, made by ImmersionRC | An open design that you build from two small boards | An open design on one circuit board | A practice timer inside Lapstream |
-| **Pilots in a race** | Up to 8 | Up to 8, with the ESP32-C5 receiver | Up to 8 | Up to 8 |
-| **How it listens** | Eight receivers, one for each pilot | One receiver, which switches quickly between the pilots' channels | Up to eight receivers | It makes up the laps |
-| **How it connects** | Network cable | USB, network cable or Wi-Fi, depending on the board | Network cable | Nothing to connect |
-| **How far we've tested it** | Raced indoors, on version 1 | One drone, walked and flown past it | Not tried on a real timer yet | Used in the tutorial |
+| | LapRF 8-Way | RotorHazard | FPVGate | NaeTime | Virtual LapRF |
+|---|---|---|---|---|---|
+| **What it is** | A finished timer, made by ImmersionRC | An open design, run by a Raspberry Pi | An open design that you build from two small boards | An open design on one circuit board | A practice timer inside Lapstream |
+| **Pilots in a race** | Up to 8 | One for each receiver fitted, up to 8 | Up to 8, with the ESP32-C5 receiver | Up to 8 | Up to 8 |
+| **How it listens** | Eight receivers, one for each pilot | A receiver for each pilot | One receiver, which switches quickly between the pilots' channels | Up to eight receivers | It makes up the laps |
+| **How it connects** | Network cable | Network cable or Wi-Fi | USB, network cable or Wi-Fi, depending on the board | Network cable | Nothing to connect |
+| **What it needs first** | Nothing | RotorHazard 4.4.0 or later, and [Lapstream's plugin](./rotorhazard#install) | Firmware 1.9.1 or later | Firmware from 9 December 2026 or later | Nothing |
+| **How far we've tested it** | Raced indoors, on version 1 | Not tried on a real timer yet, only on simulated receivers | One drone, walked and flown past it | Not tried on a real timer yet | Used in the tutorial |
 
 The last row matters. The LapRF is the timer Lapstream has had the most practice with, although it hasn't been
 tried outdoors or on a version 2 yet. FPVGate is newer to Lapstream, and hasn't timed a full race with several
-pilots. NaeTime is the newest of all: Lapstream hasn't been used with a real one yet. Whichever you use, hold a practice session with your own drones before you rely on it at an event.
-
-**RotorHazard's receivers** are shown because support for them is planned. You can't choose them yet.
+pilots. RotorHazard and NaeTime are the newest of all: Lapstream hasn't been used with a real one of either yet. Whichever you use, hold a
+practice session with your own drones before you rely on it at an event.
 
 When you know which timer you have, follow its page:
 
 - [Connecting a LapRF 8-Way](./laprf)
+- [Connecting a RotorHazard timer](./rotorhazard)
 - [Connecting an FPVGate](./fpvgate)
 - [Connecting a NaeTime timer](./naetime)
 

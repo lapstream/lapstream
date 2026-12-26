@@ -191,8 +191,8 @@ With the race frame and race control built:
 | RotorHazard races | Delegated | An adapter; the research is done | Medium |
 | FPVGate races | Delegated | An adapter; little of its race data is offered to other software yet | Unknown |
 | LapRF | Direct | Built and checked on a V1 | Done |
+| RotorHazard receivers | Direct | Built, with a plugin on the timer, and run on its simulated receivers; never on a real one | A test on a timer, and listing the plugin |
 | FPVGate | Direct | Built, and checked on a timer with one drone, walked and flown; no race with several pilots yet | Small left |
-| RotorHazard receivers | Direct | A plugin on the timer, listed in Community Plugins, and a driver for it | Small, plus publishing the plugin |
 | Virtual LapRF and playback | Direct | A LapRF with no hardware behind it, and captures and race logs played back | Done |
 
 The hard part was never the number of sources. It was that one outside system's shape was the

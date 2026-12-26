@@ -13,9 +13,9 @@ Lapstream takes a race in one of two ways, named for who runs it
 | You've built | The way in | Who writes the code | Works today |
 |---|---|---|---|
 | Race software that runs its own races: heats, lap rules, results | **Race frames.** Your system writes each race as a small JSON object to a file or a URL, and Lapstream reads it. Your race director runs the race; Lapstream follows it for formats, overlays and results. | You: a small bridge, or a few lines in your own software | Yes |
-| Timing hardware that reports passes | **A driver.** Lapstream's race control runs the race, and your device reports the passes. | Lapstream, from your protocol's documentation, or you, as a pull request | For the LapRF and FPVGate; for NaeTime, untested; others to come |
+| Timing hardware that reports passes | **A driver.** Lapstream's race control runs the race, and your device reports the passes. | Lapstream, from your protocol's documentation, or you, as a pull request | For the LapRF and FPVGate; for RotorHazard and NaeTime, not yet tried on a real timer; others to come |
 
-A system that is both, such as FPVGate or RotorHazard, can offer both. Each event picks one, as
+A system that is both, such as RotorHazard or FPVGate, can offer both. Each event picks one, as
 two race managers running the same race would disagree.
 
 ## Race frames: for race software
@@ -126,7 +126,7 @@ afterwards. Your device needs no idea of pilots, heats or laps; it reports what 
 | **Something regular** (wanted) | The signal levels, or a heartbeat | Notices a lost connection, as a device can stop serving a client without closing the connection |
 
 Levels stay in your device's own terms: a threshold and gain on the LapRF, enter and exit levels
-on FPVGate. A device that reports only signal, and detects no passes itself, can still work, with
+on RotorHazard and FPVGate. A device that reports only signal, and detects no passes itself, can still work, with
 a detector in its driver, but passes from the device are better: its own detection is tuned for it.
 
 ### What makes a timer easy to drive
@@ -264,6 +264,6 @@ issue; whether it gets built depends on whether anyone would.
 | Timer | The way in | Where it stands |
 |---|---|---|
 | ImmersionRC LapRF 8-Way | Driver | Built, and checked indoors on a version 1. Version 2 and outdoor use are untested |
+| RotorHazard | Driver, through our own plugin on the timer; its races through an adapter later | The plugin and driver are built and work on the simulated receivers of RotorHazard 4.4.0, 4.5.2 and 4.6.0-beta.1. It can be chosen on the Timing page, which says it hasn't been tried on a timer ([`ideas/rotorhazard.md`](ideas/rotorhazard.md)). Reading its races isn't started |
 | FPVGate | Driver, from the timing API (`/api/v1`) of firmware 1.9.1; race frames later, for an event run on its own race management | Its driver is written from that API's doc ([`design/timing-paths.md`](design/timing-paths.md), the table at the end), and checked indoors on a timer for its messages, its setup writes and a drone's passes ([`timing-hardware-testing.md`](timing-hardware-testing.md)). More than one drone at once and outdoor use are untested |
-| RotorHazard | Driver, through our own plugin on the timer; its races through an adapter later | The plugin and driver are built and work on RotorHazard's simulated receivers. Untested on real ones, so the Timing page doesn't offer it yet ([`ideas/rotorhazard.md`](ideas/rotorhazard.md)). Reading its races isn't started |
 | NaeTime | Driver, over the network to the timer itself, with NaeTime's own app not involved | Written from its firmware's source, and tested against a stand-in only. It can be chosen on the Timing page, which says it hasn't been tried on a timer ([`ideas/naetime.md`](ideas/naetime.md)) |

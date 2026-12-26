@@ -41,7 +41,7 @@ this file is deleted.
    - **Whether it's all right** to add a plugin, and to unplug or reset a receiver while it's on. If
      not, leave out step 5.1.
 2. **Have ready:** a cable from the timer to a router or the laptop, its power supply, two drones on
-   R1 and R4, and a copy of the plugin (`lapstream-rotorhazard`), as a venue may have no internet.
+   R1 and R4, and the zip of the plugin's repository (`lapstream-rotorhazard`), as a venue may have no internet.
 3. **A test event** in Lapstream: two pilots, the first on R1 and the second on R4, so they are on
    timer slots 1 and 2. Set the race to 10 laps with a 3-second minimum lap, and end each race by
    hand.
@@ -52,18 +52,12 @@ this file is deleted.
 1. **Copy the owner's setup first.** Stop RotorHazard (`sudo systemctl stop rotorhazard`), copy the
    whole of its data folder (usually `~/rh-data`) off the Pi, and photograph its Settings page's
    levels and frequencies.
-2. **Install the plugin.** Copy `custom_plugins/lapstream` into `plugins` in the data folder, and
-   start RotorHazard (`sudo systemctl start rotorhazard`). Then close its web pages, and don't use
+2. **Install the plugin.** Start RotorHazard again (`sudo systemctl start rotorhazard`), then on its
+   Settings page open Plugins, Upload the zip of the plugin's repository, and restart it under System
+   ([the user guide's steps](../../guide/timer/rotorhazard.md)). Then close its web pages, and don't use
    them again until part 7: changing a heat there can change the levels.
-3. **Choose it in Lapstream.** The Timing page doesn't offer it yet, so it goes in the settings by
-   hand. Stop Lapstream, open `server/config.json`, and set these two, with the timer's own address:
-
-   ```json
-   "source": "race-control",
-   "raceControlTimers": [{ "type": "rotorhazard", "address": "192.168.1.20" }],
-   ```
-
-   Start Lapstream. The Timing page shows RotorHazard's receivers with that address.
+3. **Choose it in Lapstream.** On the Timing page: Race control, RotorHazard's receivers, then the
+   timer's address.
 4. **Set aside timer slots with no receiver.** If it has fewer than eight, untick In use for the
    rest, and Save.
 5. **Start it** on the Timing page, and wait a minute.
@@ -161,7 +155,7 @@ One drone for all of these: R1, the first pilot. End and finalise each race befo
 
 1. **Keep the evidence:** copy `data/race-logs` for these races, and RotorHazard's own `logs` folder, to
    a folder outside the repository.
-2. **Put it back.** Stop RotorHazard, delete `plugins/lapstream` from its data folder, start it, and
+2. **Put it back.** Delete the plugin on RotorHazard's Settings page, under Plugins, restart it, and
    check its frequencies and levels against the photographs. If anything differs, put back the copy
    from step 2.1.
 3. **Put Lapstream back** to its usual timer, on the Timing page.
@@ -174,4 +168,4 @@ One drone for all of these: R1, the first pilot. End and finalise each race befo
 | Step 2.7 | Whether 2 seconds without a reading is the right point to call a receiver silent |
 | Step 3.5 | How far above its background a drone has to stand to be seen (`seenAbove`) |
 | Parts 3 and 4 | Whether the timed peaks and dips draw a true picture of a pass, for the magnet |
-| Part 5 | Whether RotorHazard can be offered on the Timing page |
+| Part 5 | Whether "Not tried on a timer yet" can come off its card |

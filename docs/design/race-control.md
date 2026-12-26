@@ -233,11 +233,10 @@ a race back up", below), and a settings save that changes nothing about the sour
   (`raceControlTimers`, `timing/timers.js`), as it runs on one for now: a LapRF 8-Way at its
   `address`, or the virtual LapRF ([`race-log.md`](race-log.md), "The virtual LapRF") on a local
   port, both behind the real LapRF driver, so trying race control without a timer runs the
-  driver's own code; or an FPVGate at its `address`, behind its own driver. Race control can't be
-  started with no timer, or on a LapRF or an FPVGate without its address. Race control's own
+  driver's own code; or a RotorHazard, FPVGate or NaeTime timer at its `address`, each behind its own
+  driver. Race control can't be started with no timer, or on a real one without its address. Race control's own
   tests run the virtual LapRF in process instead (`virtualInProcess`), on their manual clock.
-  Both pages take its levels. The Timing page's timer picker offers FPVGate, saying "Coming
-  later" until every test with a drone has been run on a real timer.
+  The timer picker says "Not tried on a timer yet" on RotorHazard's receivers and NaeTime.
 - **The timer's setup** (`timing/timerSetup.js`), on the Timing page in the selected timer's
   settings, under the strip of timers (`frontend/components/timing/TimerSetupPanel.jsx`):
   each timer slot in use or not, the threshold every race starts it at, and its background with

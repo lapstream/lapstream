@@ -127,10 +127,11 @@ function timersFromOneTimer(saved) {
 const TIMERS_AT_AN_ADDRESS = { laprf: "LapRF", fpvgate: "FPVGate", rotorhazard: "RotorHazard timer", naetime: "NaeTime timer" };
 
 // One of race control's timers as it is kept: its type, and the address of one found by its
-// address, trimmed. Null for anything else, which is no timer race control can run.
+// address, trimmed. A web address keeps only its host and port, as RotorHazard's is copied from a
+// browser. Null for anything else, which is no timer race control can run.
 function timerEntry(entry) {
   if (entry?.type === "virtual") return { type: "virtual" };
-  if (TIMERS_AT_AN_ADDRESS[entry?.type]) return { type: entry.type, address: typeof entry.address === "string" ? entry.address.trim() : "" };
+  if (TIMERS_AT_AN_ADDRESS[entry?.type]) return { type: entry.type, address: typeof entry.address === "string" ? entry.address.trim().replace(/^https?:\/\//i, "").replace(/\/.*$/, "") : "" };
   return null;
 }
 

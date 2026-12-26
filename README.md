@@ -88,8 +88,8 @@ left to set up, then shows how the day is going.
 | Area | Status |
 |---|---|
 | Race control on a LapRF 8-Way (version 1) | ✅ tested indoors · outdoor use and version 2 untested |
+| Race control on RotorHazard, 4.4.0 or later, through [Lapstream's plugin](https://github.com/lapstream/lapstream-rotorhazard) | 🚧 · built, and tested on its simulated receivers, but not tried on a real timer yet |
 | Race control on an FPVGate, with its ESP32-C5 receiver | 🚧 · built, and tested with one drone walked and flown past it; no full race yet |
-| Race control on RotorHazard | 🚧 · built, and tested on its simulated receivers only; can't be chosen in the app yet |
 | Race control on a NaeTime timer | 🚧 · built, but not tried on a real timer yet |
 | Alongside another timing system, reading its race frames from a file or URL | ✅ · needs a bridge for that system |
 | Replaying a recorded event | ✅ |
@@ -106,7 +106,7 @@ left to set up, then shows how the day is going.
 <sub>✅ works today · 🚧 partly built · ⬜ not started</sub>
 
 **Next:** hardening the LapRF support, the standard timer at larger events, then full races
-on FPVGate, and RotorHazard, so clubs can race on timers they can afford. The rest of the open work is in
+on RotorHazard and FPVGate, so clubs can race on timers they can afford. The rest of the open work is in
 [TODO.md](TODO.md).
 
 ## Install
@@ -191,5 +191,5 @@ Championships 2026. The demo event's pilots, teams and sponsors, and their pictu
 up. Fonts are under the SIL Open Font License.
 
 Lapstream is an independent project, not affiliated with or endorsed by ImmersionRC,
-RotorHazard, NaeTime, MultiGP, the FAI or the OBS Project. Their names are used only to say what
+RotorHazard, FPVGate, NaeTime, MultiGP, the FAI or the OBS Project. Their names are used only to say what
 Lapstream works with, and belong to their owners.

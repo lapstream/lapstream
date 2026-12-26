@@ -9,15 +9,15 @@ A race reaches the app in one of two ways, named for who runs it:
 - **Delegated timing:** another race system runs the race (RotorHazard, FPVGate's own race
   management, or any system with a bridge writing race frames), and its race director is the
   authority. We follow it.
-- **Direct timing:** our own race control runs the race from timing hardware (the LapRF, FPVGate,
-  RotorHazard's receivers, NaeTime). The hardware only reports crossings, and race control is the
+- **Direct timing:** our own race control runs the race from timing hardware (the LapRF, RotorHazard's
+  receivers, FPVGate, NaeTime). The hardware only reports crossings, and race control is the
   authority.
 
 ```
 DELEGATED TIMING                              DIRECT TIMING
 another race system runs the race             our race control runs the race
 
-Race frames, RotorHazard, FPVGate races      LapRF, FPVGate, RotorHazard receivers, NaeTime, virtual LapRF
+Race frames, RotorHazard, FPVGate races      LapRF, RotorHazard receivers, FPVGate, NaeTime, virtual LapRF
           │ adapter                                     │ driver
           ▼                                             ▼
      race frame                                 driver interface
@@ -129,7 +129,7 @@ its own lines beside the driver's: the race's state, the sounds, and the race di
 - **Pilots never come from the timer.** It knows timer slots and frequencies; race control knows who
   it put on which.
 - **Detection levels differ per device:** threshold and gain on the LapRF, enter and exit levels on
-  FPVGate, and levels a NaeTime timer can set itself. So a driver carries its device's own levels rather than a shared scale. Race control
+  RotorHazard and FPVGate, and levels a NaeTime timer can set itself. So a driver carries its device's own levels rather than a shared scale. Race control
   sets only a threshold, per race, and none on a timer left to set its own; the rest of a timer's setup is on the Timing page
   ([`race-control.md`](race-control.md), "The timer's setup").
 

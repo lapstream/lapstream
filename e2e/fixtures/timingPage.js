@@ -1,6 +1,6 @@
 // What the Timing page is given in a test or for a picture: the settings, answered here and never
 // sent on, and race control's timers as the server lists them.
-const { FPVGATE_SHAPE, LAPRF_SHAPE, NAETIME_SHAPE, blankSetup } = require("../../server/services/timing/timerSetup");
+const { FPVGATE_SHAPE, LAPRF_SHAPE, NAETIME_SHAPE, ROTORHAZARD_SHAPE, blankSetup } = require("../../server/services/timing/timerSetup");
 
 // The settings route answered here: `over` on top of the server's own, and every POST merged in
 // and kept in `saved`.
@@ -62,13 +62,14 @@ const measuredTimer = (type, address, shape, backgrounds) => {
     timerFields: shape.timerFields,
   };
 };
-// An FPVGate on a USB cable, and a NaeTime timer at the address it comes with.
+// An FPVGate on a USB cable, a NaeTime timer at the address it comes with, and a RotorHazard timer.
 const fpvgateTimer = () => measuredTimer("fpvgate", "192.168.7.1", FPVGATE_SHAPE, [33, 34, 31, 35, 32, 33, 34, 32]);
 const naetimeTimer = () => measuredTimer("naetime", "192.168.1.4", NAETIME_SHAPE, [4100, 3950, 4020, 4210, 3890, 4005, 4130, 3970]);
+const rotorhazardTimer = () => measuredTimer("rotorhazard", "192.168.1.20", ROTORHAZARD_SHAPE, [33, 35, 31, 36, 34, 32, 35, 33]);
 
 // Race control's timers answered as `timers`, each read.
 async function answerTimers(page, timers) {
   await page.route("**/api/race-control/timers", (route) => route.fulfill({ json: { data: { timers, measureMs: 5000 }, error: null } }));
 }
 
-module.exports = { STOPPED, RUNNING, answerSettings, answerTimers, fpvgateTimer, laprfTimer, naetimeTimer, receiversOf, timerSlotsOf, virtualTimer };
+module.exports = { STOPPED, RUNNING, answerSettings, answerTimers, fpvgateTimer, laprfTimer, naetimeTimer, receiversOf, rotorhazardTimer, timerSlotsOf, virtualTimer };

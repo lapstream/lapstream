@@ -4,8 +4,8 @@ Direct timing is built and works on RotorHazard's simulated receivers, but has n
 real ones ("Its receivers under our race control"). Delegated timing is research only:
 `server/services/adapters/rotorhazardAdapter.js` is still the stub. The race frame this note
 proposed has been built (below). Read against RotorHazard's development branch (4.5.0-beta.2 plus 79
-commits), and the crossings part against 4.4.0, 4.5.2 (the latest stable release) and the
-4.6.0-dev.2 development version. Check which version an event's timer runs.
+commits), and the crossings part against 4.4.0, 4.5.2 (the latest stable release) and
+4.6.0-dev.2. It can be chosen on the Timing page, marked "Not tried on a timer yet". Check which version an event's timer runs.
 The source is [github.com/RotorHazard/RotorHazard](https://github.com/RotorHazard/RotorHazard);
 clone it beside this repo to follow the file references below.
 
@@ -204,7 +204,12 @@ restarted from one that has stopped answering. RotorHazard 4.5.2 doesn't do this
 4.6.0-dev.2 only for one on USB. It also counts its passes from 0 again, which 4.5.2 would take for
 another pass, so the plugin has RotorHazard read the count afresh.
 
-### Community Plugins: installing it, and being found
+### Installing it, and being found
+
+**Until it is listed, it is uploaded:** Settings → Plugins → Upload takes the zip GitHub makes of the
+plugin's repository as it is, and a restart loads it. Tried on 4.4.0, 4.5.2 and 4.6.0-beta.1. 4.3.1
+has the same button, but doesn't load the plugin, as its RHAPI is too old, so Lapstream hears nothing
+from it and says to check the version.
 
 Since 4.x a RotorHazard user installs a plugin from Settings → Plugins → Community Plugins, in
 one click and a restart. The list is kept in
@@ -233,9 +238,9 @@ The driver on our side is one more device behind the driver interface
 
 ### Tried on simulated receivers
 
-A whole race under race control, on 4.5.2 and 4.6.0-dev.2 with four simulated receivers:
+A whole race under race control, on 4.4.0, 4.5.2 and 4.6.0-beta.1 with four simulated receivers:
 
-- **No crossing was lost** when the network was cut for 4 seconds mid-race. The 11 to 13 made
+- **No crossing was lost** when the network was cut for 4 seconds mid-race. The 10 to 13 made
   meanwhile were asked for and came once it was back.
 - **Crossings arrived** within a few milliseconds of happening, and the signal every 100 ms. A real
   receiver's crossing comes only once the signal has fallen below its exit level.

@@ -758,7 +758,7 @@ paths:
       summary: Save which timer slots are in use, their default thresholds, and the receivers' gains
       description: >
         `{ timerSlots: [{ inUse, threshold }], receivers: [{ gain }] }`, every one of each, and
-        each of the timer's `timerFields` beside them (an FPVGate's `exitBelowPercent`, and a NaeTime timer's `levelsSetBy` too): `inUse`
+        each of the timer's `timerFields` beside them (the `exitBelowPercent` of a RotorHazard, FPVGate or NaeTime timer, and a NaeTime timer's `levelsSetBy` too): `inUse`
         true or false, at least one true (seat n takes the nth in use); `threshold`, `gain` and the
         rest each a whole number in the range GET /api/race-control/timers lists with the timer,
         the threshold's the race director's thresholds have too, or null or blank where the field
@@ -787,7 +787,7 @@ paths:
                     type: object
                     properties:
                       inUse: { type: boolean }
-                      threshold: { type: integer, minimum: 1, maximum: 65535, description: "A LapRF's 100 to 3000, an FPVGate's 1 to 255, a NaeTime timer's 1 to 65535" }
+                      threshold: { type: integer, minimum: 1, maximum: 65535, description: "A LapRF's 100 to 3000, a RotorHazard timer's 2 to 254, an FPVGate's 1 to 255, a NaeTime timer's 1 to 65535" }
                 receivers:
                   type: array
                   minItems: 1
@@ -796,7 +796,7 @@ paths:
                     type: object
                     properties:
                       gain: { type: integer, nullable: true, minimum: 0, maximum: 89, description: "A LapRF's 0 to 63, for each of its 8; an FPVGate's 0 to 89, for its one" }
-                exitBelowPercent: { type: integer, minimum: 0, maximum: 100, description: "An FPVGate's, a RotorHazard timer's and a NaeTime timer's only, and needed there" }
+                exitBelowPercent: { type: integer, minimum: 0, maximum: 100, description: "A RotorHazard timer's, an FPVGate's and a NaeTime timer's only, and needed there" }
                 levelsSetBy: { type: string, enum: [timer, race-control], description: "A NaeTime timer's only, and needed there" }
       responses:
         "200":
@@ -4675,17 +4675,17 @@ components:
             properties:
               type:
                 type: string
-                enum: [virtual, laprf, fpvgate, rotorhazard, naetime]
+                enum: [laprf, rotorhazard, fpvgate, naetime, virtual]
                 description: >
-                  The virtual LapRF, for trying race control with no hardware, a LapRF 8-Way, an
-                  FPVGate, a RotorHazard timer with Lapstream's plugin, or a NaeTime timer. Neither of the
-                  last two has been tried on a real timer: the Timing page doesn't offer RotorHazard
-                  yet, and says so of NaeTime.
+                  A LapRF 8-Way, a RotorHazard timer (4.4.0 or later) with Lapstream's plugin, an FPVGate, a
+                  NaeTime timer, or the virtual LapRF, for trying race control with no hardware. Neither
+                  RotorHazard nor NaeTime has been tried on a real timer, and the Timing page says so.
               address:
                 type: string
                 description: >
                   The timer's address, "192.168.1.10", with ":port" for one not on its own port (a
-                  LapRF's 5403, FPVGate's 80, RotorHazard's 5000, NaeTime's 5005). Trimmed. Race control can't be
+                  LapRF's 5403, RotorHazard's 5000, FPVGate's 80, NaeTime's 5005). Trimmed, and a web address
+                  ("http://192.168.1.20:5000/") keeps only its host and port. Race control can't be
                   started on any but the virtual LapRF without one (400).
         raceControlTimerSetups:
           type: object

@@ -121,7 +121,7 @@ function createRotorhazardReader({ clock, onLine, quietMs = QUIET_MS }) {
 // Why the plugin that said `hello` (or its signal's `problem`) can't be used, or null.
 function unusable({ messages = MESSAGES_VERSION, problem }, host) {
   if (messages > MESSAGES_VERSION) return `The Lapstream plugin on the timer at ${host} is newer than this Lapstream can use: update Lapstream.`;
-  if (messages < MESSAGES_VERSION) return `The Lapstream plugin on the timer at ${host} is too old: update it from RotorHazard's Community Plugins.`;
+  if (messages < MESSAGES_VERSION) return `The Lapstream plugin on the timer at ${host} is too old: install the latest one, as the user guide shows.`;
   if (problem === "starting") return `RotorHazard at ${host} is still starting.`;
   if (problem === "no-receivers") return `RotorHazard at ${host} has found no receivers: check its nodes are connected.`;
   if (problem) return `The Lapstream plugin at ${host} can't get crossings from this version of RotorHazard: check for an update to the plugin.`;
@@ -196,7 +196,7 @@ function createSession({ clock, connection, host, reader, onReady, onLost }) {
 
   function watch() {
     if (clock.now() - lastHeardAtMs < RECONNECT_QUIET_MS) return;
-    if (!ready) reader.failed(`RotorHazard at ${host()} answered, but its Lapstream plugin didn't: check the plugin is installed, and RotorHazard has been restarted since.`);
+    if (!ready) reader.failed(`RotorHazard at ${host()} answered, but its Lapstream plugin didn't: check that RotorHazard is version 4.4.0 or later, the plugin is installed, and RotorHazard has been restarted since.`);
     connection.giveUp();
   }
 

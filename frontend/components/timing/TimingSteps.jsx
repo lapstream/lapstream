@@ -9,8 +9,8 @@ import { ARRIVALS } from "./arrivals";
 // The steps of choosing how the races are timed (docs/design/timing-page.md, 1 to 5, 13, 14 and
 // 22): views over the choice stored, not edits to it, so only a step's last pick saves anything.
 
-// A timer's drawing, by `type`, filling its box. Greyed for a timer not offered yet, or not heard
-// from. Drawn beside its name, so it says nothing to a screen reader.
+// A timer's drawing, by `type`, filling its box. Greyed for a timer not heard from.
+// Drawn beside its name, so it says nothing to a screen reader.
 export function TimerArt({ type, greyed = false, className }) {
   return <img src={TIMER_TYPES[type].art} alt="" className={cn("h-full w-full object-contain", greyed && "opacity-45 grayscale", className)} />;
 }
@@ -174,8 +174,7 @@ export function HowTimed({ onPick, trail }) {
   );
 }
 
-// "Which timer is on the start/finish line?": each type of timer, by its drawing (`onPick(type)`),
-// one not offered yet greyed.
+// "Which timer is on the start/finish line?": each type of timer, by its drawing (`onPick(type)`).
 export function TimerPicker({ onPick, trail }) {
   return (
     <section className="px-2 pt-6 pb-4">
@@ -183,18 +182,17 @@ export function TimerPicker({ onPick, trail }) {
         Race control starts with one timer, on the start/finish line. Choose the one you have.
       </StepTitle>
       <ul className="grid grid-cols-[repeat(auto-fit,minmax(280px,1fr))] gap-3.5">
-        {Object.entries(TIMER_TYPES).map(([type, { name, tag, about, later }]) => (
+        {Object.entries(TIMER_TYPES).map(([type, { name, tag, about }]) => (
           <li key={type} className="flex">
             <PickCard
               picture={
                 <span className="block h-32 rounded-lg bg-field p-2">
-                  <TimerArt type={type} greyed={later} />
+                  <TimerArt type={type} />
                 </span>
               }
               name={name}
               tag={tag}
               about={about}
-              later={later}
               onPick={() => onPick(type)}
             />
           </li>
@@ -236,11 +234,11 @@ export function TimerAddress({ type, address: had, onDone, trail }) {
             {step.guide && (
               <>
                 {" "}
-                See {step.called}&apos;s{" "}
-                <a href={step.guide} target="_blank" rel="noreferrer" className="text-link underline-offset-2 hover:underline">
-                  networking guide
-                </a>{" "}
-                for how to connect it.
+                See{" "}
+                <a href={step.guide.href} target="_blank" rel="noreferrer" className="text-link underline-offset-2 hover:underline">
+                  {step.guide.text}
+                </a>
+                .
               </>
             )}
           </p>

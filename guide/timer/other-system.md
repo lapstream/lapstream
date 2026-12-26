@@ -81,7 +81,8 @@ The last two choices are for practice and need nothing connected:
   The made-up results are saved to the active event, so use an event you have made for practice, not a real one.
 - **Replay a recorded event** plays back race frames that were saved earlier, as if they were happening now.
 
-**RotorHazard** is on the page because support for it is planned. You can't choose it yet.
+**RotorHazard** is on the page because following the races it runs itself is planned. You can't choose that yet. If you have a RotorHazard timer
+and would be happy for Lapstream to run the races, you can [use its receivers](./rotorhazard) today.
 
 ## Pausing and stopping {#pause-and-stop}
 

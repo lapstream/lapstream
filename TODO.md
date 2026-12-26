@@ -414,24 +414,25 @@ worth planning. See [`docs/dev-notes.md`](docs/dev-notes.md), "Code health".
   timed out at HEAD. Split it into one test per column set, or give it a stated timeout.
 - **P2** — **RotorHazard's receivers under our race control** (direct timing), so a club with
   RotorHazard hardware runs only Lapstream. The plugin for the timer and the driver are built, and
-  time whole races on RotorHazard's simulated receivers. What is left, in order:
+  time whole races on RotorHazard's simulated receivers. The Timing page offers it, saying it hasn't
+  been tried on a timer, which it hasn't. What is left, in order:
   - **Needs data** — **Starting levels:** the usual enter and exit levels of people who race on
     RotorHazard, indoors and outdoors. They are the receivers' firmware's own until then. If the two
     differ enough, offer an indoor and an outdoor set to start from.
   - **Needs data** — **Try it on real receivers,** on 4.5.2 or whichever version is stable by
     then: [`docs/ideas/rotorhazard-test-run.md`](docs/ideas/rotorhazard-test-run.md) has the steps.
-  - **Make it choosable:** the Timing page greys it as "Coming later"
-    (`frontend/components/timing/timerTypes.js`), and needs its address step and address field. The
-    page's notes on gain, and on a LapRF's antennas, don't apply to it. Its status is also in the README,
-    `docs/openapi.yaml` and [`docs/connecting-a-timer.md`](docs/connecting-a-timer.md).
-  - **User guide:** a page on setting it up, plugin included; `guide/timer/index.md`, which says it
-    can't be chosen yet, and its picture of the choice of timers.
+  - **Once it has:** take "Not tried on a timer yet" off its card
+    (`frontend/components/timing/timerTypes.js`), and the same from the README's status,
+    `docs/openapi.yaml`, [`docs/connecting-a-timer.md`](docs/connecting-a-timer.md) and the user guide
+    (`guide/timer/`), which also says which RotorHazard versions were tested.
   - **Plugin** (`lapstream-rotorhazard` repository): take the warning off its README, publish a
     release, and have it listed in RotorHazard's Community Plugins, whose checks (RHFest) can run
-    there as a GitHub Action beside its own tests. Decide who keeps it working as RotorHazard changes.
-  - **Website** (`lapstream.github.io` repository): the home page says "Coming soon" under
-    RotorHazard. Change it with the release that makes it choosable, not before, and move the site's
-    copy of the user guide to that release (`src/data/guide.ts`).
+    there as a GitHub Action beside its own tests. Until there is a release, the guide has people
+    download the repository's `master`, so what is there has to work. Decide who keeps it working as RotorHazard changes.
+  - **Website** (`lapstream.github.io` repository): its RotorHazard and NaeTime text,
+    and their pages in the guide's menu, are written, but not published. Publish them with the release
+    that makes both timers choosable, not before, as the site's copy of the user guide comes from a
+    release: put its tag and commit in `src/data/guide.ts`.
   - **P3** — **The magnet using the receivers' own timed peaks:** they are already in the race log,
     finer than the 10 readings a second the timeline draws, so it would work on races already run.
   - **Then reading its races** (delegated timing), when an event run on RotorHazard needs it.

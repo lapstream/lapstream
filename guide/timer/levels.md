@@ -83,7 +83,7 @@ lasts for that race only. The next race goes back to the setting on the Timing p
 
 ## Step 4: save it for every race {#save-it}
 
-When you have found a level that works, type it on the **Timing** page, in **Default threshold** (or **Default enter** on an FPVGate or a NaeTime timer), and
+When you have found a level that works, type it on the **Timing** page, in **Default threshold** (or **Default enter** on a RotorHazard, FPVGate or NaeTime timer), and
 click **Save**. Every race starts from it.
 
 Start with the same level for every timer slot, and change one on its own only if its lane shows that it needs it. You can save
@@ -92,6 +92,9 @@ changes between races, but not while one is counting down or being flown.
 ## The numbers on each timer {#numbers}
 
 Each timer measures signals on a scale of its own, so a good number for one means nothing on another.
+
+A LapRF has one level, the threshold. RotorHazard, FPVGate and NaeTime use two. A pass begins when the signal rises above **enter**, and
+ends when it falls below **exit**. Having a gap between them stops a signal that wobbles around one level from counting several times.
 
 ### LapRF 8-Way {#laprf}
 
@@ -107,10 +110,26 @@ rose by more than 346. Your figures will differ, but they show the sort of gap t
 **Gain** is how much the timer amplifies what it hears. The LapRF has a receiver for each timer slot, so each
 has its own gain, from 0 to 63. Leave it empty, and the timer keeps its own setting, which is the best place to start.
 
-### FPVGate {#fpvgate}
+### RotorHazard {#rotorhazard}
 
-FPVGate uses two levels. A pass begins when the signal rises above **enter**, and ends when it falls below
-**exit**. Having a gap between them stops a signal that wobbles around one level from counting several times.
+- **Default enter** is the level itself, not a rise above the background. It starts at 96, the level RotorHazard's own receivers start
+  at, and can be from 2 to 254. We haven't tried a real timer yet, so fly some laps, look at how high the peaks are in the lanes, and
+  set it below the weakest.
+- **Exit below enter (%)** sets exit for you, as a percentage below enter. It starts at 16, so an enter of 96 has an exit of about 80.
+  If one pass is sometimes counted twice, try a higher percentage.
+
+There is no gain to set.
+
+**If you already have levels that work in RotorHazard,** bring them across, because its scale is the same:
+
+1. On RotorHazard's **Settings** page, open **Sensor Tuning**. It shows **EnterAt** and **ExitAt** for each node.
+2. Type each node's EnterAt as the **Default enter** of the timer slot with the same number.
+3. Work out **Exit below enter (%)**: take ExitAt away from EnterAt, divide by EnterAt, and multiply by 100. For an EnterAt of 100 and an
+   ExitAt of 80, it's 20. Lapstream uses one percentage for the whole timer, so if your nodes differ, choose one in the middle.
+
+RotorHazard can adjust its own levels from the races it saves. That doesn't happen under Lapstream, because no race is run on the timer.
+
+### FPVGate {#fpvgate}
 
 ![An FPVGate's settings on the Timing page: Gain and Exit below enter for the whole timer, then a row for each timer slot with its Default enter](/images/fpvgate-setup.png){width=400}
 
@@ -131,7 +150,7 @@ to the timer's own setting, empty the box, click **Save**, then switch the timer
 
 ### NaeTime {#naetime}
 
-These settings can be changed only when **Levels** is **Manual, set here**. Like FPVGate, it uses **enter** and **exit**.
+These settings can be changed only when **Levels** is **Manual, set here**.
 
 - **Default enter** is the level itself, not a rise above the background. It starts at 12000, and can be from 1 to 65535. That
   starting level is a guess, because we haven't tried a real timer yet. Fly some laps, look at how high the peaks are in the lanes, and set
@@ -166,7 +185,7 @@ The timer has to be able to hear the drones where they wait to take off, so it d
 - **With a LapRF,** use it when the drones wait about 2 metres away, as they often do at a small indoor event. At
   5 metres it heard them in some of our tests and not in others.
 - **With an FPVGate,** use it when they wait up to about 5 metres away.
-- **With a NaeTime timer,** we don't know yet. Try it in practice first.
+- **With a RotorHazard or NaeTime timer,** we don't know yet. Try it in practice first.
 - **At 10 metres or more, or outdoors,** leave it off with any timer. The signal is too faint to be sure of, so
   Lapstream would say that it can't see pilots who are ready to fly.
 

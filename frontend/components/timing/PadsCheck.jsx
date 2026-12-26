@@ -51,8 +51,8 @@ export default function PadsCheck() {
         Check each pilot is seen on their channel before a race starts
       </label>
       <p className="ml-6 max-w-[900px] text-[13px] leading-normal text-faint-foreground">
-        For this event, {event.name}. A LapRF&apos;s antennas point upwards and see only close by, so this is worth it at a whoop event, with the pads a couple of metres from the timer. At an
-        outdoor event the pads are too far away to be seen, so leave it off.
+        For this event, {event.name}. The timer has to pick up each drone where it waits, so this is worth it at a whoop event, with the pads a couple of metres from the timer. At an
+        outdoor event the pads are too far away, so leave it off.
       </p>
     </div>
   );

@@ -214,7 +214,7 @@ test("RotorHazard without the plugin is said, and the connection made again", as
     clock.runUntil(clock.now() + 250);
     return had("failed");
   });
-  assert.match(lines.find((line) => line.event === "failed").message, /plugin is installed/);
+  assert.match(lines.find((line) => line.event === "failed").message, /4\.4\.0 or later, the plugin is installed/);
   const asked = timer.heard.length;
   await until(() => {
     clock.runUntil(clock.now() + 250);

@@ -73,6 +73,7 @@ When you are ready to use real equipment, click **Stop**, then **Replace timer**
 what you have:
 
 - [Connecting a LapRF 8-Way](../timer/laprf)
+- [Connecting a RotorHazard timer](../timer/rotorhazard)
 - [Connecting an FPVGate](../timer/fpvgate)
 - [Connecting a NaeTime timer](../timer/naetime)
 - [Using another timing system](../timer/other-system), if other software runs your races

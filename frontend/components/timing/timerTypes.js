@@ -1,7 +1,7 @@
-// The types of timer race control can run on, or will: the name of each, by its `type` in the
+// The types of timer race control can run on: the name of each, by its `type` in the
 // settings (`raceControlTimers`, server/services/settings.js), a few words on it and a line on
-// what it is, for the timer picker, and its drawing (frontend/public/assets/timers/, drawn for
-// Lapstream). `later` marks one not offered yet (docs/design/timing-page.md, 13).
+// what it is, for the timer picker (docs/design/timing-page.md, 13), and its drawing
+// (frontend/public/assets/timers/, drawn for Lapstream).
 // In the picker's order. `address` is for a timer found by its address (14): what
 // its address step and its address field say, and the address the step starts with.
 export const TIMER_TYPES = {
@@ -20,6 +20,23 @@ export const TIMER_TYPES = {
       inCard: "This is the address shown on the timer's own screen.",
     },
   },
+  rotorhazard: {
+    name: "RotorHazard's receivers",
+    tag: "Not tried on a timer yet",
+    about: "An open timer with a receiver for each pilot. It needs Lapstream's plugin. Support for it is new, and hasn't timed a drone yet.",
+    art: "/assets/timers/rotorhazard.svg",
+    // The user guide's page has the plugin's steps, and is there at a venue with no internet.
+    address: {
+      called: "RotorHazard timer",
+      line: "Lapstream finds the RotorHazard timer by its address on your network.",
+      example: "192.168.1.20",
+      starting: "",
+      where: "Open RotorHazard's pages in a web browser. The timer's address is at the top of the browser, before :5000. If yours uses a different port, add it after a colon, as in 192.168.1.20:80.",
+      caution: "Requires RotorHazard 4.4.0 or later, with Lapstream's plugin installed on it.",
+      guide: { text: "how to install the plugin", href: "/guide/timer/rotorhazard.html#install" },
+      inCard: "This is the address you open RotorHazard's pages at, without the :5000.",
+    },
+  },
   fpvgate: {
     name: "FPVGate",
     tag: "Up to eight pilots",
@@ -33,7 +50,7 @@ export const TIMER_TYPES = {
       starting: "192.168.7.1",
       where: "When connected by USB, an FPVGate always has the address 192.168.7.1. This means each computer can use only one FPVGate over USB, and only on Windows or Linux. If the FPVGate is on Ethernet or Wi-Fi, enter the address your network gave it.",
       caution: "Requires FPVGate firmware 1.9.1 or later.",
-      guide: "https://github.com/LouisHitchcock/FPVGate/blob/v1.9.1-rc.3/docs/NETWORKING.md",
+      guide: { text: "FPVGate's networking guide", href: "https://github.com/LouisHitchcock/FPVGate/blob/v1.9.1-rc.3/docs/NETWORKING.md" },
       inCard: "When connected by USB, this is 192.168.7.1. Otherwise, it's the address your network gave it.",
     },
   },
@@ -58,12 +75,5 @@ export const TIMER_TYPES = {
     tag: "No hardware",
     about: "Plays laps for the pilots in each race, so you can try race control with nothing plugged in.",
     art: "/assets/timers/virtual-laprf.svg",
-  },
-  rotorhazard: {
-    name: "RotorHazard's receivers",
-    tag: "One per channel",
-    about: "Its nodes under Lapstream's race control, through a plugin on the timer.",
-    art: "/assets/timers/rotorhazard.svg",
-    later: true,
   },
 };

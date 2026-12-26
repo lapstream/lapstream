@@ -17,7 +17,7 @@ const { buildHeadsUpFrame } = require("./fixtures/headsUpFrame");
 const { openOnFrame } = require("./fixtures/openOverlay");
 const { feed, midRace, withBracket, withTeams } = require("./fixtures/overlayFrames");
 const { openRaceControl } = require("./fixtures/raceControlPage");
-const { STOPPED, RUNNING, answerSettings, answerTimers, fpvgateTimer, laprfTimer, naetimeTimer, receiversOf, timerSlotsOf } = require("./fixtures/timingPage");
+const { STOPPED, RUNNING, answerSettings, answerTimers, fpvgateTimer, laprfTimer, naetimeTimer, receiversOf, rotorhazardTimer, timerSlotsOf } = require("./fixtures/timingPage");
 
 const { colorForFrequency } = require("../server/services/channelColor");
 const { evaluateFormat } = require("../server/services/formatEngine");
@@ -115,6 +115,12 @@ const PICTURES = {
     await page.getByLabel("The LapRF's address").fill("192.168.1.10");
     return steps(page);
   },
+  "rotorhazard-address": async (page) => {
+    await chooseHowTimed(page, /^Race control/);
+    await button(page, /RotorHazard's receivers/).click();
+    await page.getByLabel("The RotorHazard timer's address").fill("192.168.1.20");
+    return steps(page);
+  },
   "fpvgate-address": async (page) => {
     await chooseHowTimed(page, /^Race control/);
     await button(page, /FPVGate/).click();
@@ -126,6 +132,10 @@ const PICTURES = {
   },
   "laprf-setup": async (page) => {
     await openRunning(page, measuredLapRF(), "LapRF 8-Way");
+    return setupTable(page);
+  },
+  "rotorhazard-setup": async (page) => {
+    await openRunning(page, rotorhazardTimer(), "RotorHazard timer");
     return setupTable(page);
   },
   "fpvgate-setup": async (page) => {

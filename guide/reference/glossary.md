@@ -131,9 +131,9 @@ saved. See [Dry run](./format#dry-run).
 
 ## Enter and exit {#enter-and-exit}
 
-The two levels an FPVGate or a NaeTime timer uses to notice a drone. A pass begins when the signal rises above enter, and ends
+The two levels a RotorHazard, FPVGate or NaeTime timer uses to notice a drone. A pass begins when the signal rises above enter, and ends
 when it falls below exit. On a LapRF a single [threshold](#threshold) does this job. A NaeTime timer can
-[set its own](../timer/naetime#levels). See [Setting the timer's levels](../timer/levels#fpvgate).
+[set its own](../timer/naetime#levels). See [Setting the timer's levels](../timer/levels#numbers).
 
 ## Enough for everyone {#enough-for-everyone}
 

@@ -127,8 +127,10 @@ The maintainer's sketch:
     to an entry. The server answers the page with the list, each timer with its role, status and
     timer slots worked out there (rule 9), so the strip draws whatever list it is given.
 13. **The timer picker** asks "Which timer is on the start/finish line?": a card for each, with its
-    drawing, name and a line on what it is. The LapRF 8-Way, FPVGate, NaeTime, the virtual LapRF, and
-    RotorHazard's receivers greyed as "Coming later".
+    drawing, name and a line on what it is. In order: the LapRF 8-Way, RotorHazard's receivers,
+    FPVGate, NaeTime and the virtual LapRF, the order timers are listed in everywhere. One we have
+    built for but never used says "Not tried on a timer yet" in place of its few words, so it can be
+    chosen by those who have one, and nobody takes it for proven.
 14. **A timer with an address has a step of its own** after the picker: "Where is the LapRF?",
     with its address, under the breadcrumbs (5). The choice completes there, not on the picker. The
     strip's card shows the address under the timer's name, and changing it is in the card's
@@ -139,7 +141,9 @@ The maintainer's sketch:
     the network, and a link to FPVGate's own networking guide. Later it lists the timers found on
     the network (its firmware's discovery), with the address as the fallback. Not now: checking
     that something answers before the step completes, which needs a way to reach a timer without
-    starting race control.
+    starting race control. RotorHazard's says where to read the address, as its users have its pages
+    open in a browser already, and that it needs our plugin, with a link to the user guide's steps,
+    which are there without the internet. A web address pasted in keeps only its host and port.
 15. **The page under race control:** a heading naming the path, with its state, Pause and Stop;
     then the strip and the selected timer's settings, in one panel; then the pads check, in a card
     of its own titled "Before each race". The pads check is the active event's setting, so with
@@ -170,7 +174,7 @@ The maintainer's sketch:
     is set in its row; one receiver for them all is set above the table, "For the whole timer",
     with the whole timer's own fields, so FPVGate's gain and percentage are there and its table
     has no gain column. They save with the same Save, as the server takes the whole setup at
-    once. Each later type, RotorHazard's receivers and any other, comes the same way.
+    once. RotorHazard's receivers are the same without a gain. Each later type comes the same way.
     NaeTime's adds a choice, its levels: automatic, set by the timer, or manual, set here. It is a
     field for the whole timer with `options` in place of a range, and the fields that count only on
     manual (`forManualLevels`) are off while it is on automatic.
