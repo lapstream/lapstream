@@ -183,6 +183,30 @@ test("timing points: click the line to add one on it, Delete removes it, Undo br
   expect(errors).toEqual([]);
 });
 
+test("Remove takes out the point or timing point selected, and waits for one of the tool in use", async ({ page }) => {
+  const state = await serveTrack(page, { points: LOOP, timingPoints: TIMING_POINTS, aspect: ASPECT, layout: false });
+  const canvas = await open(page);
+  const remove = page.getByRole("button", { name: /^Remove/ });
+  await expect(remove).toHaveText("Remove point");
+  await expect(remove).toBeDisabled();
+
+  await page.mouse.click(...(await at(canvas, LOOP[2])));
+  await expect(remove).toHaveText("Remove point 3");
+  await page.getByRole("button", { name: "Timing points" }).click();
+  await expect(remove).toHaveText("Remove timing point");
+  await expect(remove, "the point selected isn't one of this tool's").toBeDisabled();
+
+  await page.mouse.click(...(await onLine(page, TIMING_POINTS[1].at)));
+  await expect(remove).toHaveText("Remove timing point 2");
+  await remove.click();
+  await expect.poll(() => state.timingPoints.map(({ id }) => id)).toEqual(TIMING_POINTS.filter((_, idx) => idx !== 1).map(({ id }) => id));
+  await expect(remove).toBeDisabled();
+  // From the keyboard, with the button just clicked now off.
+  await page.keyboard.press("Control+z");
+  await expect.poll(() => state.timingPoints.map(({ id }) => id)).toEqual(TIMING_POINTS.map(({ id }) => id));
+  expect(state.points).toEqual(LOOP);
+});
+
 test("timing points are saved in the order the lap meets them, one dragged past another too", async ({ page }) => {
   const state = await serveTrack(page, { points: LOOP, timingPoints: [], aspect: ASPECT, layout: false });
   const canvas = await open(page);

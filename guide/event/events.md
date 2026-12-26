@@ -99,8 +99,8 @@ The map needs at least three points, and it saves itself as you go. To put somet
 
 - **Move a point** by dragging it.
 - **Add a point in the middle** by clicking the line.
-- **Remove a point** by clicking it and pressing Delete.
-- **Undo the last change** with Ctrl+Z.
+- **Remove a point** by clicking it, then clicking **Remove point** above the map. You can also press Delete.
+- **Undo the last change** by clicking **Undo**, or pressing Ctrl+Z.
 
 **Fade** makes the plan fainter, if it is hard to see the line on top of it.
 
@@ -113,6 +113,8 @@ Choose the **Timing points** tool, and click the line at each place. They are nu
 You can add them the day before, when you don't know yet which timers you will have. Each split timer you add on the [Timing page](../timer/#split-timers) goes to the next timing point that has none, and a timing point with no timer does no harm.
 
 It is best to have them on the map before the first race. Sector times are only compared over the same part of the track, and Lapstream knows which part it is by the timing points at each end. If you add timing points after some races, the sector records start again.
+
+To move a timing point, drag it along the line. To remove one, click it, then click **Remove timing point** above the map.
 
 If you drag a timing point where races have already been timed, Lapstream asks if the timer has moved on the track as well:
 

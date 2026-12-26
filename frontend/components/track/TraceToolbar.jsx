@@ -1,4 +1,4 @@
-import { Eraser, Undo2 } from "lucide-react";
+import { Eraser, Trash2, Undo2 } from "lucide-react";
 import { Button } from "../ui/button";
 import { fileClass } from "../ui/input";
 import { Segmented } from "../ui/segmented";
@@ -9,8 +9,9 @@ const TOOLS = [
 ];
 
 // The tracing tools above the canvas: what a click places (`tool`), choosing the layout image,
-// fading it back, Undo and Clear. `track` is useTrackEditor's.
-export default function TraceToolbar({ track, tool, onTool, fade, onFade }) {
+// fading it back, Remove for what is selected, Undo and Clear. `track` is useTrackEditor's, and
+// `selection` useTraceSelection's.
+export default function TraceToolbar({ track, selection, tool, onTool, fade, onFade }) {
   // Clears every point and timing point, after asking; Undo brings them back.
   const clear = () => {
     if (!window.confirm("Clear every point and timing point of this track?")) return;
@@ -48,7 +49,11 @@ export default function TraceToolbar({ track, tool, onTool, fade, onFade }) {
         />
       </label>
       <div className="ml-auto flex gap-2">
-        <Button onClick={track.undo} disabled={!track.canUndo}>
+        <Button onClick={selection.remove} disabled={selection.number === null}>
+          <Trash2 size={14} aria-hidden="true" />
+          Remove {tool === "timingPoint" ? "timing point" : "point"} {selection.number}
+        </Button>
+        <Button onClick={selection.undo} disabled={!track.canUndo}>
           <Undo2 size={14} aria-hidden="true" />
           Undo
         </Button>
