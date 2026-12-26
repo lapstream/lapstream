@@ -130,7 +130,8 @@ timers than timing points, the page tells you which timer has none. Its sector t
 aren't corrected there.
 
 To stop just one split timer, to change its battery, say, click its card and then **Stop this timer**. You can do this
-at any time, even during a race. It stays stopped until you click **Start this timer**.
+at any time, even during a race. It stays stopped until you click **Start this timer**. While a split timer is stopped or
+quiet, the dots on the track map run on to the next timer that is working.
 
 ### How exact are sector times? {#sector-accuracy}
 

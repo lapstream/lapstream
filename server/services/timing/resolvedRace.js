@@ -32,6 +32,16 @@ function lapInProgress(passes, startMs, passedAt) {
   return sectors.length ? [{ number: passes.length, seconds: null, counts: false, sectors }] : [];
 }
 
+// The split timers, by number, that can say where a pilot is now: each with a timer slot for them, but not
+// one quiet or stopped, nor one back from that until it has seen them again (docs/design/split-timing.md, 10).
+function workingSplits(splits, pilotId, toneAtMs) {
+  const seenSince = (split, atMs) => (split.score?.pilots.find((pilot) => pilot.pilotId === pilotId)?.passes ?? []).some((pass) => pass.atMs > atMs);
+  return splits
+    .filter((split) => split.seats.some((seat) => seat.pilotId === pilotId))
+    .filter((split) => split.silences.every(({ untilMs }) => untilMs !== null && (untilMs <= toneAtMs || seenSince(split, untilMs))))
+    .map(({ split }) => split);
+}
+
 // One seat's pilot as an entrant. A pilot with no pass once the race is over didn't start.
 function entrantOf(seat, scored, { headsUp, toneAtMs, over, passedAt }) {
   const passes = scored?.passes ?? [];
@@ -66,7 +76,7 @@ function inRaceOrder(entries) {
 }
 
 // The race as resolvedRaceOf takes it, from the race as race control was given it (`race`: its
-// slot, session, numbers, name, start type and line-up), live or read back from its log, with each
+// slot, session, numbers, name, start type, line-up and split timers), live or read back from its log, with each
 // pilot's names as our records have them now (`pilotOf(pilotId)`).
 function stagedFrom(race, pilotOf) {
   const { slotKey, sessionId, roundNumber, heatInRound, label, startType } = race;
@@ -74,16 +84,18 @@ function stagedFrom(race, pilotOf) {
     const pilot = pilotOf(pilotId);
     return { pilotId, timerSlot, frequencyMhz, callsign: pilot?.nickname || null, name: pilot?.name || null, number: pilot?.code || null };
   });
-  return { slotKey, sessionId, roundNumber, heatInRound, label, className: null, startType, seats };
+  const timingPoints = (race.splits ?? []).map(({ timingPoint }) => timingPoint ?? null);
+  return { slotKey, sessionId, roundNumber, heatInRound, label, className: null, startType, seats, timingPoints };
 }
 
 // The resolved race for race control's `status` of the race `staged` ({ slotKey, sessionId,
 // roundNumber, heatInRound, label, className, startType, seats: [{ pilotId, callsign, name,
-// number, frequencyMhz }] in seat order }), recorded in `heatId` (null until the first tone).
+// number, frequencyMhz }] in seat order, timingPoints: the one each split timer stands at, or null }), recorded in `heatId` (null until the first tone).
 function resolvedRaceOf({ staged, status, heatId }) {
   const headsUp = staged.startType === "heads_up";
   const over = status.state === "ended";
-  const splits = splitsTiming(status.splits ?? []);
+  const allSplits = status.splits ?? [];
+  const splits = splitsTiming(allSplits);
   const scoredById = new Map((status.score?.pilots ?? []).map((pilot) => [pilot.pilotId, pilot]));
   const ordered = inRaceOrder(staged.seats.map((seat, seatIndex) => ({ seat, seatIndex, passes: scoredById.get(seat.pilotId)?.passes ?? [] })));
   return {
@@ -98,9 +110,11 @@ function resolvedRaceOf({ staged, status, heatId }) {
       className: staged.className,
       state: STATES[status.state],
       startedAtMs: status.toneAtMs,
+      timingPoints: staged.timingPoints ?? [],
     },
     entrants: ordered.map(({ seat, position }) => ({
       ...entrantOf(seat, scoredById.get(seat.pilotId), { headsUp, toneAtMs: status.toneAtMs, over, passedAt: (lap) => splitsInLap(splits, seat.pilotId, lap) }),
+      workingSplits: workingSplits(allSplits, seat.pilotId, status.toneAtMs),
       position,
     })),
   };

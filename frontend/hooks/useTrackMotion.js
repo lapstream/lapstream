@@ -43,7 +43,9 @@ function readMotionParams(normalized) {
       lapStartAtMs: pos.lapStartAtMs ?? null,
       previousLapStartAtMs: pos.previousLapStartAtMs ?? null,
       estimateMs: pace[pilotId]?.estimateMs ?? null,
-      // On a track whose markers move sector by sector, what they move from instead.
+      // For a marker that moves sector by sector, the timing points it is corrected at and what
+      // it moves from instead.
+      timingPoints: pos.timingPoints ?? null,
       recentCrossings: pos.recentCrossings ?? null,
       sectorEstimatesMs: pace[pilotId]?.sectorEstimatesMs ?? null,
       stale: pos.stale === true,
@@ -60,24 +62,32 @@ function readMotionParams(normalized) {
   return params;
 }
 
-// Where each timing point sits round the lap, for markers that move sector by sector: 0 for
-// the line, each point in race order as the fraction of the line's length the track map draws
-// it at, then 1. Null unless the server says the points are in use (`derived.sectorTiming`).
+// Where the timing points a marker is corrected at (`ids`, positionByPilot's `timingPoints`) sit
+// round the lap: 0 for the line, each point as the fraction of the line's length the track map
+// draws it at, then 1. Null for a marker that moves lap by lap, or while the map doesn't have them
+// in that order, as for a moment after it is edited.
 //
 // Worked out here rather than on the server because it is where the line is DRAWN: the same
 // spotOnOutline that places a timing point on the map places it here, so a marker reaches
 // one exactly where it is drawn, on the bar and the lanes as well as the map.
-function sectorBounds(sectorTiming, track) {
-  if (!sectorTiming?.inUse || !track) return null;
-  const outline = trackOutline(track.points, track.aspect);
-  if (!outline || track.timingPoints.length !== sectorTiming.sectors - 1) return null;
-  const fractions = track.timingPoints.map(({ at }) => spotOnOutline(outline, at).fraction).sort((a, b) => a - b);
-  return [0, ...fractions, 1];
+function sectorBounds(ids, outline, timingPoints) {
+  const fractions = ids.map((id) => {
+    const point = timingPoints.find((candidate) => candidate.id === id);
+    return point ? spotOnOutline(outline, point.at).fraction : NaN;
+  });
+  const bounds = [0, ...fractions, 1];
+  return bounds.every((at, idx) => idx === 0 || at > bounds[idx - 1]) ? bounds : null;
 }
 
-// What sectorBounds is worked out from, as a string that only changes when they do.
-function sectorBoundsKey(normalized) {
-  return JSON.stringify([normalized?.derived?.sectorTiming ?? null, normalized?.event?.track ?? null]);
+// Each pilot's sectorBounds by id, null for one whose marker moves lap by lap.
+function boundsByPilot(idsByPilot, track) {
+  const outline = track && trackOutline(track.points, track.aspect);
+  return Object.fromEntries(Object.entries(idsByPilot).map(([pilotId, ids]) => [pilotId, ids && outline ? sectorBounds(ids, outline, track.timingPoints) : null]));
+}
+
+// What boundsByPilot is worked out from, as a string that only changes when they do.
+function boundsKeyOf(motion, normalized) {
+  return JSON.stringify([Object.fromEntries(Object.entries(motion).map(([pilotId, { timingPoints }]) => [pilotId, timingPoints])), normalized?.event?.track ?? null]);
 }
 
 // The pilots in a stable order, so each keeps their colour, row and stacking while
@@ -166,13 +176,13 @@ export default function useTrackMotion(normalized, serverNow, paint) {
   const lapByPilot = useMemo(() => (oneLap ? lapsByPilot(normalized) : null), [oneLap, normalized]);
   const trailMs = Number(normalized?.derived?.markerTrailMs) || 0;
   // Every feed tick is a new object; the timing points only move when the trace or the timing does.
-  const boundsKey = sectorBoundsKey(normalized);
-  const bounds = useMemo(() => sectorBounds(...JSON.parse(boundsKey)), [boundsKey]);
+  const boundsKey = boundsKeyOf(motion, normalized);
+  const bounds = useMemo(() => boundsByPilot(...JSON.parse(boundsKey)), [boundsKey]);
 
   // The latest of each, read by the frame loop rather than closed over, so neither a feed
   // tick nor the track growing mid-race tears the loop down and rebuilds it.
   const latest = useRef(null);
-  latest.current = { roster, motion, lapCount, axis, track: { trailMs, bounds }, serverNow, paint };
+  latest.current = { roster, motion, lapCount, axis, trailMs, bounds, serverNow, paint };
   // Each pilot's marker as last drawn (stepMarker's result).
   const markersRef = useRef(new Map());
 
@@ -190,7 +200,7 @@ export default function useTrackMotion(normalized, serverNow, paint) {
         const p = current.motion[id];
         if (!p) return;
 
-        const marker = stepMarker(markersRef.current.get(id) ?? null, p, nowMs, dtMs, current.track);
+        const marker = stepMarker(markersRef.current.get(id) ?? null, p, nowMs, dtMs, { trailMs: current.trailMs, bounds: current.bounds[id] ?? null });
         markersRef.current.set(id, marker);
         current.paint(id, {
           position: marker.position,

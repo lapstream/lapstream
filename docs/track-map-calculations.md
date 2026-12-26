@@ -249,12 +249,18 @@ on server time (`lib/serverClock.js`; `serverNow` from `useRaceData`).
 
 ### Timing points  **[CURRENT]**
 
-Where the event's track map has a timing point placed for
-each of the timing system's, markers move **sector by sector**: each sector is a
-stretch of its own, corrected at every timing point, and the marker only guesses as
+Where a split has a timing point on the event's track map, markers move **sector by sector**:
+each sector is a stretch of its own, corrected at every timing point, and the marker only guesses as
 far as the next one. The rules above hold per sector rather than per lap.
 
-- **When.** The server decides (`derived.sectorTiming`): timing points are in use
+- **Which points, on race control's timers.** Each split timer stands at one of the map's points
+  ([`design/split-timing.md`](design/split-timing.md), 9), so nothing is matched by number, and a marker
+  moves by them from the tone. A marker never passes a point the timing has not confirmed, so one it could
+  only wait at is left out for that pilot (10): a point with no timer, a split timer with no point, one with
+  no timer slot for them, and one quiet or stopped, until it has seen them again. The sectors either side
+  of a point left out are predicted as one (`computeMarkerSplits`; `positionByPilot.timingPoints` is the
+  points left). With none left the marker moves lap by lap.
+- **Which points, on another timing system.** The server decides (`derived.sectorTiming`): timing points are in use
   when there is one fewer than the sectors timed, the start/finish line
   ending the last. A race takes the count from its own first finished lap, and until then from
   the event's earlier races, so only the event's first race starts lap by lap and
@@ -268,7 +274,7 @@ far as the next one. The rules above hold per sector rather than per lap.
   the same on all three graphics.
 - **A prediction for each sector** (`paceByPilot.sectorEstimatesMs`): the lap
   prediction split by each sector's share of the lap — the pilot's own from their
-  flying laps through every sector, blended toward the field's as their lap is, else
+  flying laps with a time through every sector (one that only missed a split left out still counts), blended toward the field's as their lap is, else
   the field's, else the lap 1s' with the allowance taken off sector 1, else even
   shares. Shares rather than each sector's own times, so the warm-up and last-lap
   terms carry through. On lap 1 the allowance is all in sector 1, where the start is.

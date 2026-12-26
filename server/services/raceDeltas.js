@@ -1238,12 +1238,42 @@ function computeSectorBoard({ pilotIds = [], lapsByPilot = {}, finished = false,
 // timing has, the start/finish line being the last. `sectors` is this race's
 // count once a lap has proved it, else the most this race or the event's earlier races have
 // shown, so a race needn't wait for a finished lap to use the points. 0 with no sector timing.
-// `timingPoints` are the map's, by id.
-function computeSectorTiming({ sectorBoard = null, standings = null, timingPoints = [] }) {
+// `timingPoints` are the map's, by id. Race control says where each of the race's split timers stands
+// (`raceTimingPoints`, null from any other source), so nothing is matched by number: they are in use when
+// any stands at a point the map has.
+function computeSectorTiming({ sectorBoard = null, standings = null, timingPoints = [], raceTimingPoints = null }) {
+  if (raceTimingPoints) {
+    const sectors = raceTimingPoints.length ? raceTimingPoints.length + 1 : 0;
+    return { sectors, timingPoints: timingPoints.length, inUse: raceTimingPoints.some((id) => timingPoints.includes(id)) };
+  }
   const raceCount = sectorBoard?.sectorCount || 0;
   const eventCount = Math.max(0, ...Object.keys(standings?.bestSectors || {}).map(Number));
   const sectors = sectorBoard?.countKnown ? raceCount : Math.max(raceCount, eventCount);
   return { sectors, timingPoints: timingPoints.length, inUse: sectors > 1 && timingPoints.length === sectors - 1 };
+}
+
+// The splits each pilot's marker is corrected at, by pilot id: `{ sectors, splits, timingPoints }`, the
+// sectors the timing has, the splits used by number, and the timing point each is at; null for a marker that
+// moves lap by lap. Every split for a source matched by number. On race control's timers a marker runs past
+// a split that can't say where its pilot is (an entrant's `workingSplits`) or has no point on the map, as
+// it would only wait there. `entrants` are `{ id, workingSplits }`; `sectorTiming` is computeSectorTiming's.
+function computeMarkerSplits({ entrants = [], sectorTiming, timingPoints = [], raceTimingPoints = null }) {
+  const at = raceTimingPoints ?? timingPoints;
+  const splitsFor = ({ workingSplits }) => {
+    let last = -1;
+    return at.flatMap((id, idx) => {
+      const place = timingPoints.indexOf(id);
+      if (place <= last || (raceTimingPoints && !workingSplits.includes(idx + 1))) return [];
+      last = place;
+      return [idx + 1];
+    });
+  };
+  return Object.fromEntries(
+    entrants.map((entrant) => {
+      const splits = sectorTiming.inUse ? splitsFor(entrant) : [];
+      return [entrant.id, splits.length ? { sectors: sectorTiming.sectors, splits, timingPoints: splits.map((split) => at[split - 1]) } : null];
+    })
+  );
 }
 
 // Which lap each pilot is on, and how many the race runs to.
@@ -1413,23 +1443,20 @@ function lapOneAllowanceMs(history, sessionId) {
 }
 
 // Every pilot's flying laps (lap 2 on: lap 1 carries the start) with their weights, from
-// their history then the race in progress, which counts as their newest heat. `splits` (and
-// `splitWeights`) are those of them timed through all `sectorCount` sectors.
-function flyingLapsByPilot(history, raceLaps, sectorCount) {
+// their history then the race in progress, which counts as their newest heat. `timed` is each as given,
+// with its sectors.
+function flyingLapsByPilot(history, raceLaps) {
   const byPilot = new Map();
   new Set([...history.keys(), ...Object.keys(raceLaps)]).forEach((pilotId) => {
     const heats = [...(history.get(pilotId) || []), raceLaps[pilotId] || []];
-    const flying = { laps: [], weights: [], splits: [], splitWeights: [] };
+    const flying = { laps: [], weights: [], timed: [] };
     heats.forEach((heatLaps, i) => {
       const weight = RECENT_HEAT_WEIGHT ** (heats.length - 1 - i);
       heatLaps.forEach((lap) => {
         if (lap.lapNumber < 2) return;
         flying.laps.push(lap.lapTimeMs);
         flying.weights.push(weight);
-        const splits = fullSplits(lap.sectorsMs, sectorCount);
-        if (!splits) return;
-        flying.splits.push(splits);
-        flying.splitWeights.push(weight);
+        flying.timed.push(lap);
       });
     });
     byPilot.set(pilotId, flying);
@@ -1437,20 +1464,30 @@ function flyingLapsByPilot(history, raceLaps, sectorCount) {
   return byPilot;
 }
 
-// A lap's splits if it was timed through all `count` sectors, else null.
-function fullSplits(sectorsMs, count) {
-  if (!count || !Array.isArray(sectorsMs) || sectorsMs.length !== count) return null;
-  return sectorsMs.every((ms) => Number.isFinite(ms) && ms > 0) ? sectorsMs : null;
+// A lap's time through each stretch between the splits a marker is corrected at (`layout`,
+// computeMarkerSplits), the line at both ends; null unless every one is known, or for a lap timed in another
+// number of sectors. A split is placed from the lap's start, or from its end past a missed one.
+function stretchTimes({ sectorsMs, lapTimeMs }, { sectors, splits }) {
+  if (sectorsMs?.length !== sectors) return null;
+  const sumOf = (list) => (list.every(Number.isFinite) ? list.reduce((sum, ms) => sum + ms, 0) : null);
+  const intoLapMs = (split) => {
+    const before = sumOf(sectorsMs.slice(0, split));
+    const after = sumOf(sectorsMs.slice(split));
+    return before ?? (after === null ? null : lapTimeMs - after);
+  };
+  const into = [0, ...splits.map(intoLapMs), intoLapMs(sectors)];
+  const times = into.slice(1).map((ms, i) => (ms === null || into[i] === null ? null : ms - into[i]));
+  return times.every((ms) => ms > 0) ? times : null;
 }
 
-// A race lap's splits in sector order, a hole where one is missing; null with none.
+// A race lap's sector times in order, null where one is missing; null with none.
 function raceLapSplits(lap) {
   const splits = [];
   (lap?.sectors || []).forEach((sector) => {
     const idx = sector?.idx || sector?.sectorNumber;
-    if (idx && Number.isFinite(sector?.sectorTimeMs)) splits[idx - 1] = sector.sectorTimeMs;
+    if (idx) splits[idx - 1] = sector.sectorTimeMs;
   });
-  return splits.length ? splits : null;
+  return splits.length ? Array.from(splits, (ms) => ms ?? null) : null;
 }
 
 // Each sector's share of a lap, from laps given as their splits: a weighted median per sector
@@ -1467,13 +1504,13 @@ function sectorShares(splitsList, weights) {
   return shares.map((share) => share / total);
 }
 
-// Each sector's share of a lap 1 flown so far, the allowance taken off sector 1, where the
-// start is: what the sectors are worth before anyone has a flying lap through them.
-function firstLapShares(history, raceLaps, allowanceMs, sectorCount) {
+// Each stretch's share (`layout`, as stretchTimes) of a lap 1 flown so far, the allowance taken off the
+// first, where the start is: what they are worth before anyone has a flying lap through them.
+function firstLapShares(history, raceLaps, allowanceMs, layout) {
   const pool = [];
   const add = (laps) =>
     laps.forEach((lap) => {
-      const splits = lap.lapNumber === 1 ? fullSplits(lap.sectorsMs, sectorCount) : null;
+      const splits = lap.lapNumber === 1 ? stretchTimes(lap, layout) : null;
       if (splits) pool.push([Math.max(1, splits[0] - allowanceMs), ...splits.slice(1)]);
     });
   history.forEach((heats) => heats.forEach(add));
@@ -1520,8 +1557,8 @@ function nextLapMs(usualMs, flown, allowanceMs) {
 // `source` is published rather than inferred because "why is that marker moving at
 // that speed" is the first question anyone asks when one looks wrong.
 //
-// With `markerSectors` (the sectors of a track whose markers move sector by sector, else 0), also
-// `sectorEstimatesMs`, the lap being flown split into its sectors (`sectorTimes`), and their
+// For a pilot whose marker is corrected at splits (`markerSplits`, computeMarkerSplits), also
+// `sectorEstimatesMs`, the lap being flown divided between them (`sectorEstimator`), and their
 // `sectorSource`; both null otherwise.
 function computePaceByPilot({
   pilotIds = [],
@@ -1530,7 +1567,7 @@ function computePaceByPilot({
   liveHeatId = null,
   sessionId = null,
   directorEstimateMs = null,
-  markerSectors = 0,
+  markerSplits = {},
 }) {
   const seed = Number.isFinite(directorEstimateMs) && directorEstimateMs > 0 ? directorEstimateMs : null;
   const history = historyByPilot(eventLapsByPilot, liveHeatId);
@@ -1541,11 +1578,17 @@ function computePaceByPilot({
       .map((lap) => ({ lapNumber: lap.idx, lapTimeMs: lap.lapTimeMs, sectorsMs: raceLapSplits(lap) }));
   });
   const allowanceMs = lapOneAllowanceMs(history, sessionId);
-  const flyingByPilot = flyingLapsByPilot(history, raceLaps, markerSectors);
+  const flyingByPilot = flyingLapsByPilot(history, raceLaps);
   const firstLaps = firstLapsMs(history, raceLaps, allowanceMs);
-  const sectorTimes = markerSectors
-    ? sectorEstimator({ flyingByPilot, firstShares: firstLapShares(history, raceLaps, allowanceMs, markerSectors), sectorCount: markerSectors, allowanceMs })
-    : () => NO_SECTOR_ESTIMATES;
+  // Most pilots are corrected at the same splits, so each set of them is worked out once.
+  const estimators = new Map();
+  const sectorTimes = (pilotId, ...lap) => {
+    const layout = markerSplits[pilotId];
+    if (!layout) return NO_SECTOR_ESTIMATES;
+    const key = layout.splits.join();
+    if (!estimators.has(key)) estimators.set(key, sectorEstimator({ flyingByPilot, firstShares: firstLapShares(history, raceLaps, allowanceMs, layout), layout, allowanceMs }));
+    return estimators.get(key)(pilotId, ...lap);
+  };
 
   // The field benchmark for one pilot EXCLUDES that pilot's own laps. Blending against a
   // pool containing your own times pulls the estimate toward itself and quietly weakens
@@ -1608,21 +1651,28 @@ function lastLapGradeOf(flown, usualMs) {
   return lap && lap.lapNumber >= 2 ? paceGradeOf(lap.lapTimeMs, usualMs) : null;
 }
 
-// For a track whose markers don't move sector by sector.
+// For a pilot whose marker doesn't move sector by sector.
 const NO_SECTOR_ESTIMATES = { sectorEstimatesMs: null, sectorSource: null };
 
-// How a pilot's predicted lap splits into its sectors: `(pilotId, estimateMs, lapOne)` gives
-// `{ sectorEstimatesMs, sectorSource }`. Each sector takes its share of the lap: the pilot's own, from
+// How a pilot's predicted lap divides between the splits of `layout` (as stretchTimes):
+// `(pilotId, estimateMs, lapOne)` gives `{ sectorEstimatesMs, sectorSource }`. Each sector takes its share of the lap: the pilot's own, from
 // their flying laps through every sector, blended toward the field's as their lap is
 // (PACE_BLEND_WEIGHTS); else the field's; else the lap 1s', before anyone has a flying lap
 // through them (`firstShares`); else even shares. Shares rather than each sector's own
 // times, so the lap prediction's warm-up and last-lap terms carry through to the sectors. On
 // lap 1 the allowance is all in sector 1, where the start is.
-function sectorEstimator({ flyingByPilot, firstShares, sectorCount, allowanceMs }) {
+function sectorEstimator({ flyingByPilot, firstShares, layout, allowanceMs }) {
+  const sectorCount = layout.splits.length + 1;
+  const timedByPilot = new Map();
+  flyingByPilot.forEach(({ timed, weights }, pilotId) => {
+    const through = timed.map((lap, i) => ({ times: stretchTimes(lap, layout), weight: weights[i] })).filter(({ times }) => times);
+    timedByPilot.set(pilotId, { splits: through.map(({ times }) => times), splitWeights: through.map(({ weight }) => weight) });
+  });
+
   // The field's shares for one pilot leave out their own laps, as the lap time's do.
   function fieldShares(pilotId) {
     const pool = [];
-    flyingByPilot.forEach(({ splits }, otherId) => {
+    timedByPilot.forEach(({ splits }, otherId) => {
       if (otherId !== pilotId) pool.push(...splits);
     });
     return sectorShares(pool, pool.map(() => 1));
@@ -1630,7 +1680,7 @@ function sectorEstimator({ flyingByPilot, firstShares, sectorCount, allowanceMs 
 
   return (pilotId, estimateMs, lapOne) => {
     if (estimateMs === null) return NO_SECTOR_ESTIMATES;
-    const { splits, splitWeights } = flyingByPilot.get(pilotId) || { splits: [], splitWeights: [] };
+    const { splits, splitWeights } = timedByPilot.get(pilotId) || { splits: [], splitWeights: [] };
     const own = sectorShares(splits, splitWeights);
     const field = fieldShares(pilotId);
     let shares = Array(sectorCount).fill(1 / sectorCount);
@@ -1692,8 +1742,8 @@ function computePositionByPilot({
   // A judged race's positions (judgedScoring.js), which `racePosition` states instead of the
   // track; null when the race isn't judged.
   placeByPilot = null,
-  // The sectors of a track whose markers move sector by sector (computeSectorTiming), else 0.
-  markerSectors = 0,
+  // The splits each pilot's marker is corrected at (computeMarkerSplits), null for one that moves lap by lap.
+  markerSplits = {},
 }) {
   const ids = (pilotIds || []).map(String);
   const headsUp = startType === "heads_up";
@@ -1795,7 +1845,10 @@ function computePositionByPilot({
       // On a track whose markers move sector by sector, the last few timing points the pilot
       // was timed through, on the same clock: what a marker animates from there instead of the
       // lap starts.
-      recentCrossings: anchored ? recentCrossings(crossings, markerSectors, startedAtMs ?? raceStartMs) : null,
+      recentCrossings: anchored ? recentCrossings(crossings, markerSplits[pilotId], startedAtMs ?? raceStartMs) : null,
+      // The track map's timing points that marker is corrected at, by id in course order, which
+      // `recentCrossings` counts from 1 and `sectorEstimatesMs` runs between. Null when it moves lap by lap.
+      timingPoints: markerSplits[pilotId]?.timingPoints ?? null,
       // Laps completed, counted from the SAME walk as `lapStartRaceMs` above.
       //
       // Published here even though `lapProgressByPilot.completedLaps` exists, because a
@@ -1915,25 +1968,25 @@ function lapsDownOf(leaderLines, lines) {
 const RECENT_CROSSINGS = 4;
 
 // Every timing point a pilot has been timed through, oldest first, as `{ raceMs, laps, point }`:
-// laps completed there and the point within the lap out of `count`, 0 being the start/finish line.
-// The start is the first. Lap lines come from the lap-line crossings, so a missed final split
+// laps completed there and the point's place among `splits`, those used, from 1, 0 being the start/finish
+// line. The start is the first. Lap lines come from the lap-line crossings, so a missed final split
 // still ends its lap; any other missed split is a sector timer with no crossing.
-function timingPointCrossings(crossings, count) {
+function timingPointCrossings(crossings, splits) {
   const lapLines = crossings?.lapLineMs || [];
   const passed = [{ raceMs: 0, laps: 0, point: 0 }];
   (crossings?.times || []).forEach((raceMs, i) => {
-    const sector = crossings.sectorOf[i];
-    if (sector > 0 && sector < count) passed.push({ raceMs, laps: lapLines.filter((ms) => ms < raceMs).length, point: sector });
+    const point = splits.indexOf(crossings.sectorOf[i]) + 1;
+    if (point) passed.push({ raceMs, laps: lapLines.filter((ms) => ms < raceMs).length, point });
   });
   lapLines.forEach((raceMs, i) => passed.push({ raceMs, laps: i + 1, point: 0 }));
   return passed.sort((a, b) => a.raceMs - b.raceMs);
 }
 
 // A pilot's `recentCrossings`: their latest crossings, in wall-clock ms from `anchorMs`, the
-// instant their lap 1 began. Null unless the track's markers move sector by sector.
-function recentCrossings(crossings, markerSectors, anchorMs) {
-  if (!(markerSectors > 1)) return null;
-  return timingPointCrossings(crossings, markerSectors)
+// instant their lap 1 began. Null unless their marker is corrected at splits (`layout`, computeMarkerSplits).
+function recentCrossings(crossings, layout, anchorMs) {
+  if (!layout) return null;
+  return timingPointCrossings(crossings, layout.splits)
     .slice(-RECENT_CROSSINGS)
     .map(({ raceMs, laps, point }) => ({ atMs: anchorMs + raceMs, laps, point }));
 }
@@ -2126,6 +2179,7 @@ module.exports = {
   computePaceByPilot,
   computePositionByPilot,
   computeSectorBoard,
+  computeMarkerSplits,
   computeSectorTiming,
   computeSectorRecords,
   toneLaps,

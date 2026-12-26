@@ -1,6 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert");
-const { computePaceByPilot, computePositionByPilot, computeSectorTiming } = require("../services/raceDeltas");
+const { computeMarkerSplits, computePaceByPilot, computePositionByPilot, computeSectorTiming } = require("../services/raceDeltas");
 const { buildCrossings } = require("../services/lapModel");
 
 // Markers moving sector by sector: whether a track's do, each sector's predicted time, and the
@@ -31,6 +31,10 @@ function race(laps) {
 
 const sum = (values) => values.reduce((total, v) => total + v, 0);
 
+// A marker corrected at both splits of a lap in three sectors, and one that runs past the first.
+const EVERY_SPLIT = { sectors: 3, splits: [1, 2], timingPoints: ["p", "q"] };
+const SECOND_SPLIT = { sectors: 3, splits: [2], timingPoints: ["q"] };
+
 const points = (count) => Array.from({ length: count }, (_, idx) => `point-${idx}`);
 
 test("timing points are used when there is one fewer than the sectors timed", () => {
@@ -51,6 +55,29 @@ test("a race uses the event's sector count until one of its own laps proves a co
   assert.strictEqual(computeSectorTiming({ sectorBoard: proved, standings, timingPoints: points(2) }).inUse, false, "the track has changed");
 });
 
+test("on race control's timers the points are in use when a split timer stands at one, however many there are", () => {
+  const timing = (raceTimingPoints) => computeSectorTiming({ standings: { bestSectors: { 1: {}, 2: {}, 3: {} } }, timingPoints: ["p", "q"], raceTimingPoints });
+  assert.deepStrictEqual(timing(["p"]), { sectors: 2, timingPoints: 2, inUse: true });
+  assert.strictEqual(timing([null, null]).inUse, false, "none stands at a point");
+  assert.deepStrictEqual(timing([]), { sectors: 0, timingPoints: 2, inUse: false }, "no split timers this race, though an earlier one had them");
+});
+
+test("a marker is corrected at the splits that can say where its pilot is, each at its point on the map", () => {
+  const splitsOf = (raceTimingPoints, workingSplits, timingPoints = ["p", "q", "r"]) =>
+    computeMarkerSplits({ entrants: [{ id: "a", workingSplits }], sectorTiming: computeSectorTiming({ timingPoints, raceTimingPoints }), timingPoints, raceTimingPoints }).a;
+  assert.deepStrictEqual(splitsOf(["p", "r"], [1, 2]), { sectors: 3, splits: [1, 2], timingPoints: ["p", "r"] }, "past a point with no timer");
+  assert.deepStrictEqual(splitsOf(["p", "q", "r"], [1, 3]), { sectors: 4, splits: [1, 3], timingPoints: ["p", "r"] }, "past a quiet one");
+  assert.deepStrictEqual(splitsOf(["p", null], [1, 2]), { sectors: 3, splits: [1], timingPoints: ["p"] }, "past one with no point");
+  assert.deepStrictEqual(splitsOf(["p", "r"], [1, 2], ["r", "p"]).splits, [1], "never back round the lap, the map having changed");
+  assert.strictEqual(splitsOf(["p", "q"], []), null, "with every split quiet it goes lap by lap");
+});
+
+test("another timing system's markers are corrected at every split, once the counts match", () => {
+  const entrants = [{ id: "a" }];
+  assert.deepStrictEqual(computeMarkerSplits({ entrants, sectorTiming: { sectors: 3, inUse: true }, timingPoints: ["p", "q"] }), { a: EVERY_SPLIT });
+  assert.deepStrictEqual(computeMarkerSplits({ entrants, sectorTiming: { sectors: 4, inUse: false }, timingPoints: ["p", "q"] }), { a: null });
+});
+
 test("without timing points in use there are no sector estimates", () => {
   const pace = computePaceByPilot({ pilotIds: ["a"], eventLapsByPilot: { a: heat(1, [[12, 10, 8], [10, 10, 10]]) } });
   assert.strictEqual(pace.a.sectorEstimatesMs, null);
@@ -59,7 +86,7 @@ test("without timing points in use there are no sector estimates", () => {
 
 test("each sector takes the pilot's usual share of the predicted lap", () => {
   const laps = [[12, 10, 8], [10, 10, 5], [10, 10, 5], [10, 10, 5]];
-  const pace = computePaceByPilot({ pilotIds: ["a"], eventLapsByPilot: { a: heat(1, laps) }, raceLapsByPilot: { a: race([[11, 10, 6]]) }, markerSectors: 3 });
+  const pace = computePaceByPilot({ pilotIds: ["a"], eventLapsByPilot: { a: heat(1, laps) }, raceLapsByPilot: { a: race([[11, 10, 6]]) }, markerSplits: { a: EVERY_SPLIT } });
   assert.strictEqual(pace.a.sectorSource, "pilot");
   // Lap 2 leans half on lap 1 less the allowance: (25 + 25.5) / 2 = 25.25s, split 2:2:1.
   assert.deepStrictEqual(pace.a.sectorEstimatesMs, [10100, 10100, 5050]);
@@ -68,7 +95,7 @@ test("each sector takes the pilot's usual share of the predicted lap", () => {
 
 test("on lap 1 the start allowance is all in sector 1", () => {
   const laps = [[12, 10, 8], [10, 10, 10], [10, 10, 10], [10, 10, 10]];
-  const pace = computePaceByPilot({ pilotIds: ["a"], eventLapsByPilot: { a: heat(1, laps) }, markerSectors: 3 });
+  const pace = computePaceByPilot({ pilotIds: ["a"], eventLapsByPilot: { a: heat(1, laps) }, markerSplits: { a: EVERY_SPLIT } });
   assert.strictEqual(pace.a.estimateMs, 30000 + ALLOWANCE);
   assert.deepStrictEqual(pace.a.sectorEstimatesMs, [10000 + ALLOWANCE, 10000, 10000]);
 });
@@ -79,7 +106,7 @@ test("a pilot with one or two laps through the sectors blends toward the field's
     pilotIds: ["a"],
     eventLapsByPilot: { ...field, a: heat(2, [[10, 10, 10], [20, 5, 5]]) },
     raceLapsByPilot: { a: race([[10, 10, 10]]) },
-    markerSectors: 3,
+    markerSplits: { a: EVERY_SPLIT },
   });
   assert.strictEqual(pace.a.sectorSource, "blended");
   const [first] = pace.a.sectorEstimatesMs.map((ms) => ms / sum(pace.a.sectorEstimatesMs));
@@ -88,13 +115,13 @@ test("a pilot with one or two laps through the sectors blends toward the field's
 });
 
 test("before anyone has a flying lap through the sectors, the lap 1s' shares less the allowance", () => {
-  const pace = computePaceByPilot({ pilotIds: ["a"], raceLapsByPilot: { b: race([[11.5, 10, 10]]) }, markerSectors: 3 });
+  const pace = computePaceByPilot({ pilotIds: ["a"], raceLapsByPilot: { b: race([[11.5, 10, 10]]) }, markerSplits: { a: EVERY_SPLIT } });
   assert.strictEqual(pace.a.sectorSource, "first-laps");
   assert.deepStrictEqual(pace.a.sectorEstimatesMs, [10000 + ALLOWANCE, 10000, 10000]);
 });
 
 test("with no splits anywhere the sectors share the lap evenly", () => {
-  const pace = computePaceByPilot({ pilotIds: ["a"], directorEstimateMs: 30000, markerSectors: 3 });
+  const pace = computePaceByPilot({ pilotIds: ["a"], directorEstimateMs: 30000, markerSplits: { a: EVERY_SPLIT } });
   assert.strictEqual(pace.a.sectorSource, "even");
   assert.deepStrictEqual(pace.a.sectorEstimatesMs, [10000 + ALLOWANCE, 10000, 10000]);
 });
@@ -102,12 +129,21 @@ test("with no splits anywhere the sectors share the lap evenly", () => {
 test("a lap missing a split doesn't count toward the shares", () => {
   const laps = heat(1, [[10, 10, 10], [10, 10, 10], [10, 10, 10], [10, 10, 10]]);
   laps[2].sectorsMs = [20000, null, 10000];
-  const pace = computePaceByPilot({ pilotIds: ["a"], eventLapsByPilot: { a: laps }, markerSectors: 3 });
+  const pace = computePaceByPilot({ pilotIds: ["a"], eventLapsByPilot: { a: laps }, markerSplits: { a: EVERY_SPLIT } });
   assert.deepStrictEqual(pace.a.sectorEstimatesMs, [10000 + ALLOWANCE, 10000, 10000]);
 });
 
+test("past a split a marker isn't corrected at, the sectors either side of it are predicted as one, from laps that missed it too", () => {
+  const laps = heat(1, [[12, 10, 8], [10, 10, 10], [10, 10, 10], [10, 10, 10]]);
+  laps[1].sectorsMs = [null, null, 10000];
+  const pace = computePaceByPilot({ pilotIds: ["a", "b"], eventLapsByPilot: { a: laps }, markerSplits: { a: SECOND_SPLIT, b: EVERY_SPLIT } });
+  assert.strictEqual(pace.a.sectorSource, "pilot", "all three flying laps are of use to it");
+  assert.deepStrictEqual(pace.a.sectorEstimatesMs, [20000 + ALLOWANCE, 10000]);
+  assert.deepStrictEqual(pace.b.sectorEstimatesMs, [10000 + ALLOWANCE, 10000, 10000], "each pilot has their own");
+});
+
 // Where a pilot is, with timing points in use, from these laps (in seconds per split) at `nowMs`.
-function crossingsAt(laps, { markerSectors = 3, nowMs = 1_100_000, raceStartMs = 1_000_000 } = {}) {
+function crossingsAt(laps, { markerSplits = { a: EVERY_SPLIT }, nowMs = 1_100_000, raceStartMs = 1_000_000 } = {}) {
   const lapsData = race(laps);
   return computePositionByPilot({
     pilotIds: ["a"],
@@ -115,7 +151,7 @@ function crossingsAt(laps, { markerSectors = 3, nowMs = 1_100_000, raceStartMs =
     raceStartMs,
     nowMs,
     startType: "heads_up",
-    markerSectors,
+    markerSplits,
   }).a.recentCrossings;
 }
 
@@ -136,7 +172,7 @@ test("the start counts as the first crossing, so a pilot on lap 1 has somewhere 
     raceStartMs: 1_000_000,
     nowMs: 1_015_000,
     startType: "heads_up",
-    markerSectors: 3,
+    markerSplits: { a: EVERY_SPLIT },
   }).a.recentCrossings;
   assert.deepStrictEqual(recent, [
     { atMs: 1_000_000, laps: 0, point: 0 },
@@ -155,7 +191,7 @@ test("a missed final split still ends the lap; another missed split is a sector 
     raceStartMs: 0,
     nowMs: 70_000,
     startType: "heads_up",
-    markerSectors: 3,
+    markerSplits: { a: EVERY_SPLIT },
   }).a.recentCrossings;
   assert.deepStrictEqual(
     recent.map(({ atMs, laps: done, point }) => [atMs, done, point]),
@@ -169,5 +205,12 @@ test("a missed final split still ends the lap; another missed split is a sector 
 });
 
 test("there are no recent crossings unless timing points are in use", () => {
-  assert.strictEqual(crossingsAt([[10, 10, 10]], { markerSectors: 0 }), null);
+  assert.strictEqual(crossingsAt([[10, 10, 10]], { markerSplits: { a: null } }), null);
+});
+
+test("a crossing of a split the marker isn't corrected at is left out, and the rest are counted without it", () => {
+  assert.deepStrictEqual(
+    crossingsAt([[10, 10, 10], [9, 9, 9]], { markerSplits: { a: SECOND_SPLIT } }).map(({ laps, point }) => [laps, point]),
+    [[0, 1], [1, 0], [1, 1], [2, 0]]
+  );
 });

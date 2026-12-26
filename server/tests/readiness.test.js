@@ -113,6 +113,10 @@ test("the track map says whether it is traced, and warns when its timing points 
     "warn",
     "The timing has 4 sectors, so it needs 3 timing points for markers to move sector by sector; it has 1",
   ]);
+
+  const settings = { source: "race-control", sourceEnabled: true, raceControlTimers: ["", 2, 3, 4].map((number) => ({ type: "virtual", number })) };
+  assert.deepStrictEqual(line(summaryOf({ track, feed, settings: { ...settings, raceControlTimers: settings.raceControlTimers.slice(0, 2) } }), "track"), ["ok", "Traced, with 1 timing point"]);
+  assert.deepStrictEqual(line(summaryOf({ track, feed, settings }), "track"), ["warn", "Split 2 and Split 3 have no timing point, so the dots aren't corrected there"]);
 });
 
 test("the timing source says which it is and whether it is running", () => {

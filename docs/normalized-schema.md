@@ -909,7 +909,7 @@
   The field benchmark for a pilot **excludes that pilot's own laps**. Blending against a
   pool containing your own times is self-referential and quietly weakens the shrinkage.
   `sectorEstimatesMs` is the lap being flown split into its sectors, for markers that move
-  sector by sector (`derived.sectorTiming.inUse`; null otherwise): each sector takes its share of
+  sector by sector (between that pilot's `positionByPilot.timingPoints`; null otherwise): each sector takes its share of
   `estimateMs`, and on lap 1 the allowance is all in sector 1. Shares rather than each
   sector's own times, so the lap prediction's warm-up and last-lap terms carry through.
   `sectorSource` is where the shares came from, a cascade like the lap's: `pilot` (3+
@@ -922,8 +922,10 @@
   timing has (`sectors`), the start/finish line ending the last. `sectors` is this race's count
   once a lap has proved it (`sectorBoard.countKnown`), else the most this race or the
   event's earlier races (`standings.bestSectors`) have shown, so a race after the first
-  needn't wait for a finished lap. 0 without sector timing. The readiness summary's Track map
-  line (the Dashboard) says when the two don't match. See [`track-map-calculations.md`](track-map-calculations.md),
+  needn't wait for a finished lap. 0 without sector timing. On race control's timers nothing is
+  matched: `sectors` is one more than the race's split timers, and `inUse` is whether any stands at a
+  timing point the map has. The readiness summary's Track map
+  line (the Dashboard) says when the two don't match, or which split timers have no point. See [`track-map-calculations.md`](track-map-calculations.md),
   "Timing points".
 - `derived.markerTrailMs`: number — how far behind its pilot a track marker runs, so the
   timing has almost always reported a crossing before the marker reaches it. Measured from
@@ -936,7 +938,7 @@
   one with only that and `heartbeat: true`, so a page can tell a quiet feed from a lost link.
 - `derived.positionByPilot`: `{ [pilotId]: { lap, sector, crossings, completedLaps,
   lastCrossingRaceMs, lastCrossingAtMs, segmentStartAtMs, lapStartAtMs, lapStartRaceMs,
-  previousLapStartAtMs, recentCrossings, sinceMs, startedAtMs, awaitingStart, paceGrade, stale, finished,
+  previousLapStartAtMs, recentCrossings, timingPoints, sinceMs, startedAtMs, awaitingStart, paceGrade, stale, finished,
   trackPosition, racePosition, lapsDown } }`
   — where each pilot is on track, for the live graphics.
   `trackPosition` is the 1-based order on the circuit **as timed**: most laps, then most
@@ -998,13 +1000,15 @@
   pass server-side so they can never disagree for a tick. `previousLapStartAtMs` is when the
   last completed lap began (null before the first lap line): a marker trailing its pilot
   past a crossing follows that lap at its real time.
-  **Except where markers move sector by sector** (`derived.sectorTiming.inUse`): there they
+  **Except where a marker moves sector by sector**, between the `timingPoints`, the ids of the
+  track map's points it is corrected at in course order, each pilot's own as a quiet split timer
+  is left out ([`track-map-calculations.md`](track-map-calculations.md), "Timing points"): there they
   animate from `recentCrossings`, the pilot's last four timing point crossings, oldest
   first, as `{ atMs, laps, point }` -- the wall-clock instant on the same clock as
-  `lapStartAtMs`, laps completed there, and the timing point within the lap, 0 being the
+  `lapStartAtMs`, laps completed there, and the timing point's place in `timingPoints` from 1, 0 being the
   start/finish line. The race's start is the first. A lap line comes from the lap-line
   crossings, so a missed final split still ends its lap; another missed split is a timing
-  point with no entry. Null when timing points are not in use, or without an anchor.
+  point with no entry. Both are null for a marker that moves lap by lap, and `recentCrossings` without an anchor.
   The other two anchors exist but are *not* for animation, and picking the wrong one has
   bitten twice:
   - `lastCrossingAtMs` is null until a pilot's first timing point, so keying off it freezes
@@ -1239,11 +1243,15 @@ race
                                     records the finish, from race control from staging on
   roundNumber, heatInRound          the race's numbers, which the overlays show
   label, className, state, startedAtMs   as in the frame
+  timingPoints                      from race control: the track map's timing point each split timer stands at,
+                                    by id in course order, null for one with none
 entrants[]
   pilotId                           ours; null for an entrant nobody matched
   ref                               the source's id, kept only on an unmatched entrant, whom the figures name by it
   laps[].sectors[].intoLapSeconds   from race control: how far into the lap the sector ended, known after a
                                     missed split too
+  workingSplits                     from race control: the split timers, by number, that can say where this
+                                    pilot is now
                                     the rest as in the frame
 ```
 

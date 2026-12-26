@@ -3,6 +3,7 @@
 const { entrantIds } = require("./formatEngine");
 const { counted } = require("./words");
 const { timerInWords } = require("./settings");
+const { withTimingPoints } = require("./timing/timingPoints");
 
 // The Dashboard's two lists for the active event (docs/plans/dashboard-and-navigation.md):
 // `ready`, a line per area with its state, always there; and `attention`, only what has arrived
@@ -50,13 +51,22 @@ function pilotsLine(evaluation) {
   return { ...line, level: "ok", text: `${n} entered`, page: "pilots" };
 }
 
-// The event's track map, and whether its timing points match the timing's sectors
-// (`derived.sectorTiming`, known once a race with sectors is on the feed). A track map is
-// optional: without one the track graphics have nothing to draw, which is not a fault.
-function trackLine(track, sectorTiming) {
+// Race control's split timers with no timing point on a track map with the points `ids`, in words.
+function splitsWithNoPoint(settings, ids) {
+  return withTimingPoints(settings.raceControlTimers, ids).flatMap(({ timingPoint }, idx) => (idx > 0 && !timingPoint ? [`Split ${idx}`] : []));
+}
+
+// The event's track map, and whether every split has a timing point: race control's split timers from the
+// `settings`, another timing system's sectors by number (`derived.sectorTiming`, known once a race with
+// sectors is on the feed). A track map is optional: without one the track graphics have nothing to draw,
+// which is not a fault.
+function trackLine(track, settings, sectorTiming) {
   const line = { key: "track", label: "Track map", page: "track" };
   if (!(track?.points?.length >= 3)) return { ...line, level: "off", text: "Not traced, so the track graphics have nothing to draw" };
-  if (sectorTiming?.sectors > 1 && !sectorTiming.inUse) {
+  const ownTiming = settings.source === "race-control";
+  const without = ownTiming ? splitsWithNoPoint(settings, track.timingPoints.map(({ id }) => id)) : [];
+  if (without.length) return { ...line, level: "warn", text: `${without.join(" and ")} ${without.length > 1 ? "have" : "has"} no timing point, so the dots aren't corrected there` };
+  if (!ownTiming && sectorTiming?.sectors > 1 && !sectorTiming.inUse) {
     const needed = sectorTiming.sectors - 1;
     return {
       ...line,
@@ -211,7 +221,7 @@ function createReadiness({ raceStore, normalizedStore, adapterManager, recording
     return [
       formatLine(evaluation),
       pilotsLine(evaluation),
-      trackLine(raceStore.getEventTrack(eventId), feed.derived?.sectorTiming),
+      trackLine(raceStore.getEventTrack(eventId), current, feed.derived?.sectorTiming),
       timingLine(current, feed.status),
       current.source === "race-control" && timerLine(setup, nowMs),
       judgingLine(judged, judged ? raceStore.listPenaltyTypes(eventId).length : 0, recordingService.getStatus()),

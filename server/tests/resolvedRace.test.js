@@ -40,6 +40,7 @@ test("a common start: lap 1 runs from the tone, the run from the grid in it", ()
     className: "Open",
     state: "racing",
     startedAtMs: TONE,
+    timingPoints: [],
   });
   const { 11: first, 12: second } = byPilot(race);
   assert.deepStrictEqual(first.laps.map((lap) => lap.seconds), [33, 30]);
@@ -76,8 +77,29 @@ test("the order is laps then who got there first; a pilot with no crossing didn'
     laps: [],
     speedTraps: [],
     pitStops: [],
+    workingSplits: [],
     position: 3,
   });
+});
+
+test("a split timer can say where a pilot is while it works and has a timer slot for them, and after a silence once it has seen them again", () => {
+  const split = (number, silences, { pilotIds = [11, 12, 13], seen = [] } = {}) => ({
+    split: number,
+    seats: pilotIds.map((pilotId) => ({ pilotId })),
+    silences,
+    score: { pilots: [{ pilotId: 11, passes: seen.map((atMs, idx) => ({ lap: idx + 1, atMs })) }] },
+  });
+  const silent = (fromMs, untilMs) => [{ fromMs, untilMs, stopped: false }];
+  const splits = [
+    split(1, [], { pilotIds: [12] }),
+    split(2, silent(at(0, 20), null), { seen: [at(0, 10)] }),
+    split(3, silent(at(0, 20), at(0, 50)), { seen: [at(0, 12), at(0, 55)] }),
+    split(4, silent(TONE - 60000, TONE - 1000)),
+  ];
+  const race = resolvedRaceOf({ staged: { ...STAGED, startType: "heads_up", timingPoints: ["p", null, "q", "r"] }, status: { ...status("racing"), splits }, heatId: 7 });
+  assert.deepStrictEqual(race.race.timingPoints, ["p", null, "q", "r"]);
+  const { 11: seenAgain, 12: notYet } = byPilot(race);
+  assert.deepStrictEqual([seenAgain.workingSplits, notYet.workingSplits], [[3, 4], [1, 4]]);
 });
 
 test("staged and armed show the line-up with nobody away", () => {

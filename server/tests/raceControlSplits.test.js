@@ -176,6 +176,25 @@ test("a split timer stopped mid-race leaves gaps and changes nothing else; start
   cancelled(race);
 });
 
+test("the track map's markers run past a split timer stopped mid-race, and use it again once it sees each pilot", () => {
+  const drawn = (...ids) => raceStore.saveEventTrack(event.id, { points: [[0.1, 0.1], [0.9, 0.1], [0.9, 0.9], [0.1, 0.9]], timingPoints: ids.map((id, idx) => ({ id, at: [0.2 + 0.1 * idx, 0.1] })), aspect: 1 });
+  drawn("a", "b", "c");
+  const race = racing(staged([{ ...SPLITS[0], timingPoint: "a" }, { ...SPLITS[1], timingPoint: "c" }]));
+  const correctedAt = () => PILOTS.map((id) => race.store.getState().derived.positionByPilot[id].timingPoints.join());
+  const everyoneAt = (ids) => correctedAt().every((at) => at === ids);
+  assert.ok(everyoneAt("a,c"), "from the tone, past the point with no timer");
+  race.until(() => race.status().results.every((result) => result.scoredLaps >= 1), "everyone flies a lap");
+  race.source.setTimerStopped("virtual 2", true);
+  assert.ok(everyoneAt("c"), correctedAt());
+  race.source.setTimerStopped("virtual 2", false);
+  assert.ok(everyoneAt("c"), "it hasn't seen anybody yet");
+  race.until(() => !everyoneAt("c"), "it sees somebody");
+  assert.ok(correctedAt().includes("c"), "each marker by its own pilot");
+  race.until(() => everyoneAt("a,c"), "it sees everybody");
+  cancelled(race);
+  raceStore.saveEventTrack(event.id, { points: [], timingPoints: [], aspect: 1 });
+});
+
 test("with every split timer stopped, laps have no sectors at all, rather than empty ones", () => {
   const race = racing(staged(SPLITS.map((entry) => ({ ...entry, stopped: true }))));
   toTheEnd(race);

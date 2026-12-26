@@ -3375,8 +3375,9 @@ components:
                 event's track map has one timing point fewer than the sectors the
                 timing has (the start/finish line ends the last). sectors is this race's count
                 once a lap has proved it, else the most this race or the event's earlier races
-                have shown; 0 without sector timing. timingPoints is how many the
-                map has, 0 until it has a line. See docs/track-map-calculations.md, "Timing points".
+                have shown; 0 without sector timing. On race control's timers sectors is one more
+                than the race's split timers, and inUse whether any stands at a timing point the
+                map has. timingPoints is how many the map has, 0 until it has a line. See docs/track-map-calculations.md, "Timing points".
               properties:
                 sectors: { type: integer }
                 timingPoints: { type: integer }

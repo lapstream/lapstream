@@ -148,27 +148,37 @@ test("a marker waiting at the line for the timing is greyed", async ({ page }) =
   expect(drawn[0].onLine).toBe(true);
 });
 
-test("with the timing points in use, a marker waits for the timing at a point as drawn, greyed", async ({ page }) => {
-  // The fixture's three timing points make four sectors. The leader started lap 2 twenty seconds
-  // ago and the timing has reported no crossing since, though each sector should take five.
+// The leader started lap 2 twenty seconds ago, corrected at the timing points `ids`, each five seconds
+// from the last, and the timing has reported no crossing since. Opens the map on it, and answers how far
+// their dot is from each of the fixture's three points as drawn.
+async function waitingLeader(page, ids, picture) {
   const built = frame((normalized) => {
     const leader = normalized.derived.displayOrder[0];
-    normalized.derived.sectorTiming = { sectors: 4, timingPoints: 3, inUse: true };
-    normalized.derived.positionByPilot[leader].recentCrossings = [{ atMs: NOW - 20_000, laps: 1, point: 0 }];
-    normalized.derived.paceByPilot[leader].sectorEstimatesMs = [5000, 5000, 5000, 5000];
+    Object.assign(normalized.derived.positionByPilot[leader], { timingPoints: ids, recentCrossings: [{ atMs: NOW - 20_000, laps: 1, point: 0 }] });
+    normalized.derived.paceByPilot[leader].sectorEstimatesMs = [...ids, "line"].map(() => 5000);
   });
   await open(page, built);
-  await shoot(page, "track-map/timing-point-wait");
-  const nearest = await page.evaluate(() => {
+  await shoot(page, picture);
+  expect((await markers(page))[0].stale).toBe(true);
+  return page.evaluate(() => {
     const centre = (el) => {
       const r = el.getBoundingClientRect();
       return [r.left + r.width / 2, r.top + r.height / 2];
     };
     const [x, y] = centre(document.querySelector(".track-map__marker .track-map__dot"));
-    return Math.min(...[...document.querySelectorAll(".track-line__timing-point")].map((point) => Math.hypot(...centre(point).map((v, i) => v - [x, y][i]))));
+    return [...document.querySelectorAll(".track-line__timing-point")].map((point) => Math.hypot(...centre(point).map((v, i) => v - [x, y][i])));
   });
-  expect(nearest).toBeLessThan(6);
-  expect((await markers(page))[0].stale).toBe(true);
+}
+
+test("with the timing points in use, a marker waits for the timing at the next point as drawn, greyed", async ({ page }) => {
+  const [first] = await waitingLeader(page, ["a", "b", "c"], "track-map/timing-point-wait");
+  expect(first).toBeLessThan(6);
+});
+
+test("a marker runs past a timing point with no working timer, and waits at the next one", async ({ page }) => {
+  const [first, second] = await waitingLeader(page, ["b", "c"], "track-map/timing-point-passed");
+  expect(second).toBeLessThan(6);
+  expect(first).toBeGreaterThan(50);
 });
 
 test("full names sit beside their dots as codes do", async ({ page }) => {

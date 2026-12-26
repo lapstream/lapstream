@@ -8,6 +8,7 @@ const {
   computePositionByPilot,
   computeRaceDeltas,
   computeSectorBoard,
+  computeMarkerSplits,
   computeSectorTiming,
   computeSectorRecords,
   computeRaceGaps,
@@ -246,8 +247,10 @@ function normalizeRace(resolved, options = {}) {
 
   const sectorBoard = computeSectorBoard({ pilotIds, lapsByPilot, finished, standings: options.standings || null });
   const sectorRecords = computeSectorRecords({ pilotIds, lapsByPilot: judged.lapsByPilot, standings: options.standings || null });
-  const sectorTiming = computeSectorTiming({ sectorBoard, standings: options.standings || null, timingPoints: options.timingPoints ?? [] });
-  const markerSectors = sectorTiming.inUse ? sectorTiming.sectors : 0;
+  const timingPoints = options.timingPoints ?? [];
+  const raceTimingPoints = race.timingPoints ?? null;
+  const sectorTiming = computeSectorTiming({ sectorBoard, standings: options.standings || null, timingPoints, raceTimingPoints });
+  const markerSplits = computeMarkerSplits({ entrants: entrants.map(({ entrant, id }) => ({ id, workingSplits: entrant.workingSplits })), sectorTiming, timingPoints, raceTimingPoints });
   // TWO different lap counts, deliberately. They were briefly one field and that was
   // wrong: an open, time-limited heat has no distance to count toward, but the track bar
   // still has to draw *some* number of lap lines.
@@ -356,7 +359,7 @@ function normalizeRace(resolved, options = {}) {
     liveHeatId: options.liveHeatId ?? null,
     sessionId: options.standings?.sessionId ?? null,
     directorEstimateMs: options.estimatedLapTimeMs ?? null,
-    markerSectors,
+    markerSplits,
   });
   const positionByPilot = computePositionByPilot({
     pilotIds,
@@ -370,7 +373,7 @@ function normalizeRace(resolved, options = {}) {
     firstCrossingSupported,
     nowMs: now,
     placeByPilot: judged.placeByPilot,
-    markerSectors,
+    markerSplits,
   });
   // Heads-up only: each pilot's total time from the common start tone (empty for lap_only).
   const totalRaceTimeByPilot = computeTotalRaceTime({ totalsByPilot, startType, raceDistance });

@@ -106,7 +106,7 @@ need timers with other roles, are in [`TODO.md`](../../TODO.md), "More than one 
    - *The start/finish timer has no Stop of its own.* Without it there are no laps, so stopping it is
      stopping the race, too much for a button on its card that is easy to click by mistake.
    - Making another event active still needs every timer stopped (7).
-9. **The track map has timing points, and the event's split timers fill them in order** (not built). The
+9. **The track map has timing points, and the event's split timers fill them in order.** The
    map is often traced the day before, with the pilots' details, when nobody knows which timers will
    turn up or work. A place on the course is known then; the timer standing there isn't.
    - *The map editor adds, moves and removes timing points,* and says nothing of timers.
@@ -121,7 +121,7 @@ need timers with other roles, are in [`TODO.md`](../../TODO.md), "More than one 
      already made are.
    - Rejected: placing each timer by name on the map, which ties the map to timers not yet known, and
      gives the course a second order that can disagree with the Timing page's.
-10. **The map's markers run past a quiet split timer to the next working one** (not built). A marker never
+10. **The map's markers run past a quiet split timer to the next working one.** A marker never
     passes a timer that hasn't seen its pilot, so a split timer that dropped out would hold every marker
     just short of it, greyed, on every lap.
     - *They go at the predicted pace* to the next working timer and are corrected there: once a lap when
@@ -130,7 +130,7 @@ need timers with other roles, are in [`TODO.md`](../../TODO.md), "More than one 
       forth on patchy Wi-Fi.
     - *A split timer stopped by itself (8), or with no timing point (9),* is passed the same way, as
       is a timing point with no timer.
-    - *When it comes back,* it is used again from the next crossing it sees.
+    - *When it comes back,* it is used again for each pilot from the next time it sees them.
     - *A working timer that misses one pilot* still holds that pilot's marker until the next timer sees
       them, as a missed crossing can't be told from a crash until then.
 11. **Sector times are only compared over the same stretch of track** (not built). Sectors are known only by
