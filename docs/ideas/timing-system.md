@@ -236,7 +236,7 @@ The list, with additions.
 - **A pre-race check that every pilot is seen on their channel** during staging, so a transmitter
   on the wrong channel, or not switched on, shows before the start rather than after the first lap.
 - **More than one timer:** sector timers anywhere on the course, their clocks synchronised, and one
-  of them the start/finish line.
+  of them the start/finish line ([`../design/split-timing.md`](../design/split-timing.md)).
 - **Timer health:** connected, powered, and each timer slot's noise floor.
 
 **Recording and review**

@@ -184,21 +184,13 @@ Follow-ups to the pre-alpha release on GitHub.
   timers of its own placed on the course: a timer at each sector split, two timers a known
   distance apart for a speed trap, and timers at the pit lane's entry and exit for a pit stop. Race
   control would merge every timer's crossings into one race log, on one clock, with each timer
-  given its role and place in the lap. Listed in
-  [`docs/ideas/timing-system.md`](docs/ideas/timing-system.md) as "More than one timer"; wants
-  designing there first. Open questions: synchronising the timers' clocks and measuring each
-  one's delay, a timer that drops out mid-race, how a course's timers are set up and saved on
-  the Timing page, and how the race timeline shows more than one timer's signal and threshold at
-  once (today's feed and lanes assume the one timer race control drives,
-  [`docs/design/race-control.md`](docs/design/race-control.md), "The race timeline"). Sketched,
-  not decided: tabs on the Race control page to switch between timers, or a second line in
-  another colour drawn on the same graph as the start/finish timer's.
-  - **Then timers of different types in one race**, such as a LapRF on the start/finish line and
-    FPVGate or RotorHazard timers for the sectors (RotorHazard through its plugin; see "RotorHazard's receivers under our race control",
-    below). Each type keeps its own driver behind the driver interface
-    ([`docs/design/timing-paths.md`](docs/design/timing-paths.md)); what changes is that their
-    clocks, delays and timer slots differ, and each pilot's channel has to be found on each
-    timer.
+  given its role and place in the lap. Split timing comes first, designed in
+  [`docs/design/split-timing.md`](docs/design/split-timing.md) with the order to build it in, which
+  starts with each event keeping its own timers and how it is timed. How the track map's sector
+  timers are tied to the split timers is still to be designed.
+  - **Later, tighten up the sector times,** once split timing works well: they are taken as good to
+    about ±10 ms, and less certain over Wi-Fi. First measure how far apart two types put the same
+    pass, with the timers side by side and a drone carried past both.
   - **How the timers connect.** At least one wired, the start/finish line's: a LapRF there sits
     beside the race director. A computer reaches one FPVGate on USB, as every one is at
     192.168.7.1 there ([`docs/ideas/timing-system.md`](docs/ideas/timing-system.md),
