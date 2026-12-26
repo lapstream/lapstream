@@ -391,11 +391,6 @@ worth planning. See [`docs/dev-notes.md`](docs/dev-notes.md), "Code health".
   folder** (`server/tests/http.branding.test.js`): `ENOENT` opening
   `<scratch>/event-logos/2.png`, alone or in the full run, with or without other changes.
   Most likely `giveDemoLogos` writes into a folder nothing has made yet.
-- **P3** — **The Events page's Images view test has failed twice, each time in a full e2e run**
-  (`e2e/events.spec.js`, "the Images view scales a chosen logo down..."): after the drag, the
-  keyboard reorder's save never arrived (3 saves seen, 4 expected). On its own it then passed ten
-  times on the built app and six on the dev server, and 30 times on the built app after the second,
-  so it is load-dependent: likely the grip's key press lands before the drag's state has settled.
 - **P3** — **Four track map e2e tests have each failed once in a full e2e run** and passed on their own:
   `trackEditor.spec.js`, "the estimated lap time saves on the event" (the last save seen wasn't the
   cleared one), and "tracing: click to add..." ("4 points · Saved" never showed after its four clicks);

@@ -264,8 +264,11 @@ test("the Images view scales a chosen logo down to a PNG, names a sponsor from i
   expect(sent[2]).toEqual({ method: "PUT", path: "/api/events/9/sponsors/order", body: { ids: [2, 1] } });
   await expect(panel.locator("li[aria-hidden=true]")).toHaveCount(0);
 
-  // The same from the keyboard: Alpha's grip, the right arrow.
-  await panel.getByRole("button", { name: /^Move Alpha/ }).press("ArrowRight");
+  // The same from the keyboard: Alpha's grip, the right arrow. The grips are off until the drag's
+  // save is done, and press() doesn't wait for that, so its key would be lost.
+  const alphaGrip = panel.getByRole("button", { name: /^Move Alpha/ });
+  await expect(alphaGrip).toBeEnabled();
+  await alphaGrip.press("ArrowRight");
   await expect.poll(() => sent.length).toBe(4);
   expect(sent[3]).toEqual({ method: "PUT", path: "/api/events/9/sponsors/order", body: { ids: [2, 1] } });
   await shoot(page, "events/images", { clip: await panel.boundingBox() });
