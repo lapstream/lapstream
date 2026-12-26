@@ -3,6 +3,7 @@
 const express = require("express");
 const http = require("http");
 const path = require("path");
+const { pipeline } = require("stream");
 
 // Serves the built frontend SPA (production only — dev mode runs Vite's own dev server
 // instead). Kept as its own small process/port (not merged into the API server) so the
@@ -15,13 +16,17 @@ const path = require("path");
 function passThrough(apiPort) {
   return (req, res) => {
     const upstream = http.request(
-      { host: "127.0.0.1", port: apiPort, method: req.method, path: req.originalUrl, headers: req.headers },
+      // `agent: false`, a new connection each time: one kept from an earlier request can be closed
+      // by a server that was busy, along with the request waiting on it, which then fails.
+      { host: "127.0.0.1", port: apiPort, agent: false, method: req.method, path: req.originalUrl, headers: req.headers },
       (answer) => {
         res.writeHead(answer.statusCode, answer.headers);
-        answer.pipe(res);
+        // Not pipe(): when either end of a stream closes, the other has to as well.
+        pipeline(answer, res, () => {});
       }
     );
-    upstream.on("error", () => {
+    upstream.on("error", (error) => {
+      console.error(`${req.method} ${req.originalUrl.split("?")[0]} failed on its way to the race server: ${error.code || error.message}`);
       if (res.headersSent) {
         res.destroy();
         return;

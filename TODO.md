@@ -391,11 +391,6 @@ worth planning. See [`docs/dev-notes.md`](docs/dev-notes.md), "Code health".
   folder** (`server/tests/http.branding.test.js`): `ENOENT` opening
   `<scratch>/event-logos/2.png`, alone or in the full run, with or without other changes.
   Most likely `giveDemoLogos` writes into a folder nothing has made yet.
-- **P3** — **`penaltyGraphics.spec.js` failed in two e2e runs on a "502 Bad Gateway"**, once timing out
-  too, then passed in every later run. The 502 is `staticServer.js` failing to reach the server for
-  `/api/teams`. With its errors logged it didn't happen again, and a connection closed while idle and
-  reused didn't cause one when tried. The packaged app uses the same proxy, so if it comes back, log
-  the error's code in `passThrough`.
 - **P3** — **Two absence checks still wait a fixed time, not on a barrier** ("Writing tests" in
   [`docs/dev-notes.md`](docs/dev-notes.md)). `e2e/formatCanvas.spec.js`, "a board can't be put
   in a session": a following bracket drop at the Finals box's corner didn't light the box once

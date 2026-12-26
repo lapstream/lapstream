@@ -1,5 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert");
+const { once } = require("node:events");
 const fs = require("node:fs");
 const http = require("node:http");
 const os = require("node:os");
@@ -74,4 +75,66 @@ test("an API that isn't running is a 502 in the API's own envelope", async () =>
   assert.strictEqual(res.status, 502);
   assert.strictEqual(res.body.data, null);
   assert.strictEqual(res.body.error.code, "BAD_GATEWAY");
+});
+
+// The page server in front of `api` on a real port, both closed after the test `t`, and a kept-open
+// connection to ask it on, as a browser has.
+async function pageServer(t, api) {
+  await new Promise((resolve) => api.listen(0, "127.0.0.1", resolve));
+  const server = createStaticApp({ distDir, apiPort: api.address().port }).listen(0, "127.0.0.1");
+  await once(server, "listening");
+  const agent = new http.Agent({ keepAlive: true });
+  t.after(() => {
+    agent.destroy();
+    for (const each of [server, api]) {
+      each.close();
+      each.closeAllConnections();
+    }
+  });
+  return (url) => http.get({ host: "127.0.0.1", port: server.address().port, path: url, agent });
+}
+
+// A server that was busy closes a connection kept from an earlier request as too long idle, though
+// the next request is already waiting on it.
+test("a request isn't lost with a connection the API server had finished with", async (t) => {
+  const used = new WeakSet();
+  const api = http.createServer((req, res) => {
+    if (used.has(req.socket)) return req.socket.resetAndDestroy();
+    used.add(req.socket);
+    res.end("[]");
+  });
+  const get = await pageServer(t, api);
+  for (let asked = 0; asked < 3; asked += 1) {
+    const [res] = await once(get("/api/teams"), "response");
+    assert.strictEqual(res.statusCode, 200);
+    await res.resume().toArray();
+  }
+});
+
+// A stream's connection to the API server, and its answer to the page, once it has sent something.
+async function openStream(t) {
+  const api = http.createServer((req, res) => res.writeHead(200, { "Content-Type": "text/event-stream" }).write("event: race\n\n"));
+  const get = await pageServer(t, api);
+  const connected = once(api, "connection");
+  const [res] = await once(get("/api/race-control/stream"), "response");
+  res.on("error", () => {});
+  await once(res, "data");
+  const [socket] = await connected;
+  return { socket, res };
+}
+
+const WITHIN = { timeout: 5000 };
+
+test("a page that closes its stream closes it on the API server too", WITHIN, async (t) => {
+  const { socket, res } = await openStream(t);
+  const closed = once(socket, "close");
+  res.destroy();
+  await closed;
+});
+
+test("a stream the API server drops ends for the page, so it can ask again", WITHIN, async (t) => {
+  const { socket, res } = await openStream(t);
+  const closed = new Promise((resolve) => res.once("close", resolve));
+  socket.destroy();
+  await closed;
 });
