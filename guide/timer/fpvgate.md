@@ -1,13 +1,8 @@
 # Connecting an FPVGate
 
-FPVGate is an open-source timer that you build yourself from two small boards. With the right receiver it can follow
+FPVGate is an open-source timer that you build yourself from two small boards.[\*](#notes) With the right receiver it can follow
 up to eight pilots at once. It can connect to your computer in several ways, and most of this page is about choosing between
 them.
-
-::: info New to Lapstream
-We have tested Lapstream with an FPVGate by walking and flying one drone past it. It hasn't timed a full race with several
-pilots yet. Hold a practice session with your own drones before you use it at an event.
-:::
 
 ## What you need {#what-you-need}
 
@@ -177,3 +172,8 @@ every FPVGate has the address `192.168.7.1` there. Put the others on Ethernet or
 If you swap between two FPVGates by USB, Lapstream can't tell them apart, so it uses the same levels for both.
 
 Each one hears things a little differently, so [measure the backgrounds](./levels#measure) again after a swap.
+
+## Notes {#notes}
+
+\* We have tested Lapstream with an FPVGate by walking and flying one drone past it. It hasn't timed a full race with several pilots yet, so
+hold a practice session with your own drones before you use it at an event.

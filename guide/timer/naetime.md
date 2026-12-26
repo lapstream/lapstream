@@ -1,13 +1,7 @@
 # Connecting a NaeTime timer
 
-NaeTime is an open timer with up to eight receivers, one for each pilot. It can work out for itself how strong a signal counts
+NaeTime is an open timer with up to eight receivers, one for each pilot.[\*](#notes) It can work out for itself how strong a signal counts
 as a pass, so there is little to set up.
-
-::: warning Not tried on a real timer yet
-Lapstream's support for NaeTime was written from NaeTime's own source code. Nobody has flown a drone past one with Lapstream yet, so
-expect to find problems. Please don't use it at an event before you have held a practice session with your own drones. If
-something goes wrong, [tell us about it](https://github.com/lapstream/lapstream/issues).
-:::
 
 ## What you need {#what-you-need}
 
@@ -69,3 +63,9 @@ Click the timer's light in the race bar, at the top of the page. It says why Lap
 
 The timer remembers the channels it was last given, and whether its levels were automatic. If you use it with NaeTime's own app
 afterwards, check those there first.
+
+## Notes {#notes}
+
+\* Lapstream's support for NaeTime was written from NaeTime's own source code, and Lapstream hasn't timed a real drone with one yet. Hold a
+practice session with your own drones before you use it at an event. If something goes wrong,
+[tell us about it](https://github.com/lapstream/lapstream/issues).

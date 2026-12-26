@@ -1,14 +1,8 @@
 # Connecting a RotorHazard timer
 
-RotorHazard is an open-source timer, run by a Raspberry Pi, with a receiver for each pilot. Lapstream uses it as a timer only: it hears
+RotorHazard is an open-source timer, run by a Raspberry Pi, with a receiver for each pilot.[\*](#notes) Lapstream uses it as a timer only: it hears
 the drones go past and says when, and Lapstream runs the race. You add a small plugin to the timer once, and nobody needs to open RotorHazard's
 own pages on race day.
-
-::: warning Not tried on a real timer yet
-We have run whole races on RotorHazard's own simulated receivers, but nobody has flown a drone past a real one with Lapstream yet, so expect to
-find problems. Please don't use it at an event before you have held a practice session with your own drones. If something goes
-wrong, [tell us about it](https://github.com/lapstream/lapstream/issues).
-:::
 
 ## What you need {#what-you-need}
 
@@ -131,3 +125,9 @@ Lapstream never changes the setup saved in RotorHazard. To go back to your own c
 RotorHazard. You can leave the plugin installed, because it does nothing until Lapstream connects.
 
 To remove it, open **Plugins** on RotorHazard's **Settings** page, click **Delete** under Lapstream, and restart RotorHazard.
+
+## Notes {#notes}
+
+\* We have run whole races on RotorHazard's own simulated receivers, but Lapstream hasn't timed a real drone with one yet. Hold a practice
+session with your own drones before you use it at an event. If something goes wrong,
+[tell us about it](https://github.com/lapstream/lapstream/issues).

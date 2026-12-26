@@ -12,7 +12,7 @@
 </p>
 
 <p align="center">
-  <img alt="Status: beta" src="https://img.shields.io/badge/status-beta-FF5CA8?style=flat-square">
+  <a href="#notes"><img alt="Status: beta" src="https://img.shields.io/badge/status-beta-FF5CA8?style=flat-square"></a>
   <img alt="Windows" src="https://img.shields.io/badge/platform-Windows-35D0E5?style=flat-square">
   <img alt="License: AGPL-3.0-or-later" src="https://img.shields.io/badge/license-AGPL--3.0--or--later-FFB547?style=flat-square">
 </p>
@@ -28,22 +28,17 @@
   <a href="#licence-and-credits">Licence</a>
 </p>
 
-> [!WARNING]
-> **Lapstream is in beta.** It has run whole events in rehearsal, and an earlier version ran the
-> overlays at a real event alongside another timing system. Its own timing hasn't been used at a
-> real event yet, so try it on a practice day first, and please report anything that goes wrong.
-
 ## What it does
 
 Lapstream is built for the people running a drone-racing event: the race director, the person
 on the stream, and the organiser putting the results together afterwards.
 
-**Timing.** Lapstream times races itself with **race control**: staging, start tones and crossings, with
+**Timing.**[\*](#notes) Lapstream times races itself with **race control**: staging, start tones and crossings, with
 each pilot's signal drawn on a timeline. It points out laps that look wrong, and putting one right never
 changes the timer's own data, so every correction can be undone. If Lapstream stops in the middle of a
 race, start it again and the race carries on with its laps kept.
 
-It's built for four kinds of timer, and a virtual one lets you try everything with no hardware:
+It's built for four kinds of timer,[\*](#notes) and a virtual one lets you try everything with no hardware:
 
 <table>
   <tr>
@@ -62,11 +57,9 @@ It's built for four kinds of timer, and a virtual one lets you try everything wi
   </tr>
 </table>
 
-The [status table](#status) says how far each one has been tested.
-
 ![The Race control page during a race: each pilot's signal and laps on a timeline, with the passes at two split timers between them, and the checks, the order on track and the next race beside it](docs/screenshots/race-control.png)
 
-**Split timing.** Put more timers part of the way round the course, and the overlays show each pilot's
+**Split timing.**[\*](#notes) Put more timers part of the way round the course, and the overlays show each pilot's
 time in every sector as well as their lap times. You can mix types, so a club can use its best timer on
 the start/finish line and cheaper ones round the lap. Results only ever come from the start/finish line,
 so a split timer that misses a drone or stops working never changes one.
@@ -81,7 +74,7 @@ have had time to query their results, lock them and nothing can change them by a
 for formats and overlays: a small bridge writes that system's races as **race frames**, a short JSON
 format, to a file or a URL, and Lapstream reads them. A recorded event replays the same way.
 
-**Formats, nearly any you can think of.** Most race software offers a list of formats to pick from.
+**Formats, nearly any you can think of.**[\*](#notes) Most race software offers a list of formats to pick from.
 Lapstream lets you draw your own: a graph of building blocks, such as qualifying rounds, ranking groups,
 brackets and finals, wired together however your event runs. For example, you can:
 
@@ -96,9 +89,6 @@ route through the event are always current.
 A **dry run** plays the whole event through with made-up results, so you can check a format before anyone
 flies.
 
-The aim is that any format an organiser can describe, Lapstream can run. It isn't there yet: team relays
-and triple elimination are still to come.
-
 ![The Format page's canvas: twelve pilots drawn into three qualifying heats, then MultiGP's double elimination and the event result, played through by a dry run](docs/screenshots/format-canvas.png)
 
 **Broadcast graphics.** Twenty-five overlays for OBS (a timing tower, leaderboards, a live track
@@ -112,7 +102,7 @@ sponsors.
 | ![The leaderboard during qualifying, grouped by the finals each pilot is heading for](guide/public/images/overlay-leaderboard.jpg) | ![The race recap: the finishing order of the last race, with laps, times and gaps](guide/public/images/overlay-race-recap.jpg) |
 
 **And around it:** a commentary ticker with an optional spoken voice, judging with flags and
-penalties, pilot and team records, a user guide built into the app, and a Dashboard that says what is
+penalties,[\*](#notes) pilot and team records, a user guide built into the app, and a Dashboard that says what is
 left to set up, then shows how the day is going.
 
 ![The Dashboard on race day: the next race ready to start, the races run and still to come, the fastest lap and best three in a row, the qualifying standings, who is up next and the latest commentary](docs/screenshots/dashboard.png)
@@ -144,6 +134,22 @@ left to set up, then shows how the day is going.
 on RotorHazard and FPVGate, so clubs can race on timers they can afford. The rest of the open work is in
 [TODO.md](TODO.md).
 
+### Notes
+
+\* Lapstream is in beta, and these parts still need testing or finishing:
+
+- **Timing:** race control has run whole events in rehearsal, but not a real event yet, so try it on a
+  practice day first. An earlier version ran the overlays at a real event, alongside another timing system.
+- **Timers:** the LapRF has been tested indoors, and the FPVGate with one drone. RotorHazard and NaeTime
+  haven't timed a real drone yet.
+- **Split timing:** it has only run on virtual timers so far.
+- **Formats:** the aim is to run any format an organiser can describe. Team relays and triple elimination
+  are still to come.
+- **Judging:** it's only partly built.
+- **macOS and Linux:** Lapstream may run from source on them, but nobody has tested it.
+
+If anything goes wrong, please [open an issue](../../issues).
+
 ## Install
 
 Download the Windows installer from the [releases page](../../releases). Lapstream runs on the
@@ -169,8 +175,7 @@ your event data, then upgrades it. The user guide says how to
 
 ## Run from source
 
-You need [Node.js](https://nodejs.org/) 22.19 (see `.nvmrc`) and Windows; macOS and Linux may
-work but are untested.
+You need [Node.js](https://nodejs.org/) 22.19 (see `.nvmrc`) and Windows.[\*](#notes)
 
 ```sh
 npm install

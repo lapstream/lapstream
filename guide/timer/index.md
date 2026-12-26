@@ -48,10 +48,7 @@ again. The timer works out when it was closest, and that is the time the pilot c
 | **What it needs first** | Nothing | RotorHazard 4.4.0 or later, and [Lapstream's plugin](./rotorhazard#install) | Firmware 1.9.1 or later | Firmware from 9 December 2026 or later | Nothing |
 | **How far we've tested it** | Raced indoors, on version 1 | Not tried on a real timer yet, only on simulated receivers | One drone, walked and flown past it | Not tried on a real timer yet | Used in the tutorial |
 
-The last row matters. The LapRF is the timer Lapstream has had the most practice with, although it hasn't been
-tried outdoors or on a version 2 yet. FPVGate is newer to Lapstream, and hasn't timed a full race with several
-pilots. RotorHazard and NaeTime are the newest of all: Lapstream hasn't been used with a real one of either yet. Whichever you use, hold a
-practice session with your own drones before you rely on it at an event.
+Whichever you use, hold a practice session with your own drones before you rely on it at an event.
 
 When you know which timer you have, follow its page:
 
