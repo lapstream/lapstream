@@ -2,15 +2,14 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { buildFeedFrame } = require("./buildFeedFrame");
 const { progressSummary, readinessSummary } = require("./readiness");
-const { readSettings } = require("../../server/services/settings");
-const { timersOnCourse } = require("../../server/services/timing/timers");
+const { readSettings, readTiming } = require("../../server/services/settings");
 const { MEASURE_MS } = require("../../server/services/timing/timerSetup");
 
 // Lets a test open an admin page, which needs a sign-in (docs/design/logins.md), without a
 // password: the dev server the tests attach to has its own, which they can't know. Answers the
 // page's session check as a signed-in admin, and the admin-only reads the tested pages make:
-// /api/feed with the fixture frame, GET /api/settings with the server's own settings (source
-// stopped) and race control's timers from them, the Dashboard's readiness and progress with the
+// /api/feed with the fixture frame, GET /api/settings with this computer's own settings and an event
+// with no timing chosen yet, race control's timers as none and no other event's to use, the Dashboard's readiness and progress with the
 // fixture's, no feed names to match (the navigation's count), the active event's overlay CSS and
 // logos as none and its track as untraced; and every headshot as the app's transparent
 // placeholder, as a pilot without one would log a 404. Anything else admin-only is still refused,
@@ -38,12 +37,10 @@ async function signInAsAdmin(page) {
   );
   await page.route("**/api/events/*/branding", (route) => route.fulfill({ json: { data: { logo: null, sponsors: [] }, error: null } }));
   await page.route("**/api/settings", (route) =>
-    route.request().method() === "GET" ? route.fulfill({ json: { data: readSettings(), error: null } }) : route.continue()
+    route.request().method() === "GET" ? route.fulfill({ json: { data: { ...readSettings(), ...readTiming(null), eventId: 1 }, error: null } }) : route.continue()
   );
-  await page.route("**/api/race-control/timers", (route) => {
-    const { raceControlTimers, raceControlTimerSetups } = readSettings();
-    route.fulfill({ json: { data: { timers: timersOnCourse(raceControlTimers, (key) => raceControlTimerSetups[key] ?? null), measureMs: MEASURE_MS }, error: null } });
-  });
+  await page.route("**/api/race-control/timers", (route) => route.fulfill({ json: { data: { timers: [], measureMs: MEASURE_MS }, error: null } }));
+  await page.route("**/api/race-control/timers/other-events", (route) => route.fulfill({ json: { data: [], error: null } }));
 }
 
 module.exports = { signInAsAdmin };

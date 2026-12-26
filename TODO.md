@@ -185,8 +185,8 @@ Follow-ups to the pre-alpha release on GitHub.
   distance apart for a speed trap, and timers at the pit lane's entry and exit for a pit stop. Race
   control would merge every timer's crossings into one race log, on one clock, with each timer
   given its role and place in the lap. Split timing comes first, designed in
-  [`docs/design/split-timing.md`](docs/design/split-timing.md) with the order to build it in, which
-  starts with each event keeping its own timers and how it is timed. How the track map's sector
+  [`docs/design/split-timing.md`](docs/design/split-timing.md) with the order to build it in. Its first
+  step is built: each event keeps its own timers and how it is timed. How the track map's sector
   timers are tied to the split timers is still to be designed.
   - **Later, tighten up the sector times,** once split timing works well: they are taken as good to
     about ±10 ms, and less certain over Wi-Fi. First measure how far apart two types put the same
@@ -471,7 +471,7 @@ worth planning. See [`docs/dev-notes.md`](docs/dev-notes.md), "Code health".
     its lanes' `levels` on the Race control page, the threshold control's step of 2, the signal
     scale of 0 to 255 (fitted to the peaks, as the LapRF's is), and the magnet's
     24 over the background.
-  - A timer's setup is kept by its address, which doesn't name an FPVGate: every one on a USB
+  - An event keeps a timer's setup by its address, which doesn't name an FPVGate: every one on a USB
     cable answers at 192.168.7.1, and one joining the venue's Wi-Fi gets its address from the
     router, which may change from one day to the next (fixed addresses are documented only for
     Ethernet). Its hello's `gateId` names the timer itself; keying by it needs the timer reached

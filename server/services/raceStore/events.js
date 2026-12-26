@@ -1,5 +1,6 @@
 const { fitLineups } = require("../formatEngine/fitLineups");
 const { NEW_EVENT_RULES, sharedRuleErrors } = require("../formatEngine/raceRules");
+const { withoutBackgrounds } = require("../timing/timerSetup");
 
 // The race director's estimated lap time, coerced to whole milliseconds or null.
 //
@@ -140,6 +141,16 @@ module.exports = (ctx) => {
     );
   }
 
+  // How event `id` is timed, as it was saved, or null while nothing has been chosen; settings.readTiming
+  // reads it. Not one of the event's fields, as the events are open to read and this holds the timers'
+  // addresses.
+  function getEventTiming(id) {
+    const saved = get("SELECT timing FROM events WHERE id = @id", { id })?.timing;
+    return saved ? JSON.parse(saved) : null;
+  }
+
+  const setEventTiming = (id, timing) => run("UPDATE events SET timing = @timing WHERE id = @id", { id, timing: timing && JSON.stringify(timing) });
+
   // Every event, the active one first, each saying whether any of its races is judged (its
   // format's groups decide; see eventUsesJudging) and how many points its track map has.
   function listEvents() {
@@ -266,8 +277,8 @@ module.exports = (ctx) => {
   });
 
   // A copy of event `id`, to set up another like it: "<name> (copy)", not active,
-  // with its settings, penalty list, sessions, format with its entrants, track map, logo and
-  // sponsors. Nothing it recorded comes: races, results, line-up locks, flags, recordings,
+  // with its settings, timing, penalty list, sessions, format with its entrants, track map, logo and
+  // sponsors; its timers' backgrounds are measured again, as the copy may be somewhere else. Nothing it recorded comes: races, results, line-up locks, flags, recordings,
   // commentary nor pilot aliases. Its files (overlay CSS, track layout image, logo and sponsors'
   // images) are the route's to copy.
   const duplicateEvent = transaction((id) => {
@@ -276,6 +287,8 @@ module.exports = (ctx) => {
     const { name, organiser, location, spokenName, spokenOrganiser, spokenLocation, estimatedLapTimeMs, scoringLaps, channelsMhz, minLapSeconds, countdown, checkPads, overlayTheme, overlayThemeValues } = from;
     const copy = createEvent({ name: `${name} (copy)`, organiser, location, spokenName, spokenOrganiser, spokenLocation, estimatedLapTimeMs, scoringLaps });
     updateEvent(copy.id, { channelsMhz, minLapSeconds, countdown, checkPads: Boolean(checkPads), overlayTheme, overlayThemeValues });
+    const timing = getEventTiming(id);
+    setEventTiming(copy.id, timing && { ...timing, raceControlTimerSetups: withoutBackgrounds(timing.raceControlTimerSetups) });
 
     // The session createEvent makes takes the first's place, so the copy's sessions are the
     // original's, in its order.
@@ -314,6 +327,8 @@ module.exports = (ctx) => {
   return {
     resolveEventId,
     getEvent,
+    getEventTiming,
+    setEventTiming,
     listEvents,
     setActiveEvent,
     createEvent,

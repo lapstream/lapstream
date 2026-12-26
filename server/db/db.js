@@ -2852,6 +2852,16 @@ const MIGRATIONS = [
       `);
     },
   },
+  {
+    version: 86,
+    // How each event is timed (docs/design/split-timing.md, decision 7), as JSON: the source, its
+    // settings, and race control's timers with their setups (settings.js, TIMING_DEFAULTS). Null until
+    // something is chosen. It was the computer's, in its settings file, and goes to the active event as
+    // the server starts (settingsBox.moveTimingToEvent).
+    up(db) {
+      db.exec("ALTER TABLE events ADD COLUMN timing TEXT");
+    },
+  },
 ];
 
 function resolveDbPath() {

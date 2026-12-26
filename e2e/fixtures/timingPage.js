@@ -2,8 +2,8 @@
 // sent on, and race control's timers as the server lists them.
 const { FPVGATE_SHAPE, LAPRF_SHAPE, NAETIME_SHAPE, ROTORHAZARD_SHAPE, blankSetup } = require("../../server/services/timing/timerSetup");
 
-// The settings route answered here: `over` on top of the server's own, and every POST merged in
-// and kept in `saved`.
+// The settings route answered here: `over` on top of the server's own, for an active event unless it
+// says otherwise, and every POST merged in and kept in `saved`.
 async function answerSettings(page, over, saved = []) {
   let settings = null;
   await page.route("**/api/settings", async (route) => {
@@ -12,7 +12,7 @@ async function answerSettings(page, over, saved = []) {
       saved.push(sent);
       settings = { ...settings, ...sent };
     } else {
-      settings = { ...(await (await route.fetch()).json()).data, ...over };
+      settings = { ...(await (await route.fetch()).json()).data, eventId: 1, ...over };
     }
     await route.fulfill({ json: { data: settings, error: null } });
   });

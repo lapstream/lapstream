@@ -3,6 +3,7 @@
 const express = require("express");
 const { ok, fail } = require("./shared");
 const { SOURCES, SOURCE_SETTINGS, TIMERS_AT_AN_ADDRESS, timerEntry } = require("../services/settings");
+const { refuseWhileTiming } = require("../services/settingsBox");
 
 // The timers a save sends, each as it is kept, or the `current` ones when it sends none. Refused:
 // one of no known type, and more than one, as race control runs on one for now.
@@ -41,11 +42,18 @@ function cannotStart(next) {
 // a save keeps 1000, and a list of timers is compared by what is in it.
 const asText = (value) => (typeof value === "object" ? JSON.stringify(value) : String(value));
 
-// /api/settings, /api/overlay-order — ported from legacyRoutes.js (Phase 1.2).
+// The Timing page sends which event it was showing, so a save from one left open while another event was
+// made active doesn't give that event the first one's timers.
+function refuseOtherEvent(sent, current) {
+  if (sent === undefined || sent === current) return;
+  throw Object.assign(new Error("Another event has been made active since this page was read. This is its timing now: check it, and try again"), { status: 409, code: "EVENT_CHANGED" });
+}
+
+// /api/settings, the settings in force: this computer's and the active event's timing (settingsBox.js);
+// /api/overlay-order — ported from legacyRoutes.js (Phase 1.2).
 module.exports = function createSettingsRouter(deps) {
   const {
     settingsBox,
-    writeSettings,
     normalizeFrequencyOrder,
     normalizeVideoSlots,
     frequencyOrderFromSlots,
@@ -67,6 +75,7 @@ module.exports = function createSettingsRouter(deps) {
       (async () => {
         try {
           const payload = req.body || {};
+          refuseOtherEvent(payload.eventId, settingsBox.current.eventId);
           const source = payload.source || settingsBox.current.source;
           const textOr = (key) => (typeof payload[key] === "string" ? payload[key].trim() : settingsBox.current[key]);
           const numberOr = (key) =>
@@ -141,22 +150,15 @@ module.exports = function createSettingsRouter(deps) {
             recordingEncoder: nextRecordingEncoder,
             recordingPostRollSeconds: nextRecordingPostRollSeconds,
             overlayFrequencyOrder: nextOverlayFrequencyOrder,
-            // Not settable here, so carried through untouched: writeSettings merges `next`
-            // over DEFAULTS, so a field left out would be reset on disk by every save.
-            overlayVideoSlots: settingsBox.current.overlayVideoSlots,
-            raceControlTimerSetups: settingsBox.current.raceControlTimerSetups,
           };
           // The page sends all its fields with Pause and Stop, so only a changed value is refused.
           const changed = SOURCE_SETTINGS.filter((key) => asText(next[key]) !== asText(settingsBox.current[key]));
-          if (settingsBox.current.sourceEnabled && changed.length) {
-            const state = settingsBox.current.sourcePaused ? "paused" : "running";
-            throw Object.assign(new Error(`The timing source is ${state}, so its settings can't change: stop it first`), { status: 409, code: "SOURCE_RUNNING" });
-          }
+          if (changed.length) refuseWhileTiming(settingsBox.current, "its settings can't change");
           const refusal = cannotStart(next);
           if (refusal) throw new Error(refusal);
 
-          writeSettings(next);
-          await applySettings(next);
+          settingsBox.save(next);
+          await applySettings();
 
           ok(res, settingsBox.current);
         } catch (error) {
@@ -186,8 +188,7 @@ module.exports = function createSettingsRouter(deps) {
           payload.overlayVideoSlots !== undefined
             ? frequencyOrderFromSlots(overlayVideoSlots)
             : normalizeFrequencyOrder(payload.overlayFrequencyOrder);
-        settingsBox.current = { ...settingsBox.current, overlayFrequencyOrder, overlayVideoSlots };
-        writeSettings(settingsBox.current);
+        settingsBox.save({ overlayFrequencyOrder, overlayVideoSlots });
         ok(res, { overlayFrequencyOrder, overlayVideoSlots });
       } catch (error) {
         fail(res, error);

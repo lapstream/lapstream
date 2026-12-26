@@ -14,7 +14,7 @@ const { fitLineups } = require("./formatEngine/fitLineups");
 const { BRACKET_NAMES, IRONMAN_BRACKETS, SINGLE_BRACKETS } = require("./formatEngine/brackets");
 const { getPreset, listPresets } = require("./formatEngine/presets");
 const { scoringFigure } = require("./raceRanking");
-const { readSettings } = require("./settings");
+const { readTiming } = require("./settings");
 
 // An error a route can answer with directly.
 class FormatError extends Error {
@@ -83,8 +83,8 @@ function createFormatService({ raceStore }) {
   // The page's view of one evaluation, real or played forward by a dry run. `brackets` are the
   // brackets a node group can be built as, for its settings (`ironmanBrackets` the ones that
   // offer Ironman, `singleBrackets` the ones that can be single elimination), and `teams` the
-  // entrants' teams, for team standings to name. `ownTiming` is whether race control is the
-  // timing source, the only time the pilots' channels are the ones flown: another timing system
+  // entrants' teams, for team standings to name. `ownTiming` is whether race control
+  // times the event, the only time the pilots' channels are the ones flown: another timing system
   // gives out its own.
   function viewOf(eventId, result) {
     return {
@@ -92,7 +92,7 @@ function createFormatService({ raceStore }) {
       version: result.format.version,
       note: result.format.note,
       savedAt: result.format.createdAt,
-      ownTiming: readSettings().source === "race-control",
+      ownTiming: readTiming(raceStore.getEventTiming(eventId)).source === "race-control",
       graph: result.graph,
       evaluation: serializeEvaluation(result.graph, result),
       sessions: sessionsView(eventId, result),

@@ -1,16 +1,14 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
 import { useToast } from "../Toast";
 import { api } from "@/lib/api";
 
 // Whether race control checks each pilot is seen on their channel before a race starts, for the
 // active event: it depends on the venue, so it is the event's (`checkPads`), not a setting of the
 // timer's. Saves at once and isn't locked by a running source; a staged race is staged again with
-// it. With no event active there is nothing to set, and it says where to make one.
+// it.
 export default function PadsCheck() {
   const toast = useToast();
-  // Undefined until read, then the active event or null.
-  const [event, setEvent] = useState(undefined);
+  const [event, setEvent] = useState(null);
 
   useEffect(() => {
     api
@@ -19,17 +17,7 @@ export default function PadsCheck() {
       .catch((err) => toast(err.message, "error"));
   }, [toast]);
 
-  if (event === undefined) return null;
-  if (event === null) {
-    return (
-      <p className="text-sm text-muted-foreground">
-        No event is active, and the pads check is each event&apos;s own.{" "}
-        <Link to="/events" className="text-link underline underline-offset-2 hover:text-foreground">
-          Make or choose one on the Events page.
-        </Link>
-      </p>
-    );
-  }
+  if (!event) return null;
 
   // Ticks at once, and back if the save is refused.
   const change = async (checkPads) => {

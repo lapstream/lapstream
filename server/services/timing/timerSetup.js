@@ -145,6 +145,13 @@ function blankSetup(shape, { backgrounds = null } = {}) {
   };
 }
 
+// Timers' setups (`setups`, by the name each is kept under) for another event, their backgrounds not yet
+// measured there. The virtual LapRF knows its own.
+function withoutBackgrounds(setups) {
+  const unmeasured = (setup) => ({ ...setup, timerSlots: setup.timerSlots.map((timerSlot) => ({ ...timerSlot, background: null, measuredAtMs: null })) });
+  return Object.fromEntries(Object.entries(setups).map(([key, setup]) => [key, key === "virtual" ? setup : unmeasured(setup)]));
+}
+
 // The receiver timer slot `timerSlot` listens through (the glossary's "Receiver"): its own, on a
 // timer with a receiver for each timer slot, as a LapRF has; the one, on a timer with one
 // receiver for them all, as FPVGate has. No other timer is known, so any other is refused.
@@ -245,4 +252,4 @@ const withBackgrounds = (setup, backgrounds, atMs) => ({
   timerSlots: setup.timerSlots.map((timerSlot, idx) => ({ ...timerSlot, background: backgrounds[idx], measuredAtMs: backgrounds[idx] === null ? null : atMs })),
 });
 
-module.exports = { LAPRF_SHAPE, FPVGATE_SHAPE, ROTORHAZARD_SHAPE, NAETIME_SHAPE, MEASURE_MS, thresholdsOf, setsOwnLevels, levelsOf, blankSetup, receiverOf, normalizeSetup, editedSetup, inUseTimerSlots, measuredBackgrounds, withBackgrounds };
+module.exports = { LAPRF_SHAPE, FPVGATE_SHAPE, ROTORHAZARD_SHAPE, NAETIME_SHAPE, MEASURE_MS, thresholdsOf, setsOwnLevels, levelsOf, blankSetup, withoutBackgrounds, receiverOf, normalizeSetup, editedSetup, inUseTimerSlots, measuredBackgrounds, withBackgrounds };

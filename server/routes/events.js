@@ -6,6 +6,7 @@ const express = require("express");
 const { copyImage, removeImages } = require("./imageFiles");
 const { copyBrandingImages, removeBrandingImages } = require("./branding");
 const { getById, byId, ok, fail } = require("./shared");
+const { refuseWhileTiming } = require("../services/settingsBox");
 
 // /api/events (+ /api/events/:id/overlay-css) — ported from legacyRoutes.js (Phase 1.2).
 // Route registration order matters: the exact "/api/events/active" path is registered
@@ -63,6 +64,12 @@ module.exports = function createEventsRouter(deps) {
   // --- /api/events -------------------------------------------------------------------
   router.use("/api/events", express.json({ limit: "20mb" }));
 
+  // Which event is active stays as it is while the timing runs or is paused: each event keeps its own
+  // timers, and the source files its races under the active one.
+  function keepActiveEvent(changes) {
+    if (changes) refuseWhileTiming(settingsBox.current, "the active event can't change");
+  }
+
   function listHandler(req, res) {
     try {
       const data = raceStore.listEvents();
@@ -87,6 +94,7 @@ module.exports = function createEventsRouter(deps) {
     .post((req, res) => {
       try {
         const payload = req.body || {};
+        keepActiveEvent(payload.isActive === true);
         const data = raceStore.createEvent(payload);
         if (data?.isActive) syncDatabaseState();
         ok(res, data);
@@ -98,6 +106,7 @@ module.exports = function createEventsRouter(deps) {
   router.post(
     "/api/events/:id/activate",
     byId("event", (id) => {
+      keepActiveEvent(id !== raceStore.resolveEventId());
       const data = raceStore.setActiveEvent(id);
       if (data) syncDatabaseState();
       return data;
@@ -123,6 +132,7 @@ module.exports = function createEventsRouter(deps) {
     .get(getById({ get: raceStore.getEvent, list: listHandler, notFound: "Event not found" }))
     .put(
       byId("event", (id, body) => {
+        keepActiveEvent(typeof body.isActive === "boolean" && body.isActive !== (id === raceStore.resolveEventId()));
         // `rulesChanged` as a change to the format answers it, and refused as one is where results are
         // locked (routes/formats.js).
         const { answer: data, groups } = resultsLock.guarded(id, () => scoringAgain.watching(id, () => raceStore.updateEvent(id, body)));
@@ -135,10 +145,7 @@ module.exports = function createEventsRouter(deps) {
         // The running source files its races under the active event, and race control holds one
         // of its races staged or under way, which would be left writing to rows that are gone.
         const active = Boolean(raceStore.getEvent(id)?.isActive);
-        if (active && settingsBox.current.sourceEnabled) {
-          const state = settingsBox.current.sourcePaused ? "paused" : "running";
-          throw Object.assign(new Error(`The timing source is ${state}, so the active event can't be deleted: stop it first`), { status: 409, code: "SOURCE_RUNNING" });
-        }
+        if (active) refuseWhileTiming(settingsBox.current, "the active event can't be deleted");
         const sponsors = raceStore.listSponsors(id);
         raceStore.deleteEvent(id);
         // Its track map's, logo's and sponsors' rows go with the event (a cascade); their files are

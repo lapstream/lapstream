@@ -12,15 +12,13 @@ testEvent(raceStore);
 // The Dashboard's "Try the demo": an active event of twelve made-up pilots in four teams and two
 // qualifying line-ups of six, qualifying's first round already raced, race control started on the
 // virtual LapRF with the next race staged, and a second demo racing the same pilots rather than
-// adding more. It never overrides a timing choice: refused while a source runs, and asking before
-// it replaces one.
+// adding more. Refused while a source runs.
 
 const get = async (path) => (await request(server).get(path)).body.data;
 const isImage = async (path) => (await request(server).get(path)).status === 200;
 
-test("the demo makes an event ready to race, unasked with nothing chosen, and a second one reuses its pilots", async () => {
+test("the demo makes an event ready to race, and a second one reuses its pilots", async () => {
   const before = (await get("/api/events/active")).id;
-  assert.deepStrictEqual(await get("/api/demo"), { refused: null, switches: null }, "nothing to refuse or ask");
   assert.strictEqual((await get("/api/feed")).event.hasFormat, false, "the first run's event has no format");
 
   const res = await request(server).post("/api/demo");
@@ -60,14 +58,13 @@ test("the demo makes an event ready to race, unasked with nothing chosen, and a 
     assert.ok(!view.evaluation.checks.some((check) => check.code === "channels"), "and enough for every race");
 
     const events = raceStore.listEvents().length;
-    assert.deepStrictEqual(await get("/api/demo"), { refused: "The timing source is running, so the demo can't switch it: stop it first", switches: null });
     const running = await request(server).post("/api/demo");
-    assert.deepStrictEqual([running.status, running.body.error.code], [409, "SOURCE_RUNNING"]);
+    assert.deepStrictEqual([running.status, running.body.error.message], [409, "The timing source is running, so the demo can't start: stop it first"]);
     assert.strictEqual(raceStore.listEvents().length, events, "refused, it makes no event");
 
     await request(server).post("/api/settings").send({ sourceEnabled: false });
     const again = await request(server).post("/api/demo");
-    assert.strictEqual(again.status, 200, "stopped on the virtual LapRF, it replaces no choice");
+    assert.strictEqual(again.status, 200, "stopped, another can be made");
     assert.notStrictEqual(again.body.data.id, event.id);
     assert.strictEqual((await get("/api/pilots")).length, 12, "the same twelve pilots");
   } finally {
@@ -75,32 +72,12 @@ test("the demo makes an event ready to race, unasked with nothing chosen, and a 
   }
 });
 
-test("before replacing a timing choice the demo asks, saying what it switches, and makes nothing until told", async () => {
-  const settings = () => get("/api/settings");
-  for (const [choice, sentence] of [
-    [{ source: "mock" }, "This switches the timing from the mock race to race control on the virtual LapRF"],
-    [
-      { source: "race-control", raceControlTimers: [{ type: "laprf", address: "192.168.1.10" }] },
-      "This switches the timing from the LapRF at 192.168.1.10 to the virtual LapRF",
-    ],
-  ]) {
-    await request(server).post("/api/settings").send({ sourceEnabled: false, ...choice });
-    const setups = (await settings()).raceControlTimerSetups;
-    const events = raceStore.listEvents().length;
-    assert.deepStrictEqual(await get("/api/demo"), { refused: null, switches: sentence }, "the Dashboard asks before posting");
-    const asked = await request(server).post("/api/demo");
-    assert.deepStrictEqual([asked.status, asked.body.error.code, asked.body.error.message], [409, "SWITCHES_TIMING", sentence]);
-    assert.strictEqual(raceStore.listEvents().length, events, "asking, it makes no event");
-    assert.strictEqual((await settings()).source, choice.source, "and changes no timing");
-
-    const told = await request(server).post("/api/demo").send({ switchTiming: true });
-    try {
-      assert.strictEqual(told.status, 200);
-      const after = await settings();
-      assert.deepStrictEqual([after.source, after.raceControlTimers], ["race-control", [{ type: "virtual" }]]);
-      assert.deepStrictEqual(after.raceControlTimerSetups, setups, "each timer's setup kept, for switching back");
-    } finally {
-      await request(server).post("/api/settings").send({ sourceEnabled: false });
-    }
-  }
+test("the demo's timer is its own event's, so the event before it keeps the timers chosen for it", async () => {
+  const timers = [{ type: "laprf", address: "192.168.1.10" }];
+  const club = (await request(server).post("/api/events").send({ name: "Club night", isActive: true })).body.data;
+  await request(server).post("/api/settings").send({ source: "race-control", raceControlTimers: timers });
+  assert.strictEqual((await request(server).post("/api/demo")).status, 200);
+  await request(server).post("/api/settings").send({ sourceEnabled: false });
+  await request(server).post(`/api/events/${club.id}/activate`);
+  assert.deepStrictEqual((await get("/api/settings")).raceControlTimers, timers);
 });

@@ -229,7 +229,7 @@ a race back up", below), and a settings save that changes nothing about the sour
   (`timing/resolvedRace.js`): recorded while it runs, and published. An ended race shows as
   finished, with its laps and order as they ended; Finalise records its result, fills its slot
   and puts it on the results board, then the next race is staged.
-- **The timer is the Timing page's choice**, the first of race control's timers
+- **The timer is the Timing page's choice for the event**, the first of its race control timers
   (`raceControlTimers`, `timing/timers.js`), as it runs on one for now: a LapRF 8-Way at its
   `address`, or the virtual LapRF ([`race-log.md`](race-log.md), "The virtual LapRF") on a local
   port, both behind the real LapRF driver, so trying race control without a timer runs the
@@ -247,9 +247,9 @@ a race back up", below), and a settings save that changes nothing about the sour
   timer's setup has its own shape (`LAPRF_SHAPE`, `FPVGATE_SHAPE` and so on): how many timer slots and
   receivers, and each field's range and starting value, which the server lists with each timer
   for the page to draw.
-  - *Kept per timer* in the settings (`raceControlTimerSetups`), by the name `timers.timerFor`
+  - *Kept per timer* with the event (`raceControlTimerSetups`), by the name `timers.timerFor`
     gives: "virtual", or the type and the address ("laprf 192.168.1.10", "fpvgate 192.168.7.1"), so
-    each of the club's timers keeps its own. The virtual LapRF starts knowing its own backgrounds;
+    each of the event's timers keeps its own. The virtual LapRF starts knowing its own backgrounds;
     a LapRF's and an FPVGate's are unknown until measured.
   - *Its own routes* (`PUT /api/race-control/timer`, `POST
     /api/race-control/timer/backgrounds`), not the settings save, which restarts the source in
@@ -257,7 +257,7 @@ a race back up", below), and a settings save that changes nothing about the sour
     `GET /api/race-control/timers` lists every timer with its setup as saved, so the panel shows
     it, read only, while race control is stopped.
   - *A save* sends each changed gain to the timer at once (the driver's `setGain`), and a changed
-    `exit` percentage (`setExitBelow`), and is written to the settings. A race staged and not yet
+    `exit` percentage (`setExitBelow`), and is kept with the event. A race staged and not yet
     run is staged again, so it starts at what was saved; the timer's setup otherwise reaches a
     race only at its staging. A race staged again after Re-run is the same race, and keeps what it
     was staged with, or a new heat would leave the first attempt's behind.

@@ -4,6 +4,8 @@ const express = require("express");
 const { ok, fail, NUMERIC_ID } = require("./shared");
 const { timersOnCourse } = require("../services/timing/timers");
 const { MEASURE_MS } = require("../services/timing/timerSetup");
+const { eventsWithTimers, takingTimersFrom } = require("../services/timing/earlierTimers");
+const { refuseWhileTiming } = require("../services/settingsBox");
 
 // The race director's buttons, and the threshold and timer slot beside each pilot on the Race
 // control page. A change to the race has its own route, as it records who made it.
@@ -40,12 +42,26 @@ function streamOf(adapterManager) {
 // list reads from the settings, so the page shows each timer's setup while race control is
 // stopped; the changes are routes of their own, not the settings save, which restarts the source,
 // and a conflict when race control isn't running, as that is when the timer is connected.
-function addTimerSetupRoutes(router, adapterManager, settingsBox) {
+function addTimerSetupRoutes(router, { adapterManager, raceStore, settingsBox }) {
   // `{ timers, measureMs }`: each timer in its place on the course (timersOnCourse), and how long
   // measuring the backgrounds takes.
   router.get("/api/race-control/timers", (req, res) => {
     const { raceControlTimers, raceControlTimerSetups } = settingsBox.current;
     ok(res, { timers: timersOnCourse(raceControlTimers, (key) => raceControlTimerSetups[key] ?? null), measureMs: MEASURE_MS });
+  });
+
+  // The other events whose timers can be used at this one: [{ eventId, name, timers }].
+  router.get("/api/race-control/timers/other-events", (req, res) => ok(res, eventsWithTimers(raceStore, settingsBox.current.eventId)));
+
+  // `{ eventId }`: the active event is timed by that event's timers, set up as they were there but with
+  // their backgrounds to measure. Answers with the settings, as their save does.
+  router.post("/api/race-control/timers/from-event", (req, res) => {
+    try {
+      refuseWhileTiming(settingsBox.current, "its timers can't change");
+      ok(res, settingsBox.save(takingTimersFrom(raceStore, Number(req.body?.eventId), settingsBox.current.raceControlTimerSetups)));
+    } catch (error) {
+      fail(res, error);
+    }
   });
 
   // `{ timerSlots: [{ inUse, threshold }], receivers: [{ gain }] }`, every one of each: saved, the
@@ -101,7 +117,7 @@ module.exports = function createRaceControlRouter({ raceStore, adapterManager, f
   });
 
   router.get("/api/race-control/stream", streamOf(adapterManager));
-  addTimerSetupRoutes(router, adapterManager, settingsBox);
+  addTimerSetupRoutes(router, { adapterManager, raceStore, settingsBox });
 
   // A command: `{ kind }`, one of stage, start, end, re-run and finalise; `{ kind: "threshold",
   // timerSlot, value }`; or `{ kind: "seat", pilotId, timerSlot }`, to move a pilot onto a spare

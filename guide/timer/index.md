@@ -11,6 +11,7 @@ If you only want to try Lapstream out, you don't need any of this yet. The
 ## Race control, or another timing system {#who-runs-the-race}
 
 Click **Timing** in the top bar. If nothing has been chosen yet, the page asks how the races are timed.
+If you have no event yet, it asks you to [make one](../event/events#new) first.
 
 ![The Timing page asking "How are the races timed?", with two choices: Race control, and Another timing system](/images/how-timed.png)
 
@@ -87,10 +88,24 @@ Three things are worth knowing:
 - **You can't change timers while it's running.** **Replace timer** and **Remove timer** stay greyed out until you click
   **Stop**.
 
+## Each event has its own timers {#each-event}
+
+Lapstream keeps the timers with the event, along with their settings and the choice between race control and
+another timing system. So you can use the club's LapRF at one event and a borrowed FPVGate at the next, and each
+one is set up as you left it when you go back.
+
+A new event starts with no timers. If you are using the same ones as last time, you don't need to set them up
+again. On the page that asks how the races are timed, look for **Or use the timers from another event**, choose
+the event, and click **Use these timers**. This brings their addresses and settings. It doesn't bring the
+[backgrounds](./levels#measure), so measure them again at the new venue. This choice only appears once another event has a real timer.
+
+You can also [copy the whole event](../event/events#duplicate), and its timers come with it in the same way.
+
 ## Changing to a different timer {#change-timer}
 
-Click **Stop**, then **Replace timer**, and choose the new one. Lapstream remembers each timer's settings by its
-address. If you go back to a timer you used before, at the same address, its settings come back with it.
+Click **Stop**, then **Replace timer**, and choose the new one. Within an event, Lapstream
+remembers each timer's settings by its address. If you go back to a timer you used before, at the same address, its settings
+come back with it.
 
 Race control uses one timer for now, on the start/finish line. **Add timer**, for timing parts of the lap as well,
 is on the page to show where it will go, but it doesn't work yet.

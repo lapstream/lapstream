@@ -39,8 +39,8 @@ export default function EventHeader({ event, onChanged, toast }) {
   };
 
   const active = Boolean(event.isActive);
-  // The server refuses to delete the active event while a timing source runs or is paused, and
-  // the feed names the source until it stops.
+  // The server refuses to change which event is active, or delete it, while a timing source runs
+  // or is paused, and the feed names the source until it stops.
   const timing = Boolean(useRaceData().data?.normalized?.source?.type);
   const remove = async () => {
     const asked = `Delete ${event.name}? This removes its sessions and races.`;
@@ -69,11 +69,11 @@ export default function EventHeader({ event, onChanged, toast }) {
       </p>
       <div className="flex flex-wrap gap-2">
         {!active && (
-          <Button tone="primary" size="sm" onClick={activate} disabled={saving}>
+          <Button tone="primary" size="sm" onClick={activate} disabled={timing || saving} title={timing ? "Stop the timing before making another event active" : undefined}>
             Make active
           </Button>
         )}
-        <Button size="sm" onClick={duplicate} disabled={saving} title="A new event set up like this one: its details, format, penalties, track map and branding, with no races">
+        <Button size="sm" onClick={duplicate} disabled={saving} title="A new event set up like this one: its details, format, penalties, timers, track map and branding, with no races">
           <Copy size={14} aria-hidden="true" />
           Duplicate
         </Button>

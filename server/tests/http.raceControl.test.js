@@ -1,17 +1,16 @@
 const test = require("node:test");
 const assert = require("node:assert");
-const fs = require("fs");
 const http = require("http");
 const request = require("supertest");
 const { bootServer } = require("./testHarness");
 const { handDrawnFormat } = require("./formatFixture");
 const { realClock } = require("../services/clock");
+const { LAPRF_SHAPE, blankSetup } = require("../services/timing/timerSetup");
 const { PARKED_MHZ } = require("../services/laprf/driver");
 const { createVirtualLaprfServer } = require("../services/timing/virtualLaprf");
 const { createMadeUpPilots } = require("../services/timing/madeUpPilots");
 
-// Race control's timer chosen: the virtual LapRF.
-const server = bootServer({ settings: { raceControlTimers: [{ type: "virtual" }] } });
+const server = bootServer();
 const raceStore = require("../services/raceStore");
 
 // Race control's buttons over HTTP: refused while it isn't the source, a race staged once it is,
@@ -49,7 +48,7 @@ test("race control's buttons", async () => {
   for (const nick of ["Ace", "Bee"]) pilots.push((await request(server).post("/api/pilots").send({ name: `RC ${nick}`, nickname: `RC-${nick}` })).body.data.id);
   raceStore.saveFormatVersion(eventId, handDrawnFormat(sessionId, [pilots], { rankingMode: "race_result", raceDistance: 3 }));
 
-  await request(server).post("/api/settings").send({ sourceEnabled: true, source: "race-control" });
+  await request(server).post("/api/settings").send({ sourceEnabled: true, source: "race-control", raceControlTimers: [{ type: "virtual" }] });
   const staged = await request(server).get("/api/race-control");
   assert.strictEqual(staged.status, 200);
   assert.strictEqual(staged.body.data.state, "staged");
@@ -118,10 +117,10 @@ test("the timer's setup reads while stopped, saves through its own route leaving
   assert.deepStrictEqual([race.state, race.thresholds[1].at(-1).value], ["staged", 950], "the staged race staged again at it");
   assert.strictEqual((await firstTimer()).setup.timerSlots[0].threshold, 950, "the list has it while race control runs");
 
-  const onDisk = () => JSON.parse(fs.readFileSync(process.env.SETTINGS_PATH, "utf8")).raceControlTimerSetups["virtual"];
-  assert.deepStrictEqual([onDisk().timerSlots[0], onDisk().receivers[0]], [{ inUse: true, threshold: 950, background: 843, measuredAtMs: null }, { gain: 40 }]);
+  const kept = () => raceStore.getEventTiming(raceStore.getActiveEvent().id).raceControlTimerSetups.virtual;
+  assert.deepStrictEqual([kept().timerSlots[0], kept().receivers[0]], [{ inUse: true, threshold: 950, background: 843, measuredAtMs: null }, { gain: 40 }]);
   await request(server).post("/api/settings").send({ recordingPostRollSeconds: 12 });
-  assert.strictEqual(onDisk().timerSlots[0].threshold, 950, "the Dashboard's settings save carries it through");
+  assert.strictEqual(kept().timerSlots[0].threshold, 950, "a settings save from another page leaves it");
 
   await request(server).post("/api/settings").send({ sourceEnabled: false });
   assert.strictEqual((await firstTimer()).setup.timerSlots[0].threshold, 950, "read back once race control stops");
@@ -154,6 +153,36 @@ test("race control's timers are listed with their place on the course and the ke
   await request(server).post("/api/settings").send({ raceControlTimers: [] });
   assert.deepStrictEqual((await request(server).get("/api/race-control/timers")).body.data.timers, []);
   await request(server).post("/api/settings").send({ raceControlTimers: [{ type: "virtual" }] });
+});
+
+test("an event can use an earlier one's timers, set up as they were but with their backgrounds to measure", async () => {
+  const settingsNow = async () => (await request(server).get("/api/settings")).body.data;
+  const others = async () => (await request(server).get("/api/race-control/timers/other-events")).body.data;
+  const take = (eventId) => request(server).post("/api/race-control/timers/from-event").send({ eventId });
+  const home = raceStore.getActiveEvent().id;
+  const laprf = { type: "laprf", address: "192.168.1.10" };
+  const setup = blankSetup(LAPRF_SHAPE, { backgrounds: Array(8).fill(850) });
+  setup.timerSlots[0].threshold = 950;
+  const nationals = raceStore.createEvent({ name: "Nationals" }).id;
+  raceStore.setEventTiming(nationals, { source: "race-control", raceControlTimers: [laprf], raceControlTimerSetups: { "laprf 192.168.1.10": setup, "laprf 10.0.0.9": setup } });
+  const followed = raceStore.createEvent({ name: "Timed by another system" }).id;
+  raceStore.setEventTiming(followed, { source: "race-frame-url", raceControlTimers: [laprf] });
+  raceStore.setEventTiming(raceStore.createEvent({ name: "A demo" }).id, { source: "race-control", raceControlTimers: [{ type: "virtual" }] });
+
+  assert.deepStrictEqual(await others(), [{ eventId: nationals, name: "Nationals", timers: ["the LapRF at 192.168.1.10"] }], "only one with a timer of its own under race control");
+  assert.strictEqual((await take(followed)).status, 400);
+  assert.strictEqual((await take(nationals)).status, 200);
+  const settings = await settingsNow();
+  assert.deepStrictEqual([settings.eventId, settings.source, settings.raceControlTimers], [home, "race-control", [laprf]]);
+  const [first] = settings.raceControlTimerSetups["laprf 192.168.1.10"].timerSlots;
+  assert.deepStrictEqual([first.threshold, first.background], [950, null]);
+  assert.ok("virtual" in settings.raceControlTimerSetups && !("laprf 10.0.0.9" in settings.raceControlTimerSetups), "beside this event's own setups, and only the timers in use there");
+  assert.strictEqual(raceStore.getEventTiming(nationals).raceControlTimerSetups["laprf 192.168.1.10"].timerSlots[0].background, 850, "that event's as it was");
+
+  await request(server).post("/api/settings").send({ raceControlTimers: [{ type: "virtual" }], sourceEnabled: true });
+  const running = await take(nationals);
+  assert.deepStrictEqual([running.status, running.body.error.code], [409, "SOURCE_RUNNING"]);
+  await request(server).post("/api/settings").send({ sourceEnabled: false });
 });
 
 test("a format saved on the Format page reaches the race staged", async () => {

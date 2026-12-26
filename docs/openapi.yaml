@@ -515,7 +515,9 @@ paths:
 
   /api/settings:
     get:
-      summary: Current source settings
+      summary: Current settings
+      description: >
+        This computer's own settings, with how the active event is timed.
       responses:
         "200":
           description: Settings payload
@@ -524,9 +526,11 @@ paths:
               schema:
                 $ref: "#/components/schemas/SettingsResponse"
     post:
-      summary: Update source settings
+      summary: Update settings
       description: >
-        Starting (`sourceEnabled` true) is refused (400) while `source` is `none`. While a source
+        The timing's fields are kept with the active event, and the rest with this computer. A change to
+        the timing is refused (409 NO_EVENT) while no event is active, and with an `eventId` that is no
+        longer the active event's (409 EVENT_CHANGED). Starting (`sourceEnabled` true) is refused (400) while `source` is `none`. While a source
         runs or is paused, a change to what it holds is refused (409 SOURCE_RUNNING): the source,
         race control's timers, and each source's own settings. A field sent with the
         value already in force is no change, so Pause and Stop may send them all.
@@ -544,7 +548,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/SettingsResponse"
         "400": { description: "An unknown source or timer, or a source that can't start as it is set" }
-        "409": { description: "SOURCE_RUNNING: the source is running or paused, so what it holds can't change" }
+        "409": { description: "SOURCE_RUNNING: the source is running or paused, so what it holds can't change. NO_EVENT: no event is active to keep the timing. EVENT_CHANGED: `eventId` isn't the active event" }
 
   /api/overlay-order:
     get:
@@ -711,6 +715,44 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/DataResponse" }
         "409": { description: Race control isn't the running source, or the button doesn't apply now, with why }
+
+  /api/race-control/timers/other-events:
+    get:
+      summary: The other events whose timers can be used at this one
+      description: >
+        Newest first: `[{ eventId, name, timers }]`, `timers` each timer in words, "the LapRF at
+        192.168.1.10". Only events timed by race control on a real timer are listed. Admin only.
+      responses:
+        "200":
+          description: The events
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DataResponse" }
+
+  /api/race-control/timers/from-event:
+    post:
+      summary: Use another event's timers at the active event
+      description: >
+        The active event is timed by race control on that event's timers, in its order, with their
+        setups but not their backgrounds, which are the venue's. The other event keeps its own. Answers
+        with the settings, as POST /api/settings does. Admin only.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [eventId]
+              properties:
+                eventId: { type: integer, description: The event whose timers to use }
+      responses:
+        "200":
+          description: The settings after the change
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SettingsResponse" }
+        "400": { description: That event has no race control timers }
+        "409": { description: "SOURCE_RUNNING: the timing source is running or paused. NO_EVENT: no event is active" }
 
   /api/race-control/timers:
     get:
@@ -1014,6 +1056,7 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/EventResponse"
+        "409": { description: "SOURCE_RUNNING: with `isActive`, while the timing source is running or paused, as the active event can't change" }
 
   /api/events/active:
     get:
@@ -1040,29 +1083,6 @@ paths:
                     nullable: true
 
   /api/demo:
-    get:
-      summary: What the demo would do to the timing now
-      description: >-
-        For the Dashboard to ask first, as the demo never replaces a timing choice unasked.
-        `refused` says why it can't start now (a source running or paused), and `switches` is
-        the sentence for the choice it would replace ("This switches the timing from the LapRF
-        8-Way at 192.168.1.10 to the virtual LapRF"); each null when it doesn't apply. Nothing
-        is replaced with nothing chosen, race control with no timer, or race control on the
-        virtual LapRF already. Admin only.
-      responses:
-        "200":
-          description: What the demo would do
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  data:
-                    type: object
-                    properties:
-                      refused: { type: string, nullable: true }
-                      switches: { type: string, nullable: true }
-                  error: { $ref: "#/components/schemas/ErrorInfo" }
     post:
       summary: Try the demo
       description: >-
@@ -1070,16 +1090,8 @@ paths:
         when they exist) qualifying in two line-ups of six into one final, built from the
         built-in "Qualifying into one final". Then starts race control on the virtual LapRF,
         which stages the first race. The Dashboard offers it from a big bar while the install
-        has no events, and beside the next step while the active event has no format. Refused,
-        making nothing, while GET says `refused`, and while it says `switches` unless the body
-        says `switchTiming: true`. Each timer's setup is kept, for switching back. Admin only.
-      requestBody:
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                switchTiming: { type: boolean, description: "The admin agreed to the switch GET names." }
+        has no events, and beside the next step while the active event has no format. The timer is
+        the demo event's own, so no other event's timing changes. Admin only.
       responses:
         "200":
           description: The demo event
@@ -1087,7 +1099,7 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/EventResponse"
-        "409": { description: "SOURCE_RUNNING: a source runs or is paused. SWITCHES_TIMING: it would replace a timing choice, its message saying which." }
+        "409": { description: "SOURCE_RUNNING: a source runs or is paused, so nothing is made" }
 
   /api/events/{id}:
     get:
@@ -1130,6 +1142,7 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/EventResponse"
+        "409": { description: "SOURCE_RUNNING: a change to `isActive` while the timing source is running or paused" }
     delete:
       summary: Delete event
       description: The active event too, leaving no event active; none is made active in its place.
@@ -1151,6 +1164,7 @@ paths:
   /api/events/{id}/activate:
     post:
       summary: Activate event
+      description: Each event keeps its own timing, so this changes the timing's settings with it.
       parameters:
         - name: id
           in: path
@@ -1164,14 +1178,15 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/EventResponse"
+        "409": { description: "SOURCE_RUNNING: the timing source is running or paused, so the active event can't change" }
 
   /api/events/{id}/duplicate:
     post:
       summary: Duplicate event
       description: >
         A new event, "<name> (copy)" and not active, set up like this one: its settings, penalty
-        list, sessions, current format with its entrants, track map and layout image, and overlay
-        CSS. Nothing the event recorded is copied (races, results, line-up locks, judging flags,
+        list, timing (its timers' backgrounds left out, as they are the venue's), sessions, current
+        format with its entrants, track map and layout image, and overlay CSS. Nothing the event recorded is copied (races, results, line-up locks, judging flags,
         recordings, commentary, pilot aliases), nor its published results URL.
       parameters:
         - name: id
@@ -3142,6 +3157,7 @@ components:
           mockRaceLaps: 10
           mockSeed: random
           raceControlTimers: [{ type: virtual }]
+          eventId: 1
           recordingEnabled: false
           recordingFfmpegPath: ffmpeg
           recordingInputArgs: ""
@@ -4626,9 +4642,17 @@ components:
     Settings:
       type: object
       description: >
-        Stored in server/config.json. A POST changes only the fields it sends; the
-        response is the whole set after the change.
+        This computer's settings (whether the source is started, recording and the video wall), kept in
+        server/config.json, with how the active event is timed (`source` to `raceControlTimerSetups`),
+        kept with that event. A POST changes only the fields it sends; the response is the whole set
+        after the change.
       properties:
+        eventId:
+          type: integer
+          nullable: true
+          description: >
+            The active event, whose timing this is, or null for none. A POST may send it back, and is
+            refused (409 EVENT_CHANGED) when another event has been made active since.
         sourceEnabled:
           type: boolean
           description: Ingest is running. Always false after a server restart.

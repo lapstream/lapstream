@@ -6,6 +6,7 @@ const { test, expect } = require("@playwright/test");
 const { signInAsAdmin } = require("./fixtures/signInAsAdmin");
 const { trackConsoleErrors } = require("./fixtures/trackConsoleErrors");
 const { shoot } = require("./fixtures/shoot");
+const { buildFeedFrame } = require("./fixtures/buildFeedFrame");
 const { feedSockets, controlFrame } = require("./fixtures/feedSockets");
 const { controlStatus, timerStatus } = require("./fixtures/raceBarStatus");
 const { STOPPED, RUNNING, answerSettings, answerTimers, fpvgateTimer, laprfTimer, naetimeTimer, receiversOf, rotorhazardTimer, timerSlotsOf, virtualTimer } = require("./fixtures/timingPage");
@@ -360,16 +361,69 @@ test("the pads check saves on the active event, with race control running", asyn
   expect(errors).toEqual([]);
 });
 
-test("with no event active, the pads check says so and leads to the Events page", async ({ page }) => {
+// Each event keeps its own timing (docs/design/split-timing.md, decision 7), so without one there is
+// nothing to choose.
+test("with no event active, the page leads to the Events page", async ({ page }) => {
   await signInAsAdmin(page);
   const errors = trackConsoleErrors(page);
-  await answerSettings(page, { source: "race-control", ...STOPPED, raceControlTimers: [{ type: "virtual" }] });
-  await answerTimers(page, [virtualTimer()]);
-  await page.route("**/api/events/active", (route) => route.fulfill({ json: { data: null, error: null } }));
+  await answerSettings(page, { eventId: null, source: "none", ...STOPPED, raceControlTimers: [] });
   await page.goto("/timing");
-  const card = page.getByRole("region", { name: "Before each race" });
-  await expect(card).toContainText("No event is active", { timeout: 15_000 });
-  await expect(card.getByRole("link", { name: "Make or choose one on the Events page." })).toHaveAttribute("href", "/events");
+  await expect(heading(page, "Make an event first")).toBeVisible({ timeout: 15_000 });
+  await expect(raceControlChoice(page)).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Go to the Events page" })).toHaveAttribute("href", "/events");
+  await shoot(page, "timing/no-event");
+  expect(errors).toEqual([]);
+});
+
+test("another event's timers can be used at this one", async ({ page }) => {
+  await signInAsAdmin(page);
+  const errors = trackConsoleErrors(page);
+  const saved = await answerSettings(page, { source: "none", ...STOPPED, raceControlTimers: [] });
+  await answerTimers(page, [laprfTimer("192.168.1.10")]);
+  const events = [
+    { eventId: 5, name: "Spring Cup", timers: ["the FPVGate at 192.168.7.1"] },
+    { eventId: 3, name: "Club night", timers: ["the LapRF at 192.168.1.10"] },
+  ];
+  await page.route("**/api/race-control/timers/other-events", (route) => route.fulfill({ json: { data: events, error: null } }));
+  const taken = [];
+  await page.route("**/api/race-control/timers/from-event", (route) => {
+    taken.push(route.request().postDataJSON());
+    return route.fulfill({ json: { data: { eventId: 1, source: "race-control", ...STOPPED, raceControlTimers: [{ type: "laprf", address: "192.168.1.10" }] }, error: null } });
+  });
+  await page.goto("/timing");
+  const choice = page.getByLabel("The event whose timers to use");
+  await expect(choice).toHaveValue("5", { timeout: 15_000 });
+  await shoot(page, "timing/earlier-timers");
+  await choice.selectOption({ label: "Club night: the LapRF at 192.168.1.10" });
+  await page.getByRole("button", { name: "Use these timers" }).click();
+  await expect(page.getByRole("tab", { name: /LapRF/ })).toBeVisible();
+  expect(taken).toEqual([{ eventId: 3 }]);
+  expect(saved).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
+// The page left open while someone makes another event active, whose timing is its own.
+test("when another event is made active, the page shows that event's timing", async ({ page }) => {
+  await signInAsAdmin(page);
+  const errors = trackConsoleErrors(page);
+  const frameAt = (id) => {
+    const frame = buildFeedFrame();
+    frame.normalized.event.id = id;
+    // Only so the race bar shows, which says the feed is up.
+    frame.normalized.source = { id: "mock", type: "mock" };
+    return frame;
+  };
+  const sockets = await feedSockets(page, frameAt(1));
+  let settings = { eventId: 1, source: "race-control", ...STOPPED, raceControlTimers: [{ type: "virtual" }] };
+  await page.route("**/api/settings", (route) => route.fulfill({ json: { data: settings, error: null } }));
+  await answerTimers(page, [virtualTimer()]);
+  await page.goto("/timing");
+  await expect(page.getByRole("tab", { name: /Virtual LapRF/ })).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByRole("region", { name: "The race", exact: true })).toBeVisible();
+
+  settings = { eventId: 2, source: "none", ...STOPPED, raceControlTimers: [] };
+  sockets.send(frameAt(2));
+  await expect(heading(page, "How are the races timed?")).toBeVisible();
   expect(errors).toEqual([]);
 });
 

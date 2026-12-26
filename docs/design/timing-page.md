@@ -6,7 +6,7 @@ Settled on a mockup, whose drawings are the final ones, and reviewed against the
 changes. Built: a fresh install has no events and opens on the demo bar (8 and 10);
 nothing chosen is the `"none"` source, with the server holding the lock (6 and 7); race
 control's timers are a list, the old settings files migrated (12); the demo never overrides a
-timing choice (9); the server lists race control's timers, each with its role and setup as saved
+timing choice (9); each event keeps its own timing (2); the server lists race control's timers, each with its role and setup as saved
 (12); and the page itself, in `frontend/src/pages/timing.jsx` and
 `frontend/components/timing/`. A timer's status on its card is the timer pill's, which race
 control's feed carries with the key its setup is kept under. What's arriving is the server's,
@@ -47,8 +47,13 @@ The maintainer's sketch:
    removing race control's last timer. Choosing race control goes straight to the **timer
    picker**, so race control never exists without a timer. As today, nothing is changed or
    removed while a source runs; the page says why and offers Stop.
-3. **The choice itself.** Titled "How are the races timed?", with "Choose how the races are
-   timed. You can come back and change it whenever no race is running." Two large cards:
+   *It is the active event's choice,* as each event keeps its own timing
+   ([`split-timing.md`](split-timing.md), decision 7). With no event active the page leads to the
+   Events page instead, and when another event is made active it shows that one's.
+3. **The choice itself.** Titled "How are the races timed?", with "Choose how this event's races are
+   timed. Each event keeps its own choice, and you can come back and change it whenever the timing is
+   stopped." Under the two cards, when another event has timers, "Or use the timers from another
+   event" brings its timers here. Two large cards:
    - **Race control**, "Lapstream's own timing", with the LapRF's and FPVGate's drawings: Lapstream
      runs each race on timers you plug in, or on the virtual LapRF with no hardware.
    - **Another timing system**, "It runs the races, and Lapstream follows": it starts and stops
@@ -71,7 +76,8 @@ The maintainer's sketch:
    (`server/services/settings.js`), not an empty value: the settings route, reading the settings
    and the server's start each put race control back in place of an empty or unknown source. It
    is the default on a fresh install, in place of race control; an upgraded install keeps the
-   source its settings name. The server refuses Start while nothing is chosen, and the
+   source its settings name, which goes to its active event. A new event starts on it too. The
+   server refuses Start while nothing is chosen, and the
    Dashboard's timing step says "Choose how the races are timed", linking to the Timing page.
 7. **The server holds the lock, not only the page.** While a source runs or is paused, the
    settings route refuses (409, with the reason the page shows) a change to any field the page
@@ -90,15 +96,9 @@ The maintainer's sketch:
    while it does; after that the small button keeps its rule, beside the next step while the
    active event has no format. Under the bar, a smaller card, "Or start your own event", leads to
    the Events page.
-9. **The demo never overrides a timing choice.** With nothing chosen, it sets race control on
-   the virtual LapRF and starts it, unasked: the fresh install, and the big bar's case. With a
-   source running or paused, the server refuses it, as it does any change to the source. With
-   something chosen but stopped, a dialog after the click says what it will change and asks
-   first ("This switches the timing from the LapRF at 192.168.1.10 to the virtual LapRF"), so
-   the change is the user's own. The button stays "Try the demo": the dialog shows
-   only when there is something to ask, and the page asks the server first (`GET /api/demo`),
-   so the browser logs no refusal. Nothing is lost by it: each timer's setup is kept under that
-   timer, ready for switching back.
+9. **The demo never overrides a timing choice.** It sets race control on the virtual LapRF at its own
+   event and starts it, leaving every other event's timing as it was. With a source running or
+   paused, the server refuses it, as it does making any event active.
 10. **A fresh install has no events,** so the big bar is what it opens on. Nothing makes an event
     behind the user's back:
     - The database stops creating "Default Event": the migration that made it
@@ -121,7 +121,8 @@ The maintainer's sketch:
 12. **Race control's timers are a list, from this build.** The settings' `raceControlTimer` and
     `laprfAddress` give way to a list of timers, each its type and address, its place in the list
     its place on the course. One is in use, the first, on the start/finish line, until race
-    control runs more than one. One migration, while this work has the code open (AGENTS.md,
+    control runs more than one. The list and the setups are the active event's, kept with it
+    ([`split-timing.md`](split-timing.md), decision 7). One migration, while this work has the code open (AGENTS.md,
     rule 12), not a compromise now and another later. Each timer's setup is already kept by timer
     (`raceControlTimerSetups`). A later need, a timer's delay or a speed trap's role, adds a field
     to an entry. The server answers the page with the list, each timer with its role, status and
@@ -135,7 +136,8 @@ The maintainer's sketch:
     with its address, under the breadcrumbs (5). The choice completes there, not on the picker. The
     strip's card shows the address under the timer's name, and changing it is in the card's
     settings, behind the lock. A new address is a new timer to its setup, as setups are kept by
-    address: a LapRF taken to another network leaves its timer slots' setup with the old one.
+    address, within the event: a LapRF taken to another network leaves its timer slots' setup with the
+    old one.
     FPVGate's, "Where is the FPVGate?", starts with 192.168.7.1, where every one is on a USB
     cable, the usual way to set one up, and says so, with Ethernet and Wi-Fi's addresses given by
     the network, and a link to FPVGate's own networking guide. Later it lists the timers found on
@@ -146,8 +148,8 @@ The maintainer's sketch:
     which are there without the internet. A web address pasted in keeps only its host and port.
 15. **The page under race control:** a heading naming the path, with its state, Pause and Stop;
     then the strip and the selected timer's settings, in one panel; then the pads check, in a card
-    of its own titled "Before each race". The pads check is the active event's setting, so with
-    no event active the card stays, saying so, with a link to the Events page. A link to a
+    of its own titled "Before each race". The pads check is the active event's setting, as the timers
+    are. A link to a
     timer's settings names the timer (`/timing?timer=<its key>`) and selects its card: the timer
     pill's (`frontend/components/TimerPill.jsx`), and any warning
     about one timer of several.

@@ -1,8 +1,8 @@
 # More than one timer in a race
 
 Split timing on Lapstream's own race control: a timer on the start/finish line, and others part of
-the way round. Designed, and none of it built: race control drives one timer today, and the timers
-are the computer's rather than the event's. Speed traps and pit stops, which need timers with other
+the way round. Designed, and the first step built: each event keeps its own timers, and race control
+still drives one. Speed traps and pit stops, which need timers with other
 roles, are in [`TODO.md`](../../TODO.md), "More than one timer in a race".
 
 ## Decided
@@ -76,7 +76,7 @@ roles, are in [`TODO.md`](../../TODO.md), "More than one timer in a race".
      S2 on lap 3", not a check, as a crash or a missed gate leaves the same gap.
 7. **An event keeps its own timers, and how it is timed.** Race directors travel, and the timers at a
    race can be their own, the club's or lent by people there, so they differ from event to event.
-   They were the computer's, in its settings, as was the source. They join what an event already
+   They were the computer's, in its settings, as was the source. They joined what an event already
    keeps: its channels, countdown, pads check and track map.
    - *What goes with the event:* race control or another timing system, with that system's own
      settings; race control's timers in course order; and each one's setup (levels, gain, timer slots
@@ -91,12 +91,12 @@ roles, are in [`TODO.md`](../../TODO.md), "More than one timer in a race".
      demo makes its own.
    - *On updating,* the timing the settings hold goes to the active event.
 
-   This changes Lapstream with one timer too, so it is built and tested first, by itself, and
-   [`timing-page.md`](timing-page.md) (2, 6, 12 and 14) is brought up to date with it.
+   This changed Lapstream with one timer too, so it was built first, by itself
+   (`server/services/settingsBox.js`, `services/timing/earlierTimers.js`).
 
 ## The order to build it in
 
-1. An event keeps its timers and how it is timed (7), still with one timer.
+1. An event keeps its timers and how it is timed (7), still with one timer. Built.
 2. Race control runs several timers: each one's seats, levels, health and clock, every crossing in the
    race log with the timer it came from, and the splits worked out into each lap's sectors. With
    virtual split timers beside the virtual LapRF, so all of it can be tried and tested without

@@ -146,9 +146,13 @@ a state every listener has seen.
 
 ## Config and endpoints
 
-- Settings persist to `server/config.json`, not tracked (override with `SETTINGS_PATH`; the
-  packaged app keeps them beside its database); edited from the admin pages. Without the file
-  the server runs on the defaults in `server/services/settings.js`. A source waits for
+- This computer's settings persist to `server/config.json`, not tracked (override with
+  `SETTINGS_PATH`; the packaged app keeps them beside its database): recording, the video wall,
+  and whether the source is started. How the races are timed is each event's own, in the database
+  (`events.timing`): the source, its settings, and race control's timers with their setups
+  ([`design/split-timing.md`](design/split-timing.md), decision 7). `/api/settings` gives the two
+  as one set and saves each where it belongs (`server/services/settingsBox.js`). Without either the
+  server runs on the defaults in `server/services/settings.js`. A source waits for
   Start each time Lapstream is opened; only a server the app starts again after a crash carries on
   as it was (`settingsAtStart`).
 - Storage: `DB_PATH`. Media (headshots, team logos, overlay CSS, race recordings) and race

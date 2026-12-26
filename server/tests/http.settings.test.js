@@ -2,9 +2,10 @@ const fs = require("node:fs");
 const test = require("node:test");
 const assert = require("node:assert");
 const request = require("supertest");
-const { bootServer } = require("./testHarness");
+const { bootServer, testEvent } = require("./testHarness");
 
 const server = bootServer();
+const raceStore = require("../services/raceStore");
 
 const settingsNow = async () => (await request(server).get("/api/settings")).body.data;
 
@@ -20,6 +21,40 @@ test("starting is refused while nothing is chosen", async () => {
   const refused = await request(server).post("/api/settings").send({ sourceEnabled: true });
   assert.deepStrictEqual([refused.status, refused.body.error.message], [400, "Choose how the races are timed before starting"]);
   assert.strictEqual((await settingsNow()).sourceEnabled, false, "and nothing started");
+});
+
+test("with no event active there is nothing to keep the timing, so choosing it is refused; this computer's own settings save", async () => {
+  const send = (fields) => request(server).post("/api/settings").send(fields);
+  assert.strictEqual((await settingsNow()).eventId, null);
+  const refused = await send({ source: "race-control", raceControlTimers: [{ type: "virtual" }] });
+  assert.deepStrictEqual([refused.status, refused.body.error.code], [409, "NO_EVENT"]);
+  assert.strictEqual((await send({ recordingPostRollSeconds: 14 })).status, 200);
+  // The event the rest of the tests run at.
+  testEvent(raceStore);
+});
+
+test("each event keeps its own timing, and a page left open on another event can't save over it", async () => {
+  const send = (fields) => request(server).post("/api/settings").send(fields);
+  const laprf = [{ type: "laprf", address: "192.168.1.10" }];
+  const first = (await send({ source: "race-control", raceControlTimers: laprf, recordingPostRollSeconds: 21 })).body.data;
+  const other = (await request(server).post("/api/events").send({ name: "Somewhere else", isActive: true })).body.data;
+  try {
+    const there = await settingsNow();
+    assert.deepStrictEqual([there.eventId, there.source, there.raceControlTimers], [other.id, "none", []], "a new event starts with no timers");
+    assert.strictEqual(there.recordingPostRollSeconds, 21, "the computer's settings are every event's");
+
+    const stale = await send({ ...first, sourceEnabled: true });
+    assert.deepStrictEqual([stale.status, stale.body.error.code], [409, "EVENT_CHANGED"]);
+    assert.deepStrictEqual((await settingsNow()).raceControlTimers, [], "nothing of the first event's saved here");
+    await send({ source: "mock" });
+  } finally {
+    await request(server).post(`/api/events/${first.eventId}/activate`);
+  }
+  const back = await settingsNow();
+  assert.deepStrictEqual([back.source, back.raceControlTimers], ["race-control", laprf], "the first event's as it was left");
+  const events = JSON.stringify((await request(server).get("/api/events")).body.data);
+  assert.ok(!events.includes("192.168.1.10"), "the events, open to read, don't give the timers' addresses");
+  await send({ source: "none", raceControlTimers: [], recordingPostRollSeconds: 10 });
 });
 
 test("a running or paused source's settings can't change until it stops, though Pause and Stop send them all", async () => {

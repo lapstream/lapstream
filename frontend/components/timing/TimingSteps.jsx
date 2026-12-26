@@ -136,12 +136,12 @@ function ChoiceCard({ picture, title, tag, about, next, onPick }) {
 }
 
 // "How are the races timed?": race control, or another timing system (`onPick("race-control")`
-// or `onPick("other")`), under the breadcrumbs (`trail`).
-export function HowTimed({ onPick, trail }) {
+// or `onPick("other")`), under the breadcrumbs (`trail`), with `children` after the two.
+export function HowTimed({ onPick, trail, children }) {
   return (
     <section className="px-2 pt-6 pb-4">
       <StepTitle title={STEP_TITLES.choose} trail={trail}>
-        Choose how the races are timed. You can come back and change it whenever no race is running.
+        Choose how this event&apos;s races are timed. Each event keeps its own choice, and you can come back and change it whenever the timing is stopped.
       </StepTitle>
       <div className="grid gap-5 md:grid-cols-2">
         <ChoiceCard
@@ -170,6 +170,7 @@ export function HowTimed({ onPick, trail }) {
           onPick={() => onPick("other")}
         />
       </div>
+      {children}
     </section>
   );
 }

@@ -50,9 +50,22 @@ function frequencyOrderFromSlots(slots) {
   return [...slotted, ...rest];
 }
 
+// This computer's own settings, kept in its settings file, whichever event is active.
 const DEFAULTS = {
   sourceEnabled: false,
   sourcePaused: false,
+  recordingEnabled: false,
+  recordingFfmpegPath: "ffmpeg",
+  recordingInputArgs: "",
+  recordingEncoder: "libx264",
+  recordingPostRollSeconds: 10,
+  overlayFrequencyOrder: DEFAULT_OVERLAY_FREQUENCY_ORDER.slice(),
+  overlayVideoSlots: Array(VIDEO_SLOT_COUNT).fill(null),
+};
+
+// How an event is timed, which each event keeps for itself (raceStore's getEventTiming): the timers at
+// a race can be the race director's, the club's or lent by people there.
+const TIMING_DEFAULTS = {
   source: DEFAULT_SOURCE,
   // The race-frame sources (services/adapters/raceFrameAdapter.js and raceFrameReplay.js). A
   // file's poll interval of 0 polls fast during a race and slowly between.
@@ -76,14 +89,10 @@ const DEFAULTS = {
   // or the type and the address ("laprf 192.168.1.10"). Saved through race control's own route,
   // not the settings save.
   raceControlTimerSetups: {},
-  recordingEnabled: false,
-  recordingFfmpegPath: "ffmpeg",
-  recordingInputArgs: "",
-  recordingEncoder: "libx264",
-  recordingPostRollSeconds: 10,
-  overlayFrequencyOrder: DEFAULT_OVERLAY_FREQUENCY_ORDER.slice(),
-  overlayVideoSlots: Array(VIDEO_SLOT_COUNT).fill(null),
 };
+const TIMING_KEYS = Object.keys(TIMING_DEFAULTS);
+
+const kept = (defaults, saved) => Object.fromEntries(Object.keys(defaults).map((key) => [key, saved[key] ?? defaults[key]]));
 
 // Resolve the settings file path, defaulting to the combined config JSON.
 function settingsPath() {
@@ -141,34 +150,46 @@ function timerInWords(timer) {
   return name ? `the ${name} at ${timer.address || "no address"}` : "the virtual LapRF";
 }
 
-// Read settings from disk and merge with defaults, keeping explicit env overrides. Whether timing
-// is running is as last saved: settingsAtStart says whether it still is.
-function readSettings() {
+// The settings file as it is, or null for none, or one that can't be read.
+function settingsFile() {
   try {
-    const raw = fs.readFileSync(settingsPath(), "utf8");
-    const parsed = JSON.parse(raw);
-    const merged = { ...DEFAULTS, ...parsed, raceControlTimers: timersFromOneTimer(parsed) ?? [] };
-    const cleaned = Object.keys(DEFAULTS).reduce((acc, key) => {
-      acc[key] = merged[key];
-      return acc;
-    }, {});
-    cleaned.overlayFrequencyOrder = normalizeFrequencyOrder(cleaned.overlayFrequencyOrder);
-    cleaned.overlayVideoSlots = normalizeVideoSlots(cleaned.overlayVideoSlots);
-    // Each setup in it is checked as its source starts (timerSetup.normalizeSetup).
-    const setups = cleaned.raceControlTimerSetups;
-    cleaned.raceControlTimerSetups = setups && typeof setups === "object" && !Array.isArray(setups) ? setups : {};
-    renameMadeUpTimer(cleaned);
-    timerSlotsFromReceivers(cleaned);
-    // A timer of a type no longer offered can't run, so it isn't kept.
-    cleaned.raceControlTimers = (Array.isArray(cleaned.raceControlTimers) ? cleaned.raceControlTimers : []).map(timerEntry).filter(Boolean);
-    // Environment should win over file when explicitly provided.
-    if (ENV_SOURCE) cleaned.source = ENV_SOURCE;
-    // A source no longer offered (an old file's) is nothing chosen, for the user to choose again.
-    if (!SOURCES.includes(cleaned.source)) cleaned.source = DEFAULTS.source;
-    return cleaned;
-  } catch (_) {
-    return { ...DEFAULTS };
+    return JSON.parse(fs.readFileSync(settingsPath(), "utf8"));
+  } catch {
+    return null;
   }
+}
+
+// This computer's settings, from its file. Whether timing is running is as last saved:
+// settingsAtStart says whether it still is.
+function readSettings() {
+  const settings = kept(DEFAULTS, settingsFile() ?? {});
+  return { ...settings, overlayFrequencyOrder: normalizeFrequencyOrder(settings.overlayFrequencyOrder), overlayVideoSlots: normalizeVideoSlots(settings.overlayVideoSlots) };
+}
+
+// How an event is timed, from what it keeps (`saved`, null until something is chosen). A timer or a
+// source no longer offered can't run, so the one goes and the other is nothing chosen, for the user to
+// choose again. A source named in the environment wins. Each setup is checked as its source starts
+// (timerSetup.normalizeSetup).
+function readTiming(saved) {
+  const timing = kept(TIMING_DEFAULTS, saved ?? {});
+  const source = ENV_SOURCE || timing.source;
+  return { ...timing, source: SOURCES.includes(source) ? source : TIMING_DEFAULTS.source, raceControlTimers: timing.raceControlTimers.map(timerEntry).filter(Boolean) };
+}
+
+// The timing an old settings file holds, from when it was the computer's (settingsBox.moveTimingToEvent),
+// or null for a file with none.
+function timingInSettingsFile() {
+  const saved = settingsFile();
+  if (!saved || ![...TIMING_KEYS, "raceControlTimer"].some((key) => key in saved)) return null;
+  const setups = saved.raceControlTimerSetups;
+  const timing = {
+    ...saved,
+    raceControlTimers: Array.isArray(timersFromOneTimer(saved)) ? timersFromOneTimer(saved) : [],
+    raceControlTimerSetups: setups && typeof setups === "object" && !Array.isArray(setups) ? setups : {},
+  };
+  renameMadeUpTimer(timing);
+  timerSlotsFromReceivers(timing);
+  return readTiming(timing);
 }
 
 // The settings the server starts with. Timing waits for Start, except when the app starts the
@@ -181,9 +202,9 @@ function settingsAtStart() {
   return writeSettings({ ...settings, sourceEnabled: false, sourcePaused: false });
 }
 
-// Persist merged settings to disk and return the saved payload.
+// Writes this computer's settings, those of `nextSettings` that are, to its file, and returns them.
 function writeSettings(nextSettings) {
-  const merged = { ...DEFAULTS, ...nextSettings };
+  const merged = kept(DEFAULTS, nextSettings);
   merged.overlayFrequencyOrder = normalizeFrequencyOrder(merged.overlayFrequencyOrder);
   merged.overlayVideoSlots = normalizeVideoSlots(merged.overlayVideoSlots);
   const dest = settingsPath();
@@ -199,30 +220,19 @@ const SOURCES = ["none", "race-control", "race-frame-file", "race-frame-url", "r
 // What a running or paused source holds: the source, race control's timers and each source's own
 // settings. The settings route refuses a change to them until it stops (docs/design/timing-page.md,
 // decision 7). The timer's setup is race control's own route's, with its own rule.
-const SOURCE_SETTINGS = [
-  "source",
-  "raceControlTimers",
-  "raceFramePath",
-  "raceFramePollMs",
-  "raceFrameUrl",
-  "raceFrameUrlPollMs",
-  "replayPath",
-  "replayPollMs",
-  "mockUpdateMs",
-  "mockSplitCount",
-  "mockRaceLaps",
-  "mockSeed",
-];
+const SOURCE_SETTINGS = TIMING_KEYS.filter((key) => key !== "raceControlTimerSetups");
 
 module.exports = {
   settingsPath,
-  DEFAULT_SOURCE,
   SOURCES,
   SOURCE_SETTINGS,
+  TIMING_KEYS,
   TIMERS_AT_AN_ADDRESS,
   timerEntry,
   timerInWords,
   readSettings,
+  readTiming,
+  timingInSettingsFile,
   settingsAtStart,
   writeSettings,
   normalizeFrequencyOrder,

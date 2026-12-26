@@ -22,20 +22,19 @@ const createAdapterManager = require("./services/adapterManager");
 const createRaceRecordingService = require("./services/raceRecording");
 const { detectFfmpegDevices } = require("./services/ffmpegDevices");
 const {
-  DEFAULT_SOURCE,
-  SOURCES,
   settingsAtStart,
-  writeSettings,
   normalizeFrequencyOrder,
   normalizeVideoSlots,
   frequencyOrderFromSlots,
   timerInWords,
 } = require("./services/settings");
+const { createSettingsBox, moveTimingToEvent } = require("./services/settingsBox");
 const WSPORT = process.env.WS_PORT || 3001;
 const SCHEMA_VERSION = "1.0.0";
 const START_TIME = Date.now();
 
-const settings = settingsAtStart();
+moveTimingToEvent(raceStore);
+const settingsBox = createSettingsBox({ raceStore, settings: settingsAtStart() });
 
 // The configured source, for the start-up line.
 function describeActiveSource(s) {
@@ -61,7 +60,7 @@ function describeActiveSource(s) {
       return s.source;
   }
 }
-console.log(`Active source: ${settings.source} -`, describeActiveSource(settings));
+console.log(`Active source: ${settingsBox.current.source} -`, describeActiveSource(settingsBox.current));
 
 // ------------------------------------------
 // WEBSOCKET SERVER ONLY
@@ -294,26 +293,21 @@ const adapterManager = createAdapterManager({
   // What every reset starts from: the database's state, and the recorder's and the speech
   // feed's status, which are not the source's either.
   baseState: () => [...databaseState(), { derived: { recording: recordingService.getStatus() } }, speechState()],
-  // Race control's timer setups, kept by timer in the settings. They save through race control's
-  // own route, not the settings save, which would restart the source in the middle of its race.
+  // The active event's timer setups. They save through race control's own route, not the settings
+  // save, which would restart the source in the middle of its race.
   timerSetups: {
     get: (key) => settingsBox.current.raceControlTimerSetups[key] ?? null,
     save(key, setup) {
-      settingsBox.current = { ...settingsBox.current, raceControlTimerSetups: { ...settingsBox.current.raceControlTimerSetups, [key]: setup } };
-      writeSettings(settingsBox.current);
+      settingsBox.save({ raceControlTimerSetups: { ...settingsBox.current.raceControlTimerSetups, [key]: setup } });
     },
   },
 });
-const settingsBox = { current: { ...settings } };
 
-// Apply settings to the ingest adapter and clip pipeline; may stop/start sources.
-async function applySettings(nextSettings) {
-  settingsBox.current = {
-    ...settingsBox.current,
-    ...nextSettings,
-  };
+// Puts the settings in force: the recorder's, and the timing source, started, paused or stopped.
+async function applySettings() {
+  const settings = settingsBox.current;
   try {
-    await recordingService.applySettings(settingsBox.current);
+    await recordingService.applySettings(settings);
   } catch (error) {
     console.error("Failed to apply recording settings:", error.message || error);
   }
@@ -321,36 +315,30 @@ async function applySettings(nextSettings) {
   // No explicit syncDatabaseState() here: a source started or stopped below resets the store
   // to the database's state (`baseState`) before anything can tick. .pause(), and .apply() on
   // a source already running as the settings say, reset nothing and change nothing to re-sync.
-  const sourceEnabled = settingsBox.current.sourceEnabled !== false;
-  const sourcePaused = settingsBox.current.sourcePaused === true;
-  const source = SOURCES.includes(settingsBox.current.source)
-    ? settingsBox.current.source
-    : DEFAULT_SOURCE;
-  settingsBox.current.source = source;
-  if (!sourceEnabled) {
+  if (!settings.sourceEnabled) {
     await adapterManager.stop();
     return;
   }
-  if (sourcePaused) {
+  if (settings.sourcePaused) {
     await adapterManager.pause();
     return;
   }
-  const adapterOptions = {
-    raceFramePath: settingsBox.current.raceFramePath,
-    raceFramePollMs: settingsBox.current.raceFramePollMs,
-    raceFrameUrl: settingsBox.current.raceFrameUrl,
-    raceFrameUrlPollMs: settingsBox.current.raceFrameUrlPollMs,
-    replayPath: settingsBox.current.replayPath,
-    replayPollMs: settingsBox.current.replayPollMs,
-    mockUpdateMs: settingsBox.current.mockUpdateMs,
-    mockSplitCount: settingsBox.current.mockSplitCount,
-    mockRaceLaps: settingsBox.current.mockRaceLaps,
-    mockSeed: settingsBox.current.mockSeed,
+  const { source, raceControlTimers } = settings;
+  const { raceFramePath, raceFramePollMs, raceFrameUrl, raceFrameUrlPollMs, replayPath, replayPollMs, mockUpdateMs, mockSplitCount, mockRaceLaps, mockSeed } = settings;
+  await adapterManager.apply(source, {
+    raceFramePath,
+    raceFramePollMs,
+    raceFrameUrl,
+    raceFrameUrlPollMs,
+    replayPath,
+    replayPollMs,
+    mockUpdateMs,
+    mockSplitCount,
+    mockRaceLaps,
+    mockSeed,
     // The first is in use: race control runs on one timer for now.
-    timer: settingsBox.current.raceControlTimers[0] ?? null,
-  };
-
-  await adapterManager.apply(source, adapterOptions);
+    timer: raceControlTimers[0] ?? null,
+  });
 }
 
 const createApp = require("./app");
@@ -387,7 +375,6 @@ const app = createApp({
   finishedRaces,
   scoringAgain,
   settingsBox,
-  writeSettings,
   normalizeFrequencyOrder,
   normalizeVideoSlots,
   frequencyOrderFromSlots,
@@ -432,7 +419,7 @@ wsServer.listen(WSPORT, () => {
 // ------------------------------------------
 // FILE MONITOR + BROADCAST (via adapter manager)
 // ------------------------------------------
-applySettings(settingsBox.current).catch((err) => {
+applySettings().catch((err) => {
   console.error("Failed to apply settings:", err);
 });
 

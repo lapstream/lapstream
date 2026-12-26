@@ -13,8 +13,11 @@ to the page that does it.
 2. Under **New event**, at the top of the list, type the event's name, leave **Make it the
    active event** ticked, and click **Add**. Its **Details** open on the left.
 
+If you tried the demo, its timing may still be running, and **Make it the active event** is greyed out until you
+stop it. Click **Timing** in the top bar, click **Stop**, and come back to the Events page.
+
 Only one event is active at a time, and races and results go to the active one. The demo stays as
-it is: to go back to it, choose it in the list and click **Make active**.
+it is: to go back to it, stop the timing, choose the demo in the list and click **Make active**.
 
 [Events](../event/events) explains the rest of what an event can have, such as a logo, sponsors and a map of the track.
 
@@ -61,8 +64,7 @@ and how long it takes.
 3. Click **Virtual LapRF** to practise.
 4. Click **Start**.
 
-If you tried the demo, the page already shows race control on the virtual LapRF, as the demo
-chose it, and it may be running: there is nothing to choose, and nothing to start while it runs.
+Each event has [timers of its own](../timer/#each-event), so choosing one here doesn't change the demo's.
 
 Race control gets the first race in the running order ready, and the race bar shows it. A source
 never starts by itself, so after restarting Lapstream, start it again here.

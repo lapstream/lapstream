@@ -17,12 +17,13 @@ before you can race.
 
 Only one event is **active** at a time. Every race that is flown is recorded in the active event, and the overlays show it. So check that the right one is active before you start racing.
 
-To change it, choose the event in the list and click **Make active**.
+To change it, choose the event in the list and click **Make active**. The timing has to be stopped first, because each event
+[keeps its own timers](../timer/#each-event): click **Stop** on the **Timing** page.
 
 ![An event called Summer Cup, with buttons for Make active, Duplicate and Delete, above the list of events](/images/event-actions.png){width=430}
 
-You can prepare an event without making it active. Its details, images, colours and track map can all be set up in advance while another event is being run. The format is the exception, because the
-**Format** page always shows the active event.
+You can prepare an event without making it active. Its details, images, colours and track map can all be set up in advance while another event is being run. The format and the timing are the exceptions, because the
+**Format** and **Timing** pages always show the active event.
 
 ## Copying an earlier event {#duplicate}
 
@@ -35,6 +36,7 @@ You get a new event with "(copy)" after its name, open on its **Details** so tha
 | The details | Any races, laps or results |
 | The format, with the same entrants | Line-ups that were locked |
 | The track map | Any commentary |
+| The timers and their settings | The timers' backgrounds, which you [measure at each venue](../timer/levels#measure) |
 | The logo, sponsors, scene picture, colours and CSS | |
 
 The copy isn't active until you click **Make active**. Two things usually need changing after that: go to the **Format** page and

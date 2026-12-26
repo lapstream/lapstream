@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useToast } from "../components/Toast";
 import { api } from "@/lib/api";
 
@@ -14,34 +14,46 @@ import { api } from "@/lib/api";
 // `settings` is null until the saved settings arrive, and stays null with `error` set if they
 // cannot be loaded. Nothing is shown in their place: any save sends every field, so one click on
 // stand-in values would write them over the real settings. `fields` must not change while mounted.
+//
+// The timing's settings are the active event's own, so they are read again (`reload`) when another
+// event is made active, and when the server refuses a save because one was.
 export default function useSettings(fields) {
   const toast = useToast();
   const [settings, setSettings] = useState(null);
   const [error, setError] = useState(null);
   const pick = (all) => Object.fromEntries(fields.map((key) => [key, all[key]]));
 
+  const reload = useCallback(
+    () =>
+      api
+        .get("/api/settings")
+        .then((all) => setSettings(pick(all)))
+        .catch((err) => setError(err.message)),
+    []
+  );
   useEffect(() => {
-    api
-      .get("/api/settings")
-      .then((all) => setSettings(pick(all)))
-      .catch((err) => setError(err.message));
-  }, []);
+    reload();
+  }, [reload]);
 
   // Change one setting on the page without saving it, for fields saved when they lose focus.
   const edit = (key, value) => setSettings((prev) => ({ ...prev, [key]: value }));
 
-  // Save the page's settings with `changes` applied, then show what the server kept. Resolves
-  // true once saved, and false when the server refused, its reason shown.
-  const save = async (changes) => {
+  // Post `body` to `path`, a route that changes the settings and answers with them, then show what
+  // the server kept. Resolves true once saved, and false when the server refused, its reason shown.
+  const send = async (path, body) => {
     try {
-      setSettings(pick(await api.post("/api/settings", { ...settings, ...changes })));
+      setSettings(pick(await api.post(path, body)));
       toast("Settings saved", "success");
       return true;
     } catch (err) {
       toast(err.message, "error");
+      if (err.code === "EVENT_CHANGED") reload();
       return false;
     }
   };
 
-  return { settings, error, edit, save };
+  // Save the page's settings with `changes` applied.
+  const save = (changes) => send("/api/settings", { ...settings, ...changes });
+
+  return { settings, error, edit, save, send, reload };
 }
