@@ -38,7 +38,7 @@ const ASK_EVERY_MS = 5000;
 function createRotorhazardReader({ clock, onLine, quietMs = QUIET_MS }) {
   const { timerClock, book, watch, now, emit, health, report, crossing, recall } = createReading({ clock, onLine, quietMs });
   let bootId = null;
-  // The slots whose receivers had stopped answering at the last signal.
+  // The slots with no receiver answering at the last signal.
   let silent = new Set();
 
   // RotorHazard's server numbers its crossings from 1 each time it starts.
@@ -65,9 +65,11 @@ function createRotorhazardReader({ clock, onLine, quietMs = QUIET_MS }) {
     crossing({ timerSlot: data.slot + 1, timerUs: data.us, peak: data.peak, number: data.number, resent, raw: data });
   }
 
-  // The receivers that have stopped answering since the last signal, and those that are back.
-  function checkSilent(slots) {
-    const nowSilent = new Set(slots);
+  // The timer slots with no receiver answering that had one at the last signal, and those that are
+  // back. One the timer hasn't got is among them, so a pilot put on it is warned of as well.
+  function checkSilent({ silent: slots, levels }) {
+    const missing = Array.from({ length: TIMER_SLOTS }, (_, slot) => slot).slice(levels.length);
+    const nowSilent = new Set([...slots, ...missing]);
     nowSilent.forEach((slot) => silent.has(slot) || health("slot-quiet", { timerSlot: slot + 1 }));
     silent.forEach((slot) => nowSilent.has(slot) || health("slot-heard", { timerSlot: slot + 1 }));
     silent = nowSilent;
@@ -77,7 +79,7 @@ function createRotorhazardReader({ clock, onLine, quietMs = QUIET_MS }) {
   function signal(data) {
     checkBoot(data.bootId);
     report(book.count(data.latest));
-    checkSilent(data.silent);
+    checkSilent(data);
     emit("signal", { levels: Array.from({ length: TIMER_SLOTS }, (_, slot) => data.levels[slot] ?? null), raw: data });
   }
 

@@ -5,9 +5,9 @@ const { finesOf } = require("./raceChanges");
 const { seatsOfRace } = require("./seating");
 
 // What in a race needs the race director's look (docs/design/race-control.md, "The checks"):
-// until it is over, a pilot whose timer slot's receiver has stopped answering, whose laps are being
-// lost; before the start, a pilot not seen on their channel; once racing, a lap far shorter or longer
-// than the race's usual lap, which a false or a missed crossing makes, and a pass the minimum lap
+// until it is over, a pilot whose timer slot has no receiver answering, whose laps are being lost;
+// before the start, a pilot not seen on their channel; once racing, a lap far shorter or longer than
+// the race's usual lap, which a false or a missed crossing makes, and a pass the minimum lap
 // left out that looks like a lap; once over, a pilot who didn't finish a race that has a finish. A
 // lap runs from the crossing before it, the holeshot apart, as the race director's screens show it.
 // The race director can mark a check as fine (a `fine` change), which keeps it listed but no longer

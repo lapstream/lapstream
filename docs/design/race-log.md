@@ -45,7 +45,7 @@ The health events:
 | `failed` (`message`) | A connection failed, or a try at making one did. |
 | `quiet` (`lastHeardAtMs`) | Nothing from the timer for several seconds while connected. The LapRF serves only its newest connection and never closes an old one, so for it this is the only sign that another client has taken over, or that it has hung. On either timer a link that dies without closing (a cable pulled at a switch, Wi-Fi out of range) is quiet too, as the computer can take minutes to notice. After 10 seconds of silence both drivers give the connection up and connect again at once (`disconnected`, then `connected`); FPVGate's API serves more than one client, so that takes nothing from another. |
 | `heard` | The timer spoke again after going quiet. |
-| `slot-quiet`, `slot-heard` (`timerSlot`) | RotorHazard only, whose receivers can fail one at a time: the timer slot's receiver has given no reading for 2 seconds while the timer itself answers, and has given one again. Meanwhile its level is null, as RotorHazard would go on showing its last. |
+| `slot-quiet`, `slot-heard` (`timerSlot`) | RotorHazard only, whose receivers can fail one at a time: the timer slot's receiver has given no reading for 2 seconds while the timer itself answers, and has given one again. One the timer has no receiver for is `slot-quiet` from the start. Meanwhile its level is null, as RotorHazard would go on showing its last. |
 | `missed` (`from`, `until`) | Crossings by number that haven't arrived: a gap in the numbers, a separate count running ahead of them (the LapRF's status record, FPVGate's `latestPassSeq` in its hello and every pong), or ones a restarted timer counted before it was heard. Each driver asks for them again its own way: the LapRF a ranged resend, flagged when they come back; FPVGate an open-ended replay since the last number known, ended by a `replayEnd` message; RotorHazard's plugin the crossings since a number, together in one message. The crossings a timer counted before its first connection aren't missed. |
 | `restarted` | The timer was switched off and on: its numbers started again from 1, its count went down, its clock went back, or (FPVGate and RotorHazard) its boot id changed. Its old clock reading is forgotten, so crossings have no `crossedAtMs` until the next one. |
 | `lapsed` (`fromMs`) | FPVGate only: it was out of touch for longer than its 15-second timing lease, so it has timed nothing from `fromMs` until now. There are no passes to ask for, and its count of them hasn't moved, so nothing else shows it. |
@@ -194,7 +194,7 @@ why it is built this way is in [`../ideas/rotorhazard.md`](../ideas/rotorhazard.
 - **A timer slot out of use is parked on 5945 MHz,** as on a LapRF. At 0 MHz, RotorHazard's own way,
   its receiver isn't read, so its background couldn't be measured.
 - **It takes the timer to have as many timer slots as it has receivers.** Those past them aren't
-  sent anything unless a pilot is on one, which is then `refused`.
+  sent anything unless a pilot is on one, which is then `refused`, and are reported as `slot-quiet`.
 - **`setGain`, `start` and `stop` do nothing:** an RX5808 has no gain to set, and crossings come with
   no race run on the timer.
 

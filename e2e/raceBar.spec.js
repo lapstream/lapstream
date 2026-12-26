@@ -270,7 +270,7 @@ test("before the start the bar names a pilot not seen on their channel, and says
   await expect(bar(page).getByText("Every pilot seen on their channel")).toBeVisible();
 });
 
-test("while racing the bar names the pilot whose timer slot has stopped answering, over the other checks", async ({ page }) => {
+test("while racing the bar names the pilot whose timer slot isn't answering, over the other checks", async ({ page }) => {
   await signInAsAdmin(page);
   const checks = [
     { key: "not-answering:101", level: "bad", kind: "not-answering", pilotId: 101, timerSlot: 2 },
@@ -278,7 +278,7 @@ test("while racing the bar names the pilot whose timer slot has stopped answerin
   ];
   await feedSockets(page, controlFrame(controlStatus({ state: "racing", toneAtMs: Date.now() - 65_000, checks })));
   await page.goto("/");
-  await expect(bar(page).getByRole("link", { name: "Vortex's timer slot has stopped answering" })).toBeVisible({ timeout: 15_000 });
+  await expect(bar(page).getByRole("link", { name: "Vortex's timer slot isn't answering" })).toBeVisible({ timeout: 15_000 });
 });
 
 test("once racing, the bar counts the checks waiting, red when one is bad, and opens the race page on the first", async ({ page }) => {

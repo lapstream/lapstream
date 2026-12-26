@@ -23,7 +23,7 @@ const whoIs = (seat) => seat.callsign || seat.name || `Pilot ${seat.pilotId}`;
 export function checkText(check, seat, toneAtMs) {
   const who = whoIs(seat);
   const channel = channelListText([seat.frequencyMhz]);
-  if (check.kind === "not-answering") return `${who}'s timer slot, ${check.timerSlot}, has stopped answering, so their laps aren't being timed. Check its receiver's connection to the timer.`;
+  if (check.kind === "not-answering") return `${who}'s timer slot, ${check.timerSlot}, isn't answering, so their laps aren't being timed. Check its receiver's connection to the timer.`;
   if (check.kind === "not-seen") return `${who} isn't seen on ${channel} yet. Check their video transmitter is on, and on ${channel}.`;
   if (check.kind === "short-lap") return `${who}: lap ${check.lap} is ${formatSpan(check.lapMs)}, under half the usual lap of ${formatSpan(check.usualMs)}. A false crossing may have split it.`;
   if (check.kind === "long-lap") return `${who}: lap ${check.lap} is ${formatSpan(check.lapMs)}, against a usual lap of ${formatSpan(check.usualMs)}. A crossing may have been missed.`;

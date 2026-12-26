@@ -116,8 +116,8 @@ function createTimerSlotProblems() {
 // ms ahead of ours; null until read for DRIFT_AFTER_MS), whether it is connected and why the last
 // try at connecting failed, how many passings it has missed since `newRace()` that haven't come
 // since (`missing`), and each timer slot since then whose setup the timer didn't take or didn't
-// answer (`setupProblems`: [{ timerSlot, event }], by timer slot), and the timer slots whose own
-// receiver has stopped answering while the timer hasn't (`quietTimerSlots`). `hearing()` gives what
+// answer (`setupProblems`: [{ timerSlot, event }], by timer slot), and the timer slots with no
+// receiver answering while the timer itself does (`quietTimerSlots`). `hearing()` gives what
 // a race's late laps are judged by (lateLaps.js): the level, when it was last heard, and its gaps
 // (`createGaps`). `recall(lines)` carries on from a race log's, heard before the server stopped, so
 // the time since is a silence like any other, waited out from now (`listeningFromMs`). `stop()`

@@ -173,7 +173,7 @@ function checksText(checks, race) {
   const nameOf = (seat) => seat.callsign || seat.name;
   if (notAnswering.length) {
     const seat = seatOf(notAnswering);
-    return seat ? `${nameOf(seat)}'s timer slot has stopped answering` : `${notAnswering.length} timer slots have stopped answering`;
+    return seat ? `${nameOf(seat)}'s timer slot isn't answering` : `${notAnswering.length} timer slots aren't answering`;
   }
   if (unseen.length) {
     const seat = seatOf(unseen);
@@ -182,7 +182,7 @@ function checksText(checks, race) {
   return `${checks.length} check${checks.length === 1 ? "" : "s"} to look at`;
 }
 
-// What needs a look, in the bar: a pilot whose timer slot has stopped answering; before the start, who isn't seen on
+// What needs a look, in the bar: a pilot whose timer slot isn't answering; before the start, who isn't seen on
 // their channel, or that every pilot is; once racing, how many checks are waiting (red if any is
 // bad). For an admin each opens the Race control page on the first check.
 function CheckNote({ status, isAdmin }) {

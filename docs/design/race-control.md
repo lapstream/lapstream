@@ -402,7 +402,7 @@ One row under the header on every admin page, staying in view as the page scroll
   `lastClockAtMs`, `clockDrift` as `{ ms, overMs }` once read for a minute, `missing`
   (the passings missed that haven't come since),
   `setupProblems`: each timer slot the timer didn't take or answer a change from, cleared when it
-  answers one, `quietTimerSlots`: each whose receiver has stopped answering), whether it stopped timing for any of the race (`stoppedTiming`), the passings since the race was staged, and
+  answers one, `quietTimerSlots`: each with no receiver answering), whether it stopped timing for any of the race (`stoppedTiming`), the passings since the race was staged, and
   each of the race's timer slots with its channel, background and threshold; `sounds` its latest
   sounds, `{ id, sound, pilotId, say, atMs }` ("As a source"); `problem` says why nothing is
   staged, and `nextSession` (`{ id, name }`, or null) is the session to set active for the next race. The feed sends it to sign-ins only (`services/feedView.js`): the
@@ -412,7 +412,7 @@ One row under the header on every admin page, staying in view as the page scroll
   and a link to where it is set (`/format?node=<id>` opens that node on the Format page).
 - **A note when something needs a look:** before the start, who isn't
   seen on their channel ("KPV not seen on R1", or how many pilots), or that every pilot is; before or
-  during the race, whose timer slot has stopped answering, over anything else; once
+  during the race, whose timer slot isn't answering, over anything else; once
   racing, how many checks are waiting, red when one is bad. For an admin it opens the Race
   control page on the first check (`/race-control?check=<key>`).
 - **The timer's pill** (`frontend/components/TimerPill.jsx`): its name and "live", green, or
@@ -777,7 +777,7 @@ the pilot, worst first and then in time order:
 
 | Kind | When | Level |
 |---|---|---|
-| `not-answering` | Until the race is over, a pilot's timer slot whose receiver has stopped answering while the timer hasn't, so their laps are being lost (`slot-quiet`, [`race-log.md`](race-log.md)). Listed instead of `not-seen`. A live race only | bad |
+| `not-answering` | Until the race is over, a pilot's timer slot with no receiver answering while the timer itself does, so their laps are being lost (`slot-quiet`, [`race-log.md`](race-log.md)). Listed instead of `not-seen`. A live race only | bad |
 | `not-seen` | Before the tone, a pilot's timer slot not standing clear of its background ("As a source") | warn |
 | `short-lap` | A lap under half the race's usual lap: a false crossing has probably split it | bad |
 | `long-lap` | A lap over 1.6 times the usual lap: a crossing has probably been missed | warn |

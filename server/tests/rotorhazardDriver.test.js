@@ -48,10 +48,18 @@ test("crossings that never came are missed, found by the next one or by the coun
 
 test("a receiver that stops answering has no level, and is told of once, until it is back", () => {
   const { lines, reader } = reading();
-  const without = signal({ levels: [40, null, 42, 43], silent: [1] });
+  const without = signal({ levels: [40, null, ...EIGHT.slice(2)], silent: [1] });
   [signal(), without, without, signal()].forEach((message) => reader.message(message));
   assert.deepStrictEqual(health(lines), [["slot-quiet", 2], ["slot-heard", 2]]);
-  assert.deepStrictEqual(lines.filter((line) => line.kind === "signal")[1].levels, [40, null, 42, 43, null, null, null, null]);
+  assert.deepStrictEqual(lines.filter((line) => line.kind === "signal")[1].levels, [40, null, ...EIGHT.slice(2)]);
+});
+
+test("on a timer with four receivers the other four timer slots aren't answering, told of once", () => {
+  const { lines, reader } = reading();
+  const four = signal({ levels: EIGHT.slice(0, 4) });
+  [four, four].forEach((message) => reader.message(message));
+  assert.deepStrictEqual(health(lines), [5, 6, 7, 8].map((timerSlot) => ["slot-quiet", timerSlot]));
+  assert.deepStrictEqual(lines.find((line) => line.kind === "signal").levels, [...EIGHT.slice(0, 4), null, null, null, null]);
 });
 
 test("carried on from a race log, it knows the numbering, the clock and the receivers already told of", () => {
