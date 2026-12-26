@@ -144,6 +144,9 @@ need timers with other roles, are in [`TODO.md`](../../TODO.md), "More than one 
     - *Going back to earlier places* brings their records back.
     - *With no track map* the number of split timers is all there is to go by: a different number starts
       every sector's records again.
+    - *Dragging a timing point asks whether the timer has moved too,* once races have been timed there.
+      "Only the drawing" keeps the records; "the timer has moved" makes it a new place. Before then points
+      drag freely.
 
 ## The order to build it in
 
@@ -162,4 +165,4 @@ need timers with other roles, are in [`TODO.md`](../../TODO.md), "More than one 
 6. The guide. Built ([Split timers](../../guide/timer/index.md#split-timers), and
    [Correcting a split](../../guide/race-day/fixing-laps.md#splits)).
 7. The track map's timing points, filled by the event's split timers (9, 10), and sector
-   records kept to the same stretch (11). Still being designed.
+   records kept to the same stretch (11).
