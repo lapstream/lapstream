@@ -188,19 +188,20 @@ test("an event can use an earlier one's timers, set up as they were but with the
   const take = (eventId) => request(server).post("/api/race-control/timers/from-event").send({ eventId });
   const home = raceStore.getActiveEvent().id;
   const laprf = { type: "laprf", address: "192.168.1.10" };
+  const split = { type: "fpvgate", address: "192.168.7.1" };
   const setup = blankSetup(LAPRF_SHAPE, { backgrounds: Array(8).fill(850) });
   setup.timerSlots[0].threshold = 950;
   const nationals = raceStore.createEvent({ name: "Nationals" }).id;
-  raceStore.setEventTiming(nationals, { source: "race-control", raceControlTimers: [laprf], raceControlTimerSetups: { "laprf 192.168.1.10": setup, "laprf 10.0.0.9": setup } });
+  raceStore.setEventTiming(nationals, { source: "race-control", raceControlTimers: [laprf, { ...split, timingPoint: "theirs" }], raceControlTimerSetups: { "laprf 192.168.1.10": setup, "laprf 10.0.0.9": setup } });
   const followed = raceStore.createEvent({ name: "Timed by another system" }).id;
   raceStore.setEventTiming(followed, { source: "race-frame-url", raceControlTimers: [laprf] });
   raceStore.setEventTiming(raceStore.createEvent({ name: "A demo" }).id, { source: "race-control", raceControlTimers: [{ type: "virtual" }] });
 
-  assert.deepStrictEqual(await others(), [{ eventId: nationals, name: "Nationals", timers: ["the LapRF at 192.168.1.10"] }], "only one with a timer of its own under race control");
+  assert.deepStrictEqual(await others(), [{ eventId: nationals, name: "Nationals", timers: ["the LapRF at 192.168.1.10", "the FPVGate at 192.168.7.1"] }], "only one with a timer of its own under race control");
   assert.strictEqual((await take(followed)).status, 400);
   assert.strictEqual((await take(nationals)).status, 200);
   const settings = await settingsNow();
-  assert.deepStrictEqual([settings.eventId, settings.source, settings.raceControlTimers], [home, "race-control", [laprf]]);
+  assert.deepStrictEqual([settings.eventId, settings.source, settings.raceControlTimers], [home, "race-control", [laprf, split]], "with no timing point, as the track isn't theirs");
   const [first] = settings.raceControlTimerSetups["laprf 192.168.1.10"].timerSlots;
   assert.deepStrictEqual([first.threshold, first.background], [950, null]);
   assert.ok("virtual" in settings.raceControlTimerSetups && !("laprf 10.0.0.9" in settings.raceControlTimerSetups), "beside this event's own setups, and only the timers in use there");

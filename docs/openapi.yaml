@@ -745,7 +745,7 @@ paths:
       summary: Use another event's timers at the active event
       description: >
         The active event is timed by race control on that event's timers, in its order, with their
-        setups but not their backgrounds, which are the venue's. The other event keeps its own. Answers
+        setups but not their backgrounds and timing points, which are the venue's. The other event keeps its own. Answers
         with the settings, as POST /api/settings does. Admin only.
       requestBody:
         required: true
@@ -770,11 +770,12 @@ paths:
       summary: Race control's timers
       description: >
         Race control's timers as the Timing page shows them (docs/design/race-control.md, "The
-        timer's setup"): `{ timers, measureMs }`. `timers` are in the settings' order, the
-        course's, each `{ key, type, address, number, role, stopped, setup, timerSlotFields, receiverFields,
+        timer's setup"): `{ timers, timingPoints, measureMs }`. `timingPoints` are the ids of the active event's track
+        map's timing points in course order, null for no track map. `timers` are in the settings' order, the
+        course's, each `{ key, type, address, number, role, timingPoint, stopped, setup, timerSlotFields, receiverFields,
         timerFields }`: `key` the name its setup is kept under ("virtual", "virtual 2", or the type and the
         address, "laprf 192.168.1.10"), `address` null for a timer without one, `number` a virtual one's after the first, or null, `role` its place
-        on the course ("Start/finish line"), `stopped` whether it is a split timer stopped by itself, `setup` `{ timerSlots, receivers }` and the fields
+        on the course ("Start/finish line"), `timingPoint` the id of the one a split timer stands at, or null, `stopped` whether it is a split timer stopped by itself, `setup` `{ timerSlots, receivers }` and the fields
         set for the whole timer, as saved, or as the timer starts before one is, and
         `timerSlotFields`, `receiverFields` and `timerFields` what its type sets each timer slot,
         each receiver and the whole timer with, in the order the Timing page shows them: each
@@ -4746,7 +4747,9 @@ components:
             Race control's timers, in course order: the first on the start/finish line, the rest split
             timers. The same timer twice is refused (400). Empty on a fresh install, and race
             control can't be started without one, or with a virtual split timer after a real start/finish
-            timer (400).
+            timer (400). Each split timer stands at one of the track map's timing points: the one it is sent
+            with, or else the next free one in course order. That is settled as the settings are saved while
+            the timing is stopped.
           items:
             type: object
             required: [type]
@@ -4769,6 +4772,9 @@ components:
                 type: integer
                 minimum: 2
                 description: Tells a virtual timer after the first from the others, as an address does.
+              timingPoint:
+                type: string
+                description: The id of the track map's timing point a split timer stands at. Left out for one with none.
         raceControlStoppedTimers:
           type: array
           items: { type: string }

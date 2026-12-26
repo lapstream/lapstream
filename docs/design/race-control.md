@@ -298,8 +298,9 @@ a race back up", below), and a settings save that changes nothing about the sour
   - *Each is run as the start/finish timer is,* by the same two modules: `courseTimer.js` (its driver,
     health and setup) and `timerTuning.js` (what a race has it tuned to). So each keeps its own setup,
     levels and way of matching clocks.
-  - *Each race staged says who is on which of its timer slots* (`race.splits`), seat n on the nth in use.
-    A race picked back up keeps the split timers it was staged on; ones added since join in from the next.
+  - *Each race staged says who is on which of its timer slots* (`race.splits`), seat n on the nth in use,
+    and which of the track map's timing points each stands at (`timing/timingPoints.js`), so a map changed
+    before the start stages it again. A race picked back up keeps the split timers it was staged on; ones added since join in from the next.
   - *Which crossing counts* (`timing/scoreSplits.js`): one on each lap at each split. It is the race director's,
     if they set one ("The race director's changes"), and otherwise the pilot's first crossing of that timer after
     the split before, inside the lap. The others say why they don't.

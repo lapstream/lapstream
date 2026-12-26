@@ -1,5 +1,5 @@
 import { Fragment, useRef, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { ArrowRight } from "lucide-react";
 import { Button } from "../ui/button";
 import { inputClass } from "../ui/input";
@@ -8,6 +8,7 @@ import useServerNow from "../../hooks/useServerNow";
 import useRaceControlTimers from "../../hooks/useRaceControlTimers";
 import { useToast } from "../Toast";
 import { api } from "@/lib/api";
+import { movedAlong, placesOf, timersAt, timersWith } from "@/lib/coursePlaces";
 import { TIMER_LOOKS, heardText } from "@/lib/timerHealth";
 import { cn } from "@/lib/utils";
 import { TIMER_TYPES, timerName } from "./timerTypes";
@@ -46,16 +47,18 @@ function TimerSlotDots({ timerSlots }) {
   );
 }
 
-// One timer's card in the strip, a tab (`tab` its props): its role above it, its drawing, name and
+// One timer's card in the strip, a tab (`tab` its props): its role above it, and `point`, which of the track
+// map's timing points it stands at, in words, if there is a map; its drawing, name and
 // address, its `status` (statusOf) and its timer slots. The selected card has the full ring in the
 // selected colour, and the notch under it, which overhangs the strip's foot to point at the
 // settings below, so it moves with the card however the strip wraps or scrolls.
-function TimerCard({ timer, status, selected, tab }) {
+function TimerCard({ timer, point, status, selected, tab }) {
   return (
     <div className="relative flex w-[250px] flex-none flex-col gap-1.5">
       <div className="flex h-[18px] items-center gap-1.5 text-xs font-bold tracking-[0.08em] uppercase">
         {timer.role === "Start/finish line" && <LineIcon d={FLAG} size={14} />}
         {timer.role}
+        {point && <span className="font-medium tracking-normal text-faint-foreground normal-case">· {point}</span>}
       </div>
       <button
         type="button"
@@ -94,6 +97,26 @@ function startsWith(state, count) {
   return count > 1 ? "Start all timers" : "Start race control";
 }
 
+// A timing point of the track map with no timer at it, `number` in course order, which adds one there
+// (`onAdd`). Off until the timers are stopped (`locked`).
+function EmptyPointCard({ number, locked, onAdd }) {
+  return (
+    <div className="flex w-[130px] flex-none flex-col gap-1.5">
+      <div className="h-[18px]" />
+      <button
+        type="button"
+        aria-label={`Add a timer at timing point ${number}`}
+        disabled={locked}
+        onClick={onAdd}
+        className="flex flex-1 flex-col items-center justify-center gap-1 rounded-[10px] border border-dashed border-secondary px-3 py-4 text-center enabled:hover:border-primary disabled:border-muted"
+      >
+        <span className="text-base font-semibold">Point {number}</span>
+        <span className="text-[13px] leading-snug text-faint-foreground">No timer</span>
+      </button>
+    </div>
+  );
+}
+
 // The card that ends the strip, which adds a split timer (`onAdd`). Off, saying `lockedBy`, until the
 // timers are stopped.
 function AddTimerCard({ lockedBy, onAdd }) {
@@ -114,11 +137,16 @@ function AddTimerCard({ lockedBy, onAdd }) {
   );
 }
 
-// The strip (docs/design/timing-page.md, 15 to 17): a card for each timer, left to right in its
-// place on the course, behaving as tabs though it doesn't look like them, the arrow keys moving
-// from card to card; then the Add timer card (`lockedBy` and `onAdd`). `at` is the selected card's index,
-// `onSelect(idx)` selects one, and `statusAt(idx)` gives each card's status.
-function TimerStrip({ timers, at, onSelect, statusAt, lockedBy, onAdd }) {
+// A split timer's timing point in words, on a course whose map is traced (`mapped`).
+const pointInWords = ({ timer, number }, mapped) => (!mapped || timer === 0 ? null : number === null ? "no timing point" : `Point ${number}`);
+
+// The strip (docs/design/timing-page.md, 15 to 17): a card for each of the `places` on the course
+// (coursePlaces.js), left to right. The timers' behave as tabs though they don't look like them, the arrow
+// keys moving from one to the next; a timing point with no timer adds one there; then the Add timer card
+// (`lockedBy`, and `onAdd(place)`, the place's index, or null for none in particular). `at` is the selected
+// timer's index, `onSelect(idx)` selects one, and `statusAt(idx)` gives each card's status. `mapped` is
+// whether the track map is traced.
+function TimerStrip({ timers, places, mapped, at, onSelect, statusAt, lockedBy, onAdd }) {
   const tabs = useRef([]);
   const onKeyDown = (e, idx) => {
     const to = { ArrowRight: idx + 1, ArrowLeft: idx - 1, Home: 0, End: timers.length - 1 }[e.key];
@@ -132,22 +160,30 @@ function TimerStrip({ timers, at, onSelect, statusAt, lockedBy, onAdd }) {
   // sideways can't let overflow: it would scroll up and down too.
   return (
     <div className="bg-field">
-      {timers.length > 1 && <p className="px-5 pt-3 text-[13px] text-faint-foreground">The lap runs from left to right, then back to the start/finish line.</p>}
+      {places.length > 1 && <p className="px-5 pt-3 text-[13px] text-faint-foreground">The lap runs from left to right, then back to the start/finish line.</p>}
       <div className="flex items-stretch gap-4 overflow-x-auto overflow-y-hidden px-5 pt-4 pb-[24px]">
         <div role="tablist" aria-label="Race control's timers" className="flex items-stretch gap-2.5">
-          {timers.map((timer, idx) => (
-            <Fragment key={timer.key}>
-              {idx > 0 && <ArrowRight size={20} aria-hidden="true" className="mt-6 flex-none self-center text-faint-foreground" />}
-              <TimerCard
-                timer={timer}
-                status={statusAt(idx)}
-                selected={idx === at}
-                tab={{ id: `timer-tab-${idx}`, ref: (node) => (tabs.current[idx] = node), onClick: () => onSelect(idx), onKeyDown: (e) => onKeyDown(e, idx) }}
-              />
-            </Fragment>
-          ))}
+          {places.map((place, placeIdx) => {
+            const idx = place.timer;
+            return (
+              <Fragment key={idx === null ? `point ${place.timingPoint}` : timers[idx].key}>
+                {placeIdx > 0 && <ArrowRight size={20} aria-hidden="true" className="mt-6 flex-none self-center text-faint-foreground" />}
+                {idx === null ? (
+                  <EmptyPointCard number={place.number} locked={lockedBy !== null} onAdd={() => onAdd(placeIdx)} />
+                ) : (
+                  <TimerCard
+                    timer={timers[idx]}
+                    point={pointInWords(place, mapped)}
+                    status={statusAt(idx)}
+                    selected={idx === at}
+                    tab={{ id: `timer-tab-${idx}`, ref: (node) => (tabs.current[idx] = node), onClick: () => onSelect(idx), onKeyDown: (e) => onKeyDown(e, idx) }}
+                  />
+                )}
+              </Fragment>
+            );
+          })}
         </div>
-        <AddTimerCard lockedBy={lockedBy} onAdd={onAdd} />
+        <AddTimerCard lockedBy={lockedBy} onAdd={() => onAdd(null)} />
       </div>
     </div>
   );
@@ -201,19 +237,34 @@ function StopTimerButton({ timer, stopped, onStopped }) {
   );
 }
 
-// What can be done to the timer at `at` of `count` on the course: moved earlier or later, replaced or
-// removed, each waiting until the timers are stopped (`lockedBy` says so).
-function PlaceButtons({ at, count, lockedBy, onMove, onReplace, onRemove }) {
+// Says which split timers have no timing point on the track map of event `eventId`, when it is traced.
+function PointsShort({ timers, places, mapped, eventId }) {
+  const without = places.filter(({ timer, number }) => timer > 0 && number === null).map(({ timer }) => timers[timer].role);
+  if (!mapped || !without.length) return null;
+  const one = without.length === 1;
+  return (
+    <p className="border-t border-secondary bg-field px-5 py-2.5 text-[13px] text-warn">
+      {new Intl.ListFormat("en-GB").format(without)} {one ? "has" : "have"} no timing point on the track map. {one ? "Its" : "Their"} sector times still count, but the dots on the map aren&apos;t corrected there.{" "}
+      <Link to={`/events/${eventId}/track`} className="text-link underline-offset-2 hover:underline">
+        Add one on the track map
+      </Link>
+    </p>
+  );
+}
+
+// What can be done to a timer on the course: moved earlier or later, where `canMove` ({ earlier, later })
+// says it can be, replaced or removed, each waiting until the timers are stopped (`lockedBy` says so).
+function PlaceButtons({ canMove, lockedBy, onMove, onReplace, onRemove }) {
   const locked = lockedBy !== null;
   return (
     <>
       {locked && <span className="text-[13px] text-faint-foreground">{lockedBy}</span>}
-      {count > 1 && (
+      {(canMove.earlier || canMove.later) && (
         <>
-          <Button tone="quiet" disabled={locked || at === 0} onClick={() => onMove(at - 1)}>
+          <Button tone="quiet" disabled={locked || !canMove.earlier} onClick={() => onMove(-1)}>
             Move earlier
           </Button>
-          <Button tone="quiet" disabled={locked || at === count - 1} onClick={() => onMove(at + 1)}>
+          <Button tone="quiet" disabled={locked || !canMove.later} onClick={() => onMove(1)}>
             Move later
           </Button>
         </>
@@ -260,18 +311,56 @@ function BeforeEachRace() {
   );
 }
 
+// The changes to which timers are where on the course: `places` (coursePlaces.js), and `chosen`, the settings'
+// list of the timers in them. Each takes a timer's index, but `add` a place's, or null for the first timing
+// point with no timer, or after them all.
+function courseEdits({ places, chosen, save, onChooseTimer }) {
+  const placeOf = (timer) => places.findIndex((place) => place.timer === timer);
+  const choose = (place, to, replacing) => onChooseTimer({ place, replacing, timersWith: (entry) => timersWith(places, chosen, to, entry) });
+  return {
+    canMove: (timer) => ({ earlier: movedAlong(places, placeOf(timer), -1) !== null, later: movedAlong(places, placeOf(timer), 1) !== null }),
+    move: (timer, step) => save({ raceControlTimers: timersAt(movedAlong(places, placeOf(timer), step), chosen) }),
+    replace: (timer) => choose(timer, placeOf(timer), timer),
+    // Removing the last leaves nothing chosen.
+    remove(timer) {
+      const rest = timersAt(places.map((place) => (place.timer === timer ? { ...place, timer: null } : place)), chosen);
+      save(rest.length ? { raceControlTimers: rest } : { source: "none", raceControlTimers: [] });
+    },
+    add(place) {
+      const to = place ?? places.findIndex(({ timer }) => timer === null);
+      if (to === -1) return choose(chosen.length, null, null);
+      choose(places.slice(0, to).filter(({ timer }) => timer !== null).length, to, null);
+    },
+  };
+}
+
+// Each of race control's timers as the race bar's feed has it (`healthOf(timer)`, null until it does), and
+// the server's time, which ticks while one isn't live.
+function useTimerHealths() {
+  const race = useSharedRaceData();
+  const bar = race?.data?.normalized?.raceControl;
+  const healths = bar ? [bar.timer, ...bar.splits] : [];
+  const now = useServerNow(race?.serverNow ?? Date.now, healths.some((health) => !health.stopped && health.level !== "live"), 500);
+  return { healthOf: ({ key }) => healths.find((health) => health.key === key) ?? null, now };
+}
+
+// Why the timers can't be changed, or null: until they are stopped, and, saying nothing, for the moment
+// between a change saved to them and the server listing them again.
+function lockOn(settings, timers) {
+  if (sourceState(settings) !== "stopped") return stopFirst(timers.length);
+  return timers.length === settings.raceControlTimers.length ? null : "";
+}
+
 // Race control's timers, as the server lists them: the strip, with the selected timer's settings
 // below. The selected timer is named in the URL (`/timing?timer=<its key>`), so the timer pill's
 // link opens its card; the one at `place` when none or another is named. Removing the last timer leaves
 // nothing chosen, bringing back the two choices.
 function RaceControlTimers({ settings, save, startAt, onChooseTimer }) {
-  const { list, error, setSetup, setStopped } = useRaceControlTimers(settings.raceControlTimers);
+  const track = useSharedRaceData()?.data?.normalized?.event?.track;
+  const { list, error, setSetup, setStopped } = useRaceControlTimers(settings.raceControlTimers, track);
   const [place, setPlace] = useState(startAt);
-  const race = useSharedRaceData();
   const [params, setParams] = useSearchParams();
-  const bar = race?.data?.normalized?.raceControl;
-  const healths = bar ? [bar.timer, ...bar.splits] : [];
-  const now = useServerNow(race?.serverNow ?? Date.now, healths.some((health) => !health.stopped && health.level !== "live"), 500);
+  const { healthOf, now } = useTimerHealths();
   const state = sourceState(settings);
   const timers = list?.timers ?? [];
   const named = timers.findIndex((timer) => timer.key === params.get("timer"));
@@ -281,24 +370,16 @@ function RaceControlTimers({ settings, save, startAt, onChooseTimer }) {
   if (error) return <p className="px-5 py-4 text-sm text-destructive">Could not read race control&apos;s timers: {error}. Reload the page to try again.</p>;
   if (!timer) return <p className="px-5 py-4 text-sm text-muted-foreground">Reading race control&apos;s timers…</p>;
   const chosen = settings.raceControlTimers;
-  const lockedBy = state === "stopped" ? null : stopFirst(timers.length);
-  const healthOf = ({ key }) => healths.find((health) => health.key === key) ?? null;
+  const mapped = Boolean(list.timingPoints);
+  const places = placesOf(timers, list.timingPoints);
+  const lockedBy = lockOn(settings, timers);
   // The feed knows first when somebody else stops or starts one.
   const isStopped = (one) => healthOf(one)?.stopped ?? one.stopped;
   const select = (idx) => {
     setPlace(idx);
     setParams({ timer: timers[idx].key }, { replace: true });
   };
-  const remove = () => {
-    const rest = chosen.filter((_, idx) => idx !== at);
-    save(rest.length ? { raceControlTimers: rest } : { source: "none", raceControlTimers: [] });
-  };
-  // The timer moved stays the one selected.
-  const move = (to) => {
-    select(at);
-    const others = chosen.filter((_, idx) => idx !== at);
-    save({ raceControlTimers: [...others.slice(0, to), chosen[at], ...others.slice(to)] });
-  };
+  const edits = courseEdits({ places, chosen, save, onChooseTimer });
   // Its key changes with its address, so it is kept selected by its place.
   const setAddress = (address) => {
     setPlace(at);
@@ -309,12 +390,15 @@ function RaceControlTimers({ settings, save, startAt, onChooseTimer }) {
     <>
       <TimerStrip
         timers={timers}
+        places={places}
+        mapped={mapped}
         at={at}
         onSelect={select}
         statusAt={(idx) => statusOf({ state, stopped: isStopped(timers[idx]), isSplit: idx > 0, health: healthOf(timers[idx]), now })}
         lockedBy={lockedBy}
-        onAdd={() => onChooseTimer(timers.length)}
+        onAdd={edits.add}
       />
+      <PointsShort timers={timers} places={places} mapped={mapped} eventId={settings.eventId} />
       <TimerPanel
         timer={timer}
         tabId={`timer-tab-${at}`}
@@ -326,7 +410,17 @@ function RaceControlTimers({ settings, save, startAt, onChooseTimer }) {
         onSetup={(setup) => setSetup(timer.key, setup)}
         onAddress={setAddress}
       >
-        <PlaceButtons at={at} count={timers.length} lockedBy={lockedBy} onMove={move} onReplace={() => onChooseTimer(at)} onRemove={remove} />
+        <PlaceButtons
+          canMove={edits.canMove(at)}
+          lockedBy={lockedBy}
+          onMove={(step) => {
+            // It stays the one selected.
+            select(at);
+            edits.move(at, step);
+          }}
+          onReplace={() => edits.replace(at)}
+          onRemove={() => edits.remove(at)}
+        />
         {at > 0 && <StopTimerButton key={timer.key} timer={timer} stopped={isStopped(timer)} onStopped={setStopped} />}
       </TimerPanel>
     </>
@@ -335,8 +429,8 @@ function RaceControlTimers({ settings, save, startAt, onChooseTimer }) {
 
 // The Timing page under race control (docs/design/timing-page.md, 15): the heading with its state
 // and buttons, the strip of timers with the selected one's settings, and the pads check. The card at
-// `startAt` is selected first, and Replace timer and Add timer open the timer picker for a place on the
-// course (`onChooseTimer(place)`).
+// `startAt` is selected first, and Replace timer and Add timer open the timer picker
+// (`onChooseTimer`, with a choice as timing.jsx's ChoosingStep takes it).
 export default function RaceControlView({ settings, save, startAt, onChooseTimer }) {
   return (
     <>

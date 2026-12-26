@@ -18,6 +18,7 @@ const { allSeenOf, createPadWatch } = require("./padWatch");
 const { LAPRF_SHAPE, levelsOf, setsOwnLevels, thresholdsOf } = require("./timerSetup");
 const { keptSeats, seatsOfRace } = require("./seating");
 const { rulesOf } = require("./scoringRules");
+const { placeSplits } = require("./timingPoints");
 
 // How often the signal goes to the Race control pages listening: five batches a second keeps the
 // lanes moving smoothly at a quarter of the messages.
@@ -43,7 +44,8 @@ const raceIdOf = (atMs, slotKey) => `${new Date(atMs).toISOString().replace(/[:.
 // staged. Race control and the timer run on one clock, moved with real time, unless a test gives
 // one. Race logs go in the folder `raceLogDir()` names, and each change to the timer's setup goes
 // to `onTimerSetup(setup)` to be saved. That timer is the one on the start/finish line; `splits` are the
-// split timers after it, in course order (splitTimers.js), each with the same of its own.
+// split timers after it, in course order (splitTimers.js), each with the same of its own and the timing
+// point it was put at.
 // eslint-disable-next-line max-lines-per-function -- a closure over the staged race; its steps are functions of their own
 function createRaceControlSource({ normalizedStore, raceStore, ws, state, raceLogDir, clock: given, random = Math.random, makeTimer = timerFor({ type: "virtual" }).make, timerKey = "virtual", timerShape = LAPRF_SHAPE, timerSetup = VIRTUAL_SETUP, onTimerSetup = () => {}, splits: splitsGiven = [] }) {
   const clock = given ?? manualClock(Date.now());
@@ -280,6 +282,13 @@ function createRaceControlSource({ normalizedStore, raceStore, ws, state, raceLo
     return { lineup, spares: inUse.filter(({ timerSlot }) => !lineup.some((entry) => entry.timerSlot === timerSlot)) };
   }
 
+  // Each split timer's part in a race seated `seats` at event `eventId`, with the timing point it stands
+  // at, which says what stretch of the track each sector is.
+  function splitsFor(eventId, seats) {
+    const points = placeSplits(splitsGiven.map(({ timingPoint = null }) => timingPoint), raceStore.timingPointIds(eventId) ?? []);
+    return splits.staged(seats).map((part, idx) => ({ ...part, timingPoint: points[idx] }));
+  }
+
   // The active session's next race in the running order as the store has it, with its event and
   // session; `next` is null when there's none, or it has nobody in it.
   function upcoming() {
@@ -322,7 +331,7 @@ function createRaceControlSource({ normalizedStore, raceStore, ws, state, raceLo
       timer: timerKey,
       timerName: timer.name,
       levels: levelsOf(timerShape, startFinish.setup()),
-      splits: splits.staged(next.seats),
+      splits: splitsFor(event.id, next.seats),
     };
   }
 

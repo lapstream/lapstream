@@ -349,7 +349,11 @@ const app = createApp({
   resultsLock,
   normalizedStore,
   recordingService,
-  syncEventState,
+  // The track map's timing points are part of how the next race is staged.
+  syncEventState: (event) => {
+    syncEventState(event);
+    adapterManager.databaseChanged();
+  },
   syncJudgingQueue,
   syncRelayDisplay,
   flagWindow,

@@ -102,6 +102,19 @@ test("the same race with split timers and without: the same laps and result, eac
   cancelled(race);
 });
 
+test("a race is staged with each split timer's timing point, and staged again when the map changes", () => {
+  const drawn = (...ids) => raceStore.saveEventTrack(event.id, { points: [[0.1, 0.1], [0.9, 0.1], [0.9, 0.9], [0.1, 0.9]], timingPoints: ids.map((id, idx) => ({ id, at: [0.2 + 0.1 * idx, 0.1] })), aspect: 1 });
+  drawn("a", "b", "c");
+  const race = staged([{ ...SPLITS[0], timingPoint: "a" }, { ...SPLITS[1], timingPoint: "c" }]);
+  const pointsStaged = () => race.log().find(({ kind }) => kind === "race").race.splits.map(({ timingPoint }) => timingPoint);
+  assert.deepStrictEqual(pointsStaged(), ["a", "c"]);
+  drawn("a");
+  race.source.databaseChanged();
+  assert.deepStrictEqual(pointsStaged(), ["a", null], "its point is gone");
+  cancelled(race);
+  raceStore.saveEventTrack(event.id, { points: [], timingPoints: [], aspect: 1 });
+});
+
 test("a pilot part of the way round is shown there, in nobody's lap count", () => {
   const race = racing(staged(SPLITS));
   race.until(() => race.store.getState().laps.some((lap) => lap.lapTimeMs === null), "someone passes a split");

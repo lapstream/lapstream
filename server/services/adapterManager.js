@@ -107,7 +107,7 @@ function createAdapterManager({ normalizedStore, raceStore, ws, state, raceLogDi
     if (type === "race-control") {
       const timers = options.timers.map((timer) => {
         const { key, ...made } = timerFor(timer);
-        return { key, ...made, setup: setupOf(timer, timerSetups.get), onSetup: (setup) => timerSetups.save(key, setup), stopped: stoppedTimers().includes(key) };
+        return { key, ...made, setup: setupOf(timer, timerSetups.get), onSetup: (setup) => timerSetups.save(key, setup), stopped: stoppedTimers().includes(key), timingPoint: timer.timingPoint ?? null };
       });
       const [startFinish, ...splits] = timers;
       current = createRaceControlSource({

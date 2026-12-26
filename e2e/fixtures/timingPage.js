@@ -30,8 +30,8 @@ const timerSlotsOf = (backgrounds, measuredAtMs = null) => backgrounds.map((back
 const receiversOf = (gains = Array(8).fill(null)) => gains.map((gain) => ({ gain }));
 const LAPRF_FIELDS = { timerSlotFields: LAPRF_SHAPE.timerSlotFields, receiverFields: LAPRF_SHAPE.receiverFields, timerFields: LAPRF_SHAPE.timerFields };
 // What a timer listed has beyond its type and setup, unless a test says otherwise: not numbered, as a
-// virtual one after the first is, and not stopped by itself.
-const LISTED = { number: null, stopped: false };
+// virtual one after the first is, not stopped by itself, and at no timing point.
+const LISTED = { number: null, stopped: false, timingPoint: null };
 // The virtual LapRF on the start/finish line, as race control's timers are listed.
 const virtualTimer = (timerSlots = timerSlotsOf(BACKGROUNDS), receivers = receiversOf()) => ({
   key: "virtual",
@@ -73,9 +73,10 @@ const fpvgateTimer = () => measuredTimer("fpvgate", "192.168.7.1", FPVGATE_SHAPE
 const naetimeTimer = () => measuredTimer("naetime", "192.168.1.4", NAETIME_SHAPE, [4100, 3950, 4020, 4210, 3890, 4005, 4130, 3970]);
 const rotorhazardTimer = () => measuredTimer("rotorhazard", "192.168.1.20", ROTORHAZARD_SHAPE, [33, 35, 31, 36, 34, 32, 35, 33]);
 
-// Race control's timers answered as `timers`, each read.
-async function answerTimers(page, timers) {
-  await page.route("**/api/race-control/timers", (route) => route.fulfill({ json: { data: { timers, measureMs: 5000 }, error: null } }));
+// Race control's timers answered as `timers`, each read, at an event with no track map unless its
+// `timingPoints` are given.
+async function answerTimers(page, timers, timingPoints = null) {
+  await page.route("**/api/race-control/timers", (route) => route.fulfill({ json: { data: { timers, timingPoints, measureMs: 5000 }, error: null } }));
 }
 
 module.exports = { STOPPED, RUNNING, answerSettings, answerTimers, fpvgateTimer, laprfTimer, naetimeTimer, receiversOf, rotorhazardTimer, timerSlotsOf, virtualTimer };

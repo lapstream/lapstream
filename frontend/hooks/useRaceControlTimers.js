@@ -2,13 +2,14 @@ import { useCallback, useEffect, useState } from "react";
 import { api } from "@/lib/api";
 
 // Race control's timers as the server lists them (GET /api/race-control/timers): each in its place
-// on the course, with its role and setup, and how long measuring the backgrounds takes. Read again
-// whenever `timers`, the settings' list, changes. `setSetup(key, setup)` takes the setup a change
+// on the course, with its role and setup, the track map's timing points, and how long measuring the
+// backgrounds takes. Read again whenever `timers`, the settings' list, or `track`, the feed's track map,
+// changes. `setSetup(key, setup)` takes the setup a change
 // to a timer's answered with, and `setStopped(keys)` which split timers are stopped by themselves. `list` is null until read, and `error` says why a read failed.
-export default function useRaceControlTimers(timers) {
+export default function useRaceControlTimers(timers, track) {
   const [list, setList] = useState(null);
   const [error, setError] = useState(null);
-  const listed = JSON.stringify(timers);
+  const listed = JSON.stringify([timers, track?.timingPoints ?? null]);
 
   useEffect(() => {
     let live = true;

@@ -3,6 +3,7 @@
 const express = require("express");
 const { ok, fail, NUMERIC_ID } = require("./shared");
 const { timerFor, timersOnCourse } = require("../services/timing/timers");
+const { withTimingPoints } = require("../services/timing/timingPoints");
 const { MEASURE_MS } = require("../services/timing/timerSetup");
 const { eventsWithTimers, takingTimersFrom } = require("../services/timing/earlierTimers");
 const { refuseWhileTiming } = require("../services/settingsBox");
@@ -49,11 +50,13 @@ function keySent(key) {
 // stopped; the changes are routes of their own, not the settings save, which restarts the source,
 // and a conflict when race control isn't running, as that is when the timer is connected.
 function addTimerSetupRoutes(router, { adapterManager, raceStore, settingsBox }) {
-  // `{ timers, measureMs }`: each timer in its place on the course (timersOnCourse), and how long
-  // measuring the backgrounds takes.
+  // `{ timers, timingPoints, measureMs }`: each timer in its place on the course (timersOnCourse), the ids
+  // of the track map's timing points in course order, null for no track map, and how long measuring the
+  // backgrounds takes.
   router.get("/api/race-control/timers", (req, res) => {
-    const { raceControlTimers, raceControlTimerSetups, raceControlStoppedTimers } = settingsBox.current;
-    ok(res, { timers: timersOnCourse(raceControlTimers, (key) => raceControlTimerSetups[key] ?? null, raceControlStoppedTimers), measureMs: MEASURE_MS });
+    const { eventId, raceControlTimers, raceControlTimerSetups, raceControlStoppedTimers } = settingsBox.current;
+    const timingPoints = raceStore.timingPointIds(eventId);
+    ok(res, { timers: timersOnCourse(withTimingPoints(raceControlTimers, timingPoints), (key) => raceControlTimerSetups[key] ?? null, raceControlStoppedTimers), timingPoints, measureMs: MEASURE_MS });
   });
 
   // `{ key, stopped }`: that split timer stopped by itself or started again, at any time, a race included.

@@ -95,7 +95,8 @@ function setupOf(timer, saved) {
 
 // Race control's timers as the Timing page's strip shows them (docs/design/timing-page.md, 12 and
 // 16): in the settings' order, which is the course's, each with the key its setup is kept under,
-// its role from its place, whether it is stopped by itself (`stopped`, the keys of those that are), its
+// its role from its place, the timing point it stands at (`timingPoint`, null for none, as withTimingPoints
+// gave it), whether it is stopped by itself (`stopped`, the keys of those that are), its
 // setup (`saved` as for setupOf), and what its timer slots, its receivers and the whole timer are set
 // with.
 function timersOnCourse(timers, saved, stopped) {
@@ -107,6 +108,7 @@ function timersOnCourse(timers, saved, stopped) {
       address: timer.address ?? null,
       number: timer.number ?? null,
       role: idx === 0 ? "Start/finish line" : `Split ${idx}`,
+      timingPoint: timer.timingPoint ?? null,
       stopped: stopped.includes(key),
       setup: setupOf(timer, saved),
       timerSlotFields: shape.timerSlotFields,

@@ -258,20 +258,20 @@ test("a link naming a timer selects its card, and the arrow keys move from card 
 });
 
 // The page on a LapRF at the line and an FPVGate at split 1, the list following what is saved, as the
-// server's does. `over` is the timing's state.
+// server's does. `over` is the timing's state, `course` the timers, and `timingPoints` the track map's.
 const COURSE = [
   { type: "laprf", address: "192.168.1.10" },
   { type: "fpvgate", address: "192.168.7.1" },
 ];
-async function openCourse(page, over = STOPPED) {
-  const saved = await answerSettings(page, { source: "race-control", ...over, raceControlTimers: COURSE });
+async function openCourse(page, over = STOPPED, { course = COURSE, timingPoints = null } = {}) {
+  const saved = await answerSettings(page, { source: "race-control", ...over, raceControlTimers: course });
   const listed = { laprf: laprfTimer("192.168.1.10"), fpvgate: fpvgateTimer(), naetime: naetimeTimer() };
   await page.route("**/api/race-control/timers", (route) => {
-    const timers = (saved.at(-1)?.raceControlTimers ?? COURSE).map(({ type }, idx) => ({ ...listed[type], role: idx === 0 ? "Start/finish line" : `Split ${idx}` }));
-    return route.fulfill({ json: { data: { timers, measureMs: 5000 }, error: null } });
+    const timers = (saved.at(-1)?.raceControlTimers ?? course).map(({ type, timingPoint = null }, idx) => ({ ...listed[type], role: idx === 0 ? "Start/finish line" : `Split ${idx}`, timingPoint }));
+    return route.fulfill({ json: { data: { timers, timingPoints, measureMs: 5000 }, error: null } });
   });
   await page.goto("/timing");
-  await expect(page.getByRole("tab")).toHaveCount(2, { timeout: 15_000 });
+  await expect(page.getByRole("tab")).toHaveCount(course.length, { timeout: 15_000 });
   return { saved, cardOf: (role) => page.getByRole("tab").locator("..").filter({ hasText: role }) };
 }
 
@@ -317,6 +317,43 @@ test("timers can be moved along the lap and removed, and the one moved stays sel
   expect(saved.at(-1).raceControlTimers).toEqual([COURSE[0]]);
   await expect(page.getByRole("button", { name: "Start", exact: true })).toBeVisible();
   expect(errors).toEqual([]);
+});
+
+// The track map says where timers can stand, and the strip which of those places have one.
+test("the track map's timing points show in the strip, and a timer is moved to an empty one and added at another", async ({ page }) => {
+  await signInAsAdmin(page);
+  const errors = trackConsoleErrors(page);
+  const course = [COURSE[0], { ...COURSE[1], timingPoint: "a" }];
+  const { saved, cardOf } = await openCourse(page, STOPPED, { course, timingPoints: ["a", "b", "c"] });
+  const emptyPoint = (number) => page.getByRole("button", { name: `Add a timer at timing point ${number}` });
+  await expect(cardOf("Split 1")).toContainText("Point 1");
+  await expect(emptyPoint(1)).toHaveCount(0);
+  await expect(emptyPoint(2)).toBeVisible();
+  await shoot(page, "timing/timing-points");
+
+  await cardOf("Split 1").getByRole("tab").click();
+  await page.getByRole("button", { name: "Move later" }).click();
+  await expect(cardOf("Split 1")).toContainText("Point 2");
+  expect(saved.at(-1).raceControlTimers).toEqual([COURSE[0], { ...COURSE[1], timingPoint: "b" }]);
+
+  await emptyPoint(1).click();
+  await expect(heading(page, "Which timer is at split 1?")).toBeVisible();
+  await page.getByRole("button", { name: /NaeTime/ }).click();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(cardOf("Split 1").getByRole("tab")).toHaveAttribute("aria-selected", "true");
+  await expect(cardOf("Split 1")).toContainText("NaeTime");
+  await expect(cardOf("Split 2")).toContainText("Point 2");
+  expect(saved.at(-1).raceControlTimers).toEqual([COURSE[0], { type: "naetime", address: "192.168.1.4", timingPoint: "a" }, { ...COURSE[1], timingPoint: "b" }]);
+  await expect(page.getByText("no timing point on the track map")).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
+test("a split timer with no timing point is named, with the way to the track map", async ({ page }) => {
+  await signInAsAdmin(page);
+  await openCourse(page, STOPPED, { course: [...COURSE, { type: "naetime", address: "192.168.1.4" }].map((timer, idx) => (idx === 1 ? { ...timer, timingPoint: "a" } : timer)), timingPoints: ["a"] });
+  await expect(page.getByText("Split 2 has no timing point on the track map.")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Add one on the track map" })).toHaveAttribute("href", "/events/1/track");
+  await shoot(page, "timing/no-timing-point");
 });
 
 // The start/finish timer has no Stop of its own, as without it there are no laps.

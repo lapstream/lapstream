@@ -173,6 +173,27 @@ test("overlay-order video slots round-trip and derive the shared order", async (
   assert.deepStrictEqual(getAfter.body.data.overlayVideoSlots, expectedSlots);
 });
 
+test("split timers take the track map's timing points as they are saved, and keep them while the timing runs", async () => {
+  const { eventId } = await settingsNow();
+  const drawn = (...ids) => raceStore.saveEventTrack(eventId, { points: [[0.1, 0.1], [0.9, 0.1], [0.9, 0.9], [0.1, 0.9]], timingPoints: ids.map((id, idx) => ({ id, at: [0.2 + 0.1 * idx, 0.1] })), aspect: 1 });
+  const [first, second] = [{ type: "virtual", number: 2 }, { type: "virtual", number: 3 }];
+  const save = async (fields) => (await request(server).post("/api/settings").send({ source: "race-control", ...fields })).body.data.raceControlTimers.slice(1).map(({ timingPoint }) => timingPoint);
+  drawn("a", "b", "c");
+  assert.deepStrictEqual(await save({ raceControlTimers: [{ type: "virtual" }, first, second] }), ["a", "b"]);
+  assert.deepStrictEqual(await save({ raceControlTimers: [{ type: "virtual" }, first, { ...second, timingPoint: "c" }] }), ["a", "c"], "one left empty between them");
+
+  assert.deepStrictEqual(await save({ sourceEnabled: true }), ["a", "c"]);
+  drawn("b", "c");
+  assert.deepStrictEqual(await save({}), ["a", "c"], "not settled again while it runs");
+  const { timers, timingPoints } = (await request(server).get("/api/race-control/timers")).body.data;
+  assert.deepStrictEqual([timers.map((timer) => timer.timingPoint), timingPoints], [[null, "b", "c"], ["b", "c"]], "though the page shows where they stand on the map now");
+  assert.deepStrictEqual(await save({ sourceEnabled: false }), ["a", "c"]);
+  assert.deepStrictEqual(await save({}), ["b", "c"]);
+
+  raceStore.saveEventTrack(eventId, { points: [], timingPoints: [], aspect: 1 });
+  assert.deepStrictEqual(await save({ raceControlTimers: [{ type: "virtual" }] }), []);
+});
+
 test("POST /api/settings leaves the saved video slots alone", async () => {
   const slots = [5880, null, 5917, null, null, null, null, null, null];
   await request(server).post("/api/overlay-order").send({ overlayVideoSlots: slots });

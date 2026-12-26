@@ -81,7 +81,7 @@ const TIMING_DEFAULTS = {
   mockSeed: "random",
   // Race control's timers (services/timing/timers.js), each `{ type }`: "virtual", or "laprf",
   // "fpvgate", "rotorhazard" or "naetime" with its `address` ("192.168.1.10", with ":port" for one not on its own port). The
-  // first is in use, on the start/finish line, and race control runs on one for now. None on a
+  // first is on the start/finish line and the rest are split timers in course order. None on a
   // fresh install: choosing race control is choosing its timer (docs/design/timing-page.md,
   // decisions 2 and 12).
   raceControlTimers: [],
@@ -142,10 +142,12 @@ const TIMERS_AT_AN_ADDRESS = { laprf: "LapRF", fpvgate: "FPVGate", rotorhazard: 
 // One of race control's timers as it is kept: its type, and the address of one found by its
 // address, trimmed. A web address keeps only its host and port, as RotorHazard's is copied from a
 // browser. A virtual one after the first has its `number`, which tells them apart as an address does.
-// Null for anything else, which is no timer race control can run.
+// A split timer has the timing point it stands at, if there is one (timing/timingPoints.js). Null for
+// anything else, which is no timer race control can run.
 function timerEntry(entry) {
-  if (entry?.type === "virtual") return Number.isInteger(entry.number) && entry.number > 1 ? { type: "virtual", number: entry.number } : { type: "virtual" };
-  if (TIMERS_AT_AN_ADDRESS[entry?.type]) return { type: entry.type, address: typeof entry.address === "string" ? entry.address.trim().replace(/^https?:\/\//i, "").replace(/\/.*$/, "") : "" };
+  const at = typeof entry?.timingPoint === "string" ? { timingPoint: entry.timingPoint } : {};
+  if (entry?.type === "virtual") return { type: "virtual", ...(Number.isInteger(entry.number) && entry.number > 1 ? { number: entry.number } : {}), ...at };
+  if (TIMERS_AT_AN_ADDRESS[entry?.type]) return { type: entry.type, address: typeof entry.address === "string" ? entry.address.trim().replace(/^https?:\/\//i, "").replace(/\/.*$/, "") : "", ...at };
   return null;
 }
 

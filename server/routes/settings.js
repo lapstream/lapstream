@@ -5,6 +5,7 @@ const { ok, fail } = require("./shared");
 const { SOURCES, SOURCE_SETTINGS, TIMERS_AT_AN_ADDRESS, timerEntry } = require("../services/settings");
 const { refuseWhileTiming } = require("../services/settingsBox");
 const { timerFor } = require("../services/timing/timers");
+const { withTimingPoints } = require("../services/timing/timingPoints");
 
 // The timers a save sends, in course order, each as it is kept, or the `current` ones when it sends none.
 // Refused: one of no known type, and the same one twice.
@@ -63,6 +64,7 @@ function refuseOtherEvent(sent, current) {
 // /api/overlay-order — ported from legacyRoutes.js (Phase 1.2).
 module.exports = function createSettingsRouter(deps) {
   const {
+    raceStore,
     settingsBox,
     normalizeFrequencyOrder,
     normalizeVideoSlots,
@@ -137,7 +139,10 @@ module.exports = function createSettingsRouter(deps) {
           if (!SOURCES.includes(source)) {
             throw new Error("Invalid source");
           }
-          const nextRaceControlTimers = timersOf(payload.raceControlTimers, settingsBox.current.raceControlTimers);
+          // Which point each split timer stands at is settled while the timing is stopped, so a map changed
+          // later doesn't move them.
+          const timersNow = timersOf(payload.raceControlTimers, settingsBox.current.raceControlTimers);
+          const nextRaceControlTimers = settingsBox.current.sourceEnabled ? timersNow : withTimingPoints(timersNow, raceStore.timingPointIds(settingsBox.current.eventId));
 
           // A split timer stopped by itself stays so while it is one of them.
           const splitKeys = nextRaceControlTimers.slice(1).map((timer) => timerFor(timer).key);
