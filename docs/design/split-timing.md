@@ -133,7 +133,7 @@ need timers with other roles, are in [`TODO.md`](../../TODO.md), "More than one 
     - *When it comes back,* it is used again for each pilot from the next time it sees them.
     - *A working timer that misses one pilot* still holds that pilot's marker until the next timer sees
       them, as a missed crossing can't be told from a crash until then.
-11. **Sector times are only compared over the same stretch of track** (not built). Sectors are known only by
+11. **Sector times are only compared over the same stretch of track.** Sectors are known only by
     number, so a split timer added part way through an event shortens a sector, and the first pilot
     through it would take a record set over a longer one.
     - *Each race keeps where its split timers stood,* so a sector is known by the timing points (9) at its
@@ -144,6 +144,8 @@ need timers with other roles, are in [`TODO.md`](../../TODO.md), "More than one 
     - *Going back to earlier places* brings their records back.
     - *With no track map* the number of split timers is all there is to go by: a different number starts
       every sector's records again.
+    - *Another timing system's sectors* are known by number, as it says nothing of where its timers are, and
+      are never compared with race control's.
     - *Dragging a timing point asks whether the timer has moved too,* once races have been timed there.
       "Only the drawing" keeps the records; "the timer has moved" makes it a new place. Before then points
       drag freely.

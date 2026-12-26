@@ -9,12 +9,13 @@ const lapsFlown = (entrants) => (entrants || []).some((entrant) => (entrant.scor
 
 // The race on the feed as the format places it (raceStore's liveRaceSlot), or null between
 // races: race control's own slot, else its row, the label and numbers its timing system sent,
-// and the pilots matched on it, which its checkered will be placed by too.
+// and the pilots matched on it, which its checkered will be placed by too. `timingPoints` is where its split
+// timers stand, null for another timing system's, which standings compare its sectors by.
 function liveRaceOf(race) {
   if (!race) return null;
-  const { heatId = null, sessionId = null, slotKey = null, label = null, roundNumber = null, heatInRound = null } = race.race;
+  const { heatId = null, sessionId = null, slotKey = null, label = null, roundNumber = null, heatInRound = null, timingPoints = null } = race.race;
   const pilotIds = race.entrants.filter((entrant) => entrant.pilotId != null).map((entrant) => entrant.pilotId);
-  return { id: heatId, sessionId, slotKey, label: label || null, roundNumber, heatInRound, pilotIds };
+  return { id: heatId, sessionId, slotKey, label: label || null, roundNumber, heatInRound, pilotIds, timingPoints };
 }
 
 // Where the race sits in the event: its session, standings and boards, the event's lap

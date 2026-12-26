@@ -222,10 +222,14 @@
     pilot's usual lap and measures each session's lap 1, so it needs all three. Kept rather
     than queried a second time elsewhere. `sectorsMs` is the lap's stored splits in sector
     order, null where one is missing, or null for a lap with none: what the sector
-    predictions are split by.
+    predictions are split by. The sectors are those of the race on the feed, or between races of the last
+    one timed through any: a lap flown with race control's split timers elsewhere has times only for the
+    stretches of track the two share (`server/services/sectorStretches.js`,
+    [`design/split-timing.md`](design/split-timing.md), 11).
   - `bestSectors`: `{ [sectorIdx]: { ms, pilotId } }` — the event's fastest stored split per
     sector and who set it, from `lap_sectors`, leaving out laps the event isn't scored from;
-    strictly faster wins, so the first to set a time keeps it. The sector board's
+    strictly faster wins, so the first to set a time keeps it. By the same sectors as `sectorsMs`, so
+    one a split timer has moved into starts again. The sector board's
     `event-record` tone and `derived.sectorRecords` are the best of this and the race in
     progress.
 - `derived.sectorRecords`: `{ sectors: [{ idx, ms, display, pilotId, setThisHeat }],

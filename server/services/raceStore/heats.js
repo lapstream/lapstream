@@ -824,6 +824,14 @@ ${MISMATCHED_RESULTS}
     });
   }
 
+  // Keeps where the race's split timers stood, which its sectors are known by (sectorStretches.js).
+  function recordTimingPoints(heatId, { timingPoints }) {
+    run("UPDATE heats SET timingPointsJson = @timingPoints WHERE id = @heatId AND timingPointsJson IS NOT @timingPoints", {
+      heatId,
+      timingPoints: timingPoints?.length ? JSON.stringify(timingPoints) : null,
+    });
+  }
+
   // A resolved race's laps while it is under way (docs/normalized-schema.md, "The resolved
   // race"), for each entrant matched to one of our pilots. The laps follow the source while it
   // is racing or finished -- from the green flag until the next race is staged, which is when
@@ -833,6 +841,7 @@ ${MISMATCHED_RESULTS}
   const recordRaceProgress = transaction((race) => {
     const { heatId, state } = race?.race || {};
     if (!heatId || (state !== "racing" && state !== "finished") || ctx.store.lockedSessionOfRace(heatId)) return;
+    recordTimingPoints(heatId, race.race);
     race.entrants.forEach((entrant) => {
       if (entrant.pilotId != null) recordLaps(entrant.pilotId, heatId, entrant);
     });
@@ -856,6 +865,7 @@ ${MISMATCHED_RESULTS}
       id: heat.id,
       finishedAt: new Date().toISOString(),
     });
+    recordTimingPoints(heat.id, race.race);
 
     race.entrants.forEach((entrant) => {
       if (entrant.pilotId == null) return;

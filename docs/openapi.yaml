@@ -3598,14 +3598,17 @@ components:
                 sectorsMs:
                   type: array
                   nullable: true
-                  description: The lap's stored splits in sector order, null where one is missing; null for a lap with none.
+                  description: >-
+                    The lap's stored splits in sector order, null where one is missing; null for a lap
+                    with none. The sectors are those of the race on the feed, so one flown with race
+                    control's split timers elsewhere is null but where it covers the same stretch of track.
                   items: { type: number, nullable: true }
         bestSectors:
           type: object
           description: >-
             The event's fastest stored split per sector index and who set it, from the laps
-            the event is scored from. The sector board's event-record tone and the sector
-            records are measured against it.
+            the event is scored from, over the same stretch of track (as sectorsMs). The sector
+            board's event-record tone and the sector records are measured against it.
           additionalProperties:
             type: object
             properties:

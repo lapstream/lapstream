@@ -2891,6 +2891,15 @@ const MIGRATIONS = [
       });
     },
   },
+  {
+    version: 88,
+    // The track map's timing point each of a race's split timers stood at, by id, so that sector times are
+    // only compared over the same stretch of track (docs/design/split-timing.md, decision 11). Null for a
+    // race with no split timers, or timed by another system.
+    up(db) {
+      db.exec("ALTER TABLE heats ADD COLUMN timingPointsJson TEXT;");
+    },
+  },
 ];
 
 function resolveDbPath() {

@@ -102,8 +102,11 @@ test("the same race with split timers and without: the same laps and result, eac
   cancelled(race);
 });
 
+// The event's track map, with timing points called `ids` in course order, or with none, no map.
+const LOOP = [[0.1, 0.1], [0.9, 0.1], [0.9, 0.9], [0.1, 0.9]];
+const drawn = (...ids) => raceStore.saveEventTrack(event.id, { points: ids.length ? LOOP : [], timingPoints: ids.map((id, idx) => ({ id, at: [0.2 + 0.1 * idx, 0.1] })), aspect: 1 });
+
 test("a race is staged with each split timer's timing point, and staged again when the map changes", () => {
-  const drawn = (...ids) => raceStore.saveEventTrack(event.id, { points: [[0.1, 0.1], [0.9, 0.1], [0.9, 0.9], [0.1, 0.9]], timingPoints: ids.map((id, idx) => ({ id, at: [0.2 + 0.1 * idx, 0.1] })), aspect: 1 });
   drawn("a", "b", "c");
   const race = staged([{ ...SPLITS[0], timingPoint: "a" }, { ...SPLITS[1], timingPoint: "c" }]);
   const pointsStaged = () => race.log().find(({ kind }) => kind === "race").race.splits.map(({ timingPoint }) => timingPoint);
@@ -112,7 +115,24 @@ test("a race is staged with each split timer's timing point, and staged again wh
   race.source.databaseChanged();
   assert.deepStrictEqual(pointsStaged(), ["a", null], "its point is gone");
   cancelled(race);
-  raceStore.saveEventTrack(event.id, { points: [], timingPoints: [], aspect: 1 });
+  drawn();
+});
+
+test("once a split timer has moved, the race after starts new records for the sectors either side of it alone", () => {
+  drawn("a", "c");
+  const race = racing(staged([{ ...SPLITS[0], timingPoint: "a" }, { ...SPLITS[1], timingPoint: "c" }]));
+  toTheEnd(race);
+  race.later(20000);
+  race.command("finalise");
+  const records = () => race.store.getState().derived.sectorRecords.sectors.map(({ ms }) => ms);
+  const before = records();
+  assert.ok(before.length === 3 && before.every(Number.isFinite));
+  assert.strictEqual(race.status().state, "staged", "the race after is staged on the same splits");
+  drawn("moved", "c");
+  race.source.databaseChanged();
+  assert.deepStrictEqual(records(), [null, null, before[2]]);
+  cancelled(race);
+  drawn();
 });
 
 test("a pilot part of the way round is shown there, in nobody's lap count", () => {
@@ -177,7 +197,6 @@ test("a split timer stopped mid-race leaves gaps and changes nothing else; start
 });
 
 test("the track map's markers run past a split timer stopped mid-race, and use it again once it sees each pilot", () => {
-  const drawn = (...ids) => raceStore.saveEventTrack(event.id, { points: [[0.1, 0.1], [0.9, 0.1], [0.9, 0.9], [0.1, 0.9]], timingPoints: ids.map((id, idx) => ({ id, at: [0.2 + 0.1 * idx, 0.1] })), aspect: 1 });
   drawn("a", "b", "c");
   const race = racing(staged([{ ...SPLITS[0], timingPoint: "a" }, { ...SPLITS[1], timingPoint: "c" }]));
   const correctedAt = () => PILOTS.map((id) => race.store.getState().derived.positionByPilot[id].timingPoints.join());
@@ -192,7 +211,7 @@ test("the track map's markers run past a split timer stopped mid-race, and use i
   assert.ok(correctedAt().includes("c"), "each marker by its own pilot");
   race.until(() => everyoneAt("a,c"), "it sees everybody");
   cancelled(race);
-  raceStore.saveEventTrack(event.id, { points: [], timingPoints: [], aspect: 1 });
+  drawn();
 });
 
 test("with every split timer stopped, laps have no sectors at all, rather than empty ones", () => {

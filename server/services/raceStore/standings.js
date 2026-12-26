@@ -4,6 +4,7 @@ const { toSafeNumber, lapsByHeatPilot } = require("./utils");
 // that used to live only in this file now lives there, and applies to both.
 const { bestConsecutiveWindow, trapsAndStopsByPilot, trapsAndStopsRow } = require("../raceDeltas");
 const { adjustPilot, countedLaps, countedLapCount, penaltyOn, fastestScore } = require("../judgedScoring");
+const { onStretchesOf } = require("../sectorStretches");
 
 // How far off their own best a lap can be and still count as "on pace", for the
 // consistency figure below. 10% is what separates a pilot holding a rhythm from one having
@@ -220,12 +221,15 @@ module.exports = (ctx) => {
   // lap a typed-in or imported result left out has none. Each is `{ pilotId, ms }`, `ms` in
   // sector order (sector indexes are positions within the lap, as the live sector board
   // numbers them), null where a split is missing. In heat, then lap number order.
-  function splitsOf(eventId, lapsByKey) {
+  //
+  // The sectors are the live race's, or between races the last race timed through any, and a lap
+  // flown with the split timers elsewhere has times only for the stretches they share (sectorStretches.js).
+  function splitsOf(eventId, lapsByKey, liveRace) {
     const timedLaps = timedLapKeys(lapsByKey);
     const byLap = new Map();
-    query(
+    const rows = query(
       `
-        SELECT l.heatId, l.pilotId, l.lapNumber, s.sectorIndex, s.timeMs
+        SELECT l.heatId, l.pilotId, l.lapNumber, s.sectorIndex, s.timeMs, h.timingPointsJson
         FROM lap_sectors s
         JOIN laps l ON l.id = s.lapId
         JOIN heats h ON h.id = l.heatId
@@ -233,14 +237,19 @@ module.exports = (ctx) => {
         ORDER BY l.heatId, l.lapNumber, s.sectorIndex
       `,
       { eventId }
-    ).forEach((row) => {
+    );
+    rows.forEach((row) => {
       const key = `${row.heatId}:${row.pilotId}:${row.lapNumber}`;
       if (!timedLaps.has(key)) return;
-      if (!byLap.has(key)) byLap.set(key, { pilotId: String(row.pilotId), ms: [] });
+      if (!byLap.has(key)) byLap.set(key, { pilotId: String(row.pilotId), ms: [], timingPoints: JSON.parse(row.timingPointsJson) });
       byLap.get(key).ms[row.sectorIndex - 1] = row.timeMs;
     });
-    byLap.forEach((lap) => {
-      lap.ms = Array.from(lap.ms, (ms) => ms ?? null);
+    const live = liveRace?.timingPoints;
+    const asNow = onStretchesOf(live === null || live?.length ? live : JSON.parse(rows.at(-1)?.timingPointsJson ?? null));
+    byLap.forEach((lap, key) => {
+      const ms = asNow(Array.from(lap.ms, (time) => time ?? null), lap.timingPoints);
+      if (ms) byLap.set(key, { pilotId: lap.pilotId, ms });
+      else byLap.delete(key);
     });
     return byLap;
   }
@@ -520,7 +529,7 @@ module.exports = (ctx) => {
       bucket.byHeat.set(laps[0].heatId, laps);
     });
 
-    const splits = splitsOf(resolvedEventId, countedByKey);
+    const splits = splitsOf(resolvedEventId, countedByKey, liveRace);
     const bestSectors = bestSectorsOf(splits);
     const trapsAndStops = eventTrapsAndStops(resolvedEventId, countedByKey);
 
