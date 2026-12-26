@@ -66,3 +66,25 @@ export function createSignalStore() {
     },
   };
 }
+
+// The signal of every timer in a race: `of(split)` is a timer's store, 0 for the start/finish timer. `add`
+// takes it as the server sends it, { readings, splits: [{ split, readings }] }, and `since(other)` gives, in
+// the same shape, what is here after the last of each timer's in `other`.
+export function createSignals() {
+  const stores = new Map();
+  const of = (split) => {
+    if (!stores.has(split)) stores.set(split, createSignalStore());
+    return stores.get(split);
+  };
+  return {
+    of,
+    add({ readings, splits }) {
+      of(0).add(readings);
+      splits.forEach((timer) => of(timer.split).add(timer.readings));
+    },
+    since(other) {
+      const after = (split) => of(split).since(other.of(split).lastAtMs() ?? -Infinity);
+      return { readings: after(0), splits: [...stores.keys()].filter((split) => split !== 0).map((split) => ({ split, readings: after(split) })) };
+    },
+  };
+}

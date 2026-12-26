@@ -4,7 +4,7 @@
 // from (docs/normalized-schema.md, "The resolved race"). Race control knows our pilots, heat and
 // slot, so nothing here is inferred, unlike delegated timing's cross-reference.
 
-const { sectorsOf, splitTimesOf } = require("./lapSectors");
+const { sectorsOf, splitsInLap, splitsTiming } = require("./lapSectors");
 
 // Race control's states as the race's: an ended race shows as finished, its clock stopped and its
 // laps and order as they ended, though nothing is recorded as its result until Finalise, which the race ingest is told separately.
@@ -13,34 +13,31 @@ const STATES = { idle: "idle", staged: "staging", armed: "arming", racing: "raci
 // Lap n ends at pass n. Lap 1 starts at the tone in a race with a common start, so its run from
 // the grid is part of it, as timing systems count it, and otherwise at the pilot's first crossing,
 // which is their own start. Lap times are to the millisecond, as the timer's crossings are. Each has
-// its sectors, from the split timers (`splitTimes`, lapSectors.js).
-function lapsOf(passes, startMs, splitTimes) {
+// its sectors, `passedAt(lap)` being when it passed each split (lapSectors.js).
+function lapsOf(passes, startMs, passedAt) {
   return passes.slice(1).map((pass, idx) => {
-    const fromMs = passes[idx].atMs;
-    const lapFromMs = idx === 0 ? startMs : fromMs;
+    const lapFromMs = idx === 0 ? startMs : passes[idx].atMs;
     return {
       number: idx + 1,
       seconds: Math.round(pass.atMs - lapFromMs) / 1000,
       counts: true,
-      sectors: sectorsOf({ startMs: lapFromMs, fromMs, endMs: pass.atMs, splitTimes }),
+      sectors: sectorsOf({ startMs: lapFromMs, endMs: pass.atMs, passedAtMs: passedAt(idx + 1) }),
     };
   });
 }
 
 // The lap a pilot is on, once they are past a split of it: with no time yet, in nobody's count.
-function lapInProgress(passes, startMs, splitTimes) {
-  const fromMs = passes.at(-1).atMs;
-  const sectors = sectorsOf({ startMs: passes.length === 1 ? startMs : fromMs, fromMs, endMs: null, splitTimes });
+function lapInProgress(passes, startMs, passedAt) {
+  const sectors = sectorsOf({ startMs: passes.length === 1 ? startMs : passes.at(-1).atMs, endMs: null, passedAtMs: passedAt(passes.length) });
   return sectors.length ? [{ number: passes.length, seconds: null, counts: false, sectors }] : [];
 }
 
 // One seat's pilot as an entrant. A pilot with no pass once the race is over didn't start.
-function entrantOf(seat, scored, { headsUp, toneAtMs, over, splits }) {
+function entrantOf(seat, scored, { headsUp, toneAtMs, over, passedAt }) {
   const passes = scored?.passes ?? [];
   const startMs = headsUp ? toneAtMs : passes[0]?.atMs ?? null;
-  const splitTimes = toneAtMs === null ? [] : splitTimesOf(splits, seat.pilotId, toneAtMs);
-  const laps = lapsOf(passes, startMs, splitTimes);
-  const flying = !over && passes.length > 0 && scored.finishedAtMs === null ? lapInProgress(passes, startMs, splitTimes) : [];
+  const laps = lapsOf(passes, startMs, passedAt);
+  const flying = !over && passes.length > 0 && scored.finishedAtMs === null ? lapInProgress(passes, startMs, passedAt) : [];
   const last = passes[passes.length - 1];
   return {
     pilotId: seat.pilotId,
@@ -86,7 +83,7 @@ function stagedFrom(race, pilotOf) {
 function resolvedRaceOf({ staged, status, heatId }) {
   const headsUp = staged.startType === "heads_up";
   const over = status.state === "ended";
-  const { splits = [] } = status;
+  const splits = splitsTiming(status.splits ?? []);
   const scoredById = new Map((status.score?.pilots ?? []).map((pilot) => [pilot.pilotId, pilot]));
   const ordered = inRaceOrder(staged.seats.map((seat, seatIndex) => ({ seat, seatIndex, passes: scoredById.get(seat.pilotId)?.passes ?? [] })));
   return {
@@ -103,7 +100,7 @@ function resolvedRaceOf({ staged, status, heatId }) {
       startedAtMs: status.toneAtMs,
     },
     entrants: ordered.map(({ seat, position }) => ({
-      ...entrantOf(seat, scoredById.get(seat.pilotId), { headsUp, toneAtMs: status.toneAtMs, over, splits }),
+      ...entrantOf(seat, scoredById.get(seat.pilotId), { headsUp, toneAtMs: status.toneAtMs, over, passedAt: (lap) => splitsInLap(splits, seat.pilotId, lap) }),
       position,
     })),
   };

@@ -1,46 +1,23 @@
 "use strict";
 
-// A lap's sectors, from the split timers' crossings (docs/design/split-timing.md): with n split timers a
-// lap has n + 1, each ending at a split and the last at the start/finish line.
+// A lap's sectors, from the split timers' crossings that count (scoreSplits.js; docs/design/
+// split-timing.md): with n split timers a lap has n + 1, each ending at a split and the last at the
+// start/finish line.
 
-// A crossing not yet on our clock is no use here.
-const sinceTone = (crossings, toneAtMs) => crossings.filter((crossing) => crossing.crossedAtMs >= toneAtMs);
+// When `pilotId`'s `lap` passed each of `splits`, in course order, null for one missed.
+const splitsInLap = (splits, pilotId, lap) =>
+  splits.map(({ score }) => score?.pilots.find((pilot) => pilot.pilotId === pilotId)?.passes.find((pass) => pass.lap === lap)?.atMs ?? null);
 
-// One pilot's crossings of each split timer since the tone, in ms and in time order, in course order.
-function crossingsAtSplits(splits, pilotId, toneAtMs) {
-  return splits.map(({ seats, crossings }) => {
-    const timerSlot = seats.find((seat) => seat.pilotId === pilotId)?.timerSlot;
-    return sinceTone(crossings, toneAtMs)
-      .filter((crossing) => crossing.timerSlot === timerSlot)
-      .map((crossing) => crossing.crossedAtMs)
-      .sort((a, b) => a - b);
-  });
-}
+// The race's split timers for its sectors: none until one has timed somebody in a lap, so a race whose
+// split timers are all off has no sectors rather than empty ones.
+const splitsTiming = (splits) => (splits.some(({ score }) => score?.pilots.some(({ passes }) => passes.length)) ? splits : []);
 
-// The same for the pilot's sectors: empty until a split timer has timed somebody since the tone, so a
-// race whose split timers are all off has no sectors rather than empty ones.
-function splitTimesOf(splits, pilotId, toneAtMs) {
-  if (!splits.some(({ crossings }) => sinceTone(crossings, toneAtMs).length)) return [];
-  return crossingsAtSplits(splits, pilotId, toneAtMs);
-}
-
-// When a lap flown from the line at `fromMs` and back over it at `endMs` (null while in progress) passed
-// each split, null for one missed: the first crossing of its timer after the split before.
-function splitsInLap({ fromMs, endMs, splitTimes }) {
-  let last = fromMs;
-  return splitTimes.map((times) => {
-    const at = times.find((ms) => ms > last && (endMs === null || ms < endMs)) ?? null;
-    if (at !== null) last = at;
-    return at;
-  });
-}
-
-// The sectors of a lap timed from `startMs`, flown from the line at `fromMs` (later than `startMs` only
-// on lap 1 of a heads-up race, which is timed from the tone) and back over it at `endMs`, null for the lap
-// in progress, which has those up to its last split so far. A split missed leaves the sectors either side of it with no time: a gap, never a
+// The sectors of a lap timed from `startMs`, past the splits at `passedAtMs` (splitsInLap) and back over
+// the line at `endMs`, null for the lap in progress, which has those up to its last split so far. A split
+// missed leaves the sectors either side of it with no time: a gap, never a
 // guess. `intoLapSeconds` is how far into the lap each ended, which stays known after a missed one.
-function sectorsOf({ startMs, fromMs, endMs, splitTimes }) {
-  const ends = splitsInLap({ fromMs, endMs, splitTimes });
+function sectorsOf({ startMs, endMs, passedAtMs }) {
+  const ends = passedAtMs;
   const reached = endMs === null ? ends.slice(0, ends.findLastIndex((at) => at !== null) + 1) : ends.length ? [...ends, endMs] : [];
   const intoMs = reached.map((at) => (at === null ? null : Math.round(at - startMs)));
   return intoMs.map((into, idx) => {
@@ -53,4 +30,4 @@ function sectorsOf({ startMs, fromMs, endMs, splitTimes }) {
   });
 }
 
-module.exports = { crossingsAtSplits, splitTimesOf, splitsInLap, sectorsOf };
+module.exports = { splitsInLap, splitsTiming, sectorsOf };

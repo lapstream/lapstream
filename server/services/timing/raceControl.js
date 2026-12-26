@@ -1,10 +1,11 @@
 "use strict";
 
 const { scoreRace } = require("./scoreRace");
-const { changeLine, decisionsOf, undoLine } = require("./raceChanges");
+const { scoreSplits } = require("./scoreSplits");
+const { changeLine, changeable, decisionsOf, undoLine } = require("./raceChanges");
 const { lateLapsOf, stoppedTimingDuring } = require("./lateLaps");
-const { pilotOn, usableSlots, sparesOf } = require("./seating");
-const { createTimerTuning } = require("./timerTuning");
+const { usableSlots, sparesOf } = require("./seating");
+const { createTimerTuning, sendThreshold } = require("./timerTuning");
 
 // Race control (docs/design/race-control.md): runs a race on our own timing hardware. Commands
 // come in (stage, start, end, re-run, finalise, and the race director's changes) beside the
@@ -15,7 +16,7 @@ const { createTimerTuning } = require("./timerTuning");
 // The warning before the window closes: "10 seconds remaining".
 const WARNING_MS = 10000;
 // With one timer, no split timers (splitTimers.js) to stage beside it.
-const NO_SPLITS = { stage() {}, rechannel() {}, resume() {}, clear() {}, status: () => [] };
+const NO_SPLITS = { stage() {}, rechannel() {}, resume() {}, clear() {}, threshold() {}, status: () => [] };
 // How long "starting on the tone in less than five" takes to say, taken as this until something
 // says it (the plan's decision 4: what plays the sounds, and when they come out).
 const ANNOUNCEMENT_MS = 3000;
@@ -89,7 +90,7 @@ function createRaceControl({ clock, timer, splits = NO_SPLITS, thresholdRange, t
     score,
     changes,
     thresholds: tuning.thresholds(),
-    splits: splits.status(),
+    splits: scoreSplits(splits.status(), { score, toneAtMs, changes }),
   });
   const publish = () => onMessage({ kind: "status", status: status() });
   const setState = (next) => {
@@ -314,12 +315,7 @@ function createRaceControl({ clock, timer, splits = NO_SPLITS, thresholdRange, t
   function change({ ops, undo, by = null }) {
     if (toneAtMs === null || (state !== "racing" && state !== "ended")) throw new Error(`A race can be changed once the tone has sounded, not while it is ${state}`);
     const now = clock.now();
-    const inRace = {
-      crossingIds: new Set(crossings.map((c) => c.id)),
-      pilotIds: new Set(seats.map((s) => s.pilotId)),
-      fromMs: toneAtMs,
-      untilMs: Math.min(now, score.endsAtMs ?? Infinity),
-    };
+    const inRace = changeable({ crossings, seats, splits: splits.status(), fromMs: toneAtMs, untilMs: Math.min(now, score.endsAtMs ?? Infinity) });
     const line = undo ? undoLine({ by, attempt, changes }) : changeLine({ ops, by, attempt, changes, race: inRace });
     changes = [...changes, { ...line, atMs: now }];
     write(line);
@@ -328,14 +324,11 @@ function createRaceControl({ clock, timer, splits = NO_SPLITS, thresholdRange, t
 
   // The race director's threshold for one pilot's timer slot, for this race only: every race starts
   // at the default. Once the race has ended the timer has judged every crossing,
-  // so there is nothing left for one to change.
-  function threshold({ timerSlot, value }) {
+  // so there is nothing left for one to change. For a split timer, `split` is which.
+  function threshold({ split, timerSlot, value }) {
     if (state !== "staged" && state !== "armed" && state !== "racing") throw new Error(`A threshold can be sent while a race is staged or under way, not while it is ${state}`);
-    if (levelsAreTimers()) throw new Error("The timer sets its own levels, so there is no threshold to send. To set them yourself, change its levels to manual on the Timing page");
-    if (pilotOn(seats, timerSlot) === null) throw new Error(`Nobody in this race is on timer slot ${timerSlot}`);
-    const { lowest, highest } = thresholdRange;
-    if (!Number.isInteger(value) || value < lowest || value > highest) throw new Error(`A threshold is a whole number from ${lowest} to ${highest}`);
-    tuning.setThreshold(timerSlot, value);
+    if (split !== undefined) splits.threshold(split, { timerSlot, value });
+    else sendThreshold(tuning, { timerSlot, value }, { ...thresholdRange, automatic: levelsAreTimers(), seats });
     publish();
   }
 

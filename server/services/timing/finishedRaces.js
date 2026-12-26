@@ -3,7 +3,7 @@
 const path = require("path");
 const { openRaceLog, readRaceLog } = require("./raceLog");
 const { raceFromLog, statusOf, signalOf } = require("./raceFromLog");
-const { changeLine, rulesInForce, rulesLine, undoLine } = require("./raceChanges");
+const { changeLine, changeable, rulesInForce, rulesLine, undoLine } = require("./raceChanges");
 const { resolvedRaceOf, stagedFrom } = require("./resolvedRace");
 const { racePageOf } = require("./racePage");
 
@@ -60,11 +60,12 @@ function createFinishedRaces({ raceStore, raceLogDir, now = () => Date.now() }) 
   }
 
   // The signal of the race's last attempt from shortly before its tone, as its log has it: {
-  // readings: [[atMs, level on timer slot 1, ...]] }. Works while the race is being run, as the log
+  // readings: [[atMs, level on timer slot 1, ...]], splits: [{ split, readings }] }. Works while the race is being run, as the log
   // is written as it goes.
   function signal(heatId) {
     const { lines, read } = open(heatId, { signal: true });
-    return { readings: signalOf(lines, read.toneAtMs - BEFORE_TONE_MS) };
+    const fromMs = read.toneAtMs - BEFORE_TONE_MS;
+    return { readings: signalOf(lines, fromMs), splits: read.splits.map(({ split }) => ({ split, readings: signalOf(lines, fromMs, split) })) };
   }
 
   // Records the race's result as `read` scores it. In no slot, as Finalise put it in its own: it may
@@ -93,7 +94,7 @@ function createFinishedRaces({ raceStore, raceLogDir, now = () => Date.now() }) 
     if (read.finalisedAtMs === null) throw new Error("This race hasn't been finalised: change it through race control");
     const { score, ended } = statusOf(read);
     const untilMs = Math.min(score.endsAtMs ?? Infinity, ended?.atMs ?? Infinity);
-    const inRace = { crossingIds: new Set(read.crossings.map((c) => c.id)), pilotIds: new Set(read.seats.map((s) => s.pilotId)), fromMs: read.toneAtMs, untilMs };
+    const inRace = changeable({ ...read, fromMs: read.toneAtMs, untilMs });
     const made = undo
       ? undoLine({ by, attempt: read.attempt, changes: read.changes })
       : changeLine({ ops, by, attempt: read.attempt, changes: read.changes, race: inRace });

@@ -1,12 +1,14 @@
 const test = require("node:test");
 const assert = require("node:assert");
-const { changeLine, decisionsOf, undoLine } = require("../services/timing/raceChanges");
+const { changeLine, changeable, decisionsOf, undoLine } = require("../services/timing/raceChanges");
 
 // The race director's changes as lines, and the decisions in force worked out from them: undo
 // takes back a whole change, a hand lap's id is never used twice, and a change that can't be made
 // is refused saying why.
 
-const RACE = { crossingIds: new Set([1, 2, 3]), pilotIds: new Set([7, 8]), fromMs: 1000, untilMs: 60000 };
+const crossings = (...ids) => ids.map((id) => ({ id }));
+// Pilot 8 has no timer slot on the split timer.
+const RACE = changeable({ crossings: crossings(1, 2, 3), seats: [{ pilotId: 7 }, { pilotId: 8 }], splits: [{ split: 1, crossings: crossings(1, 2), seats: [{ pilotId: 7 }] }], fromMs: 1000, untilMs: 60000 });
 const make = (changes, ops) => [...changes, changeLine({ ops, by: "Robin", attempt: 1, changes, race: RACE })];
 const undo = (changes) => [...changes, undoLine({ by: "Robin", attempt: 1, changes })];
 
@@ -58,6 +60,20 @@ test("a lap moved on one screen can't be moved again from another that hasn't ca
   assert.throws(() => make(changes, moveTo(31050)), /already been taken away/);
   // Undone, the crossing counts again, so the lap can be moved again.
   assert.deepStrictEqual(decisionsOf(make(undo(changes), moveTo(31050))).handLaps.map((lap) => lap.atMs), [31050]);
+});
+
+test("a change to a split's crossings is about that split alone, whose crossings have ids of their own", () => {
+  let changes = make([], [{ op: "stop", split: 1, crossingId: 2 }, { op: "add-lap", split: 1, pilotId: 7, atMs: 31000, how: "hand" }]);
+  assert.deepStrictEqual(decisionsOf(changes), { stopped: [], counted: [], handLaps: [] });
+  assert.deepStrictEqual(decisionsOf(changes, 1), { stopped: [2], counted: [], handLaps: [{ id: "h1", pilotId: 7, atMs: 31000, how: "hand" }] });
+  assert.throws(() => make(changes, [{ op: "remove-lap", handLapId: "h1" }]), /no lap timed by hand called h1/, "it isn't a lap");
+  changes = make(changes, [{ op: "stop", crossingId: 2 }]);
+  changes = undo(undo(changes));
+  assert.deepStrictEqual(decisionsOf(changes, 1), { stopped: [], counted: [], handLaps: [] }, "one undo for every timer's");
+  const refused = (op, message) => assert.throws(() => make([], [{ split: 1, ...op }]), message);
+  refused({ op: "stop", crossingId: 3 }, /no crossing 3/);
+  refused({ op: "add-lap", pilotId: 8, atMs: 5000, how: "hand" }, /Pilot 8 has no timer slot on Split 1/);
+  refused({ op: "stop", split: 2, crossingId: 1 }, /no Split 2/);
 });
 
 test("a check marked fine changes nothing about the scoring, and needs the check's key", () => {

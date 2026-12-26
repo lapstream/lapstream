@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { changesInForce, undoneBy, dragRange, dragReadout, editUntilMs, handTime, moveOps, placeOps, placeProblem, removeOps, snapTarget } from "../lib/raceEdits";
+import { changesInForce, undoneBy, dragRange, dragReadout, editUntilMs, handTime, moveOps, placeOps, placeProblem, removeOps, replacedBy, snapTarget } from "../lib/raceEdits";
 import { peakNear } from "../lib/raceTimeline";
 import { createSignalStore } from "../lib/signalStore";
 
@@ -112,6 +112,35 @@ describe("where a lap can go", () => {
     expect(editUntilMs({ state: "racing", score: { endsAtMs: null } }, TONE + 30_000)).toBe(TONE + 30_000);
     expect(editUntilMs({ state: "ended", score: { endsAtMs: null }, ended: { atMs: TONE + 70_000 } }, TONE + 99_000)).toBe(TONE + 70_000);
     expect(editUntilMs({ state: "ended", score: { endsAtMs: TONE + 65_000 }, ended: { atMs: TONE + 70_000 } }, TONE + 99_000)).toBe(TONE + 65_000);
+  });
+});
+
+// Pilot 7 at Split 2, on two laps: passed on the first at 20 s, and missed on the second, whose Split 1 was at 35 s.
+const SPLIT_LANE = {
+  timerSlot: 3,
+  seat: { pilotId: 7 },
+  flags: [{ key: "split2:crossing:1", crossingId: 1, atMs: TONE + 20_000, number: 1, hand: false, room: [TONE + 14_000, TONE + 25_000] }],
+  detections: [],
+  laps: [
+    { lap: 1, fromMs: TONE + 4000, untilMs: TONE + 25_000, room: [TONE + 14_000, TONE + 25_000] },
+    { lap: 2, fromMs: TONE + 25_000, untilMs: null, room: [TONE + 35_000, null] },
+  ],
+};
+
+describe("where a split's crossing can go", () => {
+  it("drags within its lap, after the split before", () => {
+    expect(dragRange(SPLIT_LANE, 0, TONE, TONE + 50_000)).toEqual([TONE + 14_050, TONE + 24_950]);
+  });
+
+  it("is placed during a lap and in the order the splits are flown, one on each lap", () => {
+    const problem = (seconds) => placeProblem(SPLIT_LANE, TONE + seconds * 1000, TONE, TONE + 50_000);
+    expect(problem(2)).toMatch(/has to be during a lap/);
+    expect(problem(30)).toMatch(/out of order/);
+    expect(problem(40)).toBeNull();
+    expect(problem(22)).toBeNull();
+    expect(replacedBy(SPLIT_LANE, TONE + 22_000)).toBe(SPLIT_LANE.flags[0]);
+    expect(replacedBy(SPLIT_LANE, TONE + 40_000)).toBeNull();
+    expect(replacedBy(LANE, TONE + 22_000)).toBeNull();
   });
 });
 

@@ -2,6 +2,8 @@ import { useRef } from "react";
 import { cn } from "@/lib/utils";
 import { dragReadout } from "@/lib/raceEdits";
 import { LANE_TABS, LANE_TIMES, formatRaceTime, formatSpan, levelY, signalPaths } from "@/lib/raceTimeline";
+import { timerColours } from "@/lib/raceTimers";
+import { OtherLines, OtherMarks } from "./OtherTimers";
 
 // A flag's tab is wide enough for its label at 13px in the condensed face; narrower than that,
 // a sliver until it is selected.
@@ -14,13 +16,13 @@ const READOUT_CHAR_PX = 7.9;
 const clamp = (value, low, high) => Math.min(high, Math.max(low, value));
 
 // One flag: a pole down the lane and a tab at the top with its label when there is room. The
-// start's is grey; a pass the timer timed is blue, one timed by hand purple and dashed; the
+// start's is grey; a pass the timer timed is in its timer's colour (`colours`), one timed by hand purple and dashed; the
 // selected one, or one being moved, orange. A flag that can be moved shows the sideways cursor.
-function Flag({ x, width, label, kind, selected, room, plotBottom, movable, onPointerDown, title }) {
+function Flag({ x, width, label, kind, colours, selected, room, plotBottom, movable, onPointerDown, title }) {
   const tabWidth = room ? label.length * TAB_CHAR_PX + 12 : 8;
   const tabX = clamp(x - tabWidth / 2, 0, width - tabWidth);
-  const pole = selected ? "stroke-selected" : kind === "hand" ? "stroke-hand" : kind === "start" ? "stroke-foreground/50" : "stroke-flag";
-  const tab = selected ? "fill-selected" : kind === "hand" ? "fill-hand-bg" : kind === "start" ? "fill-secondary" : "fill-primary";
+  const pole = selected ? "stroke-selected" : kind === "hand" ? "stroke-hand" : kind === "start" ? "stroke-foreground/50" : colours.pole;
+  const tab = selected ? "fill-selected" : kind === "hand" ? "fill-hand-bg" : kind === "start" ? "fill-secondary" : colours.tab;
   return (
     <g className={kind === "start" ? undefined : movable ? "cursor-ew-resize" : "cursor-pointer"} onPointerDown={onPointerDown} data-flag={label.replace("*", "")}>
       <title>{title}</title>
@@ -69,22 +71,31 @@ function Threshold({ thresholds, background, aboveBackground, pending, x, width,
 // A lap's time coloured by the level of the check that flags it.
 const FLAGGED = { warn: "fill-warn font-semibold", bad: "fill-destructive font-semibold" };
 
-// The time of each lap between two flags, under the lane, where there's room to write it. A lap
-// with a hand-timed end is purple and starred; one a check flags (`flagged`, by
-// `${pilotId}:${lap}`) is coloured by the check's level.
-function LapTimes({ bounds, x, width, y, flagged, pilotId }) {
-  return bounds.slice(1).map((end, idx) => {
-    const start = bounds[idx];
-    const left = Math.max(x(start.atMs), 0);
-    const right = Math.min(x(end.atMs), width);
+// What each time under the lane is of, [{ key, fromMs, toMs, hand, lap }]: on the start/finish timer each lap,
+// between two flags (`bounds`), and on a split timer (`split`) the sector that ends at each flag, unless where it
+// began was missed. `lap` is the lap's number, for its checks, which a sector has none of.
+function spansOf(bounds, split) {
+  if (split) return bounds.filter((flag) => flag.fromMs !== null).map(({ key, fromMs, atMs, hand, fromHand }) => ({ key, fromMs, toMs: atMs, hand: hand || fromHand }));
+  return bounds.slice(1).map((end, idx) => ({ key: end.key, fromMs: bounds[idx].atMs, toMs: end.atMs, hand: bounds[idx].hand || end.hand, lap: end.number }));
+}
+
+// The time of each of `spans` (spansOf) under the lane, where there's room to write it, with a bracket along a
+// sector, which has no flag where it begins. One with a hand-timed end is purple and starred; a lap a
+// check flags (`flagged`, by `${pilotId}:${lap}`) is coloured by the check's level.
+function Times({ spans, x, width, foot, flagged, pilotId }) {
+  return spans.map(({ key, fromMs, toMs, hand, lap }) => {
+    const left = Math.max(x(fromMs), 0);
+    const right = Math.min(x(toMs), width);
     if (right - left < LAP_LABEL_PX) return null;
-    const hand = start.hand || end.hand;
-    const tone = FLAGGED[flagged.get(`${pilotId}:${end.number}`)] ?? (hand ? "fill-hand" : "fill-muted-foreground");
+    const tone = FLAGGED[flagged.get(`${pilotId}:${lap}`)] ?? (hand ? "fill-hand" : "fill-muted-foreground");
     return (
-      <text key={end.key} x={((left + right) / 2).toFixed(1)} y={y} textAnchor="middle" className={cn("pointer-events-none font-mono text-[13px]", tone)}>
-        {formatSpan(end.atMs - start.atMs)}
-        {hand ? "*" : ""}
-      </text>
+      <g key={key} className="pointer-events-none">
+        {lap === undefined && <path d={`M${left + 3},${foot + 2}V${foot + 6}H${right - 3}V${foot + 2}`} className="fill-none stroke-faint-foreground/50" />}
+        <text x={((left + right) / 2).toFixed(1)} y={foot + 18} textAnchor="middle" className={cn("font-mono text-[13px]", tone)}>
+          {formatSpan(toMs - fromMs)}
+          {hand ? "*" : ""}
+        </text>
+      </g>
     );
   });
 }
@@ -130,7 +141,7 @@ function Detections({ detections, x, width, scale, toneAtMs, selectedKey, onSele
 
 // The start's flag and each counted pass's, labelled where there's room between neighbours (or
 // when selected). Pressing one picks it up (`onPick(key, event)`), to select or drag it.
-function Flags({ bounds, x, width, plotBottom, toneAtMs, selectedKey, editable, onPick }) {
+function Flags({ bounds, colours, x, width, plotBottom, toneAtMs, selectedKey, editable, onPick }) {
   const roomAt = (idx) => {
     const gaps = [idx > 0 ? x(bounds[idx].atMs) - x(bounds[idx - 1].atMs) : Infinity, idx < bounds.length - 1 ? x(bounds[idx + 1].atMs) - x(bounds[idx].atMs) : Infinity];
     return Math.min(...gaps) > bounds[idx].label.length * TAB_CHAR_PX + 16;
@@ -146,37 +157,57 @@ function Flags({ bounds, x, width, plotBottom, toneAtMs, selectedKey, editable, 
         width={width}
         label={bound.hand ? `${bound.label}*` : bound.label}
         kind={bound.start ? "start" : bound.hand ? "hand" : "timer"}
+        colours={colours}
         selected={selected}
         room={roomAt(idx) || selected}
         plotBottom={plotBottom}
         movable={editable}
         onPointerDown={bound.start ? undefined : (event) => onPick(bound.key, event)}
-        title={bound.start ? "The start tone" : `${bound.label} at ${formatRaceTime(bound.atMs - toneAtMs, bound.hand ? 2 : 3)}`}
+        title={bound.start ? "The start tone" : `${bound.label}${bound.fromMs === undefined ? "" : ` on lap ${bound.number}`} at ${formatRaceTime(bound.atMs - toneAtMs, bound.hand ? 2 : 3)}`}
       />
     );
   });
 }
 
-// The lane's flags as drawn: the start's at the tone, then each counted pass, with one being
+// The signal of the timer worked on, for a pilot with a timer slot on it.
+function Signal({ store, timerSlot, view, width, scale, colours }) {
+  const signal = timerSlot === null ? null : signalPaths(store, timerSlot - 1, view, width, scale);
+  if (!signal) return null;
+  return (
+    <>
+      <path d={signal.area} className={cn("pointer-events-none", colours.area)} />
+      <path data-signal d={signal.line} className={cn("pointer-events-none fill-none", colours.line)} strokeWidth={1.4} strokeLinejoin="round" />
+    </>
+  );
+}
+
+// The moment now, while it is in view.
+function Now({ x, width, plotBottom }) {
+  if (x < 0 || x > width) return null;
+  return <line x1={x} x2={x} y1={LANE_TABS - 4} y2={plotBottom} className="pointer-events-none stroke-live" strokeWidth={1.6} />;
+}
+
+// The lane's flags as drawn: at the start/finish line the start's at the tone, then each counted pass, with one being
 // dragged or nudged at where it has got to (timed by hand unless it sits on a detection).
 function boundsOf(lane, toneAtMs, moving) {
   const flags = lane.flags.map((flag) => {
     if (!moving || moving.key !== flag.key) return flag;
     return { ...flag, atMs: moving.atMs, hand: moving.crossingId === undefined, moving: true };
   });
-  return [...(toneAtMs === null ? [] : [{ key: "start", atMs: toneAtMs, label: "Start", start: true }]), ...flags];
+  return [...(toneAtMs === null || lane.split ? [] : [{ key: "start", atMs: toneAtMs, label: "Start", start: true }]), ...flags];
 }
 
 // One pilot's lane of the race timeline, `width` × `height` px across `view` (ms on the server's
 // clock): the grid, the time before the tone shaded, the threshold, the timer slot's signal from
 // `store`, each detection that doesn't count as a ring, each pass that does as a flag with the lap times between, and the moment now
-// while the race runs, on the `levels` of the timer the race ran on (from the server). Clicking a
-// flag or a ring selects it.
+// while the race runs, on the `levels` of its timer (from the server), in its timer's colour. Clicking a
+// flag or a ring selects it. Behind it are the race's `others`, its other timers (OtherTimers.jsx): their signals
+// too with `lines`, and no labels when `crowded`; clicking a crossing of one goes to `onChoose`.
 // While the race can be changed (`edits`, useRaceEdits) a flag drags, a double-click places a
 // lap, and so does a click while adding one; `moving` is a flag being dragged or nudged in this lane ({ key, atMs, crossingId,
 // readout }). `flagged` is the laps the race's checks flag (lib/raceChecks.js), with each check's
 // level.
-export default function LanePlot({ lane, levels, view, width, height, ticks, store, toneAtMs, nowMs, running, pending, selectedKey, onSelect, edits, moving, flagged }) {
+export default function LanePlot({ lane, levels, view, width, height, ticks, store, toneAtMs, nowMs, running, pending, selectedKey, onSelect, edits, moving, flagged, others, lines, crowded, onChoose }) {
   const svgRef = useRef(null);
   const [from, to] = view;
   const top = LANE_TABS;
@@ -185,10 +216,10 @@ export default function LanePlot({ lane, levels, view, width, height, ticks, sto
   const msPerPx = (to - from) / width;
   const x = (atMs) => ((atMs - from) / (to - from)) * width;
   const pointerX = (event) => event.clientX - svgRef.current.getBoundingClientRect().left;
-  const signal = signalPaths(store, lane.timerSlot - 1, view, width, scale);
+  const colours = timerColours(lane.split ?? 0);
   const bounds = boundsOf(lane, toneAtMs, moving);
   const toneX = toneAtMs === null ? null : clamp(x(toneAtMs), 0, width);
-  const { editable } = edits;
+  const editable = edits.editable && lane.timerSlot !== null;
   const place = (event) => editable && edits.place(lane.timerSlot, from + pointerX(event) * msPerPx, msPerPx);
   return (
     <svg
@@ -204,6 +235,7 @@ export default function LanePlot({ lane, levels, view, width, height, ticks, sto
         <line key={tick.atMs} x1={tick.x} x2={tick.x} y1={top} y2={top + plot} className="pointer-events-none stroke-white/5" />
       ))}
       {toneX !== null && toneX > 0 && <rect x={0} y={top} width={toneX} height={plot} className="pointer-events-none fill-white/[0.035]" />}
+      {lines && <OtherLines others={others} crowded={crowded} plot={{ view, width, top, plot }} />}
       {/* The plot itself: a double-click places a lap, as does a click while adding one. */}
       <rect
         data-plot
@@ -227,16 +259,13 @@ export default function LanePlot({ lane, levels, view, width, height, ticks, sto
         fromX={toneAtMs === null ? 0 : clamp(x(nowMs), 0, width)}
         scale={scale}
       />
-      {signal && (
-        <>
-          <path d={signal.area} className="pointer-events-none fill-signal/10" />
-          <path d={signal.line} className="pointer-events-none fill-none stroke-signal" strokeWidth={1.4} strokeLinejoin="round" />
-        </>
-      )}
+      <Signal store={store} timerSlot={lane.timerSlot} view={view} width={width} scale={scale} colours={colours} />
       <Detections detections={lane.detections} x={x} width={width} scale={scale} toneAtMs={toneAtMs} selectedKey={selectedKey} onSelect={onSelect} />
-      <LapTimes bounds={bounds} x={x} width={width} y={top + plot + 17} flagged={flagged} pilotId={lane.seat.pilotId} />
+      <Times spans={spansOf(bounds, lane.split)} x={x} width={width} foot={top + plot} flagged={flagged} pilotId={lane.seat.pilotId} />
+      <OtherMarks others={others} x={x} width={width} plotBottom={top + plot} toneAtMs={toneAtMs} lines={lines} crowded={crowded} onChoose={onChoose} />
       <Flags
         bounds={bounds}
+        colours={colours}
         x={x}
         width={width}
         plotBottom={top + plot}
@@ -250,7 +279,7 @@ export default function LanePlot({ lane, levels, view, width, height, ticks, sto
         }}
       />
       {moving?.readout && <Readout x={x(moving.atMs)} width={width} text={moving.readout} top={top} />}
-      {running && x(nowMs) >= 0 && x(nowMs) <= width && <line x1={x(nowMs)} x2={x(nowMs)} y1={LANE_TABS - 4} y2={top + plot} className="pointer-events-none stroke-live" strokeWidth={1.6} />}
+      {running && <Now x={x(nowMs)} width={width} plotBottom={top + plot} />}
     </svg>
   );
 }
@@ -259,8 +288,9 @@ export default function LanePlot({ lane, levels, view, width, height, ticks, sto
 // `nudge`, or null when none is.
 export function movingIn(lane, edits, toneAtMs) {
   const { drag, nudge } = edits;
-  if (drag?.timerSlot === lane.timerSlot && drag.target) return { key: drag.key, ...drag.target, readout: dragReadout(drag.target, toneAtMs) };
-  if (drag?.timerSlot === lane.timerSlot) return { key: drag.key, atMs: lane.flags.find((flag) => flag.key === drag.key)?.atMs };
-  if (nudge?.timerSlot === lane.timerSlot) return { key: nudge.key, atMs: nudge.atMs, readout: dragReadout({ atMs: nudge.atMs, how: "hand" }, toneAtMs) };
+  const held = (moved) => moved?.timerSlot === lane.timerSlot && lane.flags.some((flag) => flag.key === moved.key);
+  if (held(drag) && drag.target) return { key: drag.key, ...drag.target, readout: dragReadout(drag.target, toneAtMs) };
+  if (held(drag)) return { key: drag.key, atMs: lane.flags.find((flag) => flag.key === drag.key).atMs };
+  if (held(nudge)) return { key: nudge.key, atMs: nudge.atMs, readout: dragReadout({ atMs: nudge.atMs, how: "hand" }, toneAtMs) };
   return null;
 }

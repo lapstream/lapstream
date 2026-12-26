@@ -24,7 +24,7 @@ import useFormatView from "../../components/format/useFormatView";
 import { Segmented } from "../../components/ui/segmented";
 import { api } from "@/lib/api";
 import { checkFocus } from "@/lib/raceChecks";
-import { lanesOf } from "@/lib/raceLanes";
+import { timersOf } from "@/lib/raceTimers";
 import { channelsChangeable, nowOf, raceInNoSlot, selectionOf } from "@/lib/raceStrip";
 
 const LAYOUTS = [
@@ -60,7 +60,8 @@ function useCheckParam(page, goTo) {
 // as the race's slot shows its finishing order. `channels` puts a pilot on another before the start.
 // `countsIn` is the event whose format the race counts in, null for one that doesn't, or is live, and
 // `locked` whether its results are, when nothing about it can be changed.
-function Race({ page, setPage, store, serverNow, live, slot, channels, countsIn = null, locked = false, onEdited }) {
+// The timeline works on one of the race's timers at a time (lib/raceTimers.js); the table has the laps alone.
+function Race({ page, setPage, signals, serverNow, live, slot, channels, countsIn = null, locked = false, onEdited }) {
   const toast = useToast();
   const [selected, setSelected] = useState(null);
   const [cell, setCell] = useState(null);
@@ -70,7 +71,11 @@ function Race({ page, setPage, store, serverNow, live, slot, channels, countsIn 
   // timeline", for the race it was asked on: each new one (`seq`) moves the timeline there.
   const [focus, setFocus] = useState(null);
   const raceKey = `${page.race.slotKey}:${page.attempt}`;
-  const lanes = useMemo(() => lanesOf(page), [page]);
+  const timers = useMemo(() => timersOf(page), [page]);
+  const { lanes } = timers[0];
+  // The timer chosen by its split, 0 for the start/finish timer.
+  const [split, setSplit] = useState(0);
+  const timer = (layout === "timeline" && timers.find((candidate) => candidate.split === split)) || timers[0];
   const saved = (race) => {
     setPage(race);
     onEdited?.();
@@ -80,32 +85,41 @@ function Race({ page, setPage, store, serverNow, live, slot, channels, countsIn 
     page,
     onScored: () => api.get(`/api/race-control/races/${page.heatId}`).then(saved, (error) => toast(error.message, "error")),
   });
-  const edits = useRaceEdits({ page, setPage: saved, live, locked, lanes, store, serverNow, selected, onSelect: setSelected });
+  const edits = useRaceEdits({ page, setPage: saved, live, locked, timer, store: signals.of(timer.split), serverNow, selected, onSelect: setSelected });
   useChangeKeys({ edits, selected });
+  // Works on another timer, with one of its crossings selected or nothing.
+  const choose = (next, crossing = null) => {
+    edits.setAdding(false);
+    setSplit(next);
+    setSelected(crossing);
+  };
   const show = (view) => setFocus((was) => ({ raceKey, view, seq: (was?.seq ?? 0) + 1 }));
-  // A check gone to: its lap selected, or the cell after a pilot's last lap, and shown.
+  // A check gone to: its lap selected, or the cell after a pilot's last lap, and shown, on the timer it is about.
   const goToCheck = (check) => {
     const to = checkFocus(check, lanes, page.toneAtMs);
     if (!to) return;
-    setSelected(to.selected);
+    choose(check.split ?? 0, to.selected);
     setCell(to.cell);
     show(to.view);
   };
   useCheckParam(page, goToCheck);
   const switchTo = (next) => {
+    // A split's crossing isn't in the table.
+    if (timer.split) setSelected(null);
     edits.setAdding(false);
     setFocus(null);
     setLayout(next);
   };
   const switcher = <Segmented options={LAYOUTS} value={layout} onChange={switchTo} label="Layout" />;
-  const shared = { page, lanes, serverNow, onSelect: setSelected, edits, switcher };
+  const shared = { page, serverNow, onSelect: setSelected, edits, switcher };
   const main =
     layout === "timeline" ? (
-      <Timeline key={raceKey} {...shared} store={store} live={live} selectedKey={selected} focus={focus?.raceKey === raceKey ? focus : null} channels={channels} />
+      <Timeline key={raceKey} {...shared} timers={timers} timer={timer} onChoose={choose} signals={signals} live={live} selectedKey={selected} focus={focus?.raceKey === raceKey ? focus : null} channels={channels} />
     ) : (
       <RaceTable
         key={raceKey}
         {...shared}
+        lanes={lanes}
         selected={selected}
         cell={cell}
         onCell={setCell}
@@ -113,6 +127,7 @@ function Race({ page, setPage, store, serverNow, live, slot, channels, countsIn 
         onCells={setCells}
         onShowOnTimeline={(view) => {
           show(view);
+          setSplit(0);
           setLayout("timeline");
         }}
       />
@@ -123,7 +138,7 @@ function Race({ page, setPage, store, serverNow, live, slot, channels, countsIn 
       {differs.block}
     </>
   );
-  const side = <RaceSidePanel page={page} lanes={lanes} live={live} selected={selected} onSelect={setSelected} edits={edits} layout={layout} onCheck={goToCheck} slot={blocks} />;
+  const side = <RaceSidePanel page={page} lanes={lanes} timerLanes={timer.lanes} live={live} selected={selected} onSelect={setSelected} edits={edits} layout={layout} onCheck={goToCheck} slot={blocks} />;
   return (
     <>
       <RaceLayout main={main} side={side} />
@@ -138,7 +153,7 @@ const NoticeLayout = ({ slot, children }) => <RaceLayout main={<Notice>{children
 // What the page shows for the race race control is running, or, with `heatId`, one it ran,
 // with `slot` (its slot's blocks) in the side panel. `channels`, `countsIn`, `locked` and `onEdited` as Race's.
 function RaceControlView({ heatId, slot, channels, countsIn, locked, onEdited }) {
-  const { page, setPage, store, serverNow, problem, live } = useRaceControl(heatId);
+  const { page, setPage, signals, serverNow, problem, live } = useRaceControl(heatId);
   const notice = (children) => <NoticeLayout slot={slot}>{children}</NoticeLayout>;
   if (problem && !page?.race) {
     return notice(
@@ -168,7 +183,7 @@ function RaceControlView({ heatId, slot, channels, countsIn, locked, onEdited })
       </>
     );
   }
-  return <Race page={page} setPage={setPage} store={store} serverNow={serverNow} live={live} slot={slot} channels={channels} countsIn={countsIn} locked={locked} onEdited={onEdited} />;
+  return <Race page={page} setPage={setPage} signals={signals} serverNow={serverNow} live={live} slot={slot} channels={channels} countsIn={countsIn} locked={locked} onEdited={onEdited} />;
 }
 
 // A race that has run, `heatId`: race control's own in its timeline and table, any other, from

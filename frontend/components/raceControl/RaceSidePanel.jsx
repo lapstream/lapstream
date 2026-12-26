@@ -5,6 +5,7 @@ import { checkFocus, checkText, isLive } from "@/lib/raceChecks";
 import { countable } from "@/lib/raceEdits";
 import { HAND_HOW, ON_TRACK_TITLE, RESULTS_TITLE, bestText, changeText, lapMs, pilotsInOrder, resultTime } from "@/lib/raceLanes";
 import { formatRaceTime, formatSpan } from "@/lib/raceTimeline";
+import { timerColours } from "@/lib/raceTimers";
 import { Button } from "../ui/button";
 import ChannelChip from "../ChannelChip";
 import Block, { SideColumn } from "./Block";
@@ -51,7 +52,7 @@ function SelectedDetection({ lane, detection, at, edits }) {
       {edits.editable && countable(detection) && (
         <div>
           <Button size="sm" onClick={() => edits.count(lane.timerSlot, detection)}>
-            {detection.status === "stopped" ? "Count it again" : "Count it as a lap"}
+            {detection.status === "stopped" ? "Count it again" : lane.split ? "Count it instead" : "Count it as a lap"}
           </Button>
         </div>
       )}
@@ -65,22 +66,49 @@ const MOVE_HINTS = {
   table: "Move it by typing a new time into its cell.",
 };
 
-// A pass that counts, selected: which lap, when, its lap time, how it was timed, and taking it
+// Lap `lap` of `lane`'s pilot divided into its sectors (`page.sectors`, from the server), each with the colour of
+// the timer it ends at. Nothing for a lap with none.
+function LapSectors({ page, lane, lap }) {
+  const sectors = page.sectors.find((candidate) => candidate.pilotId === lane.seat.pilotId && candidate.lap === lap);
+  if (!sectors) return null;
+  return (
+    <dl aria-label={`Lap ${lap}'s sectors`} className="flex flex-wrap gap-x-4 gap-y-1 text-[13px]">
+      {sectors.seconds.map((seconds, idx) => (
+        <div key={idx} className="flex items-center gap-1.5">
+          <span className={cn("size-2 rounded-full", timerColours(idx === sectors.seconds.length - 1 ? 0 : idx + 1).dot)} aria-hidden="true" />
+          <dt className="text-muted-foreground">Sector {idx + 1}</dt>
+          <dd className="font-mono font-semibold">{seconds === null ? "–" : formatSpan(seconds * 1000)}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+// What a flag selected is, and what it took: the holeshot, a lap, or a crossing of a split timer.
+function flagWords(page, lane, flagIdx) {
+  const flag = lane.flags[flagIdx];
+  if (lane.split) return { lap: flag.number, what: `Split ${lane.split} on lap ${flag.number}`, took: null };
+  const took = formatSpan(lapMs(lane, flagIdx, page.toneAtMs));
+  if (flagIdx === 0) return { lap: null, what: "The holeshot", took: `${took} after the start tone` };
+  const finish = lane.finishedAtMs !== null && flagIdx === lane.flags.length - 1;
+  return { lap: flagIdx, what: `Lap ${flagIdx}${finish ? ", the finish" : ""}`, took: `Lap time ${took}` };
+}
+
+// A pass that counts, selected: which lap, when, its lap time and sectors, how it was timed, and taking it
 // away. Moving it is done in the layout showing (`layout`).
 function SelectedFlag({ page, lane, flagIdx, at, edits, layout }) {
   const flag = lane.flags[flagIdx];
-  const finish = lane.finishedAtMs !== null && flagIdx === lane.flags.length - 1;
-  const what = flagIdx === 0 ? "The holeshot" : `Lap ${flagIdx}${finish ? ", the finish" : ""}`;
-  const took = formatSpan(lapMs(lane, flagIdx, page.toneAtMs));
+  const { what, took, lap } = flagWords(page, lane, flagIdx);
   return (
     <>
       <div className="flex flex-col gap-0.5 text-[13px]">
         <strong>
           {what} at {at(flag.atMs, flag.hand ? 2 : 3)}
         </strong>
-        <span>{flagIdx === 0 ? `${took} after the start tone` : `Lap time ${took}`}</span>
+        {took && <span>{took}</span>}
         {flag.hand ? <span className="text-hand">{HAND_HOW[flag.how]}</span> : <span>Timed by the timer: a peak of {flag.peak} on timer slot {lane.timerSlot}.</span>}
       </div>
+      <LapSectors page={page} lane={lane} lap={lap} />
       {edits.editable && (
         <>
           <div>
@@ -109,7 +137,7 @@ function Selected({ page, lanes, selected, onClose, edits, layout }) {
   );
   const at = (atMs, places) => formatRaceTime(atMs - page.toneAtMs, places);
   return (
-    <Block title={`${lane.seat.callsign || lane.seat.name} · timer slot ${lane.timerSlot}`} aside={close} className="bg-selected/10 ring-1 ring-selected/35">
+    <Block title={`${lane.seat.callsign || lane.seat.name} · ${lane.split ? `Split ${lane.split}, ` : ""}timer slot ${lane.timerSlot}`} aside={close} className="bg-selected/10 ring-1 ring-selected/35">
       {detection ? (
         <SelectedDetection lane={lane} detection={detection} at={at} edits={edits} />
       ) : (
@@ -336,14 +364,16 @@ const KEYS = {
 
 // The side panel beside the race's layout (`layout`, the timeline or the table): the race, its
 // slot (`slot`, the format's blocks for it), what is selected, the checks (a click going to one
-// with `onCheck`), the pilots in order, the changes and the keys.
-export default function RaceSidePanel({ page, lanes, live, selected, onSelect, edits, layout, onCheck, slot }) {
+// with `onCheck`), the pilots in order, the changes and the keys. `lanes` are the start/finish timer's, and
+// `timerLanes` those of the timer worked on, which the selection is in.
+export default function RaceSidePanel({ page, lanes, timerLanes, live, selected, onSelect, edits, layout, onCheck, slot }) {
   const { look, change } = KEYS[layout];
-  const keys = edits.editable ? [...look, ...change] : look;
+  const splits = layout === "timeline" ? page.race.splits.length : 0;
+  const keys = [...look, ...(splits ? [[`1 to ${splits + 1}`, "Work on another timer"]] : []), ...(edits.editable ? change : [])];
   return (
     <SideColumn>
       <RaceHeading page={page} live={live} />
-      {selected && <Selected page={page} lanes={lanes} selected={selected} onClose={() => onSelect(null)} edits={edits} layout={layout} />}
+      {selected && <Selected page={page} lanes={timerLanes} selected={selected} onClose={() => onSelect(null)} edits={edits} layout={layout} />}
       {slot}
       <Checks page={page} lanes={lanes} edits={edits} onCheck={onCheck} />
       <Places page={page} lanes={lanes} />

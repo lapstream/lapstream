@@ -7,6 +7,8 @@ const { signInAsAdmin } = require("./signInAsAdmin");
 const { buildFeedFrame } = require("./buildFeedFrame");
 const { controlStatus, timerStatus } = require("./raceBarStatus");
 const { checksOf } = require("../../server/services/timing/raceChecks");
+const { scoreSplits } = require("../../server/services/timing/scoreSplits");
+const { lapSectorsOf } = require("../../server/services/timing/racePage");
 const { FPVGATE_SHAPE, LAPRF_SHAPE, NAETIME_SHAPE, blankSetup, levelsOf } = require("../../server/services/timing/timerSetup");
 
 const CHANNELS = [5658, 5695, 5732, 5769, 5806, 5843, 5880, 5917];
@@ -14,9 +16,9 @@ const CALLSIGNS = ["KPV", "Vortex", "Ghost", "Nimbus", "Dr Q", "Sparky", "KTo", 
 // The timers a made-up race runs on: each one's shape (timerSetup.js), a timer slot's background
 // with nothing on, and how far a pass rises above it, in the timer's own units.
 const TIMERS = {
-  laprf: { shape: LAPRF_SHAPE, background: 900, rise: 1500 },
-  fpvgate: { shape: FPVGATE_SHAPE, background: 33, rise: 120 },
-  naetime: { shape: NAETIME_SHAPE, background: 4000, rise: 26_000 },
+  laprf: { name: "LapRF", shape: LAPRF_SHAPE, background: 900, rise: 1500 },
+  fpvgate: { name: "FPVGate", shape: FPVGATE_SHAPE, background: 33, rise: 120 },
+  naetime: { name: "NaeTime", shape: NAETIME_SHAPE, background: 4000, rise: 26_000 },
 };
 const LAP_MS = 35_000;
 
@@ -59,6 +61,30 @@ function resultOf(seat, position, passes) {
   };
 }
 
+// A split timer of the made-up race: its status before it is scored, the race's own record of it, and its signal.
+function madeUpSplit({ timer, share, split, seats, pilots, fromMs, untilMs, skipped }) {
+  const { name, shape, background, rise } = TIMERS[timer];
+  let id = 0;
+  const bumps = Array.from({ length: 8 }, () => []);
+  const crossings = [];
+  pilots.forEach(({ passes }, seat) =>
+    passes.forEach(({ atMs }, idx) => {
+      const crossedAtMs = Math.round(atMs + ((passes[idx + 1]?.atMs ?? atMs + LAP_MS) - atMs) * share);
+      if (crossedAtMs > untilMs) return;
+      const weak = skipped?.seat === seat && skipped.lap === idx + 1;
+      bumps[seat].push({ atMs: crossedAtMs, rise: weak ? rise * 0.3 : rise });
+      if (!weak) crossings.push({ id: (id += 1), timerSlot: seat + 1, crossedAtMs, peak: background + rise });
+    })
+  );
+  const own = seats.map(({ pilotId }, idx) => ({ pilotId, timerSlot: idx + 1 }));
+  const [{ initial: threshold }] = shape.timerSlotFields;
+  return {
+    status: { split, seats: own, crossings, thresholds: Object.fromEntries(own.map(({ timerSlot }) => [timerSlot, [{ atMs: fromMs, value: threshold }]])), silences: [] },
+    race: { split, name, levels: levelsOf(shape, blankSetup(shape)), backgrounds: Object.fromEntries(own.map(({ timerSlot }) => [timerSlot, background])) },
+    readings: readingsOf(bumps, fromMs, untilMs, background),
+  };
+}
+
 // The race, and its readings every 50 ms from 15 seconds before the tone: [atMs, levels x 8]. A
 // `state` of "staged" is before the tone, with nothing raced yet.
 // `doubled` adds a second crossing for the first pilot a second after their first lap, which race
@@ -71,6 +97,8 @@ function resultOf(seat, position, passes) {
 // ({ seat, lap, share }) is a pass the timer didn't report, its bump `share` of a usual one's
 // height, and `byHand` puts it back as a lap timed by hand at the top of the bump. `falseLap`
 // ({ seat, afterMs, share }) is a bump that counted as a pass, `afterMs` after the tone. For
+// `splits` are its split timers, each { timer, share }: a type of TIMERS and how far into each lap its pass
+// is; `skipped` ({ split, seat, lap }) is a pass of one it didn't detect, too weak to. For
 // `checks`, "worked out" has them from raceChecks.js rather than made up.
 function raceControlPage({
   count = 4,
@@ -90,8 +118,10 @@ function raceControlPage({
   byHand = false,
   falseLap = null,
   splitGaps = [],
+  splits = [],
+  skipped = null,
 } = {}) {
-  const { shape, background, rise } = TIMERS[timer];
+  const { name: timerName, shape, background, rise } = TIMERS[timer];
   const [{ initial: threshold }] = shape.timerSlotFields;
   const staged = state === "staged";
   const toneAtMs = staged ? nowMs : nowMs - racedMs;
@@ -137,6 +167,8 @@ function raceControlPage({
     endsAtMs: ended?.atMs ?? null,
   };
   const workedOut = () => checksOf({ status: { state, score, crossings: timed, changes, seats }, race: { rules, lineup: seats } });
+  const madeUp = splits.map((given, idx) => madeUpSplit({ ...given, split: idx + 1, seats, pilots, fromMs: toneAtMs - 15_000, untilMs: nowMs, skipped: skipped?.split === idx + 1 ? skipped : null }));
+  const splitStatus = scoreSplits(madeUp.map(({ status }) => status), { score: staged ? null : score, toneAtMs, changes });
   const thresholds = Object.fromEntries(seats.map((seat) => [seat.timerSlot, [{ atMs: toneAtMs - 20_000, value: threshold }]]));
   return {
     page: {
@@ -153,6 +185,7 @@ function raceControlPage({
       score: staged ? null : score,
       changes,
       thresholds,
+      splits: splitStatus,
       heatId,
       race: {
         slotKey: "qualifying:2:2",
@@ -163,6 +196,8 @@ function raceControlPage({
         startType: "lap_only",
         rules,
         levels: levelsOf(shape, blankSetup(shape)),
+        timerName,
+        splits: madeUp.map(({ race }) => race),
         seats,
         spares: spares ?? Array.from({ length: 8 }, (_, idx) => idx + 1).filter((timerSlot) => !seats.some((seat) => seat.timerSlot === timerSlot)),
       },
@@ -170,11 +205,13 @@ function raceControlPage({
       checks: checks === "worked out" ? workedOut() : checks,
       allSeen: null,
       splitGaps,
+      sectors: staged ? [] : lapSectorsOf({ splits: splitStatus, score }),
       previous: null,
       problem: null,
       upNext,
     },
     readings,
+    splitReadings: madeUp.map(({ race, readings: own }) => ({ split: race.split, readings: own })),
   };
 }
 
@@ -243,7 +280,7 @@ async function openRaceControl(page, { size = { width: 1280, height: 720 }, heat
   await page.route("**/api/race-control/stream", (route) =>
     route.fulfill({ status: 200, headers: { "Content-Type": "text/event-stream" }, body: `event: race\ndata: ${JSON.stringify(race.page)}\n\n` })
   );
-  await page.route("**/api/race-control/races/12/signal", (route) => route.fulfill({ json: { data: { readings: race.readings }, error: null } }));
+  await page.route("**/api/race-control/races/12/signal", (route) => route.fulfill({ json: { data: { readings: race.readings, splits: race.splitReadings }, error: null } }));
   await page.route("**/api/race-control/races/12", (route) => route.fulfill({ json: { data: readBack, error: null } }));
   // The race would come out the same with its group's settings now, unless a test says otherwise.
   await page.route(`**/api/events/1/scoring-again/${heatId}`, reply(null));

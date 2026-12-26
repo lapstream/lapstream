@@ -228,6 +228,67 @@ test("a split timer stopped before the race was staged isn't quiet in it, live o
   cancelled(race);
 });
 
+// The pilot `pilotId`'s passes of the race's first split, each as [lap, atMs].
+const firstSplit = (page, pilotId) => page.splits[0].score.pilots.find((pilot) => pilot.pilotId === pilotId).passes;
+
+test("a split changed by the race director alters that lap's sectors and nothing else, during the race and once finalised", () => {
+  const race = racing(staged(SPLITS));
+  toTheEnd(race);
+  const without = resultsOf(race);
+  const pilotId = PILOTS.find((id) => firstSplit(race.status(), id).some(({ lap }) => lap === 2));
+  const pass = firstSplit(race.status(), pilotId).find(({ lap }) => lap === 2);
+  const sectorsNow = (page) => page.sectors.find((entry) => entry.pilotId === pilotId && entry.lap === 2).seconds;
+  const [first, second, third] = sectorsNow(race.status());
+
+  // Moved a second later, by hand, then taken away.
+  race.source.command({ kind: "change", ops: [{ op: "stop", split: 1, crossingId: pass.crossingId }, { op: "add-lap", split: 1, pilotId, atMs: pass.atMs + 1000, how: "hand" }] });
+  assert.deepStrictEqual(sectorsNow(race.status()).map((seconds, idx) => Math.round((seconds - [first, second, third][idx]) * 1000)), [1000, -1000, 0]);
+  const laps = race.laps()[pilotId][1];
+  assert.deepStrictEqual(laps.map(Math.round), sectorsNow(race.status()).map((seconds) => Math.round(seconds * 1000)), "the overlays have it too");
+  assert.deepStrictEqual(resultsOf(race), without);
+  race.later(20000);
+  const { heatId } = race.status();
+  race.command("finalise");
+
+  const finished = createFinishedRaces({ raceStore, raceLogDir: () => race.logDir });
+  const moved = firstSplit(finished.get(heatId), pilotId).find(({ lap }) => lap === 2);
+  const removed = finished.change(heatId, { ops: [{ op: "remove-lap", split: 1, handLapId: moved.handLapId }] });
+  assert.deepStrictEqual(sectorsNow(removed), [null, null, third]);
+  assert.deepStrictEqual(resultsOf({ status: () => removed }), without);
+  const saved = savedSectors(heatId).filter((row) => row.pilotId === pilotId && row.lapNumber === 2);
+  assert.deepStrictEqual(saved.map(({ timeMs }) => timeMs === null), [true, true, false], "and recorded with the lap");
+  assert.deepStrictEqual(sectorsNow(finished.change(heatId, { undo: true })), [first + 1, second - 1, third].map((seconds) => Math.round(seconds * 1000) / 1000));
+  cancelled(race);
+});
+
+test("a threshold is sent to the split timer it is for, in that timer's own range", () => {
+  const race = staged(SPLITS);
+  const send = (value, fields = {}) => race.source.command({ kind: "threshold", split: 2, timerSlot: 1, value, ...fields });
+  const { lowest, highest } = race.status().race.splits[1].levels.threshold;
+  send(lowest + 5);
+  assert.strictEqual(race.status().splits[1].thresholds[1].at(-1).value, lowest + 5);
+  assert.notStrictEqual(race.status().thresholds[1].at(-1).value, lowest + 5);
+  assert.throws(() => send(highest + 1), new RegExp(`from ${lowest} to ${highest}`));
+  assert.throws(() => send(lowest, { timerSlot: 7 }), /Nobody in this race is on timer slot 7/);
+  assert.throws(() => send(lowest, { split: 3 }), /no Split 3/);
+  race.source.setTimerStopped("fpvgate 10.0.0.2", true);
+  assert.throws(() => send(lowest), /Split 2 is stopped/);
+  cancelled(race);
+});
+
+test("every timer's signal goes to the pages listening, and is read back from the race's log", () => {
+  const race = staged(SPLITS);
+  const heard = [];
+  race.source.listen((event, data) => event === "signal" && heard.push(data), () => {});
+  racing(race);
+  race.later(2000);
+  assert.ok(heard.some(({ readings, splits }) => readings.length && splits.length === 2 && splits.every((timer) => timer.readings.length)));
+  const { readings, splits } = createFinishedRaces({ raceStore, raceLogDir: () => race.logDir }).signal(race.status().heatId);
+  assert.ok(readings.length);
+  assert.deepStrictEqual(splits.map((timer) => [timer.split, timer.readings.length > 0]), [[1, true], [2, true]]);
+  cancelled(race);
+});
+
 test("every timer's lines are in the race's log, those of a split timer marked with which", () => {
   const race = racing(staged(SPLITS));
   toTheEnd(race);

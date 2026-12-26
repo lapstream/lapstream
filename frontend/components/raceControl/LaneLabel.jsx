@@ -75,11 +75,13 @@ function MovedTimerSlot({ lane }) {
 // The label beside a pilot's lane: their channel, place and name; where they are in the race, with any
 // splits that have no time for them; and their threshold. Before the start (`movable`) the channel opens a menu, to put them on another
 // (`channels`, SeatMenu's, null where they can't be) or move them to a spare timer slot (`onMove`).
-export default function LaneLabel({ lane, page, editable, movable, onMove, channels, pending, onStep, onSend }) {
+// `lane` is the pilot's at the start/finish line; `timerLane` is theirs on the timer worked on (`timer`,
+// lib/raceTimers.js), which the threshold is for.
+export default function LaneLabel({ lane, timer, timerLane, page, editable, movable, onMove, channels, pending, onStep, onSend }) {
   const status = laneStatus(lane, page);
   const splits = splitNote(lane, page);
   const { seat } = lane;
-  const { aboveBackground, automatic } = page.race.levels.threshold;
+  const { aboveBackground, automatic } = timer.levels.threshold;
   const name = seat.callsign || seat.name || `Pilot ${seat.pilotId}`;
   return (
     <div className="flex min-w-0 flex-col justify-center gap-0.5 bg-muted/40 px-2.5 py-1.5">
@@ -105,7 +107,15 @@ export default function LaneLabel({ lane, page, editable, movable, onMove, chann
           </span>
         )}
       </div>
-      {automatic ? <TimersOwnLevel lane={lane} /> : <ThresholdControl lane={lane} aboveBackground={aboveBackground} editable={editable} pending={pending} onStep={onStep} onSend={onSend} />}
+      {timerLane.timerSlot === null ? (
+        <span className="truncate text-[13px] text-faint-foreground" title={`${timer.name} has too few timer slots in use to time them.`}>
+          No timer slot on {timer.name}
+        </span>
+      ) : automatic ? (
+        <TimersOwnLevel lane={timerLane} />
+      ) : (
+        <ThresholdControl lane={timerLane} aboveBackground={aboveBackground} editable={editable} pending={pending} onStep={onStep} onSend={onSend} />
+      )}
     </div>
   );
 }

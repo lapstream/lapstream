@@ -119,6 +119,7 @@ need timers with other roles, are in [`TODO.md`](../../TODO.md), "More than one 
    ([`timing-page.md`](timing-page.md), 20 and 21).
 4. The timer pill, its panel and the checks (6). Built ([`race-control.md`](race-control.md), "The race bar"
    and "The checks").
-5. The race timeline (5).
+5. The race timeline (5). Built ([`race-control.md`](race-control.md), "The race timeline" and "The race
+   director's changes").
 6. The guide, and the track map's sector timers tied to the event's split timers, which is to be
    designed first.

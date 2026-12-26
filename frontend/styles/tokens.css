@@ -69,4 +69,11 @@
   --flag: #6f9be0;
   --hand: #a990ec;
   --hand-bg: #5b4b90;
+  /* The split timers' own colours there, each with its flags' tab. */
+  --split-1: #2fb36c;
+  --split-1-bg: #237a43;
+  --split-2: #e968aa;
+  --split-2-bg: #b43a78;
+  --split-3: #dfcf3c;
+  --split-3-bg: #766c00;
 }

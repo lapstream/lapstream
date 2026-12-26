@@ -1,7 +1,6 @@
 "use strict";
 
 const { QUIET_MS } = require("./timerHealth");
-const { crossingsAtSplits, splitsInLap } = require("./lapSectors");
 
 // What a race's split timers missed of it (docs/design/split-timing.md, decision 6), worked out alike live
 // and from its log: when one was silent, which is a check on the race, and the splits missed while it was
@@ -62,12 +61,12 @@ function splitGapsOf(status, race) {
   const passesOf = new Map((status.score?.pilots ?? []).map(({ pilotId, passes }) => [pilotId, passes]));
   return race.lineup.flatMap(({ pilotId }) => {
     const passes = passesOf.get(pilotId) ?? [];
-    const crossings = status.toneAtMs === null ? [] : crossingsAtSplits(splits, pilotId, status.toneAtMs);
     const laps = passes.slice(1).map((pass, idx) => ({ lap: idx + 1, fromMs: passes[idx].atMs, endMs: pass.atMs }));
-    return splits.flatMap(({ split, seats, silences }, idx) => {
+    return splits.flatMap(({ split, seats, silences, score }) => {
       if (!seats.some((seat) => seat.pilotId === pilotId)) return [{ pilotId, split, laps: null }];
       const working = ({ fromMs, endMs }) => !silences.some((silence) => silence.fromMs < endMs && (silence.untilMs ?? Infinity) > fromMs);
-      const missed = laps.filter((lap) => working(lap) && splitsInLap({ ...lap, splitTimes: crossings })[idx] === null).map(({ lap }) => lap);
+      const timed = score?.pilots.find((pilot) => pilot.pilotId === pilotId)?.passes.map(({ lap }) => lap) ?? [];
+      const missed = laps.filter((lap) => working(lap) && !timed.includes(lap.lap)).map(({ lap }) => lap);
       return missed.length ? [{ pilotId, split, laps: missed }] : [];
     });
   });

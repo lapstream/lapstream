@@ -300,11 +300,13 @@ a race back up", below), and a settings save that changes nothing about the sour
     levels and way of matching clocks.
   - *Each race staged says who is on which of its timer slots* (`race.splits`), seat n on the nth in use.
     A race picked back up keeps the split timers it was staged on; ones added since join in from the next.
-  - *The sectors* (`timing/lapSectors.js`): with n split timers a lap has n + 1. Each split is the
-    pilot's first crossing of that timer after the split before, inside the lap. One missed leaves the
+  - *Which crossing counts* (`timing/scoreSplits.js`): one on each lap at each split. It is the race director's,
+    if they set one ("The race director's changes"), and otherwise the pilot's first crossing of that timer after
+    the split before, inside the lap. The others say why they don't.
+  - *The sectors* (`timing/lapSectors.js`): with n split timers a lap has n + 1. A split missed leaves the
     sectors either side of it with no time. In a heads-up race lap 1's first sector runs from the tone,
     as the lap does, but a split counts only once the pilot has crossed the line. Until a split timer has timed
-    somebody since the tone, the race has no sectors at all.
+    somebody in a lap, the race has no sectors at all.
   - *Stopped by itself* (`PUT /api/race-control/timers/stopped`, `raceControlStoppedTimers`), a split
     timer is let go of, so another program can use it. Started again, mid-race too, it is tuned to the
     race there is, at the thresholds it had. Its setup can't be changed while it is stopped.
@@ -610,13 +612,15 @@ runs the race, and the page lists the races and places them.
   (`e2e/raceControlSpeed.spec.js`): following it live while the signal comes in at 15
   times real time, 60 frames a second, none more than 33 ms apart, and no task over 50 ms;
   zooming in from the whole 50 minutes, 55 to 76 ms a step at the widest, then nothing over
-  50 ms; moving along, nothing over 50 ms. The test fails past 200 ms (250 for zooming).
+  50 ms; moving along, nothing over 50 ms. The test fails past 200 ms (250 for zooming). With two split
+  timers as well, following it takes about 60% more of the processor and stays as smooth in the built app. The
+  development build is much slower at it, so judge that on a build.
 
 What it is fed (`timing/racePage.js` builds one shape, live or from a log):
 
 - **`GET /api/race-control/stream`,** Server-Sent Events, admin only: `race` with the race now
   and on every change, and `signal` five times a second (`{ readings: [[atMs, level on timer slot
-  1, ... 8]] }`). The page's own stream, so the overlays' feed never carries the signal. It ends
+  1, ... 8]], splits: [{ split, readings }] }`, the start/finish timer's and each split timer's). The page's own stream, so the overlays' feed never carries the signal. It ends
   when race control stops; the page asks again every 3 seconds.
 - **The race:** race control's status (its crossings with their peaks, the score, the changes,
   each timer slot's thresholds), the race as staged (its rules, start type, countdown, group and
@@ -792,6 +796,10 @@ Pilot 6     |          .|                .|
   suits checking every lap at a glance, and typing in a time read off a video replay.
 - **Direct timing only.** Another timing system sends laps, not signal strength, so its
   races keep today's typed-in corrections.
+- **Split timers share the lanes** ([`split-timing.md`](split-timing.md), 5), one timer worked on at a time.
+  `lib/raceTimers.js` gives each timer lanes of the same shape, so dragging, snapping, nudging, the
+  thresholds and undo are one set of code for all of them. A split's flag stays inside its lap, between the
+  splits before and after it. The table has the laps alone.
 
 The race director's changes are stored as decisions over the timer's crossings (count this, don't count that, a lap placed by hand), kept through re-scoring. Race control's own rules keep running over those decisions, and treat a lap the race
 director set as fixed. The mock-up showed why: moving a lap later let a double crossing just
@@ -857,6 +865,10 @@ make results that don't move as the race director expects, and is hard to debug.
 | `{ op: "fine", check }` | One of the race's checks, by its key, looked at and found right ("The checks", above). Nothing about the scoring changes. |
 | `{ op: "rules", rules }` | The race scored by these rules from now on, its group's when it was made. Not one the changes route takes: it comes from scoring the race again ([`scoring-again.md`](scoring-again.md)), after the race. |
 
+- **A split timer's crossings are changed the same way.** The first four take a `split` too, and its crossings have
+  ids of their own. A lap timed by hand is then a crossing of that split timed by hand, for a pilot with a timer slot
+  on it. Such a change alters sector times and nothing else. A lap has one crossing at each split, so placing
+  another there on the page takes the first one's place, as one change.
 - **A change is one or more ops made together,** as moving a lap stops one crossing and counts
   another, or stops it and adds a hand lap. **Undo** takes back the latest change still in force,
   all of it.

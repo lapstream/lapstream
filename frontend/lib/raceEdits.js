@@ -16,7 +16,7 @@ const SAME_LAP_MS = 300;
 const HAND_STEP_MS = 10;
 // Counting a detection makes a difference only when race control left it out for the rules: one
 // before the tone or after End Race never counts.
-const COUNTABLE = new Set(["too-soon", "after-finish", "stopped"]);
+const COUNTABLE = new Set(["too-soon", "after-finish", "stopped", "another-counts"]);
 
 // Whether counting `detection` would make it a lap.
 export const countable = (detection) => COUNTABLE.has(detection.status);
@@ -50,11 +50,11 @@ export function editUntilMs(page, nowMs) {
 }
 
 // Where a flag can be dragged: between the flags either side of it (the tone before the first),
-// and no later than `untilMs`.
+// and no later than `untilMs`. A split's has its own room in its lap (raceTimers.js).
 export function dragRange(lane, flagIdx, toneAtMs, untilMs) {
-  const before = flagIdx > 0 ? lane.flags[flagIdx - 1].atMs : toneAtMs;
-  const after = flagIdx < lane.flags.length - 1 ? lane.flags[flagIdx + 1].atMs : untilMs;
-  return [before + NEIGHBOUR_MS, after - NEIGHBOUR_MS];
+  const neighbours = [lane.flags[flagIdx - 1]?.atMs ?? toneAtMs, lane.flags[flagIdx + 1]?.atMs ?? null];
+  const [before, after] = lane.flags[flagIdx].room ?? neighbours;
+  return [before + NEIGHBOUR_MS, (after ?? untilMs) - NEIGHBOUR_MS];
 }
 
 // Where the magnet pulls `atMs` in a lane: to the nearest detection that counting would make a
@@ -88,10 +88,28 @@ export function moveOps(flag, pilotId, target) {
   return [...removeOps(flag), ...placeOps(pilotId, target)];
 }
 
+// The lap a split timer's `lane` has its pilot flying at `atMs` (raceTimers.js), if any.
+const lapAt = (lane, atMs) => lane.laps.find(({ fromMs, untilMs }) => atMs > fromMs && atMs < (untilMs ?? Infinity));
+
+// Why a split timer's `lane` can't have a crossing at `atMs`, or null when it can.
+function splitProblem(lane, atMs) {
+  const lap = lapAt(lane, atMs);
+  if (!lap) return "A split's crossing has to be during a lap, after the holeshot and before the finish.";
+  const [from, until] = lap.room;
+  return atMs > from && atMs < (until ?? Infinity) ? null : "That's out of order: a lap passes the splits one after another.";
+}
+
+// The crossing one placed at `atMs` in `lane` takes the place of, as a lap has one at each split; or null.
+export function replacedBy(lane, atMs) {
+  const lap = lane.laps && lapAt(lane, atMs)?.lap;
+  return lane.flags.find((flag) => lap && flag.number === lap) ?? null;
+}
+
 // Why a lap can't be placed at `atMs` in `lane`, or null when it can.
 export function placeProblem(lane, atMs, toneAtMs, untilMs) {
   if (toneAtMs === null || atMs <= toneAtMs) return "Laps can be placed once the start tone has sounded.";
   if (atMs >= untilMs) return "That's later than the race has got to.";
+  if (lane.laps) return splitProblem(lane, atMs);
   if (lane.flags.some((flag) => Math.abs(flag.atMs - atMs) < SAME_LAP_MS)) return "There's already a lap there.";
   return null;
 }

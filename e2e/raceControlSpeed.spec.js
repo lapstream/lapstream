@@ -55,7 +55,7 @@ async function playFast({ fromMs, speed, batchMs, batches }) {
   for (let batch = 0; batch < batches; batch += 1) {
     const readings = [];
     for (const untilMs = atMs + batchMs * speed; atMs < untilMs; atMs += 50) readings.push([atMs, 900, 900, 900, 900, 900, 900, 900, 900]);
-    window.__sendStream("signal", { readings });
+    window.__sendStream("signal", { readings, splits: [] });
     await new Promise((resolve) => setTimeout(resolve, batchMs));
   }
   playing = false;

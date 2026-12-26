@@ -66,6 +66,7 @@ function createRaceControlSource({ normalizedStore, raceStore, ws, state, raceLo
   // yet sent them.
   const listeners = new Set();
   let readings = [];
+  let splitReadings = [];
   const emit = (event, data) => listeners.forEach((listener) => listener.send(event, data));
   const sounds = createRaceSounds({ pilotOf: raceStore.getPilot, startMs: clock.now() });
   // Whether each pilot is seen on the pads.
@@ -111,6 +112,7 @@ function createRaceControlSource({ normalizedStore, raceStore, ws, state, raceLo
     given: splitsGiven.map((split, idx) => ({ ...split, make: (options) => split.make({ ...options, watched: pilots?.atSplit(idx + 1, splitsGiven.length) }) })),
     race: raceForSetup,
     onChange: () => republish(),
+    onSignal: (split, { atMs, levels }) => listeners.size && splitReadings.push({ split, reading: [atMs, ...levels] }),
   });
 
   // Whether each seat's pilot is seen on their channel (padWatch.js), by timer slot, while a race
@@ -120,8 +122,10 @@ function createRaceControlSource({ normalizedStore, raceStore, ws, state, raceLo
   let seenWas = null;
   let cancelBatch = null;
   const sendSignal = () => {
-    if (readings.length) emit("signal", { readings });
+    const splitsSent = splitsGiven.map((_, idx) => ({ split: idx + 1, readings: splitReadings.filter(({ split }) => split === idx + 1).map(({ reading }) => reading) }));
+    if (readings.length || splitReadings.length) emit("signal", { readings, splits: splitsSent });
     readings = [];
+    splitReadings = [];
     const seen = control && JSON.stringify([...(seenOf(control.status()) ?? [])]);
     if (seen !== seenWas) {
       seenWas = seen;
@@ -316,6 +320,7 @@ function createRaceControlSource({ normalizedStore, raceStore, ws, state, raceLo
       checkPads: Boolean(event.checkPads),
       // The timer it is run on, as its log can only be carried on with the same one.
       timer: timerKey,
+      timerName: timer.name,
       levels: levelsOf(timerShape, startFinish.setup()),
       splits: splits.staged(next.seats),
     };
@@ -458,7 +463,7 @@ function createRaceControlSource({ normalizedStore, raceStore, ws, state, raceLo
   }
 
   // A command from the race director ({ kind }: stage, start, end, re-run, finalise, threshold
-  // with its `timerSlot` and `value`, seat with its `pilotId` and `timerSlot`, or change with its
+  // with its `timerSlot` and `value` (and `split`, for a split timer's), seat with its `pilotId` and `timerSlot`, or change with its
   // `ops` or `undo` and who made it, `by`). Finalising moves on to the next race. Throws on one that
   // doesn't apply now, saying why.
   function command(message) {
@@ -468,7 +473,7 @@ function createRaceControlSource({ normalizedStore, raceStore, ws, state, raceLo
   }
 
   // A Race control page listening: sent the race now and on every change (`race`), and the
-  // signal as it comes (`signal`, { readings: [[atMs, level on timer slot 1, ...]] }), batched.
+  // signal as it comes (`signal`, { readings: [[atMs, level on timer slot 1, ...]], splits: [{ split, readings }] }), batched.
   // `end()` is called when the source stops. Returns a function that stops the listening.
   function listen(send, end) {
     const listener = { send, end };

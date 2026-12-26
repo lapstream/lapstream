@@ -74,6 +74,12 @@ html, body {
   --color-flag: var(--flag);
   --color-hand: var(--hand);
   --color-hand-bg: var(--hand-bg);
+  --color-split-1: var(--split-1);
+  --color-split-1-bg: var(--split-1-bg);
+  --color-split-2: var(--split-2);
+  --color-split-2-bg: var(--split-2-bg);
+  --color-split-3: var(--split-3);
+  --color-split-3-bg: var(--split-3-bg);
 }
 
 @layer base {

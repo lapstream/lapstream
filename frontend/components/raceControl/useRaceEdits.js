@@ -1,7 +1,8 @@
 import { useRef, useState } from "react";
 import { api } from "@/lib/api";
-import { changesInForce, dragRange, editUntilMs, handTime, moveOps, placeOps, placeProblem, removeOps, snapTarget } from "@/lib/raceEdits";
-import { lanesOf, undoText } from "@/lib/raceLanes";
+import { changesInForce, dragRange, editUntilMs, handTime, moveOps, placeOps, placeProblem, removeOps, replacedBy, snapTarget } from "@/lib/raceEdits";
+import { undoText } from "@/lib/raceLanes";
+import { timersOf } from "@/lib/raceTimers";
 import { useToast } from "../Toast";
 import useNudge from "./useNudge";
 
@@ -51,7 +52,7 @@ function useFlagDrag({ page, lanes, serverNow, targetAt, move, onSelect, sendNud
 // Sends the race director's changes one at a time: one made while another is saving waits for it,
 // and is made to the lap as that left it. `send(bodyOf, made)` posts `bodyOf(flagNow)` and shows the
 // race it gives; a refusal is said on the page. `flagNow(flag)` is a flag as it is by then. `made`
-// says which lap the change makes: at `atMs` for `pilotId` on `timerSlot`, from the flag `from` if it
+// says which lap the change makes: at `atMs` for `pilotId` on `timerSlot` of the timer `split`, from the flag `from` if it
 // moves one, and selected if `select()`. Answers with that lap's flag, null if there is none.
 function useSendChange({ page, setPage, onSelect, setNotice }) {
   const last = useRef(Promise.resolve());
@@ -64,7 +65,9 @@ function useSendChange({ page, setPage, onSelect, setNotice }) {
       const race = await api.post(`/api/race-control/races/${page.heatId}/changes`, bodyOf(flagNow));
       setPage(race);
       if (!made) return null;
-      const lane = lanesOf(race).find((candidate) => candidate.seat.pilotId === made.pilotId);
+      const lane = timersOf(race)
+        .find((timer) => timer.split === made.split)
+        ?.lanes.find((candidate) => candidate.seat.pilotId === made.pilotId);
       const flag = lane?.flags.find((candidate) => Math.abs(candidate.atMs - made.atMs) < 1) ?? null;
       if (flag && made.from) moved.current.set(made.from.key, flag);
       if (flag && made.select()) onSelect({ timerSlot: made.timerSlot, key: flag.key });
@@ -84,6 +87,21 @@ function useSendChange({ page, setPage, onSelect, setNotice }) {
   };
 }
 
+// Moves `lane`'s pilot onto the spare `timerSlot` before the start, off one giving trouble.
+function useMoveToSpare({ setPage, setNotice }) {
+  const toast = useToast();
+  return function moveTo(lane, timerSlot) {
+    setNotice(null);
+    api
+      .post("/api/race-control/commands", { kind: "seat", pilotId: lane.seat.pilotId, timerSlot })
+      .then((next) => {
+        setPage(next);
+        toast(`${lane.seat.callsign || lane.seat.name} moved to timer slot ${timerSlot}`, "success");
+      })
+      .catch((error) => setNotice(error.message));
+  };
+}
+
 // What undoing does next, for the Undo buttons' hover: takes back a nudge not sent yet, else the
 // change `nextUndo`.
 function undoTitle(nudgeWaiting, nextUndo, page) {
@@ -95,19 +113,23 @@ function undoTitle(nudgeWaiting, nextUndo, page) {
 // control as one change (`POST /api/race-control/races/:heatId/changes`) and the race shown as it
 // comes back (`setPage`). A live race can be changed once its tone has sounded; one read back,
 // once it has been finalised, and neither once its results are `locked`. `serverNow()` is the server's clock; `selected` and `onSelect` the
-// timeline's selection, which follows a lap moved or made.
-export default function useRaceEdits({ page, setPage, live, locked, lanes, store, serverNow, selected, onSelect }) {
-  const toast = useToast();
+// timeline's selection, which follows a lap moved or made. `timer` is the one worked on (lib/raceTimers.js), a
+// crossing of a split timer being changed as a lap is, and `store` its signal.
+export default function useRaceEdits({ page, setPage, live, locked, timer, store, serverNow, selected, onSelect }) {
+  const { split, lanes, levels } = timer;
   const [magnet, setMagnet] = useState(true);
   const [adding, setAdding] = useState(false);
   const [notice, setNotice] = useState(null);
+  const moveTo = useMoveToSpare({ setPage, setNotice });
   const editable = !locked && page.heatId !== null && (live ? page.state === "racing" || page.state === "ended" : page.finalised === true);
 
+  // The ops of a change to what this timer timed.
+  const here = (ops) => (split ? ops.map((op) => ({ ...op, split })) : ops);
   const send = useSendChange({ page, setPage, onSelect, setNotice });
 
   // Where the magnet pulls `atMs` in `lane` within `range`; off, exactly there, timed by hand.
   function targetAt(lane, atMs, msPerPx, range, self = null) {
-    const snapped = magnet ? snapTarget({ lane, store, background: lane.background, peakAbove: page.race.levels.peakAbove, atMs, msPerPx, range, self }) : null;
+    const snapped = magnet ? snapTarget({ lane, store, background: lane.background, peakAbove: levels.peakAbove, atMs, msPerPx, range, self }) : null;
     return snapped ?? { atMs: handTime(atMs, page.toneAtMs), how: "hand" };
   }
 
@@ -116,16 +138,22 @@ export default function useRaceEdits({ page, setPage, live, locked, lanes, store
   async function move(lane, flag, target, select = () => true) {
     const { pilotId } = lane.seat;
     if (!moveOps(flag, pilotId, target).length) return flag;
-    return send((flagNow) => ({ ops: moveOps(flagNow(flag), pilotId, target) }), { timerSlot: lane.timerSlot, pilotId, atMs: target.atMs, from: flag, select });
+    return send((flagNow) => ({ ops: here(moveOps(flagNow(flag), pilotId, target)) }), { split, timerSlot: lane.timerSlot, pilotId, atMs: target.atMs, from: flag, select });
   }
 
   const { nudge, nudgeBy, nudgeWaiting, sendNudge, dropNudge, pauseNudge } = useNudge({ page, lanes, serverNow, move, selected });
 
-  // Places a lap in `lane` at `target`, then selects it if `select()`.
+  // Places a lap in `lane` at `target`, then selects it if `select()`. At a split, it takes the place of the
+  // crossing that lap already has there.
   function placeLap(lane, target, select = () => true) {
+    const replaced = replacedBy(lane, target.atMs);
+    if (replaced) {
+      dropNudge(replaced.key);
+      return move(lane, replaced, target, select);
+    }
     sendNudge();
     const { pilotId } = lane.seat;
-    send(() => ({ ops: placeOps(pilotId, target) }), { timerSlot: lane.timerSlot, pilotId, atMs: target.atMs, select });
+    return send(() => ({ ops: here(placeOps(pilotId, target)) }), { split, timerSlot: lane.timerSlot, pilotId, atMs: target.atMs, select });
   }
 
   // The change Undo takes back next; none while a nudge waits to be sent, as it takes that back.
@@ -151,24 +179,14 @@ export default function useRaceEdits({ page, setPage, live, locked, lanes, store
       const flag = lane?.flags[flagIn(lane, key)];
       if (!flag) return;
       dropNudge(key);
-      send((flagNow) => ({ ops: removeOps(flagNow(flag)) }));
+      send((flagNow) => ({ ops: here(removeOps(flagNow(flag))) }));
     },
     // Marks one of the race's checks fine, by its key: looked at and found right.
     markFine(key) {
       sendNudge();
       send(() => ({ ops: [{ op: "fine", check: key }] }));
     },
-    // Moves `lane`'s pilot onto the spare `timerSlot` before the start, off one giving trouble.
-    moveTo(lane, timerSlot) {
-      setNotice(null);
-      api
-        .post("/api/race-control/commands", { kind: "seat", pilotId: lane.seat.pilotId, timerSlot })
-        .then((next) => {
-          setPage(next);
-          toast(`${lane.seat.callsign || lane.seat.name} moved to timer slot ${timerSlot}`, "success");
-        })
-        .catch((error) => setNotice(error.message));
-    },
+    moveTo,
     // Counts a detection race control left out.
     count(timerSlot, detection) {
       placeLap(laneIn(lanes, timerSlot), { crossingId: detection.crossingId, atMs: detection.atMs });

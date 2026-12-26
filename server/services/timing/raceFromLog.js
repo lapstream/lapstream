@@ -1,6 +1,7 @@
 "use strict";
 
 const { scoreRace } = require("./scoreRace");
+const { scoreSplits } = require("./scoreSplits");
 const { decisionsOf, rulesInForce } = require("./raceChanges");
 const { linesOf } = require("./raceLog");
 const { createSilences } = require("./splitGaps");
@@ -64,9 +65,10 @@ const splitsOf = (lines, race) =>
     };
   });
 
-// The start/finish timer's signal from `fromMs` on, each reading as [atMs, level on timer slot 1, timer slot 2, ...].
-function signalOf(lines, fromMs) {
-  return linesOf(lines).filter((line) => line.kind === "signal" && line.atMs >= fromMs).map((line) => [line.atMs, ...line.levels]);
+// The start/finish timer's signal from `fromMs` on, or split timer `split`'s, each reading as [atMs, level on
+// timer slot 1, timer slot 2, ...].
+function signalOf(lines, fromMs, split) {
+  return linesOf(lines, split).filter((line) => line.kind === "signal" && line.atMs >= fromMs).map((line) => [line.atMs, ...line.levels]);
 }
 
 // A race read back from its race log (docs/design/race-log.md), as race control wrote it
@@ -140,7 +142,7 @@ function statusOf(read) {
     score,
     changes: read.changes,
     thresholds: read.thresholds,
-    splits: read.splits,
+    splits: scoreSplits(read.splits, { score, toneAtMs: read.toneAtMs, changes: read.changes }),
   };
 }
 

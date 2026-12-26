@@ -123,6 +123,11 @@ describe("the race's words", () => {
     expect(changeText({ ops: [{ op: "stop", crossingId: 3 }, { op: "add-lap", pilotId: 7, atMs: TONE + 25_000, how: "hand", handLapId: "h2" }] }, race)).toBe(
       "Moved KPV's lap from 0:25.30 to 0:25.00, timed by hand"
     );
+    const splits = [{ split: 1, seats: [{ pilotId: 8, timerSlot: 1 }], crossings: [{ id: 3, timerSlot: 1, crossedAtMs: TONE + 12_000 }] }];
+    expect(changeText({ ops: [{ op: "stop", split: 1, crossingId: 3 }, { op: "add-lap", split: 1, pilotId: 8, atMs: TONE + 13_000, how: "hand", handLapId: "h2" }] }, { ...race, splits })).toBe(
+      "Moved Ghost's S1 crossing from 0:12.00 to 0:13.00, timed by hand"
+    );
+    expect(changeText({ ops: [{ op: "stop", split: 1, crossingId: 3 }] }, { ...race, splits })).toBe("Stopped Ghost's S1 crossing at 0:12.00 counting");
     expect(changeText({ ops: [{ op: "stop", crossingId: 3 }, { op: "count", crossingId: 4 }] }, race)).toBe("Moved KPV's lap from 0:25.30 to 0:26.40, a detection");
     const made = { ...race, changes: [{ ops: [{ op: "add-lap", pilotId: 7, atMs: TONE + 46_000, how: "peak", handLapId: "h1" }] }] };
     expect(changeText({ ops: [{ op: "remove-lap", handLapId: "h1" }] }, made)).toBe("Removed KPV's lap timed by hand at 0:46.00");

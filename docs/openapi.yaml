@@ -642,11 +642,14 @@ paths:
         timer slot's, `[{ atMs, value }]` in the order sent, or as a timer that sets its own said they
         moved), `heatId`; `splits`, each split timer's `{ split, seats, crossings, thresholds }`, `split`
         its place on the course from 1, `seats` who is on which of its timer slots, `silences` when it gave
-        nothing for 15 seconds or more, or was stopped by itself (`[{ fromMs, untilMs, stopped }]`), and the rest as
-        above, on that timer; `splitGaps`, where a pilot has no time at a split though its timer was
+        nothing for 15 seconds or more, or was stopped by itself (`[{ fromMs, untilMs, stopped }]`), `score` (each
+        pilot's passes of it that count, one on each lap, `{ lap, atMs, sectorFromMs, how, crossingId or
+        handLapId }`, and every crossing's status), and the rest as
+        above, on that timer; `sectors`, each lap divided into its sectors (`[{ pilotId, lap, seconds: [] }]`, null
+        for one with no time); `splitGaps`, where a pilot has no time at a split though its timer was
         working (`[{ pilotId, split, laps }]`, `laps` null for a pilot with no timer slot there); `race`, the race staged:
         `{ slotKey, name, roundNumber, rulesNode: { id, title }, countdown, startType, rules,
-        levels, seats: [{ pilotId, timerSlot, frequencyMhz, callsign, name, number, background,
+        levels, timerName, splits: [{ split, name, levels, backgrounds }], seats: [{ pilotId, timerSlot, frequencyMhz, callsign, name, number, background,
         movedFrom }], spares }`, or null (`rulesNode` is the format node its rules and countdown are
         set on; `levels` those of the timer it ran on, `{ threshold: { lowest, highest, step,
         aboveBackground, automatic }, signal: { lowest, highest }, peakAbove }`: the threshold's range, the
@@ -684,7 +687,8 @@ paths:
       summary: The Race control page's stream
       description: >
         Server-Sent Events: `race`, race control's race as GET /api/race-control gives it, now
-        and on every change; and `signal`, `{ readings: [[atMs, level on timer slot 1, ... 8]] }`,
+        and on every change; and `signal`, `{ readings: [[atMs, level on timer slot 1, ... 8]], splits: [{ split,
+        readings }] }`, the start/finish timer's and each split timer's,
         five times a second. Ends when race control stops. Admin only.
       responses:
         "200":
@@ -698,7 +702,8 @@ paths:
         `{ kind }`: `stage` (the running order's next race), `start`, `end`, `re-run` or
         `finalise`, which records the race and stages the next; `{ kind: "threshold",
         timerSlot, value }`, a threshold from 100 to 3000 for the timer slot a pilot is on, sent
-        to the timer from that moment, while the race is staged or under way; or `{ kind: "seat",
+        to the timer from that moment, while the race is staged or under way, with `split` for a split timer's
+        (in that timer's own range); or `{ kind: "seat",
         pilotId, timerSlot }`, a pilot moved to a spare timer slot, only while the race is staged. `data` is race control's
         race after it, as GET /api/race-control gives it. Admin only.
       requestBody:
@@ -710,6 +715,7 @@ paths:
               required: [kind]
               properties:
                 kind: { type: string, enum: [stage, start, end, re-run, finalise, threshold, seat] }
+                split: { type: integer, description: "threshold only: which split timer it is for, from 1. The start/finish timer when left out" }
                 timerSlot: { type: integer, description: "threshold and seat only" }
                 value: { type: integer, description: "threshold only" }
                 pilotId: { type: integer, description: "seat only" }
@@ -936,8 +942,8 @@ paths:
       summary: A race's signal, from its log
       description: >
         The signal of the race's last attempt from 15 seconds before its tone, read from its race
-        log: `{ readings: [[atMs, level on timer slot 1, ... 8]] }`. The race being run's too, up to
-        now. Admin only.
+        log: `{ readings: [[atMs, level on timer slot 1, ... 8]], splits: [{ split, readings }] }`, the
+        start/finish timer's and each split timer's. The race being run's too, up to now. Admin only.
       parameters:
         - name: heatId
           in: path
@@ -955,7 +961,8 @@ paths:
     post:
       summary: The race director's change to a race
       description: >
-        `{ ops }` (stop, count, add-lap, remove-lap, or fine with a check's key) or
+        `{ ops }` (stop, count, add-lap or remove-lap, each with `split` when it is about a split timer's
+        crossings, or fine with a check's key) or
         `{ undo: true }`, made by whoever is signed in. While the race is being run it goes to race control; once finalised it is
         added to the race's log and the race's result is recorded again. `data` is the race
         after it, as GET gives it. Admin only.

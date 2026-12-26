@@ -2,6 +2,7 @@ const test = require("node:test");
 const assert = require("node:assert");
 const { createSilences, quietSplits, splitGapsOf } = require("../services/timing/splitGaps");
 const { checksOf } = require("../services/timing/raceChecks");
+const { scoreSplits } = require("../services/timing/scoreSplits");
 
 // What a race's split timers missed (docs/design/split-timing.md, decision 6): one gone quiet is a check on
 // the race, one stopped on purpose isn't, and a split missed while its timer worked is a note on the pilot.
@@ -55,7 +56,8 @@ const passes = [0, 30, 60, 90].map((second) => ({ atMs: at(second) }));
 const crossings = (seconds) => seconds.map((second, idx) => ({ id: idx + 1, timerSlot: 1, crossedAtMs: at(second) }));
 const gaps = (split, silences = []) => {
   const splits = [{ split: 1, seats: [{ pilotId: 1, timerSlot: 1 }], silences, ...split }];
-  return splitGapsOf(statusWith([], { splits, score: { pilots: LINEUP.map(({ pilotId }) => ({ pilotId, passes: pilotId === 1 ? passes : [] })) } }), { lineup: LINEUP });
+  const score = { pilots: LINEUP.map(({ pilotId }) => ({ pilotId, finishedAtMs: null, passes: pilotId === 1 ? passes : [] })), endsAtMs: null };
+  return splitGapsOf(statusWith([], { splits: scoreSplits(splits, { score, toneAtMs: TONE, changes: [] }), score }), { lineup: LINEUP });
 };
 
 test("a split missed while its timer was working is noted by lap, and a pilot with no timer slot there is said to have none", () => {

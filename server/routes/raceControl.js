@@ -147,15 +147,15 @@ module.exports = function createRaceControlRouter({ raceStore, adapterManager, f
   addTimerSetupRoutes(router, { adapterManager, raceStore, settingsBox });
 
   // A command: `{ kind }`, one of stage, start, end, re-run and finalise; `{ kind: "threshold",
-  // timerSlot, value }`; or `{ kind: "seat", pilotId, timerSlot }`, to move a pilot onto a spare
+  // timerSlot, value }`, with `split` for a split timer's; or `{ kind: "seat", pilotId, timerSlot }`, to move a pilot onto a spare
   // timer slot. Answers with race control's race after it; one that doesn't apply now is refused as
   // a conflict, saying why.
   router.post("/api/race-control/commands", (req, res) => {
     try {
-      const { kind, timerSlot, value, pilotId } = req.body ?? {};
+      const { kind, split, timerSlot, value, pilotId } = req.body ?? {};
       if (!COMMANDS.has(kind)) throw new Error(`Race control has no command "${kind}"`);
       const source = adapterManager.raceControl();
-      source.command({ kind, timerSlot, value, pilotId });
+      source.command({ kind, split, timerSlot, value, pilotId });
       ok(res, source.raceControl());
     } catch (error) {
       fail(res, error, error.status || 409, error.code || "REFUSED");
@@ -174,7 +174,7 @@ module.exports = function createRaceControlRouter({ raceStore, adapterManager, f
   });
 
   // The signal of a race race control ran, from shortly before its last attempt's tone, read
-  // from its log: `{ readings: [[atMs, level on timer slot 1, ...]] }`. The race being run's too,
+  // from its log: `{ readings: [[atMs, level on timer slot 1, ...]], splits: [{ split, readings }] }`. The race being run's too,
   // up to now.
   router.get("/api/race-control/races/:heatId/signal", (req, res) => {
     if (!NUMERIC_ID.test(req.params.heatId)) return fail(res, "Missing race id");

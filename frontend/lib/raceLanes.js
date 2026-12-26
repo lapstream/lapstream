@@ -30,6 +30,9 @@ const REASONS = {
   "too-soon": "it came within the minimum lap of a lap that counts",
   "after-finish": "the pilot had already finished",
   "no-pilot": "nobody was on that timer slot then",
+  "another-counts": "another crossing here counts for that lap",
+  "out-of-order": "it came before the split before this one on that lap",
+  "no-lap": "it wasn't during one of their laps",
 };
 
 // How a hand-timed lap was placed (raceChanges.js), as the side panel says it.
@@ -39,7 +42,41 @@ export const HAND_HOW = {
   typed: "Timed by hand, typed into the table.",
 };
 
-// One lane per seat, in seat order: { seat, timerSlot, background, flags, detections,
+// A crossing's key, or a lap timed by hand's: `split` is its split timer, null for the start/finish timer.
+const keyOf = ({ crossingId, handLapId }, split) => `${split === null ? "" : `split${split}:`}${crossingId !== undefined ? `crossing:${crossingId}` : `hand:${handLapId}`}`;
+
+// A pass that counts as a flag, as lanesOf has them.
+export const flagOf = (pass, { split = null, label, number, peak }) => ({
+  key: keyOf(pass, split),
+  atMs: pass.atMs,
+  label,
+  number,
+  hand: pass.crossingId === undefined,
+  crossingId: pass.crossingId,
+  handLapId: pass.handLapId,
+  how: pass.how,
+  peak,
+});
+
+// A timer's crossings on `timerSlot` that don't count, with why, as lanesOf has them: `score` says which do,
+// null before the tone, when each is one before the start.
+export function detectionsOn(timerSlot, { crossings, score, split = null }) {
+  const statusById = new Map((score?.crossings ?? []).map((crossing) => [crossing.id, crossing.status]));
+  return crossings
+    .filter((crossing) => Number.isFinite(crossing.crossedAtMs) && crossing.timerSlot === timerSlot)
+    .map((crossing) => ({ crossing, status: statusById.get(crossing.id) ?? "before-start" }))
+    .filter(({ status }) => status !== "counted")
+    .map(({ crossing, status }) => ({
+      key: keyOf({ crossingId: crossing.id }, split),
+      crossingId: crossing.id,
+      atMs: crossing.crossedAtMs,
+      peak: crossing.peak,
+      status,
+      reason: REASONS[status],
+    }));
+}
+
+// The start/finish timer's lanes, one per seat, in seat order: { seat, timerSlot, background, flags, detections,
 // finishedAtMs, result, thresholds }. `timerSlot` is the one the pilot is on and `background`
 // its level with nothing on, as the timer's setup has it, or null: the threshold is a height
 // above it. A flag is a
@@ -48,41 +85,20 @@ export const HAND_HOW = {
 // crossingId, atMs, peak, status, reason }). Before the tone nothing is scored, so every crossing
 // is one before the start. A crossing the timer's clock hasn't placed yet has no time to draw.
 export function lanesOf(page) {
-  const statusById = new Map((page.score?.crossings ?? []).map((crossing) => [crossing.id, crossing.status]));
   const crossingById = new Map(page.crossings.map((crossing) => [crossing.id, crossing]));
   const scoredBy = new Map((page.score?.pilots ?? []).map((pilot) => [pilot.pilotId, pilot]));
   const resultBy = new Map(page.results.map((result) => [result.pilotId, result]));
   return page.race.seats.map((seat) => {
     const scored = scoredBy.get(seat.pilotId);
-    const flags = (scored?.passes ?? []).map((pass, number) => ({
-      key: pass.crossingId !== undefined ? `crossing:${pass.crossingId}` : `hand:${pass.handLapId}`,
-      atMs: pass.atMs,
-      label: number === 0 ? "HS" : `L${number}`,
-      number,
-      hand: pass.crossingId === undefined,
-      crossingId: pass.crossingId,
-      handLapId: pass.handLapId,
-      how: pass.how,
-      peak: crossingById.get(pass.crossingId)?.peak ?? null,
-    }));
-    const detections = page.crossings
-      .filter((crossing) => Number.isFinite(crossing.crossedAtMs) && crossing.timerSlot === seat.timerSlot)
-      .map((crossing) => ({ crossing, status: statusById.get(crossing.id) ?? "before-start" }))
-      .filter(({ status }) => status !== "counted")
-      .map(({ crossing, status }) => ({
-        key: `crossing:${crossing.id}`,
-        crossingId: crossing.id,
-        atMs: crossing.crossedAtMs,
-        peak: crossing.peak,
-        status,
-        reason: REASONS[status],
-      }));
+    const flags = (scored?.passes ?? []).map((pass, number) =>
+      flagOf(pass, { label: number === 0 ? "HS" : `L${number}`, number, peak: crossingById.get(pass.crossingId)?.peak ?? null })
+    );
     return {
       seat,
       timerSlot: seat.timerSlot,
       background: seat.background,
       flags,
-      detections,
+      detections: detectionsOn(seat.timerSlot, page),
       finishedAtMs: scored?.finishedAtMs ?? null,
       result: resultBy.get(seat.pilotId) ?? null,
       thresholds: page.thresholds?.[seat.timerSlot] ?? [],
@@ -178,16 +194,21 @@ export function rulesText({ laps, timeLimitMs, windowMs, minLapMs }) {
 }
 
 // Where each op of a race's changes puts or takes a lap, { seat, atMs }: a crossing's, from the
-// seat on its timer slot; a hand lap being added, from the op; one taken away, from the
-// change that made it.
+// seat on its timer slot, on the split timer the op is about if it is about one; a hand lap being added, from
+// the op; one taken away, from the change that made it.
 function lapPlaces(page) {
   const seatBy = (match) => page.race.seats.find(match);
-  const crossings = new Map(page.crossings.map((crossing) => [crossing.id, { seat: seatBy((seat) => seat.timerSlot === crossing.timerSlot), atMs: crossing.crossedAtMs }]));
+  const crossingPlace = ({ split, crossingId }) => {
+    const { crossings, seats } = split === undefined ? { crossings: page.crossings, seats: page.race.seats } : page.splits.find((timer) => timer.split === split);
+    const crossing = crossings.find(({ id }) => id === crossingId);
+    const pilotId = seats.find(({ timerSlot }) => timerSlot === crossing?.timerSlot)?.pilotId;
+    return crossing && { seat: seatBy((seat) => seat.pilotId === pilotId), atMs: crossing.crossedAtMs };
+  };
   const handLaps = new Map(
     page.changes.flatMap((change) => change.ops ?? []).filter((op) => op.op === "add-lap").map((op) => [op.handLapId, { seat: seatBy((seat) => seat.pilotId === op.pilotId), atMs: op.atMs }])
   );
   return (op) => {
-    if (op.crossingId !== undefined) return crossings.get(op.crossingId);
+    if (op.crossingId !== undefined) return crossingPlace(op);
     if (op.op === "add-lap") return { seat: seatBy((seat) => seat.pilotId === op.pilotId), atMs: op.atMs };
     return handLaps.get(op.handLapId);
   };
@@ -223,12 +244,14 @@ export function changeText(change, page) {
   const placeOf = lapPlaces(page);
   const who = (place) => place?.seat?.callsign || place?.seat?.name || "Someone";
   const at = (place) => (place ? formatRaceTime(place.atMs - page.toneAtMs, 2) : "?");
+  // What the change is to: a lap, or a split timer's crossing.
+  const lapOr = ({ split }) => (split === undefined ? "lap" : `S${split} crossing`);
   const [first, second] = change.ops;
   const taken = first && (first.op === "stop" || first.op === "remove-lap");
   const put = second && (second.op === "count" || second.op === "add-lap");
   if (change.ops.length === 2 && taken && put) {
     const [from, to] = [placeOf(first), placeOf(second)];
-    return `Moved ${who(from)}'s lap from ${at(from)} to ${at(to)}${second.op === "count" ? ", a detection" : ", timed by hand"}`;
+    return `Moved ${who(from)}'s ${lapOr(first)} from ${at(from)} to ${at(to)}${second.op === "count" ? ", a detection" : ", timed by hand"}`;
   }
   return change.ops
     .map((op) => {
@@ -237,10 +260,11 @@ export function changeText(change, page) {
       if (op.op === "move") return `Moved ${nameOf(op.pilotId, page)} to timer slot ${op.to}`;
       if (op.op === "rules") return `Scored again with new settings: ${rulesText(op.rules)}`;
       const place = placeOf(op);
-      if (op.op === "stop") return `Stopped ${who(place)}'s crossing at ${at(place)} counting`;
-      if (op.op === "count") return `Counted ${who(place)}'s crossing at ${at(place)}`;
-      if (op.op === "add-lap") return `Added a lap for ${who(place)} at ${at(place)}, timed by hand`;
-      return `Removed ${who(place)}'s lap timed by hand at ${at(place)}`;
+      const crossing = op.split === undefined ? "crossing" : lapOr(op);
+      if (op.op === "stop") return `Stopped ${who(place)}'s ${crossing} at ${at(place)} counting`;
+      if (op.op === "count") return `Counted ${who(place)}'s ${crossing} at ${at(place)}`;
+      if (op.op === "add-lap") return `Added ${op.split === undefined ? "a lap" : `an ${lapOr(op)}`} for ${who(place)} at ${at(place)}, timed by hand`;
+      return `Removed ${who(place)}'s ${lapOr(op)} timed by hand at ${at(place)}`;
     })
     .join("; ");
 }
