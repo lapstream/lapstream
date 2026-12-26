@@ -93,15 +93,28 @@ roles, are in [`TODO.md`](../../TODO.md), "More than one timer in a race".
 
    This changed Lapstream with one timer too, so it was built first, by itself
    (`server/services/settingsBox.js`, `services/timing/earlierTimers.js`).
+8. **Every timer stops together, and a split timer can be stopped by itself.** With more than one timer,
+   the Timing page's Start and Stop say "Start all timers" and "Stop all timers".
+   - *Each split timer has its own Stop and Start,* for one that is misbehaving, needs a new battery or
+     has to be moved or given back while the racing goes on. It works at any time, during a race too, as
+     a split never changes a lap or a result (1): the laps flown meanwhile have a gap there.
+   - *A split timer stopped by itself stays stopped* until it is started again, through Stop all and
+     Start all too, as someone chose it.
+   - *It keeps its place:* with Split 1 stopped, Split 2 is still Split 2.
+   - *Its card says "Stopped",* with no note that it is quiet (6), as nothing is wrong.
+   - *The start/finish timer has no Stop of its own.* Without it there are no laps, so stopping it is
+     stopping the race, too much for a button on its card that is easy to click by mistake.
+   - Making another event active still needs every timer stopped (7).
 
 ## The order to build it in
 
 1. An event keeps its timers and how it is timed (7), still with one timer. Built.
 2. Race control runs several timers: each one's seats, levels, health and clock, every crossing in the
-   race log with the timer it came from, and the splits worked out into each lap's sectors. With
+   race log with the timer it came from, the splits worked out into each lap's sectors, and one split
+   timer stopped and started by itself (8). With
    virtual split timers beside the virtual LapRF, so all of it can be tried and tested without
    hardware.
-3. The Timing page adds, orders and removes timers.
+3. The Timing page adds, orders and removes timers, and stops and starts them (8).
 4. The timer pill, its panel and the checks (6).
 5. The race timeline (5).
 6. The guide, and the track map's sector timers tied to the event's split timers, which is to be
