@@ -106,15 +106,21 @@ need timers with other roles, are in [`TODO.md`](../../TODO.md), "More than one 
    - *The start/finish timer has no Stop of its own.* Without it there are no laps, so stopping it is
      stopping the race, too much for a button on its card that is easy to click by mistake.
    - Making another event active still needs every timer stopped (7).
-9. **Each sector timer on the track map belongs to one of the event's split timers** (not built). The
-   track map editor came before split timers, so its sector timers are spots on the line, matched to
-   the timing only by how many there are.
-   - *The editor lists the event's split timers by name,* "Split 1, FPVGate", and each is placed on the
-     line.
-   - *One not placed is named,* "Split 2 isn't on the map yet", rather than the numbers not matching.
-   - *Each has its colour from the race timeline* (5).
-   - *An event timed by another system* keeps the spots placed by hand, as Lapstream doesn't know that
-     system's timers.
+9. **The track map has timing points, and the event's split timers fill them in order** (not built). The
+   map is often traced the day before, with the pilots' details, when nobody knows which timers will
+   turn up or work. A place on the course is known then; the timer standing there isn't.
+   - *The map editor adds, moves and removes timing points,* and says nothing of timers.
+   - *The Timing page shows the points* in its strip, in course order, each with its timer or "no timer".
+     A timer added takes the next empty point, and Move earlier and Move later move it into empty
+     ones too, so nobody goes back and forth between the two pages.
+   - *An empty point is fine,* with no warning.
+   - *With more split timers than points,* a notice names the one without: "Split 3 has no timing point on
+     the track map". Its sector times still count.
+   - *With no track map* the Timing page is as it was, with no notices.
+   - *Another timing system* uses the same timing points, matched by how many there are, as the maps
+     already made are.
+   - Rejected: placing each timer by name on the map, which ties the map to timers not yet known, and
+     gives the course a second order that can disagree with the Timing page's.
 10. **The map's markers run past a quiet split timer to the next working one** (not built). A marker never
     passes a timer that hasn't seen its pilot, so a split timer that dropped out would hold every marker
     just short of it, greyed, on every lap.
@@ -122,7 +128,8 @@ need timers with other roles, are in [`TODO.md`](../../TODO.md), "More than one 
       every split is quiet.
     - *Quiet is 15 seconds,* as on the race bar (6). Sooner could have the markers changing back and
       forth on patchy Wi-Fi.
-    - *A split timer stopped by itself (8), or not on the map yet (9),* is passed the same way.
+    - *A split timer stopped by itself (8), or with no timing point (9),* is passed the same way, as
+      is a timing point with no timer.
     - *When it comes back,* it is used again from the next crossing it sees.
     - *A working timer that misses one pilot* still holds that pilot's marker until the next timer sees
       them, as a missed crossing can't be told from a crash until then.
@@ -143,4 +150,4 @@ need timers with other roles, are in [`TODO.md`](../../TODO.md), "More than one 
    director's changes").
 6. The guide. Built ([Split timers](../../guide/timer/index.md#split-timers), and
    [Correcting a split](../../guide/race-day/fixing-laps.md#splits)).
-7. The track map's sector timers belong to the event's split timers (9, 10). Still being designed.
+7. The track map's timing points, filled by the event's split timers (9, 10). Still being designed.
