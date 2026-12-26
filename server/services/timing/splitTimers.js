@@ -149,7 +149,7 @@ function createSplitTimer({ clock, random, split, given, race, partNow, record, 
     },
     // Its timer, for its setup, which is changed only while it runs.
     connected() {
-      if (!device.now()) throw Object.assign(new Error("This timer is stopped: start it before changing its setup"), { status: 409, code: "REFUSED" });
+      if (!device.now()) throw Object.assign(new Error("This timer is stopped. Start it to change its settings"), { status: 409, code: "REFUSED" });
       return device.now().timer;
     },
     status: (pilotIds) => ({ split, key, name, ...statusOf(device, partNow(), pilotIds) }),

@@ -39,8 +39,8 @@ export default function PadsCheck() {
         Check each pilot is seen on their channel before a race starts
       </label>
       <p className="ml-6 max-w-[900px] text-[13px] leading-normal text-faint-foreground">
-        For this event, {event.name}. The timer has to pick up each drone where it waits, so this is worth it at a whoop event, with the pads a couple of metres from the timer. At an
-        outdoor event the pads are too far away, so leave it off.
+        This works when the drones wait within a couple of metres of the timer, as they often do at a whoop event. At an outdoor event they are usually too far away for the timer to pick up, so leave it off. The
+        choice is for this event only, {event.name}.
       </p>
     </div>
   );

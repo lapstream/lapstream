@@ -37,7 +37,7 @@ Start here, because the later steps depend on it.
 
 1. Put the timer where it will be for the event. Moving it changes what it hears.
 2. Switch off every video transmitter. The simplest way is to ask everyone to unplug their drones.
-3. On the **Timing** page, with race control running, click **Measure backgrounds**. It takes five seconds.
+3. On the **Timing** page, with the timer started, click **Measure backgrounds**. It takes five seconds.
 
 The **Background** column fills in, and **Measured** says when it was done.
 

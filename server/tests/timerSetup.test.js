@@ -178,10 +178,10 @@ test("a measurement with a transmitter rising in it is refused, naming the timer
     readings[idx][1] += 600;
     readings[idx][4] += 400;
   }
-  assert.throws(() => measuredBackgrounds(readings, LAPRF_SHAPE), /timer slots 2 and 5 rose while measuring\. Switch every video transmitter off/);
+  assert.throws(() => measuredBackgrounds(readings, LAPRF_SHAPE), /rose on timer slots 2 and 5\. Switch off every drone/);
   readings[65][6] += 300;
-  assert.throws(() => measuredBackgrounds(readings, LAPRF_SHAPE), /timer slots 2, 5 and 7 rose/);
-  assert.throws(() => measuredBackgrounds(quiet(20), LAPRF_SHAPE), /too little signal/, "a second's readings from a LapRF");
+  assert.throws(() => measuredBackgrounds(readings, LAPRF_SHAPE), /rose on timer slots 2, 5 and 7\./);
+  assert.throws(() => measuredBackgrounds(quiet(20), LAPRF_SHAPE), /didn't hear enough from the timer/, "a second's readings from a LapRF");
 });
 
 test("a timer slot with no receiver answering has no background, and the others are still measured", () => {
@@ -200,6 +200,6 @@ test("on FPVGate's levels, a rise a LapRF's noise would hide is a transmitter", 
   const rise = FPVGATE_SHAPE.bumpAbove + 5;
   assert.ok(rise < LAPRF_SHAPE.bumpAbove);
   for (let idx = 60; idx < 70; idx += 1) readings[idx][3] += rise;
-  assert.throws(() => measuredBackgrounds(readings, FPVGATE_SHAPE), /timer slot 4 rose while measuring/);
+  assert.throws(() => measuredBackgrounds(readings, FPVGATE_SHAPE), /rose on timer slot 4/);
   assert.doesNotThrow(() => measuredBackgrounds(readings, LAPRF_SHAPE), "a LapRF would take it for noise");
 });

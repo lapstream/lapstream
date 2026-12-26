@@ -185,7 +185,7 @@ The maintainer's sketch:
     - Stopped: the card says "Stopped", with a grey dot, as the timer pill's words come from
       hearing the timer; its drawing isn't greyed, which means running but not heard; its
       timer slot dots come from the saved setup. The timer slot table shows the saved setup, read
-      only, with "Start the timer to set it up". The address, Replace timer
+      only, with "Start the timer to change these settings". The address, Replace timer
       and Remove timer work.
     - Running: the other way round. The timer slot table is editable; the address, Replace timer
       and Remove timer are off, saying "Stop the timer first".

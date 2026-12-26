@@ -198,7 +198,7 @@ function AddressField({ type, address: saved, locked, onSave }) {
   return (
     <div className="mb-4 max-w-[420px] space-y-1 text-sm">
       <label htmlFor="timer-address" className="font-medium">
-        Its address
+        The timer&apos;s address
       </label>
       <input
         id="timer-address"
@@ -210,7 +210,7 @@ function AddressField({ type, address: saved, locked, onSave }) {
         disabled={locked}
         className={inputClass}
       />
-      <p className="text-xs text-faint-foreground">{TIMER_TYPES[type].address.inCard} The timer&apos;s setup is saved with its address, so changing the address starts a fresh setup.</p>
+      <p className="text-xs text-faint-foreground">{TIMER_TYPES[type].address.inCard} Lapstream keeps separate settings for each address, so if you change it, check the settings below again.</p>
     </div>
   );
 }
@@ -244,7 +244,7 @@ function PointsShort({ timers, places, mapped, eventId }) {
   const one = without.length === 1;
   return (
     <p className="border-t border-secondary bg-field px-5 py-2.5 text-[13px] text-warn">
-      {new Intl.ListFormat("en-GB").format(without)} {one ? "has" : "have"} no timing point on the track map. {one ? "Its" : "Their"} sector times still count, but the dots on the map aren&apos;t corrected there.{" "}
+      {new Intl.ListFormat("en-GB").format(without)} {one ? "has" : "have"} no timing point on the track map. {one ? "Its" : "Their"} sector times still count, but the dots on the map won&apos;t be corrected as pilots pass it.{" "}
       <Link to={`/events/${eventId}/track`} className="text-link underline-offset-2 hover:underline">
         Add one on the track map
       </Link>

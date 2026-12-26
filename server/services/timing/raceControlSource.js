@@ -80,7 +80,7 @@ function createRaceControlSource({ normalizedStore, raceStore, ws, state, raceLo
   const raceForSetup = {
     refuseWhileFlying() {
       const { state: now } = control.status();
-      if (now === "armed" || now === "racing") throw Object.assign(new Error("The timer's setup can't change while a race is counting down or racing"), { status: 409, code: "REFUSED" });
+      if (now === "armed" || now === "racing") throw Object.assign(new Error("You can't change the timer's settings or measure its backgrounds while a race is counting down or being flown"), { status: 409, code: "REFUSED" });
     },
     refuseUntilFinalised() {
       if (race && !unraced()) throw Object.assign(new Error("Finalise the race before changing who sets the timer's levels"), { status: 409, code: "REFUSED" });

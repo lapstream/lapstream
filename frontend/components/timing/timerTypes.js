@@ -8,7 +8,7 @@ export const TIMER_TYPES = {
   laprf: {
     name: "LapRF 8-Way",
     tag: "Eight receivers",
-    about: "On your network, found by its address. Each timer slot is tuned and set from here.",
+    about: "Connects to Lapstream over your network. You change its settings on this page.",
     art: "/assets/timers/laprf.svg",
     address: {
       called: "LapRF",
@@ -73,7 +73,7 @@ export const TIMER_TYPES = {
   virtual: {
     name: "Virtual LapRF",
     tag: "No hardware",
-    about: "Plays laps for the pilots in each race, so you can try race control with nothing plugged in.",
+    about: "Makes up laps for the pilots in each race, so you can try Lapstream without a real timer.",
     art: "/assets/timers/virtual-laprf.svg",
   },
 };

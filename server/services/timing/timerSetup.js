@@ -240,13 +240,13 @@ const median = (values) => {
 // button says to switch them all off. Null for a timer slot with too few levels of its own, as a
 // RotorHazard timer with four receivers sends none for the other four.
 function measuredBackgrounds(readings, shape) {
-  if (readings.length < FEWEST_READINGS) throw new Error("The timer sent too little signal to measure: check it's connected, and measure again");
+  if (readings.length < FEWEST_READINGS) throw new Error("Lapstream didn't hear enough from the timer to measure. Check that it's connected, and measure again.");
   const levels = Array.from({ length: shape.timerSlots }, (_, idx) => readings.map((reading) => reading[idx]).filter((level) => level !== null));
   const middles = levels.map((read) => (read.length < FEWEST_READINGS ? null : median(read)));
   const bumped = middles.map((middle, idx) => (middle !== null && Math.max(...levels[idx]) - middle > shape.bumpAbove ? idx + 1 : null)).filter((timerSlot) => timerSlot !== null);
   if (bumped.length) {
     const which = bumped.length === 1 ? `timer slot ${bumped[0]}` : `timer slots ${bumped.slice(0, -1).join(", ")} and ${bumped.at(-1)}`;
-    throw new Error(`A transmitter seems to be on: ${which} rose while measuring. Switch every video transmitter off, and measure again.`);
+    throw new Error(`A drone seems to be switched on, because the signal rose on ${which}. Switch off every drone, and measure again.`);
   }
   return middles.map((middle) => (middle === null ? null : Math.round(middle)));
 }

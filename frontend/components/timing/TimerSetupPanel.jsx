@@ -2,13 +2,14 @@ import { useState } from "react";
 import { Button } from "../ui/button";
 import { inputClass } from "../ui/input";
 import { useToast } from "../Toast";
+import SetupNotes from "./SetupNotes";
 import { api } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
 // When a timer slot's background was measured, in words: "3 minutes ago", or that the virtual
-// LapRF knows its own, or that it hasn't been measured.
+// LapRF's is known without measuring, or that it hasn't been measured.
 function measuredText({ background, measuredAtMs }, now) {
-  if (measuredAtMs === null) return background === null ? "Not measured" : "Its own, known";
+  if (measuredAtMs === null) return background === null ? "Not measured" : "Already known";
   const minutes = Math.floor((now - measuredAtMs) / 60000);
   if (minutes < 1) return "Just now";
   if (minutes < 60) return `${minutes} minute${minutes === 1 ? "" : "s"} ago`;
@@ -159,31 +160,6 @@ function TimerSlotTable({ setup, fields, typed, onType, disabled }) {
   );
 }
 
-// The notes beside the timer slot table; `threshold` is the timer's threshold field, by its own
-// label ("Default threshold", "Default enter"), `automatic` whether the timer is left to set its own,
-// null when it can't, `hasGain` whether its receivers have one to set, and `isSplit` whether it is a split
-// timer, on which a pilot can't be moved for one race.
-function SetupNotes({ threshold, automatic, hasGain, isSplit }) {
-  return (
-    <ul className="flex flex-[1_1_320px] list-disc flex-col gap-1.5 pl-5 text-[13px] leading-normal text-faint-foreground">
-      {automatic === null || (
-        <li>
-          On automatic, the timer sets the levels a pass starts and ends at. It learns them afresh for each race, from each pilot&apos;s signal. If it misses passes, or counts too many, try manual and set
-          them here.
-        </li>
-      )}
-      {automatic || <li>Every race starts each timer slot at its {threshold.label.toLowerCase()}; a change on the Race control page lasts that race only.</li>}
-      <li>
-        A timer slot giving trouble, for pilot after pilot: untick In use, and seats skip it (seat n takes the nth timer slot in use).
-        {!isSplit && " For one race, move the pilot to a spare from their lane on the Race control page instead, before the start."}
-      </li>
-      <li>Switch every video transmitter off before measuring: one left on reads as its timer slot&apos;s background. One switched on or carried past while measuring is caught, and the measurement refused.</li>
-      {hasGain && <li>A blank gain leaves the timer&apos;s own. A gain set and then cleared stays on the timer until it&apos;s switched off.</li>}
-      <li>Nothing here can change while a race is counting down or racing. A race staged is staged again, so it starts at what you save.</li>
-    </ul>
-  );
-}
-
 // Race control's timer setup (docs/design/race-control.md, "The timer's setup"), in the selected
 // timer's settings on the Timing page: each timer slot in use or not (one giving trouble set aside,
 // and seats skip it), the fields its type sets it, its receivers and the whole timer with (the
@@ -228,14 +204,14 @@ export default function TimerSetupPanel({ timer, measureMs, running, toStart, is
     }
   };
   const save = () =>
-    act("saving", () => api.put("/api/race-control/timer", { key: timer.key, ...savedOf(typed, fields) }), { done: "Timer setup saved", retype: true });
+    act("saving", () => api.put("/api/race-control/timer", { key: timer.key, ...savedOf(typed, fields) }), { done: "Timer settings saved", retype: true });
   // Anything set but not saved is kept.
   const measure = () => act("measuring", () => api.post("/api/race-control/timer/backgrounds", { key: timer.key }), { done: "Backgrounds measured", retype: false });
 
   return (
     <div className="flex flex-wrap gap-x-8 gap-y-5 text-sm">
       <div className="flex-[0_1_auto] space-y-3">
-        {!running && <p className="text-muted-foreground">{toStart} to set it up. The timer slots are set while it&apos;s connected.</p>}
+        {!running && <p className="text-muted-foreground">{toStart} to change these settings. Lapstream has to be connected to the timer to change them.</p>}
         {wholeTimer.length > 0 && <WholeTimer entries={wholeTimer} typed={typed} onType={onType} disabled={!running || busy !== null} />}
         <TimerSlotTable setup={timer.setup} fields={{ ...fields, receiver: receiverInRows ? fields.receiver : [] }} typed={typed} onType={onType} disabled={!running || busy !== null} />
         {running && (
@@ -249,7 +225,7 @@ export default function TimerSetupPanel({ timer, measureMs, running, toStart, is
           </div>
         )}
       </div>
-      <SetupNotes threshold={fields.timerSlot.find(({ name }) => name === "threshold")} automatic={canSetOwn ? typed.timer[0].levelsSetBy === "timer" : null} hasGain={fields.receiver.length > 0} isSplit={isSplit} />
+      <SetupNotes timer={timer} automatic={canSetOwn ? typed.timer[0].levelsSetBy === "timer" : null} isSplit={isSplit} />
     </div>
   );
 }

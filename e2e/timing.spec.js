@@ -77,7 +77,7 @@ test("choosing the virtual LapRF saves race control on it, stopped, and shows it
   await expect(card).toHaveAttribute("aria-selected", "true");
   await expect(card).toContainText("Stopped");
   await expect(page.getByRole("button", { name: "Start", exact: true })).toBeEnabled();
-  await expect(page.getByText("Start the timer to set it up")).toBeVisible();
+  await expect(page.getByText("Start the timer to change these settings")).toBeVisible();
   await expect(page.getByRole("tabpanel", { name: /Virtual LapRF/ }).getByLabel("Receiver 1's gain")).toBeDisabled();
   await shoot(page, "timing/race-control-stopped");
   expect(errors).toEqual([]);
@@ -98,7 +98,7 @@ test("a LapRF's address completes its choice, and its card shows the address", a
   await expect.poll(() => saved.length).toBe(1);
   expect(saved[0]).toMatchObject({ source: "race-control", raceControlTimers: [{ type: "laprf", address: "192.168.1.10" }] });
   await expect(page.getByRole("tab", { name: /LapRF 8-Way/ })).toContainText("192.168.1.10");
-  await expect(page.getByLabel("Its address")).toHaveValue("192.168.1.10");
+  await expect(page.getByLabel("The timer's address")).toHaveValue("192.168.1.10");
   await shoot(page, "timing/race-control-timer");
   expect(errors).toEqual([]);
 });
@@ -378,7 +378,7 @@ test("while racing, a split timer can be stopped by itself and started again, an
   await page.getByRole("button", { name: "Stop this timer" }).click();
   sockets.send(barWith({ stopped: true, level: undefined }));
   await expect(card).toContainText("Stopped");
-  await expect(page.getByText("Start this timer to set it up")).toBeVisible();
+  await expect(page.getByText("Start this timer to change these settings")).toBeVisible();
   await expect(cardOf("Start/finish line")).toContainText("Records arriving");
   await shoot(page, "timing/split-stopped");
   await page.getByRole("button", { name: "Start this timer" }).click();
@@ -490,7 +490,7 @@ test("the pads check saves on the active event, with race control running", asyn
   const check = page.getByLabel("Check each pilot is seen on their channel before a race starts");
   await expect(check).not.toBeChecked({ timeout: 15_000 });
   await expect(check).toBeEnabled();
-  await expect(page.getByText("For this event, Whoop night.")).toBeVisible();
+  await expect(page.getByText("for this event only, Whoop night.")).toBeVisible();
   await check.check();
   await expect.poll(() => puts).toEqual([{ checkPads: true }]);
   await expect(check).toBeChecked();
@@ -595,7 +595,7 @@ test("the timer setup saves each timer slot in use or not and its default thresh
   await expect(panel.getByRole("row")).toHaveCount(9, { timeout: 15_000 });
   await expect(panel.getByRole("row").nth(1)).toContainText("843");
   await expect(panel.getByRole("row").nth(1)).toContainText("30 minutes ago");
-  await expect(panel.getByRole("row").nth(2)).toContainText("Its own, known");
+  await expect(panel.getByRole("row").nth(2)).toContainText("Already known");
   const save = panel.getByRole("button", { name: "Save", exact: true });
   await expect(save).toBeDisabled();
 
@@ -637,7 +637,7 @@ test("with race control stopped, the timer's saved setup shows read only", async
 
   const panel = page.getByRole("tabpanel", { name: /Virtual LapRF/ });
   await expect(panel.getByRole("row")).toHaveCount(9, { timeout: 15_000 });
-  await expect(panel.getByText("Start the timer to set it up")).toBeVisible();
+  await expect(panel.getByText("Start the timer to change these settings")).toBeVisible();
   await expect(panel.getByLabel("Receiver 3's gain")).toHaveValue("40");
   await expect(panel.getByLabel("Timer slot 3 in use")).not.toBeChecked();
   await expect(panel.getByLabel("Receiver 3's gain")).toBeDisabled();
@@ -663,7 +663,7 @@ test("an FPVGate's one gain and its exit percentage are set for the whole timer,
 
   const panel = page.getByRole("tabpanel", { name: /FPVGate/ });
   await expect(panel.getByRole("row")).toHaveCount(9, { timeout: 15_000 });
-  await expect(panel.getByLabel("Its address")).toHaveValue("192.168.7.1");
+  await expect(panel.getByLabel("The timer's address")).toHaveValue("192.168.7.1");
   await expect(panel.getByText("When connected by USB, this is 192.168.7.1.")).toBeVisible();
   await expect(panel.getByRole("columnheader", { name: "Gain" })).toHaveCount(0);
   await expect(panel.getByRole("columnheader", { name: "Default enter" })).toBeVisible();
@@ -737,7 +737,7 @@ test("a NaeTime timer's levels are left to the timer until set to manual, which 
   await expect(levels).toHaveValue("timer", { timeout: 15_000 });
   await expect(enter).toBeDisabled();
   await expect(exitBelow).toBeDisabled();
-  await expect(panel.getByText(/A blank gain/)).toHaveCount(0);
+  await expect(panel.getByText(/how much the timer amplifies/)).toHaveCount(0);
   await shoot(page, "timing/naetime-automatic", { clip: await panel.boundingBox() });
 
   await levels.selectOption({ label: "Manual, set here" });

@@ -81,7 +81,7 @@ in order:
 1. **Is the timer on?** Check that its screen is lit and that the lights beside its network socket are too. If they
    aren't, try another cable.
 2. **Is the address right?** Compare the one on the Timing page with the one on the timer's screen. To correct it, click
-   **Stop** and change it under **Its address**.
+   **Stop** and change it under **The timer's address**.
 3. **Is the computer on the same network?** Check that the first three numbers of the computer's address match the
    timer's.
 4. **Is something else using the timer?** The LapRF talks only to the program that connected to it last. If another

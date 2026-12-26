@@ -132,7 +132,7 @@ test("a measurement with a transmitter coming on in it is refused, keeping the o
   // The race's made-up pilots switch on 3.5 s after it was staged, part way through.
   const measured = source.measureBackgrounds();
   later(MEASURE_MS);
-  await assert.rejects(measured, /timer slots 1 and 2 rose while measuring/);
+  await assert.rejects(measured, /rose on timer slots 1 and 2/);
   assert.deepStrictEqual(source.timerSetup().timerSlots.slice(0, 2).map(({ background }) => background), [843, 969]);
   assert.strictEqual(source.timerSetup().measuring, false);
 });
@@ -141,11 +141,11 @@ test("while a race counts down or races, the setup can't change and the backgrou
   source.command({ kind: "start" });
   assert.strictEqual(status().state, "armed");
   const setup = source.timerSetup();
-  assert.throws(() => source.saveTimerSetup(editOf(setup, () => ({}))), (error) => error.status === 409 && /counting down or racing/.test(error.message));
-  assert.throws(() => source.measureBackgrounds(), /counting down or racing/);
+  assert.throws(() => source.saveTimerSetup(editOf(setup, () => ({}))), (error) => error.status === 409 && /counting down or being flown/.test(error.message));
+  assert.throws(() => source.measureBackgrounds(), /counting down or being flown/);
   later(10000);
   assert.strictEqual(status().state, "racing");
-  assert.throws(() => source.saveTimerSetup(editOf(setup, () => ({}))), /counting down or racing/);
+  assert.throws(() => source.saveTimerSetup(editOf(setup, () => ({}))), /counting down or being flown/);
 });
 
 test("race control stopped while measuring ends the measurement", async () => {
