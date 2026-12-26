@@ -256,15 +256,9 @@ well real ones detect a drone.
 
 ### To try on real receivers
 
-With [`../timing-hardware-testing.md`](../timing-hardware-testing.md):
-
-- **What the levels start at:** each timer slot's `enter`, and the percentage `exit` sits below it.
-  They are the firmware's own, 96 and 80, until then. FPVGate's came from flying past the timer.
-- **Unplugging a receiver mid-race,** and plugging it in again: that it is named, that it is set up
-  again, and that neither makes a false crossing. All of it is read from RotorHazard's source. One
-  that restarts within 2 seconds may differ, as one read at 0 between good readings isn't noticed.
-- **Whether tuning one receiver holds up the others,** as they share a connection.
-- **How late a crossing arrives,** and whether the timed peaks and dips draw a true picture of a pass.
+The steps are written out in [`rotorhazard-test-run.md`](rotorhazard-test-run.md), for a borrowed
+timer. What matters most is what the levels should start at, and what happens when a receiver fails
+and comes back mid-race.
 
 Still open: **who maintains the plugin** once it is listed.
 

@@ -391,11 +391,11 @@ worth planning. See [`docs/dev-notes.md`](docs/dev-notes.md), "Code health".
   folder** (`server/tests/http.branding.test.js`): `ENOENT` opening
   `<scratch>/event-logos/2.png`, alone or in the full run, with or without other changes.
   Most likely `giveDemoLogos` writes into a folder nothing has made yet.
-- **P3** — **The Events page's Images view test failed once in a full e2e run**
+- **P3** — **The Events page's Images view test has failed twice, each time in a full e2e run**
   (`e2e/events.spec.js`, "the Images view scales a chosen logo down..."): after the drag, the
-  keyboard reorder's save never arrived (3 saves seen, 4 expected). It then passed ten times
-  alone on the built app and six times on the dev server, so it is load-dependent: likely the
-  grip's key press lands before the drag's state has settled.
+  keyboard reorder's save never arrived (3 saves seen, 4 expected). On its own it then passed ten
+  times on the built app and six on the dev server, and 30 times on the built app after the second,
+  so it is load-dependent: likely the grip's key press lands before the drag's state has settled.
 - **P3** — **Four track map e2e tests have each failed once in a full e2e run** and passed on their own:
   `trackEditor.spec.js`, "the estimated lap time saves on the event" (the last save seen wasn't the
   cleared one), and "tracing: click to add..." ("4 points · Saved" never showed after its four clicks);
@@ -436,16 +436,21 @@ worth planning. See [`docs/dev-notes.md`](docs/dev-notes.md), "Code health".
 - **P2** — **RotorHazard's receivers under our race control** (direct timing), so a club with
   RotorHazard hardware runs only Lapstream. The plugin for the timer and the driver are built, and
   time whole races on RotorHazard's simulated receivers. What is left, in order:
-  - **Write the test run before a timer is borrowed,** so the loan is spent testing: the steps, with
-    what to look for at each, from the list in
-    [`docs/ideas/rotorhazard.md`](docs/ideas/rotorhazard.md), "To try on real receivers".
   - **Needs data** — **Starting levels:** the usual enter and exit levels of people who race on
     RotorHazard, indoors and outdoors. They are the receivers' firmware's own until then. If the two
     differ enough, offer an indoor and an outdoor set to start from.
-  - **Needs data** — **Try it on real receivers,** on 4.5.2 or whichever version is stable by then.
+  - **Needs data** — **Try it on real receivers,** on 4.5.2 or whichever version is stable by
+    then: [`docs/ideas/rotorhazard-test-run.md`](docs/ideas/rotorhazard-test-run.md) has the steps.
   - **Make it choosable:** the Timing page greys it as "Coming later"
-    (`frontend/components/timing/timerTypes.js`). Its status is also in the README,
+    (`frontend/components/timing/timerTypes.js`), and needs its address step and address field. The
+    page's notes on gain, and on a LapRF's antennas, don't apply to it. Its status is also in the README,
     `docs/openapi.yaml` and [`docs/connecting-a-timer.md`](docs/connecting-a-timer.md).
+  - **P3** — **A truer drawing of the timer** for its card on the Timing page and the website, now a
+    grey box with eight antennas (`frontend/public/assets/timers/rotorhazard.svg`). RotorHazard timers
+    come in all shapes, so go by the one in its own repository, the
+    [S32_BPill case](https://github.com/RotorHazard/RotorHazard/tree/main/resources/S32_BPill_case):
+    a near-square box with two fans, slotted vents and no antennas showing. Draw our own from looking
+    at it, without the RotorHazard logo on its lid and sides.
   - **User guide:** a page on setting it up, plugin included; `guide/timer/index.md`, which says it
     can't be chosen yet, and its picture of the choice of timers.
   - **Plugin** (`lapstream-rotorhazard` repository): take the warning off its README, publish a
