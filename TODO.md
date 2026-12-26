@@ -420,10 +420,6 @@ worth planning. See [`docs/dev-notes.md`](docs/dev-notes.md), "Code health".
     release, and have it listed in RotorHazard's Community Plugins, whose checks (RHFest) can run
     there as a GitHub Action beside its own tests. Until there is a release, the guide has people
     download the repository's `master`, so what is there has to work. Decide who keeps it working as RotorHazard changes.
-  - **Website** (`lapstream.github.io` repository): its RotorHazard and NaeTime text,
-    and their pages in the guide's menu, are written, but not published. Publish them with the release
-    that makes both timers choosable, not before, as the site's copy of the user guide comes from a
-    release: put its tag and commit in `src/data/guide.ts`.
   - **P3** — **The magnet using the receivers' own timed peaks:** they are already in the race log,
     finer than the 10 readings a second the timeline draws, so it would work on races already run.
   - **Then reading its races** (delegated timing), when an event run on RotorHazard needs it.
