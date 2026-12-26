@@ -36,6 +36,7 @@ Whether you also keep the laps flown while Lapstream was closed depends on the t
 
 - **A LapRF** goes on timing by itself. When Lapstream comes back, it asks the timer for the passes it missed, and they appear within a few seconds.
 - **An FPVGate** goes on timing for only 15 seconds without Lapstream. Any laps flown after that are lost.
+- **A NaeTime timer** sends each pass only once, so any laps flown while Lapstream was closed are lost.
 - **A timer that was switched off** has lost everything from that time.
 
 If any passes can't be recovered, Lapstream tells you that laps may be missing.
@@ -95,7 +96,8 @@ If the last race has ended and you want to keep its laps, click **Finalise** fir
 was flown on, so with another timer, Lapstream gets that race ready to be flown again.
 :::
 
-Then go through the checks for your timer: [LapRF](../timer/laprf#not-connecting) or [FPVGate](../timer/fpvgate#not-connecting). If
+Then go through the checks for your timer: [LapRF](../timer/laprf#not-connecting), [FPVGate](../timer/fpvgate#not-connecting) or
+[NaeTime](../timer/naetime#not-connecting). If
 it still doesn't answer, you have two choices.
 
 ### Use another timer {#another-timer}

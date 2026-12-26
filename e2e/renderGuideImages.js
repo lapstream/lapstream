@@ -17,7 +17,7 @@ const { buildHeadsUpFrame } = require("./fixtures/headsUpFrame");
 const { openOnFrame } = require("./fixtures/openOverlay");
 const { feed, midRace, withBracket, withTeams } = require("./fixtures/overlayFrames");
 const { openRaceControl } = require("./fixtures/raceControlPage");
-const { STOPPED, RUNNING, answerSettings, answerTimers, fpvgateTimer, laprfTimer, receiversOf, timerSlotsOf } = require("./fixtures/timingPage");
+const { STOPPED, RUNNING, answerSettings, answerTimers, fpvgateTimer, laprfTimer, naetimeTimer, receiversOf, timerSlotsOf } = require("./fixtures/timingPage");
 
 const { colorForFrequency } = require("../server/services/channelColor");
 const { evaluateFormat } = require("../server/services/formatEngine");
@@ -130,6 +130,10 @@ const PICTURES = {
   },
   "fpvgate-setup": async (page) => {
     await openRunning(page, fpvgateTimer(), "FPVGate");
+    return setupTable(page);
+  },
+  "naetime-setup": async (page) => {
+    await openRunning(page, naetimeTimer(), "NaeTime");
     return setupTable(page);
   },
   "race-control-lane": async (page) => {

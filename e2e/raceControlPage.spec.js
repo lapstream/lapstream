@@ -8,7 +8,7 @@ const { trackConsoleErrors } = require("./fixtures/trackConsoleErrors");
 const { buildFeedFrame } = require("./fixtures/buildFeedFrame");
 const { openRaceControl: openPage, raceControlPage } = require("./fixtures/raceControlPage");
 const { shoot } = require("./fixtures/shoot");
-const { FPVGATE_SHAPE } = require("../server/services/timing/timerSetup");
+const { FPVGATE_SHAPE, NAETIME_SHAPE } = require("../server/services/timing/timerSetup");
 
 const LAPTOP = { width: 1280, height: 720 };
 const WIDE = { width: 1920, height: 1080 };
@@ -124,6 +124,16 @@ test("on an FPVGate, the threshold moves in its own steps, from its own default"
   await expect.poll(() => sent).toEqual([{ kind: "threshold", timerSlot: 1, value: raised }]);
   await expect(page.locator("[data-lane='1']").getByText("Threshold")).toHaveAttribute("title", /level the signal has to rise above/);
   await shoot(page, "race-control/fpvgate-1280");
+});
+
+test("on a NaeTime timer left to set its own levels, each lane shows its threshold with nothing to change", async ({ page }) => {
+  const errors = trackConsoleErrors(page);
+  await openPage(page, { timer: "naetime" });
+  const lane = page.locator("[data-lane='1']");
+  await expect(lane).toContainText(`Threshold${NAETIME_SHAPE.timerSlotFields[0].initial}auto`);
+  await expect(page.getByRole("button", { name: /threshold/ })).toHaveCount(0);
+  await shoot(page, "race-control/naetime-1280");
+  expect(errors).toEqual([]);
 });
 
 test("a race read back after it was finalised: no controls, and a way back to the race being run", async ({ page }) => {

@@ -14,7 +14,7 @@ const { noRaceToStage } = require("./noRaceToStage");
 const { unfinishedRace } = require("./unfinishedRace");
 const { createRaceSounds } = require("./raceSounds");
 const { allSeenOf, createPadWatch } = require("./padWatch");
-const { LAPRF_SHAPE, MEASURE_MS, editedSetup, inUseTimerSlots, levelsOf, measuredBackgrounds, receiverOf, thresholdsOf, withBackgrounds } = require("./timerSetup");
+const { LAPRF_SHAPE, MEASURE_MS, editedSetup, inUseTimerSlots, levelsOf, measuredBackgrounds, receiverOf, setsOwnLevels, thresholdsOf, withBackgrounds } = require("./timerSetup");
 const { keptSeats, seatsOfRace } = require("./seating");
 const { rulesOf } = require("./scoringRules");
 
@@ -89,8 +89,9 @@ function createRaceControlSource({ normalizedStore, raceStore, ws, state, raceLo
     },
   });
   setup.receivers.forEach(({ gain }, idx) => timer.setGain(idx + 1, gain));
-  // A timer whose `exit` follows `enter` (FPVGate's and RotorHazard's) has it before any threshold is sent.
+  // A timer whose `exit` follows `enter` (FPVGate's, RotorHazard's and NaeTime's) has it before any threshold is sent.
   if (setup.exitBelowPercent !== undefined) timer.setExitBelow(setup.exitBelowPercent);
+  if (setup.levelsSetBy !== undefined) timer.setLevelsSetBy(setup.levelsSetBy);
 
   // Whether each seat's pilot is seen on their channel (padWatch.js), by timer slot, while a race
   // is staged or counting down, at an event that checks the pads; null otherwise.
@@ -127,6 +128,7 @@ function createRaceControlSource({ normalizedStore, raceStore, ws, state, raceLo
     ...health.status(),
     stoppedTiming: status.timerStoppedTiming,
     passings: status.crossings.length,
+    setsOwnLevels: setsOwnLevels(setup),
     timerSlots: race
       ? seatsOfRace(race, status.seats).map(({ timerSlot, frequencyMhz, background }) => ({ timerSlot, frequencyMhz, background, threshold: status.thresholds[timerSlot]?.at(-1)?.value ?? null }))
       : [],
@@ -298,7 +300,7 @@ function createRaceControlSource({ normalizedStore, raceStore, ws, state, raceLo
       checkPads: Boolean(event.checkPads),
       // The timer it is run on, as its log can only be carried on with the same one.
       timer: timerKey,
-      levels: levelsOf(timerShape),
+      levels: levelsOf(timerShape, setup),
     };
   }
 
@@ -478,15 +480,22 @@ function createRaceControlSource({ normalizedStore, raceStore, ws, state, raceLo
   }
 
   // The Timing page's `edit` to the setup ({ timerSlots: [{ inUse, threshold }], receivers: [{
-  // gain }] }, timerSetup.js): a changed gain, or `exit` percentage, goes to the timer at once, and
-  // the rest is each race's from the next staged. Throws on a value the timer can't take, on one
-  // the staged race can't be staged on, or while a race is counting down or racing.
+  // gain }] }, timerSetup.js): a changed gain or `exit` percentage, or who sets the levels, goes to the
+  // timer at once, and the rest is each race's from the next staged. Throws on a value the timer can't
+  // take, on one the staged race can't be staged on, or while a race is counting down or racing; and on
+  // a change of who sets the levels until a race flown is finalised, as it is drawn, and would be run
+  // again, with the levels it was staged with.
   function saveTimerSetup(edit) {
     betweenRaces();
     const was = setup;
-    adopt(editedSetup(setup, edit, timerShape));
+    const next = editedSetup(setup, edit, timerShape);
+    if (next.levelsSetBy !== was.levelsSetBy && race && !unraced()) {
+      throw Object.assign(new Error("Finalise the race before changing who sets the timer's levels"), { status: 409, code: "REFUSED" });
+    }
+    adopt(next);
     setup.receivers.forEach(({ gain }, idx) => gain !== was.receivers[idx].gain && timer.setGain(idx + 1, gain));
     if (setup.exitBelowPercent !== was.exitBelowPercent) timer.setExitBelow(setup.exitBelowPercent);
+    if (setup.levelsSetBy !== was.levelsSetBy) timer.setLevelsSetBy(setup.levelsSetBy);
     return timerSetupOf();
   }
 

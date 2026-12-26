@@ -2,7 +2,7 @@
 
 Direct timing's seam ([`timing-paths.md`](timing-paths.md)): the driver interface between a timer's driver and race control, which is the driver's
 lines up to race control and its commands down to the timer, and the race log, the file race
-control keeps of each race. A new timer (FPVGate, RotorHazard's receivers) needs a driver that
+control keeps of each race. A new timer needs a driver that
 speaks this and nothing else.
 
 ## The race log
@@ -29,6 +29,7 @@ speaks this and nothing else.
 |---|---|---|
 | `crossing` | `timerSlot`, `timerUs`, `crossedAtMs`, `peak`, `number`, `resent`, `repeat`, `raw` | A pass the timer detected. `timerUs` is the time on the timer's clock, and `crossedAtMs` is that time on ours, which the driver works out. It is `null` until the driver has read the timer's clock. `peak` is the signal's top, in the timer's units. `resent` means the timer sent it again because it was asked to; `repeat` means it had already arrived. |
 | `signal` | `levels`, `raw` | Every timer slot's signal level, timer slot 1 first, in the timer's own units (ADC codes on the LapRF). It carries no time from the timer: `atMs` is when it arrived, about a millisecond after the reading. |
+| `thresholds` | `values` | NaeTime only, while it sets its own levels: the level a pass now starts at on each timer slot, timer slot 1 first, null for one it said nothing of. Sent when one has moved enough to see on the race timeline, at most once a second, and again after a staging. |
 | `clock` | `timerUs`, `raw` | The timer's clock, read. The driver works out `crossedAtMs` from these. |
 | `health` | `event`, and more per event | See below. |
 | `device` | `record`, `fields`, `raw`, and `timerSlot` for a timer slot's setup | Any other record from the timer, such as the LapRF's descriptor or its RF setup, with its fields as `[name, value]` pairs in order. |
@@ -45,13 +46,13 @@ The health events:
 | `failed` (`message`) | A connection failed, or a try at making one did. |
 | `quiet` (`lastHeardAtMs`) | Nothing from the timer for several seconds while connected. The LapRF serves only its newest connection and never closes an old one, so for it this is the only sign that another client has taken over, or that it has hung. On either timer a link that dies without closing (a cable pulled at a switch, Wi-Fi out of range) is quiet too, as the computer can take minutes to notice. After 10 seconds of silence both drivers give the connection up and connect again at once (`disconnected`, then `connected`); FPVGate's API serves more than one client, so that takes nothing from another. |
 | `heard` | The timer spoke again after going quiet. |
-| `slot-quiet`, `slot-heard` (`timerSlot`) | RotorHazard only, whose receivers can fail one at a time: the timer slot's receiver has given no reading for 2 seconds while the timer itself answers, and has given one again. One the timer has no receiver for is `slot-quiet` from the start. Meanwhile its level is null, as RotorHazard would go on showing its last. |
+| `slot-quiet`, `slot-heard` (`timerSlot`) | RotorHazard and NaeTime. On RotorHazard, whose receivers can fail one at a time: the timer slot's receiver has given no reading for 2 seconds while the timer itself answers, and has given one again. One the timer has no receiver for is `slot-quiet` from the start. Meanwhile its level is null, as RotorHazard would go on showing its last. NaeTime says only how many timer slots it has, so on it these are for the ones past that. |
 | `missed` (`from`, `until`) | Crossings by number that haven't arrived: a gap in the numbers, a separate count running ahead of them (the LapRF's status record, FPVGate's `latestPassSeq` in its hello and every pong), or ones a restarted timer counted before it was heard. Each driver asks for them again its own way: the LapRF a ranged resend, flagged when they come back; FPVGate an open-ended replay since the last number known, ended by a `replayEnd` message; RotorHazard's plugin the crossings since a number, together in one message. The crossings a timer counted before its first connection aren't missed. |
-| `restarted` | The timer was switched off and on: its numbers started again from 1, its count went down, its clock went back, or (FPVGate and RotorHazard) its boot id changed. Its old clock reading is forgotten, so crossings have no `crossedAtMs` until the next one. |
-| `lapsed` (`fromMs`) | FPVGate only: it was out of touch for longer than its 15-second timing lease, so it has timed nothing from `fromMs` until now. There are no passes to ask for, and its count of them hasn't moved, so nothing else shows it. |
+| `restarted` | The timer was switched off and on: its numbers started again from 1, its count went down, its clock went back, or (FPVGate, RotorHazard and NaeTime) its boot id changed. Its old clock reading is forgotten, so crossings have no `crossedAtMs` until the next one. |
+| `lapsed` (`fromMs`) | Passes made from `fromMs` until now are lost, with none to ask for. On FPVGate, it was out of touch for longer than its 15-second timing lease, so it timed nothing, and its count of passes hasn't moved to show it. On NaeTime, any time the connection was down, as it sends each pass once. |
 | `garbled` (`raw`) | Something that wasn't a crossing or any other known record: on the LapRF, bytes with a bad CRC or length, or outside any record; on FPVGate, text that wasn't JSON, or JSON with no event name. A message with a name the reader doesn't read is a `device` record. |
-| `refused` (`timerSlot`, `wanted`, `got`) | A timer slot's setup, once the timer has answered every change sent it, isn't what was sent; or, on FPVGate and RotorHazard, the timer refused the change, and `got` is null. |
-| `unanswered` (`timerSlot`) | A change sent a timer slot got no good answer: on the LapRF, none within 2 seconds, twice (a V1 answered each within a few milliseconds); on FPVGate and RotorHazard, none within 3 seconds, twice, and no `slot` line confirming it either. |
+| `refused` (`timerSlot`, `wanted`, `got`) | A timer slot's setup, once the timer has answered every change sent it, isn't what was sent; or, on FPVGate, RotorHazard and NaeTime, the timer refused the change, and `got` is null. |
+| `unanswered` (`timerSlot`) | A change sent a timer slot got no good answer: on the LapRF, none within 2 seconds, twice (a V1 answered each within a few milliseconds); on FPVGate, RotorHazard and NaeTime, none within 3 seconds, twice, and no `slot` line confirming it either (NaeTime has none). |
 
 ## What race control sends the timer
 
@@ -63,9 +64,10 @@ A driver hands race control a timer object, and race control calls it
 | `name` | The timer's name, for the race bar's pill. |
 | `timerSlots` | How many timer slots it has. |
 | `setFrequency(timerSlot, mhz)` | Tune a timer slot; `null` takes it out of use, which the LapRF driver does by parking it on 5945 MHz (not switching it off, which shifts a V1's backgrounds). At staging each seat's timer slot gets its channel and every other timer slot is taken out of use, as a LapRF comes up with all eight on Raceband. |
-| `setThreshold(timerSlot, value)` | A timer slot's detection level, in the timer's units. Sent for each seat's timer slot at staging, and when the race director changes one. |
-| `setGain(receiver, gain)` | A receiver's gain (a LapRF has a receiver for each timer slot, FPVGate one for them all, and RotorHazard's have none to set), from the timer's setup on the Timing page: each one's as race control starts, and one changed there at once, only between races. `null` sends nothing, leaving the timer's own; a gain sent before stays until the timer is switched off. |
-| `setExitBelow(percent)` | FPVGate's and RotorHazard's only, as their detection level is two numbers: the percentage each `exit` sits below its `enter`, for the whole timer ([`timing-paths.md`](timing-paths.md)), from the timer's setup. Sent as race control starts, before any threshold, which it needs, and when it changes on the Timing page, sending each `enter` again with its new `exit`. |
+| `setThreshold(timerSlot, value)` | A timer slot's detection level, in the timer's units. Sent for each seat's timer slot at staging, and when the race director changes one; never to a timer setting its own levels. |
+| `setGain(receiver, gain)` | A receiver's gain (a LapRF has a receiver for each timer slot, FPVGate one for them all, and RotorHazard's and NaeTime's have none to set), from the timer's setup on the Timing page: each one's as race control starts, and one changed there at once, only between races. `null` sends nothing, leaving the timer's own; a gain sent before stays until the timer is switched off. |
+| `setExitBelow(percent)` | FPVGate's, RotorHazard's and NaeTime's only, as their detection level is two numbers: the percentage each `exit` sits below its `enter`, for the whole timer ([`timing-paths.md`](timing-paths.md)), from the timer's setup. Sent as race control starts, before any threshold, which it needs, and when it changes on the Timing page, sending each `enter` again with its new `exit`. |
+| `setLevelsSetBy(by)` | NaeTime's only: who sets the levels, `"timer"` as it learns them, or `"race-control"`. Sent as race control starts, and when it changes on the Timing page. |
 | `start()`, `stop()` | The race starting at the tone, and ending. The LapRF driver will do nothing with them until we know what they do on a LapRF, and the virtual LapRF does nothing with them either. |
 | `recall(lines)` | Before it connects: a race log's lines, for a race being picked back up ([`race-control.md`](race-control.md), "Picking a race back up"). The driver reads the timer's own `raw` in them again, handing nothing on, so it knows the timer's clock and numbering as it did then. Passings numbered since are missed like any others, and any asked for that hadn't come are asked for again. |
 | `close()` | The source is stopping: send nothing more. |
@@ -73,8 +75,8 @@ A driver hands race control a timer object, and race control calls it
 **Pilots never reach the timer.** Race control puts seat n on timer slot n and keeps who is on
 which. Each command goes in the race log as a `timer` line (below).
 
-**Levels are in the device's own terms.** A LapRF has a threshold and a gain; FPVGate and
-RotorHazard's receivers have enter and exit levels, `exit` following `enter` ([`timing-paths.md`](timing-paths.md)). Race control
+**Levels are in the device's own terms.** A LapRF has a threshold and a gain; FPVGate,
+RotorHazard's receivers and NaeTime have enter and exit levels, `exit` following `enter` ([`timing-paths.md`](timing-paths.md)). Race control
 sets the threshold per race, in the range the timer's type gives it, and passes on the gain the
 timer's setup gives each receiver, and the `exit` percentage. Each
 timer slot's background isn't the timer's: it is our measurement,
@@ -82,16 +84,17 @@ kept in the timer's setup with the default thresholds (`timing/timerSetup.js`,
 [`race-control.md`](race-control.md), "The timer's setup"), and goes in each line-up entry. The
 timer's address is the Timing page's, so it isn't in this interface either.
 
-Three real drivers implement it, each over the network: the LapRF driver
+Four real drivers implement it, each over the network: the LapRF driver
 (`server/services/laprf/driver.js`, `createLaprfDriver`), with the reading half
 (`createLaprfReader`) making the driver's lines from the timer's bytes; the FPVGate driver
 (`server/services/fpvgate/driver.js`, `createFpvgateDriver`, with its own reading half
 `createFpvgateReader`), built the same way against the timer's WebSocket API, and checked on a
 real timer, a drone's passes included
-([`../ideas/timing-system.md`](../ideas/timing-system.md), "FPVGate"); and the RotorHazard driver
+([`../ideas/timing-system.md`](../ideas/timing-system.md), "FPVGate"); the RotorHazard driver
 (`server/services/rotorhazard/driver.js`, `createRotorhazardDriver` and
-`createRotorhazardReader`), against our own plugin on the timer, and never yet on a real one. The
-clock-offset and numbered-crossing bookkeeping they share is in `server/services/driverSync.js`.
+`createRotorhazardReader`), against our own plugin on the timer, and never yet on a real one; and the NaeTime
+driver (`server/services/naetime/driver.js`, `createNaetimeDriver` and `createNaetimeReader`), never yet on
+a timer either. The clock-offset and numbered-crossing bookkeeping they share is in `server/services/driverSync.js`.
 
 `timing/virtualTimer.js` is the virtual LapRF (below), in process, standing in for any timer with
 no hardware at all: race control's own tests, and the Dashboard's demo. It doesn't need an
@@ -199,6 +202,31 @@ why it is built this way is in [`../ideas/rotorhazard.md`](../ideas/rotorhazard.
   no race run on the timer.
 
 `server/tests/rotorhazardDriver.test.js` checks it against a stand-in for the plugin.
+
+The NaeTime driver, over TCP (its port is 5005), written from its firmware's source
+([`../ideas/naetime.md`](../ideas/naetime.md)):
+
+- **It is connected once the timer has given its detection settings,** which only firmware we can use
+  does. Until then it is `failed`, with why: the firmware is too old, or the timer took the connection and
+  hung up, as it does while another program is connected.
+- **Every connection switches each timer slot on, asks for 20 signal readings a second** and sends what race
+  control has set again. The timer sends nothing for a timer slot that is off, so one out of use is
+  parked on 5945 MHz, as on a LapRF.
+- **It tunes at every staging, and not on a connection made again.** Tuning makes the timer forget the
+  levels it learned: wanted between pilots, and not mid-race.
+- **Who sets the levels is one setting for the timer.** The driver changes only that, leaving
+  the rest of each timer slot's detection settings as the club has them.
+- **Each change is answered with itself,** taken or refused, so each is checked, and sent once more if there
+  is no answer within 3 seconds.
+- **It reads the timer's clock every 5 seconds,** at the round trip's midpoint. A request carries a number the timer
+  sends back: our clock's, so a reading in a race log can be placed again (`recall`).
+- **It can't ask for a pass again,** so every break in the connection is `lapsed`. After 10 seconds without a word it
+  connects again, as the others do.
+- **A peak the timer didn't count is kept in the log** as a `device` line, `rejected`, with why, and so is
+  what its detection is working from, once a second.
+- **`setGain`, `start` and `stop` do nothing,** as on RotorHazard.
+
+`server/tests/naetimeDriver.test.js` checks it against a stand-in timer (`naetimeStandIn.js`).
 
 ## Race control's lines
 

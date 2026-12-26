@@ -85,6 +85,7 @@ export default defineConfig({
           { text: 'Choosing how the races are timed', link: '/timer/' },
           { text: 'Connecting a LapRF 8-Way', link: '/timer/laprf' },
           { text: 'Connecting an FPVGate', link: '/timer/fpvgate' },
+          { text: 'Connecting a NaeTime timer', link: '/timer/naetime' },
           { text: 'Using another timing system', link: '/timer/other-system' },
           { text: "Setting the timer's levels", link: '/timer/levels' },
         ],

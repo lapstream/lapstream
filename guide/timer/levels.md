@@ -7,6 +7,9 @@ laps go missing, or pilots are given laps they never flew.
 The settings Lapstream starts with are a sensible first try, and may be all you need. Every venue is different, though, so
 work through the steps on this page before your first race there.
 
+A NaeTime timer can [set its own levels](./naetime#levels), and does until you choose otherwise. If you leave it to, do
+step 1 only.
+
 ## How a timer decides {#how-it-works}
 
 This is what the timer hears on one pilot's channel. The signal is low while they are out on the course, and
@@ -80,7 +83,7 @@ lasts for that race only. The next race goes back to the setting on the Timing p
 
 ## Step 4: save it for every race {#save-it}
 
-When you have found a level that works, type it on the **Timing** page, in **Default threshold** (or **Default enter** on an FPVGate), and
+When you have found a level that works, type it on the **Timing** page, in **Default threshold** (or **Default enter** on an FPVGate or a NaeTime timer), and
 click **Save**. Every race starts from it.
 
 Start with the same level for every timer slot, and change one on its own only if its lane shows that it needs it. You can save
@@ -88,7 +91,7 @@ changes between races, but not while one is counting down or being flown.
 
 ## The numbers on each timer {#numbers}
 
-The two timers measure signals on different scales, so a good number for one means nothing on the other.
+Each timer measures signals on a scale of its own, so a good number for one means nothing on another.
 
 ### LapRF 8-Way {#laprf}
 
@@ -126,6 +129,17 @@ Emptying the **Gain** box doesn't undo the last value you saved, because the tim
 to the timer's own setting, empty the box, click **Save**, then switch the timer off and on.
 :::
 
+### NaeTime {#naetime}
+
+These settings can be changed only when **Levels** is **Manual, set here**. Like FPVGate, it uses **enter** and **exit**.
+
+- **Default enter** is the level itself, not a rise above the background. It starts at 12000, and can be from 1 to 65535. That
+  starting level is a guess, because we haven't tried a real timer yet. Fly some laps, look at how high the peaks are in the lanes, and set
+  it below the weakest.
+- **Exit below enter (%)** sets exit for you, as on an FPVGate. It starts at 16.
+
+There is no gain to set.
+
 ## If one timer slot gives trouble {#in-use}
 
 Sometimes a problem stays with the timer slot, whoever is flying on it. You may see one pilot after another miss laps in the
@@ -152,7 +166,8 @@ The timer has to be able to hear the drones where they wait to take off, so it d
 - **With a LapRF,** use it when the drones wait about 2 metres away, as they often do at a small indoor event. At
   5 metres it heard them in some of our tests and not in others.
 - **With an FPVGate,** use it when they wait up to about 5 metres away.
-- **At 10 metres or more, or outdoors,** leave it off with either timer. The signal is too faint to be sure of, so
+- **With a NaeTime timer,** we don't know yet. Try it in practice first.
+- **At 10 metres or more, or outdoors,** leave it off with any timer. The signal is too faint to be sure of, so
   Lapstream would say that it can't see pilots who are ready to fly.
 
 It needs the backgrounds to have been measured. Each event has its own setting, and it's off until you tick it.

@@ -1,7 +1,7 @@
 # Lapstream developer docs
 
 Timing, race administration and broadcast overlays for FPV racing. An Express server (port 3001)
-takes timing from race control (its own, on a LapRF), another system's race frames or a mock, calculates
+takes timing from race control (its own, on a timer such as a LapRF), another system's race frames or a mock, calculates
 everything, and serves a Vite/React admin UI and overlay pages (port 3000); Electron wraps both.
 
 ## Docs
@@ -18,7 +18,7 @@ everything, and serves a Vite/React admin UI and overlay pages (port 3000); Elec
 | [`timing-hardware-testing.md`](timing-hardware-testing.md) | Bringing up a new timer, from first contact to races under race control |
 | [`connecting-a-timer.md`](connecting-a-timer.md) | For the maker of a timer or race software: the two ways in, what Lapstream needs, and what to send |
 | [`design/`](design/) | Why built features work the way they do: [ranking modes](design/ranking-modes.md) and [ranking groups](design/ranking-groups.md); [race formats and the running order](design/format-graph.md), with [who flies on which channel](design/channels.md), [a slot's races](design/slot-races.md) and [line-ups that fit the number of pilots](design/lineups-that-fit.md); [logins](design/logins.md); [judging](design/judging-system.md) and its [modes and penalties](design/judging-penalties.md); the [race commentary](design/race-commentary.md) with its [log and ticker](design/race-commentary-log.md) and its [speech feed and voice](design/speech-feed.md); [direct and delegated timing](design/timing-paths.md) and [the Timing page](design/timing-page.md) where it is chosen, and [race control](design/race-control.md), our own timing, with the [driver interface and race log](design/race-log.md) it runs on, the [race situations](design/race-situations.md) its rules come from, and [scoring a flown race again](design/scoring-again.md) |
-| [`ideas/`](ideas/) | What isn't decided or built yet: [running our own timing](ideas/timing-system.md), its reasons and what is still to come (FPVGate included); the [LapRF](ideas/laprf.md), what is known about the club's timer and its calibration; [RotorHazard](ideas/rotorhazard.md) as a timing source, and [the test run](ideas/rotorhazard-test-run.md) for a borrowed one; a [user guide and in-app help](ideas/user-guide.md); [Program folding into Format](ideas/program-into-format.md), and fitting a feed's races to slots |
+| [`ideas/`](ideas/) | What isn't decided or built yet: [running our own timing](ideas/timing-system.md), its reasons and what is still to come (FPVGate included); the [LapRF](ideas/laprf.md), what is known about the club's timer and its calibration; [RotorHazard](ideas/rotorhazard.md) as a timing source, and [the test run](ideas/rotorhazard-test-run.md) for a borrowed one; [NaeTime](ideas/naetime.md), how the timer works, and what to find out on one; a [user guide and in-app help](ideas/user-guide.md); [Program folding into Format](ideas/program-into-format.md), and fitting a feed's races to slots |
 | [`plans/`](plans/) | Build plans in progress: [Program folding into Format](plans/program-into-format.md); [the overlay stylesheet](plans/overlay-styles.md); [the live track map](plans/live-track-map.md), kept for its SVG and geometry notes. A plan is deleted once built, its decisions moved into `design/` |
 | [`track-map-calculations.md`](track-map-calculations.md) | The authoritative maths for the track map |
 | [`../TODO.md`](../TODO.md) | Open bugs, gaps and ideas, prioritized |

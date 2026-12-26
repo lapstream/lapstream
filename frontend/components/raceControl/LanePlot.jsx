@@ -38,7 +38,8 @@ function Flag({ x, width, label, kind, selected, room, plotBottom, movable, onPo
   );
 }
 
-// The timer slot's threshold as a dotted step line, stepping where each one sent took effect, and
+// The timer slot's threshold as a dotted step line, stepping where each one sent took effect, or
+// where a timer that sets its own moved it, and
 // one not yet sent as an orange preview from the moment it would apply. A LapRF's threshold is a
 // height above its timer slot's background (`aboveBackground`), so it isn't drawn while that
 // isn't known; FPVGate's `enter` is a level of its own.

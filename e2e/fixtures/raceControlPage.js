@@ -7,7 +7,7 @@ const { signInAsAdmin } = require("./signInAsAdmin");
 const { buildFeedFrame } = require("./buildFeedFrame");
 const { controlStatus, timerStatus } = require("./raceBarStatus");
 const { checksOf } = require("../../server/services/timing/raceChecks");
-const { FPVGATE_SHAPE, LAPRF_SHAPE, levelsOf } = require("../../server/services/timing/timerSetup");
+const { FPVGATE_SHAPE, LAPRF_SHAPE, NAETIME_SHAPE, blankSetup, levelsOf } = require("../../server/services/timing/timerSetup");
 
 const CHANNELS = [5658, 5695, 5732, 5769, 5806, 5843, 5880, 5917];
 const CALLSIGNS = ["KPV", "Vortex", "Ghost", "Nimbus", "Dr Q", "Sparky", "KTo", "Nine_Lives"];
@@ -16,6 +16,7 @@ const CALLSIGNS = ["KPV", "Vortex", "Ghost", "Nimbus", "Dr Q", "Sparky", "KTo", 
 const TIMERS = {
   laprf: { shape: LAPRF_SHAPE, background: 900, rise: 1500 },
   fpvgate: { shape: FPVGATE_SHAPE, background: 33, rise: 120 },
+  naetime: { shape: NAETIME_SHAPE, background: 4000, rise: 26_000 },
 };
 const LAP_MS = 35_000;
 
@@ -160,7 +161,7 @@ function raceControlPage({
         countdown: "random",
         startType: "lap_only",
         rules,
-        levels: levelsOf(shape),
+        levels: levelsOf(shape, blankSetup(shape)),
         seats,
         spares: spares ?? Array.from({ length: 8 }, (_, idx) => idx + 1).filter((timerSlot) => !seats.some((seat) => seat.timerSlot === timerSlot)),
       },

@@ -8,7 +8,7 @@ const { trackConsoleErrors } = require("./fixtures/trackConsoleErrors");
 const { shoot } = require("./fixtures/shoot");
 const { feedSockets, controlFrame } = require("./fixtures/feedSockets");
 const { controlStatus, timerStatus } = require("./fixtures/raceBarStatus");
-const { STOPPED, RUNNING, answerSettings, answerTimers, fpvgateTimer, laprfTimer, receiversOf, timerSlotsOf, virtualTimer } = require("./fixtures/timingPage");
+const { STOPPED, RUNNING, answerSettings, answerTimers, fpvgateTimer, laprfTimer, naetimeTimer, receiversOf, timerSlotsOf, virtualTimer } = require("./fixtures/timingPage");
 const { FPVGATE_SHAPE } = require("../server/services/timing/timerSetup");
 
 const heading = (page, name) => page.getByRole("heading", { name });
@@ -104,13 +104,19 @@ test("a LapRF's address completes its choice, and its card shows the address", a
   expect(errors).toEqual([]);
 });
 
-test("an FPVGate's address step starts where one is on a USB cable, and completes its choice", async ({ page }) => {
+// The choice of timers, reached by replacing a stopped LapRF: what is saved, and the page's errors.
+async function openReplacing(page) {
   await signInAsAdmin(page);
   const errors = trackConsoleErrors(page);
   const saved = await answerSettings(page, { source: "race-control", ...STOPPED, raceControlTimers: [{ type: "laprf", address: "192.168.1.10" }] });
   await answerTimers(page, [laprfTimer("192.168.1.10")]);
   await page.goto("/timing");
   await page.getByRole("button", { name: "Replace timer" }).click({ timeout: 15_000 });
+  return { saved, errors };
+}
+
+test("an FPVGate's address step starts where one is on a USB cable, and completes its choice", async ({ page }) => {
+  const { saved, errors } = await openReplacing(page);
   await page.getByRole("button", { name: /FPVGate/ }).click();
   await expect(heading(page, "Where is the FPVGate?")).toBeVisible();
   await expect(page.getByLabel("The FPVGate's address")).toHaveValue("192.168.7.1");
@@ -122,6 +128,25 @@ test("an FPVGate's address step starts where one is on a USB cable, and complete
   await expect.poll(() => saved.length).toBe(1);
   expect(saved[0]).toMatchObject({ source: "race-control", raceControlTimers: [{ type: "fpvgate", address: "192.168.7.1" }] });
   await expect(page.getByRole("tab", { name: /FPVGate/ })).toContainText("192.168.7.1");
+  expect(errors).toEqual([]);
+});
+
+test("a NaeTime timer's address step starts at the address it comes with, says what it needs, and completes its choice", async ({ page }) => {
+  const { saved, errors } = await openReplacing(page);
+  const choice = page.getByRole("button", { name: /NaeTime/ });
+  await expect(choice).toContainText("Not tried on a timer yet");
+  await shoot(page, "timing/choose-a-timer");
+  await choice.click();
+  await expect(heading(page, "Where is the NaeTime timer?")).toBeVisible();
+  await expect(page.getByLabel("The NaeTime timer's address")).toHaveValue("192.168.1.4");
+  await expect(page.getByText(/close NaeTime's own app first/)).toBeVisible();
+  await shoot(page, "timing/naetime-address");
+  await answerTimers(page, [naetimeTimer()]);
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+
+  await expect.poll(() => saved.length).toBe(1);
+  expect(saved[0]).toMatchObject({ source: "race-control", raceControlTimers: [{ type: "naetime", address: "192.168.1.4" }] });
+  await expect(page.getByRole("tab", { name: /NaeTime/ })).toContainText("192.168.1.4");
   expect(errors).toEqual([]);
 });
 
@@ -458,5 +483,44 @@ test("an FPVGate's one gain and its exit percentage are set for the whole timer,
   expect(puts[0].timerSlots[1]).toEqual({ inUse: true, threshold: 90 });
   await expect(save).toBeDisabled();
   await expect(exitBelow).toHaveValue("8");
+  expect(errors).toEqual([]);
+});
+
+test("a NaeTime timer's levels are left to the timer until set to manual, which opens them to be set", async ({ page }) => {
+  await signInAsAdmin(page);
+  const errors = trackConsoleErrors(page);
+  await answerSettings(page, { source: "race-control", ...RUNNING, raceControlTimers: [{ type: "naetime", address: "192.168.1.4" }] });
+  const timer = naetimeTimer();
+  await answerTimers(page, [timer]);
+  const puts = [];
+  await page.route("**/api/race-control/timer", async (route) => {
+    const sent = route.request().postDataJSON();
+    puts.push(sent);
+    const setup = { ...timer.setup, ...sent, timerSlots: timer.setup.timerSlots.map((timerSlot, idx) => ({ ...timerSlot, ...sent.timerSlots[idx] })) };
+    await route.fulfill({ json: { data: { name: "NaeTime timer", measuring: false, measureMs: 5000, ...setup }, error: null } });
+  });
+  await page.goto("/timing");
+
+  const panel = page.getByRole("tabpanel", { name: /NaeTime/ });
+  const levels = panel.getByLabel("The timer's levels");
+  const enter = panel.getByLabel("Timer slot 1's default enter");
+  const exitBelow = panel.getByLabel("The timer's exit below enter (%)");
+  await expect(levels).toHaveValue("timer", { timeout: 15_000 });
+  await expect(enter).toBeDisabled();
+  await expect(exitBelow).toBeDisabled();
+  await expect(panel.getByText(/A blank gain/)).toHaveCount(0);
+  await shoot(page, "timing/naetime-automatic", { clip: await panel.boundingBox() });
+
+  await levels.selectOption({ label: "Manual, set here" });
+  await enter.fill("15000");
+  await exitBelow.fill("20");
+  await shoot(page, "timing/naetime-manual", { clip: await panel.boundingBox() });
+  const save = panel.getByRole("button", { name: "Save", exact: true });
+  await save.click();
+  await expect.poll(() => puts.length).toBe(1);
+  expect(puts[0]).toMatchObject({ levelsSetBy: "race-control", exitBelowPercent: 20 });
+  expect(puts[0].timerSlots[0]).toEqual({ inUse: true, threshold: 15000 });
+  await expect(save).toBeDisabled();
+  await expect(levels).toHaveValue("race-control");
   expect(errors).toEqual([]);
 });

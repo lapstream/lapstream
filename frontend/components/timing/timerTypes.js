@@ -37,6 +37,22 @@ export const TIMER_TYPES = {
       inCard: "When connected by USB, this is 192.168.7.1. Otherwise, it's the address your network gave it.",
     },
   },
+  naetime: {
+    name: "NaeTime",
+    tag: "Not tried on a timer yet",
+    about: "An open timer with up to eight receivers. Support for it is new, and hasn't timed a drone yet.",
+    art: "/assets/timers/naetime.svg",
+    // The address it has until one is set on its screen.
+    address: {
+      called: "NaeTime timer",
+      line: "Lapstream finds the NaeTime timer by its address on your network.",
+      example: "192.168.1.4",
+      starting: "192.168.1.4",
+      where: "A new NaeTime timer has the address 192.168.1.4. If yours has been changed, enter the address from the Network menu on the timer's own screen.",
+      caution: "Requires NaeTime's timer firmware from 9 December 2026 or later. The timer talks to one program at a time, so close NaeTime's own app first.",
+      inCard: "This is in the Network menu on the timer's own screen.",
+    },
+  },
   virtual: {
     name: "Virtual LapRF",
     tag: "No hardware",

@@ -9,7 +9,7 @@ const STATUS_TONES = { muted: "text-muted-foreground", ok: "text-ok", warn: "tex
 // The pilot's threshold for this race. While the race is staged or under way: lower or raise it,
 // which previews on the lane, then Send gives it to the timer from that moment. Every race starts
 // at the default. Once the race is over, only the values it ran at. `aboveBackground` is the
-// race's levels'.
+// race's levels'. A timer that sets its own has TimersOwnLevel instead.
 function ThresholdControl({ lane, aboveBackground, editable, pending, onStep, onSend }) {
   const values = lane.thresholds.map((entry) => entry.value).filter((value, idx, all) => value !== all[idx - 1]);
   const current = lane.thresholds.at(-1)?.value ?? null;
@@ -49,6 +49,17 @@ function ThresholdControl({ lane, aboveBackground, editable, pending, onStep, on
   );
 }
 
+// The level a pass starts at on a timer that sets its own, as it last said, with nothing to change.
+function TimersOwnLevel({ lane }) {
+  return (
+    <div className="flex items-center gap-1.5" title="The level the signal has to rise above for a pass. The timer sets it itself, and changes it as it learns the pilot's signal.">
+      <span className="text-[13px] text-faint-foreground">Threshold</span>
+      <span className="font-mono text-[13px] font-semibold">{lane.thresholds.at(-1)?.value ?? "–"}</span>
+      <span className="text-[13px] text-faint-foreground">auto</span>
+    </div>
+  );
+}
+
 // The timer slot a pilot was moved to (SeatMenu), in amber, as "TS 3", the glossary's short form, named in
 // full on hover. One on their usual timer slot has nothing shown, as their status needs the room.
 function MovedTimerSlot({ lane }) {
@@ -67,6 +78,7 @@ function MovedTimerSlot({ lane }) {
 export default function LaneLabel({ lane, page, editable, movable, onMove, channels, pending, onStep, onSend }) {
   const status = laneStatus(lane, page);
   const { seat } = lane;
+  const { aboveBackground, automatic } = page.race.levels.threshold;
   const name = seat.callsign || seat.name || `Pilot ${seat.pilotId}`;
   return (
     <div className="flex min-w-0 flex-col justify-center gap-0.5 bg-muted/40 px-2.5 py-1.5">
@@ -87,7 +99,7 @@ export default function LaneLabel({ lane, page, editable, movable, onMove, chann
         <MovedTimerSlot lane={lane} />
         <span className={cn("truncate text-[13px]", STATUS_TONES[status.tone])}>{status.text}</span>
       </div>
-      <ThresholdControl lane={lane} aboveBackground={page.race.levels.threshold.aboveBackground} editable={editable} pending={pending} onStep={onStep} onSend={onSend} />
+      {automatic ? <TimersOwnLevel lane={lane} /> : <ThresholdControl lane={lane} aboveBackground={aboveBackground} editable={editable} pending={pending} onStep={onStep} onSend={onSend} />}
     </div>
   );
 }

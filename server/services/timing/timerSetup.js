@@ -5,7 +5,7 @@
 // the threshold every race starts it at, and its background, its level with nothing on, with when
 // it was measured (`measuredAtMs`: null for a background known without measuring, as the virtual
 // LapRF's are, and for one not measured yet); each receiver's gain (null leaves the timer's own);
-// and what its type sets for the whole timer, FPVGate's `exit` percentage. Race control's source
+// and what its type sets for the whole timer, such as FPVGate's `exit` percentage. Race control's source
 // holds it, and it is saved per timer in the settings through race control's own route, as a
 // settings save restarts the source.
 
@@ -15,7 +15,9 @@
 // far a reading rises above its timer slot's middle one, while the backgrounds are measured, to be
 // a transmitter on or carried past; and how far it stands above its background with its pilot's
 // drone on the pads (`seenAbove`, padWatch.js). A field's `initial` is its value until the Timing page sets
-// one, and its `blank` what leaving it blank means, null for one that has to be set. Every
+// one, and its `blank` what leaving it blank means, null for one that has to be set. One with `options`
+// is a choice of them, not a number, and one `forManualLevels` counts only while race control sets the
+// levels (`levelsSetBy`, on a timer that can set its own). Every
 // timer slot's `threshold` is the driver interface's (docs/design/race-log.md), and the race
 // director's for one race takes the same range (raceControl.js). `levels` are how the Race
 // control page's lanes set and draw them (levelsOf).
@@ -71,6 +73,33 @@ const ROTORHAZARD_SHAPE = {
   seenAbove: 6,
   levels: { thresholdStep: 2, thresholdAboveBackground: false, signal: { lowest: 0, highest: 255 }, peakAbove: 24 },
 };
+// NaeTime's, levels 0 to 65535, an `enter` with its `exit` following it, or both set by the timer itself
+// as it learns the signal (docs/ideas/naetime.md), as it comes. No gain, as its receivers are RX5808s.
+// All of it is provisional until it has been tried on a timer: the starting levels are RotorHazard's, of
+// the same receiver, carried over to its scale, and the rest goes by its own detection's defaults (a
+// drone is on 1000 above the background, and a pass stands at least 5000).
+const NAETIME_SHAPE = {
+  timerSlots: 8,
+  receivers: 8,
+  timerSlotFields: [{ name: "threshold", label: "Default enter", lowest: 1, highest: 65535, initial: 12000, blank: null, forManualLevels: true }],
+  receiverFields: [],
+  timerFields: [
+    {
+      name: "levelsSetBy",
+      label: "Levels",
+      options: [
+        { value: "timer", label: "Automatic, set by the timer" },
+        { value: "race-control", label: "Manual, set here" },
+      ],
+      initial: "timer",
+      blank: null,
+    },
+    { name: "exitBelowPercent", label: "Exit below enter (%)", lowest: 0, highest: 100, initial: 16, blank: null, forManualLevels: true },
+  ],
+  bumpAbove: 2000,
+  seenAbove: 1000,
+  levels: { thresholdStep: 500, thresholdAboveBackground: false, signal: { lowest: 0, highest: 65535 }, peakAbove: 3000 },
+};
 // How long "Measure backgrounds" reads for. Over a minute with every transmitter off, a 5-second
 // average strayed at most 5 from the minute's on a LapRF (block 2d), and within 0.4 on FPVGate.
 const MEASURE_MS = 5000;
@@ -80,8 +109,9 @@ const FEWEST_READINGS = 25;
 
 const finiteOrNull = (value) => (Number.isFinite(value) ? value : null);
 const inRange = (value, { lowest, highest }) => Number.isInteger(value) && value >= lowest && value <= highest;
-// Whether `field` can hold `value`: a whole number in its range, or null where it can be blank.
-const holds = (field, value) => (value === null && field.blank !== null) || inRange(value, field);
+// Whether `field` can hold `value`: one of its `options`, or a whole number in its range, or null where
+// it can be blank.
+const holds = (field, value) => (value === null && field.blank !== null) || (field.options ? field.options.some((option) => option.value === value) : inRange(value, field));
 const initialValues = (fields) => Object.fromEntries(fields.map(({ name, initial }) => [name, initial]));
 
 // The range a timer slot's threshold takes on a timer of `shape`, the race director's for one race
@@ -91,14 +121,17 @@ const thresholdsOf = (shape) => {
   return { lowest, highest };
 };
 
-// The levels of a timer of `shape` as the Race control page sets and draws them (docs/design/
+// Whether a timer with `setup` sets its own levels, so race control has none to send it.
+const setsOwnLevels = (setup) => setup?.levelsSetBy === "timer";
+
+// The levels of a timer of `shape`, set up as `setup`, as the Race control page sets and draws them (docs/design/
 // race-control.md, "The race timeline"), kept with each race staged on it: the threshold's range,
 // the step its control moves in, and whether it is a height above the timer slot's background or
-// a level of its own; the lanes' signal scale, one for every lane so heights compare; and how far
+// a level of its own, and `automatic` when the timer sets its own; the lanes' signal scale, one for every lane so heights compare; and how far
 // above its background a peak stands for the magnet to take it.
-function levelsOf(shape) {
+function levelsOf(shape, setup) {
   const { thresholdStep, thresholdAboveBackground, signal, peakAbove } = shape.levels;
-  return { threshold: { ...thresholdsOf(shape), step: thresholdStep, aboveBackground: thresholdAboveBackground }, signal, peakAbove };
+  return { threshold: { ...thresholdsOf(shape), step: thresholdStep, aboveBackground: thresholdAboveBackground, automatic: setsOwnLevels(setup) }, signal, peakAbove };
 }
 
 // A setup of `shape` with nothing set: every timer slot in use, with each field's initial value,
@@ -141,17 +174,20 @@ function normalizeSetup(stored, fallback, shape) {
   };
 }
 
+// What `field` takes, as an error says it.
+const takes = (field) => (field.options ? `one of ${field.options.map(({ value }) => value).join(", ")}` : `a whole number from ${field.lowest} to ${field.highest}`);
+
 // Each of `fields` as the Timing page sent it in `sent`: a blank (empty or null) as null where the
-// field can be left blank, the rest as whole numbers in its range. Throws on any other, naming
-// `whose` it is ("Timer slot 3's") and the field.
+// field can be left blank, the rest as one of its options or a whole number in its range. Throws on any
+// other, naming `whose` it is ("Timer slot 3's") and the field.
 function editedValues(sent, fields, whose) {
   return Object.fromEntries(
     fields.map((field) => {
       const typed = sent?.[field.name];
-      const value = typed === null || typed === undefined || typed === "" ? null : Number(typed);
+      const value = typed === null || typed === undefined || typed === "" ? null : field.options ? typed : Number(typed);
       if (!holds(field, value)) {
         const orBlank = field.blank === null ? "" : `, or blank for the ${field.blank.toLowerCase()}`;
-        throw new Error(`${whose} ${field.label.toLowerCase()} must be a whole number from ${field.lowest} to ${field.highest}${orBlank}`);
+        throw new Error(`${whose} ${field.label.toLowerCase()} must be ${takes(field)}${orBlank}`);
       }
       return [field.name, value];
     })
@@ -209,4 +245,4 @@ const withBackgrounds = (setup, backgrounds, atMs) => ({
   timerSlots: setup.timerSlots.map((timerSlot, idx) => ({ ...timerSlot, background: backgrounds[idx], measuredAtMs: backgrounds[idx] === null ? null : atMs })),
 });
 
-module.exports = { LAPRF_SHAPE, FPVGATE_SHAPE, ROTORHAZARD_SHAPE, MEASURE_MS, thresholdsOf, levelsOf, blankSetup, receiverOf, normalizeSetup, editedSetup, inUseTimerSlots, measuredBackgrounds, withBackgrounds };
+module.exports = { LAPRF_SHAPE, FPVGATE_SHAPE, ROTORHAZARD_SHAPE, NAETIME_SHAPE, MEASURE_MS, thresholdsOf, setsOwnLevels, levelsOf, blankSetup, receiverOf, normalizeSetup, editedSetup, inUseTimerSlots, measuredBackgrounds, withBackgrounds };

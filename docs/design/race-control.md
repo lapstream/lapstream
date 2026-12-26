@@ -245,7 +245,7 @@ a race back up", below), and a settings save that changes nothing about the sour
   receiver for each timer slot, so its table shows each row's gain beside it, and FPVGate one for
   them all; and what is set for the whole timer, FPVGate's `exit` percentage
   ([`timing-paths.md`](timing-paths.md)). At least one timer slot has to be in use. Each type of
-  timer's setup has its own shape (`LAPRF_SHAPE`, `FPVGATE_SHAPE`): how many timer slots and
+  timer's setup has its own shape (`LAPRF_SHAPE`, `FPVGATE_SHAPE` and so on): how many timer slots and
   receivers, and each field's range and starting value, which the server lists with each timer
   for the page to draw.
   - *Kept per timer* in the settings (`raceControlTimerSetups`), by the name `timers.timerFor`
@@ -279,10 +279,16 @@ a race back up", below), and a settings save that changes nothing about the sour
   - *Thresholds take the type's range,* the default and the race director's for one race alike
     (`timerSetup.thresholdsOf`): whole numbers from 100 to 3000 on a LapRF, and FPVGate's `enter`
     from 1 to 255.
+  - *A timer that can set its own levels* (NaeTime, `levelsSetBy`) sets them unless the Timing page says
+    otherwise. Then race control sends it no thresholds and refuses the race director's, and the ones the
+    timer says it has now (`thresholds` lines, [`race-log.md`](race-log.md)) are drawn in the lanes, and kept
+    in the log, in their place. Who sets them can't change until a race flown is finalised, as it would
+    be run again with the levels it was staged with.
   - *Each type's levels go with each race staged on it* (`levels`, `timerSetup.levelsOf`), for
     the Race control page's lanes: the threshold's range and the steps its control moves in (50
     on a LapRF, 2 on FPVGate), whether a threshold is a height above the timer slot's background
-    (a LapRF's) or a level of its own (FPVGate's `enter`), the lanes' signal scale (700 to 2900;
+    (a LapRF's) or a level of its own (FPVGate's `enter`), whether the timer sets its own
+    (`automatic`), the lanes' signal scale (700 to 2900;
     FPVGate's whole 0 to 255), and how far over its background a peak stands for the magnet to
     take it (120; 24). The race log keeps them, so a race read back is drawn on its own timer's.
     FPVGate's are provisional, as its setup's numbers are.
@@ -566,7 +572,8 @@ runs the race, and the page lists the races and places them.
   line. Once the race has ended, only the values it ran at. A LapRF's dotted line is drawn above
   the timer slot's background, from the timer's setup (above, "As a source"), so it is right
   before the tone too; with none known it isn't drawn. FPVGate's `enter` is drawn at its own
-  level. With no background known the magnet takes no peaks, on either.
+  level. With no background known the magnet takes no peaks, on either. A timer setting its own levels has
+  its latest shown with "auto" and nothing to change, and its line steps as the timer moves it.
 - **The side panel:** the selection, the checks (below), the pilots in order (place,
   laps, time, best lap; on track or in the result, as above), the next race with each pilot's
   channel, the race director's changes with who made them,

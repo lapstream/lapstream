@@ -439,6 +439,18 @@ worth planning. See [`docs/dev-notes.md`](docs/dev-notes.md), "Code health".
     timing it is one more frame producer, mapped in that doc ("What it means for the app's
     structure"). Listing its deleted laps as not counting would first need the figures to read a
     lap's `counts`, which nothing does yet.
+- **P2** — **Needs data** — **NaeTime under our race control** (direct timing). The driver is built and
+  the Timing page offers it, saying it hasn't been tried on a timer, which it hasn't. Someone with
+  timers has offered to test. [`docs/ideas/naetime.md`](docs/ideas/naetime.md) has how it works and,
+  under "To find out on a timer", what to look for. Then:
+  - Replace the provisional numbers in `NAETIME_SHAPE` (`server/services/timing/timerSetup.js`): the
+    manual levels to start from, the rises that count as a transmitter, and the lanes' step and scale.
+  - Take "Not tried on a timer yet" off its card (`frontend/components/timing/timerTypes.js`), and the
+    same from the README's status, `docs/openapi.yaml`,
+    [`docs/connecting-a-timer.md`](docs/connecting-a-timer.md) and the user guide (`guide/timer/`).
+  - **P3** — Say so when two pilots in a race share a receiver, which the timer can be asked.
+  - **P3** — Peaks the timer rejected, with why, are in the race log. Showing them in the lanes would
+    say why a lap was missed on automatic.
 - **P2** — **Needs data** — **FPVGate**, a home-built timer whose developer approached the
   project. Firmware 1.9.1, a release candidate when the driver was written, adds a versioned API
   meant for outside timing clients like ours, answering the questions that used to wait on its

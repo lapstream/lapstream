@@ -10,7 +10,7 @@ const { LAPRF_SHAPE, levelsOf } = require("./timerSetup");
 
 // The kinds of line a timing driver hands up. Playback hands these on and nothing else: the
 // rest of a race log is race control's own.
-const DRIVER_KINDS = new Set(["crossing", "signal", "clock", "health", "device"]);
+const DRIVER_KINDS = new Set(["crossing", "signal", "thresholds", "clock", "health", "device"]);
 
 // Whether the file open as `fd` ends part-way through a line, as a crash can leave it.
 function cutShort(fd) {

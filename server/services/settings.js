@@ -67,7 +67,7 @@ const DEFAULTS = {
   mockRaceLaps: 10,
   mockSeed: "random",
   // Race control's timers (services/timing/timers.js), each `{ type }`: "virtual", or "laprf",
-  // "fpvgate" or "rotorhazard" with its `address` ("192.168.1.10", with ":port" for one not on its own port). The
+  // "fpvgate", "rotorhazard" or "naetime" with its `address` ("192.168.1.10", with ":port" for one not on its own port). The
   // first is in use, on the start/finish line, and race control runs on one for now. None on a
   // fresh install: choosing race control is choosing its timer (docs/design/timing-page.md,
   // decisions 2 and 12).
@@ -124,7 +124,7 @@ function timersFromOneTimer(saved) {
 }
 
 // The timers race control finds by their address on the network, by `type`, each with its name.
-const TIMERS_AT_AN_ADDRESS = { laprf: "LapRF", fpvgate: "FPVGate", rotorhazard: "RotorHazard timer" };
+const TIMERS_AT_AN_ADDRESS = { laprf: "LapRF", fpvgate: "FPVGate", rotorhazard: "RotorHazard timer", naetime: "NaeTime timer" };
 
 // One of race control's timers as it is kept: its type, and the address of one found by its
 // address, trimmed. Null for anything else, which is no timer race control can run.

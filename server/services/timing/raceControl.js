@@ -4,6 +4,7 @@ const { scoreRace } = require("./scoreRace");
 const { changeLine, decisionsOf, undoLine } = require("./raceChanges");
 const { lateLapsOf, stoppedTimingDuring } = require("./lateLaps");
 const { pilotOn, usableSlots, sparesOf } = require("./seating");
+const { withTimersOwn } = require("./raceFromLog");
 
 // Race control (docs/design/race-control.md): runs a race on our own timing hardware. Commands
 // come in (stage, start, end, re-run, finalise, and the race director's changes) beside the
@@ -65,7 +66,7 @@ function createRaceControl({ clock, timer, thresholdRange, timerHearing, openLog
   let score = null;
   let announced = new Set();
   let changes = [];
-  // Each timer slot's thresholds this race, in the order sent: [{ atMs, value }].
+  // Each timer slot's thresholds this race, in the order sent, or said by a timer that sets its own: [{ atMs, value }].
   let thresholds = {};
   let cancels = [];
 
@@ -191,10 +192,14 @@ function createRaceControl({ clock, timer, thresholdRange, timerHearing, openLog
     setState("staged");
   }
 
+  // Whether the race is on a timer that sets its own levels (timerSetup.levelsOf).
+  const levelsAreTimers = () => race.levels?.threshold.automatic === true;
+
   // `timerSlot` given to a pilot flying on `frequencyMhz`, at the threshold it last had this race, or
-  // else its default.
+  // else its default, unless the timer sets its own.
   function tune(timerSlot, frequencyMhz) {
     toTimer("frequency", { timerSlot, mhz: frequencyMhz }, () => timer.setFrequency(timerSlot, frequencyMhz));
+    if (levelsAreTimers()) return;
     sendThreshold(timerSlot, thresholds[timerSlot]?.at(-1).value ?? usableSlots(race).find((slot) => slot.timerSlot === timerSlot).threshold);
   }
 
@@ -337,6 +342,7 @@ function createRaceControl({ clock, timer, thresholdRange, timerHearing, openLog
   // so there is nothing left for one to change.
   function threshold({ timerSlot, value }) {
     if (state !== "staged" && state !== "armed" && state !== "racing") throw new Error(`A threshold can be sent while a race is staged or under way, not while it is ${state}`);
+    if (levelsAreTimers()) throw new Error("The timer sets its own levels, so there is no threshold to send. To set them yourself, change its levels to manual on the Timing page");
     if (pilotOn(seats, timerSlot) === null) throw new Error(`Nobody in this race is on timer slot ${timerSlot}`);
     const { lowest, highest } = thresholdRange;
     if (!Number.isInteger(value) || value < lowest || value > highest) throw new Error(`A threshold is a whole number from ${lowest} to ${highest}`);
@@ -378,6 +384,10 @@ function createRaceControl({ clock, timer, thresholdRange, timerHearing, openLog
     line(driverLine) {
       if (!log) return;
       log.write(driverLine);
+      if (driverLine.kind === "thresholds" && levelsAreTimers()) {
+        thresholds = withTimersOwn(thresholds, driverLine);
+        publish();
+      }
       if (driverLine.kind !== "crossing" || driverLine.repeat) return;
       crossings.push({ id: crossings.length + 1, timerSlot: driverLine.timerSlot, crossedAtMs: driverLine.crossedAtMs, peak: driverLine.peak });
       if (toneAtMs !== null) rescore();

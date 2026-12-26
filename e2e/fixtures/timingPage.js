@@ -1,6 +1,6 @@
 // What the Timing page is given in a test or for a picture: the settings, answered here and never
 // sent on, and race control's timers as the server lists them.
-const { FPVGATE_SHAPE, LAPRF_SHAPE, blankSetup } = require("../../server/services/timing/timerSetup");
+const { FPVGATE_SHAPE, LAPRF_SHAPE, NAETIME_SHAPE, blankSetup } = require("../../server/services/timing/timerSetup");
 
 // The settings route answered here: `over` on top of the server's own, and every POST merged in
 // and kept in `saved`.
@@ -48,24 +48,27 @@ const laprfTimer = (address, role = "Start/finish line") => ({
   ...LAPRF_FIELDS,
 });
 
-// An FPVGate on a USB cable, at its setup's starting values, its backgrounds measured.
-const fpvgateTimer = () => {
-  const setup = blankSetup(FPVGATE_SHAPE, { backgrounds: [33, 34, 31, 35, 32, 33, 34, 32] });
+// A timer of `type` at `address`, at its `shape`'s starting values, its `backgrounds` measured.
+const measuredTimer = (type, address, shape, backgrounds) => {
+  const setup = blankSetup(shape, { backgrounds });
   return {
-    key: "fpvgate 192.168.7.1",
-    type: "fpvgate",
-    address: "192.168.7.1",
+    key: `${type} ${address}`,
+    type,
+    address,
     role: "Start/finish line",
     setup: { ...setup, timerSlots: setup.timerSlots.map((timerSlot) => ({ ...timerSlot, measuredAtMs: Date.now() - 60_000 })) },
-    timerSlotFields: FPVGATE_SHAPE.timerSlotFields,
-    receiverFields: FPVGATE_SHAPE.receiverFields,
-    timerFields: FPVGATE_SHAPE.timerFields,
+    timerSlotFields: shape.timerSlotFields,
+    receiverFields: shape.receiverFields,
+    timerFields: shape.timerFields,
   };
 };
+// An FPVGate on a USB cable, and a NaeTime timer at the address it comes with.
+const fpvgateTimer = () => measuredTimer("fpvgate", "192.168.7.1", FPVGATE_SHAPE, [33, 34, 31, 35, 32, 33, 34, 32]);
+const naetimeTimer = () => measuredTimer("naetime", "192.168.1.4", NAETIME_SHAPE, [4100, 3950, 4020, 4210, 3890, 4005, 4130, 3970]);
 
 // Race control's timers answered as `timers`, each read.
 async function answerTimers(page, timers) {
   await page.route("**/api/race-control/timers", (route) => route.fulfill({ json: { data: { timers, measureMs: 5000 }, error: null } }));
 }
 
-module.exports = { STOPPED, RUNNING, answerSettings, answerTimers, fpvgateTimer, laprfTimer, receiversOf, timerSlotsOf, virtualTimer };
+module.exports = { STOPPED, RUNNING, answerSettings, answerTimers, fpvgateTimer, laprfTimer, naetimeTimer, receiversOf, timerSlotsOf, virtualTimer };

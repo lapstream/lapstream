@@ -3,13 +3,25 @@
 const { scoreRace } = require("./scoreRace");
 const { decisionsOf, rulesInForce } = require("./raceChanges");
 
-// Each timer slot's thresholds as race control sent them: [{ atMs, value }] in order.
+// `thresholds`, each timer slot's as [{ atMs, value }] in order, with those a timer that sets its own
+// says it has now: `line`'s `values`, timer slot 1 first, null for one it said nothing of.
+function withTimersOwn(thresholds, { atMs, values }) {
+  const next = { ...thresholds };
+  values.forEach((value, idx) => {
+    const had = next[idx + 1] ?? [];
+    if (value !== null && had.at(-1)?.value !== value) next[idx + 1] = [...had, { atMs, value }];
+  });
+  return next;
+}
+
+// Each timer slot's thresholds, as race control sent them or a timer that sets its own said they were.
 function thresholdsOf(lines) {
-  const thresholds = {};
-  for (const { kind, command, timerSlot, value, atMs } of lines) {
-    if (kind === "timer" && command === "threshold") thresholds[timerSlot] = [...(thresholds[timerSlot] ?? []), { atMs, value }];
-  }
-  return thresholds;
+  const levelsAreTimers = raceOf(lines).levels?.threshold.automatic === true;
+  return lines.reduce((thresholds, line) => {
+    if (line.kind === "thresholds" && levelsAreTimers) return withTimersOwn(thresholds, line);
+    if (line.kind !== "timer" || line.command !== "threshold") return thresholds;
+    return { ...thresholds, [line.timerSlot]: [...(thresholds[line.timerSlot] ?? []), { atMs: line.atMs, value: line.value }] };
+  }, {});
 }
 
 // Who was on which timer slot: each pilot's latest seat line, in the order they were staged. A move
@@ -104,4 +116,4 @@ function statusOf(read) {
   };
 }
 
-module.exports = { lastAttemptOf, raceFromLog, statusOf, signalOf };
+module.exports = { withTimersOwn, lastAttemptOf, raceFromLog, statusOf, signalOf };

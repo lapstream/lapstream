@@ -1,6 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert");
-const { LAPRF_SHAPE, FPVGATE_SHAPE, ROTORHAZARD_SHAPE, blankSetup, receiverOf, normalizeSetup, editedSetup, inUseTimerSlots, measuredBackgrounds, withBackgrounds } = require("../services/timing/timerSetup");
+const { LAPRF_SHAPE, FPVGATE_SHAPE, ROTORHAZARD_SHAPE, NAETIME_SHAPE, blankSetup, receiverOf, normalizeSetup, editedSetup, levelsOf, inUseTimerSlots, measuredBackgrounds, withBackgrounds } = require("../services/timing/timerSetup");
 
 // The timer's setup as the Timing page keeps it (docs/design/race-control.md, "The timer's
 // setup"): each timer slot's default threshold and background, each receiver's gain, and what is
@@ -115,6 +115,22 @@ test("an FPVGate edit takes its one receiver's gain and its exit percentage, aga
   assert.throws(() => editedSetup(setup, { timerSlots: enters, receivers: eight({ gain: 45 }), exitBelowPercent: 5 }, FPVGATE_SHAPE), /a gain, or a blank, for its receiver/);
   enters[0].threshold = FPVGATE_ENTER.highest + 1;
   assert.throws(() => editedSetup(setup, { timerSlots: enters, receivers: [{ gain: 45 }], exitBelowPercent: 5 }, FPVGATE_SHAPE), /Timer slot 1's default enter must be a whole number from 1 to 255/);
+});
+
+test("a NaeTime setup keeps who sets its levels, automatic as it comes, and takes only a choice it has", () => {
+  const blank = blankSetup(NAETIME_SHAPE);
+  assert.strictEqual(blank.levelsSetBy, "timer");
+  const sent = (levelsSetBy) => ({ timerSlots: blank.timerSlots, receivers: blank.receivers, exitBelowPercent: 16, levelsSetBy });
+  const manual = editedSetup(blank, sent("race-control"), NAETIME_SHAPE);
+  assert.strictEqual(manual.levelsSetBy, "race-control");
+  assert.throws(() => editedSetup(blank, sent("nobody"), NAETIME_SHAPE), /The timer's levels must be one of timer, race-control/);
+  assert.throws(() => editedSetup(blank, sent(undefined), NAETIME_SHAPE), /The timer's levels/);
+  assert.strictEqual(normalizeSetup(manual, blank, NAETIME_SHAPE).levelsSetBy, "race-control", "read back as saved");
+  assert.strictEqual(normalizeSetup({ ...manual, levelsSetBy: "nobody" }, blank, NAETIME_SHAPE).levelsSetBy, "timer");
+  assert.deepStrictEqual(
+    [levelsOf(NAETIME_SHAPE, blank), levelsOf(NAETIME_SHAPE, manual), levelsOf(FPVGATE_SHAPE, blankSetup(FPVGATE_SHAPE))].map(({ threshold }) => threshold.automatic),
+    [true, false, false]
+  );
 });
 
 test("the fields the Timing page draws each type's timer slots, receivers and whole timer with take what an edit takes, and no more", () => {

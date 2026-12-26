@@ -2,7 +2,7 @@
 
 const WebSocket = require("ws");
 const { waitingOn } = require("../clock");
-const { createReading } = require("../driverSync");
+const { connectionFailure, createReading } = require("../driverSync");
 const { ANSWER_WITHIN_MS, createSlotWriter } = require("../slotWriter");
 
 // The FPVGate driver (docs/design/race-log.md), against the versioned timing API firmware 1.9.1
@@ -162,13 +162,6 @@ async function postSlots({ host, port }, body, answerWithinMs) {
   }
 }
 
-// Why a connection to the timer at `host` failed, in words that say what to check.
-function failureMessage(error, host) {
-  if (error.code === "ECONNREFUSED") return `${host} refused the connection: check it is the timer's address, and that the timer is on.`;
-  if (["EHOSTUNREACH", "ENETUNREACH", "ETIMEDOUT"].includes(error.code)) return `Can't reach the timer at ${host}: check it is on the same network as this computer.`;
-  return `The timer at ${host}: ${error.message}`;
-}
-
 // The timer's WebSocket, kept open until `close()`: `open()` starts connecting to `url()`, tried
 // again after a drop; a connect attempt that never opens times out, reported through `onFailed`
 // since a terminated attempt raises no `error`. `onOpen()` is called once open, `send(text)` then
@@ -188,7 +181,7 @@ function createConnection({ clock, url, onOpen, onText, onClosed, onFailed }) {
     socket = attempt;
     let wasOpen = false;
     const connectTimeout = setTimeout(() => {
-      onFailed(failureMessage({ code: "ETIMEDOUT" }, url()));
+      onFailed(connectionFailure({ code: "ETIMEDOUT" }, url()));
       attempt.terminate();
     }, CONNECT_TIMEOUT_MS);
     attempt.on("open", () => {
@@ -197,7 +190,7 @@ function createConnection({ clock, url, onOpen, onText, onClosed, onFailed }) {
       onOpen();
     });
     attempt.on("message", (raw) => socket === attempt && onText(raw.toString()));
-    attempt.on("error", (error) => wasOpen || onFailed(failureMessage(error, url())));
+    attempt.on("error", (error) => wasOpen || onFailed(connectionFailure(error, url())));
     attempt.on("close", () => {
       if (socket !== attempt) return;
       clearTimeout(connectTimeout);

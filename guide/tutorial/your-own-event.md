@@ -74,6 +74,7 @@ what you have:
 
 - [Connecting a LapRF 8-Way](../timer/laprf)
 - [Connecting an FPVGate](../timer/fpvgate)
+- [Connecting a NaeTime timer](../timer/naetime)
 - [Using another timing system](../timer/other-system), if other software runs your races
 
 [Choosing how the races are timed](../timer/) compares them, if you haven't decided yet.

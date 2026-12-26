@@ -75,6 +75,12 @@ const ADVICE = {
   quiet: "Lapstream can't get the timer back. If a race is running, end it. Then check the timer's power and connection, and if both are fine, switch it off and on.",
 };
 
+// Where the thresholds come from, and where to change one.
+const thresholdsText = ({ setsOwnLevels }) =>
+  setsOwnLevels
+    ? "The timer sets its own thresholds, and changes them as it learns each pilot's signal."
+    : "Every race starts at each timer slot's default threshold; change one for this race under its pilot on the Race control page.";
+
 // The timer's details, under the pill: its firmware, when it was last heard, and what to do when
 // it has stopped sending; why it isn't connected, and a timer slot that didn't take its setup; its clock and
 // how far it has drifted, how long it has been on, the passings this race, any missing, and
@@ -112,14 +118,14 @@ function TimerDetails({ timer, seats, now, isAdmin }) {
       </div>
       {timer.timerSlots.length > 0 && <TimerSlots timerSlots={timer.timerSlots} seats={seats} />}
       <p className="text-muted-foreground">
-        Every race starts at each timer slot's default threshold; change one for this race under its pilot on the Race control page.
+        {thresholdsText(timer)}
         {isAdmin && (
           <>
             {" "}
             <Link to={`/timing?timer=${encodeURIComponent(timer.key)}`} className="text-foreground underline underline-offset-2 hover:text-primary">
               The timer's setup
             </Link>
-            , with each receiver's gain and each timer slot's default threshold and background, is on the Timing page.
+            , with each timer slot's levels and background, is on the Timing page.
           </>
         )}
       </p>

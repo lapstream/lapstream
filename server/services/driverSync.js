@@ -163,8 +163,9 @@ function createQuietWatch({ clock, quietMs, health }) {
 // and `crossing(sent)` for a crossing as the timer sent it, `resent` when it was asked for again.
 // `recall(lines, read)` has the reader read the timer's own lines of a race log again
 // (`read(line)`, from its `raw`), as heard at the time and with nothing handed on, so it knows the
-// timer's clock and numbering as it did when the log was written.
-function createReading({ clock, onLine, quietMs }) {
+// timer's clock and numbering as it did when the log was written. With `numbered` false the timer's
+// numbers aren't one run through all its crossings, so they are handed on and tell of nothing.
+function createReading({ clock, onLine, quietMs, numbered = true }) {
   let recalledAtMs = null;
   const now = () => recalledAtMs ?? clock.now();
   const emit = (kind, fields) => recalledAtMs === null && onLine({ kind, atMs: now(), ...fields });
@@ -187,7 +188,7 @@ function createReading({ clock, onLine, quietMs }) {
     health,
     report,
     crossing({ timerSlot, timerUs, peak, number, resent, raw }) {
-      const { repeat, ...said } = book.number(number, resent);
+      const { repeat, ...said } = numbered ? book.number(number, resent) : { repeat: false };
       report(said);
       emit("crossing", { timerSlot, timerUs, crossedAtMs: timerClock.toOurMs(timerUs), peak, number, resent, repeat, raw });
     },
@@ -203,4 +204,11 @@ function createReading({ clock, onLine, quietMs }) {
   };
 }
 
-module.exports = { createReading };
+// Why a connection to the timer at `host` failed, in words that say what to check.
+function connectionFailure(error, host) {
+  if (error.code === "ECONNREFUSED") return `${host} refused the connection: check it is the timer's address, and that the timer is on.`;
+  if (["EHOSTUNREACH", "ENETUNREACH", "ETIMEDOUT"].includes(error.code)) return `Can't reach the timer at ${host}: check it is on the same network as this computer.`;
+  return `The timer at ${host}: ${error.message}`;
+}
+
+module.exports = { connectionFailure, createReading };

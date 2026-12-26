@@ -90,6 +90,7 @@ left to set up, then shows how the day is going.
 | Race control on a LapRF 8-Way (version 1) | ✅ tested indoors · outdoor use and version 2 untested |
 | Race control on an FPVGate, with its ESP32-C5 receiver | 🚧 · built, and tested with one drone walked and flown past it; no full race yet |
 | Race control on RotorHazard | 🚧 · built, and tested on its simulated receivers only; can't be chosen in the app yet |
+| Race control on a NaeTime timer | 🚧 · built, but not tried on a real timer yet |
 | Alongside another timing system, reading its race frames from a file or URL | ✅ · needs a bridge for that system |
 | Replaying a recorded event | ✅ |
 | Formats: qualifying, ranking groups, FAI and MultiGP double elimination, single elimination | ✅ |
@@ -190,5 +191,5 @@ Championships 2026. The demo event's pilots, teams and sponsors, and their pictu
 up. Fonts are under the SIL Open Font License.
 
 Lapstream is an independent project, not affiliated with or endorsed by ImmersionRC,
-RotorHazard, MultiGP, the FAI or the OBS Project. Their names are used only to say what
+RotorHazard, NaeTime, MultiGP, the FAI or the OBS Project. Their names are used only to say what
 Lapstream works with, and belong to their owners.

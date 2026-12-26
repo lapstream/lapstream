@@ -635,14 +635,16 @@ paths:
         (whether the result may lack laps flown), `timerStoppedTiming` (whether the timer was off, or
         out of touch for too long to go on timing, for any of the race), `crossings` (`{ id, timerSlot, crossedAtMs, peak }`),
         `score` (each pilot's passes and every crossing's status), `changes`, `thresholds` (each
-        timer slot's, `[{ atMs, value }]` in the order sent), `heatId`; `race`, the race staged:
+        timer slot's, `[{ atMs, value }]` in the order sent, or as a timer that sets its own said they
+        moved), `heatId`; `race`, the race staged:
         `{ slotKey, name, roundNumber, rulesNode: { id, title }, countdown, startType, rules,
         levels, seats: [{ pilotId, timerSlot, frequencyMhz, callsign, name, number, background,
         movedFrom }], spares }`, or null (`rulesNode` is the format node its rules and countdown are
         set on; `levels` those of the timer it ran on, `{ threshold: { lowest, highest, step,
-        aboveBackground }, signal: { lowest, highest }, peakAbove }`: the threshold's range, the
+        aboveBackground, automatic }, signal: { lowest, highest }, peakAbove }`: the threshold's range, the
         steps the page moves it in, and whether it is a height above the background (a LapRF's)
-        or a level of its own (FPVGate's `enter`), the lanes' signal scale, and how far over its
+        or a level of its own (FPVGate's `enter`), whether the timer sets its own, so no `threshold`
+        command is taken, the lanes' signal scale, and how far over its
         background a peak stands for the magnet; `timerSlot` the one the pilot is on,
         `background` its level with nothing on, or null, and `movedFrom` the timer slot they were
         moved from before the start, or null; `spares` the timer slots a pilot can be moved to); `results` (each
@@ -725,18 +727,22 @@ paths:
         each receiver and the whole timer with, in the order the Timing page shows them: each
         `{ name, label, lowest, highest, initial, blank }`, `name` the key it sets, `lowest` and
         `highest` the whole numbers PUT /api/race-control/timer takes, `initial` its value until
-        one is set, and `blank` what leaving it blank means, or null when it has to be set. A
+        one is set, and `blank` what leaving it blank means, or null when it has to be set. One that is
+        a choice has `options`, `[{ value, label }]`, in place of a range, and one with
+        `forManualLevels` counts only while `levelsSetBy` is "race-control". A
         LapRF's, and the virtual LapRF's, are each timer slot's default threshold (100 to 3000)
         and each receiver's gain (0 to 63), with nothing for the whole timer. An FPVGate's are
         each timer slot's default `enter` (1 to 255), its one receiver's gain (0 to 89), and the
         percentage its `exit` sits below `enter`, `exitBelowPercent`, for the whole timer. A
-        RotorHazard timer's are the same without a gain, `enter` from 2 to 254.
+        RotorHazard timer's are the same without a gain, `enter` from 2 to 254. A NaeTime timer's have
+        no gain either, `enter` from 1 to 65535, and `levelsSetBy` for the whole timer: "timer", which
+        sets its own levels as it learns them, or "race-control".
         `timerSlots` are timer slot 1 first, each `{ inUse, threshold, background, measuredAtMs
         }`: `inUse` false for one set aside, which seats skip; `threshold` the one every race
         starts it at; `background` its level with nothing on, or null when not known;
         `measuredAtMs` when that was measured, or null for a background known without measuring
         (the virtual LapRF's own) or none. `receivers` are receiver 1 first, each `{ gain }`, or
-        null for the timer's own; a LapRF has one for each timer slot, FPVGate one for them all, and RotorHazard's have no gain.
+        null for the timer's own; a LapRF has one for each timer slot, FPVGate one for them all, and RotorHazard's and NaeTime's have no gain.
         Race control saves every change, so this is the setup it runs on too. Measuring the
         backgrounds takes `measureMs`. Read from the settings, so answered whether race control
         runs or not. Admin only.
@@ -752,14 +758,15 @@ paths:
       summary: Save which timer slots are in use, their default thresholds, and the receivers' gains
       description: >
         `{ timerSlots: [{ inUse, threshold }], receivers: [{ gain }] }`, every one of each, and
-        each of the timer's `timerFields` beside them (an FPVGate's `exitBelowPercent`): `inUse`
+        each of the timer's `timerFields` beside them (an FPVGate's `exitBelowPercent`, and a NaeTime timer's `levelsSetBy` too): `inUse`
         true or false, at least one true (seat n takes the nth in use); `threshold`, `gain` and the
         rest each a whole number in the range GET /api/race-control/timers lists with the timer,
         the threshold's the race director's thresholds have too, or null or blank where the field
         can be left blank (a gain, for the timer's own). The setup is saved, and each changed gain,
-        and a changed `exitBelowPercent`, goes to the timer at once; a race staged but not started
+        and a changed `exitBelowPercent` or `levelsSetBy`, goes to the timer at once; a race staged but not started
         is staged again, so it starts at it, and a setup it can't be staged on (a seat with no
-        timer slot in use) is refused (409), keeping the old. `data` is `{ name, timerSlots,
+        timer slot in use) is refused (409), keeping the old, as is a changed `levelsSetBy` while a race
+        flown waits to be finalised. `data` is `{ name, timerSlots,
         receivers, measuring, measureMs }` and the fields set for the whole timer: the timer's
         name, its setup as GET /api/race-control/timers gives it, and whether the backgrounds are
         being measured. A gain set and then cleared stays on the timer until it is switched off.
@@ -780,7 +787,7 @@ paths:
                     type: object
                     properties:
                       inUse: { type: boolean }
-                      threshold: { type: integer, minimum: 1, maximum: 3000, description: "A LapRF's 100 to 3000, an FPVGate's 1 to 255" }
+                      threshold: { type: integer, minimum: 1, maximum: 65535, description: "A LapRF's 100 to 3000, an FPVGate's 1 to 255, a NaeTime timer's 1 to 65535" }
                 receivers:
                   type: array
                   minItems: 1
@@ -789,7 +796,8 @@ paths:
                     type: object
                     properties:
                       gain: { type: integer, nullable: true, minimum: 0, maximum: 89, description: "A LapRF's 0 to 63, for each of its 8; an FPVGate's 0 to 89, for its one" }
-                exitBelowPercent: { type: integer, minimum: 0, maximum: 100, description: "An FPVGate's only, and needed there" }
+                exitBelowPercent: { type: integer, minimum: 0, maximum: 100, description: "An FPVGate's, a RotorHazard timer's and a NaeTime timer's only, and needed there" }
+                levelsSetBy: { type: string, enum: [timer, race-control], description: "A NaeTime timer's only, and needed there" }
       responses:
         "200":
           description: Saved
@@ -797,7 +805,7 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/DataResponse" }
         "400": { description: A value the timer can't take, naming its timer slot or receiver }
-        "409": { description: "Race control isn't running, a race is counting down or racing, or the staged race would have a seat with no timer slot in use" }
+        "409": { description: "Race control isn't running, a race is counting down or racing, the staged race would have a seat with no timer slot in use, or `levelsSetBy` changed before a race flown was finalised" }
 
   /api/race-control/timer/backgrounds:
     post:
@@ -807,7 +815,7 @@ paths:
         one's middle reading as its background, with when; answers once done, with the setup as
         PUT /api/race-control/timer does. A race staged but not started is staged again with
         them. Refused, keeping the old backgrounds, when a timer slot rose above its middle reading
-        by more than its type's rise, 100 on a LapRF and 20 on FPVGate (a transmitter switched on
+        by more than its type's rise, 100 on a LapRF and 20 on FPVGate, say (a transmitter switched on
         or carried past; the timer slots are named), when
         too little signal came, or when a race was counting down or racing. Admin only.
       responses:
@@ -4667,16 +4675,17 @@ components:
             properties:
               type:
                 type: string
-                enum: [virtual, laprf, fpvgate, rotorhazard]
+                enum: [virtual, laprf, fpvgate, rotorhazard, naetime]
                 description: >
                   The virtual LapRF, for trying race control with no hardware, a LapRF 8-Way, an
-                  FPVGate, or a RotorHazard timer with Lapstream's plugin. The Timing page doesn't
-                  offer RotorHazard yet, as it hasn't been tried on a real timer.
+                  FPVGate, a RotorHazard timer with Lapstream's plugin, or a NaeTime timer. Neither of the
+                  last two has been tried on a real timer: the Timing page doesn't offer RotorHazard
+                  yet, and says so of NaeTime.
               address:
                 type: string
                 description: >
                   The timer's address, "192.168.1.10", with ":port" for one not on its own port (a
-                  LapRF's 5403, FPVGate's 80, RotorHazard's 5000). Trimmed. Race control can't be
+                  LapRF's 5403, FPVGate's 80, RotorHazard's 5000, NaeTime's 5005). Trimmed. Race control can't be
                   started on any but the virtual LapRF without one (400).
         raceControlTimerSetups:
           type: object

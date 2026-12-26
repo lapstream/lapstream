@@ -183,7 +183,8 @@ Look at the pilot's lane.
 ### The timer's light turns amber or red {#timer-quiet}
 
 **Amber means keep racing.** Lapstream hasn't heard from the timer for a second or more. It may only be a brief break in the connection. If
-the silence goes on, Lapstream connects to the timer again by itself. Once the light is green, Lapstream asks the timer for any passes it missed.
+the silence goes on, Lapstream connects to the timer again by itself. Once the light is green, Lapstream asks the timer for any passes it missed. A NaeTime timer can't
+send them again, so on one, laps flown during the break are lost.
 
 **Red means stop the race.** The timer has been silent for 15 seconds, and Lapstream couldn't get it back. It has probably lost its power or its
 connection, or it has stopped working, and someone will need to go and look at it. If it has no power, or has stopped working, laps are being
@@ -192,15 +193,17 @@ lost for as long as the race goes on.
 1. Click **End Race** twice, and tell the pilots to land. Don't click **Re-run** or **Finalise** yet.
 2. Check that the timer's cable or Wi-Fi is connected, and that it has power. If both are fine, switch it off and on again. Leave that until
    last, because switching the timer off makes it forget any passes it hasn't sent.
-3. Wait for the light to turn green. If it doesn't, see the page for your timer: [LapRF](../timer/laprf#not-connecting) or
-   [FPVGate](../timer/fpvgate#not-connecting).
+3. Wait for the light to turn green. If it doesn't, see the page for your timer: [LapRF](../timer/laprf#not-connecting),
+   [FPVGate](../timer/fpvgate#not-connecting) or [NaeTime](../timer/naetime#not-connecting).
 4. Look at the laps. If only the connection was lost, a LapRF kept counting, and the laps it held will appear within a few
-   seconds. An FPVGate stops counting after 15 seconds, so any laps flown after that are lost.
+   seconds. An FPVGate stops counting after 15 seconds, so any laps flown after that are lost. With a NaeTime timer, every lap flown while the connection
+   was down is lost.
 5. If every pilot had finished and their laps are all there, click **Finalise**. If not, click **Re-run** twice and fly the race again.
 
 To check whether any laps were lost, wait until the light is green, then click it. "None missing" means the timer has sent every pass it counted. If the timer stopped
 timing for part of the race, it says that too, because passes from that time can't be recovered. That happens when a timer has been switched off, and
-when an [FPVGate](../timer/fpvgate#fifteen-seconds) has been out of contact for more than 15 seconds.
+when an [FPVGate](../timer/fpvgate#fifteen-seconds) has been out of contact for more than 15 seconds,
+or a [NaeTime timer](../timer/naetime#connection-lost) for any time at all.
 
 **If this happens as a race ends,** Lapstream helps you not to finalise too soon. **Finalise** stays grey for up to 15 seconds, while the timer may
 still have laps to send. If some may still be missing after that, **Finalise** asks you to click it a second time. You can go ahead without them,

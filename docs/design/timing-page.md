@@ -127,7 +127,7 @@ The maintainer's sketch:
     to an entry. The server answers the page with the list, each timer with its role, status and
     timer slots worked out there (rule 9), so the strip draws whatever list it is given.
 13. **The timer picker** asks "Which timer is on the start/finish line?": a card for each, with its
-    drawing, name and a line on what it is. The LapRF 8-Way, FPVGate, the virtual LapRF, and
+    drawing, name and a line on what it is. The LapRF 8-Way, FPVGate, NaeTime, the virtual LapRF, and
     RotorHazard's receivers greyed as "Coming later".
 14. **A timer with an address has a step of its own** after the picker: "Where is the LapRF?",
     with its address, under the breadcrumbs (5). The choice completes there, not on the picker. The
@@ -171,6 +171,9 @@ The maintainer's sketch:
     with the whole timer's own fields, so FPVGate's gain and percentage are there and its table
     has no gain column. They save with the same Save, as the server takes the whole setup at
     once. Each later type, RotorHazard's receivers and any other, comes the same way.
+    NaeTime's adds a choice, its levels: automatic, set by the timer, or manual, set here. It is a
+    field for the whole timer with `options` in place of a range, and the fields that count only on
+    manual (`forManualLevels`) are off while it is on automatic.
 19. **Stopped and running each say what they allow,** as the app starts with the source
     stopped, so stopped is how the page is most often first seen:
     - Stopped: the card says "Stopped", with a grey dot, as the timer pill's words come from
@@ -223,6 +226,9 @@ The maintainer's sketch:
     - RotorHazard's receivers: a silver-grey box, near square, with two fans, slots and ports.
       People build them in all shapes, so it goes by the S32_BPill case in RotorHazard's own
       repository, without the logo on its lid and sides.
+    - NaeTime, drawn later: a board with its receivers, screen, buttons and network socket where NaeTime's
+      board layout has them (`NaeTime Receiver.kicad_pcb` in its repository), without its logo. Its green,
+      its parts' heights and its having no case are guesses, until there is a photograph to go by.
 
     Weighed against: pixel art, which clashes with the admin pages and loses fine detail at card
     size; a rotating 3D model, which needs a 3D library (about 600 KB) and the graphics card for

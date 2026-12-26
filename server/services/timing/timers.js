@@ -3,11 +3,12 @@
 const { createLaprfDriver } = require("../laprf/driver");
 const { createFpvgateDriver } = require("../fpvgate/driver");
 const { createRotorhazardDriver } = require("../rotorhazard/driver");
+const { createNaetimeDriver } = require("../naetime/driver");
 const { DEFAULT_TIMER } = require("./madeUpRace");
 const { createMadeUpPilots } = require("./madeUpPilots");
 const { createVirtualLaprfServer } = require("./virtualLaprf");
 const { createVirtualTimer } = require("./virtualTimer");
-const { LAPRF_SHAPE, FPVGATE_SHAPE, ROTORHAZARD_SHAPE, blankSetup, normalizeSetup } = require("./timerSetup");
+const { LAPRF_SHAPE, FPVGATE_SHAPE, ROTORHAZARD_SHAPE, NAETIME_SHAPE, blankSetup, normalizeSetup } = require("./timerSetup");
 const { TIMERS_AT_AN_ADDRESS } = require("../settings");
 
 // The timers race control can run on (docs/design/race-control.md, "As a source"). Each is made from
@@ -44,7 +45,7 @@ function virtualLaprf({ clock, random, onLine }) {
 
 // A timer found by its address on the network, through `createDriver`, named `${named} at
 // ${address}`: `address` is "192.168.1.10", with ":port" for one not on the driver's own port
-// (a LapRF's 5403, FPVGate's 80, RotorHazard's 5000). Real pilots fly past it, so there are no made-up ones.
+// (a LapRF's 5403, FPVGate's 80, RotorHazard's 5000, NaeTime's 5005). Real pilots fly past it, so there are no made-up ones.
 function timerAt(createDriver, named) {
   return (address) => {
     const [host, port] = address.split(":");
@@ -59,6 +60,7 @@ function timerAt(createDriver, named) {
 const laprfAt = timerAt(createLaprfDriver, TIMERS_AT_AN_ADDRESS.laprf);
 const fpvgateAt = timerAt(createFpvgateDriver, TIMERS_AT_AN_ADDRESS.fpvgate);
 const rotorhazardAt = timerAt(createRotorhazardDriver, TIMERS_AT_AN_ADDRESS.rotorhazard);
+const naetimeAt = timerAt(createNaetimeDriver, TIMERS_AT_AN_ADDRESS.naetime);
 
 // One of race control's timers as the settings keep it (`{ type, address }`, settings.js): how to
 // make it (`make`), the name its setup is saved under (`key`), the shape of its setup
@@ -70,6 +72,7 @@ function timerFor(timer) {
   if (timer.type === "laprf") return { make: laprfAt(timer.address), key: `laprf ${timer.address}`, shape: LAPRF_SHAPE, defaultSetup: blankSetup(LAPRF_SHAPE) };
   if (timer.type === "fpvgate") return { make: fpvgateAt(timer.address), key: `fpvgate ${timer.address}`, shape: FPVGATE_SHAPE, defaultSetup: blankSetup(FPVGATE_SHAPE) };
   if (timer.type === "rotorhazard") return { make: rotorhazardAt(timer.address), key: `rotorhazard ${timer.address}`, shape: ROTORHAZARD_SHAPE, defaultSetup: blankSetup(ROTORHAZARD_SHAPE) };
+  if (timer.type === "naetime") return { make: naetimeAt(timer.address), key: `naetime ${timer.address}`, shape: NAETIME_SHAPE, defaultSetup: blankSetup(NAETIME_SHAPE) };
   return { make: virtualLaprf, key: "virtual", shape: LAPRF_SHAPE, defaultSetup: VIRTUAL_SETUP };
 }
 
