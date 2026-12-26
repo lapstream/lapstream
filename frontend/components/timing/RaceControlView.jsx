@@ -9,7 +9,7 @@ import useRaceControlTimers from "../../hooks/useRaceControlTimers";
 import { useToast } from "../Toast";
 import { api } from "@/lib/api";
 import { movedAlong, placesOf, timersAt, timersWith } from "@/lib/coursePlaces";
-import { TIMER_LOOKS, heardText } from "@/lib/timerHealth";
+import { driftText, heardText, timerLook } from "@/lib/timerHealth";
 import { cn } from "@/lib/utils";
 import { TIMER_TYPES, timerName } from "./timerTypes";
 import { TimerArt, LineIcon } from "./TimingSteps";
@@ -25,13 +25,12 @@ const STOPPED = { dot: "bg-faint-foreground", text: "text-muted-foreground", gre
 // A timer's status on its card (docs/design/timing-page.md, 16 and 19): stopped or paused from
 // the source's `state`, or stopped by itself, as the pill's words come from hearing the timer; while
 // running, its health from the race bar's feed (`health`, null until the feed has it) in the timer
-// pill's words and colours at `now`, drawn greyed once not heard from. A quiet split timer is amber:
-// red is for laps being lost (docs/design/split-timing.md, 6).
+// pill's words and colours at `now`, drawn greyed once not heard from.
 function statusOf({ state, stopped, isSplit, health, now }) {
   if (state === "stopped" || stopped) return { ...STOPPED, word: "Stopped" };
   if (state === "paused") return { ...STOPPED, word: "Paused" };
   if (!health) return { ...STOPPED, word: "Starting" };
-  const look = TIMER_LOOKS[isSplit && health.level === "quiet" ? "slow" : health.level];
+  const look = timerLook(health, isSplit);
   return { dot: look.dot, text: look.text, greyed: health.level === "quiet", word: heardText(health, now) };
 }
 
@@ -283,10 +282,16 @@ function PlaceButtons({ canMove, lockedBy, onMove, onReplace, onRemove }) {
   );
 }
 
+// A timer's firmware and how its clock keeps time, for looking into a fault. Nothing until it has said.
+function TimerFacts({ health }) {
+  const facts = [health.firmware && `Firmware ${health.firmware}.`, driftText(health.clockDrift)].filter(Boolean);
+  return facts.length ? <p className="-mt-2 mb-3.5 text-[13px] text-faint-foreground">{facts.join(" ")}</p> : null;
+}
+
 // The selected timer's settings (docs/design/timing-page.md, 18 and 19): its name and role, what can be done to it
-// (`children`), the address of a timer found by one, which waits until the timers are stopped
+// (`children`), what it says of itself while it runs (`health`, from the race bar's feed), the address of a timer found by one, which waits until the timers are stopped
 // (`locked`), and the timer slot table, which waits until it is `running`.
-function TimerPanel({ timer, tabId, isSplit, locked, running, toStart, measureMs, onSetup, onAddress, children }) {
+function TimerPanel({ timer, health, tabId, isSplit, locked, running, toStart, measureMs, onSetup, onAddress, children }) {
   return (
     <div role="tabpanel" id={PANEL_ID} aria-labelledby={tabId} className="px-5 pt-[18px] pb-5">
       <div className="mb-3.5 flex flex-wrap items-center gap-x-4 gap-y-1.5">
@@ -297,6 +302,7 @@ function TimerPanel({ timer, tabId, isSplit, locked, running, toStart, measureMs
         </span>
         <span className="ml-auto flex flex-wrap items-center gap-2">{children}</span>
       </div>
+      {running && health && <TimerFacts health={health} />}
       {TIMER_TYPES[timer.type].address && <AddressField key={timer.key} type={timer.type} address={timer.address ?? ""} locked={locked} onSave={onAddress} />}
       <TimerSetupPanel key={`${timer.key} ${running}`} timer={timer} measureMs={measureMs} running={running} toStart={toStart} isSplit={isSplit} onSetup={onSetup} />
     </div>
@@ -405,6 +411,7 @@ function RaceControlTimers({ settings, save, startAt, onChooseTimer }) {
       <PointsShort timers={timers} places={places} mapped={mapped} eventId={settings.eventId} />
       <TimerPanel
         timer={timer}
+        health={healthOf(timer)}
         tabId={`timer-tab-${at}`}
         isSplit={at > 0}
         locked={lockedBy !== null}

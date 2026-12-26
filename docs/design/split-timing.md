@@ -66,7 +66,7 @@ need timers with other roles, are in [`TODO.md`](../../TODO.md), "More than one 
    - *The pill's colour is the start/finish timer's alone,* so red still means that laps are being lost.
    - *A split timer quiet for 15 seconds* adds a small amber note beside the pill, "Split 2 quiet". A
      shorter silence shows only in the pill's panel, which lists every timer with its status and when
-     it was last heard from.
+     it was last seen.
    - *Before the start* it is the same note, and the race can be started without that split.
    - *When it comes back* it carries on by itself. The passes it made meanwhile are asked for again
      where the timer keeps them (LapRF, RotorHazard and FPVGate, not NaeTime).

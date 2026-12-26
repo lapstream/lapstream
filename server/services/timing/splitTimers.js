@@ -4,7 +4,7 @@ const { createCourseTimer } = require("./courseTimer");
 const { createTimerTuning, sendThreshold } = require("./timerTuning");
 const { linesOf } = require("./raceLog");
 const { createSilences } = require("./splitGaps");
-const { levelsOf, setsOwnLevels, timerSlotsInUse } = require("./timerSetup");
+const { levelsOf, timerSlotsInUse } = require("./timerSetup");
 
 // The timers part of the way round the course (docs/design/split-timing.md). They divide laps into sectors
 // and nothing else, so nothing here can refuse, hold up or change a race: that is all the start/finish
@@ -66,7 +66,6 @@ function statusOf(device, part, pilotIds) {
   return {
     stopped: !device.now(),
     ...device.now()?.timer.health.status(),
-    setsOwnLevels: setsOwnLevels(device.setup()),
     passings: part?.crossings.length ?? 0,
     pilotsWithoutTimes: part ? pilotIds.filter((pilotId) => !part.lineup.some((entry) => entry.pilotId === pilotId)) : [],
   };

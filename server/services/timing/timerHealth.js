@@ -65,7 +65,7 @@ function createGaps() {
   };
 }
 
-// The timer's clock as it is read (`read({ atMs, timerUs })`): when it last was, when the timer was
+// The timer's clock as it is read (`read({ atMs, timerUs })`): when the timer was
 // switched on, and how far it has drifted from ours since first read, as `status()` gives them.
 function createClockReadings() {
   let first = null;
@@ -83,7 +83,6 @@ function createClockReadings() {
     },
     now: () => ({
       switchedOnAtMs: latest && Math.round(latest.atMs - latest.timerUs / 1000),
-      lastClockAtMs: latest && latest.atMs,
       clockDrift: drift(),
     }),
   };
@@ -111,8 +110,8 @@ function createTimerSlotProblems() {
 
 // Watches the timer's lines (`line(driverLine)`) on `clock`, calling `onChange()` whenever the
 // level changes. `status()` gives the level, when the timer was last heard, its firmware once it
-// has said, when it was switched on (from its clock, in whole ms since power-on), when its clock
-// was last read and how far it has drifted from ours since first read (`clockDrift`: { ms, overMs },
+// has said, when it was switched on (from its clock, in whole ms since power-on), how far
+// its clock has drifted from ours since first read (`clockDrift`: { ms, overMs },
 // ms ahead of ours; null until read for DRIFT_AFTER_MS), whether it is connected and why the last
 // try at connecting failed, how many passings it has missed since `newRace()` that haven't come
 // since (`missing`), and each timer slot since then whose setup the timer didn't take or didn't

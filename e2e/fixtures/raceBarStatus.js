@@ -7,8 +7,8 @@ const SEATS = [
   { pilotId: 102, timerSlot: 3, frequencyMhz: 5732, callsign: "Ghost", name: "Ghost" },
 ];
 
-// The timer as the pill shows it (timerHealth.js), for `seats`' timer slots, heard just now.
-function timerStatus(seats = SEATS, fields = {}) {
+// The timer as the pill shows it (timerHealth.js), heard just now.
+function timerStatus(fields = {}) {
   const now = Date.now();
   return {
     key: "virtual",
@@ -19,13 +19,11 @@ function timerStatus(seats = SEATS, fields = {}) {
     failure: null,
     firmware: "6.0.0.1",
     switchedOnAtMs: now - 38 * 60_000,
-    lastClockAtMs: now - 4000,
     clockDrift: { ms: 14, overMs: 10 * 60_000 },
     missing: 0,
     stoppedTiming: false,
     setupProblems: [],
     passings: 0,
-    timerSlots: seats.map(({ timerSlot, frequencyMhz }) => ({ timerSlot, frequencyMhz, background: 900, threshold: 800 })),
     ...fields,
   };
 }

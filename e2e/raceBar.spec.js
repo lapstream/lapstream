@@ -128,7 +128,7 @@ test("once ended, Re-run needs a second click and Finalise waits for late passin
 test("with the timer silent at the end Finalise waits for it, then asks for a second click as laps may be missing", async ({ page }) => {
   await signInAsAdmin(page);
   const endedAtMs = Date.now() - 1000;
-  const timer = timerStatus(undefined, { level: "slow", lastHeardAtMs: endedAtMs - 1000 });
+  const timer = timerStatus({ level: "slow", lastHeardAtMs: endedAtMs - 1000 });
   const ended = { state: "ended", toneAtMs: endedAtMs - 125_400, ended: { by: "window", atMs: endedAtMs }, heatId: 9, lapsMayBeMissing: true };
   const sockets = await feedSockets(page, controlFrame(controlStatus({ ...ended, finaliseFromMs: Date.now() + 60_000, timer })));
   const sent = await answerCommands(page);
@@ -201,25 +201,29 @@ test("the timer pill's details say why the timer isn't connected, and which time
   await signInAsAdmin(page);
   const errors = trackConsoleErrors(page);
   const failure = "Can't reach the timer at 192.168.1.10: check the cable, and that this computer has a fixed address on the timer's network (192.168.1.x).";
-  const timer = timerStatus(undefined, { name: "LapRF at 192.168.1.10", level: "quiet", lastHeardAtMs: null, connected: false, failure, switchedOnAtMs: null, lastClockAtMs: null });
+  const timer = timerStatus({ name: "LapRF at 192.168.1.10", level: "quiet", lastHeardAtMs: null, connected: false, failure, switchedOnAtMs: null });
   const sockets = await feedSockets(page, controlFrame(controlStatus({ timer })));
   await page.goto("/");
   const pill = bar(page).getByRole("button", { name: /LapRF at 192\.168\.1\.10/ });
   await pill.click();
-  const details = page.getByRole("dialog", { name: "The timer" });
+  const details = page.getByRole("dialog", { name: "The timers" });
   await expect(details).toContainText(failure);
+  await expect(details).toContainText(/Not heard\s*Not yet/);
   const setupProblems = [
     { timerSlot: 2, event: "unanswered" },
     { timerSlot: 3, event: "refused" },
     { timerSlot: 5, event: "unanswered" },
     { timerSlot: 6, event: "unanswered" },
   ];
-  sockets.send(controlFrame(controlStatus({ timer: timerStatus(undefined, { name: "LapRF at 192.168.1.10", setupProblems }) })));
+  sockets.send(controlFrame(controlStatus({ timer: timerStatus({ name: "LapRF at 192.168.1.10", setupProblems }) })));
   await expect(details).toContainText("Timer slot 3 didn't take the setup sent it.");
   await expect(details).toContainText("Timer slots 2, 5 and 6 didn't answer the setup sent them.");
   await expect(details).not.toContainText(failure);
-  sockets.send(controlFrame(controlStatus({ timer: timerStatus(undefined, { stoppedTiming: true }) })));
+  sockets.send(controlFrame(controlStatus({ timer: timerStatus({ stoppedTiming: true }) })));
   await expect(details).toContainText("It stopped timing for part of this race");
+  await expect(details).not.toContainText("reached Lapstream");
+  sockets.send(controlFrame(controlStatus({ timer: timerStatus({ missing: 2 }) })));
+  await expect(details).toContainText("2 passes haven't reached Lapstream.");
   await shoot(page, "race-bar/timer-setup-problem");
   expect(errors).toEqual([]);
 });
@@ -232,28 +236,25 @@ test("the timer pill: green while records arrive, amber then red when they stop,
   const pill = bar(page).getByRole("button", { name: /Virtual LapRF/ });
   await expect(pill).toContainText("live", { timeout: 15_000 });
 
-  sockets.send(controlFrame(controlStatus({ timer: timerStatus(undefined, { level: "slow", lastHeardAtMs: Date.now() - 2000 }) })));
+  sockets.send(controlFrame(controlStatus({ timer: timerStatus({ level: "slow", lastHeardAtMs: Date.now() - 2000 }) })));
   await expect(pill).toContainText(/nothing for [23] s/);
   await pill.click();
-  const details = page.getByRole("dialog", { name: "The timer" });
+  const details = page.getByRole("dialog", { name: "The timers" });
   await expect(details).toContainText("Keep racing");
-  sockets.send(controlFrame(controlStatus({ timer: timerStatus(undefined, { level: "quiet", lastHeardAtMs: Date.now() - 16000 }) })));
-  await expect(details).toContainText(/Nothing from it for 1[67] s/);
+  await expect(details.getByRole("rowgroup", { name: "Start/finish line" })).toContainText(/Slow\s*[23] s ago\s*38 min\s*0/);
+  sockets.send(controlFrame(controlStatus({ timer: timerStatus({ level: "quiet", lastHeardAtMs: Date.now() - 16000 }) })));
+  // Whether it is still on can't be told.
+  await expect(details).toContainText(/Quiet\s*1[67] s ago\s*–/);
   await expect(details).toContainText("If a race is running, end it");
   await expect(details).not.toContainText("Keep racing");
-  await expect(details).toContainText("none known to be missing");
-  await expect(details).toContainText("Switched on 38 minutes ago.");
   await expect(details).not.toContainText("It stopped timing for part of this race");
-  await expect(details).toContainText("firmware 6.0.0.1");
-  await expect(details).toContainText(/Its clock was last read [45] s ago, and has run 14 ms ahead of ours in 10 minutes\./);
-  await expect(details.getByRole("row")).toHaveCount(4);
-  await expect(details.getByRole("row").nth(1)).toContainText(/1\s*R1 5658\s*KPV\s*900\s*800/);
   await shoot(page, "race-bar/timer-quiet");
   await page.keyboard.press("Escape");
   await expect(details).toHaveCount(0);
   await pill.click();
-  await details.getByRole("link", { name: "The timer's setup" }).click();
+  await details.getByRole("link", { name: "Start/finish line" }).click();
   await expect(page).toHaveURL(/\/timing\?timer=virtual$/);
+  await expect(details).toHaveCount(0);
   expect(errors).toEqual([]);
 });
 
@@ -275,14 +276,18 @@ test("a quiet split timer is an amber note beside a pill still green, and the pa
   await expect(pill).toContainText("live");
   await note.click();
   const panel = page.getByRole("dialog", { name: "The timers" });
-  await expect(panel.getByRole("heading", { level: 2 })).toContainText("Start/finish line: Virtual LapRF");
-  await expect(panel.getByRole("region", { name: "Split 1" })).toContainText("No times here for Ghost");
-  await expect(panel.getByRole("region", { name: "Split 2" })).toContainText(/Nothing from it for \d+ s\.\s*Keep racing/);
+  const rowsOf = (name) => panel.getByRole("rowgroup", { name });
+  await expect(rowsOf("Start/finish line")).toContainText(/Virtual LapRF\s*Working\s*Now/);
+  await expect(rowsOf("Split 1")).toContainText("Ghost gets no times here");
+  await expect(rowsOf("Split 2")).toContainText(/Quiet\s*\d+ s ago/);
+  await expect(rowsOf("Split 2")).toContainText("Keep racing. Only sector times are affected");
+  await expect(rowsOf("Split 2").getByText("Quiet"), "red is for laps being lost").toHaveClass(/text-warn/);
   await shoot(page, "race-bar/split-quiet");
 
   sockets.send(controlFrame(controlStatus({ splits: [splitStatus(1, quiet), splitStatus(2, { ...quiet, stopped: true })] })));
   await expect(bar(page).getByRole("button", { name: "Split 1 quiet", exact: true })).toBeVisible();
-  await expect(panel.getByRole("region", { name: "Split 2" })).toContainText("Stopped on the Timing page.");
+  await expect(rowsOf("Split 2")).toContainText("Stopped");
+  await expect(rowsOf("Split 2"), "somebody chose that, so there is nothing to do").not.toContainText("Keep racing");
   expect(errors).toEqual([]);
 });
 

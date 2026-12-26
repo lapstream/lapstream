@@ -428,11 +428,10 @@ One row under the header on every admin page, staying in view as the page scroll
   channel before the start (null when that can't be told, and at an event that doesn't check the
   pads); `timer` the key its setup is kept under (`key`), its name, its health (`level`,
   `lastHeardAtMs`, `connected`, `failure`, `firmware`, `switchedOnAtMs` from its clock,
-  `lastClockAtMs`, `clockDrift` as `{ ms, overMs }` once read for a minute, `missing`
+  `clockDrift` as `{ ms, overMs }` once read for a minute, `missing`
   (the passings missed that haven't come since),
   `setupProblems`: each timer slot the timer didn't take or answer a change from, cleared when it
-  answers one, `quietTimerSlots`: each with no receiver answering), whether it stopped timing for any of the race (`stoppedTiming`), the passings since the race was staged, and
-  each of the race's timer slots with its channel, background and threshold; `sounds` its latest
+  answers one, `quietTimerSlots`: each with no receiver answering), whether it stopped timing for any of the race (`stoppedTiming`), and the passings since the race was staged; `sounds` its latest
   sounds, `{ id, sound, pilotId, say, atMs }` ("As a source"); `problem` says why nothing is
   staged, and `nextSession` (`{ id, name }`, or null) is the session to set active for the next race. The feed sends it to sign-ins only (`services/feedView.js`): the
   overlays never get it.
@@ -449,17 +448,22 @@ One row under the header on every admin page, staying in view as the page scroll
   means end the race.** Red waits until the driver has tried connecting again (after 10 seconds'
   silence) and that try has had its 5 seconds, so it is seen only when the timer isn't coming
   back by itself. Nothing says from here whether its passings are being held (a cable out) or
-  lost (no power, or hung), so the rule is the same for all three. A click shows its details:
-  when it was last heard and, when amber or red, what to do; why it isn't connected, in
-  the driver's words; a timer slot that didn't take or didn't answer the setup sent it this race
-  (`timing/timerHealth.js`); its firmware; when its clock was read, and how far it has drifted
-  from ours once read for a minute (less is mostly the network's jitter); how long it has been
-  on; the passings this race, any missing, and whether it was off for any of the race; each timer slot's channel, pilot, background and
-  threshold; and for an admin, a link to the timer's setup on the Timing page, naming the timer
-  by the key its setup is kept under (`/timing?timer=virtual`), which selects its card.
-  The pill is the start/finish timer's alone. A split timer quiet for 15 seconds is an amber note beside
-  it, "Split 2 quiet", and the details list every split timer after the start/finish one: when it was last heard,
-  what is wrong with it, its passings, the pilots it has no timer slot for, or that it is stopped.
+  lost (no power, or hung), so the rule is the same for all three. The pill is the start/finish timer's
+  alone. A split timer quiet for 15 seconds is an amber note beside it, "Split 2 quiet".
+- **A click on the pill or the note opens the panel** (`frontend/components/TimersPanel.jsx`), which answers one
+  question: are the timers working, and if not, what to do. Every timer has the same row, in the order the lap
+  meets them: its status as a coloured pill (Working, Slow, Quiet, Stopped), when it was last seen, how long
+  it has been on, and its passes this race. A quiet timer's uptime is a dash, as whether it is still on can't be told.
+  - *Only a timer with something wrong says more,* under its row: what to do about the silence; why it
+    isn't connected, in the driver's words; a timer slot that didn't take or answer the setup sent it this
+    race (`timing/timerHealth.js`); passes missing; that it was off for part of the race; the pilots a split timer has no
+    timer slot for.
+  - *For an admin the row opens the timer's settings* on the Timing page, naming the timer by the key its
+    setup is kept under (`/timing?timer=virtual`), which selects its card.
+  - *Its firmware and how its clock has drifted* are in those settings, as they matter only for looking into a fault. The drift
+    shows once read for a minute, as less is mostly the network's jitter.
+  - Rejected: a table of each timer slot's pilot, channel, background and threshold. It was the start/finish
+    timer's only, took most of the panel, and is on the Race control and Timing pages, where it can be changed.
 - **Its buttons,** for an admin only, are only those that apply now (`frontend/lib/raceBar.js`):
   Stage the next race when nothing is staged, Start, End Race while armed or racing, then Re-run
   and Finalise. End Race and Re-run act on a second click within 3 seconds. Finalise is greyed

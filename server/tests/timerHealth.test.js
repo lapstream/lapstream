@@ -92,7 +92,7 @@ test("a setup problem is told of at once, and again when the timer slot answers,
 test("the timer's clock says when it was switched on", () => {
   const { clock, health, hear } = watched();
   hear({ kind: "clock", timerUs: 38 * 60 * 1e6 });
-  assert.deepStrictEqual([health.status().switchedOnAtMs, health.status().lastClockAtMs], [clock.now() - 38 * 60000, clock.now()]);
+  assert.strictEqual(health.status().switchedOnAtMs, clock.now() - 38 * 60000);
   health.stop();
 });
 

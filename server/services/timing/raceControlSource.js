@@ -15,7 +15,7 @@ const { noRaceToStage } = require("./noRaceToStage");
 const { unfinishedRace } = require("./unfinishedRace");
 const { createRaceSounds } = require("./raceSounds");
 const { allSeenOf, createPadWatch } = require("./padWatch");
-const { LAPRF_SHAPE, levelsOf, setsOwnLevels, thresholdsOf } = require("./timerSetup");
+const { LAPRF_SHAPE, levelsOf, thresholdsOf } = require("./timerSetup");
 const { keptSeats, seatsOfRace } = require("./seating");
 const { rulesOf } = require("./scoringRules");
 const { placeSplits } = require("./timingPoints");
@@ -146,18 +146,13 @@ function createRaceControlSource({ normalizedStore, raceStore, ws, state, raceLo
 
   // The timer as the race bar's pill shows it: the key its setup is kept under, which the Timing
   // page's link names it by, its health (timerHealth.js), whether it wasn't timing for any of the
-  // race (`stoppedTiming`), the passings since the race was staged, and the timer slot each pilot is
-  // on, with its channel, background and threshold.
+  // race (`stoppedTiming`), and the passings since the race was staged.
   const timerOf = (status) => ({
     key: timerKey,
     name: timer.name,
     ...health.status(),
     stoppedTiming: status.timerStoppedTiming,
     passings: status.crossings.length,
-    setsOwnLevels: setsOwnLevels(startFinish.setup()),
-    timerSlots: race
-      ? seatsOfRace(race, status.seats).map(({ timerSlot, frequencyMhz, background }) => ({ timerSlot, frequencyMhz, background, threshold: status.thresholds[timerSlot]?.at(-1)?.value ?? null }))
-      : [],
   });
 
   // Race control as the race bar on every admin page shows it (`raceControl` in the store, which

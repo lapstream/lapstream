@@ -257,4 +257,4 @@ const withBackgrounds = (setup, backgrounds, atMs) => ({
   timerSlots: setup.timerSlots.map((timerSlot, idx) => ({ ...timerSlot, background: backgrounds[idx], measuredAtMs: backgrounds[idx] === null ? null : atMs })),
 });
 
-module.exports = { LAPRF_SHAPE, FPVGATE_SHAPE, ROTORHAZARD_SHAPE, NAETIME_SHAPE, MEASURE_MS, thresholdsOf, setsOwnLevels, levelsOf, blankSetup, withoutBackgrounds, receiverOf, normalizeSetup, editedSetup, timerSlotsInUse, measuredBackgrounds, withBackgrounds };
+module.exports = { LAPRF_SHAPE, FPVGATE_SHAPE, ROTORHAZARD_SHAPE, NAETIME_SHAPE, MEASURE_MS, thresholdsOf, levelsOf, blankSetup, withoutBackgrounds, receiverOf, normalizeSetup, editedSetup, timerSlotsInUse, measuredBackgrounds, withBackgrounds };

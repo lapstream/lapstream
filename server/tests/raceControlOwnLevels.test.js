@@ -27,7 +27,7 @@ const [ENTER] = NAETIME_SHAPE.timerSlotFields;
 // LapRF keeps its own thresholds, NaeTime's being past its range, so its pilots' laps are still timed.
 const sent = [];
 let sayFromTimer = null;
-const { source, store, clock, logDir } = scratchRaceControl(test, {
+const { source, clock, logDir } = scratchRaceControl(test, {
   raceStore,
   start: Date.parse("2026-11-22T10:00:00Z"),
   makeTimer(options) {
@@ -56,7 +56,6 @@ test("with its levels automatic, the timer is told so, sent no threshold, and re
   assert.strictEqual(status().state, "staged");
   assert.deepStrictEqual(sent, [["levels set by", "timer"]]);
   assert.strictEqual(status().race.levels.threshold.automatic, true);
-  assert.strictEqual(store.getState().raceControl.timer.setsOwnLevels, true);
   assert.throws(() => source.command({ kind: "threshold", timerSlot: 1, value: 12000 }), /timer sets its own levels.*manual on the Timing page/);
 });
 
@@ -65,7 +64,6 @@ test("the levels the timer says it has are each timer slot's thresholds", () => 
   later(1000);
   sayFromTimer([14000, 9500, null, null, null, null, null, null]);
   assert.deepStrictEqual([valuesOn(1), valuesOn(2)], [[9000, 14000], [9500]]);
-  assert.strictEqual(store.getState().raceControl.timer.timerSlots[0].threshold, 14000);
 });
 
 test("a race flown reads back from its log with the timer's levels, and keeps who set them until it is finalised", () => {

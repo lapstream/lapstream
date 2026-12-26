@@ -262,7 +262,7 @@ async function openRaceControl(page, { size = { width: 1280, height: 720 }, heat
   frame.normalized.source = { id: "race-control", type: "race-control" };
   const { state, attempt, toneAtMs, ended, finaliseFromMs, heatId, checks } = race.page;
   const waiting = checks.filter((check) => !check.fine).map(({ key, level, kind, pilotId, split }) => ({ key, level, kind, pilotId, split }));
-  frame.normalized.raceControl = controlStatus({ state, attempt, toneAtMs, ended, finaliseFromMs, heatId: heat ? null : heatId, race: race.page.race, checks: waiting, timer: timerStatus(race.page.race.seats) });
+  frame.normalized.raceControl = controlStatus({ state, attempt, toneAtMs, ended, finaliseFromMs, heatId: heat ? null : heatId, race: race.page.race, checks: waiting, timer: timerStatus() });
   await page.routeWebSocket(/^ws:\/\//, (ws) => ws.send(JSON.stringify(frame)));
   const reply = (data) => (route) => route.fulfill({ json: { data, error: null } });
   await page.route("**/api/events/active", reply({ id: 1, name: "Test Event" }));

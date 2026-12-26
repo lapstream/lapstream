@@ -108,8 +108,8 @@ test("before the start the race bar says who isn't seen on their channel yet, an
   assert.deepStrictEqual([bar().allSeen, bar().checks], [true, []]);
   const { timer } = bar();
   assert.deepStrictEqual([timer.key, timer.name, timer.level, timer.connected, timer.passings], ["virtual", "Virtual LapRF", "live", true, 0]);
-  assert.deepStrictEqual(timer.timerSlots[0], { timerSlot: 1, frequencyMhz: 5658, background: 843, threshold: 800 });
-  assert.deepStrictEqual(bar().race.seats.map((seat) => seat.callsign), ["Nick301", "Nick302", "Nick303"], "for the timer's slots and the notes");
+  assert.deepStrictEqual([bar().race.seats[0].timerSlot, bar().race.seats[0].frequencyMhz], [1, 5658]);
+  assert.deepStrictEqual(bar().race.seats.map((seat) => seat.callsign), ["Nick301", "Nick302", "Nick303"], "for the notes");
   assert.deepStrictEqual(source.raceControl().race.seats.map((seat) => seat.background), [843, 969, 908], "the page draws thresholds above them");
 });
 

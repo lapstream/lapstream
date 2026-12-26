@@ -59,7 +59,7 @@ async function chooseHowTimed(page, name) {
 async function openRunning(page, { type, address, key, ...timer }, name) {
   await openTiming(page, { source: "race-control", ...RUNNING, raceControlTimers: [{ type, address }] }, {
     timers: [{ type, address, key, ...timer }],
-    status: controlStatus({ timer: timerStatus(undefined, { key, name }) }),
+    status: controlStatus({ timer: timerStatus({ key, name }) }),
   });
   await page.getByText("Records arriving").waitFor();
 }

@@ -226,9 +226,10 @@ test("with race control running, the timer's card shows the pill's words, and th
   await expect(page.getByRole("button", { name: "Remove timer" })).toBeDisabled();
   await expect(page.getByRole("button", { name: "Stop", exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "Pause", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("tabpanel")).toContainText("Firmware 6.0.0.1. Its clock has gained 14 ms on this computer's in 10 minutes.");
   await shoot(page, "timing/race-control-running");
 
-  sockets.send(controlFrame(controlStatus({ timer: timerStatus(undefined, { level: "quiet", lastHeardAtMs: Date.now() - 16000 }) })));
+  sockets.send(controlFrame(controlStatus({ timer: timerStatus({ level: "quiet", lastHeardAtMs: Date.now() - 16000 }) })));
   await expect(card).toContainText(/Nothing from it for \d+ s/);
   await expect(card.locator("img")).toHaveClass(/grayscale/);
   expect(errors).toEqual([]);
@@ -373,7 +374,7 @@ test("while racing, a split timer can be stopped by itself and started again, an
     return route.fulfill({ json: { data: stopped ? [key] : [], error: null } });
   });
   const split = { key: "fpvgate 192.168.7.1", name: "FPVGate at 192.168.7.1" };
-  const barWith = (fields) => controlFrame(controlStatus({ state: "racing", timer: timerStatus(undefined, { key: "laprf 192.168.1.10" }), splits: [splitStatus(1, { ...split, ...fields })] }));
+  const barWith = (fields) => controlFrame(controlStatus({ state: "racing", timer: timerStatus({ key: "laprf 192.168.1.10" }), splits: [splitStatus(1, { ...split, ...fields })] }));
   const sockets = await feedSockets(page, barWith({}));
   const { cardOf } = await openCourse(page, RUNNING);
   const card = cardOf("Split 1");
