@@ -106,6 +106,15 @@ need timers with other roles, are in [`TODO.md`](../../TODO.md), "More than one 
    - *The start/finish timer has no Stop of its own.* Without it there are no laps, so stopping it is
      stopping the race, too much for a button on its card that is easy to click by mistake.
    - Making another event active still needs every timer stopped (7).
+9. **Each sector timer on the track map belongs to one of the event's split timers** (not built). The
+   track map editor came before split timers, so its sector timers are spots on the line, matched to
+   the timing only by how many there are.
+   - *The editor lists the event's split timers by name,* "Split 1, FPVGate", and each is placed on the
+     line.
+   - *One not placed is named,* "Split 2 isn't on the map yet", rather than the numbers not matching.
+   - *Each has its colour from the race timeline* (5).
+   - *An event timed by another system* keeps the spots placed by hand, as Lapstream doesn't know that
+     system's timers.
 
 ## The order to build it in
 
@@ -123,4 +132,4 @@ need timers with other roles, are in [`TODO.md`](../../TODO.md), "More than one 
    director's changes").
 6. The guide. Built ([Split timers](../../guide/timer/index.md#split-timers), and
    [Correcting a split](../../guide/race-day/fixing-laps.md#splits)).
-7. The track map's sector timers tied to the event's split timers, which is to be designed first.
+7. The track map's sector timers belong to the event's split timers (9). Still being designed.
