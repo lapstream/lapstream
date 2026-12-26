@@ -8,7 +8,7 @@ const { trackConsoleErrors } = require("./fixtures/trackConsoleErrors");
 const { shoot } = require("./fixtures/shoot");
 const { buildFeedFrame } = require("./fixtures/buildFeedFrame");
 const { feedSockets, controlFrame } = require("./fixtures/feedSockets");
-const { controlStatus, timerStatus } = require("./fixtures/raceBarStatus");
+const { controlStatus, splitStatus, timerStatus } = require("./fixtures/raceBarStatus");
 const { STOPPED, RUNNING, answerSettings, answerTimers, fpvgateTimer, laprfTimer, naetimeTimer, receiversOf, rotorhazardTimer, timerSlotsOf, virtualTimer } = require("./fixtures/timingPage");
 const { FPVGATE_SHAPE } = require("../server/services/timing/timerSetup");
 
@@ -327,8 +327,8 @@ test("while racing, a split timer can be stopped by itself and started again, an
     const { key, stopped } = route.request().postDataJSON();
     return route.fulfill({ json: { data: stopped ? [key] : [], error: null } });
   });
-  const split = timerStatus(undefined, { key: "fpvgate 192.168.7.1", name: "FPVGate at 192.168.7.1", split: 1, stopped: false, pilotsWithoutTimes: [] });
-  const barWith = (fields) => controlFrame(controlStatus({ state: "racing", timer: timerStatus(undefined, { key: "laprf 192.168.1.10" }), splits: [{ ...split, ...fields }] }));
+  const split = { key: "fpvgate 192.168.7.1", name: "FPVGate at 192.168.7.1" };
+  const barWith = (fields) => controlFrame(controlStatus({ state: "racing", timer: timerStatus(undefined, { key: "laprf 192.168.1.10" }), splits: [splitStatus(1, { ...split, ...fields })] }));
   const sockets = await feedSockets(page, barWith({}));
   const { cardOf } = await openCourse(page, RUNNING);
   const card = cardOf("Split 1");

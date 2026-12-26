@@ -68,11 +68,12 @@ function trackLine(track, sectorTiming) {
   return { ...line, level: "ok", text: timers ? `Traced, with ${counted(timers, "sector timer")}` : "Traced" };
 }
 
-// The timing source in words: race control names the timer it runs on, the first.
+// The timing source in words: race control names the timer on the start/finish line, and counts the split
+// timers. Those ask for nothing more here, as a race is ready without them.
 function sourceName(settings) {
   if (settings.source !== "race-control") return SOURCE_NAMES[settings.source] || settings.source || "None";
-  const [timer] = settings.raceControlTimers;
-  return `Race control on ${timerInWords(timer)}`;
+  const [timer, ...splits] = settings.raceControlTimers;
+  return `Race control on ${timerInWords(timer)}${splits.length ? ` and ${counted(splits.length, "split timer")}` : ""}`;
 }
 
 // The timing line while nothing times the races, as on a fresh install, and while race control

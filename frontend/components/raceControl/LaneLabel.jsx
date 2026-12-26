@@ -1,5 +1,5 @@
 import { cn } from "@/lib/utils";
-import { laneStatus, ON_TRACK_TITLE } from "@/lib/raceLanes";
+import { laneStatus, splitNote, ON_TRACK_TITLE } from "@/lib/raceLanes";
 import { Button } from "../ui/button";
 import ChannelChip from "../ChannelChip";
 import SeatMenu from "../SeatMenu";
@@ -72,11 +72,12 @@ function MovedTimerSlot({ lane }) {
   );
 }
 
-// The label beside a pilot's lane: their channel, place and name; where they are in the race; and
-// their threshold. Before the start (`movable`) the channel opens a menu, to put them on another
+// The label beside a pilot's lane: their channel, place and name; where they are in the race, with any
+// splits that have no time for them; and their threshold. Before the start (`movable`) the channel opens a menu, to put them on another
 // (`channels`, SeatMenu's, null where they can't be) or move them to a spare timer slot (`onMove`).
 export default function LaneLabel({ lane, page, editable, movable, onMove, channels, pending, onStep, onSend }) {
   const status = laneStatus(lane, page);
+  const splits = splitNote(lane, page);
   const { seat } = lane;
   const { aboveBackground, automatic } = page.race.levels.threshold;
   const name = seat.callsign || seat.name || `Pilot ${seat.pilotId}`;
@@ -98,6 +99,11 @@ export default function LaneLabel({ lane, page, editable, movable, onMove, chann
       <div className="flex min-w-0 items-center gap-1.5">
         <MovedTimerSlot lane={lane} />
         <span className={cn("truncate text-[13px]", STATUS_TONES[status.tone])}>{status.text}</span>
+        {splits && (
+          <span className="min-w-0 truncate text-[13px] text-faint-foreground" title={splits.title}>
+            {splits.text}
+          </span>
+        )}
       </div>
       {automatic ? <TimersOwnLevel lane={lane} /> : <ThresholdControl lane={lane} aboveBackground={aboveBackground} editable={editable} pending={pending} onStep={onStep} onSend={onSend} />}
     </div>

@@ -243,7 +243,7 @@ writes these among the driver's, in the order things happen:
 | `sound` | `sound`, and `pilotId` for `done` | A sound race control played. |
 | `resumed` | `state`, `attempt` | Race control picked the race back up, in the state the log ended in. The timer is told its channels and thresholds again after it. |
 | `change` | `attempt`, `by`, and `ops` or `undo` | One of the race director's changes, or an undo ([`race-control.md`](race-control.md)). |
-| `split` | `split`, `state` | A split timer stopped by itself (`stopped`), or started again (`started`). |
+| `split` | `split`, `state`, `fromMs` | A split timer now `working`, `quiet` (nothing from it for 15 seconds, or since it was started) or `stopped` by itself, and since when: for `quiet`, its last word. Each is `working` as a race is staged unless this says otherwise. |
 | `finalised` | | The race was handed over. Only changes made after the race come after it. |
 
 **A split timer's lines say which it is.** Every line from the first split timer, or sent to it, has

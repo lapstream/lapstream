@@ -81,18 +81,57 @@ const thresholdsText = ({ setsOwnLevels }) =>
     ? "The timer sets its own thresholds, and changes them as it learns each pilot's signal."
     : "Every race starts at each timer slot's default threshold; change one for this race under its pilot on the Race control page.";
 
-// The timer's details, under the pill: its firmware, when it was last heard, and what to do when
+// A split timer in the panel (`split`, splitTimers.js on the server's status): how it is doing, what is
+// wrong with it, its passings, and the race's pilots with no timer slot there (named from `seats`).
+function SplitTimer({ split, seats, now, isAdmin }) {
+  const without = split.pilotsWithoutTimes.map((pilotId) => seats?.find((seat) => seat.pilotId === pilotId)).map((seat) => seat?.callsign || seat?.name || "Somebody");
+  const { passings, missing } = split;
+  return (
+    <section aria-label={`Split ${split.split}`} className="flex flex-col gap-0.5 border-t border-secondary pt-2">
+      <h3 className="font-cond text-[15px] leading-tight font-semibold">
+        Split {split.split} <span className="ml-1 font-sans text-[13px] font-normal text-faint-foreground">{split.name}</span>
+      </h3>
+      {split.stopped ? (
+        <span className="text-muted-foreground">Stopped on the Timing page.</span>
+      ) : (
+        <>
+          <span className={split.level === "live" ? undefined : "text-warn"}>{heardText(split, now)}.</span>
+          {split.level === "quiet" && <span className="text-muted-foreground">Keep racing: only sector times are affected. If it comes back, it carries on by itself.</span>}
+          {!split.connected && <span className="text-warn">{split.failure ?? "Not connected."}</span>}
+          {setupProblemTexts(split.setupProblems).map((text) => (
+            <span key={text} className="text-warn">
+              {text}
+            </span>
+          ))}
+        </>
+      )}
+      <span>
+        {passings} passing{passings === 1 ? "" : "s"} this race{missing ? <span className="text-warn">, {missing} missing</span> : ""}.
+      </span>
+      {without.length > 0 && <span className="text-warn">No times here for {new Intl.ListFormat("en-GB").format(without)}, as it has too few timer slots in use.</span>}
+      {isAdmin && (
+        <Link to={`/timing?timer=${encodeURIComponent(split.key)}`} className="self-start text-foreground underline underline-offset-2 hover:text-primary">
+          Its setup
+        </Link>
+      )}
+    </section>
+  );
+}
+
+// The start/finish timer's details: its firmware, when it was last heard, and what to do when
 // it has stopped sending; why it isn't connected, and a timer slot that didn't take its setup; its clock and
 // how far it has drifted, how long it has been on, the passings this race, any missing, and
 // whether it stopped timing for any of the race; the race's timer slots; and for an admin, the way to the timer's setup on the Timing page.
-function TimerDetails({ timer, seats, now, isAdmin }) {
+// `title` goes before its name.
+function TimerDetails({ timer, title, seats, now, isAdmin }) {
   const { passings, missing } = timer;
   // A silent timer can't say what it has counted, and one that stopped timing counted nothing then.
   const noneMissing = timer.level === "live" && !timer.stoppedTiming ? "none missing" : "none known to be missing";
   const drift = driftText(timer.clockDrift);
   return (
-    <div role="dialog" aria-label="The timer" className="absolute top-[calc(100%+6px)] right-0 z-30 flex w-[min(440px,calc(100vw-32px))] flex-col gap-2.5 rounded-lg bg-popover p-3 text-[13px] shadow-2xl ring-1 ring-secondary">
+    <>
       <h2 className="font-cond text-[17px] leading-tight font-semibold">
+        {title}
         {timer.name}
         {timer.firmware && <span className="ml-2 font-sans text-[13px] font-normal text-faint-foreground">firmware {timer.firmware}</span>}
       </h2>
@@ -129,24 +168,55 @@ function TimerDetails({ timer, seats, now, isAdmin }) {
           </>
         )}
       </p>
+    </>
+  );
+}
+
+// The panel under the pill: the start/finish timer's details, then each split timer (`splits`).
+function TimersPanel({ timer, splits, seats, now, isAdmin }) {
+  const several = splits.length > 0;
+  return (
+    <div
+      role="dialog"
+      aria-label={several ? "The timers" : "The timer"}
+      className="absolute top-[calc(100%+6px)] right-0 z-30 flex max-h-[calc(100vh-120px)] w-[min(440px,calc(100vw-32px))] flex-col gap-2.5 overflow-y-auto rounded-lg bg-popover p-3 text-[13px] shadow-2xl ring-1 ring-secondary"
+    >
+      <TimerDetails timer={timer} title={several ? "Start/finish line: " : null} seats={seats} now={now} isAdmin={isAdmin} />
+      {splits.map((split) => (
+        <SplitTimer key={split.key} split={split} seats={seats} now={now} isAdmin={isAdmin} />
+      ))}
     </div>
   );
+}
+
+// The split timers gone quiet, in words: "Split 2 quiet", "Splits 1 and 2 quiet". Null with none; one
+// stopped by itself isn't, as somebody chose it.
+function quietSplitsText(splits) {
+  const quiet = splits.filter((split) => !split.stopped && split.level === "quiet").map(({ split }) => String(split));
+  return quiet.length ? `Split${quiet.length === 1 ? "" : "s"} ${new Intl.ListFormat("en-GB").format(quiet)} quiet` : null;
 }
 
 // The timer's pill in the race bar, on every admin page: its name and
 // whether records are arriving, and its details on a click (`timer`, race control's, with the
 // race's `seats` to name each timer slot's pilot; `isAdmin` for the way to its setup). Esc or a
-// click elsewhere closes them.
-export default function TimerPill({ timer, seats, serverNow, isAdmin }) {
+// click elsewhere closes them. The pill is the start/finish timer's alone, so its red always means laps are
+// being lost; a split timer gone quiet (`splits`) is an amber note beside it (docs/design/split-timing.md, 6).
+export default function TimerPill({ timer, splits, seats, serverNow, isAdmin }) {
   const [open, setOpen] = useState(false);
   const boxRef = useRef(null);
   const now = useServerNow(serverNow, open || timer.level !== "live", 500);
+  const quietSplits = quietSplitsText(splits);
   const close = useCallback(() => setOpen(false), []);
   useDismiss(open, close, boxRef);
   const look = TIMER_LOOKS[timer.level];
   const state = timer.level === "live" ? "live" : timer.lastHeardAtMs === null ? "not heard" : `nothing for ${secondsSince(timer.lastHeardAtMs, now)} s`;
   return (
-    <div ref={boxRef} className="relative ml-auto">
+    <div ref={boxRef} className="relative ml-auto flex items-center gap-2">
+      {quietSplits && (
+        <button type="button" onClick={() => setOpen(!open)} className="text-[13px] text-warn hover:underline" title="Laps are still being timed: click for its details">
+          {quietSplits}
+        </button>
+      )}
       <button
         type="button"
         aria-expanded={open}
@@ -157,7 +227,7 @@ export default function TimerPill({ timer, seats, serverNow, isAdmin }) {
         <span className={cn("size-2 rounded-full", look.dot)} aria-hidden="true" />
         {timer.name} <span className={cn(timer.level === "live" && "text-muted-foreground")}>{state}</span>
       </button>
-      {open && <TimerDetails timer={timer} seats={seats} now={now} isAdmin={isAdmin} />}
+      {open && <TimersPanel timer={timer} splits={splits} seats={seats} now={now} isAdmin={isAdmin} />}
     </div>
   );
 }

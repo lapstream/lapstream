@@ -3,6 +3,7 @@
 const { scoreRace } = require("./scoreRace");
 const { decisionsOf, rulesInForce } = require("./raceChanges");
 const { linesOf } = require("./raceLog");
+const { createSilences } = require("./splitGaps");
 
 // `thresholds`, each timer slot's as [{ atMs, value }] in order, with those a timer that sets its own
 // says it has now: `line`'s `values`, timer slot 1 first, null for one it said nothing of.
@@ -47,12 +48,20 @@ const crossingsOf = (lines) =>
     .filter((line) => line.kind === "crossing" && !line.repeat)
     .map((line, idx) => ({ id: idx + 1, timerSlot: line.timerSlot, crossedAtMs: line.crossedAtMs, peak: line.peak }));
 
-// Each split timer's seats, crossings and thresholds in `race`, from the whole log's `lines`. A race
-// staged before there were split timers has none.
+// Each split timer's seats, crossings, thresholds and silences in `race`, from the whole log's `lines`. A
+// race staged before there were split timers has none.
 const splitsOf = (lines, race) =>
   (race.splits ?? []).map(({ split, lineup, levels }) => {
     const own = linesOf(lines, split);
-    return { split, seats: lineup.map(({ pilotId, timerSlot }) => ({ pilotId, timerSlot })), crossings: crossingsOf(own), thresholds: thresholdsOf(own, levels) };
+    const silences = createSilences();
+    own.forEach(silences.line);
+    return {
+      split,
+      seats: lineup.map(({ pilotId, timerSlot }) => ({ pilotId, timerSlot })),
+      crossings: crossingsOf(own),
+      thresholds: thresholdsOf(own, levels),
+      silences: silences.at(lines.at(-1).atMs),
+    };
   });
 
 // The start/finish timer's signal from `fromMs` on, each reading as [atMs, level on timer slot 1, timer slot 2, ...].

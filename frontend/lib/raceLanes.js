@@ -150,6 +150,21 @@ export function laneStatus(lane, { state, race }) {
   return { text: of !== null ? `On lap ${Math.min(laps + 1, of)} of ${of}` : `${laps} lap${laps === 1 ? "" : "s"} so far`, tone: "muted" };
 }
 
+// A pilot's gaps at the splits (`page.splitGaps`, splitGaps.js on the server), for beside their status:
+// `text`, "no S2 on lap 3", and `title`, the same in full. Null with none.
+export function splitNote(lane, { splitGaps }) {
+  const gaps = splitGaps.filter((gap) => gap.pilotId === lane.seat.pilotId);
+  if (!gaps.length) return null;
+  const lapsText = (laps) => {
+    if (laps.length > 1 && laps.length === lane.flags.length - 1) return "any lap";
+    return `lap${laps.length === 1 ? "" : "s"} ${new Intl.ListFormat("en-GB").format(laps.map(String))}`;
+  };
+  return {
+    text: gaps.map(({ split, laps }) => (laps ? `no S${split} on ${lapsText(laps)}` : `no times at S${split}`)).join(", "),
+    title: gaps.map(({ split, laps }) => (laps ? `Split ${split} didn't time them on ${lapsText(laps)}.` : `Split ${split} has too few timer slots in use to time them.`)).join(" "),
+  };
+}
+
 // The race's rules in a line, as the timeline's heading gives them.
 export function rulesText({ laps, timeLimitMs, windowMs, minLapMs }) {
   const parts = [];
@@ -187,9 +202,11 @@ function nameOf(pilotId, page) {
   return seat?.callsign || seat?.name || "someone";
 }
 
-// A check marked fine, in words, from its key (`kind:pilotId:...`, raceChecks.js on the server).
+// A check marked fine, in words, from its key (`kind:pilotId:...`, or a split timer's `kind:split:...`,
+// raceChecks.js on the server).
 function fineText(key, page) {
   const [kind, pilotId] = key.split(":");
+  if (kind === "split-quiet") return `Marked Split ${pilotId} being quiet as fine`;
   return `Marked ${nameOf(Number(pilotId), page)}${FINE_WORDS[kind] ?? "'s check"} as fine`;
 }
 

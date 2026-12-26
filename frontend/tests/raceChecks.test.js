@@ -30,6 +30,13 @@ describe("a check", () => {
     expect(checkText({ kind: "no-finish", atMs: null }, SEAT, TONE)).toBe("KPV has no crossings counted.");
   });
 
+  it("says when a split timer was quiet, in race time, and goes to where it first was", () => {
+    const quiet = (...spells) => ({ key: "split-quiet:2:1", level: "warn", kind: "split-quiet", split: 2, quiet: spells.map(([from, until]) => ({ fromMs: s(from), untilMs: until && s(until) })), atMs: s(spells[0][0]) });
+    expect(checkText(quiet([42, 70]), undefined, TONE)).toBe("Split 2 was quiet from 0:42 to 1:10. Sector times from then may be missing. Lap times aren't affected.");
+    expect(checkText(quiet([42, 70], [95, null]), undefined, TONE)).toContain("Split 2 was quiet from 0:42 to 1:10, and has been quiet since 1:35.");
+    expect(checkFocus(quiet([42, 70]), [LANE], TONE)).toEqual({ selected: null, cell: null, view: [s(36), s(76)] });
+  });
+
   it("says why a pass was left out, by the one it was too close to", () => {
     expect(checkText(LEFT_OUT, SEAT, TONE)).toBe("KPV: the pass at 0:43.50 was left out. It is 9.50 after the last one, and the minimum lap is 10.00. It may be a real lap.");
     expect(checkText({ ...LEFT_OUT, from: "next" }, SEAT, TONE)).toContain("It is 9.50 before the next one,");
@@ -56,6 +63,7 @@ it("a check marked fine reads as such in the race director's changes", () => {
   expect(changeText({ ops: [{ op: "fine", check: "long-lap:7:c5" }] }, page)).toBe("Marked KPV's long lap as fine");
   expect(changeText({ ops: [{ op: "fine", check: LEFT_OUT.key }] }, page)).toBe("Marked KPV's left-out pass as fine");
   expect(changeText({ ops: [{ op: "fine", check: "no-finish:7" }] }, page)).toBe("Marked KPV not finishing as fine");
+    expect(changeText({ ops: [{ op: "fine", check: "split-quiet:2:1" }] }, page)).toBe("Marked Split 2 being quiet as fine");
 });
 
 it("a pilot moved mid-race, in an older race's log, reads as such in its changes", () => {

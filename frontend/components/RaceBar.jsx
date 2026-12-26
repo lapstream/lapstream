@@ -262,7 +262,7 @@ function ControlBar({ status, serverNow, isAdmin }) {
       {race ? <RaceName eyebrow={race.rulesNode.title} name={race.name} /> : <RaceName eyebrow="Race control" name="Nothing staged" />}
       <ControlNote status={status} />
       <CheckNote status={status} isAdmin={isAdmin} />
-      <TimerPill timer={status.timer} seats={race?.seats} serverNow={serverNow} isAdmin={isAdmin} />
+      <TimerPill timer={status.timer} splits={status.splits} seats={race?.seats} serverNow={serverNow} isAdmin={isAdmin} />
       {isAdmin && <SoundSwitch sound={sound} state={status.state} />}
       {isAdmin && <ControlButtons status={status} now={now} />}
     </>

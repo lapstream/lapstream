@@ -309,7 +309,9 @@ a race back up", below), and a settings save that changes nothing about the sour
     timer is let go of, so another program can use it. Started again, mid-race too, it is tuned to the
     race there is, at the thresholds it had. Its setup can't be changed while it is stopped.
   - *On the race bar,* `splits` gives each one's health, whether it is stopped, how many passings it has
-    given and the pilots with no timer slot there. Nothing shows it yet.
+    given and the pilots with no timer slot there, for the timer's pill (below).
+  - *When one was silent* during a race (`silences`, `timing/splitGaps.js`) is worked out from its lines in the
+    race's log, live and read back alike.
 - **The virtual LapRF** shares race control's clock, moved with real time. It times the
   made-up pilots (`timing/madeUpPilots.js`), whom the source moves as a race director's screens
   and sounds move real ones: each race staged brings them onto its channels, and each tone sends
@@ -417,7 +419,7 @@ One row under the header on every admin page, staying in view as the page scroll
 
 - **What it reads:** `raceControl` in the live feed, which the source sets on every change of
   race control's status and of the timer's health: `{ state, attempt, toneAtMs, ended,
-  finaliseFromMs, lapsMayBeMissing, heatId, race, checks, allSeen, timer, problem, nextSession }`. `race` is `{ slotKey, label,
+  finaliseFromMs, lapsMayBeMissing, heatId, race, checks, allSeen, timer, splits, problem, nextSession }`. `race` is `{ slotKey, label,
   roundNumber, rulesNode: { id, title }, countdown, seats }`; `checks` the checks waiting, not
   marked fine (`{ key, level, kind, pilotId }`); `allSeen` whether every pilot is seen on their
   channel before the start (null when that can't be told, and at an event that doesn't check the
@@ -452,6 +454,9 @@ One row under the header on every admin page, staying in view as the page scroll
   on; the passings this race, any missing, and whether it was off for any of the race; each timer slot's channel, pilot, background and
   threshold; and for an admin, a link to the timer's setup on the Timing page, naming the timer
   by the key its setup is kept under (`/timing?timer=virtual`), which selects its card.
+  The pill is the start/finish timer's alone. A split timer quiet for 15 seconds is an amber note beside
+  it, "Split 2 quiet", and the details list every split timer after the start/finish one: when it was last heard,
+  what is wrong with it, its passings, the pilots it has no timer slot for, or that it is stopped.
 - **Its buttons,** for an admin only, are only those that apply now (`frontend/lib/raceBar.js`):
   Stage the next race when nothing is staged, Start, End Race while armed or racing, then Re-run
   and Finalise. End Race and Re-run act on a second click within 3 seconds. Finalise is greyed
@@ -618,7 +623,7 @@ What it is fed (`timing/racePage.js` builds one shape, live or from a log):
   seats), each pilot's result from the resolved race the race ingest records, and the race last
   finalised. A result has the pilot's place, laps, time, best lap and which lap that was
   (`bestLap`, the first if tied). Each seat has its timer slot's `background`. Then the race's
-  `checks` (below), and `allSeen` before the start.
+  `checks` (below), `allSeen` before the start, and `splitGaps`, where a pilot has no time at a split.
 - **`GET /api/race-control/races/:heatId/signal`:** the signal of a race's last attempt from 15
   seconds before its tone, read from its log, for a race read back or a page opened mid-race.
 
@@ -809,6 +814,7 @@ the pilot, worst first and then in time order:
 | `short-lap` | A lap under half the race's usual lap: a false crossing has probably split it | bad |
 | `long-lap` | A lap over 1.6 times the usual lap: a crossing has probably been missed | warn |
 | `left-out-lap` | A pass the minimum lap left out, at least half the usual lap from the pilot's counted passes either side: the minimum lap is probably too long ([`scoring-again.md`](scoring-again.md), "Noticing it") | bad |
+| `split-quiet` | A split timer that went quiet during the race, 15 seconds or more without a word, once for each timer however often (`quiet`, each time). It has the `split`, and no pilot. One stopped by itself isn't quiet | warn |
 | `no-finish` | Once the race is over, a pilot who didn't fly a race's laps, with their last counted pass. A race with a time limit alone has none: its window closing on a lap leaves the pilot the laps they flew | warn |
 
 - **A lap runs from the crossing before it,** the holeshot apart, as the race director's screens
@@ -822,7 +828,10 @@ the pilot, worst first and then in time order:
 - **On the page** the side panel lists them, each going to its lap, or the pass left out, on a click (selected, and the
   timeline shown it); for a pilot who didn't finish, to the empty cell after their last lap. The
   timeline colours a flagged lap's time, and the table tints its cell, amber or red by level.
-- **The timer going quiet isn't a check:** the pill says it, in the same bar.
+- **The start/finish timer going quiet isn't a check:** the pill says it, in the same bar.
+- **A missed split isn't one either,** as a crash or a missed gate leaves the same gap. Where the split's timer
+  was working, it is a note under the pilot's name on the timeline, "no S2 on lap 3" (`splitGaps`,
+  `timing/splitGaps.js`), as is a pilot with no timer slot there, "no times at S1".
 - **`not-seen` and `not-answering` can't be marked fine,** and go by themselves once put right.
 
 `server/tests/raceChecks.test.js` checks the rules, and `e2e/raceControlChecks.spec.js` the page.

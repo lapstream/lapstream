@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { changeText, focusOf, lanesOf, laneStatus, pilotsInOrder, resultTime, rulesText, undoText } from "../lib/raceLanes";
+import { changeText, focusOf, lanesOf, laneStatus, pilotsInOrder, resultTime, rulesText, splitNote, undoText } from "../lib/raceLanes";
 
 const TONE = 1_000_000;
 const RULES = { laps: 3, timeLimitMs: null, windowMs: 30_000, minLapMs: 5000 };
@@ -147,4 +147,19 @@ it("the timeline is shown a selected lap with a little either side, or the secon
   expect(focusOf(lanes, { timerSlot: 1, key: "crossing:1" }, TONE)).toEqual([TONE - 3000, TONE + 3900 + 3000]);
   expect(focusOf(lanes, { timerSlot: 1, key: "crossing:4" }, TONE)).toEqual([TONE + 18_400, TONE + 34_400]);
   expect(focusOf(lanes, { timerSlot: 1, key: "gone" }, TONE)).toBeNull();
+});
+
+describe("a pilot's splits with no time", () => {
+  const lane = { seat: { pilotId: 7 }, flags: [{}, {}, {}, {}] };
+  const note = (...gaps) => splitNote(lane, { splitGaps: gaps.map(([split, laps, pilotId = 7]) => ({ pilotId, split, laps })) });
+  it("names the split and the laps, or that there are no times there at all", () => {
+    expect(note()).toBeNull();
+    expect(note([1, [2], 8])).toBeNull();
+    expect(note([2, [3]]).text).toBe("no S2 on lap 3");
+    expect(note([1, [1, 3]], [2, null])).toEqual({
+      text: "no S1 on laps 1 and 3, no times at S2",
+      title: "Split 1 didn't time them on laps 1 and 3. Split 2 has too few timer slots in use to time them.",
+    });
+    expect(note([1, [1, 2, 3]]).text).toBe("no S1 on any lap");
+  });
 });

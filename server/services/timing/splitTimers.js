@@ -3,6 +3,7 @@
 const { createCourseTimer } = require("./courseTimer");
 const { createTimerTuning } = require("./timerTuning");
 const { linesOf } = require("./raceLog");
+const { createSilences } = require("./splitGaps");
 const { levelsOf, setsOwnLevels, timerSlotsInUse } = require("./timerSetup");
 
 // The timers part of the way round the course (docs/design/split-timing.md). They divide laps into sectors
@@ -43,10 +44,51 @@ function createStoppableTimer({ clock, random, given, race, onLine, onHealth, wr
   };
 }
 
+// A split timer's part of a race staged with `seats` ({ seatIndex, pilotId }), on its `setup`: seat n on its
+// nth timer slot in use, and none for a seat past its last, whose pilot gets no times here.
+function partFor(seats, { split, key, name, shape, setup }) {
+  const inUse = timerSlotsInUse(setup);
+  const lineup = seats.filter(({ seatIndex }) => inUse[seatIndex]).map(({ seatIndex, pilotId }) => ({ pilotId, ...inUse[seatIndex] }));
+  return { split, key, name, lineup, levels: levelsOf(shape, setup) };
+}
+
+// Whether a split timer is working, quiet or stopped, and since when, as its `split` line in the race's log
+// says it (splitGaps.js), from its health's status, null while it is stopped.
+function stateLine(health, atMs) {
+  if (!health) return { state: "stopped", fromMs: atMs, atMs };
+  if (health.level === "quiet") return { state: "quiet", fromMs: health.lastHeardAtMs ?? atMs, atMs };
+  return { state: "working", fromMs: atMs, atMs };
+}
+
+// A split timer as the race bar has the start/finish one: `device` (createStoppableTimer), its `part` in the
+// race, null for none, and which of the race's `pilotIds` have no timer slot on it.
+function statusOf(device, part, pilotIds) {
+  return {
+    stopped: !device.now(),
+    ...device.now()?.timer.health.status(),
+    setsOwnLevels: setsOwnLevels(device.setup()),
+    passings: part?.crossings.length ?? 0,
+    pilotsWithoutTimes: part ? pilotIds.filter((pilotId) => !part.lineup.some((entry) => entry.pilotId === pilotId)) : [],
+  };
+}
+
 // Split timer `split`, as `given` (as above, with its `name` and whether it is `stopped`; timers.js). Its
-// part in the race staged is `partNow()`, null for none, and its lines go to `write`.
-function createSplitTimer({ clock, random, split, given, race, partNow, write, onChange }) {
+// part in the race staged is `partNow()`, null for none, and its lines go to `record`.
+function createSplitTimer({ clock, random, split, given, race, partNow, record, onChange }) {
   const { key, name, shape } = given;
+  const write = (line) => {
+    record(line);
+    partNow()?.silences.line(line);
+  };
+  // Tells the race's log how the timer is, if that has changed.
+  function sayState() {
+    const now = stateLine(device.now()?.timer.health.status() ?? null, clock.now());
+    if (partNow() && partNow().silences.state() !== now.state) write({ kind: "split", ...now });
+  }
+  function onHealth() {
+    sayState();
+    onChange();
+  }
 
   // What the timer says, once there is a race for it to be about.
   function onLine(driverLine) {
@@ -59,7 +101,7 @@ function createSplitTimer({ clock, random, split, given, race, partNow, write, o
     part.crossings.push({ id: part.crossings.length + 1, timerSlot, crossedAtMs, peak });
     onChange();
   }
-  const device = createStoppableTimer({ clock, random, given, race, onLine, onHealth: onChange, write });
+  const device = createStoppableTimer({ clock, random, given, race, onLine, onHealth, write });
   if (!given.stopped) device.start();
 
   // Puts the race's pilots with a timer slot here on it, at the thresholds it last had this race.
@@ -74,14 +116,9 @@ function createSplitTimer({ clock, random, split, given, race, partNow, write, o
   return {
     split,
     key,
-    // Its part of a race staged with `seats` ({ seatIndex, pilotId }): seat n on its nth timer slot in
-    // use, and none for a seat past its last, whose pilot gets no times here.
-    staged(seats) {
-      const inUse = timerSlotsInUse(device.setup());
-      const lineup = seats.filter(({ seatIndex }) => inUse[seatIndex]).map(({ seatIndex, pilotId }) => ({ pilotId, ...inUse[seatIndex] }));
-      return { split, key, name, lineup, levels: levelsOf(shape, device.setup()) };
-    },
+    staged: (seats) => partFor(seats, { split, key, name, shape, setup: device.setup() }),
     tune,
+    sayState,
     // The pilots `changed` ({ pilotId, frequencyMhz }) put on their new channels here too.
     rechannel(changed) {
       for (const { pilotId, timerSlot, threshold } of (device.now() && partNow()?.lineup) || []) {
@@ -100,7 +137,7 @@ function createSplitTimer({ clock, random, split, given, race, partNow, write, o
         if (partNow()) partNow().thresholds = device.now().tuning.thresholds();
         device.stop();
       } else device.start();
-      write({ kind: "split", state: stopped ? "stopped" : "started", atMs: clock.now() });
+      sayState();
       if (!stopped) tune(channelOf);
       onChange();
     },
@@ -110,20 +147,7 @@ function createSplitTimer({ clock, random, split, given, race, partNow, write, o
       if (!device.now()) throw Object.assign(new Error("This timer is stopped: start it before changing its setup"), { status: 409, code: "REFUSED" });
       return device.now().timer;
     },
-    // As the race bar has the start/finish timer, with the race's pilots who have no timer slot here.
-    status(pilotIds) {
-      const part = partNow();
-      return {
-        split,
-        key,
-        name,
-        stopped: !device.now(),
-        ...device.now()?.timer.health.status(),
-        setsOwnLevels: setsOwnLevels(device.setup()),
-        passings: part?.crossings.length ?? 0,
-        pilotsWithoutTimes: part ? pilotIds.filter((pilotId) => !part.lineup.some((entry) => entry.pilotId === pilotId)) : [],
-      };
-    },
+    status: (pilotIds) => ({ split, key, name, ...statusOf(device, partNow(), pilotIds) }),
     newRace: () => device.now()?.timer.health.newRace(),
     close: device.stop,
   };
@@ -139,6 +163,7 @@ function createSplitTimers({ clock, random, given, race, onChange }) {
   let lineup = [];
   let record = () => {};
   let parts = [];
+  let recalled = [];
   const channelOf = (pilotId) => lineup.find((entry) => entry.pilotId === pilotId).frequencyMhz;
   const partOf = ({ split, key }) => parts.find((part) => part.split === split && part.key === key) ?? null;
   const timers = given.map((entry, idx) =>
@@ -149,7 +174,7 @@ function createSplitTimers({ clock, random, given, race, onChange }) {
       given: entry,
       race,
       partNow: () => partOf({ split: idx + 1, key: entry.key }),
-      write: (line) => record({ ...line, split: idx + 1 }),
+      record: (line) => record({ ...line, split: idx + 1 }),
       onChange,
     })
   );
@@ -163,7 +188,8 @@ function createSplitTimers({ clock, random, given, race, onChange }) {
   function begin(raceGiven, write, flown) {
     ({ lineup } = raceGiven);
     record = write;
-    parts = (raceGiven.splits ?? []).map((part) => ({ ...part, crossings: [], thresholds: {}, ...flown(part.split) }));
+    parts = (raceGiven.splits ?? []).map((part) => ({ ...part, crossings: [], thresholds: {}, silences: createSilences(), ...flown(part.split) }));
+    timers.forEach((timer) => timer.sayState());
     timers.forEach((timer) => timer.tune(channelOf));
   }
 
@@ -173,11 +199,14 @@ function createSplitTimers({ clock, random, given, race, onChange }) {
       timers.forEach((timer) => timer.newRace());
       begin(raceGiven, write, () => ({}));
     },
-    // Carries on with a race picked up from its log: `read` as raceFromLog.lastAttemptOf gives it.
+    // Carries on with a race picked up from its log, once its lines have been given to `recall`: `read` as
+    // raceFromLog.lastAttemptOf gives it.
     resume(read, write) {
       begin(read.race, write, (split) => {
         const { crossings, thresholds } = read.splits.find((had) => had.split === split);
-        return { crossings, thresholds };
+        const silences = createSilences();
+        linesOf(recalled, split).forEach(silences.line);
+        return { crossings, thresholds, silences };
       });
     },
     // No race: what the timers send is nobody's until the next is staged.
@@ -186,16 +215,20 @@ function createSplitTimers({ clock, random, given, race, onChange }) {
       record = () => {};
       parts = [];
     },
-    recall: (lines) => timers.forEach((timer) => timer.recall(linesOf(lines, timer.split))),
+    recall(lines) {
+      recalled = lines;
+      timers.forEach((timer) => timer.recall(linesOf(lines, timer.split)));
+    },
     rechannel(raceGiven, changed) {
       ({ lineup } = raceGiven);
       timers.forEach((timer) => timer.rechannel(changed));
     },
-    // Each part's seats, crossings and thresholds, as race control's status has the start/finish line's.
+    // Each part's seats, crossings and thresholds, as race control's status has the start/finish line's, and
+    // when its timer was silent (splitGaps.js).
     status: () =>
       parts.map((part) => {
         const timer = timers.find((candidate) => partOf(candidate) === part);
-        return { split: part.split, seats: part.lineup.map(({ pilotId, timerSlot }) => ({ pilotId, timerSlot })), crossings: part.crossings, thresholds: timer?.thresholds() ?? part.thresholds };
+        return { split: part.split, seats: part.lineup.map(({ pilotId, timerSlot }) => ({ pilotId, timerSlot })), crossings: part.crossings, thresholds: timer?.thresholds() ?? part.thresholds, silences: part.silences.at(clock.now()) };
       }),
     timers: () => timers.map((timer) => timer.status(lineup.map((entry) => entry.pilotId))),
     connected: (key) => byKey(key).connected(),

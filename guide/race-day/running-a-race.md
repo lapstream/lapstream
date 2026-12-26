@@ -205,6 +205,10 @@ timing for part of the race, it says that too, because passes from that time can
 when an [FPVGate](../timer/fpvgate#fifteen-seconds) has been out of contact for more than 15 seconds,
 or a [NaeTime timer](../timer/naetime#connection-lost) for any time at all.
 
+**If you use [split timers](../timer/#split-timers),** the light is only about the timer on the start/finish line. When a split timer goes
+quiet, a note such as "Split 2 quiet" appears beside the light. Keep racing, because lap times and results aren't affected. Only
+some sector times will be missing. The split timer carries on by itself if it comes back. Click the light to see how every timer is doing.
+
 **If this happens as a race ends,** Lapstream helps you not to finalise too soon. **Finalise** stays grey for up to 15 seconds, while the timer may
 still have laps to send. If some may still be missing after that, **Finalise** asks you to click it a second time. You can go ahead without them,
 but laps that arrive after you finalise aren't added to the race.

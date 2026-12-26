@@ -18,9 +18,19 @@ export const isLive = (check) => check.kind === "not-seen" || check.kind === "no
 const laneOf = (lanes, pilotId) => lanes.find((lane) => lane.seat.pilotId === pilotId);
 const whoIs = (seat) => seat.callsign || seat.name || `Pilot ${seat.pilotId}`;
 
+// When a split timer was quiet, in race time: "was quiet from 0:42 to 1:10", or "has been quiet since 0:42".
+function quietText({ split, quiet }, toneAtMs) {
+  const at = (ms) => formatRaceTime(ms - toneAtMs, 0);
+  const now = quiet.find(({ untilMs }) => untilMs === null);
+  const spells = quiet.filter(({ untilMs }) => untilMs !== null).map(({ fromMs, untilMs }) => `from ${at(fromMs)} to ${at(untilMs)}`);
+  const said = [spells.length && `was quiet ${new Intl.ListFormat("en-GB").format(spells)}`, now && `has been quiet since ${at(now.fromMs)}`].filter(Boolean);
+  return `Split ${split} ${said.join(", and ")}. Sector times from then may be missing. Lap times aren't affected.`;
+}
+
 // What a check says, from its figures and the pilot's seat (`seat`: callsign, name,
-// frequencyMhz).
+// frequencyMhz), which a split timer's has none of.
 export function checkText(check, seat, toneAtMs) {
+  if (check.kind === "split-quiet") return quietText(check, toneAtMs);
   const who = whoIs(seat);
   const channel = channelListText([seat.frequencyMhz]);
   if (check.kind === "not-answering") return `${who}'s timer slot, ${check.timerSlot}, isn't answering, so their laps aren't being timed. Check its receiver's connection to the timer.`;
@@ -38,8 +48,9 @@ export function checkText(check, seat, toneAtMs) {
 // Where a click on a check goes ({ selected, cell, view }), or null for one with nowhere to go
 // (a pilot not seen before the start, or whose timer slot isn't answering): a flagged lap or a pass
 // left out selected and shown; for a pilot who didn't finish, the empty cell after their last lap,
-// and the timeline from just before it.
+// and the timeline from just before it; for a split timer, the timeline where it first went quiet.
 export function checkFocus(check, lanes, toneAtMs) {
+  if (check.kind === "split-quiet") return { selected: null, cell: null, view: [check.atMs - BEFORE_LAST_MS, (check.quiet[0].untilMs ?? check.atMs + AFTER_LAST_MS) + BEFORE_LAST_MS] };
   const lane = laneOf(lanes, check.pilotId);
   if (!lane || isLive(check)) return null;
   if (check.kind === "no-finish") {

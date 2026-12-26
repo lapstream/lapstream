@@ -89,6 +89,7 @@ function raceControlPage({
   missed = null,
   byHand = false,
   falseLap = null,
+  splitGaps = [],
 } = {}) {
   const { shape, background, rise } = TIMERS[timer];
   const [{ initial: threshold }] = shape.timerSlotFields;
@@ -168,6 +169,7 @@ function raceControlPage({
       results,
       checks: checks === "worked out" ? workedOut() : checks,
       allSeen: null,
+      splitGaps,
       previous: null,
       problem: null,
       upNext,
@@ -222,7 +224,7 @@ async function openRaceControl(page, { size = { width: 1280, height: 720 }, heat
   const frame = buildFeedFrame();
   frame.normalized.source = { id: "race-control", type: "race-control" };
   const { state, attempt, toneAtMs, ended, finaliseFromMs, heatId, checks } = race.page;
-  const waiting = checks.filter((check) => !check.fine).map(({ key, level, kind, pilotId }) => ({ key, level, kind, pilotId }));
+  const waiting = checks.filter((check) => !check.fine).map(({ key, level, kind, pilotId, split }) => ({ key, level, kind, pilotId, split }));
   frame.normalized.raceControl = controlStatus({ state, attempt, toneAtMs, ended, finaliseFromMs, heatId: heat ? null : heatId, race: race.page.race, checks: waiting, timer: timerStatus(race.page.race.seats) });
   await page.routeWebSocket(/^ws:\/\//, (ws) => ws.send(JSON.stringify(frame)));
   const reply = (data) => (route) => route.fulfill({ json: { data, error: null } });

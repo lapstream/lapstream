@@ -3,12 +3,14 @@
 const { lapTimesPutBack, leftOutLaps } = require("./leftOutLaps");
 const { finesOf } = require("./raceChanges");
 const { seatsOfRace } = require("./seating");
+const { quietSplits } = require("./splitGaps");
 
 // What in a race needs the race director's look (docs/design/race-control.md, "The checks"):
 // until it is over, a pilot whose timer slot has no receiver answering, whose laps are being lost;
 // before the start, a pilot not seen on their channel; once racing, a lap far shorter or longer than
 // the race's usual lap, which a false or a missed crossing makes, and a pass the minimum lap
-// left out that looks like a lap; once over, a pilot who didn't finish a race that has a finish. A
+// left out that looks like a lap, and a split timer that went quiet, whose sectors may have gaps; once
+// over, a pilot who didn't finish a race that has a finish. A
 // lap runs from the crossing before it, the holeshot apart, as the race director's screens show it.
 // The race director can mark a check as fine (a `fine` change), which keeps it listed but no longer
 // waiting.
@@ -68,6 +70,11 @@ function finishChecks(pilots, { laps }) {
     .map((pilot) => ({ key: `no-finish:${pilot.pilotId}`, level: "warn", kind: "no-finish", pilotId: pilot.pilotId, atMs: pilot.passes.at(-1)?.atMs ?? null }));
 }
 
+// The split timers quiet during the race, one check each however often. Its key has how many times, so
+// going quiet again after being marked fine is a new check.
+const splitChecks = (status) =>
+  quietSplits(status).map(({ split, quiet }) => ({ key: `split-quiet:${split}:${quiet.length}`, level: "warn", kind: "split-quiet", split, quiet, atMs: quiet[0].fromMs }));
+
 // The checks on the timer slots the race's pilots are on, from what `checksOf` is given of them.
 function timerSlotChecks({ status, race, seen, quietTimerSlots }) {
   if (status.state === "ended" || !(seen || quietTimerSlots.length)) return [];
@@ -81,12 +88,12 @@ function timerSlotChecks({ status, race, seen, quietTimerSlots }) {
 }
 
 // The checks on a race (`status`, race control's, live or read back from its log, and `race`, as
-// staged): each { key, level (bad or warn), kind, pilotId, ... } with `fine` ({ by, atMs }) once
+// staged): each { key, level (bad or warn), kind, pilotId (or `split`, for a split timer's), ... } with `fine` ({ by, atMs }) once
 // the race director has marked it so; worst first, then in time order. `seen`, before the tone,
 // says by timer slot whether each pilot is seen on their channel (true, false, or null when that
 // can't be told), and `quietTimerSlots`, on a live race, is the timer's health's (timerHealth.js).
 function checksOf({ status, race, seen = null, quietTimerSlots = [] }) {
-  const found = timerSlotChecks({ status, race, seen, quietTimerSlots });
+  const found = [...timerSlotChecks({ status, race, seen, quietTimerSlots }), ...splitChecks(status)];
   if (status.score) found.push(...lapChecks(status, race.rules));
   if (status.score && status.state === "ended") found.push(...finishChecks(status.score.pilots, race.rules));
   const fines = finesOf(status.changes ?? []);

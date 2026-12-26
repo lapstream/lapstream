@@ -159,7 +159,7 @@ test("a split timer stopped mid-race leaves gaps and changes nothing else; start
   assert.ok(race.status().splits[0].crossings.some((crossing) => crossing.crossedAtMs > stoppedAt), "it times again");
   const gaps = Object.values(race.laps()).flat().filter(([first, second, third]) => first === null && second === null && third !== null);
   assert.ok(gaps.length > 0, "the laps flown meanwhile have no first split, and the second is still the second");
-  assert.deepStrictEqual(race.log().filter((line) => line.kind === "split").map((line) => [line.split, line.state]), [[1, "stopped"], [1, "started"]]);
+  assert.deepStrictEqual(race.log().filter((line) => line.kind === "split").map((line) => [line.split, line.state]), [[1, "stopped"], [1, "working"]]);
   cancelled(race);
 });
 
@@ -187,6 +187,45 @@ test("a race picked up after race control stopped has the sectors flown, and its
   assert.ok(first.crossings.length > was.splits[0].crossings.length, "the one still there goes on timing");
   assert.strictEqual(second.crossings.length, was.splits[1].crossings.length, "one put in its place isn't in this race");
   cancelled(again);
+});
+
+test("a split timer that goes silent mid-race is one check, live and read back, and the race goes on", () => {
+  let silent = false;
+  const make = (options) => virtualInProcess({ ...options, onLine: (line) => silent || options.onLine(line) });
+  const race = racing(staged(withFirst({ make })));
+  const quietOnes = (checks) => checks.filter((check) => check.kind === "split-quiet").map(({ split: number, quiet }) => [number, quiet.map(({ untilMs }) => untilMs !== null)]);
+  race.later(5000);
+  silent = true;
+  race.later(14000);
+  assert.deepStrictEqual(quietOnes(race.status().checks), []);
+  race.later(2000);
+  assert.deepStrictEqual(quietOnes(race.status().checks), [[1, [false]]], "still going on");
+  assert.deepStrictEqual(race.bar().checks.map(({ kind, split: number }) => [kind, number]), [["split-quiet", 1]], "the bar is told by itself");
+  assert.deepStrictEqual([race.bar().timer.level, race.bar().splits[0].level], ["live", "quiet"]);
+  silent = false;
+  race.later(2000);
+  assert.deepStrictEqual(quietOnes(race.status().checks), [[1, [true]]]);
+  toTheEnd(race);
+  const [live] = race.status().checks.filter((check) => check.kind === "split-quiet");
+  const { heatId } = race.status();
+  race.later(10000);
+  race.command("finalise");
+  const read = createFinishedRaces({ raceStore, raceLogDir: () => race.logDir }).get(heatId);
+  assert.deepStrictEqual(read.checks.find((check) => check.kind === "split-quiet"), live);
+  assert.strictEqual(read.results.every(({ scoredLaps }) => scoredLaps === LAPS), true);
+  cancelled(race);
+});
+
+test("a split timer stopped before the race was staged isn't quiet in it, live or read back", () => {
+  const race = racing(staged(withFirst({ stopped: true })));
+  toTheEnd(race);
+  const quietOnes = (checks) => checks.filter((check) => check.kind === "split-quiet");
+  assert.deepStrictEqual(quietOnes(race.status().checks), []);
+  const { heatId } = race.status();
+  race.later(10000);
+  race.command("finalise");
+  assert.deepStrictEqual(quietOnes(createFinishedRaces({ raceStore, raceLogDir: () => race.logDir }).get(heatId).checks), []);
+  cancelled(race);
 });
 
 test("every timer's lines are in the race's log, those of a split timer marked with which", () => {

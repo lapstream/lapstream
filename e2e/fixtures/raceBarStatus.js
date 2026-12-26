@@ -30,6 +30,9 @@ function timerStatus(seats = SEATS, fields = {}) {
   };
 }
 
+// Split timer `split` as the panel shows it (splitTimers.js), heard just now.
+const splitStatus = (split, fields = {}) => ({ ...timerStatus(), key: `virtual ${split + 1}`, name: `Virtual LapRF ${split + 1}`, split, stopped: false, pilotsWithoutTimes: [], ...fields });
+
 function controlStatus(fields = {}) {
   return {
     state: "staged",
@@ -51,4 +54,4 @@ function controlStatus(fields = {}) {
   };
 }
 
-module.exports = { controlStatus, timerStatus };
+module.exports = { controlStatus, splitStatus, timerStatus };

@@ -172,7 +172,7 @@ function createRaceControlSource({ normalizedStore, raceStore, ws, state, raceLo
       lapsMayBeMissing: status.lapsMayBeMissing,
       heatId,
       race: race && { slotKey: race.slotKey, name: race.name, roundNumber: race.roundNumber, rulesNode: race.rulesNode, countdown: race.countdown, seats },
-      checks: checks.map(({ key, level, kind, pilotId }) => ({ key, level, kind, pilotId })),
+      checks: checks.map(({ key, level, kind, pilotId, split }) => ({ key, level, kind, pilotId, split })),
       allSeen: allSeenOf(seen),
       timer: timerOf(status),
       splits: splits.timers(),

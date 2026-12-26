@@ -4,6 +4,7 @@ const { resolvedRaceOf, stagedFrom } = require("./resolvedRace");
 const { checksOf } = require("./raceChecks");
 const { allSeenOf } = require("./padWatch");
 const { seatsOfRace, sparesOf } = require("./seating");
+const { splitGapsOf } = require("./splitGaps");
 
 // One pilot's result as the Race control page shows it, from their entrant in the resolved race:
 // place on track, laps, time to their last pass, the best lap and which lap it was (the first, if tied),
@@ -31,9 +32,10 @@ function resultOf(entrant) {
 // track and figures as they stand, from the resolved race the race ingest records, not the result,
 // which its slot ranks once it is finalised (finishedRaces.js); and the race's checks (raceChecks.js), with
 // `seen` before the tone and, on a live race, the timer slots not answering (`quietTimerSlots`),
-// and whether every pilot is seen (`allSeen`). No results before the tone.
+// and whether every pilot is seen (`allSeen`); and where a pilot has no time at a split (`splitGaps`).
+// No results before the tone.
 function racePageOf({ status, race, name, pilotOf, heatId, seen = null, quietTimerSlots }) {
-  if (!race) return { ...status, heatId, race: null, results: [], checks: [], allSeen: null };
+  if (!race) return { ...status, heatId, race: null, results: [], checks: [], allSeen: null, splitGaps: [] };
   const staged = stagedFrom(race, pilotOf);
   const { slotKey, roundNumber, rulesNode, countdown, startType, rules, levels } = race;
   const seating = seatsOfRace(race, status.seats);
@@ -46,6 +48,7 @@ function racePageOf({ status, race, name, pilotOf, heatId, seen = null, quietTim
     results,
     checks: checksOf({ status, race, seen, quietTimerSlots }),
     allSeen: allSeenOf(seen),
+    splitGaps: splitGapsOf(status, race),
   };
 }
 

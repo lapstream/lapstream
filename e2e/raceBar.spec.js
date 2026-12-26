@@ -7,7 +7,7 @@ const { signInAsAdmin } = require("./fixtures/signInAsAdmin");
 const { trackConsoleErrors } = require("./fixtures/trackConsoleErrors");
 const { buildFeedFrame } = require("./fixtures/buildFeedFrame");
 const { shoot } = require("./fixtures/shoot");
-const { controlStatus, timerStatus } = require("./fixtures/raceBarStatus");
+const { controlStatus, splitStatus, timerStatus } = require("./fixtures/raceBarStatus");
 const { feedSockets, controlFrame } = require("./fixtures/feedSockets");
 
 const SIZES = [
@@ -254,6 +254,35 @@ test("the timer pill: green while records arrive, amber then red when they stop,
   await pill.click();
   await details.getByRole("link", { name: "The timer's setup" }).click();
   await expect(page).toHaveURL(/\/timing\?timer=virtual$/);
+  expect(errors).toEqual([]);
+});
+
+// The pill is the start/finish timer's alone: red says laps are being lost, which a quiet split never means.
+test("a quiet split timer is an amber note beside a pill still green, and the panel lists every timer", async ({ page }) => {
+  await signInAsAdmin(page);
+  const errors = trackConsoleErrors(page);
+  const heard = splitStatus(1, { pilotsWithoutTimes: [102] });
+  const sockets = await feedSockets(page, controlFrame(controlStatus({ splits: [heard, splitStatus(2)] })));
+  await page.goto("/");
+  const pill = bar(page).getByRole("button", { name: /Virtual LapRF/ });
+  await expect(pill).toContainText("live", { timeout: 15_000 });
+  await expect(bar(page).getByText(/quiet/)).toHaveCount(0);
+
+  const quiet = { level: "quiet", lastHeardAtMs: Date.now() - 16_000 };
+  sockets.send(controlFrame(controlStatus({ splits: [heard, splitStatus(2, quiet)] })));
+  const note = bar(page).getByRole("button", { name: "Split 2 quiet", exact: true });
+  await expect(note).toHaveClass(/text-warn/);
+  await expect(pill).toContainText("live");
+  await note.click();
+  const panel = page.getByRole("dialog", { name: "The timers" });
+  await expect(panel.getByRole("heading", { level: 2 })).toContainText("Start/finish line: Virtual LapRF");
+  await expect(panel.getByRole("region", { name: "Split 1" })).toContainText("No times here for Ghost");
+  await expect(panel.getByRole("region", { name: "Split 2" })).toContainText(/Nothing from it for \d+ s\.\s*Keep racing/);
+  await shoot(page, "race-bar/split-quiet");
+
+  sockets.send(controlFrame(controlStatus({ splits: [splitStatus(1, quiet), splitStatus(2, { ...quiet, stopped: true })] })));
+  await expect(bar(page).getByRole("button", { name: "Split 1 quiet", exact: true })).toBeVisible();
+  await expect(panel.getByRole("region", { name: "Split 2" })).toContainText("Stopped on the Timing page.");
   expect(errors).toEqual([]);
 });
 

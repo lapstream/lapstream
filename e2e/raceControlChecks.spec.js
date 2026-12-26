@@ -56,6 +56,34 @@ test("in the table a flagged lap's cell is tinted by its check", async ({ page }
   expect(await tint(1, 1)).not.toBe("rgb(229, 168, 46)");
 });
 
+// Nothing about a split holds up a race: a timer that went quiet is one check, and a split missed while its
+// timer worked is only a note under the pilot's name.
+test("a quiet split timer is a check that opens the timeline there, and a missed split a note under the pilot's name", async ({ page }) => {
+  const errors = trackConsoleErrors(page);
+  const splitGaps = [
+    { pilotId: 101, split: 2, laps: [1] },
+    { pilotId: 102, split: 1, laps: null },
+  ];
+  const quiet = (toneAtMs) => [{ fromMs: toneAtMs + 42_000, untilMs: toneAtMs + 70_000 }];
+  const toneOf = (made) => made.page.toneAtMs;
+  const nowMs = Date.now();
+  const toneAtMs = toneOf(raceControlPage({ count: 5, nowMs }));
+  const { sent } = await openRaceControl(page, { nowMs, splitGaps, checks: [{ key: "split-quiet:2:1", level: "warn", kind: "split-quiet", split: 2, quiet: quiet(toneAtMs), atMs: toneAtMs + 42_000 }] });
+  // Under each one's name, in the same label.
+  const under = (name) => page.getByText(name, { exact: true }).locator("xpath=../..").filter({ hasText: "Threshold" });
+  await expect(under("Vortex")).toContainText("no S2 on lap 1");
+  await expect(under("Ghost")).toContainText("no times at S1");
+  await expect(under("KPV")).not.toContainText(/S[12]/);
+
+  const row = panel(page).getByRole("listitem").filter({ hasText: "Split 2 was quiet from 0:42 to 1:10" });
+  await row.getByRole("button", { name: /Split 2 was quiet/ }).click();
+  await expect(page.getByText(/Showing 0:3\d to 1:1\d/)).toBeVisible();
+  await shoot(page, "race-control/split-quiet");
+  await row.getByRole("button", { name: "Mark as fine" }).click();
+  await expect.poll(() => sent).toEqual([{ ops: [{ op: "fine", check: "split-quiet:2:1" }] }]);
+  expect(errors).toEqual([]);
+});
+
 test("the race bar's note opens the page on its check", async ({ page }) => {
   await openRaceControl(page, { checks: [SHORT, LONG] });
   await page.getByRole("region", { name: "The race" }).getByRole("link", { name: "2 checks to look at" }).click();

@@ -127,6 +127,13 @@ test("the timing source says which it is and whether it is running", () => {
   ]);
 });
 
+test("race control's split timers are counted with the timer on the start/finish line", () => {
+  const splits = [{ type: "fpvgate", address: "10.0.0.6" }, { type: "naetime", address: "10.0.0.7" }];
+  const text = (count) => line(summaryOf({ settings: { source: "race-control", raceControlTimers: [{ type: "laprf", address: "10.0.0.5" }, ...splits.slice(0, count)], sourceEnabled: true }, feed: { status: { state: "connected" }, derived: {} } }), "timing")[1];
+  assert.strictEqual(text(1), "Race control on the LapRF at 10.0.0.5 and 1 split timer, running");
+  assert.strictEqual(text(2), "Race control on the LapRF at 10.0.0.5 and 2 split timers, running");
+});
+
 test("race control's timer: backgrounds measured or not, the virtual LapRF's own, and timer slots set aside", () => {
   const timer = (setup) => line(summaryOf({ settings: { source: "race-control", raceControlTimers: [{ type: "virtual" }], sourceEnabled: true }, setup }), "timer");
   assert.deepStrictEqual(timer(null), ["off", "Read once race control is running"]);

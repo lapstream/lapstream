@@ -641,8 +641,10 @@ paths:
         `score` (each pilot's passes and every crossing's status), `changes`, `thresholds` (each
         timer slot's, `[{ atMs, value }]` in the order sent, or as a timer that sets its own said they
         moved), `heatId`; `splits`, each split timer's `{ split, seats, crossings, thresholds }`, `split`
-        its place on the course from 1, `seats` who is on which of its timer slots, and the rest as
-        above, on that timer; `race`, the race staged:
+        its place on the course from 1, `seats` who is on which of its timer slots, `silences` when it gave
+        nothing for 15 seconds or more, or was stopped by itself (`[{ fromMs, untilMs, stopped }]`), and the rest as
+        above, on that timer; `splitGaps`, where a pilot has no time at a split though its timer was
+        working (`[{ pilotId, split, laps }]`, `laps` null for a pilot with no timer slot there); `race`, the race staged:
         `{ slotKey, name, roundNumber, rulesNode: { id, title }, countdown, startType, rules,
         levels, seats: [{ pilotId, timerSlot, frequencyMhz, callsign, name, number, background,
         movedFrom }], spares }`, or null (`rulesNode` is the format node its rules and countdown are
@@ -657,7 +659,8 @@ paths:
         pilot's `{ pilotId, position, scoredLaps, totalSeconds, bestSeconds, bestLap, didNotStart
         }`, `position` their place on track, none before the tone:
         `bestLap` is which lap was the best, the first if tied, as the resolved race counts laps);
-        `checks` (what needs a look, worst first: `{ key, level, kind, pilotId, ... }`, with
+        `checks` (what needs a look, worst first: `{ key, level, kind, pilotId, ... }`, a split timer's
+        with `split` in place of `pilotId`, with
         `fine: { by, atMs }` once marked fine); `allSeen` (before the tone, whether every pilot is
         seen on their channel, or null); `previous` (`{ heatId, name }`, the race last
         finalised); `problem`, why nothing is staged; and `upNext`, the race after the one
