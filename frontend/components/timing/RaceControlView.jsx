@@ -235,7 +235,7 @@ function StopTimerButton({ timer, stopped, onStopped }) {
     }
   };
   return (
-    <Button disabled={busy} onClick={toggle}>
+    <Button tone={stopped ? "primary" : "danger"} disabled={busy} onClick={toggle}>
       {stopped ? "Start this timer" : "Stop this timer"}
     </Button>
   );
@@ -265,18 +265,18 @@ function PlaceButtons({ canMove, lockedBy, onMove, onReplace, onRemove }) {
       {locked && <span className="text-[13px] text-faint-foreground">{lockedBy}</span>}
       {(canMove.earlier || canMove.later) && (
         <>
-          <Button tone="quiet" disabled={locked || !canMove.earlier} onClick={() => onMove(-1)}>
+          <Button disabled={locked || !canMove.earlier} onClick={() => onMove(-1)}>
             Move earlier
           </Button>
-          <Button tone="quiet" disabled={locked || !canMove.later} onClick={() => onMove(1)}>
+          <Button disabled={locked || !canMove.later} onClick={() => onMove(1)}>
             Move later
           </Button>
         </>
       )}
-      <Button tone="quiet" disabled={locked} onClick={onReplace}>
+      <Button disabled={locked} onClick={onReplace}>
         Replace timer
       </Button>
-      <Button tone="quiet" disabled={locked} onClick={onRemove}>
+      <Button tone="danger" disabled={locked} onClick={onRemove}>
         Remove timer
       </Button>
     </>
