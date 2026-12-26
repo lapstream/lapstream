@@ -11,7 +11,7 @@ function readinessSummary(over = {}) {
     ready: [
       { key: "format", label: "Format", level: "ok", page: "format", text: "Passes its checks" },
       { key: "pilots", label: "Pilots", level: "ok", page: "pilots", text: "24 entered" },
-      { key: "track", label: "Track map", level: "warn", page: "track", text: "The timing has 4 sectors, so it needs 3 sector timers for markers to move sector by sector; it has 1" },
+      { key: "track", label: "Track map", level: "warn", page: "track", text: "The timing has 4 sectors, so it needs 3 timing points for markers to move sector by sector; it has 1" },
       { key: "timing", label: "Timing", level: "ok", page: "timing", text: "Race control on the LapRF at 192.168.1.10, running" },
       { key: "timer", label: "Timer", level: "bad", page: "timing", text: "Backgrounds not measured yet" },
       { key: "judging", label: "Judging", level: "ok", page: "judging-setup", text: "8 penalties on the list; races aren't recorded" },

@@ -42,7 +42,7 @@ const defaultState = {
     pilotDelta: {},
     pilotFlags: {},
     sectorBoard: { sectorCount: 0, countKnown: false, byPilot: {} },
-    sectorTiming: { sectors: 0, timersPlaced: 0, inUse: false },
+    sectorTiming: { sectors: 0, timingPoints: 0, inUse: false },
     lapProgressByPilot: {},
     // The lead lap's counter; null with no race.
     raceLap: null,

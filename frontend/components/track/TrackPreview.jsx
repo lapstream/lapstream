@@ -8,10 +8,10 @@ const LAP_MS = 8000;
 // Clear space round the loop, on every side.
 const PAD = { top: 48, right: 48, bottom: 48, left: 48 };
 
-// The Track map page's Preview: the line and its `sectorTimers` as the overlay draws them
+// The Track map page's Preview: the line and its `timingPoints` as the overlay draws them
 // (TrackLine), on a dark panel with no layout image. Each change of `run` sends a dot round once
 // at a steady rate, which is how a marker moves between two crossings of the start/finish.
-export default function TrackPreview({ points, sectorTimers, aspect, run }) {
+export default function TrackPreview({ points, timingPoints, aspect, run }) {
   const boxRef = useRef(null);
   const dotRef = useRef(null);
   const box = useBoxSize(boxRef);
@@ -45,7 +45,7 @@ export default function TrackPreview({ points, sectorTimers, aspect, run }) {
     <div ref={boxRef} className="relative w-full overflow-hidden rounded-md bg-[#0f1626]" style={{ aspectRatio: aspect }}>
       {toPx ? (
         <>
-          <TrackLine className="absolute inset-0" outline={outline} toPx={toPx} box={box} sectorTimers={sectorTimers} />
+          <TrackLine className="absolute inset-0" outline={outline} toPx={toPx} box={box} timingPoints={timingPoints} />
           <svg className="absolute inset-0 h-full w-full" aria-hidden="true">
             <g ref={dotRef} transform={`translate(${start[0]} ${start[1]})`}>
               <circle r={9} fill="#22d3ee" stroke="#0b1120" strokeWidth={3} />

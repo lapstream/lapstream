@@ -8,17 +8,33 @@ const MAX_POINTS = 500;
 // A hundred-thousandth of the drawing area is far below a pixel, and shorter numbers keep the
 // feed small.
 const DECIMALS = 5;
+const ID = /^[\w-]{1,40}$/;
 
-// The points (or the sector timers, as `what` says) as [[x, y], ...], each a fraction (0..1) of
-// the drawing area across and down. Throws, naming what is wrong, on anything else.
-function normalizeTrackPoints(points, what = "points") {
-  if (!Array.isArray(points)) throw new Error(`${what} must be a list of [x, y] pairs`);
-  if (points.length > MAX_POINTS) throw new Error(`A track has at most ${MAX_POINTS} ${what}`);
-  return points.map((point) => {
-    const valid = Array.isArray(point) && point.length === 2 && point.every((v) => Number.isFinite(v) && v >= 0 && v <= 1);
-    if (!valid) throw new Error(`Each of the ${what} is [x, y], both between 0 and 1`);
-    return point.map((v) => Number(v.toFixed(DECIMALS)));
-  });
+// A spot on the drawing area, [x, y], each a fraction (0..1) across and down. Throws on anything else,
+// saying `what` is wrong.
+function normalizeSpot(spot, what) {
+  const valid = Array.isArray(spot) && spot.length === 2 && spot.every((v) => Number.isFinite(v) && v >= 0 && v <= 1);
+  if (!valid) throw new Error(`${what} is [x, y], both between 0 and 1`);
+  return spot.map((v) => Number(v.toFixed(DECIMALS)));
+}
+
+// The points traced round the racing line, as [[x, y], ...].
+function normalizeTrackPoints(points) {
+  if (!Array.isArray(points)) throw new Error("points must be a list of [x, y] pairs");
+  if (points.length > MAX_POINTS) throw new Error(`A track has at most ${MAX_POINTS} points`);
+  return points.map((point) => normalizeSpot(point, "Each of the points"));
+}
+
+// The timing points, as [{ id, at: [x, y] }] in course order, which the tracing page works out as it draws
+// the line. A point keeps its `id` for as long as it is the same place on the course: the timers and the
+// races timed there name it by that.
+function normalizeTimingPoints(timingPoints) {
+  if (!Array.isArray(timingPoints)) throw new Error("timingPoints must be a list of { id, at }");
+  if (timingPoints.length > MAX_POINTS) throw new Error(`A track has at most ${MAX_POINTS} timing points`);
+  const ids = timingPoints.map((point) => point?.id);
+  if (!ids.every((id) => typeof id === "string" && ID.test(id))) throw new Error("Each timing point's id is up to 40 letters, digits, dashes and underscores");
+  if (new Set(ids).size !== ids.length) throw new Error("Two timing points have the same id");
+  return timingPoints.map(({ id, at }) => ({ id, at: normalizeSpot(at, "Where a timing point is") }));
 }
 
 // The drawing area's width over its height: the layout image's, or the plain grid's. Throws
@@ -31,4 +47,4 @@ function normalizeTrackAspect(aspect) {
   return n;
 }
 
-module.exports = { normalizeTrackPoints, normalizeTrackAspect };
+module.exports = { normalizeTrackPoints, normalizeTimingPoints, normalizeTrackAspect };

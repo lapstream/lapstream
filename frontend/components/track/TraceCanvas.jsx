@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import useBoxSize from "@/hooks/useBoxSize";
-import { timerOnOutline, nearestOnOutline, outlinePath, trackOutline } from "@/lib/trackPath";
-import { Chevrons, TIMER_COLOUR, SectorTimers } from "../overlays/TrackLine";
+import { nearestOnOutline, outlinePath, spotOnOutline, trackOutline } from "@/lib/trackPath";
+import { Chevrons, TIMING_POINT_COLOUR, TimingPoints } from "../overlays/TrackLine";
 
 // Marks along the traced line saying which way round the race goes, as fractions of a lap.
 const ARROWS = Array.from({ length: 8 }, (_, i) => (i + 0.5) / 8);
@@ -13,19 +13,28 @@ const GRID = {
 };
 
 const clamp01 = (v) => Math.min(1, Math.max(0, v));
-// Which of the trace's lists a selection or drag of `kind` is in.
-const listOf = (kind) => (kind === "timer" ? "sectorTimers" : "points");
+// What is selected or dragged, `held`, is `{ kind: "point", index }` or `{ kind: "timingPoint", id }`: a
+// timing point dragged past another changes places with it, but never its id.
+const isHeld = (held, kind, key) => held?.kind === kind && (kind === "point" ? held.index : held.id) === key;
+// `trace` with `held` at `spot`, [x, y], or taken out for a null one.
+function withHeld(trace, held, spot) {
+  const change = (list, keyOf, moved) => list.flatMap((entry, idx) => (!isHeld(held, held.kind, keyOf(entry, idx)) ? [entry] : spot ? [moved(entry)] : []));
+  if (held.kind === "point") return { ...trace, points: change(trace.points, (_, idx) => idx, () => spot) };
+  return { ...trace, timingPoints: change(trace.timingPoints, ({ id }) => id, ({ id }) => ({ id, at: spot })) };
+}
+// An id no timing point has had: the timers and the races at a place name it by that.
+const newId = () => Math.random().toString(36).slice(2, 10);
 
 // The traced loop, `toPx` mapping it onto the canvas: a halo so it shows on any layout, the
-// line, its `sectorTimers` as the overlay draws them, arrows for the direction, and a wide
+// line, its `timingPoints` as the overlay draws them, arrows for the direction, and a wide
 // invisible copy that a click on the line lands on.
-function TracedLine({ outline, toPx, sectorTimers }) {
+function TracedLine({ outline, toPx, timingPoints }) {
   const d = outlinePath(outline, toPx);
   return (
     <g fill="none" strokeLinejoin="round" strokeLinecap="round">
       <path d={d} stroke="rgb(0 0 0 / 0.55)" strokeWidth={7} />
       <path d={d} className="stroke-primary" strokeWidth={3} />
-      <SectorTimers outline={outline} toPx={toPx} sectorTimers={sectorTimers} />
+      <TimingPoints outline={outline} toPx={toPx} timingPoints={timingPoints} />
       <Chevrons outline={outline} toPx={toPx} fractions={ARROWS} d="M-4 -5L2 0L-4 5" stroke="#ffffff" strokeWidth={2} />
       <path data-role="line" d={d} stroke="transparent" strokeWidth={16} pointerEvents="stroke" className="cursor-copy" />
     </g>
@@ -33,7 +42,8 @@ function TracedLine({ outline, toPx, sectorTimers }) {
 }
 
 // The points, numbered in race order, at `toPx`; point 1 is white and labelled S/F. `inert`
-// while the sector timer tool is on, so a click meant for a timer never catches a point.
+// while the timing point tool is on, so a click meant for the line never catches a point, and without
+// their numbers, as the timing points have their own then.
 function TracePoints({ points, toPx, selected, inert }) {
   return points.map((p, i) => {
     const [x, y] = toPx(p);
@@ -49,9 +59,11 @@ function TracePoints({ points, toPx, selected, inert }) {
           className={`stroke-primary ${inert ? "" : "cursor-grab"} ${start ? "fill-white" : "fill-card"}`}
           strokeWidth={i === selected ? 3 : 2}
         />
-        <text x={x} y={y} dy="0.35em" textAnchor="middle" fontSize={11} fontWeight={600} pointerEvents="none" className={start ? "fill-black" : "fill-foreground"}>
-          {i + 1}
-        </text>
+        {!inert && (
+          <text x={x} y={y} dy="0.35em" textAnchor="middle" fontSize={11} fontWeight={600} pointerEvents="none" className={start ? "fill-black" : "fill-foreground"}>
+            {i + 1}
+          </text>
+        )}
         {start && (
           <text x={x + 15} y={y - 13} fontSize={12} fontWeight={700} pointerEvents="none" className="fill-white" stroke="rgb(0 0 0 / 0.7)" strokeWidth={3} paintOrder="stroke">
             S/F
@@ -62,41 +74,47 @@ function TracePoints({ points, toPx, selected, inert }) {
   });
 }
 
-// A handle on each sector timer, where it sits on the line, to select and drag it by; `inert`
-// while the point tool is on.
-function TimerHandles({ outline, sectorTimers, toPx, selected, inert }) {
-  return sectorTimers.map((timer, i) => {
-    const at = timerOnOutline(outline, timer);
-    const [x, y] = toPx([at.x, at.y]);
+// A handle on each timing point, where it sits on the line, to select and drag it by, with its number in
+// course order, as the Timing page calls it. Small, unnumbered and `inert` while the point tool is on.
+function TimingPointHandles({ outline, timingPoints, toPx, held, inert }) {
+  return timingPoints.map(({ id, at }, idx) => {
+    const spot = spotOnOutline(outline, at);
+    const [x, y] = toPx([spot.x, spot.y]);
+    const selected = isHeld(held, "timingPoint", id);
     return (
-      <circle
-        key={i}
-        data-timer={i}
-        cx={x}
-        cy={y}
-        r={i === selected ? 10 : 8}
-        fill={TIMER_COLOUR}
-        stroke="#ffffff"
-        strokeWidth={i === selected ? 3 : 2}
-        pointerEvents={inert ? "none" : undefined}
-        className={inert ? "" : "cursor-grab"}
-      />
+      <g key={id}>
+        <circle
+          data-timing-point={id}
+          cx={x}
+          cy={y}
+          r={inert ? 8 : 11}
+          fill={TIMING_POINT_COLOUR}
+          stroke="#ffffff"
+          strokeWidth={selected ? 4 : 2}
+          pointerEvents={inert ? "none" : undefined}
+          className={inert ? "" : "cursor-grab"}
+        />
+        {!inert && (
+          <text x={x} y={y} dy="0.35em" textAnchor="middle" fontSize={12} fontWeight={700} pointerEvents="none" className="fill-white">
+            {idx + 1}
+          </text>
+        )}
+      </g>
     );
   });
 }
 
 // The canvas's keys while it is on screen: Delete or Backspace removes the selected point or
-// sector timer (of the tool in use), Ctrl+Z undoes and Escape lets go of the selection. Ignored while
+// timing point (of the tool in use), Ctrl+Z undoes and Escape lets go of the selection. Ignored while
 // typing in a field.
 function useTraceKeys({ trace, tool, selected, setSelected, edit, remember, undo }) {
   useEffect(() => {
     const onKey = (e) => {
       if (["INPUT", "TEXTAREA", "SELECT"].includes(e.target.tagName)) return;
-      const list = selected && selected.kind === (tool === "timers" ? "timer" : "point") ? listOf(selected.kind) : null;
-      if ((e.key === "Delete" || e.key === "Backspace") && list && selected.index < trace[list].length) {
+      if ((e.key === "Delete" || e.key === "Backspace") && selected?.kind === tool) {
         e.preventDefault();
         remember();
-        edit({ ...trace, [list]: trace[list].filter((_, i) => i !== selected.index) });
+        edit(withHeld(trace, selected, null));
         setSelected(null);
       } else if (e.key === "z" && (e.ctrlKey || e.metaKey)) {
         e.preventDefault();
@@ -112,8 +130,8 @@ function useTraceKeys({ trace, tool, selected, setSelected, edit, remember, undo
 }
 
 // The canvas's pointer: with the point `tool`, a click on empty space adds the next point and a
-// click on the line puts one there; with the sector timer tool, a click on the line adds a timer.
-// Either way what was clicked or added is selected, and dragging moves it -- a timer along the line.
+// click on the line puts one there; with the timing point tool, a click on the line adds one of those.
+// Either way what was clicked or added is selected, and dragging moves it -- a timing point along the line.
 // Its old place is kept for Undo only once it moves: a click that only selects changes nothing.
 function useTracePointer({ trace, tool, outline, aspect, pointerAt, setSelected, edit, remember }) {
   const drag = useRef(null);
@@ -123,28 +141,34 @@ function useTracePointer({ trace, tool, outline, aspect, pointerAt, setSelected,
     const at = nearestOnOutline(outline, [x * aspect, y]);
     return [clamp01(at.x / aspect), clamp01(at.y)];
   };
-  // Adds `value` at `index` of the trace's `list`, and holds it.
-  const add = (list, index, value) => {
+  // Adds a point at `index`, or a timing point, at `spot`, and holds it.
+  const addPoint = (index, spot) => {
     remember();
-    edit({ ...trace, [list]: [...trace[list].slice(0, index), value, ...trace[list].slice(index)] }, { save: false });
-    return { kind: list === "sectorTimers" ? "timer" : "point", index, changed: true };
+    edit({ ...trace, points: [...trace.points.slice(0, index), spot, ...trace.points.slice(index)] }, { save: false });
+    return { kind: "point", index, changed: true };
+  };
+  const addTimingPoint = (spot) => {
+    const id = newId();
+    remember();
+    edit({ ...trace, timingPoints: [...trace.timingPoints, { id, at: spot }] }, { save: false });
+    return { kind: "timingPoint", id, changed: true };
   };
 
   const onPointerDown = (e) => {
     if (e.button !== 0) return;
-    const { point, timer, role } = e.target.dataset;
+    const { point, timingPoint, role } = e.target.dataset;
     const onTheLine = role === "line" && outline;
     let held = null;
-    if (tool === "timers") {
-      if (timer !== undefined) held = { kind: "timer", index: Number(timer), changed: false };
-      else if (onTheLine) held = add("sectorTimers", trace.sectorTimers.length, onLine(e));
+    if (tool === "timingPoint") {
+      if (timingPoint !== undefined) held = { kind: "timingPoint", id: timingPoint, changed: false };
+      else if (onTheLine) held = addTimingPoint(onLine(e));
     } else if (point !== undefined) {
       held = { kind: "point", index: Number(point), changed: false };
     } else {
       const here = pointerAt(e);
-      held = add("points", onTheLine ? nearestOnOutline(outline, [here[0] * aspect, here[1]]).span + 1 : trace.points.length, here);
+      held = addPoint(onTheLine ? nearestOnOutline(outline, [here[0] * aspect, here[1]]).span + 1 : trace.points.length, here);
     }
-    setSelected(held && { kind: held.kind, index: held.index });
+    setSelected(held && { ...held });
     if (!held) return;
     drag.current = held;
     e.currentTarget.setPointerCapture(e.pointerId);
@@ -157,9 +181,7 @@ function useTracePointer({ trace, tool, outline, aspect, pointerAt, setSelected,
       remember();
       held.changed = true;
     }
-    const list = listOf(held.kind);
-    const value = held.kind === "timer" ? onLine(e) : pointerAt(e);
-    edit({ ...trace, [list]: trace[list].map((v, i) => (i === held.index ? value : v)) }, { save: false });
+    edit(withHeld(trace, held, held.kind === "timingPoint" ? onLine(e) : pointerAt(e)), { save: false });
   };
 
   const onPointerUp = () => {
@@ -172,8 +194,8 @@ function useTracePointer({ trace, tool, outline, aspect, pointerAt, setSelected,
 }
 
 // The tracing canvas: the layout image, faded to `fade`, under the line being traced and its
-// sector timers. `trace` is { points, sectorTimers }; `tool` says which a click places ("points"
-// or "timers"). Point 1 is the start/finish and the click order is the race's direction. `edit`,
+// timing points. `trace` is { points, timingPoints }; `tool` says which a click places ("point"
+// or "timingPoint"). Point 1 is the start/finish and the click order is the race's direction. `edit`,
 // `remember` and `undo` are useTrackEditor's.
 export default function TraceCanvas({ trace, aspect, layoutUrl, fade, tool, edit, remember, undo }) {
   const svgRef = useRef(null);
@@ -190,7 +212,6 @@ export default function TraceCanvas({ trace, aspect, layoutUrl, fade, tool, edit
     return [clamp01((e.clientX - r.left) / r.width), clamp01((e.clientY - r.top) / r.height)];
   };
   const pointer = useTracePointer({ trace, tool, outline, aspect, pointerAt, setSelected, edit, remember });
-  const chosen = (kind) => (selected?.kind === kind ? selected.index : null);
 
   const [a, b] = trace.points.map(pointPx);
   return (
@@ -200,11 +221,11 @@ export default function TraceCanvas({ trace, aspect, layoutUrl, fade, tool, edit
       ) : (
         <div className="absolute inset-0" style={GRID} />
       )}
-      <svg ref={svgRef} className={`absolute inset-0 h-full w-full touch-none ${tool === "timers" ? "" : "cursor-crosshair"}`} {...pointer}>
-        {outline && <TracedLine outline={outline} toPx={outlinePx} sectorTimers={trace.sectorTimers} />}
+      <svg ref={svgRef} className={`absolute inset-0 h-full w-full touch-none ${tool === "timingPoint" ? "" : "cursor-crosshair"}`} {...pointer}>
+        {outline && <TracedLine outline={outline} toPx={outlinePx} timingPoints={trace.timingPoints} />}
         {trace.points.length === 2 && <line x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} className="stroke-primary" strokeWidth={3} />}
-        <TracePoints points={trace.points} toPx={pointPx} selected={chosen("point")} inert={tool === "timers"} />
-        {outline && <TimerHandles outline={outline} sectorTimers={trace.sectorTimers} toPx={outlinePx} selected={chosen("timer")} inert={tool !== "timers"} />}
+        <TracePoints points={trace.points} toPx={pointPx} selected={selected?.kind === "point" ? selected.index : null} inert={tool === "timingPoint"} />
+        {outline && <TimingPointHandles outline={outline} timingPoints={trace.timingPoints} toPx={outlinePx} held={selected} inert={tool !== "timingPoint"} />}
       </svg>
     </div>
   );

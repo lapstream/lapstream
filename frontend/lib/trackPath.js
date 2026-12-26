@@ -167,9 +167,15 @@ export function nearestOnOutline(outline, at) {
   return best;
 }
 
-// Where a sector timer sits on the line: the stored timer is the spot on the drawing area where it
-// was placed ([x, y] fractions), so after the trace is edited it lands on the nearest point of
+// Where a timing point sits on the line: it is stored as the spot on the drawing area where it was
+// placed ([x, y] fractions), so after the trace is edited it lands on the nearest point of
 // the new line rather than sliding round with the line's length.
-export function timerOnOutline(outline, [x, y]) {
+export function spotOnOutline(outline, [x, y]) {
   return nearestOnOutline(outline, [x * outline.aspect, y]);
+}
+
+// `timingPoints` ([{ id, at }]) in course order: the order the line, from the start, comes to them.
+export function inCourseOrder(outline, timingPoints) {
+  const along = new Map(timingPoints.map((point) => [point, spotOnOutline(outline, point.at).fraction]));
+  return [...timingPoints].sort((a, b) => along.get(a) - along.get(b));
 }

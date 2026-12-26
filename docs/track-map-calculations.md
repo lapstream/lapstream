@@ -10,14 +10,14 @@ The server side is built: `derived.paceByPilot`, `derived.positionByPilot`,
 feed's path, and
 `events.estimatedLapTimeMs` (set on the event's Track map view). The distance bar (`track-bar`, plus
 `track-lanes`) is live, and so is the map (`track-map`, traced on the event's Track map view;
-see [`overlays.md`](overlays.md)). Where the sector timers placed on the map match the
-timing's sectors, markers move sector by sector ("Sector timers" below).
+see [`overlays.md`](overlays.md)). Where the timing points placed on the map match the
+timing's sectors, markers move sector by sector ("Timing points" below).
 
 **Words**. A **gate** is an obstacle on the track, 12 to 30 of them,
-and the timing knows nothing about gates. A **timing point** is anywhere the timing
-hardware records a pass: the **start/finish line**, and 0 to 10 **sector timers** placed
+and the timing knows nothing about gates. A **timing point** is a place where the timing
+hardware can record a pass: the **start/finish line**, and 0 to 10 more placed on the map
 anywhere round the lap, at a gate or between two. A **sector** is the stretch between two
-consecutive timing points, so N sector timers make N+1 sectors, and a **split** is a
+consecutive timing points with a timer, so N of them besides the line make N+1 sectors, and a **split** is a
 pilot's time through one. Nothing in the timing code is called a gate.
 
 -------------------------------------
@@ -81,11 +81,11 @@ their screen layout. Neither replaces the other.
    passes through (centripetal Catmull-Rom, `frontend/lib/trackPath.js`). It may
    cross itself (a figure of eight). A marker sits at the fraction of its
    current lap along the path's length, so it moves at a steady rate between
-   crossings. Sector timers are stored as the spots on the layout where they
+   crossings. Timing points are stored as the spots on the layout where they
    were placed and drawn where they land on the line, so editing the trace
    leaves them at their physical place rather than sliding them round with the
    line's length. Where they match the timing's sectors, markers move by them
-   ("Sector timers").
+   ("Timing points").
 2. **Horizontal distance bar** — the M1–M4 bar above. X-axis is distance through
    the race, measured in laps. Answers *who is ahead and by how much track*.
 
@@ -166,7 +166,7 @@ Two things follow:
   the timing looks like, and with a prediction that is right on average, about half
   of pilots are later than predicted. What changed is that it ends in a gentle
   speed-up rather than a surge, and the marker is grey while it waits. Shortening
-  it takes a source that reports sooner or more timing points ("Sector timers").
+  it takes a source that reports sooner or more timing points ("Timing points").
 
 The figures come from a replay with an assumed even pace between crossings.
 The outside system's delays are drawn from the 175 crossings measured in the MultiGP DrOx
@@ -225,7 +225,7 @@ timers:
 
 Lap-by-lap motion stalls 0.7–0.9 times a lap on the same delays, and 3 or 9 sector
 timers follow the same pattern. The measured trail holds smoothness at that level on
-either day and at any number of sector timers; the cost is following the real delay.
+either day and at any number of timing points; the cost is following the real delay.
 The stalls left are pilots slower than predicted, not the delay. The splits are made up
 (each sector varying 6% lap to lap) until a capture with sector timing exists.
 
@@ -247,23 +247,23 @@ recent "sent minus received" as its offset (the quickest message is closest; a l
 network adds milliseconds) and runs the markers and the race status card's elapsed time
 on server time (`lib/serverClock.js`; `serverNow` from `useRaceData`).
 
-### Sector timers  **[CURRENT]**
+### Timing points  **[CURRENT]**
 
-Where the event's track map has a sector timer placed for
+Where the event's track map has a timing point placed for
 each of the timing system's, markers move **sector by sector**: each sector is a
-stretch of its own, corrected at every sector timer, and the marker only guesses as
+stretch of its own, corrected at every timing point, and the marker only guesses as
 far as the next one. The rules above hold per sector rather than per lap.
 
-- **When.** The server decides (`derived.sectorTiming`): sector timers are in use
-  when the timers placed are one fewer than the sectors timed, the start/finish line
+- **When.** The server decides (`derived.sectorTiming`): timing points are in use
+  when there is one fewer than the sectors timed, the start/finish line
   ending the last. A race takes the count from its own first finished lap, and until then from
   the event's earlier races, so only the event's first race starts lap by lap and
   switches once a lap is done. When the counts don't match, markers move lap by lap
-  and the Dashboard's Track map line says why. Timers are matched to sectors in
+  and the Dashboard's Track map line says why. They are matched to sectors in
   the order they fall along the line.
-- **Where each sector timer is.** The fraction of the line's length the map draws it
+- **Where each timing point is.** The fraction of the line's length the map draws it
   at. Worked out in the overlay (`useTrackMotion`), by the same function that draws
-  it, so a marker reaches a sector timer exactly where it is drawn. The track bar and the
+  it, so a marker reaches a timing point exactly where it is drawn. The track bar and the
   lanes use the same fractions: a position in laps is then distance round the track,
   the same on all three graphics.
 - **A prediction for each sector** (`paceByPilot.sectorEstimatesMs`): the lap
@@ -276,7 +276,7 @@ far as the next one. The rules above hold per sector rather than per lap.
   (`positionByPilot.recentCrossings`, the last four); past the last one, the sector's
   prediction, with the net short of the next timing point sized to that sector's
   predicted time. A marker never passes a timing point the timing has not confirmed.
-- **The trail is steady**, the whole of the measured trail all the way round. Built up and paid back at every sector timer, a few seconds apart,
+- **The trail is steady**, the whole of the measured trail all the way round. Built up and paid back at every timing point, a few seconds apart,
   it would halve the marker's speed into each one and nearly double it out.
 
 -------------------------------------
@@ -489,7 +489,7 @@ Worth stating plainly: with only the start/finish line timed we sample each pilo
 
 Sectors are therefore not a nice-to-have refinement — they are the only thing
 that raises the actual information rate. Where an event times them, markers use
-them ("Sector timers"); elsewhere the ceiling should be understood when judging how
+them ("Timing points"); elsewhere the ceiling should be understood when judging how
 good the in-between motion can ever look.
 
 -------------------------------------
@@ -643,7 +643,7 @@ markers was built and dropped; see "Grouping close markers on the track bar" bel
 
 ## Open questions
 
-- Sector timers' positions along the SVG path are authored by hand per track. Acceptable
+- Timing points' positions along the SVG path are authored by hand per track. Acceptable
   operationally, or do they need deriving from data?
 - `getStandings()` is not cached, deliberately: 0.40 ms per call on the real database, 21 ms
   at 8,000 laps, and a stale cache would put a wrong record on air. Revisit only for

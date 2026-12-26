@@ -80,7 +80,7 @@ export default function PilotGrid4Page() {
             showScoreTime={true}
           />
           {/* Dots only: the tiles beside it say who each colour is, so no
-              labels, and no direction arrows or centre line at this size. The sector timers stay. */}
+              labels, and no direction arrows or centre line at this size. The timing points stay. */}
           <TrackMapWidget pilotName="off" showArrows={false} showCentreLine={false} scale={0.5} />
         </div>
       )}

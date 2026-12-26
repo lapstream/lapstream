@@ -1234,16 +1234,16 @@ function computeSectorBoard({ pilotIds = [], lapsByPilot = {}, finished = false,
 }
 
 // Whether the track graphics move markers sector by sector (docs/track-map-calculations.md,
-// "Sector timers"): when the sector timers placed on the event's track map are one fewer than the
-// sectors the timing has, the start/finish line being the last. `sectors` is this race's
+// "Timing points"): when the event's track map has one timing point fewer than the sectors the
+// timing has, the start/finish line being the last. `sectors` is this race's
 // count once a lap has proved it, else the most this race or the event's earlier races have
-// shown, so a race needn't wait for a finished lap to use the timers. 0 with no sector timing.
-// `timersPlaced` counts only the timers of a track with a line to put them on.
-function computeSectorTiming({ sectorBoard = null, standings = null, timersPlaced = 0 }) {
+// shown, so a race needn't wait for a finished lap to use the points. 0 with no sector timing.
+// `timingPoints` are the map's, by id.
+function computeSectorTiming({ sectorBoard = null, standings = null, timingPoints = [] }) {
   const raceCount = sectorBoard?.sectorCount || 0;
   const eventCount = Math.max(0, ...Object.keys(standings?.bestSectors || {}).map(Number));
   const sectors = sectorBoard?.countKnown ? raceCount : Math.max(raceCount, eventCount);
-  return { sectors, timersPlaced, inUse: sectors > 1 && timersPlaced === sectors - 1 };
+  return { sectors, timingPoints: timingPoints.length, inUse: sectors > 1 && timingPoints.length === sectors - 1 };
 }
 
 // Which lap each pilot is on, and how many the race runs to.
@@ -1774,7 +1774,7 @@ function computePositionByPilot({
       //
       // The cost is that sector crossings don't correct the marker mid-lap; only the lap
       // line does. Where they can, a marker moves sector by sector from `recentCrossings`
-      // instead, each a stretch of its own (docs/track-map-calculations.md, "Sector timers").
+      // instead, each a stretch of its own (docs/track-map-calculations.md, "Timing points").
       //
       // lap_only: runs from the pilot's own first scored crossing when known -- lap 1 is
       // timed from there by the feed. heads_up: runs from the common start tone

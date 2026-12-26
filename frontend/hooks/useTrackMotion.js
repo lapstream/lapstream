@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef } from "react";
 import { pilotColours } from "@/lib/overlayColor";
 import { shortCode } from "@/lib/pilotName";
 import { barFraction, lapFraction, stepMarker } from "@/lib/trackMotion";
-import { timerOnOutline, trackOutline } from "@/lib/trackPath";
+import { spotOnOutline, trackOutline } from "@/lib/trackPath";
 
 // What the live track graphics (track-bar, track-lanes, track-map) share: the roster, the
 // axis and the marker motion. Two graphics disagreeing about where a pilot is would be worse
@@ -38,7 +38,7 @@ function readMotionParams(normalized) {
       completedLaps: pos.completedLaps ?? 0,
       // lapStartAtMs, not segmentStartAtMs or lastCrossingAtMs. The curve measures a
       // fraction of a whole lap, so its clock must run from the lap start; anchoring to
-      // the last crossing resets it at every sector timer and stalls the marker part way
+      // the last crossing resets it at every timing point and stalls the marker part way
       // round. See the note in lib/trackMotion.js.
       lapStartAtMs: pos.lapStartAtMs ?? null,
       previousLapStartAtMs: pos.previousLapStartAtMs ?? null,
@@ -60,18 +60,18 @@ function readMotionParams(normalized) {
   return params;
 }
 
-// Where each sector timer sits round the lap, for markers that move sector by sector: 0 for
-// the line, each timer in race order as the fraction of the line's length the track map draws
-// it at, then 1. Null unless the server says the timers are in use (`derived.sectorTiming`).
+// Where each timing point sits round the lap, for markers that move sector by sector: 0 for
+// the line, each point in race order as the fraction of the line's length the track map draws
+// it at, then 1. Null unless the server says the points are in use (`derived.sectorTiming`).
 //
 // Worked out here rather than on the server because it is where the line is DRAWN: the same
-// timerOnOutline that places a sector timer on the map places it here, so a marker reaches
+// spotOnOutline that places a timing point on the map places it here, so a marker reaches
 // one exactly where it is drawn, on the bar and the lanes as well as the map.
 function sectorBounds(sectorTiming, track) {
   if (!sectorTiming?.inUse || !track) return null;
   const outline = trackOutline(track.points, track.aspect);
-  if (!outline || track.sectorTimers.length !== sectorTiming.sectors - 1) return null;
-  const fractions = track.sectorTimers.map((timer) => timerOnOutline(outline, timer).fraction).sort((a, b) => a - b);
+  if (!outline || track.timingPoints.length !== sectorTiming.sectors - 1) return null;
+  const fractions = track.timingPoints.map(({ at }) => spotOnOutline(outline, at).fraction).sort((a, b) => a - b);
   return [0, ...fractions, 1];
 }
 
@@ -165,7 +165,7 @@ export default function useTrackMotion(normalized, serverNow, paint) {
   const raceLap = oneLap ? raceLapLabel(normalized?.derived?.raceLap) : null;
   const lapByPilot = useMemo(() => (oneLap ? lapsByPilot(normalized) : null), [oneLap, normalized]);
   const trailMs = Number(normalized?.derived?.markerTrailMs) || 0;
-  // Every feed tick is a new object; the sector timers only move when the trace or the timing does.
+  // Every feed tick is a new object; the timing points only move when the trace or the timing does.
   const boundsKey = sectorBoundsKey(normalized);
   const bounds = useMemo(() => sectorBounds(...JSON.parse(boundsKey)), [boundsKey]);
 

@@ -535,9 +535,9 @@
   [`design/judging-penalties.md`](design/judging-penalties.md)). `organiser` and `location` are branding for
   the pilot grid's title block (rendered as `"<organiser> - <location>"`) and are edited on
   the Events page; both are null until set. `track` is the track map traced on the
-  event's Track map view: `{ points, sectorTimers, aspect }`, the points as `[x, y]` fractions
-  of the drawing area in race order from the start/finish line, the sector timers as the spots on the
-  same area where each was placed (drawn where they land on the line), and that area's width
+  event's Track map view: `{ points, timingPoints, aspect }`, the points as `[x, y]` fractions
+  of the drawing area in race order from the start/finish line, the timing points as `{ id, at }` in course order, `at` the spot on the
+  same area where each was placed (drawn where it lands on the line), and that area's width
   over its height. Null until it has three points, the fewest that make a loop. The track map overlay draws it
   (`frontend/lib/trackPath.js` makes the curve through the points).
   `logo` (null with none) and `sponsors` are the images uploaded on the event's Images view, each
@@ -916,15 +916,15 @@
   flying laps of their own through every sector), `blended` (1–2, toward the field's),
   `field`, `first-laps` (the lap 1s timed through every sector, the allowance off sector 1),
   `even` (no splits anywhere yet).
-- `derived.sectorTiming`: `{ sectors, timersPlaced, inUse }` — whether the track graphics'
-  markers move sector by sector. `inUse` when the sector timers placed on the event's track
-  map (`timersPlaced`, counting only a track with a line) are one fewer than the sectors the
+- `derived.sectorTiming`: `{ sectors, timingPoints, inUse }` — whether the track graphics'
+  markers move sector by sector. `inUse` when the timing points on the event's track
+  map (`timingPoints`, how many, 0 until it has a line) are one fewer than the sectors the
   timing has (`sectors`), the start/finish line ending the last. `sectors` is this race's count
   once a lap has proved it (`sectorBoard.countKnown`), else the most this race or the
   event's earlier races (`standings.bestSectors`) have shown, so a race after the first
   needn't wait for a finished lap. 0 without sector timing. The readiness summary's Track map
   line (the Dashboard) says when the two don't match. See [`track-map-calculations.md`](track-map-calculations.md),
-  "Sector timers".
+  "Timing points".
 - `derived.markerTrailMs`: number — how far behind its pilot a track marker runs, so the
   timing has almost always reported a crossing before the marker reaches it. Measured from
   how late this heat's crossings have arrived (the 98th percentile; `services/markerTrail.js`),
@@ -1003,8 +1003,8 @@
   first, as `{ atMs, laps, point }` -- the wall-clock instant on the same clock as
   `lapStartAtMs`, laps completed there, and the timing point within the lap, 0 being the
   start/finish line. The race's start is the first. A lap line comes from the lap-line
-  crossings, so a missed final split still ends its lap; another missed split is a sector
-  timer with no entry. Null when sector timers are not in use, or without an anchor.
+  crossings, so a missed final split still ends its lap; another missed split is a timing
+  point with no entry. Null when timing points are not in use, or without an anchor.
   The other two anchors exist but are *not* for animation, and picking the wrong one has
   bitten twice:
   - `lastCrossingAtMs` is null until a pilot's first timing point, so keying off it freezes

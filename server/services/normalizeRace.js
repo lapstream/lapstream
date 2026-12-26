@@ -246,7 +246,7 @@ function normalizeRace(resolved, options = {}) {
 
   const sectorBoard = computeSectorBoard({ pilotIds, lapsByPilot, finished, standings: options.standings || null });
   const sectorRecords = computeSectorRecords({ pilotIds, lapsByPilot: judged.lapsByPilot, standings: options.standings || null });
-  const sectorTiming = computeSectorTiming({ sectorBoard, standings: options.standings || null, timersPlaced: options.timersPlaced ?? 0 });
+  const sectorTiming = computeSectorTiming({ sectorBoard, standings: options.standings || null, timingPoints: options.timingPoints ?? [] });
   const markerSectors = sectorTiming.inUse ? sectorTiming.sectors : 0;
   // TWO different lap counts, deliberately. They were briefly one field and that was
   // wrong: an open, time-limited heat has no distance to count toward, but the track bar

@@ -24,7 +24,7 @@ function nextHeat(store) {
 }
 
 // The stub, over `store`: `{ activeEvent, sessionId, pilots, standings, boardInputs,
-// timersPlaced, lineups, heats, progress, finishes }`. `standings` serve as the race's rules too.
+// timingPoints, lineups, heats, progress, finishes }`. `standings` serve as the race's rules too.
 function createRaceStoreStub(store) {
   const heatOf = (race) => store.heats.findLast((heat) => heat.roundNumber === race.ref.round && heat.heatInRound === race.ref.heat) || null;
   const standings = () => ({ eventId: store.activeEvent?.id ?? null, ...store.standings });
@@ -39,7 +39,7 @@ function createRaceStoreStub(store) {
     resolveSessionFormat: standings,
     getStandings: standings,
     getBoardInputs: () => store.boardInputs,
-    placedSectorTimerCount: () => store.timersPlaced,
+    timingPointIds: () => store.timingPoints,
     getMovementHeatId: (heatId) => heatId,
     listPenalties: () => [],
     getLastRaceRecap: () => ({ heatId: store.finishes.at(-1)?.heat.id ?? null }),

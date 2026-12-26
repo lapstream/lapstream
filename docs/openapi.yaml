@@ -1497,10 +1497,10 @@ paths:
     get:
       summary: The event's track map
       description: >
-        What the event's Track map view traces: `data` is `{ points, sectorTimers, aspect, layout }`.
+        What the event's Track map view traces: `data` is `{ points, timingPoints, aspect, layout }`.
         `points` are `[x, y]` fractions (0..1) of the drawing area, in race order from the
-        start/finish line; `sectorTimers` are the spots on the same area where each sector timer
-        was placed;
+        start/finish line; `timingPoints` are the places round the course where a timer can stand,
+        `{ id, at: [x, y] }` in course order;
         `aspect` is that area's width over its height, null until a layout or a first save sets
         it; `layout` is whether a layout image is stored. The active event's track is on the feed
         as `event.track` once it has three points.
@@ -1517,10 +1517,11 @@ paths:
               schema: { $ref: "#/components/schemas/DataResponse" }
         "404": { description: No event with that id (NOT_FOUND) }
     put:
-      summary: Save the event's traced points and sector timers
+      summary: Save the event's traced points and timing points
       description: >
-        Replaces the points, the sector timers and the drawing area's aspect, keeping the layout image;
-        answers as GET does. Coordinates are kept to five decimal places. Saving the active event's track
+        Replaces the points, the timing points and the drawing area's aspect, keeping the layout image;
+        answers as GET does. The timing points are sent in course order, and one keeps its id for as
+        long as it is the same place. Coordinates are kept to five decimal places. Saving the active event's track
         republishes the event on the feed.
       parameters:
         - name: id
@@ -1533,7 +1534,7 @@ paths:
           application/json:
             schema:
               type: object
-              required: [points, sectorTimers, aspect]
+              required: [points, timingPoints, aspect]
               properties:
                 points:
                   type: array
@@ -1543,14 +1544,19 @@ paths:
                     minItems: 2
                     maxItems: 2
                     items: { type: number, minimum: 0, maximum: 1 }
-                sectorTimers:
+                timingPoints:
                   type: array
                   maxItems: 500
                   items:
-                    type: array
-                    minItems: 2
-                    maxItems: 2
-                    items: { type: number, minimum: 0, maximum: 1 }
+                    type: object
+                    required: [id, at]
+                    properties:
+                      id: { type: string, pattern: "^[A-Za-z0-9_-]{1,40}$" }
+                      at:
+                        type: array
+                        minItems: 2
+                        maxItems: 2
+                        items: { type: number, minimum: 0, maximum: 1 }
                 aspect: { type: number, minimum: 0.1, maximum: 10 }
       responses:
         "200":
@@ -1558,7 +1564,7 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/DataResponse" }
-        "400": { description: "No such event, or points, sector timers or aspect out of range" }
+        "400": { description: "No such event, points, timing points or aspect out of range, or two timing points with one id" }
 
   /api/events/{id}/track/layout:
     get:
@@ -3364,15 +3370,15 @@ components:
             sectorTiming:
               type: object
               description: >-
-                Whether the track graphics' markers move sector by sector: when the sector
-                timers placed on the event's track map are one fewer than the sectors the
+                Whether the track graphics' markers move sector by sector: when the
+                event's track map has one timing point fewer than the sectors the
                 timing has (the start/finish line ends the last). sectors is this race's count
                 once a lap has proved it, else the most this race or the event's earlier races
-                have shown; 0 without sector timing. timersPlaced counts only the timers of a
-                track with a line. See docs/track-map-calculations.md, "Sector timers".
+                have shown; 0 without sector timing. timingPoints is how many the
+                map has, 0 until it has a line. See docs/track-map-calculations.md, "Timing points".
               properties:
                 sectors: { type: integer }
-                timersPlaced: { type: integer }
+                timingPoints: { type: integer }
                 inUse: { type: boolean }
             lapProgressByPilot:
               type: object

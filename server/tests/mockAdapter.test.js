@@ -18,7 +18,7 @@ function resetStore(overrides = {}) {
       pilots: {},
       standings: { pilots: [] },
       boardInputs: null,
-      timersPlaced: 0,
+      timingPoints: [],
       lineups: [],
       heats: [],
       progress: [],
@@ -986,10 +986,10 @@ test("mock adapter's current sector advances in order and wraps at the line", ()
   }
 });
 
-// Markers move sector by sector once the sector timers placed match the sectors timed: the mock must
+// Markers move sector by sector once the timing points placed match the sectors timed: the mock must
 // publish what they move from, through the real store, and agree with its own sector board.
 test("mock adapter publishes each pilot's crossings and sector estimates once the timers match", () => {
-  resetStore({ timersPlaced: 2 });
+  resetStore({ timingPoints: ["a", "b"] });
   const frames = runMockRace({ seed: 3, splits: 3, pilotCount: 3, ticks: 200, raceLaps: 3, throughStore: true });
 
   const inUse = frames.map((frame) => frame.derived?.sectorTiming?.inUse === true);
@@ -1013,10 +1013,10 @@ test("mock adapter publishes each pilot's crossings and sector estimates once th
   assert.ok(checked > 50, `only ${checked} pilot frames checked`);
 });
 
-test("mock adapter moves markers lap by lap when the sector timers placed don't match the sectors", () => {
-  resetStore({ timersPlaced: 1 });
+test("mock adapter moves markers lap by lap when the timing points placed don't match the sectors", () => {
+  resetStore({ timingPoints: ["a"] });
   const last = runMockRace({ seed: 3, splits: 3, pilotCount: 2, ticks: 120, raceLaps: 3, throughStore: true }).at(-1);
-  assert.deepStrictEqual(last.derived.sectorTiming, { sectors: 3, timersPlaced: 1, inUse: false });
+  assert.deepStrictEqual(last.derived.sectorTiming, { sectors: 3, timingPoints: 1, inUse: false });
   Object.values(last.derived.positionByPilot).forEach((pos) => assert.strictEqual(pos.recentCrossings, null));
   Object.values(last.derived.paceByPilot).forEach((pace) => assert.strictEqual(pace.sectorEstimatesMs, null));
 });

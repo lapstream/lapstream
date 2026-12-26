@@ -52,7 +52,7 @@ function giveDemoTrack({ raceStore, trackLayoutDir }, eventId) {
   const ext = path.extname(file).slice(1);
   storeImage(trackLayoutDir(), eventId, ext, fs.readFileSync(path.join(DEMO_TRACK, file)));
   raceStore.setEventTrackLayout(eventId, ext, aspect);
-  raceStore.saveEventTrack(eventId, { points, sectorTimers: [], aspect });
+  raceStore.saveEventTrack(eventId, { points, timingPoints: [], aspect });
 }
 
 // POST /api/demo: the Dashboard's "Try the demo". Makes the demo event (services/demoEvent.js) with its

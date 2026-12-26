@@ -44,9 +44,9 @@ const CALLSIGNS = [
 ];
 
 // The event's traced track map, as the server publishes it on `event.track`: points in race
-// order from the start/finish line, as fractions of a 16:9 drawing area, and three sector timers
+// order from the start/finish line, as fractions of a 16:9 drawing area, and three timing points
 // placed beside the line. A loop with a hairpin and a sweeper, shaped like a real outdoor
-// layout rather than a circle, so the map's line, its sector timers, its start/finish and its markers
+// layout rather than a circle, so the map's line, its timing points, its start/finish and its markers
 // all have something to show.
 const TRACK = {
   aspect: 16 / 9,
@@ -55,7 +55,7 @@ const TRACK = {
     [0.55, 0.14], [0.66, 0.24], [0.6, 0.4], [0.7, 0.52], [0.86, 0.46], [0.9, 0.62], [0.8, 0.8],
     [0.65, 0.84],
   ],
-  sectorTimers: [[0.12, 0.6], [0.48, 0.16], [0.75, 0.52]],
+  timingPoints: [{ id: "a", at: [0.12, 0.6] }, { id: "b", at: [0.48, 0.16] }, { id: "c", at: [0.75, 0.52] }],
 };
 
 // A three-letter code, the same way the overlays shorten a callsign for their code column.

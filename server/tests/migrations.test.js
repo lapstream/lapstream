@@ -599,7 +599,7 @@ test("migration 53 keeps a track's sector timers under their new name", () => {
   seed.close();
   const db = tmp.open();
 
-  assert.strictEqual(db.prepare("SELECT sectorTimersJson FROM event_tracks WHERE eventId = 912").get().sectorTimersJson, "[[0.5,0.2]]");
+  assert.deepStrictEqual(JSON.parse(db.prepare("SELECT timingPointsJson FROM event_tracks WHERE eventId = 912").get().timingPointsJson).map(({ at }) => at), [[0.5, 0.2]]);
   const cols = db.prepare("PRAGMA table_info('event_tracks')").all().map((c) => c.name);
   assert.ok(!cols.includes("gatesJson"), "the old name is gone");
 
@@ -1214,5 +1214,23 @@ test("migration 84 keeps the channels of the line-ups already locked, the nth fo
     ],
     "a bracket's channels are for its biggest race, and one there was no channel for has none"
   );
+  tmp.done(db);
+});
+
+// Migration 87: a track's sector timers are its timing points, each with an id, in course order.
+test("migration 87 puts a track's sector timers in the order the lap meets them, as timing points", () => {
+  const tmp = tempDb();
+  const seed = tmp.at(86);
+  seed.prepare("INSERT INTO events (id, name) VALUES (931, 'Traced'), (932, 'Layout only')").run();
+  const insert = seed.prepare("INSERT INTO event_tracks (eventId, pointsJson, sectorTimersJson, aspect) VALUES (?, ?, ?, 2)");
+  insert.run(931, "[[0.1,0.9],[0.1,0.1],[0.9,0.1],[0.9,0.9]]", "[[0.9,0.5],[0.12,0.5],[0.5,0.9]]");
+  insert.run(932, "[]", "[]");
+  seed.close();
+  const db = tmp.open();
+
+  const saved = (id) => JSON.parse(db.prepare("SELECT timingPointsJson FROM event_tracks WHERE eventId = ?").get(id).timingPointsJson);
+  assert.deepStrictEqual(saved(931), [{ id: "1", at: [0.12, 0.5] }, { id: "2", at: [0.9, 0.5] }, { id: "3", at: [0.5, 0.9] }]);
+  assert.deepStrictEqual(saved(932), []);
+
   tmp.done(db);
 });

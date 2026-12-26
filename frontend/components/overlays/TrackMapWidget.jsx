@@ -105,7 +105,7 @@ export default function TrackMapWidget({ pilotName = "code", showArrows = true, 
 
   // Labels sit to the right of their dots, so the loop keeps a label's width clear on the
   // right and half its height on every other side (which also clears the dot), and never less
-  // than the sector timers and arrows reach. A finisher's hidden marker measures nothing.
+  // than the timing points and arrows reach. A finisher's hidden marker measures nothing.
   const reach = useMarkerReach(nodesRef, `${Boolean(outline && box)}|${scale}|${roster.map((p) => pilotDisplayName(p, pilotName)).join("|")}|${pilotName}`);
   const toPx = useMemo(() => {
     if (!outline || !box) return null;
@@ -123,7 +123,7 @@ export default function TrackMapWidget({ pilotName = "code", showArrows = true, 
       <div className="track-map" ref={boxRef} style={{ "--track-map-scale": scale }}>
         {toPx && (
           <>
-            <TrackLine className="track-map__svg" outline={outline} toPx={toPx} box={box} sectorTimers={traced.sectorTimers} scale={scale} showArrows={showArrows} showCentre={showCentreLine} />
+            <TrackLine className="track-map__svg" outline={outline} toPx={toPx} box={box} timingPoints={traced.timingPoints} scale={scale} showArrows={showArrows} showCentre={showCentreLine} />
 
             <TrackMarkers pilots={roster} pilotName={pilotName} outline={outline} toPx={toPx} nodesRef={nodesRef} />
           </>

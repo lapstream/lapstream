@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { colourAlong } from "@/lib/overlayColor";
-import { timerOnOutline, outlinePath, outlinePieces, pointAlong } from "@/lib/trackPath";
+import { outlinePath, outlinePieces, pointAlong, spotOnOutline } from "@/lib/trackPath";
 
 // The track map's line, drawn the same on air (TrackMapWidget) and in the tracing page's
 // Preview. Its colours are presentation attributes rather than overlay CSS, because the admin
@@ -22,10 +22,10 @@ const LINE_PX = 21;
 const EDGE_PX = 31;
 const CENTRE_PX = 2;
 
-// A sector timer: a solid line across the track, reaching past both edges.
-export const TIMER_COLOUR = "#ef4444";
-const TIMER_LENGTH_PX = 56;
-const TIMER_WIDTH_PX = 4;
+// A timing point: a solid line across the track, reaching past both edges.
+export const TIMING_POINT_COLOUR = "#ef4444";
+const TIMING_POINT_LENGTH_PX = 56;
+const TIMING_POINT_WIDTH_PX = 4;
 
 // Direction marks round the loop, as fractions of a lap: evenly spaced, clear of the start.
 const CHEVRONS = [0.12, 0.37, 0.62, 0.87];
@@ -42,10 +42,10 @@ const SQUARE_PX = 6;
 const SQUARES_ACROSS = 8;
 const SQUARES_ALONG = 2;
 const START_EDGE_PX = 2;
-// How far anything drawn along the line reaches from it -- a sector timer, an arrowhead, the dark edge --
+// How far anything drawn along the line reaches from it -- a timing point, an arrowhead, the dark edge --
 // and how far the start/finish reaches from its centre, whichever way the track runs there:
 // what a fit must keep clear of the canvas edges. At scale 1; a scaled line reaches `scale` times as far.
-export const LINE_REACH_PX = Math.max(TIMER_LENGTH_PX / 2, ARROW_HALF_PX + ARROW_STROKE_PX / 2, EDGE_PX / 2);
+export const LINE_REACH_PX = Math.max(TIMING_POINT_LENGTH_PX / 2, ARROW_HALF_PX + ARROW_STROKE_PX / 2, EDGE_PX / 2);
 export const START_REACH_PX = Math.hypot(SQUARES_ACROSS * SQUARE_PX, SQUARES_ALONG * SQUARE_PX) / 2 + START_EDGE_PX;
 
 const degrees = (radians) => (radians * 180) / Math.PI;
@@ -64,18 +64,18 @@ export function Chevrons({ outline, toPx, fractions, scale = 1, ...mark }) {
   ));
 }
 
-// The sector timers (`sectorTimers`, [x, y] fractions of the drawing area), each a line across the track
+// The timing points ([{ id, at }], `at` [x, y] fractions of the drawing area), each a line across the track
 // where it lands on it, drawn `scale` times size.
-export function SectorTimers({ outline, toPx, sectorTimers, scale = 1 }) {
-  return sectorTimers.map((timer, i) => (
+export function TimingPoints({ outline, toPx, timingPoints, scale = 1 }) {
+  return timingPoints.map(({ id, at }) => (
     <line
-      key={i}
-      className="track-line__timer"
-      y1={-TIMER_LENGTH_PX / 2}
-      y2={TIMER_LENGTH_PX / 2}
-      stroke={TIMER_COLOUR}
-      strokeWidth={TIMER_WIDTH_PX}
-      transform={placeAt(timerOnOutline(outline, timer), toPx, scale)}
+      key={id}
+      className="track-line__timing-point"
+      y1={-TIMING_POINT_LENGTH_PX / 2}
+      y2={TIMING_POINT_LENGTH_PX / 2}
+      stroke={TIMING_POINT_COLOUR}
+      strokeWidth={TIMING_POINT_WIDTH_PX}
+      transform={placeAt(spotOnOutline(outline, at), toPx, scale)}
     />
   ));
 }
@@ -111,11 +111,11 @@ function StartLine({ at, toPx, scale }) {
   );
 }
 
-// The track in a `box`-sized SVG ({ w, h }): the line, its `sectorTimers`, the marks saying which
+// The track in a `box`-sized SVG ({ w, h }): the line, its `timingPoints`, the marks saying which
 // way round it goes (unless `showArrows` is false), and the start/finish line, every width
 // `scale` times its size here. `showCentre` false leaves out the dark centre line, for a single
 // solid line. `toPx` maps the outline's units to the box.
-export default function TrackLine({ outline, toPx, box, sectorTimers, scale = 1, showArrows = true, showCentre = true, className = "" }) {
+export default function TrackLine({ outline, toPx, box, timingPoints, scale = 1, showArrows = true, showCentre = true, className = "" }) {
   const d = outlinePath(outline, toPx);
   const pieces = useMemo(() => outlinePieces(outline, toPx, LINE_PIECES), [outline, toPx]);
   return (
@@ -128,7 +128,7 @@ export default function TrackLine({ outline, toPx, box, sectorTimers, scale = 1,
           ))}
         </g>
         {showCentre && <path className="track-line__centre" d={d} stroke={EDGE} strokeWidth={CENTRE_PX * scale} />}
-        <SectorTimers outline={outline} toPx={toPx} sectorTimers={sectorTimers} scale={scale} />
+        <TimingPoints outline={outline} toPx={toPx} timingPoints={timingPoints} scale={scale} />
         {showArrows && (
           <Chevrons outline={outline} toPx={toPx} fractions={CHEVRONS} scale={scale} className="track-line__chevron" d={ARROWHEAD} fill="#ffffff" stroke={EDGE} strokeWidth={ARROW_STROKE_PX} />
         )}

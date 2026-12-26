@@ -83,19 +83,19 @@ test("every pilot's dot sits on the line, with their code on the canvas", async 
   expect(surface).toBe("rgba(0, 0, 0, 0)");
 });
 
-test("each sector timer is drawn across the line where it was placed", async ({ page }) => {
+test("each timing point is drawn across the line where it was placed", async ({ page }) => {
   const built = frame();
   await open(page, built);
-  const timers = await page.evaluate(() => {
+  const timingPoints = await page.evaluate(() => {
     const svg = document.querySelector(".track-map__svg");
     const edge = document.querySelector(".track-line__edge");
     const origin = svg.getBoundingClientRect();
-    return [...document.querySelectorAll(".track-line__timer")].map((timer) => {
-      const r = timer.getBoundingClientRect();
+    return [...document.querySelectorAll(".track-line__timing-point")].map((point) => {
+      const r = point.getBoundingClientRect();
       return edge.isPointInStroke(new DOMPoint(r.left + r.width / 2 - origin.left, r.top + r.height / 2 - origin.top));
     });
   });
-  expect(timers).toEqual(built.normalized.event.track.sectorTimers.map(() => true));
+  expect(timingPoints).toEqual(built.normalized.event.track.timingPoints.map(() => true));
 });
 
 test("a pilot who has finished leaves the map once their marker reaches the line", async ({ page }) => {
@@ -148,24 +148,24 @@ test("a marker waiting at the line for the timing is greyed", async ({ page }) =
   expect(drawn[0].onLine).toBe(true);
 });
 
-test("with the sector timers in use, a marker waits for the timing at a timer as drawn, greyed", async ({ page }) => {
-  // The fixture's three sector timers make four sectors. The leader started lap 2 twenty seconds
+test("with the timing points in use, a marker waits for the timing at a point as drawn, greyed", async ({ page }) => {
+  // The fixture's three timing points make four sectors. The leader started lap 2 twenty seconds
   // ago and the timing has reported no crossing since, though each sector should take five.
   const built = frame((normalized) => {
     const leader = normalized.derived.displayOrder[0];
-    normalized.derived.sectorTiming = { sectors: 4, placed: 3, inUse: true };
+    normalized.derived.sectorTiming = { sectors: 4, timingPoints: 3, inUse: true };
     normalized.derived.positionByPilot[leader].recentCrossings = [{ atMs: NOW - 20_000, laps: 1, point: 0 }];
     normalized.derived.paceByPilot[leader].sectorEstimatesMs = [5000, 5000, 5000, 5000];
   });
   await open(page, built);
-  await shoot(page, "track-map/timer-wait");
+  await shoot(page, "track-map/timing-point-wait");
   const nearest = await page.evaluate(() => {
     const centre = (el) => {
       const r = el.getBoundingClientRect();
       return [r.left + r.width / 2, r.top + r.height / 2];
     };
     const [x, y] = centre(document.querySelector(".track-map__marker .track-map__dot"));
-    return Math.min(...[...document.querySelectorAll(".track-line__timer")].map((timer) => Math.hypot(...centre(timer).map((v, i) => v - [x, y][i]))));
+    return Math.min(...[...document.querySelectorAll(".track-line__timing-point")].map((point) => Math.hypot(...centre(point).map((v, i) => v - [x, y][i]))));
   });
   expect(nearest).toBeLessThan(6);
   expect((await markers(page))[0].stale).toBe(true);
@@ -191,11 +191,11 @@ test("the four-pilot scene's rail carries a dots-only map under the tower", asyn
   expect(map.y).toBeGreaterThanOrEqual(tower.y + tower.height);
   expect(map.y + map.height).toBeLessThanOrEqual(rail.y + rail.height);
 
-  // No labels, arrows or centre line; the sector timers stay.
+  // No labels, arrows or centre line; the timing points stay.
   await expect(page.locator(".overlay-rail .track-map__label")).toHaveCount(0);
   await expect(page.locator(".overlay-rail .track-line__chevron")).toHaveCount(0);
   await expect(page.locator(".overlay-rail .track-line__centre")).toHaveCount(0);
-  await expect(page.locator(".overlay-rail .track-line__timer")).toHaveCount(built.normalized.event.track.sectorTimers.length);
+  await expect(page.locator(".overlay-rail .track-line__timing-point")).toHaveCount(built.normalized.event.track.timingPoints.length);
 
   // Every dot on the line, and wholly inside the map.
   const dots = await page.evaluate(() => {

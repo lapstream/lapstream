@@ -44,13 +44,13 @@ function raceContext(raceStore, progressHeat, liveRace) {
   const estimatedLapTimeMs = standings?.eventId
     ? raceStore.getEvent(standings.eventId)?.estimatedLapTimeMs ?? null
     : null;
-  // The sector timers on the event's track map, which markers move by when they match the
+  // The timing points on the event's track map, which markers move by when they match the
   // timing's sectors.
-  const timersPlaced = standings?.eventId ? raceStore.placedSectorTimerCount(standings.eventId) : 0;
+  const timingPoints = (standings?.eventId && raceStore.timingPointIds(standings.eventId)) || [];
   // What a judged race is scored with on top of the feed (judgedScoring.js); null for a race
   // that isn't judged, which the feed alone scores.
   const penalties = standings?.judging === "judged" && progressHeat ? raceStore.listPenalties(progressHeat.id) : null;
-  return { sessionRecord, standings, boardInputs, estimatedLapTimeMs, timersPlaced, penalties };
+  return { sessionRecord, standings, boardInputs, estimatedLapTimeMs, timingPoints, penalties };
 }
 
 // The race format as the session block carries it, off the resolved standings, not the session
@@ -142,7 +142,7 @@ function createRaceIngest({ normalizedStore, raceStore, ws, state }) {
       raceDistance: context.standings?.raceDistance ?? null,
       rulesFrom: context.standings?.rulesFrom ?? null,
       estimatedLapTimeMs: context.estimatedLapTimeMs,
-      timersPlaced: context.timersPlaced,
+      timingPoints: context.timingPoints,
       liveHeatId: progressHeat?.id ?? null,
       penalties: context.penalties,
       raceAnchor,

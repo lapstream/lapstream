@@ -4,7 +4,7 @@ const { computePaceByPilot, computePositionByPilot, computeSectorTiming } = requ
 const { buildCrossings } = require("../services/lapModel");
 
 // Markers moving sector by sector: whether a track's do, each sector's predicted time, and the
-// crossings a marker animates from (docs/track-map-calculations.md, "Sector timers").
+// crossings a marker animates from (docs/track-map-calculations.md, "Timing points").
 
 const ALLOWANCE = 1500;
 
@@ -31,25 +31,27 @@ function race(laps) {
 
 const sum = (values) => values.reduce((total, v) => total + v, 0);
 
-test("sector timers are used when the timers placed are one fewer than the sectors timed", () => {
+const points = (count) => Array.from({ length: count }, (_, idx) => `point-${idx}`);
+
+test("timing points are used when there is one fewer than the sectors timed", () => {
   const known = (sectorCount) => ({ sectorCount, countKnown: true });
-  assert.deepStrictEqual(computeSectorTiming({ sectorBoard: known(3), timersPlaced: 2 }), { sectors: 3, timersPlaced: 2, inUse: true });
-  assert.strictEqual(computeSectorTiming({ sectorBoard: known(3), timersPlaced: 3 }).inUse, false, "one too many");
-  assert.strictEqual(computeSectorTiming({ sectorBoard: known(3), timersPlaced: 0 }).inUse, false, "none placed");
-  assert.strictEqual(computeSectorTiming({ sectorBoard: known(0), timersPlaced: 2 }).inUse, false, "no sector timing");
-  assert.strictEqual(computeSectorTiming({ sectorBoard: known(1), timersPlaced: 0 }).inUse, false, "the line alone is no sector timing");
+  assert.deepStrictEqual(computeSectorTiming({ sectorBoard: known(3), timingPoints: points(2) }), { sectors: 3, timingPoints: 2, inUse: true });
+  assert.strictEqual(computeSectorTiming({ sectorBoard: known(3), timingPoints: points(3) }).inUse, false, "one too many");
+  assert.strictEqual(computeSectorTiming({ sectorBoard: known(3), timingPoints: points(0) }).inUse, false, "none placed");
+  assert.strictEqual(computeSectorTiming({ sectorBoard: known(0), timingPoints: points(2) }).inUse, false, "no sector timing");
+  assert.strictEqual(computeSectorTiming({ sectorBoard: known(1), timingPoints: points(0) }).inUse, false, "the line alone is no sector timing");
 });
 
 test("a race uses the event's sector count until one of its own laps proves a count", () => {
   const standings = { bestSectors: { 1: {}, 2: {}, 3: {} } };
   const provisional = { sectorCount: 1, countKnown: false };
-  assert.deepStrictEqual(computeSectorTiming({ sectorBoard: provisional, standings, timersPlaced: 2 }), { sectors: 3, timersPlaced: 2, inUse: true });
+  assert.deepStrictEqual(computeSectorTiming({ sectorBoard: provisional, standings, timingPoints: points(2) }), { sectors: 3, timingPoints: 2, inUse: true });
 
   const proved = { sectorCount: 5, countKnown: true };
-  assert.strictEqual(computeSectorTiming({ sectorBoard: proved, standings, timersPlaced: 2 }).inUse, false, "the track has changed");
+  assert.strictEqual(computeSectorTiming({ sectorBoard: proved, standings, timingPoints: points(2) }).inUse, false, "the track has changed");
 });
 
-test("without sector timers in use there are no sector estimates", () => {
+test("without timing points in use there are no sector estimates", () => {
   const pace = computePaceByPilot({ pilotIds: ["a"], eventLapsByPilot: { a: heat(1, [[12, 10, 8], [10, 10, 10]]) } });
   assert.strictEqual(pace.a.sectorEstimatesMs, null);
   assert.strictEqual(pace.a.sectorSource, null);
@@ -104,7 +106,7 @@ test("a lap missing a split doesn't count toward the shares", () => {
   assert.deepStrictEqual(pace.a.sectorEstimatesMs, [10000 + ALLOWANCE, 10000, 10000]);
 });
 
-// Where a pilot is, with sector timers in use, from these laps (in seconds per split) at `nowMs`.
+// Where a pilot is, with timing points in use, from these laps (in seconds per split) at `nowMs`.
 function crossingsAt(laps, { markerSectors = 3, nowMs = 1_100_000, raceStartMs = 1_000_000 } = {}) {
   const lapsData = race(laps);
   return computePositionByPilot({
@@ -166,6 +168,6 @@ test("a missed final split still ends the lap; another missed split is a sector 
   );
 });
 
-test("there are no recent crossings unless sector timers are in use", () => {
+test("there are no recent crossings unless timing points are in use", () => {
   assert.strictEqual(crossingsAt([[10, 10, 10]], { markerSectors: 0 }), null);
 });

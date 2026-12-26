@@ -8,7 +8,7 @@ const { bootServer } = require("./testHarness");
 const server = bootServer();
 const raceStore = require("../services/raceStore");
 
-// An event's track map: the traced points and sector timers, the layout image they were traced
+// An event's track map: the traced points and timing points, the layout image they were traced
 // over, and the active event's track on the feed (docs/track-map-calculations.md, "The graphics").
 
 const TINY_PNG_DATA_URL =
@@ -35,37 +35,39 @@ const layoutFile = (id) => path.join(path.dirname(process.env.DB_PATH), "track-l
 test("an event has no track until one is traced, then keeps its points and aspect", async () => {
   const id = await createEvent("Track Round Trip");
   let res = await request(server).get(`/api/events/${id}/track`);
-  assert.deepStrictEqual(res.body.data, { points: [], sectorTimers: [], aspect: null, layout: false });
+  assert.deepStrictEqual(res.body.data, { points: [], timingPoints: [], aspect: null, layout: false });
 
   res = await request(server)
     .put(`/api/events/${id}/track`)
-    .send({ points: [...LOOP, [0.123456789, 0.5]], sectorTimers: [[0.1, 0.5]], aspect: 16 / 9 });
+    .send({ points: [...LOOP, [0.123456789, 0.5]], timingPoints: [{ id: "a", at: [0.1, 0.5] }], aspect: 16 / 9 });
   assert.strictEqual(res.status, 200);
   assert.deepStrictEqual(res.body.data.points.at(-1), [0.12346, 0.5], "kept to five places");
-  assert.deepStrictEqual(res.body.data.sectorTimers, [[0.1, 0.5]]);
+  assert.deepStrictEqual(res.body.data.timingPoints, [{ id: "a", at: [0.1, 0.5] }]);
   assert.strictEqual(res.body.data.aspect, 16 / 9);
 
   const listed = (await request(server).get("/api/events")).body.data.find((e) => e.id === id);
   assert.strictEqual(listed.trackPoints, 5);
 });
 
-test("a track refuses points or sector timers off the drawing area, too many points and a nonsense aspect", async () => {
+test("a track refuses points or timing points off the drawing area, too many points and a nonsense aspect", async () => {
   const id = await createEvent("Track Refusals");
   const put = (body) => request(server).put(`/api/events/${id}/track`).send(body);
   for (const body of [
-    { points: [[1.2, 0.5]], sectorTimers: [], aspect: 1 },
-    { points: [[0.5]], sectorTimers: [], aspect: 1 },
-    { points: "nope", sectorTimers: [], aspect: 1 },
-    { points: Array.from({ length: 501 }, () => [0.5, 0.5]), sectorTimers: [], aspect: 1 },
-    { points: LOOP, sectorTimers: [[0.5, -0.1]], aspect: 1 },
+    { points: [[1.2, 0.5]], timingPoints: [], aspect: 1 },
+    { points: [[0.5]], timingPoints: [], aspect: 1 },
+    { points: "nope", timingPoints: [], aspect: 1 },
+    { points: Array.from({ length: 501 }, () => [0.5, 0.5]), timingPoints: [], aspect: 1 },
+    { points: LOOP, timingPoints: [{ id: "a", at: [0.5, -0.1] }], aspect: 1 },
+    { points: LOOP, timingPoints: [{ id: "a > b", at: [0.5, 0.2] }], aspect: 1 },
+    { points: LOOP, timingPoints: [{ id: "a", at: [0.5, 0.2] }, { id: "a", at: [0.1, 0.5] }], aspect: 1 },
     { points: LOOP, aspect: 1 },
-    { points: LOOP, sectorTimers: [], aspect: 0 },
-    { points: LOOP, sectorTimers: [] },
+    { points: LOOP, timingPoints: [], aspect: 0 },
+    { points: LOOP, timingPoints: [] },
   ]) {
     const res = await put(body);
     assert.strictEqual(res.status, 400, JSON.stringify(body).slice(0, 60));
   }
-  assert.strictEqual((await request(server).put("/api/events/999999/track").send({ points: LOOP, sectorTimers: [], aspect: 1 })).status, 400);
+  assert.strictEqual((await request(server).put("/api/events/999999/track").send({ points: LOOP, timingPoints: [], aspect: 1 })).status, 400);
   assert.strictEqual((await request(server).get("/api/events/999999/track")).status, 404);
 });
 
@@ -74,7 +76,7 @@ test("a layout image is stored with its aspect, and a bad aspect leaves the stor
   let res = await request(server).post(`/api/events/${id}/track/layout`).send({ imageData: TINY_PNG_DATA_URL, aspect: 1.5 });
   assert.strictEqual(res.status, 200);
   res = await request(server).get(`/api/events/${id}/track`);
-  assert.deepStrictEqual(res.body.data, { points: [], sectorTimers: [], aspect: 1.5, layout: true });
+  assert.deepStrictEqual(res.body.data, { points: [], timingPoints: [], aspect: 1.5, layout: true });
 
   const image = await request(server).get(`/api/events/${id}/track/layout`);
   assert.strictEqual(image.status, 200);
@@ -91,25 +93,25 @@ test("the active event's track reaches the feed once it is a loop, and follows i
   const id = await createEvent("Track On Air", true);
   assert.strictEqual(await feedTrack(), null);
 
-  await request(server).put(`/api/events/${id}/track`).send({ points: LOOP.slice(0, 2), sectorTimers: [], aspect: 2 });
+  await request(server).put(`/api/events/${id}/track`).send({ points: LOOP.slice(0, 2), timingPoints: [], aspect: 2 });
   assert.strictEqual(await feedTrack(), null, "two points are not a loop");
 
-  await request(server).put(`/api/events/${id}/track`).send({ points: LOOP, sectorTimers: [[0.5, 0.2]], aspect: 2 });
-  assert.deepStrictEqual(await feedTrack(), { points: LOOP, sectorTimers: [[0.5, 0.2]], aspect: 2 });
+  await request(server).put(`/api/events/${id}/track`).send({ points: LOOP, timingPoints: [{ id: "a", at: [0.5, 0.2] }], aspect: 2 });
+  assert.deepStrictEqual(await feedTrack(), { points: LOOP, timingPoints: [{ id: "a", at: [0.5, 0.2] }], aspect: 2 });
 
   // Another event's track stays off the feed.
   const other = await createEvent("Track Off Air");
-  await request(server).put(`/api/events/${other}/track`).send({ points: LOOP.slice(1), sectorTimers: [], aspect: 1 });
-  assert.deepStrictEqual(await feedTrack(), { points: LOOP, sectorTimers: [[0.5, 0.2]], aspect: 2 });
+  await request(server).put(`/api/events/${other}/track`).send({ points: LOOP.slice(1), timingPoints: [], aspect: 1 });
+  assert.deepStrictEqual(await feedTrack(), { points: LOOP, timingPoints: [{ id: "a", at: [0.5, 0.2] }], aspect: 2 });
 
   await request(server).post(`/api/events/${other}/activate`);
-  assert.deepStrictEqual(await feedTrack(), { points: LOOP.slice(1), sectorTimers: [], aspect: 1 });
+  assert.deepStrictEqual(await feedTrack(), { points: LOOP.slice(1), timingPoints: [], aspect: 1 });
   await request(server).post(`/api/events/${id}/activate`);
 });
 
 test("deleting an event takes its track and layout image with it", async () => {
   const id = await createEvent("Track Deleted");
-  await request(server).put(`/api/events/${id}/track`).send({ points: LOOP, sectorTimers: [], aspect: 1 });
+  await request(server).put(`/api/events/${id}/track`).send({ points: LOOP, timingPoints: [], aspect: 1 });
   await request(server).post(`/api/events/${id}/track/layout`).send({ imageData: TINY_PNG_DATA_URL, aspect: 1 });
   assert.ok(fs.existsSync(layoutFile(id)));
 

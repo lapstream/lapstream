@@ -10,15 +10,15 @@ import useTrackEditor from "./useTrackEditor";
 
 const POINT_HELP =
   "Click to add the next point, in race order: point 1 is the start/finish. Drag a point to move it, click the line to add one there, and select one and press Delete to remove it. Ctrl+Z undoes.";
-const TIMER_HELP =
-  "Click the line to put a sector timer there, where the timing system's sector timer is. Drag one along the line to move it, and select one and press Delete to remove it. Ctrl+Z undoes.";
+const TIMING_POINT_HELP =
+  "A timing point is a place on the course where a timer can stand, part of the way round the lap. Click the line to add one. Drag one along the line to move it, and select one and press Delete to remove it. Ctrl+Z undoes.";
 const LOOP_HELP = " Three points make a loop; the overlay draws nothing until then.";
 
 // Traces the event's track over its layout image (Edit), and shows it as the overlay will draw it
 // (Preview). `track` is useTrackEditor's, loaded.
 function TrackEditor({ track }) {
   const [mode, setMode] = useState("edit");
-  const [tool, setTool] = useState("points");
+  const [tool, setTool] = useState("point");
   const [fade, setFade] = useState(0.5);
   const [run, setRun] = useState(0);
   const count = track.trace.points.length;
@@ -40,7 +40,7 @@ function TrackEditor({ track }) {
               remember={track.remember}
               undo={track.undo}
             />
-            <p className="text-sm text-muted-foreground">{tool === "timers" ? TIMER_HELP : POINT_HELP}{count < 3 && LOOP_HELP}</p>
+            <p className="text-sm text-muted-foreground">{tool === "timingPoint" ? TIMING_POINT_HELP : POINT_HELP}{count < 3 && LOOP_HELP}</p>
           </>
         ) : (
           <>
@@ -51,7 +51,7 @@ function TrackEditor({ track }) {
               </Button>
               <span className="text-sm text-muted-foreground">A dot goes round at a steady rate, as a marker does between crossings.</span>
             </div>
-            <TrackPreview points={track.trace.points} sectorTimers={track.trace.sectorTimers} aspect={track.aspect} run={run} />
+            <TrackPreview points={track.trace.points} timingPoints={track.trace.timingPoints} aspect={track.aspect} run={run} />
           </>
         )}
       </section>

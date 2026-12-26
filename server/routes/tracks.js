@@ -18,14 +18,14 @@ module.exports = function createTracksRouter(deps) {
     if (id === raceStore.resolveEventId()) syncEventState(raceStore.getEvent(id));
   };
 
-  // What the tracing page edits: the points, the sector timers, the drawing area's aspect (null
+  // What the tracing page edits: the points, the timing points, the drawing area's aspect (null
   // until a layout or a first save sets it) and whether a layout image is stored.
   const trackView = (id) => {
     if (!raceStore.getEvent(id)) return null;
     const track = raceStore.getEventTrack(id);
     return {
       points: track?.points || [],
-      sectorTimers: track?.sectorTimers || [],
+      timingPoints: track?.timingPoints || [],
       aspect: track?.aspect ?? null,
       layout: Boolean(track?.layoutExt),
     };

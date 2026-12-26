@@ -4,18 +4,18 @@ import { fileClass } from "../ui/input";
 import { Segmented } from "../ui/segmented";
 
 const TOOLS = [
-  ["points", "Points"],
-  ["timers", "Sector timers"],
+  ["point", "Points"],
+  ["timingPoint", "Timing points"],
 ];
 
 // The tracing tools above the canvas: what a click places (`tool`), choosing the layout image,
 // fading it back, Undo and Clear. `track` is useTrackEditor's.
 export default function TraceToolbar({ track, tool, onTool, fade, onFade }) {
-  // Clears every point and sector timer, after asking; Undo brings them back.
+  // Clears every point and timing point, after asking; Undo brings them back.
   const clear = () => {
-    if (!window.confirm("Clear every point and sector timer of this track?")) return;
+    if (!window.confirm("Clear every point and timing point of this track?")) return;
     track.remember();
-    track.edit({ points: [], sectorTimers: [] });
+    track.edit({ points: [], timingPoints: [] });
   };
 
   return (
@@ -52,7 +52,7 @@ export default function TraceToolbar({ track, tool, onTool, fade, onFade }) {
           <Undo2 size={14} aria-hidden="true" />
           Undo
         </Button>
-        <Button tone="danger" onClick={clear} disabled={!track.trace.points.length && !track.trace.sectorTimers.length}>
+        <Button tone="danger" onClick={clear} disabled={!track.trace.points.length && !track.trace.timingPoints.length}>
           <Eraser size={14} aria-hidden="true" />
           Clear
         </Button>

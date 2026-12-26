@@ -15,7 +15,7 @@ test("GET /api/readiness lists the active event's areas, from what the server ho
   const eventId = raceStore.resolveEventId(null);
   const sessionId = raceStore.listSessions(eventId)[0].id;
   raceStore.saveFormatVersion(eventId, oneGroupFormat(sessionId));
-  raceStore.saveEventTrack(eventId, { points: [[0.1, 0.1], [0.9, 0.1], [0.5, 0.9]], sectorTimers: [], aspect: 1 });
+  raceStore.saveEventTrack(eventId, { points: [[0.1, 0.1], [0.9, 0.1], [0.5, 0.9]], timingPoints: [], aspect: 1 });
 
   const res = await request(server).get("/api/readiness");
   assert.strictEqual(res.status, 200);

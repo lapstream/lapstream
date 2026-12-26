@@ -69,7 +69,7 @@ function createDatabaseState({ raceStore, judgingQueueState }) {
   // knows nothing about it. (Its `Race.Name` is the race/class, which lives on `session`.)
   // Organiser and location are branding for the pilot grid's title block and are edited on
   // the Events admin screen; both are null until someone fills them in. `track` is the traced
-  // track map with its sector timers, null until it has the three points a loop needs. `logo`
+  // track map with its timing points, null until it has the three points a loop needs. `logo`
   // (null with none) and `sponsors` are the images the overlays draw, uploaded on the event's
   // Images view (routes/branding.js), each as { src, alt, w, h }: `src` a path under the server's
   // /media, versioned so a replaced image loads afresh, and `w` and `h` its natural size, read
@@ -85,7 +85,7 @@ function createDatabaseState({ raceStore, judgingQueueState }) {
       event: {
         judgingEnabled,
         ...eventFields(event),
-        track: track?.points.length >= 3 ? { points: track.points, sectorTimers: track.sectorTimers, aspect: track.aspect } : null,
+        track: track?.points.length >= 3 ? { points: track.points, timingPoints: track.timingPoints, aspect: track.aspect } : null,
         logo: logo ? image("eventLogo", event.id, logo, event.name) : null,
         sponsors: raceStore.listSponsors(event?.id).map((sponsor) => image("sponsorLogo", sponsor.id, sponsor, sponsor.name)),
         sceneImage: scene ? { src: `/media/eventScene?id=${event.id}&v=${encodeURIComponent(scene.updatedAt)}` } : null,

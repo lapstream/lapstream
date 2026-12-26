@@ -50,7 +50,7 @@ function pilotsLine(evaluation) {
   return { ...line, level: "ok", text: `${n} entered`, page: "pilots" };
 }
 
-// The event's track map, and whether its sector timers match the timing's sectors
+// The event's track map, and whether its timing points match the timing's sectors
 // (`derived.sectorTiming`, known once a race with sectors is on the feed). A track map is
 // optional: without one the track graphics have nothing to draw, which is not a fault.
 function trackLine(track, sectorTiming) {
@@ -61,11 +61,11 @@ function trackLine(track, sectorTiming) {
     return {
       ...line,
       level: "warn",
-      text: `The timing has ${sectorTiming.sectors} sectors, so it needs ${counted(needed, "sector timer")} for markers to move sector by sector; it has ${sectorTiming.timersPlaced}`,
+      text: `The timing has ${sectorTiming.sectors} sectors, so it needs ${counted(needed, "timing point")} for markers to move sector by sector; it has ${sectorTiming.timingPoints}`,
     };
   }
-  const timers = track.sectorTimers?.length || 0;
-  return { ...line, level: "ok", text: timers ? `Traced, with ${counted(timers, "sector timer")}` : "Traced" };
+  const points = track.timingPoints.length;
+  return { ...line, level: "ok", text: points ? `Traced, with ${counted(points, "timing point")}` : "Traced" };
 }
 
 // The timing source in words: race control names the timer on the start/finish line, and counts the split

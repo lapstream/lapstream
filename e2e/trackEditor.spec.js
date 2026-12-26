@@ -11,12 +11,12 @@ const { shoot } = require("./fixtures/shoot");
 
 const EVENT = { id: 7, name: "British Championships 2026", isActive: 1 };
 const ASPECT = 1.6;
-// A loop round the layout below, in race order from the start/finish, and its sector timers.
+// A loop round the layout below, in race order from the start/finish, and its timing points.
 const LOOP = [
   [0.5, 0.82], [0.28, 0.84], [0.12, 0.7], [0.14, 0.4], [0.3, 0.22], [0.52, 0.18], [0.66, 0.3],
   [0.6, 0.46], [0.74, 0.56], [0.88, 0.5], [0.9, 0.72], [0.74, 0.84],
 ];
-const SECTOR_TIMERS = [[0.13, 0.55], [0.6, 0.24], [0.9, 0.62]];
+const TIMING_POINTS = [{ id: "a", at: [0.13, 0.55] }, { id: "b", at: [0.6, 0.24] }, { id: "c", at: [0.9, 0.62] }];
 
 // A layout drawing like one an organiser lays a track out from: the field, the racing line as
 // a wide grey ribbon, gates across it and flags beside it.
@@ -45,11 +45,11 @@ async function serveTrack(page, track, event = EVENT) {
   await page.route(`**/api/events/${EVENT.id}/track`, async (route) => {
     if (route.request().method() === "PUT") {
       const body = route.request().postDataJSON();
-      Object.assign(state, { points: body.points, sectorTimers: body.sectorTimers });
+      Object.assign(state, { points: body.points, timingPoints: body.timingPoints });
       state.saves.push(body);
     }
-    const { points, sectorTimers, aspect, layout } = state;
-    await route.fulfill({ json: { data: { points, sectorTimers, aspect, layout }, error: null } });
+    const { points, timingPoints, aspect, layout } = state;
+    await route.fulfill({ json: { data: { points, timingPoints, aspect, layout }, error: null } });
   });
   await page.route(`**/api/events/${EVENT.id}/track/layout*`, (route) =>
     route.fulfill({ contentType: "image/svg+xml", body: layoutSvg() })
@@ -97,7 +97,7 @@ test.beforeEach(({ page }) => signInAsAdmin(page));
 
 test("tracing: click to add, drag to move, click the line to insert, Delete and Undo", async ({ page }) => {
   const errors = trackConsoleErrors(page);
-  const state = await serveTrack(page, { points: [], sectorTimers: [], aspect: null, layout: false });
+  const state = await serveTrack(page, { points: [], timingPoints: [], aspect: null, layout: false });
   const canvas = await open(page);
 
   // Four clicks make a loop, saved once they stop.
@@ -138,7 +138,7 @@ test("tracing: click to add, drag to move, click the line to insert, Delete and 
 
 // An edit saves the whole trace, so one made before the saved track is there would replace it.
 test("the track cannot be edited until the saved one has loaded", async ({ page }) => {
-  await serveTrack(page, { points: LOOP, sectorTimers: [], aspect: ASPECT, layout: false });
+  await serveTrack(page, { points: LOOP, timingPoints: [], aspect: ASPECT, layout: false });
   let answer;
   const asked = new Promise((resolve) => (answer = resolve));
   await page.route(`**/api/events/${EVENT.id}/track`, async (route) => {
@@ -157,33 +157,57 @@ test("the track cannot be edited until the saved one has loaded", async ({ page 
   await expect(canvas).toHaveCount(0);
 });
 
-test("sector timers: click the line to add one on it, Delete removes it, Undo brings it back", async ({ page }) => {
+test("timing points: click the line to add one on it, Delete removes it, Undo brings it back", async ({ page }) => {
   const errors = trackConsoleErrors(page);
-  const state = await serveTrack(page, { points: LOOP, sectorTimers: [], aspect: ASPECT, layout: true });
+  const state = await serveTrack(page, { points: LOOP, timingPoints: [], aspect: ASPECT, layout: true });
   await open(page);
-  await page.getByRole("button", { name: "Sector timers" }).click();
+  await page.getByRole("button", { name: "Timing points" }).click();
 
-  // A click on a point does nothing with the sector timer tool on: the point stays put.
+  // A click on a point does nothing with the timing point tool on: the point stays put.
   await page.mouse.click(...(await onLine(page, LOOP[3])));
-  await expect.poll(() => state.sectorTimers.length).toBe(1);
+  await expect.poll(() => state.timingPoints.length).toBe(1);
   expect(state.points).toEqual(LOOP);
-  // The timer sits on the line, not where the pointer happened to be.
-  const onCurve = await onLine(page, state.sectorTimers[0]);
+  // It sits on the line, not where the pointer happened to be.
+  const [{ id, at: placed }] = state.timingPoints;
+  const onCurve = await onLine(page, placed);
   const box = await page.locator("svg.touch-none").boundingBox();
-  expect(Math.abs(box.x + state.sectorTimers[0][0] * box.width - onCurve[0])).toBeLessThan(2);
-  expect(Math.abs(box.y + state.sectorTimers[0][1] * box.height - onCurve[1])).toBeLessThan(2);
+  expect(Math.abs(box.x + placed[0] * box.width - onCurve[0])).toBeLessThan(2);
+  expect(Math.abs(box.y + placed[1] * box.height - onCurve[1])).toBeLessThan(2);
 
   await page.keyboard.press("Delete");
-  await expect.poll(() => state.sectorTimers.length).toBe(0);
+  await expect.poll(() => state.timingPoints.length).toBe(0);
   await page.keyboard.press("Control+z");
-  await expect.poll(() => state.sectorTimers.length).toBe(1);
+  // The same point: the timers and the races there name it by its id.
+  await expect.poll(() => state.timingPoints).toEqual([{ id, at: placed }]);
   expect(state.points).toEqual(LOOP);
   expect(errors).toEqual([]);
 });
 
+test("timing points are saved in the order the lap meets them, one dragged past another too", async ({ page }) => {
+  const state = await serveTrack(page, { points: LOOP, timingPoints: [], aspect: ASPECT, layout: false });
+  const canvas = await open(page);
+  await page.getByRole("button", { name: "Timing points" }).click();
+  const [early, middle, late] = TIMING_POINTS.map((point) => point.at);
+
+  await page.mouse.click(...(await onLine(page, late)));
+  await page.mouse.click(...(await onLine(page, early)));
+  await expect.poll(() => state.timingPoints.length).toBe(2);
+  const [first, second] = state.timingPoints;
+  expect(first.at[0], "the one placed second is earlier in the lap").toBeLessThan(second.at[0]);
+  await expect(canvas.locator("text").filter({ hasText: /^\d$/ })).toHaveText(["1", "2"]);
+
+  // The earlier one dragged to beyond the other changes places with it, and stays itself.
+  await page.mouse.move(...(await onLine(page, middle)));
+  await page.mouse.move(...(await onLine(page, second.at)));
+  await page.mouse.down();
+  await page.mouse.move(...(await onLine(page, LOOP[2])), { steps: 8 });
+  await page.mouse.up();
+  await expect.poll(() => state.timingPoints.map(({ id }) => id)).toEqual([second.id, first.id]);
+});
+
 test("a traced track over its layout, and its Preview with a lap run", async ({ page }) => {
   const errors = trackConsoleErrors(page);
-  await serveTrack(page, { points: LOOP, sectorTimers: SECTOR_TIMERS, aspect: ASPECT, layout: true });
+  await serveTrack(page, { points: LOOP, timingPoints: TIMING_POINTS, aspect: ASPECT, layout: true });
   await open(page);
   await expect(page.locator("img[src*='/track/layout']")).toBeVisible();
   await shoot(page, "track-editor/layout", { fullPage: true });
@@ -201,7 +225,7 @@ test("a traced track over its layout, and its Preview with a lap run", async ({ 
 // Typed in seconds, saved on the event in milliseconds when the box loses focus.
 test("the estimated lap time saves on the event, in milliseconds", async ({ page }) => {
   const errors = trackConsoleErrors(page);
-  await serveTrack(page, { points: LOOP, sectorTimers: [], aspect: ASPECT, layout: false }, { ...EVENT, estimatedLapTimeMs: 28000 });
+  await serveTrack(page, { points: LOOP, timingPoints: [], aspect: ASPECT, layout: false }, { ...EVENT, estimatedLapTimeMs: 28000 });
   const puts = [];
   await page.route(`**/api/events/${EVENT.id}`, async (route) => {
     const put = route.request().postDataJSON();
@@ -223,7 +247,7 @@ test("the estimated lap time saves on the event, in milliseconds", async ({ page
 });
 
 test("an estimated lap time typed while the last one saves is kept, and saved", async ({ page }) => {
-  await serveTrack(page, { points: LOOP, sectorTimers: [], aspect: ASPECT, layout: false }, { ...EVENT, estimatedLapTimeMs: 28000 });
+  await serveTrack(page, { points: LOOP, timingPoints: [], aspect: ASPECT, layout: false }, { ...EVENT, estimatedLapTimeMs: 28000 });
   const puts = [];
   let answer;
   const firstSave = new Promise((resolve) => (answer = resolve));

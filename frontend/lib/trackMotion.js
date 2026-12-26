@@ -11,7 +11,7 @@
 // and the track map all move markers, and three copies of this would drift.
 //
 // The reasoning behind the motion is in docs/track-map-calculations.md, "Following the
-// pilot, a little behind at the line", and "Sector timers" for a track whose markers move
+// pilot, a little behind at the line", and "Timing points" for a track whose markers move
 // sector by sector.
 
 // Where the trail starts to build, as a fraction of the lap, and how far into the next lap
@@ -70,7 +70,7 @@ function intoStretch(x) {
 // the two crossings either side. Past it, the predicted lap, with the net short of the line.
 //
 // Runs from `lapStartAtMs` and `previousLapStartAtMs`, never `segmentStartAtMs`: the fraction
-// is of a whole lap, so its clock must not reset at a sector timer (see
+// is of a whole lap, so its clock must not reset at a timing point (see
 // `derived.positionByPilot` in docs/normalized-schema.md). With no estimate the marker holds
 // at its last line rather than drift.
 function aimByLaps(p, atMs) {
@@ -94,8 +94,8 @@ function aimByLaps(p, atMs) {
 // The same on a track whose markers move sector by sector: each sector is a stretch of its
 // own, from the pilot's `recentCrossings` and their `sectorEstimatesMs`. `bounds` are where the
 // timing points sit round the lap, as fractions of its distance: 0 for the line, then each
-// sector timer in race order, then 1 for the line again. So a marker is corrected at every
-// sector timer, and only guesses as far as the next one.
+// one round the course in race order, then 1 for the line again. So a marker is corrected at every
+// timing point, and only guesses as far as the next one.
 function aimBySectors(p, atMs, bounds) {
   const end = p.finished && Number.isFinite(p.totalLaps) ? p.totalLaps : Infinity;
   const crossings = p.recentCrossings || [];
@@ -138,10 +138,10 @@ function aimAt(p, atMs, bounds) {
 // timing has confirmed it. It never crosses a line the timing has not.
 //
 // With `bounds` (aimBySectors) it moves sector by sector, and the trail is the whole `trailMs`
-// all the way round: built up and paid back at every sector timer, a few seconds apart, it
+// all the way round: built up and paid back at every timing point, a few seconds apart, it
 // would halve the marker's speed into each one and nearly double it out.
 //
-// `track` is how the track is timed: the source's `trailMs`, and the sector timers' `bounds`
+// `track` is how the track is timed: the source's `trailMs`, and the timing points' `bounds`
 // (null to move lap by lap).
 //
 // Returns `{ position, trail, ghost }`: `position` in laps; `trail` to hand back next frame;

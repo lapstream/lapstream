@@ -47,7 +47,7 @@ ready to race, and what needs me?
   The page lists them and turns the page key into a link. Nothing is worked out twice.
 - **Off is not a warning.** A track map and a voice are each optional, and an
   event without one is not unready; their lines say so in grey. A warning is for something that
-  will go wrong if left: a format failing its checks, sector timers that don't match the timing.
+  will go wrong if left: a format failing its checks, timing points that don't match the timing.
 - **Current race goes.** The race bar shows the same race, state and label on every page. Its
   sector-timing note becomes the Track map line.
 - Left out for now: whether the overlays are connected in OBS. Nothing tracks that today.

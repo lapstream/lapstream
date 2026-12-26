@@ -102,16 +102,16 @@ test("the format counts its checks' problems and warnings, and the pilots it ent
   assert.deepStrictEqual(line(summaryOf({ evaluation: formatWith([1], [{ level: "warn" }]) }), "format"), ["warn", "1 warning in its checks"]);
 });
 
-test("the track map says whether it is traced, and warns when its sector timers don't match the timing", () => {
-  const track = { points: [[0, 0], [1, 0], [1, 1]], sectorTimers: [[0.5, 0]] };
-  assert.deepStrictEqual(line(summaryOf({ track }), "track"), ["ok", "Traced, with 1 sector timer"]);
-  assert.deepStrictEqual(line(summaryOf({ track: { ...track, sectorTimers: [] } }), "track"), ["ok", "Traced"]);
-  assert.strictEqual(line(summaryOf({ track: { points: [[0, 0], [1, 1]], sectorTimers: [] } }), "track")[0], "off");
+test("the track map says whether it is traced, and warns when its timing points don't match the timing", () => {
+  const track = { points: [[0, 0], [1, 0], [1, 1]], timingPoints: [{ id: "a", at: [0.5, 0] }] };
+  assert.deepStrictEqual(line(summaryOf({ track }), "track"), ["ok", "Traced, with 1 timing point"]);
+  assert.deepStrictEqual(line(summaryOf({ track: { ...track, timingPoints: [] } }), "track"), ["ok", "Traced"]);
+  assert.strictEqual(line(summaryOf({ track: { points: [[0, 0], [1, 1]], timingPoints: [] } }), "track")[0], "off");
 
-  const feed = { status: {}, derived: { sectorTiming: { sectors: 4, timersPlaced: 1, inUse: false } } };
+  const feed = { status: {}, derived: { sectorTiming: { sectors: 4, timingPoints: 1, inUse: false } } };
   assert.deepStrictEqual(line(summaryOf({ track, feed }), "track"), [
     "warn",
-    "The timing has 4 sectors, so it needs 3 sector timers for markers to move sector by sector; it has 1",
+    "The timing has 4 sectors, so it needs 3 timing points for markers to move sector by sector; it has 1",
   ]);
 });
 

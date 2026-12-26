@@ -2862,6 +2862,35 @@ const MIGRATIONS = [
       db.exec("ALTER TABLE events ADD COLUMN timing TEXT");
     },
   },
+  {
+    version: 87,
+    // The track map's sector timers are its timing points (docs/design/split-timing.md, decision 9): places
+    // on the course, which a timer may or may not stand at. Each has an id, as timers and races name it,
+    // and they are kept in course order. The order here is along the straight pieces between the traced
+    // points, near enough to the curve the page draws; saving the map again puts it exactly right.
+    up(db) {
+      db.exec("ALTER TABLE event_tracks RENAME COLUMN sectorTimersJson TO timingPointsJson;");
+      const save = db.prepare("UPDATE event_tracks SET timingPointsJson = ? WHERE eventId = ?");
+      db.prepare("SELECT eventId, pointsJson, timingPointsJson, aspect FROM event_tracks").all().forEach((row) => {
+        const points = JSON.parse(row.pointsJson).map(([x, y]) => [x * row.aspect, y]);
+        const alongOf = ([x, y]) => {
+          const at = [x * row.aspect, y];
+          const pieces = points.map((from, idx) => {
+            const to = points[(idx + 1) % points.length];
+            const [dx, dy] = [to[0] - from[0], to[1] - from[1]];
+            const length2 = dx * dx + dy * dy;
+            const share = length2 ? Math.min(1, Math.max(0, ((at[0] - from[0]) * dx + (at[1] - from[1]) * dy) / length2)) : 0;
+            return { along: idx + share, away: Math.hypot(at[0] - from[0] - dx * share, at[1] - from[1] - dy * share) };
+          });
+          return pieces.sort((a, b) => a.away - b.away)[0]?.along ?? 0;
+        };
+        const timingPoints = JSON.parse(row.timingPointsJson)
+          .sort((a, b) => alongOf(a) - alongOf(b))
+          .map((at, idx) => ({ id: String(idx + 1), at }));
+        save.run(JSON.stringify(timingPoints), row.eventId);
+      });
+    },
+  },
 ];
 
 function resolveDbPath() {

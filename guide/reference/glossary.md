@@ -537,6 +537,11 @@ no drone on), and can be set aside if it gives trouble. On a LapRF each timer sl
 Beside a pilot's name on the Race control page it is shortened to TS, so TS 3 is timer slot 3.
 Not to be confused with a [format slot](#format-slot) or a [video slot](#video-slot).
 
+## Timing point {#timing-point}
+
+A place on the course, part of the way round the lap, where a [split timer](#split-timer) can stand. You put them on the
+[track map](../event/events#timing-points), which can be drawn before you know which timers you will have.
+
 ## Version {#version}
 
 A saved state of the format. Each change makes a new one, though moving a node on the canvas doesn't.

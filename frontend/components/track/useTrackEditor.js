@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "@/lib/api";
+import { inCourseOrder, trackOutline } from "@/lib/trackPath";
 
 // The drawing area's shape with no layout image: a plain 16:9 grid, the canvas's own shape.
 const GRID_ASPECT = 16 / 9;
@@ -21,14 +22,14 @@ function readImage(file) {
   });
 }
 
-// The Track map view's state: the event's `trace` ({ points, sectorTimers }: the traced
-// points and the sector timers), the drawing area's shape and its layout image, saved as they change.
+// The Track map view's state: the event's `trace` ({ points, timingPoints }: the traced
+// points, and the timing points in course order), the drawing area's shape and its layout image, saved as they change.
 // `edit(next, { save })` replaces the trace (a drag passes `save: false` until it ends);
 // `remember()` keeps the current trace for Undo before a change. `saveState` is "saved",
 // "saving", "unsaved" or "failed". `loadState` is "loading", "loaded" or "failed": only a loaded
 // track may be edited, as an edit saves the whole trace over the stored one.
 export default function useTrackEditor(eventId, toast) {
-  const [trace, setTrace] = useState({ points: [], sectorTimers: [] });
+  const [trace, setTrace] = useState({ points: [], timingPoints: [] });
   const [aspect, setAspect] = useState(GRID_ASPECT);
   const [layoutUrl, setLayoutUrl] = useState(null);
   const [loadState, setLoadState] = useState("loading");
@@ -45,7 +46,7 @@ export default function useTrackEditor(eventId, toast) {
       .get(`/api/events/${eventId}/track`)
       .then((track) => {
         if (!live) return;
-        setTrace({ points: track.points, sectorTimers: track.sectorTimers });
+        setTrace({ points: track.points, timingPoints: track.timingPoints });
         setAspect(track.aspect ?? GRID_ASPECT);
         setLayoutUrl(track.layout ? `/api/events/${eventId}/track/layout?v=${Date.now()}` : null);
         setLoadState("loaded");
@@ -81,7 +82,9 @@ export default function useTrackEditor(eventId, toast) {
   }, []);
 
   const edit = useCallback(
-    (next, { save = true } = {}) => {
+    (changed, { save = true } = {}) => {
+      const outline = trackOutline(changed.points, latest.current.aspect);
+      const next = outline ? { ...changed, timingPoints: inCourseOrder(outline, changed.timingPoints) } : changed;
       latest.current = { ...latest.current, trace: next };
       setTrace(next);
       if (save) saveSoon();

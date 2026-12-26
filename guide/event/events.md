@@ -104,11 +104,11 @@ The map needs at least three points, and it saves itself as you go. To put somet
 
 **Fade** makes the plan fainter, if it is hard to see the line on top of it.
 
-### If you have timers part of the way round {#sector-timers}
+### If you have timers part of the way round {#timing-points}
 
-This is for races with [split timers](../timer/#split-timers), or timed by [another timing system](../timer/other-system) that has its own sector timers.
+A [timing point](../reference/glossary#timing-point) is a place on the course where a timer can stand. This is for races with [split timers](../timer/#split-timers), or timed by [another timing system](../timer/other-system) that has its own sector timers.
 
-Choose the **Sector timers** tool, and click the line where each timer stands. The dots are then corrected as each pilot passes one, instead of only once a lap.
+Choose the **Timing points** tool, and click the line at each place. They are numbered in the order the pilots pass them. The dots are then corrected as each pilot passes one, instead of only once a lap.
 
 ### Seeing it move {#preview}
 
