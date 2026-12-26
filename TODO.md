@@ -47,7 +47,6 @@ Follow-ups to the pre-alpha release on GitHub.
 - **A help manual or GitHub wiki,** building on the user guide (below, "User guide").
 - **Outdoor testing** of race control on the LapRF.
 - **A V2 LapRF,** brought up with [`docs/timing-hardware-testing.md`](docs/timing-hardware-testing.md).
-- **A website,** perhaps on GitHub Pages.
 - **A real-world trial at a race.**
 - **Program folding into Format:** Format's views as Canvas first and Preview, which only shows,
   with the running controls on Race control (step 6 of
@@ -377,7 +376,8 @@ worth planning. See [`docs/dev-notes.md`](docs/dev-notes.md), "Code health".
   Guide link, with its CC BY 4.0 licence under every page. The tutorials, setting up an event (events, pilots
   and teams, choosing a format), the timer pages, race day (running a race, fixing laps, when something goes wrong)
   and the broadcast are written, ahead of their phases, and the menu follows an event from setup to the stream.
-  Judging waits for its own work. An online copy can follow with the website.
+  Judging waits for its own work. The website has a copy at
+  [lapstream.org/docs](https://lapstream.org/docs/).
 
 ## Build, packaging & tests
 - **P2** — **Needs data** — **The ingest replay has no race frames to replay.** The recorded
@@ -435,12 +435,27 @@ worth planning. See [`docs/dev-notes.md`](docs/dev-notes.md), "Code health".
   timed out at HEAD. Split it into one test per column set, or give it a stated timeout.
 - **P2** — **RotorHazard's receivers under our race control** (direct timing), so a club with
   RotorHazard hardware runs only Lapstream. The plugin for the timer and the driver are built, and
-  time whole races on RotorHazard's simulated receivers. What is left needs a real timer:
-  - **Try it on real receivers:** the list is in
-    [`docs/ideas/rotorhazard.md`](docs/ideas/rotorhazard.md), "To try on real receivers". The
-    starting levels are the receivers' firmware's own until then.
-  - **Then offer it:** choosable on the Timing page, which greys it as "Coming later"; its pages in
-    the user guide; and the plugin released and listed in RotorHazard's Community Plugins.
+  time whole races on RotorHazard's simulated receivers. What is left, in order:
+  - **Write the test run before a timer is borrowed,** so the loan is spent testing: the steps, with
+    what to look for at each, from the list in
+    [`docs/ideas/rotorhazard.md`](docs/ideas/rotorhazard.md), "To try on real receivers".
+  - **Needs data** — **Starting levels:** the usual enter and exit levels of people who race on
+    RotorHazard, indoors and outdoors. They are the receivers' firmware's own until then. If the two
+    differ enough, offer an indoor and an outdoor set to start from.
+  - **Needs data** — **Try it on real receivers,** on 4.5.2 or whichever version is stable by then.
+  - **Make it choosable:** the Timing page greys it as "Coming later"
+    (`frontend/components/timing/timerTypes.js`). Its status is also in the README,
+    `docs/openapi.yaml` and [`docs/connecting-a-timer.md`](docs/connecting-a-timer.md).
+  - **User guide:** a page on setting it up, plugin included; `guide/timer/index.md`, which says it
+    can't be chosen yet, and its picture of the choice of timers.
+  - **Plugin** (`lapstream-rotorhazard` repository): take the warning off its README, publish a
+    release, and have it listed in RotorHazard's Community Plugins, whose checks (RHFest) can run
+    there as a GitHub Action beside its own tests. Decide who keeps it working as RotorHazard changes.
+  - **Website** (`lapstream.github.io` repository): the home page says "Coming soon" under
+    RotorHazard. Change it with the release that makes it choosable, not before, and move the site's
+    copy of the user guide to that release (`src/data/guide.ts`).
+  - **P3** — **The magnet using the receivers' own timed peaks:** they are already in the race log,
+    finer than the 10 readings a second the timeline draws, so it would work on races already run.
   - **Then reading its races** (delegated timing), when an event run on RotorHazard needs it.
     The adapter is still a deliberate stub (a reminder to stay source-agnostic); for delegated
     timing it is one more frame producer, mapped in that doc ("What it means for the app's
