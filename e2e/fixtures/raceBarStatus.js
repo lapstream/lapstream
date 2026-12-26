@@ -43,6 +43,7 @@ function controlStatus(fields = {}) {
     checks: [],
     allSeen: null,
     timer: timerStatus(),
+    splits: [],
     sounds: [],
     problem: null,
     nextSession: null,

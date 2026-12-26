@@ -130,6 +130,11 @@ const PICTURES = {
     await openRunning(page, measuredLapRF(), "LapRF 8-Way");
     return [page.getByRole("region", { name: "How the races are timed" }), page.getByRole("tablist").locator("..")];
   },
+  "split-timers": async (page) => {
+    const timers = [measuredLapRF(), { ...fpvgateTimer(), role: "Split 1" }];
+    await openTiming(page, { source: "race-control", ...STOPPED, raceControlTimers: timers.map(({ type, address }) => ({ type, address })) }, { timers });
+    return page.getByRole("tablist").locator("../..");
+  },
   "laprf-setup": async (page) => {
     await openRunning(page, measuredLapRF(), "LapRF 8-Way");
     return setupTable(page);

@@ -161,8 +161,9 @@ function TimerSlotTable({ setup, fields, typed, onType, disabled }) {
 
 // The notes beside the timer slot table; `threshold` is the timer's threshold field, by its own
 // label ("Default threshold", "Default enter"), `automatic` whether the timer is left to set its own,
-// null when it can't, and `hasGain` whether its receivers have one to set.
-function SetupNotes({ threshold, automatic, hasGain }) {
+// null when it can't, `hasGain` whether its receivers have one to set, and `isSplit` whether it is a split
+// timer, on which a pilot can't be moved for one race.
+function SetupNotes({ threshold, automatic, hasGain, isSplit }) {
   return (
     <ul className="flex flex-[1_1_320px] list-disc flex-col gap-1.5 pl-5 text-[13px] leading-normal text-faint-foreground">
       {automatic === null || (
@@ -173,8 +174,8 @@ function SetupNotes({ threshold, automatic, hasGain }) {
       )}
       {automatic || <li>Every race starts each timer slot at its {threshold.label.toLowerCase()}; a change on the Race control page lasts that race only.</li>}
       <li>
-        A timer slot giving trouble, for pilot after pilot: untick In use, and seats skip it (seat n takes the nth timer slot in use). For one race, move the pilot to a spare from their lane on the Race
-        control page instead, before the start.
+        A timer slot giving trouble, for pilot after pilot: untick In use, and seats skip it (seat n takes the nth timer slot in use).
+        {!isSplit && " For one race, move the pilot to a spare from their lane on the Race control page instead, before the start."}
       </li>
       <li>Switch every video transmitter off before measuring: one left on reads as its timer slot&apos;s background. One switched on or carried past while measuring is caught, and the measurement refused.</li>
       {hasGain && <li>A blank gain leaves the timer&apos;s own. A gain set and then cleared stays on the timer until it&apos;s switched off.</li>}
@@ -190,13 +191,13 @@ function SetupNotes({ threshold, automatic, hasGain }) {
 // each receiver's gain; FPVGate's default `enter`, and its one receiver's gain and its `exit`
 // percentage, both for the whole timer; NaeTime's levels, or the choice to leave them to the timer), set and saved together, and its background, measured
 // with every transmitter off. `timer` is the timer as the
-// server lists it (useRaceControlTimers), its setup the saved one, shown read only until race
-// control is `running`, as the timer slots are set over the timer's connection. It saves through
+// server lists it (useRaceControlTimers), its setup the saved one, shown read only unless it is
+// `running`, as the timer slots are set over the timer's connection; `toStart` is what starts it, and `isSplit` whether it is a split timer. It saves through
 // race control's own route, so race control keeps running and a staged race stays staged, and
 // hands the setup answered to `onSetup(setup)`. A change is refused while a race is counting down
 // or racing, and the server's reason shown. Give it a key that changes with `running`, so what was
-// typed goes when race control stops.
-export default function TimerSetupPanel({ timer, measureMs, running, onSetup }) {
+// typed goes when the timer stops.
+export default function TimerSetupPanel({ timer, measureMs, running, toStart, isSplit, onSetup }) {
   const toast = useToast();
   const fields = { timerSlot: timer.timerSlotFields, receiver: timer.receiverFields, timer: timer.timerFields };
   // A receiver for each timer slot is set in its row; one for them all with the whole timer.
@@ -234,7 +235,7 @@ export default function TimerSetupPanel({ timer, measureMs, running, onSetup }) 
   return (
     <div className="flex flex-wrap gap-x-8 gap-y-5 text-sm">
       <div className="flex-[0_1_auto] space-y-3">
-        {!running && <p className="text-muted-foreground">Start race control to set its timer up: the timer slots are set while it&apos;s connected.</p>}
+        {!running && <p className="text-muted-foreground">{toStart} to set it up. The timer slots are set while it&apos;s connected.</p>}
         {wholeTimer.length > 0 && <WholeTimer entries={wholeTimer} typed={typed} onType={onType} disabled={!running || busy !== null} />}
         <TimerSlotTable setup={timer.setup} fields={{ ...fields, receiver: receiverInRows ? fields.receiver : [] }} typed={typed} onType={onType} disabled={!running || busy !== null} />
         {running && (
@@ -248,7 +249,7 @@ export default function TimerSetupPanel({ timer, measureMs, running, onSetup }) 
           </div>
         )}
       </div>
-      <SetupNotes threshold={fields.timerSlot.find(({ name }) => name === "threshold")} automatic={canSetOwn ? typed.timer[0].levelsSetBy === "timer" : null} hasGain={fields.receiver.length > 0} />
+      <SetupNotes threshold={fields.timerSlot.find(({ name }) => name === "threshold")} automatic={canSetOwn ? typed.timer[0].levelsSetBy === "timer" : null} hasGain={fields.receiver.length > 0} isSplit={isSplit} />
     </div>
   );
 }

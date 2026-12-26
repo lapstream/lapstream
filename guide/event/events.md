@@ -106,7 +106,7 @@ The map needs at least three points, and it saves itself as you go. To put somet
 
 ### If you have timers part of the way round {#sector-timers}
 
-This is only for races timed by [another timing system](../timer/other-system) that has sector timers. Lapstream's own timing uses one timer, at the start/finish gate.
+This is for races with [split timers](../timer/#split-timers), or timed by [another timing system](../timer/other-system) that has its own sector timers.
 
 Choose the **Sector timers** tool, and click the line where each timer stands. The dots are then corrected as each pilot passes one, instead of only once a lap.
 

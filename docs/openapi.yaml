@@ -762,9 +762,9 @@ paths:
       description: >
         Race control's timers as the Timing page shows them (docs/design/race-control.md, "The
         timer's setup"): `{ timers, measureMs }`. `timers` are in the settings' order, the
-        course's, each `{ key, type, address, role, stopped, setup, timerSlotFields, receiverFields,
+        course's, each `{ key, type, address, number, role, stopped, setup, timerSlotFields, receiverFields,
         timerFields }`: `key` the name its setup is kept under ("virtual", "virtual 2", or the type and the
-        address, "laprf 192.168.1.10"), `address` null for a timer without one, `role` its place
+        address, "laprf 192.168.1.10"), `address` null for a timer without one, `number` a virtual one's after the first, or null, `role` its place
         on the course ("Start/finish line"), `stopped` whether it is a split timer stopped by itself, `setup` `{ timerSlots, receivers }` and the fields
         set for the whole timer, as saved, or as the timer starts before one is, and
         `timerSlotFields`, `receiverFields` and `timerFields` what its type sets each timer slot,

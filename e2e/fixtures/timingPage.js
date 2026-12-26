@@ -29,6 +29,9 @@ const timerSlotsOf = (backgrounds, measuredAtMs = null) => backgrounds.map((back
 // A LapRF's eight receivers, one for each timer slot, at these gains (null for the timer's own).
 const receiversOf = (gains = Array(8).fill(null)) => gains.map((gain) => ({ gain }));
 const LAPRF_FIELDS = { timerSlotFields: LAPRF_SHAPE.timerSlotFields, receiverFields: LAPRF_SHAPE.receiverFields, timerFields: LAPRF_SHAPE.timerFields };
+// What a timer listed has beyond its type and setup, unless a test says otherwise: not numbered, as a
+// virtual one after the first is, and not stopped by itself.
+const LISTED = { number: null, stopped: false };
 // The virtual LapRF on the start/finish line, as race control's timers are listed.
 const virtualTimer = (timerSlots = timerSlotsOf(BACKGROUNDS), receivers = receiversOf()) => ({
   key: "virtual",
@@ -36,6 +39,7 @@ const virtualTimer = (timerSlots = timerSlotsOf(BACKGROUNDS), receivers = receiv
   address: null,
   role: "Start/finish line",
   setup: { timerSlots, receivers },
+  ...LISTED,
   ...LAPRF_FIELDS,
 });
 // A LapRF at `address`, its backgrounds not measured.
@@ -45,6 +49,7 @@ const laprfTimer = (address, role = "Start/finish line") => ({
   address,
   role,
   setup: { timerSlots: timerSlotsOf(BACKGROUNDS.map(() => null)), receivers: receiversOf() },
+  ...LISTED,
   ...LAPRF_FIELDS,
 });
 
@@ -57,6 +62,7 @@ const measuredTimer = (type, address, shape, backgrounds) => {
     address,
     role: "Start/finish line",
     setup: { ...setup, timerSlots: setup.timerSlots.map((timerSlot) => ({ ...timerSlot, measuredAtMs: Date.now() - 60_000 })) },
+    ...LISTED,
     timerSlotFields: shape.timerSlotFields,
     receiverFields: shape.receiverFields,
     timerFields: shape.timerFields,

@@ -120,15 +120,15 @@ The maintainer's sketch:
 
 12. **Race control's timers are a list, from this build.** The settings' `raceControlTimer` and
     `laprfAddress` give way to a list of timers, each its type and address, its place in the list
-    its place on the course. One is in use, the first, on the start/finish line, until race
-    control runs more than one. The list and the setups are the active event's, kept with it
+    its place on the course: the first on the start/finish line, the rest split timers. The list and the setups are the active event's, kept with it
     ([`split-timing.md`](split-timing.md), decision 7). One migration, while this work has the code open (AGENTS.md,
     rule 12), not a compromise now and another later. Each timer's setup is already kept by timer
     (`raceControlTimerSetups`). A later need, a timer's delay or a speed trap's role, adds a field
     to an entry. The server answers the page with the list, each timer with its role, status and
     timer slots worked out there (rule 9), so the strip draws whatever list it is given.
 13. **The timer picker** asks "Which timer is on the start/finish line?": a card for each, with its
-    drawing, name and a line on what it is. In order: the LapRF 8-Way, RotorHazard's receivers,
+    drawing, name and a line on what it is. For a split it asks "Which timer is at split 1?", and leaves
+    out the virtual LapRF unless the start/finish timer is one, as nobody would fly past it. In order: the LapRF 8-Way, RotorHazard's receivers,
     FPVGate, NaeTime and the virtual LapRF, the order timers are listed in everywhere. One we have
     built for but never used says "Not tried on a timer yet" in place of its few words, so it can be
     chosen by those who have one, and nobody takes it for proven.
@@ -185,23 +185,24 @@ The maintainer's sketch:
     - Stopped: the card says "Stopped", with a grey dot, as the timer pill's words come from
       hearing the timer; its drawing isn't greyed, which means running but not heard; its
       timer slot dots come from the saved setup. The timer slot table shows the saved setup, read
-      only, with today's "Start race control to set its timer up". The address, Replace timer
+      only, with "Start race control to set it up". The address, Replace timer
       and Remove timer work.
     - Running: the other way round. The timer slot table is editable; the address, Replace timer
       and Remove timer are off, saying "Stop race control first".
     - Choosing a timer doesn't start it: a source never starts by itself, as today, and the
       heading has Start. The demo is the one exception.
-20. **One timer first.** An Add timer card ends the strip, disabled until race control runs on
-    more than one: "Additional timers are used for split timing, speed traps or pit stops. Race
-    control runs on one for now." Not a dotted edge: on Format a dotted edge means a round
+20. **An Add timer card ends the strip,** opening the timer picker for the next split. It waits until
+    the timers are stopped, as Replace timer does. Not a dotted edge: on Format a dotted edge means a round
     repeats.
-21. **With more than one timer** (the multiple-timer item in [`../../TODO.md`](../../TODO.md)): an
+21. **With more than one timer** ([`split-timing.md`](split-timing.md)): an
     arrow between each two cards, and a line saying the lap runs left to right, then back to the
     start/finish line. A card's role comes from its place in the strip; Move earlier and Move
-    later change it. An FPVGate's settings are its receiver's one gain and the percentage `exit`
+    later change it. The heading's buttons say "Start all timers" and "Stop all timers", and a split
+    timer's settings have a Stop and Start of its own, which work at any time. Its card is amber when
+    it is quiet, not red, which means laps are being lost. An FPVGate's settings are its receiver's one gain and the percentage `exit`
     sits below `enter`, and for each timer slot whether it is in use, its default `enter` and its
     background. A timer not heard from shows how
-    long, with its address and Try again, in place of its settings. Roles that aren't a point on
+    long, with its address and Try again, in place of its settings (not built). Roles that aren't a point on
     the lap, a speed trap's two timers and a pit lane, still need thought then.
 
 ### Another timing system

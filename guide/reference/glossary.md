@@ -25,6 +25,9 @@ the signal, and each [timer slot](#timer-slot) follows one channel at a time. A 
 receivers, each with one timer slot. Some timers, such as FPVGate, have a single receiver that listens to
 each of their eight timer slots in turn.
 
+One timer stands on the start/finish line and times the laps. Any others are [split timers](#split-timer), part of the
+way round, and divide each lap into [sectors](#sector).
+
 ## Active {#active}
 
 The session that races currently count towards. When a race finishes in the timing system, it goes into
@@ -436,6 +439,11 @@ consecutive laps](#best-consecutive-laps) and [Average of fastest laps](#average
 How many pilots a line-up holds. Seats set at a [Draw](#draw) carry on to any line-up that one of its
 outputs fills alone.
 
+## Sector {#sector}
+
+One part of a lap, from one timer to the next. A [split timer](#split-timer) divides the lap into two sectors, and
+two split timers divide it into three. The last sector always ends at the start/finish line.
+
 ## Seeded by number {#seeded-by-number}
 
 The way a bracket's own draw deals pilots, placing each seat from the rule book's chart. You can't choose
@@ -471,6 +479,12 @@ offered without double elimination.
 A way for a [Draw](#draw) to deal pilots a seat at a time across the line-ups and back, so that each
 line-up gets a similar mix of fast and slower pilots. Twelve pilots in four line-ups come out as 1, 8, 9
 / 2, 7, 10 / 3, 6, 11 / 4, 5, 12.
+
+## Split timer {#split-timer}
+
+A [timer](#timer) part of the way round the lap, which times the [sectors](#sector). It never changes a lap time or a
+result, as those come from the timer on the start/finish line. See [Adding timers round the
+course](../timer/#split-timers).
 
 ## Stand-in {#stand-in}
 

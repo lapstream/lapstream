@@ -105,6 +105,7 @@ function timersOnCourse(timers, saved, stopped) {
       key,
       type: timer.type,
       address: timer.address ?? null,
+      number: timer.number ?? null,
       role: idx === 0 ? "Start/finish line" : `Split ${idx}`,
       stopped: stopped.includes(key),
       setup: setupOf(timer, saved),

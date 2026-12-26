@@ -24,13 +24,14 @@ export function LineIcon({ d, size = 28, className }) {
   );
 }
 
-// Each step's title, which its breadcrumb repeats on the steps after it. The address step, the
-// last, names its timer (TimerAddress).
-export const STEP_TITLES = {
-  choose: "How are the races timed?",
-  timer: "Which timer is on the start/finish line?",
-  arrival: "How do its races reach Lapstream?",
+// Each step's title, which its breadcrumb repeats on the steps after it, `place` the timer's on the
+// course (0 the start/finish line). The address step, the last, names its timer (TimerAddress).
+const STEP_TITLES = {
+  choose: () => "How are the races timed?",
+  timer: (place) => (place === 0 ? "Which timer is on the start/finish line?" : `Which timer is at split ${place}?`),
+  arrival: () => "How do its races reach Lapstream?",
 };
+export const stepTitle = (step, place) => STEP_TITLES[step](place);
 
 // The way back up from a step (docs/design/timing-page.md, 5): `trail`, [label, go] pairs, the
 // first up to the last before this step. The step itself is its title, so isn't one.
@@ -140,7 +141,7 @@ function ChoiceCard({ picture, title, tag, about, next, onPick }) {
 export function HowTimed({ onPick, trail, children }) {
   return (
     <section className="px-2 pt-6 pb-4">
-      <StepTitle title={STEP_TITLES.choose} trail={trail}>
+      <StepTitle title={stepTitle("choose")} trail={trail}>
         Choose how this event&apos;s races are timed. Each event keeps its own choice, and you can come back and change it whenever the timing is stopped.
       </StepTitle>
       <div className="grid gap-5 md:grid-cols-2">
@@ -175,15 +176,17 @@ export function HowTimed({ onPick, trail, children }) {
   );
 }
 
-// "Which timer is on the start/finish line?": each type of timer, by its drawing (`onPick(type)`).
-export function TimerPicker({ onPick, trail }) {
+// Which timer is at `place`: each of the `types`, by its drawing (`onPick(type)`).
+export function TimerPicker({ place, types, onPick, trail }) {
   return (
     <section className="px-2 pt-6 pb-4">
-      <StepTitle title={STEP_TITLES.timer} trail={trail}>
-        Race control starts with one timer, on the start/finish line. Choose the one you have.
+      <StepTitle title={stepTitle("timer", place)} trail={trail}>
+        {place === 0
+          ? "Lap times, positions and results all come from this timer, so if you have more than one, put your best one here. You can add the others afterwards."
+          : "A split timer stands part of the way round the lap, and divides it into sectors. It can be a different type from your other timers."}
       </StepTitle>
       <ul className="grid grid-cols-[repeat(auto-fit,minmax(280px,1fr))] gap-3.5">
-        {Object.entries(TIMER_TYPES).map(([type, { name, tag, about }]) => (
+        {types.map((type) => [type, TIMER_TYPES[type]]).map(([type, { name, tag, about }]) => (
           <li key={type} className="flex">
             <PickCard
               picture={
@@ -205,7 +208,7 @@ export function TimerPicker({ onPick, trail }) {
 
 // "Where is the LapRF?", or another timer of `type` found by its address (TIMER_TYPES'
 // `address`): its address (`onDone(address)`), which completes the choice. `address` is the one
-// it has, when replacing a timer of the same type; otherwise the step starts with its type's.
+// to start with, or undefined for its type's own.
 export function TimerAddress({ type, address: had, onDone, trail }) {
   const step = TIMER_TYPES[type].address;
   const [address, setAddress] = useState(had ?? step.starting);
@@ -258,7 +261,7 @@ export function TimerAddress({ type, address: had, onDone, trail }) {
 export function ArrivalPicker({ onPick, trail }) {
   return (
     <section className="px-2 pt-6 pb-4">
-      <StepTitle title={STEP_TITLES.arrival} trail={trail}>
+      <StepTitle title={stepTitle("arrival")} trail={trail}>
         The other timing system runs each race; Lapstream reads what it sends and follows along.
       </StepTitle>
       <ul className="grid grid-cols-[repeat(auto-fit,minmax(360px,1fr))] gap-3.5">

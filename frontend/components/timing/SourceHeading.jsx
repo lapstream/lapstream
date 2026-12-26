@@ -16,13 +16,15 @@ export function sourceState({ sourceEnabled, sourcePaused }) {
 }
 
 // Start while stopped; Pause or Resume and Stop once started. Race control has no Pause while
-// running, as pausing stops it, losing a race staged or under way.
+// running, as pausing stops it, losing a race staged or under way. With more than one timer, Start and
+// Stop say they are for them all, as each split timer has its own (docs/design/split-timing.md, 8).
 function SourceButtons({ settings, save }) {
   const state = sourceState(settings);
+  const every = settings.source === "race-control" && settings.raceControlTimers.length > 1 ? " all timers" : "";
   if (state === "stopped") {
     return (
       <Button tone="primary" className="h-9 px-4 text-[15px]" onClick={() => save({ sourceEnabled: true, sourcePaused: false })}>
-        Start
+        Start{every}
       </Button>
     );
   }
@@ -40,7 +42,7 @@ function SourceButtons({ settings, save }) {
         )
       )}
       <Button tone="danger" className="h-9 px-4 text-[15px]" onClick={() => save({ sourceEnabled: false, sourcePaused: false })}>
-        Stop
+        Stop{every}
       </Button>
     </>
   );

@@ -107,8 +107,24 @@ Click **Stop**, then **Replace timer**, and choose the new one. Within an event,
 remembers each timer's settings by its address. If you go back to a timer you used before, at the same address, its settings
 come back with it.
 
-Race control uses one timer for now, on the start/finish line. **Add timer**, for timing parts of the lap as well,
-is on the page to show where it will go, but it doesn't work yet.
+## Adding timers round the course {#split-timers}
+
+If you have more than one timer, you can put the others part of the way round the lap. These are split timers, and
+they divide each lap into sectors. The overlays then show each pilot's time in every sector as well as their lap times.
+
+Put your best timer on the start/finish line. Lap times, positions and results all come from that one, so a split
+timer that misses a drone, or stops working, never changes a result. It only leaves a gap in the sector times. The
+timers can be of different types.
+
+1. Click **Stop**, then the **Add timer** card.
+2. Choose the timer, and enter its address if it asks for one.
+3. If the cards aren't in the order the drones pass the timers, click a card and use **Move earlier** and **Move later**.
+4. Click **Start all timers**, and set each timer's [levels](./levels).
+
+![The Timing page with two timers, a LapRF on the start/finish line and an FPVGate at Split 1, and the Add timer card after them](/images/split-timers.png)
+
+To stop just one split timer, to change its battery, say, click its card and then **Stop this timer**. You can do this
+at any time, even during a race. It stays stopped until you click **Start this timer**.
 
 ## Next {#next}
 

@@ -171,7 +171,9 @@ timer itself.
 
 ## If you have more than one {#more-than-one}
 
-Race control uses one timer for now. If you swap between two FPVGates by USB, remember that both have the address
-`192.168.7.1`, so Lapstream can't tell them apart and uses the same levels for both.
+You can use one on the start/finish line and others as [split timers](./#split-timers). Only one of them can be on USB, because
+every FPVGate has the address `192.168.7.1` there. Put the others on Ethernet or Wi-Fi.
+
+If you swap between two FPVGates by USB, Lapstream can't tell them apart, so it uses the same levels for both.
 
 Each one hears things a little differently, so [measure the backgrounds](./levels#measure) again after a swap.

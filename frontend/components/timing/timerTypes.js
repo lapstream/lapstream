@@ -77,3 +77,6 @@ export const TIMER_TYPES = {
     art: "/assets/timers/virtual-laprf.svg",
   },
 };
+
+// A timer's name, as the server lists it: a virtual one after the first has its number.
+export const timerName = ({ type, number }) => (number ? `${TIMER_TYPES[type].name} ${number}` : TIMER_TYPES[type].name);

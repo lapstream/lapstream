@@ -77,7 +77,7 @@ test("choosing the virtual LapRF saves race control on it, stopped, and shows it
   await expect(card).toHaveAttribute("aria-selected", "true");
   await expect(card).toContainText("Stopped");
   await expect(page.getByRole("button", { name: "Start", exact: true })).toBeEnabled();
-  await expect(page.getByText("Start race control to set its timer up")).toBeVisible();
+  await expect(page.getByText("Start race control to set it up")).toBeVisible();
   await expect(page.getByRole("tabpanel", { name: /Virtual LapRF/ }).getByLabel("Receiver 1's gain")).toBeDisabled();
   await shoot(page, "timing/race-control-stopped");
   expect(errors).toEqual([]);
@@ -220,7 +220,8 @@ test("with race control running, the timer's card shows the pill's words, and th
   const card = page.getByRole("tab", { name: /Virtual LapRF/ });
   await expect(card).toContainText("Records arriving", { timeout: 15_000 });
   await expect(card.locator("img")).not.toHaveClass(/grayscale/);
-  await expect(page.getByText("Stop race control first")).toBeVisible();
+  await expect(page.getByRole("tabpanel")).toContainText("Stop race control first");
+  await expect(page.getByRole("button", { name: /^Add timer/ })).toBeDisabled();
   await expect(page.getByRole("button", { name: "Replace timer" })).toBeDisabled();
   await expect(page.getByRole("button", { name: "Remove timer" })).toBeDisabled();
   await expect(page.getByRole("button", { name: "Stop", exact: true })).toBeVisible();
@@ -253,6 +254,104 @@ test("a link naming a timer selects its card, and the arrow keys move from card 
   await expect(page).toHaveURL(/\/timing\?timer=virtual$/);
   await page.keyboard.press("ArrowLeft");
   await expect(laprf).toBeFocused();
+  expect(errors).toEqual([]);
+});
+
+// The page on a LapRF at the line and an FPVGate at split 1, the list following what is saved, as the
+// server's does. `over` is the timing's state.
+const COURSE = [
+  { type: "laprf", address: "192.168.1.10" },
+  { type: "fpvgate", address: "192.168.7.1" },
+];
+async function openCourse(page, over = STOPPED) {
+  const saved = await answerSettings(page, { source: "race-control", ...over, raceControlTimers: COURSE });
+  const listed = { laprf: laprfTimer("192.168.1.10"), fpvgate: fpvgateTimer(), naetime: naetimeTimer() };
+  await page.route("**/api/race-control/timers", (route) => {
+    const timers = (saved.at(-1)?.raceControlTimers ?? COURSE).map(({ type }, idx) => ({ ...listed[type], role: idx === 0 ? "Start/finish line" : `Split ${idx}` }));
+    return route.fulfill({ json: { data: { timers, measureMs: 5000 }, error: null } });
+  });
+  await page.goto("/timing");
+  await expect(page.getByRole("tab")).toHaveCount(2, { timeout: 15_000 });
+  return { saved, cardOf: (role) => page.getByRole("tab").locator("..").filter({ hasText: role }) };
+}
+
+test("Add timer puts one after the last, with its own address, and the rest stay", async ({ page }) => {
+  await signInAsAdmin(page);
+  const errors = trackConsoleErrors(page);
+  const { saved, cardOf } = await openCourse(page);
+  await shoot(page, "timing/two-timers");
+
+  await page.getByRole("button", { name: /^Add timer/ }).click();
+  await expect(heading(page, "Which timer is at split 2?")).toBeVisible();
+  await expect(breadcrumbs(page).getByRole("button")).toHaveText(["Timing"]);
+  // Nobody flies past a virtual split timer when the start/finish timer is real.
+  await expect(page.getByRole("button", { name: /Virtual LapRF/ })).toHaveCount(0);
+  await shoot(page, "timing/split-picker");
+  // Every FPVGate on a USB cable has the one address, and one is here already.
+  await page.getByRole("button", { name: /FPVGate/ }).click();
+  await expect(page.getByLabel("The FPVGate's address")).toHaveValue("");
+  await crumb(page, "Which timer is at split 2?").click();
+  await page.getByRole("button", { name: /NaeTime/ }).click();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+
+  await expect(cardOf("Split 2").getByRole("tab")).toHaveAttribute("aria-selected", "true");
+  expect(saved).toHaveLength(1);
+  expect(saved[0].raceControlTimers).toEqual([...COURSE, { type: "naetime", address: "192.168.1.4" }]);
+  await expect(page.getByRole("button", { name: "Start all timers" })).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test("timers can be moved along the lap and removed, and the one moved stays selected", async ({ page }) => {
+  await signInAsAdmin(page);
+  const errors = trackConsoleErrors(page);
+  const { saved, cardOf } = await openCourse(page);
+  await cardOf("Split 1").getByRole("tab").click();
+  await expect(page.getByRole("button", { name: "Move later" })).toBeDisabled();
+  await page.getByRole("button", { name: "Move earlier" }).click();
+  await expect(cardOf("Start/finish line")).toContainText("FPVGate");
+  await expect(cardOf("Start/finish line").getByRole("tab")).toHaveAttribute("aria-selected", "true");
+  expect(saved.at(-1).raceControlTimers).toEqual([COURSE[1], COURSE[0]]);
+
+  await page.getByRole("button", { name: "Remove timer" }).click();
+  await expect(page.getByRole("tab")).toHaveCount(1);
+  expect(saved.at(-1).raceControlTimers).toEqual([COURSE[0]]);
+  await expect(page.getByRole("button", { name: "Start", exact: true })).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+// The start/finish timer has no Stop of its own, as without it there are no laps.
+test("while racing, a split timer can be stopped by itself and started again, and nothing else about the timers changed", async ({ page }) => {
+  await signInAsAdmin(page);
+  const errors = trackConsoleErrors(page);
+  await page.route("**/api/race-control/timers/stopped", (route) => {
+    const { key, stopped } = route.request().postDataJSON();
+    return route.fulfill({ json: { data: stopped ? [key] : [], error: null } });
+  });
+  const split = timerStatus(undefined, { key: "fpvgate 192.168.7.1", name: "FPVGate at 192.168.7.1", split: 1, stopped: false, pilotsWithoutTimes: [] });
+  const barWith = (fields) => controlFrame(controlStatus({ state: "racing", timer: timerStatus(undefined, { key: "laprf 192.168.1.10" }), splits: [{ ...split, ...fields }] }));
+  const sockets = await feedSockets(page, barWith({}));
+  const { cardOf } = await openCourse(page, RUNNING);
+  const card = cardOf("Split 1");
+  await expect(card).toContainText("Records arriving");
+  await expect(page.getByRole("button", { name: "Stop all timers", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Stop this timer" })).toHaveCount(0);
+
+  await card.getByRole("tab").click();
+  await expect(page.getByRole("button", { name: "Move earlier" })).toBeDisabled();
+  await page.getByRole("button", { name: "Stop this timer" }).click();
+  sockets.send(barWith({ stopped: true, level: undefined }));
+  await expect(card).toContainText("Stopped");
+  await expect(page.getByText("Start this timer to set it up")).toBeVisible();
+  await expect(cardOf("Start/finish line")).toContainText("Records arriving");
+  await shoot(page, "timing/split-stopped");
+  await page.getByRole("button", { name: "Start this timer" }).click();
+  sockets.send(barWith({ level: "quiet", lastHeardAtMs: Date.now() - 16_000 }));
+  // Quiet, but not in red, which is for laps being lost.
+  await expect(card).toContainText(/Nothing from it for \d+ s/);
+  await expect(card.getByText(/Nothing from it/)).toHaveClass(/text-warn/);
+  await cardOf("Start/finish line").getByRole("tab").click();
+  await expect(page.getByRole("tabpanel")).toContainText("Start/finish line");
+  await expect(page.getByRole("button", { name: "Stop this timer" })).toHaveCount(0);
   expect(errors).toEqual([]);
 });
 
@@ -501,7 +600,7 @@ test("with race control stopped, the timer's saved setup shows read only", async
 
   const panel = page.getByRole("tabpanel", { name: /Virtual LapRF/ });
   await expect(panel.getByRole("row")).toHaveCount(9, { timeout: 15_000 });
-  await expect(panel.getByText("Start race control to set its timer up")).toBeVisible();
+  await expect(panel.getByText("Start race control to set it up")).toBeVisible();
   await expect(panel.getByLabel("Receiver 3's gain")).toHaveValue("40");
   await expect(panel.getByLabel("Timer slot 3 in use")).not.toBeChecked();
   await expect(panel.getByLabel("Receiver 3's gain")).toBeDisabled();

@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { ToastProvider } from "../../components/Toast";
 import AdminLayout from "../../components/AdminLayout";
 import { Card, CardContent } from "../../components/ui/card";
 import { useSharedRaceData } from "../../components/raceDataContext";
-import { HowTimed, TimerPicker, TimerAddress, ArrivalPicker, STEP_TITLES } from "../../components/timing/TimingSteps";
+import { HowTimed, TimerPicker, TimerAddress, ArrivalPicker, stepTitle } from "../../components/timing/TimingSteps";
 import EarlierTimers from "../../components/timing/EarlierTimers";
 import { TIMER_TYPES } from "../../components/timing/timerTypes";
 import { sourceState } from "../../components/timing/SourceHeading";
@@ -41,31 +41,49 @@ function chosenPath({ source, raceControlTimers }) {
   return source === "race-control" ? "race-control" : "other";
 }
 
+// The types of timer that can go at `place`: a virtual split timer has nobody to time unless the
+// start/finish timer is virtual too, as its made-up pilots are the ones who fly past.
+const typesAt = (place, timers) => Object.keys(TIMER_TYPES).filter((type) => type !== "virtual" || place === 0 || timers[0].type === "virtual");
+
+// A virtual timer for `place`, with the first number no other has.
+function virtualTimerAt(place, timers) {
+  const taken = timers.filter((timer, idx) => timer.type === "virtual" && idx !== place).map(({ number = 1 }) => number);
+  let number = 1;
+  while (taken.includes(number)) number += 1;
+  return number === 1 ? { type: "virtual" } : { type: "virtual", number };
+}
+
+// The address the address step starts with for a timer of `type` at `place`: the one there now, if it is
+// of that type; none when another timer has the type's usual one; undefined for the usual one.
+function addressAt(place, type, timers) {
+  const now = timers[place];
+  if (now?.type === type) return now.address;
+  const { starting } = TIMER_TYPES[type].address;
+  return timers.some((timer) => timer.type === type && timer.address === starting) ? "" : undefined;
+}
+
 // The steps of choosing (docs/design/timing-page.md, 5), views over the choice stored: only a
 // step's last pick saves, and a breadcrumb or leaving the page changes nothing. Each pick waits
 // for the save, staying on its step when the server refuses it. The breadcrumbs start at the
-// page's view of what's chosen, when there is something. A timer found by its address has a
-// step for it after the picker.
-function ChoosingStep({ step, setStep, settings, save, send, chosen }) {
+// page's view of what's chosen, when there is something. The timer chosen is for `place` on the course,
+// replacing the one there; the others stay. One found by its address has a step for it after the picker.
+function ChoosingStep({ step, setStep, place, settings, save, send, chosen }) {
   const [picked, setPicked] = useState(null);
+  const timers = settings.raceControlTimers;
   const done = async (changes) => (await save(changes)) && setStep(null);
-  const crumb = (to) => [STEP_TITLES[to], () => setStep(to)];
+  const takePlace = (timer) => done({ source: "race-control", raceControlTimers: [...timers.slice(0, place), timer, ...timers.slice(place + 1)] });
+  const crumb = (to) => [stepTitle(to, place), () => setStep(to)];
   const page = chosen === "none" ? [] : [["Timing", () => setStep(null)]];
+  const toTimer = place === 0 ? [...page, crumb("choose")] : page;
   const pick = (type) => {
-    if (!TIMER_TYPES[type].address) return done({ source: "race-control", raceControlTimers: [{ type }] });
+    if (!TIMER_TYPES[type].address) return takePlace(virtualTimerAt(place, timers));
     setPicked(type);
     setStep("address");
   };
-  if (step === "timer") return <TimerPicker trail={[...page, crumb("choose")]} onPick={pick} />;
+  if (step === "timer") return <TimerPicker place={place} types={typesAt(place, timers)} trail={toTimer} onPick={pick} />;
   if (step === "address") {
-    const [had] = settings.raceControlTimers;
     return (
-      <TimerAddress
-        type={picked}
-        trail={[...page, crumb("choose"), crumb("timer")]}
-        address={had?.type === picked ? had.address : undefined}
-        onDone={(address) => done({ source: "race-control", raceControlTimers: [{ type: picked, address }] })}
-      />
+      <TimerAddress type={picked} trail={[...toTimer, crumb("timer")]} address={addressAt(place, picked, timers)} onDone={(address) => takePlace({ type: picked, address })} />
     );
   }
   if (step === "arrival") return <ArrivalPicker trail={[...page, crumb("choose")]} onPick={(source) => done({ source })} />;
@@ -114,6 +132,9 @@ function TimingPage() {
   const { settings, error, edit, save, send, reload } = useSettings(SOURCE_FIELDS);
   const status = useServerStatus();
   const [step, setStep] = useState(null);
+  // The place on the course the timer being chosen is for, whose card is then the one selected.
+  const [place, setPlace] = useState(0);
+  const [, setParams] = useSearchParams();
   const started = settings !== null && sourceState(settings) !== "stopped";
   useEffect(() => {
     if (started) setStep(null);
@@ -142,11 +163,16 @@ function TimingPage() {
   }
   const chosen = chosenPath(settings);
   const open = !started && (step ?? (chosen === "none" ? "choose" : null));
+  const chooseTimer = (at) => {
+    setPlace(at);
+    setParams({}, { replace: true });
+    setStep("timer");
+  };
   return (
     <AdminLayout active="timing">
       <ActiveEventWatch onChange={reload} />
-      {open && <ChoosingStep step={open} setStep={setStep} settings={settings} save={save} send={send} chosen={chosen} />}
-      {!open && chosen === "race-control" && <RaceControlView key={eventId} settings={settings} save={save} onReplace={() => setStep("timer")} />}
+      {open && <ChoosingStep step={open} setStep={setStep} place={place} settings={settings} save={save} send={send} chosen={chosen} />}
+      {!open && chosen === "race-control" && <RaceControlView key={eventId} settings={settings} save={save} startAt={place} onChooseTimer={chooseTimer} />}
       {!open && chosen === "other" && <OtherSystemView settings={settings} edit={edit} save={save} status={status} onChange={() => setStep("arrival")} />}
     </AdminLayout>
   );
