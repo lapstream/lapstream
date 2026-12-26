@@ -56,7 +56,7 @@ export default function useRaceControl(heatId) {
       // A stream refused or ended: race control isn't running, or has stopped.
       source.onerror = () => {
         if (source.readyState !== EventSource.CLOSED) return;
-        setProblem("Race control isn't running. Choose it as the source on the Timing page and start it.");
+        setProblem("The timers aren't running. On the Timing page, choose race control if another timing system is chosen, then start them.");
         retry = setTimeout(open, RETRY_MS);
       };
     };

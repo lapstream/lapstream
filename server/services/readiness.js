@@ -109,7 +109,7 @@ function timingLine(settings, status) {
 // connection, so only while race control runs; `setup` is null otherwise.
 function timerLine(setup, nowMs) {
   const line = { key: "timer", label: "Timer", page: "timing" };
-  if (!setup) return { ...line, level: "off", text: "Read once race control is running" };
+  if (!setup) return { ...line, level: "off", text: "Read once the timer is running" };
   const inUse = setup.timerSlots.filter((r) => r.inUse);
   const aside = setup.timerSlots.flatMap((r, idx) => (r.inUse ? [] : [idx + 1]));
   const asideText = aside.length ? `; ${aside.length === 1 ? "timer slot" : "timer slots"} ${aside.join(", ")} set aside` : "";

@@ -39,7 +39,7 @@ function firstEvent() {
 test("race control's buttons", async () => {
   const off = await request(server).get("/api/race-control");
   assert.strictEqual(off.status, 409);
-  assert.match(off.body.error.message, /Race control isn't running/);
+  assert.match(off.body.error.message, /Race control's timers aren't running/);
 
   const eventId = (await request(server).post("/api/events").send({ name: "Race control" })).body.data.id;
   await request(server).post(`/api/events/${eventId}/activate`);

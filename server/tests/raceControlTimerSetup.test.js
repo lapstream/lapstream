@@ -152,7 +152,7 @@ test("race control stopped while measuring ends the measurement", async () => {
   source.command({ kind: "end" });
   const measured = source.measureBackgrounds();
   source.stop();
-  await assert.rejects(measured, /stopped while measuring/);
+  await assert.rejects(measured, /stopped while its backgrounds were being measured/);
 });
 
 test("on FPVGate's setup, the timer has its exit percentage before any threshold, a changed one is sent at once, and thresholds and the race page take its levels", () => {

@@ -93,7 +93,7 @@ function createCourseTimer({ clock, random, make, key, shape, setup: given, onSe
 
   function close() {
     measuring?.cancel();
-    measuring?.reject(refused("Race control stopped while measuring the backgrounds", "NOT_RUNNING"));
+    measuring?.reject(refused("The timer was stopped while its backgrounds were being measured", "NOT_RUNNING"));
     measuring = null;
     health.stop();
     pilots?.close();

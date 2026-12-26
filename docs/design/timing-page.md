@@ -143,7 +143,7 @@ The maintainer's sketch:
     the network, and a link to FPVGate's own networking guide. Later it lists the timers found on
     the network (its firmware's discovery), with the address as the fallback. Not now: checking
     that something answers before the step completes, which needs a way to reach a timer without
-    starting race control. RotorHazard's says where to read the address, as its users have its pages
+    starting it. RotorHazard's says where to read the address, as its users have its pages
     open in a browser already, and that it needs our plugin, with a link to the user guide's steps,
     which are there without the internet. A web address pasted in keeps only its host and port.
 15. **The page under race control:** a heading naming the path, with its state, Pause and Stop;
@@ -185,10 +185,10 @@ The maintainer's sketch:
     - Stopped: the card says "Stopped", with a grey dot, as the timer pill's words come from
       hearing the timer; its drawing isn't greyed, which means running but not heard; its
       timer slot dots come from the saved setup. The timer slot table shows the saved setup, read
-      only, with "Start race control to set it up". The address, Replace timer
+      only, with "Start the timer to set it up". The address, Replace timer
       and Remove timer work.
     - Running: the other way round. The timer slot table is editable; the address, Replace timer
-      and Remove timer are off, saying "Stop race control first".
+      and Remove timer are off, saying "Stop the timer first".
     - Choosing a timer doesn't start it: a source never starts by itself, as today, and the
       heading has Start. The demo is the one exception.
 20. **An Add timer card ends the strip,** opening the timer picker for the next split. It waits until

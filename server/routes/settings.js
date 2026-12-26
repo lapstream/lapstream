@@ -24,7 +24,7 @@ function timersOf(sent, current) {
 function timersCannotStart(timers) {
   if (!timers.length) return "Choose race control's timer before starting it";
   const unplaced = timers.find((timer) => TIMERS_AT_AN_ADDRESS[timer.type] && !timer.address);
-  if (unplaced) return `Give the ${TIMERS_AT_AN_ADDRESS[unplaced.type]}'s address before starting race control on it`;
+  if (unplaced) return `Give the ${TIMERS_AT_AN_ADDRESS[unplaced.type]}'s address before starting it`;
   if (timers[0].type !== "virtual" && timers.some((timer) => timer.type === "virtual")) return "A virtual split timer only works with a virtual timer on the start/finish line, as nobody real flies past it";
   return null;
 }

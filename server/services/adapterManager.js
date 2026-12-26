@@ -195,7 +195,7 @@ function createAdapterManager({ normalizedStore, raceStore, ws, state, raceLogDi
   // is race control and isn't paused; otherwise an error saying so, refused as a conflict.
   function raceControl() {
     if (paused || !current?.raceControl) {
-      throw Object.assign(new Error("Race control isn't running: it has to be the source, started on the Timing page"), { status: 409, code: "NOT_RUNNING" });
+      throw Object.assign(new Error("Race control's timers aren't running: start them on the Timing page"), { status: 409, code: "NOT_RUNNING" });
     }
     return current;
   }

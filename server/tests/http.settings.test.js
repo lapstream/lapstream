@@ -96,10 +96,10 @@ test("race control's timers are kept in course order; starting needs one, and a 
   const kept = await send({ raceControlTimers: [{ type: "laprf", address: " 192.168.1.10 ", note: "not kept" }] });
   assert.deepStrictEqual(kept.body.data.raceControlTimers, [{ type: "laprf", address: "192.168.1.10" }]);
   const noAddress = await send({ source: "race-control", raceControlTimers: [{ type: "laprf", address: "" }], sourceEnabled: true });
-  assert.deepStrictEqual([noAddress.status, noAddress.body.error.message], [400, "Give the LapRF's address before starting race control on it"]);
+  assert.deepStrictEqual([noAddress.status, noAddress.body.error.message], [400, "Give the LapRF's address before starting it"]);
   assert.strictEqual((await settingsNow()).sourceEnabled, false, "and nothing started");
   const fpvgate = await send({ source: "race-control", raceControlTimers: [{ type: "fpvgate", address: "  " }], sourceEnabled: true });
-  assert.deepStrictEqual([fpvgate.status, fpvgate.body.error.message], [400, "Give the FPVGate's address before starting race control on it"]);
+  assert.deepStrictEqual([fpvgate.status, fpvgate.body.error.message], [400, "Give the FPVGate's address before starting it"]);
   const fpvgateKept = await send({ raceControlTimers: [{ type: "fpvgate", address: " 192.168.7.1 " }] });
   assert.deepStrictEqual(fpvgateKept.body.data.raceControlTimers, [{ type: "fpvgate", address: "192.168.7.1" }]);
   const pasted = await send({ raceControlTimers: [{ type: "rotorhazard", address: "http://192.168.1.20:5000/settings" }] });

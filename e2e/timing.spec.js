@@ -77,7 +77,7 @@ test("choosing the virtual LapRF saves race control on it, stopped, and shows it
   await expect(card).toHaveAttribute("aria-selected", "true");
   await expect(card).toContainText("Stopped");
   await expect(page.getByRole("button", { name: "Start", exact: true })).toBeEnabled();
-  await expect(page.getByText("Start race control to set it up")).toBeVisible();
+  await expect(page.getByText("Start the timer to set it up")).toBeVisible();
   await expect(page.getByRole("tabpanel", { name: /Virtual LapRF/ }).getByLabel("Receiver 1's gain")).toBeDisabled();
   await shoot(page, "timing/race-control-stopped");
   expect(errors).toEqual([]);
@@ -220,7 +220,7 @@ test("with race control running, the timer's card shows the pill's words, and th
   const card = page.getByRole("tab", { name: /Virtual LapRF/ });
   await expect(card).toContainText("Records arriving", { timeout: 15_000 });
   await expect(card.locator("img")).not.toHaveClass(/grayscale/);
-  await expect(page.getByRole("tabpanel")).toContainText("Stop race control first");
+  await expect(page.getByRole("tabpanel")).toContainText("Stop the timer first");
   await expect(page.getByRole("button", { name: /^Add timer/ })).toBeDisabled();
   await expect(page.getByRole("button", { name: "Replace timer" })).toBeDisabled();
   await expect(page.getByRole("button", { name: "Remove timer" })).toBeDisabled();
@@ -637,7 +637,7 @@ test("with race control stopped, the timer's saved setup shows read only", async
 
   const panel = page.getByRole("tabpanel", { name: /Virtual LapRF/ });
   await expect(panel.getByRole("row")).toHaveCount(9, { timeout: 15_000 });
-  await expect(panel.getByText("Start race control to set it up")).toBeVisible();
+  await expect(panel.getByText("Start the timer to set it up")).toBeVisible();
   await expect(panel.getByLabel("Receiver 3's gain")).toHaveValue("40");
   await expect(panel.getByLabel("Timer slot 3 in use")).not.toBeChecked();
   await expect(panel.getByLabel("Receiver 3's gain")).toBeDisabled();

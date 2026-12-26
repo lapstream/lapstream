@@ -88,13 +88,13 @@ function TimerCard({ timer, point, status, selected, tab }) {
 }
 
 // What has to be stopped before the timers can be changed, `count` of them.
-const stopFirst = (count) => (count > 1 ? "Stop all timers first" : "Stop race control first");
+const stopFirst = (count) => (count > 1 ? "Stop all timers first" : "Stop the timer first");
 
 // What starts a timer that isn't running, with `count` of them: only a split timer stopped by itself is
 // stopped while race control runs.
 function startsWith(state, count) {
   if (state === "running") return "Start this timer";
-  return count > 1 ? "Start all timers" : "Start race control";
+  return count > 1 ? "Start all timers" : "Start the timer";
 }
 
 // A timing point of the track map with no timer at it, `number` in course order, which adds one there
