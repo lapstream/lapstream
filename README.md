@@ -62,8 +62,7 @@ It's built for four kinds of timer, and a virtual one lets you try everything wi
   </tr>
 </table>
 
-So far only the LapRF and the FPVGate have timed a real drone. The [status table](#status) says how far each one
-has been tested.
+The [status table](#status) says how far each one has been tested.
 
 ![The Race control page during a race: each pilot's signal and laps on a timeline, with the passes at two split timers between them, and the checks, the order on track and the next race beside it](docs/screenshots/race-control.png)
 
