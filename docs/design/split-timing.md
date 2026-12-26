@@ -1,9 +1,9 @@
 # More than one timer in a race
 
 Split timing on Lapstream's own race control: a timer on the start/finish line, and others part of
-the way round. Designed, and the first four steps built: each event keeps its own timers, race
-control runs all of them, the Timing page sets them up, and the race bar and the checks say how they are doing.
-Speed traps and pit stops, which
+the way round. Designed, and built but for the track map: each event keeps its own timers, race
+control runs all of them, the Timing page sets them up, the race bar and the checks say how they are
+doing, and the race timeline shows and corrects their crossings. Speed traps and pit stops, which
 need timers with other roles, are in [`TODO.md`](../../TODO.md), "More than one timer in a race".
 
 ## Decided
@@ -121,5 +121,6 @@ need timers with other roles, are in [`TODO.md`](../../TODO.md), "More than one 
    and "The checks").
 5. The race timeline (5). Built ([`race-control.md`](race-control.md), "The race timeline" and "The race
    director's changes").
-6. The guide, and the track map's sector timers tied to the event's split timers, which is to be
-   designed first.
+6. The guide. Built ([Split timers](../../guide/timer/index.md#split-timers), and
+   [Correcting a split](../../guide/race-day/fixing-laps.md#splits)).
+7. The track map's sector timers tied to the event's split timers, which is to be designed first.

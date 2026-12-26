@@ -112,6 +112,24 @@ For a small change, click the flag and press the left or right arrow key. Each p
 A lap you move is timed by hand from then on, and gets a star. The exception is when you drop it on one of the rings. A ring is a pass that the timer
 saw but that didn't count, so the lap takes the timer's own time.
 
+## Correcting a split {#splits}
+
+If you have [split timers](../timer/#split-timers), there is a button for each timer above the lanes. The timer you choose stands out, and the
+others are faint behind it. You can also choose a timer by clicking one of its marks above a lane, such as **S1**.
+
+![The race with Split 1 chosen: green flags marked S1, sector times under the lanes, and the other timers' signals faint behind](/images/split-lanes.png)
+
+With a split timer chosen, everything on this page works as it does for laps. You can add a pass that the timer missed, remove one that
+wasn't real, or drag a flag to the right place. The times under the lanes are then sector times.
+
+These changes alter only the sector times. Laps, positions and results stay as they are, so you can also leave a missed split alone.
+A note such as **no S2 on lap 3** beside a pilot's name says that Split 2 didn't time them on that lap.
+
+A lap has one pass at each split timer. If you add another, it takes the place of the one that was there.
+
+To see how a lap divides into sectors, click its flag and look at the panel on the right. If the lanes look too busy, click
+**Other timers: lines**. The faint lines go, and the marks stay.
+
 ## Using the table {#table}
 
 Click **Table**, above the lanes, to see every lap time in the race at once.
@@ -187,6 +205,7 @@ These work on the **Race control** page, unless you are typing in a box.
 | **← →** | Move the selected lap by 0.05 seconds |
 | **N** | Turn snapping on or off |
 | **Ctrl+Z** | Undo |
+| **1**, **2**, **3**... | Choose a timer, if you have split timers. **1** is the start/finish line |
 | **F** | Show the whole race |
 | **Ctrl and scroll** | Zoom in or out |
 | **Shift and scroll** | Move along the race |

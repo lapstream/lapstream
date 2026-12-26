@@ -126,6 +126,14 @@ timers can be of different types.
 To stop just one split timer, to change its battery, say, click its card and then **Stop this timer**. You can do this
 at any time, even during a race. It stays stopped until you click **Start this timer**.
 
+### How exact are sector times? {#sector-accuracy}
+
+A lap time comes from one timer, but a sector time is worked out from two, each with its own clock. Lapstream keeps the
+clocks together, and a sector time should be right to about a hundredth of a second either way. It can be further out if a
+timer is on Wi-Fi, so connect split timers by cable where you can. Lap times aren't affected.
+
+If a split timer misses a pass, you can [put it back](../race-day/fixing-laps#splits).
+
 ## Next {#next}
 
 Once your timer is connected, [set its levels](./levels). This decides how close a drone has to be before it counts

@@ -168,6 +168,11 @@ const PICTURES = {
     await openRaceControl(page, { count: 4, racedMs: 82_000, rules: QUALIFYING, size: RACE_WINDOW });
     return page.getByRole("region", { name: "The race timeline" });
   },
+  "split-lanes": async (page) => {
+    await openRaceControl(page, { count: 3, racedMs: 82_000, rules: QUALIFYING, size: RACE_WINDOW, splits: [{ timer: "fpvgate", share: 0.36 }, { timer: "naetime", share: 0.69 }] });
+    await page.getByRole("group", { name: "The timer to work on" }).getByRole("button", { name: "Split 1" }).click();
+    return page.getByRole("region", { name: "The race timeline" });
+  },
   "change-channel": async (page) => {
     await openRaceControl(page, { state: "staged", size: RACE_WINDOW });
     await page.getByLabel("Vortex's channel and timer slot").click();
