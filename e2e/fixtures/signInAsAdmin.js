@@ -30,7 +30,7 @@ async function signInAsAdmin(page) {
   const placeholder = fs.readFileSync(path.join(__dirname, "../../frontend/public/assets/pilot-placeholder.svg"));
   await page.route("**/media/headshot*", (route) => route.fulfill({ contentType: "image/svg+xml", body: placeholder }));
   await page.route("**/api/events/*/track", (route) =>
-    route.request().method() === "GET" ? route.fulfill({ json: { data: { points: [], timingPoints: [], aspect: null, layout: false }, error: null } }) : route.continue()
+    route.request().method() === "GET" ? route.fulfill({ json: { data: { points: [], timingPoints: [], aspect: null, layout: false, timedPoints: [] }, error: null } }) : route.continue()
   );
   await page.route("**/api/events/*/overlay-css", (route) =>
     route.request().method() === "GET" ? route.fulfill({ json: { data: { css: "" }, error: null } }) : route.continue()

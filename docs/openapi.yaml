@@ -1498,12 +1498,13 @@ paths:
     get:
       summary: The event's track map
       description: >
-        What the event's Track map view traces: `data` is `{ points, timingPoints, aspect, layout }`.
+        What the event's Track map view traces: `data` is `{ points, timingPoints, aspect, layout, timedPoints }`.
         `points` are `[x, y]` fractions (0..1) of the drawing area, in race order from the
         start/finish line; `timingPoints` are the places round the course where a timer can stand,
         `{ id, at: [x, y] }` in course order;
         `aspect` is that area's width over its height, null until a layout or a first save sets
-        it; `layout` is whether a layout image is stored. The active event's track is on the feed
+        it; `layout` is whether a layout image is stored; `timedPoints` are the ids of the timing points where
+        race control has timed a split. The active event's track is on the feed
         as `event.track` once it has three points.
       parameters:
         - name: id
@@ -1522,7 +1523,9 @@ paths:
       description: >
         Replaces the points, the timing points and the drawing area's aspect, keeping the layout image;
         answers as GET does. The timing points are sent in course order, and one keeps its id for as
-        long as it is the same place. Coordinates are kept to five decimal places. Saving the active event's track
+        long as it is the same place: its sector times are compared by it. Moved along with its timer, it
+        is a new place, whose id is the old one's up to any dash, then a dash and a new last part, so that
+        the split timer standing there goes with it. Coordinates are kept to five decimal places. Saving the active event's track
         republishes the event on the feed.
       parameters:
         - name: id

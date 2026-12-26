@@ -2,6 +2,11 @@
 
 // Which of the track map's timing points each split timer stands at (docs/design/split-timing.md, 9).
 
+// A timing point as the map numbers it, whichever place on the course it is at: one whose timer has moved is
+// a new place, so sector times aren't compared with those from the old one, but the timer there goes with
+// it. Its id is `point`, then `point-place` once moved, as the track map's page makes them.
+const pointOf = (id) => id?.split("-")[0];
+
 // The timing point of each split timer in course order, or null for one there is none for: `kept`, the
 // point each was saved at (null for none), and `ids`, the map's, in course order. A timer stays at its
 // point while the map has it. One with none, or whose point has gone, takes the next that is free between
@@ -9,7 +14,7 @@
 function placeSplits(kept, ids) {
   let last = -1;
   const stays = kept.map((id) => {
-    const at = ids.indexOf(id);
+    const at = ids.findIndex((other) => pointOf(other) === pointOf(id));
     if (at <= last) return null;
     last = at;
     return at;

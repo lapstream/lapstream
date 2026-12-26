@@ -32,6 +32,7 @@ function TrackEditor({ track }) {
             <TraceToolbar track={track} tool={tool} onTool={setTool} fade={fade} onFade={setFade} />
             <TraceCanvas
               trace={track.trace}
+              timedPoints={track.timedPoints}
               aspect={track.aspect}
               layoutUrl={track.layoutUrl}
               fade={fade}

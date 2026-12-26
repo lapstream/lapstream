@@ -110,6 +110,15 @@ A [timing point](../reference/glossary#timing-point) is a place on the course wh
 
 Choose the **Timing points** tool, and click the line at each place. They are numbered in the order the pilots pass them. The dots are then corrected as each pilot passes one, instead of only once a lap.
 
+You can add them the day before, when you don't know yet which timers you will have. Each split timer you add on the [Timing page](../timer/#split-timers) goes to the next timing point that has none, and a timing point with no timer does no harm.
+
+It is best to have them on the map before the first race. Sector times are only compared over the same part of the track, and Lapstream knows which part it is by the timing points at each end. If you add timing points after some races, the sector records start again.
+
+If you drag a timing point where races have already been timed, Lapstream asks if the timer has moved on the track as well:
+
+- **No, only the drawing** keeps the sector times and records as they are.
+- **Yes, the timer has moved** starts new records for the sectors on either side of it. The other sectors keep theirs.
+
 ### Seeing it move {#preview}
 
 Click **Preview**, then **Run a lap**, to see a dot go round the track. This is a good way to check that it goes in the right direction and doesn't cut a corner.

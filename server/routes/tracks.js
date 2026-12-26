@@ -19,7 +19,8 @@ module.exports = function createTracksRouter(deps) {
   };
 
   // What the tracing page edits: the points, the timing points, the drawing area's aspect (null
-  // until a layout or a first save sets it) and whether a layout image is stored.
+  // until a layout or a first save sets it), whether a layout image is stored, and the ids of the
+  // timing points races have been timed at.
   const trackView = (id) => {
     if (!raceStore.getEvent(id)) return null;
     const track = raceStore.getEventTrack(id);
@@ -28,6 +29,7 @@ module.exports = function createTracksRouter(deps) {
       timingPoints: track?.timingPoints || [],
       aspect: track?.aspect ?? null,
       layout: Boolean(track?.layoutExt),
+      timedPoints: raceStore.timedPointIds(id),
     };
   };
 

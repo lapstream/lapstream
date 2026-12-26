@@ -4,7 +4,7 @@ const { normalizeTimingPoints, normalizeTrackAspect, normalizeTrackPoints } = re
 // and the shape of the area they were traced on (migration 51). One per event; it goes with the
 // event.
 module.exports = (ctx) => {
-  const { run, get } = ctx.db;
+  const { run, get, query } = ctx.db;
 
   // The event's track ({ points, timingPoints, aspect, layoutExt }), or null before anything is traced
   // or a layout chosen.
@@ -64,5 +64,19 @@ module.exports = (ctx) => {
     return track?.points.length >= 3 ? track.timingPoints.map(({ id }) => id) : null;
   }
 
-  return { getEventTrack, saveEventTrack, setEventTrackLayout, timingPointIds };
+  // The ids of the timing points where any of the event's races has a split timed, so moving one is a
+  // question of whether its timer has moved too.
+  function timedPointIds(eventId) {
+    const splits = query(
+      `SELECT DISTINCT h.timingPointsJson, s.sectorIndex
+         FROM lap_sectors s JOIN laps l ON l.id = s.lapId JOIN heats h ON h.id = l.heatId
+        WHERE h.eventId = @eventId AND h.timingPointsJson IS NOT NULL AND s.timeMs IS NOT NULL`,
+      { eventId }
+    );
+    // A sector runs between two points, and has a time only when both were passed.
+    const ids = splits.flatMap(({ timingPointsJson, sectorIndex }) => JSON.parse(timingPointsJson).slice(Math.max(0, sectorIndex - 2), sectorIndex));
+    return [...new Set(ids.filter(Boolean))];
+  }
+
+  return { getEventTrack, saveEventTrack, setEventTrackLayout, timingPointIds, timedPointIds };
 };

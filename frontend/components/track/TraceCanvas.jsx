@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import useBoxSize from "@/hooks/useBoxSize";
 import { nearestOnOutline, outlinePath, spotOnOutline, trackOutline } from "@/lib/trackPath";
 import { Chevrons, TIMING_POINT_COLOUR, TimingPoints } from "../overlays/TrackLine";
+import MovedTimer from "./MovedTimer";
 
 // Marks along the traced line saying which way round the race goes, as fractions of a lap.
 const ARROWS = Array.from({ length: 8 }, (_, i) => (i + 0.5) / 8);
@@ -11,6 +12,9 @@ const GRID = {
     "linear-gradient(to right, rgb(255 255 255 / 0.06) 1px, transparent 1px), linear-gradient(to bottom, rgb(255 255 255 / 0.06) 1px, transparent 1px)",
   backgroundSize: "40px 40px",
 };
+
+// How far the pointer goes, in px, before a press on something is a drag: a click's own wobble isn't one.
+const DRAG_FROM_PX = 4;
 
 const clamp01 = (v) => Math.min(1, Math.max(0, v));
 // What is selected or dragged, `held`, is `{ kind: "point", index }` or `{ kind: "timingPoint", id }`: a
@@ -24,6 +28,9 @@ function withHeld(trace, held, spot) {
 }
 // An id no timing point has had: the timers and the races at a place name it by that.
 const newId = () => Math.random().toString(36).slice(2, 10);
+// The id of the timing point `id` at a new place on the course. Its first part stays, which is how the timer
+// there goes with it (server/services/timing/timingPoints.js).
+const movedId = (id) => `${id.split("-")[0]}-${newId()}`;
 
 // The traced loop, `toPx` mapping it onto the canvas: a halo so it shows on any layout, the
 // line, its `timingPoints` as the overlay draws them, arrows for the direction, and a wide
@@ -106,11 +113,11 @@ function TimingPointHandles({ outline, timingPoints, toPx, held, inert }) {
 
 // The canvas's keys while it is on screen: Delete or Backspace removes the selected point or
 // timing point (of the tool in use), Ctrl+Z undoes and Escape lets go of the selection. Ignored while
-// typing in a field.
-function useTraceKeys({ trace, tool, selected, setSelected, edit, remember, undo }) {
+// typing in a field, and while `asking` with a dialog over the canvas.
+function useTraceKeys({ trace, tool, selected, setSelected, edit, remember, undo, asking }) {
   useEffect(() => {
     const onKey = (e) => {
-      if (["INPUT", "TEXTAREA", "SELECT"].includes(e.target.tagName)) return;
+      if (asking || ["INPUT", "TEXTAREA", "SELECT"].includes(e.target.tagName)) return;
       if ((e.key === "Delete" || e.key === "Backspace") && selected?.kind === tool) {
         e.preventDefault();
         remember();
@@ -126,14 +133,15 @@ function useTraceKeys({ trace, tool, selected, setSelected, edit, remember, undo
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [trace, tool, selected, setSelected, edit, remember, undo]);
+  }, [trace, tool, selected, setSelected, edit, remember, undo, asking]);
 }
 
 // The canvas's pointer: with the point `tool`, a click on empty space adds the next point and a
 // click on the line puts one there; with the timing point tool, a click on the line adds one of those.
 // Either way what was clicked or added is selected, and dragging moves it -- a timing point along the line.
-// Its old place is kept for Undo only once it moves: a click that only selects changes nothing.
-function useTracePointer({ trace, tool, outline, aspect, pointerAt, setSelected, edit, remember }) {
+// Its old place is kept for Undo only once it moves: a click that only selects changes nothing. `onMoved(held)`
+// says a drag has ended, for it to be saved.
+function useTracePointer({ trace, tool, outline, aspect, pointerAt, setSelected, edit, remember, onMoved }) {
   const drag = useRef(null);
   // The nearest point of the line to the pointer, as fractions of the drawing area.
   const onLine = (e) => {
@@ -170,7 +178,7 @@ function useTracePointer({ trace, tool, outline, aspect, pointerAt, setSelected,
     }
     setSelected(held && { ...held });
     if (!held) return;
-    drag.current = held;
+    drag.current = { ...held, from: [e.clientX, e.clientY] };
     e.currentTarget.setPointerCapture(e.pointerId);
   };
 
@@ -178,6 +186,7 @@ function useTracePointer({ trace, tool, outline, aspect, pointerAt, setSelected,
     const held = drag.current;
     if (!held) return;
     if (!held.changed) {
+      if (Math.hypot(e.clientX - held.from[0], e.clientY - held.from[1]) < DRAG_FROM_PX) return;
       remember();
       held.changed = true;
     }
@@ -187,21 +196,33 @@ function useTracePointer({ trace, tool, outline, aspect, pointerAt, setSelected,
   const onPointerUp = () => {
     const held = drag.current;
     drag.current = null;
-    if (held?.changed) edit(trace);
+    if (held?.changed) onMoved(held);
   };
 
   return { onPointerDown, onPointerMove, onPointerUp, onPointerCancel: onPointerUp };
 }
 
 // The tracing canvas: the layout image, faded to `fade`, under the line being traced and its
-// timing points. `trace` is { points, timingPoints }; `tool` says which a click places ("point"
+// timing points. `trace` is { points, timingPoints }, and `timedPoints` the ids of the timing points races
+// have been timed at, which ask whether the timer has moved too when dragged; `tool` says which a click places ("point"
 // or "timingPoint"). Point 1 is the start/finish and the click order is the race's direction. `edit`,
 // `remember` and `undo` are useTrackEditor's.
-export default function TraceCanvas({ trace, aspect, layoutUrl, fade, tool, edit, remember, undo }) {
+export default function TraceCanvas({ trace, timedPoints, aspect, layoutUrl, fade, tool, edit, remember, undo }) {
   const svgRef = useRef(null);
   const size = useBoxSize(svgRef) || { w: 0, h: 0 };
   const [selected, setSelected] = useState(null);
-  useTraceKeys({ trace, tool, selected, setSelected, edit, remember, undo });
+  // The id of the timing point just dragged, until the race director says whether its timer moved.
+  const [asking, setAsking] = useState(null);
+  useTraceKeys({ trace, tool, selected, setSelected, edit, remember, undo, asking });
+  const onMoved = ({ kind, id }) => (kind === "timingPoint" && timedPoints.includes(id) ? setAsking(id) : edit(trace));
+  const onAnswer = (moved) => {
+    setAsking(null);
+    if (moved === null) return undo();
+    if (!moved) return edit(trace);
+    const id = movedId(asking);
+    setSelected({ kind: "timingPoint", id });
+    return edit({ ...trace, timingPoints: trace.timingPoints.map((point) => (point.id === asking ? { ...point, id } : point)) });
+  };
 
   const outline = trackOutline(trace.points, aspect);
   // The outline is in the drawing area's units (x 0..aspect); points are fractions of it.
@@ -211,7 +232,7 @@ export default function TraceCanvas({ trace, aspect, layoutUrl, fade, tool, edit
     const r = svgRef.current.getBoundingClientRect();
     return [clamp01((e.clientX - r.left) / r.width), clamp01((e.clientY - r.top) / r.height)];
   };
-  const pointer = useTracePointer({ trace, tool, outline, aspect, pointerAt, setSelected, edit, remember });
+  const pointer = useTracePointer({ trace, tool, outline, aspect, pointerAt, setSelected, edit, remember, onMoved });
 
   const [a, b] = trace.points.map(pointPx);
   return (
@@ -227,6 +248,7 @@ export default function TraceCanvas({ trace, aspect, layoutUrl, fade, tool, edit
         <TracePoints points={trace.points} toPx={pointPx} selected={selected?.kind === "point" ? selected.index : null} inert={tool === "timingPoint"} />
         {outline && <TimingPointHandles outline={outline} timingPoints={trace.timingPoints} toPx={outlinePx} held={selected} inert={tool !== "timingPoint"} />}
       </svg>
+      {asking && <MovedTimer number={trace.timingPoints.findIndex(({ id }) => id === asking) + 1} onAnswer={onAnswer} />}
     </div>
   );
 }

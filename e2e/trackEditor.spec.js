@@ -48,8 +48,8 @@ async function serveTrack(page, track, event = EVENT) {
       Object.assign(state, { points: body.points, timingPoints: body.timingPoints });
       state.saves.push(body);
     }
-    const { points, timingPoints, aspect, layout } = state;
-    await route.fulfill({ json: { data: { points, timingPoints, aspect, layout }, error: null } });
+    const { points, timingPoints, aspect, layout, timedPoints = [] } = state;
+    await route.fulfill({ json: { data: { points, timingPoints, aspect, layout, timedPoints }, error: null } });
   });
   await page.route(`**/api/events/${EVENT.id}/track/layout*`, (route) =>
     route.fulfill({ contentType: "image/svg+xml", body: layoutSvg() })
@@ -203,6 +203,52 @@ test("timing points are saved in the order the lap meets them, one dragged past 
   await page.mouse.move(...(await onLine(page, LOOP[2])), { steps: 8 });
   await page.mouse.up();
   await expect.poll(() => state.timingPoints.map(({ id }) => id)).toEqual([second.id, first.id]);
+});
+
+test("dragging a timing point races have been timed at asks whether the timer has moved too", async ({ page }) => {
+  const errors = trackConsoleErrors(page);
+  const [first, second, third] = TIMING_POINTS;
+  const state = await serveTrack(page, { points: LOOP, timingPoints: TIMING_POINTS, aspect: ASPECT, layout: true, timedPoints: ["b"] });
+  await open(page);
+  await page.getByRole("button", { name: "Timing points" }).click();
+  const drag = async (id, to) => {
+    const box = await page.locator(`[data-timing-point="${id}"]`).boundingBox();
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(...(await onLine(page, to)), { steps: 5 });
+    await page.mouse.up();
+  };
+  const question = page.getByRole("dialog");
+  const where = () => state.saves.at(-1).timingPoints.map(({ id, at: spot }) => [id, spot]);
+  const placeOf = (id) => page.locator(`[data-timing-point="${id}"]`).getAttribute("cx");
+
+  await drag("a", LOOP[3]);
+  await expect.poll(() => state.saves.length, "one no race was timed at moves freely").toBe(1);
+  await expect(question).toHaveCount(0);
+
+  // Closed without an answer, it goes back.
+  const before = await placeOf("b");
+  await drag("b", LOOP[6]);
+  await expect(question).toContainText("Has the timer moved on the track as well?");
+  await expect(question).toContainText("point 2");
+  await shoot(page, "track-editor/moved-timer");
+  expect(state.saves.length, "nothing is saved until it is answered").toBe(1);
+  await question.getByRole("button", { name: "Close" }).click();
+  await expect.poll(() => placeOf("b")).toBe(before);
+
+  await drag("b", LOOP[6]);
+  await question.getByRole("button", { name: "No, only the drawing" }).click();
+  await expect.poll(() => where()[1]).not.toEqual([second.id, second.at]);
+  expect(where()[1][0], "the same place, drawn right").toBe("b");
+
+  await drag("b", LOOP[5]);
+  await question.getByRole("button", { name: "Yes, the timer has moved" }).click();
+  await expect.poll(() => where()[1][0], "a new place, the timer there still found by its first part").toMatch(/^b-\w+$/);
+  expect([where()[0][0], where()[2]]).toEqual([first.id, [third.id, third.at]]);
+
+  await page.keyboard.press("Control+z");
+  await expect.poll(() => where()[1][0], "undone, it is the place it was, with its records").toBe("b");
+  expect(errors).toEqual([]);
 });
 
 test("a traced track over its layout, and its Preview with a lap run", async ({ page }) => {

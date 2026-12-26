@@ -1,9 +1,9 @@
 # More than one timer in a race
 
 Split timing on Lapstream's own race control: a timer on the start/finish line, and others part of
-the way round. Designed, and built but for the track map: each event keeps its own timers, race
+the way round. Built, and not yet tried on real timers: each event keeps its own timers, race
 control runs all of them, the Timing page sets them up, the race bar and the checks say how they are
-doing, and the race timeline shows and corrects their crossings. Speed traps and pit stops, which
+doing, the race timeline shows and corrects their crossings, and the track map says where each stands. Speed traps and pit stops, which
 need timers with other roles, are in [`TODO.md`](../../TODO.md), "More than one timer in a race".
 
 ## Decided
@@ -147,8 +147,8 @@ need timers with other roles, are in [`TODO.md`](../../TODO.md), "More than one 
     - *Another timing system's sectors* are known by number, as it says nothing of where its timers are, and
       are never compared with race control's.
     - *Dragging a timing point asks whether the timer has moved too,* once races have been timed there.
-      "Only the drawing" keeps the records; "the timer has moved" makes it a new place. Before then points
-      drag freely.
+      "Only the drawing" keeps the records; "the timer has moved" makes it a new place, and the timer
+      goes with it. Closing the question puts the point back. Before then points drag freely.
 
 ## The order to build it in
 
@@ -167,4 +167,6 @@ need timers with other roles, are in [`TODO.md`](../../TODO.md), "More than one 
 6. The guide. Built ([Split timers](../../guide/timer/index.md#split-timers), and
    [Correcting a split](../../guide/race-day/fixing-laps.md#splits)).
 7. The track map's timing points, filled by the event's split timers (9, 10), and sector
-   records kept to the same stretch (11).
+   records kept to the same stretch (11). Built ([`timing-page.md`](timing-page.md), 21,
+   [`track-map-calculations.md`](../track-map-calculations.md), "Timing points", and
+   [Timing points](../../guide/event/events.md#timing-points)).

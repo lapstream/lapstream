@@ -35,7 +35,7 @@ const layoutFile = (id) => path.join(path.dirname(process.env.DB_PATH), "track-l
 test("an event has no track until one is traced, then keeps its points and aspect", async () => {
   const id = await createEvent("Track Round Trip");
   let res = await request(server).get(`/api/events/${id}/track`);
-  assert.deepStrictEqual(res.body.data, { points: [], timingPoints: [], aspect: null, layout: false });
+  assert.deepStrictEqual(res.body.data, { points: [], timingPoints: [], aspect: null, layout: false, timedPoints: [] });
 
   res = await request(server)
     .put(`/api/events/${id}/track`)
@@ -76,7 +76,7 @@ test("a layout image is stored with its aspect, and a bad aspect leaves the stor
   let res = await request(server).post(`/api/events/${id}/track/layout`).send({ imageData: TINY_PNG_DATA_URL, aspect: 1.5 });
   assert.strictEqual(res.status, 200);
   res = await request(server).get(`/api/events/${id}/track`);
-  assert.deepStrictEqual(res.body.data, { points: [], timingPoints: [], aspect: 1.5, layout: true });
+  assert.deepStrictEqual(res.body.data, { points: [], timingPoints: [], aspect: 1.5, layout: true, timedPoints: [] });
 
   const image = await request(server).get(`/api/events/${id}/track/layout`);
   assert.strictEqual(image.status, 200);

@@ -185,8 +185,8 @@ Follow-ups to the pre-alpha release on GitHub.
   distance apart for a speed trap, and timers at the pit lane's entry and exit for a pit stop. Race
   control would merge every timer's crossings into one race log, on one clock, with each timer
   given its role and place in the lap. Split timing comes first, designed in
-  [`docs/design/split-timing.md`](docs/design/split-timing.md) with the order to build it in. All but its
-  last step is built: the track map's timing points, which the split timers fill.
+  [`docs/design/split-timing.md`](docs/design/split-timing.md), and is built, but not yet tried on real
+  timers.
   - **Later, tighten up the sector times,** once split timing works well: they are taken as good to
     about ±10 ms, and less certain over Wi-Fi. First measure how far apart two types put the same
     pass, with the timers side by side and a drone carried past both.

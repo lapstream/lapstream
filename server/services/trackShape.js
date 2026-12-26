@@ -27,7 +27,8 @@ function normalizeTrackPoints(points) {
 
 // The timing points, as [{ id, at: [x, y] }] in course order, which the tracing page works out as it draws
 // the line. A point keeps its `id` for as long as it is the same place on the course: the timers and the
-// races timed there name it by that.
+// races timed there name it by that. One moved with its timer has a new last part, after a dash
+// (timing/timingPoints.js).
 function normalizeTimingPoints(timingPoints) {
   if (!Array.isArray(timingPoints)) throw new Error("timingPoints must be a list of { id, at }");
   if (timingPoints.length > MAX_POINTS) throw new Error(`A track has at most ${MAX_POINTS} timing points`);

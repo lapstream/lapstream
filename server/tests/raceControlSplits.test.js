@@ -128,7 +128,7 @@ test("once a split timer has moved, the race after starts new records for the se
   const before = records();
   assert.ok(before.length === 3 && before.every(Number.isFinite));
   assert.strictEqual(race.status().state, "staged", "the race after is staged on the same splits");
-  drawn("moved", "c");
+  drawn("empty", "a-2nd", "c");
   race.source.databaseChanged();
   assert.deepStrictEqual(records(), [null, null, before[2]]);
   cancelled(race);

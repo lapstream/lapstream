@@ -16,6 +16,7 @@ function eventOf(name) {
   let races = 0;
   const standings = (timingPoints) => raceStore.getStandings(event.id, null, timingPoints === undefined ? null : { timingPoints });
   return {
+    pointsTimed: () => raceStore.timedPointIds(event.id).sort(),
     fly(timingPoints, seconds) {
       races += 1;
       const heat = raceStore.createHeat({ eventId: event.id, source: "feed", label: `Heat ${races}`, roundNumber: races, heatInRound: 1 });
@@ -46,6 +47,13 @@ test("a timer replaced at the same timing point changes nothing, and going back 
   assert.deepStrictEqual(event.bests(), { 1: 20, 2: 10 }, "between races, as the last race had them");
   assert.deepStrictEqual(event.bests([]), { 1: 20, 2: 10 }, "and in a race with no split timers");
   assert.deepStrictEqual(event.bests(["a"]), { 1: 14, 2: 16 });
+});
+
+test("a timing point has been timed at once a pilot has a sector to or from it", () => {
+  const event = eventOf("Timed at");
+  assert.deepStrictEqual(event.pointsTimed(), []);
+  event.fly(["a", "b", "c", null], [10, null, null, 5, 5]);
+  assert.deepStrictEqual(event.pointsTimed(), ["a", "c"]);
 });
 
 test("with no track map, only the same number of split timers is the same sectors", () => {

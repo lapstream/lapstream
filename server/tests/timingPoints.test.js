@@ -15,6 +15,12 @@ test("a timer stays at its point whatever is drawn or left empty around it", () 
   assert.deepStrictEqual(placeSplits(["a", "c"], ["new", "a", "b", "c"]), ["a", "c"], "a point drawn before them");
 });
 
+test("a timer goes with its point when both have moved, though points before it are empty", () => {
+  assert.deepStrictEqual(placeSplits(["b"], ["a", "b-2nd", "c"]), ["b-2nd"]);
+  assert.deepStrictEqual(placeSplits(["b-2nd"], ["a", "b-3rd", "c"]), ["b-3rd"]);
+  assert.deepStrictEqual(placeSplits(["b-2nd"], ["a", "b", "c"]), ["b"], "and back, undone");
+});
+
 test("a timer whose point has gone takes a free one between its neighbours', never one past them", () => {
   assert.deepStrictEqual(placeSplits(["a", "gone", "c"], ["a", "b", "c"]), ["a", "b", "c"]);
   assert.deepStrictEqual(placeSplits(["a", "gone", "c"], ["a", "c", "d"]), ["a", null, "c"]);
