@@ -115,6 +115,17 @@ need timers with other roles, are in [`TODO.md`](../../TODO.md), "More than one 
    - *Each has its colour from the race timeline* (5).
    - *An event timed by another system* keeps the spots placed by hand, as Lapstream doesn't know that
      system's timers.
+10. **The map's markers run past a quiet split timer to the next working one** (not built). A marker never
+    passes a timer that hasn't seen its pilot, so a split timer that dropped out would hold every marker
+    just short of it, greyed, on every lap.
+    - *They go at the predicted pace* to the next working timer and are corrected there: once a lap when
+      every split is quiet.
+    - *Quiet is 15 seconds,* as on the race bar (6). Sooner could have the markers changing back and
+      forth on patchy Wi-Fi.
+    - *A split timer stopped by itself (8), or not on the map yet (9),* is passed the same way.
+    - *When it comes back,* it is used again from the next crossing it sees.
+    - *A working timer that misses one pilot* still holds that pilot's marker until the next timer sees
+      them, as a missed crossing can't be told from a crash until then.
 
 ## The order to build it in
 
@@ -132,4 +143,4 @@ need timers with other roles, are in [`TODO.md`](../../TODO.md), "More than one 
    director's changes").
 6. The guide. Built ([Split timers](../../guide/timer/index.md#split-timers), and
    [Correcting a split](../../guide/race-day/fixing-laps.md#splits)).
-7. The track map's sector timers belong to the event's split timers (9). Still being designed.
+7. The track map's sector timers belong to the event's split timers (9, 10). Still being designed.
