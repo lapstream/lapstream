@@ -1,13 +1,10 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { api } from "@/lib/api";
 import { changesInForce, dragRange, editUntilMs, handTime, moveOps, placeOps, placeProblem, removeOps, snapTarget } from "@/lib/raceEdits";
-import { undoText } from "@/lib/raceLanes";
+import { lanesOf, undoText } from "@/lib/raceLanes";
 import { useToast } from "../Toast";
+import useNudge from "./useNudge";
 
-// A run of nudges is sent as one change once the arrows have been left this long, so holding an
-// arrow down is one undo, not twenty.
-const NUDGE_SETTLE_MS = 700;
-const NUDGE_STEP_MS = 50;
 // A drag shorter than this is a click: it selects the flag rather than moving it.
 const DRAG_PX = 3;
 
@@ -17,12 +14,14 @@ const flagIn = (lane, key) => lane?.flags.findIndex((flag) => flag.key === key) 
 
 // Dragging a flag: picked up at `x` px, it moves only once dragged past a few pixels, held
 // between its neighbours, and pulled by the magnet (`targetAt`); let go, it is moved (`move`), or
-// selected if it never moved.
-function useFlagDrag({ page, lanes, serverNow, targetAt, move, onSelect }) {
+// selected if it never moved. A nudge waiting to be sent (useNudge) waits for the drag, which it
+// gives way to if they are of the same lap.
+function useFlagDrag({ page, lanes, serverNow, targetAt, move, onSelect, sendNudge, dropNudge, pauseNudge }) {
   const [drag, setDrag] = useState(null);
   return {
     drag,
     startDrag(timerSlot, key, x) {
+      pauseNudge();
       setDrag({ timerSlot, key, startX: x, moved: false, target: null });
     },
     dragTo(atMs, x, msPerPx) {
@@ -38,39 +37,58 @@ function useFlagDrag({ page, lanes, serverNow, targetAt, move, onSelect }) {
     endDrag() {
       setDrag(null);
       if (!drag) return;
-      if (!drag.moved) return onSelect({ timerSlot: drag.timerSlot, key: drag.key });
+      if (!drag.moved) {
+        sendNudge();
+        return onSelect({ timerSlot: drag.timerSlot, key: drag.key });
+      }
+      dropNudge(drag.key);
       const lane = laneIn(lanes, drag.timerSlot);
       move(lane, lane.flags[flagIn(lane, drag.key)], drag.target);
     },
   };
 }
 
-// Nudging the selected lap a step either way with the arrows, timed by hand: shown where it has
-// got to, and sent as one change (`move`) once the arrows settle.
-function useNudge({ page, lanes, serverNow, move, selected }) {
-  const [nudge, setNudge] = useState(null);
-  const timer = useRef(null);
-  useEffect(() => () => clearTimeout(timer.current), []);
-  const settle = (pending) => {
-    const lane = laneIn(lanes, pending.timerSlot);
-    const flag = lane?.flags[flagIn(lane, pending.key)];
-    setNudge(null);
-    if (flag && pending.atMs !== flag.atMs) move(lane, flag, { atMs: pending.atMs, how: "hand" });
+// Sends the race director's changes one at a time: one made while another is saving waits for it,
+// and is made to the lap as that left it. `send(bodyOf, made)` posts `bodyOf(flagNow)` and shows the
+// race it gives; a refusal is said on the page. `flagNow(flag)` is a flag as it is by then. `made`
+// says which lap the change makes: at `atMs` for `pilotId` on `timerSlot`, from the flag `from` if it
+// moves one, and selected if `select()`. Answers with that lap's flag, null if there is none.
+function useSendChange({ page, setPage, onSelect, setNotice }) {
+  const last = useRef(Promise.resolve());
+  // Flags moved by the changes saving now, by their key before.
+  const moved = useRef(new Map());
+  const flagNow = (flag) => moved.current.get(flag.key) ?? flag;
+
+  async function post(bodyOf, made) {
+    try {
+      const race = await api.post(`/api/race-control/races/${page.heatId}/changes`, bodyOf(flagNow));
+      setPage(race);
+      if (!made) return null;
+      const lane = lanesOf(race).find((candidate) => candidate.seat.pilotId === made.pilotId);
+      const flag = lane?.flags.find((candidate) => Math.abs(candidate.atMs - made.atMs) < 1) ?? null;
+      if (flag && made.from) moved.current.set(made.from.key, flag);
+      if (flag && made.select()) onSelect({ timerSlot: made.timerSlot, key: flag.key });
+      return flag;
+    } catch (error) {
+      setNotice(error.message);
+      return null;
+    }
+  }
+
+  return function send(bodyOf, made = null) {
+    setNotice(null);
+    const sent = last.current.then(() => post(bodyOf, made));
+    last.current = sent;
+    sent.then(() => last.current === sent && moved.current.clear());
+    return sent;
   };
-  return {
-    nudge,
-    nudgeBy(direction) {
-      const lane = selected && laneIn(lanes, selected.timerSlot);
-      const idx = flagIn(lane, selected?.key);
-      if (idx < 0) return;
-      const range = dragRange(lane, idx, page.toneAtMs, editUntilMs(page, serverNow()));
-      const from = nudge?.key === selected.key ? nudge.atMs : lane.flags[idx].atMs;
-      const pending = { ...selected, atMs: Math.min(range[1], Math.max(range[0], handTime(from + direction * NUDGE_STEP_MS, page.toneAtMs))) };
-      setNudge(pending);
-      clearTimeout(timer.current);
-      timer.current = setTimeout(() => settle(pending), NUDGE_SETTLE_MS);
-    },
-  };
+}
+
+// What undoing does next, for the Undo buttons' hover: takes back a nudge not sent yet, else the
+// change `nextUndo`.
+function undoTitle(nudgeWaiting, nextUndo, page) {
+  if (nudgeWaiting) return "Undo: put the lap back where it was (Ctrl+Z)";
+  return nextUndo ? `${undoText(nextUndo, page, false)} (Ctrl+Z)` : "Nothing to undo";
 }
 
 // The race director's changes on the Race control page (lib/raceEdits.js), each sent to race
@@ -85,21 +103,7 @@ export default function useRaceEdits({ page, setPage, live, locked, lanes, store
   const [notice, setNotice] = useState(null);
   const editable = !locked && page.heatId !== null && (live ? page.state === "racing" || page.state === "ended" : page.finalised === true);
 
-  // Sends one change, shows the race it gives, and selects the lap made at `selectAtMs` in
-  // `timerSlot`'s lane, if any. A refusal is said on the page.
-  function send(body, { timerSlot = null, selectAtMs = null } = {}) {
-    setNotice(null);
-    return api
-      .post(`/api/race-control/races/${page.heatId}/changes`, body)
-      .then((race) => {
-        setPage(race);
-        if (selectAtMs === null) return;
-        const pilotId = laneIn(lanes, timerSlot).seat.pilotId;
-        const pass = race.score.pilots.find((pilot) => pilot.pilotId === pilotId)?.passes.find((candidate) => Math.abs(candidate.atMs - selectAtMs) < 1);
-        if (pass) onSelect({ timerSlot, key: pass.crossingId !== undefined ? `crossing:${pass.crossingId}` : `hand:${pass.handLapId}` });
-      })
-      .catch((error) => setNotice(error.message));
-  }
+  const send = useSendChange({ page, setPage, onSelect, setNotice });
 
   // Where the magnet pulls `atMs` in `lane` within `range`; off, exactly there, timed by hand.
   function targetAt(lane, atMs, msPerPx, range, self = null) {
@@ -107,15 +111,25 @@ export default function useRaceEdits({ page, setPage, live, locked, lanes, store
     return snapped ?? { atMs: handTime(atMs, page.toneAtMs), how: "hand" };
   }
 
-  // Moves a counted lap to `target`, then selects it unless `select` is false: nothing to send
-  // when it goes back to its own crossing.
-  function move(lane, flag, target, select = true) {
-    const ops = moveOps(flag, lane.seat.pilotId, target);
-    if (ops.length) send({ ops }, { timerSlot: lane.timerSlot, selectAtMs: select ? target.atMs : null });
+  // Moves a counted lap to `target`, then selects it if `select()`: nothing to send when it goes
+  // back to its own crossing.
+  async function move(lane, flag, target, select = () => true) {
+    const { pilotId } = lane.seat;
+    if (!moveOps(flag, pilotId, target).length) return flag;
+    return send((flagNow) => ({ ops: moveOps(flagNow(flag), pilotId, target) }), { timerSlot: lane.timerSlot, pilotId, atMs: target.atMs, from: flag, select });
   }
 
-  // The change Undo takes back next.
-  const nextUndo = changesInForce(page.changes).at(-1) ?? null;
+  const { nudge, nudgeBy, nudgeWaiting, sendNudge, dropNudge, pauseNudge } = useNudge({ page, lanes, serverNow, move, selected });
+
+  // Places a lap in `lane` at `target`, then selects it if `select()`.
+  function placeLap(lane, target, select = () => true) {
+    sendNudge();
+    const { pilotId } = lane.seat;
+    send(() => ({ ops: placeOps(pilotId, target) }), { timerSlot: lane.timerSlot, pilotId, atMs: target.atMs, select });
+  }
+
+  // The change Undo takes back next; none while a nudge waits to be sent, as it takes that back.
+  const nextUndo = nudgeWaiting ? null : (changesInForce(page.changes).at(-1) ?? null);
   return {
     editable,
     magnet,
@@ -124,22 +138,25 @@ export default function useRaceEdits({ page, setPage, live, locked, lanes, store
     setAdding: (on) => setAdding(editable && on),
     notice,
     setNotice,
-    canUndo: editable && nextUndo !== null,
+    canUndo: editable && (nudgeWaiting || nextUndo !== null),
     nextUndo,
-    // What undoing does next, for the Undo buttons' hover.
-    undoTitle: nextUndo ? `${undoText(nextUndo, page, false)} (Ctrl+Z)` : "Nothing to undo",
-    undo: () => send({ undo: true }),
-    ...useFlagDrag({ page, lanes, serverNow, targetAt, move, onSelect }),
-    ...useNudge({ page, lanes, serverNow, move, selected }),
+    undoTitle: undoTitle(nudgeWaiting, nextUndo, page),
+    undo: () => dropNudge() || send(() => ({ undo: true })),
+    ...useFlagDrag({ page, lanes, serverNow, targetAt, move, onSelect, sendNudge, dropNudge, pauseNudge }),
+    nudge,
+    nudgeBy,
     // Takes a counted lap away: its crossing stops counting, or its hand lap goes.
     remove(timerSlot, key) {
       const lane = laneIn(lanes, timerSlot);
       const flag = lane?.flags[flagIn(lane, key)];
-      if (flag) send({ ops: removeOps(flag) });
+      if (!flag) return;
+      dropNudge(key);
+      send((flagNow) => ({ ops: removeOps(flagNow(flag)) }));
     },
     // Marks one of the race's checks fine, by its key: looked at and found right.
     markFine(key) {
-      send({ ops: [{ op: "fine", check: key }] });
+      sendNudge();
+      send(() => ({ ops: [{ op: "fine", check: key }] }));
     },
     // Moves `lane`'s pilot onto the spare `timerSlot` before the start, off one giving trouble.
     moveTo(lane, timerSlot) {
@@ -154,7 +171,7 @@ export default function useRaceEdits({ page, setPage, live, locked, lanes, store
     },
     // Counts a detection race control left out.
     count(timerSlot, detection) {
-      send({ ops: placeOps(null, { crossingId: detection.crossingId }) }, { timerSlot, selectAtMs: detection.atMs });
+      placeLap(laneIn(lanes, timerSlot), { crossingId: detection.crossingId, atMs: detection.atMs });
     },
     // Places a lap at `atMs` in `timerSlot`'s lane: a detection near it counted, the top of a peak
     // near it, or there, timed by hand.
@@ -165,7 +182,7 @@ export default function useRaceEdits({ page, setPage, live, locked, lanes, store
       const problem = placeProblem(lane, target.atMs, page.toneAtMs, untilMs);
       setAdding(false);
       if (problem) return setNotice(problem);
-      send({ ops: placeOps(lane.seat.pilotId, target) }, { timerSlot, selectAtMs: target.atMs });
+      placeLap(lane, target);
     },
     // A lap typed into the table at `atMs` in `timerSlot`'s lane: the flag `key` moved there, or a
     // new lap with no `key`. Selected once made, unless `select` is false, as when Tab has moved
@@ -173,8 +190,9 @@ export default function useRaceEdits({ page, setPage, live, locked, lanes, store
     typeLap(timerSlot, key, atMs, select = true) {
       const lane = laneIn(lanes, timerSlot);
       const target = { atMs, how: "typed" };
-      if (key) return move(lane, lane.flags[flagIn(lane, key)], target, select);
-      send({ ops: placeOps(lane.seat.pilotId, target) }, { timerSlot, selectAtMs: select ? atMs : null });
+      if (!key) return placeLap(lane, target, () => select);
+      dropNudge(key);
+      move(lane, lane.flags[flagIn(lane, key)], target, () => select);
     },
   };
 }

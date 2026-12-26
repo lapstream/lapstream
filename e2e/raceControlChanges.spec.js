@@ -93,16 +93,100 @@ test("a detection left out can be counted from the side panel", async ({ page })
   await expect.poll(() => sent).toEqual([{ ops: [{ op: "count", crossingId: double.id }] }]);
 });
 
+// Nudges are sent once the arrows have been left 0.7 seconds. The page's clock is stopped so that
+// the tests decide when that is: on a slow machine two presses can be further apart.
+const SETTLE_MS = 700;
+async function stopClock(page) {
+  await page.clock.install({ time: Date.now() });
+  await page.clock.pauseAt(Date.now() + 1000);
+}
+
+// The change that moves `lane`'s lap `n`, straight from the timer, `ms` later, timed by hand.
+const nudged = (race, lane, n, ms) => {
+  const { pilotId, passes } = race.page.score.pilots[lane - 1];
+  const { toneAtMs } = race.page;
+  const atMs = toneAtMs + Math.round((passes[n].atMs + ms - toneAtMs) / 10) * 10;
+  return { ops: [{ op: "stop", crossingId: passes[n].crossingId }, { op: "add-lap", pilotId, atMs, how: "hand" }] };
+};
+
 test("the arrows nudge the selected lap, sent as one change once they settle", async ({ page }) => {
   const { race, sent } = await openRaceControl(page);
+  await stopClock(page);
   await page.locator("[data-lane='1'] [data-flag='L1']").click();
   await page.keyboard.press("ArrowRight");
+  await page.clock.runFor(SETTLE_MS - 100);
   await page.keyboard.press("ArrowRight");
   await expect(page.locator("[data-lane='1']")).toContainText("timed by hand");
-  await expect.poll(() => sent.length, { timeout: 3000 }).toBe(1);
-  const was = race.page.score.pilots[0].passes[1].atMs;
-  const add = sent[0].ops[1];
-  expect([add.op, add.how, add.atMs]).toEqual(["add-lap", "hand", race.page.toneAtMs + Math.round((was + 100 - race.page.toneAtMs) / 10) * 10]);
+  await page.clock.runFor(SETTLE_MS - 100);
+  expect(sent).toEqual([]);
+  await page.clock.runFor(100);
+  await expect.poll(() => sent).toEqual([nudged(race, 1, 1, 100)]);
+});
+
+test("a lap nudged and then deleted is gone: the nudge isn't sent after it", async ({ page }) => {
+  const { race, sent } = await openRaceControl(page);
+  await stopClock(page);
+  await page.locator("[data-lane='1'] [data-flag='L1']").click();
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("Delete");
+  await page.clock.runFor(SETTLE_MS);
+  // Another change, sent after anything the nudge would have.
+  await page.locator("[data-lane='2'] [data-flag='L1']").click();
+  await page.keyboard.press("Delete");
+  const stop = (lane) => ({ ops: [{ op: "stop", crossingId: crossingOf(race, lane, 1) }] });
+  await expect.poll(() => sent).toEqual([stop(1), stop(2)]);
+});
+
+test("nudging a second lap straight after the first sends both", async ({ page }) => {
+  const { race, sent } = await openRaceControl(page);
+  await stopClock(page);
+  await page.locator("[data-lane='1'] [data-flag='L1']").click();
+  await page.keyboard.press("ArrowRight");
+  await page.locator("[data-lane='2'] [data-flag='L1']").click();
+  await page.keyboard.press("ArrowLeft");
+  await expect.poll(() => sent).toEqual([nudged(race, 1, 1, 50)]);
+  await page.clock.runFor(SETTLE_MS);
+  await expect.poll(() => sent).toEqual([nudged(race, 1, 1, 50), nudged(race, 2, 1, -50)]);
+});
+
+test("Ctrl+Z straight after a nudge takes the nudge back, and the change before it only the next time", async ({ page }) => {
+  const changes = [{ kind: "change", attempt: 1, by: "Robin", ops: [{ op: "stop", crossingId: 2 }], atMs: Date.now() - 40_000 }];
+  const { sent } = await openRaceControl(page, { changes });
+  await stopClock(page);
+  const lane = page.locator("[data-lane='2']");
+  await lane.locator("[data-flag='L1']").click();
+  await page.keyboard.press("ArrowRight");
+  await expect(lane).toContainText("timed by hand");
+  await page.keyboard.press("Control+z");
+  await expect(lane).not.toContainText("timed by hand");
+  await page.clock.runFor(SETTLE_MS);
+  await page.keyboard.press("Control+z");
+  await expect.poll(() => sent).toEqual([{ undo: true }]);
+});
+
+test("a lap nudged again while the first nudge saves is moved on from there, not made twice", async ({ page }) => {
+  const { race, sent } = await openRaceControl(page);
+  const first = nudged(race, 1, 1, 50);
+  const { pilotId, atMs, how } = first.ops[1];
+  // The race as the first nudge leaves it: the lap timed by hand.
+  const after = structuredClone(race.page);
+  after.score.pilots[0].passes[1] = { handLapId: "h1", atMs, how };
+  let save;
+  const saving = new Promise((resolve) => (save = resolve));
+  await page.route("**/api/race-control/races/12/changes", async (route) => {
+    sent.push(route.request().postDataJSON());
+    await saving;
+    await route.fulfill({ json: { data: after, error: null } });
+  });
+  await stopClock(page);
+  await page.locator("[data-lane='1'] [data-flag='L1']").click();
+  await page.keyboard.press("ArrowRight");
+  await page.clock.runFor(SETTLE_MS);
+  await expect.poll(() => sent).toEqual([first]);
+  await page.keyboard.press("ArrowRight");
+  await page.clock.runFor(SETTLE_MS);
+  save();
+  await expect.poll(() => sent).toEqual([first, { ops: [{ op: "remove-lap", handLapId: "h1" }, { op: "add-lap", pilotId, atMs: atMs + 50, how }] }]);
 });
 
 test("the changes are listed with who made them, the next to undo marked, and Ctrl+Z undoes it", async ({ page }) => {

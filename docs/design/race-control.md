@@ -528,7 +528,9 @@ runs the race, and the page lists the races and places them.
   - **Delete** takes the selected lap away: its crossing stops counting, or its hand lap goes.
     A detection left out can be counted from the side panel;
   - **the arrows** nudge the selected lap 0.05 seconds, timed by hand. A run of nudges is sent as
-    one change once the arrows have been left for 0.7 seconds;
+    one change once the arrows have been left for 0.7 seconds, or at once when another lap is
+    changed. Deleting or moving that lap drops a nudge not sent yet, and so does Undo, before it
+    takes back any change;
   - **Ctrl+Z**, or Undo, takes back the last change still in force.
 
   Hand-timed laps are to the hundredth of a second. The side panel lists the changes with who
@@ -814,7 +816,7 @@ make results that don't move as the race director expects, and is hard to debug.
 
 | Op | What it does |
 |---|---|
-| `{ op: "stop", crossingId }` | The crossing stops counting. |
+| `{ op: "stop", crossingId }` | The crossing stops counting. Refused if it was stopped already: a lap moved from two screens at once would become two laps. |
 | `{ op: "count", crossingId }` | The crossing counts, whatever the minimum lap or the pilot's finish says. |
 | `{ op: "add-lap", pilotId, atMs, how }` | A lap timed by hand: at the top of the signal (`peak`), where it was put (`hand`) or typed in (`typed`). It is given an id, `h1`, `h2`..., never used twice in a race. It has to fall between the tone and the end of the race. |
 | `{ op: "remove-lap", handLapId }` | A lap timed by hand taken away. |

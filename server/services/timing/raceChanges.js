@@ -71,10 +71,13 @@ function addLapProblem(op, race) {
 }
 
 // Why `op` can't be made to the race, or null when it can. `race` says what is in it: its
-// crossings' ids, its pilots, the hand laps in force, the times a hand lap must fall between
+// crossings' ids, its pilots, the hand laps in force, the crossings stopped, the times a hand lap must fall between
 // (after the tone, and before the race ended or now, whichever is first).
 function opProblem(op, race) {
-  if (op.op === "stop" || op.op === "count") return race.crossingIds.has(op.crossingId) ? null : `There's no crossing ${op.crossingId} in this race`;
+  if ((op.op === "stop" || op.op === "count") && !race.crossingIds.has(op.crossingId)) return `There's no crossing ${op.crossingId} in this race`;
+  // Moving a lap stops its crossing and adds one: taken twice, from two screens, it would leave two.
+  if (op.op === "stop") return race.stopped.has(op.crossingId) ? "That crossing has already been taken away, perhaps on another screen" : null;
+  if (op.op === "count") return null;
   if (op.op === "remove-lap") return race.handLapIds.has(op.handLapId) ? null : `There's no lap timed by hand called ${op.handLapId}`;
   if (op.op === "fine") return typeof op.check === "string" && op.check ? null : "A check is marked fine by its key";
   if (op.op === "add-lap") return addLapProblem(op, race);
@@ -88,9 +91,11 @@ function changeLine({ ops, by, attempt, changes, race }) {
   if (!Array.isArray(ops) || !ops.length) throw new Error("A change needs something to change");
   let made = changes.flatMap((change) => change.ops ?? []).filter((op) => op.op === "add-lap").length;
   const named = ops.map((op) => (op.op === "add-lap" ? { ...op, handLapId: `h${(made += 1)}` } : op));
-  const handLapIds = new Set(decisionsOf(changes).handLaps.map((lap) => lap.id));
+  const decided = decisionsOf(changes);
+  const handLapIds = new Set(decided.handLaps.map((lap) => lap.id));
+  const stopped = new Set(decided.stopped);
   for (const op of named) {
-    const problem = opProblem(op, { ...race, handLapIds });
+    const problem = opProblem(op, { ...race, handLapIds, stopped });
     if (problem) throw new Error(problem);
     if (op.op === "add-lap") handLapIds.add(op.handLapId);
   }

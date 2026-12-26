@@ -52,6 +52,14 @@ test("a change that can't be made is refused, saying why", () => {
   refused([{ op: "add-lap", pilotId: 7, atMs: 60000, how: "hand" }], /between the tone and the end/);
 });
 
+test("a lap moved on one screen can't be moved again from another that hasn't caught up", () => {
+  const moveTo = (atMs) => [{ op: "stop", crossingId: 2 }, { op: "add-lap", pilotId: 7, atMs, how: "hand" }];
+  const changes = make([], moveTo(31000));
+  assert.throws(() => make(changes, moveTo(31050)), /already been taken away/);
+  // Undone, the crossing counts again, so the lap can be moved again.
+  assert.deepStrictEqual(decisionsOf(make(undo(changes), moveTo(31050))).handLaps.map((lap) => lap.atMs), [31050]);
+});
+
 test("a check marked fine changes nothing about the scoring, and needs the check's key", () => {
   const changes = make([], [{ op: "fine", check: "long-lap:7:c2" }]);
   assert.deepStrictEqual(decisionsOf(changes), { stopped: [], counted: [], handLaps: [] });
