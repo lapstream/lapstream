@@ -433,12 +433,6 @@ worth planning. See [`docs/dev-notes.md`](docs/dev-notes.md), "Code health".
     (`frontend/components/timing/timerTypes.js`), and needs its address step and address field. The
     page's notes on gain, and on a LapRF's antennas, don't apply to it. Its status is also in the README,
     `docs/openapi.yaml` and [`docs/connecting-a-timer.md`](docs/connecting-a-timer.md).
-  - **P3** — **A truer drawing of the timer** for its card on the Timing page and the website, now a
-    grey box with eight antennas (`frontend/public/assets/timers/rotorhazard.svg`). RotorHazard timers
-    come in all shapes, so go by the one in its own repository, the
-    [S32_BPill case](https://github.com/RotorHazard/RotorHazard/tree/main/resources/S32_BPill_case):
-    a near-square box with two fans, slotted vents and no antennas showing. Draw our own from looking
-    at it, without the RotorHazard logo on its lid and sides.
   - **User guide:** a page on setting it up, plugin included; `guide/timer/index.md`, which says it
     can't be chosen yet, and its picture of the choice of timers.
   - **Plugin** (`lapstream-rotorhazard` repository): take the warning off its README, publish a

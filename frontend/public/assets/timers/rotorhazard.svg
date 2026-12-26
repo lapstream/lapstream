@@ -1,26 +1,39 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="20 20 165 92">
-  <ellipse cx="104" cy="101" rx="76" ry="8" fill="#000000" opacity="0.3"/>
-  <polygon points="30,60 75,90 75,104 30,74" fill="#3b3f45"/>
-  <polygon points="75,90 175,70 175,84 75,104" fill="#464a51"/>
-  <polygon points="30,60 130,40 175,70 75,90" fill="#5a5f68"/>
-  <g stroke="#9ea3ab" stroke-width="2" stroke-linecap="round">
-    <line x1="48.8" y1="62.1" x2="48.8" y2="44"/>
-    <line x1="58.8" y1="60.1" x2="58.8" y2="42"/>
-    <line x1="68.8" y1="58.1" x2="68.8" y2="40"/>
-    <line x1="78.8" y1="56.1" x2="78.8" y2="38"/>
-    <line x1="88.8" y1="54.1" x2="88.8" y2="36"/>
-    <line x1="98.8" y1="52.1" x2="98.8" y2="34"/>
-    <line x1="108.8" y1="50.1" x2="108.8" y2="32"/>
-    <line x1="118.8" y1="48.1" x2="118.8" y2="30"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="18 26 152 114">
+  <ellipse cx="96" cy="119" rx="69" ry="14" fill="#000000" opacity="0.3"/>
+  <polygon points="28,52 80.8,87.2 80.8,133.2 28,98" fill="#6a6f78"/>
+  <polygon points="80.8,87.2 160.8,71.2 160.8,117.2 80.8,133.2" fill="#868b94"/>
+  <polygon points="28,52 108,36 160.8,71.2 80.8,87.2" fill="#a9aeb6"/>
+  <polyline points="28,55 80.8,90.2 160.8,74.2" fill="none" stroke="#000000" stroke-width="0.6" opacity="0.35"/>
+  <g transform="matrix(0.66 0.44 0 1 28 52)" fill="#16181c">
+    <rect x="9" y="28" width="3.6" height="11" rx="1.8"/>
+    <rect x="16" y="28" width="3.6" height="11" rx="1.8"/>
+    <rect x="23" y="28" width="3.6" height="11" rx="1.8"/>
+    <rect x="42" y="27" width="28" height="10" rx="1"/>
   </g>
-  <g fill="#c9ccd2">
-    <circle cx="48.8" cy="44" r="2"/>
-    <circle cx="58.8" cy="42" r="2"/>
-    <circle cx="68.8" cy="40" r="2"/>
-    <circle cx="78.8" cy="38" r="2"/>
-    <circle cx="88.8" cy="36" r="2"/>
-    <circle cx="98.8" cy="34" r="2"/>
-    <circle cx="108.8" cy="32" r="2"/>
-    <circle cx="118.8" cy="30" r="2"/>
+  <g transform="matrix(1 -0.2 0 1 80.8 87.2)">
+    <g fill="#16181c">
+      <circle cx="25" cy="17" r="11"/>
+      <circle cx="55" cy="17" r="11"/>
+      <circle cx="6" cy="14" r="1.5"/>
+      <circle cx="6" cy="20" r="1.5"/>
+      <rect x="9" y="33" width="34" height="8" rx="1"/>
+      <circle cx="53" cy="37" r="4"/>
+      <rect x="66" y="32.5" width="4.5" height="9" rx="1"/>
+    </g>
+    <g stroke="#868b94" stroke-width="2.4">
+      <path d="M17 9L33 25M17 25L33 9"/>
+      <path d="M47 9L63 25M47 25L63 9"/>
+    </g>
+    <g fill="#868b94">
+      <circle cx="25" cy="17" r="4.5"/>
+      <circle cx="55" cy="17" r="4.5"/>
+    </g>
   </g>
+  <g fill="#4a4e55">
+    <ellipse cx="36.3" cy="53.2" rx="2.1" ry="1.2"/>
+    <ellipse cx="106.3" cy="39.2" rx="2.1" ry="1.2"/>
+    <ellipse cx="82.5" cy="84.0" rx="2.1" ry="1.2"/>
+    <ellipse cx="152.5" cy="70.0" rx="2.1" ry="1.2"/>
+  </g>
+  <polyline points="28,52 108,36 160.8,71.2" fill="none" stroke="#ffffff" stroke-width="0.8" opacity="0.5"/>
 </svg>
