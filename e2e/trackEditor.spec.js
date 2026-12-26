@@ -136,6 +136,27 @@ test("tracing: click to add, drag to move, click the line to insert, Delete and 
   expect(errors).toEqual([]);
 });
 
+// An edit saves the whole trace, so one made before the saved track is there would replace it.
+test("the track cannot be edited until the saved one has loaded", async ({ page }) => {
+  await serveTrack(page, { points: LOOP, sectorTimers: [], aspect: ASPECT, layout: false });
+  let answer;
+  const asked = new Promise((resolve) => (answer = resolve));
+  await page.route(`**/api/events/${EVENT.id}/track`, async (route) => {
+    await asked;
+    await route.fallback();
+  });
+  const canvas = await open(page);
+  await expect(page.getByText("Loading…")).toBeVisible();
+  await expect(canvas).toHaveCount(0);
+  answer();
+  await expect(page.getByText(`${LOOP.length} points · Saved`)).toBeVisible();
+
+  await page.route(`**/api/events/${EVENT.id}/track`, (route) => route.fulfill({ status: 500, json: { data: null, error: "No" } }));
+  await open(page);
+  await expect(page.getByText("The track map could not be loaded.")).toBeVisible();
+  await expect(canvas).toHaveCount(0);
+});
+
 test("sector timers: click the line to add one on it, Delete removes it, Undo brings it back", async ({ page }) => {
   const errors = trackConsoleErrors(page);
   const state = await serveTrack(page, { points: LOOP, sectorTimers: [], aspect: ASPECT, layout: true });
@@ -199,4 +220,29 @@ test("the estimated lap time saves on the event, in milliseconds", async ({ page
   await expect.poll(() => puts.at(-1)).toEqual({ estimatedLapTimeMs: null });
   await shoot(page, "track-editor/estimated-lap");
   expect(errors).toEqual([]);
+});
+
+test("an estimated lap time typed while the last one saves is kept, and saved", async ({ page }) => {
+  await serveTrack(page, { points: LOOP, sectorTimers: [], aspect: ASPECT, layout: false }, { ...EVENT, estimatedLapTimeMs: 28000 });
+  const puts = [];
+  let answer;
+  const firstSave = new Promise((resolve) => (answer = resolve));
+  await page.route(`**/api/events/${EVENT.id}`, async (route) => {
+    const put = route.request().postDataJSON();
+    puts.push(put.estimatedLapTimeMs);
+    if (puts.length === 1) await firstSave;
+    await route.fulfill({ json: { data: { ...EVENT, ...put }, error: null } });
+  });
+  await open(page);
+
+  const lap = page.getByLabel("Estimated lap time (seconds)");
+  await lap.fill("31.5");
+  await lap.blur();
+  await expect.poll(() => puts).toEqual([31500]);
+  await lap.fill("28");
+  answer();
+  await expect(page.getByText("Estimated lap time saved")).toBeVisible();
+  await expect(lap).toHaveValue("28");
+  await lap.blur();
+  await expect.poll(() => puts).toEqual([31500, 28000]);
 });

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 import { inputClass } from "../ui/input";
 import { api } from "@/lib/api";
@@ -10,18 +10,25 @@ import { api } from "@/lib/api";
 export default function EstimatedLapTime({ event, onSaved, toast }) {
   const shown = (ms) => (Number.isFinite(ms) ? String(ms / 1000) : "");
   const [typed, setTyped] = useState(shown(event.estimatedLapTimeMs));
-  const [savedMs, setSavedMs] = useState(event.estimatedLapTimeMs ?? null);
+  // The last value sent, not the last one answered: a change back made while a save is still on
+  // its way has to be sent too.
+  const sentMs = useRef(event.estimatedLapTimeMs ?? null);
 
   const save = async () => {
     const ms = typed.trim() === "" ? null : Number(typed) * 1000;
-    if (ms === savedMs) return;
+    const before = sentMs.current;
+    if (ms === before) return;
+    sentMs.current = ms;
     try {
       const updated = await api.put(`/api/events/${event.id}`, { estimatedLapTimeMs: ms });
-      setSavedMs(updated.estimatedLapTimeMs ?? null);
-      setTyped(shown(updated.estimatedLapTimeMs));
+      const savedMs = updated.estimatedLapTimeMs ?? null;
+      if (sentMs.current === ms) sentMs.current = savedMs;
+      // Whatever has been typed since stays.
+      setTyped((now) => (now === typed ? shown(savedMs) : now));
       await onSaved();
       toast("Estimated lap time saved", "success");
     } catch (err) {
+      if (sentMs.current === ms) sentMs.current = before;
       toast(err.message, "error");
     }
   };

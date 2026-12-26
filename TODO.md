@@ -391,13 +391,6 @@ worth planning. See [`docs/dev-notes.md`](docs/dev-notes.md), "Code health".
   folder** (`server/tests/http.branding.test.js`): `ENOENT` opening
   `<scratch>/event-logos/2.png`, alone or in the full run, with or without other changes.
   Most likely `giveDemoLogos` writes into a folder nothing has made yet.
-- **P3** — **Four track map e2e tests have each failed once in a full e2e run** and passed on their own:
-  `trackEditor.spec.js`, "the estimated lap time saves on the event" (the last save seen wasn't the
-  cleared one), and "tracing: click to add..." ("4 points · Saved" never showed after its four clicks);
-  and two in `trackMap.spec.js`: "a marker waits for the timing at a timer as drawn" (the
-  marker was 639 px from the timer) and "a marker waiting at the line for the timing is greyed" (none
-  was grey yet). Nothing in those changes touched the track map, so most likely timing under load. Not
-  looked into.
 - **P3** — **`penaltyGraphics.spec.js` failed in two e2e runs on a "502 Bad Gateway"**, once timing out
   too, then passed in every later run. The 502 is `staticServer.js` failing to reach the server for
   `/api/teams`. With its errors logged it didn't happen again, and a connection closed while idle and

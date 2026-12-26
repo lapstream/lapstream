@@ -14,11 +14,9 @@ const TIMER_HELP =
   "Click the line to put a sector timer there, where the timing system's sector timer is. Drag one along the line to move it, and select one and press Delete to remove it. Ctrl+Z undoes.";
 const LOOP_HELP = " Three points make a loop; the overlay draws nothing until then.";
 
-// The Events page's Track map view: trace the event's track over its layout image (Edit), see it
-// as the overlay will draw it (Preview), and the estimated lap time the markers move at before a
-// lap is flown. See docs/track-map-calculations.md, "The graphics".
-export default function TrackMapView({ event, onChanged, toast }) {
-  const track = useTrackEditor(event.id, toast);
+// Traces the event's track over its layout image (Edit), and shows it as the overlay will draw it
+// (Preview). `track` is useTrackEditor's, loaded.
+function TrackEditor({ track }) {
   const [mode, setMode] = useState("edit");
   const [tool, setTool] = useState("points");
   const [fade, setFade] = useState(0.5);
@@ -57,6 +55,24 @@ export default function TrackMapView({ event, onChanged, toast }) {
           </>
         )}
       </section>
+    </>
+  );
+}
+
+// The Events page's Track map view: the event's track, and the estimated lap time the markers move
+// at before a lap is flown. See docs/track-map-calculations.md, "The graphics".
+export default function TrackMapView({ event, onChanged, toast }) {
+  const track = useTrackEditor(event.id, toast);
+
+  return (
+    <>
+      {track.loadState === "loaded" ? (
+        <TrackEditor track={track} />
+      ) : (
+        <p className="text-sm text-muted-foreground">
+          {track.loadState === "failed" ? "The track map could not be loaded. Reload the page to try again." : "Loading…"}
+        </p>
+      )}
       <section className="mt-6">
         <EstimatedLapTime event={event} onSaved={onChanged} toast={toast} />
       </section>

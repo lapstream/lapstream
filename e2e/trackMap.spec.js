@@ -6,7 +6,7 @@
 // canvas. Each test writes a PNG to .screenshots/track-map/.
 const { test, expect } = require("@playwright/test");
 const { buildFeedFrame } = require("./fixtures/buildFeedFrame");
-const { darken } = require("./fixtures/openOverlay");
+const { darken, settle, waitForFrame } = require("./fixtures/openOverlay");
 const { shoot } = require("./fixtures/shoot");
 
 const NOW = Date.parse("2026-10-18T12:00:00Z");
@@ -23,12 +23,16 @@ function frame(edit = () => {}) {
 }
 
 // Opens the map at `route` on `built` with the clock stopped at NOW and the markers run to rest.
+// The markers must be there, and the line fitted round them, before the clock stops: after that
+// nothing moves a marker off the start line.
 async function open(page, built, route = "/overlay/solo/track-map") {
   await page.clock.install({ time: NOW - 60_000 });
   await page.routeWebSocket(/^ws:\/\//, (ws) => ws.send(JSON.stringify(built)));
   await page.goto(route);
-  await page.waitForSelector(".track-map", { timeout: 15_000 });
+  await waitForFrame(page);
+  await page.waitForSelector(".track-map__marker, .track-map__notice", { state: "attached", timeout: 15_000 });
   await page.evaluate(() => document.fonts.ready);
+  await settle(page, ".track-line__edge");
   await page.clock.pauseAt(NOW - 2000);
   await page.clock.runFor(2000);
   await darken(page);

@@ -25,11 +25,13 @@ function readImage(file) {
 // points and the sector timers), the drawing area's shape and its layout image, saved as they change.
 // `edit(next, { save })` replaces the trace (a drag passes `save: false` until it ends);
 // `remember()` keeps the current trace for Undo before a change. `saveState` is "saved",
-// "saving", "unsaved" or "failed".
+// "saving", "unsaved" or "failed". `loadState` is "loading", "loaded" or "failed": only a loaded
+// track may be edited, as an edit saves the whole trace over the stored one.
 export default function useTrackEditor(eventId, toast) {
   const [trace, setTrace] = useState({ points: [], sectorTimers: [] });
   const [aspect, setAspect] = useState(GRID_ASPECT);
   const [layoutUrl, setLayoutUrl] = useState(null);
+  const [loadState, setLoadState] = useState("loading");
   const [saveState, setSaveState] = useState("saved");
   const [canUndo, setCanUndo] = useState(false);
   const history = useRef([]);
@@ -46,8 +48,13 @@ export default function useTrackEditor(eventId, toast) {
         setTrace({ points: track.points, sectorTimers: track.sectorTimers });
         setAspect(track.aspect ?? GRID_ASPECT);
         setLayoutUrl(track.layout ? `/api/events/${eventId}/track/layout?v=${Date.now()}` : null);
+        setLoadState("loaded");
       })
-      .catch((err) => toast(err.message, "error"));
+      .catch((err) => {
+        if (!live) return;
+        setLoadState("failed");
+        toast(err.message, "error");
+      });
     return () => {
       live = false;
     };
@@ -105,5 +112,5 @@ export default function useTrackEditor(eventId, toast) {
     [eventId, toast]
   );
 
-  return { trace, aspect, layoutUrl, saveState, canUndo, edit, remember, undo, chooseLayout };
+  return { trace, aspect, layoutUrl, loadState, saveState, canUndo, edit, remember, undo, chooseLayout };
 }
