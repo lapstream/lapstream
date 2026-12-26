@@ -42,11 +42,11 @@ It's built for four kinds of timer,[\*](#notes) and a virtual one lets you try e
 
 <table>
   <tr>
-    <td align="center" width="20%"><img alt="A drawing of a LapRF 8-Way" src="frontend/public/assets/timers/laprf.svg" height="80"></td>
-    <td align="center" width="20%"><img alt="A drawing of a RotorHazard timer" src="frontend/public/assets/timers/rotorhazard.svg" height="80"></td>
-    <td align="center" width="20%"><img alt="A drawing of an FPVGate" src="frontend/public/assets/timers/fpvgate.svg" height="80"></td>
-    <td align="center" width="20%"><img alt="A drawing of a NaeTime timer" src="frontend/public/assets/timers/naetime.svg" height="80"></td>
-    <td align="center" width="20%"><img alt="A dashed outline of a LapRF, for the virtual one" src="frontend/public/assets/timers/virtual-laprf.svg" height="80"></td>
+    <td align="center" width="200"><img alt="A drawing of a LapRF 8-Way" src="frontend/public/assets/timers/laprf.svg" height="80"></td>
+    <td align="center" width="200"><img alt="A drawing of a RotorHazard timer" src="frontend/public/assets/timers/rotorhazard.svg" height="80"></td>
+    <td align="center" width="200"><img alt="A drawing of an FPVGate" src="frontend/public/assets/timers/fpvgate.svg" height="80"></td>
+    <td align="center" width="200"><img alt="A drawing of a NaeTime timer" src="frontend/public/assets/timers/naetime.svg" height="80"></td>
+    <td align="center" width="200"><img alt="A dashed outline of a LapRF, for the virtual one" src="frontend/public/assets/timers/virtual-laprf.svg" height="80"></td>
   </tr>
   <tr>
     <td align="center"><b>LapRF 8-Way</b></td>
