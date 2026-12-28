@@ -1,7 +1,8 @@
 # Sharing results, tracks and more
 
 Ways for what is in Lapstream to reach people who aren't at the laptop: pilots, clubs and followers,
-before, during and after an event. **Nothing here is decided or built.**
+before, during and after an event. **Only sharing a track with pilots is built**
+([`../design/track-page.md`](../design/track-page.md), 16 and 17); nothing else here is decided.
 
 ## What there is to share
 
@@ -9,7 +10,7 @@ before, during and after an event. **Nothing here is decided or built.**
 |---|---|---|
 | **Results:** the final places, each session's boards, the bracket, lap times | Pilots, clubs, followers | During and after |
 | **Line-ups and channels** | Pilots | Just before and during |
-| **A track,** to learn it in 3D ([`led-gates.md`](led-gates.md), "Learning the track") | Pilots | Before |
+| **A track,** to learn it in 3D (built) | Pilots | Before |
 | **Tracks, looks and formats,** to use at another event | Other organisers | Any time |
 
 ## Ways to share it
@@ -33,13 +34,13 @@ Two very different sizes of job:
 
 - **A page that shows what it is given.** It opens a file, or a link that carries the track inside it, and
   draws it in the visitor's browser. Nothing is stored, so there are no accounts and nothing to look
-  after. It suits a track in 3D.
+  after. A track in 3D is shown this way.
   - *As a QR code* the link can be shown or printed at the venue, for pilots to scan with their own mobile
     data. The race laptop can make it with no internet.
   - *How big a track fits:* a code holds 2,953 characters at most. With the track compressed, 20 obstacles
-    took about 500, 40 about 870, 80 about 1,500 and 120 about 2,200. What gives out first is a camera's
-    view of such a fine code. In simulated photos, codes filling half the picture read up to 30 or 40
-    obstacles, and codes filling most of it up to 80. Not tried on a real phone.
+    take about 460, 40 about 830, 80 about 1,480 and 160 about 2,780. What gives out first is a camera's
+    view of such a fine code. In simulated photos, codes filling half the picture read up to 60 obstacles,
+    and codes filling most of it up to 80. Not tried on a real phone.
   - *An old link shows the old track.* After a change to the course it has to be shared again.
 - **A place that keeps things.** Results at a lasting address, a club's past events, a library of tracks.
   This is a service: accounts, storage, backups, running costs, and somebody to deal with requests to

@@ -2,8 +2,7 @@ import {
   BoxGeometry, BufferGeometry, CatmullRomCurve3, ConeGeometry, CylinderGeometry, DoubleSide, ExtrudeGeometry, Float32BufferAttribute, Group, Line, LineBasicMaterial, LineSegments,
   Mesh, MeshBasicMaterial, MeshLambertMaterial, Path, PlaneGeometry, Shape, ShapeGeometry, TubeGeometry, Vector3,
 } from "three";
-import { TIMING_POINT_COLOUR } from "../overlays/TrackLine";
-import { pointAlong } from "@/lib/trackPath";
+import { TIMING_POINT_COLOUR, pointAlong } from "@/lib/trackPath";
 import { FRAME, openingHeight, topHeight } from "./courseHeights";
 
 // What the 3D view's scene is made of. The ground is y = 0, with the plan's middle at the origin, its right
@@ -48,6 +47,7 @@ function gateParts({ high, raised }, gate, frame, material) {
   const thick = gate * FRAME;
   const frames = Array.from({ length: high }, (_, idx) => {
     const mesh = new Mesh(frame, material);
+    mesh.userData.level = idx + 1;
     mesh.position.y = openingHeight({ raised }, idx + 1, gate);
     return mesh;
   });
@@ -105,17 +105,17 @@ function groundStripe(area, outline, along, color) {
 }
 
 // The line as a tube at its heights, with arrows the way it is flown, and its shadow on the ground, which shows how
-// high it is.
-function lineParts(area, { outline }, heights, colours) {
+// high it is. For someone `flying` it, it is thin, as they are right over it, and has no arrows to go through.
+function lineParts({ area, line: { outline }, heights, colours, flying }) {
   const places = outline.samples.map((sample, idx) => fromOutline(area, sample, heights[idx]));
   // A quarter of the samples draw the same curve; the last is the first again.
   const curve = new CatmullRomCurve3(places.filter((_, idx) => idx % 4 === 0 && idx < places.length - 1), true);
   curve.arcLengthDivisions = 1000;
-  const thick = Math.max(area.size.gate * 0.03, area.size.width * 0.0016);
+  const thick = flying ? area.size.gate * 0.02 : Math.max(area.size.gate * 0.03, area.size.width * 0.0016);
   const colour = new MeshBasicMaterial({ color: colours.line });
   const tube = new Mesh(new TubeGeometry(curve, 900, thick, 6, true), colour);
   const head = new ConeGeometry(thick * 3, thick * 9, 10);
-  const arrows = Array.from({ length: ARROWS }, (_, idx) => {
+  const arrows = Array.from({ length: flying ? 0 : ARROWS }, (_, idx) => {
     const along = (idx + 0.5) / ARROWS;
     const mesh = new Mesh(head, new MeshBasicMaterial({ color: colours.arrow }));
     mesh.position.copy(curve.getPointAt(along));
@@ -127,24 +127,43 @@ function lineParts(area, { outline }, heights, colours) {
 }
 
 // The course: its line, once it is a loop, and what stands on it, the obstacle `selectedId` in its own colour.
-// Gives the group and the boxes a press is looked for in.
-export function buildCourse({ area, plan, line, heights, selectedId, colours }) {
+// Gives the group, the boxes a press is looked for in, and what stands there by obstacle (`stands`, a Map by id).
+export function buildCourse({ area, plan, line, heights, selectedId, colours, flying = false }) {
   const group = new Group();
   const { gate } = area.size;
   const frame = frameGeometry(gate);
+  const stands = new Map();
   const picks = plan.obstacles.flatMap((obstacle) => {
     const stood = facing(new Group(), obstacle.orientation);
     stood.position.copy(onGround(area, obstacle.at));
     const boxes = pickBoxes(obstacle, gate);
     stood.add(...PARTS[obstacle.kind](obstacle, gate, frame, lit(obstacle.id === selectedId ? colours.selected : colours.obstacle)), ...boxes);
     group.add(stood);
+    stands.set(obstacle.id, stood);
     return boxes;
   });
   if (line.outline) {
-    group.add(...lineParts(area, line, heights, colours), groundStripe(area, line.outline, 0, colours.start));
+    group.add(...lineParts({ area, line, heights, colours, flying }), groundStripe(area, line.outline, 0, colours.start));
     line.timingPoints.forEach(({ along }) => group.add(groundStripe(area, line.outline, along, TIMING_POINT_COLOUR)));
   }
-  return { group, picks };
+  return { group, picks, stands };
+}
+
+// Puts one opening of an obstacle in `colour`, `stood` being what stands there: all of it, for one with a single
+// opening. Gives what puts it back.
+export function markOpening(stood, level, colour) {
+  const meshes = stood.children.filter(({ material, userData }) => material.visible && (userData.level ?? level) === level);
+  const [{ material: before }] = meshes;
+  const marked = lit(colour);
+  meshes.forEach((mesh) => {
+    mesh.material = marked;
+  });
+  return () => {
+    meshes.forEach((mesh) => {
+      mesh.material = before;
+    });
+    marked.dispose();
+  };
 }
 
 // Round metres between the grid's lines, for about a dozen across the plan.

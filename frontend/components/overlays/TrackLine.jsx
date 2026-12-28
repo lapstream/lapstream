@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { colourAlong } from "@/lib/overlayColor";
-import { outlinePath, outlinePieces, pointAlong } from "@/lib/trackPath";
+import { TIMING_POINT_COLOUR, outlinePath, outlinePieces, pointAlong } from "@/lib/trackPath";
 
 // The track map's line, drawn the same on air (TrackMapWidget) and in the Track page's
 // Preview. Its colours are presentation attributes rather than overlay CSS, because the admin
@@ -23,7 +23,6 @@ const EDGE_PX = 31;
 const CENTRE_PX = 2;
 
 // A timing point: a solid line across the track, reaching past both edges.
-export const TIMING_POINT_COLOUR = "#ef4444";
 const TIMING_POINT_LENGTH_PX = 56;
 const TIMING_POINT_WIDTH_PX = 4;
 

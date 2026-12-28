@@ -2,6 +2,7 @@
 // given alone. A course is `{ course, obstacles, loneTimingPoints }` (server/shared/trackLine.mjs).
 import { newId } from "@shared/timingPoints.mjs";
 import { FLOWN } from "@shared/trackLine.mjs";
+import { pointAlong } from "@/lib/trackPath";
 
 // The most gates one stack has, as the server allows.
 const MAX_HIGH = 3;
@@ -159,10 +160,19 @@ const FLOWN_WORDS = {
 // How an obstacle of `kind` can be flown, as [value, words].
 export const flownOptions = (kind) => FLOWN[kind].map((flown) => [flown, FLOWN_WORDS[flown]]);
 
-// How the pass `entry` is flown, in a sentence, on `side` of a flag ("left" or "right").
-export function howFlown(plan, entry, side) {
-  const { kind, high } = obstacleOf(plan, entry);
-  if (kind === "flag") return `Go round it, keeping the flag on your ${side}.`;
+// Which side of the pilot the flag is on as they pass it, at `along` round the line.
+function flagSide({ outline }, along, [x, y]) {
+  if (!outline) return "left";
+  const at = pointAlong(outline, along);
+  const cross = Math.cos(at.angle) * (y - at.y) - Math.sin(at.angle) * (x * outline.aspect - at.x);
+  return cross > 0 ? "right" : "left";
+}
+
+// How the pass at `index` is flown, in a sentence. `line` is courseLine's.
+export function howFlown(plan, line, index) {
+  const entry = plan.course[index];
+  const { kind, high, at } = obstacleOf(plan, entry);
+  if (kind === "flag") return `Go round it, keeping the flag on your ${flagSide(line, line.alongs[index], at)}.`;
   if (kind === "tunnel") return "Fly all the way through the tunnel.";
   const gate = high > 1 ? `the ${levelName(entry.level, high)} gate` : "it";
   return entry.flown.startsWith("over") ? `Go over the top, turn, and come back through ${gate}.` : `Fly straight through ${gate}.`;

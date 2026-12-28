@@ -304,8 +304,12 @@ Design: [`docs/track-map-calculations.md`](docs/track-map-calculations.md) (auth
   for pilots to learn it on their phones, and WLED lights that follow the race. Designed in
   [`docs/design/track-page.md`](docs/design/track-page.md), which has the order to build it in. Built: the
   page, the course with its obstacles, saved tracks, the 3D view, and lights that follow the race and
-  the leader. Next: the link for pilots. The lights have only met a stand-in: to be tried on a real WLED light, and on
+  the leader, and the link for pilots. The link is to be tried on real phones, scanning its code from a screen and from
+  paper. The lights have only met a stand-in: to be tried on a real WLED light, and on
   twenty at once over Wi-Fi. Effects that go round the gates one after another wait for that.
+- **P1** — **Publish the page a track's link opens, with the next release** (`lapstream.github.io`): the app's Share
+  window gives links to `lapstream.org/track/`, which isn't there until then. Built on the website's `track-page`
+  branch, which needs the new release's tag in `src/data/guide.ts` before it can be merged.
 - **P3** — **Review the marker motion some time.** Reviewed once (a reasonable
   improvement, limited by one timing point per lap). Markers still slow, greyed, into the line
   on most laps; see the calculations doc's figures. Revisit with a faster source; sector timers

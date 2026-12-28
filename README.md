@@ -122,6 +122,7 @@ left to set up, then shows how the day is going.
 | Formats: team relays, triple elimination | ⬜ |
 | Overlays for OBS, per-event styling, logos and sponsors | ✅ |
 | Live track map | ✅ · with one timer, pilots' positions are corrected only once a lap |
+| Course in 3D for pilots to learn on their phones, from a link or a code | 🚧 · built, but not tried on real phones yet |
 | LED lights on the gates that follow the race, through [WLED](https://kno.wled.ge/) | 🚧 · built, but not tried on real lights yet |
 | Commentary ticker and spoken voice | ✅ · still being tuned by ear |
 | Judging: flags, penalties, judges' sign-in | 🚧 · race recording on hold, results not yet signed off as final |

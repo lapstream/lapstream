@@ -2,8 +2,12 @@
 // the way round it falls, and the line as SVG, fitted to a box (docs/track-map-calculations.md, "The
 // graphics").
 
+// The colour a timing point is drawn in, wherever the course is.
+export const TIMING_POINT_COLOUR = "#ef4444";
+
 // Where `fraction` of the way round from the start falls: { x, y } and `angle`, the direction
-// of travel in radians. Wraps, so 1.25 is a quarter of the way round.
+// of travel in radians, and the outline's sample it is after, `from`, and how far on the way to the
+// next, `share`. Wraps, so 1.25 is a quarter of the way round.
 export function pointAlong(outline, fraction) {
   const target = (((fraction % 1) + 1) % 1) * outline.total;
   const { lengths, samples } = outline;
@@ -18,7 +22,7 @@ export function pointAlong(outline, fraction) {
   const [bx, by] = samples[hi];
   const step = lengths[hi] - lengths[lo];
   const w = step > 0 ? (target - lengths[lo]) / step : 0;
-  return { x: ax + (bx - ax) * w, y: ay + (by - ay) * w, angle: Math.atan2(by - ay, bx - ax) };
+  return { x: ax + (bx - ax) * w, y: ay + (by - ay) * w, angle: Math.atan2(by - ay, bx - ax), from: lo, share: w };
 }
 
 // Points in the outline's units as an open SVG path `d`, each mapped to the screen by `toPx`.

@@ -15,12 +15,14 @@ import BroadcastPage from "./pages/broadcast.jsx";
 
 // Lazy so that the overlays' stylesheet, which it imports, stays off the admin pages.
 const OverlayRoutes = lazy(() => import("./OverlayRoutes.jsx"));
+// Lazy for its 3D library.
+const PilotViewPage = lazy(() => import("./pages/pilot-view.jsx"));
 
 // Route table replacing Next.js's file-based Pages Router — one <Route> per former
 // pages/*.js file, mapped 1:1 to keep every existing URL unchanged.
 //
 // The admin pages sit behind SessionGate, which asks for a sign-in first. The overlays don't;
-// their table is in OverlayRoutes.jsx.
+// their table is in OverlayRoutes.jsx. Nor does what pilots see of a track.
 export default function App() {
   return (
     <Routes>
@@ -37,6 +39,14 @@ export default function App() {
         <Route path="/timing" element={<TimingPage />} />
         <Route path="/track/:id?/:view?" element={<TrackPage />} />
       </Route>
+      <Route
+        path="/pilot-view"
+        element={
+          <Suspense fallback={null}>
+            <PilotViewPage />
+          </Suspense>
+        }
+      />
       {/* Nothing while it loads: an overlay page is transparent in OBS until it has drawn. */}
       <Route
         path="/overlay/*"

@@ -384,6 +384,14 @@ slot. Editing a counted result then shows a late change on any locked line-up do
 use the page's Dry run (`GET /api/events/{eventId}/format/dry-run`), which plays the format
 forward with made-up results.
 
+## The pilots' view is built twice
+
+The website builds `frontend/viewer/`, which draws a shared track, with its own Astro build, from the release it is
+pinned to. So nothing the viewer imports can need React, Tailwind's classes or a page's styles beyond
+`styles/tokens.css`, and it can't call the server. A package it starts to import, or a folder outside `frontend/viewer`,
+`frontend/components/track`, `frontend/lib` and `server/shared`, has to be added to the website too
+(`scripts/guide.ts` there).
+
 ## Trying the lights without one
 
 `server/tests/wledStandIn.js` answers as a WLED light does. This starts one and prints each message it is sent; type

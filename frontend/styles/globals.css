@@ -107,3 +107,16 @@ html, body {
     cursor: pointer;
   }
 }
+
+/* A sheet to print, at the end of the page: nothing on the screen, and all there is on paper. */
+.print-sheet {
+  display: none;
+}
+@media print {
+  body:has(> .print-sheet) > :not(.print-sheet) {
+    display: none;
+  }
+  .print-sheet {
+    display: block;
+  }
+}

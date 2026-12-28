@@ -1,0 +1,211 @@
+/* The page pilots see a course on (trackViewer.js), made for a phone held upright. Its colours are the app's
+   (styles/tokens.css), which a page showing it loads as well. */
+
+.track-viewer {
+  --viewer-text: var(--foreground);
+  --viewer-soft: var(--muted-foreground);
+  --viewer-panel: var(--card);
+  --viewer-button: var(--secondary);
+  --viewer-main: var(--primary);
+  --viewer-main-text: var(--primary-foreground);
+
+  position: fixed;
+  inset: 0;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  background: var(--background);
+  color: var(--viewer-text);
+  font: 500 16px/1.4 var(--sans-font);
+}
+
+/* The app's own reset does this there, and the website has none. */
+.track-viewer,
+.track-viewer * {
+  box-sizing: border-box;
+}
+
+/* Dark on light, to be read out of doors. */
+.track-viewer-day {
+  --viewer-text: #14202c;
+  --viewer-soft: #33424f;
+  --viewer-panel: #ffffff;
+  --viewer-button: #d9e1e8;
+  --viewer-main: var(--day-line);
+  --viewer-main-text: #ffffff;
+}
+
+.track-viewer-stage {
+  position: relative;
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+}
+
+.track-viewer-stage canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.track-viewer-number {
+  position: absolute;
+  top: 0;
+  left: 0;
+  padding: 3px 7px;
+  border-radius: 99px;
+  background: var(--viewer-panel);
+  font: 600 13px/1 var(--sans-font);
+  pointer-events: none;
+}
+
+.track-viewer header {
+  position: absolute;
+  inset: 0 0 auto;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px;
+  pointer-events: none;
+}
+
+.track-viewer h1,
+.track-viewer h2 {
+  margin: 0;
+  font: 700 20px/1.2 var(--cond-font);
+}
+
+.track-viewer h1 {
+  min-width: 0;
+  padding-top: 8px;
+  overflow-wrap: anywhere;
+}
+
+.track-viewer p {
+  margin: 4px 0 0;
+  color: var(--viewer-soft);
+}
+
+.track-viewer section {
+  display: grid;
+  gap: 10px;
+  width: min(100%, 560px);
+  margin: 0 auto;
+  padding: 14px 16px calc(14px + env(safe-area-inset-bottom));
+  grid-area: 2 / 1;
+  z-index: 1;
+}
+
+/* The panel behind them, the whole way across. */
+.track-viewer:has(section)::after {
+  content: "";
+  grid-area: 2 / 1;
+  background: var(--viewer-panel);
+}
+
+
+/* Room for the longest of them, so that the buttons stay where they are. */
+.track-viewer-words {
+  min-height: 74px;
+}
+
+.track-viewer-buttons {
+  display: flex;
+  gap: 8px;
+}
+
+.track-viewer button {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--viewer-button);
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.track-viewer button:focus-visible {
+  outline: 3px solid var(--viewer-main);
+  outline-offset: 2px;
+}
+
+.track-viewer .track-viewer-main {
+  flex: 1;
+}
+
+.track-viewer .track-viewer-main,
+.track-viewer-light button[aria-pressed="true"] {
+  background: var(--viewer-main);
+  color: var(--viewer-main-text);
+}
+
+.track-viewer .track-viewer-quiet {
+  background: none;
+}
+
+/* In the place of the button for the whole course, once that is what is there. */
+.track-viewer a {
+  grid-area: 3 / 1;
+  place-self: center;
+  padding: 11px;
+  color: var(--viewer-soft);
+}
+
+.track-viewer [data-do="whole"] {
+  grid-area: 3 / 1;
+}
+
+.track-viewer-light {
+  display: flex;
+  flex: none;
+  padding: 3px;
+  border-radius: 8px;
+  background: var(--viewer-panel);
+  pointer-events: auto;
+}
+
+.track-viewer-light button:not([aria-pressed="true"]) {
+  background: none;
+}
+
+/* Kept in its place, so that nothing moves as it comes and goes. */
+.track-viewer button[hidden],
+.track-viewer a[hidden] {
+  display: block;
+  visibility: hidden;
+}
+
+.track-viewer-problem {
+  grid-row: 1 / -1;
+  align-self: center;
+  max-width: 34em;
+  margin: 0 auto;
+  padding: 24px;
+}
+
+/* A phone on its side: the words and the buttons beside the course. */
+@media (max-height: 480px) and (orientation: landscape) {
+  .track-viewer {
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr) 300px;
+  }
+
+  .track-viewer header {
+    right: 300px;
+  }
+
+  .track-viewer section,
+  .track-viewer:has(section)::after {
+    grid-area: 1 / 2;
+  }
+
+  .track-viewer section {
+    align-content: center;
+  }
+
+  .track-viewer-problem {
+    grid-column: 1 / -1;
+  }
+}

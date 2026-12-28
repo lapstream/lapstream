@@ -1,5 +1,4 @@
-import { pointAlong } from "@/lib/trackPath";
-import { TIMING_POINT_COLOUR } from "../overlays/TrackLine";
+import { TIMING_POINT_COLOUR, pointAlong } from "@/lib/trackPath";
 
 // How big an obstacle is drawn, as a share of the drawing area's shorter side: a sign for it, as a course has
 // no size in metres.

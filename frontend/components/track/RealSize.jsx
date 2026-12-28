@@ -20,8 +20,8 @@ function Metres({ label, help, value, onChange, ...input }) {
 
 // Asks the track's real size, which 3D needs and Simple does without: `size` as it is, null before it is given.
 // `hasLayout` is whether there is an image to measure across. `onCancel` is left out where there is nothing to go
-// back to.
-export default function RealSize({ size, hasLayout, onSave, onCancel }) {
+// back to, and `saveLabel` is the button's words before there is a size.
+export default function RealSize({ size, hasLayout, saveLabel = "Show in 3D", onSave, onCancel }) {
   const [width, setWidth] = useState(size?.width ?? "");
   const [gate, setGate] = useState(size?.gate ?? USUAL_GATE);
   const submit = (e) => {
@@ -45,7 +45,7 @@ export default function RealSize({ size, hasLayout, onSave, onCancel }) {
       <div className="flex justify-end gap-2">
         {onCancel && <Button onClick={onCancel}>Cancel</Button>}
         <Button tone="primary" type="submit">
-          {size ? "Save" : "Show in 3D"}
+          {size ? "Save" : saveLabel}
         </Button>
       </div>
     </form>

@@ -1,8 +1,9 @@
 import { useState } from "react";
-import { Eraser, FolderOpen } from "lucide-react";
+import { Eraser, FolderOpen, Share2 } from "lucide-react";
 import { Button } from "../ui/button";
 import EstimatedLapTime from "./EstimatedLapTime";
 import SavedTracks from "./SavedTracks";
+import ShareTrack from "./ShareTrack";
 import { obstacleCount } from "./coursePlan";
 
 const SAVE_WORDS = { saved: "Saved", saving: "Saving…", unsaved: "Not saved yet", failed: "Save failed" };
@@ -15,7 +16,8 @@ const lapWords = ({ line, size, aspect }) => (line.outline && size ? ` · about 
 // the overlays aren't showing it.
 export default function TrackHeading({ event, track, onChanged, toast }) {
   const { course, obstacles, loneTimingPoints } = track.plan;
-  const [savedOpen, setSavedOpen] = useState(false);
+  const [open, setOpen] = useState(null);
+  const close = () => setOpen(null);
   // Clears the whole course, after asking; Undo brings it back.
   const clear = () => {
     if (window.confirm("Clear the whole course, with its timing points?")) track.change({ course: [], obstacles: [], loneTimingPoints: [] });
@@ -27,16 +29,21 @@ export default function TrackHeading({ event, track, onChanged, toast }) {
       {!event.isActive && <p className="text-sm text-muted-foreground">This isn&apos;t the active event, so the overlays show another track.</p>}
       <div className="flex flex-wrap items-center gap-3 sm:ml-auto">
         <EstimatedLapTime event={event} onSaved={onChanged} toast={toast} />
-        <Button onClick={() => setSavedOpen(true)} disabled={track.loadState !== "loaded"}>
+        <Button onClick={() => setOpen("saved")} disabled={track.loadState !== "loaded"}>
           <FolderOpen size={14} aria-hidden="true" />
           Saved tracks
+        </Button>
+        <Button onClick={() => setOpen("share")} disabled={!track.line.outline}>
+          <Share2 size={14} aria-hidden="true" />
+          Share
         </Button>
         <Button tone="danger" onClick={clear} disabled={!course.length && !loneTimingPoints.length}>
           <Eraser size={14} aria-hidden="true" />
           Clear
         </Button>
       </div>
-      {savedOpen && <SavedTracks event={event} track={track} toast={toast} onClose={() => setSavedOpen(false)} />}
+      {open === "saved" && <SavedTracks event={event} track={track} toast={toast} onClose={close} />}
+      {open === "share" && <ShareTrack event={event} track={track} toast={toast} onClose={close} />}
     </header>
   );
 }

@@ -146,8 +146,18 @@ order to build it in".
     - *A QR code* holds the same link, compressed. How big a track fits is in
       [`../ideas/sharing.md`](../ideas/sharing.md). For one too big, the link is offered without a code.
     - *A link shows the track as it was when it was made,* so it is shared again after a change.
+    - *The page is the app's own,* `frontend/viewer/`, which the website takes from the release as it does the user
+      guide. The app has it too, at `/pilot-view`, so an organiser can look at it first with no internet.
+    - *The layout image and the timing points are left out:* the image wouldn't fit, and a pilot needs neither.
+    - *What is packed has a version,* the first character after the `#`. Links are printed and kept, so a page goes on
+      reading every version there has been, and one that is given a newer link says that it is out of date.
+    - *Anyone can write a link,* so everything in one is checked, and its names are only ever shown as text.
+    - *It needs the track's real size,* and asks for it as 3D does.
 17. **They can fly a lap of it,** stop at each obstacle to read how it is flown, or look at the whole course. It
     has a day mode, as glowing gates on black can't be seen in sunlight.
+    - *It opens on the whole course,* so a pilot sees where the lap goes first, and by day or night as their phone
+      is set.
+    - *A stop is a few gate widths before its obstacle,* which is in its own colour, on the line a pilot flies in on.
 
 ## Not decided
 
@@ -168,7 +178,8 @@ Each step works by itself, and nothing on the page is there before it does somet
    7, 8), in the page's settled layout (2). Built.
 3. Saved tracks (10). Built.
 4. The 3D view of the course, and editing in it (5, 9). Built.
-5. Sharing it with pilots: the link, the code and the website's page (16, 17).
+5. Sharing it with pilots: the link, the code and the website's page (16, 17). Built. The website's page goes live with
+   the first release that has it.
 6. Lights: finding them, flashing them, and looks with every gate together (11, 13, 15). No course needed. Built.
 7. Matching lights to gates, and following the leader (12, 14). Built.
 8. Effects in flying order (11), once they have been tried on real lights.

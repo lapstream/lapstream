@@ -1,0 +1,115 @@
+// A track as the end of a link, for the page that shows pilots the course (docs/design/track-page.md, 16). It goes after
+// the "#", which a browser never sends, so the page's own site never sees it. A link is kept, printed and scanned
+// long after it was made: a change to what is packed gives it a new VERSION, and the page goes on reading the old one.
+import { FLOWN } from "@shared/trackLine.mjs";
+
+const VERSION = "1";
+const KINDS = Object.keys(FLOWN);
+const WAYS = FLOWN.gate;
+// Places are kept to a thousandth of the map, 10 cm on one 100 m wide, as every digit makes the code finer.
+const STEPS = 1000;
+// Far past any real track, for a link someone has made by hand.
+const MOST = { entries: 500, name: 60, bytes: 200_000 };
+
+const spot = ([x, y]) => [Math.round(x * STEPS), Math.round(y * STEPS)];
+
+// The track as lists, its obstacles named by their place in theirs: a pass straight through the lowest opening is that
+// number alone, any other `[obstacle, level, way]`, and a bend `[x, y]`.
+function packed({ name, plan, aspect, size }) {
+  const { course, obstacles } = plan;
+  const order = new Map(obstacles.map(({ id }, idx) => [id, idx]));
+  return [
+    name,
+    Number(aspect.toFixed(3)),
+    size.width,
+    size.gate,
+    obstacles.map(({ kind, at, orientation, high, raised, name: called }) => [KINDS.indexOf(kind), ...spot(at), orientation, high, raised, called]),
+    course.map(({ bend, obstacle, level, flown }) => {
+      if (bend) return spot(bend);
+      const idx = order.get(obstacle);
+      return level === 1 && flown === "through" ? idx : [idx, level, WAYS.indexOf(flown)];
+    }),
+  ];
+}
+
+const between = (value, low, high) => {
+  if (!Number.isFinite(value) || value < low || value > high) throw new Error("Out of range");
+  return value;
+};
+const whole = (value, low, high) => (Number.isInteger(value) ? between(value, low, high) : between(NaN));
+const oneOf = (list, idx) => list[between(idx, 0, list.length - 1)] ?? between(NaN);
+const placeOf = (x, y) => [between(x, 0, STEPS) / STEPS, between(y, 0, STEPS) / STEPS];
+const nameOf = (text) => String(text).slice(0, MOST.name);
+const listOf = (list) => (Array.isArray(list) && list.length <= MOST.entries ? list : between(NaN));
+
+function unpackedEntry(entry, obstacles) {
+  if (Array.isArray(entry) && entry.length === 2) return { bend: placeOf(...entry) };
+  const [idx, level, way] = Array.isArray(entry) ? entry : [entry, 1, 0];
+  const { id, kind, high } = oneOf(obstacles, idx);
+  const flown = oneOf(WAYS, way);
+  if (!FLOWN[kind].includes(flown)) throw new Error("Not flown that way");
+  return { obstacle: id, level: whole(level, 1, high), flown };
+}
+
+// What `packed` was given, checked, as anyone can write a link.
+function unpacked([name, aspect, width, gate, obstacles, course]) {
+  const standing = listOf(obstacles).map(([kind, x, y, orientation, high, raised, called], idx) => ({
+    id: `o${idx}`,
+    kind: oneOf(KINDS, kind),
+    name: nameOf(called),
+    at: placeOf(x, y),
+    orientation: between(orientation, 0, 359),
+    high: whole(high, 1, 3),
+    raised: between(raised, 0, 50),
+  }));
+  return {
+    name: nameOf(name),
+    aspect: between(aspect, 0.1, 10),
+    size: { width: between(width, 1, 5000), gate: between(gate, 0.1, 20) },
+    plan: { obstacles: standing, course: listOf(course).map((entry) => unpackedEntry(entry, standing)), loneTimingPoints: [] },
+  };
+}
+
+// `bytes` through a (de)compression stream, stopping at `most` of them: a few bytes can unpack to gigabytes.
+async function through(bytes, stream, most = Infinity) {
+  const chunks = [];
+  let length = 0;
+  for (const reader = new Blob([bytes]).stream().pipeThrough(stream).getReader(); ; ) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    length += value.length;
+    if (length > most) {
+      await reader.cancel();
+      throw new Error("Too long");
+    }
+    chunks.push(value);
+  }
+  return new Uint8Array(await new Blob(chunks).arrayBuffer());
+}
+
+// Base64 in the letters an address can hold as they are.
+const toText = (bytes) => btoa(Array.from(bytes, (byte) => String.fromCharCode(byte)).join("")).replaceAll("+", "-").replaceAll("/", "_").replaceAll("=", "");
+const toBytes = (text) => Uint8Array.from(atob(text.replaceAll("-", "+").replaceAll("_", "/")), (letter) => letter.charCodeAt(0));
+
+// `track` as text for the end of a link: `{ name, plan, aspect, size }`, `plan` the course (server/shared/trackLine.mjs)
+// and `size` its real one. The timing points and the layout image stay behind: a pilot needs neither, and an image
+// wouldn't fit.
+export async function packTrack(track) {
+  const bytes = new TextEncoder().encode(JSON.stringify(packed(track)));
+  return VERSION + toText(await through(bytes, new CompressionStream("deflate-raw")));
+}
+
+// The track in a link's text, as packTrack was given it, or why there is none: `{ track }` or `{ problem }`, "none" for no
+// text, "newer" for one a later version of this packed, "old browser" and "broken".
+export async function readTrack(text) {
+  if (!text) return { problem: "none" };
+  if (/^[2-9]/.test(text)) return { problem: "newer" };
+  if (typeof DecompressionStream === "undefined") return { problem: "old browser" };
+  try {
+    if (text[0] !== VERSION) throw new Error("Not a track");
+    const bytes = await through(toBytes(text.slice(1)), new DecompressionStream("deflate-raw"), MOST.bytes);
+    return { track: unpacked(JSON.parse(new TextDecoder().decode(bytes))) };
+  } catch {
+    return { problem: "broken" };
+  }
+}

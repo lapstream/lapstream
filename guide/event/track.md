@@ -58,7 +58,25 @@ You can change both later with **Size**. The top of the page then shows roughly 
 - **If a gate stands on something**, click the gate and set its **Height off the ground**. You can only do this in 3D.
 - **If you are outside in the sun**, choose **Day** to make the course easier to see.
 
-The 3D view is only for you. The [Track Map overlay](../broadcast/overlays#track-map) stays flat.
+The [Track Map overlay](../broadcast/overlays#track-map) stays flat.
+
+## Showing it to your pilots {#share}
+
+Pilots can learn the course on their phones before they fly it. They can look round it, stop at each obstacle to see how it is flown, and fly a lap.
+
+1. Click **Share** at the top of the page. If you haven't used 3D yet, Lapstream first asks [how big the track is](#in-3d).
+2. Click **See what pilots see** to look at it yourself.
+3. Click **Copy the link** and send it to your pilots. Or click **Print the code** and put it up at the venue, for them to scan with their phones.
+
+![The course on a pilot's phone, stopped at a gate, with buttons to go on to the next one or fly the lap](/images/track-pilot-view.png){width=300}
+
+Pilots don't need an app or an account. The link opens a page on lapstream.org, over their own mobile data, so they don't need your network. Your laptop doesn't need the internet to make the link or the code.
+
+The whole track is inside the link, so nothing is uploaded. It also means that a link always shows the track as it was when you shared it. **If you change the course, share it again.**
+
+The link has the event's name, the obstacles with their names, and the line of the lap. It leaves out the layout image, the timing points and the lights.
+
+The more obstacles there are, the finer the code is. With more than about 60, print it large or send the link. If a track is too big for a code, Lapstream only gives you the link.
 
 ## Using a track again {#saved-tracks}
 

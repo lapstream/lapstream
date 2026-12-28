@@ -89,5 +89,5 @@ test("an obstacle goes by its name, or by what it is, and which gate of a stack"
   expect(kindName(PLAN.obstacles[1])).toBe("Double gate");
   expect(passName(PLAN, PLAN.course[2])).toBe("Double gate, top");
   expect(passName(withObstacle(PLAN, "two", { name: "Tower" }), pass("two"))).toBe("Tower, bottom");
-  expect(howFlown(PLAN, PLAN.course[2], "left")).toBe("Fly straight through the top gate.");
+  expect(howFlown(PLAN, null, 2)).toBe("Fly straight through the top gate.");
 });

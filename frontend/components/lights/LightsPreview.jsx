@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef } from "react";
 import useBoxSize from "@/hooks/useBoxSize";
 import { topHeight } from "../track/courseHeights";
-import { SceneLabel, labelsOf, usePlacedLabels } from "../track/SceneLabels";
+import { SceneLabel, usePlacedLabels } from "../track/SceneLabels";
+import { labelsOf } from "../track/labelPlaces";
 import { onGround } from "../track/sceneShapes";
 import useScene, { NO_3D } from "../track/useScene";
 import { buildLeds } from "./ledStrips";

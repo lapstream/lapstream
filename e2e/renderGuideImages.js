@@ -380,6 +380,19 @@ Object.assign(PICTURES, {
     await page.mouse.move(0, 0);
     return page.getByRole("region", { name: "Course", exact: true });
   },
+  // The page the website shows, as the app has it.
+  "track-pilot-view": async (page) => {
+    await openDemoTrack(page, { layout: false });
+    await button(page, "Share").click();
+    const [phone] = await Promise.all([page.waitForEvent("popup"), button(page, "See what pilots see").click()]);
+    const address = phone.url();
+    await phone.close();
+    await page.setViewportSize({ width: 390, height: 720 });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto(address);
+    for (let n = 0; n < 4; n++) await button(page, "Next").click();
+    return page.getByRole("main");
+  },
   "track-lights": async (page) => {
     await openDemoLights(page);
     return page.getByRole("region", { name: "Course", exact: true });

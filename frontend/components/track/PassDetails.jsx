@@ -1,5 +1,4 @@
 import { useRef } from "react";
-import { pointAlong } from "@/lib/trackPath";
 import { Button } from "../ui/button";
 import { inputClass } from "../ui/input";
 import { STACKED, TURN_STEP, flownOptions, howFlown, kindName, levelName, obstacleOf, withEntry, withFlownAgain, withObstacle, withTimingPointAt } from "./coursePlan";
@@ -17,14 +16,6 @@ function Field({ label, children }) {
 const MOST_RAISED = 6;
 
 const capital = (word) => word[0].toUpperCase() + word.slice(1);
-
-// Which side of the pilot the flag is on as they pass it, at `along` round the line.
-function flagSide({ outline }, along, [x, y]) {
-  if (!outline) return "left";
-  const at = pointAlong(outline, along);
-  const cross = Math.cos(at.angle) * (y - at.y) - Math.sin(at.angle) * (x * outline.aspect - at.x);
-  return cross > 0 ? "right" : "left";
-}
 
 // How many are stacked, and in a stack which of them this pass goes through. `obstacle` is a gate.
 function StackFields({ track, index, entry, obstacle }) {
@@ -119,7 +110,7 @@ export default function PassDetails({ track, editing, index }) {
   };
   return (
     <div className="grid gap-3 px-4 pb-4 pt-1">
-      <p className="text-sm text-muted-foreground">{howFlown(plan, entry, flagSide(line, line.alongs[index], obstacle.at))}</p>
+      <p className="text-sm text-muted-foreground">{howFlown(plan, line, index)}</p>
       <Field label="Name">
         <input
           key={obstacle.name}
