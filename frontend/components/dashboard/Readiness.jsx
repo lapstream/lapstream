@@ -13,13 +13,14 @@ const LEVELS = {
   off: { Icon: Minus, tone: "text-faint-foreground", chip: "bg-muted text-muted-foreground", word: "Not used" },
 };
 
-// The admin page each `page` key names, and its name for the link. The track is the active
+// The admin page each `page` key names, and its name for the link. The track and its lights are the active
 // event's.
 const PAGES = {
   format: { href: () => "/format", name: "Format" },
   pilots: { href: () => "/roster", name: "Pilots" },
   aliases: { href: () => "/roster/aliases", name: "Aliases" },
   track: { href: (eventId) => `/track/${eventId}`, name: "Track map" },
+  lights: { href: (eventId) => `/track/${eventId}/lights`, name: "Lights" },
   timing: { href: () => "/timing", name: "Timing" },
   judging: { href: () => "/judging", name: "Judging" },
   "judging-setup": { href: () => "/judging/setup", name: "Judging setup" },

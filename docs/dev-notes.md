@@ -303,14 +303,15 @@ moments".
 
 ## Things saved by name
 
-Format templates and saved tracks are each a table any event can use, with names unique ignoring case. Saving
-under a taken name, renaming and deleting are the same for both, in `raceStore/namedTable.js`, and on the pages
+Format templates, saved tracks and saved looks are each a table any event can use, with names unique ignoring case. Saving
+under a taken name, renaming and deleting are the same for all of them, in `raceStore/namedTable.js`, and on the pages
 `hooks/useSavedList.js` and `components/SavedList.jsx`. Another kind takes a table, its routes and those.
 
 ## Code the server and the pages share
 
 `server/shared/` holds what both must work out the same way, such as the track's line
-(`trackLine.mjs`) and the ids of its timing points (`timingPoints.mjs`). A page imports it as `@shared/…`.
+(`trackLine.mjs`) the ids of its timing points (`timingPoints.mjs`) and what the lights do
+(`looks.mjs`). A page imports it as `@shared/…`.
 
 - **It is an ES module that imports nothing,** as Vite serves it to the browser as it is. The server, which is
   CommonJS, loads it with `require()`; that needs Node 22.12 or later, and works only without a top-level
@@ -382,6 +383,18 @@ feed running, a race can still be made to happen: type its results in on its slo
 slot. Editing a counted result then shows a late change on any locked line-up downstream. To see later states without writing anything,
 use the page's Dry run (`GET /api/events/{eventId}/format/dry-run`), which plays the format
 forward with made-up results.
+
+## Trying the lights without one
+
+`server/tests/wledStandIn.js` answers as a WLED light does. This starts one and prints each message it is sent; type
+the address it gives under "A light wasn't found?" on the Track page's Lights tab:
+
+```sh
+node -e 'require("./server/tests/wledStandIn").startWledStandIn({ name: "Gate 1" }).then((light) => { console.log(light.address); light.told.push = (said) => console.log(JSON.stringify(said)); })'
+```
+
+Give each a `mac` of its own to have more than one, as that is what tells lights apart. A search never finds one, as it asks
+only port 80.
 
 ## Writing tests
 

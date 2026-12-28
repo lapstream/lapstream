@@ -77,7 +77,7 @@ export default function EventHeader({ event, onChanged, toast }) {
           <Route size={14} aria-hidden="true" />
           Track
         </Button>
-        <Button size="sm" onClick={duplicate} disabled={saving} title="A new event set up like this one: its details, format, penalties, timers, track map and branding, with no races">
+        <Button size="sm" onClick={duplicate} disabled={saving} title="A new event set up like this one: its details, format, penalties, timers, track map, lights and branding, with no races">
           <Copy size={14} aria-hidden="true" />
           Duplicate
         </Button>

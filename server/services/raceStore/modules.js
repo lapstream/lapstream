@@ -4,6 +4,8 @@ module.exports = [
   require("./events"),
   require("./tracks"),
   require("./savedTracks"),
+  require("./looks"),
+  require("./lights"),
   require("./branding"),
   require("./sessions"),
   require("./teams"),

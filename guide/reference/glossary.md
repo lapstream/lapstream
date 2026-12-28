@@ -265,6 +265,11 @@ of fastest laps](#average-of-fastest-laps). It is set for the event, and a ranki
 It is separate from [Race distance](#race-distance): a race can count the best 3 laps in a row while
 pilots fly five or six.
 
+## Light {#light}
+
+Anything with LEDs that Lapstream can run through WLED: on a gate or a flag, at the launch stands, or along the floor. See
+[Lights on the course](../event/lights).
+
 ## Line-up {#line-up}
 
 The pilots who fly together. A group runs the same line-ups in every round, so a pilot keeps their
@@ -279,6 +284,11 @@ or **Keep this one** on [Race control](./race-control#late-changes). A line-up t
 
 Locked results can't be changed by anything until you unlock them. You lock them for a whole session, once all of
 its races have run.
+
+## Look {#look}
+
+What the [lights](#light) do at each moment of a race, such as the countdown or the finish. Each event has its own, and you can
+save one by name to use at others. See [Choosing what they do](../event/lights#look).
 
 ## Not in a line-up {#not-in-a-line-up}
 

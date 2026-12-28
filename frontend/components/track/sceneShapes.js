@@ -10,7 +10,7 @@ import { FRAME, openingHeight, topHeight } from "./courseHeights";
 // along x and its foot towards z, all in metres.
 
 // How long a tunnel is, in gate openings.
-const TUNNEL_LENGTH = 3;
+export const TUNNEL_LENGTH = 3;
 const ARROWS = 14;
 const DEGREES = Math.PI / 180;
 

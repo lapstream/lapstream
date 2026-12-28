@@ -2,35 +2,16 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { nearestOnOutline } from "@shared/trackLine.mjs";
 import useBoxSize from "@/hooks/useBoxSize";
 import { lineHeights } from "./courseHeights";
-import { createCourseScene, loadLayout } from "./courseScene";
+import { loadLayout } from "./courseScene";
 import { SceneLabel, isSelected, labelTransform, labelsOf } from "./SceneLabels";
 import { onGround } from "./sceneShapes";
 import useMapPointer, { clamp01, markAt } from "./useMapPointer";
 import useMovedTimer from "./useMovedTimer";
+import useScene, { NO_3D } from "./useScene";
 
 // How near the line, in px, a click is on it, and how far a press goes before it is a drag, as on the plan.
 const LINE_REACH_PX = 14;
 const CLICK_PX = 4;
-
-// The scene in `surfaceRef`, for as long as the view is there: null before it is made, and "none" where the browser
-// can't do 3D. `onDraw` is called with it each time it draws.
-function useScene(surfaceRef, onDraw) {
-  const [scene, setScene] = useState(null);
-  const draw = useRef(onDraw);
-  draw.current = onDraw;
-  useEffect(() => {
-    let made = null;
-    try {
-      made = createCourseScene({ surface: surfaceRef.current, onDraw: () => draw.current(made) });
-    } catch {
-      setScene("none");
-      return undefined;
-    }
-    setScene(made);
-    return () => made.dispose();
-  }, [surfaceRef]);
-  return scene;
-}
 
 // The layout image at `url` as the scene's ground wants it, once it has loaded.
 function useLayout(url) {
@@ -68,7 +49,7 @@ export default function Course3D({ track, editing, fade, day, view }) {
       node.style.transform = transform ?? "";
     });
   const made = useScene(surfaceRef, place);
-  const scene = made === "none" ? null : made;
+  const scene = made === NO_3D ? null : made;
   const layout = useLayout(layoutUrl);
   const selectedId = selected?.kind === "pass" ? plan.course[selected.index]?.obstacle : null;
 
@@ -113,7 +94,7 @@ export default function Course3D({ track, editing, fade, day, view }) {
           />
         ))}
       </div>
-      {made === "none" && <p className="absolute inset-x-0 top-1/3 px-6 text-center text-muted-foreground">This browser can&apos;t show 3D. You can still draw the track in Simple.</p>}
+      {made === NO_3D && <p className="absolute inset-x-0 top-1/3 px-6 text-center text-muted-foreground">This browser can&apos;t show 3D. You can still draw the track in Simple.</p>}
       {pointer.question}
     </>
   );

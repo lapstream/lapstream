@@ -4,6 +4,7 @@ const { buildFeedFrame } = require("./buildFeedFrame");
 const { progressSummary, readinessSummary } = require("./readiness");
 const { readSettings, readTiming } = require("../../server/services/settings");
 const { MEASURE_MS } = require("../../server/services/timing/timerSetup");
+const { STARTER_LOOK } = require("../../server/shared/looks.mjs");
 
 // Lets a test open an admin page, which needs a sign-in (docs/design/logins.md), without a
 // password: the dev server the tests attach to has its own, which they can't know. Answers the
@@ -11,7 +12,7 @@ const { MEASURE_MS } = require("../../server/services/timing/timerSetup");
 // /api/feed with the fixture frame, GET /api/settings with this computer's own settings and an event
 // with no timing chosen yet, race control's timers as none and no other event's to use, the Dashboard's readiness and progress with the
 // fixture's, no feed names to match (the navigation's count), the active event's overlay CSS and
-// logos as none and its track as not drawn; and every headshot as the app's transparent
+// logos as none, its track as not drawn and its lights' look as the one an event starts with; and every headshot as the app's transparent
 // placeholder, as a pilot without one would log a 404. Anything else admin-only is still refused,
 // and the refusal logs a console error, so a page that needs one more fails its test until it is
 // answered here. A test's own route for one of these, added after, wins.
@@ -31,6 +32,9 @@ async function signInAsAdmin(page) {
   await page.route("**/media/headshot*", (route) => route.fulfill({ contentType: "image/svg+xml", body: placeholder }));
   await page.route("**/api/events/*/track", (route) =>
     route.request().method() === "GET" ? route.fulfill({ json: { data: { course: [], obstacles: [], loneTimingPoints: [], points: [], aspect: null, layout: false, timedPoints: [] }, error: null } }) : route.continue()
+  );
+  await page.route("**/api/events/*/look", (route) =>
+    route.request().method() === "GET" ? route.fulfill({ json: { data: STARTER_LOOK, error: null } }) : route.continue()
   );
   await page.route("**/api/events/*/overlay-css", (route) =>
     route.request().method() === "GET" ? route.fulfill({ json: { data: { css: "" }, error: null } }) : route.continue()

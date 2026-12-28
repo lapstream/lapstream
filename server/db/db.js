@@ -3,6 +3,7 @@ const path = require("path");
 const Database = require("better-sqlite3");
 const { normalizeToken } = require("../services/raceStore/utils");
 const { upgradeDatabase } = require("./upgrade");
+const { STARTER_LOOK } = require("../shared/looks.mjs");
 
 let dbInstance = null;
 const READ_ONLY_DB = process.env.READ_ONLY_DB === "1";
@@ -2948,6 +2949,51 @@ const MIGRATIONS = [
           save.run(JSON.stringify(JSON.parse(row.obstaclesJson).map((obstacle) => ({ ...obstacle, raised: 0 }))), row.key);
         });
       });
+    },
+  },
+  {
+    version: 92,
+    // The WLED lights a club owns, by hardware address; what they do at each event, `lookJson`, null until someone
+    // changes it; and looks saved by name (server/shared/looks.mjs), with three to start from.
+    up(db) {
+      db.exec(`
+        CREATE TABLE lights (
+          id      TEXT PRIMARY KEY,
+          name    TEXT NOT NULL,
+          address TEXT NOT NULL,
+          leds    INTEGER NOT NULL,
+          place   TEXT,
+          addedAt TEXT DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+        );
+        CREATE TABLE saved_looks (
+          id          INTEGER PRIMARY KEY AUTOINCREMENT,
+          name        TEXT NOT NULL UNIQUE COLLATE NOCASE,
+          momentsJson TEXT NOT NULL,
+          createdAt   TEXT DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+        );
+        ALTER TABLE events ADD COLUMN lookJson TEXT;
+      `);
+      const rule = (effect, colour, speed, to = "#000000") => ({ effect, colour, to, speed });
+      const save = db.prepare("INSERT INTO saved_looks (name, momentsJson) VALUES (?, ?)");
+      Object.entries({
+        [STARTER_LOOK.name]: STARTER_LOOK.moments,
+        Championship: {
+          idle: rule("sweep", "#2f6bff", 25),
+          ready: rule("sweep", "#ffffff", 50),
+          countdown: rule("steady", "#ff2a2a", 50),
+          start: rule("steady", "#00ff55", 50),
+          racing: rule("sweep", "#2f6bff", 60, "#0a1a55"),
+          finish: rule("chase", "#ffcf33", 60),
+        },
+        "Calm, no flashing": {
+          idle: rule("steady", "#ffb070", 50),
+          ready: rule("steady", "#ff8c00", 50),
+          countdown: rule("steady", "#ff8c00", 50),
+          start: rule("steady", "#00ff55", 50),
+          racing: rule("steady", "#dfe8ff", 50),
+          finish: rule("fade", "#ffffff", 0),
+        },
+      }).forEach(([name, moments]) => save.run(name, JSON.stringify(moments)));
     },
   },
 ];

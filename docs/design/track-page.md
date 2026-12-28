@@ -93,15 +93,37 @@ order to build it in".
     track.
     - *Each moment has* an effect, one or two colours, a speed, and whether the gates do it all together
       or one after another in flying order.
-    - *Choosing a moment shows it* on the course beside it, and a sample race plays them all in turn.
+    - *Choosing a moment shows it* on the course beside it, and a sample race plays them all in turn. *Show this
+      on your lights* tries it on the real ones for 10 seconds. It is refused while a race is on, and a race that
+      starts takes the lights back.
+    - *Each event has its own copy of a look,* as it has of a track, and only the active event's plays.
+    - *The moments follow the race's own state,* which every timing source gives, so the lights work with any of
+      them. They follow and never lead: the start shows once the race has started, so no pilot can go on the
+      lights before the tone. It is held for 2 seconds and the finish for 15.
+    - *Blink stops at about two flashes a second.* Three or more can set off a seizure in someone with
+      photosensitive epilepsy, and WLED itself goes on to twelve. One of the looks to start from never flashes.
 12. **When a pilot leads,** the gates turn the leader's channel colour as they go round, or all at once each
     lap, or never. In time trials there is no leader, so it isn't used.
 13. **"Where it is" is all a light needs to be told:** a gate, the launch stands, along the floor, or not in
     use. What kind of light it is follows from that, so nobody sets it.
+    - *The lights are the club's,* one list for every event, each known by its hardware address. The router can give
+      a light another network address, and the next search finds it there.
+    - *A search is only made when asked for:* it tries every address beside the computer's own, on private networks
+      only. One light can be asked for by its address instead.
+    - *How bright a light is, and how many LEDs it has,* are set in WLED and never touched. A gate on a battery may
+      have been turned down to last the day.
+    - *One not in use is left alone,* once it has been turned off.
+    - *Each light is sent one message at a time, and always the latest.* A controller asked too much at once stops
+      answering. Every message says how far through the effect it should be, so one that joins late is in step.
+    - *Each is asked every 5 seconds how it is,* so one that was off or has restarted is told again, and the
+      Dashboard can say when one doesn't answer.
 14. **Lights are matched by flashing them** one at a time and clicking the gate that flashes. One that stops
     answering is named, with a way to swap in a spare, which takes over its place.
 15. **The lights' settings are three sections, one open at a time,** with all three headings always in view:
     What the lights do, When a pilot leads, and Your lights.
+    - *The course beside them is always in 3D and at night,* as the lights are what it is there to show. Its gates
+      are drawn bigger than they are on a wide field. It keeps moving, so it draws less often on a computer that is
+      slow at it, and holds still for someone who has asked their computer for less movement.
 
 ### Showing the course to pilots
 
@@ -131,12 +153,12 @@ Each step works by itself, and nothing on the page is there before it does somet
 
 1. The Track page, with the map editor moved to it from the Events page, unchanged. Built.
 2. The course: obstacles, passes and bends in Simple, the side column, and the line worked out from them (4, 6,
-   7, 8), in the page's settled layout (2). Built, but for the tabs: with nothing on Lights yet, Layout is all
-   there is and has no tab.
+   7, 8), in the page's settled layout (2). Built.
 3. Saved tracks (10). Built.
 4. The 3D view of the course, and editing in it (5, 9). Built.
 5. Sharing it with pilots: the link, the code and the website's page (16, 17).
-6. Lights: finding them, flashing them, and looks with every gate together (11, 13, 15). No course needed.
+6. Lights: finding them, flashing them, and looks with every gate together (11, 13, 15). No course needed. Built, on
+   a stand-in and never yet on a real light. The section for when a pilot leads comes with step 7.
 7. Matching lights to gates, effects in flying order, and following the leader (12, 14).
 
 Lights (6 and 7) need nothing from 3 to 5, so they can come before them.

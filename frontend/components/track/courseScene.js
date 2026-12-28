@@ -62,10 +62,11 @@ function pointerRay(surface, camera) {
   };
 }
 
-// The 3D view's scene, on a canvas of its own under what is in `surface`, over which the pointer moves the camera. It draws only when
-// something changes, and calls `onDraw` each time, for what the page puts over it. Throws where the browser can't
-// do 3D.
-//   - `showGround` and `showCourse` replace what is there, with buildGround's and buildCourse's parts;
+// A 3D view's scene, on a canvas of its own under what is in `surface`, over which the pointer moves the camera. It
+// draws only when something changes, and calls `onDraw` each time, for what the page puts over it. Throws where the
+// browser can't do 3D.
+//   - `showGround` and `showCourse` replace what is there, with buildGround's and buildCourse's parts, `unlit` for
+//     obstacles that are only what lights are on; and `showLeds` those, a group made elsewhere;
 //   - `look(view, places)` puts the camera where it sees all of `places` (Vector3s) from one of VIEWS;
 //   - `toScreen(place)` is where a place is on the surface, in px, or null behind the camera;
 //   - `groundAt(event, height)` is the place under the pointer on the level `height` metres up, or null in the sky;
@@ -84,7 +85,7 @@ export function createCourseScene({ surface, onDraw }) {
   controls.maxPolarAngle = Math.PI * 0.495;
   controls.zoomToCursor = true;
   const rayThrough = pointerRay(surface, camera);
-  const parts = { ground: null, course: null, picks: [] };
+  const parts = { ground: null, course: null, leds: null, picks: [] };
   const box = { w: 0, h: 0 };
   let frame = null;
 
@@ -125,11 +126,13 @@ export function createCourseScene({ surface, onDraw }) {
       setReach({ camera, controls }, ground.area.size);
       replace("ground", buildGround({ ...ground, colours }));
     },
-    showCourse({ day, ...course }) {
-      const { group, picks } = buildCourse({ ...course, colours: coloursOf(day) });
+    showCourse({ day, unlit = false, ...course }) {
+      const colours = coloursOf(day);
+      const { group, picks } = buildCourse({ ...course, colours: unlit ? { ...colours, obstacle: token("--secondary") } : colours });
       parts.picks = picks;
       replace("course", group);
     },
+    showLeds: (group) => replace("leds", group),
     look(view, places) {
       lookAt({ camera, controls }, view, places);
       drawSoon();
@@ -146,7 +149,7 @@ export function createCourseScene({ surface, onDraw }) {
     dispose() {
       cancelAnimationFrame(frame);
       controls.dispose();
-      [parts.ground, parts.course].filter(Boolean).forEach(discard);
+      [parts.ground, parts.course, parts.leds].filter(Boolean).forEach(discard);
       renderer.dispose();
       // The browser keeps only a few 3D canvases, and lets go of one late by itself.
       renderer.forceContextLoss();

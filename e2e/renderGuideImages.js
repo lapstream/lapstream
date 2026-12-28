@@ -19,6 +19,7 @@ const { feed, midRace, withBracket, withTeams } = require("./fixtures/overlayFra
 const { openRaceControl } = require("./fixtures/raceControlPage");
 const { STOPPED, RUNNING, answerSettings, answerTimers, fpvgateTimer, laprfTimer, naetimeTimer, receiversOf, rotorhazardTimer, timerSlotsOf } = require("./fixtures/timingPage");
 
+const { STARTER_LOOK } = require("../server/shared/looks.mjs");
 const { colorForFrequency } = require("../server/services/channelColor");
 const { evaluateFormat } = require("../server/services/formatEngine");
 const { BRACKET_NAMES, IRONMAN_BRACKETS, SINGLE_BRACKETS } = require("../server/services/formatEngine/brackets");
@@ -297,14 +298,15 @@ async function answerReads(page, answers) {
   }
 }
 
-// Opens the demo's track on the Track page, over its `layout` image or on the plain grid.
-async function openDemoTrack(page, { layout }) {
+// Opens the demo's track on the Track page, over its `layout` image or on the plain grid: its Layout tab, or `view`,
+// which reads `answers` too.
+async function openDemoTrack(page, { layout, view = "", answers = {} }) {
   await page.setViewportSize({ width: 1280, height: 720 });
   const { file, ...track } = JSON.parse(fs.readFileSync(path.join(DEMO, "demo-track", "track.json"), "utf8"));
   const obstacles = track.obstacles.map((obstacle) => ({ raised: 0, ...obstacle }));
-  await answerReads(page, { "**/api/events": [EVENT], "**/api/events/1/track": { loneTimingPoints: [], ...track, obstacles, layout, timedPoints: [] } });
+  await answerReads(page, { "**/api/events": [EVENT], "**/api/events/1/track": { loneTimingPoints: [], ...track, obstacles, layout, timedPoints: [] }, ...answers });
   await page.route("**/api/events/1/track/layout*", (route) => route.fulfill({ path: path.join(DEMO, "demo-track", file) }));
-  await page.goto("/track/1");
+  await page.goto(`/track/1${view}`);
 }
 
 // Tiered finals built for these pilots, as the server's view of it, before anyone has flown.
@@ -362,6 +364,16 @@ Object.assign(PICTURES, {
     await page.locator("canvas").waitFor();
     await page.getByRole("button", { name: "Day", exact: true }).click();
     // Clear of the button just clicked, which would be drawn as pointed at.
+    await page.mouse.move(0, 0);
+    return page.getByRole("region", { name: "Course", exact: true });
+  },
+  // Holding still, so it is the same picture each time.
+  "track-lights": async (page) => {
+    const lights = [1, 2, 3].map((n) => ({ id: `a0000000000${n}`, name: `Gate ${n}`, address: `192.168.1.5${n}`, leds: 74, place: "course", answering: true, heardAtMs: 0 }));
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    const answers = { "**/api/lights": { lights, moment: "idle", shown: null }, "**/api/saved-looks": [{ id: 1, ...STARTER_LOOK }] };
+    await openDemoTrack(page, { layout: false, view: "/lights", answers });
+    await page.locator("canvas").waitFor();
     await page.mouse.move(0, 0);
     return page.getByRole("region", { name: "Course", exact: true });
   },

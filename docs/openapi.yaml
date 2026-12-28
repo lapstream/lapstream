@@ -180,12 +180,12 @@ paths:
         from what the server holds: `{ event: { id, name, organiser, location }, ready, attention,
         steps, timerSlots }`. `ready` has a line per area, always
         in this order: format, pilots, track, timing, timer (only while race control is the source),
-        judging, commentary. `attention` has only what has arrived during the event and asks for
+        judging, lights (only with a light in use), commentary. `attention` has only what has arrived during the event and asks for
         someone: aliases (feed names to match) and flags (waiting for the head judge, at a judged
         event). Each line is
         `{ key, level, text, page }`, with `label` too on a ready line: `level` is ok, warn, bad, or off
         (not used at this event, nothing wrong); `text` is the line in words; `page` names the admin
-        page that deals with it (format, pilots, aliases, track, timing, judging, judging-setup,
+        page that deals with it (format, pilots, aliases, track, lights, timing, judging, judging-setup,
         commentary, events, program, race-control). `steps` are the five steps of setting up, shown before the first
         race: event, pilots, format, timing, race, each `{ key, title, state, text, detail, page,
         next }`, `state` done, current (the first not done) or todo, and `next` what to do on the
@@ -1235,7 +1235,7 @@ paths:
       description: >
         A new event, "<name> (copy)" and not active, set up like this one: its settings, penalty
         list, timing (its timers' backgrounds left out, as they are the venue's), sessions, current
-        format with its entrants, track map and layout image, and overlay CSS. Nothing the event recorded is copied (races, results, line-up locks, judging flags,
+        format with its entrants, track map and layout image, lights' look, and overlay CSS. Nothing the event recorded is copied (races, results, line-up locks, judging flags,
         recordings, commentary, pilot aliases), nor its published results URL.
       parameters:
         - name: id
@@ -2073,6 +2073,184 @@ paths:
       responses:
         "200": { description: "`tracks`, the list as it now stands" }
         "404": { description: No such saved track }
+  /api/lights:
+    get:
+      summary: The club's lights, and what they are showing
+      description: >
+        The WLED lights in the list (docs/design/track-page.md, 13), whichever event is active. Admin only, as is every
+        route under /api/lights.
+      responses:
+        "200": { $ref: "#/components/responses/Lights" }
+    post:
+      summary: Add a light, on the course
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [address]
+              properties:
+                address: { type: string, description: "Its network address, with a port if it isn't 80. The light is asked who it is." }
+      responses:
+        "200": { $ref: "#/components/responses/Lights" }
+        "400": { description: "Not a network address, or no WLED light answered there" }
+  /api/lights/search:
+    post:
+      summary: Look for lights nearby
+      description: >
+        Asks every address beside the computer's own on its private networks, which takes a few seconds, or only
+        `address`. A light in the list that has a new address is given it.
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                address: { type: string }
+      responses:
+        "200":
+          description: "As GET /api/lights, with `found`: the lights that aren't in the list, each `{ id, name, address, leds }`"
+        "400": { description: "Not a network address, or no WLED light answered there" }
+  /api/lights/flash:
+    post:
+      summary: Flash one light for 3 seconds, to see which it is
+      description: It then goes back to what it was showing. A race that starts meanwhile takes it back at once.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              description: One in the list by `id`, or one just found by `address`.
+              properties:
+                id: { type: string }
+                address: { type: string }
+      responses:
+        "200": { $ref: "#/components/responses/Lights" }
+  /api/lights/show:
+    post:
+      summary: Try a moment of an event's look on the lights in use, for 10 seconds
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [eventId, moment]
+              properties:
+                eventId: { type: integer }
+                moment: { $ref: "#/components/schemas/LookMoment" }
+      responses:
+        "200": { $ref: "#/components/responses/Lights" }
+        "409": { description: A race is on (RACE_ON) }
+  /api/lights/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        description: Its hardware address.
+        schema: { type: string }
+    put:
+      summary: Say where a light is
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                place: { type: string, nullable: true, enum: [course, stands, floor, null], description: "Null takes it out of use, and turns it off." }
+      responses:
+        "200": { $ref: "#/components/responses/Lights" }
+        "404": { description: No such light }
+    delete:
+      summary: Take a light out of the list
+      responses:
+        "200": { $ref: "#/components/responses/Lights" }
+        "404": { description: No such light }
+  /api/events/{id}/look:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: integer }
+    get:
+      summary: What the lights do at an event
+      description: The look every event starts with, until one is saved. Admin only.
+      responses:
+        "200":
+          description: The look
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: "#/components/schemas/Look" }
+                  error: { $ref: "#/components/schemas/ErrorInfo" }
+        "404": { description: No such event }
+    put:
+      summary: Change what the lights do at an event
+      description: At the active event, the lights change with it. Answers with the look as saved. Admin only.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/Look" }
+      responses:
+        "200": { description: The look as saved }
+        "400": { description: "A moment without a rule, or an effect, colour or speed no light can play" }
+        "404": { description: No such event }
+  /api/saved-looks:
+    get:
+      summary: The looks saved for any event to use
+      responses:
+        "200": { description: "The saved looks, each a Look with its `id`. Admin only." }
+    post:
+      summary: Save an event's look for other events to use
+      description: >-
+        Names are unique, ignoring case (400 DUPLICATE), unless `replace` overwrites the look of that name.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [eventId, name]
+              properties:
+                eventId: { type: integer }
+                name: { type: string }
+                replace: { type: boolean, description: "Overwrite a saved look of this name, keeping its id." }
+      responses:
+        "200": { description: "`id` of the saved look, and `looks`, the list as it now stands" }
+        "400": { description: "No name, or one already taken without `replace` (DUPLICATE)" }
+  /api/saved-looks/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: integer }
+    put:
+      summary: Rename a saved look
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: { type: string, description: Trimmed; unique ignoring case. }
+      responses:
+        "200": { description: "`looks`, the list as it now stands" }
+        "400": { description: "No name, or one another saved look has (DUPLICATE)" }
+        "404": { description: No such saved look }
+    delete:
+      summary: Delete a saved look
+      description: Events that used it keep their own copy.
+      responses:
+        "200": { description: "`looks`, the list as it now stands" }
+        "404": { description: No such saved look }
   /api/format-templates:
     get:
       summary: The saved format templates, by name
@@ -3233,6 +3411,20 @@ components:
       type: http
       scheme: bearer
   responses:
+    Lights:
+      description: The lights as they now stand
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              data:
+                type: object
+                properties:
+                  lights: { type: array, items: { $ref: "#/components/schemas/Light" } }
+                  moment: { $ref: "#/components/schemas/LookMoment" }
+                  shown: { type: object, nullable: true, description: "What is being tried on the lights, `{ eventId, moment }`, else null." }
+              error: { $ref: "#/components/schemas/ErrorInfo" }
     FormatView:
       description: The format and its evaluation after the change
       content:
@@ -4297,6 +4489,36 @@ components:
           description: On the events list only. Whether any race of the event's format is judged; the mode is set per format group.
         createdAt: { type: string }
 
+    Light:
+      type: object
+      properties:
+        id: { type: string, description: "Its hardware address, twelve hex digits." }
+        name: { type: string, description: "As set in WLED, where every one starts as \"WLED\"." }
+        address: { type: string }
+        leds: { type: integer }
+        place: { type: string, nullable: true, enum: [course, stands, floor, null], description: Null while it is not in use. }
+        answering: { type: boolean, nullable: true, description: Null until it has been asked. }
+        heardAtMs: { type: number, nullable: true, description: When it last answered. }
+    LookMoment:
+      type: string
+      enum: [idle, ready, countdown, start, racing, finish]
+    Look:
+      type: object
+      description: What the lights do at each moment of a race (server/shared/looks.mjs).
+      required: [name, moments]
+      properties:
+        name: { type: string, maxLength: 60 }
+        moments:
+          type: object
+          description: A rule for every LookMoment.
+          additionalProperties:
+            type: object
+            required: [effect, colour, to, speed]
+            properties:
+              effect: { type: string, enum: [steady, fade, blink, chase, sweep, rainbow] }
+              colour: { type: string, example: "#35d0e5" }
+              to: { type: string, description: "The second colour, for an effect that has one.", example: "#001a33" }
+              speed: { type: integer, minimum: 0, maximum: 100 }
     TrackSpot:
       type: array
       description: "A place on the track's drawing area, `[x, y]`: fractions across and down it."

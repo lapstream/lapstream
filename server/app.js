@@ -34,6 +34,7 @@ module.exports = function createApp(deps) {
   app.use(require("./routes/demo")(deps));
   app.use(require("./routes/tracks")(deps));
   app.use(require("./routes/savedTracks")(deps));
+  app.use(require("./routes/lights")(deps));
   app.use(require("./routes/branding")(deps));
   app.use(require("./routes/teams")(deps));
   app.use(require("./routes/pilots")(deps));

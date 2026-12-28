@@ -1,4 +1,7 @@
 import { lazy, Suspense, useState } from "react";
+import LightsView from "../lights/LightsView";
+import useLook from "../lights/useLook";
+import { ViewSwitch } from "../ui/view-switch";
 import CourseList from "./CourseList";
 import CourseMap from "./CourseMap";
 import MapTools, { ViewTools } from "./MapTools";
@@ -17,8 +20,8 @@ const HINTS = {
   preview: "A dot goes round at a steady rate, as a marker does between crossings.",
 };
 
-// The course on its map, to edit from above or in 3D or as the overlay will draw it, with the side column beside
-// it. `track` is useTrackEditor's, loaded.
+// The Layout tab: the course on its map, to edit from above or in 3D or as the overlay will draw it, with the side
+// column beside it. `track` is useTrackEditor's, loaded.
 function TrackEditor({ track }) {
   const [mode, setMode] = useState("simple");
   const [fade, setFade] = useState(0.5);
@@ -35,7 +38,7 @@ function TrackEditor({ track }) {
   };
 
   return (
-    <section aria-label="Course" className="grid overflow-hidden rounded-lg bg-card roomy:min-h-0 roomy:flex-1 roomy:grid-cols-[minmax(0,1fr)_380px] roomy:grid-rows-[minmax(0,1fr)]">
+    <div className="grid roomy:min-h-0 roomy:flex-1 roomy:grid-cols-[minmax(0,1fr)_380px] roomy:grid-rows-[minmax(0,1fr)]">
       <div className="relative h-[62vh] bg-field roomy:h-auto">
         {mode === "simple" && <CourseMap track={track} editing={editing} fade={fade} />}
         {in3D && track.size && (
@@ -57,22 +60,32 @@ function TrackEditor({ track }) {
         )}
       </div>
       <CourseList track={track} editing={editing} />
-    </section>
+    </div>
   );
 }
 
-// An event's track: its heading, then the course (docs/design/track-page.md).
-export default function TrackMapView({ event, onChanged, toast }) {
+// An event's track: its heading, then the course and its lights, each under a tab (docs/design/track-page.md).
+// `view` is the tab, "" for Layout.
+export default function TrackMapView({ event, view, onChanged, toast }) {
   const track = useTrackEditor(event.id, toast);
+  const look = useLook(event.id, toast);
 
   return (
     <div className="roomy:flex roomy:min-h-0 roomy:flex-1 roomy:flex-col">
       <TrackHeading event={event} track={track} onChanged={onChanged} toast={toast} />
-      {track.loadState === "loaded" ? (
-        <TrackEditor key={track.version} track={track} />
-      ) : (
-        <p className="rounded-lg bg-card p-4 text-sm text-muted-foreground">{track.loadState === "failed" ? "The track could not be loaded. Reload the page to try again." : "Loading…"}</p>
-      )}
+      <section aria-label="Course" className="flex flex-col overflow-hidden rounded-lg bg-card roomy:min-h-0 roomy:flex-1">
+        <ViewSwitch
+          look="attached"
+          label="Track"
+          views={[
+            [`/track/${event.id}`, "Layout"],
+            [`/track/${event.id}/lights`, "Lights"],
+          ]}
+        />
+        {track.loadState !== "loaded" && <p className="p-4 text-sm text-muted-foreground">{track.loadState === "failed" ? "The track could not be loaded. Reload the page to try again." : "Loading…"}</p>}
+        {track.loadState === "loaded" && !view && <TrackEditor key={track.version} track={track} />}
+        {track.loadState === "loaded" && view && look.look && <LightsView event={event} track={track} editing={look} toast={toast} />}
+      </section>
     </div>
   );
 }

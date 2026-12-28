@@ -78,6 +78,7 @@ export default defineConfig({
           { text: 'Pilots and teams', link: '/event/pilots-and-teams' },
           { text: 'Choosing a format', link: '/event/choosing-a-format' },
           { text: 'The track', link: '/event/track' },
+          { text: 'Lights on the course', link: '/event/lights' },
         ],
       },
       {

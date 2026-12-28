@@ -1,0 +1,95 @@
+import { useEffect, useMemo, useRef } from "react";
+import useBoxSize from "@/hooks/useBoxSize";
+import { topHeight } from "../track/courseHeights";
+import { onGround } from "../track/sceneShapes";
+import useScene, { NO_3D } from "../track/useScene";
+import { buildLeds } from "./ledStrips";
+
+// Enough for an effect to look smooth, and half the work of every frame.
+const FRAME_MS = 33;
+// The least a gate is drawn, as a share of the plan's shorter side: at its real size on a big field its lights
+// could hardly be seen.
+const LEAST_GATE = 0.07;
+
+// Three gates in a row, for a course with nothing on it yet.
+const SAMPLE = {
+  aspect: 16 / 9,
+  size: { width: 12, gate: 1.5 },
+  obstacles: [0.3, 0.5, 0.7].map((x) => ({ id: String(x), kind: "gate", at: [x, 0.5], orientation: 90, high: 1, raised: 0 })),
+};
+
+// `track`'s obstacles and the area they stand on, with gates big enough to see. A track with no size is given one,
+// as only the proportions show.
+function drawnFrom({ plan, aspect, size }) {
+  const { width, gate } = size ?? { width: 100, gate: 0 };
+  const shown = Math.max(gate, (LEAST_GATE * width) / Math.max(1, aspect));
+  const obstacles = plan.obstacles.map((obstacle) => ({ ...obstacle, raised: gate ? (obstacle.raised * shown) / gate : obstacle.raised }));
+  return { aspect, size: { width, gate: shown }, obstacles };
+}
+
+// The course by night with every obstacle lit, playing `rule`, to look round. `view` is where from, as Course3D's.
+export default function LightsPreview({ track, rule, view }) {
+  const surfaceRef = useRef(null);
+  const box = useBoxSize(surfaceRef);
+  const made = useScene(surfaceRef);
+  const scene = made === NO_3D ? null : made;
+  const { plan, aspect, size } = track;
+  const drawn = useMemo(() => (plan.obstacles.length ? drawnFrom({ plan, aspect, size }) : SAMPLE), [plan, aspect, size]);
+  const area = useMemo(() => ({ aspect: drawn.aspect, size: drawn.size }), [drawn]);
+  const leds = useRef(null);
+
+  useEffect(() => {
+    if (box) scene?.resize(box.w, box.h);
+  }, [scene, box]);
+  useEffect(() => {
+    if (!scene) return;
+    scene.showGround({ area, layout: null, fade: 1, day: false });
+    scene.showCourse({ area, plan: { obstacles: drawn.obstacles }, line: { outline: null }, day: false, unlit: true });
+    leds.current = buildLeds({ area, obstacles: drawn.obstacles });
+    scene.showLeds(leds.current.group);
+  }, [scene, area, drawn]);
+
+  const everything = useRef(null);
+  everything.current = () => {
+    const { gate } = area.size;
+    return drawn.obstacles.flatMap((obstacle) =>
+      [0, topHeight(obstacle, gate)].flatMap((height) => [-gate, gate].flatMap((x) => [-gate, gate].map((z) => onGround(area, obstacle.at, height).add({ x, y: 0, z }))))
+    );
+  };
+  const sized = Boolean(box);
+  useEffect(() => {
+    if (sized) scene?.look(view.from, everything.current());
+  }, [scene, sized, view]);
+
+  useEffect(() => {
+    if (!scene) return undefined;
+    // For someone who has asked their computer for less movement, the colours alone.
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const shown = still && rule.effect !== "rainbow" ? { ...rule, effect: "steady" } : rule;
+    const began = performance.now();
+    let frame = null;
+    let last = -Infinity;
+    // How long the last picture held the browser up. As long again is left for the rest of the page, which a
+    // computer with no graphics card would otherwise hardly get to.
+    let held = 0;
+    const step = (now) => {
+      if (!still) frame = requestAnimationFrame(step);
+      held ??= now - last;
+      if (now - last < Math.max(FRAME_MS, 2 * held)) return;
+      last = now;
+      held = null;
+      leds.current.paint(shown, still ? 0 : Math.max(0, now - began));
+      scene.drawSoon();
+    };
+    frame = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(frame);
+  }, [scene, rule, drawn]);
+
+  return (
+    <>
+      <div ref={surfaceRef} role="img" aria-label="The lights on the course" className="absolute inset-0 touch-none select-none overflow-hidden" />
+      {made === NO_3D && <p className="absolute inset-x-0 top-1/3 px-6 text-center text-muted-foreground">This browser can&apos;t show 3D, so there is no picture of the lights here. Everything else works.</p>}
+      {!plan.obstacles.length && <p className="pointer-events-none absolute inset-x-0 top-16 px-6 text-center text-sm text-muted-foreground">There are no gates on Layout yet, so this shows three as an example.</p>}
+    </>
+  );
+}

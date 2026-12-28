@@ -52,6 +52,7 @@ function summaryOf(over = {}) {
     adapterManager,
     recordingService: { getStatus: () => o.recording },
     speechFeed: { status: () => ({ listening: o.listening }) },
+    lights: { status: () => ({ lights: o.lights ?? [] }) },
     settings: () => o.settings,
   });
   return readiness.summary(NOW);
@@ -240,4 +241,11 @@ test("with everything set up, the first race is current: started on Race control
   assert.deepStrictEqual(feed.steps[0].text, "Northfield FPV, Sports hall");
   const own = summaryOf({ ...READY, settings: { source: "race-control", raceControlTimers: [{ type: "virtual" }], sourceEnabled: true }, setup: setupOf(5 * MINUTE) });
   assert.deepStrictEqual([own.steps[4].page, own.steps[4].next], ["race-control", "Start the first race"]);
+});
+
+test("the lights have a line once one is in use, and it says how many don't answer", () => {
+  const light = (over) => ({ place: "course", answering: true, ...over });
+  assert.strictEqual(line(summaryOf({ lights: [light({ place: null })] }), "lights"), undefined);
+  assert.deepStrictEqual(line(summaryOf({ lights: [light(), light({ answering: null })] }), "lights"), ["ok", "2 lights answering"]);
+  assert.deepStrictEqual(line(summaryOf({ lights: [light(), light({ answering: false }), light({ place: null, answering: false })] }), "lights"), ["warn", "1 of 2 lights isn't answering"]);
 });

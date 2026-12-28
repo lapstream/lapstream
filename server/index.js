@@ -29,6 +29,8 @@ const {
   timerInWords,
 } = require("./services/settings");
 const { createSettingsBox, moveTimingToEvent } = require("./services/settingsBox");
+const { createLightsService } = require("./services/lights/lightsService");
+const { realClock } = require("./services/clock");
 const WSPORT = process.env.WS_PORT || 3001;
 const SCHEMA_VERSION = "1.0.0";
 const START_TIME = Date.now();
@@ -272,6 +274,8 @@ function handleRecordingFlagChange(state) {
 
 normalizedStore.subscribe(handleRecordingFlagChange);
 
+const lights = createLightsService({ raceStore, normalizedStore, clock: realClock });
+
 function broadcastNormalized() {
   const snapshot = normalizedStore.getState();
   const lastUpdateMs = snapshot?.status?.lastUpdateMs || null;
@@ -366,6 +370,7 @@ const app = createApp({
   },
   feedOutage,
   speechFeed,
+  lights,
   broadcastNormalized,
   publishStandings,
   republishScores,

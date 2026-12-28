@@ -4,21 +4,23 @@ import { ToastProvider, useToast } from "../../components/Toast";
 import TrackMapView from "../../components/track/TrackMapView";
 import useEvents from "../../hooks/useEvents";
 
-// The Track page: the course an event flies (docs/design/track-page.md). Any event's, at /track/<id>, as a
-// track is often drawn before its event is active; the bare /track opens the active event's.
+// The Track page: the course an event flies and the lights on it (docs/design/track-page.md). Any event's, at
+// /track/<id> and /track/<id>/lights, as a track is often drawn before its event is active; the bare /track opens the
+// active event's.
 function TrackPageContent() {
-  const { id } = useParams();
+  const { id, view = "" } = useParams();
   const toast = useToast();
   const { events, opening, loadEvents } = useEvents(toast);
 
   if (events === null) return <AdminLayout active="track" />;
   const event = events.find((e) => e.id === Number(id));
   if (!event && opening) return <Navigate to={`/track/${opening.id}`} replace />;
+  if (event && view && view !== "lights") return <Navigate to={`/track/${event.id}`} replace />;
 
   return (
     <AdminLayout active="track" fill>
       {event ? (
-        <TrackMapView key={event.id} event={event} onChanged={loadEvents} toast={toast} />
+        <TrackMapView key={event.id} event={event} view={view} onChanged={loadEvents} toast={toast} />
       ) : (
         <p className="rounded-lg bg-card p-4 text-muted-foreground">
           Each event has a track of its own, and there are no events yet.{" "}

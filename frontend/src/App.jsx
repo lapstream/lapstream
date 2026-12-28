@@ -35,7 +35,7 @@ export default function App() {
         <Route path="/race-control" element={<RaceControlPage />} />
         <Route path="/roster/:view?" element={<RosterPage />} />
         <Route path="/timing" element={<TimingPage />} />
-        <Route path="/track/:id?" element={<TrackPage />} />
+        <Route path="/track/:id?/:view?" element={<TrackPage />} />
       </Route>
       {/* Nothing while it loads: an overlay page is transparent in OBS until it has drawn. */}
       <Route

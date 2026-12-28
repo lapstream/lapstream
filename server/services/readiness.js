@@ -131,6 +131,16 @@ function judgingLine(judged, penaltyCount, recording) {
   return { ...line, level: "ok", text: `${counted(penaltyCount, "penalty", "penalties")} on the list; ${recorded}` };
 }
 
+// The lights in use, and those of them that don't answer. Left out at an event with none, as most have none.
+function lightsLine(lights) {
+  const inUse = lights.filter(({ place }) => place);
+  if (!inUse.length) return null;
+  const line = { key: "lights", label: "Lights", page: "lights" };
+  const silent = inUse.filter(({ answering }) => answering === false).length;
+  if (silent) return { ...line, level: "warn", text: `${silent} of ${counted(inUse.length, "light")} ${silent === 1 ? "isn't" : "aren't"} answering` };
+  return { ...line, level: "ok", text: `${counted(inUse.length, "light")} answering` };
+}
+
 // The commentary voice. A voice is optional, so none listening is not a fault.
 function commentaryLine(listening) {
   const line = { key: "commentary", label: "Commentary", page: "commentary" };
@@ -204,7 +214,7 @@ function stepsFrom({ event, ready, evaluation, pilotCount, sessionNames, nextHea
 }
 
 // Builds the summary from the services that hold each fact. `settings()` is the current settings.
-function createReadiness({ raceStore, normalizedStore, adapterManager, recordingService, speechFeed, settings }) {
+function createReadiness({ raceStore, normalizedStore, adapterManager, recordingService, speechFeed, lights, settings }) {
   // Race control's timer setup, or null while race control isn't the running source.
   function timerSetup() {
     try {
@@ -225,6 +235,7 @@ function createReadiness({ raceStore, normalizedStore, adapterManager, recording
       timingLine(current, feed.status),
       current.source === "race-control" && timerLine(setup, nowMs),
       judgingLine(judged, judged ? raceStore.listPenaltyTypes(eventId).length : 0, recordingService.getStatus()),
+      lightsLine(lights.status().lights),
       commentaryLine(speechFeed.status().listening),
     ].filter(Boolean);
   }

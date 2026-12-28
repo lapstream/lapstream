@@ -70,15 +70,19 @@ function removeWords(selected, { timingPoints }) {
   return `Remove timing point ${timingPoints.findIndex(({ id }) => id === selected.id) + 1}`;
 }
 
+// Where to look from in 3D.
+export const ViewButtons = ({ onLook }) =>
+  VIEWS.map(([from, label]) => (
+    <Button key={from} onClick={() => onLook(from)}>
+      {label}
+    </Button>
+  ));
+
 // The 3D view's own buttons: where to look from, and its colours by day, to be seen in sunlight, or by night.
 export function ViewTools({ onLook, day, onDay }) {
   return (
     <div className="flex flex-wrap items-center gap-2 *:pointer-events-auto">
-      {VIEWS.map(([from, label]) => (
-        <Button key={from} onClick={() => onLook(from)}>
-          {label}
-        </Button>
-      ))}
+      <ViewButtons onLook={onLook} />
       <Segmented label="Day or night" options={LIGHT} value={day ? "day" : "night"} onChange={(light) => onDay(light === "day")} />
     </div>
   );

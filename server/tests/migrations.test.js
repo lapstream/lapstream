@@ -3,6 +3,8 @@ const assert = require("node:assert");
 const path = require("path");
 const fs = require("fs");
 const os = require("os");
+const { normalizeLook } = require("../services/lookShape");
+const { STARTER_LOOK } = require("../shared/looks.mjs");
 const { courseLine } = require("../shared/trackLine.mjs");
 
 // A temporary database for one test, with DB_PATH pointed at it. `at(version)` builds it as it
@@ -1269,6 +1271,22 @@ test("migration 91 stands every obstacle on the ground, and leaves the size to b
     const { obstaclesJson, sizeJson } = db.prepare(`SELECT obstaclesJson, sizeJson FROM ${table}`).get();
     assert.deepStrictEqual([JSON.parse(obstaclesJson), sizeJson], [[{ ...gate, raised: 0 }], null], table);
   }
+
+  tmp.done(db);
+});
+
+// Migration 92: the lights, and what they do.
+test("migration 92 leaves an event the look every event starts with, which is one of the saved ones", () => {
+  const tmp = tempDb();
+  const seed = tmp.at(91);
+  seed.prepare("INSERT INTO events (id, name) VALUES (961, 'Unlit')").run();
+  seed.close();
+  const db = tmp.open();
+
+  assert.strictEqual(db.prepare("SELECT lookJson FROM events WHERE id = 961").get().lookJson, null);
+  const saved = db.prepare("SELECT name, momentsJson FROM saved_looks ORDER BY id").all().map(({ name, momentsJson }) => ({ name, moments: JSON.parse(momentsJson) }));
+  assert.deepStrictEqual(saved[0], STARTER_LOOK);
+  for (const look of saved) assert.deepStrictEqual(normalizeLook(look), look);
 
   tmp.done(db);
 });
