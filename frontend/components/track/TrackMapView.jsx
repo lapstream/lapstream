@@ -39,7 +39,7 @@ export default function TrackMapView({ event, onChanged, toast }) {
     <div className="roomy:flex roomy:min-h-0 roomy:flex-1 roomy:flex-col">
       <TrackHeading event={event} track={track} onChanged={onChanged} toast={toast} />
       {track.loadState === "loaded" ? (
-        <TrackEditor track={track} />
+        <TrackEditor key={track.version} track={track} />
       ) : (
         <p className="rounded-lg bg-card p-4 text-sm text-muted-foreground">{track.loadState === "failed" ? "The track could not be loaded. Reload the page to try again." : "Loading…"}</p>
       )}

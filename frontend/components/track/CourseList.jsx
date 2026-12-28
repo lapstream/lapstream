@@ -152,7 +152,7 @@ export default function CourseList({ track, editing }) {
         </ol>
       ) : (
         <p className="p-3 text-sm text-muted-foreground">
-          {plan.course.length ? "The line is drawn, with nothing on it to fly through yet. Click Add to put the gates, flags and tunnels on it." : "Nothing is drawn yet. Click Add, and start with the gate on the start/finish line."}
+          {plan.course.length ? "The line is drawn, with nothing on it to fly through yet. Click Add to put the gates, flags and tunnels on it." : "Nothing is drawn yet. Click Add, and start with the gate on the start/finish line. If you have saved this track before, click Saved tracks at the top of the page."}
         </p>
       )}
     </div>

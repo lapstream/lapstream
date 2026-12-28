@@ -1,11 +1,8 @@
 "use strict";
 
-// Which of the track map's timing points each split timer stands at (docs/design/split-timing.md, 9).
+const { pointOf } = require("../../shared/timingPoints.mjs");
 
-// A timing point as the map numbers it, whichever place on the course it is at: one whose timer has moved is
-// a new place, so sector times aren't compared with those from the old one, but the timer there goes with
-// it. Its id is `point`, then `point-place` once moved, as the track map's page makes them.
-const pointOf = (id) => id?.split("-")[0];
+// Which of the track map's timing points each split timer stands at (docs/design/split-timing.md, 9).
 
 // The timing point of each split timer in course order, or null for one there is none for: `kept`, the
 // point each was saved at (null for none), and `ids`, the map's, in course order. A timer stays at its

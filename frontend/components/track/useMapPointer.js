@@ -1,7 +1,8 @@
 import { useRef } from "react";
+import { newId } from "@shared/timingPoints.mjs";
 import { nearestOnOutline } from "@shared/trackLine.mjs";
 import { pointAlong } from "@/lib/trackPath";
-import { facingTheLap, newId, obstacleOf, orientationAt, withBendReplaced, withMoved, withPlaced } from "./coursePlan";
+import { facingTheLap, obstacleOf, orientationAt, withBendReplaced, withMoved, withPlaced } from "./coursePlan";
 
 // How far the pointer goes, in px, before a press on something is a drag: a click's own wobble isn't one.
 const DRAG_FROM_PX = 4;

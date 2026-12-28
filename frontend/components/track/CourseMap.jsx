@@ -3,7 +3,8 @@ import useBoxSize from "@/hooks/useBoxSize";
 import { outlinePath } from "@/lib/trackPath";
 import { Chevrons, TimingPoints } from "../overlays/TrackLine";
 import { BendMarks, ObstacleMarks, TimingPointHandles } from "./CourseMarks";
-import { passIndexes, timingPointsWith, withTimersMoved } from "./coursePlan";
+import { withTimersMoved } from "@shared/timingPoints.mjs";
+import { passIndexes, timingPointsWith } from "./coursePlan";
 import MovedTimer from "./MovedTimer";
 import useMapPointer, { clamp01 } from "./useMapPointer";
 

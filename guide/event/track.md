@@ -40,6 +40,17 @@ Click an obstacle, on the map or in the list, to open its settings:
 - **Orientation** turns the obstacle. A new one turns by itself to face the lap, until you turn it. For a flag, this is **Side it is passed on**.
 - **Fly it again later in the lap** is for an obstacle the pilots go through more than once. It goes on the end of the lap, and you can move it with the arrows.
 
+## Using a track again {#saved-tracks}
+
+If you fly the same track at more than one event, you only need to draw it once.
+
+- **To save it**, click **Saved tracks** at the top of the page, type a name for it and click **Save**. This keeps the obstacles, the timing points and the layout image.
+- **To use it at another event**, open that event's track, click **Saved tracks**, then click **Use** beside its name.
+
+The event gets a copy of its own. If you move a gate on the day, the saved track stays as it was. If you want to keep the change, save the track again under the same name, and it replaces the old one.
+
+If the event already has a track, Lapstream asks before replacing it, as you can't undo this. If races have been timed on the old one, some sector records may start again. See [timing points](#timing-points).
+
 ## If you have timers part of the way round {#timing-points}
 
 A [timing point](../reference/glossary#timing-point) is a place on the course where a timer can stand. This is for races with [split timers](../timer/#split-timers), or timed by [another timing system](../timer/other-system) that has its own sector timers.

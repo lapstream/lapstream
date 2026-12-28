@@ -4,6 +4,7 @@ const { refusalOf, agreement, distanceFrom, rankPlaces } = require("../formatEng
 const { pooledSources } = require("../formatEngine/evaluate");
 const { stakesOf } = require("../bracketBoards");
 const { namedBySlot, raceNameOf } = require("../raceNames");
+const { createNamedTable } = require("./namedTable");
 const { flownRace } = require("./utils");
 
 // Format graphs and the runtime state around them: versions, slots, line-up locks, and each
@@ -77,37 +78,8 @@ module.exports = (ctx) => {
     return parseTemplate(get("SELECT * FROM format_templates WHERE id = @id", { id }));
   }
 
-  // A taken template name, as the error the service turns into a 400.
-  function duplicateName(name) {
-    const error = new Error(`There's already a template called ${name}.`);
-    error.code = "DUPLICATE";
-    return error;
-  }
-
-  // Saves a template under a name, ignoring case. A taken name throws DUPLICATE, unless
-  // `replace` says to overwrite that template, which keeps its id. Returns the id.
-  function saveFormatTemplate(name, graph, { replace = false } = {}) {
-    const taken = get("SELECT id FROM format_templates WHERE name = @name", { name });
-    if (taken && !replace) throw duplicateName(name);
-    if (taken) {
-      run("UPDATE format_templates SET name = @name, graph = @graph WHERE id = @id", { id: taken.id, name, graph: JSON.stringify(graph) });
-      return taken.id;
-    }
-    return Number(run("INSERT INTO format_templates (name, graph) VALUES (@name, @graph)", { name, graph: JSON.stringify(graph) }).lastInsertRowid);
-  }
-
-  // Renames a saved template; false when there was none. A name another template has, in any
-  // case, throws DUPLICATE.
-  function renameFormatTemplate(id, name) {
-    const taken = get("SELECT id FROM format_templates WHERE name = @name", { name });
-    if (taken && taken.id !== id) throw duplicateName(name);
-    return run("UPDATE format_templates SET name = @name WHERE id = @id", { id, name }).changes > 0;
-  }
-
-  // Deletes a saved template; false when there was none.
-  function deleteFormatTemplate(id) {
-    return run("DELETE FROM format_templates WHERE id = @id", { id }).changes > 0;
-  }
+  const templates = createNamedTable(ctx.db, "format_templates", "template");
+  const saveFormatTemplate = (name, graph, options) => templates.save(name, { graph: JSON.stringify(graph) }, options);
 
   // Puts nodes where the canvas left them, in the current version. Positions aren't versioned
   // (decided 1 Oct 2026), so a move rewrites that version instead of adding one. Ids it
@@ -1192,8 +1164,8 @@ module.exports = (ctx) => {
     listFormatTemplates,
     getFormatTemplate,
     saveFormatTemplate,
-    renameFormatTemplate,
-    deleteFormatTemplate,
+    renameFormatTemplate: templates.rename,
+    deleteFormatTemplate: templates.remove,
     listSlots,
     fillSlot,
     pickCountingRace,

@@ -67,6 +67,13 @@ order to build it in".
 10. **A track can be saved by name and used again,** as a format can be saved as a template. The event gets a copy
     of its own, so a change made on the day leaves the saved one as it was. Lights aren't part of it: they
     are one club's hardware.
+    - *The layout image and the timing points are part of it.* Without its image, a track couldn't be put
+      right over the plan it was drawn on.
+    - *Using one replaces the event's track,* after asking when there is one, and Undo can't go back past it, as
+      the old layout image is gone.
+    - *A timing point races here have been timed at,* that the saved track has in another place, counts as a new
+      place, so its sectors start new records ([`split-timing.md`](split-timing.md), 11). The question says so.
+      Asking whether the timer has moved, as a drag does, would be a question for each of them at once.
 
 ### Lights
 
@@ -101,7 +108,8 @@ order to build it in".
 
 - **How smooth "one after another" is on real lights.** Each light gets a message of its own over Wi-Fi, and
   they won't all arrive evenly. To be tried on real gates before that part is built.
-- **How a correction made on the day gets back** to the saved track it was copied from.
+- **Whether a correction made on the day should be offered back** to the saved track it was copied from. Saving
+  under the same name replaces it, but the event doesn't remember which one it used.
 - **Whether the pilots' view shows the gates in the look's colours** or in plain ones, at night.
 
 Parked: the course in 3D as one of a set of screens for breaks in the stream.
@@ -114,7 +122,7 @@ Each step works by itself, and nothing on the page is there before it does somet
 2. The course: obstacles, passes and bends in Simple, the side column, and the line worked out from them (4, 6,
    7, 8), in the page's settled layout (2). Built, but for the tabs: with nothing on Lights yet, Layout is all
    there is and has no tab.
-3. Saved tracks (10).
+3. Saved tracks (10). Built.
 4. The 3D view of the course, and editing in it (5, 9).
 5. Sharing it with pilots: the link, the code and the website's page (16, 17).
 6. Lights: finding them, flashing them, and looks with every gate together (11, 13, 15). No course needed.

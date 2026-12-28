@@ -23,21 +23,44 @@ function readImage(file) {
   });
 }
 
-// The courses before each change, for Undo: `remember()` keeps the one in `latest`, and `takeBack()` gives
-// the last kept.
-function useCourseHistory(latest) {
+// The changes to the plan in `latest`, and the courses before each for Undo (useTrackEditor says what each does);
+// `forget()` drops those kept.
+function useCourseChanges({ latest, setPlan, saveSoon }) {
   const history = useRef([]);
   const [canUndo, setCanUndo] = useState(false);
   const remember = useCallback(() => {
     history.current.push(latest.current.plan);
     setCanUndo(true);
   }, [latest]);
-  const takeBack = useCallback(() => {
+  const forget = useCallback(() => {
+    history.current = [];
+    setCanUndo(false);
+  }, []);
+
+  const edit = useCallback(
+    (next, { save = true } = {}) => {
+      latest.current = { ...latest.current, plan: next };
+      setPlan(next);
+      if (save) saveSoon();
+    },
+    [latest, saveSoon, setPlan]
+  );
+
+  const change = useCallback(
+    (next) => {
+      remember();
+      edit(next);
+    },
+    [edit, remember]
+  );
+
+  const undo = useCallback(() => {
     const previous = history.current.pop();
     setCanUndo(history.current.length > 0);
-    return previous;
-  }, []);
-  return { canUndo, remember, takeBack };
+    if (previous) edit(previous);
+  }, [edit]);
+
+  return { canUndo, remember, forget, edit, change, undo };
 }
 
 // Saves the track in `latest` once its changes pause.
@@ -66,6 +89,7 @@ function useSaveSoon(eventId, { latest, setSaveState, setTimedPoints, toast }) {
 // before a change, and `change(next)` does both. `saveState` is "saved", "saving", "unsaved" or "failed".
 // `loadState` is "loading", "loaded" or "failed": only a loaded track may be edited, as an edit saves the whole
 // course over the stored one. `timedPoints` are the ids of the timing points races have been timed at.
+// `version` goes up when a whole other track takes this one's place, so that nothing chosen in the old one is kept.
 export default function useTrackEditor(eventId, toast) {
   const [plan, setPlan] = useState(EMPTY);
   const [timedPoints, setTimedPoints] = useState([]);
@@ -73,10 +97,20 @@ export default function useTrackEditor(eventId, toast) {
   const [layoutUrl, setLayoutUrl] = useState(null);
   const [loadState, setLoadState] = useState("loading");
   const [saveState, setSaveState] = useState("saved");
+  const [version, setVersion] = useState(0);
   const latest = useRef({ plan, aspect });
   latest.current = { plan, aspect };
   const line = useMemo(() => courseLine(plan, aspect), [plan, aspect]);
-  const { canUndo, remember, takeBack } = useCourseHistory(latest);
+
+  const show = useCallback(
+    (track) => {
+      setPlan({ course: track.course, obstacles: track.obstacles, loneTimingPoints: track.loneTimingPoints });
+      setTimedPoints(track.timedPoints);
+      setAspect(track.aspect ?? GRID_ASPECT);
+      setLayoutUrl(track.layout ? `/api/events/${eventId}/track/layout?v=${Date.now()}` : null);
+    },
+    [eventId]
+  );
 
   useEffect(() => {
     let live = true;
@@ -84,10 +118,7 @@ export default function useTrackEditor(eventId, toast) {
       .get(`/api/events/${eventId}/track`)
       .then((track) => {
         if (!live) return;
-        setPlan({ course: track.course, obstacles: track.obstacles, loneTimingPoints: track.loneTimingPoints });
-        setTimedPoints(track.timedPoints);
-        setAspect(track.aspect ?? GRID_ASPECT);
-        setLayoutUrl(track.layout ? `/api/events/${eventId}/track/layout?v=${Date.now()}` : null);
+        show(track);
         setLoadState("loaded");
       })
       .catch((err) => {
@@ -98,31 +129,11 @@ export default function useTrackEditor(eventId, toast) {
     return () => {
       live = false;
     };
-  }, [eventId, toast]);
+  }, [eventId, show, toast]);
 
   const saveSoon = useSaveSoon(eventId, { latest, setSaveState, setTimedPoints, toast });
 
-  const edit = useCallback(
-    (next, { save = true } = {}) => {
-      latest.current = { ...latest.current, plan: next };
-      setPlan(next);
-      if (save) saveSoon();
-    },
-    [saveSoon]
-  );
-
-  const change = useCallback(
-    (next) => {
-      remember();
-      edit(next);
-    },
-    [edit, remember]
-  );
-
-  const undo = useCallback(() => {
-    const previous = takeBack();
-    if (previous) edit(previous);
-  }, [edit, takeBack]);
+  const { canUndo, remember, forget, edit, change, undo } = useCourseChanges({ latest, setPlan, saveSoon });
 
   // Stores a new layout image and takes its shape for the drawing area. The course keeps its
   // fractions, so a layout of another shape stretches what was drawn over the old one.
@@ -141,5 +152,23 @@ export default function useTrackEditor(eventId, toast) {
     [eventId, toast]
   );
 
-  return { plan, line, timedPoints, aspect, layoutUrl, loadState, saveState, canUndo, edit, change, remember, undo, chooseLayout };
+  // Puts a copy of the saved track `id` in place of this one, its layout image too, which is why Undo can't go
+  // back past it. Resolves to whether it went through.
+  const useSaved = useCallback(
+    async (id) => {
+      try {
+        show(await api.post(`/api/events/${eventId}/track/saved`, { savedTrackId: id }));
+        forget();
+        setSaveState("saved");
+        setVersion((n) => n + 1);
+        return true;
+      } catch (err) {
+        toast(err.message, "error");
+        return false;
+      }
+    },
+    [eventId, forget, show, toast]
+  );
+
+  return { version, plan, line, timedPoints, aspect, layoutUrl, loadState, saveState, canUndo, edit, change, remember, undo, chooseLayout, useSaved };
 }

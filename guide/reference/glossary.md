@@ -438,6 +438,11 @@ The order races are meant to run in. The app works it out from the wires, becaus
 the races that feed it. A session's own setting decides the rest: **One group at a time**, or **Take
 turns, round by round**.
 
+## Saved track {#saved-track}
+
+A track kept by name, so that you can use it at more than one event. Each event gets a copy of its own. See [Using a
+track again](../event/track#saved-tracks).
+
 ## Scored on {#scored-on}
 
 The setting that decides how one race is scored. The choices are [Race result](#race-result), [Best

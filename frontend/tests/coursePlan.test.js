@@ -1,6 +1,7 @@
+import { withTimersMoved } from "@shared/timingPoints.mjs";
 import { courseLine } from "@shared/trackLine.mjs";
 import { describe, expect, test } from "vitest";
-import { facingTheLap, howFlown, kindName, moveTarget, passName, timingPointsWith, withBendReplaced, withFlownAgain, withObstacle, withPlaced, withSwapped, withTimersMoved, withoutEntry } from "../components/track/coursePlan";
+import { facingTheLap, howFlown, kindName, moveTarget, passName, timingPointsWith, withBendReplaced, withFlownAgain, withObstacle, withPlaced, withSwapped, withoutEntry } from "../components/track/coursePlan";
 
 // What the Track page does to a course (docs/design/track-page.md, 4 to 7).
 

@@ -467,38 +467,12 @@ function createFormatService({ raceStore }) {
     return template;
   }
 
-  // A template name as given, trimmed; an empty one is refused.
-  function templateName(name) {
-    const trimmed = typeof name === "string" ? name.trim() : "";
-    if (!trimmed) throw new FormatError("A template needs a name.", 400, "BAD_VALUE");
-    return trimmed;
-  }
-
-  // Runs a template write, turning a taken name into a 400.
-  function writingTemplate(write) {
-    try {
-      return write();
-    } catch (error) {
-      if (error.code === "DUPLICATE") throw new FormatError(error.message, 400, "DUPLICATE");
-      throw error;
-    }
-  }
-
   // Saves the event's current format as a template for any event to start from. With
   // `replace`, a template already called `name` is overwritten instead of refused.
   function saveTemplate(eventId, name, { replace = false } = {}) {
     const current = raceStore.getFormat(eventId);
     if (!current) throw new FormatError("This event has no format yet.", 404, "NO_FORMAT");
-    const trimmed = templateName(name);
-    return writingTemplate(() => raceStore.saveFormatTemplate(trimmed, templateOf(eventId, current.graph), { replace }));
-  }
-
-  // Renames a saved template.
-  function renameTemplate(id, name) {
-    const trimmed = templateName(name);
-    if (!writingTemplate(() => raceStore.renameFormatTemplate(Number(id), trimmed))) {
-      throw new FormatError("That template doesn't exist.", 404, "NOT_FOUND");
-    }
+    return raceStore.saveFormatTemplate(name, templateOf(eventId, current.graph), { replace });
   }
 
   // What the page says about a template's graph: the sessions it makes and how many ranking
@@ -516,11 +490,6 @@ function createFormatService({ raceStore }) {
   // The built-in formats as the page offers them, in its order.
   function listBuiltIns() {
     return listPresets().map((p) => ({ key: p.key, name: p.name, description: p.description, ...summaryOf(p.graph) }));
-  }
-
-  // Deletes a saved template. Formats built from it keep their own copy.
-  function deleteTemplate(id) {
-    if (!raceStore.deleteFormatTemplate(Number(id))) throw new FormatError("That template doesn't exist.", 404, "NOT_FOUND");
   }
 
   // The line-ups a draw fills, keyed "group:index": the pilots its rule sends to each,
@@ -908,9 +877,7 @@ function createFormatService({ raceStore }) {
     createFromTemplate,
     listBuiltIns,
     saveTemplate,
-    renameTemplate,
     listTemplates,
-    deleteTemplate,
     editLineups,
     keepLineup,
     useNewLineup,

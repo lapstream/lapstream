@@ -8,6 +8,7 @@ const { tracedTrack } = require("./tracedTrack");
 
 const server = bootServer();
 const raceStore = require("../services/raceStore");
+const { run } = require("../db/db");
 
 // An event's track: its course, the layout image it is drawn over, and the active event's line on the feed
 // (docs/design/track-page.md).
@@ -39,6 +40,14 @@ async function feedTrack() {
 }
 
 const layoutFile = (id) => path.join(path.dirname(process.env.DB_PATH), "track-layouts", `${id}.png`);
+
+// A race at the event with a lap whose sector between the two timing points `ids` was timed.
+function timeSplitsAt(eventId, ids) {
+  const pilotId = raceStore.createPilot({ name: "Split Pilot", code: "SPLIT" }).id;
+  const heatId = run("INSERT INTO heats (eventId, heatNumber, timingPointsJson) VALUES (@eventId, 1, @ids)", { eventId, ids: JSON.stringify(ids) }).lastInsertRowid;
+  const lapId = run("INSERT INTO laps (pilotId, heatId, lapTime, lapNumber) VALUES (@pilotId, @heatId, 30, 1)", { pilotId, heatId }).lastInsertRowid;
+  run("INSERT INTO lap_sectors (lapId, sectorIndex, timeMs) VALUES (@lapId, 2, 9000)", { lapId });
+}
 
 test("an event has no track until one is drawn, then keeps its course and aspect", async () => {
   const id = await createEvent("Track Round Trip");
@@ -139,4 +148,72 @@ test("deleting an event takes its track and layout image with it", async () => {
   assert.strictEqual((await request(server).delete(`/api/events/${id}`)).status, 200);
   assert.ok(!fs.existsSync(layoutFile(id)));
   assert.strictEqual(raceStore.getEventTrack(id), null);
+});
+
+test("a track saved by name is copied whole to another event, and neither changes the other after", async () => {
+  const from = await createEvent("Saved Track Source");
+  await request(server).put(`/api/events/${from}/track`).send(withGate());
+  await request(server).post(`/api/events/${from}/track/layout`).send({ imageData: TINY_PNG_DATA_URL, aspect: 1.5 });
+  const drawn = (await request(server).get(`/api/events/${from}/track`)).body.data;
+  let res = await request(server).post("/api/saved-tracks").send({ eventId: from, name: " Club field " });
+  assert.strictEqual(res.status, 200);
+  const { id } = res.body.data;
+  const { points, ...listed } = res.body.data.tracks.find((track) => track.id === id);
+  assert.deepStrictEqual(listed, { id, name: "Club field", obstacles: 1, aspect: 1.5 });
+  assert.deepStrictEqual(points, drawn.points);
+
+  const to = await createEvent("Saved Track Target", true);
+  res = await request(server).post(`/api/events/${to}/track/saved`).send({ savedTrackId: id });
+  assert.deepStrictEqual(res.body.data, drawn);
+  assert.ok(fs.existsSync(layoutFile(to)));
+  assert.deepStrictEqual((await feedTrack()).points, drawn.points, "it is on air at once, at the active event");
+
+  await request(server).put(`/api/events/${to}/track`).send(tracedTrack(LOOP));
+  assert.strictEqual((await request(server).get("/api/saved-tracks")).body.data.find((track) => track.id === id).obstacles, 1);
+
+  // Saved again under the same name, it is replaced only when asked, its layout image too.
+  const bare = await createEvent("Saved Track Bare");
+  await request(server).put(`/api/events/${bare}/track`).send(tracedTrack(LOOP));
+  res = await request(server).post("/api/saved-tracks").send({ eventId: bare, name: "club FIELD" });
+  assert.deepStrictEqual([res.status, res.body.error.code], [400, "DUPLICATE"]);
+  res = await request(server).post("/api/saved-tracks").send({ eventId: bare, name: "club FIELD", replace: true });
+  assert.strictEqual(res.body.data.id, id);
+  res = await request(server).post(`/api/events/${to}/track/saved`).send({ savedTrackId: id });
+  assert.deepStrictEqual([res.body.data.obstacles, res.body.data.layout], [[], false]);
+  assert.ok(!fs.existsSync(layoutFile(to)), "a track with no layout image leaves the old one behind");
+  assert.strictEqual((await request(server).get(`/api/events/${from}/track`)).body.data.layout, true);
+});
+
+test("a saved track is renamed and deleted, and what can't be saved or copied is refused", async () => {
+  const eventId = await createEvent("Saved Track Refusals");
+  const save = (body) => request(server).post("/api/saved-tracks").send(body);
+  assert.strictEqual((await save({ eventId, name: "Nothing" })).status, 400, "nothing is drawn");
+  await request(server).put(`/api/events/${eventId}/track`).send(tracedTrack(LOOP));
+  assert.strictEqual((await save({ eventId, name: "  " })).body.error.code, "BAD_VALUE");
+  assert.strictEqual((await save({ name: "No event" })).status, 400);
+
+  const { id } = (await save({ eventId, name: "Winter" })).body.data;
+  let res = await request(server).put(`/api/saved-tracks/${id}`).send({ name: "Winter hall" });
+  assert.ok(res.body.data.tracks.some((track) => track.name === "Winter hall"));
+  res = await request(server).delete(`/api/saved-tracks/${id}`);
+  assert.ok(!res.body.data.tracks.some((track) => track.id === id));
+  assert.strictEqual((await request(server).delete(`/api/saved-tracks/${id}`)).status, 404);
+  assert.strictEqual((await request(server).post(`/api/events/${eventId}/track/saved`).send({ savedTrackId: id })).status, 404);
+  assert.strictEqual((await request(server).get(`/api/events/${eventId}/track`)).body.data.course.length, LOOP.length);
+});
+
+test("a saved track's timing point is a new place where races were timed at it elsewhere, and the same one where not", async () => {
+  const eventId = await createEvent("Saved Track Timed");
+  const put = (body) => request(server).put(`/api/events/${eventId}/track`).send(body);
+  const points = [{ id: "a", at: [0.1, 0.5] }, { id: "b", at: [0.5, 0.2] }, { id: "c", at: [0.9, 0.5] }];
+  await put(tracedTrack(LOOP, points));
+  const { id } = (await request(server).post("/api/saved-tracks").send({ eventId, name: "Timed" })).body.data;
+  // Races here have been timed at a and b, and b and c have since been moved.
+  await put(tracedTrack(LOOP, [points[0], { id: "b", at: [0.6, 0.2] }, { id: "c", at: [0.9, 0.6] }]));
+  timeSplitsAt(eventId, ["a", "b"]);
+
+  const copied = (await request(server).post(`/api/events/${eventId}/track/saved`).send({ savedTrackId: id })).body.data.loneTimingPoints;
+  assert.deepStrictEqual(copied.map(({ at }) => at), points.map(({ at }) => at));
+  assert.deepStrictEqual([copied[0].id, copied[2].id], ["a", "c"]);
+  assert.match(copied[1].id, /^b-.+/, "the timer at b goes with it, and its records don't");
 });

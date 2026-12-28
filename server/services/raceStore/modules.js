@@ -3,6 +3,7 @@
 module.exports = [
   require("./events"),
   require("./tracks"),
+  require("./savedTracks"),
   require("./branding"),
   require("./sessions"),
   require("./teams"),

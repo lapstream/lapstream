@@ -2917,6 +2917,25 @@ const MIGRATIONS = [
       });
     },
   },
+  {
+    version: 90,
+    // Tracks saved by name for any event to take a copy of (docs/design/track-page.md, 10): event_tracks'
+    // columns without the event. The layout image is in saved-track-layouts/<id>.<layoutExt>.
+    up(db) {
+      db.exec(`
+        CREATE TABLE saved_tracks (
+          id                   INTEGER PRIMARY KEY AUTOINCREMENT,
+          name                 TEXT NOT NULL UNIQUE COLLATE NOCASE,
+          courseJson           TEXT NOT NULL,
+          obstaclesJson        TEXT NOT NULL,
+          loneTimingPointsJson TEXT NOT NULL,
+          aspect               REAL NOT NULL,
+          layoutExt            TEXT,
+          createdAt            TEXT DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+        );
+      `);
+    },
+  },
 ];
 
 function resolveDbPath() {

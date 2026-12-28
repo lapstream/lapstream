@@ -24,10 +24,11 @@ function removeImages(dir, id, keep = null) {
   });
 }
 
-// Copies the image stored for id `from`, if any, to id `to`.
-function copyImage(dir, from, to) {
+// Makes id `to`'s image, in `toDir`, a copy of the one stored for id `from`: none, when that has none.
+function copyImage(dir, from, to, toDir = dir) {
+  removeImages(toDir, to);
   const file = findImage(dir, from);
-  if (file) fs.copyFileSync(file, path.join(dir, `${to}${path.extname(file)}`));
+  if (file) fs.copyFileSync(file, path.join(toDir, `${to}${path.extname(file)}`));
 }
 
 // Streams the image stored for an id, uncached so a replaced image shows at once.

@@ -1,8 +1,10 @@
 const { normalizeCourse, normalizeTrackAspect } = require("../trackShape");
 const { courseLine } = require("../../shared/trackLine.mjs");
+const { drawnIn, columnsOf } = require("./trackRows");
 
 // An event's track: its course (server/shared/trackLine.mjs) and the shape of the area it is drawn on
-// (migrations 51 and 89). One per event; it goes with the event.
+// (migrations 51 and 89). One per event; it goes with the event. The layout image is a file, which the routes
+// keep.
 module.exports = (ctx) => {
   const { run, get, query } = ctx.db;
 
@@ -22,34 +24,30 @@ module.exports = (ctx) => {
     if (!eventId) return null;
     const row = get("SELECT courseJson, obstaclesJson, loneTimingPointsJson, aspect, layoutExt FROM event_tracks WHERE eventId = @eventId", { eventId });
     if (!row) return null;
-    const drawn = { course: JSON.parse(row.courseJson), obstacles: JSON.parse(row.obstaclesJson), loneTimingPoints: JSON.parse(row.loneTimingPointsJson) };
+    const drawn = drawnIn(row);
     const { points, timingPoints } = lineOf(row, drawn);
     return { ...drawn, points, timingPoints, aspect: row.aspect, layoutExt: row.layoutExt };
+  }
+
+  // Writes `columns` of the event's track, keeping the rest of it.
+  function write(eventId, columns) {
+    const names = Object.keys(columns);
+    run(
+      `
+        INSERT INTO event_tracks (eventId, ${names.join(", ")})
+        VALUES (@eventId, ${names.map((name) => `@${name}`).join(", ")})
+        ON CONFLICT(eventId) DO UPDATE SET
+          ${names.map((name) => `${name} = excluded.${name}`).join(", ")},
+          updatedAt = strftime('%Y-%m-%dT%H:%M:%fZ','now')
+      `,
+      { eventId, ...columns }
+    );
   }
 
   // Saves the course and the drawing area's aspect, keeping any layout image.
   function saveEventTrack(eventId, { aspect, ...drawn } = {}) {
     if (!ctx.store.getEvent(eventId)) throw new Error("Event not found");
-    const { course, obstacles, loneTimingPoints } = normalizeCourse(drawn);
-    run(
-      `
-        INSERT INTO event_tracks (eventId, courseJson, obstaclesJson, loneTimingPointsJson, aspect)
-        VALUES (@eventId, @courseJson, @obstaclesJson, @loneTimingPointsJson, @aspect)
-        ON CONFLICT(eventId) DO UPDATE SET
-          courseJson = excluded.courseJson,
-          obstaclesJson = excluded.obstaclesJson,
-          loneTimingPointsJson = excluded.loneTimingPointsJson,
-          aspect = excluded.aspect,
-          updatedAt = strftime('%Y-%m-%dT%H:%M:%fZ','now')
-      `,
-      {
-        eventId,
-        courseJson: JSON.stringify(course),
-        obstaclesJson: JSON.stringify(obstacles),
-        loneTimingPointsJson: JSON.stringify(loneTimingPoints),
-        aspect: normalizeTrackAspect(aspect),
-      }
-    );
+    write(eventId, columnsOf({ ...normalizeCourse(drawn), aspect: normalizeTrackAspect(aspect) }));
     return getEventTrack(eventId);
   }
 
@@ -57,17 +55,7 @@ module.exports = (ctx) => {
   // from now on. A course already drawn keeps its fractions, so a layout of another shape
   // stretches it.
   function setEventTrackLayout(eventId, layoutExt, aspect) {
-    run(
-      `
-        INSERT INTO event_tracks (eventId, aspect, layoutExt)
-        VALUES (@eventId, @aspect, @layoutExt)
-        ON CONFLICT(eventId) DO UPDATE SET
-          aspect = excluded.aspect,
-          layoutExt = excluded.layoutExt,
-          updatedAt = strftime('%Y-%m-%dT%H:%M:%fZ','now')
-      `,
-      { eventId, aspect: normalizeTrackAspect(aspect), layoutExt }
-    );
+    write(eventId, { aspect: normalizeTrackAspect(aspect), layoutExt });
     return getEventTrack(eventId);
   }
 

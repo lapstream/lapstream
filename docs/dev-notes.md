@@ -301,10 +301,16 @@ moments".
 - Overlay bugs are geometric: a green build proves nothing. Measure computed styles and
   boxes in a browser.
 
+## Things saved by name
+
+Format templates and saved tracks are each a table any event can use, with names unique ignoring case. Saving
+under a taken name, renaming and deleting are the same for both, in `raceStore/namedTable.js`, and on the pages
+`hooks/useSavedList.js` and `components/SavedList.jsx`. Another kind takes a table, its routes and those.
+
 ## Code the server and the pages share
 
 `server/shared/` holds what both must work out the same way, such as the track's line
-(`trackLine.mjs`). A page imports it as `@shared/…`.
+(`trackLine.mjs`) and the ids of its timing points (`timingPoints.mjs`). A page imports it as `@shared/…`.
 
 - **It is an ES module that imports nothing,** as Vite serves it to the browser as it is. The server, which is
   CommonJS, loads it with `require()`; that needs Node 22.12 or later, and works only without a top-level

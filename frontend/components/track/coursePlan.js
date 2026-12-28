@@ -1,5 +1,6 @@
 // What can be done to a course on the Track page, each giving the changed course and leaving the one it was
 // given alone. A course is `{ course, obstacles, loneTimingPoints }` (server/shared/trackLine.mjs).
+import { newId } from "@shared/timingPoints.mjs";
 import { FLOWN } from "@shared/trackLine.mjs";
 
 // The most gates one stack has, as the server allows.
@@ -10,6 +11,8 @@ export const TURN_STEP = 5;
 
 const KIND_NAMES = { flag: "Flag", tunnel: "Tunnel" };
 const GATE_NAMES = { 1: "Gate", 2: "Double gate", 3: "Triple gate" };
+
+export const obstacleCount = (count) => `${count} ${count === 1 ? "obstacle" : "obstacles"}`;
 
 // What an obstacle is, for one nobody has named.
 export const kindName = ({ kind, high }) => KIND_NAMES[kind] ?? GATE_NAMES[high];
@@ -28,12 +31,6 @@ export const obstacleOf = ({ obstacles }, entry) => obstacles.find(({ id }) => i
 
 // Where an entry of the course is, a [x, y] fraction of the drawing area.
 const placeOf = (plan, entry) => entry.bend ?? obstacleOf(plan, entry).at;
-
-// An id nothing has had: obstacles, and the timers and races at a timing point, are known by theirs.
-export const newId = () => Math.random().toString(36).slice(2, 10);
-// The id of the timing point `id` at a new place on the course. Its first part stays, which is how the timer
-// there goes with it (server/services/timing/timingPoints.js).
-const movedId = (id) => `${id.split("-")[0]}-${newId()}`;
 
 // An angle in radians as an orientation: whole steps, 0 to 355 degrees.
 export const orientationAt = (angle) => (((Math.round((angle * 180) / Math.PI / TURN_STEP) * TURN_STEP) % 360) + 360) % 360;
@@ -110,14 +107,6 @@ export function withMoved(plan, held, at) {
 export function timingPointsWith({ course }, held) {
   if (held.kind === "timingPoint") return [held.id];
   return course.flatMap(({ obstacle, timingPoint }) => (held.kind === "obstacle" && obstacle === held.id && timingPoint ? [timingPoint] : []));
-}
-
-// `plan` with each of the timing points `ids` a new place, for a timer that has moved, and what each is now.
-export function withTimersMoved(plan, ids) {
-  const now = new Map(ids.map((id) => [id, movedId(id)]));
-  const loneTimingPoints = plan.loneTimingPoints.map((point) => ({ ...point, id: now.get(point.id) ?? point.id }));
-  const course = plan.course.map((entry) => (now.has(entry.timingPoint) ? { ...entry, timingPoint: now.get(entry.timingPoint) } : entry));
-  return { plan: { ...plan, course, loneTimingPoints }, now };
 }
 
 // `plan` without the entry at `index`, and without its obstacle when nothing else flies it. An obstacle on

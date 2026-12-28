@@ -1960,6 +1960,109 @@ paths:
                         sessions: { type: array, items: { type: string } }
                         groups: { type: integer }
                   error: { nullable: true }
+  /api/events/{id}/track/saved:
+    post:
+      summary: Give the event a copy of a saved track
+      description: >
+        Replaces the event's course, obstacles, timing points, aspect and layout image with the saved track's
+        (no layout image, when that has none); answers as GET /api/events/{id}/track does. A timing point where
+        this event's races have been timed, and which the saved track has in another place, gets a new id, as one
+        moved with its timer does.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [savedTrackId]
+              properties:
+                savedTrackId: { type: integer }
+      responses:
+        "200":
+          description: The event's track as it now is
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DataResponse" }
+        "400": { description: No such event }
+        "404": { description: No such saved track (NOT_FOUND) }
+  /api/saved-tracks:
+    get:
+      summary: The tracks saved for any event to use, by name
+      responses:
+        "200":
+          description: The saved tracks
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id: { type: integer }
+                        name: { type: string }
+                        obstacles: { type: integer, description: How many obstacles stand on it. }
+                        points: { type: array, description: Its line, items: { $ref: "#/components/schemas/TrackSpot" } }
+                        aspect: { type: number }
+                  error: { $ref: "#/components/schemas/ErrorInfo" }
+    post:
+      summary: Save an event's track for other events to use
+      description: >-
+        Keeps a copy of the event's course, obstacles, timing points and layout image. Names are unique,
+        ignoring case (400 DUPLICATE), unless `replace` overwrites the track of that name.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [eventId, name]
+              properties:
+                eventId: { type: integer }
+                name: { type: string }
+                replace: { type: boolean, description: "Overwrite a saved track of this name, keeping its id." }
+      responses:
+        "200": { description: "`id` of the saved track, and `tracks`, the list as it now stands" }
+        "400": { description: "No name (BAD_VALUE), one already taken without `replace` (DUPLICATE), or nothing drawn at the event" }
+  /api/saved-tracks/{id}:
+    put:
+      summary: Rename a saved track
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: { type: string, description: Trimmed; unique ignoring case. }
+      responses:
+        "200": { description: "`tracks`, the list as it now stands" }
+        "400": { description: "No name (BAD_VALUE), or one another saved track has (DUPLICATE)" }
+        "404": { description: No such saved track }
+    delete:
+      summary: Delete a saved track
+      description: Events that used it keep their own copy.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "200": { description: "`tracks`, the list as it now stands" }
+        "404": { description: No such saved track }
   /api/format-templates:
     get:
       summary: The saved format templates, by name

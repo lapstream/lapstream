@@ -1,14 +1,14 @@
 "use strict";
 
 const express = require("express");
-const { createImageUploadHandler, sendImage } = require("./imageFiles");
+const { copyImage, createImageUploadHandler, sendImage } = require("./imageFiles");
 const { byId, fail, getById } = require("./shared");
 const { normalizeTrackAspect } = require("../services/trackShape");
 
 // /api/events/:id/track: an event's track, drawn on its Track page (docs/design/track-page.md). The active event's track is on the feed as
 // `event.track`, so a change to it republishes the event.
 module.exports = function createTracksRouter(deps) {
-  const { raceStore, syncEventState, trackLayoutDir } = deps;
+  const { raceStore, syncEventState, trackLayoutDir, savedTrackLayoutDir } = deps;
   const router = express.Router();
   router.use("/api/events/:id/track", express.json({ limit: "20mb" }));
 
@@ -69,6 +69,17 @@ module.exports = function createTracksRouter(deps) {
       }
       uploadLayout(req, res);
     });
+
+  // `{ savedTrackId }`: the event's track becomes a copy of that one, its layout image too.
+  router.post(
+    "/api/events/:id/track/saved",
+    byId("event", (id, { savedTrackId }) => {
+      raceStore.copySavedTrack(id, Number(savedTrackId));
+      copyImage(savedTrackLayoutDir(), Number(savedTrackId), id, trackLayoutDir());
+      republish(id);
+      return trackView(id);
+    })
+  );
 
   return router;
 };

@@ -246,7 +246,7 @@ module.exports = function createFormatRouter(deps) {
   router.put("/api/format-templates/:id", (req, res) => {
     try {
       if (!NUMERIC_ID.test(String(req.params.id))) throw new FormatError("Missing template id");
-      formatService.renameTemplate(Number(req.params.id), (req.body || {}).name);
+      raceStore.renameFormatTemplate(Number(req.params.id), (req.body || {}).name);
       ok(res, { templates: formatService.listTemplates() });
     } catch (error) {
       fail(res, error);
@@ -256,7 +256,7 @@ module.exports = function createFormatRouter(deps) {
   router.delete("/api/format-templates/:id", (req, res) => {
     try {
       if (!NUMERIC_ID.test(String(req.params.id))) throw new FormatError("Missing template id");
-      formatService.deleteTemplate(Number(req.params.id));
+      raceStore.deleteFormatTemplate(Number(req.params.id));
       ok(res, { templates: formatService.listTemplates() });
     } catch (error) {
       fail(res, error);
