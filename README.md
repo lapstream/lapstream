@@ -33,8 +33,10 @@
 Lapstream is built for the people running a drone-racing event: the race director, the person
 on the stream, and the organiser putting the results together afterwards.
 
-**Timing.**[\*](#notes) Lapstream times races itself with **race control**: staging, start tones and crossings, with
-each pilot's signal drawn on a timeline. It points out laps that look wrong, and putting one right never
+### Timing
+
+Lapstream times races itself with **race control**: staging, start tones and crossings, with
+each pilot's signal drawn on a timeline.[\*](#notes) It points out laps that look wrong, and putting one right never
 changes the timer's own data, so every correction can be undone. If Lapstream stops in the middle of a
 race, start it again and the race carries on with its laps kept.
 
@@ -59,24 +61,32 @@ It's built for four kinds of timer,[\*](#notes) and a virtual one lets you try e
 
 ![The Race control page during a race: each pilot's signal and laps on a timeline, with the passes at two split timers between them, and the checks, the order on track and the next race beside it](docs/screenshots/race-control.png)
 
-**Split timing.**[\*](#notes) Put more timers part of the way round the course, and the overlays show each pilot's
-time in every sector as well as their lap times. You can mix types, so a club can use its best timer on
+### Split timing
+
+Put more timers part of the way round the course, and the overlays show each pilot's
+time in every sector as well as their lap times.[\*](#notes) You can mix types, so a club can use its best timer on
 the start/finish line and cheaper ones round the lap. Results only ever come from the start/finish line,
 so a split timer that misses a drone or stops working never changes one.
 
 ![The Timing page with a LapRF on the start/finish line, an FPVGate at the first timing point, a RotorHazard timer at the third, and the second still free to add one](docs/screenshots/timing.png)
 
-**Fair results.** If a setting was wrong, such as a minimum lap that threw away good laps, Lapstream
+### Fair results
+
+If a setting was wrong, such as a minimum lap that threw away good laps, Lapstream
 lists the races that would come out differently and scores the ones you choose again. Once pilots
 have had time to query their results, lock them and nothing can change them by accident.
 
-**Alongside another timing system.** Events that already run another timing system can use Lapstream
+### Alongside another timing system
+
+Events that already run another timing system can use Lapstream
 for formats and overlays: a small bridge writes that system's races as **race frames**, a short JSON
 format, to a file or a URL, and Lapstream reads them. A recorded event replays the same way.
 
-**Formats, nearly any you can think of.**[\*](#notes) Most race software offers a list of formats to pick from.
+### Formats, nearly any you can think of
+
+Most race software offers a list of formats to pick from.
 Lapstream lets you draw your own: a graph of building blocks, such as qualifying rounds, ranking groups,
-brackets and finals, wired together however your event runs. For example, you can:
+brackets and finals, wired together however your event runs.[\*](#notes) For example, you can:
 
 - seed a bracket from several qualifying groups
 - run classes side by side
@@ -91,20 +101,26 @@ flies.
 
 ![The Format page's canvas: twelve pilots drawn into three qualifying heats, then MultiGP's double elimination and the event result, played through by a dry run](docs/screenshots/format-canvas.png)
 
-**A track builder, in 3D.** Draw the course over a plan of your venue, or from nothing: gates, flags, tunnels and the
+### A track builder, in 3D
+
+Draw the course over a plan of your venue, or from nothing: gates, flags, tunnels and the
 line between them, with split-S turns, dives and stacked gates at their real heights. Save a track to use it again at
 another event. Then share it as a link or a printed code, so pilots can learn it on their phones before they fly it, with
 no app or account. [Fly the demo track](https://lapstream.org/track/#1ZVPBbtVADPyVp3ceovXYXu_eESdO9LjK4QEVVJQWten_o90kPNJ3ijQ7tsczTjt_vP_9fFpeLt9-nSHwBJkKWlPQiciKBEHC-TyjJXhKiFBI-ArfLZeX5fTp4enh9edKyVIRrFAeKnNWZCUYG_zl-e3p--Xr89tykpUSXpFZUfyGwc4gck3IGhC_pegZvrZRg0WGctf45_FhOd1tLVLfUiHJr_IIrRXqBSy7atjk44k1wKoQffeUwDBoClAPuyoVDB1uXkeYFLCPiCMcBDMh6QA7A_T6nu0lrezjxBx1iJHjyFy7PkG-UR6pQnsPP-arhLGCdoCtKMzLtc-6ZgrYrUSWgBsh5R2byKqHHv0cKrIFxPY4sLqu3b-q1xT3eNV7iP6vz-fL63L6cVnud5eJkAzRQ75hAasBP6JiMM_gkazqYzE9sllkuPDfYjNaEwhkBqEwtF7BGe2DIHsgq0MnWYEQDiuvQCSYE-ypZLS4FnuqMFXojFYg41v7c58lCSJowo0vujHEdsRXRPI22UDPkBF_19avrtha1Mf2Hz1NScv2Xsu4D92EWj-kstZLgVQwjZf9CHTahA8gVXCS3oubPY1cFVHRaPsmo0IFmYRO1nlDeTd4SsoZzGgcCud5_gs).
 
-**Lights on the gates.**[\*](#notes) If your gates have LED lights that run [WLED](https://kno.wled.ge/), Lapstream finds
+### Lights on the gates
+
+If your gates have LED lights that run [WLED](https://kno.wled.ge/), Lapstream finds
 them and has them follow the race: one look while pilots get ready, another at the start, and the leader's colour as they
-go round. You choose the effect and colours for each moment, and see them on your track in 3D first.
+go round.[\*](#notes) You choose the effect and colours for each moment, and see them on your track in 3D first.
 
 | The track in 3D | The same track, with its lights on |
 |---|---|
 | ![The Track page: a course in 3D, with its gates, its flags and the line of the lap, and the list of them in flying order](guide/public/images/track-map-3d.png) | ![The Lights tab: the same course at night with every gate lit, and what the lights do at each moment of a race](guide/public/images/track-lights.png) |
 
-**Broadcast graphics.** Twenty-five overlays for OBS (a timing tower, leaderboards, a live track
+### Broadcast graphics
+
+Twenty-five overlays for OBS (a timing tower, leaderboards, a live track
 map, gap graphs, brackets, pace cards, pilot grids over the video wall) each opened from a URL
 you paste into a browser source. The server works out every figure, so all of them agree. The
 look is one of three built-in themes or your own CSS, and each event brings its own logo and
@@ -114,7 +130,9 @@ sponsors.
 |---|---|
 | ![The leaderboard during qualifying, grouped by the finals each pilot is heading for](guide/public/images/overlay-leaderboard.jpg) | ![The race recap: the finishing order of the last race, with laps, times and gaps](guide/public/images/overlay-race-recap.jpg) |
 
-**And around it:** a commentary ticker with an optional spoken voice, judging with flags and
+### Commentary, judging and records
+
+There's also a commentary ticker with an optional spoken voice, judging with flags and
 penalties,[\*](#notes) pilot and team records, a user guide built into the app, and a Dashboard that says what is
 left to set up, then shows how the day is going.
 
@@ -185,7 +203,9 @@ on the same network.
 The user guide's [tutorial](guide/tutorial/index.md) (also under **Guide** in the app) walks
 through racing the demo, then setting up an event of your own.
 
-**Upgrading.** Install the new version over the old one. The first time it starts, it saves a copy of
+### Upgrading
+
+Install the new version over the old one. The first time it starts, it saves a copy of
 your event data, then upgrades it. The user guide says how to
 [go back to the version you had](guide/race-day/when-something-goes-wrong.md).
 
