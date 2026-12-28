@@ -303,7 +303,7 @@ Design: [`docs/track-map-calculations.md`](docs/track-map-calculations.md) (auth
 - **P2** — **The Track page:** the course with its gates, flags and tunnels, saved tracks, a 3D view, a link
   for pilots to learn it on their phones, and WLED lights that follow the race. Designed in
   [`docs/design/track-page.md`](docs/design/track-page.md), which has the order to build it in. Built: the
-  page, with the track map moved to it. Next: the course and its obstacles.
+  page, and the course with its obstacles. Next: saved tracks.
 - **P3** — **Review the marker motion some time.** Reviewed once (a reasonable
   improvement, limited by one timing point per lap). Markers still slow, greyed, into the line
   on most laps; see the calculations doc's figures. Revisit with a faster source; sector timers

@@ -4,6 +4,7 @@ const fs = require("fs");
 const path = require("path");
 const request = require("supertest");
 const { bootServer, testEvent } = require("./testHarness");
+const { tracedTrack } = require("./tracedTrack");
 
 const server = bootServer();
 const raceStore = require("../services/raceStore");
@@ -251,7 +252,7 @@ test("a duplicated event has the original's setup, format and files, and none of
   raceStore.saveFormatVersion(id, graph, { note: "second" });
   raceStore.lockLineup(id, "entrants", 0, [7, 8].map((pilotId) => ({ pilotId, frequencyMhz: 5658 + pilotId })), "hand");
   await request(server).post(`/api/events/${id}/penalty-types`).send({ name: "Cut a gate", kind: "laps", amount: 1 });
-  await request(server).put(`/api/events/${id}/track`).send({ points: LOOP, timingPoints: [{ id: "a", at: [0.1, 0.5] }], aspect: 1.5 });
+  await request(server).put(`/api/events/${id}/track`).send(tracedTrack(LOOP, [{ id: "a", at: [0.1, 0.5] }], { aspect: 1.5 }));
   await request(server).post(`/api/events/${id}/track/layout`).send({ imageData: PNG, aspect: 1.5 });
   await request(server).put(`/api/events/${id}/overlay-css`).send({ css: ".grid { color: red; }" });
   const setupAt = (background, measuredAtMs) => ({ timerSlots: [{ inUse: true, threshold: 900, background, measuredAtMs }], receivers: [{ gain: 30 }] });
@@ -285,7 +286,7 @@ test("a duplicated event has the original's setup, format and files, and none of
   assert.deepStrictEqual(raceStore.listLineupLocks(copy.id), []);
   assert.deepStrictEqual(raceStore.listPenaltyTypes(copy.id).map(({ name, kind, amount }) => [name, kind, amount]), [["Cut a gate", "laps", 1]]);
   const track = (await request(server).get(`/api/events/${copy.id}/track`)).body.data;
-  assert.deepStrictEqual([track.points, track.timingPoints, track.aspect, track.layout], [LOOP, [{ id: "a", at: [0.1, 0.5] }], 1.5, true]);
+  assert.deepStrictEqual([track.points, track.loneTimingPoints, track.aspect, track.layout], [LOOP, [{ id: "a", at: [0.1, 0.5] }], 1.5, true]);
   assert.ok(fs.existsSync(path.join(dataDir("track-layouts"), `${copy.id}.png`)));
   assert.strictEqual((await request(server).get(`/api/events/${copy.id}/overlay-css`)).body.data.css, ".grid { color: red; }");
   const timing = raceStore.getEventTiming(copy.id);

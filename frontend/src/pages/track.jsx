@@ -16,7 +16,7 @@ function TrackPageContent() {
   if (!event && opening) return <Navigate to={`/track/${opening.id}`} replace />;
 
   return (
-    <AdminLayout active="track">
+    <AdminLayout active="track" fill>
       {event ? (
         <TrackMapView key={event.id} event={event} onChanged={loadEvents} toast={toast} />
       ) : (

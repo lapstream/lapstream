@@ -140,7 +140,7 @@ function AddTimerCard({ lockedBy, onAdd }) {
   );
 }
 
-// A split timer's timing point in words, on a course whose map is traced (`mapped`).
+// A split timer's timing point in words, on a course whose map is drawn (`mapped`).
 const pointInWords = ({ timer, number }, mapped) => (!mapped || timer === 0 ? null : number === null ? "no timing point" : `Point ${number}`);
 
 // The strip (docs/design/timing-page.md, 15 to 17): a card for each of the `places` on the course
@@ -148,7 +148,7 @@ const pointInWords = ({ timer, number }, mapped) => (!mapped || timer === 0 ? nu
 // keys moving from one to the next; a timing point with no timer adds one there; then the Add timer card
 // (`lockedBy`, and `onAdd(place)`, the place's index, or null for none in particular). `at` is the selected
 // timer's index, `onSelect(idx)` selects one, and `statusAt(idx)` gives each card's status. `mapped` is
-// whether the track map is traced.
+// whether the track map is drawn.
 function TimerStrip({ timers, places, mapped, at, onSelect, statusAt, lockedBy, onAdd }) {
   const tabs = useRef([]);
   const onKeyDown = (e, idx) => {
@@ -240,7 +240,7 @@ function StopTimerButton({ timer, stopped, onStopped }) {
   );
 }
 
-// Says which split timers have no timing point on the track map of event `eventId`, when it is traced.
+// Says which split timers have no timing point on the track map of event `eventId`, when it is drawn.
 function PointsShort({ timers, places, mapped, eventId }) {
   const without = places.filter(({ timer, number }) => timer > 0 && number === null).map(({ timer }) => timers[timer].role);
   if (!mapped || !without.length) return null;

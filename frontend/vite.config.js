@@ -10,6 +10,8 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootPackage = JSON.parse(fs.readFileSync(path.resolve(__dirname, "../package.json"), "utf8"));
 const { version } = rootPackage;
 const sourceUrl = typeof rootPackage.repository === "string" ? rootPackage.repository : rootPackage.repository?.url || null;
+// What the server and the pages both work out, so that they can't differ (server/shared/).
+const SHARED = path.resolve(__dirname, "../server/shared");
 // The licence files the About dialog shows, imported from the repo root.
 const LEGAL_FILES = ["../LICENSE", "../NOTICE.md"].map((file) => path.resolve(__dirname, file));
 
@@ -23,8 +25,8 @@ export default defineConfig(({ mode }) => {
     plugins: [react()],
     define: { __APP_VERSION__: JSON.stringify(version), __APP_SOURCE_URL__: JSON.stringify(sourceUrl) },
     resolve: {
-      // Mirrors jsconfig.json's "@/*": ["./*"]
-      alias: { "@": path.resolve(__dirname, ".") },
+      // Mirrors jsconfig.json's paths.
+      alias: { "@shared": SHARED, "@": path.resolve(__dirname, ".") },
     },
     server: {
       host: true,
@@ -35,9 +37,9 @@ export default defineConfig(({ mode }) => {
       // The user guide's own dev server (guide/, `npm run dev` starts it) answers /guide, as the
       // packaged app serves the built guide there.
       proxy: { "/api": { target: `http://127.0.0.1:${apiPort}`, configure: closeWithServer }, "/guide": { target: "http://localhost:3200", ws: true } },
-      // Just the licence files beyond frontend/: the dev server listens on the network, and the
+      // Just the shared modules and the licence files beyond frontend/: the dev server listens on the network, and the
       // rest of the repo (the database among it) must stay out of its reach.
-      fs: { allow: [searchForWorkspaceRoot(__dirname), ...LEGAL_FILES] },
+      fs: { allow: [searchForWorkspaceRoot(__dirname), SHARED, ...LEGAL_FILES] },
     },
   };
 });

@@ -152,12 +152,11 @@ module.exports = (ctx) => {
   const setEventTiming = (id, timing) => run("UPDATE events SET timing = @timing WHERE id = @id", { id, timing: timing && JSON.stringify(timing) });
 
   // Every event, the active one first, each saying whether any of its races is judged (its
-  // format's groups decide; see eventUsesJudging) and how many points its track map has.
+  // format's groups decide; see eventUsesJudging).
   function listEvents() {
     return query(
       `
-        SELECT id, name, spokenName, organiser, spokenOrganiser, location, spokenLocation, estimatedLapTimeMs, scoringLaps, channelsMhz, minLapSeconds, countdown, isActive, checkPads, overlayTheme, overlayThemeValues, createdAt,
-          COALESCE((SELECT json_array_length(pointsJson) FROM event_tracks WHERE eventId = events.id), 0) AS trackPoints
+        SELECT id, name, spokenName, organiser, spokenOrganiser, location, spokenLocation, estimatedLapTimeMs, scoringLaps, channelsMhz, minLapSeconds, countdown, isActive, checkPads, overlayTheme, overlayThemeValues, createdAt
         FROM events
         ORDER BY isActive DESC, createdAt DESC
       `

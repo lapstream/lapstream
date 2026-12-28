@@ -47,6 +47,11 @@ What a [timer](#timer) hears on a channel when no drone is close by. It is never
 from one venue to the next, so you measure it on the Timing page before racing. See [Setting the timer's
 levels](../timer/levels#measure).
 
+## Bend {#bend}
+
+A place on the [track map](../event/track#draw) where the line of the lap changes direction with nothing there to fly
+through. You only need one where the line between two [obstacles](#obstacle) doesn't go the way the pilots do.
+
 ## Best consecutive laps {#best-consecutive-laps}
 
 A way to score a race, where a pilot's score is their fastest unbroken run of laps. [Laps
@@ -196,7 +201,7 @@ notice. Too much, and a drone can show up on another pilot's channel as well as 
 
 ## Gate {#gate}
 
-The obstacle the drones fly through, often made of PVC pipe and fabric. A [timer](#timer) usually sits
+An [obstacle](#obstacle) the drones fly through, often made of PVC pipe and fabric. A [timer](#timer) usually sits
 at the foot of one.
 
 ## Grand-final reset {#grand-final-reset}
@@ -279,6 +284,11 @@ its races have run.
 
 The output of a [Draw](#draw) for pilots with no seat: those who didn't fit, and anyone
 [withdrawn](#withdraw). Wire it to a result, so that they still get a place.
+
+## Obstacle {#obstacle}
+
+Anything on the track that the pilots have to fly through or round: a [gate](#gate), a flag, a tunnel, or gates stacked on
+top of each other. You put them on the [track map](../event/track#draw) in the order they are flown.
 
 ## Open {#open}
 

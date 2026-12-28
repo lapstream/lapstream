@@ -1,10 +1,13 @@
-// What a traced track map is allowed to hold (docs/track-map-calculations.md, "The graphics"):
-// shared by the store, which saves it, and the routes, which check an upload before writing
-// its file.
+// What an event's course is allowed to hold (docs/design/track-page.md, and server/shared/trackLine.mjs for
+// its parts): shared by the store, which saves it, and the routes, which check an upload before writing its
+// file.
 
-// Far beyond any real trace (a track is a couple of dozen clicks); it stops a runaway client
-// storing megabytes in a row the feed carries every tick.
-const MAX_POINTS = 500;
+const { FLOWN } = require("../shared/trackLine.mjs");
+
+// Far beyond any real track; it stops a runaway client storing megabytes in a row the feed carries every tick.
+const MAX_ENTRIES = 500;
+const MAX_NAME = 60;
+const MAX_HIGH = 3;
 // A hundred-thousandth of the drawing area is far below a pixel, and shorter numbers keep the
 // feed small.
 const DECIMALS = 5;
@@ -18,24 +21,55 @@ function normalizeSpot(spot, what) {
   return spot.map((v) => Number(v.toFixed(DECIMALS)));
 }
 
-// The points traced round the racing line, as [[x, y], ...].
-function normalizeTrackPoints(points) {
-  if (!Array.isArray(points)) throw new Error("points must be a list of [x, y] pairs");
-  if (points.length > MAX_POINTS) throw new Error(`A track has at most ${MAX_POINTS} points`);
-  return points.map((point) => normalizeSpot(point, "Each of the points"));
+// `list`, checked to be one no longer than a course may be, `what` it holds in words.
+function listOf(list, what) {
+  if (!Array.isArray(list)) throw new Error(`${what} must be a list`);
+  if (list.length > MAX_ENTRIES) throw new Error(`A track has at most ${MAX_ENTRIES} ${what}`);
+  return list;
 }
 
-// The timing points, as [{ id, at: [x, y] }] in course order, which the tracing page works out as it draws
-// the line. A point keeps its `id` for as long as it is the same place on the course: the timers and the
-// races timed there name it by that. One moved with its timer has a new last part, after a dash
-// (timing/timingPoints.js).
-function normalizeTimingPoints(timingPoints) {
-  if (!Array.isArray(timingPoints)) throw new Error("timingPoints must be a list of { id, at }");
-  if (timingPoints.length > MAX_POINTS) throw new Error(`A track has at most ${MAX_POINTS} timing points`);
-  const ids = timingPoints.map((point) => point?.id);
-  if (!ids.every((id) => typeof id === "string" && ID.test(id))) throw new Error("Each timing point's id is up to 40 letters, digits, dashes and underscores");
-  if (new Set(ids).size !== ids.length) throw new Error("Two timing points have the same id");
-  return timingPoints.map(({ id, at }) => ({ id, at: normalizeSpot(at, "Where a timing point is") }));
+// Throws unless every one of `ids` is an id, and no two are the same; `what` they are in words.
+function checkIds(ids, what) {
+  if (!ids.every((id) => typeof id === "string" && ID.test(id))) throw new Error(`Each ${what}'s id is up to 40 letters, digits, dashes and underscores`);
+  if (new Set(ids).size !== ids.length) throw new Error(`Two ${what}s have the same id`);
+}
+
+const wholeBetween = (value, low, high) => Number.isInteger(value) && value >= low && value <= high;
+
+// An obstacle as it stands. Its name is empty until someone types one, and the page says what kind it is.
+function normalizeObstacle({ id, kind, name = "", at, orientation, high = 1 }) {
+  if (!Object.hasOwn(FLOWN, kind)) throw new Error(`An obstacle's kind is one of ${Object.keys(FLOWN).join(", ")}`);
+  if (typeof name !== "string" || name.length > MAX_NAME) throw new Error(`An obstacle's name is at most ${MAX_NAME} characters`);
+  if (!wholeBetween(orientation, 0, 359)) throw new Error("An obstacle's orientation is a whole number of degrees, 0 to 359");
+  if (!wholeBetween(high, 1, kind === "gate" ? MAX_HIGH : 1)) throw new Error(`A gate is 1 to ${MAX_HIGH} high, and nothing else is stacked`);
+  return { id, kind, name: name.trim(), at: normalizeSpot(at, "Where an obstacle is"), orientation, high };
+}
+
+// One entry of the lap: a bend, or a pass through one of the `obstacles` (a Map by id).
+function normalizeEntry(entry, obstacles) {
+  if (entry?.bend) return { bend: normalizeSpot(entry.bend, "Each bend") };
+  const { obstacle: id, level = 1, flown = "through", timingPoint } = entry ?? {};
+  const obstacle = obstacles.get(id);
+  if (!obstacle) throw new Error("Each entry of the course is a bend, or a pass through one of the obstacles");
+  if (!wholeBetween(level, 1, obstacle.high)) throw new Error("A pass's level is one of its gate's");
+  if (!FLOWN[obstacle.kind].includes(flown)) throw new Error(`A ${obstacle.kind} is flown ${FLOWN[obstacle.kind].join(", ")}`);
+  return { obstacle: id, level, flown, ...(timingPoint ? { timingPoint } : {}) };
+}
+
+// The whole course, `{ course, obstacles, loneTimingPoints }`. A timing point keeps its `id` for as long as it
+// is the same place on the course: the timers and the races timed there name it by that. One moved with its
+// timer has a new last part, after a dash (timing/timingPoints.js).
+function normalizeCourse({ course, obstacles, loneTimingPoints }) {
+  const standing = listOf(obstacles, "obstacles").map((obstacle) => normalizeObstacle(obstacle ?? {}));
+  checkIds(standing.map(({ id }) => id), "obstacle");
+  const byId = new Map(standing.map((obstacle) => [obstacle.id, obstacle]));
+  const entries = listOf(course, "entries in its course").map((entry) => normalizeEntry(entry, byId));
+  const flown = new Set(entries.map(({ obstacle }) => obstacle));
+  if (!standing.every(({ id }) => flown.has(id))) throw new Error("Each obstacle is somewhere in the course");
+  if (entries[0]?.timingPoint) throw new Error("The course starts at the start/finish line, which has a timer of its own and no timing point");
+  const alone = listOf(loneTimingPoints, "timing points").map((point) => ({ id: point?.id, at: normalizeSpot(point?.at, "Where a timing point is") }));
+  checkIds([...entries.flatMap(({ timingPoint }) => timingPoint ?? []), ...alone.map(({ id }) => id)], "timing point");
+  return { course: entries, obstacles: standing, loneTimingPoints: alone };
 }
 
 // The drawing area's width over its height: the layout image's, or the plain grid's. Throws
@@ -48,4 +82,4 @@ function normalizeTrackAspect(aspect) {
   return n;
 }
 
-module.exports = { normalizeTrackPoints, normalizeTimingPoints, normalizeTrackAspect };
+module.exports = { normalizeCourse, normalizeTrackAspect };

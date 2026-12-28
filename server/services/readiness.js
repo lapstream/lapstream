@@ -62,7 +62,7 @@ function splitsWithNoPoint(settings, ids) {
 // which is not a fault.
 function trackLine(track, settings, sectorTiming) {
   const line = { key: "track", label: "Track map", page: "track" };
-  if (!(track?.points?.length >= 3)) return { ...line, level: "off", text: "Not traced, so the track graphics have nothing to draw" };
+  if (!(track?.points?.length >= 3)) return { ...line, level: "off", text: "Not drawn, so the track graphics have nothing to draw" };
   const ownTiming = settings.source === "race-control";
   const without = ownTiming ? splitsWithNoPoint(settings, track.timingPoints.map(({ id }) => id)) : [];
   if (without.length) return { ...line, level: "warn", text: `${without.join(" and ")} ${without.length > 1 ? "have" : "has"} no timing point, so the dots aren't corrected there` };
@@ -75,7 +75,7 @@ function trackLine(track, settings, sectorTiming) {
     };
   }
   const points = track.timingPoints.length;
-  return { ...line, level: "ok", text: points ? `Traced, with ${counted(points, "timing point")}` : "Traced" };
+  return { ...line, level: "ok", text: points ? `Drawn, with ${counted(points, "timing point")}` : "Drawn" };
 }
 
 // The timing source in words: race control names the timer on the start/finish line, and counts the split

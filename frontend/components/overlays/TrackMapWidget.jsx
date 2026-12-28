@@ -1,18 +1,19 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { getBoolParam } from "@/lib/overlayParams";
 import { PILOT_NAME_MODES, pilotDisplayName } from "@/lib/pilotName";
-import { fitOutline, pointAlong, trackOutline } from "@/lib/trackPath";
+import { trackOutline } from "@shared/trackLine.mjs";
+import { fitOutline, pointAlong } from "@/lib/trackPath";
 import useBoxSize from "@/hooks/useBoxSize";
 import useTrackMotion from "@/hooks/useTrackMotion";
 import { identityStyle } from "@/lib/overlayColor";
 import { useRace } from "./RaceDataProvider";
 import TrackLine, { LINE_REACH_PX, START_REACH_PX } from "./TrackLine";
 
-// The track map: the event's traced track as a loop, and a dot per pilot going round it with
+// The track map: the event's track as a loop, and a dot per pilot going round it with
 // their code beside it.
 //
-// The line is the feed's `event.track`, traced on the event's Track map page and drawn by
-// TrackLine there too, so the line traced is the line on air. Markers move as the distance
+// The line is the feed's `event.track`, worked out from the course on the event's Track page and drawn by
+// TrackLine there too, so the line drawn is the line on air. Markers move as the distance
 // bar's do (hooks/useTrackMotion.js): a position is laps completed plus a fraction of the
 // current one, and the map draws only the fraction, so each lap winds round the loop again.
 // See docs/track-map-calculations.md.
@@ -81,10 +82,10 @@ export default function TrackMapWidget({ pilotName = "code", showArrows = true, 
   const { data, serverNow } = useRace();
   const normalized = data?.normalized || data || null;
   const track = normalized?.event?.track || null;
-  // Every feed tick is a new object; the line only changes when the trace does.
+  // Every feed tick is a new object; the line only changes when the course does.
   const trackKey = track ? JSON.stringify(track) : "";
-  const traced = useMemo(() => (trackKey ? JSON.parse(trackKey) : null), [trackKey]);
-  const outline = useMemo(() => (traced ? trackOutline(traced.points, traced.aspect) : null), [traced]);
+  const drawn = useMemo(() => (trackKey ? JSON.parse(trackKey) : null), [trackKey]);
+  const outline = useMemo(() => (drawn ? trackOutline(drawn.points, drawn.aspect) : null), [drawn]);
 
   const boxRef = useRef(null);
   const box = useBoxSize(boxRef);
@@ -123,12 +124,12 @@ export default function TrackMapWidget({ pilotName = "code", showArrows = true, 
       <div className="track-map" ref={boxRef} style={{ "--track-map-scale": scale }}>
         {toPx && (
           <>
-            <TrackLine className="track-map__svg" outline={outline} toPx={toPx} box={box} timingPoints={traced.timingPoints} scale={scale} showArrows={showArrows} showCentre={showCentreLine} />
+            <TrackLine className="track-map__svg" outline={outline} toPx={toPx} box={box} timingPoints={drawn.timingPoints} scale={scale} showArrows={showArrows} showCentre={showCentreLine} />
 
             <TrackMarkers pilots={roster} pilotName={pilotName} outline={outline} toPx={toPx} nodesRef={nodesRef} />
           </>
         )}
-        {!track && <div className="track-map__notice">No track map traced for this event</div>}
+        {!track && <div className="track-map__notice">No track drawn for this event</div>}
       </div>
     </div>
   );

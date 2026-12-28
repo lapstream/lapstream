@@ -301,6 +301,17 @@ moments".
 - Overlay bugs are geometric: a green build proves nothing. Measure computed styles and
   boxes in a browser.
 
+## Code the server and the pages share
+
+`server/shared/` holds what both must work out the same way, such as the track's line
+(`trackLine.mjs`). A page imports it as `@shared/…`.
+
+- **It is an ES module that imports nothing,** as Vite serves it to the browser as it is. The server, which is
+  CommonJS, loads it with `require()`; that needs Node 22.12 or later, and works only without a top-level
+  `await`.
+- **It is for showing an edit before it is saved,** like the line moving as a gate is dragged. Anything an
+  overlay shows is still worked out by the server and sent.
+
 ## Admin pages: tokens and shared pieces
 
 The admin is dark only, after the Race Format Editor mock-up. Overlays have their own skin

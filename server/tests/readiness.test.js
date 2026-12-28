@@ -76,7 +76,7 @@ test("a new event: no format is a problem, the optional areas are off, and nothi
     [
       ["format", "bad", "None yet, so there is nothing to race", "format"],
       ["pilots", "off", "Entered in the format, once there is one", "format"],
-      ["track", "off", "Not traced, so the track graphics have nothing to draw", "track"],
+      ["track", "off", "Not drawn, so the track graphics have nothing to draw", "track"],
       ["timing", "warn", "Mock race, stopped", "timing"],
       ["judging", "off", "Off at this event", "format"],
       ["commentary", "off", "No voice is listening", "commentary"],
@@ -102,10 +102,10 @@ test("the format counts its checks' problems and warnings, and the pilots it ent
   assert.deepStrictEqual(line(summaryOf({ evaluation: formatWith([1], [{ level: "warn" }]) }), "format"), ["warn", "1 warning in its checks"]);
 });
 
-test("the track map says whether it is traced, and warns when its timing points don't match the timing", () => {
+test("the track map says whether it is drawn, and warns when its timing points don't match the timing", () => {
   const track = { points: [[0, 0], [1, 0], [1, 1]], timingPoints: [{ id: "a", at: [0.5, 0] }] };
-  assert.deepStrictEqual(line(summaryOf({ track }), "track"), ["ok", "Traced, with 1 timing point"]);
-  assert.deepStrictEqual(line(summaryOf({ track: { ...track, timingPoints: [] } }), "track"), ["ok", "Traced"]);
+  assert.deepStrictEqual(line(summaryOf({ track }), "track"), ["ok", "Drawn, with 1 timing point"]);
+  assert.deepStrictEqual(line(summaryOf({ track: { ...track, timingPoints: [] } }), "track"), ["ok", "Drawn"]);
   assert.strictEqual(line(summaryOf({ track: { points: [[0, 0], [1, 1]], timingPoints: [] } }), "track")[0], "off");
 
   const feed = { status: {}, derived: { sectorTiming: { sectors: 4, timingPoints: 1, inUse: false } } };
@@ -115,7 +115,7 @@ test("the track map says whether it is traced, and warns when its timing points 
   ]);
 
   const settings = { source: "race-control", sourceEnabled: true, raceControlTimers: ["", 2, 3, 4].map((number) => ({ type: "virtual", number })) };
-  assert.deepStrictEqual(line(summaryOf({ track, feed, settings: { ...settings, raceControlTimers: settings.raceControlTimers.slice(0, 2) } }), "track"), ["ok", "Traced, with 1 timing point"]);
+  assert.deepStrictEqual(line(summaryOf({ track, feed, settings: { ...settings, raceControlTimers: settings.raceControlTimers.slice(0, 2) } }), "track"), ["ok", "Drawn, with 1 timing point"]);
   assert.deepStrictEqual(line(summaryOf({ track, feed, settings }), "track"), ["warn", "Split 2 and Split 3 have no timing point, so the dots aren't corrected there"]);
 });
 

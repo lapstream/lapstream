@@ -2,6 +2,7 @@ const test = require("node:test");
 const assert = require("node:assert");
 const path = require("path");
 const { scratchStore, testEvent } = require("./testHarness");
+const { tracedTrack } = require("./tracedTrack");
 
 const { run, query, raceStore } = scratchStore("race-control-splits-");
 const { scratchRaceControl } = require("./raceControlSourceFixture");
@@ -104,7 +105,7 @@ test("the same race with split timers and without: the same laps and result, eac
 
 // The event's track map, with timing points called `ids` in course order, or with none, no map.
 const LOOP = [[0.1, 0.1], [0.9, 0.1], [0.9, 0.9], [0.1, 0.9]];
-const drawn = (...ids) => raceStore.saveEventTrack(event.id, { points: ids.length ? LOOP : [], timingPoints: ids.map((id, idx) => ({ id, at: [0.2 + 0.1 * idx, 0.1] })), aspect: 1 });
+const drawn = (...ids) => raceStore.saveEventTrack(event.id, tracedTrack(ids.length ? LOOP : [], ids.map((id, idx) => ({ id, at: [0.2 + 0.1 * idx, 0.1] }))));
 
 test("a race is staged with each split timer's timing point, and staged again when the map changes", () => {
   drawn("a", "b", "c");

@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
-import { fitOutline, inCourseOrder, nearestOnOutline, outlinePath, outlinePieces, pointAlong, spotOnOutline, trackOutline } from "../lib/trackPath";
+import { nearestOnOutline, spotOnOutline, trackOutline } from "@shared/trackLine.mjs";
+import { fitOutline, outlinePath, outlinePieces, pointAlong } from "../lib/trackPath";
 
 // The track map's line: a smooth closed curve through the traced points (see
 // docs/track-map-calculations.md, "The graphics").
@@ -141,10 +142,4 @@ test("spotOnOutline puts a timing point placed on the drawing area onto the line
   expect(spot.x).toBeCloseTo(1, 2);
   // Twice as wide, the top side is twice the left: its middle is a third of the way round.
   expect(spot.fraction).toBeCloseTo(1 / 3, 1);
-});
-
-test("timing points are in the order the line comes to them, not the order they were placed", () => {
-  const outline = trackOutline(SQUARE, 1);
-  const placed = [{ id: "right", at: [0.8, 0.5] }, { id: "left", at: [0.2, 0.5] }, { id: "top", at: [0.5, 0.2] }];
-  expect(inCourseOrder(outline, placed).map(({ id }) => id)).toEqual(["left", "top", "right"]);
 });

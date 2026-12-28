@@ -69,7 +69,7 @@ A map of your track with a dot for each pilot going round it.
 
 ![A map of the track with six pilots on it](/images/overlay-track-map.jpg){width=560}
 
-You need to [draw your track](../event/track#draw) first. Until you do, the overlay says that no track has been traced.
+You need to [draw your track](../event/track#draw) first. Until you do, the overlay says that no track has been drawn.
 
 As with Race Progress, a dot's position between timers is worked out from the pilot's pace. Timers part of the way round the track make it more accurate.
 

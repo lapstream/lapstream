@@ -72,7 +72,7 @@ so a source at another size crops rather than scales. Scale it in the OBS scene 
 | `team-standings` | A Team standings node's teams: logo, every pilot's cutout, total (a between-heats board) |
 | `team-standings-card` | The same teams as a stat card: place, colour, name, total |
 | `track-bar` / `track-lanes` | Race progress: every pilot on one rail, or one rail each |
-| `track-map` | The event's traced track as a loop, a dot per pilot going round it with their code |
+| `track-map` | The event's track as a loop, a dot per pilot going round it with their code |
 | `heat-lineup` | Who is on the line for the heat the feed has loaded |
 | `next-heat-lineup` | Who is up next, from the running order ([design](design/format-graph.md)); for a bracket race, a band over the heads says where each place goes, how the final is won, or which places a small final decides |
 | `race-recap` | The heat that just finished |
@@ -163,18 +163,18 @@ Notes:
   feed ticks. Past 10 laps both draw one lap (`session.trackAxis`), with the lead lap beside
   the rail and each pilot's lap on their badge or at the end of their lane; see
   [`track-map-calculations.md`](track-map-calculations.md), "Race format".
-- **The track map** draws the feed's `event.track`, traced on the
+- **The track map** draws the feed's `event.track`, drawn on the
   Track page. The map draws only the fraction of the current
   lap, so each lap winds round the loop again; a pilot who has finished leaves it once their
 marker reaches the line. The timing points
   placed on the Track page are red lines across the track. Where they match the timing's
   sectors, the map's, the bar's and the lanes' markers move sector by sector
   ([`track-map-calculations.md`](track-map-calculations.md), "Timing points"). The line
-  itself is `TrackLine.jsx`, which carries its own colours so the tracing page's Preview draws
+  itself is `TrackLine.jsx`, which carries its own colours so the Track page's Preview draws
   it the same without the overlays' stylesheet. Its colour runs from a pale desaturated blue at the
   start to pure white at the finish, subtle enough to read as a white line; SVG has no
   gradient along a path, so it is drawn as short pieces (`outlinePieces`). Both use
-  `frontend/lib/trackPath.js` for the curve, so the line traced is the line on air. The
+  `server/shared/trackLine.mjs` for the curve, so the line drawn is the line on air. The
   start/finish is a chequered strip two squares deep, just wider than the track and a dot, so
   a dot parked on it leaves both ends showing. A full-screen overlay (`/overlay/solo/track-map`),
   the quad's bottom-left quadrant, and the foot of the four-pilot scene's rail; it is a `fill`
@@ -342,7 +342,7 @@ transparent or pale row there would show the video under the shoulders.
   its root element; a board whose cards or groups are the surface leaves it off. The pilot
   grids' top strip clears panels, so the scene shows through behind the track bar.
 - **Colour and type rules.** A literal colour belongs in `tokens.css`, nowhere else; the one
-  exception is the track line (`TrackLine.jsx`), which the admin's tracing page draws too and
+  exception is the track line (`TrackLine.jsx`), which the admin's Track page draws too and
   which holds on any ground in its own light-in-dark colours. Text colours are opaque, not
   white at an alpha, so their contrast can be checked; hairlines and scrims are the
   exception, meant to take the colour beneath them. Type is in pixels: the

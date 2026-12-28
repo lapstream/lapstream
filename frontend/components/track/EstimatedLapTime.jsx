@@ -1,9 +1,10 @@
 import { useRef, useState } from "react";
 import { cn } from "@/lib/utils";
+import { HelpTip } from "../ui/help-tip";
 import { inputClass } from "../ui/input";
 import { api } from "@/lib/api";
 
-// The event's estimated lap time, beside its track map: the only thing that reads it is the track
+// The event's estimated lap time, over its course: the only thing that reads it is the track
 // graphics, until a lap has been flown. Typed in seconds, as a race director thinks of a lap, and
 // stored in milliseconds like every other duration. Saved when the box loses focus; blank clears
 // it, and the server turns anything out of range into blank rather than refusing.
@@ -34,13 +35,16 @@ export default function EstimatedLapTime({ event, onSaved, toast }) {
   };
 
   return (
-    <div className="flex flex-wrap items-start gap-x-4 gap-y-1">
-      <label htmlFor="estimated-lap" className="pt-1.5 text-sm font-medium">
+    <div className="flex items-center gap-1.5">
+      <label htmlFor="estimated-lap" className="text-sm text-muted-foreground">
         Estimated lap time (seconds)
       </label>
+      <HelpTip label="About the estimated lap time">
+        Roughly how long a lap of this track takes, so the markers can move before anyone has flown a lap; after that, real lap times take over. Leave it blank if you would rather they stayed still until then.
+      </HelpTip>
       <input
         id="estimated-lap"
-        className={cn(inputClass, "w-28")}
+        className={cn(inputClass, "w-20")}
         type="number"
         min="1"
         step="0.1"
@@ -49,11 +53,6 @@ export default function EstimatedLapTime({ event, onSaved, toast }) {
         onBlur={save}
         placeholder="e.g. 30"
       />
-      <p className="min-w-0 flex-1 basis-80 pt-1.5 text-xs text-faint-foreground">
-        Roughly how long a lap of this track takes, so the markers can move before anyone has flown a lap; after that,
-        real lap times take over. A rough figure is fine. Leave it blank if you would rather the markers stayed still
-        until the first lap.
-      </p>
     </div>
   );
 }

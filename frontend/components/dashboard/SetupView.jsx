@@ -105,7 +105,7 @@ export default function SetupView({ summary, progress, normalized, onDemo }) {
   const { event, steps } = summary;
   const pilotsOf = { pilots: normalized?.standings?.pilots, race: normalized?.derived?.nextHeat?.pilots };
   const audience = summary.ready.filter((line) => AUDIENCE.includes(line.key));
-  const traced = audience.some((line) => line.key === "track" && line.level !== "off");
+  const drawn = audience.some((line) => line.key === "track" && line.level !== "off");
   return (
     <>
       <SetupHeader event={event} steps={steps} hasFormat={normalized?.event?.hasFormat} onDemo={onDemo} />
@@ -124,7 +124,7 @@ export default function SetupView({ summary, progress, normalized, onDemo }) {
             <p className="mb-2 text-sm text-muted-foreground">Optional. Each makes the stream better; none stops the racing.</p>
             <ReadyList lines={audience} eventId={event.id} label="For the audience" />
           </div>
-          {traced && <TrackThumb eventId={event.id} />}
+          {drawn && <TrackThumb eventId={event.id} />}
         </DashCard>
         <RunningOrder sessions={progress.sessions} title="The day's running order" />
       </div>

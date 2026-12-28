@@ -11,7 +11,7 @@ const { MEASURE_MS } = require("../../server/services/timing/timerSetup");
 // /api/feed with the fixture frame, GET /api/settings with this computer's own settings and an event
 // with no timing chosen yet, race control's timers as none and no other event's to use, the Dashboard's readiness and progress with the
 // fixture's, no feed names to match (the navigation's count), the active event's overlay CSS and
-// logos as none and its track as untraced; and every headshot as the app's transparent
+// logos as none and its track as not drawn; and every headshot as the app's transparent
 // placeholder, as a pilot without one would log a 404. Anything else admin-only is still refused,
 // and the refusal logs a console error, so a page that needs one more fails its test until it is
 // answered here. A test's own route for one of these, added after, wins.
@@ -30,7 +30,7 @@ async function signInAsAdmin(page) {
   const placeholder = fs.readFileSync(path.join(__dirname, "../../frontend/public/assets/pilot-placeholder.svg"));
   await page.route("**/media/headshot*", (route) => route.fulfill({ contentType: "image/svg+xml", body: placeholder }));
   await page.route("**/api/events/*/track", (route) =>
-    route.request().method() === "GET" ? route.fulfill({ json: { data: { points: [], timingPoints: [], aspect: null, layout: false, timedPoints: [] }, error: null } }) : route.continue()
+    route.request().method() === "GET" ? route.fulfill({ json: { data: { course: [], obstacles: [], loneTimingPoints: [], points: [], aspect: null, layout: false, timedPoints: [] }, error: null } }) : route.continue()
   );
   await page.route("**/api/events/*/overlay-css", (route) =>
     route.request().method() === "GET" ? route.fulfill({ json: { data: { css: "" }, error: null } }) : route.continue()

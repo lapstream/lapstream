@@ -5,38 +5,54 @@ overlay.
 
 ## Drawing the track {#draw}
 
-You draw the track once, by clicking your way round it.
+You draw the track by putting down what the pilots fly through, in the order they fly it. Lapstream draws the line of the lap through it all.
 
 1. Click **Track** in the top bar. It opens the active event's track. To draw another event's, choose it on the **Events** page and click **Track**.
-2. If you have a plan of the track, add it under **Layout image**. It can be a drawing, a photograph from above, or a screenshot from a track designer. Without one, you draw on a plain grid.
-3. Click where the start/finish gate is. That is point 1.
-4. Keep clicking round the track, in the direction the pilots fly. Put more points on the corners, and fewer on the straights.
-5. Stop just before you get back to the start. Lapstream joins the last point to the first.
+2. If you have a plan of the track, click **Layout image** above the map and choose the file. It can be a drawing, a photograph from above, or a screenshot from a track designer. Without one, you draw on a plain grid.
+3. Click **Add**, then **Gate**, and click the map where the start/finish gate is.
+4. Keep clicking round the track, in the direction the pilots fly. Each click adds another gate. To put down something else, click **Done**, then **Add** again, and choose a flag, a tunnel, or two or three gates stacked on top of each other.
+5. Stop at the last [obstacle](../reference/glossary#obstacle) before the start. Lapstream joins it to the first.
+6. If the line doesn't go where the pilots do, choose **Bend in the line** under **Add**, and click the line where it should go another way.
 
-![A track drawn over its plan, with numbered points around it](/images/track-map-trace.png){width=430}
+![A track drawn over its plan, with the list of its gates and flags beside it](/images/track-map-trace.png)
 
-The map needs at least three points, and it saves itself as you go. To put something right:
+The map needs at least three things on it, and it saves itself as you go.
 
-- **Move a point** by dragging it.
-- **Add a point in the middle** by clicking the line.
-- **Remove a point** by clicking it, then clicking **Remove point** above the map. You can also press Delete.
+If you only want a line for the overlay, and don't mind where the gates are, you can draw the whole track with **Bend in the line**. Put more bends on the corners, and fewer on the straights.
+
+### Putting something right {#edit}
+
+- **Move something** by dragging it on the map. The line follows.
+- **Add something in the middle of the lap** by choosing it under **Add** and clicking the line there. Clicking a bend puts it in place of the bend.
+- **Change the order** with the arrows beside each obstacle in the list.
+- **Remove an obstacle** by clicking it, then clicking **Remove** in the list. To remove a bend, click it, then click **Remove bend** above the map. You can also press Delete.
 - **Undo the last change** by clicking **Undo**, or pressing Ctrl+Z.
 
-**Fade** makes the plan fainter, if it is hard to see the line on top of it.
+If it is hard to see the line on top of the plan, click **Layout image** and make the plan fainter with **Fade**.
+
+### How each obstacle is flown {#obstacles}
+
+Click an obstacle, on the map or in the list, to open its settings:
+
+- **Name** is what you call it. Without a name, the list says what kind of obstacle it is.
+- **Stacked** is how many gates are on top of each other. If there is more than one, **Fly through** says which of them the pilots go through.
+- **Direction flown** is for a gate or a tunnel. You can turn it round if the pilots fly it the other way, or choose to have them go over the top of a gate and back through it.
+- **Orientation** turns the obstacle. A new one turns by itself to face the lap, until you turn it. For a flag, this is **Side it is passed on**.
+- **Fly it again later in the lap** is for an obstacle the pilots go through more than once. It goes on the end of the lap, and you can move it with the arrows.
 
 ## If you have timers part of the way round {#timing-points}
 
 A [timing point](../reference/glossary#timing-point) is a place on the course where a timer can stand. This is for races with [split timers](../timer/#split-timers), or timed by [another timing system](../timer/other-system) that has its own sector timers.
 
-Choose the **Timing points** tool, and click the line at each place. They are numbered in the order the pilots pass them. The dots are then corrected as each pilot passes one, instead of only once a lap.
+If the timer is at a gate, a flag or a tunnel, click it and tick **A split timer can stand here**. If it is somewhere between two of them, choose **Timing point** under **Add**, and click the line at that place. Timing points are numbered in the order the pilots pass them. The dots are then corrected as each pilot passes one, instead of only once a lap.
 
 You can add them the day before, when you don't know yet which timers you will have. Each split timer you add on the [Timing page](../timer/#split-timers) goes to the next timing point that has none, and a timing point with no timer does no harm.
 
 It is best to have them on the map before the first race. Sector times are only compared over the same part of the track, and Lapstream knows which part it is by the timing points at each end. If you add timing points after some races, the sector records start again.
 
-To move a timing point, drag it along the line. To remove one, click it, then click **Remove timing point** above the map.
+A timing point at a gate moves with the gate. To move one that is by itself, drag it along the line. To remove it, click it, then click **Remove timing point** above the map.
 
-If you drag a timing point where races have already been timed, Lapstream asks if the timer has moved on the track as well:
+If you move a timing point where races have already been timed, Lapstream asks if the timer has moved on the track as well:
 
 - **No, only the drawing** keeps the sector times and records as they are.
 - **Yes, the timer has moved** starts new records for the sectors on either side of it. The other sectors keep theirs.
@@ -45,5 +61,5 @@ If you drag a timing point where races have already been timed, Lapstream asks i
 
 Click **Preview**, then **Run a lap**, to see a dot go round the track. This is a good way to check that it goes in the right direction and doesn't cut a corner.
 
-The dots move at each pilot's own pace, which Lapstream doesn't know until they have flown a lap. Type a rough time in **Estimated lap time (seconds)** if you want them to move from the start of the first
+The dots move at each pilot's own pace, which Lapstream doesn't know until they have flown a lap. Type a rough time in **Estimated lap time**, at the top of the page, if you want them to move from the start of the first
 race.

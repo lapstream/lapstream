@@ -1,5 +1,5 @@
-// The Track page: tracing an event's track over its layout image, and its Preview
-// (docs/track-map-calculations.md, "The graphics").
+// The Track page: drawing an event's course over its layout image, its list in flying order, and its Preview
+// (docs/design/track-page.md).
 //
 // The track's routes are answered here, not by the dev server, so nothing is written to the
 // database it runs on; every save the page makes is caught and checked instead. Each test
@@ -37,19 +37,36 @@ function layoutSvg() {
   </svg>`;
 }
 
+const bends = (points) => points.map((bend) => ({ bend }));
+// The loop traced, as a track drawn before there were obstacles is.
+const TRACED = { course: bends(LOOP), aspect: ASPECT };
+// A square lap from a gate on the start/finish, with a two-high gate and a flag on it, and a bend at each corner
+// left over.
+const COURSE = {
+  course: [{ obstacle: "start" }, { bend: [0.2, 0.8] }, { obstacle: "tower", timingPoint: "b" }, { bend: [0.8, 0.2] }, { obstacle: "flag" }].map((entry) =>
+    entry.bend ? entry : { level: 1, flown: "through", ...entry }
+  ),
+  obstacles: [
+    { id: "start", kind: "gate", name: "Start gate", at: [0.5, 0.8], orientation: 180, high: 1 },
+    { id: "tower", kind: "gate", name: "", at: [0.2, 0.3], orientation: 270, high: 2 },
+    { id: "flag", kind: "flag", name: "", at: [0.8, 0.7], orientation: 45, high: 1 },
+  ],
+  aspect: ASPECT,
+};
+
 // Answers the page's event list with `event` and its track routes from `state`, which starts as
-// `track` and takes every save.
+// `track` over an empty one and takes every save.
 async function serveTrack(page, track, event = EVENT) {
-  const state = { ...track, saves: [] };
+  const state = { course: [], obstacles: [], loneTimingPoints: [], aspect: null, layout: false, timedPoints: [], ...track, saves: [] };
   await page.route("**/api/events", (route) => route.fulfill({ json: { data: [event], error: null } }));
   await page.route(`**/api/events/${EVENT.id}/track`, async (route) => {
     if (route.request().method() === "PUT") {
       const body = route.request().postDataJSON();
-      Object.assign(state, { points: body.points, timingPoints: body.timingPoints });
+      Object.assign(state, body);
       state.saves.push(body);
     }
-    const { points, timingPoints, aspect, layout, timedPoints = [] } = state;
-    await route.fulfill({ json: { data: { points, timingPoints, aspect, layout, timedPoints }, error: null } });
+    const { saves: _, ...data } = state;
+    await route.fulfill({ json: { data: { ...data, points: [] }, error: null } });
   });
   await page.route(`**/api/events/${EVENT.id}/track/layout*`, (route) =>
     route.fulfill({ contentType: "image/svg+xml", body: layoutSvg() })
@@ -70,7 +87,26 @@ async function at(canvas, [fx, fy]) {
   return [box.x + fx * box.width, box.y + fy * box.height];
 }
 
-const numbers = (page) => page.locator("svg.touch-none text").filter({ hasNotText: "S/F" }).allTextContents();
+// Chooses `thing` under Add, for clicks on the map to put there.
+async function add(page, thing) {
+  await page.getByRole("button", { name: "Add", exact: true }).click();
+  await page.getByRole("button", { name: thing, exact: true }).click();
+}
+
+// Drags from one place on the page to another, in px.
+async function drag(page, from, to) {
+  await page.mouse.move(...from);
+  await page.mouse.down();
+  await page.mouse.move(...to, { steps: 5 });
+  await page.mouse.up();
+}
+
+async function middleOf(locator) {
+  const box = await locator.boundingBox();
+  return [box.x + box.width / 2, box.y + box.height / 2];
+}
+
+const rows = (page) => page.locator("ol > li");
 
 // The point on the drawn line nearest `target` (fractions of the canvas), in page px: a click
 // meant for the line has to land on it, and the curve is not where the points' straight line is.
@@ -95,50 +131,50 @@ async function onLine(page, target) {
 
 test.beforeEach(({ page }) => signInAsAdmin(page));
 
-test("tracing: click to add, drag to move, click the line to insert, Delete and Undo", async ({ page }) => {
+test("drawing: click round the lap to put gates down, drag one, click the line to put one between, Delete and Undo", async ({ page }) => {
   const errors = trackConsoleErrors(page);
-  const state = await serveTrack(page, { points: [], timingPoints: [], aspect: null, layout: false });
+  const state = await serveTrack(page, {});
   const canvas = await open(page);
+  await add(page, "Gate");
 
-  // Four clicks make a loop, saved once they stop.
+  // Four clicks make a loop, saved once they stop, with each gate facing the way round.
   const square = [[0.2, 0.8], [0.2, 0.2], [0.8, 0.2], [0.8, 0.8]];
-  for (const point of square) await page.mouse.click(...(await at(canvas, point)));
-  await expect(page.getByText("4 points · Saved")).toBeVisible();
+  for (const place of square) await page.mouse.click(...(await at(canvas, place)));
+  await expect(page.getByText("4 obstacles · Saved")).toBeVisible();
   const saved = state.saves.at(-1);
   expect(saved.aspect).toBeCloseTo(16 / 9, 6);
-  saved.points.forEach((p, i) => {
-    expect(p[0]).toBeCloseTo(square[i][0], 2);
-    expect(p[1]).toBeCloseTo(square[i][1], 2);
-  });
+  expect(saved.course.map(({ obstacle }) => obstacle)).toEqual(saved.obstacles.map(({ id }) => id));
+  expect(saved.obstacles.map((gate) => gate.at)).toEqual(square.map((place) => place.map((v) => expect.closeTo(v, 2))));
+  const quarterOf = ({ orientation }) => Math.floor(orientation / 90);
+  expect(saved.obstacles.map(quarterOf), "up and out, right, down and back").toEqual([2, 3, 0, 1]);
   await expect(page.getByText("S/F")).toBeVisible();
 
-  // Drag point 2 inwards.
-  await page.mouse.move(...(await at(canvas, [0.2, 0.2])));
-  await page.mouse.down();
-  await page.mouse.move(...(await at(canvas, [0.3, 0.3])), { steps: 5 });
-  await page.mouse.up();
-  await expect.poll(() => state.points[1][0]).toBeCloseTo(0.3, 2);
-
-  // A click on the line between points 3 and 4 puts a point there, as the new point 4; the old
-  // point 4 becomes 5.
+  // One more on the line between the third and the fourth goes between them in the lap.
   await page.mouse.click(...(await onLine(page, [0.8, 0.5])));
-  await expect.poll(() => state.points.length).toBe(5);
-  expect(state.points[3][1]).toBeCloseTo(0.5, 1);
-  expect(state.points[4]).toEqual(square[3].map((v) => expect.closeTo(v, 2)));
-  expect(await numbers(page)).toEqual(["1", "2", "3", "4", "5"]);
+  await expect.poll(() => state.obstacles.length).toBe(5);
+  const added = state.obstacles.at(-1);
+  expect(state.course[3].obstacle).toBe(added.id);
+  expect(added.orientation, "the way the line goes there").toBe(90);
 
-  // It is selected, so Delete takes it out again, and Ctrl+Z puts it back.
+  // Done adding, a click on empty ground puts nothing down, and dragging moves a gate.
+  await page.getByRole("button", { name: "Done" }).click();
+  await page.mouse.click(...(await at(canvas, [0.5, 0.5])));
+  await drag(page, await at(canvas, [0.2, 0.2]), await at(canvas, [0.3, 0.3]));
+  await expect.poll(() => state.obstacles[1].at[0]).toBeCloseTo(0.3, 2);
+  expect(state.obstacles.length).toBe(5);
+
+  // It is selected, so Delete takes it out, and Ctrl+Z puts it back.
   await page.keyboard.press("Delete");
-  await expect.poll(() => state.points.length).toBe(4);
+  await expect.poll(() => state.obstacles.length).toBe(4);
   await page.keyboard.press("Control+z");
-  await expect.poll(() => state.points.length).toBe(5);
+  await expect.poll(() => state.obstacles.length).toBe(5);
   await shoot(page, "track-editor/grid");
   expect(errors).toEqual([]);
 });
 
-// An edit saves the whole trace, so one made before the saved track is there would replace it.
+// An edit saves the whole course, so one made before the saved one is there would replace it.
 test("the track cannot be edited until the saved one has loaded", async ({ page }) => {
-  await serveTrack(page, { points: LOOP, timingPoints: [], aspect: ASPECT, layout: false });
+  await serveTrack(page, COURSE);
   let answer;
   const asked = new Promise((resolve) => (answer = resolve));
   await page.route(`**/api/events/${EVENT.id}/track`, async (route) => {
@@ -148,111 +184,164 @@ test("the track cannot be edited until the saved one has loaded", async ({ page 
   const canvas = await open(page);
   await expect(page.getByText("Loading…")).toBeVisible();
   await expect(canvas).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Clear" })).toBeDisabled();
   answer();
-  await expect(page.getByText(`${LOOP.length} points · Saved`)).toBeVisible();
+  await expect(page.getByText("3 obstacles · Saved")).toBeVisible();
 
   await page.route(`**/api/events/${EVENT.id}/track`, (route) => route.fulfill({ status: 500, json: { data: null, error: "No" } }));
   await open(page);
-  await expect(page.getByText("The track map could not be loaded.")).toBeVisible();
+  await expect(page.getByText("The track could not be loaded.")).toBeVisible();
   await expect(canvas).toHaveCount(0);
+});
+
+test("a track traced before: its points are bends to drag, and a gate put on one takes its place", async ({ page }) => {
+  const state = await serveTrack(page, { ...TRACED, layout: true });
+  const canvas = await open(page);
+  await expect(rows(page)).toHaveCount(0);
+  await expect(page.getByText("nothing on it to fly through yet")).toBeVisible();
+
+  await drag(page, await at(canvas, LOOP[2]), await at(canvas, [0.08, 0.75]));
+  await expect.poll(() => state.course[2].bend).toEqual([0.08, 0.75].map((v) => expect.closeTo(v, 2)));
+  await page.getByRole("button", { name: "Remove bend" }).click();
+  await expect.poll(() => state.course.length).toBe(LOOP.length - 1);
+  await page.keyboard.press("Control+z");
+  await expect.poll(() => state.course.length).toBe(LOOP.length);
+
+  await add(page, "Two gates, stacked");
+  await page.mouse.click(...(await at(canvas, LOOP[0])));
+  await expect.poll(() => state.obstacles.length).toBe(1);
+  expect(state.course.length, "in the bend's place, not beside it").toBe(LOOP.length);
+  expect(state.course[0].obstacle).toBe(state.obstacles[0].id);
+  await expect(rows(page).first()).toContainText("Start/finish line");
+});
+
+test("the list opens one pass at a time, from its row or the map, and changes how it is flown", async ({ page }) => {
+  const errors = trackConsoleErrors(page);
+  const state = await serveTrack(page, COURSE);
+  await open(page);
+  await expect(rows(page)).toHaveText([/Start gate.*Start\/finish line/, /Double gate, bottom.*Timing point 1/, /Flag/]);
+  const opened = page.locator("ol button[aria-expanded=true]");
+
+  await rows(page).nth(1).getByRole("button", { name: /Double gate/ }).first().click();
+  await page.getByLabel("Fly through").selectOption("Top");
+  await page.getByLabel("Direction flown").selectOption("Straight through, the other way");
+  await page.getByLabel("Name").fill("Tower");
+  await page.getByLabel("Name").press("Enter");
+  await expect(rows(page).nth(1)).toContainText("Tower, top");
+  await expect.poll(() => state.course[2]).toEqual({ obstacle: "tower", level: 2, flown: "back", timingPoint: "b" });
+  expect(state.obstacles[1].name).toBe("Tower");
+
+  // A stack is usually flown again a level on: here round to the bottom one.
+  await page.getByRole("button", { name: "Fly it again later in the lap" }).click();
+  await expect(rows(page).nth(3)).toContainText("Tower, bottom");
+  await expect(opened).toHaveCount(1);
+  await page.getByRole("button", { name: "Fly Tower, bottom earlier" }).click();
+  await expect.poll(() => state.course.map(({ obstacle }) => obstacle ?? "bend")).toEqual(["start", "bend", "tower", "bend", "tower", "flag"]);
+  await expect(rows(page).nth(2).locator("[aria-expanded=true]"), "still the one open").toHaveCount(1);
+  await shoot(page, "track-editor/list");
+
+  await page.locator("[data-obstacle=flag]").first().click();
+  await expect(opened).toHaveCount(1);
+  await expect(opened).toContainText("Flag");
+  await page.getByRole("button", { name: "Remove", exact: true }).click();
+  await expect.poll(() => state.obstacles.map(({ id }) => id)).toEqual(["start", "tower"]);
+  await expect(opened).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
+test("turning a gate is one change to undo, however far the slider goes", async ({ page }) => {
+  const state = await serveTrack(page, COURSE);
+  await open(page);
+  await rows(page).first().getByRole("button", { name: /Start gate/ }).first().click();
+  const slider = page.getByLabel(/^Orientation/);
+  const box = await slider.boundingBox();
+  await drag(page, [box.x + box.width / 2, box.y + box.height / 2], [box.x + 5, box.y + box.height / 2]);
+  await expect.poll(() => state.obstacles[0].orientation).toBeLessThan(20);
+  await page.keyboard.press("Control+z");
+  await expect.poll(() => state.obstacles[0].orientation).toBe(180);
 });
 
 test("timing points: click the line to add one on it, Delete removes it, Undo brings it back", async ({ page }) => {
   const errors = trackConsoleErrors(page);
-  const state = await serveTrack(page, { points: LOOP, timingPoints: [], aspect: ASPECT, layout: true });
-  await open(page);
-  await page.getByRole("button", { name: "Timing points" }).click();
+  const state = await serveTrack(page, { ...TRACED, layout: true });
+  const canvas = await open(page);
+  await add(page, "Timing point");
 
-  // A click on a point does nothing with the timing point tool on: the point stays put.
-  await page.mouse.click(...(await onLine(page, LOOP[3])));
-  await expect.poll(() => state.timingPoints.length).toBe(1);
-  expect(state.points).toEqual(LOOP);
+  // Away from the line there is nowhere for one to be.
+  await page.mouse.click(...(await at(canvas, [0.4, 0.6])));
+  await page.mouse.click(...(await onLine(page, [0.12, 0.55])));
+  await expect.poll(() => state.loneTimingPoints.length).toBe(1);
+  expect(state.course).toEqual(TRACED.course);
   // It sits on the line, not where the pointer happened to be.
-  const [{ id, at: placed }] = state.timingPoints;
-  const onCurve = await onLine(page, placed);
-  const box = await page.locator("svg.touch-none").boundingBox();
-  expect(Math.abs(box.x + placed[0] * box.width - onCurve[0])).toBeLessThan(2);
-  expect(Math.abs(box.y + placed[1] * box.height - onCurve[1])).toBeLessThan(2);
+  const [{ id, at: spot }] = state.loneTimingPoints;
+  const onCurve = await onLine(page, spot);
+  const box = await canvas.boundingBox();
+  expect(Math.abs(box.x + spot[0] * box.width - onCurve[0])).toBeLessThan(2);
+  expect(Math.abs(box.y + spot[1] * box.height - onCurve[1])).toBeLessThan(2);
 
   await page.keyboard.press("Delete");
-  await expect.poll(() => state.timingPoints.length).toBe(0);
+  await expect.poll(() => state.loneTimingPoints.length).toBe(0);
   await page.keyboard.press("Control+z");
   // The same point: the timers and the races there name it by its id.
-  await expect.poll(() => state.timingPoints).toEqual([{ id, at: placed }]);
-  expect(state.points).toEqual(LOOP);
+  await expect.poll(() => state.loneTimingPoints).toEqual([{ id, at: spot }]);
+  expect(state.course).toEqual(TRACED.course);
   expect(errors).toEqual([]);
 });
 
-test("Remove takes out the point or timing point selected, and waits for one of the tool in use", async ({ page }) => {
-  const state = await serveTrack(page, { points: LOOP, timingPoints: TIMING_POINTS, aspect: ASPECT, layout: false });
-  const canvas = await open(page);
+test("Remove, over the map, takes out the timing point selected, and is only there for one", async ({ page }) => {
+  const state = await serveTrack(page, { ...TRACED, loneTimingPoints: TIMING_POINTS });
+  await open(page);
   const remove = page.getByRole("button", { name: /^Remove/ });
-  await expect(remove).toHaveText("Remove point");
-  await expect(remove).toBeDisabled();
+  await expect(remove).toHaveCount(0);
 
-  await page.mouse.click(...(await at(canvas, LOOP[2])));
-  await expect(remove).toHaveText("Remove point 3");
-  await page.getByRole("button", { name: "Timing points" }).click();
-  await expect(remove).toHaveText("Remove timing point");
-  await expect(remove, "the point selected isn't one of this tool's").toBeDisabled();
-
-  await page.mouse.click(...(await onLine(page, TIMING_POINTS[1].at)));
+  await page.locator("[data-timing-point=b]").click();
   await expect(remove).toHaveText("Remove timing point 2");
   await remove.click();
-  await expect.poll(() => state.timingPoints.map(({ id }) => id)).toEqual(TIMING_POINTS.filter((_, idx) => idx !== 1).map(({ id }) => id));
-  await expect(remove).toBeDisabled();
-  // From the keyboard, with the button just clicked now off.
+  await expect.poll(() => state.loneTimingPoints.map(({ id }) => id)).toEqual(["a", "c"]);
+  await expect(remove).toHaveCount(0);
+  // From the keyboard, with the button just clicked now gone.
   await page.keyboard.press("Control+z");
-  await expect.poll(() => state.timingPoints.map(({ id }) => id)).toEqual(TIMING_POINTS.map(({ id }) => id));
-  expect(state.points).toEqual(LOOP);
+  await expect.poll(() => state.loneTimingPoints).toEqual(TIMING_POINTS);
+  expect(state.course).toEqual(TRACED.course);
 });
 
-test("timing points are saved in the order the lap meets them, one dragged past another too", async ({ page }) => {
-  const state = await serveTrack(page, { points: LOOP, timingPoints: [], aspect: ASPECT, layout: false });
-  const canvas = await open(page);
-  await page.getByRole("button", { name: "Timing points" }).click();
+test("timing points are numbered in the order the lap meets them, one dragged past another too", async ({ page }) => {
+  const state = await serveTrack(page, TRACED);
+  await open(page);
+  await add(page, "Timing point");
   const [early, middle, late] = TIMING_POINTS.map((point) => point.at);
+  const numberOf = (id) => page.locator(`[data-timing-point="${id}"] text`).textContent();
 
   await page.mouse.click(...(await onLine(page, late)));
   await page.mouse.click(...(await onLine(page, early)));
-  await expect.poll(() => state.timingPoints.length).toBe(2);
-  const [first, second] = state.timingPoints;
-  expect(first.at[0], "the one placed second is earlier in the lap").toBeLessThan(second.at[0]);
-  await expect(canvas.locator("text").filter({ hasText: /^\d$/ })).toHaveText(["1", "2"]);
+  await expect.poll(() => state.loneTimingPoints.length).toBe(2);
+  const [placedFirst, placedSecond] = state.loneTimingPoints.map(({ id }) => id);
+  expect([await numberOf(placedFirst), await numberOf(placedSecond)], "the one placed second is earlier in the lap").toEqual(["2", "1"]);
 
-  // The earlier one dragged to beyond the other changes places with it, and stays itself.
+  // The later one dragged to before the other changes numbers with it, and stays itself.
   await page.mouse.move(...(await onLine(page, middle)));
-  await page.mouse.move(...(await onLine(page, second.at)));
-  await page.mouse.down();
-  await page.mouse.move(...(await onLine(page, LOOP[2])), { steps: 8 });
-  await page.mouse.up();
-  await expect.poll(() => state.timingPoints.map(({ id }) => id)).toEqual([second.id, first.id]);
+  await drag(page, await middleOf(page.locator(`[data-timing-point="${placedFirst}"]`)), await onLine(page, LOOP[2]));
+  await expect.poll(async () => [await numberOf(placedFirst), await numberOf(placedSecond)]).toEqual(["1", "2"]);
 });
 
 test("dragging a timing point races have been timed at asks whether the timer has moved too", async ({ page }) => {
   const errors = trackConsoleErrors(page);
   const [first, second, third] = TIMING_POINTS;
-  const state = await serveTrack(page, { points: LOOP, timingPoints: TIMING_POINTS, aspect: ASPECT, layout: true, timedPoints: ["b"] });
+  const state = await serveTrack(page, { ...TRACED, loneTimingPoints: TIMING_POINTS, layout: true, timedPoints: ["b"] });
   await open(page);
-  await page.getByRole("button", { name: "Timing points" }).click();
-  const drag = async (id, to) => {
-    const box = await page.locator(`[data-timing-point="${id}"]`).boundingBox();
-    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-    await page.mouse.down();
-    await page.mouse.move(...(await onLine(page, to)), { steps: 5 });
-    await page.mouse.up();
-  };
+  const handle = (id) => page.locator(`[data-timing-point="${id}"]`);
+  const move = async (id, to) => drag(page, await middleOf(handle(id)), await onLine(page, to));
   const question = page.getByRole("dialog");
-  const where = () => state.saves.at(-1).timingPoints.map(({ id, at: spot }) => [id, spot]);
-  const placeOf = (id) => page.locator(`[data-timing-point="${id}"]`).getAttribute("cx");
+  const where = () => state.saves.at(-1).loneTimingPoints.map(({ id, at: spot }) => [id, spot]);
+  const placeOf = (id) => handle(id).locator("circle").getAttribute("cx");
 
-  await drag("a", LOOP[3]);
+  await move("a", LOOP[3]);
   await expect.poll(() => state.saves.length, "one no race was timed at moves freely").toBe(1);
   await expect(question).toHaveCount(0);
 
   // Closed without an answer, it goes back.
   const before = await placeOf("b");
-  await drag("b", LOOP[6]);
+  await move("b", LOOP[6]);
   await expect(question).toContainText("Has the timer moved on the track as well?");
   await expect(question).toContainText("point 2");
   await shoot(page, "track-editor/moved-timer");
@@ -260,12 +349,12 @@ test("dragging a timing point races have been timed at asks whether the timer ha
   await question.getByRole("button", { name: "Close" }).click();
   await expect.poll(() => placeOf("b")).toBe(before);
 
-  await drag("b", LOOP[6]);
+  await move("b", LOOP[6]);
   await question.getByRole("button", { name: "No, only the drawing" }).click();
   await expect.poll(() => where()[1]).not.toEqual([second.id, second.at]);
   expect(where()[1][0], "the same place, drawn right").toBe("b");
 
-  await drag("b", LOOP[5]);
+  await move("b", LOOP[5]);
   await question.getByRole("button", { name: "Yes, the timer has moved" }).click();
   await expect.poll(() => where()[1][0], "a new place, the timer there still found by its first part").toMatch(/^b-\w+$/);
   expect([where()[0][0], where()[2]]).toEqual([first.id, [third.id, third.at]]);
@@ -275,9 +364,21 @@ test("dragging a timing point races have been timed at asks whether the timer ha
   expect(errors).toEqual([]);
 });
 
-test("a traced track over its layout, and its Preview with a lap run", async ({ page }) => {
+test("dragging a gate asks the same when races have been timed at it", async ({ page }) => {
+  const state = await serveTrack(page, { ...COURSE, timedPoints: ["b"] });
+  const canvas = await open(page);
+  await drag(page, await middleOf(page.locator("[data-obstacle=start]").first()), await at(canvas, [0.55, 0.85]));
+  await expect.poll(() => state.saves.length, "no timing point there").toBe(1);
+
+  await drag(page, await middleOf(page.locator("[data-obstacle=tower]").first()), await at(canvas, [0.3, 0.4]));
+  await page.getByRole("dialog").getByRole("button", { name: "Yes, the timer has moved" }).click();
+  await expect.poll(() => state.course[2].timingPoint).toMatch(/^b-\w+$/);
+  expect(state.obstacles[1].at[0]).toBeGreaterThan(0.25);
+});
+
+test("a course over its layout, and its Preview with a lap run", async ({ page }) => {
   const errors = trackConsoleErrors(page);
-  await serveTrack(page, { points: LOOP, timingPoints: TIMING_POINTS, aspect: ASPECT, layout: true });
+  await serveTrack(page, { ...COURSE, layout: true });
   await open(page);
   await expect(page.locator("img[src*='/track/layout']")).toBeVisible();
   await shoot(page, "track-editor/layout", { fullPage: true });
@@ -291,11 +392,11 @@ test("a traced track over its layout, and its Preview with a lap run", async ({ 
   expect(errors).toEqual([]);
 });
 
-// The event's estimated lap time sits beside its track map, as only the track graphics read it.
+// The event's estimated lap time sits over its course, as only the track graphics read it.
 // Typed in seconds, saved on the event in milliseconds when the box loses focus.
 test("the estimated lap time saves on the event, in milliseconds", async ({ page }) => {
   const errors = trackConsoleErrors(page);
-  await serveTrack(page, { points: LOOP, timingPoints: [], aspect: ASPECT, layout: false }, { ...EVENT, estimatedLapTimeMs: 28000 });
+  await serveTrack(page, TRACED, { ...EVENT, estimatedLapTimeMs: 28000 });
   const puts = [];
   await page.route(`**/api/events/${EVENT.id}`, async (route) => {
     const put = route.request().postDataJSON();
@@ -317,7 +418,7 @@ test("the estimated lap time saves on the event, in milliseconds", async ({ page
 });
 
 test("an estimated lap time typed while the last one saves is kept, and saved", async ({ page }) => {
-  await serveTrack(page, { points: LOOP, timingPoints: [], aspect: ASPECT, layout: false }, { ...EVENT, estimatedLapTimeMs: 28000 });
+  await serveTrack(page, TRACED, { ...EVENT, estimatedLapTimeMs: 28000 });
   const puts = [];
   let answer;
   const firstSave = new Promise((resolve) => (answer = resolve));
@@ -342,7 +443,7 @@ test("an estimated lap time typed while the last one saves is kept, and saved", 
 });
 
 test("the bare address opens the active event's track, and another event's says it isn't on the overlays", async ({ page }) => {
-  await serveTrack(page, { points: LOOP, timingPoints: [], aspect: ASPECT, layout: false });
+  await serveTrack(page, TRACED);
   const later = { id: 9, name: "Spring Open", isActive: 0 };
   await page.route("**/api/events", (route) => route.fulfill({ json: { data: [later, EVENT], error: null } }));
   await page.goto("/track");
@@ -359,9 +460,10 @@ test("the bare address opens the active event's track, and another event's says 
 
 test("the whole map is on screen on a laptop, without scrolling", async ({ page }) => {
   await page.setViewportSize({ width: 1366, height: 700 });
-  await serveTrack(page, { points: LOOP, timingPoints: TIMING_POINTS, aspect: ASPECT, layout: true });
+  await serveTrack(page, { ...TRACED, loneTimingPoints: TIMING_POINTS, layout: true });
   const canvas = await open(page);
   await expect(canvas).toBeInViewport({ ratio: 1 });
+  expect(await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight)).toBeLessThanOrEqual(0);
   await shoot(page, "track-editor/laptop");
 });
 

@@ -6,6 +6,9 @@
    keeps the `dark:` styling inside shadcn components switched on. */
 @custom-variant dark (&:is(.dark *));
 
+/* A window with room for a page that fills it and doesn't scroll; a smaller one stacks and scrolls. */
+@custom-variant roomy (@media (min-width: 1000px) and (min-height: 560px));
+
 /* Optional base styles */
 html, body {
   height: 100%;

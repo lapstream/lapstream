@@ -122,7 +122,7 @@ test.describe("quad canvas", () => {
   test("fits the track map and its markers into a quadrant", async ({ page }) => {
     // Alone, the map's labels are only kept on the 1920x1080 canvas (trackMap.spec.js); in a
     // quadrant a label past the slot's edge would land on the widget next door. The fixture's
-    // frame, because the dev server's event may have no track traced.
+    // frame, because the dev server's event may have no track drawn.
     await openOnFrame(page, "/overlay/quad", buildFeedFrame(), ".track-line__edge", 1500);
     await shoot(page, "quad-track-map");
 

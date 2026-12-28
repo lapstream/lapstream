@@ -1,8 +1,8 @@
 import { useMemo } from "react";
 import { colourAlong } from "@/lib/overlayColor";
-import { outlinePath, outlinePieces, pointAlong, spotOnOutline } from "@/lib/trackPath";
+import { outlinePath, outlinePieces, pointAlong } from "@/lib/trackPath";
 
-// The track map's line, drawn the same on air (TrackMapWidget) and in the tracing page's
+// The track map's line, drawn the same on air (TrackMapWidget) and in the Track page's
 // Preview. Its colours are presentation attributes rather than overlay CSS, because the admin
 // pages never load the overlays' stylesheet; an event's own sheet can still override them, as
 // any CSS rule beats an attribute.
@@ -64,10 +64,10 @@ export function Chevrons({ outline, toPx, fractions, scale = 1, ...mark }) {
   ));
 }
 
-// The timing points ([{ id, at }], `at` [x, y] fractions of the drawing area), each a line across the track
-// where it lands on it, drawn `scale` times size.
+// The timing points ([{ id, along }], `along` the fraction of the lap each is at), each a line across the
+// track, drawn `scale` times size.
 export function TimingPoints({ outline, toPx, timingPoints, scale = 1 }) {
-  return timingPoints.map(({ id, at }) => (
+  return timingPoints.map(({ id, along }) => (
     <line
       key={id}
       className="track-line__timing-point"
@@ -75,7 +75,7 @@ export function TimingPoints({ outline, toPx, timingPoints, scale = 1 }) {
       y2={TIMING_POINT_LENGTH_PX / 2}
       stroke={TIMING_POINT_COLOUR}
       strokeWidth={TIMING_POINT_WIDTH_PX}
-      transform={placeAt(spotOnOutline(outline, at), toPx, scale)}
+      transform={placeAt(pointAlong(outline, along), toPx, scale)}
     />
   ));
 }

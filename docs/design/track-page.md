@@ -31,25 +31,36 @@ order to build it in".
    - *Up and down arrows* on each closed row change the order.
    - *One Add button* holds every kind of obstacle, as there will be more: a gate, two or three stacked, a
      flag, a tunnel. The line is then clicked where it goes.
-   - *Bends aren't in the list.* A bend shapes the line and nobody flies through it. A traced track is a
-     couple of dozen of them, which would bury the gates.
+   - *Bends aren't in the list.* A bend shapes the line and nobody flies through it. A track drawn before
+     there were obstacles is a couple of dozen of them, which would bury the gates. A bend, or a timing point
+     by itself, is chosen on the map, and a Remove button shows over it.
+   - *What Add chose stays chosen* until Done or Escape, so a run of gates is one click each. A click on the
+     line puts it there, on a bend puts it in the bend's place, and anywhere else adds it to the end of the lap.
+   - *A new obstacle turns to face the lap,* and goes on turning as the course is drawn round it, until someone
+     turns it by hand.
+   - *The start stays where it is.* The arrows never move it, and removing the gate there leaves a bend, as
+     every sector is measured from it.
 5. **One course, seen two ways.** Simple is the plan from above; 3D is the same course to turn round. A
    gate moved in one has moved in the other. The 3D library loads with the first 3D view, so a laptop that
    never opens one never pays for it.
 6. **An obstacle and a pass through it are two things.** A gate stands in one place, faces one way
    (Orientation), and is one, two or three high. Each pass through it is an entry in the course, with its level
    and its Direction flown, so a lap can go through a gate one way and come back through it the other.
-7. **A track traced before this still works as it is.** Its points become bends, its layout image stays under
+7. **A track drawn before there were obstacles still works as it is.** Its points become bends, its layout image stays under
    the map, and its timing points keep their ids, so the timers and the sector records there are
    unchanged ([`split-timing.md`](split-timing.md), 9 and 11).
    - *An obstacle can hold a timing point,* "A split timer can stand here", which moves with it. One
      between two gates is still placed on the line by itself.
    - *Moving a gate races have been timed at* asks whether the timer has moved too, as dragging its
      timing point does now.
-8. **The server works the line out from the course** and publishes it as the points the overlay draws now, so
-   the overlay needs no change and knows nothing of gates.
-9. **Sizes are in metres once the track has a real size.** A trace has none, only a shape. 3D asks how wide
-   the plan is before it opens; Simple never needs it.
+8. **The line is worked out from the course in one place,** `server/shared/trackLine.mjs`, which the server and the
+   Track page both use, so the line drawn on is the line on air. The overlay is sent the line's points and knows
+   nothing of gates.
+   - *A timing point is sent as how far round the lap it is,* and not as a spot on the map. A lap can go through one
+     gate twice, and a spot there is on the line in two places.
+9. **Sizes are in metres once the track has a real size.** A track drawn in Simple has none, only a shape, so
+   its gates are drawn at a set share of the map. 3D asks how wide the plan is before it opens; Simple never
+   needs it.
 
 ### Saved tracks
 
@@ -101,7 +112,8 @@ Each step works by itself, and nothing on the page is there before it does somet
 
 1. The Track page, with the map editor moved to it from the Events page, unchanged. Built.
 2. The course: obstacles, passes and bends in Simple, the side column, and the line worked out from them (4, 6,
-   7, 8), in the page's settled layout (2).
+   7, 8), in the page's settled layout (2). Built, but for the tabs: with nothing on Lights yet, Layout is all
+   there is and has no tab.
 3. Saved tracks (10).
 4. The 3D view of the course, and editing in it (5, 9).
 5. Sharing it with pilots: the link, the code and the website's page (16, 17).

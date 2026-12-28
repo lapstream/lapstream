@@ -166,7 +166,7 @@ export const OVERLAY_WIDGETS = {
   },
   "track-map": {
     label: "Track Map",
-    // Fits the traced loop into whatever slot it is given, keeping its shape.
+    // Fits the loop into whatever slot it is given, keeping its shape.
     size: "fill",
     belowTitle: true,
     Component: TrackMapWidget,

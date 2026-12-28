@@ -9,7 +9,7 @@ The server side is built: `derived.paceByPilot`, `derived.positionByPilot`,
 `derived.markerTrailMs` (measured from how late crossings arrive), exact gaps on a
 feed's path, and
 `events.estimatedLapTimeMs` (set on the Track page). The distance bar (`track-bar`, plus
-`track-lanes`) is live, and so is the map (`track-map`, traced on the Track page;
+`track-lanes`) is live, and so is the map (`track-map`, drawn on the Track page;
 see [`overlays.md`](overlays.md)). Where the timing points placed on the map match the
 timing's sectors, markers move sector by sector ("Timing points" below).
 
@@ -77,13 +77,15 @@ their screen layout. Neither replaces the other.
 1. **Track map** — a simplified loop graphic that vaguely represents the real
    track. Answers *where is each pilot on the track right now*. One track per
    event: a single path that starts at the start/finish line and runs in the
-   race's direction, traced over the event's layout image as points the curve
-   passes through (centripetal Catmull-Rom, `frontend/lib/trackPath.js`). It may
+   race's direction, worked out from the course on the Track page: a point for each
+   bend and pass, with one more either side of a gate or tunnel so the line goes straight
+   through, and a curve through them all (centripetal Catmull-Rom,
+   `server/shared/trackLine.mjs`). It may
    cross itself (a figure of eight). A marker sits at the fraction of its
    current lap along the path's length, so it moves at a steady rate between
-   crossings. Timing points are stored as the spots on the layout where they
-   were placed and drawn where they land on the line, so editing the trace
-   leaves them at their physical place rather than sliding them round with the
+   crossings. A timing point is stored with the pass it is at, or as the spot on the map where it
+   was placed by itself, so editing the line
+   leaves it at its physical place rather than sliding it round with the
    line's length. Where they match the timing's sectors, markers move by them
    ("Timing points").
 2. **Horizontal distance bar** — the M1–M4 bar above. X-axis is distance through
@@ -268,8 +270,7 @@ far as the next one. The rules above hold per sector rather than per lap.
   and the Dashboard's Track map line says why. They are matched to sectors in
   the order they fall along the line.
 - **Where each timing point is.** The fraction of the line's length the map draws it
-  at. Worked out in the overlay (`useTrackMotion`), by the same function that draws
-  it, so a marker reaches a timing point exactly where it is drawn. The track bar and the
+  at. Worked out by the server with the line, and sent as each one's `along`, so a marker reaches a timing point exactly where it is drawn. The track bar and the
   lanes use the same fractions: a position in laps is then distance round the track,
   the same on all three graphics.
 - **A prediction for each sector** (`paceByPilot.sectorEstimatesMs`): the lap

@@ -341,12 +341,13 @@ Object.assign(PICTURES, {
     return page.getByRole("dialog").locator("> *").first();
   },
   "track-map-trace": async (page) => {
-    await page.setViewportSize({ width: 1100, height: 1000 });
-    const { file, aspect, points } = JSON.parse(fs.readFileSync(path.join(DEMO, "demo-track", "track.json"), "utf8"));
-    await answerReads(page, { "**/api/events": [EVENT], "**/api/events/1/track": { points, timingPoints: [], aspect, layout: true } });
+    await page.setViewportSize({ width: 1280, height: 720 });
+    const { file, ...track } = JSON.parse(fs.readFileSync(path.join(DEMO, "demo-track", "track.json"), "utf8"));
+    await answerReads(page, { "**/api/events": [EVENT], "**/api/events/1/track": { loneTimingPoints: [], ...track, layout: true, timedPoints: [] } });
     await page.route("**/api/events/1/track/layout*", (route) => route.fulfill({ path: path.join(DEMO, "demo-track", file) }));
     await page.goto("/track/1");
-    return page.locator("section", { has: page.getByLabel("Layout image") }).last();
+    await page.getByRole("list").getByRole("button", { expanded: false }).nth(2).click();
+    return page.getByRole("region", { name: "Course", exact: true });
   },
 });
 

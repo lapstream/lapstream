@@ -3,6 +3,7 @@ const assert = require("node:assert");
 const path = require("path");
 const fs = require("fs");
 const os = require("os");
+const { courseLine } = require("../shared/trackLine.mjs");
 
 // A temporary database for one test, with DB_PATH pointed at it. `at(version)` builds it as it
 // stood after that migration, to seed; `open()` loads db.js afresh, so every pending migration
@@ -599,7 +600,7 @@ test("migration 53 keeps a track's sector timers under their new name", () => {
   seed.close();
   const db = tmp.open();
 
-  assert.deepStrictEqual(JSON.parse(db.prepare("SELECT timingPointsJson FROM event_tracks WHERE eventId = 912").get().timingPointsJson).map(({ at }) => at), [[0.5, 0.2]]);
+  assert.deepStrictEqual(JSON.parse(db.prepare("SELECT loneTimingPointsJson FROM event_tracks WHERE eventId = 912").get().loneTimingPointsJson).map(({ at }) => at), [[0.5, 0.2]]);
   const cols = db.prepare("PRAGMA table_info('event_tracks')").all().map((c) => c.name);
   assert.ok(!cols.includes("gatesJson"), "the old name is gone");
 
@@ -1228,9 +1229,27 @@ test("migration 87 puts a track's sector timers in the order the lap meets them,
   seed.close();
   const db = tmp.open();
 
-  const saved = (id) => JSON.parse(db.prepare("SELECT timingPointsJson FROM event_tracks WHERE eventId = ?").get(id).timingPointsJson);
+  const saved = (id) => JSON.parse(db.prepare("SELECT loneTimingPointsJson FROM event_tracks WHERE eventId = ?").get(id).loneTimingPointsJson);
   assert.deepStrictEqual(saved(931), [{ id: "1", at: [0.12, 0.5] }, { id: "2", at: [0.9, 0.5] }, { id: "3", at: [0.5, 0.9] }]);
   assert.deepStrictEqual(saved(932), []);
+
+  tmp.done(db);
+});
+
+// Migration 89: a track is a course of obstacles and bends, and its line is worked out from that.
+test("migration 89 makes each traced point a bend, so the line and its timing points are as they were", () => {
+  const tmp = tempDb();
+  const seed = tmp.at(88);
+  const points = [[0.1, 0.9], [0.1, 0.1], [0.9, 0.1], [0.9, 0.9]];
+  seed.prepare("INSERT INTO events (id, name) VALUES (941, 'Traced')").run();
+  seed.prepare("INSERT INTO event_tracks (eventId, pointsJson, timingPointsJson, aspect) VALUES (941, ?, ?, 2)").run(JSON.stringify(points), JSON.stringify([{ id: "a-2nd", at: [0.5, 0.1] }]));
+  seed.close();
+  const db = tmp.open();
+
+  const { courseJson, obstaclesJson, loneTimingPointsJson } = db.prepare("SELECT * FROM event_tracks WHERE eventId = 941").get();
+  const line = courseLine({ course: JSON.parse(courseJson), obstacles: JSON.parse(obstaclesJson), loneTimingPoints: JSON.parse(loneTimingPointsJson) }, 2);
+  assert.deepStrictEqual(line.points, points);
+  assert.deepStrictEqual(line.timingPoints.map(({ id }) => id), ["a-2nd"]);
 
   tmp.done(db);
 });

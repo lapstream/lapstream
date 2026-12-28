@@ -9,7 +9,7 @@ const { feedSockets, controlFrame } = require("./fixtures/feedSockets");
 const { buildFeedFrame } = require("./fixtures/buildFeedFrame");
 const { controlStatus } = require("./fixtures/raceBarStatus");
 
-const EVENT = { id: 1, name: "BDRA Champs", spokenName: "B D R A Champs", organiser: "BDRA", location: "Buckminster", spokenOrganiser: null, spokenLocation: null, isActive: 1, scoringLaps: 3, trackPoints: 0, createdAt: "2026-10-31" };
+const EVENT = { id: 1, name: "BDRA Champs", spokenName: "B D R A Champs", organiser: "BDRA", location: "Buckminster", spokenOrganiser: null, spokenLocation: null, isActive: 1, scoringLaps: 3, createdAt: "2026-10-31" };
 const CLUB_NIGHT = { id: 9, name: "Club night", isActive: 1, overlayTheme: "green-and-gold", overlayThemeValues: {}, createdAt: "2026-11-20" };
 
 // Answers the page's list of events with `events`.

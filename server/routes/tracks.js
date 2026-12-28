@@ -5,8 +5,7 @@ const { createImageUploadHandler, sendImage } = require("./imageFiles");
 const { byId, fail, getById } = require("./shared");
 const { normalizeTrackAspect } = require("../services/trackShape");
 
-// /api/events/:id/track: an event's track map, traced on its Track page
-// (docs/track-map-calculations.md, "The graphics"). The active event's track is on the feed as
+// /api/events/:id/track: an event's track, drawn on its Track page (docs/design/track-page.md). The active event's track is on the feed as
 // `event.track`, so a change to it republishes the event.
 module.exports = function createTracksRouter(deps) {
   const { raceStore, syncEventState, trackLayoutDir } = deps;
@@ -18,15 +17,17 @@ module.exports = function createTracksRouter(deps) {
     if (id === raceStore.resolveEventId()) syncEventState(raceStore.getEvent(id));
   };
 
-  // What the tracing page edits: the points, the timing points, the drawing area's aspect (null
-  // until a layout or a first save sets it), whether a layout image is stored, and the ids of the
-  // timing points races have been timed at.
+  // What the Track page edits: the course (server/shared/trackLine.mjs), the drawing area's aspect (null until
+  // a layout or a first save sets it), whether a layout image is stored, and the ids of the timing points
+  // races have been timed at. With them the `points` of the line it makes.
   const trackView = (id) => {
     if (!raceStore.getEvent(id)) return null;
     const track = raceStore.getEventTrack(id);
     return {
+      course: track?.course || [],
+      obstacles: track?.obstacles || [],
+      loneTimingPoints: track?.loneTimingPoints || [],
       points: track?.points || [],
-      timingPoints: track?.timingPoints || [],
       aspect: track?.aspect ?? null,
       layout: Boolean(track?.layoutExt),
       timedPoints: raceStore.timedPointIds(id),

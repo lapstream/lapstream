@@ -13,8 +13,8 @@ const { shoot } = require("./fixtures/shoot");
 // A card by its title.
 const card = (page, title) => page.locator("[data-slot=card]", { has: page.locator("[data-slot=card-title]", { hasText: title }) });
 
-// The event's traced track, for the audience card's picture.
-const TRACK = { points: [[0.2, 0.7], [0.3, 0.2], [0.7, 0.2], [0.8, 0.7]], timingPoints: [], aspect: 1.6, layout: false };
+// The line of the event's track, for the audience card's picture.
+const TRACK = { points: [[0.2, 0.7], [0.3, 0.2], [0.7, 0.2], [0.8, 0.7]], aspect: 1.6 };
 
 test("before the first race: the steps, the next one as the page's button, what the audience gets, and the running order", async ({ page }) => {
   await signInAsAdmin(page);
@@ -36,7 +36,7 @@ test("before the first race: the steps, the next one as the page's button, what 
 
   const audience = page.getByRole("list", { name: "For the audience" });
   await expect(audience.getByRole("listitem")).toHaveCount(3);
-  await expect(card(page, /^For the audience$/).getByRole("img", { name: "The traced track" })).toBeVisible();
+  await expect(card(page, /^For the audience$/).getByRole("img", { name: "The track" })).toBeVisible();
 
   const order = card(page, /^The day's running order$/);
   await expect(order).toContainText("4 races a round, until it is stopped");

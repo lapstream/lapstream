@@ -2,7 +2,6 @@ import { useEffect, useMemo, useRef } from "react";
 import { pilotColours } from "@/lib/overlayColor";
 import { shortCode } from "@/lib/pilotName";
 import { barFraction, lapFraction, stepMarker } from "@/lib/trackMotion";
-import { spotOnOutline, trackOutline } from "@/lib/trackPath";
 
 // What the live track graphics (track-bar, track-lanes, track-map) share: the roster, the
 // axis and the marker motion. Two graphics disagreeing about where a pilot is would be worse
@@ -63,26 +62,17 @@ function readMotionParams(normalized) {
 }
 
 // Where the timing points a marker is corrected at (`ids`, positionByPilot's `timingPoints`) sit
-// round the lap: 0 for the line, each point as the fraction of the line's length the track map
-// draws it at, then 1. Null for a marker that moves lap by lap, or while the map doesn't have them
-// in that order, as for a moment after it is edited.
-//
-// Worked out here rather than on the server because it is where the line is DRAWN: the same
-// spotOnOutline that places a timing point on the map places it here, so a marker reaches
-// one exactly where it is drawn, on the bar and the lanes as well as the map.
-function sectorBounds(ids, outline, timingPoints) {
-  const fractions = ids.map((id) => {
-    const point = timingPoints.find((candidate) => candidate.id === id);
-    return point ? spotOnOutline(outline, point.at).fraction : NaN;
-  });
+// round the lap: 0 for the line, each point where the track map draws it, then 1. Null for a marker that moves
+// lap by lap, or while the map doesn't have them in that order, as for a moment after it is edited.
+function sectorBounds(ids, timingPoints) {
+  const fractions = ids.map((id) => timingPoints.find((point) => point.id === id)?.along ?? NaN);
   const bounds = [0, ...fractions, 1];
   return bounds.every((at, idx) => idx === 0 || at > bounds[idx - 1]) ? bounds : null;
 }
 
 // Each pilot's sectorBounds by id, null for one whose marker moves lap by lap.
 function boundsByPilot(idsByPilot, track) {
-  const outline = track && trackOutline(track.points, track.aspect);
-  return Object.fromEntries(Object.entries(idsByPilot).map(([pilotId, ids]) => [pilotId, ids && outline ? sectorBounds(ids, outline, track.timingPoints) : null]));
+  return Object.fromEntries(Object.entries(idsByPilot).map(([pilotId, ids]) => [pilotId, ids && track ? sectorBounds(ids, track.timingPoints) : null]));
 }
 
 // What boundsByPilot is worked out from, as a string that only changes when they do.
@@ -175,7 +165,7 @@ export default function useTrackMotion(normalized, serverNow, paint) {
   const raceLap = oneLap ? raceLapLabel(normalized?.derived?.raceLap) : null;
   const lapByPilot = useMemo(() => (oneLap ? lapsByPilot(normalized) : null), [oneLap, normalized]);
   const trailMs = Number(normalized?.derived?.markerTrailMs) || 0;
-  // Every feed tick is a new object; the timing points only move when the trace or the timing does.
+  // Every feed tick is a new object; the timing points only move when the course or the timing does.
   const boundsKey = boundsKeyOf(motion, normalized);
   const bounds = useMemo(() => boundsByPilot(...JSON.parse(boundsKey)), [boundsKey]);
 

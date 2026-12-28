@@ -14,7 +14,7 @@ const TOGGLES = [
   { key: "live", label: "Show live-data signal indicator" },
 ];
 
-// The track map's options: the event's traced track with a dot per pilot going round it.
+// The track map's options: the event's track with a dot per pilot going round it.
 export default function TrackMapConfigurator({ open, onClose }) {
   const [opts, set] = useOverlayOptions(DEFAULTS);
   const params = baseParams(opts);
@@ -24,7 +24,7 @@ export default function TrackMapConfigurator({ open, onClose }) {
   return (
     <OverlayConfigurator
       title="Track Map"
-      note="Draws the active event's track, traced on its Track map page from the Events page."
+      note="Draws the active event's track, from the Track page."
       open={open}
       onClose={onClose}
       toggles={TOGGLES}

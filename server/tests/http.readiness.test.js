@@ -10,12 +10,13 @@ const raceStore = require("../services/raceStore");
 testEvent(raceStore);
 const auth = require("../services/auth");
 const { oneGroupFormat } = require("./formatFixture");
+const { tracedTrack } = require("./tracedTrack");
 
 test("GET /api/readiness lists the active event's areas, from what the server holds", async () => {
   const eventId = raceStore.resolveEventId(null);
   const sessionId = raceStore.listSessions(eventId)[0].id;
   raceStore.saveFormatVersion(eventId, oneGroupFormat(sessionId));
-  raceStore.saveEventTrack(eventId, { points: [[0.1, 0.1], [0.9, 0.1], [0.5, 0.9]], timingPoints: [], aspect: 1 });
+  raceStore.saveEventTrack(eventId, tracedTrack([[0.1, 0.1], [0.9, 0.1], [0.5, 0.9]]));
 
   const res = await request(server).get("/api/readiness");
   assert.strictEqual(res.status, 200);
@@ -27,7 +28,7 @@ test("GET /api/readiness lists the active event's areas, from what the server ho
     ["format", "pilots", "track", "timing", "judging", "commentary"]
   );
   assert.deepStrictEqual(ready.find((l) => l.key === "timing").text, "Not chosen yet");
-  assert.deepStrictEqual(ready.find((l) => l.key === "track").text, "Traced");
+  assert.deepStrictEqual(ready.find((l) => l.key === "track").text, "Drawn");
   assert.deepStrictEqual(ready.find((l) => l.key === "pilots").text, "None entered in the format yet");
   assert.ok(Array.isArray(attention));
 

@@ -1,4 +1,4 @@
-// The track map: the event's traced track as a loop, a dot per pilot going round it with their
+// The track map: the event's track as a loop, a dot per pilot going round it with their
 // code beside it (docs/track-map-calculations.md, "The graphics").
 //
 // What is worth pinning is that a dot is ON the line -- the curve the markers follow is the
@@ -234,6 +234,6 @@ test("an event with no track says so instead of drawing", async ({ page }) => {
     normalized.event.track = null;
   });
   await open(page, built);
-  await expect(page.locator(".track-map__notice")).toHaveText("No track map traced for this event");
+  await expect(page.locator(".track-map__notice")).toHaveText("No track drawn for this event");
   await expect(page.locator(".track-map__marker")).toHaveCount(0);
 });

@@ -7,11 +7,11 @@
     },
     "frontend": {
       "project": ["**/*.{js,jsx,mjs,css}"],
-      "paths": { "@/*": ["./*"] }
+      "paths": { "@/*": ["./*"], "@shared/*": ["../server/shared/*"] }
     },
     "server": {
       "entry": ["bin/*.js", "tests/**/*.test.js"],
-      "project": ["**/*.js"]
+      "project": ["**/*.{js,mjs}"]
     },
     "electron": {
       // electron-builder.js is loaded by electron-builder itself, found by its name.

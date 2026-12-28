@@ -538,12 +538,12 @@
   carries its own as `session.judging` (`off`, `advisory` or `judged`; see
   [`design/judging-penalties.md`](design/judging-penalties.md)). `organiser` and `location` are branding for
   the pilot grid's title block (rendered as `"<organiser> - <location>"`) and are edited on
-  the Events page; both are null until set. `track` is the track map traced on the
+  the Events page; both are null until set. `track` is the line of the course drawn on the
   Track page: `{ points, timingPoints, aspect }`, the points as `[x, y]` fractions
-  of the drawing area in race order from the start/finish line, the timing points as `{ id, at }` in course order, `at` the spot on the
-  same area where each was placed (drawn where it lands on the line), and that area's width
-  over its height. Null until it has three points, the fewest that make a loop. The track map overlay draws it
-  (`frontend/lib/trackPath.js` makes the curve through the points).
+  of the drawing area in race order from the start/finish line, the timing points as `{ id, along }` in course order, `along` how far
+  round the lap each is (0..1), and that area's width
+  over its height. Null until the course has three entries, the fewest that make a loop. The server works it out from the course
+  (`server/shared/trackLine.mjs`), and the track map overlay draws the curve through the points with the same module.
   `logo` (null with none) and `sponsors` are the images uploaded on the event's Images view, each
   `{ src, alt, w, h }`: `src` a path under the server's `/media`, versioned so a replaced image
   loads afresh, and `w` and `h` its natural size, read from the file when it was stored, so a

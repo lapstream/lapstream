@@ -2900,6 +2900,23 @@ const MIGRATIONS = [
       db.exec("ALTER TABLE heats ADD COLUMN timingPointsJson TEXT;");
     },
   },
+  {
+    version: 89,
+    // A track is a course of obstacles and bends, and its line is worked out from that
+    // (docs/design/track-page.md, 6 to 8). A traced point becomes a bend, so the line is the same one, and the
+    // timing points keep their ids.
+    up(db) {
+      db.exec(`
+        ALTER TABLE event_tracks RENAME COLUMN pointsJson TO courseJson;
+        ALTER TABLE event_tracks RENAME COLUMN timingPointsJson TO loneTimingPointsJson;
+        ALTER TABLE event_tracks ADD COLUMN obstaclesJson TEXT NOT NULL DEFAULT '[]';
+      `);
+      const save = db.prepare("UPDATE event_tracks SET courseJson = ? WHERE eventId = ?");
+      db.prepare("SELECT eventId, courseJson FROM event_tracks").all().forEach(({ eventId, courseJson }) => {
+        save.run(JSON.stringify(JSON.parse(courseJson).map((bend) => ({ bend }))), eventId);
+      });
+    },
+  },
 ];
 
 function resolveDbPath() {

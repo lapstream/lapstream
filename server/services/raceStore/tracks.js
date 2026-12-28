@@ -1,38 +1,52 @@
-const { normalizeTimingPoints, normalizeTrackAspect, normalizeTrackPoints } = require("../trackShape");
+const { normalizeCourse, normalizeTrackAspect } = require("../trackShape");
+const { courseLine } = require("../../shared/trackLine.mjs");
 
-// An event's track map: the points traced round its racing line, the timing points on it
-// and the shape of the area they were traced on (migration 51). One per event; it goes with the
-// event.
+// An event's track: its course (server/shared/trackLine.mjs) and the shape of the area it is drawn on
+// (migrations 51 and 89). One per event; it goes with the event.
 module.exports = (ctx) => {
   const { run, get, query } = ctx.db;
 
-  // The event's track ({ points, timingPoints, aspect, layoutExt }), or null before anything is traced
-  // or a layout chosen.
-  function getEventTrack(eventId) {
-    if (!eventId) return null;
-    const row = get("SELECT pointsJson, timingPointsJson, aspect, layoutExt FROM event_tracks WHERE eventId = @eventId", { eventId });
-    if (!row) return null;
-    return { points: JSON.parse(row.pointsJson), timingPoints: JSON.parse(row.timingPointsJson), aspect: row.aspect, layoutExt: row.layoutExt };
+  // The line of the track last worked out, and the row it was for: race control and the feed ask for the
+  // same one on every frame, and it only changes when someone edits it.
+  let latest = { row: null, line: null };
+  function lineOf(row, drawn) {
+    const key = JSON.stringify(row);
+    if (latest.row !== key) latest = { row: key, line: courseLine(drawn, row.aspect) };
+    return latest.line;
   }
 
-  // Saves the traced points, the timing points and the drawing area's aspect, keeping any layout
-  // image.
-  function saveEventTrack(eventId, { points, timingPoints, aspect } = {}) {
+  // The event's track, `{ course, obstacles, loneTimingPoints, aspect, layoutExt }`, with the line worked
+  // out from it: its `points`, and every one of its `timingPoints` as `{ id, along }` in the order the lap meets
+  // them, none until there are the three points a loop needs. Null before anything is drawn or a layout chosen.
+  function getEventTrack(eventId) {
+    if (!eventId) return null;
+    const row = get("SELECT courseJson, obstaclesJson, loneTimingPointsJson, aspect, layoutExt FROM event_tracks WHERE eventId = @eventId", { eventId });
+    if (!row) return null;
+    const drawn = { course: JSON.parse(row.courseJson), obstacles: JSON.parse(row.obstaclesJson), loneTimingPoints: JSON.parse(row.loneTimingPointsJson) };
+    const { points, timingPoints } = lineOf(row, drawn);
+    return { ...drawn, points, timingPoints, aspect: row.aspect, layoutExt: row.layoutExt };
+  }
+
+  // Saves the course and the drawing area's aspect, keeping any layout image.
+  function saveEventTrack(eventId, { aspect, ...drawn } = {}) {
     if (!ctx.store.getEvent(eventId)) throw new Error("Event not found");
+    const { course, obstacles, loneTimingPoints } = normalizeCourse(drawn);
     run(
       `
-        INSERT INTO event_tracks (eventId, pointsJson, timingPointsJson, aspect)
-        VALUES (@eventId, @pointsJson, @timingPointsJson, @aspect)
+        INSERT INTO event_tracks (eventId, courseJson, obstaclesJson, loneTimingPointsJson, aspect)
+        VALUES (@eventId, @courseJson, @obstaclesJson, @loneTimingPointsJson, @aspect)
         ON CONFLICT(eventId) DO UPDATE SET
-          pointsJson = excluded.pointsJson,
-          timingPointsJson = excluded.timingPointsJson,
+          courseJson = excluded.courseJson,
+          obstaclesJson = excluded.obstaclesJson,
+          loneTimingPointsJson = excluded.loneTimingPointsJson,
           aspect = excluded.aspect,
           updatedAt = strftime('%Y-%m-%dT%H:%M:%fZ','now')
       `,
       {
         eventId,
-        pointsJson: JSON.stringify(normalizeTrackPoints(points)),
-        timingPointsJson: JSON.stringify(normalizeTimingPoints(timingPoints)),
+        courseJson: JSON.stringify(course),
+        obstaclesJson: JSON.stringify(obstacles),
+        loneTimingPointsJson: JSON.stringify(loneTimingPoints),
         aspect: normalizeTrackAspect(aspect),
       }
     );
@@ -40,8 +54,8 @@ module.exports = (ctx) => {
   }
 
   // Records a newly written layout image: its type, and its aspect, which the drawing area takes
-  // from now on. Points already traced keep their fractions, so a layout of another shape
-  // stretches them.
+  // from now on. A course already drawn keeps its fractions, so a layout of another shape
+  // stretches it.
   function setEventTrackLayout(eventId, layoutExt, aspect) {
     run(
       `

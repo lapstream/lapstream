@@ -107,7 +107,7 @@ need timers with other roles, are in [`TODO.md`](../../TODO.md), "More than one 
      stopping the race, too much for a button on its card that is easy to click by mistake.
    - Making another event active still needs every timer stopped (7).
 9. **The track map has timing points, and the event's split timers fill them in order.** The
-   map is often traced the day before, with the pilots' details, when nobody knows which timers will
+   map is often drawn the day before, with the pilots' details, when nobody knows which timers will
    turn up or work. A place on the course is known then; the timer standing there isn't.
    - *The map editor adds, moves and removes timing points,* and says nothing of timers.
    - *The Timing page shows the points* in its strip, in course order, each with its timer or "Add a timer here".
