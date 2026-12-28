@@ -304,9 +304,9 @@ Design: [`docs/track-map-calculations.md`](docs/track-map-calculations.md) (auth
   for pilots to learn it on their phones, and WLED lights that follow the race. Designed in
   [`docs/design/track-page.md`](docs/design/track-page.md), which has the order to build it in. Built: the
   page, the course with its obstacles, saved tracks, the 3D view, and lights that follow the race and
-  the leader, and the link for pilots. The link is to be tried on real phones, scanning its code from a screen and from
-  paper. Two real WLED lights have been found and added: following a race on them, and
-  twenty at once over Wi-Fi, are still to be tried. Effects that go round the gates one after another wait for that.
+  the leader, and the link for pilots. The link works on a real phone; its code is still to be scanned from
+  paper. Two real WLED lights have followed a race, one of them unplugged and back during it. Twenty at once over
+  Wi-Fi are still to be tried, and effects that go round the gates one after another wait for that.
 - **P1** — **Publish the page a track's link opens, with the next release** (`lapstream.github.io`): the app's Share
   window gives links to `lapstream.org/track/`, which isn't there until then. Built on the website's `track-page`
   branch, which needs the new release's tag in `src/data/guide.ts` before it can be merged.

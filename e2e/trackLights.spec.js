@@ -103,7 +103,7 @@ test("a sample race goes through the moments, and stops when it is asked to", as
   await page.setViewportSize({ width: 1366, height: 700 });
   await openLights(page, { moving: true });
   await heading(page, "Play a sample race").click();
-  await expect(page.getByText("The race is staged.")).toBeVisible();
+  await expect(page.getByText("The race is staged.", { exact: true }), "with no lights there is nothing to follow it").toBeVisible();
   await expect(page.getByText("Counting down.")).toBeVisible({ timeout: 10_000 });
   await heading(page, "Stop the sample race").click();
   await expect(page.getByText("Showing: Between races")).toBeVisible();
@@ -149,6 +149,7 @@ test("the real lights show what the page does once asked to, a sample race too, 
 
   await heading(page, "Play a sample race").click();
   await expect.poll(() => last()[1]?.sampleMs).toBeGreaterThanOrEqual(0);
+  await expect(page.getByText("Your lights are following it.")).toBeVisible();
   await expect(page.locator("li button[aria-expanded=true]"), "no moment's settings are open under another's lights").toHaveCount(0);
   await shoot(page, "track-lights/sample-race");
   await heading(page, "Stop the sample race").click();
@@ -157,6 +158,10 @@ test("the real lights show what the page does once asked to, a sample race too, 
 
   await real.click();
   await expect.poll(last).toEqual(["preview", null]);
+  await heading(page, "Play a sample race").click();
+  await expect(page.getByText("Your lights aren't following: click Show on your lights.")).toBeVisible();
+  await shoot(page, "track-lights/sample-race-not-followed");
+  await heading(page, "Stop the sample race").click();
   await real.click();
   await expect(real).toHaveAttribute("aria-pressed", "true");
   await page.route("**/api/lights/preview?event=7", (route) => route.fulfill({ status: 409, json: { data: null, error: { message: "A race is on, so the lights are following that.", code: "RACE_ON" } } }));

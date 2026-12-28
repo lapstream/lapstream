@@ -5,6 +5,10 @@ const { createLeaderTrail } = require("./leaderTrail");
 const { createPreview } = require("./preview");
 const { createRaceMoments } = require("./raceMoments");
 
+// The moments nobody can try a look in. Not while a race is only staged: race control stages the next one by itself, so
+// one is waiting nearly all day.
+const RACE_ON = new Set(["countdown", "start", "racing"]);
+
 // What the lights should be playing: the active event's look for the moment the race is at, from the feed, or
 // what the Lights tab shows while someone has them follow that. `onChange()` is called when that may have changed.
 //   - `current({ place, at })` is what a light there plays, `{ rule, sinceMs }`, null with no event: the leader's
@@ -18,11 +22,11 @@ function createNowPlaying({ raceStore, normalizedStore, clock, onChange }) {
   let leaderWay = "off";
 
   const preview = createPreview({ raceStore, clock, onChange: () => refresh() });
-  // A race takes the lights back from whoever is trying a look.
+  // A race takes the lights back from whoever is trying a look, as its start is armed.
   const race = createRaceMoments({
     clock,
     onChange: (moment) => {
-      if (moment !== "idle") preview.stop();
+      if (RACE_ON.has(moment)) preview.stop();
       refresh();
     },
   });
@@ -40,7 +44,7 @@ function createNowPlaying({ raceStore, normalizedStore, clock, onChange }) {
   }
 
   function keepPreview(eventId, wanted) {
-    if (!["idle", "finish"].includes(race.current())) throw Object.assign(new Error("A race is on, so the lights are following that."), { status: 409, code: "RACE_ON" });
+    if (RACE_ON.has(race.current())) throw Object.assign(new Error("A race is on, so the lights are following that."), { status: 409, code: "RACE_ON" });
     preview.keep(eventId, wanted);
   }
 

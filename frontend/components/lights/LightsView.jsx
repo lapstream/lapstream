@@ -47,6 +47,16 @@ function useShown({ rule, held, matched, matching }) {
   return useMemo(() => ({ rule, held, lit: keys || matching ? new Set(keys.split(" ")) : null }), [rule, held, keys, matching]);
 }
 
+const anyInUse = (lights) => Boolean(lights?.some(({ place }) => place));
+
+// Whether the club's real lights are doing what the picture is, after the words for what that is. Someone who plays a sample
+// race with their lights off it would think the lights had failed.
+function realWords({ sample, onReal, inUse }) {
+  if (!sample.words) return onReal ? ", on your lights too" : "";
+  if (onReal) return " Your lights are following it.";
+  return inUse ? " Your lights aren't following: click Show on your lights." : "";
+}
+
 // Over the picture: the sample race, having the real lights follow it, `real` being useOnYourLights', and matching them.
 function PictureTools({ lights, sample, matching, gates, real }) {
   const over = "pointer-events-none absolute inset-x-2.5 top-2.5 flex flex-wrap items-start gap-2 *:pointer-events-auto";
@@ -65,7 +75,7 @@ function PictureTools({ lights, sample, matching, gates, real }) {
         <Icon size={14} aria-hidden="true" />
         {playing ? "Stop the sample race" : "Play a sample race"}
       </Button>
-      {lights.lights?.some(({ place }) => place) && (
+      {anyInUse(lights.lights) && (
         <Button tone={real.on ? "primary" : "plain"} aria-pressed={real.on} onClick={real.toggle}>
           <Lightbulb size={14} aria-hidden="true" />
           Show on your lights
@@ -76,7 +86,7 @@ function PictureTools({ lights, sample, matching, gates, real }) {
 }
 
 // The course with its lights on, and what is over it. A click on a gate is `onPick`'s.
-function Picture({ track, shown, moment, sample, matching, onReal, tools, onPick }) {
+function Picture({ track, shown, moment, sample, matching, onReal, inUse, tools, onPick }) {
   const [view, setView] = useState({ from: "corner", asked: 0 });
   return (
     <div className="relative h-[62vh] bg-field roomy:h-auto">
@@ -87,7 +97,7 @@ function Picture({ track, shown, moment, sample, matching, onReal, tools, onPick
       <div className="pointer-events-none absolute inset-x-2.5 bottom-2 flex flex-wrap items-end justify-between gap-2">
         <p role="status" className="text-sm text-muted-foreground [text-shadow:0_1px_3px_#000]">
           {!matching.light && (sample.words ?? `Showing: ${MOMENT_WORDS[moment][0]}`)}
-          {!matching.light && onReal && (sample.words ? " Your lights are following it." : ", on your lights too")}
+          {!matching.light && realWords({ sample, onReal, inUse })}
         </p>
         <div className="flex gap-2 *:pointer-events-auto">
           <ViewButtons onLook={(from) => setView((now) => ({ from, asked: now.asked + 1 }))} />
@@ -145,6 +155,7 @@ export default function LightsView({ event, track, editing, toast }) {
       <Picture
         {...{ track, shown, moment, sample, matching }}
         onReal={real.on}
+        inUse={anyInUse(lights.lights)}
         onPick={pick}
         tools={<PictureTools {...{ lights, sample, matching, gates, real }} />}
       />

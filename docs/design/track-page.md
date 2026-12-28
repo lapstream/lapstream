@@ -141,7 +141,9 @@ order to build it in".
       as it is made, and a sample race with its leader's colours. Trying one moment for a few seconds wasn't enough to set
       colours up by, as they look different on an LED than on a screen.
     - *It is off until someone asks,* each time the page is opened, as the lights are out on the course with people round
-      them. It ends when the page is left, it is refused while a race is on, and a race that starts takes the lights back for good.
+      them. It ends when the page is left, and it is refused while a race is on, from when its
+      start is armed. That takes the lights back for good. A race that is only staged doesn't, as race control stages the
+      next one by itself, so one is waiting nearly all day.
     - *A sample race plays them all in turn,* with four drones flying it from the starting grid, so that the lights can be
       seen to follow the leader. Without a grid they take off behind the start. The open moment folds away meanwhile and the
       mark goes down the list with the race: settings left open under another moment's lights would be changed by mistake.

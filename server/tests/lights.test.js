@@ -240,8 +240,12 @@ test("the lights show a moment while the page asks for it, with its changes, and
   service.endPreview();
   await until(() => plays(light, moments.idle), "ended by the page");
   service.preview(event.id, { moment: "finish" });
+  // Race control stages the next race by itself, so one is waiting nearly all day.
   race("staging");
-  await until(() => plays(light, moments.ready), "a race ends it");
+  service.preview(event.id, { moment: "racing" });
+  await until(() => plays(light, racing), "shown while a race is only staged");
+  race("arming");
+  await until(() => plays(light, moments.countdown), "a race ends it as its start is armed");
   assert.throws(() => service.preview(event.id, { moment: "racing" }), /A race is on/);
   race("idle");
   await until(() => plays(light, moments.idle), "and it doesn't come back after");

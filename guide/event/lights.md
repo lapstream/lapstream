@@ -67,7 +67,7 @@ To change a look, click one of its moments. The course beside it shows you how i
 Each moment has an effect, up to two colours, and a speed. **Blink** never goes faster than about two flashes a second, as faster flashing can cause seizures in people with photosensitive epilepsy.
 
 - **To see a whole race**, click **Play a sample race**. Four drones fly the course, and the list shows which moment it has got to. Click a moment to stop the race and change that one.
-- **To see it all on your real lights**, click **Show on your lights** above the picture. They then do whatever the picture does, with your changes as you make them, until you click it again or leave the page. You can't do this while a race is on, and if a race starts, the lights go back to following it.
+- **To see it all on your real lights**, click **Show on your lights** above the picture. They then do whatever the picture does, with your changes as you make them, until you click it again or leave the page. You can do this at any time except during a race, and you don't need to have a race set up. When a race's start is armed, the lights go back to following the race.
 
 Your changes belong to this event. To use the same look at another one, click **Saved looks**, type a name and click **Save**. You can then choose it from the list at any event.
 
