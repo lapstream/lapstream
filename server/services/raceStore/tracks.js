@@ -1,4 +1,4 @@
-const { normalizeCourse, normalizeTrackAspect } = require("../trackShape");
+const { normalizeCourse, normalizeSize, normalizeTrackAspect } = require("../trackShape");
 const { courseLine } = require("../../shared/trackLine.mjs");
 const { drawnIn, columnsOf } = require("./trackRows");
 
@@ -17,12 +17,12 @@ module.exports = (ctx) => {
     return latest.line;
   }
 
-  // The event's track, `{ course, obstacles, loneTimingPoints, aspect, layoutExt }`, with the line worked
+  // The event's track, `{ course, obstacles, loneTimingPoints, aspect, size, layoutExt }`, with the line worked
   // out from it: its `points`, and every one of its `timingPoints` as `{ id, along }` in the order the lap meets
   // them, none until there are the three points a loop needs. Null before anything is drawn or a layout chosen.
   function getEventTrack(eventId) {
     if (!eventId) return null;
-    const row = get("SELECT courseJson, obstaclesJson, loneTimingPointsJson, aspect, layoutExt FROM event_tracks WHERE eventId = @eventId", { eventId });
+    const row = get("SELECT courseJson, obstaclesJson, loneTimingPointsJson, aspect, sizeJson, layoutExt FROM event_tracks WHERE eventId = @eventId", { eventId });
     if (!row) return null;
     const drawn = drawnIn(row);
     const { points, timingPoints } = lineOf(row, drawn);
@@ -44,10 +44,10 @@ module.exports = (ctx) => {
     );
   }
 
-  // Saves the course and the drawing area's aspect, keeping any layout image.
-  function saveEventTrack(eventId, { aspect, ...drawn } = {}) {
+  // Saves the course, the drawing area's aspect and its real size, keeping any layout image.
+  function saveEventTrack(eventId, { aspect, size, ...drawn } = {}) {
     if (!ctx.store.getEvent(eventId)) throw new Error("Event not found");
-    write(eventId, columnsOf({ ...normalizeCourse(drawn), aspect: normalizeTrackAspect(aspect) }));
+    write(eventId, columnsOf({ ...normalizeCourse(drawn), aspect: normalizeTrackAspect(aspect), size: normalizeSize(size) }));
     return getEventTrack(eventId);
   }
 

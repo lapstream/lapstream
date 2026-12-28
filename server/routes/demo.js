@@ -48,11 +48,11 @@ function giveDemoFaces({ raceStore, headshotDir, teamLogoDir }, { pilotIds, team
 
 // Gives event `eventId` the demo's track: its layout image and the course drawn over it.
 function giveDemoTrack({ raceStore, trackLayoutDir }, eventId) {
-  const { file, aspect, course, obstacles } = JSON.parse(fs.readFileSync(path.join(DEMO_TRACK, "track.json"), "utf8"));
+  const { file, aspect, size, course, obstacles } = JSON.parse(fs.readFileSync(path.join(DEMO_TRACK, "track.json"), "utf8"));
   const ext = path.extname(file).slice(1);
   storeImage(trackLayoutDir(), eventId, ext, fs.readFileSync(path.join(DEMO_TRACK, file)));
   raceStore.setEventTrackLayout(eventId, ext, aspect);
-  raceStore.saveEventTrack(eventId, { course, obstacles, loneTimingPoints: [], aspect });
+  raceStore.saveEventTrack(eventId, { course, obstacles, loneTimingPoints: [], aspect, size });
 }
 
 // POST /api/demo: the Dashboard's "Try the demo". Makes the demo event (services/demoEvent.js) with its

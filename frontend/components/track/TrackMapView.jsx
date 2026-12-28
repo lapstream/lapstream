@@ -1,29 +1,59 @@
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import CourseList from "./CourseList";
 import CourseMap from "./CourseMap";
-import MapTools from "./MapTools";
+import MapTools, { ViewTools } from "./MapTools";
+import RealSize from "./RealSize";
 import TrackHeading from "./TrackHeading";
 import TrackPreview from "./TrackPreview";
 import useCourseEditing from "./useCourseEditing";
 import useTrackEditor from "./useTrackEditor";
 
-// The course on its map, to edit or as the overlay will draw it, with the side column beside it. `track` is
-// useTrackEditor's, loaded.
+// The 3D library is large, so it loads with the first 3D view and a page that never opens one goes without.
+const Course3D = lazy(() => import("./Course3D"));
+
+const HINTS = {
+  simple: "Drag anything to move it. The line follows.",
+  "3d": "Drag the ground to turn the view, or drag a gate to move it. Scroll to zoom.",
+  preview: "A dot goes round at a steady rate, as a marker does between crossings.",
+};
+
+// The course on its map, to edit from above or in 3D or as the overlay will draw it, with the side column beside
+// it. `track` is useTrackEditor's, loaded.
 function TrackEditor({ track }) {
-  const [mode, setMode] = useState("edit");
+  const [mode, setMode] = useState("simple");
   const [fade, setFade] = useState(0.5);
   const [run, setRun] = useState(0);
-  const editing = useCourseEditing(track);
+  const [day, setDay] = useState(false);
+  const [view, setView] = useState({ from: "corner", asked: 0 });
+  const [sizing, setSizing] = useState(false);
+  const in3D = mode === "3d";
+  const editing = useCourseEditing(track, in3D);
+  const asking = in3D && (sizing || !track.size);
+  const giveSize = (size) => {
+    track.giveSize(size);
+    setSizing(false);
+  };
 
   return (
     <section aria-label="Course" className="grid overflow-hidden rounded-lg bg-card roomy:min-h-0 roomy:flex-1 roomy:grid-cols-[minmax(0,1fr)_380px] roomy:grid-rows-[minmax(0,1fr)]">
       <div className="relative h-[62vh] bg-field roomy:h-auto">
-        {mode === "edit" ? <CourseMap track={track} editing={editing} fade={fade} /> : <TrackPreview line={track.line} run={run} />}
-        <MapTools track={track} editing={editing} mode={mode} onMode={setMode} onRun={() => setRun((n) => n + 1)} fade={fade} onFade={setFade} />
-        {track.plan.course.length > 0 && (
-          <p className="pointer-events-none absolute inset-x-3 bottom-2 text-sm text-muted-foreground [text-shadow:0_1px_3px_#000]">
-            {mode === "edit" ? "Drag anything to move it. The line follows." : "A dot goes round at a steady rate, as a marker does between crossings."}
-          </p>
+        {mode === "simple" && <CourseMap track={track} editing={editing} fade={fade} />}
+        {in3D && track.size && (
+          <Suspense fallback={<p className="absolute inset-0 flex items-center justify-center text-sm text-muted-foreground">Loading 3D…</p>}>
+            <Course3D track={track} editing={editing} fade={fade} day={day} view={view} />
+          </Suspense>
+        )}
+        {mode === "preview" && <TrackPreview line={track.line} run={run} />}
+        <MapTools track={track} editing={editing} mode={mode} onMode={setMode} onRun={() => setRun((n) => n + 1)} fade={fade} onFade={setFade} onSize={() => setSizing(true)} />
+        {asking ? (
+          <div className="absolute inset-0 flex items-center justify-center bg-black/40 p-4">
+            <RealSize size={track.size} hasLayout={Boolean(track.layoutUrl)} onSave={giveSize} onCancel={() => (track.size ? setSizing(false) : setMode("simple"))} />
+          </div>
+        ) : (
+          <div className="pointer-events-none absolute inset-x-2.5 bottom-2 flex flex-wrap items-end justify-between gap-2">
+            <p className={`text-sm ${in3D && day ? "text-black" : "text-muted-foreground [text-shadow:0_1px_3px_#000]"}`}>{track.plan.course.length > 0 && HINTS[mode]}</p>
+            {in3D && <ViewTools onLook={(from) => setView((now) => ({ from, asked: now.asked + 1 }))} day={day} onDay={setDay} />}
+          </div>
         )}
       </div>
       <CourseList track={track} editing={editing} />

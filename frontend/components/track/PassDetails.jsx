@@ -13,6 +13,9 @@ function Field({ label, children }) {
   );
 }
 
+// The most the height slider goes to, in metres: enough for a gate on a scaffold, and fine enough for one on a box.
+const MOST_RAISED = 6;
+
 const capital = (word) => word[0].toUpperCase() + word.slice(1);
 
 // Which side of the pilot the flag is on as they pass it, at `along` round the line.
@@ -52,34 +55,53 @@ function StackFields({ track, index, entry, obstacle }) {
   );
 }
 
-// Which way the obstacle stands, by a slider: one Undo for each go at it. Once turned by hand it stays that way,
-// however the course round it is still being put down.
-function Orientation({ track, editing, obstacle }) {
+// A slider for something of the obstacle's, `changes(value)` being what it is now: one Undo for each go at it.
+function ObstacleSlider({ track, obstacle, label, value, max, step, changes }) {
   const held = useRef(false);
   const letGo = () => {
     held.current = false;
   };
-  const turn = (orientation) => {
+  const slide = (next) => {
     if (!held.current) track.remember();
     held.current = true;
-    editing.turning.current = editing.turning.current.filter((id) => id !== obstacle.id);
-    track.edit(withObstacle(track.plan, obstacle.id, { orientation }));
+    track.edit(withObstacle(track.plan, obstacle.id, changes(next)));
   };
   return (
-    <Field label={`${obstacle.kind === "flag" ? "Side it is passed on" : "Orientation"}, ${obstacle.orientation}°`}>
+    <Field label={label}>
       <input
         type="range"
         min={0}
-        max={360 - TURN_STEP}
-        step={TURN_STEP}
-        value={obstacle.orientation}
-        onChange={(e) => turn(Number(e.target.value))}
+        max={max}
+        step={step}
+        value={value}
+        onChange={(e) => slide(Number(e.target.value))}
         onPointerUp={letGo}
         onKeyUp={letGo}
         onBlur={letGo}
         className="w-full accent-primary"
       />
     </Field>
+  );
+}
+
+// Which way the obstacle stands. Once turned by hand it stays that way, however the course round it is still being
+// put down.
+function Orientation({ track, editing, obstacle }) {
+  const { id, kind, orientation } = obstacle;
+  const changes = (next) => {
+    editing.turning.current = editing.turning.current.filter((other) => other !== id);
+    return { orientation: next };
+  };
+  return (
+    <ObstacleSlider
+      track={track}
+      obstacle={obstacle}
+      label={`${kind === "flag" ? "Side it is passed on" : "Orientation"}, ${orientation}°`}
+      value={orientation}
+      max={360 - TURN_STEP}
+      step={TURN_STEP}
+      changes={changes}
+    />
   );
 }
 
@@ -123,6 +145,17 @@ export default function PassDetails({ track, editing, index }) {
         </Field>
       )}
       <Orientation track={track} editing={editing} obstacle={obstacle} />
+      {editing.in3D && obstacle.kind === "gate" && (
+        <ObstacleSlider
+          track={track}
+          obstacle={obstacle}
+          label={`Height off the ground, ${obstacle.raised.toFixed(1)} m`}
+          value={obstacle.raised}
+          max={Math.max(MOST_RAISED, obstacle.raised)}
+          step={0.1}
+          changes={(raised) => ({ raised })}
+        />
+      )}
       {index > 0 && (
         <label className="flex cursor-pointer items-start gap-2.5 text-sm">
           <input type="checkbox" className="mt-1 h-4 w-4 accent-primary" checked={Boolean(entry.timingPoint)} onChange={(e) => change(withTimingPointAt(plan, index, e.target.checked))} />

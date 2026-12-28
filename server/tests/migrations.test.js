@@ -1253,3 +1253,22 @@ test("migration 89 makes each traced point a bend, so the line and its timing po
 
   tmp.done(db);
 });
+
+// Migration 91: a track has a real size, and each obstacle a height off the ground.
+test("migration 91 stands every obstacle on the ground, and leaves the size to be asked", () => {
+  const tmp = tempDb();
+  const seed = tmp.at(90);
+  const gate = { id: "g", kind: "gate", name: "", at: [0.5, 0.1], orientation: 0, high: 2 };
+  seed.prepare("INSERT INTO events (id, name) VALUES (951, 'Drawn')").run();
+  seed.prepare("INSERT INTO event_tracks (eventId, courseJson, obstaclesJson, loneTimingPointsJson, aspect) VALUES (951, '[]', ?, '[]', 2)").run(JSON.stringify([gate]));
+  seed.prepare("INSERT INTO saved_tracks (name, courseJson, obstaclesJson, loneTimingPointsJson, aspect) VALUES ('Kept', '[]', ?, '[]', 2)").run(JSON.stringify([gate]));
+  seed.close();
+  const db = tmp.open();
+
+  for (const table of ["event_tracks", "saved_tracks"]) {
+    const { obstaclesJson, sizeJson } = db.prepare(`SELECT obstaclesJson, sizeJson FROM ${table}`).get();
+    assert.deepStrictEqual([JSON.parse(obstaclesJson), sizeJson], [[{ ...gate, raised: 0 }], null], table);
+  }
+
+  tmp.done(db);
+});

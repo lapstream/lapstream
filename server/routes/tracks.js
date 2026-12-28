@@ -18,8 +18,8 @@ module.exports = function createTracksRouter(deps) {
   };
 
   // What the Track page edits: the course (server/shared/trackLine.mjs), the drawing area's aspect (null until
-  // a layout or a first save sets it), whether a layout image is stored, and the ids of the timing points
-  // races have been timed at. With them the `points` of the line it makes.
+  // a layout or a first save sets it) and its real size (null until someone gives it), whether a layout image is
+  // stored, and the ids of the timing points races have been timed at. With them the `points` of the line it makes.
   const trackView = (id) => {
     if (!raceStore.getEvent(id)) return null;
     const track = raceStore.getEventTrack(id);
@@ -29,6 +29,7 @@ module.exports = function createTracksRouter(deps) {
       loneTimingPoints: track?.loneTimingPoints || [],
       points: track?.points || [],
       aspect: track?.aspect ?? null,
+      size: track?.size ?? null,
       layout: Boolean(track?.layoutExt),
       timedPoints: raceStore.timedPointIds(id),
     };

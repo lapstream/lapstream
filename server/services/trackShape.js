@@ -8,6 +8,10 @@ const { FLOWN } = require("../shared/trackLine.mjs");
 const MAX_ENTRIES = 500;
 const MAX_NAME = 60;
 const MAX_HIGH = 3;
+// Metres off the ground, and the sizes a venue and a gate can be: far past any real ones, either way.
+const MAX_RAISED = 50;
+const WIDTHS = [1, 5000];
+const GATES = [0.1, 20];
 // A hundred-thousandth of the drawing area is far below a pixel, and shorter numbers keep the
 // feed small.
 const DECIMALS = 5;
@@ -34,15 +38,19 @@ function checkIds(ids, what) {
   if (new Set(ids).size !== ids.length) throw new Error(`Two ${what}s have the same id`);
 }
 
-const wholeBetween = (value, low, high) => Number.isInteger(value) && value >= low && value <= high;
+const between = (value, low, high) => Number.isFinite(value) && value >= low && value <= high;
+const wholeBetween = (value, low, high) => Number.isInteger(value) && between(value, low, high);
+// A length in metres, to the centimetre.
+const metres = (value) => Number(value.toFixed(2));
 
 // An obstacle as it stands. Its name is empty until someone types one, and the page says what kind it is.
-function normalizeObstacle({ id, kind, name = "", at, orientation, high = 1 }) {
+function normalizeObstacle({ id, kind, name = "", at, orientation, high = 1, raised = 0 }) {
   if (!Object.hasOwn(FLOWN, kind)) throw new Error(`An obstacle's kind is one of ${Object.keys(FLOWN).join(", ")}`);
   if (typeof name !== "string" || name.length > MAX_NAME) throw new Error(`An obstacle's name is at most ${MAX_NAME} characters`);
   if (!wholeBetween(orientation, 0, 359)) throw new Error("An obstacle's orientation is a whole number of degrees, 0 to 359");
   if (!wholeBetween(high, 1, kind === "gate" ? MAX_HIGH : 1)) throw new Error(`A gate is 1 to ${MAX_HIGH} high, and nothing else is stacked`);
-  return { id, kind, name: name.trim(), at: normalizeSpot(at, "Where an obstacle is"), orientation, high };
+  if (!between(raised, 0, kind === "gate" ? MAX_RAISED : 0)) throw new Error(`A gate stands 0 to ${MAX_RAISED} metres off the ground, and anything else on it`);
+  return { id, kind, name: name.trim(), at: normalizeSpot(at, "Where an obstacle is"), orientation, high, raised: metres(raised) };
 }
 
 // One entry of the lap: a bend, or a pass through one of the `obstacles` (a Map by id).
@@ -82,4 +90,13 @@ function normalizeTrackAspect(aspect) {
   return n;
 }
 
-module.exports = { normalizeCourse, normalizeTrackAspect };
+// The track's real size in metres, `{ width, gate }`: how wide the drawing area is, and one side of a gate's
+// opening. Null for a track nobody has given one.
+function normalizeSize(size) {
+  if (size == null) return null;
+  if (!between(size.width, ...WIDTHS)) throw new Error(`The track is ${WIDTHS.join(" to ")} metres wide`);
+  if (!between(size.gate, ...GATES)) throw new Error(`A gate is ${GATES.join(" to ")} metres across`);
+  return { width: metres(size.width), gate: metres(size.gate) };
+}
+
+module.exports = { normalizeCourse, normalizeSize, normalizeTrackAspect };

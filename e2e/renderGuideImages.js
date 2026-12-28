@@ -297,6 +297,16 @@ async function answerReads(page, answers) {
   }
 }
 
+// Opens the demo's track on the Track page, over its `layout` image or on the plain grid.
+async function openDemoTrack(page, { layout }) {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  const { file, ...track } = JSON.parse(fs.readFileSync(path.join(DEMO, "demo-track", "track.json"), "utf8"));
+  const obstacles = track.obstacles.map((obstacle) => ({ raised: 0, ...obstacle }));
+  await answerReads(page, { "**/api/events": [EVENT], "**/api/events/1/track": { loneTimingPoints: [], ...track, obstacles, layout, timedPoints: [] } });
+  await page.route("**/api/events/1/track/layout*", (route) => route.fulfill({ path: path.join(DEMO, "demo-track", file) }));
+  await page.goto("/track/1");
+}
+
 // Tiered finals built for these pilots, as the server's view of it, before anyone has flown.
 function tieredFinalsView(pilots) {
   const graph = structuredClone(getPreset("tiered-finals").graph);
@@ -341,12 +351,18 @@ Object.assign(PICTURES, {
     return page.getByRole("dialog").locator("> *").first();
   },
   "track-map-trace": async (page) => {
-    await page.setViewportSize({ width: 1280, height: 720 });
-    const { file, ...track } = JSON.parse(fs.readFileSync(path.join(DEMO, "demo-track", "track.json"), "utf8"));
-    await answerReads(page, { "**/api/events": [EVENT], "**/api/events/1/track": { loneTimingPoints: [], ...track, layout: true, timedPoints: [] } });
-    await page.route("**/api/events/1/track/layout*", (route) => route.fulfill({ path: path.join(DEMO, "demo-track", file) }));
-    await page.goto("/track/1");
+    await openDemoTrack(page, { layout: true });
     await page.getByRole("list").getByRole("button", { expanded: false }).nth(2).click();
+    return page.getByRole("region", { name: "Course", exact: true });
+  },
+  // On the plain ground, where the gates stand out.
+  "track-map-3d": async (page) => {
+    await openDemoTrack(page, { layout: false });
+    await page.getByRole("button", { name: "3D", exact: true }).click();
+    await page.locator("canvas").waitFor();
+    await page.getByRole("button", { name: "Day", exact: true }).click();
+    // Clear of the button just clicked, which would be drawn as pointed at.
+    await page.mouse.move(0, 0);
     return page.getByRole("region", { name: "Course", exact: true });
   },
 });

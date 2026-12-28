@@ -72,7 +72,7 @@ function useSaveSoon(eventId, { latest, setSaveState, setTimedPoints, toast }) {
     timer.current = setTimeout(async () => {
       setSaveState("saving");
       try {
-        const saved = await api.put(`/api/events/${eventId}/track`, { ...latest.current.plan, aspect: latest.current.aspect });
+        const saved = await api.put(`/api/events/${eventId}/track`, { ...latest.current.plan, aspect: latest.current.aspect, size: latest.current.size });
         setTimedPoints(saved.timedPoints);
         setSaveState("saved");
       } catch (err) {
@@ -83,10 +83,29 @@ function useSaveSoon(eventId, { latest, setSaveState, setTimedPoints, toast }) {
   }, [eventId, latest, setSaveState, setTimedPoints, toast]);
 }
 
+// Stores a new layout image and takes its shape for the drawing area. The course keeps its
+// fractions, so a layout of another shape stretches what was drawn over the old one.
+function useChooseLayout(eventId, { latest, setAspect, setLayoutUrl, toast }) {
+  return useCallback(
+    async (file) => {
+      try {
+        const { imageData, aspect } = await readImage(file);
+        await api.post(`/api/events/${eventId}/track/layout`, { imageData, aspect });
+        latest.current = { ...latest.current, aspect };
+        setAspect(aspect);
+        setLayoutUrl(`/api/events/${eventId}/track/layout?v=${Date.now()}`);
+      } catch (err) {
+        toast(err.message, "error");
+      }
+    },
+    [eventId, latest, setAspect, setLayoutUrl, toast]
+  );
+}
+
 // The Track page's state: the event's `plan` (its course, server/shared/trackLine.mjs), the `line` worked out
-// from it, the drawing area's shape and its layout image, saved as they change. `edit(next, { save })`
-// replaces the plan (a drag passes `save: false` until it ends); `remember()` keeps the current one for Undo
-// before a change, and `change(next)` does both. `saveState` is "saved", "saving", "unsaved" or "failed".
+// from it, the drawing area's shape, its real `size` (`{ width, gate }` in metres, null until given) and its layout
+// image, saved as they change. `edit(next, { save })` replaces the plan (a drag passes `save: false` until it ends);
+// `remember()` keeps the current one for Undo before a change, and `change(next)` does both. `saveState` is "saved", "saving", "unsaved" or "failed".
 // `loadState` is "loading", "loaded" or "failed": only a loaded track may be edited, as an edit saves the whole
 // course over the stored one. `timedPoints` are the ids of the timing points races have been timed at.
 // `version` goes up when a whole other track takes this one's place, so that nothing chosen in the old one is kept.
@@ -94,12 +113,13 @@ export default function useTrackEditor(eventId, toast) {
   const [plan, setPlan] = useState(EMPTY);
   const [timedPoints, setTimedPoints] = useState([]);
   const [aspect, setAspect] = useState(GRID_ASPECT);
+  const [size, setSize] = useState(null);
   const [layoutUrl, setLayoutUrl] = useState(null);
   const [loadState, setLoadState] = useState("loading");
   const [saveState, setSaveState] = useState("saved");
   const [version, setVersion] = useState(0);
-  const latest = useRef({ plan, aspect });
-  latest.current = { plan, aspect };
+  const latest = useRef({ plan, aspect, size });
+  latest.current = { plan, aspect, size };
   const line = useMemo(() => courseLine(plan, aspect), [plan, aspect]);
 
   const show = useCallback(
@@ -107,6 +127,7 @@ export default function useTrackEditor(eventId, toast) {
       setPlan({ course: track.course, obstacles: track.obstacles, loneTimingPoints: track.loneTimingPoints });
       setTimedPoints(track.timedPoints);
       setAspect(track.aspect ?? GRID_ASPECT);
+      setSize(track.size);
       setLayoutUrl(track.layout ? `/api/events/${eventId}/track/layout?v=${Date.now()}` : null);
     },
     [eventId]
@@ -135,22 +156,17 @@ export default function useTrackEditor(eventId, toast) {
 
   const { canUndo, remember, forget, edit, change, undo } = useCourseChanges({ latest, setPlan, saveSoon });
 
-  // Stores a new layout image and takes its shape for the drawing area. The course keeps its
-  // fractions, so a layout of another shape stretches what was drawn over the old one.
-  const chooseLayout = useCallback(
-    async (file) => {
-      try {
-        const { imageData, aspect: imageAspect } = await readImage(file);
-        await api.post(`/api/events/${eventId}/track/layout`, { imageData, aspect: imageAspect });
-        latest.current = { ...latest.current, aspect: imageAspect };
-        setAspect(imageAspect);
-        setLayoutUrl(`/api/events/${eventId}/track/layout?v=${Date.now()}`);
-      } catch (err) {
-        toast(err.message, "error");
-      }
+  // The size isn't among the course's changes, so Undo leaves it.
+  const giveSize = useCallback(
+    (next) => {
+      latest.current = { ...latest.current, size: next };
+      setSize(next);
+      saveSoon();
     },
-    [eventId, toast]
+    [saveSoon]
   );
+
+  const chooseLayout = useChooseLayout(eventId, { latest, setAspect, setLayoutUrl, toast });
 
   // Puts a copy of the saved track `id` in place of this one, its layout image too, which is why Undo can't go
   // back past it. Resolves to whether it went through.
@@ -170,5 +186,5 @@ export default function useTrackEditor(eventId, toast) {
     [eventId, forget, show, toast]
   );
 
-  return { version, plan, line, timedPoints, aspect, layoutUrl, loadState, saveState, canUndo, edit, change, remember, undo, chooseLayout, useSaved };
+  return { version, plan, line, timedPoints, aspect, size, layoutUrl, loadState, saveState, canUndo, edit, change, remember, undo, giveSize, chooseLayout, useSaved };
 }

@@ -2936,6 +2936,20 @@ const MIGRATIONS = [
       `);
     },
   },
+  {
+    version: 91,
+    // What the 3D view needs of a track, in metres (docs/design/track-page.md, 9): `size`, how wide the drawing
+    // area and how big a gate is, null until someone gives it; and how far off the ground each obstacle stands.
+    up(db) {
+      [["event_tracks", "eventId"], ["saved_tracks", "id"]].forEach(([table, key]) => {
+        db.exec(`ALTER TABLE ${table} ADD COLUMN sizeJson TEXT;`);
+        const save = db.prepare(`UPDATE ${table} SET obstaclesJson = ? WHERE ${key} = ?`);
+        db.prepare(`SELECT ${key} AS key, obstaclesJson FROM ${table}`).all().forEach((row) => {
+          save.run(JSON.stringify(JSON.parse(row.obstaclesJson).map((obstacle) => ({ ...obstacle, raised: 0 }))), row.key);
+        });
+      });
+    },
+  },
 ];
 
 function resolveDbPath() {

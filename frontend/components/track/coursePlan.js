@@ -38,7 +38,7 @@ export const orientationAt = (angle) => (((Math.round((angle * 180) / Math.PI / 
 // `plan` with something new put at `index` of the course: `what` is `{ kind, high }`, a "bend" among the kinds.
 export function withPlaced(plan, what, { index, at, orientation = 0, id = newId() }) {
   if (what.kind === "bend") return { ...plan, course: plan.course.toSpliced(index, 0, { bend: at }) };
-  const obstacle = { id, kind: what.kind, name: "", at, orientation, high: what.high ?? 1 };
+  const obstacle = { id, kind: what.kind, name: "", at, orientation, high: what.high ?? 1, raised: 0 };
   return { ...plan, course: plan.course.toSpliced(index, 0, { obstacle: id, level: 1, flown: "through" }), obstacles: [...plan.obstacles, obstacle] };
 }
 
@@ -125,6 +125,10 @@ export const withoutTimingPoint = (plan, id) => ({ ...plan, loneTimingPoints: pl
 
 // The indexes of the passes in the course, in flying order: what the list shows, as nobody flies a bend.
 export const passIndexes = ({ course }) => course.flatMap(({ obstacle }, idx) => (obstacle ? [idx] : []));
+
+// The places in the flying order of the passes of the obstacle `id`: those through its gate at `level`, or all.
+export const numbersOn = (plan, id, level) =>
+  passIndexes(plan).flatMap((index, at) => (plan.course[index].obstacle === id && (!level || plan.course[index].level === level) ? [at + 1] : []));
 
 // Where the pass at `index` changes places with, one pass earlier (`step` -1) or later (1), or null where it
 // can't: the start/finish stays the start, and a lap has two ends.

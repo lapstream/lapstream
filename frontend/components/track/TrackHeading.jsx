@@ -7,8 +7,11 @@ import { obstacleCount } from "./coursePlan";
 
 const SAVE_WORDS = { saved: "Saved", saving: "Saving…", unsaved: "Not saved yet", failed: "Save failed" };
 
+// How long a lap is on the ground, once the track has a real size.
+const lapWords = ({ line, size, aspect }) => (line.outline && size ? ` · about ${Math.round((line.outline.total * size.width) / aspect)} m a lap` : "");
+
 // Whose track it is, over the panel that edits it: the event, and once `track` (useTrackEditor's) has
-// loaded, how many obstacles stand on it and whether it is saved, then what is set for the whole track. Says when
+// loaded, how many obstacles stand on it, how long a lap is and whether it is saved, then what is set for the whole track. Says when
 // the overlays aren't showing it.
 export default function TrackHeading({ event, track, onChanged, toast }) {
   const { course, obstacles, loneTimingPoints } = track.plan;
@@ -20,7 +23,7 @@ export default function TrackHeading({ event, track, onChanged, toast }) {
   return (
     <header className="flex flex-wrap items-center gap-x-3 gap-y-1 px-1 pb-2">
       <h1 className="font-cond text-[26px] leading-tight font-bold">{event.name}</h1>
-      {track.loadState === "loaded" && <p className="text-sm text-muted-foreground">{`${obstacleCount(obstacles.length)} · ${SAVE_WORDS[track.saveState]}`}</p>}
+      {track.loadState === "loaded" && <p className="text-sm text-muted-foreground">{`${obstacleCount(obstacles.length)}${lapWords(track)} · ${SAVE_WORDS[track.saveState]}`}</p>}
       {!event.isActive && <p className="text-sm text-muted-foreground">This isn&apos;t the active event, so the overlays show another track.</p>}
       <div className="flex flex-wrap items-center gap-3 sm:ml-auto">
         <EstimatedLapTime event={event} onSaved={onChanged} toast={toast} />

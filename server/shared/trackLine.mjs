@@ -7,8 +7,9 @@
 //   - `course`, the lap in flying order from the start/finish, each entry a bend, `{ bend: [x, y] }`, or a pass
 //     through an obstacle, `{ obstacle: id, level, flown, timingPoint }`: `level` 1 at the bottom, `flown` one
 //     of FLOWN, and `timingPoint` the id of the one there, left out for none;
-//   - `obstacles`, `{ id, kind, name, at, orientation, high }`: `orientation` in degrees clockwise from flying
-//     to the right, for a flag the side it is passed on, and `high` how many are stacked;
+//   - `obstacles`, `{ id, kind, name, at, orientation, high, raised }`: `orientation` in degrees clockwise from
+//     flying to the right, for a flag the side it is passed on, `high` how many are stacked, and `raised` how
+//     many metres off the ground a gate stands;
 //   - `loneTimingPoints`, the timing points on the line by themselves, `{ id, at }`.
 
 // How a pass is flown: straight through as the obstacle faces, or back the other way, or over the top and
@@ -38,7 +39,7 @@ const flownBack = ({ flown }) => flown === "back" || flown === "over-back";
 // of.
 const ALPHA = 0.5;
 // Dense enough that the straight pieces between samples never show, even round a hairpin.
-const SAMPLES_PER_SPAN = 24;
+export const SAMPLES_PER_SPAN = 24;
 
 // The curve between p1 and p2 at t (0..1), shaped by their neighbours p0 and p3 (the
 // Barry-Goldman form of Catmull-Rom).
@@ -127,19 +128,20 @@ function roundFlag(c, orientation, reach, [before, after]) {
 
 // The points the line takes through a gate or a tunnel at `c`: `before` and `after` are how far it may
 // reach on each side, and `again` whether the next pass is the same way through the same gate, when the line
-// comes round the side of it rather than back over itself.
+// comes round the side of it rather than back over itself. `over` is how high each point is, from 0, the opening
+// flown through, to 1, over the top; the points left out are on the way to the next pass.
 function throughGate(c, pass, orientation, { before, after, again }) {
   const turn = radians(orientation + (flownBack(pass) ? 180 : 0));
   // `ahead` along the way it is flown, `side` to the right of it.
   const at = (ahead, side = 0) => [c[0] + Math.cos(turn) * ahead - Math.sin(turn) * side, c[1] + Math.sin(turn) * ahead + Math.cos(turn) * side];
   // Drawn a little to the side on the way over, or the two ways would be one line.
-  if (pass.flown.startsWith("over")) return { points: [at(-before, before / 3), at(0, before / 3), at(after, after / 6), at(0), at(-before)], own: 3 };
+  if (pass.flown.startsWith("over")) return { points: [at(-before, before / 3), at(0, before / 3), at(after, after / 6), at(0), at(-before)], own: 3, over: [1, 1, 0.5, 0, 0] };
   const round = again ? [at(after, after), at(-before, before)] : [];
-  return { points: [at(-before), c, at(after), ...round], own: 1 };
+  return { points: [at(-before), c, at(after), ...round], own: 1, over: [0, 0, 0] };
 }
 
-// Each entry of the course as `{ points, own }`: the points it gives the line, in the outline's units, and
-// which of them is the entry's own place.
+// Each entry of the course as `{ points, own, over }`: the points it gives the line, in the outline's units,
+// which of them is the entry's own place, and for a gate or a tunnel how high each is (throughGate).
 function entryLines({ course, obstacles }, aspect) {
   const byId = new Map(obstacles.map((obstacle) => [obstacle.id, obstacle]));
   const middles = course.map((entry) => entry.bend ?? byId.get(entry.obstacle).at).map(([x, y]) => [x * aspect, y]);
@@ -158,15 +160,19 @@ function entryLines({ course, obstacles }, aspect) {
 
 // The line of a course on a drawing area `aspect` times as wide as it is high: `points`, [x, y] fractions the
 // curve passes through, from the start/finish; `marks`, which of them is each entry's own place; `alongs`, how
-// far round the lap that is, as a fraction; `outline`, the curve (trackOutline); and `timingPoints`, every one of them as `{ id, along }` in the order the lap
-// meets them, `along` the fraction of the lap it is at. A timing point on a pass is at that pass, though the
-// lap comes through the same gate again. Fewer than three points is no loop: a null outline, and no timing points.
+// far round the lap that is, as a fraction; `crossings`, what each of `points` is flown through, `{ entry, over }`
+// (throughGate's `over`), or null between obstacles, for the 3D view's heights; `outline`, the curve
+// (trackOutline); and `timingPoints`, every one of them as `{ id, along }` in the order the lap meets them, `along`
+// the fraction of the lap it is at. A timing point on a pass is at that pass, though the lap comes through the same
+// gate again. Fewer than three points is no loop: a null outline, and no timing points.
 export function courseLine({ course, obstacles, loneTimingPoints }, aspect) {
   const lines = course.length > 1 || course[0]?.bend ? entryLines({ course, obstacles }, aspect) : [];
   const all = lines.flatMap(({ points }) => points).map(([x, y]) => [rounded(x / aspect), rounded(y)]);
   // The lap starts at the first entry itself, so the way in to it is the end of the lap.
   const start = lines[0]?.own ?? 0;
-  const points = [...all.slice(start), ...all.slice(0, start)];
+  const fromStart = (list) => [...list.slice(start), ...list.slice(0, start)];
+  const points = fromStart(all);
+  const crossings = fromStart(lines.flatMap((line, entry) => line.points.map((_, idx) => (line.over?.[idx] === undefined ? null : { entry, over: line.over[idx] }))));
   let before = -start;
   const marks = lines.map((line) => {
     const mark = before + line.own;
@@ -174,9 +180,9 @@ export function courseLine({ course, obstacles, loneTimingPoints }, aspect) {
     return mark;
   });
   const outline = trackOutline(points, aspect);
-  if (!outline) return { points, marks, alongs: marks.map(() => 0), outline, timingPoints: [] };
+  if (!outline) return { points, marks, crossings, alongs: marks.map(() => 0), outline, timingPoints: [] };
   const alongs = marks.map((mark) => outline.lengths[mark * SAMPLES_PER_SPAN] / outline.total);
   const onPasses = course.flatMap(({ timingPoint }, idx) => (timingPoint ? [{ id: timingPoint, along: alongs[idx] }] : []));
   const alone = loneTimingPoints.map(({ id, at }) => ({ id, along: spotOnOutline(outline, at).fraction }));
-  return { points, marks, alongs, outline, timingPoints: [...onPasses, ...alone].sort((a, b) => a.along - b.along) };
+  return { points, marks, crossings, alongs, outline, timingPoints: [...onPasses, ...alone].sort((a, b) => a.along - b.along) };
 }

@@ -40,11 +40,31 @@ Click an obstacle, on the map or in the list, to open its settings:
 - **Orientation** turns the obstacle. A new one turns by itself to face the lap, until you turn it. For a flag, this is **Side it is passed on**.
 - **Fly it again later in the lap** is for an obstacle the pilots go through more than once. It goes on the end of the lap, and you can move it with the arrows.
 
+## Seeing it in 3D {#in-3d}
+
+Click **3D** above the map to look round the course as it stands on the field. It helps to check that the gates face the right way, and to show the course to somebody who hasn't flown it.
+
+The first time, Lapstream asks for two sizes:
+
+- **Width of the layout image** is how far it is on the ground from one side of your plan to the other. If you drew on the plain grid, it is the width of the map. A rough guess is fine.
+- **Size of a gate** is how wide the opening is that the drones fly through.
+
+You can change both later with **Size**. The top of the page then shows roughly how long a lap is.
+
+![A course in 3D, with its gates, its flags and the line of the lap](/images/track-map-3d.png)
+
+- **To look round**, drag the ground. Scroll to go nearer or further away. **Corner**, **Side** and **Above** each show the whole course again from that place.
+- **To change the course**, do what you do in **Simple**: drag a gate to move it, or choose something under **Add** and click where it goes. It is the same course, so it changes in both.
+- **If a gate stands on something**, click the gate and set its **Height off the ground**. You can only do this in 3D.
+- **If you are outside in the sun**, choose **Day** to make the course easier to see.
+
+The 3D view is only for you. The [Track Map overlay](../broadcast/overlays#track-map) stays flat.
+
 ## Using a track again {#saved-tracks}
 
 If you fly the same track at more than one event, you only need to draw it once.
 
-- **To save it**, click **Saved tracks** at the top of the page, type a name for it and click **Save**. This keeps the obstacles, the timing points and the layout image.
+- **To save it**, click **Saved tracks** at the top of the page, type a name for it and click **Save**. This keeps the obstacles, the timing points, the layout image and the sizes you gave for 3D.
 - **To use it at another event**, open that event's track, click **Saved tracks**, then click **Use** beside its name.
 
 The event gets a copy of its own. If you move a gate on the day, the saved track stays as it was. If you want to keep the change, save the track again under the same name, and it replaces the old one.

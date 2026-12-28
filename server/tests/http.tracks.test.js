@@ -21,7 +21,8 @@ const LOOP = [
   [0.9, 0.2],
   [0.9, 0.8],
 ];
-const GATE = { id: "g", kind: "gate", name: "Top gate", at: [0.5, 0.2], orientation: 0, high: 2 };
+const GATE = { id: "g", kind: "gate", name: "Top gate", at: [0.5, 0.2], orientation: 0, high: 2, raised: 1.25 };
+const SIZE = { width: 80, gate: 1.5 };
 // The loop with a gate in its top side, flown at the upper level, where a timer can stand.
 const withGate = (gate = {}, pass = {}) =>
   tracedTrack([], [], {
@@ -52,19 +53,20 @@ function timeSplitsAt(eventId, ids) {
 test("an event has no track until one is drawn, then keeps its course and aspect", async () => {
   const id = await createEvent("Track Round Trip");
   let res = await request(server).get(`/api/events/${id}/track`);
-  assert.deepStrictEqual(res.body.data, { course: [], obstacles: [], loneTimingPoints: [], points: [], aspect: null, layout: false, timedPoints: [] });
+  assert.deepStrictEqual(res.body.data, { course: [], obstacles: [], loneTimingPoints: [], points: [], aspect: null, size: null, layout: false, timedPoints: [] });
 
   const drawn = withGate({ name: "  Top gate " });
   res = await request(server)
     .put(`/api/events/${id}/track`)
-    .send({ ...drawn, course: [...drawn.course, { bend: [0.123456789, 0.5] }], loneTimingPoints: [{ id: "b", at: [0.9, 0.5] }], aspect: 16 / 9 });
+    .send({ ...drawn, course: [...drawn.course, { bend: [0.123456789, 0.5] }], loneTimingPoints: [{ id: "b", at: [0.9, 0.5] }], aspect: 16 / 9, size: { width: 80.004, gate: 1.5 } });
   assert.strictEqual(res.status, 200);
-  const { course, obstacles, loneTimingPoints, points, aspect } = res.body.data;
+  const { course, obstacles, loneTimingPoints, points, aspect, size } = res.body.data;
   assert.deepStrictEqual(course.at(-1), { bend: [0.12346, 0.5] }, "kept to five places");
   assert.deepStrictEqual(course[2], { obstacle: "g", level: 2, flown: "through", timingPoint: "a" });
   assert.deepStrictEqual(obstacles, [GATE]);
   assert.deepStrictEqual(loneTimingPoints, [{ id: "b", at: [0.9, 0.5] }]);
   assert.strictEqual(aspect, 16 / 9);
+  assert.deepStrictEqual(size, SIZE, "to the centimetre");
   assert.ok(points.length > course.length, "the line has points of its own at the gate");
 });
 
@@ -84,9 +86,13 @@ test("a track refuses what no course can have", async () => {
     "no aspect": tracedTrack(LOOP, [], { aspect: undefined }),
     "an obstacle of no kind": withGate({ kind: "moat" }),
     "a gate four high": withGate({ high: 4 }),
-    "a stacked flag": withGate({ kind: "flag" }, { level: 1 }),
+    "a stacked flag": withGate({ kind: "flag", raised: 0 }, { level: 1 }),
+    "a flag in the air": withGate({ kind: "flag", high: 1 }, { level: 1 }),
+    "a gate under the ground": withGate({ raised: -1 }),
+    "a track of no width": { ...withGate(), size: { ...SIZE, width: 0 } },
+    "a size with no gate": { ...withGate(), size: { width: 80 } },
     "a level the gate hasn't got": withGate({ high: 1 }),
-    "a tunnel flown over": withGate({ kind: "tunnel", high: 1 }, { level: 1, flown: "over" }),
+    "a tunnel flown over": withGate({ kind: "tunnel", high: 1, raised: 0 }, { level: 1, flown: "over" }),
     "a pass through nothing": { ...withGate(), obstacles: [] },
     "an obstacle nobody flies": tracedTrack(LOOP, [], { obstacles: [GATE] }),
     "a timing point on the start/finish line": { ...withGate(), course: withGate().course.slice(2) },
@@ -102,7 +108,7 @@ test("a layout image is stored with its aspect, and a bad aspect leaves the stor
   let res = await request(server).post(`/api/events/${id}/track/layout`).send({ imageData: TINY_PNG_DATA_URL, aspect: 1.5 });
   assert.strictEqual(res.status, 200);
   res = await request(server).get(`/api/events/${id}/track`);
-  assert.deepStrictEqual(res.body.data, { course: [], obstacles: [], loneTimingPoints: [], points: [], aspect: 1.5, layout: true, timedPoints: [] });
+  assert.deepStrictEqual(res.body.data, { course: [], obstacles: [], loneTimingPoints: [], points: [], aspect: 1.5, size: null, layout: true, timedPoints: [] });
 
   const image = await request(server).get(`/api/events/${id}/track/layout`);
   assert.strictEqual(image.status, 200);
@@ -152,7 +158,7 @@ test("deleting an event takes its track and layout image with it", async () => {
 
 test("a track saved by name is copied whole to another event, and neither changes the other after", async () => {
   const from = await createEvent("Saved Track Source");
-  await request(server).put(`/api/events/${from}/track`).send(withGate());
+  await request(server).put(`/api/events/${from}/track`).send({ ...withGate(), size: SIZE });
   await request(server).post(`/api/events/${from}/track/layout`).send({ imageData: TINY_PNG_DATA_URL, aspect: 1.5 });
   const drawn = (await request(server).get(`/api/events/${from}/track`)).body.data;
   let res = await request(server).post("/api/saved-tracks").send({ eventId: from, name: " Club field " });
@@ -165,6 +171,7 @@ test("a track saved by name is copied whole to another event, and neither change
   const to = await createEvent("Saved Track Target", true);
   res = await request(server).post(`/api/events/${to}/track/saved`).send({ savedTrackId: id });
   assert.deepStrictEqual(res.body.data, drawn);
+  assert.deepStrictEqual(drawn.size, SIZE);
   assert.ok(fs.existsSync(layoutFile(to)));
   assert.deepStrictEqual((await feedTrack()).points, drawn.points, "it is on air at once, at the active event");
 

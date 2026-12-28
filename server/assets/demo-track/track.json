@@ -1,6 +1,7 @@
 {
   "file": "layout.jpeg",
   "aspect": 1,
+  "size": {"width": 80, "gate": 1.5},
   "course": [
     {"obstacle": "start", "level": 1, "flown": "through"},
     {"obstacle": "right", "level": 1, "flown": "through"},

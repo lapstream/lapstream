@@ -1499,13 +1499,14 @@ paths:
       summary: The event's track map
       description: >
         What the event's Track page edits: `data` is
-        `{ course, obstacles, loneTimingPoints, points, aspect, layout, timedPoints }`.
+        `{ course, obstacles, loneTimingPoints, points, aspect, size, layout, timedPoints }`.
         `course` is the lap in flying order from the start/finish line, each entry a bend in the line or a
         pass through one of the `obstacles`; `loneTimingPoints` are the timing points that are at no
         obstacle. Every place is an `[x, y]` fraction (0..1) of the drawing area. `points` is the line worked
         out from the course, in the same fractions, as the feed carries it;
         `aspect` is that area's width over its height, null until a layout or a first save sets
-        it; `layout` is whether a layout image is stored; `timedPoints` are the ids of the timing points where
+        it; `size` is its real size in metres, null until someone gives it; `layout` is whether a layout image
+        is stored; `timedPoints` are the ids of the timing points where
         race control has timed a split. The active event's track is on the feed
         as `event.track` once its course has three entries.
       parameters:
@@ -1523,8 +1524,8 @@ paths:
     put:
       summary: Save the event's course and its obstacles
       description: >
-        Replaces the course, the obstacles, the timing points and the drawing area's aspect, keeping the layout
-        image; answers as GET does. Every obstacle is in the course at least once, and the first entry, at the
+        Replaces the course, the obstacles, the timing points and the drawing area's aspect and size, keeping the
+        layout image; answers as GET does. Every obstacle is in the course at least once, and the first entry, at the
         start/finish line, has no timing point. A timing point keeps its id for as
         long as it is the same place: its sector times are compared by it. Moved along with its timer, it
         is a new place, whose id is the old one's up to any dash, then a dash and a new last part, so that
@@ -1583,6 +1584,7 @@ paths:
                         maximum: 359
                         description: Degrees clockwise from flying to the right; for a flag, the side of it the line passes.
                       high: { type: integer, minimum: 1, maximum: 3, default: 1, description: "How many gates are stacked, and 1 for anything else." }
+                      raised: { type: number, minimum: 0, maximum: 50, default: 0, description: "How many metres off the ground a gate stands, and 0 for anything else." }
                 loneTimingPoints:
                   type: array
                   maxItems: 500
@@ -1593,13 +1595,21 @@ paths:
                       id: { type: string, pattern: "^[A-Za-z0-9_-]{1,40}$" }
                       at: { $ref: "#/components/schemas/TrackSpot" }
                 aspect: { type: number, minimum: 0.1, maximum: 10 }
+                size:
+                  type: object
+                  nullable: true
+                  required: [width, gate]
+                  description: The track's real size in metres, which the 3D view needs. Left out or null, it has none.
+                  properties:
+                    width: { type: number, minimum: 1, maximum: 5000, description: "How wide the drawing area is on the ground." }
+                    gate: { type: number, minimum: 0.1, maximum: 20, description: "One side of a gate's opening." }
       responses:
         "200":
           description: Saved
           content:
             application/json:
               schema: { $ref: "#/components/schemas/DataResponse" }
-        "400": { description: "No such event; a place, an orientation, a level or the aspect out of range; an obstacle that isn't in the course, or a pass through one that isn't there; or two obstacles or two timing points with one id" }
+        "400": { description: "No such event; a place, an orientation, a level, a height, the size or the aspect out of range; an obstacle that isn't in the course, or a pass through one that isn't there; or two obstacles or two timing points with one id" }
 
   /api/events/{id}/track/layout:
     get:

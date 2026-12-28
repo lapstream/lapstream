@@ -20,7 +20,7 @@ order to build it in".
    Layout and Lights, switch the map and the side column under them and share their row with nothing.
    - *It fits a laptop's screen* without scrolling the page: the map runs to the panel's edges with no
      border, and only the side column scrolls.
-   - *The buttons that change the view* (Simple and 3D, Undo, the camera, day and night) sit over the map.
+   - *The buttons that change the view* (Simple, 3D and Preview, Undo, the camera, day and night) sit over the map.
 3. **Designing the track and setting up its lights are kept apart.** The course is only edited on Layout.
    Which light is on which gate is only chosen on Lights. Layout shows an LED icon on a gate that has a
    light, for looking at.
@@ -43,6 +43,10 @@ order to build it in".
 5. **One course, seen two ways.** Simple is the plan from above; 3D is the same course to turn round. A
    gate moved in one has moved in the other. The 3D library loads with the first 3D view, so a laptop that
    never opens one never pays for it.
+   - *A press on something moves it, and on the ground turns the view.* The camera also has three places to go
+     back to: Corner, Side and Above.
+   - *It draws only when something changes,* so a 3D view left open costs a laptop nothing.
+   - *It has a day mode,* for a screen out of doors. Neither that nor the view is saved.
 6. **An obstacle and a pass through it are two things.** A gate stands in one place, faces one way
    (Orientation), and is one, two or three high. Each pass through it is an entry in the course, with its level
    and its Direction flown, so a lap can go through a gate one way and come back through it the other.
@@ -61,6 +65,13 @@ order to build it in".
 9. **Sizes are in metres once the track has a real size.** A track drawn in Simple has none, only a shape, so
    its gates are drawn at a set share of the map. 3D asks how wide the plan is before it opens; Simple never
    needs it.
+   - *It asks how big a gate is too,* as an indoor course's are half the size of an outdoor one's, and heights
+     are worked out from it. A common size is suggested.
+   - *The size never changes the line.* Simple and the overlay draw it as they did before there was one. The 3D
+     view's line is the same one with heights.
+   - *Heights come from the gates.* The line goes through the middle of each opening and changes height evenly
+     between them: nobody is asked how high a bend or a flag is flown. A gate off the ground has a height of its
+     own, set in 3D, where it can be seen.
 
 ### Saved tracks
 
@@ -123,7 +134,7 @@ Each step works by itself, and nothing on the page is there before it does somet
    7, 8), in the page's settled layout (2). Built, but for the tabs: with nothing on Lights yet, Layout is all
    there is and has no tab.
 3. Saved tracks (10). Built.
-4. The 3D view of the course, and editing in it (5, 9).
+4. The 3D view of the course, and editing in it (5, 9). Built.
 5. Sharing it with pilots: the link, the code and the website's page (16, 17).
 6. Lights: finding them, flashing them, and looks with every gate together (11, 13, 15). No course needed.
 7. Matching lights to gates, effects in flying order, and following the leader (12, 14).

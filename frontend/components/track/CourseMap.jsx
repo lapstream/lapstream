@@ -1,12 +1,12 @@
-import { useRef, useState } from "react";
+import { useRef } from "react";
 import useBoxSize from "@/hooks/useBoxSize";
 import { outlinePath } from "@/lib/trackPath";
 import { Chevrons, TimingPoints } from "../overlays/TrackLine";
 import { BendMarks, ObstacleMarks, TimingPointHandles } from "./CourseMarks";
-import { withTimersMoved } from "@shared/timingPoints.mjs";
-import { passIndexes, timingPointsWith } from "./coursePlan";
-import MovedTimer from "./MovedTimer";
-import useMapPointer, { clamp01 } from "./useMapPointer";
+import { nearestOnOutline } from "@shared/trackLine.mjs";
+import { numbersOn } from "./coursePlan";
+import useMapPointer, { clamp01, markAt } from "./useMapPointer";
+import useMovedTimer from "./useMovedTimer";
 
 // Marks along the line saying which way round the race goes, as fractions of a lap.
 const ARROWS = Array.from({ length: 8 }, (_, i) => (i + 0.5) / 8);
@@ -34,27 +34,6 @@ function CourseLine({ line, toPx, adding }) {
   );
 }
 
-// Asks whether the timer has moved too, when a timing point races have been timed at is dragged, by itself or
-// with its obstacle. Gives the question to draw, or null, and the end of a drag for useMapPointer.
-function useMovedTimer({ plan, line, timedPoints, edit }, { selected, setSelected, undo }) {
-  const [asking, setAsking] = useState(null);
-  const onMoved = (held) => {
-    const timed = timingPointsWith(plan, held).filter((id) => timedPoints.includes(id));
-    if (timed.length) setAsking(timed);
-    else edit(plan);
-  };
-  const onAnswer = (moved) => {
-    setAsking(null);
-    if (moved === null) return undo();
-    if (!moved) return edit(plan);
-    const { plan: next, now } = withTimersMoved(plan, asking);
-    if (now.has(selected?.id)) setSelected({ ...selected, id: now.get(selected.id) });
-    return edit(next);
-  };
-  const numbers = asking?.map((id) => line.timingPoints.findIndex((point) => point.id === id) + 1);
-  return { onMoved, question: asking && <MovedTimer numbers={numbers} onAnswer={onAnswer} /> };
-}
-
 // The course from above, to draw and change: the layout image, faded to `fade`, under the line and what is on
 // it, as big as fits its box. `track` is useTrackEditor's and `editing` useCourseEditing's.
 export default function CourseMap({ track, editing, fade }) {
@@ -74,11 +53,14 @@ export default function CourseMap({ track, editing, fade }) {
     const r = areaRef.current.getBoundingClientRect();
     return [clamp01((e.clientX - r.left) / r.width), clamp01((e.clientY - r.top) / r.height)];
   };
-  const pointer = useMapPointer({ track, editing, pointerAt, onMoved });
+  const lineAt = (e) => {
+    if (e.target.dataset.role !== "line") return null;
+    const [x, y] = pointerAt(e);
+    return nearestOnOutline(line.outline, [x * aspect, y]);
+  };
+  const { handlers } = useMapPointer({ track, editing, pointerAt, pressedAt: (e) => markAt(e.target), lineAt, onMoved });
 
   const { course, obstacles, loneTimingPoints } = plan;
-  const passes = passIndexes(plan);
-  const numbersOf = (id) => passes.flatMap((index, at) => (course[index].obstacle === id ? [at + 1] : []));
   return (
     <div ref={stageRef} className="absolute inset-0 flex select-none items-center justify-center overflow-hidden">
       <div className="relative" style={{ width: w, height: h }}>
@@ -87,7 +69,7 @@ export default function CourseMap({ track, editing, fade }) {
         ) : (
           <div className="absolute inset-0" style={GRID} />
         )}
-        <svg ref={areaRef} role="img" aria-label="The course from above" className={`absolute inset-0 h-full w-full touch-none overflow-visible ${adding ? "cursor-crosshair" : ""}`} {...pointer}>
+        <svg ref={areaRef} role="img" aria-label="The course from above" className={`absolute inset-0 h-full w-full touch-none overflow-visible ${adding ? "cursor-crosshair" : ""}`} {...handlers}>
           {line.outline ? (
             <CourseLine line={line} toPx={linePx} adding={adding} />
           ) : (
@@ -96,7 +78,7 @@ export default function CourseMap({ track, editing, fade }) {
           <BendMarks course={course} selectedIndex={selected?.kind === "bend" ? selected.index : null} toPx={placePx} />
           <ObstacleMarks
             obstacles={obstacles}
-            numbersOf={numbersOf}
+            numbersOf={(id) => numbersOn(plan, id)}
             startId={course[0]?.obstacle}
             selectedId={selected?.kind === "pass" ? course[selected.index]?.obstacle : null}
             toPx={placePx}

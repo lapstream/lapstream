@@ -76,4 +76,11 @@
   --split-2-bg: #b43a78;
   --split-3: #dfcf3c;
   --split-3-bg: #766c00;
+  /* The course in 3D by day, for a screen in sunlight; by night it has the page's own colours. */
+  --day-sky: #dcebf7;
+  --day-ground: #b4c49c;
+  --day-grid: #93a67c;
+  --day-obstacle: #1b2740;
+  --day-line: #0b4fa8;
+  --day-selected: #d94a00;
 }

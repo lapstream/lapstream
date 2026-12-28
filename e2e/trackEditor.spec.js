@@ -50,14 +50,16 @@ const COURSE = {
     { id: "start", kind: "gate", name: "Start gate", at: [0.5, 0.8], orientation: 180, high: 1 },
     { id: "tower", kind: "gate", name: "", at: [0.2, 0.3], orientation: 270, high: 2 },
     { id: "flag", kind: "flag", name: "", at: [0.8, 0.7], orientation: 45, high: 1 },
-  ],
+  ].map((obstacle) => ({ ...obstacle, raised: 0 })),
   aspect: ASPECT,
 };
+// Small enough that its gates are big on the screen in 3D.
+const SIZE = { width: 20, gate: 1.5 };
 
 // Answers the page's event list with `event` and its track routes from `state`, which starts as
 // `track` over an empty one and takes every save.
 async function serveTrack(page, track, event = EVENT) {
-  const state = { course: [], obstacles: [], loneTimingPoints: [], aspect: null, layout: false, timedPoints: [], ...track, saves: [] };
+  const state = { course: [], obstacles: [], loneTimingPoints: [], aspect: null, size: null, layout: false, timedPoints: [], ...track, saves: [] };
   await page.route("**/api/events", (route) => route.fulfill({ json: { data: [event], error: null } }));
   await page.route(`**/api/events/${EVENT.id}/track`, async (route) => {
     if (route.request().method() === "PUT") {
@@ -390,6 +392,110 @@ test("a course over its layout, and its Preview with a lap run", async ({ page }
   await expect.poll(() => dot.getAttribute("transform")).not.toBe(before);
   await shoot(page, "track-editor/preview", { fullPage: true });
   expect(errors).toEqual([]);
+});
+
+// Opens the course in 3D, whose size is known, and waits for it to be drawn. Gives where a label is, in page px.
+async function open3D(page) {
+  await open(page);
+  await page.getByRole("button", { name: "3D", exact: true }).click();
+  await expect(page.locator("canvas")).toBeVisible({ timeout: 15_000 });
+  const placeOf = (label) => middleOf(page.locator(label));
+  await expect.poll(async () => (await placeOf("[data-obstacle=start]"))[0]).toBeGreaterThan(100);
+  return placeOf;
+}
+
+test("3D asks for the track's size the first time, and Simple never does", async ({ page }) => {
+  const errors = trackConsoleErrors(page);
+  const state = await serveTrack(page, { ...COURSE, layout: true });
+  const map = await open(page);
+  const in3D = page.getByRole("button", { name: "3D", exact: true });
+  await in3D.click();
+  await expect(page.locator("canvas")).toHaveCount(0);
+  await page.getByRole("button", { name: "Cancel" }).click();
+  await expect(map).toBeVisible();
+  expect(state.saves).toEqual([]);
+
+  await in3D.click();
+  await page.getByLabel("Width of the layout image").fill("40");
+  await page.getByRole("button", { name: "Show in 3D" }).click();
+  await expect(page.locator("canvas")).toBeVisible({ timeout: 15_000 });
+  await expect.poll(() => state.size?.width).toBe(40);
+  expect(state.size.gate).toBeGreaterThan(0);
+  const lap = page.getByText(/about \d+ m a lap/);
+  const before = await lap.textContent();
+  await shoot(page, "track-editor/3d");
+
+  // It is kept, and can be put right.
+  await page.getByRole("button", { name: "Simple" }).click();
+  await in3D.click();
+  await expect(page.locator("canvas")).toBeVisible();
+  await page.getByRole("button", { name: "Size", exact: true }).click();
+  await page.getByLabel("Width of the layout image").fill("80");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect.poll(() => state.size.width).toBe(80);
+  await expect(lap).not.toHaveText(before);
+  expect(errors).toEqual([]);
+});
+
+test("in 3D a gate is dragged and raised, a drag on the ground turns the view, and Add puts one down", async ({ page }) => {
+  const errors = trackConsoleErrors(page);
+  const state = await serveTrack(page, { ...COURSE, size: SIZE });
+  const placeOf = await open3D(page);
+  const tower = () => state.obstacles.find(({ id }) => id === "tower");
+  const opened = page.locator("ol button[aria-expanded=true]");
+  await page.getByRole("button", { name: "Side" }).click();
+
+  // By the gate itself, which is left of its number, and seen from its front from this side.
+  await expect.poll(() => placeOf("[data-obstacle=tower]").then(([x]) => x)).toBeLessThan((await placeOf("[data-obstacle=flag]"))[0]);
+  const [x, y] = await placeOf("[data-obstacle=tower]");
+  await drag(page, [x - 35, y], [x + 65, y]);
+  await expect.poll(() => tower().at[0]).toBeGreaterThan(0.25);
+  expect(tower().at[1], "straight across").toBeCloseTo(0.3, 1);
+  await expect(opened).toContainText("Double gate");
+
+  const slider = page.getByLabel(/^Height off the ground/);
+  await slider.fill("2");
+  await expect.poll(() => tower().raised).toBe(2);
+  await expect.poll(async () => (await placeOf("[data-obstacle=tower]"))[1], "up on the screen too").toBeLessThan(y - 20);
+
+  // Empty ground: a drag looks round the course and changes nothing.
+  const saves = state.saves.length;
+  const before = await placeOf("[data-obstacle=start]");
+  const [mapX, mapY] = await at(page.locator("canvas"), [0.5, 0.85]);
+  await drag(page, [mapX, mapY], [mapX + 150, mapY]);
+  await expect.poll(async () => (await placeOf("[data-obstacle=start]"))[0]).not.toBeCloseTo(before[0], 0);
+  await expect(opened, "nor does it close what is open").toHaveCount(1);
+  expect(state.saves.length).toBe(saves);
+  await shoot(page, "track-editor/3d-raised");
+
+  // From above, right of the middle of the map is right of the middle of the track.
+  await page.getByRole("button", { name: "Above" }).click();
+  await add(page, "Gate");
+  await page.mouse.click(...(await at(page.locator("canvas"), [0.55, 0.5])));
+  await expect.poll(() => state.obstacles.length).toBe(4);
+  expect(state.course.at(-1).obstacle, "off the line, it goes at the end of the lap").toBe(state.obstacles[3].id);
+  expect(state.obstacles[3].at[0]).toBeGreaterThan(0.5);
+
+  // Only 3D shows a height, so only there is it changed.
+  await page.getByRole("button", { name: "Simple" }).click();
+  await expect(page.getByLabel(/^Orientation/)).toBeVisible();
+  await expect(slider).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
+test("a browser that can't do 3D says so, and Simple still works", async ({ page }) => {
+  await page.addInitScript(() => {
+    const { getContext } = HTMLCanvasElement.prototype;
+    HTMLCanvasElement.prototype.getContext = function (kind, ...rest) {
+      return kind.startsWith("webgl") ? null : getContext.call(this, kind, ...rest);
+    };
+  });
+  await serveTrack(page, { ...COURSE, size: SIZE });
+  const map = await open(page);
+  await page.getByRole("button", { name: "3D", exact: true }).click();
+  await expect(page.getByText("This browser can't show 3D.")).toBeVisible({ timeout: 15_000 });
+  await page.getByRole("button", { name: "Simple" }).click();
+  await expect(map).toBeVisible();
 });
 
 // The event's estimated lap time sits over its course, as only the track graphics read it.
