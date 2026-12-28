@@ -3,7 +3,7 @@ import { nearestOnOutline } from "@shared/trackLine.mjs";
 import useBoxSize from "@/hooks/useBoxSize";
 import { lineHeights } from "./courseHeights";
 import { loadLayout } from "./courseScene";
-import { SceneLabel, isSelected, labelTransform, labelsOf } from "./SceneLabels";
+import { SceneLabel, isSelected, labelsOf, usePlacedLabels } from "./SceneLabels";
 import { onGround } from "./sceneShapes";
 import useMapPointer, { clamp01, markAt } from "./useMapPointer";
 import useMovedTimer from "./useMovedTimer";
@@ -34,20 +34,12 @@ export default function Course3D({ track, editing, fade, day, view }) {
   const { plan, line, aspect, size, layoutUrl } = track;
   const { selected, adding } = editing;
   const surfaceRef = useRef(null);
-  const nodes = useRef(new Map());
   const box = useBoxSize(surfaceRef);
   const area = useMemo(() => ({ aspect, size }), [aspect, size]);
   const heights = useMemo(() => (line.outline ? lineHeights(plan, line, size.gate) : null), [plan, line, size.gate]);
   const labels = useMemo(() => labelsOf({ plan, line, area, heights }), [plan, line, area, heights]);
 
-  const place = (made) =>
-    labels.forEach((label) => {
-      const node = nodes.current.get(label.key);
-      if (!node) return;
-      const transform = labelTransform(label, made.toScreen);
-      node.style.visibility = transform ? "visible" : "hidden";
-      node.style.transform = transform ?? "";
-    });
+  const { place, hold } = usePlacedLabels(labels);
   const made = useScene(surfaceRef, place);
   const scene = made === NO_3D ? null : made;
   const layout = useLayout(layoutUrl);
@@ -87,10 +79,7 @@ export default function Course3D({ track, editing, fade, day, view }) {
             key={label.key}
             label={label}
             selected={isSelected(label, selected, plan)}
-            hold={(node) => {
-              if (node) nodes.current.set(label.key, node);
-              else nodes.current.delete(label.key);
-            }}
+            hold={hold(label.key)}
           />
         ))}
       </div>

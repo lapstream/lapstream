@@ -2,6 +2,8 @@ import { useState } from "react";
 import { Lightbulb, LightbulbOff, Search } from "lucide-react";
 import { Button } from "../ui/button";
 import { inputClass } from "../ui/input";
+import ReplaceLight from "./ReplaceLight";
+import { gateOf } from "./lightGates";
 import { PLACE_WORDS, UNUSED, ledCount, lightName } from "./words";
 
 // What a light last said, in words. `answering` is null until it has been asked.
@@ -72,8 +74,40 @@ function ByAddress({ searching, search }) {
   );
 }
 
-// One light: its row, and where it is and what can be done with it while it is the one open.
-function LightRow({ light, open, onOpen, lights }) {
+// Where a light is: on one of the course's `gates`, or anywhere else. `taken` are the keys of those that have one.
+function WhereItIs({ light, gate, gates, taken, onPlace }) {
+  const choose = (value) => {
+    const chosen = gates.find(({ key }) => key === value);
+    onPlace(chosen ? "course" : value || null, chosen?.at);
+  };
+  return (
+    <label className="grid gap-1">
+      <span className="text-muted-foreground">Where it is</span>
+      <select className={inputClass} value={gate?.key ?? light.place ?? ""} onChange={(e) => choose(e.target.value)}>
+        {gates.length > 0 && (
+          <optgroup label="On a gate">
+            {gates.map(({ key, label }) => (
+              <option key={key} value={key}>
+                {taken.has(key) && key !== gate?.key ? `${label} (has a light)` : label}
+              </option>
+            ))}
+          </optgroup>
+        )}
+        {Object.entries(PLACE_WORDS).map(([key, words]) => (
+          <option key={key} value={key}>
+            {key === "course" && gates.length ? "On the course, not matched to a gate" : words}
+          </option>
+        ))}
+        <option value="">{UNUSED}</option>
+      </select>
+    </label>
+  );
+}
+
+// One light: its row, and where it is and what can be done with it while it is the one open. `gate` is the one it
+// is on, of `gates`, if any.
+function LightRow({ light, gate, gates, taken, open, onOpen, lights }) {
+  const [replacing, setReplacing] = useState(false);
   const { id, address, place, answering } = light;
   const silent = answering === false;
   const Icon = silent ? LightbulbOff : Lightbulb;
@@ -85,22 +119,12 @@ function LightRow({ light, open, onOpen, lights }) {
       <button type="button" aria-expanded={open} onClick={onOpen} className="grid min-h-9 w-full grid-cols-[18px_minmax(0,1fr)_auto] items-center gap-2 rounded-md px-3 py-1 text-left hover:bg-secondary">
         <Icon size={16} aria-hidden="true" className={silent ? "text-warn" : place ? "text-link" : "text-faint-foreground"} />
         <span className="truncate font-cond text-base font-semibold leading-tight">{lightName(light)}</span>
-        {silent && <span className="text-sm text-warn">Not answering</span>}
+        <span className={`truncate text-sm ${silent ? "text-warn" : "text-muted-foreground"}`}>{[gate?.label, silent && "Not answering"].filter(Boolean).join(" · ")}</span>
       </button>
       {open && (
         <div className="grid gap-2.5 px-3 pb-3 pt-1 text-sm">
           <p className="text-muted-foreground">{STATE_WORDS[answering]}</p>
-          <label className="grid gap-1">
-            <span className="text-muted-foreground">Where it is</span>
-            <select className={inputClass} value={place ?? ""} onChange={(e) => lights.place(light, e.target.value || null)}>
-              {Object.entries(PLACE_WORDS).map(([key, words]) => (
-                <option key={key} value={key}>
-                  {words}
-                </option>
-              ))}
-              <option value="">{UNUSED}</option>
-            </select>
-          </label>
+          <WhereItIs light={light} gate={gate} gates={gates} taken={taken} onPlace={(next, at) => lights.place(light, next, at)} />
           <p className="text-xs text-faint-foreground">
             {ledCount(light)}, at{" "}
             <a href={`http://${address}`} target="_blank" rel="noreferrer" className="text-link hover:underline">
@@ -112,21 +136,30 @@ function LightRow({ light, open, onOpen, lights }) {
             <Button onClick={() => lights.flash(light)} disabled={silent}>
               Flash it
             </Button>
+            {place && <Button onClick={() => setReplacing(true)}>Replace it</Button>}
             <Button tone="danger" className="ml-auto" onClick={remove}>
               Remove
             </Button>
           </div>
+          {replacing && <ReplaceLight light={light} where={gate?.label} lights={lights} onClose={() => setReplacing(false)} />}
         </div>
       )}
     </li>
   );
 }
 
-// "Your lights": finding them, and the list, by where they are. `lights` is useLights'.
-export default function YourLights({ lights }) {
-  const [openId, setOpenId] = useState(null);
+// "Your lights": finding them, matching them to the course's `gates` (lightGates.js), and the list, by where they
+// are and then in flying order. `lights` is useLights', `openId` the light that is open, and `matching` whether they
+// are being matched now.
+export default function YourLights({ lights, gates, openId, onOpen, matching, onMatch }) {
   const list = lights.lights;
-  const groups = [...Object.entries(PLACE_WORDS), [null, UNUSED]].map(([key, words]) => [words, (list ?? []).filter(({ place }) => place === key)]).filter(([, those]) => those.length);
+  const gateIds = new Map((list ?? []).map((light) => [light.id, gateOf(gates, light)]));
+  const taken = new Set([...gateIds.values()].map((gate) => gate?.key));
+  const inLap = ({ id }) => (gateIds.get(id) ? gates.indexOf(gateIds.get(id)) : gates.length);
+  const groups = [...Object.entries(PLACE_WORDS), [null, UNUSED]]
+    .map(([key, words]) => [words, (list ?? []).filter(({ place }) => place === key).sort((a, b) => inLap(a) - inLap(b))])
+    .filter(([, those]) => those.length);
+  const canMatch = gates.length > 0 && list?.some(({ place, answering }) => place === "course" && answering !== false);
   return (
     <div className="grid gap-3 p-3">
       {list?.length === 0 && (
@@ -134,10 +167,13 @@ export default function YourLights({ lights }) {
           Lapstream can run any LED lights that use WLED, on your gates or anywhere else. Connect each one to the same network as this computer, using its own app, then click Find lights.
         </p>
       )}
-      <Button tone={list?.length ? "plain" : "primary"} className="justify-self-start" disabled={lights.searching} onClick={() => lights.search()}>
-        <Search size={14} aria-hidden="true" />
-        Find lights
-      </Button>
+      <div className="flex flex-wrap gap-2">
+        <Button tone={list?.length ? "plain" : "primary"} disabled={lights.searching} onClick={() => lights.search()}>
+          <Search size={14} aria-hidden="true" />
+          Find lights
+        </Button>
+        {canMatch && <Button disabled={matching} onClick={onMatch}>Match lights to gates</Button>}
+      </div>
       <Found lights={lights} />
       <ByAddress searching={lights.searching} search={lights.search} />
       {groups.map(([words, those]) => (
@@ -145,12 +181,20 @@ export default function YourLights({ lights }) {
           <h3 className="px-3 pb-1 text-sm font-semibold text-muted-foreground">{words}</h3>
           <ul className="grid gap-0.5">
             {those.map((light) => (
-              <LightRow key={light.id} light={light} open={light.id === openId} onOpen={() => setOpenId(light.id === openId ? null : light.id)} lights={lights} />
+              <LightRow
+                key={light.id}
+                light={light}
+                gate={gateIds.get(light.id)}
+                gates={gates}
+                taken={taken}
+                open={light.id === openId}
+                onOpen={() => onOpen(light.id === openId ? null : light.id)}
+                lights={lights}
+              />
             ))}
           </ul>
         </section>
       ))}
-      {list?.some(({ place }) => place) && <p className="text-xs text-faint-foreground">For now, every light in use does the same, wherever it is.</p>}
     </div>
   );
 }

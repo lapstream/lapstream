@@ -1,5 +1,6 @@
 import { lazy, Suspense, useState } from "react";
 import LightsView from "../lights/LightsView";
+import useLitGates from "../lights/useLitGates";
 import useLook from "../lights/useLook";
 import { ViewSwitch } from "../ui/view-switch";
 import CourseList from "./CourseList";
@@ -22,7 +23,8 @@ const HINTS = {
 
 // The Layout tab: the course on its map, to edit from above or in 3D or as the overlay will draw it, with the side
 // column beside it. `track` is useTrackEditor's, loaded.
-function TrackEditor({ track }) {
+function TrackEditor({ event, track }) {
+  const lit = useLitGates(event.id);
   const [mode, setMode] = useState("simple");
   const [fade, setFade] = useState(0.5);
   const [run, setRun] = useState(0);
@@ -59,7 +61,7 @@ function TrackEditor({ track }) {
           </div>
         )}
       </div>
-      <CourseList track={track} editing={editing} />
+      <CourseList track={track} editing={editing} lit={lit} />
     </div>
   );
 }
@@ -83,7 +85,7 @@ export default function TrackMapView({ event, view, onChanged, toast }) {
           ]}
         />
         {track.loadState !== "loaded" && <p className="p-4 text-sm text-muted-foreground">{track.loadState === "failed" ? "The track could not be loaded. Reload the page to try again." : "Loading…"}</p>}
-        {track.loadState === "loaded" && !view && <TrackEditor key={track.version} track={track} />}
+        {track.loadState === "loaded" && !view && <TrackEditor key={track.version} event={event} track={track} />}
         {track.loadState === "loaded" && view && look.look && <LightsView event={event} track={track} editing={look} toast={toast} />}
       </section>
     </div>

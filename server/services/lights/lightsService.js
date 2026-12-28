@@ -21,7 +21,7 @@ async function lightAt(address) {
   }
 }
 
-// The club's lights, every one in use playing what nowPlaying says (docs/design/track-page.md, 11 and 13). Nothing
+// The club's lights, every one in use playing what nowPlaying says (docs/design/track-page.md, 11 to 14). Nothing
 // in the race waits for them. `nearby()` gives the addresses a search asks.
 function createLightsService({ raceStore, normalizedStore, clock, nearby = nearbyAddresses }) {
   const links = new Map();
@@ -29,14 +29,18 @@ function createLightsService({ raceStore, normalizedStore, clock, nearby = nearb
   let searching = null;
   const playing = createNowPlaying({ raceStore, normalizedStore, clock, onChange: () => links.forEach((link) => link.play()) });
 
-  const listed = (id) => raceStore.listLights().find((light) => light.id === id);
+  // The light in the list, with the gate it is on at the active event.
+  const listed = (id) => raceStore.listLights(raceStore.resolveEventId()).find((light) => light.id === id);
 
   function link({ id, address }) {
     const made = createLightLink({
       id,
       address,
       clock,
-      wanted: () => (listed(id)?.place ? playing.current() : null),
+      wanted: () => {
+        const light = listed(id);
+        return light?.place ? playing.current(light) : null;
+      },
       onRead: ({ name, leds }) => {
         const kept = listed(id);
         if (kept && links.get(id) === made && (kept.name !== name || kept.leds !== leds)) raceStore.saveLight({ id, name, address, leds });
@@ -58,11 +62,23 @@ function createLightsService({ raceStore, normalizedStore, clock, nearby = nearb
     links.get(light.id).check();
   }
 
+  // One at a time, or nobody could tell which is which.
+  let flashed = null;
+  function flashOnly(next) {
+    if (flashed !== next) flashed?.stopFlash();
+    flashed = next;
+    next.flash();
+  }
+
+  // Has a light play what it should where it now is, or turns it off when it is out of use.
+  const settle = (id) => (listed(id).place ? linkTo(id).play() : linkTo(id).off());
+
   raceStore.listLights().forEach(link);
   timers.every(CHECK_MS, () => links.forEach((each) => each.check()));
 
   return {
-    status: () => ({ lights: raceStore.listLights().map((light) => ({ ...light, ...links.get(light.id).status() })), ...playing.status() }),
+    // The lights as they are at the event, and what they are showing.
+    status: (eventId) => ({ lights: raceStore.listLights(eventId).map((light) => ({ ...light, ...links.get(light.id).status() })), ...playing.status() }),
     refresh: playing.refresh,
     show: playing.show,
     // Asks every address nearby, or only `address`. Those in the list already are found again if the router has
@@ -77,14 +93,22 @@ function createLightsService({ raceStore, normalizedStore, clock, nearby = nearb
     },
     // Flashes the light `id`, or one just found at `address`, which isn't in the list.
     async flash({ id, address }) {
-      if (id) return void linkTo(id).flash();
+      if (id) return flashOnly(linkTo(id));
       const light = await lightAt(address);
-      createLightLink({ id: light.id, address: light.address, clock, wanted: () => null, onRead: () => {} }).flash();
+      return flashOnly(createLightLink({ id: light.id, address: light.address, clock, wanted: () => null, onRead: () => {} }));
     },
-    place(id, place) {
-      raceStore.placeLight(id, place);
-      if (place) linkTo(id).play();
-      else linkTo(id).off();
+    // `at` is the gate it is on at the event, for one on the course.
+    place(id, place, { at, eventId }) {
+      raceStore.placeLight(id, place, { at, eventId });
+      settle(id);
+    },
+    // Has the light `by`, or one just found at `address`, take the place of the light `id` at the event.
+    async replace(id, { by, address }, eventId) {
+      linkTo(id);
+      const spare = by ? { id: by } : await lightAt(address);
+      if (!by) keep(spare);
+      raceStore.replaceLight(id, spare.id, eventId);
+      [id, spare.id].forEach(settle);
     },
     remove(id) {
       const gone = linkTo(id);

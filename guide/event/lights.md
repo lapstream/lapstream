@@ -27,7 +27,27 @@ You only do this once. Lapstream remembers your lights, and uses them at every e
 
 If a light isn't found, check that it is on, and connected to the same network as the laptop. If it is and still doesn't show, click **A light wasn't found?** and type its network address, which the light's WLED app shows.
 
-Click a light in the list to say where it is, to flash it again, or to remove it. If you choose **Not in use**, the light goes off, and Lapstream leaves it alone until you use it again.
+Click a light in the list to say where it is, to flash it again, to [replace it](#replace), or to remove it. If you choose **Not in use**, the light goes off, and Lapstream leaves it alone until you use it again.
+
+## Matching lights to gates {#match}
+
+If Lapstream knows which gate each light is on, the lights can [follow the leader](#leader) round the course. Without that, every light on the course does the same as the others, so you can leave this out.
+
+You need the event's [track](./track#draw) drawn first, with its gates. Then, once the gates are standing:
+
+1. Open **Your lights** and click **Match lights to gates**. One of your lights starts flashing.
+2. Look for it on the course, then click the same gate in the picture. You can choose it from a list instead.
+3. The next light starts flashing. Carry on until you have done them all.
+
+Click **Skip this light** if you can't see the one that is flashing. You can click **Stop matching** at any time, and the ones you have done are kept.
+
+A gate that is two or three high can have a light on each level. Each event has its own matching, as the gates stand somewhere else each time.
+
+![Matching lights to gates: one light is flashing, and the gates already matched are lit in the picture](/images/track-lights-match.png)
+
+### If a light fails {#replace}
+
+You can put a spare in its place. Turn the spare on, click the light that failed in the list, then click **Replace it**. If the spare isn't shown, click **Find lights**. Click **Use this one** beside it, and it takes over the other one's gate.
 
 ## Choosing what they do {#look}
 
@@ -51,10 +71,20 @@ Each moment has an effect, up to two colours, and a speed. **Blink** never goes 
 
 Your changes belong to this event. To use the same look at another one, click **Saved looks**, type a name and click **Save**. You can then choose it from the list at any event.
 
+## Following the leader {#leader}
+
+The lights can show who is leading, in the colour of that pilot's video channel. Open **When a pilot leads** and choose one:
+
+- **Each gate, as the leader goes past.** A gate turns the leader's colour once they have flown it, and keeps it until another leader comes through. When the lead changes, you see the new colour spread round the course. The lights have to be [matched to gates](#match).
+- **All of them, at the end of each lap.** Every light on the course turns the leader's colour for 3 seconds.
+- **Nothing.** The lights keep to what you chose for **Racing**.
+
+Lapstream only knows where a pilot is when they pass a timer. With one timer, the whole course changes together, once a lap. With [split timers](../timer/#split-timers), each part of the course changes as the leader gets to the end of it.
+
+Nobody leads in time trials, so the lights keep to **Racing** there.
+
 ## On the day {#on-the-day}
 
 There is nothing to click. The lights follow the [active event](./events), whichever way its races are timed.
-
-For now, every light that is in use does the same as the others.
 
 If a light stops answering, the **Dashboard** and the **Lights** tab both say so. The race isn't affected. When the light comes back, it joins in again within a few seconds.

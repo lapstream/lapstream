@@ -3,7 +3,7 @@ const { normalizeLook } = require("../lookShape");
 const { createNamedTable } = require("./namedTable");
 
 // What the lights do at each event (server/shared/looks.mjs): each has a look of its own, and those saved by name
-// are for any event to take a copy of, as saved tracks are (migration 92).
+// are for any event to take a copy of, as saved tracks are (migrations 92 and 93).
 module.exports = (ctx) => {
   const { run, get, query } = ctx.db;
   const saved = createNamedTable(ctx.db, "saved_looks", "saved look");
@@ -21,13 +21,13 @@ module.exports = (ctx) => {
     return getEventLook(eventId);
   }
 
-  const listSavedLooks = () => query("SELECT id, name, momentsJson FROM saved_looks ORDER BY name COLLATE NOCASE").map(({ momentsJson, ...row }) => ({ ...row, moments: JSON.parse(momentsJson) }));
+  const listSavedLooks = () => query("SELECT id, name, momentsJson, leader FROM saved_looks ORDER BY name COLLATE NOCASE").map(({ momentsJson, ...row }) => ({ ...row, moments: JSON.parse(momentsJson) }));
 
   // Saves the event's look under `name`, which it then goes by at the event too. Returns its id.
   const saveLookAs = ctx.db.transaction((eventId, name, options) => {
     const look = getEventLook(eventId);
     if (!look) throw new Error("Say which event's look to save.");
-    const id = saved.save(name, { momentsJson: JSON.stringify(look.moments) }, options);
+    const id = saved.save(name, { momentsJson: JSON.stringify(look.moments), leader: look.leader }, options);
     setEventLook(eventId, { ...look, name: get("SELECT name FROM saved_looks WHERE id = @id", { id }).name });
     return id;
   });

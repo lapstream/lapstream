@@ -2074,11 +2074,13 @@ paths:
         "200": { description: "`tracks`, the list as it now stands" }
         "404": { description: No such saved track }
   /api/lights:
+    parameters:
+      - $ref: "#/components/parameters/LightsEvent"
     get:
       summary: The club's lights, and what they are showing
       description: >
         The WLED lights in the list (docs/design/track-page.md, 13), whichever event is active. Admin only, as is every
-        route under /api/lights.
+        route under /api/lights. The gate each is on is the event's that `?event=` names.
       responses:
         "200": { $ref: "#/components/responses/Lights" }
     post:
@@ -2096,6 +2098,8 @@ paths:
         "200": { $ref: "#/components/responses/Lights" }
         "400": { description: "Not a network address, or no WLED light answered there" }
   /api/lights/search:
+    parameters:
+      - $ref: "#/components/parameters/LightsEvent"
     post:
       summary: Look for lights nearby
       description: >
@@ -2113,9 +2117,11 @@ paths:
           description: "As GET /api/lights, with `found`: the lights that aren't in the list, each `{ id, name, address, leds }`"
         "400": { description: "Not a network address, or no WLED light answered there" }
   /api/lights/flash:
+    parameters:
+      - $ref: "#/components/parameters/LightsEvent"
     post:
       summary: Flash one light for 3 seconds, to see which it is
-      description: It then goes back to what it was showing. A race that starts meanwhile takes it back at once.
+      description: It then goes back to what it was showing. Flashing another stops it. A race that starts meanwhile takes it back at once.
       requestBody:
         required: true
         content:
@@ -2129,6 +2135,8 @@ paths:
       responses:
         "200": { $ref: "#/components/responses/Lights" }
   /api/lights/show:
+    parameters:
+      - $ref: "#/components/parameters/LightsEvent"
     post:
       summary: Try a moment of an event's look on the lights in use, for 10 seconds
       requestBody:
@@ -2137,15 +2145,41 @@ paths:
           application/json:
             schema:
               type: object
-              required: [eventId, moment]
+              required: [moment]
               properties:
-                eventId: { type: integer }
                 moment: { $ref: "#/components/schemas/LookMoment" }
       responses:
         "200": { $ref: "#/components/responses/Lights" }
         "409": { description: A race is on (RACE_ON) }
+  /api/lights/{id}/replace:
+    parameters:
+      - $ref: "#/components/parameters/LightsEvent"
+      - name: id
+        in: path
+        required: true
+        description: The hardware address of the light that is replaced.
+        schema: { type: string }
+    post:
+      summary: Put another light in a light's place
+      description: >
+        The other takes its place, and its gate at the event. The one replaced is set to not in use.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              description: One in the list by `by`, or one just found by `address`, which is added.
+              properties:
+                by: { type: string }
+                address: { type: string }
+      responses:
+        "200": { $ref: "#/components/responses/Lights" }
+        "400": { description: "Not a network address, or no WLED light answered there" }
+        "404": { description: No such light }
   /api/lights/{id}:
     parameters:
+      - $ref: "#/components/parameters/LightsEvent"
       - name: id
         in: path
         required: true
@@ -2161,6 +2195,7 @@ paths:
               type: object
               properties:
                 place: { type: string, nullable: true, enum: [course, stands, floor, null], description: "Null takes it out of use, and turns it off." }
+                at: { allOf: [{ $ref: "#/components/schemas/GateOpening" }], nullable: true, description: "The gate it is on at the event, for one on the course. A light already there comes off it." }
       responses:
         "200": { $ref: "#/components/responses/Lights" }
         "404": { description: No such light }
@@ -3374,6 +3409,11 @@ paths:
 
 components:
   parameters:
+    LightsEvent:
+      name: event
+      in: query
+      description: The event whose gates the lights are on. Without it, no light has a gate.
+      schema: { type: integer }
     FormatEventId:
       name: eventId
       in: path
@@ -4497,17 +4537,26 @@ components:
         address: { type: string }
         leds: { type: integer }
         place: { type: string, nullable: true, enum: [course, stands, floor, null], description: Null while it is not in use. }
+        at: { allOf: [{ $ref: "#/components/schemas/GateOpening" }], nullable: true, description: "The gate it is on at the event asked about, else null." }
         answering: { type: boolean, nullable: true, description: Null until it has been asked. }
         heardAtMs: { type: number, nullable: true, description: When it last answered. }
+    GateOpening:
+      type: object
+      description: One opening of an obstacle on an event's track.
+      required: [obstacle, level]
+      properties:
+        obstacle: { type: string, description: The obstacle's id. }
+        level: { type: integer, minimum: 1, maximum: 3, description: "Which opening, from the bottom." }
     LookMoment:
       type: string
       enum: [idle, ready, countdown, start, racing, finish]
     Look:
       type: object
       description: What the lights do at each moment of a race (server/shared/looks.mjs).
-      required: [name, moments]
+      required: [name, moments, leader]
       properties:
         name: { type: string, maxLength: 60 }
+        leader: { type: string, enum: [round, lap, "off"], description: "What the lights on the course do once a pilot leads: each gate as the leader passes, all of them for 3 seconds each lap, or nothing." }
         moments:
           type: object
           description: A rule for every LookMoment.

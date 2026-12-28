@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
-import { ChevronDown, ChevronUp, Plus } from "lucide-react";
+import { ChevronDown, ChevronUp, Lightbulb, Plus } from "lucide-react";
+import { gateKey } from "@shared/leaderTrail.mjs";
 import { Button } from "../ui/button";
 import { moveTarget, obstacleOf, passIndexes, passName, withSwapped } from "./coursePlan";
 import ObstacleIcon from "./ObstacleIcon";
@@ -85,8 +86,9 @@ function MoveButton({ step, name, target, onMove }) {
   );
 }
 
-// One pass, `number` in the lap: its row, and its details when it is the one open.
-function PassRow({ track, editing, index, number }) {
+// One pass, `number` in the lap: its row, and its details when it is the one open. `light` is the name of the LED
+// light on its gate, if there is one.
+function PassRow({ track, editing, index, number, light }) {
   const { plan, change } = track;
   const { selected, setSelected } = editing;
   const open = selected?.kind === "pass" && selected.index === index;
@@ -106,7 +108,7 @@ function PassRow({ track, editing, index, number }) {
           type="button"
           aria-expanded={open}
           onClick={() => setSelected(open ? null : { kind: "pass", index })}
-          className="grid min-h-10 min-w-0 flex-1 grid-cols-[20px_28px_minmax(0,1fr)] items-center gap-2 py-1 pl-2.5 pr-1.5 text-left hover:bg-secondary"
+          className="grid min-h-10 min-w-0 flex-1 grid-cols-[20px_28px_minmax(0,1fr)_auto] items-center gap-2 py-1 pl-2.5 pr-1.5 text-left hover:bg-secondary"
         >
           <span className="text-right text-sm text-muted-foreground">{number}</span>
           <ObstacleIcon kind={obstacle.kind} high={obstacle.high} className={open ? "text-selected" : ""} />
@@ -114,6 +116,11 @@ function PassRow({ track, editing, index, number }) {
             <span className="block font-cond text-base font-semibold leading-tight">{name}</span>
             {timed && <span className="block text-xs leading-tight text-link">{timed}</span>}
           </span>
+          {light && (
+            <span title={`It has an LED light, ${light}`}>
+              <Lightbulb size={16} role="img" aria-label="Has an LED light" className="text-muted-foreground" />
+            </span>
+          )}
         </button>
         {[-1, 1].map((step) => (
           <MoveButton key={step} step={step} name={name} target={moveTarget(plan, index, step)} onMove={onMove} />
@@ -125,8 +132,9 @@ function PassRow({ track, editing, index, number }) {
 }
 
 // The side column: the passes in flying order, one open at a time, and Add. Bends aren't in it, as nobody
-// flies through one. `track` is useTrackEditor's and `editing` useCourseEditing's.
-export default function CourseList({ track, editing }) {
+// flies through one. `track` is useTrackEditor's and `editing` useCourseEditing's, and `lit` the names of the
+// lights on its gates, by gateKey.
+export default function CourseList({ track, editing, lit }) {
   const { plan } = track;
   const passes = passIndexes(plan);
   const sideRef = useRef(null);
@@ -147,7 +155,7 @@ export default function CourseList({ track, editing }) {
       {passes.length > 0 ? (
         <ol>
           {passes.map((index, at) => (
-            <PassRow key={index} track={track} editing={editing} index={index} number={at + 1} />
+            <PassRow key={index} track={track} editing={editing} index={index} number={at + 1} light={lit[gateKey(plan.course[index])]} />
           ))}
         </ol>
       ) : (

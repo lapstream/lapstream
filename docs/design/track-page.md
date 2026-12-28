@@ -91,8 +91,8 @@ order to build it in".
 11. **A look says what plays at each moment of a race,** and is saved by name: between races, getting ready,
     the countdown, the start, racing and the finish. It never names a light, so any look works on any
     track.
-    - *Each moment has* an effect, one or two colours, a speed, and whether the gates do it all together
-      or one after another in flying order.
+    - *Each moment has* an effect, one or two colours and a speed. Whether the gates do it all together or one
+      after another in flying order waits for real lights ("Not decided").
     - *Choosing a moment shows it* on the course beside it, and a sample race plays them all in turn. *Show this
       on your lights* tries it on the real ones for 10 seconds. It is refused while a race is on, and a race that
       starts takes the lights back.
@@ -103,7 +103,13 @@ order to build it in".
     - *Blink stops at about two flashes a second.* Three or more can set off a seizure in someone with
       photosensitive epilepsy, and WLED itself goes on to twelve. One of the looks to start from never flashes.
 12. **When a pilot leads,** the gates turn the leader's channel colour as they go round, or all at once each
-    lap, or never. In time trials there is no leader, so it isn't used.
+    lap, or never. In time trials there is no leader, so it isn't used. The choice is part of the look.
+    - *Only what a timer has seen counts, and nothing is estimated.* When the leader passes a timer, every gate since the
+      last one turns at once, so with one timer the whole course does, once a lap, and each split timer makes it finer.
+    - *A gate keeps its colour until another leader comes through it,* so after a change at the front the two
+      colours show how far round the new leader is.
+    - *It is a steady colour, during Racing only,* and only on lights on the course. Those not matched to a gate
+      keep to Racing's own effect. "Each lap" lasts 3 seconds and needs no matching.
 13. **"Where it is" is all a light needs to be told:** a gate, the launch stands, along the floor, or not in
     use. What kind of light it is follows from that, so nobody sets it.
     - *The lights are the club's,* one list for every event, each known by its hardware address. The router can give
@@ -119,6 +125,12 @@ order to build it in".
       Dashboard can say when one doesn't answer.
 14. **Lights are matched by flashing them** one at a time and clicking the gate that flashes. One that stops
     answering is named, with a way to swap in a spare, which takes over its place.
+    - *Which gate a light is on belongs to the event,* as each event's course is its own. Copying an event copies it.
+      A saved track doesn't have it (10).
+    - *A light goes on an opening, and an opening has one light,* so each level of a stacked gate can have its own.
+      A light whose gate has gone from the course counts as not matched.
+    - *Only one flashes at a time.* The page keeps it flashing, so it stops by itself if the page is closed.
+    - *Once any light is matched,* the picture lights only the gates that have one.
 15. **The lights' settings are three sections, one open at a time,** with all three headings always in view:
     What the lights do, When a pilot leads, and Your lights.
     - *The course beside them is always in 3D and at night,* as the lights are what it is there to show. Its gates
@@ -157,8 +169,9 @@ Each step works by itself, and nothing on the page is there before it does somet
 3. Saved tracks (10). Built.
 4. The 3D view of the course, and editing in it (5, 9). Built.
 5. Sharing it with pilots: the link, the code and the website's page (16, 17).
-6. Lights: finding them, flashing them, and looks with every gate together (11, 13, 15). No course needed. Built, on
-   a stand-in and never yet on a real light. The section for when a pilot leads comes with step 7.
-7. Matching lights to gates, effects in flying order, and following the leader (12, 14).
+6. Lights: finding them, flashing them, and looks with every gate together (11, 13, 15). No course needed. Built.
+7. Matching lights to gates, and following the leader (12, 14). Built.
+8. Effects in flying order (11), once they have been tried on real lights.
 
-Lights (6 and 7) need nothing from 3 to 5, so they can come before them.
+Lights (6 to 8) need nothing from 3 to 5, so they can come before them. Steps 6 and 7 have only met stand-ins, and
+never yet a real light.

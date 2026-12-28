@@ -1,14 +1,23 @@
 // What the lights do at each moment of a race (docs/design/track-page.md, 11), shared by the server, which tells
 // the lights, and the Track page, which draws them doing it.
 //
-// A look is `{ name, moments }`: `moments` has a rule for each of MOMENTS, `{ effect, colour, to, speed }`, where
-// `effect` is one of EFFECTS, `colour` and `to` its two colours as "#rrggbb", and `speed` 0 to 100.
+// A look is `{ name, moments, leader }`: `moments` has a rule for each of MOMENTS, `{ effect, colour, to, speed }`,
+// where `effect` is one of EFFECTS, `colour` and `to` its two colours as "#rrggbb", and `speed` 0 to 100; and
+// `leader` is one of LEADER_WAYS.
 
 export const MOMENTS = ["idle", "ready", "countdown", "start", "racing", "finish"];
 
 // How long the start and the finish are played before what follows them.
 export const START_MS = 2000;
 export const FINISH_MS = 15000;
+
+// What the lights on the course do once a pilot leads: each gate turns their colour as they go round, or all of
+// them at once for a moment at the end of each lap, or nothing.
+export const LEADER_WAYS = ["round", "lap", "off"];
+export const LEADER_LAP_MS = 3000;
+
+// What a light shows in the leader's `colour`.
+export const leaderRule = (colour) => ({ effect: "steady", colour, to: "#000000", speed: 50 });
 
 // Each effect as WLED plays it: `fx` is its number there, `speeds` WLED's speed at 0 and at 100, and `colours` how
 // many of the rule's two it uses. The numbers and the timings below are from WLED's source, FX.cpp, the same in every
@@ -84,4 +93,5 @@ export const STARTER_LOOK = {
     racing: rule("sweep", "#35d0e5", 50, "#001a33"),
     finish: rule("blink", "#ffffff", 50),
   },
+  leader: "round",
 };

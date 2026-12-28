@@ -1,4 +1,5 @@
 const { normalizeCourse, normalizeSize, normalizeTrackAspect } = require("../trackShape");
+const { passesOf } = require("../../shared/leaderTrail.mjs");
 const { courseLine } = require("../../shared/trackLine.mjs");
 const { drawnIn, columnsOf } = require("./trackRows");
 
@@ -7,6 +8,8 @@ const { drawnIn, columnsOf } = require("./trackRows");
 // keep.
 module.exports = (ctx) => {
   const { run, get, query } = ctx.db;
+
+  const rowOf = (eventId) => get("SELECT courseJson, obstaclesJson, loneTimingPointsJson, aspect, sizeJson, layoutExt FROM event_tracks WHERE eventId = @eventId", { eventId });
 
   // The line of the track last worked out, and the row it was for: race control and the feed ask for the
   // same one on every frame, and it only changes when someone edits it.
@@ -22,11 +25,19 @@ module.exports = (ctx) => {
   // them, none until there are the three points a loop needs. Null before anything is drawn or a layout chosen.
   function getEventTrack(eventId) {
     if (!eventId) return null;
-    const row = get("SELECT courseJson, obstaclesJson, loneTimingPointsJson, aspect, sizeJson, layoutExt FROM event_tracks WHERE eventId = @eventId", { eventId });
+    const row = rowOf(eventId);
     if (!row) return null;
     const drawn = drawnIn(row);
     const { points, timingPoints } = lineOf(row, drawn);
     return { ...drawn, points, timingPoints, aspect: row.aspect, layoutExt: row.layoutExt };
+  }
+
+  // Every pass of the event's lap, as shared/leaderTrail.mjs has them.
+  function eventPasses(eventId) {
+    const row = rowOf(eventId);
+    if (!row) return [];
+    const drawn = drawnIn(row);
+    return passesOf(drawn.course, lineOf(row, drawn));
   }
 
   // Writes `columns` of the event's track, keeping the rest of it.
@@ -80,5 +91,5 @@ module.exports = (ctx) => {
     return [...new Set(ids.filter(Boolean))];
   }
 
-  return { getEventTrack, saveEventTrack, setEventTrackLayout, timingPointIds, timedPointIds };
+  return { getEventTrack, eventPasses, saveEventTrack, setEventTrackLayout, timingPointIds, timedPointIds };
 };

@@ -309,6 +309,19 @@ async function openDemoTrack(page, { layout, view = "", answers = {} }) {
   await page.goto(`/track/1${view}`);
 }
 
+// Opens the demo track's Lights tab with three lights, or one on each of the gates `on` and one more on none. The
+// picture holds still, so it is the same each time.
+async function openDemoLights(page, on = []) {
+  const at = on.map((obstacle) => ({ obstacle, level: 1 }));
+  const lights = Array.from({ length: on.length ? on.length + 1 : 3 }, (_, idx) => ({ id: `a0000000000${idx + 1}`, name: `Gate ${idx + 1}`, address: `192.168.1.5${idx + 1}`, leds: 74, place: "course", at: at[idx] ?? null, answering: true, heardAtMs: 0 }));
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const status = { lights, moment: "idle", shown: null };
+  const answers = { "**/api/lights?event=1": status, "**/api/lights/flash?event=1": status, "**/api/saved-looks": [{ id: 1, ...STARTER_LOOK }] };
+  await openDemoTrack(page, { layout: false, view: "/lights", answers });
+  await page.locator("canvas").waitFor();
+  await page.mouse.move(0, 0);
+}
+
 // Tiered finals built for these pilots, as the server's view of it, before anyone has flown.
 function tieredFinalsView(pilots) {
   const graph = structuredClone(getPreset("tiered-finals").graph);
@@ -367,13 +380,15 @@ Object.assign(PICTURES, {
     await page.mouse.move(0, 0);
     return page.getByRole("region", { name: "Course", exact: true });
   },
-  // Holding still, so it is the same picture each time.
   "track-lights": async (page) => {
-    const lights = [1, 2, 3].map((n) => ({ id: `a0000000000${n}`, name: `Gate ${n}`, address: `192.168.1.5${n}`, leds: 74, place: "course", answering: true, heardAtMs: 0 }));
-    await page.emulateMedia({ reducedMotion: "reduce" });
-    const answers = { "**/api/lights": { lights, moment: "idle", shown: null }, "**/api/saved-looks": [{ id: 1, ...STARTER_LOOK }] };
-    await openDemoTrack(page, { layout: false, view: "/lights", answers });
-    await page.locator("canvas").waitFor();
+    await openDemoLights(page);
+    return page.getByRole("region", { name: "Course", exact: true });
+  },
+  "track-lights-match": async (page) => {
+    await openDemoLights(page, ["start", "right", "loop-in", "loop-out", "corner"]);
+    await page.getByRole("button", { name: /^Your lights/ }).click();
+    await page.getByRole("button", { name: "Match lights to gates" }).click();
+    for (let n = 0; n < 5; n++) await page.getByRole("button", { name: "Skip this light" }).click();
     await page.mouse.move(0, 0);
     return page.getByRole("region", { name: "Course", exact: true });
   },

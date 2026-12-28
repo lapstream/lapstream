@@ -88,11 +88,11 @@ function LookPicker({ event, editing, toast }) {
   const [open, setOpen] = useState(false);
   const list = useSavedList({ path: "/api/saved-looks", key: "looks", what: "saved look", from: "look", keeps: "Events using it", toast });
   const looks = list.items ?? [];
-  const same = looks.find(({ name, moments }) => name === look.name && JSON.stringify(moments) === JSON.stringify(look.moments));
+  const same = looks.find(({ name, moments, leader }) => name === look.name && leader === look.leader && JSON.stringify(moments) === JSON.stringify(look.moments));
   const choose = (id) => {
     const next = looks.find((each) => each.id === Number(id));
     if (!same && !window.confirm(`Use ${next.name}? Your changes to ${look.name} aren't saved, so they will be lost.`)) return;
-    change({ name: next.name, moments: next.moments });
+    change({ name: next.name, moments: next.moments, leader: next.leader });
   };
   const save = async (name) => {
     if (await list.save(event.id, name)) reload();

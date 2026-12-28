@@ -1,3 +1,4 @@
+import { useRef } from "react";
 import { SAMPLES_PER_SPAN } from "@shared/trackLine.mjs";
 import { pointAlong } from "@/lib/trackPath";
 import { TIMING_POINT_COLOUR } from "../overlays/TrackLine";
@@ -30,9 +31,28 @@ export function labelsOf({ plan, line, area, heights }) {
   return [...bends, ...numbers, ...timingPoints];
 }
 
+// Keeps `labels` over their places as the view turns: `hold(key)` is the ref of each one's element, and `place` puts
+// them all where they go, for the scene to call each time it draws.
+export function usePlacedLabels(labels) {
+  const nodes = useRef(new Map());
+  const place = ({ toScreen }) =>
+    labels.forEach((label) => {
+      const node = nodes.current.get(label.key);
+      if (!node) return;
+      const transform = labelTransform(label, toScreen);
+      node.style.visibility = transform ? "visible" : "hidden";
+      node.style.transform = transform ?? "";
+    });
+  const hold = (key) => (node) => {
+    if (node) nodes.current.set(key, node);
+    else nodes.current.delete(key);
+  };
+  return { place, hold };
+}
+
 // Where `label` goes on the screen, as a CSS transform, or null while it is behind the camera. `toScreen` is the
 // scene's.
-export function labelTransform({ kind, at, sides }, toScreen) {
+function labelTransform({ kind, at, sides }, toScreen) {
   const places = (sides ?? [at]).map(toScreen);
   if (places.includes(null)) return null;
   const [x, y] = places.reduce((right, place) => (place[0] > right[0] ? place : right));

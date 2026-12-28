@@ -9,7 +9,7 @@ const FLASH_MS = 3000;
 // told again once it does. `onRead(light)` is given what it says of itself each time it is asked.
 //   - `play()` tells it what is wanted, unless it was told that already;
 //   - `check()` asks whether it is still there, and tells it again if it has been away or has restarted;
-//   - `flash()` flashes it, then puts it back; and `off()` turns it off.
+//   - `flash()` flashes it, then puts it back, sooner if `stopFlash()` says so; and `off()` turns it off.
 function createLightLink({ id, address, clock, wanted, onRead }) {
   let read = null;
   let told = null;
@@ -18,6 +18,8 @@ function createLightLink({ id, address, clock, wanted, onRead }) {
   let playWaiting = false;
   let turn = Promise.resolve();
   let flashing = false;
+  // What it showed before the first of several flashes, to put back.
+  let before = null;
   let cancelFlash = () => {};
 
   // Does `job` once those before it are done, as a controller takes one request at a time.
@@ -65,19 +67,13 @@ function createLightLink({ id, address, clock, wanted, onRead }) {
     });
   }
 
-  const check = () =>
-    inTurn(async () => {
-      await ask();
-      if (!flashing) await tell();
-    });
+  const check = () => inTurn(() => ask().then(() => (flashing ? null : tell())));
 
   function endFlash() {
     cancelFlash();
     flashing = false;
   }
 
-  // What to put back is what it showed before the first of several flashes.
-  let before = null;
   function flash() {
     return inTurn(async () => {
       await ask();
@@ -86,13 +82,16 @@ function createLightLink({ id, address, clock, wanted, onRead }) {
       flashing = true;
       await sendState(address, playing(FLASH, { state: before, elapsedMs: 0 }));
       told = null;
-      cancelFlash = clock.schedule(() => {
-        flashing = false;
-        if (wanted()) play();
-        else inTurn(() => sendState(address, restoring(before)));
-      }, FLASH_MS);
+      cancelFlash = clock.schedule(stopFlash, FLASH_MS);
     });
   }
+
+  const stopFlash = () =>
+    inTurn(async () => {
+      if (!flashing) return;
+      endFlash();
+      await (wanted() ? tell() : sendState(address, restoring(before)));
+    });
 
   const off = () =>
     inTurn(() => {
@@ -101,7 +100,7 @@ function createLightLink({ id, address, clock, wanted, onRead }) {
       return sendState(address, OFF);
     });
 
-  return { address, play, check, flash, off, status: () => ({ answering: heardAtMs === null && !failed ? null : !failed, heardAtMs }) };
+  return { address, play, check, flash, stopFlash, off, status: () => ({ answering: heardAtMs === null && !failed ? null : !failed, heardAtMs }) };
 }
 
 module.exports = { createLightLink };

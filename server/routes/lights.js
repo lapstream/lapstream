@@ -9,25 +9,32 @@ module.exports = function createLightsRouter({ raceStore, lights }) {
   const router = express.Router();
   router.use(["/api/lights", "/api/events/:id/look", "/api/saved-looks"], express.json());
 
-  // A route that does `act(req)`, waiting for it if it asks a light something, and answers with what it gives, or
-  // with the lights as they now stand.
+  // The event a request is about, `?event=`: the lights are the club's, but the gate each is on is an event's.
+  const eventOf = ({ query }) => (NUMERIC_ID.test(query.event) ? Number(query.event) : null);
+
+  // A route that does `act(req, eventId)`, waiting for it if it asks a light something, and answers with the lights
+  // as they now stand, and whatever it gives.
   const lightsRoute = (act) => async (req, res) => {
     try {
-      ok(res, (await act(req)) ?? lights.status());
+      const eventId = eventOf(req);
+      const extra = await act(req, eventId);
+      ok(res, { ...lights.status(eventId), ...extra });
     } catch (error) {
       fail(res, error);
     }
   };
 
-  router.get("/api/lights", lightsRoute(() => null));
+  router.get("/api/lights", lightsRoute(() => {}));
   // `{ address }` for one light, or nothing for every address nearby.
-  router.post("/api/lights/search", lightsRoute(async ({ body }) => ({ found: await lights.search(body?.address), ...lights.status() })));
+  router.post("/api/lights/search", lightsRoute(async ({ body }) => ({ found: await lights.search(body?.address) })));
   router.post("/api/lights", lightsRoute(({ body }) => lights.add(body?.address)));
   router.post("/api/lights/flash", lightsRoute(({ body }) => lights.flash(body ?? {})));
-  router.post("/api/lights/show", lightsRoute(({ body }) => lights.show(Number(body?.eventId), body?.moment)));
+  router.post("/api/lights/show", lightsRoute(({ body }, eventId) => lights.show(eventId, body?.moment)));
+  // `{ by }`, a light in the list, or `{ address }`, one just found.
+  router.post("/api/lights/:id/replace", lightsRoute(({ params, body }, eventId) => lights.replace(params.id, body ?? {}, eventId)));
   router
     .route("/api/lights/:id")
-    .put(lightsRoute(({ params, body }) => lights.place(params.id, body?.place ?? null)))
+    .put(lightsRoute(({ params, body }, eventId) => lights.place(params.id, body?.place ?? null, { at: body?.at, eventId })))
     .delete(lightsRoute(({ params }) => lights.remove(params.id)));
 
   router

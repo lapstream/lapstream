@@ -4,10 +4,11 @@ import { api } from "@/lib/api";
 // The server asks each light every 5 seconds, so no sooner would show anything new.
 const READ_EVERY_MS = 3000;
 
-// The club's lights, `lights`, null until they are read, kept up to date while the page is open; and what is done
-// to them. `found` is what the last search found that isn't in the list, null before one, and `searching` whether
+// The club's lights, `lights`, null until they are read, each with the gate it is on at the event, kept up to date
+// while the page is open; and what is done to them. `found` is what the last search found that isn't in the list, null before one, and `searching` whether
 // one is going on. Each action resolves to whether it went through, and says so where it didn't.
-export default function useLights(toast) {
+export default function useLights(eventId, toast) {
+  const at = useCallback((path = "") => `/api/lights${path}?event=${eventId}`, [eventId]);
   const [lights, setLights] = useState(null);
   const [found, setFound] = useState(null);
   const [searching, setSearching] = useState(false);
@@ -16,7 +17,7 @@ export default function useLights(toast) {
     let live = true;
     const read = () =>
       api
-        .get("/api/lights")
+        .get(at())
         .then((next) => live && setLights(next.lights))
         // The race bar says when the server has gone; this only waits for it to come back.
         .catch(() => {});
@@ -26,7 +27,7 @@ export default function useLights(toast) {
       live = false;
       clearInterval(timer);
     };
-  }, []);
+  }, [at]);
 
   const act = useCallback(
     async (request) => {
@@ -42,18 +43,20 @@ export default function useLights(toast) {
     [toast]
   );
 
+  // With the last one gone there is nothing left to say, not even that none were found.
+  const noLongerFound = ({ id: gone }) => setFound((list) => (list?.some(({ id }) => id !== gone) ? list.filter(({ id }) => id !== gone) : null));
+
   // Everything nearby, or only what is at `address`.
   const search = async (address) => {
     setSearching(true);
-    const answer = await act(() => api.post("/api/lights/search", address ? { address } : {}));
+    const answer = await act(() => api.post(at("/search"), address ? { address } : {}));
     if (answer) setFound(answer.found);
     setSearching(false);
     return Boolean(answer);
   };
   const add = async (light) => {
-    const added = await act(() => api.post("/api/lights", { address: light.address }));
-    // With the last one added there is nothing left to say, not even that none were found.
-    if (added) setFound((list) => (list.length > 1 ? list.filter(({ id }) => id !== light.id) : null));
+    const added = await act(() => api.post(at(), { address: light.address }));
+    if (added) noLongerFound(light);
     return Boolean(added);
   };
 
@@ -64,9 +67,16 @@ export default function useLights(toast) {
     search,
     add,
     // One in the list by its `id`, or one just found by its `address`.
-    flash: ({ id, address }, isFound) => act(() => api.post("/api/lights/flash", isFound ? { address } : { id })),
-    place: ({ id }, place) => act(() => api.put(`/api/lights/${id}`, { place })),
-    remove: ({ id }) => act(() => api.del(`/api/lights/${id}`)),
-    show: (eventId, moment) => act(() => api.post("/api/lights/show", { eventId, moment })),
+    flash: ({ id, address }, isFound) => act(() => api.post(at("/flash"), isFound ? { address } : { id })),
+    // `gate` is the one it is on, `{ obstacle, level }`, for one on the course.
+    place: ({ id }, place, gate = null) => act(() => api.put(at(`/${id}`), { place, at: gate })),
+    // Has `spare`, from the list or one just found, take the light's place.
+    replace: async ({ id }, spare, isFound) => {
+      const done = await act(() => api.post(at(`/${id}/replace`), isFound ? { address: spare.address } : { by: spare.id }));
+      if (done && isFound) noLongerFound(spare);
+      return Boolean(done);
+    },
+    remove: ({ id }) => act(() => api.del(at(`/${id}`))),
+    show: (moment) => act(() => api.post(at("/show"), { moment })),
   };
 }

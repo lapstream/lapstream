@@ -1,23 +1,23 @@
 import { useCallback, useEffect, useState } from "react";
-import { START_MS } from "@shared/looks.mjs";
+import { sampleAt } from "./sampleRace";
 
-// A race made short enough to watch: each moment, how long it lasts, and what is happening.
-const SAMPLE = [
-  ["ready", 3000, "The race is staged."],
-  ["countdown", 3000, "Counting down."],
-  ["start", START_MS, "The tone has sounded."],
-  ["racing", 7000, "The pilots are racing."],
-  ["finish", 5000, "The race has ended."],
-];
+const EVERY_MS = 100;
+const NONE = { moment: null, words: null, held: {} };
 
-// Plays the moments of a race in turn: `moment` and its `words` while one is going, null otherwise.
-export default function useSampleRace() {
-  const [at, setAt] = useState(null);
+// Plays a race made up for the lights to follow on `course` (sampleRace.js): its `moment`, `words` and `held` while
+// it is going, and the first two null otherwise.
+export default function useSampleRace(course) {
+  const [run, setRun] = useState(null);
+  const now = run ? sampleAt(run.now - run.began, course) : null;
+  const going = Boolean(now);
   useEffect(() => {
-    if (at === null) return undefined;
-    const timer = setTimeout(() => setAt(at + 1 < SAMPLE.length ? at + 1 : null), SAMPLE[at][1]);
-    return () => clearTimeout(timer);
-  }, [at]);
-  const [moment, , words] = SAMPLE[at] ?? [null, 0, null];
-  return { moment, words, start: useCallback(() => setAt(0), []), stop: useCallback(() => setAt(null), []) };
+    if (!going) return undefined;
+    const timer = setInterval(() => setRun((was) => was && { ...was, now: performance.now() }), EVERY_MS);
+    return () => clearInterval(timer);
+  }, [going]);
+  const start = useCallback(() => {
+    const began = performance.now();
+    setRun({ began, now: began });
+  }, []);
+  return { ...(now ?? NONE), start, stop: useCallback(() => setRun(null), []) };
 }

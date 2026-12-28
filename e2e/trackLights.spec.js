@@ -9,17 +9,22 @@ const { shoot } = require("./fixtures/shoot");
 const { STARTER_LOOK } = require("../server/shared/looks.mjs");
 
 const EVENT = { id: 7, name: "Example Open", isActive: 1 };
-const CALM = { id: 2, name: "Calm", moments: Object.fromEntries(Object.keys(STARTER_LOOK.moments).map((moment) => [moment, { effect: "steady", colour: "#ffb070", to: "#000000", speed: 50 }])) };
-const light = (id, over = {}) => ({ id, name: `Gate ${id.slice(-1)}`, address: `192.168.1.${id.slice(-1)}`, leds: 74, place: "course", answering: true, heardAtMs: 0, ...over });
+const CALM = { id: 2, name: "Calm", moments: Object.fromEntries(Object.keys(STARTER_LOOK.moments).map((moment) => [moment, { effect: "steady", colour: "#ffb070", to: "#000000", speed: 50 }])), leader: "lap" };
+// Three gates and a flag, flown in order and then the first two again.
+const GATES = [["g1", 0.2, 0.7], ["g2", 0.2, 0.2], ["g3", 0.8, 0.2], ["f4", 0.8, 0.7]].map(([id, x, y]) => ({ id, kind: id[0] === "g" ? "gate" : "flag", name: "", at: [x, y], orientation: 0, high: 1, raised: 0 }));
+const COURSE = { course: ["g1", "g2", "g3", "f4", "g2"].map((obstacle) => ({ obstacle, level: 1, flown: "through" })), obstacles: GATES, loneTimingPoints: [], points: [], timedPoints: [], aspect: 1.6, size: null, layout: false };
+const at = (obstacle) => ({ obstacle, level: 1 });
+const light = (id, over = {}) => ({ id, name: `Gate ${id.slice(-1)}`, address: `192.168.1.${id.slice(-1)}`, leds: 74, place: "course", at: null, answering: true, heardAtMs: 0, ...over });
 
-// Opens the tab with `lights` in the club's list and `near` what a search finds, and the lights still unless
-// `moving`. Returns what was sent: `looks` saved, and `asked`, each other request as [what, body].
-async function openLights(page, { lights = [], near = [], moving = false } = {}) {
+// Opens the tab of an event with nothing on its course, or `track`, with `lights` in the club's list and `near` what
+// a search finds, and the picture still unless `moving`. Returns what was sent: `looks` saved, and `asked`, each other request as [what, body].
+async function openLights(page, { lights = [], near = [], track, moving = false } = {}) {
   const sent = { looks: [], asked: [] };
   const state = { lights, look: STARTER_LOOK };
   const answer = (route, data) => route.fulfill({ json: { data, error: null } });
   await signInAsAdmin(page);
   await page.route("**/api/events", (route) => answer(route, [EVENT]));
+  if (track) await page.route("**/api/events/7/track", (route) => answer(route, track));
   await page.route("**/api/saved-looks", (route) => answer(route, [{ id: 1, ...STARTER_LOOK }, CALM]));
   await page.route("**/api/events/7/look", (route) => {
     if (route.request().method() === "PUT") {
@@ -28,12 +33,18 @@ async function openLights(page, { lights = [], near = [], moving = false } = {})
     }
     return answer(route, state.look);
   });
-  await page.route(/\/api\/lights(\/.*)?$/, (route) => {
+  await page.route(/\/api\/lights(\/.*)?\?event=7$/, (route) => {
     const request = route.request();
     const what = new URL(request.url()).pathname.replace(/^\/api\/lights\/?/, "");
     const body = request.postDataJSON();
     if (request.method() !== "GET") sent.asked.push([what || "add", body]);
     if (request.method() === "POST" && !what) state.lights = [...state.lights, near.find(({ address }) => address === body.address)];
+    const [id, replacing] = what.split("/");
+    if (replacing) {
+      const was = state.lights.find((each) => each.id === id);
+      const takes = { [id]: { place: null, at: null }, [body.by]: { place: was.place, at: was.at } };
+      state.lights = state.lights.map((each) => ({ ...each, ...takes[each.id] }));
+    }
     if (request.method() === "PUT") state.lights = state.lights.map((each) => (each.id === what ? { ...each, ...body } : each));
     if (request.method() === "DELETE") state.lights = state.lights.filter(({ id }) => id !== what);
     return answer(route, { lights: state.lights, moment: "idle", shown: null, ...(what === "search" && { found: near }) });
@@ -74,7 +85,7 @@ test("choosing another look asks before it takes the place of changes nobody has
   const sent = await openLights(page);
   const looks = page.getByLabel("Look", { exact: true });
   await looks.selectOption("Calm");
-  await expect.poll(() => sent.looks.at(-1)).toEqual({ name: CALM.name, moments: CALM.moments });
+  await expect.poll(() => sent.looks.at(-1)).toEqual({ name: CALM.name, moments: CALM.moments, leader: CALM.leader });
 
   await heading(page, /^Finish/).click();
   await page.getByLabel("Effect").selectOption("Rainbow");
@@ -115,14 +126,70 @@ test("lights that a search finds are flashed and added, and one is taken out of 
   await shoot(page, "track-lights/lights");
   await page.getByLabel("Where it is").selectOption("Not in use");
   await expect(page.getByRole("heading", { name: "Not in use" })).toBeVisible();
-  expect(sent.asked.at(-1)).toEqual(["a2", { place: null }]);
+  expect(sent.asked.at(-1)).toEqual(["a2", { place: null, at: null }]);
 
   await heading(page, "Show this on your lights").click();
-  await expect.poll(() => sent.asked.at(-1)).toEqual(["show", { eventId: 7, moment: "idle" }]);
+  await expect.poll(() => sent.asked.at(-1)).toEqual(["show", { moment: "idle" }]);
   expect(errors).toEqual([]);
 });
 
 test("a light in use that isn't answering is counted on the folded heading", async ({ page }) => {
   await openLights(page, { lights: [light("a1"), light("a2", { answering: false }), light("a3", { answering: false, place: null })] });
   await expect(heading(page, /^Your lights/)).toContainText("3, 1 not answering");
+});
+
+test("lights are matched to gates as each flashes, and Layout shows which gates have one", async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 700 });
+  const errors = trackConsoleErrors(page);
+  const lights = [light("a1"), light("a2"), light("a3", { answering: false }), light("a4", { place: "stands" }), light("a5")];
+  const sent = await openLights(page, { lights, track: COURSE });
+  const matching = page.getByRole("region", { name: "Matching lights to gates" });
+  const placed = () => sent.asked.filter(([what]) => /^a\d$/.test(what));
+
+  await heading(page, /^Your lights/).click();
+  await heading(page, "Match lights to gates").click();
+  await expect(matching).toContainText("Gate 1 is flashing.");
+  await expect.poll(() => sent.asked.at(-1)).toEqual(["flash", { id: "a1" }]);
+  await expect(page.locator('[data-obstacle="g2"]')).toHaveText("2, 5");
+  await page.locator('[data-obstacle="g2"]').click();
+  await expect(matching).toContainText("Gate 2 is flashing.");
+  await shoot(page, "track-lights/matching");
+  await matching.getByLabel("Or choose its gate from a list").selectOption("4. Flag");
+  // Neither the one that isn't answering nor the one at the launch stands is asked about.
+  await expect(matching).toContainText("Gate 5 is flashing.");
+  await matching.getByRole("button", { name: "Skip this light" }).click();
+  await expect(matching).toHaveCount(0);
+  expect(placed()).toEqual([["a1", { place: "course", at: at("g2") }], ["a2", { place: "course", at: at("f4") }]]);
+
+  await expect(heading(page, "Gate 1 2, 5. Gate")).toBeVisible();
+  await page.getByRole("link", { name: "Layout", exact: true }).click();
+  await expect(page.getByRole("img", { name: "Has an LED light" })).toHaveCount(3);
+  expect(errors).toEqual([]);
+});
+
+test("a spare takes the place of a light that has stopped answering", async ({ page }) => {
+  const lights = [light("a1", { at: at("g3"), answering: false }), light("a2", { at: at("g1") }), light("a3", { place: null })];
+  const sent = await openLights(page, { lights, track: COURSE });
+  await heading(page, /^Your lights/).click();
+  await heading(page, "Gate 1 3. Gate · Not answering").click();
+  await heading(page, "Replace it").click();
+  await page.getByRole("dialog").getByRole("button", { name: "Use Gate 3" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  expect(sent.asked).toEqual([["a1/replace", { by: "a3" }]]);
+  await expect(heading(page, "Gate 3 3. Gate")).toBeVisible();
+  await expect(heading(page, /^Your lights/)).toContainText("3");
+});
+
+test("what happens when a pilot leads is part of the look, and says when no light is on a gate", async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 700 });
+  const sent = await openLights(page, { lights: [light("a1")], track: COURSE, moving: true });
+  await heading(page, /^When a pilot leads/).click();
+  await expect(page.getByText("Showing: Racing")).toBeVisible();
+  await expect(page.getByText(/None of your lights is matched to a gate/)).toBeVisible();
+  await heading(page, "Play a sample race").click();
+  await expect(page.getByText("The red pilot is leading.")).toBeVisible({ timeout: 25_000 });
+  await shoot(page, "track-lights/leader");
+  await page.getByLabel(/leader's video channel/).selectOption("All of them, at the end of each lap");
+  await expect.poll(() => sent.looks.at(-1)?.leader).toBe("lap");
+  await expect(page.getByText(/None of your lights is matched to a gate/)).toHaveCount(0);
 });

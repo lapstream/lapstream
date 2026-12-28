@@ -8,7 +8,7 @@ const { createStore } = require("../services/normalizedStore");
 const { manualClock } = require("../services/clock");
 const { createLightsService } = require("../services/lights/lightsService");
 const { nearbyAddresses } = require("../services/lights/findLights");
-const { EFFECTS, FINISH_MS, START_MS, STARTER_LOOK, wledSpeed } = require("../shared/looks.mjs");
+const { EFFECTS, FINISH_MS, LEADER_LAP_MS, START_MS, STARTER_LOOK, leaderRule, wledSpeed } = require("../shared/looks.mjs");
 
 // The lights following a race (docs/design/track-page.md, 11 and 13), told over real connections to stand-ins, with
 // the clock moved by hand.
@@ -37,7 +37,7 @@ async function serviceWith(t, lights) {
   t.after(() => Promise.all(lights.map((light) => light.stop())));
   for (const { address } of lights) await service.add(address);
   await until(() => lights.every((light) => plays(light, moments.idle)), "every light starts between races");
-  return { service, clock, race: (state) => store.setState({ raceFlags: { state } }) };
+  return { service, clock, store, race: (state) => store.setState({ raceFlags: { state } }) };
 }
 
 test("the lights go through a race with it, and hold the start and the finish for a while", async (t) => {
@@ -101,12 +101,90 @@ test("a light is asked one thing at a time, however fast the look changes", asyn
   const told = light.told.length;
   const rules = Array.from({ length: 20 }, (_, idx) => ({ effect: "steady", colour: `#0000${(idx + 16).toString(16)}`, to: "#000000", speed: 50 }));
   rules.forEach((idle) => {
-    raceStore.setEventLook(event.id, { name: "Trying", moments: { ...moments, idle } });
+    raceStore.setEventLook(event.id, { ...STARTER_LOOK, name: "Trying", moments: { ...moments, idle } });
     service.refresh();
   });
   await until(() => plays(light, rules.at(-1)), "the last one is played");
   assert.strictEqual(light.most, 1);
   assert.ok(light.told.length - told < 5, "the ones in between are passed over");
+});
+
+// A race on a course of three gates, a quarter, a half and three quarters round, with a split timer at the second,
+// each with a light. `gets` moves a pilot on: `laps` completed, and `split` once past the timer on the next.
+async function leaderRace(t, look) {
+  const lights = await Promise.all([1, 2, 3].map((n) => startWledStandIn({ mac: `00000000000${n}` })));
+  const { service, clock, store } = await serviceWith(t, lights);
+  const corners = [[0.1, 0.1], [0.9, 0.1], [0.9, 0.9], [0.1, 0.9]];
+  const gates = corners.slice(1).map((at, idx) => ({ id: `gate${idx + 1}`, kind: "flag", name: "", at, orientation: 0, high: 1, raised: 0 }));
+  const course = [{ bend: corners[0] }, ...gates.map(({ id }) => ({ obstacle: id, level: 1, flown: "through", ...(id === "gate2" ? { timingPoint: "half" } : {}) }))];
+  raceStore.saveEventTrack(event.id, { course, obstacles: gates, loneTimingPoints: [], aspect: 1, size: null });
+  raceStore.setEventLook(event.id, { ...STARTER_LOOK, ...look });
+  t.after(() => raceStore.setEventLook(event.id, STARTER_LOOK));
+  lights.forEach(({ id }, idx) => service.place(id, "course", { at: { obstacle: `gate${idx + 1}`, level: 1 }, eventId: event.id }));
+  service.refresh();
+
+  const pilots = [{ id: 1, videoFrequency: 5695 }, { id: 2, videoFrequency: 5880 }];
+  const position = (laps, split) => ({ completedLaps: laps, timingPoints: ["half"], recentCrossings: [{ laps, point: split ? 1 : 0 }] });
+  const race = (startType, first, second) =>
+    store.setState({
+      event: { id: event.id, track: { timingPoints: raceStore.getEventTrack(event.id).timingPoints } },
+      raceFlags: { state: "racing" },
+      session: { startType },
+      pilots,
+      derived: { positionByPilot: Object.fromEntries([first, second].flatMap((each, idx) => (each ? [[each.pilot, { ...position(each.laps, each.split), trackPosition: idx + 1 }]] : []))) },
+    });
+  const colours = { 1: "#ff0000", 2: "#7f00ff" };
+  // What each light shows in turn: a pilot's number, or 0 for the look's own racing rule.
+  const shows = (wanted) => until(() => lights.every((light, idx) => plays(light, wanted[idx] ? leaderRule(colours[wanted[idx]]) : moments.racing)), `the gates show ${wanted}`);
+  return { race, shows, clock, store };
+}
+
+test("each gate turns the leader's colour once a timer has seen them past it, and holds it", async (t) => {
+  const { race, shows, clock, store } = await leaderRace(t, { leader: "round" });
+  race("heads_up");
+  clock.runUntil(clock.now() + START_MS);
+  await shows([0, 0, 0]);
+  race("heads_up", { pilot: 1, laps: 0, split: true });
+  await shows([1, 1, 0]);
+  race("heads_up", { pilot: 1, laps: 1 });
+  await shows([1, 1, 1]);
+  race("heads_up", { pilot: 2, laps: 1, split: true }, { pilot: 1, laps: 1 });
+  await shows([2, 2, 1]);
+  race("heads_up", { pilot: 1, laps: 1 }, { pilot: 2, laps: 1 });
+  await shows([2, 2, 1]);
+  store.setState({ raceFlags: { state: "staging" } });
+  race("heads_up");
+  clock.runUntil(clock.now() + START_MS);
+  await shows([0, 0, 0]);
+});
+
+test("in a time trial nobody leads, so the lights keep to the look", async (t) => {
+  const { race, shows, clock } = await leaderRace(t, { leader: "round" });
+  race("lap_only", { pilot: 1, laps: 1 });
+  clock.runUntil(clock.now() + START_MS);
+  await shows([0, 0, 0]);
+});
+
+test("a look can turn every light the leader's colour for a moment each lap", async (t) => {
+  const { race, shows, clock } = await leaderRace(t, { leader: "lap" });
+  race("heads_up");
+  clock.runUntil(clock.now() + START_MS);
+  race("heads_up", { pilot: 1, laps: 0, split: true });
+  await shows([0, 0, 0]);
+  race("heads_up", { pilot: 1, laps: 1 });
+  await shows([1, 1, 1]);
+  clock.runUntil(clock.now() + LEADER_LAP_MS);
+  await shows([0, 0, 0]);
+});
+
+test("one light flashes at a time", async (t) => {
+  const lights = await Promise.all([1, 2].map((n) => startWledStandIn({ mac: `00000000000${n}` })));
+  const { service } = await serviceWith(t, lights);
+  const flashing = (light) => light.state.seg[0].fx === EFFECTS.blink.fx;
+  service.flash({ id: lights[0].id });
+  await until(() => flashing(lights[0]), "the first flashes");
+  service.flash({ id: lights[1].id });
+  await until(() => flashing(lights[1]) && plays(lights[0], moments.idle), "the second takes over from it");
 });
 
 test("flashing puts the light back, and a race takes it back at once", async (t) => {
@@ -123,7 +201,7 @@ test("flashing puts the light back, and a race takes it back at once", async (t)
   await until(() => plays(light, moments.ready), "the race comes first");
 
   // One not in use shows its own colours again, as Lapstream leaves it alone.
-  service.place(light.id, null);
+  service.place(light.id, null, {});
   await until(() => !light.state.on, "off once it is out of use");
   light.restart();
   const own = JSON.stringify(light.state);

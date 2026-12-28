@@ -1284,9 +1284,22 @@ test("migration 92 leaves an event the look every event starts with, which is on
   const db = tmp.open();
 
   assert.strictEqual(db.prepare("SELECT lookJson FROM events WHERE id = 961").get().lookJson, null);
-  const saved = db.prepare("SELECT name, momentsJson FROM saved_looks ORDER BY id").all().map(({ name, momentsJson }) => ({ name, moments: JSON.parse(momentsJson) }));
+  const saved = db.prepare("SELECT name, momentsJson, leader FROM saved_looks ORDER BY id").all().map(({ name, momentsJson, leader }) => ({ name, moments: JSON.parse(momentsJson), leader }));
   assert.deepStrictEqual(saved[0], STARTER_LOOK);
   for (const look of saved) assert.deepStrictEqual(normalizeLook(look), look);
 
+  tmp.done(db);
+});
+
+// Migration 93: a look says what the lights do once a pilot leads.
+test("migration 93 has an event's own look follow the leader, and keeps the rest of it", () => {
+  const tmp = tempDb();
+  const seed = tmp.at(92);
+  const { leader: _, ...own } = { ...STARTER_LOOK, name: "Ours" };
+  seed.prepare("INSERT INTO events (id, name, lookJson) VALUES (971, 'Lit', ?)").run(JSON.stringify(own));
+  seed.close();
+  const db = tmp.open();
+  const look = JSON.parse(db.prepare("SELECT lookJson FROM events WHERE id = 971").get().lookJson);
+  assert.deepStrictEqual(normalizeLook(look), { ...own, leader: "round" });
   tmp.done(db);
 });

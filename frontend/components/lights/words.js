@@ -20,6 +20,13 @@ export const EFFECT_WORDS = {
   rainbow: { name: "Rainbow", colours: [], does: "Every colour at once, moving round." },
 };
 
+// What the lights on the course do once a pilot leads: the choice, how it is summed up, and what it means.
+export const LEADER_WORDS = {
+  round: { name: "Each gate, as the leader goes past", summary: "Gate by gate", does: "A gate turns the leader's colour once a timer has seen them, and keeps it until a new leader comes through. With one timer that is the whole course, once a lap. Each split timer lets the lights follow more closely." },
+  lap: { name: "All of them, at the end of each lap", summary: "Each lap", does: "Every light on the course turns the leader's colour for 3 seconds each time they finish a lap. This doesn't need the lights to be matched to gates." },
+  off: { name: "Nothing", summary: "Nothing", does: "The lights keep to what you chose for Racing." },
+};
+
 export const PLACE_WORDS = { course: "On the course", stands: "At the launch stands", floor: "Along the floor" };
 export const UNUSED = "Not in use";
 

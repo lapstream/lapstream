@@ -2996,6 +2996,26 @@ const MIGRATIONS = [
       }).forEach(([name, moments]) => save.run(name, JSON.stringify(moments)));
     },
   },
+  {
+    version: 93,
+    // Which gate of an event's course each light is on, and what a look does once a pilot leads
+    // (docs/design/track-page.md, 12 and 14).
+    up(db) {
+      db.exec(`
+        CREATE TABLE light_gates (
+          eventId  INTEGER NOT NULL REFERENCES events(id) ON DELETE CASCADE,
+          lightId  TEXT NOT NULL REFERENCES lights(id) ON DELETE CASCADE,
+          obstacle TEXT NOT NULL,
+          level    INTEGER NOT NULL,
+          PRIMARY KEY (eventId, lightId),
+          UNIQUE (eventId, obstacle, level)
+        );
+        ALTER TABLE saved_looks ADD COLUMN leader TEXT NOT NULL DEFAULT 'round';
+        UPDATE saved_looks SET leader = 'lap' WHERE name = 'Calm, no flashing';
+        UPDATE events SET lookJson = json_set(lookJson, '$.leader', 'round') WHERE lookJson IS NOT NULL;
+      `);
+    },
+  },
 ];
 
 function resolveDbPath() {
