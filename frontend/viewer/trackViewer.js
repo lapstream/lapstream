@@ -5,7 +5,7 @@ import { lineHeights } from "../components/track/courseHeights";
 import { createCourseScene } from "../components/track/courseScene";
 import { labelTransform, labelsOf } from "../components/track/labelPlaces";
 import { wholeCourse } from "../components/track/sceneShapes";
-import { flightOf } from "./flight";
+import { flightOf, turnedTo } from "./flight";
 import "./trackViewer.css";
 
 // The page pilots see a course on (docs/design/track-page.md, 16 and 17), drawn from the link alone. It is plain
@@ -15,6 +15,8 @@ import "./trackViewer.css";
 const SHARPNESS = 2;
 // How long it takes to go on to the next obstacle, at most.
 const GLIDE_MS = 900;
+// How long it takes to look back along the line when setting off from a stop.
+const TURN_MS = 700;
 
 const PROBLEMS = {
   none: ["No track here", "This page shows a track when you open a link to one. Ask whoever is running your event for theirs."],
@@ -83,7 +85,7 @@ function drawn({ plan: packed, aspect, size }) {
 }
 
 // The scene of a `course` (drawn's) on `stage`, and where it is looked at from. `state` says what is wanted: `whole`,
-// the whole course, or the place `along` the lap, and `day`.
+// the whole course, or the place `along` the lap and the way to `gaze` from it (null for on along the line), and `day`.
 function sceneOf(stage, course, state) {
   const { area, plan, line, flight } = course;
   const numbers = numbersOver(stage, labelsOf(course).filter(({ kind }) => kind === "number"));
@@ -114,8 +116,8 @@ function sceneOf(stage, course, state) {
     mark();
   }
   function fly() {
-    const { eye, target } = flight.eyes(state.along);
-    scene.fly(eye, target);
+    const { eye, gaze } = flight.eyes(state.along);
+    scene.fly(eye, eye.clone().add(state.gaze ?? gaze));
     mark();
   }
   function paint() {
@@ -137,7 +139,7 @@ function sceneOf(stage, course, state) {
   };
 }
 
-// Moves the camera round the lap: `glideTo(along)` there by the shorter way, and `start` on and on at the `speed` in `state`.
+// Moves the camera round the lap: `glideTo(stop)` there by the shorter way, turning to its obstacle at the end, and `start` on and on at the `speed` in `state`.
 // `onMove(along)` is each step of it.
 function pilot(flight, state, onMove) {
   let frame = null;
@@ -145,6 +147,7 @@ function pilot(flight, state, onMove) {
     cancelAnimationFrame(frame);
     frame = null;
   };
+  const lookingNow = () => state.gaze ?? flight.eyes(state.along).gaze;
   const step = (move) => {
     stop();
     let before = null;
@@ -159,20 +162,30 @@ function pilot(flight, state, onMove) {
   };
   return {
     stop,
-    start: () =>
+    start() {
+      const from = lookingNow();
+      let gone = 0;
       step((ms) => {
         // A page that was out of sight doesn't leap on when it comes back.
         state.along = (state.along + Math.min(ms, 100) / 1000 / flight.secondsAt(state.speed)) % 1;
+        gone = Math.min(TURN_MS, gone + ms);
+        state.gaze = turnedTo(from, flight.eyes(state.along).gaze, eased(gone / TURN_MS));
         return true;
-      }),
-    glideTo(along) {
+      });
+    },
+    glideTo({ along, gaze }) {
       const from = state.along;
+      const looking = lookingNow();
       const way = ((along - from + 1.5) % 1) - 0.5;
       const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       let gone = still ? GLIDE_MS : 0;
       step((ms) => {
         gone = Math.min(GLIDE_MS, gone + ms);
-        state.along = (from + way * eased(gone / GLIDE_MS) + 1) % 1;
+        const share = gone / GLIDE_MS;
+        state.along = (from + way * eased(share) + 1) % 1;
+        // On along the line in between, or it would turn right round to an obstacle it has just gone through.
+        const onTheWay = turnedTo(looking, flight.eyes(state.along).gaze, eased(Math.min(1, share * 3)));
+        state.gaze = turnedTo(onTheWay, gaze, eased(Math.max(0, share * 2 - 1)));
         return gone < GLIDE_MS;
       });
     },
@@ -222,7 +235,7 @@ function showTrack(root, track, home) {
   root.querySelector("h1").textContent = track.name;
   if (home) root.querySelector("a").href = home;
   const { flight } = course;
-  const state = { whole: true, flying: false, speed: "normal", along: flight.stops[0]?.along ?? 0, day: !window.matchMedia("(prefers-color-scheme: dark)").matches };
+  const state = { whole: true, flying: false, speed: "normal", along: flight.stops[0]?.along ?? 0, gaze: null, day: !window.matchMedia("(prefers-color-scheme: dark)").matches };
   let view;
   try {
     view = sceneOf(root.querySelector(".track-viewer-stage"), course, state);
@@ -240,16 +253,19 @@ function showTrack(root, track, home) {
     // From the whole course, on to the first obstacle; from a flight, to the one after or before the next.
     const { length } = flight.stops;
     const at = state.whole ? 0 : ((goingTo ?? flight.ahead(state.along)) + step + length) % length;
-    const { along } = flight.stops[at];
-    if (state.whole) state.along = along;
-    flying.glideTo(along);
+    const { along, gaze } = flight.stops[at];
+    if (state.whole) Object.assign(state, { along, gaze });
+    else flying.glideTo(flight.stops[at]);
     goingTo = at;
   };
   const DOES = {
     back: () => stopAt(-1),
     next: () => stopAt(1),
     fly: () => (state.flying ? flying.stop() : flying.start()),
-    whole: () => flying.stop(),
+    whole() {
+      flying.stop();
+      state.gaze = null;
+    },
   };
   const onClick = ({ target }) => {
     const button = target.closest("button");

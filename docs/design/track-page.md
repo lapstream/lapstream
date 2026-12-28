@@ -210,6 +210,8 @@ order to build it in".
       is set.
     - *It is flown slowly, at one of three speeds,* all far slower than a race, as it is for learning the way round.
     - *A stop is a few gate widths before its obstacle,* which is in its own colour, on the line a pilot flies in on.
+      It faces the obstacle, not along the line, which on a tight turn can lead right out of sight of it. Where the
+      line goes over a gate to come back through it, the stop is nearer, or it would be right above it.
 
 ## Not decided
 
