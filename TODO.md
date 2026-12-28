@@ -310,6 +310,9 @@ Design: [`docs/track-map-calculations.md`](docs/track-map-calculations.md) (auth
 - **P1** — **Publish the page a track's link opens, with the next release** (`lapstream.github.io`): the app's Share
   window gives links to `lapstream.org/track/`, which isn't there until then. Built on the website's `track-page`
   branch, which needs the new release's tag in `src/data/guide.ts` before it can be merged.
+- **P2** — **The pilots' page can stop facing away from the obstacle it names.** The camera looks along the line, so on
+  a tight turn the gate or flag is partly or wholly out of view: on the demo's track, stops 4, 10, 17, 18 and 24
+  (`eyes` in `frontend/viewer/flight.js`).
 - **P3** — **Review the marker motion some time.** Reviewed once (a reasonable
   improvement, limited by one timing point per lap). Markers still slow, greyed, into the line
   on most laps; see the calculations doc's figures. Revisit with a faster source; sector timers

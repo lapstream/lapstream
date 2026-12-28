@@ -315,7 +315,7 @@ async function openDemoLights(page, on = []) {
   const at = on.map((obstacle) => ({ obstacle, level: 1 }));
   const lights = Array.from({ length: on.length ? on.length + 1 : 3 }, (_, idx) => ({ id: `a0000000000${idx + 1}`, name: `Gate ${idx + 1}`, address: `192.168.1.5${idx + 1}`, leds: 74, place: "course", at: at[idx] ?? null, answering: true, heardAtMs: 0 }));
   await page.emulateMedia({ reducedMotion: "reduce" });
-  const status = { lights, moment: "idle", shown: null };
+  const status = { lights, moment: "idle" };
   const answers = { "**/api/lights?event=1": status, "**/api/lights/flash?event=1": status, "**/api/saved-looks": [{ id: 1, ...STARTER_LOOK }] };
   await openDemoTrack(page, { layout: false, view: "/lights", answers });
   await page.locator("canvas").waitFor();
@@ -390,7 +390,7 @@ Object.assign(PICTURES, {
     await page.setViewportSize({ width: 390, height: 720 });
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto(address);
-    for (let n = 0; n < 4; n++) await button(page, "Next").click();
+    for (let n = 0; n < 3; n++) await button(page, "Next").click();
     return page.getByRole("main");
   },
   "track-lights": async (page) => {
@@ -398,7 +398,7 @@ Object.assign(PICTURES, {
     return page.getByRole("region", { name: "Course", exact: true });
   },
   "track-lights-match": async (page) => {
-    await openDemoLights(page, ["start", "right", "loop-in", "loop-out", "corner"]);
+    await openDemoLights(page, ["start", "right", "roundabout-in", "roundabout-out", "split-s"]);
     await page.getByRole("button", { name: /^Your lights/ }).click();
     await page.getByRole("button", { name: "Match lights to gates" }).click();
     for (let n = 0; n < 5; n++) await page.getByRole("button", { name: "Skip this light" }).click();
