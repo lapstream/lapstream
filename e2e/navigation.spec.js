@@ -27,7 +27,7 @@ test("the pages run in the order an event is set up and run, with the reference 
 
   const nav = pages(page);
   await expect(nav.getByRole("listitem")).toHaveText(
-    ["Dashboard", "Events", /^Roster\s*2$/, "Format", "Timing", "Race control", "Broadcast", "Judging"],
+    ["Dashboard", "Events", /^Roster\s*2$/, "Format", "Track", "Timing", "Race control", "Broadcast", "Judging"],
     { timeout: 15_000 }
   );
   const roster = nav.getByRole("link", { name: /^Roster/ });

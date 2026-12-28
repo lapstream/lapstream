@@ -3,6 +3,7 @@ import useBoxSize from "@/hooks/useBoxSize";
 import { nearestOnOutline, outlinePath, spotOnOutline, trackOutline } from "@/lib/trackPath";
 import { Chevrons, TIMING_POINT_COLOUR, TimingPoints } from "../overlays/TrackLine";
 import MovedTimer from "./MovedTimer";
+import { drawingArea } from "./drawingArea";
 import { isHeld, withHeld } from "./useTraceSelection";
 
 // Marks along the traced line saying which way round the race goes, as fractions of a lap.
@@ -225,7 +226,7 @@ export default function TraceCanvas({ trace, timedPoints, aspect, layoutUrl, fad
 
   const [a, b] = trace.points.map(pointPx);
   return (
-    <div className="relative w-full select-none overflow-hidden rounded-md bg-field" style={{ aspectRatio: aspect }}>
+    <div className="relative mx-auto w-full select-none overflow-hidden rounded-md bg-field" style={drawingArea(aspect)}>
       {layoutUrl ? (
         <img src={layoutUrl} alt="" draggable={false} className="pointer-events-none absolute inset-0 h-full w-full" style={{ opacity: fade }} />
       ) : (

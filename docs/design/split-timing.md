@@ -169,4 +169,4 @@ need timers with other roles, are in [`TODO.md`](../../TODO.md), "More than one 
 7. The track map's timing points, filled by the event's split timers (9, 10), and sector
    records kept to the same stretch (11). Built ([`timing-page.md`](timing-page.md), 21,
    [`track-map-calculations.md`](../track-map-calculations.md), "Timing points", and
-   [Timing points](../../guide/event/events.md#timing-points)).
+   [Timing points](../../guide/event/track.md#timing-points)).

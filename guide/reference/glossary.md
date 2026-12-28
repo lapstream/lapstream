@@ -540,7 +540,7 @@ Not to be confused with a [format slot](#format-slot) or a [video slot](#video-s
 ## Timing point {#timing-point}
 
 A place on the course, part of the way round the lap, where a [split timer](#split-timer) can stand. You put them on the
-[track map](../event/events#timing-points), which can be drawn before you know which timers you will have.
+[track map](../event/track#timing-points), which can be drawn before you know which timers you will have.
 
 ## Version {#version}
 

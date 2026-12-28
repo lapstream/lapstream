@@ -163,11 +163,11 @@ Notes:
   feed ticks. Past 10 laps both draw one lap (`session.trackAxis`), with the lead lap beside
   the rail and each pilot's lap on their badge or at the end of their lane; see
   [`track-map-calculations.md`](track-map-calculations.md), "Race format".
-- **The track map** draws the feed's `event.track`, traced on the event's Track map view
-  (Events, the event, then Track map). The map draws only the fraction of the current
+- **The track map** draws the feed's `event.track`, traced on the
+  Track page. The map draws only the fraction of the current
   lap, so each lap winds round the loop again; a pilot who has finished leaves it once their
 marker reaches the line. The timing points
-  placed on the Track map page are red lines across the track. Where they match the timing's
+  placed on the Track page are red lines across the track. Where they match the timing's
   sectors, the map's, the bar's and the lanes' markers move sector by sector
   ([`track-map-calculations.md`](track-map-calculations.md), "Timing points"). The line
   itself is `TrackLine.jsx`, which carries its own colours so the tracing page's Preview draws

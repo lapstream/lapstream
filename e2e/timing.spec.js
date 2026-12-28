@@ -361,7 +361,7 @@ test("a split timer with no timing point is named, with the way to the track map
   await signInAsAdmin(page);
   await openCourse(page, STOPPED, { course: [...COURSE, { type: "naetime", address: "192.168.1.4" }].map((timer, idx) => (idx === 1 ? { ...timer, timingPoint: "a" } : timer)), timingPoints: ["a"] });
   await expect(page.getByText("Split 2 has no timing point on the track map.")).toBeVisible();
-  await expect(page.getByRole("link", { name: "Add one on the track map" })).toHaveAttribute("href", "/events/1/track");
+  await expect(page.getByRole("link", { name: "Add one on the track map" })).toHaveAttribute("href", "/track/1");
   await shoot(page, "timing/no-timing-point");
 });
 

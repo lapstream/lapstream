@@ -345,7 +345,7 @@ Object.assign(PICTURES, {
     const { file, aspect, points } = JSON.parse(fs.readFileSync(path.join(DEMO, "demo-track", "track.json"), "utf8"));
     await answerReads(page, { "**/api/events": [EVENT], "**/api/events/1/track": { points, timingPoints: [], aspect, layout: true } });
     await page.route("**/api/events/1/track/layout*", (route) => route.fulfill({ path: path.join(DEMO, "demo-track", file) }));
-    await page.goto("/events/1/track");
+    await page.goto("/track/1");
     return page.locator("section", { has: page.getByLabel("Layout image") }).last();
   },
 });

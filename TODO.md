@@ -224,7 +224,8 @@ Follow-ups to the pre-alpha release on GitHub.
   stands' false-start boards (above). Nothing hears from Lapstream. Race control's state (staged,
   armed, the countdown, racing, ended) and each lap, sent out, would let LED gates and start
   lights follow the race. It would also answer the false-start item's first open question: how a
-  board knows the race is armed and when it started. Open questions:
+  board knows the race is armed and when it started. Ideas for LED gates are in
+  [`docs/ideas/led-gates.md`](docs/ideas/led-gates.md). Open questions:
   - Whether Lapstream calls each listener (webhooks) or listeners subscribe to a stream, as the
     overlays do.
   - What goes out beyond the race's state and laps.
@@ -299,6 +300,10 @@ recording, relay stints); who may judge is [`docs/design/logins.md`](docs/design
 ## Live track map
 Design: [`docs/track-map-calculations.md`](docs/track-map-calculations.md) (authoritative),
 [`docs/plans/live-track-map.md`](docs/plans/live-track-map.md) (SVG and editor only).
+- **P2** — **The Track page:** the course with its gates, flags and tunnels, saved tracks, a 3D view, a link
+  for pilots to learn it on their phones, and WLED lights that follow the race. Designed in
+  [`docs/design/track-page.md`](docs/design/track-page.md), which has the order to build it in. Built: the
+  page, with the track map moved to it. Next: the course and its obstacles.
 - **P3** — **Review the marker motion some time.** Reviewed once (a reasonable
   improvement, limited by one timing point per lap). Markers still slow, greyed, into the line
   on most laps; see the calculations doc's figures. Revisit with a faster source; sector timers

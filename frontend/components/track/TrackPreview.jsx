@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef } from "react";
 import TrackLine, { START_REACH_PX } from "../overlays/TrackLine";
 import useBoxSize from "@/hooks/useBoxSize";
+import { drawingArea } from "./drawingArea";
 import { fitOutline, pointAlong, trackOutline } from "@/lib/trackPath";
 
 // One preview lap: quick, but slow enough to follow round a hairpin.
@@ -8,7 +9,7 @@ const LAP_MS = 8000;
 // Clear space round the loop, on every side.
 const PAD = { top: 48, right: 48, bottom: 48, left: 48 };
 
-// The Track map page's Preview: the line and its `timingPoints` as the overlay draws them
+// The Track page's Preview: the line and its `timingPoints` as the overlay draws them
 // (TrackLine), on a dark panel with no layout image. Each change of `run` sends a dot round once
 // at a steady rate, which is how a marker moves between two crossings of the start/finish.
 export default function TrackPreview({ points, timingPoints, aspect, run }) {
@@ -42,7 +43,7 @@ export default function TrackPreview({ points, timingPoints, aspect, run }) {
   const start = toPx ? toPx([origin.x, origin.y]) : [0, 0];
 
   return (
-    <div ref={boxRef} className="relative w-full overflow-hidden rounded-md bg-[#0f1626]" style={{ aspectRatio: aspect }}>
+    <div ref={boxRef} className="relative mx-auto w-full overflow-hidden rounded-md bg-[#0f1626]" style={drawingArea(aspect)}>
       {toPx ? (
         <>
           <TrackLine className="absolute inset-0" outline={outline} toPx={toPx} box={box} timingPoints={timingPoints} />

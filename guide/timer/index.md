@@ -120,7 +120,7 @@ timers can be of different types.
 
 ![The Timing page with two timers, a LapRF on the start/finish line and an FPVGate at Split 1, and the Add timer card after them](/images/split-timers.png)
 
-If you have drawn the [track map](../event/events#timing-points), the page also shows its timing points in the order the
+If you have drawn the [track map](../event/track#timing-points), the page also shows its timing points in the order the
 drones pass them. To put a timer at an empty timing point, click that point. A timer added with the **Add timer** card
 goes to the first empty one, and **Move earlier** and **Move later** move it to another. A timing point can stay empty,
 so you can draw more than you have timers for. If you have more split timers than timing points, the page tells you which

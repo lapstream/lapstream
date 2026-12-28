@@ -1,4 +1,4 @@
-// The Events page's Track map view: tracing an event's track over its layout image, and its Preview
+// The Track page: tracing an event's track over its layout image, and its Preview
 // (docs/track-map-calculations.md, "The graphics").
 //
 // The track's routes are answered here, not by the dev server, so nothing is written to the
@@ -59,7 +59,7 @@ async function serveTrack(page, track, event = EVENT) {
 
 // Opens the page and waits for its canvas.
 async function open(page) {
-  await page.goto(`/events/${EVENT.id}/track`);
+  await page.goto(`/track/${EVENT.id}`);
   await expect(page.getByRole("heading", { name: EVENT.name })).toBeVisible({ timeout: 15_000 });
   return page.locator("svg.touch-none");
 }
@@ -339,4 +339,34 @@ test("an estimated lap time typed while the last one saves is kept, and saved", 
   await expect(lap).toHaveValue("28");
   await lap.blur();
   await expect.poll(() => puts).toEqual([31500, 28000]);
+});
+
+test("the bare address opens the active event's track, and another event's says it isn't on the overlays", async ({ page }) => {
+  await serveTrack(page, { points: LOOP, timingPoints: [], aspect: ASPECT, layout: false });
+  const later = { id: 9, name: "Spring Open", isActive: 0 };
+  await page.route("**/api/events", (route) => route.fulfill({ json: { data: [later, EVENT], error: null } }));
+  await page.goto("/track");
+  await expect(page.getByRole("heading", { name: EVENT.name })).toBeVisible({ timeout: 15_000 });
+  await expect(page).toHaveURL(new RegExp(`/track/${EVENT.id}$`));
+  const elsewhere = page.getByText("This isn't the active event");
+  await expect(elsewhere).toHaveCount(0);
+
+  await page.goto(`/events/${later.id}`);
+  await page.getByRole("button", { name: "Track", exact: true }).click();
+  await expect(page.getByRole("heading", { name: later.name })).toBeVisible();
+  await expect(elsewhere).toBeVisible();
+});
+
+test("the whole map is on screen on a laptop, without scrolling", async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 700 });
+  await serveTrack(page, { points: LOOP, timingPoints: TIMING_POINTS, aspect: ASPECT, layout: true });
+  const canvas = await open(page);
+  await expect(canvas).toBeInViewport({ ratio: 1 });
+  await shoot(page, "track-editor/laptop");
+});
+
+test("with no events, the Track page leads to making one", async ({ page }) => {
+  await page.route("**/api/events", (route) => route.fulfill({ json: { data: [], error: null } }));
+  await page.goto("/track");
+  await expect(page.getByRole("link", { name: "Make one on the Events page" })).toHaveAttribute("href", "/events", { timeout: 15_000 });
 });

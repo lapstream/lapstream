@@ -21,7 +21,7 @@ export default function HeaderBar({ active = "dashboard", race }) {
   const aliasesToReview = useAliasesToReview(session?.level === "admin");
   const opens = (href) => !session || canOpen(session.level, href);
   // The pages in the order an event is set up and then run (docs/plans/dashboard-and-navigation.md):
-  // the event, who races, what they race, the timing, then the race day itself. An entry's `count`
+  // the event, who races, what they race, the track, the timing, then the race day itself. An entry's `count`
   // is how many things there wait for someone.
   const entries = [
     { href: "/", key: "dashboard", label: "Dashboard" },
@@ -29,6 +29,8 @@ export default function HeaderBar({ active = "dashboard", race }) {
     // Its Aliases tab counts the feed names waiting to be matched (pages/roster.jsx).
     { href: "/roster", key: "roster", label: "Roster", count: aliasesToReview, countWhat: "feed names to match" },
     { href: "/format", key: "format", label: "Format" },
+    // Before Timing, as split timers go to the points marked on the track.
+    { href: "/track", key: "track", label: "Track" },
     { href: "/timing", key: "timing", label: "Timing" },
     // Under any timing: another timing system runs its races, and the page still lists the races
     // and places them (docs/design/race-control.md, "The strip of races").

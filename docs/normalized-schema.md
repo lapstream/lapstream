@@ -539,7 +539,7 @@
   [`design/judging-penalties.md`](design/judging-penalties.md)). `organiser` and `location` are branding for
   the pilot grid's title block (rendered as `"<organiser> - <location>"`) and are edited on
   the Events page; both are null until set. `track` is the track map traced on the
-  event's Track map view: `{ points, timingPoints, aspect }`, the points as `[x, y]` fractions
+  Track page: `{ points, timingPoints, aspect }`, the points as `[x, y]` fractions
   of the drawing area in race order from the start/finish line, the timing points as `{ id, at }` in course order, `at` the spot on the
   same area where each was placed (drawn where it lands on the line), and that area's width
   over its height. Null until it has three points, the fewest that make a loop. The track map overlay draws it

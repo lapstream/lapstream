@@ -1,13 +1,13 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { CheckCircle2, Copy, Trash2 } from "lucide-react";
+import { CheckCircle2, Copy, Route, Trash2 } from "lucide-react";
 import { Button } from "../ui/button";
 import { Eyebrow } from "../ui/eyebrow";
 import { api } from "@/lib/api";
 import useRaceData from "../../hooks/useRaceData";
 
 // The chosen event, at the head of the Events page's right-hand column, with what is done to it as
-// a whole: making it the active event, duplicating it and deleting it. Calls `onChanged` after a
+// a whole: making it the active event, opening its track, duplicating it and deleting it. Calls `onChanged` after a
 // change, so the page reloads its list.
 export default function EventHeader({ event, onChanged, toast }) {
   const [saving, setSaving] = useState(false);
@@ -73,6 +73,10 @@ export default function EventHeader({ event, onChanged, toast }) {
             Make active
           </Button>
         )}
+        <Button size="sm" onClick={() => navigate(`/track/${event.id}`)} title="Draw the track this event flies">
+          <Route size={14} aria-hidden="true" />
+          Track
+        </Button>
         <Button size="sm" onClick={duplicate} disabled={saving} title="A new event set up like this one: its details, format, penalties, timers, track map and branding, with no races">
           <Copy size={14} aria-hidden="true" />
           Duplicate

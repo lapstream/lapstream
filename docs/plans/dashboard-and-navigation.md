@@ -220,8 +220,8 @@ its top, each at an address of its own:
 - **Images** (`/events/<id>/images`: logo, scene picture and sponsors), **Colours** (`/colours`: the theme
   and its picked colours) and **Overlay CSS** (`/overlay-css`): the event's branding, each
   saved as it changes.
-- **Track map** (`/events/<id>/track`): the tracing and the estimated lap time, at the address
-  the separate Track map page had.
+- **Track map**: the tracing and the estimated lap time. It has since become the Track page
+  ([`design/track-page.md`](../design/track-page.md)).
 
 The tabs head the surface whose content they switch, as Material's secondary tabs do, rather
 than sitting on a card of their own: a card between them cut the tabs off from what they

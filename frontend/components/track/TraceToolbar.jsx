@@ -10,7 +10,7 @@ const TOOLS = [
 
 // The tracing tools above the canvas: what a click places (`tool`), choosing the layout image,
 // fading it back, Remove for what is selected, Undo and Clear. `track` is useTrackEditor's, and
-// `selection` useTraceSelection's.
+// `selection` useTraceSelection's. They sit straight in the caller's row, so that it wraps as one.
 export default function TraceToolbar({ track, selection, tool, onTool, fade, onFade }) {
   // Clears every point and timing point, after asking; Undo brings them back.
   const clear = () => {
@@ -20,7 +20,7 @@ export default function TraceToolbar({ track, selection, tool, onTool, fade, onF
   };
 
   return (
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+    <>
       <Segmented label="Tool" options={TOOLS} value={tool} onChange={onTool} />
       <label className="flex items-center gap-2 text-sm text-muted-foreground">
         Layout image
@@ -62,6 +62,6 @@ export default function TraceToolbar({ track, selection, tool, onTool, fade, onF
           Clear
         </Button>
       </div>
-    </div>
+    </>
   );
 }

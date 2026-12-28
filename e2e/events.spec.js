@@ -1,5 +1,5 @@
 // The Events page: the chosen event and the list of events down the right, and the event's views
-// on the left (Details, Images, Colours, Overlay CSS, Track map: the last in trackEditor.spec.js). Every write is answered in the
+// on the left (Details, Images, Colours, Overlay CSS). Every write is answered in the
 // test, never sent.
 const { test, expect } = require("@playwright/test");
 const { signInAsAdmin } = require("./fixtures/signInAsAdmin");

@@ -10,6 +10,7 @@ import JudgingSetupPage from "./pages/judging-setup.jsx";
 import RaceControlPage from "./pages/race-control.jsx";
 import RosterPage from "./pages/roster.jsx";
 import TimingPage from "./pages/timing.jsx";
+import TrackPage from "./pages/track.jsx";
 import BroadcastPage from "./pages/broadcast.jsx";
 
 // Lazy so that the overlays' stylesheet, which it imports, stays off the admin pages.
@@ -34,6 +35,7 @@ export default function App() {
         <Route path="/race-control" element={<RaceControlPage />} />
         <Route path="/roster/:view?" element={<RosterPage />} />
         <Route path="/timing" element={<TimingPage />} />
+        <Route path="/track/:id?" element={<TrackPage />} />
       </Route>
       {/* Nothing while it loads: an overlay page is transparent in OBS until it has drawn. */}
       <Route

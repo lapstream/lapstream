@@ -39,7 +39,7 @@ function useTraceHistory(latest) {
   return { canUndo, remember, takeBack };
 }
 
-// The Track map view's state: the event's `trace` ({ points, timingPoints }: the traced
+// The Track page's state: the event's `trace` ({ points, timingPoints }: the traced
 // points, and the timing points in course order), the drawing area's shape and its layout image, saved as they change.
 // `edit(next, { save })` replaces the trace (a drag passes `save: false` until it ends);
 // `remember()` keeps the current trace for Undo before a change. `saveState` is "saved",

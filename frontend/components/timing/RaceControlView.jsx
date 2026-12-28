@@ -248,7 +248,7 @@ function PointsShort({ timers, places, mapped, eventId }) {
   return (
     <p className="border-t border-secondary bg-field px-5 py-2.5 text-[13px] text-warn">
       {new Intl.ListFormat("en-GB").format(without)} {one ? "has" : "have"} no timing point on the track map. {one ? "Its" : "Their"} sector times still count, but the dots on the map won&apos;t be corrected as pilots pass it.{" "}
-      <Link to={`/events/${eventId}/track`} className="text-link underline-offset-2 hover:underline">
+      <Link to={`/track/${eventId}`} className="text-link underline-offset-2 hover:underline">
         Add one on the track map
       </Link>
     </p>

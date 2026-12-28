@@ -5,7 +5,7 @@ const { createImageUploadHandler, sendImage } = require("./imageFiles");
 const { byId, fail, getById } = require("./shared");
 const { normalizeTrackAspect } = require("../services/trackShape");
 
-// /api/events/:id/track: an event's track map, traced on its Track map page
+// /api/events/:id/track: an event's track map, traced on its Track page
 // (docs/track-map-calculations.md, "The graphics"). The active event's track is on the feed as
 // `event.track`, so a change to it republishes the event.
 module.exports = function createTracksRouter(deps) {
