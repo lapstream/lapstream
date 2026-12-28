@@ -8,8 +8,8 @@ const TRACK = {
   aspect: 1.6,
   size: { width: 24, gate: 0.75 },
   plan: {
-    obstacles: [gate("start", [0.5, 0.8], { name: "Start gate" }), gate("tower", [0.2, 0.3], { high: 3, raised: 1.5 }), { ...gate("flag", [0.8, 0.7]), kind: "flag" }],
-    course: [pass("start"), { bend: [0.123, 0.9] }, pass("tower", 3), pass("tower", 1, "over"), pass("flag"), pass("start", 1, "back")],
+    obstacles: [gate("start", [0.5, 0.8], { name: "Start gate" }), gate("tower", [0.2, 0.3], { high: 3, raised: 1.5 }), { ...gate("flag", [0.8, 0.7]), kind: "flag" }, { ...gate("banner", [0.9, 0.6]), kind: "flag", tall: 4.5 }],
+    course: [pass("start"), { controlPoint: [0.123, 0.9] }, pass("tower", 3), { controlPoint: [0.2, 0.3], height: 4.2 }, pass("flag", 1, "clockwise"), { ...pass("banner", 1, "anticlockwise"), reach: 0.044 }, { ...pass("flag", 1, "anticlockwise"), round: true }, { ...pass("flag", 1, "clockwise"), round: true, reach: 0.05 }, pass("start", 1, "back")],
     loneTimingPoints: [],
   },
 };
@@ -17,7 +17,7 @@ const TRACK = {
 const byPlace = ({ plan, ...track }) => {
   const ids = plan.obstacles.map(({ id }) => id);
   const known = (id) => ids.indexOf(id);
-  return { ...track, obstacles: plan.obstacles.map((obstacle) => ({ ...obstacle, id: known(obstacle.id) })), course: plan.course.map((entry) => (entry.bend ? entry : { ...entry, obstacle: known(entry.obstacle) })) };
+  return { ...track, obstacles: plan.obstacles.map((obstacle) => ({ ...obstacle, id: known(obstacle.id) })), course: plan.course.map((entry) => (entry.controlPoint ? entry : { ...entry, obstacle: known(entry.obstacle) })) };
 };
 
 // Text as packTrack would make it from anything at all.
@@ -51,13 +51,14 @@ describe("a track in a link", () => {
   });
 
   it("refuses one made by hand that couldn't be a track", async () => {
-    const good = ["", 1.6, 24, 1, [[0, 500, 500, 0, 1, 0, ""]], [0, [100, 100], [900, 100]]];
+    const good = ["", 1.6, 24, 1, [[0, 500, 500, 0, 1, 0, ""]], [0, [-1, 100, 100], [-1, 900, 100]]];
     const problemWith = async (at, value) => (await readTrack(await packedAs(good.with(at, value)))).problem;
     expect(await problemWith(0, "")).toBeUndefined();
     expect(await problemWith(1, 0)).toBe("broken");
     expect(await problemWith(2, null)).toBe("broken");
     expect(await problemWith(4, [[0, 500, 500, 0, 1e9, 0, ""]])).toBe("broken");
     expect(await problemWith(5, [7])).toBe("broken");
+    expect(await problemWith(5, [[-1, 100, 100, 1e9]])).toBe("broken");
     expect(await problemWith(5, Array(501).fill(0))).toBe("broken");
     expect((await readTrack(await packedAs(" ".repeat(5_000_000)))).problem).toBe("broken");
   });

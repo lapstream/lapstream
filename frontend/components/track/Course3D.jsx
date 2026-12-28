@@ -3,9 +3,10 @@ import { nearestOnOutline } from "@shared/trackLine.mjs";
 import useBoxSize from "@/hooks/useBoxSize";
 import { lineHeights } from "./courseHeights";
 import { loadLayout } from "./courseScene";
+import { asTheyStand, selectedObstacle } from "./coursePlan";
 import { labelsOf } from "./labelPlaces";
 import { SceneLabel, isSelected, usePlacedLabels } from "./SceneLabels";
-import { onGround } from "./sceneShapes";
+import { onGround, wholeCourse } from "./sceneShapes";
 import useMapPointer, { clamp01, markAt } from "./useMapPointer";
 import useMovedTimer from "./useMovedTimer";
 import useScene, { NO_3D } from "./useScene";
@@ -32,7 +33,8 @@ function useLayout(url) {
 // `editing` useCourseEditing's, `day` its colours, and `view` where to look from, `{ from, asked }`: each new
 // `asked` puts the camera there again.
 export default function Course3D({ track, editing, fade, day, view }) {
-  const { plan, line, aspect, size, layoutUrl } = track;
+  const { plan: edited, line, aspect, size, layoutUrl } = track;
+  const plan = useMemo(() => ({ ...edited, obstacles: asTheyStand(edited, line, aspect) }), [edited, line, aspect]);
   const { selected, adding } = editing;
   const surfaceRef = useRef(null);
   const box = useBoxSize(surfaceRef);
@@ -44,7 +46,7 @@ export default function Course3D({ track, editing, fade, day, view }) {
   const made = useScene(surfaceRef, place);
   const scene = made === NO_3D ? null : made;
   const layout = useLayout(layoutUrl);
-  const selectedId = selected?.kind === "pass" ? plan.course[selected.index]?.obstacle : null;
+  const selectedId = selectedObstacle(plan, selected);
 
   useEffect(() => {
     if (box) scene?.resize(box.w, box.h);
@@ -56,10 +58,9 @@ export default function Course3D({ track, editing, fade, day, view }) {
     scene?.showCourse({ area, plan, line, heights, selectedId, day });
   }, [scene, area, plan, line, heights, selectedId, day]);
 
-  // Looks at the whole course, or the whole plan while there is little on it. Only when asked, so that a change to
-  // the course never moves the view.
+  // Only when asked, so that a change to the course never moves the view.
   const everything = useRef(null);
-  everything.current = () => (line.outline ? line.outline.samples.map(([x, y]) => onGround(area, [x / aspect, y])) : [[0, 0], [1, 1]].map((corner) => onGround(area, corner)));
+  everything.current = () => wholeCourse(area, line, plan.obstacles);
   const sized = Boolean(box);
   useEffect(() => {
     if (sized) scene?.look(view.from, everything.current());
@@ -84,7 +85,7 @@ export default function Course3D({ track, editing, fade, day, view }) {
           />
         ))}
       </div>
-      {made === NO_3D && <p className="absolute inset-x-0 top-1/3 px-6 text-center text-muted-foreground">This browser can&apos;t show 3D. You can still draw the track in Simple.</p>}
+      {made === NO_3D && <p className="absolute inset-x-0 top-1/3 px-6 text-center text-muted-foreground">This browser can&apos;t show 3D. You can still draw the track in 2D.</p>}
       {pointer.question}
     </>
   );
@@ -111,7 +112,7 @@ function useScenePointer({ track, editing, scene, area, heights, labels }) {
       return hit ? { held: { kind: "obstacle", id: hit.id, level: hit.level }, height: hit.height } : { held: null, height: 0 };
     }
     const level = Number(e.target.closest("[data-level]")?.dataset.level) || undefined;
-    const label = labels.find(({ kind, id, index }) => (mark.kind === "bend" ? kind === "bend" && index === mark.index : id === mark.id));
+    const label = labels.find(({ kind, id, index }) => (mark.kind === "controlPoint" ? kind === "controlPoint" && index === mark.index : id === mark.id));
     return { held: level ? { ...mark, level } : mark, height: label?.at.y ?? 0 };
   };
   const lineAt = (e) => {

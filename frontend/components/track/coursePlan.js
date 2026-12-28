@@ -2,7 +2,6 @@
 // given alone. A course is `{ course, obstacles, loneTimingPoints }` (server/shared/trackLine.mjs).
 import { newId } from "@shared/timingPoints.mjs";
 import { FLOWN } from "@shared/trackLine.mjs";
-import { pointAlong } from "@/lib/trackPath";
 
 // The most gates one stack has, as the server allows.
 const MAX_HIGH = 3;
@@ -10,10 +9,22 @@ export const STACKED = Array.from({ length: MAX_HIGH }, (_, idx) => idx + 1);
 // Whole turns of this many degrees are close enough for a drawing, and keep the slider's steps even.
 export const TURN_STEP = 5;
 
-const KIND_NAMES = { flag: "Flag", tunnel: "Tunnel" };
+const KIND_NAMES = { flag: "Flag", tunnel: "Tunnel", grid: "Starting grid" };
 const GATE_NAMES = { 1: "Gate", 2: "Double gate", 3: "Triple gate" };
 
+// Where each launch stand of the starting grid is along it, in steps from the middle: four, for the picture of one.
+export const STANDS = [-1.5, -0.5, 0.5, 1.5];
+// The colours of the four pilots who take off from them in the sample race.
+export const STAND_COLOURS = ["#ff2020", "#2f6bff", "#18e05a", "#ff8000"];
+
+// How wide a gate is drawn where its size isn't known, as a share of the drawing area's shorter side.
+export const GATE_SHARE = 0.05;
+
 export const obstacleCount = (count) => `${count} ${count === 1 ? "obstacle" : "obstacles"}`;
+
+// The starting grid, where someone has put one, and the obstacles without it, which are all there is to fly.
+export const gridOf = ({ obstacles }) => obstacles.find(({ kind }) => kind === "grid") ?? null;
+export const withoutGrid = ({ obstacles }) => obstacles.filter(({ kind }) => kind !== "grid");
 
 // What an obstacle is, for one nobody has named.
 export const kindName = ({ kind, high }) => KIND_NAMES[kind] ?? GATE_NAMES[high];
@@ -31,39 +42,46 @@ export function passName({ obstacles }, entry) {
 export const obstacleOf = ({ obstacles }, entry) => obstacles.find(({ id }) => id === entry?.obstacle) ?? null;
 
 // Where an entry of the course is, a [x, y] fraction of the drawing area.
-const placeOf = (plan, entry) => entry.bend ?? obstacleOf(plan, entry).at;
+const placeOf = (plan, entry) => entry.controlPoint ?? obstacleOf(plan, entry).at;
 
 // An angle in radians as an orientation: whole steps, 0 to 355 degrees.
 export const orientationAt = (angle) => (((Math.round((angle * 180) / Math.PI / TURN_STEP) * TURN_STEP) % 360) + 360) % 360;
 
-// `plan` with something new put at `index` of the course: `what` is `{ kind, high }`, a "bend" among the kinds.
+// How tall a new flag is: as the last one put down, as a set of them is usually one size.
+const nextTall = ({ obstacles }) => obstacles.findLast(({ kind }) => kind === "flag")?.tall;
+
+// `plan` with something new put at `index` of the course: `what` is `{ kind, high }`, a "controlPoint" among the kinds.
 export function withPlaced(plan, what, { index, at, orientation = 0, id = newId() }) {
-  if (what.kind === "bend") return { ...plan, course: plan.course.toSpliced(index, 0, { bend: at }) };
-  const obstacle = { id, kind: what.kind, name: "", at, orientation, high: what.high ?? 1, raised: 0 };
-  return { ...plan, course: plan.course.toSpliced(index, 0, { obstacle: id, level: 1, flown: "through" }), obstacles: [...plan.obstacles, obstacle] };
+  if (what.kind === "controlPoint") return { ...plan, course: plan.course.toSpliced(index, 0, { controlPoint: at }) };
+  const tall = what.kind === "flag" ? nextTall(plan) : undefined;
+  const obstacle = { id, kind: what.kind, name: "", at, orientation, high: what.high ?? 1, raised: 0, ...(tall && { tall }) };
+  const standing = { ...plan, obstacles: [...plan.obstacles, obstacle] };
+  return what.kind === "grid" ? standing : withPassAt(standing, id, index);
 }
 
-// `plan` with the bend at `index` turned into an obstacle in the same place, `facing` being its
+// `plan` with the control point at `index` turned into an obstacle in the same place, `facing` being its
 // `id` and `orientation`.
-export function withBendReplaced(plan, index, what, facing) {
-  const { bend } = plan.course[index];
-  return withPlaced({ ...plan, course: plan.course.toSpliced(index, 1) }, what, { index, at: bend, ...facing });
+export function withPointReplaced(plan, index, what, facing) {
+  const { controlPoint } = plan.course[index];
+  return withPlaced({ ...plan, course: plan.course.toSpliced(index, 1) }, what, { index, at: controlPoint, ...facing });
 }
 
-// The way an obstacle at `c` faces to be flown on the way from `before` to `after`, in radians: a gate along it,
-// a flag out from the inside of the turn. Between two passes of the one place, a gate faces across the way
-// there, so that the line comes round.
-function facingBetween(kind, before, c, after) {
+// The way a gate at `c` faces to be flown on the way from `before` to `after`, in radians: along it, or between two
+// passes of the one place across the way there, so that the line comes round.
+function facingBetween(before, c, after) {
   const chord = [after[0] - before[0], after[1] - before[1]];
-  const out = [c[0] - (before[0] + after[0]) / 2, c[1] - (before[1] + after[1]) / 2];
-  const nothing = ([x, y]) => Math.hypot(x, y) < 1e-3;
-  const across = (way) => Math.atan2(way[1], way[0]) + Math.PI / 2;
-  if (kind === "flag") return nothing(out) ? across(chord) : Math.atan2(out[1], out[0]);
-  return nothing(chord) ? across(out) : Math.atan2(chord[1], chord[0]);
+  if (Math.hypot(...chord) >= 1e-3) return Math.atan2(chord[1], chord[0]);
+  return Math.atan2(c[1] - before[1], c[0] - before[0]) + Math.PI / 2;
 }
 
-// `plan` with the obstacles `ids` turned to face the way the lap goes past them, from the places before and
-// after each, on a drawing area of shape `aspect`.
+// The way round a flag at `c` that has it on the inside of the turn from `before` to `after`.
+function wayRound(before, c, after) {
+  const turn = (c[0] - before[0]) * (after[1] - c[1]) - (c[1] - before[1]) * (after[0] - c[0]);
+  return turn < 0 ? "anticlockwise" : "clockwise";
+}
+
+// `plan` with the obstacles `ids` turned to face the way the lap goes past them, and flags among them passed on the
+// inside of the turn, from the places before and after each, on a drawing area of shape `aspect`.
 export function facingTheLap(plan, ids, aspect) {
   const { course } = plan;
   if (course.length < 2) return plan;
@@ -71,12 +89,30 @@ export function facingTheLap(plan, ids, aspect) {
     const [x, y] = placeOf(plan, course[(idx + course.length) % course.length]);
     return [x * aspect, y];
   };
-  const obstacles = plan.obstacles.map((obstacle) => {
-    if (!ids.includes(obstacle.id)) return obstacle;
-    const idx = course.findIndex((entry) => entry.obstacle === obstacle.id);
-    return { ...obstacle, orientation: orientationAt(facingBetween(obstacle.kind, middle(idx - 1), middle(idx), middle(idx + 1))) };
+  return ids.reduce((turned, id) => {
+    const idx = course.findIndex((entry) => entry.obstacle === id);
+    if (idx < 0) return turned;
+    const places = [middle(idx - 1), middle(idx), middle(idx + 1)];
+    if (obstacleOf(plan, course[idx]).kind === "flag") return withEntry(turned, idx, { flown: wayRound(...places) });
+    return withObstacle(turned, id, { orientation: orientationAt(facingBetween(...places)) });
+  }, plan);
+}
+
+// `plan`'s obstacles as they are drawn, each flag in the lap leaning over the `line` (courseLine's) where that first
+// passes it.
+export function asTheyStand({ course, obstacles }, { places, marks }, aspect) {
+  return obstacles.map((obstacle) => {
+    const index = obstacle.kind === "flag" ? course.findIndex((entry) => entry.obstacle === obstacle.id) : -1;
+    const beside = places[marks[index]]?.at;
+    if (!beside) return obstacle;
+    return { ...obstacle, orientation: orientationAt(Math.atan2(beside[1] - obstacle.at[1], (beside[0] - obstacle.at[0]) * aspect)) };
   });
-  return { ...plan, obstacles };
+}
+
+// Those of `turning` that something new, moved or gone at `index` of the course turns: itself and its neighbours.
+export function turnedAt({ course }, index, turning) {
+  const here = [-1, 0, 1].map((step) => course[(index + step + course.length) % course.length]?.obstacle);
+  return turning.filter((id) => here.includes(id));
 }
 
 // `plan` with `changes` to the obstacle `id`. Passes through a gate of the stack that is no longer there take
@@ -96,10 +132,10 @@ export function withTimingPointAt(plan, index, wanted) {
   return { ...plan, course: plan.course.with(index, wanted ? { ...entry, timingPoint: newId() } : entry) };
 }
 
-// `plan` with what is `held` at `at`: `{ kind: "bend", index }`, `{ kind: "obstacle", id }` or a lone
+// `plan` with what is `held` at `at`: `{ kind: "controlPoint", index }`, `{ kind: "obstacle", id }` or a lone
 // `{ kind: "timingPoint", id }`.
 export function withMoved(plan, held, at) {
-  if (held.kind === "bend") return withEntry(plan, held.index, { bend: at });
+  if (held.kind === "controlPoint") return withEntry(plan, held.index, { controlPoint: at });
   if (held.kind === "obstacle") return withObstacle(plan, held.id, { at });
   return { ...plan, loneTimingPoints: plan.loneTimingPoints.map((point) => (point.id === held.id ? { ...point, at } : point)) };
 }
@@ -110,37 +146,63 @@ export function timingPointsWith({ course }, held) {
   return course.flatMap(({ obstacle, timingPoint }) => (held.kind === "obstacle" && obstacle === held.id && timingPoint ? [timingPoint] : []));
 }
 
-// `plan` without the entry at `index`, and without its obstacle when nothing else flies it. An obstacle on
-// the start/finish leaves a bend there, so that taking it away doesn't move the line; taking away the bend does,
+// `plan` without the entry at `index`, and without its obstacle when no other entry flies it. An obstacle on
+// the start/finish leaves a control point there, so that taking it away doesn't move the line; taking away that does,
 // to the entry after it, which can't keep a timing point of its own.
 export function withoutEntry(plan, index) {
   const gone = plan.course[index];
-  const stays = index === 0 && gone.obstacle && plan.course.length > 1 ? [{ bend: placeOf(plan, gone) }] : [];
+  const stays = index === 0 && gone.obstacle && plan.course.length > 1 ? [{ controlPoint: placeOf(plan, gone) }] : [];
   const course = plan.course.toSpliced(index, 1, ...stays);
-  const flown = new Set(course.map(({ obstacle }) => obstacle));
-  const left = { ...plan, course, obstacles: plan.obstacles.filter(({ id }) => flown.has(id)) };
+  const stillFlown = course.some(({ obstacle }) => obstacle === gone.obstacle);
+  const left = stillFlown ? { ...plan, course } : withoutObstacle({ ...plan, course }, gone.obstacle);
   return course[0]?.timingPoint ? withTimingPointAt(left, 0, false) : left;
 }
 
+// `plan` without the obstacle `id`, which the lap doesn't fly.
+export const withoutObstacle = (plan, id) => ({ ...plan, obstacles: plan.obstacles.filter((obstacle) => obstacle.id !== id) });
+
 export const withoutTimingPoint = (plan, id) => ({ ...plan, loneTimingPoints: plan.loneTimingPoints.filter((point) => point.id !== id) });
 
-// The indexes of the passes in the course, in flying order: what the list shows, as nobody flies a bend.
+// The obstacles that aren't part of the lap and could be.
+export const notFlown = ({ course, obstacles }) => withoutGrid({ obstacles }).filter(({ id }) => !course.some(({ obstacle }) => obstacle === id));
+
+// `plan` with the obstacle `id` left standing and no longer part of the lap.
+export function withoutPasses(plan, id) {
+  const passes = passIndexes(plan).filter((index) => plan.course[index].obstacle === id);
+  // From the last, so that the others keep their places; each time with every obstacle still there.
+  return passes.reduceRight((left, index) => ({ ...withoutEntry(left, index), obstacles: plan.obstacles }), plan);
+}
+
+// `plan` with the obstacle `id` flown at `index` of the course, in the first of the ways it can be.
+export function withPassAt(plan, id, index) {
+  const [flown] = FLOWN[obstacleOf(plan, { obstacle: id }).kind];
+  return { ...plan, course: plan.course.toSpliced(index, 0, { obstacle: id, level: 1, flown }) };
+}
+
+// Which index of the course something at the place `near` (nearestOnOutline's) on its line goes in at.
+export const indexOnLine = ({ marks }, near) => marks.filter((mark) => mark <= near.span).length;
+
+// The id of the obstacle `selected` (useCourseEditing's) is a pass of or is itself, or null.
+export function selectedObstacle({ course }, selected) {
+  if (selected?.kind === "obstacle") return selected.id;
+  return (selected?.kind === "pass" && course[selected.index]?.obstacle) || null;
+}
+
+// The indexes of the passes in the course, in flying order, which their numbers go by, as nobody flies through a control point.
 export const passIndexes = ({ course }) => course.flatMap(({ obstacle }, idx) => (obstacle ? [idx] : []));
 
 // The places in the flying order of the passes of the obstacle `id`: those through its gate at `level`, or all.
 export const numbersOn = (plan, id, level) =>
   passIndexes(plan).flatMap((index, at) => (plan.course[index].obstacle === id && (!level || plan.course[index].level === level) ? [at + 1] : []));
 
-// Where the pass at `index` changes places with, one pass earlier (`step` -1) or later (1), or null where it
-// can't: the start/finish stays the start, and a lap has two ends.
-export function moveTarget(plan, index, step) {
-  const passes = passIndexes(plan);
-  const target = passes[passes.indexOf(index) + step];
-  return index === 0 || !target ? null : target;
+// Where the entry at `index` changes places with, one earlier (`step` -1) or later (1), or null where it can't: the
+// start/finish stays the start, and a lap has two ends.
+export function moveTarget({ course }, index, step) {
+  const target = index + step;
+  return index === 0 || target === 0 || target === course.length ? null : target;
 }
 
-// `plan` with the entries at `a` and `b` changed over. Bends between them stay, as they shape that part of
-// the line whatever is flown there.
+// `plan` with the entries at `a` and `b` changed over.
 export const withSwapped = (plan, a, b) => ({ ...plan, course: plan.course.with(a, plan.course[b]).with(b, plan.course[a]) });
 
 // `plan` with the obstacle of the pass at `index` flown once more, at the end of the lap: at the next gate up
@@ -151,29 +213,17 @@ export function withFlownAgain(plan, index) {
   return { ...plan, course: [...plan.course, { obstacle, level: (level % high) + 1, flown }] };
 }
 
-const FLOWN_WORDS = {
-  through: "Straight through",
-  back: "Straight through, the other way",
-  over: "Over the top, then back through",
-  "over-back": "Over the top from the other side, then back through",
-};
-// How an obstacle of `kind` can be flown, as [value, words].
-export const flownOptions = (kind) => FLOWN[kind].map((flown) => [flown, FLOWN_WORDS[flown]]);
+// The ways round a flag, as [value, words].
+export const WAYS_ROUND = [
+  ["clockwise", "On your right, so you go clockwise"],
+  ["anticlockwise", "On your left, so you go anticlockwise"],
+];
 
-// Which side of the pilot the flag is on as they pass it, at `along` round the line.
-function flagSide({ outline }, along, [x, y]) {
-  if (!outline) return "left";
-  const at = pointAlong(outline, along);
-  const cross = Math.cos(at.angle) * (y - at.y) - Math.sin(at.angle) * (x * outline.aspect - at.x);
-  return cross > 0 ? "right" : "left";
-}
-
-// How the pass at `index` is flown, in a sentence. `line` is courseLine's.
-export function howFlown(plan, line, index) {
-  const entry = plan.course[index];
-  const { kind, high, at } = obstacleOf(plan, entry);
-  if (kind === "flag") return `Go round it, keeping the flag on your ${flagSide(line, line.alongs[index], at)}.`;
+// How the pass at `index` is flown, in a sentence.
+export function howFlown(plan, index) {
+  const { level, flown, round } = plan.course[index];
+  const { kind, high } = obstacleOf(plan, plan.course[index]);
+  if (kind === "flag") return `Go ${round ? "all the way " : ""}round it, keeping the flag on your ${flown === "clockwise" ? "right" : "left"}.`;
   if (kind === "tunnel") return "Fly all the way through the tunnel.";
-  const gate = high > 1 ? `the ${levelName(entry.level, high)} gate` : "it";
-  return entry.flown.startsWith("over") ? `Go over the top, turn, and come back through ${gate}.` : `Fly straight through ${gate}.`;
+  return `Fly straight through ${high > 1 ? `the ${levelName(level, high)} gate` : "it"}.`;
 }

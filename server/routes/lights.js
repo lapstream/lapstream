@@ -29,7 +29,11 @@ module.exports = function createLightsRouter({ raceStore, lights }) {
   router.post("/api/lights/search", lightsRoute(async ({ body }) => ({ found: await lights.search(body?.address) })));
   router.post("/api/lights", lightsRoute(({ body }) => lights.add(body?.address)));
   router.post("/api/lights/flash", lightsRoute(({ body }) => lights.flash(body ?? {})));
-  router.post("/api/lights/show", lightsRoute(({ body }, eventId) => lights.show(eventId, body?.moment)));
+  // `{ moment, sampleMs }`, again every few seconds for as long as the page is there.
+  router
+    .route("/api/lights/preview")
+    .put(lightsRoute(({ body }, eventId) => lights.preview(eventId, body ?? {})))
+    .delete(lightsRoute(() => lights.endPreview()));
   // `{ by }`, a light in the list, or `{ address }`, one just found.
   router.post("/api/lights/:id/replace", lightsRoute(({ params, body }, eventId) => lights.replace(params.id, body ?? {}, eventId)));
   router

@@ -286,7 +286,7 @@ test("a duplicated event has the original's setup, format and files, and none of
   assert.deepStrictEqual(raceStore.listLineupLocks(copy.id), []);
   assert.deepStrictEqual(raceStore.listPenaltyTypes(copy.id).map(({ name, kind, amount }) => [name, kind, amount]), [["Cut a gate", "laps", 1]]);
   const track = (await request(server).get(`/api/events/${copy.id}/track`)).body.data;
-  assert.deepStrictEqual([track.points, track.loneTimingPoints, track.aspect, track.layout], [LOOP, [{ id: "a", at: [0.1, 0.5] }], 1.5, true]);
+  assert.deepStrictEqual([track.course.map(({ controlPoint }) => controlPoint), track.loneTimingPoints, track.aspect, track.layout], [LOOP, [{ id: "a", at: [0.1, 0.5] }], 1.5, true]);
   assert.ok(fs.existsSync(path.join(dataDir("track-layouts"), `${copy.id}.png`)));
   assert.strictEqual((await request(server).get(`/api/events/${copy.id}/overlay-css`)).body.data.css, ".grid { color: red; }");
   const timing = raceStore.getEventTiming(copy.id);

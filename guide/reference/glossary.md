@@ -47,11 +47,6 @@ What a [timer](#timer) hears on a channel when no drone is close by. It is never
 from one venue to the next, so you measure it on the Timing page before racing. See [Setting the timer's
 levels](../timer/levels#measure).
 
-## Bend {#bend}
-
-A place on the [track map](../event/track#draw) where the line of the lap changes direction with nothing there to fly
-through. You only need one where the line between two [obstacles](#obstacle) doesn't go the way the pilots do.
-
 ## Best consecutive laps {#best-consecutive-laps}
 
 A way to score a race, where a pilot's score is their fastest unbroken run of laps. [Laps
@@ -105,6 +100,11 @@ final on each day of a championship. Each ranking has its own points scale. Ties
 more 1sts and then more 2nds, then to the better place in the latest ranking. Pilots still level after
 that share a place. To treat several groups' races as one group instead, use a [Pooled
 ranking](#pooled-ranking).
+
+## Control point {#control-point}
+
+A place on the [track map](../event/track#control-points) that the line of the lap goes through, with nothing there to fly
+through. It can have a height. You only need one where the line between two [obstacles](#obstacle) doesn't go the way the pilots do.
 
 ## DNS and DNF {#dns-and-dnf}
 
@@ -298,7 +298,8 @@ The output of a [Draw](#draw) for pilots with no seat: those who didn't fit, and
 ## Obstacle {#obstacle}
 
 Anything on the track that the pilots have to fly through or round: a [gate](#gate), a flag, a tunnel, or gates stacked on
-top of each other. You put them on the [track map](../event/track#draw) in the order they are flown.
+top of each other. You put them on the [track map](../event/track#draw) in the order they are flown. A flag or a gate that
+only stands there can be left out of the lap.
 
 ## Open {#open}
 
@@ -526,6 +527,10 @@ these, the [Event result](#event-result).
 A node inside a bracket with a [Grand-final reset](#grand-final-reset). It passes on the result of the
 reset race if it was needed, or the grand final's if it wasn't. It shows **Reset needed**, **No reset**,
 or **Waiting** until that is known.
+
+## Starting grid {#starting-grid}
+
+The row of launch stands the drones take off from. It is on the [track](../event/track#draw), but isn't part of the lap.
 
 ## Team standings {#team-standings}
 

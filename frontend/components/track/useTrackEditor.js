@@ -64,7 +64,7 @@ function useCourseChanges({ latest, setPlan, saveSoon }) {
 }
 
 // Saves the track in `latest` once its changes pause.
-function useSaveSoon(eventId, { latest, setSaveState, setTimedPoints, toast }) {
+function useSaveSoon(eventId, { latest, setSaveState, setTimedPoints, setSavedAs, toast }) {
   const timer = useRef(null);
   return useCallback(() => {
     setSaveState("unsaved");
@@ -74,18 +74,19 @@ function useSaveSoon(eventId, { latest, setSaveState, setTimedPoints, toast }) {
       try {
         const saved = await api.put(`/api/events/${eventId}/track`, { ...latest.current.plan, aspect: latest.current.aspect, size: latest.current.size });
         setTimedPoints(saved.timedPoints);
+        setSavedAs(saved.savedAs);
         setSaveState("saved");
       } catch (err) {
         setSaveState("failed");
         toast(err.message, "error");
       }
     }, SAVE_DELAY_MS);
-  }, [eventId, latest, setSaveState, setTimedPoints, toast]);
+  }, [eventId, latest, setSaveState, setTimedPoints, setSavedAs, toast]);
 }
 
 // Stores a new layout image and takes its shape for the drawing area. The course keeps its
 // fractions, so a layout of another shape stretches what was drawn over the old one.
-function useChooseLayout(eventId, { latest, setAspect, setLayoutUrl, toast }) {
+function useChooseLayout(eventId, { latest, setAspect, setLayoutUrl, readSavedAs, toast }) {
   return useCallback(
     async (file) => {
       try {
@@ -94,11 +95,12 @@ function useChooseLayout(eventId, { latest, setAspect, setLayoutUrl, toast }) {
         latest.current = { ...latest.current, aspect };
         setAspect(aspect);
         setLayoutUrl(`/api/events/${eventId}/track/layout?v=${Date.now()}`);
+        await readSavedAs();
       } catch (err) {
         toast(err.message, "error");
       }
     },
-    [eventId, latest, setAspect, setLayoutUrl, toast]
+    [eventId, latest, setAspect, setLayoutUrl, readSavedAs, toast]
   );
 }
 
@@ -108,6 +110,8 @@ function useChooseLayout(eventId, { latest, setAspect, setLayoutUrl, toast }) {
 // `remember()` keeps the current one for Undo before a change, and `change(next)` does both. `saveState` is "saved", "saving", "unsaved" or "failed".
 // `loadState` is "loading", "loaded" or "failed": only a loaded track may be edited, as an edit saves the whole
 // course over the stored one. `timedPoints` are the ids of the timing points races have been timed at.
+// `savedAs` is the saved track this one was last saved as or copied from, `{ id, name, changed }`, or null, and
+// `readSavedAs()` asks the server again once that may be different.
 // `version` goes up when a whole other track takes this one's place, so that nothing chosen in the old one is kept.
 export default function useTrackEditor(eventId, toast) {
   const [plan, setPlan] = useState(EMPTY);
@@ -117,6 +121,7 @@ export default function useTrackEditor(eventId, toast) {
   const [layoutUrl, setLayoutUrl] = useState(null);
   const [loadState, setLoadState] = useState("loading");
   const [saveState, setSaveState] = useState("saved");
+  const [savedAs, setSavedAs] = useState(null);
   const [version, setVersion] = useState(0);
   const latest = useRef({ plan, aspect, size });
   latest.current = { plan, aspect, size };
@@ -128,6 +133,7 @@ export default function useTrackEditor(eventId, toast) {
       setTimedPoints(track.timedPoints);
       setAspect(track.aspect ?? GRID_ASPECT);
       setSize(track.size);
+      setSavedAs(track.savedAs);
       setLayoutUrl(track.layout ? `/api/events/${eventId}/track/layout?v=${Date.now()}` : null);
     },
     [eventId]
@@ -152,7 +158,7 @@ export default function useTrackEditor(eventId, toast) {
     };
   }, [eventId, show, toast]);
 
-  const saveSoon = useSaveSoon(eventId, { latest, setSaveState, setTimedPoints, toast });
+  const saveSoon = useSaveSoon(eventId, { latest, setSaveState, setTimedPoints, setSavedAs, toast });
 
   const { canUndo, remember, forget, edit, change, undo } = useCourseChanges({ latest, setPlan, saveSoon });
 
@@ -166,7 +172,8 @@ export default function useTrackEditor(eventId, toast) {
     [saveSoon]
   );
 
-  const chooseLayout = useChooseLayout(eventId, { latest, setAspect, setLayoutUrl, toast });
+  const readSavedAs = useCallback(async () => setSavedAs((await api.get(`/api/events/${eventId}/track`)).savedAs), [eventId]);
+  const chooseLayout = useChooseLayout(eventId, { latest, setAspect, setLayoutUrl, readSavedAs, toast });
 
   // Puts a copy of the saved track `id` in place of this one, its layout image too, which is why Undo can't go
   // back past it. Resolves to whether it went through.
@@ -186,5 +193,5 @@ export default function useTrackEditor(eventId, toast) {
     [eventId, forget, show, toast]
   );
 
-  return { version, plan, line, timedPoints, aspect, size, layoutUrl, loadState, saveState, canUndo, edit, change, remember, undo, giveSize, chooseLayout, useSaved };
+  return { version, plan, line, timedPoints, aspect, size, layoutUrl, loadState, saveState, savedAs, readSavedAs, canUndo, edit, change, remember, undo, giveSize, chooseLayout, useSaved };
 }

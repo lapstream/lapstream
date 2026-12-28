@@ -160,11 +160,11 @@ If the race's state and laps are ever sent out for outside hardware
   matters. Gates would be optional: click the line to add one, facing along it at a standard size.
 - **Gates get stacked**, two or three high, and a lap can go through each level at a different point.
   Seen from above they are one spot, so a gate needs a level as well as a place.
-- **Two modes for the designer, Simple and 3D.** Simple is the trace as it is now, for anyone who wants
+- **Two modes for the designer, 2D and 3D.** 2D is the trace as it is now, for anyone who wants
   to be done in a couple of minutes. 3D is for those who enjoy building the course: gates with real
   sizes, heights and angles, to turn round and perhaps fly through.
-  - *One track, two ways of seeing it.* The gates in both are the course list's, so starting in Simple
-    and going on in 3D loses nothing. A gate moved in Simple keeps the height and angle it was given in 3D.
+  - *One track, two ways of seeing it.* The gates in both are the course list's, so starting in 2D
+    and going on in 3D loses nothing. A gate moved in 2D keeps the height and angle it was given in 3D.
   - *The laptop only pays for 3D while it is open.* The 3D library would load with that mode, and
     building a course is mostly done before race day. The overlay stays as light as it is now.
   - *3D needs a real size.* The trace has none, so one distance would have to be given.
@@ -185,7 +185,7 @@ That may be the best reason to have one, and it changes who it is for: everyone 
 whoever draws the course.
 
 - **Looking is separate from building.** Pilots need to turn the course round and fly a lap of it, and
-  nothing else. A course drawn in Simple could be shown this way too, with standard gates.
+  nothing else. A course drawn in 2D could be shown this way too, with standard gates.
 - **On the pilot's own phone,** ideally, so the work of drawing it isn't the race laptop's.
 - **Over the pilot's own mobile data.** Most pilots at an event aren't given the organisers' network, so it
   can't be a page the race laptop serves. A link with the track inside it would do

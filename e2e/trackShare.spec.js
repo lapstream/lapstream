@@ -11,7 +11,7 @@ const SIZE = { width: 40, gate: 1.5 };
 const gate = (id, at, orientation, over = {}) => ({ id, kind: "gate", name: "", at, orientation, high: 1, raised: 0, ...over });
 const pass = (obstacle, level = 1, flown = "through") => ({ obstacle, level, flown });
 const TRACK = {
-  course: [pass("start"), { bend: [0.2, 0.8] }, pass("tower"), pass("tower", 2), pass("flag")],
+  course: [pass("start"), { controlPoint: [0.2, 0.8] }, pass("tower"), pass("tower", 2), pass("flag", 1, "clockwise")],
   obstacles: [gate("start", [0.5, 0.8], 180, { name: "Start gate" }), gate("tower", [0.2, 0.3], 0, { high: 2 }), { ...gate("flag", [0.8, 0.4], 0), kind: "flag" }],
   loneTimingPoints: [],
   timedPoints: [],
@@ -78,6 +78,9 @@ test("a pilot opens the link and goes round the course", async ({ page, browser 
 
   await button(phone, "Fly the lap").click();
   await expect(said(phone)).toContainText("1 of 4: Start gate");
+  await expect(button(phone, "Normal")).toHaveAttribute("aria-pressed", "true");
+  await button(phone, "Fast").click();
+  await expect(button(phone, "Fast")).toHaveAttribute("aria-pressed", "true");
   await button(phone, "Pause").click();
   await expect(button(phone, "Fly the lap")).toBeVisible();
   await button(phone, "See the whole course").click();

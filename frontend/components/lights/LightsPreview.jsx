@@ -1,18 +1,15 @@
 import { useEffect, useMemo, useRef } from "react";
 import useBoxSize from "@/hooks/useBoxSize";
-import { topHeight } from "../track/courseHeights";
+import { GATE_SHARE, asTheyStand } from "../track/coursePlan";
 import { SceneLabel, usePlacedLabels } from "../track/SceneLabels";
 import { labelsOf } from "../track/labelPlaces";
-import { onGround } from "../track/sceneShapes";
+import { wholeCourse } from "../track/sceneShapes";
 import useScene, { NO_3D } from "../track/useScene";
 import { buildLeds } from "./ledStrips";
+import { buildDrones } from "./sampleDrones";
 
 // Enough for an effect to look smooth, and half the work of every frame.
 const FRAME_MS = 33;
-// The least a gate is drawn, as a share of the plan's shorter side: at its real size on a big field its lights
-// could hardly be seen.
-const LEAST_GATE = 0.07;
-
 // Three gates in a row, for a course with nothing on it yet.
 const SAMPLE = {
   aspect: 16 / 9,
@@ -20,13 +17,10 @@ const SAMPLE = {
   obstacles: [0.3, 0.5, 0.7].map((x) => ({ id: String(x), kind: "gate", at: [x, 0.5], orientation: 90, high: 1, raised: 0 })),
 };
 
-// `track`'s obstacles and the area they stand on, with gates big enough to see. A track with no size is given one,
-// as only the proportions show.
-function drawnFrom({ plan, aspect, size }) {
-  const { width, gate } = size ?? { width: 100, gate: 0 };
-  const shown = Math.max(gate, (LEAST_GATE * width) / Math.max(1, aspect));
-  const obstacles = plan.obstacles.map((obstacle) => ({ ...obstacle, raised: gate ? (obstacle.raised * shown) / gate : obstacle.raised }));
-  return { aspect, size: { width, gate: shown }, obstacles };
+// `track`'s obstacles, the area they stand on and its line's outline, all to the scale Layout has them at. A track with
+// no size is given one that keeps the proportions of 2D.
+function drawnFrom({ plan, line, aspect, size }) {
+  return { aspect, size: size ?? { width: 100, gate: (GATE_SHARE * 100) / Math.max(1, aspect) }, obstacles: asTheyStand(plan, line, aspect), outline: line.outline };
 }
 
 const CLICK_PX = 4;
@@ -58,28 +52,46 @@ function useNumbers(drawn, area, plan, wanted) {
   return { labels, ...usePlacedLabels(labels) };
 }
 
+// The sample race's drones, in the scene: a ref to what puts them where they are now, which the ref `where` says.
+function useFlownDrones({ scene, drawn, area, plan, line, where }) {
+  const flown = useRef(null);
+  useEffect(() => {
+    if (!scene || !line.outline) return undefined;
+    const { group, fly } = buildDrones({ plan: { ...plan, obstacles: drawn.obstacles }, line, area });
+    scene.showDrones(group);
+    flown.current = () => fly(where.current());
+    return () => {
+      flown.current = null;
+    };
+  }, [scene, drawn, area, plan, line, where]);
+  return flown;
+}
+
 // The course by night with its obstacles lit, to look round. `shown` is what they are playing, as ledStrips.js
-// paints it, `view` where from, as Course3D's, and `numbered` whether each gate has its number.
-export default function LightsPreview({ track, shown, view, numbered, onPick }) {
+// paints it, `drones()` where the sample race's are (useSampleRace), `view` where from, as Course3D's, and `numbered` whether each gate has its number.
+export default function LightsPreview({ track, shown, drones, view, numbered, onPick }) {
   const surfaceRef = useRef(null);
   const box = useBoxSize(surfaceRef);
-  const { plan, aspect, size } = track;
-  const drawn = useMemo(() => (plan.obstacles.length ? drawnFrom({ plan, aspect, size }) : SAMPLE), [plan, aspect, size]);
+  const { plan, line, aspect, size } = track;
+  const drawn = useMemo(() => (plan.obstacles.length ? drawnFrom({ plan, line, aspect, size }) : SAMPLE), [plan, line, aspect, size]);
   const area = useMemo(() => ({ aspect: drawn.aspect, size: drawn.size }), [drawn]);
   const { labels, place, hold } = useNumbers(drawn, area, plan, numbered);
   const made = useScene(surfaceRef, place);
   const scene = made === NO_3D ? null : made;
   const picking = usePickedGate(scene, onPick);
   const leds = useRef(null);
+  const where = useRef(drones);
+  where.current = drones;
+  const flown = useFlownDrones({ scene, drawn, area, plan, line, where });
 
   useEffect(() => {
     if (box) scene?.resize(box.w, box.h);
   }, [scene, box]);
   useEffect(() => {
     if (!scene) return;
-    scene.showGround({ area, layout: null, fade: 1, day: false });
-    scene.showCourse({ area, plan: { obstacles: drawn.obstacles }, line: { outline: null }, day: false, unlit: true });
-    leds.current = buildLeds({ area, obstacles: drawn.obstacles });
+    scene.showGround({ area, layout: null, fade: 1, day: false, polished: true });
+    scene.showCourse({ area, plan: { obstacles: drawn.obstacles }, line: { outline: null }, day: false, bare: true });
+    leds.current = buildLeds({ area, obstacles: drawn.obstacles, unlit: getComputedStyle(surfaceRef.current).getPropertyValue("--secondary").trim() });
     scene.showLeds(leds.current.group);
   }, [scene, area, drawn]);
 
@@ -88,12 +100,7 @@ export default function LightsPreview({ track, shown, view, numbered, onPick }) 
   }, [scene, labels]);
 
   const everything = useRef(null);
-  everything.current = () => {
-    const { gate } = area.size;
-    return drawn.obstacles.flatMap((obstacle) =>
-      [0, topHeight(obstacle, gate)].flatMap((height) => [-gate, gate].flatMap((x) => [-gate, gate].map((z) => onGround(area, obstacle.at, height).add({ x, y: 0, z }))))
-    );
-  };
+  everything.current = () => wholeCourse(area, drawn, drawn.obstacles);
   const sized = Boolean(box);
   useEffect(() => {
     if (sized) scene?.look(view.from, everything.current());
@@ -117,8 +124,9 @@ export default function LightsPreview({ track, shown, view, numbered, onPick }) 
     const step = (at) => {
       frame = requestAnimationFrame(step);
       busy ??= at - last;
-      if (at - last < Math.max(FRAME_MS, 2 * busy) || (still && painted === now.current)) return;
+      if (at - last < Math.max(FRAME_MS, 2 * busy) || (still && painted === now.current && !where.current())) return;
       last = at;
+      flown.current?.();
       busy = null;
       painted = now.current;
       leds.current.paint({ ...painted, rule: played }, still ? 0 : Math.max(0, at - began));
@@ -126,7 +134,7 @@ export default function LightsPreview({ track, shown, view, numbered, onPick }) 
     };
     frame = requestAnimationFrame(step);
     return () => cancelAnimationFrame(frame);
-  }, [scene, rule, drawn]);
+  }, [scene, rule, drawn, flown]);
 
   return (
     <>

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Lightbulb, LightbulbOff, Search } from "lucide-react";
 import { Button } from "../ui/button";
+import { ROW_BAR } from "../ui/row-bar";
 import { inputClass } from "../ui/input";
 import ReplaceLight from "./ReplaceLight";
 import { gateOf } from "./lightGates";
@@ -115,8 +116,8 @@ function LightRow({ light, gate, gates, taken, open, onOpen, lights }) {
     if (window.confirm(`Take ${lightName(light)} out of the list? You can find it again later.`)) lights.remove(light);
   };
   return (
-    <li className={open ? "rounded-md bg-muted" : ""}>
-      <button type="button" aria-expanded={open} onClick={onOpen} className="grid min-h-9 w-full grid-cols-[18px_minmax(0,1fr)_auto] items-center gap-2 rounded-md px-3 py-1 text-left hover:bg-secondary">
+    <li className={`shadow-[0_1px_0_var(--secondary)] ${open ? `bg-muted ${ROW_BAR}` : ""}`}>
+      <button type="button" aria-expanded={open} onClick={onOpen} className="grid min-h-10 w-full grid-cols-[18px_minmax(0,1fr)_auto] items-center gap-2 px-3 py-1 text-left hover:bg-secondary">
         <Icon size={16} aria-hidden="true" className={silent ? "text-warn" : place ? "text-link" : "text-faint-foreground"} />
         <span className="truncate font-cond text-base font-semibold leading-tight">{lightName(light)}</span>
         <span className={`truncate text-sm ${silent ? "text-warn" : "text-muted-foreground"}`}>{[gate?.label, silent && "Not answering"].filter(Boolean).join(" · ")}</span>
@@ -177,9 +178,10 @@ export default function YourLights({ lights, gates, openId, onOpen, matching, on
       <Found lights={lights} />
       <ByAddress searching={lights.searching} search={lights.search} />
       {groups.map(([words, those]) => (
-        <section key={words}>
+        // Out to the column's edges, as the other lists are.
+        <section key={words} className="-mx-3">
           <h3 className="px-3 pb-1 text-sm font-semibold text-muted-foreground">{words}</h3>
-          <ul className="grid gap-0.5">
+          <ul>
             {those.map((light) => (
               <LightRow
                 key={light.id}

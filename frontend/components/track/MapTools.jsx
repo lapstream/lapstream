@@ -1,11 +1,12 @@
 import { useState } from "react";
-import { Image, Play, Ruler, Trash2, Undo2 } from "lucide-react";
+import { Image, Play, Ruler, Square, Trash2, Undo2, ZoomIn, ZoomOut } from "lucide-react";
 import { Button } from "../ui/button";
 import { fileClass } from "../ui/input";
 import { Segmented } from "../ui/segmented";
+import { WHOLE_MAP, zoomed } from "./mapZoom";
 
 const MODES = [
-  ["simple", "Simple"],
+  ["2d", "2D"],
   ["3d", "3D"],
   ["preview", "Preview"],
 ];
@@ -47,7 +48,7 @@ function LayoutImage({ track, fade, onFade, beside }) {
             Fade
             <input
               type="range"
-              min={0.1}
+              min={0}
               max={1}
               step={0.05}
               value={fade}
@@ -62,10 +63,9 @@ function LayoutImage({ track, fade, onFade, beside }) {
   );
 }
 
-// What Remove says of a thing on the map that the side column has no row for: null for an obstacle, whose row
-// has its own.
+// What Remove says of a thing on the map that the side column has no row for, which is a lone timing point; null for the
+// rest, whose rows have their own.
 function removeWords(selected, { timingPoints }) {
-  if (selected?.kind === "bend") return "Remove bend";
   if (selected?.kind !== "timingPoint") return null;
   return `Remove timing point ${timingPoints.findIndex(({ id }) => id === selected.id) + 1}`;
 }
@@ -78,6 +78,26 @@ export const ViewButtons = ({ onLook }) =>
     </Button>
   ));
 
+// For a button that can be off: faded, it would let the map show through.
+const SOLID = "disabled:text-faint-foreground disabled:opacity-100";
+
+// The 2D map's own buttons, for someone with no wheel to turn: closer, further away, and all of it again.
+export function ZoomTools({ look, onLook }) {
+  return (
+    <div className="flex items-center gap-2 *:pointer-events-auto">
+      <Button className={SOLID} aria-label="Zoom out" title="Zoom out" disabled={look.zoom === 1} onClick={() => onLook(zoomed(look, 1 / 1.5))}>
+        <ZoomOut size={16} aria-hidden="true" />
+      </Button>
+      <Button aria-label="Zoom in" title="Zoom in" onClick={() => onLook(zoomed(look, 1.5))}>
+        <ZoomIn size={16} aria-hidden="true" />
+      </Button>
+      <Button className={SOLID} disabled={look.zoom === 1} onClick={() => onLook(WHOLE_MAP)}>
+        Whole track
+      </Button>
+    </div>
+  );
+}
+
 // The 3D view's own buttons: where to look from, and its colours by day, to be seen in sunlight, or by night.
 export function ViewTools({ onLook, day, onDay }) {
   return (
@@ -89,16 +109,15 @@ export function ViewTools({ onLook, day, onDay }) {
 }
 
 // The buttons over the map: what it shows, Undo, and the layout image, with the track's size in 3D; in Preview, a
-// lap to watch.
-export default function MapTools({ track, editing, mode, onMode, onRun, fade, onFade, onSize }) {
+// lap to watch, or to stop while one is `running`.
+export default function MapTools({ track, editing, mode, onMode, running, onRun, fade, onFade, onSize }) {
   const removes = removeWords(editing.selected, track.line);
   return (
     <div className="pointer-events-none absolute inset-x-2.5 top-2.5 flex flex-wrap items-start gap-2 *:pointer-events-auto">
       <Segmented label="How to see the course" options={MODES} value={mode} onChange={onMode} />
       {mode !== "preview" ? (
         <>
-          {/* Faded, it would let the map show through. */}
-          <Button className="disabled:text-faint-foreground disabled:opacity-100" onClick={editing.undo} disabled={!track.canUndo}>
+          <Button className={SOLID} onClick={editing.undo} disabled={!track.canUndo}>
             <Undo2 size={14} aria-hidden="true" />
             Undo
           </Button>
@@ -118,8 +137,8 @@ export default function MapTools({ track, editing, mode, onMode, onRun, fade, on
         </>
       ) : (
         <Button onClick={onRun} disabled={!track.line.outline}>
-          <Play size={14} aria-hidden="true" />
-          Run a lap
+          {running ? <Square size={14} aria-hidden="true" /> : <Play size={14} aria-hidden="true" />}
+          {running ? "Stop the lap" : "Run a lap"}
         </Button>
       )}
     </div>

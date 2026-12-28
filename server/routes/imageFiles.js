@@ -31,6 +31,14 @@ function copyImage(dir, from, to, toDir = dir) {
   if (file) fs.copyFileSync(file, path.join(toDir, `${to}${path.extname(file)}`));
 }
 
+// Whether the images stored for id `one`, and for id `other` in `otherDir`, are the same, or there is neither.
+function sameImage(dir, one, otherDir, other) {
+  const files = [findImage(dir, one), findImage(otherDir, other)];
+  if (files.includes(null)) return files[0] === files[1];
+  const [size, otherSize] = files.map((file) => fs.statSync(file).size);
+  return size === otherSize && fs.readFileSync(files[0]).equals(fs.readFileSync(files[1]));
+}
+
 // Streams the image stored for an id, uncached so a replaced image shows at once.
 function sendImage(dir, id, res) {
   const file = findImage(dir, id);
@@ -112,4 +120,4 @@ function createImageUploadHandler({ kind, dir, exists, onSaved = () => {} }) {
   };
 }
 
-module.exports = { removeImages, copyImage, sendImage, decodeImageData, pngSize, assertJpeg, createImageUploadHandler };
+module.exports = { removeImages, copyImage, sameImage, sendImage, decodeImageData, pngSize, assertJpeg, createImageUploadHandler };

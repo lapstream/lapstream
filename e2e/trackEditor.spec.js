@@ -37,14 +37,14 @@ function layoutSvg() {
   </svg>`;
 }
 
-const bends = (points) => points.map((bend) => ({ bend }));
+const controlPoints = (points) => points.map((controlPoint) => ({ controlPoint }));
 // The loop traced, as a track drawn before there were obstacles is.
-const TRACED = { course: bends(LOOP), aspect: ASPECT };
-// A square lap from a gate on the start/finish, with a two-high gate and a flag on it, and a bend at each corner
-// left over.
+const TRACED = { course: controlPoints(LOOP), aspect: ASPECT };
+// A square lap from a gate on the start/finish, with a two-high gate and a flag on it, and a control point at each
+// corner left over.
 const COURSE = {
-  course: [{ obstacle: "start" }, { bend: [0.2, 0.8] }, { obstacle: "tower", timingPoint: "b" }, { bend: [0.8, 0.2] }, { obstacle: "flag" }].map((entry) =>
-    entry.bend ? entry : { level: 1, flown: "through", ...entry }
+  course: [{ obstacle: "start" }, { controlPoint: [0.2, 0.8] }, { obstacle: "tower", timingPoint: "b" }, { controlPoint: [0.8, 0.2] }, { obstacle: "flag", flown: "clockwise" }].map((entry) =>
+    entry.controlPoint ? entry : { level: 1, flown: "through", ...entry }
   ),
   obstacles: [
     { id: "start", kind: "gate", name: "Start gate", at: [0.5, 0.8], orientation: 180, high: 1 },
@@ -89,10 +89,12 @@ async function at(canvas, [fx, fy]) {
   return [box.x + fx * box.width, box.y + fy * box.height];
 }
 
-// Chooses `thing` under Add, for clicks on the map to put there.
-async function add(page, thing) {
+// Chooses `thing` under Add, for a click on the map to put there, or each one with `keep`.
+async function add(page, thing, { keep = false } = {}) {
   await page.getByRole("button", { name: "Add", exact: true }).click();
-  await page.getByRole("button", { name: thing, exact: true }).click();
+  if (keep) await page.getByLabel("Keep adding until I click Done").check();
+  // The first, as the list below has a row of that name for each one already there.
+  await page.getByRole("button", { name: thing, exact: true }).first().click();
 }
 
 // Drags from one place on the page to another, in px.
@@ -137,7 +139,7 @@ test("drawing: click round the lap to put gates down, drag one, click the line t
   const errors = trackConsoleErrors(page);
   const state = await serveTrack(page, {});
   const canvas = await open(page);
-  await add(page, "Gate");
+  await add(page, "Gate", { keep: true });
 
   // Four clicks make a loop, saved once they stop, with each gate facing the way round.
   const square = [[0.2, 0.8], [0.2, 0.2], [0.8, 0.2], [0.8, 0.8]];
@@ -174,7 +176,107 @@ test("drawing: click round the lap to put gates down, drag one, click the line t
   expect(errors).toEqual([]);
 });
 
+test("Add puts one thing down, and the next click adds nothing", async ({ page }) => {
+  const state = await serveTrack(page, COURSE);
+  const canvas = await open(page);
+  await add(page, "Flag");
+  const spot = await at(canvas, [0.5, 0.5]);
+  await page.mouse.click(...spot);
+  await expect.poll(() => state.obstacles.length).toBe(4);
+  await expect(page.locator("ol button[aria-expanded=true]"), "it is open, to be set").toContainText("Flag");
+  await expect(page.getByRole("button", { name: "Add", exact: true })).toBeVisible();
+  await page.mouse.click(...(await at(canvas, [0.5, 0.3])));
+  await expect(page.locator("ol button[aria-expanded=true]")).toHaveCount(0);
+  expect(state.obstacles.length).toBe(4);
+
+  // Dragged as it is put down, it is still one.
+  await add(page, "Gate");
+  await drag(page, await at(canvas, [0.6, 0.6]), await at(canvas, [0.65, 0.5]));
+  await expect.poll(() => state.obstacles.length).toBe(5);
+  await expect.poll(() => state.obstacles[4].at[1]).toBeCloseTo(0.5, 1);
+  await expect(page.getByRole("button", { name: "Add", exact: true })).toBeVisible();
+});
+
+test("a flag taken out of the lap still stands there, can be moved, and goes back in where it was", async ({ page }) => {
+  const errors = trackConsoleErrors(page);
+  const state = await serveTrack(page, COURSE);
+  const canvas = await open(page);
+  const flown = () => state.course.map(({ obstacle }) => obstacle ?? "point");
+  const standing = page.getByRole("list", { name: "Not part of the lap" }).getByRole("listitem");
+  const line = page.locator("path[data-role=line]");
+  const before = await line.getAttribute("d");
+
+  await page.locator("[data-obstacle=flag]").first().click();
+  await page.getByRole("checkbox", { name: "Part of the lap" }).uncheck();
+  await expect.poll(flown).toEqual(["start", "point", "tower", "point"]);
+  expect(state.obstacles.map(({ id }) => id)).toEqual(["start", "tower", "flag"]);
+  await expect(rows(page)).toHaveCount(4);
+  await expect(standing.locator("[aria-expanded=true]")).toContainText("Flag");
+  const without = await line.getAttribute("d");
+  expect(without).not.toBe(before);
+  await shoot(page, "track-editor/not-part-of-the-lap");
+
+  // Moved about, it leaves the line alone; clicked on the map, it opens.
+  await page.mouse.click(...(await at(canvas, [0.5, 0.5])));
+  await expect(standing.locator("[aria-expanded=true]")).toHaveCount(0);
+  await drag(page, await middleOf(page.locator("[data-obstacle=flag]").first()), await at(canvas, [0.85, 0.6]));
+  await expect.poll(() => state.obstacles[2].at[0]).toBeCloseTo(0.85, 1);
+  await expect(standing.locator("[aria-expanded=true]")).toHaveCount(1);
+  expect(await line.getAttribute("d")).toBe(without);
+
+  await page.getByRole("checkbox", { name: "Part of the lap" }).check();
+  await expect.poll(flown).toEqual(["start", "point", "tower", "point", "flag"]);
+  await expect(standing).toHaveCount(0);
+  await page.keyboard.press("Control+z");
+  await expect(standing).toHaveCount(1);
+  await standing.getByRole("button").first().click();
+  await page.getByRole("button", { name: "Remove", exact: true }).click();
+  await expect.poll(() => state.obstacles.map(({ id }) => id)).toEqual(["start", "tower"]);
+  expect(errors).toEqual([]);
+});
+
 // An edit saves the whole course, so one made before the saved one is there would replace it.
+test("2D zooms to the pointer and moves with a drag, and neither lets go of what is open", async ({ page }) => {
+  const state = await serveTrack(page, COURSE);
+  const canvas = await open(page);
+  const before = await canvas.boundingBox();
+  await rows(page).first().getByRole("button").first().click();
+  const isOpen = page.locator("ol button[aria-expanded=true]");
+  await expect(isOpen).toHaveCount(1);
+
+  const spot = await at(canvas, [0.3, 0.55]);
+  await page.mouse.move(...spot);
+  await page.mouse.wheel(0, -400);
+  await expect.poll(async () => (await canvas.boundingBox()).width).toBeGreaterThan(before.width * 1.2);
+  const under = await at(canvas, [0.3, 0.55]);
+  expect(Math.hypot(under[0] - spot[0], under[1] - spot[1]), "what was under the pointer still is").toBeLessThan(2);
+
+  await drag(page, spot, [spot[0] + 40, spot[1] - 30]);
+  const [x, y] = await at(canvas, [0.3, 0.55]);
+  expect(Math.hypot(x - spot[0] - 40, y - spot[1] + 30), "the map went with the pointer").toBeLessThan(2);
+  await expect(isOpen).toHaveCount(1);
+  expect(state.course, "and nothing on it was moved").toEqual(COURSE.course);
+
+  await page.mouse.click(x, y);
+  await expect(isOpen).toHaveCount(0);
+  await page.getByRole("button", { name: "Whole track" }).click();
+  await expect.poll(async () => (await canvas.boundingBox()).width).toBeCloseTo(before.width, 0);
+});
+
+test("the starting grid stands before the lap, and there is only one", async ({ page }) => {
+  const state = await serveTrack(page, COURSE);
+  const canvas = await open(page);
+  const inLap = state.course.length;
+  await add(page, "Starting grid");
+  await page.mouse.click(...(await at(canvas, [0.5, 0.5])));
+  await expect.poll(() => state.obstacles.filter(({ kind }) => kind === "grid").length).toBe(1);
+  expect(state.course).toHaveLength(inLap);
+  await expect(page.getByText("The drones take off from here, the way the arrow points.")).toBeVisible();
+  await page.getByRole("button", { name: "Add", exact: true }).click();
+  await expect(page.getByLabel("Keep adding until I click Done")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Starting grid", exact: true }), "only its row in the list").toHaveCount(1);
+});
+
 test("the track cannot be edited until the saved one has loaded", async ({ page }) => {
   await serveTrack(page, COURSE);
   let answer;
@@ -196,15 +298,14 @@ test("the track cannot be edited until the saved one has loaded", async ({ page 
   await expect(canvas).toHaveCount(0);
 });
 
-test("a track traced before: its points are bends to drag, and a gate put on one takes its place", async ({ page }) => {
+test("a track traced before: its points are control points to drag, and a gate put on one takes its place", async ({ page }) => {
   const state = await serveTrack(page, { ...TRACED, layout: true });
   const canvas = await open(page);
-  await expect(rows(page)).toHaveCount(0);
-  await expect(page.getByText("nothing on it to fly through yet")).toBeVisible();
+  await expect(rows(page)).toHaveCount(LOOP.length);
 
   await drag(page, await at(canvas, LOOP[2]), await at(canvas, [0.08, 0.75]));
-  await expect.poll(() => state.course[2].bend).toEqual([0.08, 0.75].map((v) => expect.closeTo(v, 2)));
-  await page.getByRole("button", { name: "Remove bend" }).click();
+  await expect.poll(() => state.course[2].controlPoint).toEqual([0.08, 0.75].map((v) => expect.closeTo(v, 2)));
+  await page.getByRole("button", { name: "Remove", exact: true }).click();
   await expect.poll(() => state.course.length).toBe(LOOP.length - 1);
   await page.keyboard.press("Control+z");
   await expect.poll(() => state.course.length).toBe(LOOP.length);
@@ -212,7 +313,7 @@ test("a track traced before: its points are bends to drag, and a gate put on one
   await add(page, "Two gates, stacked");
   await page.mouse.click(...(await at(canvas, LOOP[0])));
   await expect.poll(() => state.obstacles.length).toBe(1);
-  expect(state.course.length, "in the bend's place, not beside it").toBe(LOOP.length);
+  expect(state.course.length, "in the control point's place, not beside it").toBe(LOOP.length);
   expect(state.course[0].obstacle).toBe(state.obstacles[0].id);
   await expect(rows(page).first()).toContainText("Start/finish line");
 });
@@ -221,25 +322,25 @@ test("the list opens one pass at a time, from its row or the map, and changes ho
   const errors = trackConsoleErrors(page);
   const state = await serveTrack(page, COURSE);
   await open(page);
-  await expect(rows(page)).toHaveText([/Start gate.*Start\/finish line/, /Double gate, bottom.*Timing point 1/, /Flag/]);
+  await expect(rows(page)).toHaveText([/Start gate.*Start\/finish line/, /Control point/, /Double gate, bottom.*Timing point 1/, /Control point/, /Flag/]);
   const opened = page.locator("ol button[aria-expanded=true]");
 
-  await rows(page).nth(1).getByRole("button", { name: /Double gate/ }).first().click();
+  await rows(page).nth(2).getByRole("button", { name: /Double gate/ }).first().click();
   await page.getByLabel("Fly through").selectOption("Top");
-  await page.getByLabel("Direction flown").selectOption("Straight through, the other way");
+  await expect(page.getByLabel("Flown the other way"), "the lap says which way").toHaveCount(0);
   await page.getByLabel("Name").fill("Tower");
   await page.getByLabel("Name").press("Enter");
-  await expect(rows(page).nth(1)).toContainText("Tower, top");
-  await expect.poll(() => state.course[2]).toEqual({ obstacle: "tower", level: 2, flown: "back", timingPoint: "b" });
+  await expect(rows(page).nth(2)).toContainText("Tower, top");
+  await expect.poll(() => state.course[2]).toEqual({ obstacle: "tower", level: 2, flown: "through", timingPoint: "b" });
   expect(state.obstacles[1].name).toBe("Tower");
 
   // A stack is usually flown again a level on: here round to the bottom one.
   await page.getByRole("button", { name: "Fly it again later in the lap" }).click();
-  await expect(rows(page).nth(3)).toContainText("Tower, bottom");
+  await expect(rows(page).nth(5)).toContainText("Tower, bottom");
   await expect(opened).toHaveCount(1);
   await page.getByRole("button", { name: "Fly Tower, bottom earlier" }).click();
-  await expect.poll(() => state.course.map(({ obstacle }) => obstacle ?? "bend")).toEqual(["start", "bend", "tower", "bend", "tower", "flag"]);
-  await expect(rows(page).nth(2).locator("[aria-expanded=true]"), "still the one open").toHaveCount(1);
+  await expect.poll(() => state.course.map(({ obstacle }) => obstacle ?? "point")).toEqual(["start", "point", "tower", "point", "tower", "flag"]);
+  await expect(rows(page).nth(4).locator("[aria-expanded=true]"), "still the one open").toHaveCount(1);
   await shoot(page, "track-editor/list");
 
   await page.locator("[data-obstacle=flag]").first().click();
@@ -249,6 +350,63 @@ test("the list opens one pass at a time, from its row or the map, and changes ho
   await expect.poll(() => state.obstacles.map(({ id }) => id)).toEqual(["start", "tower"]);
   await expect(opened).toHaveCount(0);
   expect(errors).toEqual([]);
+});
+
+test("a gate where the lap turns back can be flown either way", async ({ page }) => {
+  const state = await serveTrack(page, { ...COURSE, course: COURSE.course.with(3, { controlPoint: [0.25, 0.8] }) });
+  await open(page);
+  await rows(page).nth(2).getByRole("button", { name: /Double gate/ }).first().click();
+  await page.getByLabel("Flown the other way").check();
+  await expect.poll(() => state.course[2].flown).toBe("back");
+});
+
+test("a flag is kept on either side, and gone all the way round, as wide as it is set to", async ({ page }) => {
+  const state = await serveTrack(page, COURSE);
+  await open(page);
+  await page.locator("ol button", { hasText: "Flag" }).first().click();
+  const pass = () => state.course.find(({ obstacle }) => obstacle === "flag");
+  await page.getByLabel("Keep the flag").selectOption("anticlockwise");
+  await expect.poll(() => pass().flown).toBe("anticlockwise");
+  await page.getByLabel("Go all the way round it").check();
+  await expect.poll(() => pass().round).toBe(true);
+  await expect(page.getByText("Go all the way round it, keeping the flag on your left.")).toBeVisible();
+  await page.getByLabel(/^Distance from the flag/).fill("0.08");
+  await expect.poll(() => pass().reach).toBeCloseTo(0.08, 5);
+});
+
+test("control points put on a gate and beyond it take the line over it and back through", async ({ page }) => {
+  const state = await serveTrack(page, COURSE);
+  const canvas = await open(page);
+  const order = () => state.course.map(({ obstacle }) => obstacle ?? "point");
+
+  await add(page, "Control point");
+  await page.mouse.click(...(await middleOf(page.locator("[data-obstacle=tower]").first())));
+  await expect.poll(order, "just before the gate").toEqual(["start", "point", "point", "tower", "point", "flag"]);
+  expect(state.course[2].controlPoint).toEqual([0.2, 0.3]);
+
+  await add(page, "Control point");
+  await page.mouse.click(...(await at(canvas, [0.35, 0.3])));
+  await expect.poll(order, "off the line, after the one that is open").toEqual(["start", "point", "point", "point", "tower", "point", "flag"]);
+  expect(state.course[3].controlPoint[0]).toBeCloseTo(0.35, 2);
+
+  await add(page, "Control point");
+  await page.mouse.click(...(await middleOf(page.locator("[data-obstacle=start]").first())));
+  await expect.poll(order, "never before the start").toEqual(["start", "point", "point", "point", "tower", "point", "flag", "point"]);
+});
+
+test("a control point has a height set in 3D, and goes back to the line's own", async ({ page }) => {
+  const state = await serveTrack(page, { ...COURSE, size: SIZE });
+  const placeOf = await open3D(page);
+  await page.getByRole("button", { name: "Side" }).click();
+  const before = await placeOf("[data-control-point='1']");
+  await page.locator("[data-control-point='1']").click();
+  await page.getByLabel(/^Height/).fill("5");
+  await expect.poll(() => state.course[1].height).toBe(5);
+  await expect(rows(page).nth(1)).toContainText("5.0 m up");
+  await expect.poll(async () => (await placeOf("[data-control-point='1']"))[1], "up on the screen too").toBeLessThan(before[1] - 20);
+  await shoot(page, "track-editor/control-point");
+  await page.getByRole("button", { name: "Let the line set the height" }).click();
+  await expect.poll(() => state.course[1].height).toBeUndefined();
 });
 
 test("turning a gate is one change to undo, however far the slider goes", async ({ page }) => {
@@ -271,6 +429,7 @@ test("timing points: click the line to add one on it, Delete removes it, Undo br
 
   // Away from the line there is nowhere for one to be.
   await page.mouse.click(...(await at(canvas, [0.4, 0.6])));
+  await expect(page.getByText("Click the line where a split timer can stand")).toBeVisible();
   await page.mouse.click(...(await onLine(page, [0.12, 0.55])));
   await expect.poll(() => state.loneTimingPoints.length).toBe(1);
   expect(state.course).toEqual(TRACED.course);
@@ -310,7 +469,7 @@ test("Remove, over the map, takes out the timing point selected, and is only the
 test("timing points are numbered in the order the lap meets them, one dragged past another too", async ({ page }) => {
   const state = await serveTrack(page, TRACED);
   await open(page);
-  await add(page, "Timing point");
+  await add(page, "Timing point", { keep: true });
   const [early, middle, late] = TIMING_POINTS.map((point) => point.at);
   const numberOf = (id) => page.locator(`[data-timing-point="${id}"] text`).textContent();
 
@@ -382,7 +541,8 @@ test("a course over its layout, and its Preview with a lap run", async ({ page }
   const errors = trackConsoleErrors(page);
   await serveTrack(page, { ...COURSE, layout: true });
   await open(page);
-  await expect(page.locator("img[src*='/track/layout']")).toBeVisible();
+  const layout = page.locator("img[src*='/track/layout']");
+  await expect(layout).toBeVisible();
   await shoot(page, "track-editor/layout", { fullPage: true });
 
   await page.getByRole("button", { name: "Preview" }).click();
@@ -390,7 +550,14 @@ test("a course over its layout, and its Preview with a lap run", async ({ page }
   const before = await dot.getAttribute("transform");
   await page.getByRole("button", { name: "Run a lap" }).click();
   await expect.poll(() => dot.getAttribute("transform")).not.toBe(before);
+  await page.getByRole("button", { name: "Stop the lap" }).click();
+  await expect(dot).toHaveAttribute("transform", before);
   await shoot(page, "track-editor/preview", { fullPage: true });
+
+  await page.getByRole("button", { name: "2D" }).click();
+  await page.getByRole("button", { name: "Layout image", exact: true }).click();
+  await page.getByLabel("Fade").fill("0");
+  await expect(layout, "faded until it is gone").toHaveCSS("opacity", "0");
   expect(errors).toEqual([]);
 });
 
@@ -404,7 +571,7 @@ async function open3D(page) {
   return placeOf;
 }
 
-test("3D asks for the track's size the first time, and Simple never does", async ({ page }) => {
+test("3D asks for the track's size the first time, and 2D never does", async ({ page }) => {
   const errors = trackConsoleErrors(page);
   const state = await serveTrack(page, { ...COURSE, layout: true });
   const map = await open(page);
@@ -426,7 +593,7 @@ test("3D asks for the track's size the first time, and Simple never does", async
   await shoot(page, "track-editor/3d");
 
   // It is kept, and can be put right.
-  await page.getByRole("button", { name: "Simple" }).click();
+  await page.getByRole("button", { name: "2D" }).click();
   await in3D.click();
   await expect(page.locator("canvas")).toBeVisible();
   await page.getByRole("button", { name: "Size", exact: true }).click();
@@ -458,6 +625,12 @@ test("in 3D a gate is dragged and raised, a drag on the ground turns the view, a
   await expect.poll(() => tower().raised).toBe(2);
   await expect.poll(async () => (await placeOf("[data-obstacle=tower]"))[1], "up on the screen too").toBeLessThan(y - 20);
 
+  const [, flagTop] = await placeOf("[data-obstacle=flag]");
+  await page.locator("ol button", { hasText: "Flag" }).first().click();
+  await page.getByLabel("Height of the flag").selectOption("6");
+  await expect.poll(() => state.obstacles.find(({ id }) => id === "flag").tall).toBe(6);
+  await expect.poll(async () => (await placeOf("[data-obstacle=flag]"))[1], "its number stays at its top").toBeLessThan(flagTop);
+
   // Empty ground: a drag looks round the course and changes nothing.
   const saves = state.saves.length;
   const before = await placeOf("[data-obstacle=start]");
@@ -477,13 +650,13 @@ test("in 3D a gate is dragged and raised, a drag on the ground turns the view, a
   expect(state.obstacles[3].at[0]).toBeGreaterThan(0.5);
 
   // Only 3D shows a height, so only there is it changed.
-  await page.getByRole("button", { name: "Simple" }).click();
+  await page.getByRole("button", { name: "2D" }).click();
   await expect(page.getByLabel(/^Orientation/)).toBeVisible();
   await expect(slider).toHaveCount(0);
   expect(errors).toEqual([]);
 });
 
-test("a browser that can't do 3D says so, and Simple still works", async ({ page }) => {
+test("a browser that can't do 3D says so, and 2D still works", async ({ page }) => {
   await page.addInitScript(() => {
     const { getContext } = HTMLCanvasElement.prototype;
     HTMLCanvasElement.prototype.getContext = function (kind, ...rest) {
@@ -494,7 +667,7 @@ test("a browser that can't do 3D says so, and Simple still works", async ({ page
   const map = await open(page);
   await page.getByRole("button", { name: "3D", exact: true }).click();
   await expect(page.getByText("This browser can't show 3D.")).toBeVisible({ timeout: 15_000 });
-  await page.getByRole("button", { name: "Simple" }).click();
+  await page.getByRole("button", { name: "2D" }).click();
   await expect(map).toBeVisible();
 });
 
@@ -614,7 +787,7 @@ test("an event with nothing drawn takes a saved track without being asked", asyn
   await expect(page.getByText("3 obstacles")).toBeVisible();
   await page.getByRole("button", { name: "Use Club field" }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
-  await expect(rows(page)).toHaveCount(3);
+  await expect(rows(page)).toHaveCount(COURSE.course.length);
   await expect(page.getByRole("button", { name: "Undo" })).toBeDisabled();
   expect(asked).toEqual([{ savedTrackId: 3 }]);
   expect(state.saves).toEqual([]);
@@ -640,8 +813,8 @@ test("using a saved track over one already drawn asks first, and saying no keeps
   page.once("dialog", (dialog) => dialog.accept());
   await page.getByRole("button", { name: "Use Bare loop" }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
-  await expect(rows(page)).toHaveCount(0);
-  await expect(page.locator("[data-bend]")).toHaveCount(LOOP.length);
+  await expect(rows(page)).toHaveCount(LOOP.length);
+  await expect(page.locator("[data-control-point]")).toHaveCount(LOOP.length);
 });
 
 test("saving a track suggests the event's name, and a name already taken asks before replacing", async ({ page }) => {
@@ -666,4 +839,28 @@ test("saving a track suggests the event's name, and a name already taken asks be
     { eventId: EVENT.id, name: EVENT.name, replace: false },
     { eventId: EVENT.id, name: "club field", replace: true },
   ]);
+});
+
+test("a change to a track kept as a saved one is saved back to it in one click", async ({ page }) => {
+  const state = await serveTrack(page, { ...COURSE, savedAs: { id: 3, name: "Club field", changed: true } });
+  const asked = await serveSaved(page, state, [{ id: 3, name: "Club field", track: COURSE }]);
+  await open(page);
+  await page.getByRole("button", { name: "Saved tracks" }).click();
+  await expect(page.getByText("no longer the same as Club field")).toBeVisible();
+  await shoot(page, "track-editor/save-changes");
+
+  // Using the saved one instead says that the changes would go.
+  page.once("dialog", (dialog) => {
+    expect(dialog.message()).toContain("isn't in Club field yet");
+    dialog.dismiss();
+  });
+  await page.getByRole("button", { name: "Use Club field" }).click();
+
+  // It asks nothing: the button has said what it does.
+  page.on("dialog", (dialog) => expect(dialog.message()).toBe("no question"));
+  state.savedAs = { ...state.savedAs, changed: false };
+  await page.getByRole("button", { name: "Save changes" }).click();
+  await expect(page.getByText("This event's track is the same as Club field.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Save changes" })).toHaveCount(0);
+  expect(asked).toEqual([{ eventId: EVENT.id, name: "Club field", replace: true }]);
 });

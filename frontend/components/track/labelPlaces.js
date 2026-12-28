@@ -1,15 +1,15 @@
-import { SAMPLES_PER_SPAN } from "@shared/trackLine.mjs";
+import { SAMPLES_PER_PLACE } from "@shared/trackLine.mjs";
 import { pointAlong } from "@/lib/trackPath";
 import { FRAME, openingHeight, topHeight } from "./courseHeights";
 import { numbersOn } from "./coursePlan";
 import { onGround } from "./sceneShapes";
 
 // What the page puts over the scene, each `{ key, at }` with what it is and, for a press, its data attributes: a
-// number at each opening flown, a handle on each bend and lone timing point. An opening's number also has `sides`,
+// number at each opening flown, a handle on each control point and lone timing point. An opening's number also has `sides`,
 // the two edges of its gate: it goes past whichever is further right on the screen, so as not to cover the gate.
 export function labelsOf({ plan, line, area, heights }) {
   const { gate } = area.size;
-  const heightAt = (mark) => heights?.[mark * SAMPLES_PER_SPAN] ?? gate;
+  const heightAt = (mark) => heights?.[mark * SAMPLES_PER_PLACE] ?? gate;
   const numbers = plan.obstacles.flatMap((obstacle) => {
     const angle = (obstacle.orientation * Math.PI) / 180;
     const reach = gate * (0.5 + FRAME);
@@ -20,13 +20,13 @@ export function labelsOf({ plan, line, area, heights }) {
       return { key: `${obstacle.id}:${idx + 1}`, kind: "number", at, sides, id: obstacle.id, level: idx + 1, text: numbersOn(plan, obstacle.id, idx + 1).join(", "), start };
     }).filter(({ text }) => text);
   });
-  const bends = plan.course.flatMap(({ bend }, index) => (bend ? [{ key: `bend ${index}`, kind: "bend", index, at: onGround(area, bend, line.outline ? heightAt(line.marks[index]) : gate / 2) }] : []));
+  const controlPoints = plan.course.flatMap(({ controlPoint }, index) => (controlPoint ? [{ key: `controlPoint ${index}`, kind: "controlPoint", index, at: onGround(area, controlPoint, line.outline ? heightAt(line.marks[index]) : gate / 2) }] : []));
   const timingPoints = line.timingPoints.flatMap(({ id, along }, idx) => {
     if (!plan.loneTimingPoints.some((point) => point.id === id)) return [];
     const { x, y } = pointAlong(line.outline, along);
     return [{ key: `point ${id}`, kind: "timingPoint", id, text: idx + 1, at: onGround(area, [x / area.aspect, y]) }];
   });
-  return [...bends, ...numbers, ...timingPoints];
+  return [...controlPoints, ...numbers, ...timingPoints];
 }
 
 // Where `label` goes on the screen, as a CSS transform, or null while it is behind the camera. `toScreen` is the

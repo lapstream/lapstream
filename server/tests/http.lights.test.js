@@ -59,13 +59,13 @@ test("an event keeps its own look, a copy of a saved one", async () => {
   assert.strictEqual(raceStore.getEventLook(id).name, "Finals", "the event's own is untouched");
 });
 
-// A course of a gate two high, a flag and a bend, saved for an event of its own.
+// A course of a gate two high, a flag and a control point, saved for an event of its own.
 function eventWithGates() {
   const { id } = raceStore.createEvent({ name: "Gated" });
   const obstacle = (key, over) => ({ id: key, kind: "gate", name: "", orientation: 0, high: 1, raised: 0, ...over });
   const obstacles = [obstacle("tower", { at: [0.2, 0.5], high: 2 }), obstacle("flag", { at: [0.8, 0.5], kind: "flag" })];
   const pass = (key, level = 1) => ({ obstacle: key, level, flown: "through" });
-  raceStore.saveEventTrack(id, { course: [pass("tower"), { bend: [0.5, 0.1] }, pass("flag"), pass("tower", 2)], obstacles, loneTimingPoints: [], aspect: 1, size: null });
+  raceStore.saveEventTrack(id, { course: [pass("tower"), { controlPoint: [0.5, 0.1] }, { ...pass("flag"), flown: "clockwise" }, pass("tower", 2)], obstacles, loneTimingPoints: [], aspect: 1, size: null });
   return id;
 }
 
@@ -110,7 +110,7 @@ test("a look refuses what no light can play", async () => {
   assert.strictEqual((await api("put", `/api/events/${id}/look`, { name: "Short", moments: {} })).status, 400);
   assert.strictEqual((await put({})).status, 200);
   assert.strictEqual((await api("put", "/api/events/999999/look", STARTER_LOOK)).status, 404);
-  assert.strictEqual((await api("post", `/api/lights/show?event=${id}`, { moment: "lunch" })).status, 400);
+  assert.strictEqual((await api("put", `/api/lights/preview?event=${id}`, { moment: "lunch" })).status, 400);
 });
 
 test("the lights are the admin's", async () => {

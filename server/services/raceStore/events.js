@@ -312,6 +312,7 @@ module.exports = (ctx) => {
     if (track) {
       ctx.store.saveEventTrack(copy.id, track);
       if (track.layoutExt) ctx.store.setEventTrackLayout(copy.id, track.layoutExt, track.aspect);
+      ctx.store.keepSavedAs(copy.id, ctx.store.savedTrackOf(id)?.id ?? null);
     }
     ctx.store.setEventLook(copy.id, ctx.store.getEventLook(id));
     ctx.store.copyLightGates(id, copy.id);

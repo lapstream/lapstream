@@ -53,7 +53,7 @@ You can put a spare in its place. Turn the spare on, click the light that failed
 
 What the lights do during a race is called a [look](../reference/glossary#look). Open **What the lights do** and choose one from the list. There are three to start with. **Calm, no flashing** is a good choice for somewhere that flashing lights would be a problem.
 
-To change a look, click one of its moments. The course beside it shows you how it looks as you change it.
+To change a look, click one of its moments. The course beside it shows you how it looks as you change it. To see it on your real lights as well, click **Show on your lights**.
 
 | Moment | When it is |
 |---|---|
@@ -66,8 +66,8 @@ To change a look, click one of its moments. The course beside it shows you how i
 
 Each moment has an effect, up to two colours, and a speed. **Blink** never goes faster than about two flashes a second, as faster flashing can cause seizures in people with photosensitive epilepsy.
 
-- **To see a whole race**, click **Play a sample race**. This is only on the screen.
-- **To try a moment on your real lights**, open it and click **Show this on your lights**. They show it for 10 seconds. You can't do this while a race is on.
+- **To see a whole race**, click **Play a sample race**. Four drones fly the course, and the list shows which moment it has got to. Click a moment to stop the race and change that one.
+- **To see it all on your real lights**, click **Show on your lights** above the picture. They then do whatever the picture does, with your changes as you make them, until you click it again or leave the page. You can't do this while a race is on, and if a race starts, the lights go back to following it.
 
 Your changes belong to this event. To use the same look at another one, click **Saved looks**, type a name and click **Save**. You can then choose it from the list at any event.
 

@@ -77,10 +77,10 @@ their screen layout. Neither replaces the other.
 1. **Track map** — a simplified loop graphic that vaguely represents the real
    track. Answers *where is each pilot on the track right now*. One track per
    event: a single path that starts at the start/finish line and runs in the
-   race's direction, worked out from the course on the Track page: a point for each
-   bend and pass, with one more either side of a gate or tunnel so the line goes straight
-   through, and a curve through them all (centripetal Catmull-Rom,
-   `server/shared/trackLine.mjs`). It may
+   race's direction, worked out from the course on the Track page: a smooth curve
+   through each control point and pass, straight through each gate and tunnel
+   (`server/shared/trackLine.mjs`). The overlay is sent points close together along it, and draws a
+   curve through those (centripetal Catmull-Rom). It may
    cross itself (a figure of eight). A marker sits at the fraction of its
    current lap along the path's length, so it moves at a steady rate between
    crossings. A timing point is stored with the pass it is at, or as the spot on the map where it

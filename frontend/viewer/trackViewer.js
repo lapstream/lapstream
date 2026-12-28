@@ -1,10 +1,10 @@
 import { courseLine } from "@shared/trackLine.mjs";
 import { readTrack } from "@/lib/trackLink";
-import { howFlown, obstacleCount, passName } from "../components/track/coursePlan";
+import { asTheyStand, howFlown, obstacleCount, passName, withoutGrid } from "../components/track/coursePlan";
 import { lineHeights } from "../components/track/courseHeights";
 import { createCourseScene } from "../components/track/courseScene";
 import { labelTransform, labelsOf } from "../components/track/labelPlaces";
-import { onGround } from "../components/track/sceneShapes";
+import { wholeCourse } from "../components/track/sceneShapes";
 import { flightOf } from "./flight";
 import "./trackViewer.css";
 
@@ -40,6 +40,11 @@ const PAGE = `
       <button type="button" data-do="fly" class="track-viewer-main"></button>
       <button type="button" data-do="next">Next</button>
     </div>
+    <div class="track-viewer-speed" role="group" aria-label="Speed">
+      <button type="button" data-speed="slow">Slow</button>
+      <button type="button" data-speed="normal">Normal</button>
+      <button type="button" data-speed="fast">Fast</button>
+    </div>
     <button type="button" data-do="whole" class="track-viewer-quiet">See the whole course</button>
     <a class="track-viewer-quiet">Made with Lapstream</a>
   </section>`;
@@ -68,10 +73,11 @@ function numbersOver(stage, labels) {
 }
 
 // What a track is drawn from: its line, the heights along it, and the flight round it.
-function drawn({ plan, aspect, size }) {
+function drawn({ plan: packed, aspect, size }) {
   const area = { aspect, size };
-  const line = courseLine(plan, aspect);
+  const line = courseLine(packed, aspect);
   if (!line.outline) return null;
+  const plan = { ...packed, obstacles: asTheyStand(packed, line, aspect) };
   const heights = lineHeights(plan, line, size.gate);
   return { area, plan, line, heights, flight: flightOf({ plan, line, area, heights }) };
 }
@@ -82,7 +88,7 @@ function sceneOf(stage, course, state) {
   const { area, plan, line, flight } = course;
   const numbers = numbersOver(stage, labelsOf(course).filter(({ kind }) => kind === "number"));
   const scene = createCourseScene({ surface: stage, sharpness: SHARPNESS, onDraw: () => numbers.place(scene, state.whole) });
-  const places = line.outline.samples.map(([x, y]) => onGround(area, [x / area.aspect, y]));
+  const places = wholeCourse(area, line, plan.obstacles);
   const farApart = (axis) => Math.max(...places.map((place) => place[axis])) - Math.min(...places.map((place) => place[axis]));
   const tallView = farApart("x") > farApart("z") ? "end" : "front";
   let marked = null;
@@ -131,7 +137,7 @@ function sceneOf(stage, course, state) {
   };
 }
 
-// Moves the camera round the lap: `glideTo(along)` there by the shorter way, and `start` on and on at the flight's pace.
+// Moves the camera round the lap: `glideTo(along)` there by the shorter way, and `start` on and on at the `speed` in `state`.
 // `onMove(along)` is each step of it.
 function pilot(flight, state, onMove) {
   let frame = null;
@@ -156,7 +162,7 @@ function pilot(flight, state, onMove) {
     start: () =>
       step((ms) => {
         // A page that was out of sight doesn't leap on when it comes back.
-        state.along = (state.along + Math.min(ms, 100) / 1000 / flight.seconds) % 1;
+        state.along = (state.along + Math.min(ms, 100) / 1000 / flight.secondsAt(state.speed)) % 1;
         return true;
       }),
     glideTo(along) {
@@ -175,12 +181,12 @@ function pilot(flight, state, onMove) {
 
 // What the page says and which of its buttons there are, for what is on the screen.
 function sayOn(root, course, state) {
-  const { plan, line, flight } = course;
+  const { plan, flight } = course;
   const find = (selector) => root.querySelector(selector);
   return () => {
     const at = flight.ahead(state.along);
-    const about = `${obstacleCount(plan.obstacles.length)}, about ${Math.round(flight.metres)} m a lap`;
-    const flown = at === -1 ? ["Flying the lap", about] : [`${at + 1} of ${flight.stops.length}: ${passName(plan, plan.course[flight.stops[at].index])}`, howFlown(plan, line, flight.stops[at].index)];
+    const about = `${obstacleCount(withoutGrid(plan).length)}, about ${Math.round(flight.metres)} m a lap`;
+    const flown = at === -1 ? ["Flying the lap", about] : [`${at + 1} of ${flight.stops.length}: ${passName(plan, plan.course[flight.stops[at].index])}`, howFlown(plan, flight.stops[at].index)];
     const [heading, words] = state.whole ? [about, "Drag to look round it, or fly the lap."] : flown;
     // Read out as someone steps through it, but not all the way round.
     find(".track-viewer-words").setAttribute("aria-live", state.flying ? "off" : "polite");
@@ -192,6 +198,7 @@ function sayOn(root, course, state) {
     find("[data-do=back]").hidden = find("[data-do=next]").hidden = !flight.stops.length;
     root.classList.toggle("track-viewer-day", state.day);
     root.querySelectorAll("[data-day]").forEach((button) => button.setAttribute("aria-pressed", String(Boolean(button.dataset.day) === state.day)));
+    root.querySelectorAll("[data-speed]").forEach((button) => button.setAttribute("aria-pressed", String(button.dataset.speed === state.speed)));
   };
 }
 
@@ -215,7 +222,7 @@ function showTrack(root, track, home) {
   root.querySelector("h1").textContent = track.name;
   if (home) root.querySelector("a").href = home;
   const { flight } = course;
-  const state = { whole: true, flying: false, along: flight.stops[0]?.along ?? 0, day: !window.matchMedia("(prefers-color-scheme: dark)").matches };
+  const state = { whole: true, flying: false, speed: "normal", along: flight.stops[0]?.along ?? 0, day: !window.matchMedia("(prefers-color-scheme: dark)").matches };
   let view;
   try {
     view = sceneOf(root.querySelector(".track-viewer-stage"), course, state);
@@ -247,7 +254,7 @@ function showTrack(root, track, home) {
   const onClick = ({ target }) => {
     const button = target.closest("button");
     if (!button) return;
-    const { do: what, day } = button.dataset;
+    const { do: what, day, speed } = button.dataset;
     if (what) {
       const was = state.whole;
       DOES[what]();
@@ -255,6 +262,8 @@ function showTrack(root, track, home) {
       Object.assign(state, { whole: what === "whole", flying: what === "fly" && !state.flying });
       if (was !== state.whole) view.paint();
       view.look();
+    } else if (speed) {
+      state.speed = speed;
     } else {
       state.day = Boolean(day);
       view.paint();

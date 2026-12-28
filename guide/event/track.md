@@ -9,26 +9,28 @@ You draw the track by putting down what the pilots fly through, in the order the
 
 1. Click **Track** in the top bar. It opens the active event's track. To draw another event's, choose it on the **Events** page and click **Track**.
 2. If you have a plan of the track, click **Layout image** above the map and choose the file. It can be a drawing, a photograph from above, or a screenshot from a track designer. Without one, you draw on a plain grid.
-3. Click **Add**, then **Gate**, and click the map where the start/finish gate is.
+3. Click **Add**, tick **Keep adding until I click Done**, and choose **Gate**. Then click the map where the start/finish gate is.
 4. Keep clicking round the track, in the direction the pilots fly. Each click adds another gate. To put down something else, click **Done**, then **Add** again, and choose a flag, a tunnel, or two or three gates stacked on top of each other.
 5. Stop at the last [obstacle](../reference/glossary#obstacle) before the start. Lapstream joins it to the first.
-6. If the line doesn't go where the pilots do, choose **Bend in the line** under **Add**, and click the line where it should go another way.
+6. If the line doesn't go where the pilots do, choose **Control point** under **Add**, and click the line where it should go another way.
+7. Choose **Starting grid** under **Add**, and click where the drones take off. Its arrow shows which way the drones take off. It turns by itself to face the way the lap starts, and you can turn it with **Orientation**. It isn't part of the lap. You can leave it out if you like.
 
 ![A track drawn over its plan, with the list of its gates and flags beside it](/images/track-map-trace.png)
 
 The map needs at least three things on it, and it saves itself as you go.
 
-If you only want a line for the overlay, and don't mind where the gates are, you can draw the whole track with **Bend in the line**. Put more bends on the corners, and fewer on the straights.
+If you only want a line for the overlay, and don't mind where the gates are, you can draw the whole track with **Control point**. Put more of them on the corners, and fewer on the straights.
 
 ### Putting something right {#edit}
 
+- **Look closer** by scrolling, or pinching on a trackpad, over the part you want to see. Drag an empty part of the map to move round it. **Whole track** shows it all again.
 - **Move something** by dragging it on the map. The line follows.
-- **Add something in the middle of the lap** by choosing it under **Add** and clicking the line there. Clicking a bend puts it in place of the bend.
-- **Change the order** with the arrows beside each obstacle in the list.
-- **Remove an obstacle** by clicking it, then clicking **Remove** in the list. To remove a bend, click it, then click **Remove bend** above the map. You can also press Delete.
+- **Add something in the middle of the lap** by choosing it under **Add** and clicking the line there. Clicking a [control point](#control-points) puts it in place of the control point. If **Keep adding until I click Done** isn't ticked, one click adds one thing.
+- **Change the order** with the arrows beside each row in the list.
+- **Remove something** by clicking it, then clicking **Remove** in the list. You can also press Delete.
 - **Undo the last change** by clicking **Undo**, or pressing Ctrl+Z.
 
-If it is hard to see the line on top of the plan, click **Layout image** and make the plan fainter with **Fade**.
+If it is hard to see the line on top of the plan, click **Layout image** and make the plan fainter with **Fade**. All the way to the left hides it.
 
 ### How each obstacle is flown {#obstacles}
 
@@ -36,9 +38,28 @@ Click an obstacle, on the map or in the list, to open its settings:
 
 - **Name** is what you call it. Without a name, the list says what kind of obstacle it is.
 - **Stacked** is how many gates are on top of each other. If there is more than one, **Fly through** says which of them the pilots go through.
-- **Direction flown** is for a gate or a tunnel. You can turn it round if the pilots fly it the other way, or choose to have them go over the top of a gate and back through it.
-- **Orientation** turns the obstacle. A new one turns by itself to face the lap, until you turn it. For a flag, this is **Side it is passed on**.
+- **Flown the other way** turns round the direction the pilots go through a gate or a tunnel. Lapstream works the direction out from what is before and after it, so you only see this when it could be either.
+- **Keep the flag** is the side of the pilot the flag is on as they pass it.
+- **Go all the way round it** is for a flag the pilots circle, and not only pass. If the next gate is right beside the flag, the line comes down round the flag and into the gate.
+- **Distance from the flag** is how wide the line goes round a flag.
+- **Orientation** turns the obstacle. A new one turns by itself to face the lap, until you turn it. A flag in the lap turns by itself, to lean over the line.
+- **Part of the lap** is ticked for everything the pilots go through or round. Untick it for something that only stands there, such as a flag that marks the way, and the line no longer goes to it. It moves to the bottom of the list, under **Not part of the lap**.
 - **Fly it again later in the lap** is for an obstacle the pilots go through more than once. It goes on the end of the lap, and you can move it with the arrows.
+
+### Shaping the line with control points {#control-points}
+
+A [control point](../reference/glossary#control-point) is a place the line goes through where there is nothing to fly through. Use one wherever the line should go wider, or higher, than it does by itself. You can put one anywhere:
+
+- **On the line**, it goes in at that part of the lap.
+- **On a gate, a flag or a tunnel**, it goes in just before that obstacle.
+- **Anywhere else**, it goes in after whatever is open in the list, or at the end of the lap if nothing is.
+
+To set how high it is, click **3D**, click the control point, and move **Height**. Until you do, the line decides the height by itself. **Let the line set the height** goes back to that.
+
+For example, this is how to make a split S, where the pilots go over a gate, turn down, and come back through it:
+
+1. Choose **Control point** under **Add** and click the gate. Set its **Height** so that the line clears the top of the gate.
+2. Add another one, a little way beyond the gate, and set it lower. If the list shows it after the gate, move it up with the arrow. The line then turns and comes back through the gate by itself.
 
 ## Seeing it in 3D {#in-3d}
 
@@ -54,15 +75,16 @@ You can change both later with **Size**. The top of the page then shows roughly 
 ![A course in 3D, with its gates, its flags and the line of the lap](/images/track-map-3d.png)
 
 - **To look round**, drag the ground. Scroll to go nearer or further away. **Corner**, **Side** and **Above** each show the whole course again from that place.
-- **To change the course**, do what you do in **Simple**: drag a gate to move it, or choose something under **Add** and click where it goes. It is the same course, so it changes in both.
+- **To change the course**, do what you do in **2D**: drag a gate to move it, or choose something under **Add** and click where it goes. It is the same course, so it changes in both.
 - **If a gate stands on something**, click the gate and set its **Height off the ground**. You can only do this in 3D.
+- **If your flags are taller or shorter than they look here**, click one and choose the **Height of the flag**. The next flag you add is the same height.
 - **If you are outside in the sun**, choose **Day** to make the course easier to see.
 
 The [Track Map overlay](../broadcast/overlays#track-map) stays flat.
 
 ## Showing it to your pilots {#share}
 
-Pilots can learn the course on their phones before they fly it. They can look round it, stop at each obstacle to see how it is flown, and fly a lap.
+Pilots can learn the course on their phones before they fly it. They can look round it, stop at each obstacle to see how it is flown, and fly a lap at a slow, normal or fast speed.
 
 1. Click **Share** at the top of the page. If you haven't used 3D yet, Lapstream first asks [how big the track is](#in-3d).
 2. Click **See what pilots see** to look at it yourself.
@@ -85,7 +107,7 @@ If you fly the same track at more than one event, you only need to draw it once.
 - **To save it**, click **Saved tracks** at the top of the page, type a name for it and click **Save**. This keeps the obstacles, the timing points, the layout image and the sizes you gave for 3D.
 - **To use it at another event**, open that event's track, click **Saved tracks**, then click **Use** beside its name.
 
-The event gets a copy of its own. If you move a gate on the day, the saved track stays as it was. If you want to keep the change, save the track again under the same name, and it replaces the old one.
+The event gets a copy of its own. If you move a gate on the day, the saved track stays as it was. If you want to keep the change, click **Saved tracks**, then **Save changes**.
 
 If the event already has a track, Lapstream asks before replacing it, as you can't undo this. If races have been timed on the old one, some sector records may start again. See [timing points](#timing-points).
 
@@ -108,7 +130,7 @@ If you move a timing point where races have already been timed, Lapstream asks i
 
 ## Seeing it move {#preview}
 
-Click **Preview**, then **Run a lap**, to see a dot go round the track. This is a good way to check that it goes in the right direction and doesn't cut a corner.
+Click **Preview**, then **Run a lap**, to see a dot go round the track. This is a good way to check that it goes in the right direction and doesn't cut a corner. **Stop the lap** stops it.
 
 The dots move at each pilot's own pace, which Lapstream doesn't know until they have flown a lap. Type a rough time in **Estimated lap time**, at the top of the page, if you want them to move from the start of the first
 race.

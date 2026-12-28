@@ -1,7 +1,6 @@
 import { Vector3 } from "three";
 import { passIndexes } from "../components/track/coursePlan";
-import { onGround } from "../components/track/sceneShapes";
-import { pointAlong } from "@/lib/trackPath";
+import { placeOnLine } from "../components/track/sceneShapes";
 
 // Flying a course's line in the pilots' view: where each stop is, and what is seen from any place on the way.
 
@@ -9,8 +8,9 @@ import { pointAlong } from "@/lib/trackPath";
 const STAND_OFF = 4;
 // The most of the way back to the last obstacle a stop goes, so that the one it is for is always the next.
 const SHARE = 0.6;
-// Slow enough to follow by eye, in gate openings a second: 7 m/s with outdoor gates.
-const PACE = 4.5;
+// How fast the lap can be flown, in gate openings a second: 2, 4.5 and 7.5 m/s with outdoor gates. All are far slower than
+// a race, as it is for learning the way round.
+const SPEEDS = { slow: 1.4, normal: 3, fast: 5 };
 // How far over the line the camera is, in gate openings, or it would be inside it.
 const OVER = 0.2;
 
@@ -21,7 +21,7 @@ const wrapped = (along) => ((along % 1) + 1) % 1;
 //     stops to look at it;
 //   - `ahead(along)`, which of the stops is for the next obstacle from there, or -1 with none on the course;
 //   - `eyes(along)`, the camera there: `{ eye, target }`, the two places as Vector3s;
-//   - `metres`, how long the lap is on the ground, and `seconds`, how long flying it takes.
+//   - `metres`, how long the lap is on the ground, and `secondsAt(speed)`, how long flying it takes at one of SPEEDS.
 export function flightOf({ plan, line, area, heights }) {
   const { size, aspect } = area;
   const metres = (line.outline.total * size.width) / aspect;
@@ -33,15 +33,11 @@ export function flightOf({ plan, line, area, heights }) {
     return { index, along: wrapped(alongs[at] - Math.min(openings(STAND_OFF), gap * SHARE)) };
   });
 
-  const placeAt = (along) => {
-    const { x, y, from, share } = pointAlong(line.outline, along);
-    const height = heights[from] + (heights[from + 1] - heights[from]) * share;
-    return onGround(area, [x / aspect, y], height);
-  };
+  const placeAt = (along) => placeOnLine({ line, area, heights }, along);
   return {
     stops,
     metres,
-    seconds: metres / (PACE * size.gate),
+    secondsAt: (speed) => metres / (SPEEDS[speed] * size.gate),
     ahead(along) {
       const from = alongs.map((there) => wrapped(there - along));
       return from.indexOf(Math.min(...from));

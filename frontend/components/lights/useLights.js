@@ -77,6 +77,8 @@ export default function useLights(eventId, toast) {
       return Boolean(done);
     },
     remove: ({ id }) => act(() => api.del(at(`/${id}`))),
-    show: (moment) => act(() => api.post(at("/show"), { moment })),
+    preview: useCallback((wanted) => act(() => api.put(at("/preview"), wanted)), [act, at]),
+    // Kept going as the page closes. Nothing waits for it, and the lights come back by themselves without it.
+    endPreview: useCallback(() => void fetch(at("/preview"), { method: "DELETE", keepalive: true }).catch(() => {}), [at]),
   };
 }

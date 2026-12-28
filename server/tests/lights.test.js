@@ -116,7 +116,7 @@ async function leaderRace(t, look) {
   const { service, clock, store } = await serviceWith(t, lights);
   const corners = [[0.1, 0.1], [0.9, 0.1], [0.9, 0.9], [0.1, 0.9]];
   const gates = corners.slice(1).map((at, idx) => ({ id: `gate${idx + 1}`, kind: "flag", name: "", at, orientation: 0, high: 1, raised: 0 }));
-  const course = [{ bend: corners[0] }, ...gates.map(({ id }) => ({ obstacle: id, level: 1, flown: "through", ...(id === "gate2" ? { timingPoint: "half" } : {}) }))];
+  const course = [{ controlPoint: corners[0] }, ...gates.map(({ id }) => ({ obstacle: id, level: 1, flown: "clockwise", ...(id === "gate2" ? { timingPoint: "half" } : {}) }))];
   raceStore.saveEventTrack(event.id, { course, obstacles: gates, loneTimingPoints: [], aspect: 1, size: null });
   raceStore.setEventLook(event.id, { ...STARTER_LOOK, ...look });
   t.after(() => raceStore.setEventLook(event.id, STARTER_LOOK));
@@ -136,7 +136,7 @@ async function leaderRace(t, look) {
   const colours = { 1: "#ff0000", 2: "#7f00ff" };
   // What each light shows in turn: a pilot's number, or 0 for the look's own racing rule.
   const shows = (wanted) => until(() => lights.every((light, idx) => plays(light, wanted[idx] ? leaderRule(colours[wanted[idx]]) : moments.racing)), `the gates show ${wanted}`);
-  return { race, shows, clock, store };
+  return { race, shows, clock, store, service, lights };
 }
 
 test("each gate turns the leader's colour once a timer has seen them past it, and holds it", async (t) => {
@@ -215,18 +215,61 @@ test("flashing puts the light back, and a race takes it back at once", async (t)
   assert.strictEqual(JSON.stringify(light.state), own);
 });
 
-test("a moment can be tried on the lights between races, and never during one", async (t) => {
+test("the lights show a moment while the page asks for it, with its changes, and never during a race", async (t) => {
   const light = await startWledStandIn();
   const { service, clock, race } = await serviceWith(t, [light]);
-  service.show(event.id, "racing");
+  t.after(() => raceStore.setEventLook(event.id, STARTER_LOOK));
+  const wait = (ms) => clock.runUntil(clock.now() + ms);
+  service.preview(event.id, { moment: "racing" });
   await until(() => plays(light, moments.racing), "it is shown");
-  clock.runUntil(clock.now() + 10_000);
-  await until(() => plays(light, moments.idle), "and then over");
-  service.show(event.id, "racing");
+  const racing = { ...moments.racing, colour: "#123456" };
+  raceStore.setEventLook(event.id, { ...STARTER_LOOK, moments: { ...moments, racing } });
+  service.refresh();
+  await until(() => plays(light, racing), "a change to it is seen at once");
+
+  wait(60_000);
+  service.preview(event.id, { moment: "racing" });
+  wait(60_000);
+  service.refresh();
+  await until(() => plays(light, racing), "kept for as long as it is asked for");
+  wait(60_000);
+  await until(() => plays(light, moments.idle), "and given back by a page that has gone");
+
+  service.preview(event.id, { moment: "finish" });
+  await until(() => plays(light, moments.finish), "shown again");
+  service.endPreview();
+  await until(() => plays(light, moments.idle), "ended by the page");
+  service.preview(event.id, { moment: "finish" });
   race("staging");
   await until(() => plays(light, moments.ready), "a race ends it");
-  assert.throws(() => service.show(event.id, "finish"), /A race is on/);
-  assert.throws(() => service.show(event.id, "lunch"), /A moment is one of/);
+  assert.throws(() => service.preview(event.id, { moment: "racing" }), /A race is on/);
+  race("idle");
+  await until(() => plays(light, moments.idle), "and it doesn't come back after");
+  assert.throws(() => service.preview(event.id, { moment: "lunch" }), /A moment is one of/);
+});
+
+test("the lights follow a sample race, each gate in the leader's colour, and then show what is open", async (t) => {
+  const { shows, clock, service, lights } = await leaderRace(t, { leader: "round" });
+  const wait = (ms) => clock.runUntil(clock.now() + ms);
+  const all = (rule, what) => until(() => lights.every((light) => plays(light, rule)), what);
+  // The page says how far it has got every few seconds, never quite to the moment.
+  const ask = (sampleMs) => service.preview(event.id, { moment: "idle", sampleMs });
+  ask(0);
+  await all(moments.ready, "it is staged");
+  wait(3000);
+  await all(moments.countdown, "it counts down");
+  wait(3100);
+  ask(6150);
+  await all(moments.start, "it starts");
+  wait(START_MS);
+  await shows([0, 0, 0]);
+  // Half way round the first lap: the leader has passed the split timer at the second gate.
+  wait(3900);
+  await shows([1, 1, 0]);
+  wait(4000);
+  await shows([1, 1, 1]);
+  wait(60_000);
+  await all(moments.idle, "what is open, once it is over");
 });
 
 test("a search finds new lights, and those in the list the router has moved", async (t) => {

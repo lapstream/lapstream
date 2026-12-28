@@ -4,7 +4,7 @@ import { Button } from "../ui/button";
 import EstimatedLapTime from "./EstimatedLapTime";
 import SavedTracks from "./SavedTracks";
 import ShareTrack from "./ShareTrack";
-import { obstacleCount } from "./coursePlan";
+import { obstacleCount, withoutGrid } from "./coursePlan";
 
 const SAVE_WORDS = { saved: "Saved", saving: "Saving…", unsaved: "Not saved yet", failed: "Save failed" };
 
@@ -25,7 +25,7 @@ export default function TrackHeading({ event, track, onChanged, toast }) {
   return (
     <header className="flex flex-wrap items-center gap-x-3 gap-y-1 px-1 pb-2">
       <h1 className="font-cond text-[26px] leading-tight font-bold">{event.name}</h1>
-      {track.loadState === "loaded" && <p className="text-sm text-muted-foreground">{`${obstacleCount(obstacles.length)}${lapWords(track)} · ${SAVE_WORDS[track.saveState]}`}</p>}
+      {track.loadState === "loaded" && <p className="text-sm text-muted-foreground">{`${obstacleCount(withoutGrid({ obstacles }).length)}${lapWords(track)} · ${SAVE_WORDS[track.saveState]}`}</p>}
       {!event.isActive && <p className="text-sm text-muted-foreground">This isn&apos;t the active event, so the overlays show another track.</p>}
       <div className="flex flex-wrap items-center gap-3 sm:ml-auto">
         <EstimatedLapTime event={event} onSaved={onChanged} toast={toast} />

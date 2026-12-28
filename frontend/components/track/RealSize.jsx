@@ -18,7 +18,7 @@ function Metres({ label, help, value, onChange, ...input }) {
   );
 }
 
-// Asks the track's real size, which 3D needs and Simple does without: `size` as it is, null before it is given.
+// Asks the track's real size, which 3D needs and 2D does without: `size` as it is, null before it is given.
 // `hasLayout` is whether there is an image to measure across. `onCancel` is left out where there is nothing to go
 // back to, and `saveLabel` is the button's words before there is a size.
 export default function RealSize({ size, hasLayout, saveLabel = "Show in 3D", onSave, onCancel }) {

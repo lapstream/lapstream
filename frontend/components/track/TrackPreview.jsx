@@ -9,12 +9,14 @@ const LAP_MS = 8000;
 const PAD = { top: 64, right: 48, bottom: 48, left: 48 };
 
 // The Track page's Preview: `line` (courseLine's) and its timing points as the overlay draws them
-// (TrackLine), on a dark panel with no layout image. Each change of `run` sends a dot round once
-// at a steady rate, which is how a marker moves between two crossings of the start/finish.
-export default function TrackPreview({ line: { outline, timingPoints }, run }) {
+// (TrackLine), on a dark panel with no layout image. While `running`, a dot goes round once at a steady
+// rate, which is how a marker moves between two crossings of the start/finish, and then `onDone` is called.
+export default function TrackPreview({ line: { outline, timingPoints }, running, onDone }) {
   const boxRef = useRef(null);
   const dotRef = useRef(null);
   const box = useBoxSize(boxRef);
+  const done = useRef(onDone);
+  done.current = onDone;
 
   const toPx = useMemo(() => {
     if (!outline || !box) return null;
@@ -23,19 +25,26 @@ export default function TrackPreview({ line: { outline, timingPoints }, run }) {
   }, [outline, box]);
 
   useEffect(() => {
-    if (!run || !toPx) return undefined;
+    if (!running || !toPx) return undefined;
     let frame = null;
     const started = performance.now();
-    const step = (now) => {
-      const fraction = Math.min(1, (now - started) / LAP_MS);
+    const put = (fraction) => {
       const at = pointAlong(outline, fraction);
       const [x, y] = toPx([at.x, at.y]);
       dotRef.current?.setAttribute("transform", `translate(${x} ${y})`);
+    };
+    const step = (now) => {
+      const fraction = Math.min(1, (now - started) / LAP_MS);
+      put(fraction);
       if (fraction < 1) frame = requestAnimationFrame(step);
+      else done.current();
     };
     frame = requestAnimationFrame(step);
-    return () => cancelAnimationFrame(frame);
-  }, [run, outline, toPx]);
+    return () => {
+      cancelAnimationFrame(frame);
+      put(0);
+    };
+  }, [running, outline, toPx]);
 
   const origin = outline ? pointAlong(outline, 0) : null;
   const start = toPx ? toPx([origin.x, origin.y]) : [0, 0];

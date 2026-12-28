@@ -1,4 +1,4 @@
-import { AmbientLight, Color, DirectionalLight, PerspectiveCamera, Plane, Raycaster, Scene, SRGBColorSpace, TextureLoader, Vector2, Vector3, WebGLRenderer } from "three";
+import { Color, PerspectiveCamera, Plane, Raycaster, Scene, SRGBColorSpace, TextureLoader, Vector2, Vector3, WebGLRenderer } from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { buildCourse, buildGround, discard, markOpening } from "./sceneShapes";
 
@@ -9,8 +9,8 @@ const FLYING_FIELD_OF_VIEW = 82;
 // The scene's colours from the page's tokens, by the name of each: its own by night, and ones that show in sunlight by day.
 function coloursOf(token, day) {
   const names = day
-    ? { sky: "--day-sky", ground: "--day-ground", grid: "--day-grid", obstacle: "--day-obstacle", line: "--day-line", arrow: "--day-line", shadow: "--day-obstacle", selected: "--day-selected", start: "--foreground" }
-    : { sky: "--background", ground: "--field", grid: "--secondary", obstacle: "--foreground", line: "--primary", arrow: "--ring", shadow: "--faint-foreground", selected: "--selected", start: "--foreground" };
+    ? { sky: "--day-sky", ground: "--day-ground", grid: "--day-grid", obstacle: "--day-obstacle", line: "--day-line", arrow: "--day-line", shadow: "--day-obstacle", support: "--day-obstacle", selected: "--day-selected", start: "--foreground" }
+    : { sky: "--background", ground: "--field", grid: "--secondary", obstacle: "--foreground", line: "--primary", arrow: "--ring", shadow: "--faint-foreground", support: "--secondary", selected: "--selected", start: "--foreground" };
   return Object.fromEntries(Object.entries(names).map(([part, name]) => [part, token(name)]));
 }
 
@@ -19,13 +19,6 @@ function coloursOf(token, day) {
 const VIEWS = { corner: [0.9, 0.55], side: [0, 0.3], above: [0, Math.PI / 2], end: [1.3, 0.75], front: [0.3, 0.75] };
 // Room round the outside for the numbers over it.
 const MARGIN = 1.12;
-
-// Enough all round to see every side by, with some from above so that a frame has shape.
-function addLights(scene) {
-  const sun = new DirectionalLight(0xffffff, 1.6);
-  sun.position.set(2, 5, 3);
-  scene.add(new AmbientLight(0xffffff, 1.7), sun);
-}
 
 // The image at `url` for showGround, given to `onLoad` once it is here.
 export function loadLayout(url, onLoad) {
@@ -113,9 +106,8 @@ function rendererOn(surface, sharpness) {
 // A 3D view's scene, on a canvas of its own under what is in `surface`, over which the pointer moves the camera. It
 // draws only when something changes, and calls `onDraw` each time, for what the page puts over it. Throws where the
 // browser can't do 3D.
-//   - `showGround` and `showCourse` replace what is there, with buildGround's and buildCourse's parts, `unlit` for
-//     obstacles that are only what lights are on, and `flying` for a line to fly along; and `showLeds` the lights, a
-//     group made elsewhere;
+//   - `showGround` and `showCourse` replace what is there, with buildGround's and buildCourse's parts, and `showLeds`
+//     the lights and `showDrones` the drones, groups made elsewhere;
 //   - `look(view, places)` puts the camera where it sees all of `places` (Vector3s) from one of VIEWS;
 //   - `fly(eye, target)` puts it at one place looking at another, as a drone flies, until the next `look`;
 //   - `mark({ id, level }, day)` puts that opening in the selected colour until the next `mark` or `showCourse`, and
@@ -129,13 +121,12 @@ export function createCourseScene({ surface, onDraw, sharpness = 1.5 }) {
   const token = (name) => getComputedStyle(surface).getPropertyValue(name).trim();
   const renderer = rendererOn(surface, sharpness);
   const scene = new Scene();
-  addLights(scene);
   const camera = new PerspectiveCamera(FIELD_OF_VIEW, 1);
   const controls = new OrbitControls(camera, surface);
   // Never under the ground.
   controls.maxPolarAngle = Math.PI * 0.495;
   controls.zoomToCursor = true;
-  const parts = { ground: null, course: null, leds: null, picks: [], stands: new Map(), unmark: null };
+  const parts = { ground: null, course: null, leds: null, drones: null, picks: [], stands: new Map(), unmark: null };
   const box = { w: 0, h: 0 };
   let frame = null;
 
@@ -177,14 +168,14 @@ export function createCourseScene({ surface, onDraw, sharpness = 1.5 }) {
       setReach({ camera, controls }, ground.area.size);
       replace("ground", buildGround({ ...ground, colours }));
     },
-    showCourse({ day, unlit = false, ...course }) {
-      const colours = coloursOf(token, day);
-      const { group, ...rest } = buildCourse({ ...course, colours: unlit ? { ...colours, obstacle: token("--secondary") } : colours });
+    showCourse(course) {
+      const { group, ...rest } = buildCourse({ ...course, colours: coloursOf(token, course.day) });
       mark(null);
       Object.assign(parts, rest);
       replace("course", group);
     },
     showLeds: (group) => replace("leds", group),
+    showDrones: (group) => replace("drones", group),
     mark,
     fly,
     look(view, places) {
@@ -200,7 +191,7 @@ export function createCourseScene({ surface, onDraw, sharpness = 1.5 }) {
     dispose() {
       cancelAnimationFrame(frame);
       controls.dispose();
-      [parts.ground, parts.course, parts.leds].filter(Boolean).forEach(discard);
+      [parts.ground, parts.course, parts.leds, parts.drones].filter(Boolean).forEach(discard);
       renderer.dispose();
       // The browser keeps only a few 3D canvases, and lets go of one late by itself.
       renderer.forceContextLoss();

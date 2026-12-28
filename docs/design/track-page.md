@@ -20,7 +20,7 @@ order to build it in".
    Layout and Lights, switch the map and the side column under them and share their row with nothing.
    - *It fits a laptop's screen* without scrolling the page: the map runs to the panel's edges with no
      border, and only the side column scrolls.
-   - *The buttons that change the view* (Simple, 3D and Preview, Undo, the camera, day and night) sit over the map.
+   - *The buttons that change the view* (2D, 3D and Preview, Undo, the camera, day and night) sit over the map.
 3. **Designing the track and setting up its lights are kept apart.** The course is only edited on Layout.
    Which light is on which gate is only chosen on Lights. Layout shows an LED icon on a gate that has a
    light, for looking at.
@@ -31,26 +31,58 @@ order to build it in".
    - *Up and down arrows* on each closed row change the order.
    - *One Add button* holds every kind of obstacle, as there will be more: a gate, two or three stacked, a
      flag, a tunnel. The line is then clicked where it goes.
-   - *Bends aren't in the list.* A bend shapes the line and nobody flies through it. A track drawn before
-     there were obstacles is a couple of dozen of them, which would bury the gates. A bend, or a timing point
-     by itself, is chosen on the map, and a Remove button shows over it.
-   - *What Add chose stays chosen* until Done or Escape, so a run of gates is one click each. A click on the
-     line puts it there, on a bend puts it in the bend's place, and anywhere else adds it to the end of the lap.
+   - *A control point is a place the line goes through with nothing there,* and is in the list with the rest: it is part of
+     how the lap is flown, and has a height to set. One thing shapes the line, both sideways and up and down, and not a
+     bend for the one and a height for the other. It has no number, as the numbers count what pilots fly through.
+   - *Add puts one thing down* and opens it to be set, as most changes to a track are one thing. *Keep adding* is a tick
+     beside it, for drawing a whole lap, and lasts until Done or Escape. A click on the line puts the thing there, on a
+     control point puts it in that one's place, and anywhere else adds it to the end of the lap.
+   - *A control point can go on an obstacle,* as going over a gate starts above it. It goes in just before that obstacle.
+     Off the line it goes after what is open in the list, as it is there to shape that part of the lap, and the end of a
+     long lap is many presses of an arrow away.
    - *A new obstacle turns to face the lap,* and goes on turning as the course is drawn round it, until someone
      turns it by hand.
-   - *The start stays where it is.* The arrows never move it, and removing the gate there leaves a bend, as
+   - *The starting grid is where the drones take off,* and has a row of its own above the lap, as it is flown from once and is
+     no part of any lap. A track has one at most. It is drawn as four launch stands however many pilots race, with an arrow
+     the way the drones face, and turns to face the way the lap starts until someone turns it. Which way it faces is for
+     pilots to see, and doesn't change the line.
+   - *The layout image can be faded until it is gone,* as an almost finished course is easier to judge without it.
+   - *The start stays where it is.* The arrows never move it, and removing the gate there leaves a control point, as
      every sector is measured from it.
-5. **One course, seen two ways.** Simple is the plan from above; 3D is the same course to turn round. A
+5. **One course, seen two ways.** 2D is the plan from above; 3D is the same course to turn round. A
    gate moved in one has moved in the other. The 3D library loads with the first 3D view, so a laptop that
    never opens one never pays for it.
    - *A press on something moves it, and on the ground turns the view.* The camera also has three places to go
      back to: Corner, Side and Above.
+   - *2D zooms and moves too:* scrolling or pinching zooms to the pointer, as in 3D, and dragging empty ground moves the map.
+     The marks grow with it and the line and the numbers don't, so a crowded corner opens out. What is selected stays so
+     through a drag, and only a click on empty ground lets go of it.
    - *It draws only when something changes,* so a 3D view left open costs a laptop nothing.
    - *It has a day mode,* for a screen out of doors. Neither that nor the view is saved.
 6. **An obstacle and a pass through it are two things.** A gate stands in one place, faces one way
    (Orientation), and is one, two or three high. Each pass through it is an entry in the course, with its level
-   and its Direction flown, so a lap can go through a gate one way and come back through it the other.
-7. **A track drawn before there were obstacles still works as it is.** Its points become bends, its layout image stays under
+   and which way it is flown, so a lap can go through a gate one way and come back through it the other.
+   - *A gate is always flown straight through.* Going over it and back, or diving through it, is made of control points
+     round it, which can make any of them. A choice for each of those shapes was one more thing to learn, and never quite the
+     shape wanted.
+   - *Which way through comes from the lap:* from the side of what is before it to the side of what is next. A gate that kept
+     the way it was first put down had the line go through it, turn, and come back through it once a control point was put on
+     its far side, which nobody could fly. Only where the lap leaves it open, as in a hairpin, is it a tick, Flown the
+     other way.
+   - *The line never goes back through the gate it has just flown.* Where what is next is behind the gate, it goes round
+     the outside, or over it by a control point with a height.
+   - *A flag is kept on the pilot's right or left.* Its angle takes no part in it: a side worked out from the angle
+     turned the line about when the flag was turned a little. Which way a flag in the lap leans is worked out from the line.
+   - *All the way round a flag is a tick,* as nothing about where the flag stands says so: a pilot takes the shortest way
+     unless they are told to go round. Ticked, the line goes round once and on until it can leave for what is next, and
+     never once more than that. Beside a gate it winds in to the gate. Where that is more than a whole turn it starts near
+     the flag's top and comes down, so that it is above the gates it goes over before it comes back through them.
+   - *How far from a flag the line goes is a slider.* Until it is moved, the line keeps out of the way of what is next
+     to the flag.
+   - *An obstacle can have no pass at all.* It stands on the track, listed under the lap as "Not part of the lap", and the
+     line takes no notice of it: a flag that marks the way, say. It can still have a light. Put back into the lap, it
+     goes in where the line runs nearest to it.
+7. **A track drawn before there were obstacles still works as it is.** Its points become control points, its layout image stays under
    the map, and its timing points keep their ids, so the timers and the sector records there are
    unchanged ([`split-timing.md`](split-timing.md), 9 and 11).
    - *An obstacle can hold a timing point,* "A split timer can stand here", which moves with it. One
@@ -60,18 +92,25 @@ order to build it in".
 8. **The line is worked out from the course in one place,** `server/shared/trackLine.mjs`, which the server and the
    Track page both use, so the line drawn on is the line on air. The overlay is sent the line's points and knows
    nothing of gates.
+   - *It is as smooth as a drone flies:* straight through the middle of each gate, and bending one way only between two that
+     stand round a curve, with no bulge at a gate or wobble on a straight. A control point is gone through on the way from
+     the place before it to the one after.
    - *A timing point is sent as how far round the lap it is,* and not as a spot on the map. A lap can go through one
      gate twice, and a spot there is on the line in two places.
-9. **Sizes are in metres once the track has a real size.** A track drawn in Simple has none, only a shape, so
-   its gates are drawn at a set share of the map. 3D asks how wide the plan is before it opens; Simple never
+9. **Sizes are in metres once the track has a real size.** A track drawn in 2D has none, only a shape, so
+   its gates are drawn at a set share of the map. 3D asks how wide the plan is before it opens; 2D never
    needs it.
    - *It asks how big a gate is too,* as an indoor course's are half the size of an outdoor one's, and heights
      are worked out from it. A common size is suggested.
-   - *The size never changes the line.* Simple and the overlay draw it as they did before there was one. The 3D
+   - *The size never changes the line.* 2D and the overlay draw it as they did before there was one. The 3D
      view's line is the same one with heights.
-   - *Heights come from the gates.* The line goes through the middle of each opening and changes height evenly
-     between them: nobody is asked how high a bend or a flag is flown. A gate off the ground has a height of its
+   - *Heights come from the gates and the control points.* The line goes through the middle of each opening and changes
+     height evenly from one to the next. A control point has a height only once someone sets it, in 3D, and a flag never
+     has one. A gate off the ground has a height of its
      own, set in 3D, where it can be seen.
+   - *A flag has a height to choose,* as clubs have flags of several sizes, and one that grew by itself would show pilots
+     a flag that isn't there. A new flag is as tall as the last one, and one nobody has given a height is twice as tall as
+     a gate. It is how the flag looks, and doesn't change the height of the line.
 
 ### Saved tracks
 
@@ -80,6 +119,9 @@ order to build it in".
     are one club's hardware.
     - *The layout image and the timing points are part of it.* Without its image, a track couldn't be put
       right over the plan it was drawn on.
+    - *The event remembers which one its track was saved as or copied from,* and says when the two are no longer the
+      same. One button saves the changes back. It is offered and never done by itself, as a change made on the day may
+      only be for that day.
     - *Using one replaces the event's track,* after asking when there is one, and Undo can't go back past it, as
       the old layout image is gone.
     - *A timing point races here have been timed at,* that the saved track has in another place, counts as a new
@@ -93,9 +135,17 @@ order to build it in".
     track.
     - *Each moment has* an effect, one or two colours and a speed. Whether the gates do it all together or one
       after another in flying order waits for real lights ("Not decided").
-    - *Choosing a moment shows it* on the course beside it, and a sample race plays them all in turn. *Show this
-      on your lights* tries it on the real ones for 10 seconds. It is refused while a race is on, and a race that
-      starts takes the lights back.
+    - *Choosing a moment shows it* on the course beside it, and one is always open, as the course always shows
+      one.
+    - *Show on your lights has the real ones follow the page,* for as long as it is on: the moment that is open, each change
+      as it is made, and a sample race with its leader's colours. Trying one moment for a few seconds wasn't enough to set
+      colours up by, as they look different on an LED than on a screen.
+    - *It is off until someone asks,* each time the page is opened, as the lights are out on the course with people round
+      them. It ends when the page is left, it is refused while a race is on, and a race that starts takes the lights back for good.
+    - *A sample race plays them all in turn,* with four drones flying it from the starting grid, so that the lights can be
+      seen to follow the leader. Without a grid they take off behind the start. The open moment folds away meanwhile and the
+      mark goes down the list with the race: settings left open under another moment's lights would be changed by mistake.
+      Choosing a moment stops the race and opens it.
     - *Each event has its own copy of a look,* as it has of a track, and only the active event's plays.
     - *The moments follow the race's own state,* which every timing source gives, so the lights work with any of
       them. They follow and never lead: the start shows once the race has started, so no pilot can go on the
@@ -133,8 +183,9 @@ order to build it in".
     - *Once any light is matched,* the picture lights only the gates that have one.
 15. **The lights' settings are three sections, one open at a time,** with all three headings always in view:
     What the lights do, When a pilot leads, and Your lights.
-    - *The course beside them is always in 3D and at night,* as the lights are what it is there to show. Its gates
-      are drawn bigger than they are on a wide field. It keeps moving, so it draws less often on a computer that is
+    - *The course beside them is always in 3D and at night,* as the lights are what it is there to show, from the same
+      place and to the same scale as on Layout. Each strip is one unbroken light, with a faint reflection on the ground,
+      and only its thickness has a least size, to show on a wide field. It keeps moving, so it draws less often on a computer that is
       slow at it, and holds still for someone who has asked their computer for less movement.
 
 ### Showing the course to pilots
@@ -157,14 +208,13 @@ order to build it in".
     has a day mode, as glowing gates on black can't be seen in sunlight.
     - *It opens on the whole course,* so a pilot sees where the lap goes first, and by day or night as their phone
       is set.
+    - *It is flown slowly, at one of three speeds,* all far slower than a race, as it is for learning the way round.
     - *A stop is a few gate widths before its obstacle,* which is in its own colour, on the line a pilot flies in on.
 
 ## Not decided
 
 - **How smooth "one after another" is on real lights.** Each light gets a message of its own over Wi-Fi, and
   they won't all arrive evenly. To be tried on real gates before that part is built.
-- **Whether a correction made on the day should be offered back** to the saved track it was copied from. Saving
-  under the same name replaces it, but the event doesn't remember which one it used.
 - **Whether the pilots' view shows the gates in the look's colours** or in plain ones, at night.
 
 Parked: the course in 3D as one of a set of screens for breaks in the stream.
@@ -174,7 +224,7 @@ Parked: the course in 3D as one of a set of screens for breaks in the stream.
 Each step works by itself, and nothing on the page is there before it does something.
 
 1. The Track page, with the map editor moved to it from the Events page, unchanged. Built.
-2. The course: obstacles, passes and bends in Simple, the side column, and the line worked out from them (4, 6,
+2. The course: obstacles, passes and control points in 2D, the side column, and the line worked out from them (4, 6,
    7, 8), in the page's settled layout (2). Built.
 3. Saved tracks (10). Built.
 4. The 3D view of the course, and editing in it (5, 9). Built.
@@ -184,5 +234,5 @@ Each step works by itself, and nothing on the page is there before it does somet
 7. Matching lights to gates, and following the leader (12, 14). Built.
 8. Effects in flying order (11), once they have been tried on real lights.
 
-Lights (6 to 8) need nothing from 3 to 5, so they can come before them. Steps 6 and 7 have only met stand-ins, and
-never yet a real light.
+Lights (6 to 8) need nothing from 3 to 5, so they can come before them. Finding and
+adding lights has been done with two real ones. Matching, and following a race, have only met stand-ins.

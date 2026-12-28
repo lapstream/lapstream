@@ -25,8 +25,8 @@ const LABEL = "absolute left-0 top-0 flex cursor-grab items-center justify-cente
 
 export function SceneLabel({ label, selected, hold }) {
   const { kind, id, index, level, text, start } = label;
-  if (kind === "bend") {
-    return <span ref={hold} data-bend={index} className={`${LABEL} h-2.5 w-2.5 ring-2 ${selected ? "bg-selected ring-selected" : `ring-primary ${index ? "bg-card" : "bg-white"}`} after:absolute after:-inset-2`} />;
+  if (kind === "controlPoint") {
+    return <span ref={hold} data-control-point={index} className={`${LABEL} h-2.5 w-2.5 ring-2 ${selected ? "bg-selected ring-selected" : `ring-primary ${index ? "bg-card" : "bg-white"}`} after:absolute after:-inset-2`} />;
   }
   if (kind === "timingPoint") {
     return (
@@ -44,7 +44,7 @@ export function SceneLabel({ label, selected, hold }) {
 
 // Which label is of what is `selected`.
 export function isSelected({ kind, id, index, level }, selected, { course }) {
-  if (kind === "bend") return selected?.kind === "bend" && selected.index === index;
+  if (kind === "controlPoint") return selected?.kind === "controlPoint" && selected.index === index;
   if (kind === "timingPoint") return selected?.id === id;
   const pass = selected?.kind === "pass" ? course[selected.index] : null;
   return pass?.obstacle === id && pass.level === level;

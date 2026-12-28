@@ -1,4 +1,4 @@
-// Each kind of obstacle, a gate as many high as it is, and a bend and a timing point, as the Add menu and the
+// Each kind of obstacle, a gate as many high as it is, a control point, a timing point and the starting grid, as the Add menu and the
 // course's list draw it, in the text's colour.
 const STACK = {
   1: <rect x="9" y="5" width="26" height="26" rx="6" strokeWidth="3.5" />,
@@ -25,7 +25,19 @@ const SHAPES = {
       <rect x="18" y="4" width="21" height="21" rx="5" strokeWidth="3" opacity=".35" />
     </>
   ),
-  bend: <path d="M8 32Q34 32 34 6" strokeWidth="3" strokeDasharray="4 5" />,
+  controlPoint: (
+    <>
+      <path d="M4 30Q12 12 22 16T40 8" strokeWidth="3" opacity=".5" />
+      <circle cx="22" cy="16" r="5" strokeWidth="3" fill="var(--card)" />
+    </>
+  ),
+  grid: (
+    <>
+      {[4, 14, 24, 34].map((x) => (
+        <rect key={x} x={x} y="16" width="6" height="6" rx="1" strokeWidth="3" />
+      ))}
+    </>
+  ),
   timingPoint: (
     <>
       <path d="M4 19H40" strokeWidth="3" opacity=".5" />

@@ -1,7 +1,7 @@
 import { gatesPassed } from "@shared/leaderTrail.mjs";
 import { LEADER_LAP_MS } from "@shared/looks.mjs";
 import { describe, expect, it } from "vitest";
-import { sampleAt } from "../components/lights/sampleRace";
+import { sampleAt } from "@shared/sampleRace.mjs";
 
 // A lap from the start gate, through one gate twice, with timing points a third and two thirds round.
 const PASSES = [["start", 0], ["a", 0.2], ["b", 1 / 3], ["a", 0.8]].map(([obstacle, along]) => ({ obstacle, level: 1, along }));

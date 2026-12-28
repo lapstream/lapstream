@@ -2,6 +2,7 @@ const fs = require("fs");
 const path = require("path");
 const Database = require("better-sqlite3");
 const { normalizeToken } = require("../services/raceStore/utils");
+const { withControlPoints } = require("./controlPoints");
 const { upgradeDatabase } = require("./upgrade");
 const { STARTER_LOOK } = require("../shared/looks.mjs");
 
@@ -3014,6 +3015,28 @@ const MIGRATIONS = [
         UPDATE saved_looks SET leader = 'lap' WHERE name = 'Calm, no flashing';
         UPDATE events SET lookJson = json_set(lookJson, '$.leader', 'round') WHERE lookJson IS NOT NULL;
       `);
+    },
+  },
+  {
+    version: 94,
+    // Which saved track an event's own was last saved as or copied from, for a change made to it to be saved back
+    // (docs/design/track-page.md, 10). None is known for the tracks already there.
+    up(db) {
+      db.exec("ALTER TABLE event_tracks ADD COLUMN savedTrackId INTEGER REFERENCES saved_tracks(id) ON DELETE SET NULL;");
+    },
+  },
+  {
+    version: 95,
+    // A bend is a control point, which can have a height, and does what flying over the top of a gate did; and a flag
+    // says which way round it is passed (docs/design/track-page.md, 6).
+    up(db) {
+      [["event_tracks", "eventId"], ["saved_tracks", "id"]].forEach(([table, key]) => {
+        const save = db.prepare(`UPDATE ${table} SET courseJson = ? WHERE ${key} = ?`);
+        db.prepare(`SELECT ${key} AS key, courseJson, obstaclesJson, aspect, sizeJson FROM ${table}`).all().forEach((row) => {
+          const course = withControlPoints(JSON.parse(row.courseJson), JSON.parse(row.obstaclesJson), { aspect: row.aspect, size: JSON.parse(row.sizeJson) });
+          save.run(JSON.stringify(course), row.key);
+        });
+      });
     },
   },
 ];

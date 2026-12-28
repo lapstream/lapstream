@@ -15,7 +15,7 @@ const passes = (...ids) => ids.map((obstacle) => ({ obstacle, level: 1, flown: "
 
 describe("flying the course", () => {
   it("stops before each obstacle, after the last one, however close they are", () => {
-    const { flight } = flightRound([...passes("a", "b"), { bend: [0.25, 0.25] }, ...passes("c", "d")]);
+    const { flight } = flightRound([...passes("a", "b"), { controlPoint: [0.25, 0.25] }, ...passes("c", "d")]);
     expect(flight.stops.map(({ index }) => index)).toEqual([0, 1, 3, 4]);
     expect(flight.stops.map(({ along }) => flight.ahead(along))).toEqual([0, 1, 2, 3]);
   });
@@ -26,7 +26,7 @@ describe("flying the course", () => {
   });
 
   it("can fly a line with nothing standing on it", () => {
-    const { flight } = flightRound([[0.2, 0.2], [0.8, 0.2], [0.5, 0.8]].map((bend) => ({ bend })));
+    const { flight } = flightRound([[0.2, 0.2], [0.8, 0.2], [0.5, 0.8]].map((controlPoint) => ({ controlPoint })));
     expect(flight.stops).toEqual([]);
     expect(flight.ahead(0.5)).toBe(-1);
     expect(flight.eyes(0.999).eye.toArray().every(Number.isFinite)).toBe(true);

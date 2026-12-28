@@ -1,4 +1,4 @@
-import { courseLine, SAMPLES_PER_SPAN } from "@shared/trackLine.mjs";
+import { courseLine, SAMPLES_PER_PLACE } from "@shared/trackLine.mjs";
 import { describe, expect, it } from "vitest";
 import { lineHeights, openingHeight, topHeight } from "../components/track/courseHeights";
 
@@ -7,11 +7,11 @@ const obstacle = (id, at, over = {}) => ({ id, kind: "gate", name: "", at, orien
 const pass = (id, over = {}) => ({ obstacle: id, level: 1, flown: "through", ...over });
 // A square lap with `entries` in its top side, flown left to right: its line, and the height at each point.
 function lap(entries, obstacles) {
-  const [a, b, c, d] = [[0.2, 0.8], [0.2, 0.2], [0.8, 0.2], [0.8, 0.8]].map((bend) => ({ bend }));
+  const [a, b, c, d] = [[0.2, 0.8], [0.2, 0.2], [0.8, 0.2], [0.8, 0.8]].map((controlPoint) => ({ controlPoint }));
   const plan = { course: [a, b, ...entries, c, d], obstacles, loneTimingPoints: [] };
   const line = courseLine(plan, 1);
   const heights = lineHeights(plan, line, GATE);
-  return { heights, atEntry: (entry) => heights[line.marks[entry] * SAMPLES_PER_SPAN], line };
+  return { heights, atEntry: (entry) => heights[line.marks[entry] * SAMPLES_PER_PLACE], line };
 }
 
 describe("lineHeights", () => {
@@ -24,11 +24,32 @@ describe("lineHeights", () => {
     expect(openingHeight(raised, 1, GATE) - openingHeight(obstacle("g", [0, 0]), 1, GATE)).toBeCloseTo(2, 5);
   });
 
-  it("clears the top of a gate it goes over, then comes back through the opening", () => {
-    const gate = obstacle("g", [0.5, 0.2], { high: 2 });
-    const { heights, atEntry } = lap([pass("g", { flown: "over" })], [gate]);
-    expect(Math.max(...heights)).toBeGreaterThan(topHeight(gate, GATE));
-    expect(atEntry(2)).toBeCloseTo(openingHeight(gate, 1, GATE), 5);
+  it("goes through a control point at its height, and past one with none on the way to the next", () => {
+    const [low, high] = [obstacle("l", [0.3, 0.2]), obstacle("h", [0.7, 0.2])];
+    const { atEntry } = lap([pass("l"), { controlPoint: [0.45, 0.2] }, { controlPoint: [0.55, 0.2], height: 6 }, pass("h")], [low, high]);
+    expect(atEntry(4)).toBeCloseTo(6, 5);
+    expect(atEntry(3)).toBeGreaterThan(openingHeight(low, 1, GATE));
+    expect(atEntry(3)).toBeLessThan(6);
+  });
+
+  it("turns up or down in a curve where the line goes straight back over itself", () => {
+    const gate = obstacle("g", [0.5, 0.2]);
+    const [over, beyond] = [{ controlPoint: [0.5, 0.2], height: 4 }, { controlPoint: [0.6, 0.2], height: 2.5 }];
+    const { heights, line } = lap([over, beyond, pass("g", { flown: "back" })], [gate]);
+    const tip = line.marks[3] * SAMPLES_PER_PLACE;
+    const steep = (idx) => Math.abs(heights[idx + 1] - heights[idx]) / (line.outline.lengths[idx + 1] - line.outline.lengths[idx]);
+    expect(steep(tip), "nearly straight down at the end of it").toBeGreaterThan(steep(tip - SAMPLES_PER_PLACE / 2) * 4);
+  });
+
+  it("comes down round a flag from above the gates beside it, never climbing on the way", () => {
+    const flag = { ...obstacle("f", [0.5, 0.2]), kind: "flag" };
+    const gate = obstacle("g", [0.5, 0.17]);
+    const { heights, line } = lap([pass("f", { flown: "clockwise", round: true }), pass("g")], [flag, gate]);
+    const first = line.places.findIndex(({ entry }) => entry === 2) * SAMPLES_PER_PLACE;
+    const down = heights.slice(first, line.marks[3] * SAMPLES_PER_PLACE + 1);
+    expect(down[0]).toBeGreaterThan(topHeight(gate, GATE));
+    expect(down.at(-1)).toBeCloseTo(openingHeight(gate, 1, GATE), 5);
+    expect(down.every((height, idx) => !idx || height <= down[idx - 1] + 1e-9)).toBe(true);
   });
 
   it("never goes higher or lower between two gates than they are", () => {

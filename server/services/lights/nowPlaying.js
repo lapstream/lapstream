@@ -1,51 +1,47 @@
 "use strict";
 
-const { MOMENTS, leaderRule } = require("../../shared/looks.mjs");
+const { leaderRule } = require("../../shared/looks.mjs");
 const { createLeaderTrail } = require("./leaderTrail");
+const { createPreview } = require("./preview");
 const { createRaceMoments } = require("./raceMoments");
 
-// How long a moment is shown on the lights for someone choosing what they do.
-const SHOWN_MS = 10_000;
-
-// What the lights should be playing: the active event's look for the moment the race is at, from the feed, or the
-// one someone is trying. `onChange()` is called when that may have changed.
+// What the lights should be playing: the active event's look for the moment the race is at, from the feed, or
+// what the Lights tab shows while someone has them follow that. `onChange()` is called when that may have changed.
 //   - `current({ place, at })` is what a light there plays, `{ rule, sinceMs }`, null with no event: the leader's
 //     colour where they have left it, else the look. `sinceMs` is when it began, so that a light joining late is in
 //     step with the rest;
 //   - `refresh()` reads the look again, after a change to one;
-//   - `show(eventId, moment)` tries a moment of an event's look for a few seconds.
+//   - `eventId()` is the event whose look and gates those are;
+//   - `preview` and `endPreview` have them follow the Lights tab, or stop (preview.js).
 function createNowPlaying({ raceStore, normalizedStore, clock, onChange }) {
   let playing = { rule: null, sinceMs: clock.now() };
   let leaderWay = "off";
-  let shown = null;
-  let endShown = () => {};
 
+  const preview = createPreview({ raceStore, clock, onChange: () => refresh() });
   // A race takes the lights back from whoever is trying a look.
-  const race = createRaceMoments({ clock, onChange: () => stopShowing() });
+  const race = createRaceMoments({
+    clock,
+    onChange: (moment) => {
+      if (moment !== "idle") preview.stop();
+      refresh();
+    },
+  });
   const trail = createLeaderTrail({ raceStore, clock, onChange });
+
+  const showingEvent = () => preview.current()?.eventId ?? raceStore.resolveEventId();
 
   // A rule the same as the last one carries on where it was.
   function refresh() {
-    const look = raceStore.getEventLook(shown?.eventId ?? raceStore.resolveEventId());
-    const rule = look?.moments[shown?.moment ?? race.current()] ?? null;
+    const look = raceStore.getEventLook(showingEvent());
+    const rule = look?.moments[preview.current()?.moment ?? race.current()] ?? null;
     leaderWay = look?.leader ?? "off";
     if (JSON.stringify(rule) !== JSON.stringify(playing.rule)) playing = { rule, sinceMs: clock.now() };
     onChange();
   }
 
-  function stopShowing() {
-    endShown();
-    shown = null;
-    refresh();
-  }
-
-  function show(eventId, moment) {
-    if (!MOMENTS.includes(moment)) throw new Error(`A moment is one of ${MOMENTS.join(", ")}`);
+  function keepPreview(eventId, wanted) {
     if (!["idle", "finish"].includes(race.current())) throw Object.assign(new Error("A race is on, so the lights are following that."), { status: 409, code: "RACE_ON" });
-    endShown();
-    shown = { eventId, moment };
-    endShown = clock.schedule(stopShowing, SHOWN_MS);
-    refresh();
+    preview.keep(eventId, wanted);
   }
 
   let eventId = null;
@@ -60,13 +56,19 @@ function createNowPlaying({ raceStore, normalizedStore, clock, onChange }) {
   follow(normalizedStore.getState());
   normalizedStore.subscribe(follow);
 
+  function leaderColour(at) {
+    const trying = preview.current();
+    if (trying) return trying.colourFor(at);
+    return race.current() === "racing" ? trail.colourFor(at, leaderWay) : null;
+  }
+
   function current({ place, at }) {
     if (!playing.rule) return null;
-    const colour = race.current() === "racing" && place === "course" ? trail.colourFor(at, leaderWay) : null;
+    const colour = place === "course" ? leaderColour(at) : null;
     return colour ? { rule: leaderRule(colour), sinceMs: playing.sinceMs } : playing;
   }
 
-  return { current, refresh, show, status: () => ({ moment: race.current(), shown: shown?.moment ?? null }) };
+  return { current, refresh, eventId: showingEvent, preview: keepPreview, endPreview: preview.stop, status: () => ({ moment: race.current() }) };
 }
 
 module.exports = { createNowPlaying };

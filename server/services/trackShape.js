@@ -8,13 +8,16 @@ const { FLOWN } = require("../shared/trackLine.mjs");
 const MAX_ENTRIES = 500;
 const MAX_NAME = 60;
 const MAX_HIGH = 3;
-// Metres off the ground, and the sizes a venue and a gate can be: far past any real ones, either way.
+// Metres off the ground, and the sizes a venue, a gate and a flag can be: far past any real ones, either way.
 const MAX_RAISED = 50;
+const FLAGS = [0.1, 20];
 const WIDTHS = [1, 5000];
 const GATES = [0.1, 20];
 // A hundred-thousandth of the drawing area is far below a pixel, and shorter numbers keep the
 // feed small.
 const DECIMALS = 5;
+// How far from a flag the line may go round it, as a share of the drawing area's shorter side.
+const FLAG_REACH = [0.005, 0.2];
 const ID = /^[\w-]{1,40}$/;
 
 // A spot on the drawing area, [x, y], each a fraction (0..1) across and down. Throws on anything else,
@@ -43,37 +46,63 @@ const wholeBetween = (value, low, high) => Number.isInteger(value) && between(va
 // A length in metres, to the centimetre.
 const metres = (value) => Number(value.toFixed(2));
 
+// `{ tall }` for a flag someone has given a height, and nothing for any other obstacle.
+function flagHeight(kind, tall) {
+  if (tall === undefined) return {};
+  if (kind !== "flag" || !between(tall, ...FLAGS)) throw new Error(`A flag is ${FLAGS.join(" to ")} metres tall, and nothing else has a height of its own`);
+  return { tall: metres(tall) };
+}
+
 // An obstacle as it stands. Its name is empty until someone types one, and the page says what kind it is.
-function normalizeObstacle({ id, kind, name = "", at, orientation, high = 1, raised = 0 }) {
+function normalizeObstacle({ id, kind, name = "", at, orientation, high = 1, raised = 0, tall }) {
   if (!Object.hasOwn(FLOWN, kind)) throw new Error(`An obstacle's kind is one of ${Object.keys(FLOWN).join(", ")}`);
   if (typeof name !== "string" || name.length > MAX_NAME) throw new Error(`An obstacle's name is at most ${MAX_NAME} characters`);
   if (!wholeBetween(orientation, 0, 359)) throw new Error("An obstacle's orientation is a whole number of degrees, 0 to 359");
   if (!wholeBetween(high, 1, kind === "gate" ? MAX_HIGH : 1)) throw new Error(`A gate is 1 to ${MAX_HIGH} high, and nothing else is stacked`);
   if (!between(raised, 0, kind === "gate" ? MAX_RAISED : 0)) throw new Error(`A gate stands 0 to ${MAX_RAISED} metres off the ground, and anything else on it`);
-  return { id, kind, name: name.trim(), at: normalizeSpot(at, "Where an obstacle is"), orientation, high, raised: metres(raised) };
+  return { id, kind, name: name.trim(), at: normalizeSpot(at, "Where an obstacle is"), orientation, high, raised: metres(raised), ...flagHeight(kind, tall) };
 }
 
-// One entry of the lap: a bend, or a pass through one of the `obstacles` (a Map by id).
+// A control point: a place the line goes through, and how high up if someone has said.
+function normalizePoint({ controlPoint, height }) {
+  const place = { controlPoint: normalizeSpot(controlPoint, "Each control point") };
+  if (height === undefined) return place;
+  if (!between(height, 0, MAX_RAISED)) throw new Error(`A control point is 0 to ${MAX_RAISED} metres up`);
+  return { ...place, height: metres(height) };
+}
+
+// What a pass of a flag says of the way round it, `{ round, reach }`, each only where it is set.
+function wayRound({ round, reach }, { kind }) {
+  if (round === undefined && reach === undefined) return {};
+  if (kind !== "flag") throw new Error("Only a flag is gone round");
+  if (round !== undefined && round !== true) throw new Error("round is true, or left out");
+  if (reach !== undefined && !between(reach, ...FLAG_REACH)) throw new Error(`A flag is gone round ${FLAG_REACH.join(" to ")} from it`);
+  return { ...(round && { round }), ...(reach !== undefined && { reach }) };
+}
+
+// One entry of the lap: a control point, or a pass through one of the `obstacles` (a Map by id).
 function normalizeEntry(entry, obstacles) {
-  if (entry?.bend) return { bend: normalizeSpot(entry.bend, "Each bend") };
-  const { obstacle: id, level = 1, flown = "through", timingPoint } = entry ?? {};
+  if (entry?.controlPoint) return normalizePoint(entry);
+  const { obstacle: id, level = 1, timingPoint } = entry ?? {};
   const obstacle = obstacles.get(id);
-  if (!obstacle) throw new Error("Each entry of the course is a bend, or a pass through one of the obstacles");
+  if (!obstacle) throw new Error("Each entry of the course is a control point, or a pass through one of the obstacles");
   if (!wholeBetween(level, 1, obstacle.high)) throw new Error("A pass's level is one of its gate's");
+  if (obstacle.kind === "grid") throw new Error("The starting grid isn't part of the lap");
+  const { flown = FLOWN[obstacle.kind][0] } = entry;
   if (!FLOWN[obstacle.kind].includes(flown)) throw new Error(`A ${obstacle.kind} is flown ${FLOWN[obstacle.kind].join(", ")}`);
-  return { obstacle: id, level, flown, ...(timingPoint ? { timingPoint } : {}) };
+  return { obstacle: id, level, flown, ...wayRound(entry, obstacle), ...(timingPoint ? { timingPoint } : {}) };
 }
 
-// The whole course, `{ course, obstacles, loneTimingPoints }`. A timing point keeps its `id` for as long as it
+// The whole course, `{ course, obstacles, loneTimingPoints }`. An obstacle with no pass in the course only stands there,
+// and the line takes no notice of it. A timing point keeps its `id` for as long as it
 // is the same place on the course: the timers and the races timed there name it by that. One moved with its
 // timer has a new last part, after a dash (timing/timingPoints.js).
 function normalizeCourse({ course, obstacles, loneTimingPoints }) {
   const standing = listOf(obstacles, "obstacles").map((obstacle) => normalizeObstacle(obstacle ?? {}));
   checkIds(standing.map(({ id }) => id), "obstacle");
+  if (standing.filter(({ kind }) => kind === "grid").length > 1) throw new Error("A track has one starting grid at most");
   const byId = new Map(standing.map((obstacle) => [obstacle.id, obstacle]));
   const entries = listOf(course, "entries in its course").map((entry) => normalizeEntry(entry, byId));
-  const flown = new Set(entries.map(({ obstacle }) => obstacle));
-  if (!standing.every(({ id }) => flown.has(id))) throw new Error("Each obstacle is somewhere in the course");
   if (entries[0]?.timingPoint) throw new Error("The course starts at the start/finish line, which has a timer of its own and no timing point");
   const alone = listOf(loneTimingPoints, "timing points").map((point) => ({ id: point?.id, at: normalizeSpot(point?.at, "Where a timing point is") }));
   checkIds([...entries.flatMap(({ timingPoint }) => timingPoint ?? []), ...alone.map(({ id }) => id)], "timing point");

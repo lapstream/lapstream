@@ -1239,7 +1239,7 @@ test("migration 87 puts a track's sector timers in the order the lap meets them,
 });
 
 // Migration 89: a track is a course of obstacles and bends, and its line is worked out from that.
-test("migration 89 makes each traced point a bend, so the line and its timing points are as they were", () => {
+test("migration 89 keeps each traced point on the line, and its timing points", () => {
   const tmp = tempDb();
   const seed = tmp.at(88);
   const points = [[0.1, 0.9], [0.1, 0.1], [0.9, 0.1], [0.9, 0.9]];
@@ -1250,7 +1250,7 @@ test("migration 89 makes each traced point a bend, so the line and its timing po
 
   const { courseJson, obstaclesJson, loneTimingPointsJson } = db.prepare("SELECT * FROM event_tracks WHERE eventId = 941").get();
   const line = courseLine({ course: JSON.parse(courseJson), obstacles: JSON.parse(obstaclesJson), loneTimingPoints: JSON.parse(loneTimingPointsJson) }, 2);
-  assert.deepStrictEqual(line.points, points);
+  assert.deepStrictEqual(line.marks.map((mark) => line.places[mark].at), points);
   assert.deepStrictEqual(line.timingPoints.map(({ id }) => id), ["a-2nd"]);
 
   tmp.done(db);
@@ -1301,5 +1301,33 @@ test("migration 93 has an event's own look follow the leader, and keeps the rest
   const db = tmp.open();
   const look = JSON.parse(db.prepare("SELECT lookJson FROM events WHERE id = 971").get().lookJson);
   assert.deepStrictEqual(normalizeLook(look), { ...own, leader: "round" });
+  tmp.done(db);
+});
+
+// Migration 95: a control point is what a bend was, and what flying over the top of a gate did.
+test("migration 95 has control points for bends and passes over the top, and each flag on the side it was", () => {
+  const tmp = tempDb();
+  const seed = tmp.at(94);
+  const obstacle = (id, at, orientation, kind = "gate") => ({ id, kind, name: "", at, orientation, high: 1, raised: 0 });
+  const obstacles = [obstacle("start", [0.5, 0.9], 180), obstacle("split", [0.1, 0.5], 270), obstacle("in", [0.4, 0.15], 90, "flag"), obstacle("out", [0.6, 0.15], 270, "flag")];
+  const pass = (id, flown = "through", over = {}) => ({ obstacle: id, level: 1, flown, ...over });
+  const course = [pass("start", "over"), pass("split", "over-back", { timingPoint: "a" }), { bend: [0.1, 0.15] }, pass("in"), pass("out"), { bend: [0.9, 0.15] }];
+  seed.prepare("INSERT INTO events (id, name) VALUES (981, 'Bent')").run();
+  const values = [JSON.stringify(course), JSON.stringify(obstacles)];
+  seed.prepare("INSERT INTO event_tracks (eventId, courseJson, obstaclesJson, loneTimingPointsJson, aspect, sizeJson) VALUES (981, ?, ?, '[]', 1, '{\"width\":50,\"gate\":2}')").run(...values);
+  seed.prepare("INSERT INTO saved_tracks (name, courseJson, obstaclesJson, loneTimingPointsJson, aspect) VALUES ('Bent', ?, ?, '[]', 1)").run(...values);
+  seed.close();
+  const db = tmp.open();
+
+  const [ours, saved] = ["event_tracks", "saved_tracks"].map((table) => JSON.parse(db.prepare(`SELECT courseJson FROM ${table}`).get().courseJson));
+  const place = ({ obstacle: id, controlPoint }) => id ?? controlPoint;
+  assert.deepStrictEqual(ours.map(place), ["start", [0.1, 0.5], [0.1, 0.55], "split", [0.1, 0.15], "in", "out", [0.9, 0.15], [0.5, 0.9], [0.45, 0.9]], "it still starts at the start gate");
+  assert.deepStrictEqual([ours[0].flown, ours[3]], ["back", pass("split", "through", { timingPoint: "a" })]);
+  assert.ok(ours[1].height > ours[2].height && ours[2].height > 1, "over it, and down again beyond it");
+  assert.deepStrictEqual([ours[5].flown, ours[6].flown], ["anticlockwise", "clockwise"]);
+  assert.deepStrictEqual(saved.map(place), ours.map(place));
+  assert.strictEqual(saved.find(({ controlPoint }) => controlPoint).height, undefined, "no height on a track with no size");
+  assert.ok(courseLine({ course: ours, obstacles, loneTimingPoints: [] }, 1).outline);
+
   tmp.done(db);
 });

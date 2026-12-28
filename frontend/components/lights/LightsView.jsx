@@ -10,6 +10,7 @@ import YourLights from "./YourLights";
 import { gateOf, lightGates } from "./lightGates";
 import useLights from "./useLights";
 import useMatching from "./useMatching";
+import useOnYourLights from "./useOnYourLights";
 import useSampleRace from "./useSampleRace";
 import { LEADER_WORDS, MOMENT_WORDS } from "./words";
 
@@ -46,8 +47,8 @@ function useShown({ rule, held, matched, matching }) {
   return useMemo(() => ({ rule, held, lit: keys || matching ? new Set(keys.split(" ")) : null }), [rule, held, keys, matching]);
 }
 
-// Over the picture: the sample race, trying a moment on the real lights, and matching them.
-function PictureTools({ lights, sample, matching, gates, saved, onShow }) {
+// Over the picture: the sample race, having the real lights follow it, `real` being useOnYourLights', and matching them.
+function PictureTools({ lights, sample, matching, gates, real }) {
   const over = "pointer-events-none absolute inset-x-2.5 top-2.5 flex flex-wrap items-start gap-2 *:pointer-events-auto";
   if (matching.light) {
     return (
@@ -64,10 +65,10 @@ function PictureTools({ lights, sample, matching, gates, saved, onShow }) {
         <Icon size={14} aria-hidden="true" />
         {playing ? "Stop the sample race" : "Play a sample race"}
       </Button>
-      {!playing && lights.lights?.some(({ place }) => place) && (
-        <Button className="ml-auto" disabled={!saved} onClick={onShow}>
+      {lights.lights?.some(({ place }) => place) && (
+        <Button tone={real.on ? "primary" : "plain"} aria-pressed={real.on} onClick={real.toggle}>
           <Lightbulb size={14} aria-hidden="true" />
-          Show this on your lights
+          Show on your lights
         </Button>
       )}
     </div>
@@ -75,17 +76,18 @@ function PictureTools({ lights, sample, matching, gates, saved, onShow }) {
 }
 
 // The course with its lights on, and what is over it. A click on a gate is `onPick`'s.
-function Picture({ track, shown, moment, sample, matching, tools, onPick }) {
+function Picture({ track, shown, moment, sample, matching, onReal, tools, onPick }) {
   const [view, setView] = useState({ from: "corner", asked: 0 });
   return (
     <div className="relative h-[62vh] bg-field roomy:h-auto">
       <Suspense fallback={<p className="absolute inset-0 flex items-center justify-center text-sm text-muted-foreground">Loading 3D…</p>}>
-        <LightsPreview track={track} shown={shown} view={view} numbered={Boolean(matching.light)} onPick={onPick} />
+        <LightsPreview track={track} shown={shown} drones={sample.drones} view={view} numbered={Boolean(matching.light)} onPick={onPick} />
       </Suspense>
       {tools}
       <div className="pointer-events-none absolute inset-x-2.5 bottom-2 flex flex-wrap items-end justify-between gap-2">
         <p role="status" className="text-sm text-muted-foreground [text-shadow:0_1px_3px_#000]">
           {!matching.light && (sample.words ?? `Showing: ${MOMENT_WORDS[moment][0]}`)}
+          {!matching.light && onReal && (sample.words ? " Your lights are following it." : ", on your lights too")}
         </p>
         <div className="flex gap-2 *:pointer-events-auto">
           <ViewButtons onLook={(from) => setView((now) => ({ from, asked: now.asked + 1 }))} />
@@ -99,24 +101,25 @@ function Picture({ track, shown, moment, sample, matching, tools, onPick }) {
 // they do and which there are. `track` is useTrackEditor's, loaded, and `editing` useLook's, with its look read.
 export default function LightsView({ event, track, editing, toast }) {
   const { plan, line } = track;
-  const { look, saved } = editing;
+  const { look } = editing;
   const lights = useLights(event.id, toast);
   const [section, setSection] = useState("look");
-  const [opened, setOpened] = useState(null);
   const [openLight, setOpenLight] = useState(null);
+  // The moment open in the list, which is what the course shows. A sample race folds it away until it is over, as the
+  // settings of one moment under another's lights would be changed by mistake.
   const [chosen, setChosen] = useState("idle");
   const gates = useMemo(() => lightGates(plan), [plan]);
   const passes = useMemo(() => passesOf(plan.course, line), [plan, line]);
   const sample = useSampleRace({ way: look.leader, passes, timingPoints: line.timingPoints });
   const matching = useMatching(lights, () => toast("That was the last of your lights.", "success"));
+  const real = useOnYourLights({ lights, moment: chosen, race: sample.race });
   const moment = sample.moment ?? chosen;
   const lightOn = (key) => lights.lights?.find((light) => gateOf(gates, light)?.key === key);
   const shown = useShown({ rule: look.moments[moment], held: sample.held, matched: gates.map(({ key }) => key).filter(lightOn), matching: Boolean(matching.light) });
   const summary = lightsSummary(lights.lights);
 
   const openMoment = (next) => {
-    setOpened(next);
-    if (next) setChosen(next);
+    setChosen(next);
     sample.stop();
   };
   const openLeader = () => {
@@ -131,9 +134,6 @@ export default function LightsView({ event, track, editing, toast }) {
     setSection("lights");
     return setOpenLight(light.id);
   };
-  const showOnLights = async () => {
-    if (await lights.show(moment)) toast("Your lights are showing it for 10 seconds.", "success");
-  };
   const match = () => {
     sample.stop();
     setOpenLight(null);
@@ -144,12 +144,13 @@ export default function LightsView({ event, track, editing, toast }) {
     <div className="grid roomy:min-h-0 roomy:flex-1 roomy:grid-cols-[minmax(0,1fr)_380px] roomy:grid-rows-[minmax(0,1fr)]">
       <Picture
         {...{ track, shown, moment, sample, matching }}
+        onReal={real.on}
         onPick={pick}
-        tools={<PictureTools {...{ lights, sample, matching, gates, saved }} onShow={showOnLights} />}
+        tools={<PictureTools {...{ lights, sample, matching, gates, real }} />}
       />
       <div className="flex flex-col bg-card roomy:min-h-0">
         <Fold title="What the lights do" summary={look.name} open={section === "look"} onOpen={() => setSection("look")}>
-          <LookSection event={event} editing={editing} opened={opened} onOpen={openMoment} playing={moment} toast={toast} />
+          <LookSection event={event} editing={editing} opened={sample.moment ? null : chosen} onOpen={openMoment} playing={moment} toast={toast} />
         </Fold>
         <Fold title="When a pilot leads" summary={LEADER_WORDS[look.leader].summary} open={section === "leader"} onOpen={openLeader}>
           <LeaderSection editing={editing} list={lights.lights} gates={gates} />

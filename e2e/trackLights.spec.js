@@ -45,9 +45,9 @@ async function openLights(page, { lights = [], near = [], track, moving = false 
       const takes = { [id]: { place: null, at: null }, [body.by]: { place: was.place, at: was.at } };
       state.lights = state.lights.map((each) => ({ ...each, ...takes[each.id] }));
     }
-    if (request.method() === "PUT") state.lights = state.lights.map((each) => (each.id === what ? { ...each, ...body } : each));
+    if (request.method() === "PUT" && what !== "preview") state.lights = state.lights.map((each) => (each.id === what ? { ...each, ...body } : each));
     if (request.method() === "DELETE") state.lights = state.lights.filter(({ id }) => id !== what);
-    return answer(route, { lights: state.lights, moment: "idle", shown: null, ...(what === "search" && { found: near }) });
+    return answer(route, { lights: state.lights, moment: "idle", ...(what === "search" && { found: near }) });
   });
   // Every frame of an effect is drawn without a graphics card here, which leaves little time for the page.
   if (!moving) await page.emulateMedia({ reducedMotion: "reduce" });
@@ -63,7 +63,10 @@ test("opening a moment shows it on the course, and a change to it is saved and k
   const errors = trackConsoleErrors(page);
   const sent = await openLights(page);
 
+  await expect(heading(page, /^Between races/), "what the course shows is open from the start").toHaveAttribute("aria-expanded", "true");
   await heading(page, /^Racing/).click();
+  await heading(page, /^Racing/).click();
+  await expect(heading(page, /^Racing/), "and one always is").toHaveAttribute("aria-expanded", "true");
   await expect(page.getByText("Showing: Racing")).toBeVisible();
   await page.getByLabel("Effect").selectOption("Chase");
   await page.getByLabel("Colour", { exact: true }).fill("#ff0000");
@@ -111,7 +114,7 @@ test("lights that a search finds are flashed and added, and one is taken out of 
   const errors = trackConsoleErrors(page);
   const near = [light("a1"), light("a2", { name: "WLED" })];
   const sent = await openLights(page, { near });
-  await expect(heading(page, "Show this on your lights")).toHaveCount(0);
+  await expect(heading(page, "Show on your lights")).toHaveCount(0);
 
   await heading(page, /^Your lights/).click();
   await heading(page, "Find lights").click();
@@ -128,9 +131,38 @@ test("lights that a search finds are flashed and added, and one is taken out of 
   await expect(page.getByRole("heading", { name: "Not in use" })).toBeVisible();
   expect(sent.asked.at(-1)).toEqual(["a2", { place: null, at: null }]);
 
-  await heading(page, "Show this on your lights").click();
-  await expect.poll(() => sent.asked.at(-1)).toEqual(["show", { moment: "idle" }]);
   expect(errors).toEqual([]);
+});
+
+test("the real lights show what the page does once asked to, a sample race too, until it is turned off or a race starts", async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 700 });
+  const sent = await openLights(page, { lights: [light("a1")], track: COURSE, moving: true });
+  const real = heading(page, "Show on your lights");
+  const last = () => sent.asked.at(-1);
+  await heading(page, /^Finish/).click();
+  expect(sent.asked, "nothing is changed by looking").toEqual([]);
+  await real.click();
+  await expect.poll(last).toEqual(["preview", { moment: "finish", sampleMs: null }]);
+  await expect(page.getByText("Showing: Finish, on your lights too")).toBeVisible();
+  await heading(page, /^Racing/).click();
+  await expect.poll(last).toEqual(["preview", { moment: "racing", sampleMs: null }]);
+
+  await heading(page, "Play a sample race").click();
+  await expect.poll(() => last()[1]?.sampleMs).toBeGreaterThanOrEqual(0);
+  await expect(page.locator("li button[aria-expanded=true]"), "no moment's settings are open under another's lights").toHaveCount(0);
+  await shoot(page, "track-lights/sample-race");
+  await heading(page, "Stop the sample race").click();
+  await expect.poll(last).toEqual(["preview", { moment: "racing", sampleMs: null }]);
+  await expect(heading(page, /^Racing/), "what was open is again").toHaveAttribute("aria-expanded", "true");
+
+  await real.click();
+  await expect.poll(last).toEqual(["preview", null]);
+  await real.click();
+  await expect(real).toHaveAttribute("aria-pressed", "true");
+  await page.route("**/api/lights/preview?event=7", (route) => route.fulfill({ status: 409, json: { data: null, error: { message: "A race is on, so the lights are following that.", code: "RACE_ON" } } }));
+  await heading(page, /^Finish/).click();
+  await expect(page.getByText("A race is on, so the lights are following that.")).toBeVisible();
+  await expect(real).toHaveAttribute("aria-pressed", "false");
 });
 
 test("a light in use that isn't answering is counted on the folded heading", async ({ page }) => {

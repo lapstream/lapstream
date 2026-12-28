@@ -80,9 +80,10 @@ function createLightLink({ id, address, clock, wanted, onRead }) {
       if (!flashing) before = read.state;
       endFlash();
       flashing = true;
-      await sendState(address, playing(FLASH, { state: before, elapsedMs: 0 }));
       told = null;
+      // Before it is told, as one whose answer is lost flashes all the same, and has to be put back.
       cancelFlash = clock.schedule(stopFlash, FLASH_MS);
+      await sendState(address, playing(FLASH, { state: before, elapsedMs: 0 }));
     });
   }
 

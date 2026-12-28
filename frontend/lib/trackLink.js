@@ -5,7 +5,7 @@ import { FLOWN } from "@shared/trackLine.mjs";
 
 const VERSION = "1";
 const KINDS = Object.keys(FLOWN);
-const WAYS = FLOWN.gate;
+const WAYS = [...new Set(Object.values(FLOWN).flat())];
 // Places are kept to a thousandth of the map, 10 cm on one 100 m wide, as every digit makes the code finer.
 const STEPS = 1000;
 // Far past any real track, for a link someone has made by hand.
@@ -14,7 +14,8 @@ const MOST = { entries: 500, name: 60, bytes: 200_000 };
 const spot = ([x, y]) => [Math.round(x * STEPS), Math.round(y * STEPS)];
 
 // The track as lists, its obstacles named by their place in theirs: a pass straight through the lowest opening is that
-// number alone, any other `[obstacle, level, way]`, and a bend `[x, y]`.
+// number alone, any other `[obstacle, level, way, all the way round, how far from it]`, less what is left out at the end; and
+// a control point `[-1, x, y, height]`, the height only if it has one.
 function packed({ name, plan, aspect, size }) {
   const { course, obstacles } = plan;
   const order = new Map(obstacles.map(({ id }, idx) => [id, idx]));
@@ -23,11 +24,11 @@ function packed({ name, plan, aspect, size }) {
     Number(aspect.toFixed(3)),
     size.width,
     size.gate,
-    obstacles.map(({ kind, at, orientation, high, raised, name: called }) => [KINDS.indexOf(kind), ...spot(at), orientation, high, raised, called]),
-    course.map(({ bend, obstacle, level, flown }) => {
-      if (bend) return spot(bend);
+    obstacles.map(({ kind, at, orientation, high, raised, name: called, tall }) => [KINDS.indexOf(kind), ...spot(at), orientation, high, raised, called, ...(tall ? [tall] : [])]),
+    course.map(({ controlPoint, height, obstacle, level, flown, round, reach }) => {
+      if (controlPoint) return [-1, ...spot(controlPoint), ...(height === undefined ? [] : [height])];
       const idx = order.get(obstacle);
-      return level === 1 && flown === "through" ? idx : [idx, level, WAYS.indexOf(flown)];
+      return level === 1 && flown === "through" ? idx : [idx, level, WAYS.indexOf(flown), ...(reach ? [round ? 1 : 0, reach] : round ? [1] : [])];
     }),
   ];
 }
@@ -42,18 +43,20 @@ const placeOf = (x, y) => [between(x, 0, STEPS) / STEPS, between(y, 0, STEPS) / 
 const nameOf = (text) => String(text).slice(0, MOST.name);
 const listOf = (list) => (Array.isArray(list) && list.length <= MOST.entries ? list : between(NaN));
 
+const unpackedPoint = ([, x, y, height]) => ({ controlPoint: placeOf(x, y), ...(height === undefined ? {} : { height: between(height, 0, 50) }) });
+
 function unpackedEntry(entry, obstacles) {
-  if (Array.isArray(entry) && entry.length === 2) return { bend: placeOf(...entry) };
-  const [idx, level, way] = Array.isArray(entry) ? entry : [entry, 1, 0];
+  if (Array.isArray(entry) && entry[0] === -1) return unpackedPoint(entry);
+  const [idx, level, way, round, reach] = Array.isArray(entry) ? entry : [entry, 1, 0];
   const { id, kind, high } = oneOf(obstacles, idx);
   const flown = oneOf(WAYS, way);
   if (!FLOWN[kind].includes(flown)) throw new Error("Not flown that way");
-  return { obstacle: id, level: whole(level, 1, high), flown };
+  return { obstacle: id, level: whole(level, 1, high), flown, ...(round ? { round: true } : {}), ...(reach === undefined ? {} : { reach: between(reach, 0.005, 0.2) }) };
 }
 
 // What `packed` was given, checked, as anyone can write a link.
 function unpacked([name, aspect, width, gate, obstacles, course]) {
-  const standing = listOf(obstacles).map(([kind, x, y, orientation, high, raised, called], idx) => ({
+  const standing = listOf(obstacles).map(([kind, x, y, orientation, high, raised, called, tall], idx) => ({
     id: `o${idx}`,
     kind: oneOf(KINDS, kind),
     name: nameOf(called),
@@ -61,6 +64,7 @@ function unpacked([name, aspect, width, gate, obstacles, course]) {
     orientation: between(orientation, 0, 359),
     high: whole(high, 1, 3),
     raised: between(raised, 0, 50),
+    ...(tall === undefined ? {} : { tall: between(tall, 0.1, 20) }),
   }));
   return {
     name: nameOf(name),

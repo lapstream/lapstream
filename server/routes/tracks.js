@@ -1,7 +1,7 @@
 "use strict";
 
 const express = require("express");
-const { copyImage, createImageUploadHandler, sendImage } = require("./imageFiles");
+const { copyImage, createImageUploadHandler, sameImage, sendImage } = require("./imageFiles");
 const { byId, fail, getById } = require("./shared");
 const { normalizeTrackAspect } = require("../services/trackShape");
 
@@ -17,9 +17,16 @@ module.exports = function createTracksRouter(deps) {
     if (id === raceStore.resolveEventId()) syncEventState(raceStore.getEvent(id));
   };
 
+  // The saved track this one was last saved as or copied from, `{ id, name, changed }`, `changed` since then, or null.
+  const savedAs = (id) => {
+    const saved = raceStore.savedTrackOf(id);
+    return saved && { id: saved.id, name: saved.name, changed: !saved.same || !sameImage(trackLayoutDir(), id, savedTrackLayoutDir(), saved.id) };
+  };
+
   // What the Track page edits: the course (server/shared/trackLine.mjs), the drawing area's aspect (null until
   // a layout or a first save sets it) and its real size (null until someone gives it), whether a layout image is
-  // stored, and the ids of the timing points races have been timed at. With them the `points` of the line it makes.
+  // stored, the ids of the timing points races have been timed at, and the saved track it is kept as. With them the
+  // `points` of the line it makes.
   const trackView = (id) => {
     if (!raceStore.getEvent(id)) return null;
     const track = raceStore.getEventTrack(id);
@@ -32,6 +39,7 @@ module.exports = function createTracksRouter(deps) {
       size: track?.size ?? null,
       layout: Boolean(track?.layoutExt),
       timedPoints: raceStore.timedPointIds(id),
+      savedAs: savedAs(id),
     };
   };
 

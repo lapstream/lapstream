@@ -29,8 +29,8 @@ function createLightsService({ raceStore, normalizedStore, clock, nearby = nearb
   let searching = null;
   const playing = createNowPlaying({ raceStore, normalizedStore, clock, onChange: () => links.forEach((link) => link.play()) });
 
-  // The light in the list, with the gate it is on at the active event.
-  const listed = (id) => raceStore.listLights(raceStore.resolveEventId()).find((light) => light.id === id);
+  // The light in the list, with the gate it is on at the event the lights are showing.
+  const listed = (id) => raceStore.listLights(playing.eventId()).find((light) => light.id === id);
 
   function link({ id, address }) {
     const made = createLightLink({
@@ -80,7 +80,8 @@ function createLightsService({ raceStore, normalizedStore, clock, nearby = nearb
     // The lights as they are at the event, and what they are showing.
     status: (eventId) => ({ lights: raceStore.listLights(eventId).map((light) => ({ ...light, ...links.get(light.id).status() })), ...playing.status() }),
     refresh: playing.refresh,
-    show: playing.show,
+    preview: playing.preview,
+    endPreview: playing.endPreview,
     // Asks every address nearby, or only `address`. Those in the list already are found again if the router has
     // moved them; the rest come back for someone to add.
     async search(address) {

@@ -3,6 +3,7 @@ import { MOMENTS } from "@shared/looks.mjs";
 import useSavedList from "@/hooks/useSavedList";
 import { Button } from "../ui/button";
 import { inputClass } from "../ui/input";
+import { ROW_BAR } from "../ui/row-bar";
 import SavedLooks from "./SavedLooks";
 import { EFFECT_WORDS, MOMENT_WORDS } from "./words";
 
@@ -65,8 +66,8 @@ function RuleFields({ rule, onChange }) {
 function Moment({ moment, rule, open, playing, onOpen, onChange }) {
   const [name, when] = MOMENT_WORDS[moment];
   return (
-    <li className={`rounded-md ${open ? "bg-muted" : ""} ${playing ? "shadow-[inset_3px_0_0_var(--selected)]" : ""}`}>
-      <button type="button" aria-expanded={open} onClick={onOpen} className="grid min-h-9 w-full grid-cols-[28px_minmax(0,1fr)_auto] items-center gap-2.5 rounded-md px-3 py-1 text-left hover:bg-secondary">
+    <li className={`shadow-[0_1px_0_var(--secondary)] ${open || playing ? "bg-muted" : ""} ${playing ? ROW_BAR : ""}`}>
+      <button type="button" aria-expanded={open} onClick={onOpen} className="grid min-h-10 w-full grid-cols-[28px_minmax(0,1fr)_auto] items-center gap-2.5 px-3 py-1 text-left hover:bg-secondary">
         <span aria-hidden="true" className="h-4 rounded-sm ring-1 ring-white/20" style={{ background: swatch(rule) }} />
         <span className="font-cond text-base font-semibold leading-tight">{name}</span>
         <span className="text-sm text-muted-foreground">{EFFECT_WORDS[rule.effect].name}</span>
@@ -114,14 +115,16 @@ function LookPicker({ event, editing, toast }) {
 }
 
 // "What the lights do": the look, and each moment of it, one open at a time. `editing` is useLook's, `opened` the
-// moment open, or null, and `playing` the one the course shows.
+// moment open, null during a sample race, and `playing` the one the course shows.
 export default function LookSection({ event, editing, opened, onOpen, playing, toast }) {
   const { look, change } = editing;
   return (
-    <div className="grid gap-2.5 p-3">
-      <LookPicker event={event} editing={editing} toast={toast} />
-      {!event.isActive && <p className="text-sm text-muted-foreground">The lights follow the active event, so they don&apos;t play this look yet.</p>}
-      <ul className="grid gap-0.5">
+    <div>
+      <div className="grid gap-2.5 p-3 shadow-[0_1px_0_var(--secondary)]">
+        <LookPicker event={event} editing={editing} toast={toast} />
+        {!event.isActive && <p className="text-sm text-muted-foreground">The lights follow the active event, so they don&apos;t play this look yet.</p>}
+      </div>
+      <ul>
         {MOMENTS.map((moment) => (
           <Moment
             key={moment}
@@ -129,7 +132,7 @@ export default function LookSection({ event, editing, opened, onOpen, playing, t
             rule={look.moments[moment]}
             open={moment === opened}
             playing={moment === playing}
-            onOpen={() => onOpen(moment === opened ? null : moment)}
+            onOpen={() => onOpen(moment)}
             onChange={(changes) => change({ ...look, moments: { ...look.moments, [moment]: { ...look.moments[moment], ...changes } } })}
           />
         ))}
