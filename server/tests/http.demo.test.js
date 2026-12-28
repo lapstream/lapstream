@@ -46,6 +46,9 @@ test("the demo makes an event ready to race, and a second one reuses its pilots"
       [6, 6]
     );
     assert.strictEqual(raceStore.listHeats(event.id).length, 2, "qualifying's first round raced");
+    // With nobody to press End Race, a pilot who never finishes would keep a race going for ever.
+    const groups = Object.values(view.graph.nodes).filter(({ type }) => type === "rankingGroup");
+    assert.ok(groups.every(({ timeLimitSeconds }) => timeLimitSeconds > 0), "every race ends by itself");
     const { title, lineups } = view.graph.nodes.finals;
     assert.deepStrictEqual([title, lineups.map((lineup) => lineup.label)], ["Finals", ["A Final"]], "a group that can take more finals");
 

@@ -90,7 +90,7 @@ lap times under the lane.
 On the right, **Results** keeps the order up to date, **Next race** shows who flies after this
 race, and **Checks** points out anything that looks wrong.
 
-The demo's qualifying races last 2 minutes. When the time is up, race control sounds a tone, and
+The demo's races have a time limit of 2 minutes. When the time is up, race control sounds a tone, and
 each pilot's next pass is their last. Once every pilot has finished, or 30 seconds after the tone
 for a pilot who hasn't, the race ends by itself. The race bar then says **Ended**, with **Re-run**
 and **Finalise** beside it. Nothing has been recorded yet. This is the time to check the laps.

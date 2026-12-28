@@ -19,6 +19,9 @@ const PRESET = "one-final";
 const CHANNELS_MHZ = [5658, 5695, 5760, 5800, 5880, 5917];
 // Each pilot flies this many laps of a qualifying heat: one more than the three scored.
 const LAPS_FLOWN = 4;
+// The preset leaves its final to run until everyone has flown their laps, and a made-up pilot can miss a pass, so it would
+// go on until someone pressed End Race. The slowest have started their third lap by this.
+const FINAL_LIMIT_SECONDS = 120;
 // The same seed every demo, so the demo's results are the same each time.
 const SEED = 20261127;
 // The first round's heats started this far apart, the last one this long ago.
@@ -94,6 +97,7 @@ function createDemoEvent({ raceStore, formatService }) {
     const teams = ensureTeams(raceStore);
     const entrants = ensurePilots(raceStore, teams);
     formatService.createFromTemplate(event.id, { preset: PRESET, params: { entrants } });
+    formatService.editStructure(event.id, { op: "updateNode", node: "finals", set: { timeLimitSeconds: FINAL_LIMIT_SECONDS } });
     raceFirstRound(raceStore, event.id, new Map(entrants.map((id, i) => [id, PILOTS[i].paceMs])));
     return { event: raceStore.getEvent(event.id), pilotIds: entrants, teamIds: teams.map((team) => team.id) };
   })();
