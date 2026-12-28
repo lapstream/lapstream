@@ -309,7 +309,8 @@ Design: [`docs/track-map-calculations.md`](docs/track-map-calculations.md) (auth
   Wi-Fi are still to be tried, and effects that go round the gates one after another wait for that.
 - **P1** — **Publish the page a track's link opens, with the next release** (`lapstream.github.io`): the app's Share
   window gives links to `lapstream.org/track/`, which isn't there until then. Built on the website's `track-page`
-  branch, which needs the new release's tag in `src/data/guide.ts` before it can be merged.
+  branch, which needs the new release's tag in `src/data/guide.ts` before it can be merged. Once it is live, post a
+  track's link on Facebook and Discord: the preview shows its picture, and both it and the link open the track.
 - **P3** — **The course as part of the home page's animation** (`lapstream.github.io`): the line that runs down the page
   lifts off it and flies through the gates of the demo's track in 3D, lighting each one as it goes. To consider after
   the release: it means reworking the animation (`src/scripts/oneLine.ts`) and trying it on phones. The home page has a
