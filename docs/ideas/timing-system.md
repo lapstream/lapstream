@@ -252,7 +252,7 @@ The list, with additions.
 **What timing software does that isn't timing**
 
 - **Not losing a race:** writing to disk as crossings arrive (built), and resuming.
-- **Publishing results online**, if the club wants a public results page.
+- **Publishing results online**, if the club wants a public results page ([`sharing.md`](sharing.md)).
 - **The race director's screen:** one person, under pressure, big controls and keyboard shortcuts.
 
 **Testing without the hardware:** built in step 3, beside the mock feed and the button-press

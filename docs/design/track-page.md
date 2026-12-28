@@ -1,0 +1,111 @@
+# The Track page: the course, its lights, and showing it to pilots
+
+One page for the course an event flies: drawing it, saying what the LED lights on it do, and giving
+pilots a way to learn it. Settled on a clickable mock-up. The reasons for LED lights, and the ideas
+not taken up yet, are in [`../ideas/led-gates.md`](../ideas/led-gates.md). What is built is in "The
+order to build it in".
+
+## Decided
+
+### The page
+
+1. **Track is a page of its own,** between Format and Timing: the course is drawn, then timers go on its
+   timing points. It isn't on Race control, which is for managing the racing, nor on Broadcast, which
+   is about the OBS streams.
+   - *It opens any event's track,* at `/track/<event id>`, as a track is often drawn before its event is
+     active. The bare `/track` opens the active event's. Another event's says that the overlays aren't
+     showing it.
+2. **The track's heading is outside the panel, and the tabs head the panel.** The heading has the name,
+   the facts about the track, and what is done to it as a whole (saved tracks, sharing). The tabs,
+   Layout and Lights, switch the map and the side column under them and share their row with nothing.
+   - *It fits a laptop's screen* without scrolling the page: the map runs to the panel's edges with no
+     border, and only the side column scrolls.
+   - *The buttons that change the view* (Simple and 3D, Undo, the camera, day and night) sit over the map.
+3. **Designing the track and setting up its lights are kept apart.** The course is only edited on Layout.
+   Which light is on which gate is only chosen on Lights. Layout shows an LED icon on a gate that has a
+   light, for looking at.
+
+### Layout
+
+4. **The side column is the course in flying order,** an accordion with one obstacle open at a time.
+   - *Up and down arrows* on each closed row change the order.
+   - *One Add button* holds every kind of obstacle, as there will be more: a gate, two or three stacked, a
+     flag, a tunnel. The line is then clicked where it goes.
+   - *Bends aren't in the list.* A bend shapes the line and nobody flies through it. A traced track is a
+     couple of dozen of them, which would bury the gates.
+5. **One course, seen two ways.** Simple is the plan from above; 3D is the same course to turn round. A
+   gate moved in one has moved in the other. The 3D library loads with the first 3D view, so a laptop that
+   never opens one never pays for it.
+6. **An obstacle and a pass through it are two things.** A gate stands in one place, faces one way
+   (Orientation), and is one, two or three high. Each pass through it is an entry in the course, with its level
+   and its Direction flown, so a lap can go through a gate one way and come back through it the other.
+7. **A track traced before this still works as it is.** Its points become bends, its layout image stays under
+   the map, and its timing points keep their ids, so the timers and the sector records there are
+   unchanged ([`split-timing.md`](split-timing.md), 9 and 11).
+   - *An obstacle can hold a timing point,* "A split timer can stand here", which moves with it. One
+     between two gates is still placed on the line by itself.
+   - *Moving a gate races have been timed at* asks whether the timer has moved too, as dragging its
+     timing point does now.
+8. **The server works the line out from the course** and publishes it as the points the overlay draws now, so
+   the overlay needs no change and knows nothing of gates.
+9. **Sizes are in metres once the track has a real size.** A trace has none, only a shape. 3D asks how wide
+   the plan is before it opens; Simple never needs it.
+
+### Saved tracks
+
+10. **A track can be saved by name and used again,** as a format can be saved as a template. The event gets a copy
+    of its own, so a change made on the day leaves the saved one as it was. Lights aren't part of it: they
+    are one club's hardware.
+
+### Lights
+
+11. **A look says what plays at each moment of a race,** and is saved by name: between races, getting ready,
+    the countdown, the start, racing and the finish. It never names a light, so any look works on any
+    track.
+    - *Each moment has* an effect, one or two colours, a speed, and whether the gates do it all together
+      or one after another in flying order.
+    - *Choosing a moment shows it* on the course beside it, and a sample race plays them all in turn.
+12. **When a pilot leads,** the gates turn the leader's channel colour as they go round, or all at once each
+    lap, or never. In time trials there is no leader, so it isn't used.
+13. **"Where it is" is all a light needs to be told:** a gate, the launch stands, along the floor, or not in
+    use. What kind of light it is follows from that, so nobody sets it.
+14. **Lights are matched by flashing them** one at a time and clicking the gate that flashes. One that stops
+    answering is named, with a way to swap in a spare, which takes over its place.
+15. **The lights' settings are three sections, one open at a time,** with all three headings always in view:
+    What the lights do, When a pilot leads, and Your lights.
+
+### Showing the course to pilots
+
+16. **Pilots see it on their own phone, over their own mobile data.** Most aren't given the organisers'
+    network, so it can't be a page the race laptop serves.
+    - *The whole track is inside the link,* after the `#`, which a browser never sends. A page on the
+      website draws it: nothing is uploaded or stored, and there is no sign-in.
+    - *A QR code* holds the same link, compressed. How big a track fits is in
+      [`../ideas/sharing.md`](../ideas/sharing.md). For one too big, the link is offered without a code.
+    - *A link shows the track as it was when it was made,* so it is shared again after a change.
+17. **They can fly a lap of it,** stop at each obstacle to read how it is flown, or look at the whole course. It
+    has a day mode, as glowing gates on black can't be seen in sunlight.
+
+## Not decided
+
+- **How smooth "one after another" is on real lights.** Each light gets a message of its own over Wi-Fi, and
+  they won't all arrive evenly. To be tried on real gates before that part is built.
+- **How a correction made on the day gets back** to the saved track it was copied from.
+- **Whether the pilots' view shows the gates in the look's colours** or in plain ones, at night.
+
+Parked: the course in 3D as one of a set of screens for breaks in the stream.
+
+## The order to build it in
+
+Each step works by itself, and nothing on the page is there before it does something.
+
+1. The Track page, with the map editor moved to it from the Events page, unchanged. Built.
+2. The course: obstacles, passes and bends in Simple, the side column, and the line worked out from them (4, 6,
+   7, 8), in the page's settled layout (2).
+3. Saved tracks (10).
+4. The 3D view of the course, and editing in it (5, 9).
+5. Sharing it with pilots: the link, the code and the website's page (16, 17).
+6. Lights: finding them, flashing them, and looks with every gate together (11, 13, 15). No course needed.
+7. Matching lights to gates, effects in flying order, and following the leader (12, 14).
+
+Lights (6 and 7) need nothing from 3 to 5, so they can come before them.
