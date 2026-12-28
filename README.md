@@ -91,6 +91,19 @@ flies.
 
 ![The Format page's canvas: twelve pilots drawn into three qualifying heats, then MultiGP's double elimination and the event result, played through by a dry run](docs/screenshots/format-canvas.png)
 
+**A track builder, in 3D.** Draw the course over a plan of your venue, or from nothing: gates, flags, tunnels and the
+line between them, with split-S turns, dives and stacked gates at their real heights. Save a track to use it again at
+another event. Then share it as a link or a printed code, so pilots can learn it on their phones before they fly it, with
+no app or account. [Fly the demo track](https://lapstream.org/track/#1ZVPBbtVADPyVp3ceovXYXu_eESdO9LjK4QEVVJQWten_o90kPNJ3ijQ7tsczTjt_vP_9fFpeLt9-nSHwBJkKWlPQiciKBEHC-TyjJXhKiFBI-ArfLZeX5fTp4enh9edKyVIRrFAeKnNWZCUYG_zl-e3p--Xr89tykpUSXpFZUfyGwc4gck3IGhC_pegZvrZRg0WGctf45_FhOd1tLVLfUiHJr_IIrRXqBSy7atjk44k1wKoQffeUwDBoClAPuyoVDB1uXkeYFLCPiCMcBDMh6QA7A_T6nu0lrezjxBx1iJHjyFy7PkG-UR6pQnsPP-arhLGCdoCtKMzLtc-6ZgrYrUSWgBsh5R2byKqHHv0cKrIFxPY4sLqu3b-q1xT3eNV7iP6vz-fL63L6cVnud5eJkAzRQ75hAasBP6JiMM_gkazqYzE9sllkuPDfYjNaEwhkBqEwtF7BGe2DIHsgq0MnWYEQDiuvQCSYE-ypZLS4FnuqMFXojFYg41v7c58lCSJowo0vujHEdsRXRPI22UDPkBF_19avrtha1Mf2Hz1NScv2Xsu4D92EWj-kstZLgVQwjZf9CHTahA8gVXCS3oubPY1cFVHRaPsmo0IFmYRO1nlDeTd4SsoZzGgcCud5_gs).
+
+**Lights on the gates.**[\*](#notes) If your gates have LED lights that run [WLED](https://kno.wled.ge/), Lapstream finds
+them and has them follow the race: one look while pilots get ready, another at the start, and the leader's colour as they
+go round. You choose the effect and colours for each moment, and see them on your track in 3D first.
+
+| The track in 3D | The same track, with its lights on |
+|---|---|
+| ![The Track page: a course in 3D, with its gates, its flags and the line of the lap, and the list of them in flying order](guide/public/images/track-map-3d.png) | ![The Lights tab: the same course at night with every gate lit, and what the lights do at each moment of a race](guide/public/images/track-lights.png) |
+
 **Broadcast graphics.** Twenty-five overlays for OBS (a timing tower, leaderboards, a live track
 map, gap graphs, brackets, pace cards, pilot grids over the video wall) each opened from a URL
 you paste into a browser source. The server works out every figure, so all of them agree. The
@@ -122,8 +135,8 @@ left to set up, then shows how the day is going.
 | Formats: team relays, triple elimination | ⬜ |
 | Overlays for OBS, per-event styling, logos and sponsors | ✅ |
 | Live track map | ✅ · with one timer, pilots' positions are corrected only once a lap |
-| Course in 3D for pilots to learn on their phones, from a link or a code | 🚧 · built, but not tried on real phones yet |
-| LED lights on the gates that follow the race, through [WLED](https://kno.wled.ge/) | 🚧 · built, but not tried on real lights yet |
+| Course in 3D for pilots to learn on their phones, from a link or a code | ✅ · tried on one phone so far |
+| LED lights on the gates that follow the race, through [WLED](https://kno.wled.ge/) | 🚧 · two lights have followed a race; a full course of them is still to be tried |
 | Commentary ticker and spoken voice | ✅ · still being tuned by ear |
 | Judging: flags, penalties, judges' sign-in | 🚧 · race recording on hold, results not yet signed off as final |
 | User guide in the app | ✅ · except judging, which is still to be written |
@@ -145,6 +158,7 @@ on RotorHazard and FPVGate, so clubs can race on timers they can afford. The res
 - **Timers:** the LapRF has been tested indoors, and the FPVGate with one drone. RotorHazard and NaeTime
   haven't timed a real drone yet.
 - **Split timing:** it has only run on virtual timers so far.
+- **Lights:** two of them have followed a race, over Wi-Fi. Twenty or more at once are still to be tried.
 - **Formats:** the aim is to run any format an organiser can describe. Team relays and triple elimination
   are still to come.
 - **Judging:** it's only partly built.
@@ -231,6 +245,9 @@ Lapstream name or logo. Copyright © 2025 Karl Payne and contributors. The user 
 The overlays' background is a photograph by Karl Payne of the quarry that hosted the British
 Championships 2026. The demo event's pilots, teams and sponsors, and their pictures, are made
 up. The drawings of the timers were made for Lapstream. Fonts are under the SIL Open Font License.
+
+Thanks to **Hairy Haggis**, whose AeroTrack, a 3D track designer with lights on its gates, gave us ideas for the track
+builder and the lights.
 
 Lapstream is an independent project, not affiliated with or endorsed by ImmersionRC,
 RotorHazard, FPVGate, NaeTime, MultiGP, the FAI or the OBS Project. Their names are used only to say what

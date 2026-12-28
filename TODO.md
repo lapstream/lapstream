@@ -310,6 +310,10 @@ Design: [`docs/track-map-calculations.md`](docs/track-map-calculations.md) (auth
 - **P1** — **Publish the page a track's link opens, with the next release** (`lapstream.github.io`): the app's Share
   window gives links to `lapstream.org/track/`, which isn't there until then. Built on the website's `track-page`
   branch, which needs the new release's tag in `src/data/guide.ts` before it can be merged.
+- **P3** — **The course as part of the home page's animation** (`lapstream.github.io`): the line that runs down the page
+  lifts off it and flies through the gates of the demo's track in 3D, lighting each one as it goes. To consider after
+  the release: it means reworking the animation (`src/scripts/oneLine.ts`) and trying it on phones. The home page has a
+  still course until then, which turns from day to night as it is scrolled.
 - **P3** — **Review the marker motion some time.** Reviewed once (a reasonable
   improvement, limited by one timing point per lap). Markers still slow, greyed, into the line
   on most laps; see the calculations doc's figures. Revisit with a faster source; sector timers
