@@ -164,6 +164,9 @@ paths:
   /api/status:
     get:
       summary: Current adapter status and active source configuration
+      description: >
+        Open, but only an admin gets what may name a file, an address or a pilot: `sourceSettings` and
+        `arriving` are left out for anyone else, and the errors are null.
       security: []
       responses:
         "200":

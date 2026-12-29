@@ -98,7 +98,8 @@ The routes' levels are the table in `server/routes/access.js`.
 **Open**
 - The live feed (WebSocket), without the judging queue or race control's status (see "The
   live feed").
-- `GET /healthz`, `/api/status`, `/api/events/active`, `/api/teams`, `/api/overlay-order`.
+- `GET /healthz`, `/api/status`, `/api/events/active`, `/api/teams`, `/api/overlay-order`. Status leaves out
+  what may name a file, a race feed's address or a pilot, which only an admin gets.
 - `GET /media/headshot`, `/media/teamLogo`, `/media/eventLogo`, `/media/sponsorLogo`, `/media/eventScene`, `/media/overlayCss`.
 - The speech feed, for a voice program, which signs in no more than OBS does:
   `GET /api/speech/stream` and `POST /api/speech/:id/done`. The most a stranger can do with
@@ -152,6 +153,9 @@ goes to everyone, because the overlays show it.
 
 Race control's status (`raceControl`, for the race bar) goes to every sign-in and to no open
 connection. Its buttons are admin routes, so a judge sees the race bar without them.
+
+Only an admin's connection gets the text of the source's and the recorder's errors, and a race-frame file's path,
+as they can name this computer's files or hold a race feed's key. Everyone's still says that something failed.
 
 The header's judging reading shows only at a judged event; its count of flags only to the head
 judge and admin, as a judge's feed holds just their own flags.
@@ -226,11 +230,11 @@ every device, and TLS on an ESP32.
 - `server/services/auth.js`: passwords, sessions and the setup code.
 - `server/routes/access.js`: the level each route needs, and the gate that checks it.
   `server/routes/auth.js`: signing in and out, set-up, and the Passwords dialog's routes.
+- `server/services/signInLimit.js`: the wait after wrong passwords.
 - `server/services/feedView.js`: the live feed as each connection may see it.
 - `server/services/flagWindow.js`: when a flag counts. The button route is in
   `server/routes/judging.js`.
 - `server/bin/resetAdmin.js` (`reset-admin`) and `server/bin/pressButton.js` (`press`).
-- `server/services/signInLimit.js`: the wait after wrong passwords.
 - `frontend/components/auth/`: the sign-in and set-up screens, the header's menu and the
   Passwords dialog. `frontend/lib/access.js`: which pages each level is shown.
 - The Electron launcher (`electron/main.js`, `electron/ui.js`): the set-up code and the reset

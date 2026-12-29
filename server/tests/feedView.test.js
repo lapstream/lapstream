@@ -44,3 +44,21 @@ test("race control's status goes to every sign-in for the race bar, and never to
   assert.strictEqual("judgingQueueAll" in feedFor(both, null).normalized.derived, false);
   assert.deepStrictEqual(feedFor(both, { id: 11, level: "admin" }).normalized.raceControl, { state: "staged" });
 });
+
+test("only an admin sees the errors' text and the race-frame file's path; everyone sees that something failed", () => {
+  const failed = {
+    status: { state: "error", lastError: "ENOENT C:/private/frame.json" },
+    normalized: {
+      status: { state: "error", lastError: "ENOENT C:/private/frame.json" },
+      meta: { adapterMeta: { path: "C:/private/frame.json", producedAt: 5 } },
+      derived: { boards: {}, recording: { state: "error", error: "spawn C:/private/ffmpeg.exe ENOENT" } },
+    },
+  };
+  for (const session of [null, { id: 10, level: "judge" }, { id: 11, level: "headJudge" }]) {
+    const seen = feedFor(failed, session);
+    assert.doesNotMatch(JSON.stringify(seen), /private/);
+    assert.deepStrictEqual([seen.status.state, seen.normalized.status.state, seen.normalized.derived.recording.state], ["error", "error", "error"]);
+    assert.strictEqual(seen.normalized.meta.adapterMeta.producedAt, 5);
+  }
+  assert.strictEqual(feedFor(failed, { id: 12, level: "admin" }), failed);
+});

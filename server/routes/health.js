@@ -2,6 +2,7 @@
 
 const express = require("express");
 const { ok, fail } = require("./shared");
+const { atLeast } = require("../services/auth");
 
 // /healthz, /api/status, /api/ffmpeg/devices — ported from legacyRoutes.js (Phase 1.2).
 module.exports = function createHealthRouter(deps) {
@@ -13,7 +14,10 @@ module.exports = function createHealthRouter(deps) {
   });
 
   router.get("/api/status", (req, res) => {
-    const adapter = adapterManager.getCurrent();
+    const isAdmin = atLeast(req.signedIn?.level, "admin");
+    const current = adapterManager.getCurrent();
+    const adapter = isAdmin ? current : { type: current.type, status: { ...current.status, lastError: null } };
+    const recording = recordingService.getStatus();
     const sourceEnabled = settingsBox.current.sourceEnabled !== false;
     const sourcePaused = settingsBox.current.sourcePaused === true;
     const sourceSettings = (() => {
@@ -44,8 +48,8 @@ module.exports = function createHealthRouter(deps) {
         adapter,
         schemaVersion: SCHEMA_VERSION,
         connection: { wsPort: WSPORT, sourceEnabled, sourcePaused },
-        config: { configuredSource: settingsBox.current.source, sourceSettings },
-        recording: recordingService.getStatus(),
+        config: { configuredSource: settingsBox.current.source, ...(isAdmin ? { sourceSettings } : {}) },
+        recording: isAdmin ? recording : { ...recording, error: null },
         uptimeMs: Date.now() - START_TIME,
       },
       error: null,
