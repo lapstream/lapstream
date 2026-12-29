@@ -92,15 +92,16 @@ test("a pilot opens the link and goes round the course", async ({ page, browser 
   await context.close();
 });
 
-test("the link that is copied is the website's, with the track after the #", async ({ page, context }) => {
+test("the link that is copied is the website's, with the track in it", async ({ page, context }) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await openTrack(page, TRACK);
   await button(page, "Share").click();
   await button(page, "Copy the link").click();
   await expect(page.getByText("Link copied")).toBeVisible();
   const [preview] = await Promise.all([page.waitForEvent("popup"), button(page, "See what pilots see").click()]);
-  const [, track] = preview.url().split("#");
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(`https://lapstream.org/track/#${track}`);
+  const { search } = new URL(preview.url());
+  expect(search).toMatch(/^\?t=1/);
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(`https://lapstream.org/track/${search}`);
 });
 
 test("only the code is printed", async ({ page }) => {
@@ -144,7 +145,14 @@ test("a link that isn't whole says so, and a good one put in its place opens", a
   await expect(said(phone)).toBeInViewport({ ratio: 1 });
   await expect(button(phone, "Night")).toBeInViewport({ ratio: 1 });
 
-  const good = new URL(phone.url()).hash;
+  const { href, searchParams } = new URL(phone.url());
+  await phone.goto(href.slice(0, -10));
+  await expect(phone.getByRole("heading", { name: "This link is broken" })).toBeVisible();
+
+  // As links from 0.5.0 have it.
+  const good = `#${searchParams.get("t")}`;
+  await phone.goto(`/pilot-view${good}`);
+  await expect(phone.getByRole("heading", { name: "Winter Open" })).toBeVisible();
   await phone.evaluate((hash) => window.location.replace(hash.slice(0, -10)), good);
   await expect(phone.getByRole("heading", { name: "This link is broken" })).toBeVisible();
   await phone.evaluate((hash) => window.location.replace(hash), good);

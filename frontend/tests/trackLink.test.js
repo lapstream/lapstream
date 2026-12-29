@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { packTrack, readTrack } from "../lib/trackLink";
+import { addressWith, packTrack, readTrack, textIn } from "../lib/trackLink";
 
 const gate = (id, at, over = {}) => ({ id, kind: "gate", name: "", at, orientation: 90, high: 1, raised: 0, ...over });
 const pass = (obstacle, level = 1, flown = "through") => ({ obstacle, level, flown });
@@ -27,6 +27,24 @@ async function packedAs(value) {
 }
 
 describe("a track in a link", () => {
+  it("is found in the address again, however long it is and whatever else a site adds", () => {
+    const PAGE = "https://lapstream.org/track/";
+    const found = (address) => textIn(new URL(address));
+    expect(found(addressWith(PAGE, "1abc-_"))).toBe("1abc-_");
+    expect(found(`${addressWith(PAGE, "1abc")}&fbclid=2`)).toBe("1abc");
+    expect(found(addressWith(PAGE, "1".repeat(20_000)))).toHaveLength(20_000);
+    expect(found(PAGE)).toBe("");
+  });
+
+  it("is still found in a link from 0.5.0, after the #", () => {
+    expect(textIn(new URL("https://lapstream.org/track/#1abc"))).toBe("1abc");
+    expect(textIn(new URL("https://lapstream.org/track/?fbclid=2#1abc"))).toBe("1abc");
+  });
+
+  it("isn't after the #, which a preview's link loses", () => {
+    expect(new URL(addressWith("https://lapstream.org/track/", "1".repeat(3000))).hash).toBe("");
+  });
+
   it("comes out as it went in, in letters an address can hold", async () => {
     const text = await packTrack(TRACK);
     expect(text).toMatch(/^[\w-]+$/);

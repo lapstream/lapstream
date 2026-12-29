@@ -1,5 +1,5 @@
 import { courseLine } from "@shared/trackLine.mjs";
-import { readTrack } from "@/lib/trackLink";
+import { readTrack, textIn } from "@/lib/trackLink";
 import { asTheyStand, howFlown, obstacleCount, passName, withoutGrid } from "../components/track/coursePlan";
 import { lineHeights } from "../components/track/courseHeights";
 import { createCourseScene } from "../components/track/courseScene";
@@ -19,7 +19,7 @@ const GLIDE_MS = 900;
 const TURN_MS = 700;
 
 const PROBLEMS = {
-  none: ["No track here", "This page shows a track when you open a link to one. Ask whoever is running your event for theirs."],
+  none: ["No track here", "This page shows a track when you open a link to one. If you clicked a preview of the link, click the link itself instead. If you don't have one, ask whoever is running your event."],
   newer: ["This page is out of date", "The link was made by a newer version of Lapstream. Reload the page, and if that doesn't help, try again later."],
   "old browser": ["This browser is too old", "Update it, or open the link in another one."],
   broken: ["This link is broken", "Part of it may be missing. Scan the code again, or ask for the link again."],
@@ -304,7 +304,7 @@ export function openTrackViewer(root, { home } = {}) {
   const open = async () => {
     latest += 1;
     const mine = latest;
-    const { track, problem } = await readTrack(window.location.hash.slice(1));
+    const { track, problem } = await readTrack(textIn(window.location));
     if (mine !== latest) return;
     close();
     close = track ? showTrack(root, track, home) : showProblem(root, problem);

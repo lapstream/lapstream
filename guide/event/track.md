@@ -94,9 +94,9 @@ Pilots can learn the course on their phones before they fly it. They can look ro
 
 Pilots don't need an app or an account. The link opens a page on lapstream.org, over their own mobile data, so they don't need your network. Your laptop doesn't need the internet to make the link or the code.
 
-The whole track is inside the link, so nothing is uploaded. It also means that a link always shows the track as it was when you shared it. **If you change the course, share it again.**
+The whole track is inside the link, and lapstream.org doesn't keep a copy. A link always shows the track as it was when you shared it. **If you change the course, share it again.**
 
-The link has the event's name, the obstacles with their names, and the line of the lap. It leaves out the layout image, the timing points and the lights.
+The link has the event's name, the obstacles with their names, and the line of the lap. It leaves out the layout image, the timing points and the lights. Anyone with the link can see what is in it, and it is sent to GitHub, which hosts lapstream.org, when somebody opens it.
 
 The more obstacles there are, the finer the code is. With more than about 60, print it large or send the link. If a track is too big for a code, Lapstream only gives you the link.
 

@@ -1,6 +1,6 @@
-// A track as the end of a link, for the page that shows pilots the course (docs/design/track-page.md, 16). It goes after
-// the "#", which a browser never sends, so the page's own site never sees it. A link is kept, printed and scanned
-// long after it was made: a change to what is packed gives it a new VERSION, and the page goes on reading the old one.
+// A track inside a link, for the page that shows pilots the course (docs/design/track-page.md, 16). A link is kept,
+// printed and scanned long after it was made: a change to what is packed gives it a new VERSION, and the page goes on
+// reading the old one.
 import { FLOWN } from "@shared/trackLine.mjs";
 
 const VERSION = "1";
@@ -95,7 +95,17 @@ async function through(bytes, stream, most = Infinity) {
 const toText = (bytes) => btoa(Array.from(bytes, (byte) => String.fromCharCode(byte)).join("")).replaceAll("+", "-").replaceAll("/", "_").replaceAll("=", "");
 const toBytes = (text) => Uint8Array.from(atob(text.replaceAll("-", "+").replaceAll("_", "/")), (letter) => letter.charCodeAt(0));
 
-// `track` as text for the end of a link: `{ name, plan, aspect, size }`, `plan` the course (server/shared/trackLine.mjs)
+// The longest text that goes after the "?": GitHub Pages, which has the page, refuses an address much over 8,000 long.
+const LONGEST = 6000;
+
+// The address of `page` with a track's `text` in it. Discord drops what is after a "#" from the link in its preview, so
+// only a text too long for anywhere else goes there.
+export const addressWith = (page, text) => `${page}${text.length > LONGEST ? "#" : "?t="}${text}`;
+
+// The track's text in `location`, "" for none. It was always after the "#" in links from 0.5.0.
+export const textIn = ({ search, hash }) => new URLSearchParams(search).get("t") ?? hash.slice(1);
+
+// `track` as text for a link: `{ name, plan, aspect, size }`, `plan` the course (server/shared/trackLine.mjs)
 // and `size` its real one. The timing points and the layout image stay behind: a pilot needs neither, and an image
 // wouldn't fit.
 export async function packTrack(track) {

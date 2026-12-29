@@ -194,15 +194,17 @@ order to build it in".
 
 16. **Pilots see it on their own phone, over their own mobile data.** Most aren't given the organisers'
     network, so it can't be a page the race laptop serves.
-    - *The whole track is inside the link,* after the `#`, which a browser never sends. A page on the
-      website draws it: nothing is uploaded or stored, and there is no sign-in.
+    - *The whole track is inside the link,* and a page on the website draws it: no tracks are stored, and there is no
+      sign-in. It is after the `?`, so GitHub, which hosts the website, is sent it when the link is opened. It was after
+      the `#`, which a browser never sends, but Discord drops that part from the link in its preview, which then opened a
+      page with no track. A track too long for an address still goes there, and links made that way still open.
     - *A QR code* holds the same link, compressed. How big a track fits is in
       [`../ideas/sharing.md`](../ideas/sharing.md). For one too big, the link is offered without a code.
     - *A link shows the track as it was when it was made,* so it is shared again after a change.
     - *The page is the app's own,* `frontend/viewer/`, which the website takes from the release as it does the user
       guide. The app has it too, at `/pilot-view`, so an organiser can look at it first with no internet.
     - *The layout image and the timing points are left out:* the image wouldn't fit, and a pilot needs neither.
-    - *What is packed has a version,* the first character after the `#`. Links are printed and kept, so a page goes on
+    - *What is packed has a version,* its first character. Links are printed and kept, so a page goes on
       reading every version there has been, and one that is given a newer link says that it is out of date.
     - *Anyone can write a link,* so everything in one is checked, and its names are only ever shown as text.
     - *It needs the track's real size,* and asks for it as 3D does.

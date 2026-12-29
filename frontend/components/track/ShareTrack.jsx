@@ -3,13 +3,13 @@ import { createPortal } from "react-dom";
 import { Copy, ExternalLink, Printer } from "lucide-react";
 import { encode } from "uqr";
 import { copyText } from "@/lib/clipboard";
-import { packTrack } from "@/lib/trackLink";
+import { addressWith, packTrack } from "@/lib/trackLink";
 import { Button } from "../ui/button";
 import { Dialog } from "../ui/dialog";
 import RealSize from "./RealSize";
 
 // The website's page, which draws the track in a link in the visitor's own browser.
-const PAGE = "https://lapstream.org/track/#";
+const PAGE = "https://lapstream.org/track/";
 // More squares across than this and a phone has to be held close to a big copy of the code.
 const FINE = 105;
 
@@ -55,7 +55,10 @@ function useTrackLink(name, { plan, aspect, size }) {
       live = false;
     };
   }, [name, plan, aspect, size]);
-  return useMemo(() => text && { text, link: PAGE + text, code: codeOf(PAGE + text) }, [text]);
+  return useMemo(() => {
+    const link = text && addressWith(PAGE, text);
+    return link && { text, link, code: codeOf(link) };
+  }, [text]);
 }
 
 function Sharing({ name, track, toast, onClose }) {
@@ -83,7 +86,7 @@ function Sharing({ name, track, toast, onClose }) {
                   Print the code
                 </Button>
               )}
-              <Button onClick={() => window.open(`/pilot-view#${shared.text}`, "_blank")}>
+              <Button onClick={() => window.open(addressWith("/pilot-view", shared.text), "_blank")}>
                 <ExternalLink size={14} aria-hidden="true" />
                 See what pilots see
               </Button>
