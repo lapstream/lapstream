@@ -3,6 +3,7 @@ import { ToastProvider } from "../../components/Toast";
 import AdminLayout from "../../components/AdminLayout";
 import { Card, CardContent } from "../../components/ui/card";
 import RaceDayView from "../../components/dashboard/RaceDayView";
+import NewerRelease from "../../components/dashboard/NewerRelease";
 import NoEventsView from "../../components/dashboard/NoEventsView";
 import SetupView from "../../components/dashboard/SetupView";
 import useRaceData from "../../hooks/useRaceData";
@@ -66,7 +67,12 @@ function DashboardPage() {
   } else {
     body = <SetupView summary={summary} progress={progress} normalized={normalized} onDemo={reload} />;
   }
-  return <AdminLayout active="dashboard">{body}</AdminLayout>;
+  return (
+    <AdminLayout active="dashboard">
+      <NewerRelease />
+      {body}
+    </AdminLayout>
+  );
 }
 
 // Wrap the dashboard in the toast provider to enable notifications.

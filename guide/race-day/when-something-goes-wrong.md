@@ -11,6 +11,7 @@ This page is for the bigger problems on a race day. Find what has happened, and 
 | The wrong pilots flew, or a test flight was counted | [A race counted in the wrong place](#wrong-place) |
 | The computer itself has failed | [Moving to another computer](#new-computer) |
 | Lapstream says your event data is damaged | [If your event data is damaged](#damaged) |
+| The Dashboard says there is a newer version | [Updating Lapstream](#update) |
 | A new version of Lapstream doesn't work for you | [Going back to the version you had](#go-back) |
 
 For smaller things, such as a false start, a crash or the timer's light turning red, see [Running a race](./running-a-race#problems). To
@@ -199,6 +200,15 @@ click **Put here**. **Undo**, in the same panel, puts everything back.
 - **To fly another race from the same session,** click it in the strip, then **Run this next**.
 - **If it is from the wrong session,** such as another round of qualifying when the finals should start, click the right session's name in the strip, then
   **Set active**.
+
+## Updating Lapstream {#update}
+
+When there is a newer version, the **Dashboard** says so at the top, with a link to its download. **About**, in the menu under your name, says so too.
+Lapstream checks with GitHub, where its releases are kept, at most once a day. It sends nothing about you or your event, and with no internet it
+just doesn't check. To hide the message until the version after that one, click the cross.
+
+Lapstream never updates itself. To update it, close Lapstream, download the new installer and run it. Your events and settings are kept.
+Update between events rather than on race day, so that you have time to try it first.
 
 ## Going back to the version you had {#go-back}
 

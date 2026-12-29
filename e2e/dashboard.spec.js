@@ -147,3 +147,26 @@ test("once racing: readiness as one strip, the day's figures, the running order 
   await shoot(page, "dashboard/racing", { fullPage: true });
   expect(errors).toEqual([]);
 });
+
+test("a newer Lapstream is offered on the Dashboard until it is dismissed, and again for the version after it", async ({ page }) => {
+  await signInAsAdmin(page);
+  let version = "98.0.0";
+  await page.route("**/api/latest-release", (route) => route.fulfill({ json: { data: { version, url: `https://example.com/${version}` }, error: null } }));
+  await page.goto("/");
+  const line = page.getByRole("status").filter({ hasText: "is available" });
+  await expect(line).toContainText("Lapstream 98.0.0 is available");
+  await expect(line.getByRole("link")).toHaveAttribute("href", "https://example.com/98.0.0");
+  await shoot(page, "dashboard/newer-release");
+  await line.getByRole("button", { name: "Dismiss" }).click();
+  await expect(line).toHaveCount(0);
+
+  await page.reload();
+  await page.getByRole("button", { name: "E2E" }).click();
+  await page.getByRole("menuitem", { name: "About" }).click();
+  await expect(page.getByRole("dialog"), "About still says so").toContainText("Lapstream 98.0.0 is available");
+  await expect(line).toHaveCount(0);
+
+  version = "99.0.0";
+  await page.reload();
+  await expect(line).toContainText("Lapstream 99.0.0 is available");
+});

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import useNewerRelease from "../../hooks/useNewerRelease";
 import notice from "../../../NOTICE.md?raw";
 import licence from "../../../LICENSE?raw";
 import { Button } from "../ui/button";
@@ -27,9 +28,18 @@ function noticeBlocks(text) {
 // set in the root package.json's `repository`.
 export default function AboutDialog({ onClose }) {
   const [showLicence, setShowLicence] = useState(false);
+  const newer = useNewerRelease();
   return (
     <Dialog title="About" subtitle={`Lapstream, by Karl Payne and contributors · Version ${__APP_VERSION__}`} onClose={onClose} className="max-w-3xl">
       <div className="flex flex-col gap-4 text-sm">
+        {newer && (
+          <p>
+            Lapstream {newer.version} is available.{" "}
+            <a href={newer.url} target="_blank" rel="noreferrer" className="text-link hover:underline">
+              See what&apos;s new and download it
+            </a>
+          </p>
+        )}
         <p>
           Source code:{" "}
           {__APP_SOURCE_URL__ ? (

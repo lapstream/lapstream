@@ -12,7 +12,7 @@ const { STARTER_LOOK } = require("../../server/shared/looks.mjs");
 // /api/feed with the fixture frame, GET /api/settings with this computer's own settings and an event
 // with no timing chosen yet, race control's timers as none and no other event's to use, the Dashboard's readiness and progress with the
 // fixture's, no feed names to match (the navigation's count), the active event's overlay CSS and
-// logos as none, its track as not drawn and its lights' look as the one an event starts with, with no lights; and every headshot as the app's transparent
+// logos as none, its track as not drawn, no newer Lapstream known, and its lights' look as the one an event starts with, with no lights; and every headshot as the app's transparent
 // placeholder, as a pilot without one would log a 404. Anything else admin-only is still refused,
 // and the refusal logs a console error, so a page that needs one more fails its test until it is
 // answered here. A test's own route for one of these, added after, wins.
@@ -44,6 +44,7 @@ async function signInAsAdmin(page) {
   await page.route("**/api/settings", (route) =>
     route.request().method() === "GET" ? route.fulfill({ json: { data: { ...readSettings(), ...readTiming(null), eventId: 1 }, error: null } }) : route.continue()
   );
+  await page.route("**/api/latest-release", (route) => route.fulfill({ json: { data: null, error: null } }));
   await page.route("**/api/race-control/timers", (route) => route.fulfill({ json: { data: { timers: [], measureMs: MEASURE_MS }, error: null } }));
   await page.route("**/api/race-control/timers/other-events", (route) => route.fulfill({ json: { data: [], error: null } }));
 }

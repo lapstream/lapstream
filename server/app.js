@@ -48,6 +48,7 @@ module.exports = function createApp(deps) {
   app.use(require("./routes/scoringAgain")(deps));
   app.use(require("./routes/readiness")(deps));
   app.use(require("./routes/eventProgress")(deps));
+  app.use(require("./routes/latestRelease")());
 
   // Catch-all 404 — the original hand-rolled server had no equivalent, so unmatched
   // requests would hang until the client gave up; this fixes that.

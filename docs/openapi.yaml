@@ -200,6 +200,21 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/DataResponse" }
 
+  /api/latest-release:
+    get:
+      summary: Lapstream's latest release
+      description: >
+        For the Dashboard and About to say when there is a newer Lapstream: `{ version, url }`, the
+        version as "0.5.1" and its page on GitHub, or null while it isn't known, as with no internet.
+        The server asks GitHub's public API when this is read, at most once a day, or an hour after a
+        failure, and sends nothing about the event or who runs it. Admin only.
+      responses:
+        "200":
+          description: The latest release, or null
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DataResponse" }
+
   /api/event-progress:
     get:
       summary: How far the active event's format has got
