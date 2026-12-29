@@ -28,7 +28,7 @@ function TrackEditor({ event, track }) {
   const lit = useLitGates(event.id);
   const [mode, setMode] = useState("2d");
   const [look, setLook] = useState(WHOLE_MAP);
-  const [fade, setFade] = useState(0.5);
+  const [fade, setFade] = useState(0.25);
   const [running, setRunning] = useState(false);
   const [day, setDay] = useState(false);
   const [view, setView] = useState({ from: "corner", asked: 0 });
