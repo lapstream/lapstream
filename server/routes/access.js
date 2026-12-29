@@ -74,7 +74,8 @@ function tokenFrom(req) {
     .split(";")
     .map((part) => part.trim())
     .find((part) => part.startsWith(`${SESSION_COOKIE}=`));
-  return cookie ? decodeURIComponent(cookie.slice(SESSION_COOKIE.length + 1)) : null;
+  // As it came: a token has nothing to decode, and decoding a malformed one throws.
+  return cookie ? cookie.slice(SESSION_COOKIE.length + 1) : null;
 }
 
 // Puts the caller's session on `req.signedIn` (null when nobody is signed in), and refuses a

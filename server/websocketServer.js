@@ -1,6 +1,10 @@
 // server/websocketServer.js
 const WebSocket = require("ws");
 
+// The most a connection may send in one message. Nothing that connects sends anything; ws's own limit is
+// 100 MB, held in memory for whoever asks.
+const MOST_BYTES = 1024;
+
 // The live feed's WebSocket. Each connection can be sent its own view of a message:
 // `viewerOf(req)` picks out who is connecting, from the handshake (the session cookie), and
 // `viewFor(message, viewer)` answers { key, message } for them. Connections whose views share a
@@ -14,7 +18,7 @@ module.exports = function startWS(
   server,
   { getSnapshot, viewerOf = () => null, viewFor = (message) => ({ key: "all", message }), heartbeatMs = 5000 } = {}
 ) {
-  const wss = new WebSocket.Server({ server });
+  const wss = new WebSocket.Server({ server, maxPayload: MOST_BYTES });
 
   // A message as sent: serialised, with the server's clock.
   const stamped = (message) => JSON.stringify({ ...message, sentAtMs: Date.now() });
@@ -22,6 +26,10 @@ module.exports = function startWS(
   wss.on("connection", (ws, req) => {
     ws.isAlive = true;
     ws.viewer = viewerOf(req);
+
+    // A message that breaks the protocol, or is too long. ws closes the connection itself; with nothing
+    // listening for the error it would stop the server.
+    ws.on("error", () => {});
 
     ws.on("pong", () => {
       ws.isAlive = true;

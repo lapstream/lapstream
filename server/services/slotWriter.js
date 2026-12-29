@@ -21,8 +21,9 @@ const timerSlotOf = (slot) => slot + 1;
 // below, as the timer takes no `enter` that isn't above its `exit`.
 const exitOf = (enter, percent) => Math.min(enter - 1, Math.floor((enter * (100 - percent)) / 100));
 
-// Whether a timer slot's setup as the timer has it (`got`) is what was sent it (`wanted`).
-const isAsSent = (wanted, got) => Object.entries(wanted).every(([field, value]) => got[field] === value);
+// Whether a timer slot's setup as the timer has it (`got`) is what was sent it (`wanted`,
+// undefined for a timer slot the timer isn't meant to have, which was sent nothing).
+const isAsSent = (wanted, got) => Object.entries(wanted ?? {}).every(([field, value]) => got[field] === value);
 
 // The body of the request for a batch (createWaiting's `take`), each value as last `wanted`. A gain needs
 // a timer slot beside it, or it is refused, so alone it goes with slot 0 and nothing to change on it.

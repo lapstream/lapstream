@@ -99,3 +99,14 @@ test("a recording is served from inside a dot-folder, as the packaged app's data
   const res = await request(app).get("/media/race-recordings/1/heat1.mp4");
   assert.strictEqual(res.status, 200);
 });
+
+test("an image is never served from outside its folder", async () => {
+  // Beside the database, as headshots/ is.
+  fs.writeFileSync(path.join(path.dirname(process.env.DB_PATH), "private.png"), "not for anyone");
+  for (const route of ["headshot", "teamLogo", "eventLogo", "sponsorLogo", "eventScene"]) {
+    for (const up of ["../", "../../", "..\\"]) {
+      const res = await request(server).get(`/media/${route}`).query({ id: `${up}private` });
+      assert.strictEqual(res.status, 404, `${route} ${up}`);
+    }
+  }
+});

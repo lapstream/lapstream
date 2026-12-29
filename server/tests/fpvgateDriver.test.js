@@ -149,6 +149,13 @@ test("a message with no event name is garbled", () => {
   );
 });
 
+test("a message without what race control needs of it is garbled, not passed on", () => {
+  const { lines, reader } = reading();
+  const broken = [null, 5, [], { type: "pass" }, { type: "pass", slot: "3", us: 1, seq: 1 }, { type: "pass", slot: 0, us: null, seq: 1 }, { type: "rssi" }, { type: "rssi", rssi: [1, null] }, { type: "slot", slot: -1 }];
+  broken.forEach((message) => reader.message(message));
+  assert.deepStrictEqual(lines.map((line) => line.event), broken.map(() => "garbled"));
+});
+
 // The guided run of a test timer on its own, stages 1 and 2 (docs/timing-hardware-testing.md),
 // played as the driver would hear it on its one connection. The fixture is that recording with
 // the signal thinned to its first message each second on each connection, the timer's
@@ -266,7 +273,7 @@ async function standInTimer({ replyTo = () => 200, confirms = (setup) => setup }
     server.closeAllConnections();
     server.close();
   };
-  return { port: server.address().port, posts, ops, counted, link, close, dropConnection: () => ws?.close() };
+  return { port: server.address().port, posts, ops, counted, link, close, dropConnection: () => ws?.close(), send: (message) => ws.send(JSON.stringify(message)) };
 }
 
 // A driver on `clock` connected to a stand-in timer made with `standInOptions`, both closed when
@@ -380,6 +387,12 @@ test("every enter goes with an exit below it, at least one level below, and a ne
     { slot: 0, enter: 72, exit: 64 },
     { slot: 1, enter: 1, exit: 0 },
   ]);
+});
+
+test("a timer slot the timer isn't meant to have is no reason to stop", async (t) => {
+  const { standIn, lines } = await connectedToTimer(t);
+  standIn.send({ type: "slot", slot: 200, frequencyMhz: 5800 });
+  await until(() => confirmationsOf(lines, 201).length > 0);
 });
 
 test("a change the timer accepts but never confirms isn't reported as unanswered", async (t) => {

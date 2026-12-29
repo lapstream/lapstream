@@ -39,9 +39,10 @@ function sameImage(dir, one, otherDir, other) {
   return size === otherSize && fs.readFileSync(files[0]).equals(fs.readFileSync(files[1]));
 }
 
-// Streams the image stored for an id, uncached so a replaced image shows at once.
+// Streams the image stored for an id, uncached so a replaced image shows at once. The id comes from the
+// request, so anything but a number is refused: it goes into a path.
 function sendImage(dir, id, res) {
-  const file = findImage(dir, id);
+  const file = NUMERIC_ID.test(id) ? findImage(dir, id) : null;
   if (!file) {
     fail(res, "Not found", 404, "NOT_FOUND");
     return;
