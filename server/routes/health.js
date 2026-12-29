@@ -3,8 +3,9 @@
 const express = require("express");
 const { ok, fail } = require("./shared");
 const { atLeast } = require("../services/auth");
+const { networkAddresses } = require("../services/serverComputer");
 
-// /healthz, /api/status, /api/ffmpeg/devices — ported from legacyRoutes.js (Phase 1.2).
+// /healthz, /api/status, /api/network-addresses, /api/ffmpeg/devices — ported from legacyRoutes.js (Phase 1.2).
 module.exports = function createHealthRouter(deps) {
   const { adapterManager, recordingService, settingsBox, detectFfmpegDevices, SCHEMA_VERSION, START_TIME, WSPORT } = deps;
   const router = express.Router();
@@ -57,6 +58,9 @@ module.exports = function createHealthRouter(deps) {
       error: null,
     });
   });
+
+  // For the Broadcast page to say where another computer finds the overlays' index.
+  router.get("/api/network-addresses", (req, res) => ok(res, networkAddresses()));
 
   router
     .route("/api/ffmpeg/devices")

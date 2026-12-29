@@ -149,12 +149,32 @@ The routes' levels are the table in `server/routes/access.js`.
 
 **Admin:** everything else. That includes:
 - every other read: pilots, events, formats, settings, scraping. It also
-  includes `GET /api/feed`, which returns the whole state, judging queue and all.
+  includes `GET /api/feed`, which returns the whole state, judging queue and all, and
+  `GET /api/network-addresses`.
 - every other write, including the event's penalty list (`/api/penalty-types`) and
   `POST /api/penalties/:id/entered`, where the race director ticks off advisory penalties
   under a race's results on Race control.
 - the Passwords dialog's `GET /api/auth/passwords`, `PUT /api/auth/passwords/:level`, and `GET` and `PUT
   /api/auth/admin-from-other-devices`.
+
+## The overlays' index
+
+`/overlay/` lists every overlay with its options and its address to copy, and needs no sign-in, though it looks like
+an admin page and shows the same launchers as Broadcast's Graphics. It is open on purpose:
+
+- **It is for whoever sets up OBS on another computer.** An admin can't sign in there by default (above), and an
+  address copied on the server's computer starts with `localhost`, which means the wrong computer. The race
+  director gives them this one address, and every address it writes starts with it.
+- **It opens nothing.** The overlays are open already, and it reads only the live feed they read. It can't change
+  anything: overlay options live in the address, never on the server.
+- **Not a sign-in level of its own for OBS.** That would be another password to give out, for what anyone can open,
+  and each level can do all that the one below can, where this one would fit nowhere. Reconsider it if whoever runs
+  OBS needs to change something in Lapstream, such as the video wall's video slots, which stay on the Broadcast page.
+
+So don't move its route behind `SessionGate`, and keep any call that needs a sign-in, or changes something, out of
+`GraphicsPanel` and the configurators. Nor does it belong with the other overlay pages in `OverlayRoutes.jsx`: that
+loads the overlays' stylesheet, whose element defaults override the admin's look.
+`e2e/broadcast.spec.js` checks all of this.
 
 ## The live feed
 

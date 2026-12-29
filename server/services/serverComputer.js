@@ -14,4 +14,13 @@ function isServerComputer(address, interfaces = os.networkInterfaces) {
   return isLoopback(from) || Object.values(interfaces()).flat().some((own) => plain(own.address) === from);
 }
 
-module.exports = { isServerComputer };
+// The addresses other computers on its networks can reach the server's computer at. Not a link-local one
+// (169.254...), which a computer gives itself when no network gave it one.
+function networkAddresses(interfaces = os.networkInterfaces) {
+  return Object.values(interfaces())
+    .flat()
+    .filter(({ family, internal, address }) => family === "IPv4" && !internal && !address.startsWith("169.254."))
+    .map(({ address }) => address);
+}
+
+module.exports = { isServerComputer, networkAddresses };

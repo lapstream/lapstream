@@ -55,7 +55,8 @@ Dashboard · Events · Roster (2) · Format · Track · Timing · Race control �
   teams are tiles, as headshots let a pilot be spotted by face. They become a table when a tile needs more fields
   than it can show at a glance.
 - **Broadcast** is what goes out to the audience: the graphics' launchers, the video wall and the commentary. Not
-  "Overlays", as the commentary is a voice and a log as much as a ticker.
+  "Overlays", as the commentary is a voice and a log as much as a ticker. The launchers are also at `/overlay/`, with
+  no sign-in, for OBS on another computer ([`logins.md`](logins.md), "The overlays' index").
 - **Judging** is one entry with views: Queue, Judge panel and Setup. A judge lands on the Judge panel and sees only that.
 
 **The health pill** (`components/HealthPill.jsx`, worked out in `lib/health.js`) shows only while something is

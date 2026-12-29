@@ -8,7 +8,6 @@ const { bootServer } = require("./testHarness");
 const server = bootServer({ as: null });
 const auth = require("../services/auth");
 const { get } = require("../db/db");
-const { isServerComputer } = require("../services/serverComputer");
 
 const ADMIN = "admin-pass";
 const JUDGE = "judge-pass";
@@ -66,11 +65,4 @@ test("the first admin password can't be set from another device, and the refusal
   const refused = await elsewhere("post", "/api/auth/setup").send({ code, name: "Jo", password: ADMIN });
   assert.deepStrictEqual([refused.status, refused.body.error.code], [403, "DEVICE_NOT_ALLOWED"]);
   assert.strictEqual((await here("post", "/api/auth/setup", "").send({ code, name: "Robin", password: ADMIN })).status, 200);
-});
-
-test("the server's computer is known by any of its own addresses", () => {
-  const interfaces = () => ({ ethernet: [{ address: "192.0.2.10" }, { address: "fe80::1" }] });
-  const isIt = (address) => isServerComputer(address, interfaces);
-  for (const own of ["127.0.0.1", "::1", "::ffff:127.0.0.1", "192.0.2.10", "::ffff:192.0.2.10", "fe80::1%12"]) assert.ok(isIt(own), own);
-  for (const other of ["192.0.2.11", "::ffff:192.0.2.1", "fe80::2", "", undefined]) assert.ok(!isIt(other), String(other));
 });

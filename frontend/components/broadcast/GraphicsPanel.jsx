@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { api } from "@/lib/api";
+import { useState } from "react";
+import { useSharedRaceData } from "../raceDataContext";
 import { ExperimentalTag } from "../ui/experimental-tag";
 import BattleConfigurator from "../overlays/configurators/BattleConfigurator";
 import BracketConfigurator from "../overlays/configurators/BracketConfigurator";
@@ -274,36 +274,18 @@ function LauncherSection({ title, blurb, items, onOpen }) {
   );
 }
 
-// The launchers, and the configurator dialogs they open.
+// The launchers, and the configurator dialogs they open. Shown on the Broadcast page and, with nobody signed in,
+// on the overlays' index (src/pages/overlay-index.jsx), so neither this nor a configurator may call a route that
+// needs a sign-in, or change anything: what they need of the event comes from the live feed.
 export default function GraphicsPanel() {
   // The key of the launcher whose configurator is open, or null.
   const [openKey, setOpenKey] = useState(null);
-  // The active event's named boards, for the ranking overlays' board picker.
-  const [boards, setBoards] = useState([]);
-  // And its brackets, for the bracket overlay's picker.
-  const [brackets, setBrackets] = useState([]);
-  // And its team standings, for the team graphics' picker.
-  const [teamBoards, setTeamBoards] = useState([]);
-
-  // The boards the active event's format names, off the published feed the overlays read. An
-  // event with no format yet has none, and the picker offers only "What's racing now".
-  useEffect(() => {
-    let active = true;
-    (async () => {
-      try {
-        const derived = (await api.get("/api/feed"))?.derived || {};
-        if (!active) return;
-        setBoards(Object.values(derived.boards || {}).map((board) => ({ name: board.name, title: board.title })));
-        setBrackets((derived.brackets || []).map(({ id, title, bracket }) => ({ id, title, bracket })));
-        setTeamBoards(Object.values(derived.teamBoards || {}).map(({ name, title }) => ({ name, title })));
-      } catch (_) {
-        // Non-fatal: the overlays still work on the live board.
-      }
-    })();
-    return () => {
-      active = false;
-    };
-  }, []);
+  // The active event's named boards, brackets and team standings, for the pickers of the overlays that show one.
+  // An event with no format yet has none, and the overlays still work on what's racing now.
+  const derived = useSharedRaceData()?.data?.normalized?.derived;
+  const boards = Object.values(derived?.boards || {}).map(({ name, title }) => ({ name, title }));
+  const brackets = (derived?.brackets || []).map(({ id, title, bracket }) => ({ id, title, bracket }));
+  const teamBoards = Object.values(derived?.teamBoards || {}).map(({ name, title }) => ({ name, title }));
 
   return (
     <>

@@ -279,7 +279,7 @@ Everything Lapstream knows is in one folder. If you have a copy of it, another c
 
 Two things will be different, because the new computer has an address of its own:
 
-- **The overlays.** If OBS is on a different computer, copy each overlay's address again from the **Broadcast** page.
+- **The overlays.** If OBS is on a different computer, open [the overlays' page](../broadcast/#second-computer) at its new address, and copy each overlay's address again from there.
 - **The timer.** If you gave the old computer a fixed address to reach the timer, give the new one the same address. See the page for your timer.
 
 You can avoid the most common problems before you start. Plug the computer into the mains, turn off sleep in its power settings, and pause Windows updates

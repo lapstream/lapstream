@@ -12,6 +12,10 @@ hand. Overlays only select and format fields; every value is calculated on the s
   itself when lost) and takes its options as **props, never from the URL** — several widgets
   share one query string. Each maps URL params to props with a `paramsToProps` export beside it.
 - **Routes:**
+  - `/overlay/` is the overlays' index (`src/pages/overlay-index.jsx`): the Broadcast page's launchers, open to
+    anyone, for whoever sets up OBS on another computer. Both show `components/broadcast/GraphicsPanel.jsx`. It is
+    an admin-style page, so its route is in `App.jsx` and not `OverlayRoutes.jsx`
+    ([`design/logins.md`](design/logins.md), "The overlays' index").
   - `/overlay/solo/:name` mounts one widget (e.g. `/overlay/solo/timing-tower`). Widgets
     flagged `belowTitle` in `registry.js` (the tower, stat cards, track graphics, pace cards)
     start below the title block's band; `?chrome=0` removes the block and puts them back at the
@@ -45,7 +49,8 @@ hand. Overlays only select and format fields; every value is calculated on the s
   `frontend/components/overlays/configurators/` (its options, defaults and the URL they write;
   copy a neighbour) and an entry in `SCENES` or `OVERLAYS` in `components/broadcast/GraphicsPanel.jsx`. Write
   only what differs from the overlay's own defaults, so an untouched copy is a bare URL;
-  `baseParams` in `OverlayControls.jsx` does that for the background and live signal. Add
+  `baseParams` in `OverlayControls.jsx` does that for the background and live signal. It may call no route that
+  needs a sign-in, as the index shows it too: read what it needs of the event from the live feed. Add
   its launcher to `e2e/broadcast.spec.js`.
 - **Its picture on that page** is `frontend/public/img/overlay-previews/<launcher key>.jpg`:
   add it to `PREVIEWS` in `e2e/renderOverlayPreviews.js` and run `npm run overlay:previews --

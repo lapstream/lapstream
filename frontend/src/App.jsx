@@ -12,6 +12,7 @@ import RosterPage from "./pages/roster.jsx";
 import TimingPage from "./pages/timing.jsx";
 import TrackPage from "./pages/track.jsx";
 import BroadcastPage from "./pages/broadcast.jsx";
+import OverlayIndexPage from "./pages/overlay-index.jsx";
 
 // Lazy so that the overlays' stylesheet, which it imports, stays off the admin pages.
 const OverlayRoutes = lazy(() => import("./OverlayRoutes.jsx"));
@@ -47,6 +48,13 @@ export default function App() {
           </Suspense>
         }
       />
+      {/* The overlays' index looks out of place here, twice over, and both are on purpose (docs/design/logins.md,
+          "The overlays' index"):
+          - Outside SessionGate, though it is an admin-style page: whoever sets up OBS on another computer can't
+            sign in as the admin there, and it only builds addresses of overlays that are open anyway.
+          - Not in OverlayRoutes with the rest of /overlay/: that loads the overlays' stylesheet, which breaks the
+            admin's look. */}
+      <Route path="/overlay" element={<OverlayIndexPage />} />
       {/* Nothing while it loads: an overlay page is transparent in OBS until it has drawn. */}
       <Route
         path="/overlay/*"

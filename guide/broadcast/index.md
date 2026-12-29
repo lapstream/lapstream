@@ -33,18 +33,15 @@ This means the same overlay can be in OBS several times with different options. 
 
 ## If OBS is on a different computer {#second-computer}
 
-The address you copy starts the same way as the address of the page you copied it from. If you opened Lapstream with the link under **On this computer**,
-the overlay's address starts with `localhost`, which means "this computer". It will work there and nowhere else.
+Lapstream has a page with all the graphics on it, for whoever is setting up OBS. They don't need a password.
 
-1. In the Lapstream window, find the link under **On other devices (same network)**.
-2. Open that link in a browser on the main computer, the one that runs Lapstream. Sign in, open **Broadcast**, and copy the addresses from there.
-3. Get them to the OBS computer, by email or in a file on a USB stick for example, and paste them into OBS.
+1. On the main computer, the one that runs Lapstream, click **Broadcast**. At the top of the **Graphics** tab is an address ending in `/overlay/`. Click **Copy**.
+2. Send it to the OBS computer, or type it in there, and open it in a browser. If it doesn't load, Windows Firewall on the main computer is probably
+   blocking Lapstream. Allow it through on private networks.
+3. On that page, choose a graphic and its options, and copy its address into OBS, just as [above](#add).
 
-The overlays themselves don't need anyone to sign in, so OBS can show them straight away. If one doesn't load, Windows Firewall on the main computer is
-probably blocking Lapstream. Allow it through on private networks.
-
-If you will be copying a lot of addresses, it is easier to do it on the OBS computer. An admin can't sign in there until you
-[allow it](../event/network#admin-elsewhere).
+Copy the addresses from that page, and not from the main computer's **Broadcast** page. There they may start with `localhost`, which means "this
+computer", so they only work on the main one.
 
 If the main computer's address on the network changes, the overlays in OBS stop working until you paste in new ones. A router can usually be told to give
 a computer the same address every time, which is worth doing before a big event.

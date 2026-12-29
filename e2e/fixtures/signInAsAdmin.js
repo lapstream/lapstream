@@ -1,6 +1,5 @@
 const fs = require("node:fs");
 const path = require("node:path");
-const { buildFeedFrame } = require("./buildFeedFrame");
 const { progressSummary, readinessSummary } = require("./readiness");
 const { readSettings, readTiming } = require("../../server/services/settings");
 const { MEASURE_MS } = require("../../server/services/timing/timerSetup");
@@ -9,7 +8,7 @@ const { STARTER_LOOK } = require("../../server/shared/looks.mjs");
 // Lets a test open an admin page, which needs a sign-in (docs/design/logins.md), without a
 // password: the dev server the tests attach to has its own, which they can't know. Answers the
 // page's session check as a signed-in admin, and the admin-only reads the tested pages make:
-// /api/feed with the fixture frame, GET /api/settings with this computer's own settings and an event
+// the server's computer at one address on the network, GET /api/settings with this computer's own settings and an event
 // with no timing chosen yet, race control's timers as none and no other event's to use, the Dashboard's readiness and progress with the
 // fixture's, no feed names to match (the navigation's count), the active event's overlay CSS and
 // logos as none, its track as not drawn, no newer Lapstream known, and its lights' look as the one an event starts with, with no lights; and every headshot as the app's transparent
@@ -20,8 +19,7 @@ async function signInAsAdmin(page) {
   await page.route("**/api/auth/session", (route) =>
     route.fulfill({ json: { data: { signedIn: { name: "E2E", level: "admin" }, setupRequired: false }, error: null } })
   );
-  const { normalized } = buildFeedFrame();
-  await page.route("**/api/feed", (route) => route.fulfill({ json: { data: normalized, error: null } }));
+  await page.route("**/api/network-addresses", (route) => route.fulfill({ json: { data: ["192.0.2.10"], error: null } }));
   await page.route("**/api/readiness", (route) => route.fulfill({ json: { data: readinessSummary(), error: null } }));
   await page.route("**/api/event-progress", (route) => route.fulfill({ json: { data: progressSummary(), error: null } }));
   await page.route(

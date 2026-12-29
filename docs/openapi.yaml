@@ -297,6 +297,18 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/DataResponse" }
 
+  /api/network-addresses:
+    get:
+      summary: The addresses other computers can reach the server's computer at (admin)
+      description: >
+        `data` is a list of IPv4 addresses, one for each network it is on, and empty when it is on none.
+      responses:
+        "200":
+          description: The addresses
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DataResponse" }
+
   /healthz:
     get:
       summary: Liveness probe
