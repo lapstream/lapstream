@@ -43,7 +43,7 @@ hand. Overlays only select and format fields; every value is calculated on the s
   automatically.
 - **Offering one on the Broadcast page** takes a configurator in
   `frontend/components/overlays/configurators/` (its options, defaults and the URL they write;
-  copy a neighbour) and an entry in `SCENES` or `OVERLAYS` in `src/pages/broadcast.jsx`. Write
+  copy a neighbour) and an entry in `SCENES` or `OVERLAYS` in `components/broadcast/GraphicsPanel.jsx`. Write
   only what differs from the overlay's own defaults, so an untouched copy is a bare URL;
   `baseParams` in `OverlayControls.jsx` does that for the background and live signal. Add
   its launcher to `e2e/broadcast.spec.js`.
