@@ -241,11 +241,14 @@ async function stopProcesses() {
   return errors;
 }
 
+// Linux can't show an .ico as a window's icon.
+const windowIcon = process.platform === "win32" ? "lapstream-icon.ico" : "lapstream-icon-512.png";
+
 function createWindow() {
   mainWindow = new BrowserWindow({
     width: 1200,
     height: 800,
-    icon: path.join(__dirname, "assets", "lapstream-icon.ico"),
+    icon: path.join(__dirname, "assets", windowIcon),
     webPreferences: {
       preload: path.join(__dirname, "preload.js"),
       contextIsolation: true,

@@ -93,14 +93,19 @@ against scratch copies — see [`dev-notes.md`](dev-notes.md#working-with-the-da
   (`electron/nsis/installer.nsh`); upgrades and silent (`/S`) uninstalls keep it without asking.
   It also deletes the copy of the installer that every install leaves in
   `%LOCALAPPDATA%\lapstream-electron-updater` (for auto-updates, which the app does not use).
+- On Linux `npm run dist` builds an AppImage instead, `electron/dist/Lapstream-<version>.AppImage`,
+  with the runtime that needs no FUSE 2 installed (`toolsets` in `electron/electron-builder.js`;
+  electron-builder calls it a beta). Each system builds its own package.
 - Version: the app has one, `version` in the root `package.json`; the other packages carry
   none. About, in the account menu, and the control window show it, and the installer is stamped
   with it by electron-builder's configuration, `electron/electron-builder.js`. For a release,
   `npm version <x.y.z>` at the root sets it, commits the change and tags the commit `v<x.y.z>`.
-- `npm run test:packaged` starts the packaged servers from `electron/dist/win-unpacked` on a
-  scratch data folder and checks the API and the UI answer. `npm --prefix electron run dist -- --dir`
-  builds just that folder (after `npm run build:frontend`), without the installer.
-- The packaged app keeps its database and settings in `%APPDATA%\lapstream-electron\data`.
+- `npm run test:packaged` starts the packaged servers from `electron/dist/win-unpacked` (on Linux,
+  `linux-unpacked`) on a scratch data folder and checks the API and the UI answer. `npm --prefix electron run dist -- --dir`
+  builds just that folder (after `npm run build:frontend`), without the installer
+  or AppImage.
+- The packaged app keeps its database and settings in `%APPDATA%\lapstream-electron\data`, and on
+  Linux in `~/.config/lapstream-electron/data`.
 
 If a new build misbehaves, uninstall "Lapstream", answer Yes to deleting its data, and
 delete `%LOCALAPPDATA%\Programs\lapstream-electron` if it is still there.

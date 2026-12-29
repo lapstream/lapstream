@@ -207,17 +207,18 @@ language without the rest noticing. The format engine, the API and the overlays 
 nothing. Measure before deciding: the event loop's delay under a several-timer load
 (`perf_hooks.monitorEventLoopDelay`), with the virtual LapRF standing in for the hardware.
 
-**macOS and Linux.** The server runs on Node anywhere, and `npm run dev` should too, but the
-installer is Windows-only, so on another system you set it up from source. A rewrite wouldn't
-change that: any language needs a build per system. The gap is packaging, and Electron's builder
-already makes macOS and Linux packages; what's missing is:
+**macOS and Linux.** The server runs on Node anywhere, and `npm run dev` runs on Linux too. Releases
+carry only the Windows installer; on Linux `npm run dist` builds an AppImage, which isn't released yet
+([`../TODO.md`](../TODO.md), "A Linux package"), and on macOS you set it up from source. A rewrite
+wouldn't change that: any language needs a build per system. Electron's builder makes a package for
+each; what's missing is:
 
-- a build per system, best made on that system (GitHub Actions has macOS and Linux runners:
+- a build per system, made on that system (GitHub Actions has macOS and Linux runners:
   [`ideas/builds-and-signing.md`](ideas/builds-and-signing.md)). better-sqlite3 already comes with
   its add-on built for each;
 - signing: a Mac app that isn't signed and notarised through Apple's paid developer programme
   is blocked by Gatekeeper, as an unsigned Windows installer is warned about by SmartScreen;
 - the Windows-only parts, such as race recording capturing through DirectShow (`dshow`),
   where macOS has AVFoundation and Linux V4L2;
-- someone to test it on each system, which is the real cost. Checking development there comes
-  first ([`../TODO.md`](../TODO.md), "Development on macOS and Linux").
+- someone to test it on each system, which is the real cost. On macOS, checking development comes
+  first ([`../TODO.md`](../TODO.md), "Development on macOS").

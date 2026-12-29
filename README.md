@@ -222,7 +222,7 @@ npm --prefix guide install
 
 npm run dev        # the dashboard on http://localhost:3000, the server on 3001
 npm run test:all   # the server's and the frontend's tests
-npm run dist       # the Windows installer, into electron/dist/
+npm run dist       # the Windows installer, or an AppImage on Linux, into electron/dist/
 ```
 
 [docs/README.md](docs/README.md) indexes the developer docs: the architecture, the overlays,

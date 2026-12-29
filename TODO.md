@@ -42,12 +42,17 @@ Follow-ups to the pre-alpha release on GitHub.
   reporting a problem is there (`.github/ISSUE_TEMPLATE/bug.yml`).
 - **A security pass:** what a stranger on a venue's network could do with the open routes the
   overlays read, the first sign-in that sets the admin password, and the server's reachability.
-- **Development on macOS and Linux:** check that `npm run dev` and the tests work there, or say
-  they are Windows-only for now; the installer is Windows-only.
-- **A Linux package, as an AppImage:** one file that runs on most distributions. First run Lapstream
-  from source on Linux Mint (the item above), then build the AppImage there and try it with OBS and a
-  real timer. It needs a Linux target and icon in `electron/electron-builder.js`, the AppImage runtime
-  that doesn't need FUSE 2 installed, and a packaged-app test that doesn't look for `Lapstream.exe`.
+- **Development on macOS:** check that `npm run dev` and the tests work there, as they do on Linux,
+  or say it is untried.
+- **A Linux package, as an AppImage:** `npm run dist` on Linux builds it. It has timed a real
+  drone on a LapRF. Before it joins a release, settle the overlays' typeface (next) and have someone
+  who uses OBS on Linux try them; then say in the README, the guide and the website that there is
+  one. Race recording there (V4L2 capture) has never been tried, and waits for Judging.
+- **The overlays' typeface depends on the computer:** `--overlay-font` is the system's own, Segoe UI
+  on Windows and Noto Sans on Mint. Noto Sans is wider, so the race recap's lap times and the narrow
+  timing tower's "POINTS" run over their boxes, and three browser tests fail there
+  (`raceRecap.spec.js`, `pilotGridScenes.spec.js`). Bundling one typeface would make them alike
+  everywhere but change how they look on Windows. The golden images are Windows ones only.
 - **A help manual or GitHub wiki,** building on the user guide (below, "User guide").
 - **Outdoor testing** of race control on the LapRF.
 - **A V2 LapRF,** brought up with [`docs/timing-hardware-testing.md`](docs/timing-hardware-testing.md).

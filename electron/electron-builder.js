@@ -62,10 +62,25 @@ module.exports = {
       NODE_ENV: "production",
     },
     main: "main.js",
+    desktopName: "lapstream.desktop",
   },
   win: {
     target: "nsis",
     icon: "assets/lapstream-icon.ico",
+  },
+  linux: {
+    target: "AppImage",
+    icon: "assets/lapstream-icon-512.png",
+    // Left out, it would be this package's name, lapstream-electron.
+    executableName: "lapstream",
+    category: "Utility",
+    // Names the menu entry after desktopName (below), so the desktop matches the window to it.
+    syncDesktopName: true,
+  },
+  // The AppImage runtime that carries its own FUSE: the builder's default needs FUSE 2, which
+  // newer distributions don't install.
+  toolsets: {
+    appimage: "1.0.3",
   },
   nsis: {
     license: "../LICENSE",

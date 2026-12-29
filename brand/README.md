@@ -13,8 +13,8 @@ capital, Lapstream.
 | `lapstream-icon.svg`, `-512.png`, `.ico` | App icon and favicon: the mark on a dark rounded square |
 
 The app's copies are `frontend/public/assets/lapstream-logo.svg`, `frontend/public/favicon.svg`
-and `electron/assets/lapstream-logo.svg` and `lapstream-icon.ico`; copy them again after a
-rebuild.
+and `electron/assets/lapstream-logo.svg`, `lapstream-icon.ico` and `lapstream-icon-512.png`; copy
+them again after a rebuild.
 
 ## Rules
 
