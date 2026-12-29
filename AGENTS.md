@@ -29,6 +29,11 @@ one ("see 14").
    decision, or done. If it is, say so and stop.
 7. Before building something new, read the design doc it touches ([`docs/`](docs/), below).
    Many choices that look arbitrary are recorded there with their reasons.
+   **Question a decision whose reasons have gone.** Some were temporary, or made when the
+   project was smaller or aimed at something else. When one stands in the way or no longer
+   fits, say what has changed and ask the maintainer; don't work around it, and don't overturn
+   it yourself. If nothing has changed, it stands. A risk a doc records isn't settled by being
+   written down: if it touches security or people's data, raise it as open.
 8. Ask before proposing new screens or tools, or rewriting an existing document in a major way;
    describe the problem and let the maintainer decide the shape.
 
@@ -102,7 +107,9 @@ one ("see 14").
     it ([`CONTRIBUTING.md`](CONTRIBUTING.md)). Work an agent wrote SHOULD name it in a
     `Co-Authored-By:` line.
 27. Keep the docs current with the change, including `docs/openapi.yaml` for an API change. Open
-    work, known bugs and ideas go in [`TODO.md`](TODO.md), not in code comments or chat.
+    work, known bugs and ideas go in [`TODO.md`](TODO.md), not in code comments or chat. A
+    decision goes in with its reason and what it depends on ("while there is one timer", "for a
+    club event"), and says so if it is temporary.
 28. Don't commit scratch files, screenshots or your own tool's local settings
     (`.claude/settings.local.json`). The shared Claude Code hooks in `.claude/` are deliberate
     (below).
