@@ -46,8 +46,30 @@ Two very different sizes of job:
   This is a service: accounts, storage, backups, running costs, and somebody to deal with requests to
   take things down.
 
-A club with a website of its own may only want a page to put on it, which is a third way: Lapstream saves
-the results as a web page and the club puts it where it likes.
+## Clubs hosting their own
+
+The other way round: the project gives clubs the means to publish on a website they already have, and
+keeps nothing itself. Each club owns its results and its archive, and no one service has to be paid for,
+looked after or kept online for everybody. The cost is several things to build and keep working in place of one,
+and help for clubs whose websites we can't see.
+
+| Way | Good for | What it needs |
+|---|---|---|
+| **Saved web pages** | Any website that takes files | Somebody to upload them after each event |
+| **Posting to WordPress as it is** | A results post for each event, with no plugin | An application password from WordPress. It can do whatever its user can, so it wants a user of its own with few rights |
+| **A WordPress plugin** | An archive: events, pilots, records, live results | Building it, and keeping up with WordPress. Its licence has to suit both WordPress and us |
+| **A snippet to paste in** | Website builders that allow custom code | The results hosted somewhere it can read them, as a snippet stores nothing |
+
+- **One format under all of them.** Lapstream would write an event's results one way, as a documented file,
+  and each of these would only store or show it. A club could then move to another website and take its archive with it,
+  and anybody could write one for a website we don't cover.
+- **Connecting them with API keys.** The club's website makes a key and the organiser pastes it into Lapstream,
+  which then sends results there. Each key is for one website, can only publish results, and can be cancelled. It is
+  a secret, so it never goes in a snippet, where any visitor could read it.
+- **Websites that talk to each other.** Clubs' websites could read each other's published results, for a league or
+  a pilot's record across clubs. Public results need no key to read. The hard part is knowing that a
+  pilot at two clubs is the same person, and doing so only if they want it.
+- **A club with no website** still needs an answer: the PDF, Discord, or free hosting for saved pages.
 
 ## To be careful of
 
@@ -62,6 +84,7 @@ the results as a web page and the club puts it where it likes.
 ## Open questions
 
 - Which do clubs want first: something to print, something in Discord, or a page to link to?
-- Is keeping other people's results something the project wants to take on?
+- Is keeping other people's results something the project wants to take on, or should clubs host their own?
+- What do clubs' websites run on? That says whether WordPress is the one to start with.
 - How much should go out: the places alone, or every lap?
 - Do organisers already have to send results somewhere, in a set form?

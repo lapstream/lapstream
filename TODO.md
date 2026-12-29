@@ -231,6 +231,19 @@ Follow-ups to the pre-alpha release on GitHub.
   - What goes out beyond the race's state and laps.
   - Under delegated timing, where the other race system runs the race: whether its races send
     events out too.
+- **P3** — **Needs data** — **Open practice:** pilots fly when they like and get their times, with no heats, start or
+  finish. The Practice format is one long race with fixed pilots, which isn't the same. The idea, what makes it hard and the
+  questions for clubs are in [`docs/ideas/open-practice.md`](docs/ideas/open-practice.md). It waits on hearing how several
+  clubs run theirs.
+- **P3** — **Lap times in the pilot's goggles.** Each pilot sees their last lap on the goggles' on-screen
+  display as they cross the line. It suits practice most, where it saves calling every lap over a
+  loudspeaker, and it puts the times on the pilot's own recording. One likely way is an ExpressLRS
+  backpack: a small radio on the race laptop sends to a matching one in the goggles. Open questions:
+  - Which goggles can show it, and whether both ends can be tried here.
+  - How a pilot's goggles are matched to them. The backpack uses the pilot's binding phrase, which
+    is theirs to give and has to be kept private.
+  - What is shown and where. It can distract while racing, so it should be small, in a corner, and each
+    pilot's choice.
 - **P3** — **A pilot's own finish in a timed race isn't read.** The race frame has no pilot's
   finish yet, though a timing system may know it: a pilot counts
   as finished only on reaching the format's lap count. In a heads-up race on an open distance
@@ -254,9 +267,8 @@ recording, relay stints); who may judge is [`docs/design/logins.md`](docs/design
   `POST /api/judging/button-press` flags whoever is on the button's channel, counted when it
   was pressed, safe to retry, with a code for the LED. Its contract is in
   [`docs/design/logins.md`](docs/design/logins.md), "Flag buttons". Still to do:
-  - Choose the hardware. Wi-Fi to a router near the spotters, or a radio link (LoRa at
-    868 MHz is being considered), which needs a receiver at the server end to make the API
-    calls, signing in once per button it hears.
+  - Choose the hardware. A LoRa handheld is the idea being explored, as 2.4 GHz is crowded at a race. It could also
+    say a pilot is ready, and change pilots in practice: [`docs/ideas/handheld.md`](docs/ideas/handheld.md).
   - The firmware, outside this repo: the channel set as a frequency in MHz and
     labelled on the button, a press id, the press's age on a retry, switch debounce, and the
     LED.
@@ -330,6 +342,10 @@ Design: [`docs/track-map-calculations.md`](docs/track-map-calculations.md) (auth
   the timer slot table, drawn from the fields the server lists for each timer's type.
   The first of three steps: this page; then FPVGate's driver, one timer on the start/finish line (the FPVGate item); then more
   than one timer in a race (the "More than one timer" item), designed first.
+- **P3** — **Needs a decision** — **Sharing results, and a club's past events.** One website for everyone
+  would make the project responsible for other people's results: hosting, cost, upkeep and staying online.
+  The alternative is for each club to host its own, with a WordPress plugin or something similar for other
+  kinds of website. Both are set out in [`docs/ideas/sharing.md`](docs/ideas/sharing.md); neither is chosen.
 - **P3** — **Review the other tab rows** against the Events page's. There the tabs head the
   surface whose content they switch (`ViewSwitch`'s `attached` look), as Material's secondary
   tabs do. Broadcast, the Roster and Format match, Format split as Events is. Judging keeps its
