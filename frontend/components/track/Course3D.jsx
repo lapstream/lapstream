@@ -39,7 +39,7 @@ export default function Course3D({ track, editing, fade, day, view }) {
   const surfaceRef = useRef(null);
   const box = useBoxSize(surfaceRef);
   const area = useMemo(() => ({ aspect, size }), [aspect, size]);
-  const heights = useMemo(() => (line.outline ? lineHeights(plan, line, size.gate) : null), [plan, line, size.gate]);
+  const heights = useMemo(() => (line.outline ? lineHeights(plan, line, size) : null), [plan, line, size]);
   const labels = useMemo(() => labelsOf({ plan, line, area, heights }), [plan, line, area, heights]);
 
   const { place, hold } = usePlacedLabels(labels);

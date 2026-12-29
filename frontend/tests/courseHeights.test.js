@@ -1,6 +1,6 @@
 import { courseLine, SAMPLES_PER_PLACE } from "@shared/trackLine.mjs";
 import { describe, expect, it } from "vitest";
-import { lineHeights, openingHeight, topHeight } from "../components/track/courseHeights";
+import { FLAG_HEIGHTS, flagHeight, lineHeights, openingHeight, topHeight } from "../components/track/courseHeights";
 
 const GATE = 1.5;
 const obstacle = (id, at, over = {}) => ({ id, kind: "gate", name: "", at, orientation: 0, high: 1, raised: 0, ...over });
@@ -10,7 +10,7 @@ function lap(entries, obstacles) {
   const [a, b, c, d] = [[0.2, 0.8], [0.2, 0.2], [0.8, 0.2], [0.8, 0.8]].map((controlPoint) => ({ controlPoint }));
   const plan = { course: [a, b, ...entries, c, d], obstacles, loneTimingPoints: [] };
   const line = courseLine(plan, 1);
-  const heights = lineHeights(plan, line, GATE);
+  const heights = lineHeights(plan, line, { width: 40, gate: GATE });
   return { heights, atEntry: (entry) => heights[line.marks[entry] * SAMPLES_PER_PLACE], line };
 }
 
@@ -59,6 +59,13 @@ describe("lineHeights", () => {
     expect(Math.min(...heights)).toBeCloseTo(openingHeight(low, 1, GATE), 5);
     expect(Math.max(...heights)).toBeCloseTo(openingHeight(high, 1, GATE), 5);
     expect(heights[0]).toBeCloseTo(heights.at(-1), 5);
+  });
+
+  it("stands a flag on what raises it, and nothing under a gate changes with the flag's own size", () => {
+    const flag = { ...obstacle("f", [0.5, 0.2]), kind: "flag" };
+    expect(topHeight({ ...flag, raised: 2 }, GATE) - topHeight(flag, GATE)).toBeCloseTo(2, 5);
+    expect(FLAG_HEIGHTS).toContain(flagHeight(flag, GATE));
+    expect(FLAG_HEIGHTS).toContain(flagHeight(flag, 0.71));
   });
 
   it("is level on a course with nothing to fly through", () => {

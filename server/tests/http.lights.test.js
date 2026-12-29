@@ -100,6 +100,20 @@ test("each event has its own gates for the lights, one light on each, and a spar
   for (const light of lights) await api("delete", `/api/lights/${light.id}`);
 });
 
+test("a dive gate has a second place for a light only with a side it has to be flown through", async (t) => {
+  const light = await startWledStandIn({ mac: "0000000000d1" });
+  t.after(() => light.stop());
+  await api("post", "/api/lights", { address: light.address });
+  const { id } = raceStore.createEvent({ name: "Diving" });
+  const statusWith = async (over) => {
+    const obstacles = [{ id: "dive", kind: "dive", name: "", at: [0.5, 0.5], orientation: 0, high: 1, raised: 0, ...over }];
+    raceStore.saveEventTrack(id, { course: [{ obstacle: "dive", level: 1, flown: "down" }, { controlPoint: [0.5, 0.1] }], obstacles, loneTimingPoints: [], aspect: 1, size: null });
+    return (await api("put", `/api/lights/${light.id}?event=${id}`, { place: "course", at: { obstacle: "dive", level: 2 } })).status;
+  };
+  assert.deepStrictEqual([await statusWith({}), await statusWith({ side: 0 })], [400, 200]);
+  await api("delete", `/api/lights/${light.id}`);
+});
+
 test("a look refuses what no light can play", async () => {
   const { id } = testEvent(raceStore);
   const put = (changes, over = {}) => api("put", `/api/events/${id}/look`, { ...STARTER_LOOK, ...over, moments: { ...STARTER_LOOK.moments, racing: { ...STARTER_LOOK.moments.racing, ...changes } } });

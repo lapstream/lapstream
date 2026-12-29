@@ -1,7 +1,9 @@
 // What can be done to a course on the Track page, each giving the changed course and leaving the one it was
 // given alone. A course is `{ course, obstacles, loneTimingPoints }` (server/shared/trackLine.mjs).
 import { newId } from "@shared/timingPoints.mjs";
+import { levelsFlown } from "@shared/openings.mjs";
 import { FLOWN } from "@shared/trackLine.mjs";
+import { comingFrom, facingFor, howDived } from "./diveGate";
 
 // The most gates one stack has, as the server allows.
 const MAX_HIGH = 3;
@@ -9,7 +11,7 @@ export const STACKED = Array.from({ length: MAX_HIGH }, (_, idx) => idx + 1);
 // Whole turns of this many degrees are close enough for a drawing, and keep the slider's steps even.
 export const TURN_STEP = 5;
 
-const KIND_NAMES = { flag: "Flag", tunnel: "Tunnel", grid: "Starting grid" };
+const KIND_NAMES = { flag: "Flag", tunnel: "Tunnel", grid: "Starting grid", dive: "Dive gate" };
 const GATE_NAMES = { 1: "Gate", 2: "Double gate", 3: "Triple gate" };
 
 // Where each launch stand of the starting grid is along it, in steps from the middle: four, for the picture of one.
@@ -39,6 +41,15 @@ export function passName({ obstacles }, entry) {
   return obstacle.high > 1 ? `${name}, ${levelName(entry.level, obstacle.high)}` : name;
 }
 
+// One opening of an obstacle, which can have a light of its own: a pass's name, or for a dive gate that has to be flown through a
+// certain side, that and which of the two it is.
+export function openingName(plan, at) {
+  const obstacle = obstacleOf(plan, at);
+  if (levelsFlown(obstacle, 1).length === 1) return passName(plan, at);
+  const way = plan.course.find((entry) => entry.obstacle === at.obstacle)?.flown === "up" ? "entrance" : "exit";
+  return `${passName(plan, at)}, ${at.level === 1 ? "top" : way}`;
+}
+
 export const obstacleOf = ({ obstacles }, entry) => obstacles.find(({ id }) => id === entry?.obstacle) ?? null;
 
 // Where an entry of the course is, a [x, y] fraction of the drawing area.
@@ -47,13 +58,13 @@ const placeOf = (plan, entry) => entry.controlPoint ?? obstacleOf(plan, entry).a
 // An angle in radians as an orientation: whole steps, 0 to 355 degrees.
 export const orientationAt = (angle) => (((Math.round((angle * 180) / Math.PI / TURN_STEP) * TURN_STEP) % 360) + 360) % 360;
 
-// How tall a new flag is: as the last one put down, as a set of them is usually one size.
-const nextTall = ({ obstacles }) => obstacles.findLast(({ kind }) => kind === "flag")?.tall;
+// How tall a new flag or dive gate is: as the last one put down, as a set of them is usually one size.
+const nextTall = ({ obstacles }, what) => obstacles.findLast(({ kind }) => kind === what)?.tall;
 
 // `plan` with something new put at `index` of the course: `what` is `{ kind, high }`, a "controlPoint" among the kinds.
 export function withPlaced(plan, what, { index, at, orientation = 0, id = newId() }) {
   if (what.kind === "controlPoint") return { ...plan, course: plan.course.toSpliced(index, 0, { controlPoint: at }) };
-  const tall = what.kind === "flag" ? nextTall(plan) : undefined;
+  const tall = nextTall(plan, what.kind);
   const obstacle = { id, kind: what.kind, name: "", at, orientation, high: what.high ?? 1, raised: 0, ...(tall && { tall }) };
   const standing = { ...plan, obstacles: [...plan.obstacles, obstacle] };
   return what.kind === "grid" ? standing : withPassAt(standing, id, index);
@@ -72,6 +83,15 @@ function facingBetween(before, c, after) {
   const chord = [after[0] - before[0], after[1] - before[1]];
   if (Math.hypot(...chord) >= 1e-3) return Math.atan2(chord[1], chord[0]);
   return Math.atan2(c[1] - before[1], c[0] - before[0]) + Math.PI / 2;
+}
+
+// The angle, in radians, at which the lap comes to the entry at `index` of the course from the one before it, on a drawing area
+// of shape `aspect`. For a dive gate with nothing before it, that is the way it faces.
+export function comingTo(plan, index, aspect) {
+  const { course } = plan;
+  const [from, to] = [course.at(index - 1), course[index]].map((entry) => placeOf(plan, entry));
+  if (Math.hypot(to[0] - from[0], to[1] - from[1]) < 1e-3) return comingFrom(obstacleOf(plan, course[index]), course[index].flown);
+  return Math.atan2(to[1] - from[1], (to[0] - from[0]) * aspect);
 }
 
 // The way round a flag at `c` that has it on the inside of the turn from `before` to `after`.
@@ -93,7 +113,9 @@ export function facingTheLap(plan, ids, aspect) {
     const idx = course.findIndex((entry) => entry.obstacle === id);
     if (idx < 0) return turned;
     const places = [middle(idx - 1), middle(idx), middle(idx + 1)];
-    if (obstacleOf(plan, course[idx]).kind === "flag") return withEntry(turned, idx, { flown: wayRound(...places) });
+    const { kind } = obstacleOf(plan, course[idx]);
+    if (kind === "flag") return withEntry(turned, idx, { flown: wayRound(...places) });
+    if (kind === "dive") return withObstacle(turned, id, { orientation: orientationAt(facingFor(course[idx].flown, comingTo(plan, idx, aspect))) });
     return withObstacle(turned, id, { orientation: orientationAt(facingBetween(...places)) });
   }, plan);
 }
@@ -191,9 +213,12 @@ export function selectedObstacle({ course }, selected) {
 // The indexes of the passes in the course, in flying order, which their numbers go by, as nobody flies through a control point.
 export const passIndexes = ({ course }) => course.flatMap(({ obstacle }, idx) => (obstacle ? [idx] : []));
 
-// The places in the flying order of the passes of the obstacle `id`: those through its gate at `level`, or all.
+// The places in the flying order of the passes of the obstacle `id`: those through its opening at `level`, or all.
 export const numbersOn = (plan, id, level) =>
-  passIndexes(plan).flatMap((index, at) => (plan.course[index].obstacle === id && (!level || plan.course[index].level === level) ? [at + 1] : []));
+  passIndexes(plan).flatMap((index, at) => {
+    const entry = plan.course[index];
+    return entry.obstacle === id && (!level || levelsFlown(obstacleOf(plan, entry), entry.level).includes(level)) ? [at + 1] : [];
+  });
 
 // Where the entry at `index` changes places with, one earlier (`step` -1) or later (1), or null where it can't: the
 // start/finish stays the start, and a lap has two ends.
@@ -219,10 +244,20 @@ export const WAYS_ROUND = [
   ["anticlockwise", "On your left, so you go anticlockwise"],
 ];
 
-// How the pass at `index` is flown, in a sentence.
-export function howFlown(plan, index) {
+// `plan` with the dive gate of the pass at `index` flown the other way: turned to match, unless another pass has it as it is.
+export function withDiveFlown(plan, index, flown) {
+  const { obstacle: id } = plan.course[index];
+  const next = withEntry(plan, index, { flown });
+  if (passIndexes(plan).filter((each) => plan.course[each].obstacle === id).length > 1) return next;
+  return withObstacle(next, id, { orientation: (obstacleOf(plan, plan.course[index]).orientation + 180) % 360 });
+}
+
+// How the pass at `index` is flown, in a sentence, on a drawing area of shape `aspect`.
+export function howFlown(plan, index, aspect) {
   const { level, flown, round } = plan.course[index];
-  const { kind, high } = obstacleOf(plan, plan.course[index]);
+  const obstacle = obstacleOf(plan, plan.course[index]);
+  const { kind, high } = obstacle;
+  if (kind === "dive") return howDived(obstacle, flown, comingTo(plan, index, aspect));
   if (kind === "flag") return `Go ${round ? "all the way " : ""}round it, keeping the flag on your ${flown === "clockwise" ? "right" : "left"}.`;
   if (kind === "tunnel") return "Fly all the way through the tunnel.";
   return `Fly straight through ${high > 1 ? `the ${levelName(level, high)} gate` : "it"}.`;

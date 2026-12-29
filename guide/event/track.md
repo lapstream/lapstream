@@ -10,7 +10,7 @@ You draw the track by putting down what the pilots fly through, in the order the
 1. Click **Track** in the top bar. It opens the active event's track. To draw another event's, choose it on the **Events** page and click **Track**.
 2. If you have a plan of the track, click **Layout image** above the map and choose the file. It can be a drawing, a photograph from above, or a screenshot from a track designer. Without one, you draw on a plain grid.
 3. Click **Add**, tick **Keep adding until I click Done**, and choose **Gate**. Then click the map where the start/finish gate is.
-4. Keep clicking round the track, in the direction the pilots fly. Each click adds another gate. To put down something else, click **Done**, then **Add** again, and choose a flag, a tunnel, or two or three gates stacked on top of each other.
+4. Keep clicking round the track, in the direction the pilots fly. Each click adds another gate. To put down something else, click **Done**, then **Add** again, and choose a flag, a tunnel, a dive gate, or two or three gates stacked on top of each other.
 5. Stop at the last [obstacle](../reference/glossary#obstacle) before the start. Lapstream joins it to the first.
 6. If the line doesn't go where the pilots do, choose **Control point** under **Add**, and click the line where it should go another way.
 7. Choose **Starting grid** under **Add**, and click where the drones take off. Its arrow shows which way the drones take off. It turns by itself to face the way the lap starts, and you can turn it with **Orientation**. It isn't part of the lap. You can leave it out if you like.
@@ -42,19 +42,29 @@ Click an obstacle, on the map or in the list, to open its settings:
 - **Keep the flag** is the side of the pilot the flag is on as they pass it.
 - **Go all the way round it** is for a flag the pilots circle, and not only pass. If the next gate is right beside the flag, the line comes down round the flag and into the gate.
 - **Distance from the flag** is how wide the line goes round a flag.
+- **Height off the ground** is for a gate, a tunnel or a flag that stands on something. **Held up by** is what it stands on: legs, something solid, or cables from above. Lapstream has to know [how big the track is](#in-3d) before you can set heights.
 - **Orientation** turns the obstacle. A new one turns by itself to face the lap, until you turn it. A flag in the lap turns by itself, to lean over the line.
 - **Part of the lap** is ticked for everything the pilots go through or round. Untick it for something that only stands there, such as a flag that marks the way, and the line no longer goes to it. It moves to the bottom of the list, under **Not part of the lap**.
 - **Fly it again later in the lap** is for an obstacle the pilots go through more than once. It goes on the end of the lap, and you can move it with the arrows.
+
+### Dive gates {#dive-gates}
+
+A [dive gate](../reference/glossary#dive-gate) is up on legs, with its opening at the top. It has some settings of its own:
+
+- **Flown** is **Down** if the pilots drop in through the top. Choose **Up** for a reverse dive, where they go in at the side and climb out of the top.
+- **Leave through** is the side the pilots have to come out of, as they see it when they reach the gate. Leave it on **Any side** if it doesn't matter. When the gate is flown up, this is **Enter through**, the side they go in by.
+- **Top** is flat, or sloped with one side higher. A sloped one is easier for new pilots. When you choose it, the exit becomes the tall opening straight ahead, under the high side. You can change that afterwards.
+- **Height of the top** is how high the opening is. A sloped one has a height for each side.
 
 ### Shaping the line with control points {#control-points}
 
 A [control point](../reference/glossary#control-point) is a place the line goes through where there is nothing to fly through. Use one wherever the line should go wider, or higher, than it does by itself. You can put one anywhere:
 
 - **On the line**, it goes in at that part of the lap.
-- **On a gate, a flag or a tunnel**, it goes in just before that obstacle.
+- **On a gate, a flag, a tunnel or a dive gate**, it goes in just before that obstacle.
 - **Anywhere else**, it goes in after whatever is open in the list, or at the end of the lap if nothing is.
 
-To set how high it is, click **3D**, click the control point, and move **Height**. Until you do, the line decides the height by itself. **Let the line set the height** goes back to that.
+To set how high it is, click the control point and move **Height**. It is easiest to judge in [3D](#in-3d). Until you do, the line decides the height by itself. **Let the line set the height** goes back to that.
 
 For example, this is how to make a split S, where the pilots go over a gate, turn down, and come back through it:
 
@@ -76,7 +86,7 @@ You can change both later with **Size**. The top of the page then shows roughly 
 
 - **To look round**, drag the ground. Scroll to go nearer or further away. **Corner**, **Side** and **Above** each show the whole course again from that place.
 - **To change the course**, do what you do in **2D**: drag a gate to move it, or choose something under **Add** and click where it goes. It is the same course, so it changes in both.
-- **If a gate stands on something**, click the gate and set its **Height off the ground**. You can only do this in 3D.
+- **If a gate stands on something**, click the gate and set its **Height off the ground**. You can do this in 2D too, once you have said how big the track is.
 - **If your flags are taller or shorter than they look here**, click one and choose the **Height of the flag**. The next flag you add is the same height.
 - **If you are outside in the sun**, choose **Day** to make the course easier to see.
 

@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import { ChevronDown, ChevronUp, Lightbulb, Plus } from "lucide-react";
 import { gateKey } from "@shared/leaderTrail.mjs";
+import { openingCount, levelsFlown } from "@shared/openings.mjs";
 import { Button } from "../ui/button";
 import { ROW_BAR } from "../ui/row-bar";
 import { gridOf, kindName, moveTarget, notFlown, obstacleOf, passName, withSwapped } from "./coursePlan";
@@ -14,10 +15,14 @@ const THINGS = [
   { kind: "gate", high: 3, label: "Three gates, stacked", one: "three stacked gates" },
   { kind: "flag", high: 1, label: "Flag", one: "a flag" },
   { kind: "tunnel", high: 1, label: "Tunnel", one: "a tunnel" },
+  { kind: "dive", high: 1, label: "Dive gate", one: "a dive gate" },
   { kind: "controlPoint", label: "Control point", one: "a control point" },
   { kind: "timingPoint", label: "Timing point", one: "a timing point" },
   { kind: "grid", high: 1, label: "Starting grid" },
 ];
+
+// The name of a light on one of the openings of `obstacle` at `levels`, of `lit`, the names by gateKey.
+const lightAt = (lit, { id }, levels) => levels.map((level) => lit[gateKey({ obstacle: id, level })]).find(Boolean);
 
 // What clicking the map does while `adding`, a thing of THINGS, and whether it goes on doing it (`keep`). `open` is
 // what is open in the list, which a control point goes after.
@@ -196,9 +201,9 @@ function Standing({ track, editing, lit }) {
       <h3 className="px-3 pb-1 pt-4 text-sm font-semibold text-muted-foreground">Not part of the lap</h3>
       <ul aria-label="Not part of the lap">
         {standing.map((obstacle) => {
-          const { id, high } = obstacle;
+          const { id } = obstacle;
           const open = selected?.kind === "obstacle" && selected.id === id;
-          const light = Array.from({ length: high }, (_, idx) => lit[gateKey({ obstacle: id, level: idx + 1 })]).find(Boolean);
+          const light = lightAt(lit, obstacle, Array.from({ length: openingCount(obstacle) }, (_, idx) => idx + 1));
           return (
             <Row
               key={id}
@@ -236,7 +241,7 @@ export default function CourseList({ track, editing, lit }) {
       {plan.course.length > 0 ? (
         <ol>
           {plan.course.map((entry, index) => (
-            <EntryRow key={index} track={track} editing={editing} index={index} light={entry.obstacle && lit[gateKey(entry)]} />
+            <EntryRow key={index} track={track} editing={editing} index={index} light={entry.obstacle && lightAt(lit, obstacleOf(plan, entry), levelsFlown(obstacleOf(plan, entry), entry.level))} />
           ))}
         </ol>
       ) : (

@@ -34,7 +34,7 @@ function TrackEditor({ event, track }) {
   const [view, setView] = useState({ from: "corner", asked: 0 });
   const [sizing, setSizing] = useState(false);
   const in3D = mode === "3d";
-  const editing = useCourseEditing(track, in3D);
+  const editing = useCourseEditing(track);
   const asking = in3D && (sizing || !track.size);
   const changeMode = (next) => {
     setMode(next);

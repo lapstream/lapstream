@@ -106,6 +106,11 @@ ranking](#pooled-ranking).
 A place on the [track map](../event/track#control-points) that the line of the lap goes through, with nothing there to fly
 through. It can have a height. You only need one where the line between two [obstacles](#obstacle) doesn't go the way the pilots do.
 
+## Dive gate {#dive-gate}
+
+A [gate](#gate) up on legs, with its opening at the top, flat or sloped. The drones drop down through it and leave by a side,
+or for a reverse dive go in at a side and climb out of the top. See [Dive gates](../event/track#dive-gates).
+
 ## DNS and DNF {#dns-and-dnf}
 
 DNS, "did not start", is a pilot who never passed the timer in a race. DNF, "did not finish", is a pilot who started a race
@@ -297,8 +302,8 @@ The output of a [Draw](#draw) for pilots with no seat: those who didn't fit, and
 
 ## Obstacle {#obstacle}
 
-Anything on the track that the pilots have to fly through or round: a [gate](#gate), a flag, a tunnel, or gates stacked on
-top of each other. You put them on the [track map](../event/track#draw) in the order they are flown. A flag or a gate that
+Anything on the track that the pilots have to fly through or round: a [gate](#gate), a flag, a tunnel, a
+[dive gate](#dive-gate), or gates stacked on top of each other. You put them on the [track map](../event/track#draw) in the order they are flown. A flag or a gate that
 only stands there can be left out of the lap.
 
 ## Open {#open}

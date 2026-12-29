@@ -63,9 +63,9 @@ function setFieldOfView(camera, fov) {
 // A scene's `mark` and `fly`.
 function flying({ camera, parts, token, drawSoon }) {
   return {
-    mark(opening, day) {
+    mark(pass, day) {
       parts.unmark?.();
-      parts.unmark = opening && markOpening(parts.stands.get(opening.id), opening.level, coloursOf(token, day).selected);
+      parts.unmark = pass && markOpening(parts.stands.get(pass.obstacle.id), pass.obstacle, pass.level, coloursOf(token, day).selected);
       drawSoon();
     },
     fly(eye, target) {
@@ -110,7 +110,7 @@ function rendererOn(surface, sharpness) {
 //     the lights and `showDrones` the drones, groups made elsewhere;
 //   - `look(view, places)` puts the camera where it sees all of `places` (Vector3s) from one of VIEWS;
 //   - `fly(eye, target)` puts it at one place looking at another, as a drone flies, until the next `look`;
-//   - `mark({ id, level }, day)` puts that opening in the selected colour until the next `mark` or `showCourse`, and
+//   - `mark({ obstacle, level }, day)` puts what is flown there in the selected colour until the next `mark` or `showCourse`, and
 //     null puts none;
 //   - `toScreen(place)` is where a place is on the surface, in px, or null behind the camera;
 //   - `groundAt(event, height)` is the place under the pointer on the level `height` metres up, or null in the sky;

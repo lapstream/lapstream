@@ -10,7 +10,8 @@ const HOOP_AHEAD = 0.12;
 
 // The strips of `obstacles` as a group for the scene, and `paint({ rule, held, lit }, ms)`, which colours them as they
 // are `ms` into playing `rule`: those of a gate in `held`, by gateKey, are its colour there instead, and those of one
-// not in `lit` are the colour `unlit`, unless `lit` is null.
+// not in `lit` are the colour `unlit`, unless `lit` is null. The side of a dive gate with no light of its own is as its top is, as
+// one light can have both strips on it.
 export function buildLeds({ area, obstacles, unlit }) {
   const shapeOf = stripShapes(area, false);
   const material = new MeshBasicMaterial({ vertexColors: true, side: DoubleSide });
@@ -25,7 +26,8 @@ export function buildLeds({ area, obstacles, unlit }) {
       const mesh = new Mesh(geometry.setAttribute("color", colours), material);
       mesh.position.set(...strip.at);
       stood.add(mesh);
-      return { key: gateKey({ obstacle: obstacle.id, level: strip.level }), colours, ahead: obstacle.kind === "tunnel" ? idx * HOOP_AHEAD : 0, parameters: geometry.parameters };
+      const keyOf = (level) => gateKey({ obstacle: obstacle.id, level });
+      return { key: keyOf(strip.level), instead: obstacle.kind === "dive" ? keyOf(1) : null, colours, ahead: obstacle.kind === "tunnel" ? idx * HOOP_AHEAD : 0, parameters: geometry.parameters };
     });
     group.add(stood);
     reflection.add(stood.clone());
@@ -36,7 +38,8 @@ export function buildLeds({ area, obstacles, unlit }) {
   const dark = new Color(unlit);
   const colour = new Color();
   function paint({ rule, held, lit }, ms) {
-    strips.forEach(({ key, colours, ahead, parameters: { tubularSegments, radialSegments } }) => {
+    strips.forEach(({ key: own, instead, colours, ahead, parameters: { tubularSegments, radialSegments } }) => {
+      const key = instead && lit && !lit.has(own) ? instead : own;
       const off = lit && !lit.has(key);
       const one = held[key] && rgbOf(held[key]);
       // A tube is rings of points, the last of each ring being its first again.

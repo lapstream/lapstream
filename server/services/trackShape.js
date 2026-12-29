@@ -2,15 +2,19 @@
 // its parts): shared by the store, which saves it, and the routes, which check an upload before writing its
 // file.
 
+const { SIDES } = require("../shared/openings.mjs");
 const { FLOWN } = require("../shared/trackLine.mjs");
 
 // Far beyond any real track; it stops a runaway client storing megabytes in a row the feed carries every tick.
 const MAX_ENTRIES = 500;
 const MAX_NAME = 60;
 const MAX_HIGH = 3;
-// Metres off the ground, and the sizes a venue, a gate and a flag can be: far past any real ones, either way.
+// Metres off the ground, and the sizes a venue, a gate, a flag and a dive gate can be: far past any real ones, either way.
 const MAX_RAISED = 50;
-const FLAGS = [0.1, 20];
+const TALL = { flag: [0.1, 20], dive: [0.1, 20] };
+const RISES = [0.1, 20];
+// What a raised gate or tunnel is on, when not on legs.
+const STANDS = ["block", "hung"];
 const WIDTHS = [1, 5000];
 const GATES = [0.1, 20];
 // A hundred-thousandth of the drawing area is far below a pixel, and shorter numbers keep the
@@ -46,21 +50,39 @@ const wholeBetween = (value, low, high) => Number.isInteger(value) && between(va
 // A length in metres, to the centimetre.
 const metres = (value) => Number(value.toFixed(2));
 
-// `{ tall }` for a flag someone has given a height, and nothing for any other obstacle.
-function flagHeight(kind, tall) {
+// `{ tall }` for a flag or a dive gate someone has given a height, and nothing for any other obstacle.
+function ownHeight(kind, tall) {
   if (tall === undefined) return {};
-  if (kind !== "flag" || !between(tall, ...FLAGS)) throw new Error(`A flag is ${FLAGS.join(" to ")} metres tall, and nothing else has a height of its own`);
+  if (!TALL[kind]) throw new Error("Only a flag or a dive gate has a height of its own");
+  if (!between(tall, ...TALL[kind])) throw new Error(`A ${kind === "flag" ? "flag" : "dive gate"} is ${TALL[kind].join(" to ")} metres tall`);
   return { tall: metres(tall) };
 }
 
+// How a dive gate's top slopes and which side of it is flown, `{ rise, side }`, each only where it is set.
+function diveShape(kind, { rise, side }) {
+  if (rise === undefined && side === undefined) return {};
+  if (kind !== "dive") throw new Error("Only a dive gate has a rise and a side");
+  if (rise !== undefined && !between(rise, ...RISES)) throw new Error(`A dive gate's high side is ${RISES.join(" to ")} metres above the other`);
+  if (side !== undefined && !SIDES.includes(side)) throw new Error(`A dive gate's side is one of ${SIDES.join(", ")}`);
+  return { ...(rise !== undefined && { rise: metres(rise) }), ...(side !== undefined && { side }) };
+}
+
+// How far off the ground an obstacle is, `{ raised, stand }`, `stand` only where one is set.
+function offTheGround(kind, raised, stand) {
+  if (!between(raised, 0, ["gate", "tunnel", "flag"].includes(kind) ? MAX_RAISED : 0)) throw new Error(`A gate, a tunnel or a flag stands 0 to ${MAX_RAISED} metres off the ground, and anything else on it`);
+  if (stand === undefined) return { raised: metres(raised) };
+  if (!["gate", "tunnel"].includes(kind) || !STANDS.includes(stand)) throw new Error(`A gate's or a tunnel's stand is ${STANDS.join(" or ")}, or left out for legs`);
+  return { raised: metres(raised), stand };
+}
+
 // An obstacle as it stands. Its name is empty until someone types one, and the page says what kind it is.
-function normalizeObstacle({ id, kind, name = "", at, orientation, high = 1, raised = 0, tall }) {
+function normalizeObstacle({ id, kind, name = "", at, orientation, high = 1, raised = 0, stand, tall, rise, side }) {
   if (!Object.hasOwn(FLOWN, kind)) throw new Error(`An obstacle's kind is one of ${Object.keys(FLOWN).join(", ")}`);
   if (typeof name !== "string" || name.length > MAX_NAME) throw new Error(`An obstacle's name is at most ${MAX_NAME} characters`);
   if (!wholeBetween(orientation, 0, 359)) throw new Error("An obstacle's orientation is a whole number of degrees, 0 to 359");
   if (!wholeBetween(high, 1, kind === "gate" ? MAX_HIGH : 1)) throw new Error(`A gate is 1 to ${MAX_HIGH} high, and nothing else is stacked`);
-  if (!between(raised, 0, kind === "gate" ? MAX_RAISED : 0)) throw new Error(`A gate stands 0 to ${MAX_RAISED} metres off the ground, and anything else on it`);
-  return { id, kind, name: name.trim(), at: normalizeSpot(at, "Where an obstacle is"), orientation, high, raised: metres(raised), ...flagHeight(kind, tall) };
+  const heights = { ...offTheGround(kind, raised, stand), ...ownHeight(kind, tall), ...diveShape(kind, { rise, side }) };
+  return { id, kind, name: name.trim(), at: normalizeSpot(at, "Where an obstacle is"), orientation, high, ...heights };
 }
 
 // A control point: a place the line goes through, and how high up if someone has said.
@@ -89,7 +111,7 @@ function normalizeEntry(entry, obstacles) {
   if (!wholeBetween(level, 1, obstacle.high)) throw new Error("A pass's level is one of its gate's");
   if (obstacle.kind === "grid") throw new Error("The starting grid isn't part of the lap");
   const { flown = FLOWN[obstacle.kind][0] } = entry;
-  if (!FLOWN[obstacle.kind].includes(flown)) throw new Error(`A ${obstacle.kind} is flown ${FLOWN[obstacle.kind].join(", ")}`);
+  if (!FLOWN[obstacle.kind].includes(flown)) throw new Error(`A ${obstacle.kind === "dive" ? "dive gate" : obstacle.kind} is flown ${FLOWN[obstacle.kind].join(", ")}`);
   return { obstacle: id, level, flown, ...wayRound(entry, obstacle), ...(timingPoint ? { timingPoint } : {}) };
 }
 

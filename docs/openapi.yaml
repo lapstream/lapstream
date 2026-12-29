@@ -1563,12 +1563,13 @@ paths:
                           level: { type: integer, minimum: 1, maximum: 3, default: 1, description: "Which of a stack of gates, 1 the lowest." }
                           flown:
                             type: string
-                            enum: [through, back, clockwise, anticlockwise]
+                            enum: [through, back, clockwise, anticlockwise, down, up]
                             description: >
                               A gate or a tunnel is flown `through`, in the direction of its orientation, or `back` against
                               it; `through` unless given. This counts only where the lap leaves it open: otherwise it is flown
                               from the side of the entry before it to the side of the one after. A flag is passed `clockwise` as seen from above, so on the pilot's
-                              right, or `anticlockwise`; `clockwise` unless given.
+                              right, or `anticlockwise`; `clockwise` unless given. A dive gate is flown `down`, in through its top and out of
+                              a side, or `up`, in by a side and out of the top; `down` unless given.
                           round: { type: boolean, default: false, description: "Whether the line goes all the way round a flag, and not only past it. Only for a flag." }
                           reach: { type: number, minimum: 0.005, maximum: 0.2, description: "How far from a flag the line goes round it, as a share of the drawing area's shorter side. Left out for the usual distance, and for anything else." }
                           timingPoint: { type: string, description: "The id of the timing point here, if a split timer can stand at it." }
@@ -1580,7 +1581,7 @@ paths:
                     required: [id, kind, at, orientation]
                     properties:
                       id: { type: string, pattern: "^[A-Za-z0-9_-]{1,40}$" }
-                      kind: { type: string, enum: [gate, flag, tunnel, grid], description: "`grid` is the starting grid, where the drones take off. A track has one at most, and it can't be in the course." }
+                      kind: { type: string, enum: [gate, flag, tunnel, grid, dive], description: "`dive` is a dive gate, a flat or sloped opening on four legs. `grid` is the starting grid, where the drones take off. A track has one at most, and it can't be in the course." }
                       name: { type: string, maxLength: 60, description: "Empty until one is typed, and the page says what kind it is." }
                       at: { $ref: "#/components/schemas/TrackSpot" }
                       orientation:
@@ -1589,8 +1590,11 @@ paths:
                         maximum: 359
                         description: Degrees clockwise from flying to the right. A flag in the course leans over the line, whatever this is.
                       high: { type: integer, minimum: 1, maximum: 3, default: 1, description: "How many gates are stacked, and 1 for anything else." }
-                      raised: { type: number, minimum: 0, maximum: 50, default: 0, description: "How many metres off the ground a gate stands, and 0 for anything else." }
-                      tall: { type: number, minimum: 0.1, maximum: 20, description: "How many metres tall a flag is. Left out until someone has said, when it is drawn twice as tall as a gate's opening, and for anything else." }
+                      raised: { type: number, minimum: 0, maximum: 50, default: 0, description: "How many metres off the ground a gate, a tunnel or a flag stands, and 0 for anything else." }
+                      stand: { type: string, enum: [block, hung], description: "What a raised gate or tunnel is on: something solid, or cables from above. Left out for legs, and for anything else." }
+                      tall: { type: number, minimum: 0.1, maximum: 20, description: "How many metres tall a flag is, or how high the top of a dive gate, at its low side if it slopes. Left out until someone has said, when it goes by the size of a gate, and for anything else." }
+                      rise: { type: number, minimum: 0.1, maximum: 20, description: "How many metres higher the high side of a dive gate's top is, at side 0. Left out for a flat one, and for anything else." }
+                      side: { type: integer, minimum: 0, maximum: 3, description: "The side of a dive gate it has to be left through, or entered by when flown up, in quarter turns clockwise from its orientation. Left out for any, and for anything else." }
                 loneTimingPoints:
                   type: array
                   maxItems: 500

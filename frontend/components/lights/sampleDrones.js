@@ -23,7 +23,7 @@ function standsOf({ plan, line, area }) {
 // hides them all for null. `line` is courseLine's, with an outline. They keep a little apart, as they would on the same line.
 export function buildDrones({ plan, line, area }) {
   const { gate, width } = area.size;
-  const heights = lineHeights(plan, line, gate);
+  const heights = lineHeights(plan, line, area.size);
   const stands = standsOf({ plan, line, area });
   const shape = new SphereGeometry(Math.max(gate * 0.14, width * 0.003), 14, 10);
   const group = new Group();

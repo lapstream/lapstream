@@ -119,7 +119,7 @@ export default function LightsView({ event, track, editing, toast }) {
   // settings of one moment under another's lights would be changed by mistake.
   const [chosen, setChosen] = useState("idle");
   const gates = useMemo(() => lightGates(plan), [plan]);
-  const passes = useMemo(() => passesOf(plan.course, line), [plan, line]);
+  const passes = useMemo(() => passesOf(plan, line), [plan, line]);
   const sample = useSampleRace({ way: look.leader, passes, timingPoints: line.timingPoints });
   const matching = useMatching(lights, () => toast("That was the last of your lights.", "success"));
   const real = useOnYourLights({ lights, moment: chosen, race: sample.race });

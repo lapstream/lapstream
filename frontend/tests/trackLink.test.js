@@ -8,8 +8,8 @@ const TRACK = {
   aspect: 1.6,
   size: { width: 24, gate: 0.75 },
   plan: {
-    obstacles: [gate("start", [0.5, 0.8], { name: "Start gate" }), gate("tower", [0.2, 0.3], { high: 3, raised: 1.5 }), { ...gate("flag", [0.8, 0.7]), kind: "flag" }, { ...gate("banner", [0.9, 0.6]), kind: "flag", tall: 4.5 }],
-    course: [pass("start"), { controlPoint: [0.123, 0.9] }, pass("tower", 3), { controlPoint: [0.2, 0.3], height: 4.2 }, pass("flag", 1, "clockwise"), { ...pass("banner", 1, "anticlockwise"), reach: 0.044 }, { ...pass("flag", 1, "anticlockwise"), round: true }, { ...pass("flag", 1, "clockwise"), round: true, reach: 0.05 }, pass("start", 1, "back")],
+    obstacles: [gate("start", [0.5, 0.8], { name: "Start gate" }), gate("tower", [0.2, 0.3], { high: 3, raised: 1.5 }), { ...gate("flag", [0.8, 0.7]), kind: "flag" }, { ...gate("banner", [0.9, 0.6]), kind: "flag", tall: 4.5 }, gate("hung", [0.4, 0.4], { raised: 2, stand: "hung" }), gate("dive", [0.6, 0.5], { kind: "dive", tall: 1.5, rise: 1, side: 3 }), gate("open", [0.7, 0.5], { kind: "dive" })],
+    course: [pass("start"), { controlPoint: [0.123, 0.9] }, pass("tower", 3), { controlPoint: [0.2, 0.3], height: 4.2 }, pass("flag", 1, "clockwise"), { ...pass("banner", 1, "anticlockwise"), reach: 0.044 }, { ...pass("flag", 1, "anticlockwise"), round: true }, { ...pass("flag", 1, "clockwise"), round: true, reach: 0.05 }, pass("start", 1, "back"), pass("hung"), pass("dive", 1, "up"), pass("open", 1, "down")],
     loneTimingPoints: [],
   },
 };
@@ -52,6 +52,21 @@ describe("a track in a link", () => {
     expect(byPlace(track)).toEqual(byPlace(TRACK));
   });
 
+  it("is still read as it was packed by 0.5.0", async () => {
+    const old = ["Old", 1.6, 24, 1, [[0, 500, 500, 90, 2, 1.5, "Start"], [2, 100, 200, 0, 1, 0, "", 3]], [[0, 2, 1], [1, 1, 3, 1, 0.05], [-1, 100, 300, 2.5]]];
+    const { track } = await readTrack(await packedAs(old));
+    expect(byPlace(track).obstacles).toEqual([
+      { id: 0, kind: "gate", name: "Start", at: [0.5, 0.5], orientation: 90, high: 2, raised: 1.5 },
+      { id: 1, kind: "flag", name: "", at: [0.1, 0.2], orientation: 0, high: 1, raised: 0, tall: 3 },
+    ]);
+    expect(byPlace(track).course).toEqual([{ obstacle: 0, level: 2, flown: "back" }, { obstacle: 1, level: 1, flown: "anticlockwise", round: true, reach: 0.05 }, { controlPoint: [0.1, 0.3], height: 2.5 }]);
+  });
+
+  it("has the older version without a dive gate, for the pages there already are", async () => {
+    const without = { ...TRACK, plan: { ...TRACK.plan, obstacles: TRACK.plan.obstacles.slice(0, 5), course: TRACK.plan.course.slice(0, 10) } };
+    expect([(await packTrack(TRACK))[0], (await packTrack(without))[0]]).toEqual(["2", "1"]);
+  });
+
   it("leaves out the timing points, which a pilot doesn't need", async () => {
     const [start, ...rest] = TRACK.plan.course;
     const course = [start, ...rest.map((entry) => (entry.obstacle ? { ...entry, timingPoint: "a" } : entry))];
@@ -63,7 +78,7 @@ describe("a track in a link", () => {
     const text = await packTrack(TRACK);
     const problemOf = async (wrong) => (await readTrack(wrong)).problem;
     expect(await problemOf("")).toBe("none");
-    expect(await problemOf(`2${text.slice(1)}`)).toBe("newer");
+    expect(await problemOf(`3${text.slice(1)}`)).toBe("newer");
     expect(await problemOf(text.slice(0, -20))).toBe("broken");
     expect(await problemOf("1not-a-track")).toBe("broken");
   });

@@ -1,9 +1,7 @@
 import { useState } from "react";
 import { Button } from "../ui/button";
 import { inputClass } from "../ui/input";
-
-// A common racing gate's opening, suggested until someone says.
-const USUAL_GATE = 1.5;
+import { USUAL_GATE } from "./courseHeights";
 
 function Metres({ label, help, value, onChange, ...input }) {
   return (

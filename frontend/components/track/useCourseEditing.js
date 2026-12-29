@@ -10,8 +10,7 @@ function without(plan, selected) {
 // Typing in one of these keeps the page's keys to itself; a slider or a tick box has no use for them.
 const isTyping = (el) => ["TEXTAREA", "SELECT"].includes(el.tagName) || (el.tagName === "INPUT" && !["range", "checkbox"].includes(el.type));
 
-// What is chosen on the Track page, for the map and the side column together. `track` is useTrackEditor's, and `in3D`
-// whether that is the view, where heights show.
+// What is chosen on the Track page, for the map and the side column together. `track` is useTrackEditor's.
 //   - `selected` is an entry of the course, `{ kind: "pass" | "controlPoint", index }`, a timing point on the line by
 //     itself, `{ kind: "timingPoint", id }`, or an obstacle that isn't part of the lap, `{ kind: "obstacle", id }`;
 //     `remove` takes it out.
@@ -20,7 +19,7 @@ const isTyping = (el) => ["TEXTAREA", "SELECT"].includes(el.tagName) || (el.tagN
 //   - `turning` (a ref) holds the obstacles put at the end of the lap and not yet turned by hand: which way one
 //     faces isn't known until the next is there, so the map turns it then.
 // Its keys are Delete or Backspace, Ctrl+Z and Escape, which stops adding first.
-export default function useCourseEditing(track, in3D) {
+export default function useCourseEditing(track) {
   const [selected, setSelected] = useState(null);
   const [adding, setAdding] = useState(null);
   const [keepAdding, setKeepAdding] = useState(false);
@@ -60,5 +59,5 @@ export default function useCourseEditing(track, in3D) {
   const added = () => {
     if (!keepAdding || adding?.kind === "grid") setAdding(null);
   };
-  return { in3D, selected, setSelected, adding, setAdding, keepAdding, setKeepAdding, added, turning, remove, undo };
+  return { selected, setSelected, adding, setAdding, keepAdding, setKeepAdding, added, turning, remove, undo };
 }

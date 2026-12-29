@@ -1,5 +1,5 @@
 import { Vector3 } from "three";
-import { openingHeight, topHeight } from "../components/track/courseHeights";
+import { flagHeight, openingHeight } from "../components/track/courseHeights";
 import { passIndexes } from "../components/track/coursePlan";
 import { onGround, placeOnLine } from "../components/track/sceneShapes";
 
@@ -25,7 +25,7 @@ const wrapped = (along) => ((along % 1) + 1) % 1;
 function middleOf({ obstacle: id, level }, { obstacles }, area) {
   const obstacle = obstacles.find((one) => one.id === id);
   const { gate } = area.size;
-  return onGround(area, obstacle.at, obstacle.kind === "flag" ? topHeight(obstacle, gate) / 2 : openingHeight(obstacle, level, gate));
+  return onGround(area, obstacle.at, obstacle.kind === "flag" ? obstacle.raised + flagHeight(obstacle, gate) / 2 : openingHeight(obstacle, level, gate));
 }
 
 const headingOf = ({ x, z }) => Math.atan2(z, x);

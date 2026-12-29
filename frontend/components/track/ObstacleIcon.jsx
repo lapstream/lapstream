@@ -25,6 +25,12 @@ const SHAPES = {
       <rect x="18" y="4" width="21" height="21" rx="5" strokeWidth="3" opacity=".35" />
     </>
   ),
+  dive: (
+    <>
+      <path d="M6 13L16 6H38L28 13Z" strokeWidth="3" strokeLinejoin="round" />
+      <path d="M6 13V34M28 13V34M38 6V27" strokeWidth="3" />
+    </>
+  ),
   controlPoint: (
     <>
       <path d="M4 30Q12 12 22 16T40 8" strokeWidth="3" opacity=".5" />

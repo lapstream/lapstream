@@ -30,7 +30,7 @@ order to build it in".
 4. **The side column is the course in flying order,** an accordion with one obstacle open at a time.
    - *Up and down arrows* on each closed row change the order.
    - *One Add button* holds every kind of obstacle, as there will be more: a gate, two or three stacked, a
-     flag, a tunnel. The line is then clicked where it goes.
+     flag, a tunnel, a dive gate. The line is then clicked where it goes.
    - *A control point is a place the line goes through with nothing there,* and is in the list with the rest: it is part of
      how the lap is flown, and has a height to set. One thing shapes the line, both sideways and up and down, and not a
      bend for the one and a height for the other. It has no number, as the numbers count what pilots fly through.
@@ -62,9 +62,16 @@ order to build it in".
 6. **An obstacle and a pass through it are two things.** A gate stands in one place, faces one way
    (Orientation), and is one, two or three high. Each pass through it is an entry in the course, with its level
    and which way it is flown, so a lap can go through a gate one way and come back through it the other.
-   - *A gate is always flown straight through.* Going over it and back, or diving through it, is made of control points
-     round it, which can make any of them. A choice for each of those shapes was one more thing to learn, and never quite the
-     shape wanted.
+   - *An upright gate is always flown straight through.* Going over it and back is made of control points round it, which can
+     make any such shape. A choice for each of them was one more thing to learn, and never quite the shape wanted.
+   - *A dive gate is an obstacle of its own,* as its opening is flat or sloped and up on legs: dropped down through, or for a
+     reverse dive flown up out of. It is one gate of the lap, and its exit is part of it, not a second obstacle to line up
+     with the first. The side it is left through, or entered by flown up, is any or a certain one. Sloped, that starts as the
+     one straight on under the high side, as it nearly always is.
+   - *Which side that is, is a place on the gate,* and the page's words for it, "On your left", go by where the lap comes
+     from. Kept as the words, it would be another side of the gate once something before it was moved.
+   - *Left back the way the lap came, the line crosses over the top first* and turns, as it has to fly under the edge it came
+     over.
    - *Which way through comes from the lap:* from the side of what is before it to the side of what is next. A gate that kept
      the way it was first put down had the line go through it, turn, and come back through it once a control point was put on
      its far side, which nobody could fly. Only where the lap leaves it open, as in a hairpin, is it a tick, Flown the
@@ -105,12 +112,15 @@ order to build it in".
    - *The size never changes the line.* 2D and the overlay draw it as they did before there was one. The 3D
      view's line is the same one with heights.
    - *Heights come from the gates and the control points.* The line goes through the middle of each opening and changes
-     height evenly from one to the next. A control point has a height only once someone sets it, in 3D, and a flag never
+     height evenly from one to the next. A control point has a height only once someone sets it, and a flag never
      has one. A gate off the ground has a height of its
-     own, set in 3D, where it can be seen.
+     own, and so do a tunnel and a flag. It is set in 2D as well as 3D, as someone who never opens 3D didn't find it there.
+   - *Heights go in steps of half a metre,* or a tenth where gates are under a metre: finer than anyone measures a track to.
+   - *What a raised obstacle is on is legs, something solid or cables from above,* and no more than that. A lorry, a roof or a
+     stack of pallets is a plain block, as the page is for the course and not for building the place round it.
    - *A flag has a height to choose,* as clubs have flags of several sizes, and one that grew by itself would show pilots
-     a flag that isn't there. A new flag is as tall as the last one, and one nobody has given a height is twice as tall as
-     a gate. It is how the flag looks, and doesn't change the height of the line.
+     a flag that isn't there. A new flag is as tall as the last one, and one nobody has given a height is
+     the size on the list nearest to twice a gate. It is how the flag looks, and doesn't change the height of the line.
 
 ### Saved tracks
 
@@ -179,7 +189,9 @@ order to build it in".
     answering is named, with a way to swap in a spare, which takes over its place.
     - *Which gate a light is on belongs to the event,* as each event's course is its own. Copying an event copies it.
       A saved track doesn't have it (10).
-    - *A light goes on an opening, and an opening has one light,* so each level of a stacked gate can have its own.
+    - *A light goes on an opening, and an opening has one light,* so each level of a stacked gate can have its own, and
+      so can the top of a dive gate and the side it has to be left through. Many are wired to one controller, so in the picture
+      a side with no light of its own shows what the top does.
       A light whose gate has gone from the course counts as not matched.
     - *Only one flashes at a time.* The page keeps it flashing, so it stops by itself if the page is closed.
     - *Once any light is matched,* the picture lights only the gates that have one.

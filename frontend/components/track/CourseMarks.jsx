@@ -22,8 +22,24 @@ function StartLabel({ x, y }) {
   );
 }
 
+// A dive gate from above, `wide` px across: its frame round the opening in its top, with a bar along the side it has to be
+// flown through, `way` (openings.mjs), where there is one.
+function DiveShape({ way, wide, selected }) {
+  const thick = Math.max(3, wide * 0.12);
+  const [stroke, fill] = selected ? ["stroke-selected", "fill-selected"] : ["stroke-foreground", "fill-foreground"];
+  const square = { x: (thick - wide) / 2, y: (thick - wide) / 2, width: wide - thick, height: wide - thick, rx: 2 };
+  return (
+    <>
+      <rect {...square} fill="none" stroke={EDGE.stroke} strokeWidth={thick + 3} />
+      <rect {...square} className={`fill-card ${stroke}`} fillOpacity={0.5} strokeWidth={thick} />
+      {way !== undefined && <rect x={wide / 2 + 3} y={-wide / 2} width={thick * 1.4} height={wide} rx={2} transform={`rotate(${way * 90})`} className={fill} {...EDGE} />}
+    </>
+  );
+}
+
 // An obstacle's shape seen from above, flown left to right before it is turned.
-function Shape({ kind, side, selected }) {
+function Shape({ obstacle, side, selected }) {
+  const { kind } = obstacle;
   const fill = selected ? "fill-selected" : "fill-foreground";
   if (kind === "flag") return <circle r={sized(FLAG_RADIUS, side, 6)} className={fill} {...EDGE} />;
   if (kind === "grid") {
@@ -37,6 +53,7 @@ function Shape({ kind, side, selected }) {
       </>
     );
   }
+  if (kind === "dive") return <DiveShape way={obstacle.side} wide={gateLength(side)} selected={selected} />;
   const [along, across] = kind === "gate" ? [sized(GATE.along, side, 6), gateLength(side)] : [sized(TUNNEL.along, side, 40), sized(TUNNEL.across, side, 20)];
   const box = { x: -along / 2, y: -across / 2, width: along, height: across, rx: 2 };
   if (kind === "gate") return <rect {...box} className={fill} {...EDGE} />;
@@ -44,9 +61,10 @@ function Shape({ kind, side, selected }) {
 }
 
 // Where an obstacle's number goes from its middle, in px, clear of the line: on a flag's inner side, and past the
-// end of a gate that is further from the `others`, their middles from its own.
-function besideIt({ kind, orientation }, side, others) {
-  const turn = (orientation * Math.PI) / 180;
+// end of a gate that is further from the `others`, their middles from its own. On a dive gate the ends are those the side it has
+// to be flown through isn't at.
+function besideIt({ kind, orientation, side: way = 0 }, side, others) {
+  const turn = ((orientation + way * 90) * Math.PI) / 180;
   if (kind === "flag") return [-Math.cos(turn) * 20, -Math.sin(turn) * 20];
   const end = [-Math.sin(turn), Math.cos(turn)].map((v) => v * (gateLength(side) / 2 + 14));
   const room = ([x, y]) => Math.min(...others.map(([ox, oy]) => Math.hypot(ox - x, oy - y)));
@@ -86,7 +104,7 @@ export function ObstacleMarks({ obstacles, numbersOf, startId, selectedId, toPx,
         <g key={obstacle.id} data-obstacle={obstacle.id} transform={at(obstacle)} className="cursor-grab">
           <circle r={sized(HOLD_RADIUS, side / zoom, 16)} fill="transparent" />
           <g transform={`rotate(${obstacle.orientation})`} opacity={numbersOf(obstacle.id).length || obstacle.kind === "grid" || obstacle.id === selectedId ? 1 : 0.55}>
-            <Shape kind={obstacle.kind} side={side} selected={obstacle.id === selectedId} />
+            <Shape obstacle={obstacle} side={side} selected={obstacle.id === selectedId} />
           </g>
         </g>
       ))}

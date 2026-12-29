@@ -394,6 +394,55 @@ test("control points put on a gate and beyond it take the line over it and back 
   await expect.poll(order, "never before the start").toEqual(["start", "point", "point", "point", "tower", "point", "flag", "point"]);
 });
 
+test("a dive gate is put on the line, sloped, and left by the side under its high edge until another is chosen", async ({ page }) => {
+  const errors = trackConsoleErrors(page);
+  const state = await serveTrack(page, { ...COURSE, size: SIZE });
+  const canvas = await open(page);
+  await add(page, "Dive gate");
+  await page.mouse.click(...(await onLine(page, [0.5, 0.2])));
+  const dive = () => state.obstacles.find(({ kind }) => kind === "dive");
+  await expect.poll(dive).toBeTruthy();
+  await expect(page.getByText("Drop down through the top, then leave by any side.")).toBeVisible();
+
+  await page.getByLabel(/^Top/).selectOption("Sloped, with one side higher");
+  await expect.poll(() => dive().side).toBe(0);
+  const high = page.getByLabel(/^Height of the high side/);
+  const low = page.getByLabel(/^Height of the low side/);
+  expect(Number(await high.inputValue())).toBeGreaterThan(Number(await low.inputValue()));
+  await low.fill("3");
+  await expect.poll(() => dive().tall).toBe(3);
+  expect(Number(await high.inputValue()), "the high side goes up with it").toBeGreaterThan(3);
+
+  await page.getByLabel("Leave through").selectOption("On your right");
+  await expect(page.getByText("Drop down through the top, then leave on your right.")).toBeVisible();
+  await shoot(page, "track-editor/dive-gate");
+
+  await page.getByLabel(/^Flown/).selectOption("Up, out through the top");
+  await expect.poll(() => state.course.find(({ obstacle }) => obstacle === dive().id).flown).toBe("up");
+  await expect(page.getByLabel("Enter through")).toBeVisible();
+  await expect(canvas).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test("a gate is raised in 2D once the track has a size, and says what holds it up", async ({ page }) => {
+  const state = await serveTrack(page, COURSE);
+  await open(page);
+  const start = () => state.obstacles.find(({ id }) => id === "start");
+  await page.locator("[data-obstacle=start]").first().click();
+  await expect(page.getByText("To set heights, open 3D and say how big the track is.")).toBeVisible();
+  await expect(page.getByLabel(/^Height off the ground/)).toHaveCount(0);
+
+  await page.getByRole("button", { name: "3D", exact: true }).click();
+  await page.getByLabel(/^Width of/).fill("40");
+  await page.getByRole("button", { name: "Show in 3D" }).click();
+  await page.getByRole("button", { name: "2D", exact: true }).click();
+  await expect(page.getByLabel("Held up by")).toHaveCount(0);
+  await page.getByLabel(/^Height off the ground/).fill("2.5");
+  await expect.poll(() => start().raised).toBe(2.5);
+  await page.getByLabel("Held up by").selectOption("Cables, hung from above");
+  await expect.poll(() => start().stand).toBe("hung");
+});
+
 test("a control point has a height set in 3D, and goes back to the line's own", async ({ page }) => {
   const state = await serveTrack(page, { ...COURSE, size: SIZE });
   const placeOf = await open3D(page);
@@ -649,10 +698,6 @@ test("in 3D a gate is dragged and raised, a drag on the ground turns the view, a
   expect(state.course.at(-1).obstacle, "off the line, it goes at the end of the lap").toBe(state.obstacles[3].id);
   expect(state.obstacles[3].at[0]).toBeGreaterThan(0.5);
 
-  // Only 3D shows a height, so only there is it changed.
-  await page.getByRole("button", { name: "2D" }).click();
-  await expect(page.getByLabel(/^Orientation/)).toBeVisible();
-  await expect(slider).toHaveCount(0);
   expect(errors).toEqual([]);
 });
 

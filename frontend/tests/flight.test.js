@@ -10,7 +10,7 @@ const OBSTACLES = [["a", 0.5, 0.8, 180], ["b", 0.2, 0.5, 270], ["c", 0.5, 0.2, 0
 function flightRound(course) {
   const plan = { obstacles: OBSTACLES, course, loneTimingPoints: [] };
   const line = courseLine(plan, AREA.aspect);
-  return { line, flight: flightOf({ plan, line, area: AREA, heights: lineHeights(plan, line, AREA.size.gate) }) };
+  return { line, flight: flightOf({ plan, line, area: AREA, heights: lineHeights(plan, line, AREA.size) }) };
 }
 const passes = (...ids) => ids.map((obstacle) => ({ obstacle, level: 1, flown: "through" }));
 

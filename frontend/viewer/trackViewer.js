@@ -1,6 +1,6 @@
 import { courseLine } from "@shared/trackLine.mjs";
 import { readTrack, textIn } from "@/lib/trackLink";
-import { asTheyStand, howFlown, obstacleCount, passName, withoutGrid } from "../components/track/coursePlan";
+import { asTheyStand, howFlown, obstacleCount, obstacleOf, passName, withoutGrid } from "../components/track/coursePlan";
 import { lineHeights } from "../components/track/courseHeights";
 import { createCourseScene } from "../components/track/courseScene";
 import { labelTransform, labelsOf } from "../components/track/labelPlaces";
@@ -80,7 +80,7 @@ function drawn({ plan: packed, aspect, size }) {
   const line = courseLine(packed, aspect);
   if (!line.outline) return null;
   const plan = { ...packed, obstacles: asTheyStand(packed, line, aspect) };
-  const heights = lineHeights(plan, line, size.gate);
+  const heights = lineHeights(plan, line, size);
   return { area, plan, line, heights, flight: flightOf({ plan, line, area, heights }) };
 }
 
@@ -101,7 +101,7 @@ function sceneOf(stage, course, state) {
     const key = pass && `${pass.obstacle} ${pass.level}`;
     if (key === marked) return;
     marked = key;
-    scene.mark(pass ? { id: pass.obstacle, level: pass.level } : null, state.day);
+    scene.mark(pass ? { obstacle: obstacleOf(plan, pass), level: pass.level } : null, state.day);
   }
   // A turned phone keeps the whole course in sight.
   const box = new ResizeObserver(([{ contentRect: { width, height } }]) => {
@@ -199,7 +199,7 @@ function sayOn(root, course, state) {
   return () => {
     const at = flight.ahead(state.along);
     const about = `${obstacleCount(withoutGrid(plan).length)}, about ${Math.round(flight.metres)} m a lap`;
-    const flown = at === -1 ? ["Flying the lap", about] : [`${at + 1} of ${flight.stops.length}: ${passName(plan, plan.course[flight.stops[at].index])}`, howFlown(plan, flight.stops[at].index)];
+    const flown = at === -1 ? ["Flying the lap", about] : [`${at + 1} of ${flight.stops.length}: ${passName(plan, plan.course[flight.stops[at].index])}`, howFlown(plan, flight.stops[at].index, course.area.aspect)];
     const [heading, words] = state.whole ? [about, "Drag to look round it, or fly the lap."] : flown;
     // Read out as someone steps through it, but not all the way round.
     find(".track-viewer-words").setAttribute("aria-live", state.flying ? "off" : "polite");

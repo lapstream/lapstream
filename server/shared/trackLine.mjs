@@ -1,29 +1,35 @@
 // The track's line, worked out from its course: the obstacles flown, in order, and the control points between them
 // (docs/design/track-page.md, 8). One module for the server, which publishes the line, and the Track page,
 // which redraws it as a gate is dragged, so the two never differ. The page's build and Node both load it as
-// it is, so it is an ES module and imports nothing.
+// it is, so it is an ES module and imports only its like.
 //
 // A course is `{ course, obstacles, loneTimingPoints }`, places as [x, y] fractions of the drawing area:
 //   - `course`, the lap in flying order from the start/finish, each entry a control point, `{ controlPoint: [x, y],
 //     height }`, or a pass of an obstacle, `{ obstacle: id, level, flown, reach, round, timingPoint }`. The line goes
 //     through a control point `height` metres up, left out for as high as it is there anyway. `level` is 1 at the
 //     bottom, and `flown` one of FLOWN, which for a gate or a tunnel counts only where the lap leaves it open (wayThrough).
+//     A dive gate is flown "down" through its top and out of a side, or "up", in by a side and out of the top.
 //     For a flag, `reach` is how far from it the line goes, left out for the usual
 //     (REACH), and `round` is true for all the way round it. `timingPoint` is the id of the one there, left out for none;
-//   - `obstacles`, `{ id, kind, name, at, orientation, high, raised, tall }`: `orientation` in degrees clockwise from
-//     flying to the right, `high` how many are stacked, and `raised` how many metres off the ground a gate stands. `tall`
-//     is how many metres tall a flag is, left out until someone has said, when it is drawn twice as tall as a gate's
-//     opening. One with no pass in the course isn't part of the lap, and only stands there, as the starting grid does;
+//   - `obstacles`, `{ id, kind, name, at, orientation, high, raised, stand, tall, rise, side }`: `orientation` in degrees
+//     clockwise from flying to the right, `high` how many are stacked, and `raised` how many metres off the ground it
+//     stands, on what `stand` says, left out for legs. `tall` is how many metres tall a flag is, or how high a dive gate's
+//     top, left out until someone has said, when it goes by the size of a gate. A dive gate's `rise` is how much higher
+//     its high side is, left out for a flat one, and `side` is in openings.mjs. One with no pass in the course isn't part of
+//     the lap, and only stands there, as the starting grid does;
 //   - `loneTimingPoints`, the timing points on the line by themselves, `{ id, at }`.
+
+import { sideAngle, sideTowards } from "./openings.mjs";
 
 // How a pass is flown: straight through as the obstacle faces, or back the other way; and round a flag clockwise as seen
 // from above, with the flag on the pilot's right, or anticlockwise. The starting grid, the row of launch stands the drones
-// take off from, is never part of the lap.
-export const FLOWN = { gate: ["through", "back"], tunnel: ["through", "back"], flag: ["clockwise", "anticlockwise"], grid: [] };
+// take off from, is never part of the lap. A shared track's link numbers the kinds, and the ways, in this order
+// (trackLink.js), so a new one goes at the end.
+export const FLOWN = { gate: ["through", "back"], tunnel: ["through", "back"], flag: ["clockwise", "anticlockwise"], grid: [], dive: ["down", "up"] };
 
 // How far round itself a pass keeps the line to its own way, and how far from a flag that goes, as a share of the drawing
 // area's shorter side, since a track drawn in 2D has no size in metres.
-export const REACH = { gate: 0.05, tunnel: 0.08, flag: 0.03 };
+export const REACH = { gate: 0.05, tunnel: 0.08, flag: 0.03, dive: 0.05 };
 // The most of the way to the next flag that a flag's circle may take, so that two close together never cross.
 const SHARE = 0.4;
 // A turn round a flag of less than this, in radians, is one point beside it: more would put a kink in a line that
@@ -43,6 +49,9 @@ const CLEARLY = 0.65;
 // taken there, as shares of its reach.
 const OUTSIDE = 1.4;
 const TOO_NEAR = 0.85;
+// How far either side of the middle of a dive gate the line has the way it comes and goes, and how far past it a line that has to come back
+// over it turns, as shares of its reach.
+const DIVE = { straight: 0.4, turn: 0.9 };
 // The line may swing out from a place by this many times a gate's reach, or by this share of the way to the next if that is
 // more: pilots take the tight way round, and a bigger curve would be a smoother but longer one.
 const SWING = { reach: 1.7, way: 0.3 };
@@ -239,15 +248,46 @@ function throughGate({ c, turn }, reach, { again, outsideBefore, outsideAfter })
   return { places: [...into, { at: c, way: ahead, over: 0 }, ...(again ? [goingBack(0, reach * OUTSIDE)] : out)], own: into.length };
 }
 
+// The places the line goes through at the dive gate `dive`, between what is `before` and `after` it, each as `outside`
+// takes them: out of the side it is left through, or in from the one it is entered by, which is the nearest to where the
+// lap goes or comes from unless it has to be a certain one. Through the open top it can come or go any way, so it turns
+// between the two in the middle, by a quarter turn at most. Where the side is back the way it came,
+// the line crosses over the top (`over` 1, for the 3D view's heights) and turns, and does so the other way round flown up.
+// It goes over the top whatever height a control point there has.
+function throughDive(dive, flown, { before, after }, reach) {
+  const isDown = flown === "down";
+  const other = (isDown ? after : before).other.c;
+  const side = dive.side ?? sideTowards(dive, Math.atan2(other[1] - dive.c[1], other[0] - dive.c[0]));
+  const turn = sideAngle(dive, side) + (isDown ? 0 : Math.PI);
+  const ahead = [Math.cos(turn), Math.sin(turn)];
+  const back = ahead.map((v) => -v);
+  const at = (far, across = 0) => [dive.c[0] + (ahead[0] * far - ahead[1] * across) * reach, dive.c[1] + (ahead[1] * far + ahead[0] * across) * reach];
+  const passing = (place, step, isOver) => outside({ c: dive.c, turn }, isOver ? { ...place, entry: {} } : place, step, reach);
+  const [into, out] = [passing(before, -1, isDown), passing(after, 1, !isDown)];
+  const round = (sides) => sides.map((across) => ({ at: at(0, across / reach), way: back }));
+  const overIt = { at: dive.c, way: back, over: 1 };
+  const first = isDown ? into.flatMap(() => [overIt, { at: at(-DIVE.turn) }]) : round(into);
+  const last = isDown ? round(out) : out.flatMap(() => [{ at: at(DIVE.turn) }, overIt]);
+  const [topSide, step] = isDown ? [before.other.c, 1] : [after.other.c, -1];
+  const isStraight = (isDown ? into : out).length > 0 || away(topSide, dive.c) < TOUCHING;
+  const free = Math.atan2((dive.c[1] - topSide[1]) * step, (dive.c[0] - topSide[0]) * step) - turn;
+  const bend = isStraight ? 0 : Math.max(-TURN / 4, Math.min(TURN / 4, Math.atan2(Math.sin(free), Math.cos(free))));
+  const through = [isDown ? bend : 0, bend / 2, isDown ? 0 : bend].map((by, idx) => {
+    const way = [Math.cos(turn + by), Math.sin(turn + by)];
+    return { at: dive.c.map((v, axis) => v + way[axis] * (idx - 1) * DIVE.straight * reach), way, ...(idx === 1 && { over: 0 }) };
+  });
+  return { places: [...first, ...through, ...last], own: first.length + 1 };
+}
+
 // Each entry of the course as roundFlag and an opening's neighbours need it, in the outline's units: `c`, its middle, and
 // for a flag which `way` round, 1 for clockwise and -1 for the other, and its `reach`, which keeps clear of the flags next
 // to it unless someone has said how far.
 function placesOf({ course, obstacles }, aspect) {
   const byId = new Map(obstacles.map((obstacle) => [obstacle.id, obstacle]));
   const places = course.map((entry) => {
-    const { kind, at, orientation } = byId.get(entry.obstacle) ?? { kind: "controlPoint", at: entry.controlPoint };
+    const { kind, at, orientation, side } = byId.get(entry.obstacle) ?? { kind: "controlPoint", at: entry.controlPoint };
     const c = [at[0] * aspect, at[1]];
-    return kind === "flag" ? { kind, c, way: entry.flown === "clockwise" ? 1 : -1 } : { kind, c, orientation };
+    return kind === "flag" ? { kind, c, way: entry.flown === "clockwise" ? 1 : -1 } : { kind, c, orientation, side };
   });
   return places.map((place, idx) => {
     if (place.kind !== "flag") return place;
@@ -269,10 +309,11 @@ function entryPlaces({ course, obstacles }, aspect) {
     const [previous, next] = [-1, 1].map((step) => (idx + step + course.length) % course.length);
     if (kind === "flag") return roundFlag(places[idx], entry.round, places[previous], places[next]);
     const reach = REACH[kind] * Math.min(aspect, 1);
+    const [before, after] = [previous, next].map((other) => ({ other: places[other], entry: course[other] }));
+    if (kind === "dive") return throughDive(places[idx], entry.flown, { before, after }, reach);
     const again = next !== idx && course[next].obstacle === entry.obstacle && ways[next] === ways[idx];
     const opening = { c, turn: radians(orientation + (ways[idx] === "back" ? 180 : 0)) };
-    const beside = (other, step) => outside(opening, { other: places[other], entry: course[other] }, step, reach);
-    return throughGate(opening, reach, { again, outsideBefore: beside(previous, -1), outsideAfter: beside(next, 1) });
+    return throughGate(opening, reach, { again, outsideBefore: outside(opening, before, -1, reach), outsideAfter: outside(opening, after, 1, reach) });
   });
 }
 

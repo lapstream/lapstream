@@ -1,9 +1,10 @@
 import {
-  BoxGeometry, BufferGeometry, CatmullRomCurve3, CircleGeometry, ConeGeometry, Curve, DoubleSide, Float32BufferAttribute, Group, Line, LineBasicMaterial, LineSegments,
+  BoxGeometry, BufferGeometry, CatmullRomCurve3, CircleGeometry, ConeGeometry, Curve, DoubleSide, EdgesGeometry, Float32BufferAttribute, Group, Line, LineBasicMaterial, LineSegments,
   Mesh, MeshBasicMaterial, PlaneGeometry, TubeGeometry, Vector3,
 } from "three";
 import { TIMING_POINT_COLOUR, pointAlong } from "@/lib/trackPath";
-import { FRAME, openingHeight, topHeight } from "./courseHeights";
+import { levelsFlown } from "@shared/openings.mjs";
+import { FRAME, flagHeight, openingHeight, topHeight } from "./courseHeights";
 import { STANDS, STAND_COLOURS } from "./coursePlan";
 
 // What the 3D view's scene is made of. The ground is y = 0, with the plan's middle at the origin, its right
@@ -74,6 +75,32 @@ function featherAt(t, tall) {
   return [(1 - Math.cos(turn)) * tall * 0.275, tall * (0.8 + 0.2 * Math.sin(turn)), 0];
 }
 
+const QUARTER = Math.PI / 2;
+// How far under a dive gate's top the opening in its side ends, and how far over the ground it starts, in gate openings.
+const SIDE_GAP = { top: 0.11, foot: 0.1 };
+
+// `t` of the way round a dive gate's top, about its middle, its high side ahead and `rise` metres above the other.
+function topAt(t, gate, rise) {
+  const [, ahead, across] = hoopAt(t, gate);
+  return [ahead, (rise * ahead) / gate, across];
+}
+
+// `t` of the way round the opening in the `side` of a dive gate, from the ground to its top, `height` at the middle.
+function sideAt(t, gate, { side, height, rise }) {
+  const [, up, along] = hoopAt(t, gate);
+  const [cos, sin] = [Math.cos(side * QUARTER), Math.sin(side * QUARTER)];
+  const ahead = cos * HOOP * gate - sin * along;
+  const [foot, top] = [SIDE_GAP.foot * gate, height + (rise * ahead) / gate - SIDE_GAP.top * gate];
+  return [ahead, foot + (top - foot) * (up / (2 * HOOP * gate) + 0.5), sin * HOOP * gate + cos * along];
+}
+
+const STRIPS = {
+  hoop: (gate) => (t) => hoopAt(t, gate),
+  feather: (_, { tall }) => (t) => featherAt(t, tall),
+  top: (gate, { rise }) => (t) => topAt(t, gate, rise),
+  side: (gate, shape) => (t) => sideAt(t, gate, shape),
+};
+
 // The strips every obstacle is made of, as tubes: what this gives is the shape of one of stripsOf, the same one for each
 // that is alike. They are thicker `day`, as they have only their shape to be seen by, and never too thin to see on a wide
 // field.
@@ -81,20 +108,35 @@ export function stripShapes({ size: { gate, width } }, day) {
   const thick = Math.min(gate * 0.1, Math.max(gate * (day ? 0.06 : 0.035), width * 0.0012));
   const tube = (placeAt, pieces, closed) => new TubeGeometry(new StripPath(placeAt), pieces, thick, 6, closed);
   const made = new Map();
-  return ({ tall }) => {
-    if (!made.has(tall)) made.set(tall, tall ? tube((t) => featherAt(t, tall), 44, false) : tube((t) => hoopAt(t, gate), 72, true));
-    return made.get(tall);
+  return ({ shape }) => {
+    const key = JSON.stringify(shape);
+    const isOpen = shape.is === "feather";
+    if (!made.has(key)) made.set(key, tube(STRIPS[shape.is](gate, shape), isOpen ? 44 : 72, !isOpen));
+    return made.get(key);
   };
 }
 
 const TUNNEL_HOOPS = [-0.5, -0.25, 0, 0.25, 0.5];
 
-// Each strip of an obstacle: the `level` of its opening, where its middle is, and for a flag's how `tall` it is.
+const HOOP_SHAPE = { is: "hoop" };
+
+// A dive gate's: its top, and the side it has to be flown through where there is one.
+function diveStrips(obstacle, gate) {
+  const { side, rise = 0 } = obstacle;
+  const height = openingHeight(obstacle, 1, gate);
+  const top = { shape: { is: "top", rise }, level: 1, at: [0, height, 0] };
+  return side === undefined ? [top] : [top, { shape: { is: "side", side, height, rise }, level: 2, at: [0, 0, 0] }];
+}
+
+// Each strip of an obstacle: its `shape`, one of STRIPS and what that needs, the `level` of its opening, and where it is
+// put.
 export function stripsOf(obstacle, gate) {
-  if (obstacle.kind === "grid") return [];
-  if (obstacle.kind === "flag") return [{ tall: topHeight(obstacle, gate), level: 1, at: [0, 0, 0] }];
-  if (obstacle.kind === "tunnel") return TUNNEL_HOOPS.map((share) => ({ level: 1, at: [share * gate * TUNNEL_LENGTH, openingHeight(obstacle, 1, gate), 0] }));
-  return Array.from({ length: obstacle.high }, (_, idx) => ({ level: idx + 1, at: [0, openingHeight(obstacle, idx + 1, gate), 0] }));
+  const { kind, high, raised } = obstacle;
+  if (kind === "grid") return [];
+  if (kind === "dive") return diveStrips(obstacle, gate);
+  if (kind === "flag") return [{ shape: { is: "feather", tall: flagHeight(obstacle, gate) }, level: 1, at: [0, raised, 0] }];
+  if (kind === "tunnel") return TUNNEL_HOOPS.map((share) => ({ shape: HOOP_SHAPE, level: 1, at: [share * gate * TUNNEL_LENGTH, openingHeight(obstacle, 1, gate), 0] }));
+  return Array.from({ length: high }, (_, idx) => ({ shape: HOOP_SHAPE, level: idx + 1, at: [0, openingHeight(obstacle, idx + 1, gate), 0] }));
 }
 
 // A box `w`, `h` and `d` metres along x, y and z, its middle at [x, y, z].
@@ -104,17 +146,52 @@ function box(material, [w, h, d], [x, y, z]) {
   return mesh;
 }
 
-// What holds the strips up: a gate's legs when it is off the ground, the rails along a tunnel's top corners, and the
+// How deep what a raised obstacle stands on is, and how wide, in gate openings.
+const BLOCK = { gate: [0.7, 1.4], tunnel: [TUNNEL_LENGTH + 0.3, 1.4], flag: [0.6, 0.6] };
+// How far up what hangs from above is drawn, in gate openings, as nothing says how high that is.
+const HUNG = 2;
+
+// What an obstacle that is off the ground is on: legs, a block, or cables from above.
+function standOf(obstacle, gate, material) {
+  const { kind, raised, stand } = obstacle;
+  if (!raised) return [];
+  if (stand === "block" || kind === "flag") {
+    const [deep, wide] = BLOCK[kind].map((share) => share * gate);
+    const block = box(material, [deep, raised, wide], [0, raised / 2, 0]);
+    block.material.transparent = true;
+    block.material.opacity = 0.35;
+    const edges = new LineSegments(new EdgesGeometry(block.geometry), new LineBasicMaterial({ color: material.color }));
+    edges.position.copy(block.position);
+    return [block, edges];
+  }
+  const thick = gate * (stand ? 0.03 : 0.05);
+  const across = (HOOP - CORNER) * gate;
+  const ends = kind === "tunnel" ? [-0.5, 0.5].map((share) => share * gate * TUNNEL_LENGTH) : [0];
+  const foot = openingHeight(obstacle, 1, gate) - HOOP * gate;
+  const [from, to] = stand ? [openingHeight(obstacle, obstacle.high, gate) + HOOP * gate, topHeight(obstacle, gate) + HUNG * gate] : [0, foot];
+  return ends.flatMap((ahead) => [-1, 1].map((side) => box(material, [thick, to - from, thick], [ahead, (from + to) / 2, side * across])));
+}
+
+// A dive gate's legs, one at each corner up to its top.
+function diveLegs(obstacle, gate, material) {
+  const thick = gate * 0.05;
+  const reach = (HOOP - CORNER * 0.3) * gate;
+  return [-1, 1].flatMap((ahead) => {
+    const tall = openingHeight(obstacle, 1, gate) + ((obstacle.rise ?? 0) * ahead * reach) / gate;
+    return [-1, 1].map((side) => box(material, [thick, tall, thick], [ahead * reach, tall / 2, side * reach]));
+  });
+}
+
+// What holds the strips up: what a raised obstacle is on, a dive gate's legs, the rails along a tunnel's top corners, and the
 // launch stands of the starting grid.
 function supportsOf(obstacle, gate, material) {
-  const { kind, raised } = obstacle;
+  const { kind } = obstacle;
   const thick = gate * 0.05;
   const reach = HOOP * gate;
   if (kind === "grid") return STANDS.map((place, idx) => box(material ?? plain(STAND_COLOURS[idx]), [gate * 0.35, gate * 0.1, gate * 0.35], [0, gate * 0.05, place * gate * STAND_APART]));
-  if (kind === "tunnel") return [-1, 1].map((side) => box(material, [gate * TUNNEL_LENGTH, thick, thick], [0, openingHeight(obstacle, 1, gate) + reach, side * (reach - CORNER * gate)]));
-  if (!raised) return [];
-  const tall = openingHeight(obstacle, 1, gate) - reach;
-  return [-1, 1].map((side) => box(material, [thick, tall, thick], [0, tall / 2, side * (reach - CORNER * gate)]));
+  if (kind === "dive") return diveLegs(obstacle, gate, material);
+  const rails = kind === "tunnel" ? [-1, 1].map((side) => box(material, [gate * TUNNEL_LENGTH, thick, thick], [0, openingHeight(obstacle, 1, gate) + reach, side * (reach - CORNER * gate)])) : [];
+  return [...rails, ...standOf(obstacle, gate, material)];
 }
 
 // An arrow on the ground in front of the launch stands, the way the drones take off.
@@ -134,11 +211,26 @@ export function standAt(area, { at, orientation }) {
   return stood;
 }
 
+// The boxes a press on a dive gate lands on: all of it, and just outside that the side it has to be flown through.
+function divePicks(obstacle, gate, material) {
+  const { id, side } = obstacle;
+  const tall = topHeight(obstacle, gate);
+  const whole = box(material, [gate * 1.2, tall, gate * 1.2], [0, tall / 2, 0]);
+  whole.userData = { id, level: 1 };
+  if (side === undefined) return [whole];
+  const out = box(material, [gate * 0.2, tall * 0.85, gate], [0, 0, 0]);
+  out.rotation.y = -side * QUARTER;
+  out.position.set(Math.cos(side * QUARTER) * gate * 0.6, tall * 0.425, Math.sin(side * QUARTER) * gate * 0.6);
+  out.userData = { id, level: 2 };
+  return [whole, out];
+}
+
 // What a press on an obstacle lands on, wider than what is drawn: a box round each opening, so that a press on a
 // stack says which of its gates.
 function pickBoxes(obstacle, gate) {
   const { id, kind, high } = obstacle;
   const material = new MeshBasicMaterial({ visible: false });
+  if (kind === "dive") return divePicks(obstacle, gate, material);
   if (kind === "grid") return [Object.assign(box(material, [gate, gate * 0.6, gate * STANDS.length * STAND_APART], [0, gate * 0.3, 0]), { userData: { id, level: 1 } })];
   if (kind === "flag") {
     const tall = topHeight(obstacle, gate);
@@ -165,12 +257,12 @@ function groundStripe(area, outline, along, color) {
 // high it is. For someone `flying` it, it is thin, as they are right over it, and has no arrows to go through.
 function lineParts({ area, line: { outline }, heights, colours, flying }) {
   const places = outline.samples.map((sample, idx) => fromOutline(area, sample, heights[idx]));
-  // A quarter of the samples draw the same curve; the last is the first again.
-  const curve = new CatmullRomCurve3(places.filter((_, idx) => idx % 4 === 0 && idx < places.length - 1), true);
-  curve.arcLengthDivisions = 1000;
+  // Half of the samples draw the same curve; the last is the first again.
+  const curve = new CatmullRomCurve3(places.filter((_, idx) => idx % 2 === 0 && idx < places.length - 1), true);
+  curve.arcLengthDivisions = 2000;
   const thick = flying ? area.size.gate * 0.02 : Math.max(area.size.gate * 0.03, area.size.width * 0.0016);
   const colour = new MeshBasicMaterial({ color: colours.line });
-  const tube = new Mesh(new TubeGeometry(curve, 900, thick, 6, true), colour);
+  const tube = new Mesh(new TubeGeometry(curve, 1800, thick, 6, true), colour);
   const head = new ConeGeometry(thick * 3, thick * 9, 10);
   const arrows = Array.from({ length: flying ? 0 : ARROWS }, (_, idx) => {
     const along = (idx + 0.5) / ARROWS;
@@ -216,9 +308,11 @@ export function buildCourse({ area, plan, line, heights, selectedId, colours, da
   return { group, picks, stands };
 }
 
-// Puts the strips of one opening of an obstacle in `colour`, `stood` being what stands there. Gives what puts it back.
-export function markOpening(stood, level, colour) {
-  const meshes = stood.children.filter(({ material, userData }) => material.visible && userData.level === level);
+// Puts the strips of an `obstacle` flown in one pass at `level` in `colour`, `stood` being what stands there. Gives what puts
+// them back.
+export function markOpening(stood, obstacle, level, colour) {
+  const levels = levelsFlown(obstacle, level);
+  const meshes = stood.children.filter(({ material, userData }) => material.visible && levels.includes(userData.level));
   const [{ material: before }] = meshes;
   const marked = plain(colour);
   meshes.forEach((mesh) => {

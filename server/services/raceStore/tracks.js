@@ -37,7 +37,7 @@ module.exports = (ctx) => {
     const row = rowOf(eventId);
     if (!row) return [];
     const drawn = drawnIn(row);
-    return passesOf(drawn.course, lineOf(row, drawn));
+    return passesOf(drawn, lineOf(row, drawn));
   }
 
   // Writes `columns` of the event's track, keeping the rest of it.

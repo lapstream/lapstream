@@ -41,7 +41,7 @@ You need the event's [track](./track#draw) drawn first, with its gates. Then, on
 
 Click **Skip this light** if you can't see the one that is flashing. You can click **Stop matching** at any time, and the ones you have done are kept.
 
-A gate that is two or three high can have a light on each level. Each event has its own matching, as the gates stand somewhere else each time.
+A gate that is two or three high can have a light on each level. A [dive gate](./track#dive-gates) that has to be left by a certain side can have one on its top and another on its exit. If one controller runs both, match it to the top. Each event has its own matching, as the gates stand somewhere else each time.
 
 ![Matching lights to gates: one light is flashing, and the gates already matched are lit in the picture](/images/track-lights-match.png)
 

@@ -91,7 +91,14 @@ test("a track refuses what no course can have", async () => {
     "an obstacle of no kind": withGate({ kind: "moat" }),
     "a gate four high": withGate({ high: 4 }),
     "a stacked flag": withGate({ kind: "flag", raised: 0 }, FLAG_PASS),
-    "a flag in the air": withGate({ kind: "flag", high: 1 }, FLAG_PASS),
+    "a starting grid in the air": { ...withGate(), obstacles: [...withGate().obstacles, { ...GRID, raised: 1 }] },
+    "a flag hung up": withGate({ kind: "flag", high: 1, stand: "hung" }, FLAG_PASS),
+    "a gate stood on nothing there is": withGate({ stand: "crane" }),
+    "a gate with a sloped top": withGate({ rise: 1 }),
+    "a stacked dive gate": withGate({ kind: "dive", raised: 0 }, { flown: "down", level: 1 }),
+    "a dive gate in the air": withGate({ kind: "dive", high: 1 }, { flown: "down", level: 1 }),
+    "a dive gate's fifth side": withGate({ kind: "dive", high: 1, raised: 0, side: 4 }, { flown: "down", level: 1 }),
+    "a dive gate flown straight through": withGate({ kind: "dive", high: 1, raised: 0 }, { flown: "through", level: 1 }),
     "a flag of no height": withGate({ kind: "flag", high: 1, raised: 0, tall: 0 }, FLAG_PASS),
     "a gate gone round": withGate({}, { round: true }),
     "a gate gone round at a distance": withGate({}, { reach: 0.05 }),
@@ -113,6 +120,15 @@ test("a track refuses what no course can have", async () => {
   assert.strictEqual((await put(withGate())).status, 200, "the course they are all one step from");
   assert.strictEqual((await request(server).put("/api/events/999999/track").send(tracedTrack(LOOP))).status, 400);
   assert.strictEqual((await request(server).get("/api/events/999999/track")).status, 404);
+});
+
+test("a dive gate, and what is off the ground, are kept as they are set", async () => {
+  const id = await createEvent("Track Heights");
+  const dive = { id: "d", kind: "dive", name: "", at: [0.8, 0.5], orientation: 90, high: 1, raised: 0, tall: 2, rise: 0.5, side: 0 };
+  const obstacles = [{ ...GATE, stand: "block" }, dive, { ...FLAG, raised: 1 }];
+  const res = await request(server).put(`/api/events/${id}/track`).send(tracedTrack(LOOP, [], { obstacles }));
+  assert.strictEqual(res.status, 200, res.body.error?.message);
+  assert.deepStrictEqual(res.body.data.obstacles, obstacles);
 });
 
 test("an obstacle that isn't part of the lap is kept, and leaves the line as it was", async () => {
