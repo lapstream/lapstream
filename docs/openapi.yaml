@@ -80,6 +80,7 @@ paths:
                   error: { nullable: true }
         "400": { description: "No name, or one over 40 characters" }
         "401": { description: "A password no level has (`WRONG_PASSWORD`), or no admin password yet (`SETUP_REQUIRED`)" }
+        "403": { description: "The admin password, from a device an admin may not sign in from (`DEVICE_NOT_ALLOWED`)" }
         "429": { description: "Too many wrong passwords from this device (`TOO_MANY_TRIES`): the message says how long to wait" }
 
   /api/auth/sign-out:
@@ -112,6 +113,7 @@ paths:
         "200": { description: The admin password is set and the caller signed in, as for sign-in }
         "400": { description: "No name, or a password under 6 characters" }
         "401": { description: "Not the set-up code (`WRONG_CODE`)" }
+        "403": { description: "Asked from a device an admin may not sign in from (`DEVICE_NOT_ALLOWED`)" }
         "409": { description: "The admin password is already set" }
 
   /api/auth/passwords:
@@ -160,6 +162,46 @@ paths:
                   error: { nullable: true }
         "400": { description: "Under 6 characters, or already another level's password" }
         "404": { description: "No such level" }
+
+  /api/auth/admin-from-other-devices:
+    get:
+      summary: Whether an admin may sign in from other devices than the server's computer (admin)
+      responses:
+        "200":
+          description: The setting, and whether the caller may change it
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: "#/components/schemas/AdminFromOtherDevices" }
+                  error: { nullable: true }
+    put:
+      summary: Allow an admin to sign in from other devices, or stop it (admin)
+      description: >
+        Only from the server's computer. Once stopped, an admin's session sent from any other device
+        counts as signed out.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [allowed]
+              properties:
+                allowed: { type: boolean }
+      responses:
+        "200":
+          description: The setting as it now is
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: "#/components/schemas/AdminFromOtherDevices" }
+                  error: { nullable: true }
+        "400": { description: "`allowed` isn't true or false" }
+        "403": { description: "Asked from another device" }
 
   /api/status:
     get:
@@ -4504,6 +4546,12 @@ components:
         judge: { type: boolean }
         headJudge: { type: boolean }
         admin: { type: boolean }
+
+    AdminFromOtherDevices:
+      type: object
+      properties:
+        allowed: { type: boolean }
+        changeable: { type: boolean, description: "Whether the caller is on the server's computer, the only one that may change it" }
 
     SuccessResponse:
       type: object

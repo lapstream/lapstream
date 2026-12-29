@@ -88,6 +88,8 @@ and an admin page says **Server link lost** at the top. If it is still stuck aft
 
 If a page won't load at all, check that the Lapstream window is still open on the main computer, and that both computers are on the same network.
 
+If a page loads but says that an admin can't sign in from this device, see [Being an admin on another device](../event/network#admin-elsewhere).
+
 ## The timer won't come back {#timer-gone}
 
 First, deal with the race you were in. [The timer's light turns amber or red](./running-a-race#timer-quiet) explains how to stop it, and how to tell whether

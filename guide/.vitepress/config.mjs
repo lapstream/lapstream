@@ -79,6 +79,7 @@ export default defineConfig({
           { text: 'Choosing a format', link: '/event/choosing-a-format' },
           { text: 'The track', link: '/event/track' },
           { text: 'Lights on the course', link: '/event/lights' },
+          { text: 'Your network and passwords', link: '/event/network' },
         ],
       },
       {

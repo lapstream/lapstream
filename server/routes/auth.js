@@ -4,6 +4,7 @@ const express = require("express");
 const { ok, fail } = require("./shared");
 const { SESSION_COOKIE, tokenFrom } = require("./access");
 const { createSignInLimit } = require("../services/signInLimit");
+const { isServerComputer } = require("../services/serverComputer");
 
 // The cookie outlives any session (they end after 6 hours idle, services/auth.js), so it is
 // the server, not the browser, that decides when a sign-in ends.
@@ -34,7 +35,7 @@ module.exports = function createAuthRouter({ auth }) {
 
   router.post("/api/auth/sign-in", async (req, res) => {
     try {
-      begin(req, res, await signInLimit.trying(req.ip, () => auth.signIn(req.body || {})));
+      begin(req, res, await signInLimit.trying(req.ip, () => auth.signIn(req.body || {}, req.ip)));
     } catch (error) {
       fail(res, error);
     }
@@ -42,7 +43,7 @@ module.exports = function createAuthRouter({ auth }) {
 
   router.post("/api/auth/setup", async (req, res) => {
     try {
-      begin(req, res, await auth.completeSetup(req.body || {}));
+      begin(req, res, await auth.completeSetup(req.body || {}, req.ip));
       // The Electron launcher reads this line to stop showing the set-up code (electron/main.js).
       console.log("Admin password set");
     } catch (error) {
@@ -57,6 +58,19 @@ module.exports = function createAuthRouter({ auth }) {
   });
 
   router.get("/api/auth/passwords", (req, res) => ok(res, auth.passwordsSet()));
+
+  // Whether an admin may sign in from other devices (`allowed`), and whether the one asking is the server's
+  // computer, the only one that may change it (`changeable`).
+  const adminFromOtherDevices = (req) => ({ allowed: auth.adminFromOtherDevices(), changeable: isServerComputer(req.ip) });
+  router.get("/api/auth/admin-from-other-devices", (req, res) => ok(res, adminFromOtherDevices(req)));
+  router.put("/api/auth/admin-from-other-devices", (req, res) => {
+    try {
+      auth.setAdminFromOtherDevices(req.body?.allowed, req.ip);
+      ok(res, adminFromOtherDevices(req));
+    } catch (error) {
+      fail(res, error);
+    }
+  });
 
   router.put("/api/auth/passwords/:level", async (req, res) => {
     try {

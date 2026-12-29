@@ -3039,6 +3039,19 @@ const MIGRATIONS = [
       });
     },
   },
+  {
+    version: 96,
+    // Whether an admin may sign in from other devices than the server's computer (docs/design/logins.md, "Where
+    // an admin may sign in"). No row until it is first changed, which means not.
+    up(db) {
+      db.exec(`
+        CREATE TABLE auth_admin_from_other_devices (
+          id      INTEGER PRIMARY KEY CHECK (id = 1),
+          allowed INTEGER NOT NULL
+        );
+      `);
+    },
+  },
 ];
 
 function resolveDbPath() {

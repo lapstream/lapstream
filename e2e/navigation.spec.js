@@ -153,6 +153,33 @@ test("the top bar's Guide link opens the user guide in a new tab", async ({ page
   await expect(guide).toHaveAttribute("target", "_blank");
 });
 
+// Whether an admin may sign in from other devices: changed on the server's computer, only shown on any other.
+test("Passwords lets an admin in from other devices, and only the server's computer can change that", async ({ page }) => {
+  await signInAsAdmin(page);
+  const setting = { allowed: false, changeable: true };
+  await page.route("**/api/auth/passwords", (route) => route.fulfill({ json: { data: { judge: true, headJudge: false, admin: true }, error: null } }));
+  await page.route("**/api/auth/admin-from-other-devices", (route) => {
+    if (route.request().method() === "PUT") setting.allowed = route.request().postDataJSON().allowed;
+    return route.fulfill({ json: { data: setting, error: null } });
+  });
+  const open = async () => {
+    await page.goto("/timing");
+    await page.getByRole("banner").getByRole("button", { name: "E2E" }).click();
+    await page.getByRole("menuitem", { name: "Passwords" }).click();
+    return page.getByRole("dialog").getByLabel("Let an admin sign in from other devices");
+  };
+
+  const box = await open();
+  await box.click();
+  await expect(box).toBeChecked();
+  expect(setting.allowed).toBe(true);
+  await shoot(page.getByRole("dialog"), "passwords");
+
+  setting.changeable = false;
+  await expect(await open()).toBeDisabled();
+  await expect(page.getByRole("dialog")).toContainText("You can only change this on the computer that runs Lapstream.");
+});
+
 // The licence's notices, for every sign-in, as NOTICE.md and LICENSE say them.
 test("About in the account menu shows the copyright, the licence's terms and the licence itself", async ({ page }) => {
   await signInAsAdmin(page);

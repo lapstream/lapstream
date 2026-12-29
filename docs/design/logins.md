@@ -70,9 +70,27 @@ the event's Wi-Fi. If the server is ever reachable from the internet, the overla
   `npm --prefix server run reset-admin` in development) clears it, ends the admin sessions and
   shows a new setup code. Whoever has the server machine is effectively the admin anyway, so
   that is the way back in.
-- There is no "trust requests from this machine" shortcut. The UI server passes `/api`
-  through (next section), so every API request arrives from the server's own machine, and
-  trusting local requests would let everyone in.
+- There is no "trust requests from this machine" shortcut: the server's computer is where an admin may
+  sign in (next section), never a way past the password.
+
+## Where an admin may sign in
+
+By default an admin can sign in only on the computer the server runs on. Most race directors use one computer,
+and everyone else who signs in is a judge, so this costs them nothing, and an admin password or session read off
+the network is no use from another device. "Let an admin sign in from other devices", in the Passwords dialog,
+allows it for an event that needs a second admin.
+
+- **It covers sessions as well as signing in.** An admin's session sent from another device counts as nobody's,
+  on every request and on every live feed message, so unticking it takes effect at once.
+- **The server's computer** is one asking from a loopback address or any of the server's own addresses, so the
+  network's link works there too (`server/services/serverComputer.js`).
+- **Only the server's computer can change it.** From elsewhere, an admin could lock themselves out.
+- **Unticked until someone ticks it**, on installs that had a password before the setting existed too. Resetting the
+  password leaves it as it was. The first password can't be set from another device either.
+- **It is worded as a permission, and never as "this computer" or "admin only here"**: those mean a different
+  computer depending on where they are read, and the refusal is read on the other device.
+- **Judges are unaffected.** They use their own devices, so their password can still be read off a shared network.
+  With it, someone can raise flags as a judge, or decide them as the head judge, but not reach the admin's pages.
 
 ## Reaching the API from the pages
 
@@ -135,7 +153,8 @@ The routes' levels are the table in `server/routes/access.js`.
 - every other write, including the event's penalty list (`/api/penalty-types`) and
   `POST /api/penalties/:id/entered`, where the race director ticks off advisory penalties
   under a race's results on Race control.
-- the Passwords dialog's `GET /api/auth/passwords` and `PUT /api/auth/passwords/:level`.
+- the Passwords dialog's `GET /api/auth/passwords`, `PUT /api/auth/passwords/:level`, and `GET` and `PUT
+  /api/auth/admin-from-other-devices`.
 
 ## The live feed
 
@@ -156,6 +175,9 @@ connection. Its buttons are admin routes, so a judge sees the race bar without t
 
 Only an admin's connection gets the text of the source's and the recorder's errors, and a race-frame file's path,
 as they can name this computer's files or hold a race feed's key. Everyone's still says that something failed.
+
+Pilots' full names stay on the open feed. Most people at a race know them already, and they are public on results
+and league websites.
 
 The header's judging reading shows only at a judged event; its count of flags only to the head
 judge and admin, as a judge's feed holds just their own flags.
@@ -220,10 +242,18 @@ run press` acts as a button ([`dev-notes.md`](../dev-notes.md), "Signing in").
 
 ## What this protects against
 
-Without HTTPS, passwords and session tokens cross the event network unencrypted. Logins keep
-out curious spectators and prevent mistakes. They won't stop someone determined to get in. At a
-club event that risk doesn't justify the cost of HTTPS on a local network: certificates for
-every device, and TLS on an ESP32.
+Logins keep out curious spectators and prevent mistakes. Without HTTPS, passwords and session tokens cross the
+event network unencrypted, so someone determined, on the same network, can read them.
+
+**There is no HTTPS, while Lapstream is used on a local network.** No public authority gives a certificate for a
+local address, so every judge's phone and OBS would need one installed by hand or show a warning, and a flag
+button's ESP32 would need TLS. Two simpler things cover most of the risk:
+- an admin's sign-in is no use from another device (above);
+- the guide has the race on a network of its own (`guide/event/network.md`), which also protects the timers and
+  lights. HTTPS wouldn't, as they have no sign-in.
+
+Look at this again if Lapstream is to be used over the internet, by remote judges or commentators say. HTTPS is
+needed then, and a server with a public name can have an ordinary certificate.
 
 ## Where it lives
 
@@ -231,6 +261,7 @@ every device, and TLS on an ESP32.
 - `server/routes/access.js`: the level each route needs, and the gate that checks it.
   `server/routes/auth.js`: signing in and out, set-up, and the Passwords dialog's routes.
 - `server/services/signInLimit.js`: the wait after wrong passwords.
+- `server/services/serverComputer.js`: whether a request came from the server's computer.
 - `server/services/feedView.js`: the live feed as each connection may see it.
 - `server/services/flagWindow.js`: when a flag counts. The button route is in
   `server/routes/judging.js`.

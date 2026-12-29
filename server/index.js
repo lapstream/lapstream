@@ -414,9 +414,9 @@ ws = startWS(wsServer, {
   // Each connection is sent the feed as its sign-in may see it, from the session cookie its
   // page sends with the handshake. Looked up on every message, so a sign-in that ends stops
   // seeing the judging queue at once, and an open page keeps its sign-in alive.
-  viewerOf: tokenFrom,
-  viewFor: (message, token) => {
-    const session = auth.sessionFor(token);
+  viewerOf: (req) => ({ token: tokenFrom(req), address: req.socket.remoteAddress }),
+  viewFor: (message, { token, address }) => {
+    const session = auth.sessionFor(token, address);
     return { key: session ? `session:${session.id}` : "open", message: feedFor(message, session) };
   },
 });

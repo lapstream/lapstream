@@ -62,6 +62,8 @@ Everything but the overlays' reads needs a sign-in ([`design/logins.md`](design/
   and the admin pages ask for it. A scratch copy of the database keeps the passwords
   it was copied with. Forgotten: `npm --prefix server run reset-admin` (`DB_PATH` picks the
   database) prints a new code, and is safe while the server runs.
+- **An admin refused on another device** (`DEVICE_NOT_ALLOWED`): by default an admin can sign in only
+  on the server's computer. Passwords, in the account menu there, allows other devices.
 - **The level each route needs is the table in `server/routes/access.js`**; a route it
   doesn't list needs an admin. Opening a route to a lower level means a line there (and in
   the design doc's list). `http.auth.test.js` checks every line matches a real route.

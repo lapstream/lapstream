@@ -39,7 +39,8 @@ front of them doesn't know whether the page they need is a how-to or an explanat
 part left its sections nearly empty. The menu follows the event, in the order it is set up and run:
 
 1. **Start here:** the tutorials.
-2. **Set up your event:** events, pilots and teams, choosing a format.
+2. **Set up your event:** events, pilots and teams, choosing a format, the track, lights, the network and
+   passwords.
 3. **Set up your timer:** choosing one, a page for each, and setting its levels.
 4. **Race day:** running a race, fixing laps, when something goes wrong, judging.
 5. **The broadcast:** OBS, each overlay, themes, commentary.

@@ -61,8 +61,55 @@ function PasswordRow({ level, isSet, onSaved }) {
   );
 }
 
+// Whether an admin may sign in from other devices than the computer that runs Lapstream. Its words never say
+// "this computer", which would be another one for whoever reads them elsewhere.
+function AdminFromOtherDevices() {
+  const [setting, setSetting] = useState(null);
+  const [error, setError] = useState(null);
+
+  useEffect(() => {
+    api
+      .get("/api/auth/admin-from-other-devices")
+      .then(setSetting)
+      .catch((err) => setError(err.message));
+  }, []);
+
+  const change = async (allowed) => {
+    setError(null);
+    try {
+      setSetting(await api.put("/api/auth/admin-from-other-devices", { allowed }));
+    } catch (err) {
+      setError(err.message);
+    }
+  };
+
+  return (
+    <div className="mt-4 space-y-1">
+      {setting && (
+        <label className="flex items-center gap-3 text-sm font-medium">
+          <input
+            type="checkbox"
+            checked={setting.allowed}
+            disabled={!setting.changeable}
+            onChange={(e) => change(e.target.checked)}
+            className="h-4 w-4 accent-primary"
+          />
+          <span>Let an admin sign in from other devices</span>
+        </label>
+      )}
+      <p className="text-xs text-faint-foreground">
+        If this isn&apos;t ticked, the admin password only works on the computer that runs Lapstream, so nobody who
+        finds it out can use it from their own device. Tick it if someone needs to be an admin on another computer or a
+        phone. Judges can always sign in on their own devices.
+        {setting && !setting.changeable && " You can only change this on the computer that runs Lapstream."}
+      </p>
+      {error && <p className="text-xs text-destructive">{error}</p>}
+    </div>
+  );
+}
+
 // The admin's Passwords dialog, opened from the top bar: one password per level, shared by
-// everyone at that level (docs/design/logins.md).
+// everyone at that level, and whether an admin may sign in from other devices (docs/design/logins.md).
 export default function PasswordsDialog({ onClose }) {
   const [isSet, setIsSet] = useState(null);
   const [error, setError] = useState(null);
@@ -88,6 +135,7 @@ export default function PasswordsDialog({ onClose }) {
         Signing in asks for a name and a password, and the password decides the level, so each level needs a different one.
         Changing a password signs out everyone at that level.
       </p>
+      <AdminFromOtherDevices />
     </Dialog>
   );
 }

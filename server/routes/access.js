@@ -83,7 +83,7 @@ function tokenFrom(req) {
 // answer with the set-up or sign-in screen, or 403 for a sign-in at too low a level.
 function createAccessGate({ auth }) {
   return (req, res, next) => {
-    req.signedIn = auth.sessionFor(tokenFrom(req));
+    req.signedIn = auth.sessionFor(tokenFrom(req), req.ip);
     const needed = requiredLevel(req.method, req.path);
     if (needed === "open") return next();
     if (!req.signedIn) {

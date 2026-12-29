@@ -8,6 +8,7 @@
 const crypto = require("node:crypto");
 const { promisify } = require("node:util");
 const { run, get, query, transaction } = require("../db/db");
+const { isServerComputer } = require("./serverComputer");
 
 const scrypt = promisify(crypto.scrypt);
 
@@ -81,6 +82,28 @@ function needsSetup() {
   return !get("SELECT 1 AS found FROM auth_passwords WHERE level = 'admin'");
 }
 
+// Whether an admin may sign in from other devices than the server's computer: not until it is allowed.
+function adminFromOtherDevices() {
+  return get("SELECT allowed FROM auth_admin_from_other_devices WHERE id = 1")?.allowed === 1;
+}
+
+// Allows that or stops it, asked from `address`. Only the server's computer may: from elsewhere, an admin could
+// lock themselves out.
+function setAdminFromOtherDevices(allowed, address) {
+  if (typeof allowed !== "boolean") throw refusal("Say whether it is allowed");
+  if (!isServerComputer(address)) throw refusal("You can only change this on the computer that runs Lapstream.", 403, "FORBIDDEN");
+  run(
+    "INSERT INTO auth_admin_from_other_devices (id, allowed) VALUES (1, @allowed) ON CONFLICT(id) DO UPDATE SET allowed = excluded.allowed",
+    { allowed: allowed ? 1 : 0 }
+  );
+}
+
+// Whether a sign-in at `level` is no use from `address`.
+const isKeptOut = (level, address) => level === "admin" && !adminFromOtherDevices() && !isServerComputer(address);
+
+const KEPT_OUT =
+  "An admin can't sign in from this device. To allow it, go to the computer that runs Lapstream, open Passwords from the menu under your name, and tick \"Let an admin sign in from other devices\".";
+
 // Starts a session at `level` for `name`. Returns the token, which is shown once and never
 // stored, and the session. Clears out sessions that have gone idle while it is here.
 function createSession(level, name) {
@@ -94,12 +117,13 @@ function createSession(level, name) {
   return { token, session: { id: Number(lastInsertRowid), level, name } };
 }
 
-// The session `token` belongs to, as { id, level, name }, or null when it is unknown or has
-// been idle too long. Counts as activity, so a session in use never ends.
-function sessionFor(token) {
+// The session `token` belongs to, as { id, level, name }, or null when it is unknown, has been idle too
+// long, or is an admin's sent from an `address` they may not sign in from, so a copied one is no use there.
+// Counts as activity, so a session in use never ends.
+function sessionFor(token, address) {
   if (!token) return null;
   const row = get("SELECT id, level, name, lastSeenMs FROM auth_sessions WHERE tokenHash = @hash", { hash: tokenHash(token) });
-  if (!row) return null;
+  if (!row || isKeptOut(row.level, address)) return null;
   const now = Date.now();
   if (now - row.lastSeenMs > IDLE_MS) {
     run("DELETE FROM auth_sessions WHERE id = @id", { id: row.id });
@@ -109,12 +133,14 @@ function sessionFor(token) {
   return { id: row.id, level: row.level, name: row.name };
 }
 
-// Signs `name` in at whichever level `password` is the password for.
-async function signIn({ name, password } = {}) {
+// Signs `name` in, from `address`, at whichever level `password` is the password for.
+async function signIn({ name, password } = {}, address) {
   const who = checkName(name);
   if (needsSetup()) throw refusal("Set the admin password first", 401, "SETUP_REQUIRED");
   for (const row of query("SELECT level, hash FROM auth_passwords")) {
-    if (await matches(password ?? "", row.hash)) return createSession(row.level, who);
+    if (!(await matches(password ?? "", row.hash))) continue;
+    if (isKeptOut(row.level, address)) throw refusal(KEPT_OUT, 403, "DEVICE_NOT_ALLOWED");
+    return createSession(row.level, who);
   }
   throw refusal("That password isn't right", 401, "WRONG_PASSWORD");
 }
@@ -157,9 +183,11 @@ async function issueSetupCode() {
   return `${code.slice(0, 4)}-${code.slice(4)}`;
 }
 
-// Sets the first admin password with the set-up code, and signs `name` in as the admin.
-async function completeSetup({ code, name, password } = {}) {
+// Sets the first admin password with the set-up code, and signs `name` in as the admin. Refused
+// from a device an admin may not sign in from, or it would sign them in to a session that is no use there.
+async function completeSetup({ code, name, password } = {}, address) {
   if (!needsSetup()) throw refusal("The admin password is already set", 409, "CONFLICT");
+  if (isKeptOut("admin", address)) throw refusal("Set the admin password on the computer that runs Lapstream.", 403, "DEVICE_NOT_ALLOWED");
   const who = checkName(name);
   checkPassword(password);
   const stored = get("SELECT codeHash FROM auth_setup WHERE id = 1");
@@ -190,6 +218,8 @@ module.exports = {
   atLeast,
   passwordsSet,
   needsSetup,
+  adminFromOtherDevices,
+  setAdminFromOtherDevices,
   createSession,
   sessionFor,
   signIn,

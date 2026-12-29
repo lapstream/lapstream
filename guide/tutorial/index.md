@@ -29,8 +29,8 @@ and you can switch to another event at any time from the Events page.
 3. Click the link under **On this computer**. The dashboard opens in your browser.
 
 Keep the Lapstream window open while you use the app, as it runs the server that everything else
-talks to. The link under **On other devices (same network)** opens the same dashboard on a phone,
-a tablet or another computer.
+talks to. The link under **On other devices (same network)** opens Lapstream on a phone, a tablet or
+another computer, which is how judges use it.
 
 ## Set the admin password {#admin-password}
 
@@ -41,6 +41,9 @@ every page. Judges get passwords of their own later, which open only the judging
    shows it, so nobody else on the network can set the password before you.
 2. In the dashboard, type the code, your name, and a password twice, then click
    **Set password and sign in**.
+
+The admin password normally works only on the computer that runs Lapstream. If you need an admin on another device
+as well, see [Being an admin on another device](../event/network#admin-elsewhere).
 
 If you ever forget the password, click **Reset the admin password** in the Lapstream window, and
 set a new one with the code it shows.

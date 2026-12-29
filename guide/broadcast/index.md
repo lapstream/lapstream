@@ -37,11 +37,14 @@ The address you copy starts the same way as the address of the page you copied i
 the overlay's address starts with `localhost`, which means "this computer". It will work there and nowhere else.
 
 1. In the Lapstream window, find the link under **On other devices (same network)**.
-2. Open that link in a browser, on either computer. If it doesn't load on the OBS computer, Windows Firewall on the main computer is probably blocking
-   Lapstream. Allow it through on private networks.
-3. Sign in, open **Broadcast**, and copy the addresses from there.
+2. Open that link in a browser on the main computer, the one that runs Lapstream. Sign in, open **Broadcast**, and copy the addresses from there.
+3. Get them to the OBS computer, by email or in a file on a USB stick for example, and paste them into OBS.
 
-The overlays themselves don't need anyone to sign in, so OBS can show them straight away.
+The overlays themselves don't need anyone to sign in, so OBS can show them straight away. If one doesn't load, Windows Firewall on the main computer is
+probably blocking Lapstream. Allow it through on private networks.
+
+If you will be copying a lot of addresses, it is easier to do it on the OBS computer. An admin can't sign in there until you
+[allow it](../event/network#admin-elsewhere).
 
 If the main computer's address on the network changes, the overlays in OBS stop working until you paste in new ones. A router can usually be told to give
 a computer the same address every time, which is worth doing before a big event.
