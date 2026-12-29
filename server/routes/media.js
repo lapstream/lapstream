@@ -58,7 +58,9 @@ module.exports = function createMediaRouter(deps) {
       notFound(res);
       return;
     }
-    res.sendFile(file, (err) => {
+    // Named within `root`, as sendFile answers 404 for a full path with a dot-folder in it, and the
+    // packaged app's data is in ~/.config on Linux.
+    res.sendFile(req.params.fileName, { root: dir }, (err) => {
       if (err && !res.headersSent) next(err);
     });
   });

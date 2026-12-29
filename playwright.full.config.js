@@ -17,7 +17,6 @@ module.exports = {
       // Built on every run, and never reused, so a run cannot test a stale build. Into its own
       // folder: frontend/dist is what the packaged app ships. A page served off port 3000 looks
       // for the server on its own port, so the build is told where the API server is.
-      // Not a dot folder: Express's static serving refuses any path with a dot segment.
       command: `npm --prefix frontend run build -- --outDir ../e2e-build --emptyOutDir && node server/staticServer.js`,
       env: { VITE_SERVER_PORT: "3001", FRONTEND_DIST: path.join(__dirname, "e2e-build"), FRONTEND_PORT: String(PORT) },
       url: `http://localhost:${PORT}`,

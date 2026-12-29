@@ -37,6 +37,10 @@ function passThrough(apiPort) {
   };
 }
 
+// Sends one of the built files. Named within `root`, as sendFile answers 404 for a full path with a
+// dot-folder in it, and an AppImage runs from one (/tmp/.mount_...).
+const sendBuilt = (res, distDir, file) => res.sendFile(file, { root: distDir });
+
 // The UI server: the API under /api, the built files (the user guide among them, built into
 // guide/), and the page for any other path.
 function createStaticApp({ distDir, apiPort }) {
@@ -47,14 +51,14 @@ function createStaticApp({ distDir, apiPort }) {
   // A guide page that doesn't exist gets the guide's own "not found" page rather than the app,
   // so a dead link in the guide says so.
   app.use("/guide", (req, res) => {
-    res.status(404).sendFile(path.join(distDir, "guide", "404.html"));
+    sendBuilt(res.status(404), distDir, "guide/404.html");
   });
 
   // SPA fallback for client-side routes (e.g. a direct/refreshed load of /overlay/solo/leaderboard).
   // Path-less app.use(), not app.get("*", ...) — Express 5's path-to-regexp rejects bare "*"
   // wildcards (see server/routes/media.js for the same constraint elsewhere).
   app.use((req, res) => {
-    res.sendFile(path.join(distDir, "index.html"));
+    sendBuilt(res, distDir, "index.html");
   });
   return app;
 }

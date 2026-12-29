@@ -1,9 +1,12 @@
 const test = require("node:test");
 const assert = require("node:assert");
 const fs = require("fs");
+const os = require("os");
 const path = require("path");
+const express = require("express");
 const request = require("supertest");
 const { bootServer } = require("./testHarness");
+const createMediaRouter = require("../routes/media");
 
 const server = bootServer();
 
@@ -86,4 +89,13 @@ test("GET /media/race-recordings/:eventId/:fileName serves a recording file, ran
   const res = await request(server).get(`/media/race-recordings/${eventId}/${fileName}`);
   assert.strictEqual(res.status, 200);
   assert.strictEqual(res.headers["accept-ranges"], "bytes");
+});
+
+test("a recording is served from inside a dot-folder, as the packaged app's data is on Linux", async () => {
+  const dir = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "lapstream-media-")), ".config");
+  fs.mkdirSync(dir);
+  fs.writeFileSync(path.join(dir, "heat1.mp4"), "not a real mp4, just bytes");
+  const app = express().use(createMediaRouter({ raceRecordingDir: () => dir }));
+  const res = await request(app).get("/media/race-recordings/1/heat1.mp4");
+  assert.strictEqual(res.status, 200);
 });

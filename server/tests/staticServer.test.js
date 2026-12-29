@@ -69,6 +69,16 @@ test("the user guide is served from its folder, and a page it lacks gets its own
   assert.match(missing.text, /<title>404 \| guide<\/title>/);
 });
 
+test("the pages are served from inside a dot-folder, where an AppImage runs from", async () => {
+  const hidden = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "lapstream-dist-")), ".mount", "dist");
+  fs.cpSync(distDir, hidden, { recursive: true });
+  const app = createStaticApp({ distDir: hidden, apiPort: await closedPort() });
+  const overlay = await request(app).get("/overlay/solo/leaderboard");
+  assert.strictEqual(overlay.status, 200);
+  const deadLink = await request(app).get("/guide/no-such-page.html");
+  assert.match(deadLink.text, /<title>404 \| guide<\/title>/);
+});
+
 test("an API that isn't running is a 502 in the API's own envelope", async () => {
   const app = createStaticApp({ distDir, apiPort: await closedPort() });
   const res = await request(app).get("/api/status");
