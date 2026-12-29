@@ -5,7 +5,7 @@ Windows can say who it came from. Free signing for open-source projects needs an
 builds come first.
 
 **Nothing here is decided or built.** The only automatic check now is that a pull request's commits are signed off
-(`.github/workflows/dco.yml`), and releases are built by hand on the maintainer's computer.
+(`.github/workflows/dco.yml`), and releases are built by hand on the maintainer's computer, once on Windows and once on Linux.
 
 ## GitHub Actions
 
@@ -28,7 +28,7 @@ Run lint and the unit tests on each pull request, on Windows and on Linux.
 Pushing a version tag would build the installer, run `npm run test:packaged` on it, and put it in a **draft** release.
 
 - **A person still publishes it.** Nobody else sees a draft, so it can be downloaded and tried first.
-- **Each system's package is built on its own runner,** so a Linux package could join the same draft.
+- **Each system's package is built on its own runner,** so the Windows installer and the Linux AppImage join the same draft.
 - **Anyone can see what a release was built from,** which a build on somebody's own computer can't show.
 
 It doesn't replace trying a release by hand: a runner has no OBS, no timer and nobody watching the screen.

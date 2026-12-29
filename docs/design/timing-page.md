@@ -254,8 +254,8 @@ The maintainer's sketch:
   strip's bottom padding fits the notch.
 - **The strip behaves as tabs** though it doesn't look like them: tab roles, the arrow keys from
   card to card, the panel labelled by its card. It is a third look for switching a view, beside
-  the tab row's two (`ViewSwitch`'s `card` and `attached`), for the review of the other tab rows
-  in [`../../TODO.md`](../../TODO.md) to take in.
+  the tab row's two (`ViewSwitch`'s `card` and `attached`), for the review of
+  Judging's tab row in [`../../TODO.md`](../../TODO.md) to take in.
 - **The drawings go in as SVG files,** not colour classes in components: they are artwork, not
   admin UI built from the dark tokens (AGENTS.md, rule 18). The commit adding them says they
   were drawn for Lapstream (rule 19).

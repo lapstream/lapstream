@@ -2,8 +2,8 @@
 
 const { counted } = require("./words");
 
-// How far the active event's format has got, for the Dashboard (docs/plans/dashboard-and-
-// navigation.md, "The Dashboard, second version"): whether racing has started, each session's
+// How far the active event's format has got, for the Dashboard (docs/design/dashboard-and-
+// navigation.md, "The Dashboard"): whether racing has started, each session's
 // running order as rows of races, the races run and the laps flown. An open session holds only
 // the rounds so far and the next, so nothing here counts races still to come or estimates a time.
 

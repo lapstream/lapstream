@@ -146,8 +146,8 @@ function JustSaid({ normalized }) {
   );
 }
 
-// The Dashboard once a race has run (docs/plans/dashboard-and-navigation.md, "The Dashboard, second
-// version"): readiness as one strip, what needs someone, the day's figures, the running order so
+// The Dashboard once a race has run (docs/design/dashboard-and-navigation.md, "The Dashboard"):
+// readiness as one strip, what needs someone, the day's figures, the running order so
 // far beside the live board, and the next race beside the latest commentary. `summary` is the
 // readiness summary, `progress` the event's progress and `normalized` the feed.
 export default function RaceDayView({ summary, progress, normalized, ownTiming }) {

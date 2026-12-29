@@ -1,8 +1,7 @@
 # A slot's races
 
 How a race's result is stored, which race counts in a slot, which fills move the running order,
-and what a race is called, as decided and built. The work still to come is in
-[`../plans/program-into-format.md`](../plans/program-into-format.md).
+and what a race is called, as decided and built. What was turned down is at the end.
 
 ## The model
 
@@ -305,6 +304,22 @@ race views, so the rule for what a race shows is written once.
 | A race's results on Race control | the race, whose result can be changed whether it counts or not |
 | The running order | which slots hold a race, and the highest `seq` |
 | The live race | the race itself |
+
+## Considered and set aside
+
+- **Warning about a format edit that would remove a raced slot, then doing it.** Such an edit is refused, and
+  its races are taken out first. A confirm clicked by mistake on a bracket that has raced would leave 30 leftovers
+  to match back one at a time, as restoring the old format version brings back the slots but not the races in them.
+- **Refusing a move into a slot that holds a race.** The race director would have to clear each one first. The
+  preview says what the move changes instead.
+- **Moving a race's stored session with its slot.** It edits the race record, follows every re-fit, and could put
+  two races numbered alike in one session. The stored session says only which was active when the race flew. It is
+  kept because a race from another timing system is matched to its row by its numbers within a session.
+- **Limiting how far fitting looks,** such as to the current round. It would rule out the late start it is for.
+- **Naming every race by its slot under another timing system.** It would announce names the pilots can't match to
+  what that system shows them. A setting to choose would be a switch nobody knows to look for.
+- **Clicking a repeat item to add a round.** The round would have to be stored, would show as still to run until the
+  session is stopped, and would need a way to take it off again.
 
 ## Where it is in the code
 

@@ -5,7 +5,7 @@ const { counted } = require("./words");
 const { timerInWords } = require("./settings");
 const { withTimingPoints } = require("./timing/timingPoints");
 
-// The Dashboard's two lists for the active event (docs/plans/dashboard-and-navigation.md):
+// The Dashboard's two lists for the active event (docs/design/dashboard-and-navigation.md):
 // `ready`, a line per area with its state, always there; and `attention`, only what has arrived
 // during the event and asks for someone. A fact is in one list or the other, never both. Each line
 // is `{ key, label, level, text, page }`: `level` is ok, warn, bad, or off (not used at this event,
@@ -179,7 +179,7 @@ function formatStep(evaluation, format, sessionNames) {
 }
 
 // The five steps of setting up, in the navigation's order, for the Dashboard before the first race
-// (docs/plans/dashboard-and-navigation.md, "The Dashboard, second version"): each `done`, the
+// (docs/design/dashboard-and-navigation.md, "The Dashboard"): each `done`, the
 // `current` one (the first not done) or `todo`, with its facts, the page that does it, and on the
 // current one what to do next. The first race is never done here: once it has run, the Dashboard
 // shows the day instead.

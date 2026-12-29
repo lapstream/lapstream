@@ -192,8 +192,9 @@ traps, pit stops; see [`../TODO.md`](../TODO.md)). The short answer is not yet, 
 
 What more timers do raise is the cost of one part failing, not of it being slow. One timer
 dropping, a driver crashing or a slow database write must not hold up the rest. The answer to
-that starts with picking a race back up after a crash ([`design/race-control.md`](design/race-control.md),
-"Picking a race back up"), then deciding whether race control and its drivers need a process of their own ([`../TODO.md`](../TODO.md), "Running our own timing"); race
+that is picking a race back up after a crash ([`design/race-control.md`](design/race-control.md),
+"Picking a race back up"), which left race control and its drivers no need of a process of their own
+([`design/timing-paths.md`](design/timing-paths.md)); race
 recording once made the main process unreliable at an event, which was this problem, not a
 language one.
 Synchronising several timers' clocks is sensitive to delay on our side, as every reply's

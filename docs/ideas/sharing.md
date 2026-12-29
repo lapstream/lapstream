@@ -40,7 +40,7 @@ Two very different sizes of job:
   - *How big a track fits:* a code holds 2,953 characters at most. With the track compressed, 20 obstacles
     take about 460, 40 about 830, 80 about 1,480 and 160 about 2,780. What gives out first is a camera's
     view of such a fine code. In simulated photos, codes filling half the picture read up to 60 obstacles,
-    and codes filling most of it up to 80. Not tried on a real phone.
+    and codes filling most of it up to 80. A code printed on paper hasn't been tried.
   - *An old link shows the old track.* After a change to the course it has to be shared again.
 - **A place that keeps things.** Results at a lasting address, a club's past events, a library of tracks.
   This is a service: accounts, storage, backups, running costs, and somebody to deal with requests to

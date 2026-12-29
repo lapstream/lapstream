@@ -1,6 +1,6 @@
 "use strict";
 
-// Records a LapRF timer for study (docs/ideas/laprf.md, "At the club: a capture session").
+// Records a LapRF timer for study (docs/ideas/laprf.md, "The capture tool").
 //
 //   node server/bin/laprfCapture.js direct --timer 192.168.1.50
 //   node server/bin/laprfCapture.js relay --timer 192.168.1.50

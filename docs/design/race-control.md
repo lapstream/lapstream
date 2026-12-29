@@ -640,9 +640,7 @@ What it is fed (`timing/racePage.js` builds one shape, live or from a log):
 
 ## The strip of races
 
-The event's races over the race on the page, choosing which one it is, as tabs do
-([`../ideas/program-into-format.md`](../ideas/program-into-format.md), "The strip of races on Race
-control"). Built from the format view (`useFormatView`, reloaded every five seconds), so it works
+The event's races over the race on the page, choosing which one it is, as tabs do. Built from the format view (`useFormatView`, reloaded every five seconds), so it works
 under any timing source; `lib/raceStrip.js` holds its rules, `raceControl/RaceStrip.jsx` the strip.
 
 - **One item per slot of the running order**, a set width, in the chip's look for its state, with
@@ -700,8 +698,17 @@ under any timing source; `lib/raceStrip.js` holds its rules, `raceControl/RaceSt
   (`lib/raceMoves.js`), and Put here. The page then opens the race where it went, and a Moved
   block in the side panel, before the slot's, has Undo (`PUT /api/events/:id/format/placements`) until it is
   used or closed: a toast would be gone before the race director had checked the move. The list
-  has the server's ranking only, as the plan has it; the mock-up's second order, the running
-  order, isn't built.
+  has the server's ranking only.
+
+Considered and set aside:
+
+- **A view on Format listing the races that ran.** It would put what ran on the page that says what is meant to
+  run, and leave a race our timing ran with two detailed views.
+- **Laying the strip out by the clock.** Races still to run have no time, and the breaks between sessions would
+  spend width saying nothing.
+- **The winner under each race's code.** The code was enough.
+- **Dragging a race or a round to another slot.** A handle looks like it moves the slot, when it moves the race
+  recorded in it, and explanatory text doesn't fix a control that looks like it does something else.
 
 ## Running the event
 

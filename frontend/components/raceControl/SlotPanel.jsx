@@ -10,7 +10,7 @@ import Block from "./Block";
 import useHeatResults from "./useHeatResults";
 
 // The side panel's blocks for the slot the strip has lit (docs/design/race-control.md, "The
-// slot's panel"): its races and which one counts, moving it up to run next, the checks about it,
+// strip of races"): its races and which one counts, moving it up to run next, the checks about it,
 // the counting race's finishing order when another race is shown, and every run of a line-up that
 // races more than once. What can be done is sent through `actions` (format/slotActions.js, the
 // slot's actions and the running ones).

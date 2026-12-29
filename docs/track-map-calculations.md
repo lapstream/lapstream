@@ -1,9 +1,8 @@
 # Track map calculations
 
 How the live track graphics (distance bar, track map) derive marker positions
-from sparse timing data. **Authoritative** for timing and pace; where
-[`plans/live-track-map.md`](plans/live-track-map.md) disagrees, this wins (that
-doc remains the reference for SVG authoring and the sector editor).
+from sparse timing data. **Authoritative** for timing and pace. How the course is drawn, and
+the line worked out from it, are in [`design/track-page.md`](design/track-page.md).
 
 The server side is built: `derived.paceByPilot`, `derived.positionByPilot`,
 `derived.markerTrailMs` (measured from how late crossings arrive), exact gaps on a

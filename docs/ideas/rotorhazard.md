@@ -2,8 +2,7 @@
 
 Direct timing is built and works on RotorHazard's simulated receivers, but has never been tried on
 real ones ("Its receivers under our race control"). Delegated timing is research only:
-`server/services/adapters/rotorhazardAdapter.js` is still the stub. The race frame this note
-proposed has been built (below). Read against RotorHazard's development branch (4.5.0-beta.2 plus 79
+`server/services/adapters/rotorhazardAdapter.js` is still the stub. Read against RotorHazard's development branch (4.5.0-beta.2 plus 79
 commits), and the crossings part against 4.4.0, 4.5.2 (the latest stable release) and
 4.6.0-dev.2. It can be chosen on the Timing page, marked "Not tried on a timer yet". Check which version an event's timer runs.
 The source is [github.com/RotorHazard/RotorHazard](https://github.com/RotorHazard/RotorHazard);
@@ -316,19 +315,10 @@ Still open: **who maintains the plugin** once it is listed.
 - A Velocidrone plugin feeds simulator laps into RotorHazard, so real flying can drive the
   whole chain at a desk.
 
-## What it means for the app's structure
+## Mapping its races onto a race frame
 
-When this note was written, one outside system's payload was the app's internal format: pilot
-matching and race recording read its field names, its rules (flag colours, date strings) ran past
-the adapter, and the mock was a second pipeline that worked out every figure itself. A
-RotorHazard adapter would have had to fake that system's JSON, throwing away crossing times, or
-be a third pipeline. So this note proposed a source-neutral race frame as the seam.
-
-**The seam is built**. Every feed and the mock produce race frames, and pilot matching, recording and the figures read nothing else.
-The frame is defined in [`normalized-schema.md`](../normalized-schema.md), "Sources and the race
-frame". A RotorHazard adapter is one more producer, which makes RotorHazard a race system for what
-[`timing-system.md`](timing-system.md) calls delegated timing; its receivers could serve our own
-race control instead (direct timing). The adapter would map onto the frame like this:
+An adapter for delegated timing would be one more producer of race frames
+([`normalized-schema.md`](../normalized-schema.md), "Sources and the race frame"):
 
 - **The race:** heat and round → `race.ref`; class → `className`; the heat's name → `label`;
   race status (ready, staging, racing, done) → `state`; the start, on our clock once the offset
@@ -345,23 +335,9 @@ race control instead (direct timing). The adapter would map onto the frame like 
 - **Not in the frame yet:** each crossing's own time (`lap_time_stamp`) beside the lap
   durations. It arrives with the first thing that reads it.
 
-### Companion apps, or all in Node?
-
-Now the frame is a defined contract, where the translating runs is a deployment choice rather
-than a design one. An in-process adapter hands frames to the ingest directly. A separate
-program (a companion app, or a RotorHazard plugin) can write the same frames to a file or serve
-them from a URL, which the race-frame sources already read
-([`normalized-schema.md`](../normalized-schema.md), "The race-frame sources").
-
-Node is the default: RotorHazard's Socket.IO and JSON API both work there. A separate program
-earns its place only for a concrete reason:
-
-- it has to run on another machine, such as code on the RotorHazard Pi
-- it needs a runtime Node does not have
-- it must not be able to take the main process down, as video recording did (`TODO.md`)
-
-The cost is one more program to install, match versions with, start and watch at an event, and
-one more link between the timer and the overlays.
+It would run in the server, as Node can speak both RotorHazard's Socket.IO and its JSON API. A separate program
+writing the same frames to a file or a URL earns its place only if it has to run on another machine, needs a
+runtime Node doesn't have, or must not be able to take the server down.
 
 ## Open questions
 

@@ -1,4 +1,4 @@
-// The top bar's pages, in setup order (docs/plans/dashboard-and-navigation.md): their order, the
+// The top bar's pages, in setup order (docs/design/dashboard-and-navigation.md): their order, the
 // Roster with its count of feed names to match, and Judging's views for an admin and a judge.
 const fs = require("node:fs");
 const path = require("node:path");

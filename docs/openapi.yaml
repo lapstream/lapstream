@@ -176,7 +176,7 @@ paths:
     get:
       summary: Whether the active event is ready to race, and what needs someone
       description: >
-        The Dashboard's lists and setup steps (docs/plans/dashboard-and-navigation.md), worked out
+        The Dashboard's lists and setup steps (docs/design/dashboard-and-navigation.md), worked out
         from what the server holds: `{ event: { id, name, organiser, location }, ready, attention,
         steps, timerSlots }`. `ready` has a line per area, always
         in this order: format, pilots, track, timing, timer (only while race control is the source),
@@ -234,8 +234,8 @@ paths:
     get:
       summary: How far the active event's format has got
       description: >
-        For the Dashboard (docs/plans/dashboard-and-navigation.md, "The Dashboard, second
-        version"): `{ phase, sessions, racesRun, lapsFlown }`. `phase` is setup until a race of the
+        For the Dashboard (docs/design/dashboard-and-navigation.md, "The
+        Dashboard"): `{ phase, sessions, racesRun, lapsFlown }`. `phase` is setup until a race of the
         format has run, then racing. `sessions` follow the format's running order, each `{ name,
         open, shape, run, state, rows }`: `open` a session that repeats until it is stopped, `shape`
         its races in words (never a total for an open session: "6 races a round, until it is

@@ -4,7 +4,7 @@ const fs = require("fs");
 const net = require("net");
 const { createRecordReader, decodeRecord } = require("./protocol");
 
-// Recording a LapRF timer for study (docs/ideas/laprf.md, "At the club: a capture session"), either
+// Recording a LapRF timer for study (docs/ideas/laprf.md, "The capture tool"), either
 // talking to it directly or relaying another timing program's connection to it. Capture only:
 // nothing here races, and the relay sends nothing of its own.
 //

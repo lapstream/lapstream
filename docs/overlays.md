@@ -337,6 +337,9 @@ transparent or pale row there would show the video under the shoulders.
   `styles/overlays/theme-tokens.css` (the tokens and the themes, nothing else) to read the
   theme's own values and check contrast with `lib/overlayContrast.js`, the rules
   `e2e/themeContrast.spec.js` holds the built-in themes to.
+- **Turned down:** writing the picked colours into the event's overlay CSS, which holds hand-written rules a picker
+  would overwrite; and choosing the theme in an overlay's URL, as it is the whole event's branding. OBS 31 is the
+  oldest supported, for `color-mix()` and relative colour syntax.
 - **How a widget sizes** is declared in `registry.js` as `size`, and `scenes.css` lists each
   widget under one of four: *fill* (takes its slot and clips; the default, so a growing tower
   can't push its neighbours), *band* (the slot's width, its own height: lower thirds),

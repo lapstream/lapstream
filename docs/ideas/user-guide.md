@@ -1,26 +1,12 @@
 # User guide and in-app help
 
-The first work goes on its own `user-guide` branch, as the commentary did on
-`race-commentary`.
+How the guide is planned and written, and what is left. The guide is a VitePress site in `guide/`, shipped inside
+the app at `/guide/` and opened from the top bar's Guide link. How it is built is in
+[`../README.md`](../README.md), "Build and package"; run it alone with `npm --prefix guide run dev` (port 3200).
 
-**Status:** the VitePress site exists in `guide/` (VitePress 1.6.4). Written: the two tutorials, setting up an
-event (events, pilots and teams, choosing a format), the timer pages, running a race, fixing laps and when
-something goes wrong, the broadcast (OBS, each overlay, the pilots' video, the overlays' look, the commentary),
-the Format and Race control pages' reference, the glossary and how a format works. Judging waits until
-the judging itself is further along (`TODO.md`, "Judging"). Run it with `npm --prefix guide run dev` (port 3200; 3100 is the full
-e2e run's). It builds into `frontend/dist/guide`, and the app's static server serves it at
-`/guide/`. Links end in `.html` (`cleanUrls: false`) so plain `express.static` can serve them.
-
-**Phase 1 done** (the guide ships inside the app rather than hosted: venues
-often have no internet, and it matches the installed version). The top bar's Guide link opens it
-in a new tab; `npm run build` (and so `npm run dist`) builds it after the frontend; a missing
-guide page gets the guide's own 404; `npm run dev` starts its dev server and Vite passes `/guide`
-to it; and its licence (CC BY 4.0, `guide/LICENSE`) shows under every page and ships beside the
-app. Its licence notices list only what the built pages ship: the build records the packages in
-the browser bundle (`guide/.vitepress/shipped-packages.json`) and
-`electron/scripts/thirdPartyNotices.js` reads that list. The packaged smoke test checks the guide,
-a page of it and its 404. The guide builds through `guide/build.mjs`, since `vitepress build`
-fails on Windows from a folder whose drive letter is lower case.
+**Written:** the tutorials, setting up an event, the timer pages, race day, the broadcast, the reference for the
+Format and Race control pages, the glossary, and how a format works. **Left:** see "What is left", below. Judging
+waits until the judging itself is further along ([`TODO.md`](../../TODO.md), "Judging").
 
 ## Why
 
@@ -28,8 +14,8 @@ Since the format editor arrived, the app does more than its labels can explain. 
 showed that even its maintainer didn't know parts of it well enough. Three causes: too little time
 using it, some odd terminology, and concepts too complex for the space beside a setting.
 
-The docs in `docs/` don't help here. They are written for developers working on the code. Nothing
-explains the app to the person running an event, apart from the short tester guide.
+The docs in `docs/` don't help here. They are written for developers working on the code, not for
+the person running an event.
 
 ## The goal: four kinds of writing
 
@@ -39,13 +25,12 @@ badly:
 
 | Part | The reader is saying | Example here |
 |---|---|---|
-| **Tutorial** | "Teach me." | Run a complete practice event on Mock Race |
+| **Tutorial** | "Teach me." | Run a heat of the demo event |
 | **How-to guide** | "Help me do this job." | Set up a MultiGP double elimination |
 | **Reference** | "What does this setting do?" | Every setting on the Format page |
-| **Explanation** | "Why does it work like this?" | Why Program and the format are separate |
+| **Explanation** | "Why does it work like this?" | How pilots move through a format |
 
-We may never finish all four, and that is fine. Every phase below is useful if the work stops
-after it, so there is no half-built state to carry.
+We may never finish all four, and that is fine.
 
 ## The menu
 
@@ -122,111 +107,51 @@ reference found it too terse to follow, so these apply to every page:
   wade through it.
 - **Check each new claim against the code or the running app,** as with everything else in the guide.
 
-## The branch
+## What is left
 
-Phases 1 to 3 go on `user-guide`, branched from master, and merge when the Format page is fully
-covered. Merge master into it regularly, since the naming work in phase 2 may touch files that
-other work is changing. A wide rename is its own commit (`AGENTS.md`, "Refactoring").
+In a suggested order. Each is useful if the work stops after it.
 
-Phases 4 onwards are mostly writing, and can land in small pieces without a long-lived branch.
+**Help in the app, starting with Format.** The help bubble is built (`frontend/components/ui/help-tip.jsx`) and used
+on a few settings, each holding its own text. Left:
 
-## Phase 1: the site, shipped in the app
+- *One catalogue* of help entries, each with the short text and its guide page and anchor, so a bubble can't
+  disagree with another copy of itself, and can offer "read more".
+- *A test* that fails if an entry points at a missing page or anchor. VitePress fails its build on dead links
+  between guide pages, but can't see links from the app.
+- *A "?" in the Format page's header* that opens the guide at that page's section.
+- *A rule for `AGENTS.md`:* changing a setting means updating its guide entry and its help text.
 
-Done; what was built is in the status note at the top.
+**Reference for the other admin pages:** Dashboard, Events, Roster, Track, Timing, Broadcast, and Judging when it
+is ready. Give each setting a fixed anchor (`## Knockout places {#knockout-places}`), so a heading can be reworded
+without breaking links into it.
 
-## Phase 2: the Format page in depth
+**How-to guides,** short pages for one job each, for someone who already knows what they want to do:
 
-The Format page is the most complex part of the app and the one that prompted this, so it comes
-first. Writing it also tests whether the approach works.
+- one per built-in format, starting from its preset and saying why each node is set as it is;
+- one page per role: head judge, judge and overlay operator;
+- a printable race-day checklist.
 
-1. **Name review.** Done, and the changes it agreed made. "Rounds" and
-   "Repeats" were settled before it, so the guide explains them as they are.
-2. **Glossary.** Done: `guide/reference/glossary.md`. One agreed word per concept, matching
-   the labels in the app exactly.
-3. **Reference.** Written: `guide/reference/format.md`, its mid-event effects tried on real
-   races over the API. Every node type and each of its settings: what it does, what its options mean,
-   and what happens to races already run if it is changed mid-event. Give each setting a fixed
-   anchor (`## Knockout places {#knockout-places}`), so a heading can be reworded without
-   breaking links into it.
-4. **Explanation, the essentials only.** Written: `guide/explanation/how-a-format-works.md`.
-   How pilots move through a graph, and how a round, a
-   repeat, a line-up, a race and a session relate. Just enough to make the reference readable.
+**Explanation,** rewritten from `docs/design/` for someone running events and not working on the code:
 
-**Done when:** someone can use the Format page with only the guide open, and has noted where they
-still got stuck.
+- how the ranking modes differ, and when each suits;
+- bracket seeding, and how pilots knocked out at the same stage are placed;
+- under another timing system, why its record of the laps is never changed and hand edits go on top;
+- how advisory and judged judging differ;
+- why the track map runs a little behind the drones.
 
-## Phase 3: help in the app, starting with Format
-
-- **A popover component** in `frontend/components/ui/`, built on the dark tokens, and a `help`
-  prop on `Field`.
-- **One catalogue** of help entries, each holding the short text and its guide page and anchor. The
-  text lives in one place, so a bubble can't disagree with another copy of itself.
-- **A Vitest test** that fails if a catalogue entry points at a missing page or anchor. VitePress
-  already fails its build on dead links between guide pages, but it can't see links from the app.
-- **A "?" in the Format page's header** that opens the guide at that page's section.
-
-**Done when:** the hard settings from phase 2 have bubbles, and the link test is in
-`npm run test:all`. **Merge `user-guide` to master here.** At the same time, propose a rule for
-`AGENTS.md`: changing a setting means updating its guide entry and its help text. Without that rule
-the guide will drift out of date.
-
-## Phase 4: reference for every page (Reference complete)
-
-Cover the rest of the admin pages in the same way: Dashboard, Timing, Events, Program, Overlays,
-Pilots, Aliases, Teams, and Judging's queue, Judge Panel and setup. Each overlay gets a section with its options and where
-it fits in an OBS scene. Add bubbles as the writing shows where they are needed.
-
-Add each page's pictures to the script (above, "Pictures").
-
-## Phase 5: how-to guides
-
-Short pages for one job each, for someone who already knows what they want to do.
-
-- **One per built-in format**, starting from its preset and saying why each node is set as it is:
-  FAI, MultiGP, one final, tiered finals, tiered finals with teams, heads-up knockout and class
-  split.
-- **Race-day jobs,** such as recovering after a restart. Take the final list from what phase 4 turns up.
-- **One page per role:** head judge and judge need one page each, not the whole manual. The overlay
-  operator gets one too.
-- **A printable race-day checklist.**
-
-## Phase 6: the tutorial
-
-Written ahead of phases 3 to 5, as the getting-started guide the release needed, and
-each step checked on a scratch database. The Dashboard's "Try the demo" is the one-click event
-this phase wanted, so the tutorial starts from it rather than from Mock Race:
-`guide/tutorial/index.md` races a heat of the demo under race control, fixes a missed lap, looks
-at the format, puts an overlay in OBS and reads the results; `guide/tutorial/your-own-event.md`
-then sets up an event of its own on the Practice preset, following the Dashboard's Getting ready
-steps. `docs/README-TESTERS.md` points to it for installing and running, and keeps only what to
-test, troubleshooting and the feedback to send, so there aren't two copies of the instructions.
-
-## Phase 7: explanation (the full scheme)
-
-The reasoning behind how the app works, rewritten from `docs/design/` for someone running events
-and not working on the code:
-
-- Why Program and the format are separate questions.
-- How the ranking modes differ, and when each suits.
-- Bracket seeding and how pilots knocked out at the same stage are placed.
-- Why the timing feed has the final say on laps while a race is on it, and why hand edits come after.
-- How advisory and judged judging differ.
-- Why the overlays run a few seconds behind the track.
-
-## Side tracks, any time after phase 3
+## Side tracks
 
 - **Nodes that explain themselves.** A format node states what it will do with its current
   settings, for example "The top 8 by best 3 consecutive laps go to Winners, the rest to Losers."
   Static pages can't speak to one specific graph, so this may be worth more than any single page.
-  `combineTip` and `repeatsTip` in `GroupSettings.jsx` already do a little of this. The server
-  writes the sentence, because it already evaluates the graph, and the page only shows it. This
-  needs the names from phase 2 to have settled.
+  The server would write the sentence, because it already evaluates the graph, and the page only show it.
+  `combineTip` and `repeatsTip` in `GroupSettings.jsx` already do a little of this.
 - **A "What's new" page.** Dated, in plain words, for anyone returning after a gap. It shows what
   changed and links to the page explaining it.
 
 ## Open questions
 
-- **Side panel (after phase 3):** whether to show a guide page beside the format graph, in a panel
+- **Side panel:** whether to show a guide page beside the format graph, in a panel
   inside the app, so someone can read while looking at their graph. Worth trying only if opening a
   new tab proves awkward in use.
 

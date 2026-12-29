@@ -2754,7 +2754,7 @@ const MIGRATIONS = [
   {
     version: 82,
     // Not a race: a race kept on record that nothing lists, scores or learns from, such as test
-    // laps the timing system recorded during setup (docs/ideas/program-into-format.md).
+    // laps the timing system recorded during setup (docs/design/slot-races.md).
     up(db) {
       db.exec("ALTER TABLE heats ADD COLUMN notARace INTEGER NOT NULL DEFAULT 0");
     },

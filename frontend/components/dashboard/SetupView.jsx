@@ -96,8 +96,8 @@ function SetupHeader({ event, steps, hasFormat, onDemo }) {
   );
 }
 
-// The Dashboard before the first race (docs/plans/dashboard-and-navigation.md, "The Dashboard,
-// second version"): the event, the steps to set it up with the next one as the page's one button,
+// The Dashboard before the first race (docs/design/dashboard-and-navigation.md, "The Dashboard"):
+// the event, the steps to set it up with the next one as the page's one button,
 // what the audience gets, and the day's running order. `summary` is the readiness summary,
 // `progress` the event's progress, and `normalized` the feed: whether there is a format, the
 // event's pilots and the first race's.

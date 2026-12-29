@@ -216,8 +216,7 @@ module.exports = (ctx) => {
   }
 
   // The event's leftovers: every finished race in no slot and not marked Not a race, as fitting
-  // and moving a race reach any session (docs/ideas/program-into-format.md, "A race that counts
-  // nowhere").
+  // and moving a race reach any session (docs/design/slot-races.md, "The rules, and why").
   function listUnslottedRaces(eventId) {
     return racesInNoSlot(eventId, false);
   }

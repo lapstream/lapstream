@@ -1,7 +1,8 @@
 "use strict";
 
 // Where a race can go by hand, ranked: one ranking for Move…'s list and a leftover's best guesses,
-// its first three, so the two never disagree (docs/ideas/program-into-format.md, "The mock-up").
+// its first three, so the two never disagree (docs/design/slot-races.md, "Where a race can go by
+// hand").
 
 // Two race times are the same within this: typed-in times are copied to the hundredth or tenth,
 // and two different flights of the same pilots don't land every pilot within a tenth.

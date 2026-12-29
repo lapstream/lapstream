@@ -39,7 +39,7 @@ function useDashboard() {
   return { summary, progress, error, reload };
 }
 
-// The Dashboard (docs/plans/dashboard-and-navigation.md, "The Dashboard, second version"): the
+// The Dashboard (docs/design/dashboard-and-navigation.md, "The Dashboard"): the
 // steps to set the event up until its first race has run, then the day at a glance. The race
 // itself is in the race bar, on every page.
 function DashboardPage() {

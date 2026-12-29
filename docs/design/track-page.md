@@ -258,5 +258,5 @@ Each step works by itself, and nothing on the page is there before it does somet
 7. Matching lights to gates, and following the leader (12, 14). Built.
 8. Effects in flying order (11), once they have been tried on real lights.
 
-Lights (6 to 8) need nothing from 3 to 5, so they can come before them. Finding and
-adding lights has been done with two real ones. Matching, and following a race, have only met stand-ins.
+Two real lights have followed the page and a race, one of them unplugged and back during it. Twenty at once are
+still to be tried, and step 8 waits for that.

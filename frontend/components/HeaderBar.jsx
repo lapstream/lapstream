@@ -20,7 +20,7 @@ export default function HeaderBar({ active = "dashboard", race }) {
 
   const aliasesToReview = useAliasesToReview(session?.level === "admin");
   const opens = (href) => !session || canOpen(session.level, href);
-  // The pages in the order an event is set up and then run (docs/plans/dashboard-and-navigation.md):
+  // The pages in the order an event is set up and then run (docs/design/dashboard-and-navigation.md):
   // the event, who races, what they race, the track, the timing, then the race day itself. An entry's `count`
   // is how many things there wait for someone.
   const entries = [

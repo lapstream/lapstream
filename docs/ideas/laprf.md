@@ -20,7 +20,7 @@ slots, each tuned to a video frequency, and it reports "slot N passed the timer 
 knows nothing about races, pilots or heats. Whoever connects to it supplies all of that. In the
 timing plan's terms ([`../design/timing-paths.md`](../design/timing-paths.md)) it is for
 direct timing: a driver hands its passings to our race control through the driver interface
-([`design/race-log.md`](../design/race-log.md)).
+([`../design/race-log.md`](../design/race-log.md)).
 
 The 8-Way connects over Ethernet; the V2 also takes Power over Ethernet, has Bluetooth for
 ImmersionRC's phone apps, and a GPS receiver for its clock. The LapRF Personal connects over USB
@@ -471,7 +471,7 @@ aren't committed.
 ## Calibration, to explore
 
 Calibration is ours to work out, rather than copying another program's, which nobody here knows.
-None of it is built. Each timer slot's threshold has to sit above the bleed other transmitters cause
+Neither way below is built. Each timer slot's threshold has to sit above the bleed other transmitters cause
 on it and below its own pilot's weakest pass. The race timeline already shows both, and the race
 director sets thresholds there by eye. Two ways the app could help, which work together:
 
@@ -494,7 +494,7 @@ as well as a guided setup would.
 Both need numbers of how far apart own passes and bleed sit, flown and walked. Blocks D and E
 gave the first (above); outdoor numbers at race pace are still to come.
 
-**Presets for the timer's setup**, to build now block E has run (`TODO.md`). A choice such as
+**Presets for the timer's setup**, not built yet (`TODO.md`). A choice such as
 "Indoor micro" or "Outdoor full size" fills in every receiver's gain and every timer slot's
 starting threshold. The numbers stay editable timer slot by timer slot, and fine-tuning as the
 event goes is editing them, as now. Nothing records which preset was used, so the numbers on the

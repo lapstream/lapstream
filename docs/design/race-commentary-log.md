@@ -562,7 +562,7 @@ Being admin-only, it needs no line in `server/routes/access.js`. It goes in
 
 A Commentary panel on the Broadcast page, under the overlay list. It was first on the Dashboard,
 beside the current race, as live status; it moved when the Dashboard became an overview of
-whether the event is ready ([`../plans/dashboard-and-navigation.md`](../plans/dashboard-and-navigation.md)),
+whether the event is ready ([`dashboard-and-navigation.md`](dashboard-and-navigation.md)),
 because the commentary is something the event puts out to its audience, as the overlays are.
 The panel:
 
