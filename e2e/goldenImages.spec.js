@@ -23,6 +23,7 @@
 //    clock, which is faked and run forward, but plays its fades as Web Animations on the real
 //    one; and a row fading out keeps its space until the fade ends. So each round finishes
 //    every Web Animation, lets React remove what they held, then runs the clock forward.
+//  - The graphic is drawn afresh once at rest (`redraw`), not left as its last moving frame.
 const { test, expect } = require("@playwright/test");
 const { buildFeedFrame } = require("./fixtures/buildFeedFrame");
 const { answerFeed, darken, waitForFrame } = require("./fixtures/openOverlay");
@@ -47,13 +48,19 @@ async function settle(page) {
   }
 }
 
+// Draws the graphic again from nothing. The track markers have `will-change`, so Chromium keeps
+// each one's drawing from while it moved, and its edges and text come out one of two ways for the
+// same final position. A frame hidden and without `will-change` drops those drawings. Not
+// `display: none`: the track map would measure no room, and put its markers back on the line.
+async function redraw(page) {
+  const hidden = await page.addStyleTag({ content: ".overlay-root * { visibility: hidden !important; will-change: auto !important; }" });
+  await page.screenshot();
+  await hidden.evaluate((tag) => tag.remove());
+}
+
 // What a widget's URL needs for its picture to show anything. The ticker clears 20 s after a
 // line goes up, and the clock runs a minute between the frame arriving and the picture.
 const QUERY = { "commentary-ticker": "&clear=0" };
-// Pixels a widget's picture may differ by. The track bar's leading marker sits between pixels,
-// and its badge's text anti-aliases one of two ways from run to run (24 pixels apart at the
-// threshold below, in 9 runs of 30); every other picture must match exactly.
-const MAX_DIFF_PIXELS = { "track-bar": 30 };
 // How far a pixel's colour may move and still match (pixelmatch's YIQ distance, 0 to 1).
 // Playwright's default, 0.2, passed every graphic through the change that mixed the derived
 // tokens from the theme; 0.1 still passed 23 of 25, 0.05 failed all of them.
@@ -76,11 +83,12 @@ for (const name of registryNames()) {
     await settle(page);
     await expect(page.locator(".live-signal--lost")).toHaveCount(0);
     await darken(page);
+    await redraw(page);
     await expect(page).toHaveScreenshot(`${name}.png`, {
       animations: "disabled",
       caret: "hide",
       threshold: COLOUR_THRESHOLD,
-      maxDiffPixels: MAX_DIFF_PIXELS[name] ?? 0,
+      maxDiffPixels: 0,
     });
   });
 }
