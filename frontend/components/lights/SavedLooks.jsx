@@ -6,15 +6,15 @@ import { SaveAs, SavedList } from "../SavedList";
 // and `ready` whether the server has the look as it is on the page, as that is the one it saves.
 export default function SavedLooks({ look, list, ready, onSave, onClose }) {
   return (
-    <Dialog title="Saved looks" subtitle="An event gets its own copy, so changing its look later leaves the saved one as it was." onClose={onClose}>
+    <Dialog title="Saved looks" subtitle="This event keeps its look by itself, as you change it. Here you can save copies to use at other events." onClose={onClose}>
       <div className="flex flex-col gap-4">
         <div className="flex flex-col gap-1.5">
-          <h3 className="text-sm font-semibold">Save this event&apos;s look</h3>
+          <h3 className="text-sm font-semibold">Save a copy for other events</h3>
           <SaveAs label="Name to save it under" suggested={look.name} disabled={list.saving || !ready} onSave={onSave} />
-          <p className="text-sm text-muted-foreground">If you use the name of a saved look, it replaces that one.</p>
+          <p className="text-sm text-muted-foreground">If you change this event&apos;s look later, the copy stays as it was. If you use the name of a saved look, it replaces that one.</p>
         </div>
         <SavedList
-          heading="Looks you can use"
+          heading="Saved copies"
           what="saved look"
           list={list}
           rowOf={({ moments }) => ({

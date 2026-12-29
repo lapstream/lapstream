@@ -136,9 +136,9 @@ The more obstacles there are, the finer the code is. With more than about 60, pr
 
 ## Using a track again {#saved-tracks}
 
-If you fly the same track at more than one event, you only need to draw it once.
+An event keeps its own track without you doing anything. If you fly the same track at more than one event, save a copy of it, so that you only need to draw it once.
 
-- **To save it**, click **Saved tracks** at the top of the page, type a name for it and click **Save**. This keeps the obstacles, the timing points, the layout image and the sizes you gave for 3D.
+- **To save a copy**, click **Saved tracks** at the top of the page, type a name for it and click **Save**. This keeps the obstacles, the timing points, the layout image and the sizes you gave for 3D.
 - **To use it at another event**, open that event's track, click **Saved tracks**, then click **Use** beside its name.
 
 The event gets a copy of its own. If you move a gate on the day, the saved track stays as it was. If you want to keep the change, click **Saved tracks**, then **Save changes**.

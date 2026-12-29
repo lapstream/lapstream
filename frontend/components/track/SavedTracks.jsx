@@ -41,18 +41,18 @@ export default function SavedTracks({ event, track, toast, onClose }) {
   };
 
   return (
-    <Dialog title="Saved tracks" subtitle="An event gets its own copy, so changing its track later leaves the saved one as it was." onClose={onClose}>
+    <Dialog title="Saved tracks" subtitle="This event keeps its track by itself, as you draw it. Here you can save copies to use at other events." onClose={onClose}>
       <div className="flex flex-col gap-4">
         {savedAs && plan.course.length > 0 && <KeptAs savedAs={savedAs} disabled={unready} onSave={() => list.save(event.id, savedAs.name, { sure: true })} />}
         {plan.course.length > 0 && (
           <div className="flex flex-col gap-1.5">
-            <h3 className="text-sm font-semibold">{savedAs ? "Save it as another track" : "Save this event's track"}</h3>
+            <h3 className="text-sm font-semibold">{savedAs ? "Save another copy" : "Save a copy for other events"}</h3>
             <SaveAs label="Name to save it under" suggested={event.name} disabled={unready} onSave={(name) => list.save(event.id, name)} />
-            <p className="text-sm text-muted-foreground">Saves the obstacles, the timing points and the layout image, so you can use them at another event. If you use the name of a saved track, it replaces that one.</p>
+            <p className="text-sm text-muted-foreground">The copy has the obstacles, the timing points and the layout image. If you change this event's track later, the copy stays as it was. If you use the name of a saved track, it replaces that one.</p>
           </div>
         )}
         <SavedList
-          heading="Tracks you can use"
+          heading="Saved copies you can use here"
           what="saved track"
           list={list}
           rowOf={(saved) => ({
