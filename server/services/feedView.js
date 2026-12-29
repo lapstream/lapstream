@@ -27,12 +27,13 @@ function blanked(object, [key, ...rest]) {
 }
 
 // What may name this computer's files or a race feed's address, which can hold a key: the source's error,
-// the recorder's, and the race-frame file's path. That something failed shows without them.
+// the recorder's, and the paths of the race-frame file and the speech file. That something failed shows without them.
 const DETAILS = [
   ["status", "lastError"],
   ["normalized", "status", "lastError"],
   ["normalized", "derived", "recording", "error"],
   ["normalized", "meta", "adapterMeta", "path"],
+  ["normalized", "derived", "speech", "file"],
 ];
 const withoutDetails = (message) => DETAILS.reduce(blanked, message);
 

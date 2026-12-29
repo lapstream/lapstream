@@ -173,8 +173,8 @@ goes to everyone, because the overlays show it.
 Race control's status (`raceControl`, for the race bar) goes to every sign-in and to no open
 connection. Its buttons are admin routes, so a judge sees the race bar without them.
 
-Only an admin's connection gets the text of the source's and the recorder's errors, and a race-frame file's path,
-as they can name this computer's files or hold a race feed's key. Everyone's still says that something failed.
+Only an admin's connection gets the text of the source's and the recorder's errors, and the paths of the race-frame
+file and the speech file, as they can name this computer's files or hold a race feed's key. Everyone's still says that something failed.
 
 Pilots' full names stay on the open feed. Most people at a race know them already, and they are public on results
 and league websites.

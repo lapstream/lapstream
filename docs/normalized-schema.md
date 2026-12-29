@@ -497,7 +497,7 @@
   feed has done with the commentary, for the Commentary panel
   ([`design/speech-feed.md`](design/speech-feed.md)). `listening` is how many voices
   are on the speech stream saying "done"; `file` is the path of the text file each line is
-  written to as it goes out. `lines` are the latest 40 lines' decisions, by commentary line id,
+  written to as it goes out, null for anyone but an admin. `lines` are the latest 40 lines' decisions, by commentary line id,
   oldest first, then the lines still waiting: `decision` is `said`, `stale` (too old by its
   turn), `superseded` (a newer line made it out of date), `cleared` (a new event) or `waiting`;
   `afterMs` is how long after it was written a said line went out, else null. Replaced whole
