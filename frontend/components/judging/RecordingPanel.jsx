@@ -4,7 +4,6 @@ import { Button } from "../ui/button";
 import { ExperimentalTag } from "../ui/experimental-tag";
 import { inputClass, textareaClass } from "../ui/input";
 import { applyDeviceToInputArgs, matchClipDeviceId } from "./ffmpegInputArgs";
-import normalizePath from "@/lib/normalizePath";
 import { api } from "@/lib/api";
 
 const QUIET_BADGE = { tone: "bg-muted text-muted-foreground", dot: "bg-faint-foreground" };
@@ -88,7 +87,6 @@ export default function RecordingPanel({ settings, edit, save, status }) {
             {/* Detecting devices runs ffmpeg, so it is only offered at a judging event. */}
             {recordingStatus?.judgingEvent && (
               <CaptureDevicePicker
-                ffmpegPath={recordingFfmpegPath}
                 inputArgs={recordingInputArgs}
                 edit={edit}
                 save={save}
@@ -100,16 +98,15 @@ export default function RecordingPanel({ settings, edit, save, status }) {
                 id="recording-ffmpeg-path"
                 type="text"
                 value={recordingFfmpegPath}
-                onChange={(e) => edit("recordingFfmpegPath", e.target.value)}
-                onBlur={() => {
-                  const cleaned = normalizePath(recordingFfmpegPath);
-                  if (cleaned !== recordingFfmpegPath) edit("recordingFfmpegPath", cleaned);
-                  save({ recordingFfmpegPath: cleaned });
-                }}
-                placeholder="ffmpeg or C:/path/to/ffmpeg.exe"
-                className={inputClass}
+                readOnly
+                aria-describedby="recording-ffmpeg-path-note"
+                className={`${inputClass} text-muted-foreground`}
               />
-              <p className="text-xs text-faint-foreground">Use a full path or just &quot;ffmpeg&quot; when it is on PATH.</p>
+              <p id="recording-ffmpeg-path-note" className="text-xs text-faint-foreground">
+                For security, this can only be changed on the computer running Lapstream. Close Lapstream, open
+                config.json in its data folder, and set recordingFfmpegPath to the full path, or to
+                &quot;ffmpeg&quot; when it is on PATH.
+              </p>
             </div>
             <div className="space-y-1">
               <label htmlFor="recording-input-args" className="font-medium">ffmpeg input args</label>
@@ -126,7 +123,7 @@ export default function RecordingPanel({ settings, edit, save, status }) {
                 placeholder="-f dshow -video_size 1920x1080 -framerate 60 -i video=&quot;NDI Webcam Input&quot;"
                 className={textareaClass}
               />
-              <p className="text-xs text-faint-foreground">Include -i and any capture options needed for your device.</p>
+              <p className="text-xs text-faint-foreground">Options that describe your capture device, ending with -i and the device itself.</p>
             </div>
             <div className="space-y-1">
               <label htmlFor="recording-encoder" className="font-medium">Video encoder</label>
@@ -177,21 +174,20 @@ export default function RecordingPanel({ settings, edit, save, status }) {
 
 // Picks the capture device from those ffmpeg detects, writing it into the input args. Only on
 // screen while recording is on, so it detects on appearing and forgets the list on going.
-function CaptureDevicePicker({ ffmpegPath, inputArgs, edit, save }) {
+function CaptureDevicePicker({ inputArgs, edit, save }) {
   const [clipDevices, setClipDevices] = useState([]);
   const [clipDeviceLoading, setClipDeviceLoading] = useState(false);
   const [clipDeviceError, setClipDeviceError] = useState("");
   const [clipDeviceWarning, setClipDeviceWarning] = useState("");
   const selectedClipDeviceId = useMemo(() => matchClipDeviceId(inputArgs, clipDevices), [inputArgs, clipDevices]);
 
-  // Request ffmpeg device detection for the current recording capture path.
+  // Has the server ask ffmpeg which devices there are.
   const fetchClipDevices = async () => {
-    const cleanedPath = normalizePath(ffmpegPath);
     setClipDeviceLoading(true);
     setClipDeviceError("");
     setClipDeviceWarning("");
     try {
-      const payload = (await api.post("/api/ffmpeg/devices", { ffmpegPath: cleanedPath })) || {};
+      const payload = (await api.post("/api/ffmpeg/devices")) || {};
       const devices = Array.isArray(payload.devices) ? payload.devices : [];
       setClipDevices(devices);
       setClipDeviceWarning(payload.warning || "");

@@ -330,6 +330,11 @@ recording, relay stints); who may judge is [`docs/design/logins.md`](docs/design
   playable file (the fragmented-MP4 `-movflags` choice), and back-to-back heats cut the first
   short rather than losing the second. **On hold**: recording made the main
   process unreliable at an event, and its future is undecided.
+- **P3** — **Needs a decision** — **Choosing ffmpeg, safely.** For security, its path is changed only in
+  `config.json`, and Judging's setup takes only input arguments that describe a capture device. That is clumsy
+  when ffmpeg isn't on PATH. Why it is so, the rule any replacement has to keep to, and the ways to do
+  it are in [`docs/design/judging-system.md`](docs/design/judging-system.md), "What a web page may tell ffmpeg".
+  **On hold** with recording (above).
 - **P3 (needs hardware)** — **Flag buttons: the hardware and what's left.** A one-button
   device per spotter (battery, LED), or Stream Deck keys for a commentator, race director or
   judge whose screens are full. The route is built, ahead of any hardware:
@@ -374,7 +379,7 @@ recording, relay stints); who may judge is [`docs/design/logins.md`](docs/design
   found, `POST /api/ffmpeg/devices` (`server/routes/health.js`) passes the spawn error to
   `fail()`, which takes its code: the reply is a 400 with code `ENOENT` and the message
   "spawn ffmpeg ENOENT", where the API answers `BAD_REQUEST` with words a person can act on
-  ("ffmpeg wasn't found; set its path in Judging setup or put it on PATH").
+  ("ffmpeg wasn't found; put it on PATH, or set its path in config.json").
   `server/tests/http.ffmpegDevices.test.js` expects `BAD_REQUEST`, so it fails on any machine
   without ffmpeg on PATH.
 
@@ -413,10 +418,7 @@ worth planning. See [`docs/dev-notes.md`](docs/dev-notes.md), "Code health".
   pages are (`components/events/`, `pilots/`, `program/`, `format/`; each checked by recording
   every API call while driving the page, before and after). **On hold** with recording
   (Judging).
-- **P3** — **ffmpeg helpers are copied.** Judging's recording card carries a copy of
-  `raceRecording.js`'s quote-aware argument splitter (`components/judging/ffmpegInputArgs.js`)
-  to edit the recording args; the server should hand the page the parsed parts so the two
-  parsers can't disagree. `raceRecording.js` also has its own `runFfmpeg`, the same
+- **P3** — **An ffmpeg helper is copied.** `raceRecording.js` has its own `runFfmpeg`, the same
   spawn-and-collect as `runFfmpegCapture` in `ffmpegDevices.js` except that it rejects on a
   non-zero exit. **On hold** with recording (Judging).
 

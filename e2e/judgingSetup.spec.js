@@ -34,3 +34,23 @@ test("the penalty list is the active event's, and a penalty added saves on it", 
   await shoot(page, "judging-setup/page");
   expect(errors).toEqual([]);
 });
+
+// The server refuses both too (server/tests/http.settings.test.js); this is what the page offers.
+test("the ffmpeg path is shown but not editable, and detecting devices names no program", async ({ page }) => {
+  await signInAsAdmin(page);
+  const errors = trackConsoleErrors(page);
+  const settings = { recordingEnabled: true, recordingFfmpegPath: "C:/tools/ffmpeg.exe", recordingInputArgs: "", recordingEncoder: "libx264", recordingPostRollSeconds: 10 };
+  await page.route("**/api/settings", (route) => route.fulfill({ json: { data: settings, error: null } }));
+  await page.route("**/api/status", (route) => route.fulfill({ json: { data: { connection: { wsPort: "3001" }, recording: { state: "idle", judgingEvent: true, detectedEncoders: [], error: null } }, error: null } }));
+  const asked = page.waitForRequest("**/api/ffmpeg/devices");
+  await page.route("**/api/ffmpeg/devices", (route) => route.fulfill({ json: { data: { platform: "win32", devices: [], warning: null }, error: null } }));
+  await page.goto("/judging/setup");
+
+  const path = page.getByLabel("ffmpeg path");
+  await expect(path).toHaveValue("C:/tools/ffmpeg.exe", { timeout: 15_000 });
+  await expect(path).not.toBeEditable();
+  await expect(page.getByLabel("ffmpeg input args")).toBeEditable();
+  expect((await asked).postData() ?? "").not.toContain("ffmpeg.exe");
+  await shoot(page, "judging-setup/recording");
+  expect(errors).toEqual([]);
+});

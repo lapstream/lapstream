@@ -13,6 +13,8 @@ module.exports = function createHealthRouter(deps) {
     res.status(200).json({ ok: true, uptimeMs: Date.now() - START_TIME });
   });
 
+  // Open, as the overlays read the port and whether timing runs. What names this computer's files, a race
+  // feed's address (which may hold a key), or the pilots a feed sent goes only to an admin.
   router.get("/api/status", (req, res) => {
     const isAdmin = atLeast(req.signedIn?.level, "admin");
     const current = adapterManager.getCurrent();
@@ -58,7 +60,7 @@ module.exports = function createHealthRouter(deps) {
 
   router
     .route("/api/ffmpeg/devices")
-    .post(express.json({ limit: "20mb" }), (req, res) => {
+    .post((req, res) => {
       // Detection runs ffmpeg, and races are only recorded at judging events.
       if (!recordingService.getStatus().judgingEvent) {
         res.status(409).json({
@@ -69,9 +71,8 @@ module.exports = function createHealthRouter(deps) {
       }
       (async () => {
         try {
-          const rawPath = req.body?.ffmpegPath ?? settingsBox.current.recordingFfmpegPath ?? "ffmpeg";
-          const ffmpegPath = String(rawPath).trim() || "ffmpeg";
-          const data = await detectFfmpegDevices(ffmpegPath);
+          // Never a path from the request: it would run any program on this computer.
+          const data = await detectFfmpegDevices(settingsBox.current.recordingFfmpegPath);
           ok(res, data);
         } catch (error) {
           fail(res, error);

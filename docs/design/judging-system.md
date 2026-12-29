@@ -77,3 +77,36 @@ record worth keeping for its own sake.
   falling back to `libx264`. ffmpeg is user-supplied, not bundled.
 - **Fragmented MP4** (`-movflags`), so a recording killed mid-race is still playable.
 - Not yet run end to end on the real capture hardware (TODO P1).
+
+### What a web page may tell ffmpeg
+
+Recording runs a program on the race computer, so whoever chooses the program, or everything it is
+told, controls that computer and not just the event. Judging's setup used to let an admin do both:
+type the path to ffmpeg, and type any input arguments. With an admin password someone could have run
+any program, or had ffmpeg overwrite any file. The password alone isn't protection enough for that: it crosses
+the event network unencrypted ([`logins.md`](logins.md), "What this protects against"), and it is often shared.
+
+So, for now:
+
+- **The path to ffmpeg can't be changed from a web page.** Judging's setup shows it. It is changed in
+  `config.json` on the race computer, with Lapstream closed, as the running server writes the file from memory.
+  `POST /api/settings` refuses a change to it, and `POST /api/ffmpeg/devices` takes no path.
+- **The input arguments may only describe a capture device** (`server/services/captureArgs.js`): a
+  short list of options, a capture format, and the device last, as ffmpeg takes anything after it to be about its
+  output. An unusual setup can still be put in `config.json`.
+
+This costs little while recording is experimental and few people have changed either. It is clumsy for anyone
+whose ffmpeg isn't on PATH, so it is worth another look when Judging is picked up again. Whatever replaces it has
+to keep to one rule: **nothing that arrives over the network may name a program or a file for the
+server to run or write.** Ways to do that:
+
+- **A "Choose ffmpeg" button in the Lapstream window.** The window isn't reachable from the network, so what is
+  picked there can be trusted. The likeliest answer, though it doesn't help a server run without the window.
+- **Shipping ffmpeg with Lapstream,** so there is no path to choose. It adds to the download, and its licence
+  depends on how it was built.
+- **Looking for ffmpeg in the usual places** and offering only what is found there.
+- **Fields for the size, frame rate and device in place of the arguments box,** with the server building the
+  arguments, so there is no text to check.
+
+HTTPS or stronger passwords would make a stolen sign-in less likely, but not less harmful, so
+neither replaces the rule.

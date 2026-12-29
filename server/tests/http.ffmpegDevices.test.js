@@ -1,6 +1,8 @@
 const test = require("node:test");
 const assert = require("node:assert");
+const express = require("express");
 const request = require("supertest");
+const createHealthRouter = require("../routes/health");
 const { bootServer, testEvent } = require("./testHarness");
 
 const server = bootServer();
@@ -33,4 +35,17 @@ test("POST /api/ffmpeg/devices responds without hanging at a judging event (200 
   } else {
     assert.strictEqual(res.body.error.code, "BAD_REQUEST");
   }
+});
+
+test("POST /api/ffmpeg/devices runs the settings' ffmpeg, never a program the request names", async () => {
+  const ran = [];
+  const app = express().use(
+    createHealthRouter({
+      recordingService: { getStatus: () => ({ judgingEvent: true }) },
+      settingsBox: { current: { recordingFfmpegPath: "the-settings-ffmpeg" } },
+      detectFfmpegDevices: async (program) => ran.push(program),
+    })
+  );
+  await request(app).post("/api/ffmpeg/devices").send({ ffmpegPath: "C:/Windows/System32/whoami.exe" }).expect(200);
+  assert.deepStrictEqual(ran, ["the-settings-ffmpeg"]);
 });

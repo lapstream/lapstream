@@ -1,33 +1,7 @@
 // Reading and rewriting the recording's ffmpeg input args, so a detected device can be put
 // into them and the args can say which device they point at.
 
-// Split a CLI argument string into tokens while honoring quoted segments.
-const splitArgsString = (value) => {
-  if (!value) return [];
-  const args = [];
-  let current = "";
-  let inSingle = false;
-  let inDouble = false;
-  for (let i = 0; i < value.length; i += 1) {
-    const char = value[i];
-    if (char === "'" && !inDouble) {
-      inSingle = !inSingle;
-      continue;
-    }
-    if (char === '"' && !inSingle) {
-      inDouble = !inDouble;
-      continue;
-    }
-    if (char === " " && !inSingle && !inDouble) {
-      if (current) args.push(current);
-      current = "";
-      continue;
-    }
-    current += char;
-  }
-  if (current) args.push(current);
-  return args;
-};
+import { splitArgs } from "@shared/splitArgs.mjs";
 
 // Serialize tokens into a single argument string, quoting tokens with whitespace.
 const serializeArgsString = (tokens) => {
@@ -44,7 +18,7 @@ const serializeArgsString = (tokens) => {
 // Match a detected device id based on the current clip input args.
 export const matchClipDeviceId = (inputArgs, devices) => {
   if (!inputArgs || !Array.isArray(devices) || devices.length === 0) return "";
-  const tokens = splitArgsString(inputArgs);
+  const tokens = splitArgs(inputArgs);
   const inputIndex = tokens.indexOf("-i");
   const inputValue = inputIndex >= 0 && inputIndex < tokens.length - 1 ? tokens[inputIndex + 1] : "";
   if (!inputValue) return "";
@@ -66,7 +40,7 @@ export const matchClipDeviceId = (inputArgs, devices) => {
 // Apply a detected device's format/input to the existing ffmpeg args.
 export const applyDeviceToInputArgs = (currentArgs, device) => {
   if (!device) return String(currentArgs || "").trim();
-  const tokens = splitArgsString(currentArgs || "");
+  const tokens = splitArgs(currentArgs || "");
   const next = tokens.length ? tokens.slice() : [];
   let hasFormat = false;
   let hasInput = false;
@@ -88,8 +62,9 @@ export const applyDeviceToInputArgs = (currentArgs, device) => {
       }
     }
   }
+  // Ahead of the device, as ffmpeg takes what follows -i as being about its output.
   if (!hasFormat) {
-    next.push("-f", device.format);
+    next.unshift("-f", device.format);
   }
   if (!hasInput) {
     next.push("-i", device.input);

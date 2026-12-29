@@ -213,3 +213,31 @@ test("GET /api/status reflects the same settings state", async () => {
   assert.strictEqual(res.body.data.config.configuredSource, (await settingsNow()).source);
   assert.ok(res.body.data.recording);
 });
+
+test("a race feed's address, which may hold a key, is in the status only for an admin", async () => {
+  const send = (body) => request(server).post("/api/settings").send(body).expect(200);
+  await send({ sourceEnabled: false });
+  await send({ source: "race-frame-url", raceFrameUrl: "http://127.0.0.1:9/feed?key=made-up-key" });
+  // A cookie that is no session, so the harness doesn't sign the request in.
+  const open = await request(server).get("/api/status").set("Cookie", "none=1");
+  assert.strictEqual(open.status, 200);
+  assert.ok(open.body.data.connection.wsPort !== undefined, "the overlays still find the live feed");
+  assert.doesNotMatch(open.text, /made-up-key/);
+  assert.match((await request(server).get("/api/status")).text, /made-up-key/);
+});
+
+test("a web page can't change which program records, nor have it do more than read a capture device", async () => {
+  const before = await settingsNow();
+  const send = (body) => request(server).post("/api/settings").send(body);
+  const path = await send({ recordingFfmpegPath: "C:/Windows/System32/whoami.exe" });
+  assert.strictEqual(path.status, 400);
+  assert.match(path.body.error.message, /config\.json/);
+  assert.strictEqual((await send({ recordingInputArgs: "-f dshow -i video=x -y C:/out.mp4" })).status, 400);
+  const after = await settingsNow();
+  assert.deepStrictEqual([after.recordingFfmpegPath, after.recordingInputArgs], [before.recordingFfmpegPath, before.recordingInputArgs]);
+
+  // The page sends the path back as it is with every save.
+  const taken = await send({ recordingFfmpegPath: before.recordingFfmpegPath, recordingInputArgs: "-f dshow -i video=x" });
+  assert.strictEqual(taken.status, 200);
+  assert.strictEqual(taken.body.data.recordingInputArgs, "-f dshow -i video=x");
+});

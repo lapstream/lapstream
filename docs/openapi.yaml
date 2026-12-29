@@ -1096,12 +1096,7 @@ paths:
   /api/ffmpeg/devices:
     post:
       summary: Detect ffmpeg capture devices
-      requestBody:
-        required: false
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/FfmpegDeviceRequest"
+      description: Runs the ffmpeg the settings name (`recordingFfmpegPath`), never one the request does.
       responses:
         "200":
           description: Detected device list
@@ -5272,8 +5267,8 @@ components:
         recordingEnabled:
           type: boolean
           description: Record each race's video with ffmpeg, for judging. Only at events with judging on.
-        recordingFfmpegPath: { type: string, description: 'ffmpeg executable; default "ffmpeg".' }
-        recordingInputArgs: { type: string, description: ffmpeg input arguments for the capture device. }
+        recordingFfmpegPath: { type: string, description: 'ffmpeg executable; default "ffmpeg". Read-only here: a save that would change it is refused, and it is set in config.json on the server''s computer.' }
+        recordingInputArgs: { type: string, description: 'ffmpeg input arguments for the capture device: only options that describe one, ending with -i, or the save is refused.' }
         recordingEncoder: { type: string, description: 'Video encoder; default "libx264".' }
         recordingPostRollSeconds:
           type: number
@@ -5288,11 +5283,6 @@ components:
           description: >
             See OverlayOrder. Read-only here: set it through POST /api/overlay-order, which
             does not restart ingest.
-
-    FfmpegDeviceRequest:
-      type: object
-      properties:
-        ffmpegPath: { type: string }
 
     FfmpegDevice:
       type: object

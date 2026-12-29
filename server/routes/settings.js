@@ -4,6 +4,7 @@ const express = require("express");
 const { ok, fail } = require("./shared");
 const { SOURCES, SOURCE_SETTINGS, TIMERS_AT_AN_ADDRESS, timerEntry } = require("../services/settings");
 const { refuseWhileTiming } = require("../services/settingsBox");
+const { checkCaptureArgs } = require("../services/captureArgs");
 const { timerFor } = require("../services/timing/timers");
 const { withTimingPoints } = require("../services/timing/timingPoints");
 
@@ -60,6 +61,17 @@ function refuseOtherEvent(sent, current) {
   throw Object.assign(new Error("Another event has been made active since this page was read. This is its timing now: check it, and try again"), { status: 409, code: "EVENT_CHANGED" });
 }
 
+// A web page can't say which program records the races, nor have it do more than read a capture device
+// (docs/design/judging-system.md, "What a web page may tell ffmpeg"). What the settings file already holds is left
+// alone, as only someone at this computer can have put it there.
+function refuseUnsafeRecording(payload, current) {
+  const { recordingFfmpegPath: ffmpegPath, recordingInputArgs: inputArgs } = payload;
+  if (ffmpegPath !== undefined && ffmpegPath !== current.recordingFfmpegPath) {
+    throw new Error("The ffmpeg path can't be changed from a web page. Close Lapstream and change recordingFfmpegPath in its config.json");
+  }
+  if (inputArgs !== undefined && inputArgs !== current.recordingInputArgs) checkCaptureArgs(inputArgs);
+}
+
 // /api/settings, the settings in force: this computer's and the active event's timing (settingsBox.js);
 // /api/overlay-order — ported from legacyRoutes.js (Phase 1.2).
 module.exports = function createSettingsRouter(deps) {
@@ -88,6 +100,7 @@ module.exports = function createSettingsRouter(deps) {
         try {
           const payload = req.body || {};
           refuseOtherEvent(payload.eventId, settingsBox.current.eventId);
+          refuseUnsafeRecording(payload, settingsBox.current);
           const source = payload.source || settingsBox.current.source;
           const textOr = (key) => (typeof payload[key] === "string" ? payload[key].trim() : settingsBox.current[key]);
           const numberOr = (key) =>
@@ -125,7 +138,6 @@ module.exports = function createSettingsRouter(deps) {
             payload.recordingEnabled === undefined
               ? settingsBox.current.recordingEnabled
               : Boolean(payload.recordingEnabled);
-          const nextRecordingFfmpegPath = payload.recordingFfmpegPath ?? settingsBox.current.recordingFfmpegPath;
           const nextRecordingInputArgs = payload.recordingInputArgs ?? settingsBox.current.recordingInputArgs;
           const nextRecordingPostRollSeconds =
             payload.recordingPostRollSeconds !== undefined && !Number.isNaN(Number(payload.recordingPostRollSeconds))
@@ -163,7 +175,6 @@ module.exports = function createSettingsRouter(deps) {
             mockSeed: nextMockSeed,
             raceControlTimers: nextRaceControlTimers,
             recordingEnabled: nextRecordingEnabled,
-            recordingFfmpegPath: nextRecordingFfmpegPath,
             recordingInputArgs: nextRecordingInputArgs,
             recordingEncoder: nextRecordingEncoder,
             recordingPostRollSeconds: nextRecordingPostRollSeconds,

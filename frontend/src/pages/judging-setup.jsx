@@ -10,7 +10,8 @@ import useServerStatus from "../../hooks/useServerStatus";
 import useSettings from "../../hooks/useSettings";
 import { api } from "@/lib/api";
 
-// The settings the recording card edits.
+// The settings the recording card shows. It edits all but the ffmpeg path, which the server takes only as it
+// already is.
 const RECORDING_FIELDS = ["recordingEnabled", "recordingFfmpegPath", "recordingInputArgs", "recordingEncoder", "recordingPostRollSeconds"];
 
 // Judging's setup, for the admin: the active event's penalty list, which the head judge gives

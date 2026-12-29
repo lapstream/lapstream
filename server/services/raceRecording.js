@@ -1,6 +1,7 @@
 const fs = require("fs");
 const path = require("path");
 const { spawn } = require("child_process");
+const { splitArgs } = require("../shared/splitArgs.mjs");
 
 const ENCODER_PRIORITY = ["h264_nvenc", "h264_qsv", "h264_amf", "h264_videotoolbox", "libx264"];
 
@@ -33,35 +34,6 @@ module.exports = function createRaceRecordingService({ raceStore, mediaRoot, onR
 
   function ensureDir(dir) {
     if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
-  }
-
-  // Split a whitespace-delimited argument string, handling basic quotes. Ported unchanged
-  // from the old clip service -- input-arg parsing has nothing to do with buffering.
-  function splitArgs(value) {
-    if (!value) return [];
-    const args = [];
-    let current = "";
-    let inSingle = false;
-    let inDouble = false;
-    for (let i = 0; i < value.length; i += 1) {
-      const char = value[i];
-      if (char === "'" && !inDouble) {
-        inSingle = !inSingle;
-        continue;
-      }
-      if (char === '"' && !inSingle) {
-        inDouble = !inDouble;
-        continue;
-      }
-      if (char === " " && !inSingle && !inDouble) {
-        if (current) args.push(current);
-        current = "";
-        continue;
-      }
-      current += char;
-    }
-    if (current) args.push(current);
-    return args;
   }
 
   function createLogBuffer(limit = 6000) {
