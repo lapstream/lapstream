@@ -13,7 +13,7 @@
 
 <p align="center">
   <a href="#notes"><img alt="Status: beta" src="https://img.shields.io/badge/status-beta-FF5CA8?style=flat-square"></a>
-  <img alt="Windows" src="https://img.shields.io/badge/platform-Windows-35D0E5?style=flat-square">
+  <img alt="Windows and Linux" src="https://img.shields.io/badge/platform-Windows%20%7C%20Linux-35D0E5?style=flat-square">
   <img alt="License: AGPL-3.0-or-later" src="https://img.shields.io/badge/license-AGPL--3.0--or--later-FFB547?style=flat-square">
 </p>
 
@@ -159,7 +159,8 @@ left to set up, then shows how the day is going.
 | Judging: flags, penalties, judges' sign-in | 🚧 · race recording on hold, results not yet signed off as final |
 | User guide in the app | ✅ · except judging, which is still to be written |
 | Windows installer | ✅ · not code-signed yet |
-| macOS and Linux | ⬜ · untested |
+| Linux, as an AppImage | ✅ · tried on Linux Mint, with a LapRF and a real drone · its overlays not yet tested in OBS on Linux |
+| macOS | ⬜ · untested |
 
 <sub>✅ works today · 🚧 partly built · ⬜ not started</sub>
 
@@ -180,19 +181,24 @@ on RotorHazard and FPVGate, so clubs can race on timers they can afford. The res
 - **Formats:** the aim is to run any format an organiser can describe. Team relays and triple elimination
   are still to come.
 - **Judging:** it's only partly built.
-- **macOS and Linux:** Lapstream may run from source on them, but nobody has tested it.
+- **Linux:** it has been tried on Linux Mint only. The overlays work in a browser there, but nobody has
+  tried them in OBS on Linux yet, or recorded a race.
+- **macOS:** Lapstream may run from source, but nobody has tested it.
 
 If anything goes wrong, please [open an issue](../../issues).
 
 ## Install
 
-Download the Windows installer from the [releases page](../../releases). Lapstream runs on the
-laptop at the track; the dashboard and overlays open in a browser on that laptop or any device
-on the same network.
+Download Lapstream from the [releases page](../../releases): the installer for Windows, or the
+AppImage for Linux.[\*](#notes) Lapstream runs on the laptop at the track; the dashboard and
+overlays open in a browser on that laptop or any device on the same network.
 
-1. Run the installer. **Windows SmartScreen warns about an unknown publisher**, because the
-   installer isn't code-signed yet: click **More info**, then **Run anyway**.
-2. Start Lapstream and click **Start**. Allow it through Windows Firewall if asked, so other
+1. On **Windows**, run the installer. **Windows SmartScreen warns about an unknown publisher**,
+   because the installer isn't code-signed yet: click **More info**, then **Run anyway**.
+
+   On **Linux**, there is nothing to install. Right-click the AppImage, open **Properties**, and
+   allow it to run as a program, under **Permissions**. Then double-click it.
+2. Start Lapstream and click **Start**. Allow it through the firewall if asked, so other
    devices on the network can reach it.
 3. Open the dashboard. The first time, set the admin password with the set-up code shown in
    the Lapstream window.
@@ -205,13 +211,13 @@ through racing the demo, then setting up an event of your own.
 
 ### Upgrading
 
-Install the new version over the old one. The first time it starts, it saves a copy of
+Install the new version over the old one, or on Linux use the new AppImage in place of the old. The first time it starts, it saves a copy of
 your event data, then upgrades it. The user guide says how to
 [go back to the version you had](guide/race-day/when-something-goes-wrong.md).
 
 ## Run from source
 
-You need [Node.js](https://nodejs.org/) 22.19 (see `.nvmrc`) and Windows.[\*](#notes)
+You need [Node.js](https://nodejs.org/) 22.19 (see `.nvmrc`) and Windows or Linux.[\*](#notes)
 
 ```sh
 npm install
@@ -232,7 +238,7 @@ the timing feeds, and the decided designs behind each part.
 
 A Node.js server (Express, WebSockets, SQLite) takes timing in from each source, turns it into
 one shape of race, and calculates every figure. A React admin app and the overlays read that
-over WebSockets, and Electron packages both for Windows. The user guide is VitePress, and the
+over WebSockets, and Electron packages both for Windows and Linux. The user guide is VitePress, and the
 commentary voice a small Python program.
 
 ## Contributing

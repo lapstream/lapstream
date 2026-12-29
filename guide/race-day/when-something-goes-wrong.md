@@ -216,7 +216,7 @@ Lapstream leaves out of the log what it knows to be private, such as passwords, 
 :::
 
 **If Lapstream won't open,** [fill in the form](https://github.com/lapstream/lapstream/issues/new?template=bug.yml) without it. To find the log, open File Explorer, type `%APPDATA%\lapstream-electron` in the address bar and press
-**Enter**. It is the file called **lapstream.log**. Nothing has been left out of this one, so copy only the last few lines, and check them for names and for an admin set-up code.
+**Enter**. On Linux, [open this folder](#linux-folder) instead. It is the file called **lapstream.log**. Nothing has been left out of this one, so copy only the last few lines, and check them for names and for an admin set-up code.
 
 ## Updating Lapstream {#update}
 
@@ -224,7 +224,7 @@ When there is a newer version, the **Dashboard** says so at the top, with a link
 Lapstream checks with GitHub, where its releases are kept, at most once a day. It sends nothing about you or your event, and with no internet it
 just doesn't check. To hide the message until the version after that one, click the cross.
 
-Lapstream never updates itself. To update it, close Lapstream, download the new installer and run it. Your events and settings are kept.
+Lapstream never updates itself. To update it, close Lapstream, download the new installer and run it. On Linux, download the new AppImage and open that one from now on. Your events and settings are kept.
 Update between events rather than on race day, so that you have time to try it first.
 
 ## Going back to the version you had {#go-back}
@@ -237,11 +237,11 @@ The copy is from the moment you upgraded. Anything you have done since, such as 
 :::
 
 1. Close Lapstream.
-2. Open File Explorer, type `%APPDATA%\lapstream-electron` in the address bar, and press **Enter**.
+2. Open File Explorer, type `%APPDATA%\lapstream-electron` in the address bar, and press **Enter**. On Linux, [open this folder](#linux-folder) instead.
 3. Make a copy of the whole **data** folder somewhere else, so that you keep what you have done since the upgrade.
 4. Open the **data** folder. Delete **db.sqlite**, and delete **db.sqlite-wal** and **db.sqlite-shm** if they are there.
 5. Open the **before-upgrade** folder. Each folder in it is named with the date and time of an upgrade. Open the one you want to go back to.
-6. Copy the files in it into the **data** folder. If Windows asks, replace the files that are there.
+6. Copy the files in it into the **data** folder. If you are asked, replace the files that are there.
 7. Install the version of Lapstream that you had before, open it, and click **Start**.
 
 If Lapstream can't upgrade your event data, it says why when you click **Start**. It leaves the data as it was, so you can install the version you
@@ -253,7 +253,7 @@ It is rare, but a failing disk or a power cut can damage the file your events ar
 data is damaged, and shows you which folder it is in.
 
 1. Close Lapstream.
-2. Open File Explorer, type `%APPDATA%\lapstream-electron` in the address bar, and press **Enter**.
+2. Open File Explorer, type `%APPDATA%\lapstream-electron` in the address bar, and press **Enter**. On Linux, [open this folder](#linux-folder) instead.
 3. Rename the **data** folder to **data damaged**. Keep it, as someone may be able to get your events back from it.
 4. If you have [a copy of the data folder](#new-computer), put it here and make sure it is called **data**. If you don't, Lapstream makes a new folder with no events in it.
 5. Open Lapstream and click **Start**.
@@ -265,13 +265,13 @@ Everything Lapstream knows is in one folder. If you have a copy of it, another c
 **Make a copy before the event,** and again whenever there is a long break, such as lunch or the end of the first day:
 
 1. Close Lapstream, so that nothing changes while you copy.
-2. Open File Explorer, type `%APPDATA%\lapstream-electron` in the address bar, and press **Enter**.
+2. Open File Explorer, type `%APPDATA%\lapstream-electron` in the address bar, and press **Enter**. On Linux, [open this folder](#linux-folder) instead.
 3. Copy the whole **data** folder to a USB stick.
 
 **To carry on with another computer:**
 
 1. Install the same version of Lapstream on it. Open it, click **Start**, then close it again, so that it makes its own folder.
-2. Open the same address in File Explorer, and replace the **data** folder there with your copy.
+2. Open the same folder as before, and replace the **data** folder there with your copy.
 3. Open Lapstream, click **Start**, and sign in with the same password as before.
 4. Start the timing on the **Timing** page, and check the timer's light, the sound and the next race, as you would after [a restart](#restart).
 
@@ -280,5 +280,13 @@ Two things will be different, because the new computer has an address of its own
 - **The overlays.** If OBS is on a different computer, copy each overlay's address again from the **Broadcast** page.
 - **The timer.** If you gave the old computer a fixed address to reach the timer, give the new one the same address. See the page for your timer.
 
-You can avoid the most common problems before you start. Plug the computer into the mains, turn off sleep in the Windows power settings, and pause Windows updates
+You can avoid the most common problems before you start. Plug the computer into the mains, turn off sleep in its power settings, and pause Windows updates
 until the event is over.
+
+## Finding Lapstream's folder on Linux {#linux-folder}
+
+On Linux, Lapstream keeps your events, settings and log in `~/.config/lapstream-electron`. Folders whose names begin with a dot are hidden, so the
+quickest way there is to type the address:
+
+1. Open your file manager and press **Ctrl+L**.
+2. Type `~/.config/lapstream-electron` and press **Enter**.

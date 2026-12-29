@@ -44,10 +44,9 @@ Follow-ups to the pre-alpha release on GitHub.
   overlays read, the first sign-in that sets the admin password, and the server's reachability.
 - **Development on macOS:** check that `npm run dev` and the tests work there, as they do on Linux,
   or say it is untried.
-- **A Linux package, as an AppImage:** `npm run dist` on Linux builds it. It has timed a real
-  drone on a LapRF. Before it joins a release, have someone who uses OBS on Linux try the overlays;
-  then say in the README, the guide and the website that there is one. Race recording there (V4L2
-  capture) has never been tried, and waits for Judging.
+- **The overlays in OBS on Linux:** nobody has tried them there. Once someone has, take the note out
+  of the README and the guide's tutorial. Recording a race on Linux (V4L2 capture) is untried too,
+  and waits for Judging.
 - **A help manual or GitHub wiki,** building on the user guide (below, "User guide").
 - **Outdoor testing** of race control on the LapRF.
 - **A V2 LapRF,** brought up with [`docs/timing-hardware-testing.md`](docs/timing-hardware-testing.md).

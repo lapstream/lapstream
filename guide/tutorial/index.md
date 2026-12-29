@@ -5,8 +5,8 @@ hardware. You will race a heat on the virtual LapRF, put right a lap the timer m
 race went in the event's format, put a graphic on a stream, and read the results. Then
 [Setting up your own event](./your-own-event) does the same for an event of your own.
 
-It takes about half an hour, much of it watching made-up pilots fly. You need a Windows computer,
-and OBS Studio if you want to try the step that puts a graphic on a stream.
+It takes about half an hour, much of it watching made-up pilots fly. You need a computer with
+Windows or Linux,[\*](#notes) and OBS Studio if you want to try the step that puts a graphic on a stream.
 
 ::: tip The demo is safe to experiment with
 The demo is an event of its own, with made-up pilots. Its races are saved to it and nowhere else,
@@ -15,11 +15,16 @@ and you can switch to another event at any time from the Events page.
 
 ## Install and start Lapstream {#install}
 
-1. Download the Windows installer from the
-   [releases page](https://github.com/lapstream/lapstream/releases) and run it. Windows SmartScreen
-   warns about an unknown publisher, because the installer isn't code-signed yet: click
-   **More info**, then **Run anyway**.
-2. Start Lapstream. A small window opens. Click **Start**. If Windows Firewall asks, allow
+1. Download Lapstream from the
+   [releases page](https://github.com/lapstream/lapstream/releases).
+   - **On Windows,** download the installer and run it. Windows SmartScreen warns about an unknown
+     publisher, because the installer isn't code-signed yet: click **More info**, then
+     **Run anyway**.
+   - **On Linux,** download the AppImage. There is nothing to install, but you need to allow it to
+     run: right-click the file, choose **Properties**, and turn on the setting under
+     **Permissions** that lets it run as a program.
+2. Start Lapstream. On Linux, double-click the AppImage. A small window opens. Click **Start**. If
+   your firewall asks, allow
    Lapstream through, so that phones and other computers on the network can reach it later.
 3. Click the link under **On this computer**. The dashboard opens in your browser.
 
@@ -209,3 +214,8 @@ the strip and use **Enter results by hand**.
 - [The Format page](../reference/format): every setting on it, and what changing one during an
   event does.
 - [Glossary](../reference/glossary): the one word the app uses for each idea.
+
+## Notes {#notes}
+
+\* On Linux, Lapstream has been tried only on Linux Mint. The overlays work in a browser there, but
+nobody has tried them in OBS yet.

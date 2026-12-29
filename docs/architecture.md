@@ -208,8 +208,7 @@ nothing. Measure before deciding: the event loop's delay under a several-timer l
 (`perf_hooks.monitorEventLoopDelay`), with the virtual LapRF standing in for the hardware.
 
 **macOS and Linux.** The server runs on Node anywhere, and `npm run dev` runs on Linux too. Releases
-carry only the Windows installer; on Linux `npm run dist` builds an AppImage, which isn't released yet
-([`../TODO.md`](../TODO.md), "A Linux package"), and on macOS you set it up from source. A rewrite
+carry a Windows installer and a Linux AppImage, each built on its own system by `npm run dist`; on macOS you set it up from source. A rewrite
 wouldn't change that: any language needs a build per system. Electron's builder makes a package for
 each; what's missing is:
 

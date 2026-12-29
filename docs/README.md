@@ -70,7 +70,7 @@ the demo" sets one up.
 Server tests can write to this machine's `data/db.sqlite` and `server/config.json`; run them
 against scratch copies — see [`dev-notes.md`](dev-notes.md#working-with-the-database-and-config).
 
-## Build and package (Windows)
+## Build and package
 
 - Backend: `npm --prefix server run start` (env: `DB_PATH`, which media sits beside, and adapter options).
 - Frontend static server: `npm --prefix server run serve:frontend` (`FRONTEND_PORT`,
