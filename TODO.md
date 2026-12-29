@@ -36,8 +36,9 @@ are taking, so two people don't build the same thing.
   first, and is probably too early; the options are in the same doc.
 - **A code of conduct and a form for suggesting a feature:** GitHub's community files. The form for
   reporting a problem is there (`.github/ISSUE_TEMPLATE/bug.yml`).
-- **A security pass:** what a stranger on a venue's network could do with the open routes the
-  overlays read, the first sign-in that sets the admin password, and the server's reachability.
+- **The rest of the security pass:** the server's routes, sign-in, live feed and recording have been reviewed,
+  and every route is tested at each level (`server/tests/http.accessLevels.test.js`). Left: the timers'
+  drivers given nonsense (only FPVGate's and the LapRF's have been), the packaged app, and GitHub's code and secret scanning.
 - **Development on macOS:** check that `npm run dev` and the tests work there, as they do on Linux,
   or say it is untried.
 - **The overlays in OBS on Linux:** nobody has tried them there. Once someone has, take the note out
