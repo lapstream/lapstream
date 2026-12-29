@@ -148,3 +148,16 @@ test("a stream the API server drops ends for the page, so it can ask again", WIT
   socket.destroy();
   await closed;
 });
+
+test("the API is told which device asked, whatever the device says", async (t) => {
+  const api = http.createServer((req, res) => res.end(JSON.stringify(req.headers["x-forwarded-for"])));
+  await new Promise((resolve) => api.listen(0, "127.0.0.1", resolve));
+  t.after(() => api.close());
+  const app = createStaticApp({ distDir, apiPort: api.address().port });
+  const res = await request(app).get("/api/teams").set("X-Forwarded-For", "192.0.2.9").buffer(true).parse((answer, done) => {
+    let text = "";
+    answer.on("data", (part) => (text += part)).on("end", () => done(null, text));
+  });
+  assert.match(res.body, /127\.0\.0\.1/);
+  assert.doesNotMatch(res.body, /192\.0\.2\.9/);
+});

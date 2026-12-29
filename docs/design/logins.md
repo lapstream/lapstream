@@ -50,6 +50,10 @@ the event's Wi-Fi. If the server is ever reachable from the internet, the overla
   outlast weather delays and lunch, so one sign-in covers a race day, and the next day needs
   another. An open page or a connected button counts as activity. Otherwise a judge who
   flags nothing all afternoon could find they'd been signed out at the moment they press.
+- **Wrong passwords**: after 5 from one device, it waits before each further try, from 5 seconds up to a
+  minute, until it has made none for 15 minutes (`server/services/signInLimit.js`). It is per device, never
+  per level, so nobody can lock the race director out by guessing badly. Signing in doesn't clear the count, or a
+  judge could sign in between guesses at the admin's password. The pages' server tells the API which device is asking.
 - **Passwords are stored hashed**, with Node's built-in scrypt, in the database, so the
   hashes go wherever the database is copied.
 - **Default deny:** a route that hasn't been given a level is admin-only. A new route stays
@@ -79,6 +83,9 @@ own origin. That happens in two places: Vite's `server.proxy` in development, an
 `server/staticServer.js` in the packaged app. `frontend/lib/api.js` calls `/api` on the page's
 own origin, and `serverOrigin()` is left for media. The API sends no CORS headers, since no
 page needs them any more.
+
+Passing a request on, it says which device sent it (`X-Forwarded-For`), in place of anything the
+device said itself. The API believes that only from its own computer.
 
 The WebSocket and `/media` can stay on 3001. Cookies ignore the port (RFC 6265, section 8.5),
 so a session cookie set through 3000 is also sent with the WebSocket handshake and media
@@ -223,6 +230,7 @@ every device, and TLS on an ESP32.
 - `server/services/flagWindow.js`: when a flag counts. The button route is in
   `server/routes/judging.js`.
 - `server/bin/resetAdmin.js` (`reset-admin`) and `server/bin/pressButton.js` (`press`).
+- `server/services/signInLimit.js`: the wait after wrong passwords.
 - `frontend/components/auth/`: the sign-in and set-up screens, the header's menu and the
   Passwords dialog. `frontend/lib/access.js`: which pages each level is shown.
 - The Electron launcher (`electron/main.js`, `electron/ui.js`): the set-up code and the reset

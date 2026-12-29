@@ -36,7 +36,7 @@ export default defineConfig(({ mode }) => {
       // packaged app, so the browser sends its cookies with every call (docs/design/logins.md).
       // The user guide's own dev server (guide/, `npm run dev` starts it) answers /guide, as the
       // packaged app serves the built guide there.
-      proxy: { "/api": { target: `http://127.0.0.1:${apiPort}`, configure: closeWithServer }, "/guide": { target: "http://localhost:3200", ws: true } },
+      proxy: { "/api": { target: `http://127.0.0.1:${apiPort}`, xfwd: true, configure: closeWithServer }, "/guide": { target: "http://localhost:3200", ws: true } },
       // Just the shared modules and the licence files beyond frontend/: the dev server listens on the network, and the
       // rest of the repo (the database among it) must stay out of its reach.
       fs: { allow: [searchForWorkspaceRoot(__dirname), SHARED, ...LEGAL_FILES] },

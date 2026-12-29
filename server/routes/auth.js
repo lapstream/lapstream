@@ -3,6 +3,7 @@
 const express = require("express");
 const { ok, fail } = require("./shared");
 const { SESSION_COOKIE, tokenFrom } = require("./access");
+const { createSignInLimit } = require("../services/signInLimit");
 
 // The cookie outlives any session (they end after 6 hours idle, services/auth.js), so it is
 // the server, not the browser, that decides when a sign-in ends.
@@ -12,6 +13,7 @@ const COOKIE_OPTIONS = { httpOnly: true, sameSite: "lax", path: "/", maxAge: 30 
 // admin's Passwords dialog. Which of these need a sign-in is in access.js.
 module.exports = function createAuthRouter({ auth }) {
   const router = express.Router();
+  const signInLimit = createSignInLimit();
   router.use("/api/auth", express.json());
 
   // Hands a new session to the caller: a cookie for a browser, or, for a device that asked
@@ -32,7 +34,7 @@ module.exports = function createAuthRouter({ auth }) {
 
   router.post("/api/auth/sign-in", async (req, res) => {
     try {
-      begin(req, res, await auth.signIn(req.body || {}));
+      begin(req, res, await signInLimit.trying(req.ip, () => auth.signIn(req.body || {})));
     } catch (error) {
       fail(res, error);
     }

@@ -80,6 +80,7 @@ paths:
                   error: { nullable: true }
         "400": { description: "No name, or one over 40 characters" }
         "401": { description: "A password no level has (`WRONG_PASSWORD`), or no admin password yet (`SETUP_REQUIRED`)" }
+        "429": { description: "Too many wrong passwords from this device (`TOO_MANY_TRIES`): the message says how long to wait" }
 
   /api/auth/sign-out:
     post:

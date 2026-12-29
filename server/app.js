@@ -9,6 +9,10 @@ const { createAccessGate } = require("./routes/access");
 module.exports = function createApp(deps) {
   const app = express();
 
+  // The pages' server passes /api on from this computer, saying who asked (server/staticServer.js), which
+  // makes `req.ip` that device. Only this computer is believed about it.
+  app.set("trust proxy", "loopback");
+
   // No CORS: the pages call the API on their own origin, which passes /api through
   // (server/staticServer.js, Vite's proxy), so no other site's page may read the API's
   // answers or send it JSON.

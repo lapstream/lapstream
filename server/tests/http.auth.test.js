@@ -1,5 +1,7 @@
 const test = require("node:test");
 const assert = require("node:assert");
+const { once } = require("node:events");
+const WebSocket = require("ws");
 const request = require("supertest");
 const { bootServer } = require("./testHarness");
 
@@ -194,4 +196,25 @@ test("a route no rule lists needs an admin, and no spelling dodges a rule", () =
   assert.strictEqual(requiredLevel("GET", "/media/race-recordings/3/race-12.mp4"), "headJudge");
   assert.strictEqual(requiredLevel("PATCH", "/api/judging/flags/7"), "headJudge");
   assert.strictEqual(requiredLevel("POST", "/api/judging/flags/7/withdraw"), "judge");
+});
+
+test("a malformed session cookie is nobody signed in, over HTTP and on the live feed", async (t) => {
+  const cookie = "rd_session=%E0%A4%A";
+  const session = await request(server).get("/api/auth/session").set("Cookie", cookie);
+  assert.strictEqual(session.status, 200);
+  assert.strictEqual(session.body.data.signedIn, null);
+
+  const socket = new WebSocket(`ws://127.0.0.1:${server.address().port}`, { headers: { cookie } });
+  t.after(() => socket.terminate());
+  const [first] = await once(socket, "message");
+  assert.strictEqual("raceControl" in JSON.parse(first).normalized, false);
+});
+
+test("wrong passwords count against the device the pages' server names, and no other", async () => {
+  const tryFrom = (device, password) => request(server).post("/api/auth/sign-in").set("X-Forwarded-For", device).send({ name: "Jo", password });
+  let last;
+  for (let i = 0; i < 8; i += 1) last = await tryFrom("192.0.2.1", "a-guess");
+  assert.strictEqual(last.status, 429);
+  assert.strictEqual(last.body.error.code, "TOO_MANY_TRIES");
+  assert.strictEqual((await tryFrom("192.0.2.2", PASSWORDS.judge)).status, 200);
 });

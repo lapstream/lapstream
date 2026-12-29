@@ -10,15 +10,18 @@ const { pipeline } = require("stream");
 // OBS-facing overlay URLs (:3000/overlay/...) and the Electron launcher's links never
 // have to change.
 
-// Hands a request to the API server unchanged and streams its answer back, so the pages call
+// Hands a request to the API server, unchanged but for who sent it, and streams its answer back, so the pages call
 // the API on their own origin and the browser sends its cookies with every call
 // (docs/design/logins.md). Vite's `server.proxy` does the same in development.
 function passThrough(apiPort) {
   return (req, res) => {
+    // Who is asking, in place of anything they said themselves: wrong passwords count against a device
+    // (services/signInLimit.js).
+    const headers = { ...req.headers, "x-forwarded-for": req.socket.remoteAddress };
     const upstream = http.request(
       // `agent: false`, a new connection each time: one kept from an earlier request can be closed
       // by a server that was busy, along with the request waiting on it, which then fails.
-      { host: "127.0.0.1", port: apiPort, agent: false, method: req.method, path: req.originalUrl, headers: req.headers },
+      { host: "127.0.0.1", port: apiPort, agent: false, method: req.method, path: req.originalUrl, headers },
       (answer) => {
         res.writeHead(answer.statusCode, answer.headers);
         // Not pipe(): when either end of a stream closes, the other has to as well.
