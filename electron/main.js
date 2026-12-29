@@ -324,6 +324,7 @@ function startBackend(ingestSettings, { restarted = false } = {}) {
     APP_ROLE: "combined",
     DB_PATH: ensureDbPath(),
     ...settingsEnv(),
+    LOG_PATH: logPath,
     ...(restarted ? { APP_RESTARTED: "1" } : {}),
     ...(useElectronNode ? { ELECTRON_RUN_AS_NODE: "1" } : {}),
   };

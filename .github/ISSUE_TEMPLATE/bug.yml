@@ -1,0 +1,64 @@
+# The app's "Report a problem" opens this form by its file name, and fills in the field `version` by its id
+# (frontend/components/auth/ReportProblemDialog.jsx).
+name: Report a problem
+description: Something in Lapstream went wrong, or doesn't do what you expected.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for telling us. **Anyone can read what you write here**, so please leave out pilots' real names, email addresses and passwords.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: before
+    attributes:
+      label: What were you doing just before?
+      description: The page you were on and what you clicked, as far as you remember.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Which version of Lapstream?
+      description: It is in the menu under your name, beside About.
+      placeholder: "0.5.1"
+    validations:
+      required: true
+  - type: dropdown
+    id: timer
+    attributes:
+      label: What was timing the race?
+      options:
+        - LapRF
+        - RotorHazard
+        - FPVGate
+        - NaeTime
+        - Virtual LapRF
+        - Another timing system
+        - Nothing, or it has nothing to do with timing
+    validations:
+      required: true
+  - type: dropdown
+    id: during-race
+    attributes:
+      label: Was a race running?
+      options:
+        - "Yes"
+        - "No"
+        - Not sure
+  - type: textarea
+    id: log
+    attributes:
+      label: The log
+      description: In Lapstream, choose **Report a problem** in the menu under your name, copy the log there and paste it here. Version 0.5.1 and earlier don't have that, so leave this empty. If Lapstream won't open, [the guide says where the log is](https://lapstream.org/docs/race-day/when-something-goes-wrong#report).
+      render: text
+  - type: textarea
+    id: pictures
+    attributes:
+      label: Pictures, or anything else that might help
+      description: You can drag pictures into this box.

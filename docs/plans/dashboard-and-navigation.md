@@ -96,8 +96,7 @@ Dashboard · Events · Pilots ▾ · Format · Program · Timing · Race control
   besides each event's card.
 
 Later, not in this piece of work: one health pill in place of the top bar's readings (built,
-below); About and licence in the account menu, and Report a problem (after the
-release); the Guide link (built with the guide shipped in the app,
+below); About and licence in the account menu, and Report a problem (both built); the Guide link (built with the guide shipped in the app,
 [`../ideas/user-guide.md`](../ideas/user-guide.md)).
 
 ## Order of work

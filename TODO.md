@@ -36,10 +36,8 @@ Follow-ups to the pre-alpha release on GitHub.
   coding agents.
 - **A GitHub Actions check** running lint and the unit tests on each pull request.
 - **A code-signing certificate** for the Windows installer, so SmartScreen stops warning.
-- **Report a problem, shortly after:** where the logs are, and a way in the
-  account menu to copy the version and recent logs into a GitHub issue.
-- **A code of conduct and issue templates, shortly after:** GitHub's community files, for how to
-  report a bug or suggest a feature.
+- **A code of conduct and a form for suggesting a feature, shortly after:** GitHub's community files. The form for
+  reporting a problem is there (`.github/ISSUE_TEMPLATE/bug.yml`).
 - **A security pass:** what a stranger on a venue's network could do with the open routes the
   overlays read, the first sign-in that sets the admin password, and the server's reachability.
 - **Development on macOS and Linux:** check that `npm run dev` and the tests work there, or say

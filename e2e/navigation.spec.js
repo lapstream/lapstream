@@ -1,5 +1,7 @@
 // The top bar's pages, in setup order (docs/plans/dashboard-and-navigation.md): their order, the
 // Roster with its count of feed names to match, and Judging's views for an admin and a judge.
+const fs = require("node:fs");
+const path = require("node:path");
 const { test, expect } = require("@playwright/test");
 const { signInAsAdmin } = require("./fixtures/signInAsAdmin");
 const { trackConsoleErrors } = require("./fixtures/trackConsoleErrors");
@@ -172,4 +174,46 @@ test("About in the account menu shows the copyright, the licence's terms and the
   await about.getByRole("button", { name: "Close" }).click();
   await expect(about).toHaveCount(0);
   expect(errors).toEqual([]);
+});
+
+// The Report a problem dialog, opened from the account menu with the app's log answered as `log`.
+async function openReport(page, log) {
+  await signInAsAdmin(page);
+  await page.route("**/api/app-log", (route) => route.fulfill({ json: { data: log, error: null } }));
+  await page.goto("/timing");
+  await page.getByRole("banner").getByRole("button", { name: "E2E" }).click();
+  await page.getByRole("menuitem", { name: "Report a problem" }).click();
+  return page.getByRole("dialog");
+}
+
+// GitHub ignores a field it doesn't know and opens the plain form for a file it can't find, so neither would be noticed.
+test("Report a problem copies the log as edited, and opens the repository's form with the version filled in", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.addInitScript(() => (window.open = (url) => (window.opened = url)));
+  const errors = trackConsoleErrors(page);
+  const report = await openReport(page, `${"an earlier line\n".repeat(200)}Lapstream started\nsomething private\nthe server stopped`);
+  const log = report.getByRole("textbox", { name: "The log" });
+  await expect(log).toHaveValue(/the server stopped$/);
+  expect(await log.evaluate((box) => box.scrollHeight - box.clientHeight - box.scrollTop), "it opens at its end").toBeLessThan(2);
+  await shoot(page, "navigation/report-a-problem");
+  await log.fill("Lapstream started\nthe server stopped");
+  await report.getByRole("button", { name: "Copy the log" }).click();
+  await expect(report.getByRole("status")).toHaveText(/copied/i);
+  expect((await page.evaluate(() => navigator.clipboard.readText())).replace(/\r/g, "")).toBe("Lapstream started\nthe server stopped");
+
+  await report.getByRole("button", { name: "Open the form" }).click();
+  const form = new URL(await page.evaluate(() => window.opened));
+  expect(form.href.startsWith(`${repository}/issues/new?`)).toBe(true);
+  const { template, ...filled } = Object.fromEntries(form.searchParams);
+  const fields = fs.readFileSync(path.join(__dirname, "../.github/ISSUE_TEMPLATE", template), "utf8");
+  expect(filled).toEqual({ version: expect.stringMatching(/^\d+\.\d+\.\d+$/) });
+  for (const id of Object.keys(filled)) expect(fields).toContain(`id: ${id}\n`);
+  expect(errors).toEqual([]);
+});
+
+test("with no log, Report a problem still offers the form", async ({ page }) => {
+  const report = await openReport(page, null);
+  await expect(report).toContainText("no log");
+  await expect(report.getByRole("button", { name: "Copy the log" })).toHaveCount(0);
+  await expect(report.getByRole("button", { name: "Open the form" })).toBeVisible();
 });

@@ -215,6 +215,21 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/DataResponse" }
 
+  /api/app-log:
+    get:
+      summary: The end of the app's log, for a problem report
+      description: >
+        For "Report a problem" in the account menu: the log's latest lines as text, about 30,000 characters
+        at most, or null when there is no log, as when Lapstream runs from source. The admin set-up code,
+        sign-ins and keys in addresses, pilots' names and the computer's user name are left out, as reports are
+        public. Admin only.
+      responses:
+        "200":
+          description: The log's latest lines, or null
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DataResponse" }
+
   /api/event-progress:
     get:
       summary: How far the active event's format has got

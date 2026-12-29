@@ -201,6 +201,23 @@ click **Put here**. **Undo**, in the same panel, puts everything back.
 - **If it is from the wrong session,** such as another round of qualifying when the finals should start, click the right session's name in the strip, then
   **Set active**.
 
+## Reporting a problem {#report}
+
+If Lapstream did something wrong, please tell us, even if you found a way round it. Reports go on GitHub, where Lapstream is developed. You need a free GitHub account and the internet, so it can wait until you are
+home.
+
+1. Click your name at the top of the page, then **Report a problem**.
+2. Lapstream shows its log, a record of what it has been doing. Read through it, and delete anything you would rather not share.
+3. Click **Copy the log**.
+4. Click **Open the form**. Say what happened, and paste the log into the box for it.
+
+::: warning Anyone can read a report
+Lapstream leaves out of the log what it knows to be private, such as passwords, but check it yourself too. Don't put pilots' real names in what you write, and look at what is in a picture before you add it.
+:::
+
+**If Lapstream won't open,** [fill in the form](https://github.com/lapstream/lapstream/issues/new?template=bug.yml) without it. To find the log, open File Explorer, type `%APPDATA%\lapstream-electron` in the address bar and press
+**Enter**. It is the file called **lapstream.log**. Nothing has been left out of this one, so copy only the last few lines, and check them for names and for an admin set-up code.
+
 ## Updating Lapstream {#update}
 
 When there is a newer version, the **Dashboard** says so at the top, with a link to its download. **About**, in the menu under your name, says so too.
