@@ -185,7 +185,7 @@ a race back up", below), and a settings save that changes nothing about the sour
   - *What matters is the timer slots above it.* A V1 hands its eight circuits to the timer slots
     switched on, in order. Switch one off and every timer slot above it moves down a circuit, and
     reads the background of the one below. That held in all 13 setups block A tried
-    ([`ideas/laprf.md`](../ideas/laprf.md), "What blocks A and B showed"). A parked timer slot keeps
+    ([`timers/laprf.md`](../timers/laprf.md), "What blocks A and B showed"). A parked timer slot keeps
     its circuit, so nothing moves.
   - *When it makes a difference.* A smaller race leaves the top timer slots unused, and switching
     those off moves nothing seated. But a seat keeps its number when its pilot is missing
@@ -355,7 +355,7 @@ a race back up", below), and a settings save that changes nothing about the sour
   staged, so a race staged before the switch changed keeps the answer it was staged with. With it
   off the race bar says nothing of who is seen. Why: the LapRF's patch antennas point upwards and
   are highly directional, to narrow its detection window, so it barely sees the pads
-  ([`ideas/laprf.md`](../ideas/laprf.md), blocks 2d, A and B):
+  ([`timers/laprf.md`](../timers/laprf.md), blocks 2d, A and B):
   - outdoors, pads 20 to 30 metres away barely register and can't easily be told from the
     background; 10 metres indoors gave only 12 to 40 above;
   - at a whoop event's 2 metres a drone stands 220 to 720 above its background, which an event
@@ -766,7 +766,7 @@ Pilot 6     |          .|                .|
 
 - **One lane per channel**, so the signal lines never overlap, all on **one time axis**. A bump
   that another channel causes then sits directly under that pilot's flag, as R1's does in R6's
-  lane above (the bleed found with the LapRF, `ideas/laprf.md`).
+  lane above (the bleed found with the LapRF, `timers/laprf.md`).
 - **Each lane draws its threshold**, so it shows why a bump did or didn't count. The same view
   helps set thresholds above other channels' bleed.
 - **Change a threshold under its pilot**. A new value previews on the lane until

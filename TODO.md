@@ -129,16 +129,16 @@ In the order the app lists them. A new timer is brought up with
 [`docs/timing-hardware-testing.md`](docs/timing-hardware-testing.md).
 - **P2** — **LapRF: presets for its setup.** "Indoor micro" or "Outdoor full size" fills in every
   receiver's gain and every timer slot's starting threshold, still editable. The numbers are a
-  guess for now; what is known is in [`docs/ideas/laprf.md`](docs/ideas/laprf.md), "Calibration, to explore". The
+  guess for now; what is known is in [`docs/timers/laprf.md`](docs/timers/laprf.md), "Calibration, to explore". The
   pads check's margin of 200 failed more often than it passed with drones on the pads
   5 metres away indoors, so the margin wants deciding with them.
 - **P2** — **Needs data** — **LapRF: outdoor testing** of race control at race pace, and **a V2**, neither tried yet.
 - **P3** — **Needs data** — **LapRF: a quicker setup.** The driver sends a timer slot's channel and
   threshold as two records a quarter of a second apart, so a six-pilot staging's 14 changes take about
   3.5 seconds. One record can carry both, or, as ImmersionRC's demo does, all eight timer slots, which
-  needs trying on a V1 first, as records sent too fast hung it (`docs/ideas/laprf.md`, "What
+  needs trying on a V1 first, as records sent too fast hung it (`docs/timers/laprf.md`, "What
   block E showed").
-- **P3** — **LapRF: what is left to capture** (`docs/ideas/laprf.md`). Race control times races
+- **P3** — **LapRF: what is left to capture** (`docs/timers/laprf.md`). Race control times races
   on the club's V1. Still to capture: another timing program driving the timer, through the relay or a mirrored
   port, as the timer serves only its newest connection. Then measure the real
   delay of crossings under race control and review the track map's timing
@@ -152,7 +152,7 @@ In the order the app lists them. A new timer is brought up with
     RotorHazard, indoors and outdoors. They are the receivers' firmware's own until then. If the two
     differ enough, offer an indoor and an outdoor set to start from.
   - **Needs data** — **Try it on real receivers,** on 4.5.2 or whichever version is stable by
-    then: [`docs/ideas/rotorhazard-test-run.md`](docs/ideas/rotorhazard-test-run.md) has the steps.
+    then: [`docs/timers/rotorhazard-test-run.md`](docs/timers/rotorhazard-test-run.md) has the steps.
   - **Once it has:** take "Not tried on a timer yet" off its card
     (`frontend/components/timing/timerTypes.js`), and the same from the README's status,
     `docs/openapi.yaml`, [`docs/connecting-a-timer.md`](docs/connecting-a-timer.md) and the user guide
@@ -165,11 +165,11 @@ In the order the app lists them. A new timer is brought up with
     finer than the 10 readings a second the timeline draws, so it would work on races already run.
   - **Then reading its races** (delegated timing), when an event run on RotorHazard needs it.
     The adapter is still a stub; how its data maps is in
-    [`docs/ideas/rotorhazard.md`](docs/ideas/rotorhazard.md) ("Mapping its races onto a race frame"). Listing its deleted laps as not counting would first need the figures to read a
+    [`docs/timers/rotorhazard.md`](docs/timers/rotorhazard.md) ("Mapping its races onto a race frame"). Listing its deleted laps as not counting would first need the figures to read a
     lap's `counts`, which nothing does yet.
 - **P2** — **Needs data** — **FPVGate** (direct timing), a home-built timer whose developer approached the
   project. Its driver is built, can be chosen on the Timing page, and is checked on one timer with a drone walked
-  and flown past it ([`docs/ideas/timing-system.md`](docs/ideas/timing-system.md), "FPVGate"; what the runs found
+  and flown past it ([`docs/timers/fpvgate.md`](docs/timers/fpvgate.md); what the runs found
   is in [`docs/timing-hardware-testing.md`](docs/timing-hardware-testing.md)). Still to do:
   - When 1.9.1 is released, point the links to FPVGate's docs at it: they name 1.9.1-rc.3, in
     `guide/timer/fpvgate.md` and `frontend/components/timing/timerTypes.js`.
@@ -199,7 +199,7 @@ In the order the app lists them. A new timer is brought up with
     top of the range.
 - **P2** — **Needs data** — **NaeTime under our race control** (direct timing). The driver is built and
   the Timing page offers it, saying it hasn't been tried on a timer, which it hasn't. Someone with
-  timers has offered to test. [`docs/ideas/naetime.md`](docs/ideas/naetime.md) has how it works and,
+  timers has offered to test. [`docs/timers/naetime.md`](docs/timers/naetime.md) has how it works and,
   under "To find out on a timer", what to look for. Then:
   - Replace the provisional numbers in `NAETIME_SHAPE` (`server/services/timing/timerSetup.js`): the
     manual levels to start from, the rises that count as a transmitter, and the lanes' step and scale.

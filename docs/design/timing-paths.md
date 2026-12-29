@@ -135,7 +135,7 @@ its own lines beside the driver's: the race's state, the sounds, and the race di
 
 The two devices in view already line up with it:
 
-| Driver interface | LapRF ([`../ideas/laprf.md`](../ideas/laprf.md)) | FPVGate ([`../ideas/timing-system.md`](../ideas/timing-system.md), "FPVGate") |
+| Driver interface | LapRF ([`../timers/laprf.md`](../timers/laprf.md)) | FPVGate ([`../timers/fpvgate.md`](../timers/fpvgate.md)) |
 |---|---|---|
 | A crossing | Passing: timer slot, timer clock (µs, whole ms), peak height; numbered, so a missed one can be asked for again | `pass`: timer slot, frequency, timer clock (µs), peak; numbered (`seq`), so a missed one can be asked for again |
 | Signal strength | Status: every timer slot, at an interval we set, down to 50 ms | `rssi`: every timer slot, at a rate we choose, up to 50 a second |

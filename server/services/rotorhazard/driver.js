@@ -8,7 +8,7 @@ const { ANSWER_WITHIN_MS, createSlotWriter } = require("../slotWriter");
 // The driver for RotorHazard's receivers (docs/design/race-log.md), through Lapstream's own plugin
 // on the timer, whose repository (lapstream-rotorhazard) defines the messages in docs/messages.md.
 // RotorHazard runs no race: the plugin hands over each crossing its receivers see
-// (docs/ideas/rotorhazard.md). Tried against RotorHazard's simulated receivers, never real ones.
+// (docs/timers/rotorhazard.md). Tried against RotorHazard's simulated receivers, never real ones.
 
 // The Socket.IO event every message goes by, both ways, told apart by its `type`.
 const EVENT = "lapstream";

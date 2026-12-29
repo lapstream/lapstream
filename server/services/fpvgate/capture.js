@@ -4,7 +4,7 @@ const WebSocket = require("ws");
 
 // Recording an FPVGate timer for study (docs/timing-hardware-testing.md), through the versioned
 // timing API firmware 1.9.1 added, `/api/v1`, the one the driver speaks
-// (services/fpvgate/driver.js; docs/ideas/timing-system.md, "FPVGate"). Capture only: nothing here
+// (services/fpvgate/driver.js; docs/timers/fpvgate.md). Capture only: nothing here
 // races, and nothing is saved on the timer unless a request sent says `persist`.
 //
 // The timer streams only to a client holding its 15-second timing lease, so a ping goes every 5

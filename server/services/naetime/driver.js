@@ -8,7 +8,7 @@ const { COMMANDS, createPacketReader, decodePacket, detectionOf, detectionSettin
 
 // The driver for a NaeTime timer (docs/design/race-log.md), over TCP to the timer itself, with
 // NaeTime's own app not involved. The timer finds the passes. Written from its firmware's source
-// (docs/ideas/naetime.md) and tried only against a stand-in, never a timer.
+// (docs/timers/naetime.md) and tried only against a stand-in, never a timer.
 
 const DEFAULT_PORT = 5005;
 const TIMER_SLOTS = 8;

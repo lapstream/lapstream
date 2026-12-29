@@ -8,7 +8,7 @@ const { seededRandom, drawLapMs, drawHoleshotMs } = require("../raceDraws");
 // reader like any capture. With it comes the answer: every pass of the line, what each passing
 // the timer reported was, and the laps flown, for race control's tests.
 //
-// The timer is our model of the LapRF from the home captures (docs/ideas/laprf.md), not the
+// The timer is our model of the LapRF from the home captures (docs/timers/laprf.md), not the
 // LapRF. Each timer slot sits at its background with a little noise. A transmitter passing the
 // line raises its timer slot's level in a bell-shaped bump, and a bump higher than the timer slot's
 // threshold above its background is a passing, timed at its top. It is reported some time after

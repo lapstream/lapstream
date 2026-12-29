@@ -7,7 +7,7 @@ const { manualClock } = require("../services/clock");
 const { playCapture } = require("../services/timing/playback");
 const { readNdjson } = require("../services/timing/raceLog");
 
-// The LapRF driver's reading half, on five captures from a V1 on 15 Nov (docs/ideas/laprf.md,
+// The LapRF driver's reading half, on five captures from a V1 on 15 Nov (docs/timers/laprf.md,
 // "What the first capture showed" and the blocks after). The fixtures are those captures with
 // the capture tool's decoded records left out: playback reads the timer's own bytes, as the
 // driver will read them live.

@@ -11,7 +11,7 @@ const { createVirtualTimer } = require("../services/timing/virtualTimer");
 const { START, settle, servedVirtualLaprf } = require("./virtualLaprfFixture");
 
 // The virtual LapRF (docs/design/race-log.md, "The virtual LapRF"): it answers each request as the
-// club's V1 answered it in the home captures (docs/ideas/laprf.md), and on a port it is a timer the
+// club's V1 answered it in the home captures (docs/timers/laprf.md), and on a port it is a timer the
 // LapRF driver can be tried against, switched off and on, or hung.
 
 const RACEBAND = [5658, 5695, 5732, 5769, 5806, 5843, 5880, 5917];

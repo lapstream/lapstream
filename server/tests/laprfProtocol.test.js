@@ -2,7 +2,7 @@ const test = require("node:test");
 const assert = require("node:assert");
 const { TYPE, crc16, encodeRecord, decodeRecord, createRecordReader, requests } = require("../services/laprf/protocol");
 
-// The LapRF's framing and fields as docs/ideas/laprf.md describes them. Nothing here has met a
+// The LapRF's framing and fields as docs/timers/laprf.md describes them. Nothing here has met a
 // real timer yet; these pin down the reading of ImmersionRC's demo, so a capture that disagrees
 // shows where the reading was wrong.
 

@@ -22,7 +22,7 @@
 // director's for one race takes the same range (raceControl.js). `levels` are how the Race
 // control page's lanes set and draw them (levelsOf).
 //
-// A LapRF's, the virtual LapRF's too. Its gain runs 0 to 63 (ideas/laprf.md). Its thresholds are
+// A LapRF's, the virtual LapRF's too. Its gain runs 0 to 63 (timers/laprf.md). Its thresholds are
 // in the race timeline mock-up's range, past anything block 2 needed, and start where block 2's
 // captures were taken; the timer's own go to about 3000. Its noise alone strayed at most 37 from
 // the mean (block 2d). A threshold is a height above the timer slot's background. The lanes'
@@ -61,7 +61,7 @@ const FPVGATE_SHAPE = {
 };
 // RotorHazard's receivers', levels 0 to 255 as FPVGate's, an `enter` with its `exit` following it,
 // and no gain, as an RX5808 has none to set. All of it is provisional until it has been tried on
-// real receivers (docs/ideas/rotorhazard.md): the starting levels are the receivers' firmware's
+// real receivers (docs/timers/rotorhazard.md): the starting levels are the receivers' firmware's
 // own, 96 and 80, and the rest is FPVGate's.
 const ROTORHAZARD_SHAPE = {
   timerSlots: 8,
@@ -74,7 +74,7 @@ const ROTORHAZARD_SHAPE = {
   levels: { thresholdStep: 2, thresholdAboveBackground: false, signal: { lowest: 0, highest: 255 }, peakAbove: 24 },
 };
 // NaeTime's, levels 0 to 65535, an `enter` with its `exit` following it, or both set by the timer itself
-// as it learns the signal (docs/ideas/naetime.md), as it comes. No gain, as its receivers are RX5808s.
+// as it learns the signal (docs/timers/naetime.md), as it comes. No gain, as its receivers are RX5808s.
 // All of it is provisional until it has been tried on a timer: the starting levels are RotorHazard's, of
 // the same receiver, carried over to its scale, and the rest goes by its own detection's defaults (a
 // drone is on 1000 above the background, and a pass stands at least 5000).

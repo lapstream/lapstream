@@ -1,6 +1,6 @@
 "use strict";
 
-// The ImmersionRC LapRF's binary protocol (docs/ideas/laprf.md): framing, escaping, the CRC,
+// The ImmersionRC LapRF's binary protocol (docs/timers/laprf.md): framing, escaping, the CRC,
 // records decoded into fields, and the requests the capture tool sends. From ImmersionRC's
 // protocol sheet (version 1.2, Aug 2017) and its GPL-3.0 demo;
 // none of the demo's code is copied, as that doc explains.

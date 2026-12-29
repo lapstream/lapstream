@@ -150,7 +150,7 @@ function failureMessage(error, host) {
 }
 
 // Sends the timer one record at a time through `write(bytes)` on `clock`, as a V1 takes only the
-// first of several that arrive together, and spaced, as fast ones hung it (docs/ideas/laprf.md,
+// first of several that arrive together, and spaced, as fast ones hung it (docs/timers/laprf.md,
 // "What block E showed"). A record with an `answer` (a test of a driver line) waits for it, is
 // sent again if it doesn't come within ANSWER_WITHIN_MS, and after SENDS goes to
 // `unanswered(record)`. Then, or straight after a record with no answer, SEND_GAP_MS passes

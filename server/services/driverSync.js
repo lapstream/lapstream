@@ -6,7 +6,7 @@
 // the same things, done the same way.
 
 // How far apart two time records must be before the drift between them is used. A LapRF's clock
-// drifts about 23 parts per million (docs/ideas/laprf.md, block 2b): over a minute, 1.4 ms.
+// drifts about 23 parts per million (docs/timers/laprf.md, block 2b): over a minute, 1.4 ms.
 const DRIFT_SPAN_MS = 60000;
 
 // A reading can be far out on its own: a LapRF's first after connecting was 21 ms early and now and

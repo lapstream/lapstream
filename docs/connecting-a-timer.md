@@ -131,7 +131,7 @@ a detector in its driver, but passes from the device are better: its own detecti
 
 ### What makes a timer easy to drive
 
-Bringing up the LapRF found each of these the hard way ([`ideas/laprf.md`](ideas/laprf.md)). None
+Bringing up the LapRF found each of these the hard way ([`timers/laprf.md`](timers/laprf.md)). None
 is required, but each one missing is more work in the driver, or a race at risk:
 
 - **Number the passes, and let a client ask for a range again.** Over Wi-Fi a message will go
@@ -246,7 +246,7 @@ A driver's pull request brings:
   run the driver against it, as `server/tests/laprfDriverConnection.test.js` does;
 - the recordings it was written from;
 - notes on what the device did at each bring-up stage, in `docs/ideas/`, as
-  [`ideas/laprf.md`](ideas/laprf.md) has the LapRF's.
+  [`timers/laprf.md`](timers/laprf.md) has the LapRF's.
 
 The project's rules are in [`AGENTS.md`](../AGENTS.md), and every commit is signed off
 ([`CONTRIBUTING.md`](../CONTRIBUTING.md)).
@@ -264,6 +264,6 @@ issue; whether it gets built depends on whether anyone would.
 | Timer | The way in | Where it stands |
 |---|---|---|
 | ImmersionRC LapRF 8-Way | Driver | Built, and checked indoors on a version 1. Version 2 and outdoor use are untested |
-| RotorHazard | Driver, through our own plugin on the timer; its races through an adapter later | The plugin and driver are built and work on the simulated receivers of RotorHazard 4.4.0, 4.5.2 and 4.6.0-beta.1. It can be chosen on the Timing page, which says it hasn't been tried on a timer ([`ideas/rotorhazard.md`](ideas/rotorhazard.md)). Reading its races isn't started |
+| RotorHazard | Driver, through our own plugin on the timer; its races through an adapter later | The plugin and driver are built and work on the simulated receivers of RotorHazard 4.4.0, 4.5.2 and 4.6.0-beta.1. It can be chosen on the Timing page, which says it hasn't been tried on a timer ([`timers/rotorhazard.md`](timers/rotorhazard.md)). Reading its races isn't started |
 | FPVGate | Driver, from the timing API (`/api/v1`) of firmware 1.9.1; race frames later, for an event run on its own race management | Its driver is written from that API's doc ([`design/timing-paths.md`](design/timing-paths.md), the table at the end), and checked indoors on a timer for its messages, its setup writes and a drone's passes ([`timing-hardware-testing.md`](timing-hardware-testing.md)). More than one drone at once and outdoor use are untested |
-| NaeTime | Driver, over the network to the timer itself, with NaeTime's own app not involved | Written from its firmware's source, and tested against a stand-in only. It can be chosen on the Timing page, which says it hasn't been tried on a timer ([`ideas/naetime.md`](ideas/naetime.md)) |
+| NaeTime | Driver, over the network to the timer itself, with NaeTime's own app not involved | Written from its firmware's source, and tested against a stand-in only. It can be chosen on the Timing page, which says it hasn't been tried on a timer ([`timers/naetime.md`](timers/naetime.md)) |

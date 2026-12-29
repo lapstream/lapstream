@@ -6,7 +6,7 @@ const { connectionFailure, createReading } = require("../driverSync");
 const { ANSWER_WITHIN_MS, createSlotWriter } = require("../slotWriter");
 
 // The FPVGate driver (docs/design/race-log.md), against the versioned timing API firmware 1.9.1
-// added for clients such as ours (docs/ideas/timing-system.md, "FPVGate"): its reading half, the
+// added for clients such as ours (docs/timers/fpvgate.md): its reading half, the
 // timer's messages in and the driver's lines out; and the driver itself, which connects to a
 // timer, sets it up and sends it race control's commands.
 //

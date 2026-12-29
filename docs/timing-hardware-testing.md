@@ -3,7 +3,7 @@
 How to take a timer the app hasn't used before (a LapRF V2, FPVGate, RotorHazard's receivers, or
 anything else) from first contact to timing races under race control. It is drawn from bringing up
 the club's LapRF 8-Way, a V1, at home over a week; what that timer did at each stage is
-in [`ideas/laprf.md`](ideas/laprf.md), and is quoted below as a warning of what to look for.
+in [`timers/laprf.md`](timers/laprf.md), and is quoted below as a warning of what to look for.
 Beside it is what FPVGate did in the steps it has been through, on a test timer (firmware
 1.9.1-rc.1 with an ESP32-C5 receiver) taken through them by its capture tool's guided run.
 

@@ -90,7 +90,7 @@ Four real drivers implement it, each over the network: the LapRF driver
 (`server/services/fpvgate/driver.js`, `createFpvgateDriver`, with its own reading half
 `createFpvgateReader`), built the same way against the timer's WebSocket API, and checked on a
 real timer, a drone's passes included
-([`../ideas/timing-system.md`](../ideas/timing-system.md), "FPVGate"); the RotorHazard driver
+([`../timers/fpvgate.md`](../timers/fpvgate.md)); the RotorHazard driver
 (`server/services/rotorhazard/driver.js`, `createRotorhazardDriver` and
 `createRotorhazardReader`), against our own plugin on the timer, and never yet on a real one; and the NaeTime
 driver (`server/services/naetime/driver.js`, `createNaetimeDriver` and `createNaetimeReader`), never yet on
@@ -119,7 +119,7 @@ The LapRF driver:
   restarted.
 - **It sends one record at a time, a quarter of a second apart,** as a V1 takes only the first
   of several that arrive together, and changes sent as fast as it answered them hung it
-  ([`ideas/laprf.md`](../ideas/laprf.md), "What block E showed"). A record the timer answers (a
+  ([`timers/laprf.md`](../timers/laprf.md), "What block E showed"). A record the timer answers (a
   change to a timer slot, the clock, the descriptor) waits for its answer, and is sent again if
   none comes within 2 seconds; a change still unanswered is reported. Then, or straight after a
   record it doesn't answer (the status interval, the minimum lap, passings asked for again), a
@@ -134,7 +134,7 @@ The LapRF driver:
 - **It checks every change** against the timer's answer (`refused`, `unanswered`).
 - **It never saves to the timer's memory, sets its clock or sends state control**, so `start()` and `stop()` do nothing. The club's timers go to events timed by other software too, and
   what isn't saved goes when the timer is switched off, so one moved to another event comes up
-  with its own setup. Setting a V1's clock hung it (`ideas/laprf.md`, block 2b), and state
+  with its own setup. Setting a V1's clock hung it (`timers/laprf.md`, block 2b), and state
   control's race values include shutdown and reset.
 
 `server/tests/laprfDriverConnection.test.js` checks it against the virtual LapRF on a port.
@@ -184,7 +184,7 @@ a simulation of a real one's quirks). It has run short races on the test timer, 
 
 The RotorHazard driver, over Socket.IO (RotorHazard's own port is 5000) to Lapstream's plugin on the
 timer. The plugin is in a repository of its own, whose `docs/messages.md` defines the messages, and
-why it is built this way is in [`../ideas/rotorhazard.md`](../ideas/rotorhazard.md):
+why it is built this way is in [`../timers/rotorhazard.md`](../timers/rotorhazard.md):
 
 - **It is connected once the plugin has said hello,** not once the connection opens, as RotorHazard
   without the plugin opens one too. Until then, and whenever the plugin can't give crossings, it is
@@ -204,7 +204,7 @@ why it is built this way is in [`../ideas/rotorhazard.md`](../ideas/rotorhazard.
 `server/tests/rotorhazardDriver.test.js` checks it against a stand-in for the plugin.
 
 The NaeTime driver, over TCP (its port is 5005), written from its firmware's source
-([`../ideas/naetime.md`](../ideas/naetime.md)):
+([`../timers/naetime.md`](../timers/naetime.md)):
 
 - **It is connected once the timer has given its detection settings,** which only firmware we can use
   does. Until then it is `failed`, with why: the firmware is too old, or the timer took the connection and
@@ -303,7 +303,7 @@ on instead.
 
 Five captures from a V1 at home are in `server/tests/fixtures/laprf`, without the capture tool's
 decoded records, as playback reads the bytes. `laprfDriver.test.js` checks them against
-[`ideas/laprf.md`](../ideas/laprf.md). The guided run of the FPVGate test timer on its own is in
+[`timers/laprf.md`](../timers/laprf.md). The guided run of the FPVGate test timer on its own is in
 `server/tests/fixtures/fpvgate`, its signal thinned to a message a second and the timer's
 MAC-derived ids replaced; `fpvgateDriver.test.js` checks it against what the run found
 ([`timing-hardware-testing.md`](../timing-hardware-testing.md)).
