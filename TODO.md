@@ -34,14 +34,20 @@ Follow-ups to the pre-alpha release on GitHub.
 - **A fuller CONTRIBUTING guide, shortly:** `CONTRIBUTING.md` covers only the sign-off. Still to
   write: setting up, running the tests, and the conventions, which today live in AGENTS.md for
   coding agents.
-- **A GitHub Actions check** running lint and the unit tests on each pull request.
-- **A code-signing certificate** for the Windows installer, so SmartScreen stops warning.
+- **A GitHub Actions check** running lint and the unit tests on each pull request, then one that builds
+  each release ([`docs/ideas/builds-and-signing.md`](docs/ideas/builds-and-signing.md)).
+- **Signing the Windows installer,** so SmartScreen can come to trust it. It needs the release build
+  first, and is probably too early; the options are in the same doc.
 - **A code of conduct and a form for suggesting a feature, shortly after:** GitHub's community files. The form for
   reporting a problem is there (`.github/ISSUE_TEMPLATE/bug.yml`).
 - **A security pass:** what a stranger on a venue's network could do with the open routes the
   overlays read, the first sign-in that sets the admin password, and the server's reachability.
 - **Development on macOS and Linux:** check that `npm run dev` and the tests work there, or say
   they are Windows-only for now; the installer is Windows-only.
+- **A Linux package, as an AppImage:** one file that runs on most distributions. First run Lapstream
+  from source on Linux Mint (the item above), then build the AppImage there and try it with OBS and a
+  real timer. It needs a Linux target and icon in `electron/electron-builder.js`, the AppImage runtime
+  that doesn't need FUSE 2 installed, and a packaged-app test that doesn't look for `Lapstream.exe`.
 - **A help manual or GitHub wiki,** building on the user guide (below, "User guide").
 - **Outdoor testing** of race control on the LapRF.
 - **A V2 LapRF,** brought up with [`docs/timing-hardware-testing.md`](docs/timing-hardware-testing.md).

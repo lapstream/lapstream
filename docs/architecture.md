@@ -212,8 +212,9 @@ installer is Windows-only, so on another system you set it up from source. A rew
 change that: any language needs a build per system. The gap is packaging, and Electron's builder
 already makes macOS and Linux packages; what's missing is:
 
-- a build per system, on that system, since better-sqlite3's add-on is compiled for each
-  (GitHub Actions has macOS and Linux runners);
+- a build per system, best made on that system (GitHub Actions has macOS and Linux runners:
+  [`ideas/builds-and-signing.md`](ideas/builds-and-signing.md)). better-sqlite3 already comes with
+  its add-on built for each;
 - signing: a Mac app that isn't signed and notarised through Apple's paid developer programme
   is blocked by Gatekeeper, as an unsigned Windows installer is warned about by SmartScreen;
 - the Windows-only parts, such as race recording capturing through DirectShow (`dshow`),
