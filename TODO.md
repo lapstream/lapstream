@@ -52,6 +52,10 @@ Why the app times races itself, and the larger steps still to come:
   and a crash mid-race then costs under a second on a real timer. One still running but no longer
   answering is left alone. The app could ask it now and then, and start it again when
   it doesn't answer (`electron/main.js`).
+- **P2** — **Race control's voice announcements are garbled on Linux.** Heard on Linux Mint. The words are spoken by
+  the browser's own voice (`frontend/hooks/useRaceSound.js`), which on Linux is usually the system's basic one, so
+  that is the first suspect, not yet checked. Find out which browser and voice it was, whether the beeps are clear
+  and whether other text spoken in that browser is garbled too. Then fix it, or have the guide say which voice to install.
 - **P2** — **A real-world trial at a race,** and one beside another timing system, comparing every race
   ([`docs/ideas/timing-system.md`](docs/ideas/timing-system.md), "Still to come").
 - **P3** — **More than one timer in a race: speed traps and pit stops.** Split timing is built
