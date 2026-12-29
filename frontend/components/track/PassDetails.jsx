@@ -1,4 +1,4 @@
-import { REACH, SAMPLES_PER_PLACE, nearestOnOutline, wayThrough } from "@shared/trackLine.mjs";
+import { REACH, SAMPLES_PER_PLACE, nearestOnOutline } from "@shared/trackLine.mjs";
 import { Button } from "../ui/button";
 import { inputClass } from "../ui/input";
 import { heightStep, lineHeights } from "./courseHeights";
@@ -6,6 +6,7 @@ import {
   STACKED, TURN_STEP, WAYS_ROUND, facingTheLap, howFlown, indexOnLine, kindName, levelName, obstacleOf, turnedAt, withEntry, withFlownAgain, withObstacle, withPassAt, withTimingPointAt, withoutPasses,
 } from "./coursePlan";
 import { DiveHeights, FlownThrough } from "./DiveFields";
+import { turnOptions } from "./gateTurns";
 import { FlagHeight, NoHeights, RaisedFields } from "./HeightFields";
 import { Field, PlanSlider, Tick } from "./planFields";
 
@@ -84,7 +85,7 @@ function RoundTheFlag({ track, editing, index, entry }) {
           ))}
         </select>
       </Field>
-      <Tick label="Go all the way round it" hint="Untick this to go past it by the shortest way." checked={Boolean(entry.round)} onChange={(wanted) => set({ round: wanted || undefined })} />
+      <Tick label="Loop round the flag" hint="For a turn right round it, such as each end of a Dutch 8. Without this, the line goes past it by the shortest way." checked={Boolean(entry.round)} onChange={(wanted) => set({ round: wanted || undefined })} />
       <FlagDistance track={track} index={index} entry={entry} />
     </>
   );
@@ -175,6 +176,29 @@ function PartOfTheLap({ track, editing, obstacle, flown }) {
   );
 }
 
+// How the pass `entry` at `index` comes to its gate and goes on from it.
+function Turns({ track, index, entry }) {
+  const { plan, aspect, change } = track;
+  const fields = [["Entry", "entered"], ["Exit", "exited"]].map(([label, field]) => ({ label, field, options: turnOptions(plan, index, field, aspect) }));
+  const isLimited = fields.some(({ options }) => options.some(([, , off]) => off));
+  return (
+    <>
+      {fields.map(({ label, field, options }) => (
+        <Field key={field} label={label}>
+          <select className={inputClass} value={entry[field] ?? ""} onChange={(e) => change(withEntry(plan, index, { [field]: e.target.value || undefined }))}>
+            {options.map(([value, words, off]) => (
+              <option key={value} value={value} disabled={off}>
+                {words}
+              </option>
+            ))}
+          </select>
+        </Field>
+      ))}
+      {isLimited && <p className="text-xs text-faint-foreground">Some choices don&apos;t go together where this gate stands in the lap. Set one of them to Automatic to have them all.</p>}
+    </>
+  );
+}
+
 // The pass at `index` of the course, open in the list: its obstacle, which all its passes share, and how this one
 // is flown. `track` is useTrackEditor's and `editing` useCourseEditing's.
 export function PassDetails({ track, editing, index }) {
@@ -191,14 +215,7 @@ export function PassDetails({ track, editing, index }) {
       <ObstacleFields track={track} editing={editing} obstacle={obstacle} entry={entry} index={index}>
         {obstacle.kind === "flag" && <RoundTheFlag track={track} editing={editing} index={index} entry={entry} />}
         {obstacle.kind === "dive" && <FlownThrough track={track} index={index} entry={entry} obstacle={obstacle} />}
-        {["gate", "tunnel"].includes(obstacle.kind) && !wayThrough(plan, index, aspect) && (
-          <Tick
-            label="Flown the other way"
-            hint="The course could go through it either way here."
-            checked={entry.flown === "back"}
-            onChange={(back) => change(withEntry(plan, index, { flown: back ? "back" : "through" }))}
-          />
-        )}
+        {["gate", "tunnel"].includes(obstacle.kind) && plan.course.length > 1 && <Turns track={track} index={index} entry={entry} />}
       </ObstacleFields>
       <PartOfTheLap track={track} editing={editing} obstacle={obstacle} flown />
       {index > 0 && (

@@ -2,11 +2,12 @@
 // printed and scanned long after it was made: a change to what is packed gives it a new one of VERSIONS, and the page
 // goes on reading the old ones.
 import { SIDES } from "@shared/openings.mjs";
-import { FLOWN } from "@shared/trackLine.mjs";
+import { FLOWN, TURNS } from "@shared/trackLine.mjs";
 
-// The version of a link, by whether there is a dive gate in it: the pages before that can't draw one, and say so when they
-// are given a newer version than theirs.
-const VERSIONS = { plain: "1", diving: "2" };
+// The version of a link, by whether there is a dive gate or a turn at a gate in it: the pages before those can't draw them, and
+// say so when they are given a newer version than theirs.
+const VERSIONS = { plain: "1", turning: "2" };
+const isTurning = ({ course, obstacles }) => obstacles.some(({ kind }) => kind === "dive") || course.some(({ entered, exited }) => entered || exited);
 const KINDS = Object.keys(FLOWN);
 const WAYS = [...new Set(Object.values(FLOWN).flat())];
 // Places are kept to a thousandth of the map, 10 cm on one 100 m wide, as every digit makes the code finer.
@@ -29,7 +30,7 @@ function trimmed(list) {
 }
 
 // The track as lists, its obstacles named by their place in theirs: a pass straight through the lowest opening is that
-// number alone, any other `[obstacle, level, way, all the way round, how far from it]`, less what is left out at the end; and
+// number alone, any other `[obstacle, level, way, looped round, how far from it, entry, exit]`, less what is left out at the end; and
 // a control point `[-1, x, y, height]`, the height only if it has one.
 function packed({ name, plan, aspect, size }) {
   const { course, obstacles } = plan;
@@ -42,10 +43,12 @@ function packed({ name, plan, aspect, size }) {
     obstacles.map(({ kind, at, orientation, high, raised, name: called, tall, rise, side, stand }) =>
       trimmed([KINDS.indexOf(kind), ...spot(at), orientation, high, raised, called, tall ?? 0, rise ?? 0, side ?? -1, STANDS.indexOf(stand)])
     ),
-    course.map(({ controlPoint, height, obstacle, level, flown, round, reach }) => {
+    course.map(({ controlPoint, height, obstacle, level, flown, round, reach, entered, exited }) => {
       if (controlPoint) return [-1, ...spot(controlPoint), ...(height === undefined ? [] : [height])];
       const idx = order.get(obstacle);
-      return level === 1 && flown === "through" ? idx : [idx, level, WAYS.indexOf(flown), ...(reach ? [round ? 1 : 0, reach] : round ? [1] : [])];
+      const more = [round ? 1 : 0, reach ?? 0, TURNS.indexOf(entered) + 1, TURNS.indexOf(exited) + 1];
+      const said = more.slice(0, more.findLastIndex(Boolean) + 1);
+      return level === 1 && flown === "through" && !said.length ? idx : [idx, level, WAYS.indexOf(flown), ...said];
     }),
   ];
 }
@@ -64,11 +67,12 @@ const unpackedPoint = ([, x, y, height]) => ({ controlPoint: placeOf(x, y), ...(
 
 function unpackedEntry(entry, obstacles) {
   if (Array.isArray(entry) && entry[0] === -1) return unpackedPoint(entry);
-  const [idx, level, way, round, reach] = Array.isArray(entry) ? entry : [entry, 1, 0];
+  const [idx, level, way, round, reach, entered, exited] = Array.isArray(entry) ? entry : [entry, 1, 0];
+  const turned = (field, at) => (at ? { [field]: oneOf(TURNS, at - 1) } : {});
   const { id, kind, high } = oneOf(obstacles, idx);
   const flown = oneOf(WAYS, way);
   if (!FLOWN[kind].includes(flown)) throw new Error("Not flown that way");
-  return { obstacle: id, level: whole(level, 1, high), flown, ...(round ? { round: true } : {}), ...(reach === undefined ? {} : { reach: between(reach, 0.005, 0.2) }) };
+  return { obstacle: id, level: whole(level, 1, high), flown, ...(round ? { round: true } : {}), ...(reach ? { reach: between(reach, 0.005, 0.2) } : {}), ...turned("entered", entered), ...turned("exited", exited) };
 }
 
 // What `packed` was given, checked, as anyone can write a link.
@@ -130,7 +134,7 @@ export const textIn = ({ search, hash }) => new URLSearchParams(search).get("t")
 // wouldn't fit.
 export async function packTrack(track) {
   const bytes = new TextEncoder().encode(JSON.stringify(packed(track)));
-  const version = track.plan.obstacles.some(({ kind }) => kind === "dive") ? VERSIONS.diving : VERSIONS.plain;
+  const version = isTurning(track.plan) ? VERSIONS.turning : VERSIONS.plain;
   return version + toText(await through(bytes, new CompressionStream("deflate-raw")));
 }
 

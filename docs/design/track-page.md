@@ -62,8 +62,14 @@ order to build it in".
 6. **An obstacle and a pass through it are two things.** A gate stands in one place, faces one way
    (Orientation), and is one, two or three high. Each pass through it is an entry in the course, with its level
    and which way it is flown, so a lap can go through a gate one way and come back through it the other.
-   - *An upright gate is always flown straight through.* Going over it and back is made of control points round it, which can
-     make any such shape. A choice for each of them was one more thing to learn, and never quite the shape wanted.
+   - *A gate is described by its entry and its exit,* as a course is taught on a track walk: a reverse entry on the left, a
+     split-S entry, a reverse exit, a reverse split-S exit over the top. A tight group of gates is a list of them. Control points alone could make all of these, but took two of them and some care at each gate. They are
+     still there for anything else.
+   - *Both are automatic until someone sets one,* and say what the lap needs there. Setting one says which side the pilot
+     comes from or goes to, and so which way the gate is flown.
+   - *Left and right are the pilot's.* A reverse entry on the left passes the gate's left side, as they see it when they
+     arrive, and turns right to come back through it. A reverse exit on the left turns left out of the gate.
+   - *One gate of a stack and then the other, back the other way, is a half loop* up or down in front of them.
    - *A dive gate is an obstacle of its own,* as its opening is flat or sloped and up on legs: dropped down through, or for a
      reverse dive flown up out of. It is one gate of the lap, and its exit is part of it, not a second obstacle to line up
      with the first. The side it is left through, or entered by flown up, is any or a certain one. Sloped, that starts as the
@@ -74,15 +80,15 @@ order to build it in".
      over.
    - *Which way through comes from the lap:* from the side of what is before it to the side of what is next. A gate that kept
      the way it was first put down had the line go through it, turn, and come back through it once a control point was put on
-     its far side, which nobody could fly. Only where the lap leaves it open, as in a hairpin, is it a tick, Flown the
-     other way.
+     its far side, which nobody could fly. Where the lap leaves it open, as in a hairpin, its entry says.
    - *The line never goes back through the gate it has just flown.* Where what is next is behind the gate, it goes round
-     the outside, or over it by a control point with a height.
+     the outside, or over the top if its exit says so.
    - *A flag is kept on the pilot's right or left.* Its angle takes no part in it: a side worked out from the angle
      turned the line about when the flag was turned a little. Which way a flag in the lap leans is worked out from the line.
-   - *All the way round a flag is a tick,* as nothing about where the flag stands says so: a pilot takes the shortest way
+   - *A loop round a flag is a tick,* as nothing about where the flag stands says so: a pilot takes the shortest way
      unless they are told to go round. Ticked, the line goes round once and on until it can leave for what is next, and
-     never once more than that. Beside a gate it winds in to the gate. Where that is more than a whole turn it starts near
+     never once more than that. It is called a loop as it is often less than a whole turn: each end of a Dutch 8 is
+     about three quarters, and "all the way round" had someone untick it there. Beside a gate it winds in to the gate. Where that is more than a whole turn it starts near
      the flag's top and comes down, so that it is above the gates it goes over before it comes back through them.
    - *How far from a flag the line goes is a slider.* Until it is moved, the line keeps out of the way of what is next
      to the flag.

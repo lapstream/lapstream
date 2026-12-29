@@ -1570,7 +1570,9 @@ paths:
                               from the side of the entry before it to the side of the one after. A flag is passed `clockwise` as seen from above, so on the pilot's
                               right, or `anticlockwise`; `clockwise` unless given. A dive gate is flown `down`, in through its top and out of
                               a side, or `up`, in by a side and out of the top; `down` unless given.
-                          round: { type: boolean, default: false, description: "Whether the line goes all the way round a flag, and not only past it. Only for a flag." }
+                          entered: { type: string, enum: [straight, left, right, over], description: "How the line comes to a gate or a tunnel: straight in, past the left or right side of it, as the pilot sees it, and back through it, or over the top of it and back through it, which a tunnel can't have. Left out for what the lap needs there, and for anything else. It says which way the gate is flown, over `flown`." }
+                          exited: { type: string, enum: [straight, left, right, over], description: "How the line goes on from a gate or a tunnel, likewise: `left` turns left out of it and comes back past it." }
+                          round: { type: boolean, default: false, description: "Whether the line loops round a flag, and doesn't go past it by the shortest way. Only for a flag." }
                           reach: { type: number, minimum: 0.005, maximum: 0.2, description: "How far from a flag the line goes round it, as a share of the drawing area's shorter side. Left out for the usual distance, and for anything else." }
                           timingPoint: { type: string, description: "The id of the timing point here, if a split timer can stand at it." }
                 obstacles:

@@ -426,6 +426,12 @@ win N](#first-to-win-n).
 
 A point on a wire, used to tidy a long one. It changes nothing about the racing.
 
+## Reverse entry and exit {#reverse}
+
+With a reverse entry, the pilot flies past the side of a [gate](#gate), turns round and comes back through it. With a reverse exit,
+they go through and then turn back past the side of it. "On the left" is the pilot's left, as they reach the gate or as they
+leave it. See [Entries and exits](../event/track#turns).
+
 ## Round {#round}
 
 One pass through all of a group's line-ups. In a bracket, "Round 1" also names a step of the knockout,
@@ -510,6 +516,11 @@ offered without double elimination.
 A way for a [Draw](#draw) to deal pilots a seat at a time across the line-ups and back, so that each
 line-up gets a similar mix of fast and slower pilots. Twelve pilots in four line-ups come out as 1, 8, 9
 / 2, 7, 10 / 3, 6, 11 / 4, 5, 12.
+
+## Split-S {#split-s}
+
+Flying over the top of a [gate](#gate), turning down, and coming back through it. In a reverse split-S the pilot goes through the
+gate first, then climbs and turns back over it. See [Entries and exits](../event/track#turns).
 
 ## Split timer {#split-timer}
 

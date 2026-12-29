@@ -327,12 +327,12 @@ test("the list opens one pass at a time, from its row or the map, and changes ho
 
   await rows(page).nth(2).getByRole("button", { name: /Double gate/ }).first().click();
   await page.getByLabel("Fly through").selectOption("Top");
-  await expect(page.getByLabel("Flown the other way"), "the lap says which way").toHaveCount(0);
+  await expect(page.getByLabel(/^Entry/), "the lap says how, until someone does").toHaveValue("");
   await page.getByLabel("Name").fill("Tower");
   await page.getByLabel("Name").press("Enter");
   await expect(rows(page).nth(2)).toContainText("Tower, top");
   await expect.poll(() => state.course[2]).toEqual({ obstacle: "tower", level: 2, flown: "through", timingPoint: "b" });
-  expect(state.obstacles[1].name).toBe("Tower");
+  await expect.poll(() => state.obstacles[1].name).toBe("Tower");
 
   // A stack is usually flown again a level on: here round to the bottom one.
   await page.getByRole("button", { name: "Fly it again later in the lap" }).click();
@@ -352,24 +352,29 @@ test("the list opens one pass at a time, from its row or the map, and changes ho
   expect(errors).toEqual([]);
 });
 
-test("a gate where the lap turns back can be flown either way", async ({ page }) => {
+test("a gate where the lap turns back has the entry and exit it is given", async ({ page }) => {
   const state = await serveTrack(page, { ...COURSE, course: COURSE.course.with(3, { controlPoint: [0.25, 0.8] }) });
   await open(page);
   await rows(page).nth(2).getByRole("button", { name: /Double gate/ }).first().click();
-  await page.getByLabel("Flown the other way").check();
-  await expect.poll(() => state.course[2].flown).toBe("back");
+  await page.getByLabel(/^Entry/).selectOption("Split-S, over the top");
+  await expect.poll(() => state.course[2].entered).toBe("over");
+  await expect(page.getByText(/^Split-S entry, through the bottom gate/)).toBeVisible();
+  await page.getByLabel(/^Entry/).selectOption("");
+  await expect.poll(() => state.course[2].entered).toBeUndefined();
+  await page.getByLabel(/^Exit/).selectOption("Reverse split-S, over the top");
+  await expect.poll(() => state.course[2].exited).toBe("over");
 });
 
-test("a flag is kept on either side, and gone all the way round, as wide as it is set to", async ({ page }) => {
+test("a flag is kept on either side, and looped round, as wide as it is set to", async ({ page }) => {
   const state = await serveTrack(page, COURSE);
   await open(page);
   await page.locator("ol button", { hasText: "Flag" }).first().click();
   const pass = () => state.course.find(({ obstacle }) => obstacle === "flag");
   await page.getByLabel("Keep the flag").selectOption("anticlockwise");
   await expect.poll(() => pass().flown).toBe("anticlockwise");
-  await page.getByLabel("Go all the way round it").check();
+  await page.getByLabel("Loop round the flag").check();
   await expect.poll(() => pass().round).toBe(true);
-  await expect(page.getByText("Go all the way round it, keeping the flag on your left.")).toBeVisible();
+  await expect(page.getByText("Loop round it, keeping the flag on your left.")).toBeVisible();
   await page.getByLabel(/^Distance from the flag/).fill("0.08");
   await expect.poll(() => pass().reach).toBeCloseTo(0.08, 5);
 });

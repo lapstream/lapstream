@@ -1,6 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert");
-const { SAMPLES_PER_PLACE, courseLine, wayThrough } = require("../shared/trackLine.mjs");
+const { SAMPLES_PER_PLACE, courseLine, turnsOf } = require("../shared/trackLine.mjs");
 
 // The line worked out from a course (docs/design/track-page.md, 6 to 8). Places are on a square drawing area.
 
@@ -56,11 +56,23 @@ test("a point put over a gate, or beyond it, turns the gate to be flown back", (
 
 test("where the lap turns back at a gate it is flown as it is set to, and never back through", () => {
   const plan = (flown) => ({ course: [{ controlPoint: [0.1, 0.5] }, pass("g", { flown }), { controlPoint: [0.1, 0.51] }], obstacles: [obstacle("g", [0.5, 0.5])] });
-  assert.strictEqual(wayThrough(plan("through"), 1, 1), null);
+  assert.deepStrictEqual(turnsOf(plan("through"), 1)[1], { entered: "straight", exited: "right" });
+  assert.deepStrictEqual(turnsOf(plan("back"), 1)[1], { entered: "left", exited: "straight" });
   for (const [flown, way] of [["through", 1], ["back", -1]]) {
     const line = lineOf(plan(flown).course, plan(flown).obstacles);
     assert.strictEqual(Math.sign(heading(line, 1)[0]), way);
     assert.strictEqual(timesThrough(line), 1, flown);
+  }
+});
+
+test("a gate level with the flag before it is flown one way however it is turned a little, whatever its entry", () => {
+  const row = [obstacle("in", [0.5, 0.45]), obstacle("f", [0.5, 0.5], { kind: "flag" })];
+  for (const entered of [undefined, "straight", "left", "right", "over"]) {
+    for (const orientation of [155, 170, 175, 180, 185, 190, 205]) {
+      const course = [{ controlPoint: [0.1, 0.4] }, pass("in"), pass("f", { flown: "anticlockwise", round: true }), pass("out", { entered }), { controlPoint: [0.1, 0.7] }];
+      const line = lineOf(course, [...row, obstacle("out", [0.5, 0.55], { orientation })]);
+      assert.strictEqual(heading(line, 3)[0], -1, `${entered} at ${orientation}`);
+    }
   }
 });
 
@@ -78,7 +90,7 @@ function turnsRound({ outline: { samples } }, [x, y]) {
   return Math.round(turned / (2 * Math.PI)) + 0; // never -0
 }
 
-test("a flag is passed on the side it is set to, whichever way it stands, or gone all the way round", () => {
+test("a flag is passed on the side it is set to, whichever way it stands, or looped round", () => {
   const at = [0.5, 0.2];
   const lap = (over) => [0, 90, 200].map((orientation) => turnsRound(inTopSide([pass("f", over)], [obstacle("f", at, { kind: "flag", orientation })]), at));
   // The lap itself is clockwise, so what is on the right is inside it.

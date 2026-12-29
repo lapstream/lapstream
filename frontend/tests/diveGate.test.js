@@ -5,15 +5,12 @@ import { lightGates } from "../components/lights/lightGates";
 import { lineHeights, openingHeight } from "../components/track/courseHeights";
 import { comingTo, facingTheLap, howFlown, withDiveFlown, withObstacle } from "../components/track/coursePlan";
 import { sidesOf } from "../components/track/diveGate";
+import { AT, GATE, around, upright } from "./middleGate";
 
-const GATE = 1.5;
-const AT = [0.5, 0.5];
-const around = (degrees, far = 0.25) => [AT[0] + Math.cos((degrees * Math.PI) / 180) * far, AT[1] + Math.sin((degrees * Math.PI) / 180) * far];
 // A lap that comes from the left to a dive gate in the middle, which faces right, and goes on to `next` degrees round it, on a
 // square `width` metres wide.
 function planOf(flown, over = {}, next = 0) {
-  const upright = (id, at, orientation) => ({ id, kind: "gate", name: "", at, orientation, high: 1, raised: 0 });
-  const obstacles = [upright("from", around(180), 0), { id: "dive", kind: "dive", name: "", at: AT, orientation: 0, high: 1, raised: 0, ...over }, upright("next", around(next), next)];
+  const obstacles = [upright("from", around(180)), upright("dive", AT, { kind: "dive", ...over }), upright("next", around(next), { orientation: next })];
   const passes = [["from", "through"], ["dive", flown], ["next", "through"]].map(([obstacle, way]) => ({ obstacle, level: 1, flown: way }));
   return { course: [...passes, { controlPoint: [0.5, 0.95] }], obstacles, loneTimingPoints: [] };
 }

@@ -48,9 +48,11 @@ function knownHeight(entry, obstacle, over, gate) {
   if (entry.controlPoint) return entry.height === undefined ? null : { height: entry.height, level: false };
   if (obstacle.kind === "flag") return { height: obstacle.raised + flagHeight(obstacle, gate) * UP_FLAG * over, level: false };
   if (obstacle.kind === "dive") return { height: over ? topHeight(obstacle, gate) + gate * DIVE.over : openingHeight(obstacle, 1, gate), level: Boolean(over) };
-  return { height: openingHeight(obstacle, entry.level, gate), level: true };
+  return { height: over ? topHeight(obstacle, gate) + gate * OVER_GATE : openingHeight(obstacle, entry.level, gate), level: true };
 }
 
+// How far over the top of a gate the line crosses it to turn and come back through, in gates.
+const OVER_GATE = 0.5;
 // How the line goes through a dive gate, in gates: how far over its top it crosses to turn and come back, how high over
 // that it is before it drops in, and how far down it is by the side it leaves through, half a gate on.
 const DIVE = { over: 1.3, before: 0.8, above: 0.6, below: [0.35, 0.6] };

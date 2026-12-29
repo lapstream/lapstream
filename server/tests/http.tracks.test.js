@@ -100,6 +100,9 @@ test("a track refuses what no course can have", async () => {
     "a dive gate's fifth side": withGate({ kind: "dive", high: 1, raised: 0, side: 4 }, { flown: "down", level: 1 }),
     "a dive gate flown straight through": withGate({ kind: "dive", high: 1, raised: 0 }, { flown: "through", level: 1 }),
     "a flag of no height": withGate({ kind: "flag", high: 1, raised: 0, tall: 0 }, FLAG_PASS),
+    "a gate entered some way there isn't": withGate({}, { entered: "sideways" }),
+    "a flag with a split-S exit": withGate({ kind: "flag", high: 1, raised: 0 }, { ...FLAG_PASS, exited: "over" }),
+    "a tunnel flown over": withGate({ kind: "tunnel", high: 1, raised: 0 }, { level: 1, entered: "over" }),
     "a gate gone round": withGate({}, { round: true }),
     "a gate gone round at a distance": withGate({}, { reach: 0.05 }),
     "a flag gone round from nowhere near it": withGate({ kind: "flag", high: 1, raised: 0 }, { ...FLAG_PASS, reach: 0.9 }),
@@ -120,6 +123,16 @@ test("a track refuses what no course can have", async () => {
   assert.strictEqual((await put(withGate())).status, 200, "the course they are all one step from");
   assert.strictEqual((await request(server).put("/api/events/999999/track").send(tracedTrack(LOOP))).status, 400);
   assert.strictEqual((await request(server).get("/api/events/999999/track")).status, 404);
+});
+
+test("a gate's entry and exit are kept, and the line goes by them", async () => {
+  const id = await createEvent("Track Turns");
+  const put = async (over) => (await request(server).put(`/api/events/${id}/track`).send(withGate({}, over))).body.data;
+  const plain = await put({});
+  const turning = await put({ entered: "over", exited: "left" });
+  const pass = turning.course.find(({ obstacle }) => obstacle);
+  assert.deepStrictEqual([pass.entered, pass.exited], ["over", "left"]);
+  assert.notDeepStrictEqual(turning.points, plain.points);
 });
 
 test("a dive gate, and what is off the ground, are kept as they are set", async () => {

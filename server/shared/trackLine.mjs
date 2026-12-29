@@ -5,12 +5,14 @@
 //
 // A course is `{ course, obstacles, loneTimingPoints }`, places as [x, y] fractions of the drawing area:
 //   - `course`, the lap in flying order from the start/finish, each entry a control point, `{ controlPoint: [x, y],
-//     height }`, or a pass of an obstacle, `{ obstacle: id, level, flown, reach, round, timingPoint }`. The line goes
+//     height }`, or a pass of an obstacle, `{ obstacle: id, level, flown, entered, exited, reach, round, timingPoint }`. The line goes
 //     through a control point `height` metres up, left out for as high as it is there anyway. `level` is 1 at the
-//     bottom, and `flown` one of FLOWN, which for a gate or a tunnel counts only where the lap leaves it open (wayThrough).
+//     bottom, and `flown` one of FLOWN, which for a gate or a tunnel counts only where neither the lap nor its turns
+//     say (waysOf). `entered` and `exited` are the turns the line makes to come to a gate or a tunnel and to go on from it,
+//     each one of TURNS, left out for what the lap needs there.
 //     A dive gate is flown "down" through its top and out of a side, or "up", in by a side and out of the top.
 //     For a flag, `reach` is how far from it the line goes, left out for the usual
-//     (REACH), and `round` is true for all the way round it. `timingPoint` is the id of the one there, left out for none;
+//     (REACH), and `round` is true for a loop round it. `timingPoint` is the id of the one there, left out for none;
 //   - `obstacles`, `{ id, kind, name, at, orientation, high, raised, stand, tall, rise, side }`: `orientation` in degrees
 //     clockwise from flying to the right, `high` how many are stacked, and `raised` how many metres off the ground it
 //     stands, on what `stand` says, left out for legs. `tall` is how many metres tall a flag is, or how high a dive gate's
@@ -27,6 +29,13 @@ import { sideAngle, sideTowards } from "./openings.mjs";
 // (trackLink.js), so a new one goes at the end.
 export const FLOWN = { gate: ["through", "back"], tunnel: ["through", "back"], flag: ["clockwise", "anticlockwise"], grid: [], dive: ["down", "up"] };
 
+// The turns before a gate or a tunnel and after it: "straight" for none, "left" or "right" for past that side of it as the
+// pilot sees it, to come back through it or from it, and "over" for over the top of a gate instead.
+export const TURNS = ["straight", "left", "right", "over"];
+// Which side of an opening that is past, 1 for the right of one flown away from the viewer and -1 for the left. Before it, the
+// pilot is coming the other way.
+const PAST = { entered: { left: 1, right: -1 }, exited: { left: -1, right: 1 } };
+
 // How far round itself a pass keeps the line to its own way, and how far from a flag that goes, as a share of the drawing
 // area's shorter side, since a track drawn in 2D has no size in metres.
 export const REACH = { gate: 0.05, tunnel: 0.08, flag: 0.03, dive: 0.05 };
@@ -40,7 +49,7 @@ const BESIDE = 1.5;
 // How far round the flag from what is beside it the line joins its circle, in radians, to come at a gate straight.
 const LEAD = 1;
 const TURN = Math.PI * 2;
-// A flag gone all the way round is turned round by at least this much. Any more would ask for a second turn of what is
+// A flag looped round is turned round by at least this much. Any more would ask for a second turn of what is
 // a whole one already but for how the line comes in and leaves.
 const LEAST_ROUND = TURN * 0.55;
 // A place is clearly in front of an opening, or behind it, from this cosine of the angle to it: within about 50 degrees.
@@ -49,9 +58,10 @@ const CLEARLY = 0.65;
 // taken there, as shares of its reach.
 const OUTSIDE = 1.4;
 const TOO_NEAR = 0.85;
-// How far either side of the middle of a dive gate the line has the way it comes and goes, and how far past it a line that has to come back
-// over it turns, as shares of its reach.
-const DIVE = { straight: 0.4, turn: 0.9 };
+// How far past a gate a line that has been over it, or is going over it, turns, as a share of its reach.
+const TIP = 0.9;
+// How far either side of the middle of a dive gate the line has the way it comes and goes, as a share of its reach.
+const STRAIGHT = 0.4;
 // The line may swing out from a place by this many times a gate's reach, or by this share of the way to the next if that is
 // more: pilots take the tight way round, and a bigger curve would be a smoother but longer one.
 const SWING = { reach: 1.7, way: 0.3 };
@@ -223,29 +233,102 @@ function wayOf(places, idx) {
   return next > previous ? "through" : "back";
 }
 
-// Which way the lap itself says the gate or tunnel at `idx` of the course is flown, or null where it is for its `flown` to
-// say. One set against the lap would have the line go through it to the far side, and back.
-export const wayThrough = (plan, idx, aspect) => wayOf(placesOf(plan, aspect), idx);
+const isUpright = ({ kind }) => kind === "gate" || kind === "tunnel";
+const isTurn = (turned) => turned !== undefined && turned !== "straight";
 
-// How far to the side the line passes the outside of an opening, for `other`, before or after it, when the way there would
-// otherwise be back through it: a list of one, or of none. `step` is -1 for what is before and 1 for after, and `reach` the
-// opening's. A control point with a height is there to take the line over it.
-function outside(opening, { other, entry }, step, reach) {
-  const { ahead, side } = seenFrom(opening, other.c);
-  if (entry.height !== undefined || away(opening.c, other.c) < TOUCHING || ahead * step >= -reach / 2) return [];
-  const crossing = (side * reach) / (reach + Math.abs(ahead));
-  if (Math.abs(crossing) >= reach * TOO_NEAR) return [];
-  return [(side < 0 ? -1 : 1) * reach * OUTSIDE];
+// Which way each gate and tunnel of the course is flown, "through" or "back", and null for anything else. A turn set before it
+// says which side of it the pilot comes from, and one after it which side they go on to; with neither, the lap says (wayOf). So
+// it does for a turn next to something level with the gate, where a few degrees of the gate's own would change the side.
+// Flown again straight away, the pilot comes from the side they left it by.
+function waysOf(course, places) {
+  const ways = [];
+  course.forEach(({ obstacle, flown, entered, exited }, idx) => {
+    const place = places[idx];
+    if (!isUpright(place)) return ways.push(null);
+    const [before, after] = [-1, 1].map((step) => sideOf(place, places[(idx + step + places.length) % places.length]));
+    const again = idx > 0 && course[idx - 1].obstacle === obstacle;
+    const from = again ? { through: 1, back: -1 }[ways[idx - 1]] : before;
+    const coming = entered ?? (again ? course[idx - 1].exited : undefined);
+    const said = coming ? from * (isTurn(coming) ? 1 : -1) : exited ? after * (isTurn(exited) ? -1 : 1) : 0;
+    return ways.push(said ? (said > 0 ? "through" : "back") : (wayOf(places, idx) ?? flown));
+  });
+  return ways;
 }
 
-// The places the line goes through at the opening `{ c, turn }`, straight through its middle and level: `again` is whether
-// the next pass is the same way through the same gate, when the line comes round the side of it rather than back over
-// itself, and `outsideBefore` and `outsideAfter` how far to the side it passes the outside of it (`outside`).
-function throughGate({ c, turn }, reach, { again, outsideBefore, outsideAfter }) {
-  const ahead = [Math.cos(turn), Math.sin(turn)];
-  const goingBack = (far, side) => ({ at: [c[0] + ahead[0] * far - ahead[1] * side, c[1] + ahead[1] * far + ahead[0] * side], way: ahead.map((v) => -v) });
-  const [into, out] = [outsideBefore, outsideAfter].map((sides) => sides.map((side) => goingBack(0, side)));
-  return { places: [...into, { at: c, way: ahead, over: 0 }, ...(again ? [goingBack(0, reach * OUTSIDE)] : out)], own: into.length };
+// How far to the side the way to `other` would pass the middle of an opening, as seen flying through it.
+function crossingAt(opening, other, reach) {
+  const { ahead, side } = seenFrom(opening, other.c);
+  return (side * reach) / (reach + Math.abs(ahead));
+}
+
+// Whether the way to `other`, before an opening (`step` -1) or after it (1), would be back through it. A control point with a
+// height is there to take the line over it.
+const isBackThrough = (opening, { other, entry }, step, reach) =>
+  entry.height === undefined && away(opening.c, other.c) >= TOUCHING && seenFrom(opening, other.c).ahead * step < -reach / 2;
+
+// How far to the side the line passes the outside of an opening for a `place` before or after it, when the way there would
+// otherwise be back through it: a list of one, or of none. `reach` is the opening's.
+function outside(opening, place, step, reach) {
+  const crossing = crossingAt(opening, place.other, reach);
+  if (!isBackThrough(opening, place, step, reach) || Math.abs(crossing) >= reach * TOO_NEAR) return [];
+  return [(crossing < 0 ? -1 : 1) * reach * OUTSIDE];
+}
+
+// A place `far` ahead of the opening `{ c, turn }` and `side` to the right of it.
+const placeBy = ({ c, turn }, far, side = 0) => [c[0] + Math.cos(turn) * far - Math.sin(turn) * side, c[1] + Math.sin(turn) * far + Math.cos(turn) * side];
+
+// The places of a turn over an opening's top: over its middle, going back the other way, and where the line tips over to come
+// back through it, in the order they are flown before it (`step` -1) or after it (1).
+function overTheTop(opening, step, reach) {
+  const over = { at: opening.c, way: [-Math.cos(opening.turn), -Math.sin(opening.turn)], over: 1 };
+  const tip = { at: placeBy(opening, step * TIP * reach) };
+  return step < 0 ? [over, tip] : [tip, over];
+}
+
+// The turn the line makes at an opening on the way from or to a `place` before or after it, `field` being "entered" or
+// "exited": `asked` of it, or what the lap needs. Gives which it is, and the places it goes through.
+function turnAt(opening, field, asked, place, reach) {
+  const step = field === "entered" ? -1 : 1;
+  if (asked === "over") return { turned: asked, places: overTheTop(opening, step, reach) };
+  const goingBack = (side) => ({ at: placeBy(opening, 0, side), way: [-Math.cos(opening.turn), -Math.sin(opening.turn)] });
+  const crossing = crossingAt(opening, place.other, reach);
+  const side = PAST[field][asked];
+  if (!side) {
+    const turned = isBackThrough(opening, place, step, reach) ? (PAST[field].left === (crossing < 0 ? -1 : 1) ? "left" : "right") : "straight";
+    return { turned, places: outside(opening, place, step, reach).map(goingBack) };
+  }
+  const isClear = isBackThrough(opening, place, step, reach) && crossing * side >= reach * TOO_NEAR;
+  return { turned: asked, places: isClear ? [] : [goingBack(side * reach * OUTSIDE)] };
+}
+
+// The turn from a pass of an opening to the `next`, of the same obstacle, as turnAt's. Back the other way it is in front of it: up
+// or down to another level, or round to the same one. The same way again it comes right round, by the right unless either
+// pass says.
+function turnAgain(opening, { level, exited }, next, isSameWay, reach) {
+  if (!isSameWay) {
+    const tip = { at: placeBy(opening, TIP * reach) };
+    return { turned: "straight", places: [level === next.level ? { at: placeBy(opening, OUTSIDE * reach), way: [-Math.sin(opening.turn), Math.cos(opening.turn)] } : tip] };
+  }
+  const asked = [exited, { left: "right", right: "left", over: "over" }[next.entered], "right"].find(isTurn);
+  const turned = !isTurn(exited) && isTurn(next.entered) ? "straight" : asked;
+  if (asked === "over") return { turned, places: [...overTheTop(opening, 1, reach), { at: placeBy(opening, -TIP * reach) }] };
+  return { turned, places: [{ at: placeBy(opening, 0, PAST.exited[asked] * reach * OUTSIDE), way: [-Math.cos(opening.turn), -Math.sin(opening.turn)] }] };
+}
+
+// The places the line goes through at the gate or tunnel at `idx` of the course, straight through its middle and level, with the
+// turns it makes `before` and `after` it; and which `turns` those are, `{ entered, exited }`, "around" for one that comes
+// straight back from the other side of it.
+function throughGate({ course, places, ways }, idx, { before, after }, reach) {
+  const entry = course[idx];
+  const [previous, next] = [-1, 1].map((step) => (idx + step + course.length) % course.length);
+  const opening = { c: places[idx].c, turn: radians(places[idx].orientation) + (ways[idx] === "back" ? Math.PI : 0) };
+  const isAgain = (other) => other !== idx && course[other].obstacle === entry.obstacle;
+  const into = isAgain(previous)
+    ? { turned: ways[previous] !== ways[idx] ? "around" : isTurn(entry.entered) && !isTurn(course[previous].exited) ? entry.entered : "straight", places: [] }
+    : turnAt(opening, "entered", entry.entered, before, reach);
+  const out = isAgain(next) ? turnAgain(opening, entry, course[next], ways[next] === ways[idx], reach) : turnAt(opening, "exited", entry.exited, after, reach);
+  const through = { at: opening.c, way: [Math.cos(opening.turn), Math.sin(opening.turn)], over: 0 };
+  return { places: [...into.places, through, ...out.places], own: into.places.length, turns: { entered: into.turned, exited: out.turned } };
 }
 
 // The places the line goes through at the dive gate `dive`, between what is `before` and `after` it, each as `outside`
@@ -259,22 +342,19 @@ function throughDive(dive, flown, { before, after }, reach) {
   const other = (isDown ? after : before).other.c;
   const side = dive.side ?? sideTowards(dive, Math.atan2(other[1] - dive.c[1], other[0] - dive.c[0]));
   const turn = sideAngle(dive, side) + (isDown ? 0 : Math.PI);
-  const ahead = [Math.cos(turn), Math.sin(turn)];
-  const back = ahead.map((v) => -v);
-  const at = (far, across = 0) => [dive.c[0] + (ahead[0] * far - ahead[1] * across) * reach, dive.c[1] + (ahead[1] * far + ahead[0] * across) * reach];
-  const passing = (place, step, isOver) => outside({ c: dive.c, turn }, isOver ? { ...place, entry: {} } : place, step, reach);
+  const opening = { c: dive.c, turn };
+  const passing = (place, step, isOver) => outside(opening, isOver ? { ...place, entry: {} } : place, step, reach);
   const [into, out] = [passing(before, -1, isDown), passing(after, 1, !isDown)];
-  const round = (sides) => sides.map((across) => ({ at: at(0, across / reach), way: back }));
-  const overIt = { at: dive.c, way: back, over: 1 };
-  const first = isDown ? into.flatMap(() => [overIt, { at: at(-DIVE.turn) }]) : round(into);
-  const last = isDown ? round(out) : out.flatMap(() => [{ at: at(DIVE.turn) }, overIt]);
+  const round = (sides) => sides.map((side) => ({ at: placeBy(opening, 0, side), way: [-Math.cos(turn), -Math.sin(turn)] }));
+  const first = isDown ? into.flatMap(() => overTheTop(opening, -1, reach)) : round(into);
+  const last = isDown ? round(out) : out.flatMap(() => overTheTop(opening, 1, reach));
   const [topSide, step] = isDown ? [before.other.c, 1] : [after.other.c, -1];
   const isStraight = (isDown ? into : out).length > 0 || away(topSide, dive.c) < TOUCHING;
   const free = Math.atan2((dive.c[1] - topSide[1]) * step, (dive.c[0] - topSide[0]) * step) - turn;
   const bend = isStraight ? 0 : Math.max(-TURN / 4, Math.min(TURN / 4, Math.atan2(Math.sin(free), Math.cos(free))));
   const through = [isDown ? bend : 0, bend / 2, isDown ? 0 : bend].map((by, idx) => {
     const way = [Math.cos(turn + by), Math.sin(turn + by)];
-    return { at: dive.c.map((v, axis) => v + way[axis] * (idx - 1) * DIVE.straight * reach), way, ...(idx === 1 && { over: 0 }) };
+    return { at: dive.c.map((v, axis) => v + way[axis] * (idx - 1) * STRAIGHT * reach), way, ...(idx === 1 && { over: 0 }) };
   });
   return { places: [...first, ...through, ...last], own: first.length + 1 };
 }
@@ -299,23 +379,26 @@ function placesOf({ course, obstacles }, aspect) {
 
 // Each entry of the course as `{ places, own }`: the places the line goes through for it, `{ at, way, over }` in the
 // outline's units, and which of them is the entry's own. `way` is the direction it goes there, a unit vector, left out for
-// a control point, and `over` how high it is, where the entry says (knownHeight in the 3D view's courseHeights.js).
+// a control point, and `over` how high it is, where the entry says (knownHeight in the 3D view's courseHeights.js). A gate's or a
+// tunnel's has its `turns` too, as throughGate gives them.
 function entryPlaces({ course, obstacles }, aspect) {
   const places = placesOf({ course, obstacles }, aspect);
-  const ways = course.map(({ flown }, idx) => (["gate", "tunnel"].includes(places[idx].kind) ? (wayOf(places, idx) ?? flown) : null));
+  const ways = waysOf(course, places);
   return course.map((entry, idx) => {
-    const { kind, c, orientation } = places[idx];
+    const { kind, c } = places[idx];
     if (kind === "controlPoint") return { places: [{ at: c, over: 0 }], own: 0 };
     const [previous, next] = [-1, 1].map((step) => (idx + step + course.length) % course.length);
     if (kind === "flag") return roundFlag(places[idx], entry.round, places[previous], places[next]);
     const reach = REACH[kind] * Math.min(aspect, 1);
     const [before, after] = [previous, next].map((other) => ({ other: places[other], entry: course[other] }));
     if (kind === "dive") return throughDive(places[idx], entry.flown, { before, after }, reach);
-    const again = next !== idx && course[next].obstacle === entry.obstacle && ways[next] === ways[idx];
-    const opening = { c, turn: radians(orientation + (ways[idx] === "back" ? 180 : 0)) };
-    return throughGate(opening, reach, { again, outsideBefore: outside(opening, before, -1, reach), outsideAfter: outside(opening, after, 1, reach) });
+    return throughGate({ course, places, ways }, idx, { before, after }, reach);
   });
 }
+
+// The turns the line makes at each entry of the course, `{ entered, exited }` as throughGate gives them, and undefined for
+// anything but a gate or a tunnel.
+export const turnsOf = (plan, aspect) => (plan.course.length > 1 ? entryPlaces(plan, aspect).map(({ turns }) => turns) : []);
 
 // `places` with a `way` and an `ease` for each. One with no way of its own goes the way of the circle through it and its
 // neighbours. Its ease is 1 where the line goes nearly straight on there and 0 where it comes straight back, which has to be a

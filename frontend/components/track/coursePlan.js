@@ -4,6 +4,7 @@ import { newId } from "@shared/timingPoints.mjs";
 import { levelsFlown } from "@shared/openings.mjs";
 import { FLOWN } from "@shared/trackLine.mjs";
 import { comingFrom, facingFor, howDived } from "./diveGate";
+import { howTurned } from "./gateTurns";
 
 // The most gates one stack has, as the server allows.
 const MAX_HIGH = 3;
@@ -258,7 +259,6 @@ export function howFlown(plan, index, aspect) {
   const obstacle = obstacleOf(plan, plan.course[index]);
   const { kind, high } = obstacle;
   if (kind === "dive") return howDived(obstacle, flown, comingTo(plan, index, aspect));
-  if (kind === "flag") return `Go ${round ? "all the way " : ""}round it, keeping the flag on your ${flown === "clockwise" ? "right" : "left"}.`;
-  if (kind === "tunnel") return "Fly all the way through the tunnel.";
-  return `Fly straight through ${high > 1 ? `the ${levelName(level, high)} gate` : "it"}.`;
+  if (kind === "flag") return `${round ? "Loop" : "Go"} round it, keeping the flag on your ${flown === "clockwise" ? "right" : "left"}.`;
+  return howTurned(plan, index, aspect, kind === "tunnel" ? "the tunnel" : high > 1 ? `the ${levelName(level, high)} gate` : "it");
 }

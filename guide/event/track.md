@@ -38,14 +38,41 @@ Click an obstacle, on the map or in the list, to open its settings:
 
 - **Name** is what you call it. Without a name, the list says what kind of obstacle it is.
 - **Stacked** is how many gates are on top of each other. If there is more than one, **Fly through** says which of them the pilots go through.
-- **Flown the other way** turns round the direction the pilots go through a gate or a tunnel. Lapstream works the direction out from what is before and after it, so you only see this when it could be either.
+- **Entry** and **Exit** are how the pilots come to a gate or a tunnel, and how they go on from it. See [Entries and exits](#turns).
 - **Keep the flag** is the side of the pilot the flag is on as they pass it.
-- **Go all the way round it** is for a flag the pilots circle, and not only pass. If the next gate is right beside the flag, the line comes down round the flag and into the gate.
+- **Loop round the flag** is for a flag the pilots turn right round, and don't only pass. Without it, the line goes past the flag by the shortest way. If the next gate is right beside the flag, the line comes down round the flag and into the gate.
 - **Distance from the flag** is how wide the line goes round a flag.
 - **Height off the ground** is for a gate, a tunnel or a flag that stands on something. **Held up by** is what it stands on: legs, something solid, or cables from above. Lapstream has to know [how big the track is](#in-3d) before you can set heights.
 - **Orientation** turns the obstacle. A new one turns by itself to face the lap, until you turn it. A flag in the lap turns by itself, to lean over the line.
 - **Part of the lap** is ticked for everything the pilots go through or round. Untick it for something that only stands there, such as a flag that marks the way, and the line no longer goes to it. It moves to the bottom of the list, under **Not part of the lap**.
 - **Fly it again later in the lap** is for an obstacle the pilots go through more than once. It goes on the end of the lap, and you can move it with the arrows.
+
+### Entries and exits {#turns}
+
+Lapstream works out how each gate is flown from what is before and after it, and shows it as **Automatic**. If the pilots should fly it another way, choose the **Entry** or the **Exit** yourself:
+
+| | Entry | Exit |
+|---|---|---|
+| **Straight** | They fly straight in. | They fly straight on. |
+| **Reverse, on the left** or **right** | They fly past that side of the gate, turn round and come back through it. | They turn that way out of the gate and come back past it. |
+| **Over the top** | A split-S: they go over the gate, turn down and come back through it. | A reverse split-S: they go through, then climb and turn back over the gate. |
+
+Left and right are as the pilot sees them. A gate can have both, so you can describe a tight group of gates one at a time, the way you would on a track walk. Pilots see the same words when you [share the track](#share).
+
+If you set both, some choices may not go together, because each one says which way the gate is flown. Set one of them back to **Automatic** to have them all again.
+
+If two gates are stacked, and the pilots go out through one and straight back through the other, you don't have to set anything. The line makes a half loop between them.
+
+### Example: a Dutch 8 {#dutch-8}
+
+A Dutch 8 is two gates side by side, with a flag at the outer end of each. The pilots go through the first gate, loop round its flag, cross between the gates, loop round the other flag, and leave through the second gate. You don't need any control points for it:
+
+1. Add the obstacles in the order they are flown: the first gate, its flag, the other flag, the second gate.
+2. On each flag, choose which side of the pilot it is on under **Keep the flag**. It is one side for the first flag and the other side for the second.
+3. Tick **Loop round the flag** on both flags.
+4. Leave the **Entry** and **Exit** of both gates on **Automatic**. The loops already bring the line to the gates, so a reverse entry would add another one.
+
+Keep the flags in line with the gates. If they stand well in front of the gates or behind them, the line between the loops may cross a gate. If it does, put a control point in the gap between the gates.
 
 ### Dive gates {#dive-gates}
 
@@ -66,10 +93,7 @@ A [control point](../reference/glossary#control-point) is a place the line goes 
 
 To set how high it is, click the control point and move **Height**. It is easiest to judge in [3D](#in-3d). Until you do, the line decides the height by itself. **Let the line set the height** goes back to that.
 
-For example, this is how to make a split S, where the pilots go over a gate, turn down, and come back through it:
-
-1. Choose **Control point** under **Add** and click the gate. Set its **Height** so that the line clears the top of the gate.
-2. Add another one, a little way beyond the gate, and set it lower. If the list shows it after the gate, move it up with the arrow. The line then turns and comes back through the gate by itself.
+To send the line over a gate, or round the side of it, you don't need control points. Set the gate's [entry or exit](#turns) instead.
 
 ## Seeing it in 3D {#in-3d}
 

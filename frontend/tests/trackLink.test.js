@@ -9,7 +9,7 @@ const TRACK = {
   size: { width: 24, gate: 0.75 },
   plan: {
     obstacles: [gate("start", [0.5, 0.8], { name: "Start gate" }), gate("tower", [0.2, 0.3], { high: 3, raised: 1.5 }), { ...gate("flag", [0.8, 0.7]), kind: "flag" }, { ...gate("banner", [0.9, 0.6]), kind: "flag", tall: 4.5 }, gate("hung", [0.4, 0.4], { raised: 2, stand: "hung" }), gate("dive", [0.6, 0.5], { kind: "dive", tall: 1.5, rise: 1, side: 3 }), gate("open", [0.7, 0.5], { kind: "dive" })],
-    course: [pass("start"), { controlPoint: [0.123, 0.9] }, pass("tower", 3), { controlPoint: [0.2, 0.3], height: 4.2 }, pass("flag", 1, "clockwise"), { ...pass("banner", 1, "anticlockwise"), reach: 0.044 }, { ...pass("flag", 1, "anticlockwise"), round: true }, { ...pass("flag", 1, "clockwise"), round: true, reach: 0.05 }, pass("start", 1, "back"), pass("hung"), pass("dive", 1, "up"), pass("open", 1, "down")],
+    course: [pass("start"), { controlPoint: [0.123, 0.9] }, pass("tower", 3), { controlPoint: [0.2, 0.3], height: 4.2 }, pass("flag", 1, "clockwise"), { ...pass("banner", 1, "anticlockwise"), reach: 0.044 }, { ...pass("flag", 1, "anticlockwise"), round: true }, { ...pass("flag", 1, "clockwise"), round: true, reach: 0.05 }, pass("start", 1, "back"), { ...pass("hung"), entered: "over", exited: "left" }, { ...pass("start"), exited: "over" }, pass("dive", 1, "up"), pass("open", 1, "down")],
     loneTimingPoints: [],
   },
 };
@@ -62,9 +62,10 @@ describe("a track in a link", () => {
     expect(byPlace(track).course).toEqual([{ obstacle: 0, level: 2, flown: "back" }, { obstacle: 1, level: 1, flown: "anticlockwise", round: true, reach: 0.05 }, { controlPoint: [0.1, 0.3], height: 2.5 }]);
   });
 
-  it("has the older version without a dive gate, for the pages there already are", async () => {
-    const without = { ...TRACK, plan: { ...TRACK.plan, obstacles: TRACK.plan.obstacles.slice(0, 5), course: TRACK.plan.course.slice(0, 10) } };
-    expect([(await packTrack(TRACK))[0], (await packTrack(without))[0]]).toEqual(["2", "1"]);
+  it("has the older version without a dive gate or a turn, for the pages there already are", async () => {
+    const without = { ...TRACK, plan: { ...TRACK.plan, obstacles: TRACK.plan.obstacles.slice(0, 5), course: TRACK.plan.course.slice(0, 9) } };
+    const turning = { ...without, plan: { ...without.plan, course: [{ ...pass("start"), entered: "left" }, ...without.plan.course.slice(1)] } };
+    expect((await Promise.all([TRACK, turning, without].map(packTrack))).map(([version]) => version)).toEqual(["2", "2", "1"]);
   });
 
   it("leaves out the timing points, which a pilot doesn't need", async () => {

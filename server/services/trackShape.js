@@ -3,7 +3,7 @@
 // file.
 
 const { SIDES } = require("../shared/openings.mjs");
-const { FLOWN } = require("../shared/trackLine.mjs");
+const { FLOWN, TURNS } = require("../shared/trackLine.mjs");
 
 // Far beyond any real track; it stops a runaway client storing megabytes in a row the feed carries every tick.
 const MAX_ENTRIES = 500;
@@ -102,6 +102,14 @@ function wayRound({ round, reach }, { kind }) {
   return { ...(round && { round }), ...(reach !== undefined && { reach }) };
 }
 
+// The turns before and after a pass of a gate or a tunnel, `{ entered, exited }`, each only where it is set.
+function turnsRound(entry, { kind }) {
+  const set = ["entered", "exited"].filter((field) => entry[field] !== undefined);
+  const choices = { gate: TURNS, tunnel: TURNS.filter((turned) => turned !== "over") }[kind] ?? [];
+  if (!set.every((field) => choices.includes(entry[field]))) throw new Error(`A gate's entry and exit are each one of ${TURNS.join(", ")}, a tunnel's can't be over, and nothing else has them`);
+  return Object.fromEntries(set.map((field) => [field, entry[field]]));
+}
+
 // One entry of the lap: a control point, or a pass through one of the `obstacles` (a Map by id).
 function normalizeEntry(entry, obstacles) {
   if (entry?.controlPoint) return normalizePoint(entry);
@@ -112,7 +120,7 @@ function normalizeEntry(entry, obstacles) {
   if (obstacle.kind === "grid") throw new Error("The starting grid isn't part of the lap");
   const { flown = FLOWN[obstacle.kind][0] } = entry;
   if (!FLOWN[obstacle.kind].includes(flown)) throw new Error(`A ${obstacle.kind === "dive" ? "dive gate" : obstacle.kind} is flown ${FLOWN[obstacle.kind].join(", ")}`);
-  return { obstacle: id, level, flown, ...wayRound(entry, obstacle), ...(timingPoint ? { timingPoint } : {}) };
+  return { obstacle: id, level, flown, ...wayRound(entry, obstacle), ...turnsRound(entry, obstacle), ...(timingPoint ? { timingPoint } : {}) };
 }
 
 // The whole course, `{ course, obstacles, loneTimingPoints }`. An obstacle with no pass in the course only stands there,
