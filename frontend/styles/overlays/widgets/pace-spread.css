@@ -251,7 +251,6 @@
   display: flex;
   flex-direction: column;
   padding: 0 var(--pace-board-gutter) calc(20px + var(--scene-sponsor-reserve, 0px));
-  font-family: var(--overlay-font);
 }
 
 /* Centred between the band and the sponsor row at its own height, so a small field is a

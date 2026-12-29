@@ -708,7 +708,7 @@
   padding-left: 7px;
   min-width: 42px;
   font-size: var(--overlay-font-size-medium);
-  /* The deltas' weight: at `.overlay-figure`'s 400 the lap times read as lesser figures. */
+  /* The deltas' weight: at the regular weight the lap times read as lesser figures. */
   font-weight: var(--overlay-font-weight-label);
   border-radius: 9999px;
   background: var(--overlay-regular-background);

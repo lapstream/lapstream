@@ -15,7 +15,6 @@
   flex-direction: column;
   gap: 6px;
   padding: 14px 28px 14px calc(var(--ticker-rule) + 22px);
-  font-family: var(--overlay-font);
   color: var(--overlay-text);
 }
 

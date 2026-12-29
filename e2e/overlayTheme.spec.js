@@ -3,7 +3,8 @@
 // event's picked values and scene picture sit between the two.
 const { test, expect } = require("@playwright/test");
 const { buildFeedFrame } = require("./fixtures/buildFeedFrame");
-const { openOnFrame } = require("./fixtures/openOverlay");
+const { openOnFrame, answerFeed, waitForFrame } = require("./fixtures/openOverlay");
+const { registryNames } = require("./fixtures/registryNames");
 
 // The relative luminance of `token` as drawn on the overlay's root.
 async function rootLuminance(page, token) {
@@ -59,6 +60,27 @@ test("a picked theme value beats the theme, and the event's overlay CSS beats a 
   await expect.poll(() => rootLuminance(page, "--overlay-panel")).toBe(1);
   await expect.poll(() => rootLuminance(page, "--overlay-text")).toBe(0);
 });
+
+// One setting for every graphic's typeface: a widget that names a font itself would ignore it.
+for (const name of registryNames()) {
+  test(`${name} draws all its text in the font the event's overlay CSS names`, async ({ page }) => {
+    await page.route(/:3001\/|\/api\//, (route) => {
+      const css = '.overlay-root { --overlay-font: "Their Font", serif; }';
+      if (route.request().url().includes("/media/overlayCss?key=9")) return route.fulfill({ status: 200, contentType: "text/css", body: css });
+      return route.fulfill({ status: 404, body: "" });
+    });
+    await answerFeed(page, frameFor({ id: 9 }));
+    await page.goto(`/overlay/solo/${name}?bg=0`);
+    await waitForFrame(page);
+    // The fonts of every element with words of its own.
+    const fonts = () =>
+      page.locator(".overlay-root").evaluate((root) => {
+        const worded = [...root.querySelectorAll("*")].filter((el) => [...el.childNodes].some((node) => node.nodeType === Node.TEXT_NODE && node.textContent.trim()));
+        return [...new Set(worded.map((el) => getComputedStyle(el).fontFamily))];
+      });
+    await expect.poll(fonts).toEqual(['"Their Font", serif']);
+  });
+}
 
 // The event's own scene picture takes the theme's place behind the overlay, and its overlay CSS
 // still beats it.

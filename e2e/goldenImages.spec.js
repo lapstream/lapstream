@@ -4,7 +4,8 @@
 //
 // A deliberate design change means saving its images again:
 //   npm run test:e2e -- e2e/goldenImages.spec.js --update-snapshots
-// and committing them with the change. Playwright keeps a set per OS; these are Windows'.
+// and committing them with the change. Playwright keeps a set per OS, as each
+// draws the same font a little differently: save the images again on Windows and on Linux.
 //
 // What makes a picture repeat exactly:
 //  - The frame and the page share one frozen moment (`NOW`), so the race clock and the track

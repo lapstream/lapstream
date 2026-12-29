@@ -18,7 +18,6 @@
      can show the shot behind. */
   background: transparent;
   color: var(--overlay-text);
-  font-family: var(--overlay-font);
   font-variant-numeric: tabular-nums;
   font-feature-settings: "tnum";
   overflow: hidden;

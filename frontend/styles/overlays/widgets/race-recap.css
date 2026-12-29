@@ -16,7 +16,6 @@
      can show what is behind. Its size comes from the scene layer. */
   background: transparent;
   color: var(--overlay-text);
-  font-family: var(--overlay-font);
   /* Tabular throughout, so set once here rather than `.overlay-figure` on every figure. */
   font-variant-numeric: tabular-nums;
   font-feature-settings: "tnum";

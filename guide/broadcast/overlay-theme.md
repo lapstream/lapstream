@@ -75,7 +75,9 @@ Some things to know:
 - **Don't wrap the file in `@layer`.** The overlays' own styles are in layers, and plain CSS
   outside them always wins. Inside a layer, your rules can lose to the theme.
 - **The values you can set** are listed under [Write a whole theme](#write-a-theme), below.
-- **A font of your own:** install it on the computer that runs OBS, then name it in the file:
+- **A font of your own:** the overlays draw in Barlow, which comes with Lapstream, unless your
+  file names another. Install yours on the computer that runs OBS, then name it in the file, and
+  every overlay uses it:
 
   ```css
   .overlay-root {
@@ -103,7 +105,7 @@ file leaves something out.
 | `--overlay-identity-lightness-minimum`, `-maximum` | How light a team's colour may be drawn, from 0 to 1: a floor for a dark theme, a ceiling for a light one |
 | `--overlay-personal-best-background`, `--overlay-record-background`, `--overlay-regular-background` | A personal best, an event record and an ordinary time, each with a `-text` colour drawn on it |
 | `--overlay-pace-group-c1` to `-c8`, `--overlay-pace-group-none` | The pace groups, in this order, and a pilot with no time yet |
-| `--overlay-font` | The typeface |
+| `--overlay-font` | The typeface of every overlay; Barlow unless you set it |
 | `--overlay-keyline-width` | The keyline around the screen; `0` for none |
 | `--overlay-radius` | The corners of a panel; smaller parts take a fraction of it |
 | `--overlay-scene-image` | The picture behind an overlay page when it shows one, as `url("...")` |

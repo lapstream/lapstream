@@ -17,7 +17,6 @@
   --leaderboard-gutter: 56px;
   padding: 0 var(--leaderboard-gutter) calc(20px + var(--scene-sponsor-reserve, 0px));
   color: var(--overlay-text);
-  font-family: var(--overlay-font);
   font-variant-numeric: tabular-nums;
   overflow: hidden;
 }

@@ -280,6 +280,10 @@ transparent or pale row there would show the video under the shoulders.
   the same for every theme, and a theme leaves them alone. A widget's own layout variables
   (`--lineup-*`, `--timing-column-*`) are declared on its root, in its own file. A widget
   names a theme or derived token directly, never a second name for one.
+- **One typeface, applied once.** `--overlay-font` is Barlow, bundled so a graphic is laid out
+  alike on every computer, and only `.overlay-root` (`scenes.css`) applies it. A widget never
+  names a font itself, or an event's own font would miss it (`e2e/overlayTheme.spec.js`). Text
+  is `--overlay-font-weight-regular` (500) unless a rule says otherwise.
 - **Derived from three colours.** The raised surfaces are the panel stepped towards the
   text (lighter on a dark theme, darker on a light one); borders the same, further;
   hairlines, scrims and outlines the text at an alpha; muted and dim text the text mixed

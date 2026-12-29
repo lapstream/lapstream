@@ -7,6 +7,11 @@
    than editing these. The cell sizes and their OBS transforms: docs/overlays.md, "Pilot-grid
    geometry and OBS". */
 .overlay-root {
+  /* The one place the typeface is applied: every widget inherits it, so a theme's or an event's
+     `--overlay-font` reaches them all. */
+  font-family: var(--overlay-font);
+  font-weight: var(--overlay-font-weight-regular);
+
   --canvas-width: 1920px;
   --canvas-height: 1080px;
   --header-height: 162px;
@@ -134,7 +139,6 @@
 /* The tower's type. Its `font: inherit` reset is in widgets/timing-tower.css. */
 .overlay-widget--timing-tower {
   color: var(--overlay-text);
-  font-family: var(--overlay-font);
   line-height: 1.5;
 }
 

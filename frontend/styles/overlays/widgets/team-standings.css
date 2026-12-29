@@ -13,7 +13,6 @@
   flex-direction: column;
   padding: 0 56px calc(20px + var(--scene-sponsor-reserve, 0px));
   color: var(--overlay-text);
-  font-family: var(--overlay-font);
   font-variant-numeric: tabular-nums;
   overflow: hidden;
 }

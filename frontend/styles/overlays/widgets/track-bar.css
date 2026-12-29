@@ -13,7 +13,6 @@
   min-height: var(--track-bar-minimum-height, 210px);
   display: flex;
   align-items: center;
-  font-family: inherit;
   color: var(--overlay-text);
 }
 
