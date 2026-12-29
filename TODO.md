@@ -307,8 +307,16 @@ Design: [`docs/track-map-calculations.md`](docs/track-map-calculations.md) (auth
   the leader, and the link for pilots. The link works on a real phone; its code is still to be scanned from
   paper. Two real WLED lights have followed a race, one of them unplugged and back during it. Twenty at once over
   Wi-Fi are still to be tried, and effects that go round the gates one after another wait for that.
-- **P2** — **Try a shared track's preview on Facebook and Discord:** post a track's link on each. The preview should
-  show its picture, and both it and the link should open the track, not a page that says there is none.
+- **P2** — **Try a shared track's preview on Facebook:** post a track's link there. The preview should show its picture, and
+  both it and the link should open the track, not a page that says there is none. It does on Discord.
+- **P1** — **Dive gates in the track editor,** for 0.5.1: a gate that lies flat or sloped on legs, dropped down through, or
+  flown up out of (a reverse dive). One obstacle and one gate of the lap. Its settings are which way it is flown; the side
+  to leave through, or to enter by when flown up: any, straight on, left, right or back; a flat or sloped top; and its
+  height, with one for the high side of a sloped one. Sloped, it is left straight on under the high side unless someone
+  says otherwise. The top and a set exit are two openings, so each can have its own light.
+- **P1** — **Heights off the ground,** for 0.5.1: in 2D as well as 3D, for tunnels and flags as well as gates, in steps of
+  half a metre, or a tenth for small gates. What a raised one stands on is a choice of legs, a solid block, or hanging. A
+  new flag gets a size from the list, in place of "Twice as tall as a gate".
 - **P3** — **The course as part of the home page's animation** (`lapstream.github.io`): the line that runs down the page
   lifts off it and flies through the gates of the demo's track in 3D, lighting each one as it goes. To consider after
   the release: it means reworking the animation (`src/scripts/oneLine.ts`) and trying it on phones. The home page has a
