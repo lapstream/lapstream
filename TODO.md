@@ -226,6 +226,15 @@ In the order the app lists them. A new timer is brought up with
 - **P2** — **Needs a decision** — **Opening a format or template that isn't the active event's.** The Format page
   only shows the active event's, and a template can't be opened at all. That it should be possible is decided
   ([`docs/design/entrants.md`](docs/design/entrants.md)); its screen isn't.
+- **P2** — **Exporting and importing format templates,** so race directors can share them and install new ones as
+  they need them. A template is saved in one machine's database, with no way to move it to another. It is already
+  JSON and names no pilots, so the file can be the template with its name. What to get right:
+  - **A file from another version of Lapstream.** Saved templates are upgraded by the database's migrations
+    (`editSavedGraphs` in `server/db/db.js`), which a file never goes through. It has to say which version it is
+    from, so an older one can be upgraded on import and a newer one refused with the reason.
+  - **A file from someone else** is checked on the server before it is saved (`validateGraph`), and refused with the
+    reason if it isn't a format.
+  - **A name already taken** asks before replacing that template, as saving one does, and offers another name.
 - **P2** — **A running race whose slot can't be found still takes the next slot's rules.** A race
   in no slot has no ranking (`docs/design/format-graph.md`, "A race in no slot has no ranking"),
   but a race on the feed that fits no slot while it runs, such as one whose pilots match no
