@@ -29,7 +29,7 @@ that lasts until **End Race** is clicked. It suits a fixed group. It doesn't sui
 ## Who is here
 
 The session needs a list of who has turned up, as nobody can search a database of hundreds of pilots each time one
-lands. That is the event's entrants, once [they are kept with the event](../design/entrants.md):
+lands. That is the event's entrants, once [they are kept with the event](entrants.md):
 
 - **It can start empty and grow** all session, as people arrive.
 - **Who is flying on a channel is chosen from it,** so changing pilot is a click or two on a short list.

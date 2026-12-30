@@ -1,6 +1,6 @@
 # Entrants belong to the event
 
-**Status:** decided, not built. What is left to settle is [at the end](#to-settle).
+**Status:** nothing here is built. The direction is agreed, and what is still open is [at the end](#to-settle).
 
 ## The problem
 
@@ -20,7 +20,7 @@ on the format's Entrants node, and hand changes to line-ups on its Draw nodes. S
 - A pilot has one class at an event, so nobody can fly in both Open and Pro Spec on the same day, unless the format
   is given two Entrants nodes and each pilot is ticked in both.
 
-## What was decided
+## What is agreed
 
 1. **The event has the entrants:** who is entered, the [classes](#classes) each one flies in and the order they were
    entered. Entering a pilot is no longer a change to the format.
@@ -42,7 +42,7 @@ on the format's Entrants node, and hand changes to line-ups on its Draw nodes. S
 7. **Any event's format, and any template, can be opened and edited without making an event active.** Racing still
    follows the one active event, so that results and overlays can't go to the wrong place.
 
-In [open practice](../ideas/open-practice.md) the entrants are who is here. The list can start empty and grow, and
+In [open practice](open-practice.md) the entrants are who is here. The list can start empty and grow, and
 who is flying is chosen from it, not from the whole Roster.
 
 ## Classes
@@ -83,9 +83,9 @@ class: it is a result, and a ranking's outputs already send the top places one w
 - **Copying the entrants into the format when the event is finalised or its first race is staged.** Late pilots
   would miss it, a final's pilots aren't known until qualifying is over, and the format would hold names again.
   Line-ups already stop changing one at a time, as each is locked or first raced
-  ([`format-graph.md`](format-graph.md), "Line-ups are live until locked").
+  ([`format-graph.md`](../design/format-graph.md), "Line-ups are live until locked").
 - **A minimum and maximum number of pilots as a rule of the format.** How many it suits follows from its rules, and
-  line-ups can already [fit the number who come](lineups-that-fit.md).
+  line-ups can already [fit the number who come](../design/lineups-that-fit.md).
 - **Entrants described by a rule in the format,** such as club members or a series' winners. A [tag](#tags) enters a
   group in the event's list instead, so who comes stays out of the format.
 - **A separate event or format for each class.** Races can't take turns across two events, as the timing has to stop

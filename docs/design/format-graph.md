@@ -378,8 +378,8 @@ round numbers still match (heat identity is round + heat number), TODO.md.
 
 ## Open
 
-- **Entrants, classes and hand changes leave the graph** for the event: decided, not built, in
-  [`entrants.md`](entrants.md).
+- **Entrants, classes and hand changes leave the graph** for the event: agreed, not built, in
+  [`../ideas/entrants.md`](../ideas/entrants.md).
 - **Where a withdrawn pilot places.** The mock-up puts them below the lowest final, in ranking
   order. This needs confirming.
 - **Team relays.** Entrants as teams are not designed yet.
