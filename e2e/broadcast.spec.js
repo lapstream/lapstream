@@ -66,13 +66,14 @@ test("both groups render with every launcher", async ({ page }) => {
 // The overlays' index, for OBS on another computer: open on purpose (docs/design/logins.md, "The overlays'
 // index"), so nobody is signed in here, and any refusal the page met would log an error. Its boards come from the
 // open feed, and its address differs from the Broadcast page's own, as it would on that computer.
-test("the overlays' index has every launcher with nobody signed in, and copies addresses as it was opened", async ({ page }) => {
+test("the overlays' index has every launcher with nobody signed in, and copies addresses as it was opened", async ({ page, baseURL }) => {
   await page.unrouteAll();
   const errors = trackConsoleErrors(page);
   const asked = [];
   page.on("request", (request) => request.url().includes("/api/") && asked.push(new URL(request.url()).pathname));
   await page.routeWebSocket(/^ws:\/\//, (ws) => ws.send(JSON.stringify(buildFeedFrame())));
-  await page.goto("http://127.0.0.1:3000/overlay/");
+  const site = `http://127.0.0.1:${new URL(baseURL).port}`;
+  await page.goto(`${site}/overlay/`);
   for (const name of [...SCENES, ...OVERLAYS]) await expect(launcher(page, name)).toHaveCount(1, { timeout: 15_000 });
   await expect(page.getByRole("banner").getByRole("link")).toHaveCount(0);
   await shoot(page, "broadcast/overlay-index");
@@ -80,7 +81,7 @@ test("the overlays' index has every launcher with nobody signed in, and copies a
   await launcher(page, "Leaderboard").click();
   const board = page.getByRole("dialog").getByLabel("Board");
   await expect.poll(() => board.locator("option").count()).toBeGreaterThan(1);
-  await expect(page.getByLabel("Overlay URL")).toHaveValue(/^http:\/\/127\.0\.0\.1:3000\/overlay\/solo\/leaderboard/);
+  expect(await page.getByLabel("Overlay URL").inputValue()).toContain(`${site}/overlay/solo/leaderboard`);
   expect(asked.filter((path) => path !== "/api/status")).toEqual([]);
   expect(errors).toEqual([]);
 });
@@ -101,9 +102,9 @@ test("the overlays' index keeps the admin's look, which the overlays' stylesheet
   await expect.poll(borderDrawn, { timeout: 15_000 }).toBe("0px");
 });
 
-test("the Broadcast page gives the index's address on the network, though it was opened on localhost", async ({ page }) => {
+test("the Broadcast page gives the index's address on the network, though it was opened on localhost", async ({ page, baseURL }) => {
   await page.goto("/broadcast");
-  await expect(page.getByText("http://192.0.2.10:3000/overlay/", { exact: true })).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText(`http://192.0.2.10:${new URL(baseURL).port}/overlay/`, { exact: true })).toBeVisible({ timeout: 15_000 });
   await shoot(page, "broadcast/index-link", { clip: { x: 0, y: 0, width: 1920, height: 420 } });
 });
 
