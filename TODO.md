@@ -100,7 +100,7 @@ Why the app times races itself, and the larger steps still to come:
 - **P3** — **Needs data** — **Open practice:** pilots fly when they like and get their times, with no heats, start or
   finish. The Practice format is one long race with fixed pilots, which isn't the same. The idea, what makes it hard and the
   questions for clubs are in [`docs/ideas/open-practice.md`](docs/ideas/open-practice.md). It waits on hearing how several
-  clubs run theirs.
+  clubs run theirs, and on entrants moving to the event ("Formats, ranking and scoring").
 - **P3** — **Lap times in the pilot's goggles.** Each pilot sees their last lap on the goggles' on-screen
   display as they cross the line. It suits practice most, where it saves calling every lap over a
   loudspeaker, and it puts the times on the pilot's own recording. One likely way is an ExpressLRS
@@ -219,6 +219,13 @@ In the order the app lists them. A new timer is brought up with
     pass, with the timers side by side and a drone carried past both.
 
 ## Formats, ranking and scoring
+- **P2** — **Entrants belong to the event, not the format.** They are stored inside the format, so going back a
+  version of it also changes who is entered, and open practice has nowhere to keep who has turned up. Decided, with
+  the order to build it, in [`docs/design/entrants.md`](docs/design/entrants.md): entrants on the Events page, then
+  hand changes to line-ups, then trying a format at a smallest and a largest turnout.
+- **P2** — **Needs a decision** — **Opening a format or template that isn't the active event's.** The Format page
+  only shows the active event's, and a template can't be opened at all. That it should be possible is decided
+  ([`docs/design/entrants.md`](docs/design/entrants.md)); its screen isn't.
 - **P2** — **A running race whose slot can't be found still takes the next slot's rules.** A race
   in no slot has no ranking (`docs/design/format-graph.md`, "A race in no slot has no ranking"),
   but a race on the feed that fits no slot while it runs, such as one whose pilots match no

@@ -3,7 +3,7 @@
 Pilots fly when they like and get their times. There are no heats, no start and no finish: somebody plugs in, flies a
 battery, lands, and the next person goes. The timing runs all session, and each pilot's laps go to them.
 
-**This is an idea, not a design.** Nothing here is built or decided, and it is short on purpose. Clubs run practice in
+**This is an idea, not a design.** Nothing here is built, and only [who is here](#who-is-here) is decided. It is short on purpose. Clubs run practice in
 different ways, so what is most wanted is how it works at yours: see [Questions for clubs](#questions-for-clubs).
 
 ## What Lapstream has now
@@ -24,6 +24,16 @@ that lasts until **End Race** is clicked. It suits a fixed group. It doesn't sui
 - **A lap that isn't right is quick to remove,** or to move to the pilot who flew it.
 - **Leaderboards for the session** keep themselves up to date: fastest lap, fastest 3 in a row, most laps.
 - **Overlays and callouts** work as they do in a race, for a screen or a speaker at the field.
+
+## Who is here
+
+The session needs a list of who has turned up, as nobody can search a database of hundreds of pilots each time one
+lands. That is the event's entrants, once [they are kept with the event](../design/entrants.md):
+
+- **It can start empty and grow** all session, as people arrive.
+- **Who is flying on a channel is chosen from it,** so changing pilot is a click or two on a short list.
+- **A late arrival is added from the same place.** A name that isn't on the list is looked for in the whole Roster,
+  and choosing it enters the pilot and puts them on the channel at once. Somebody new to the Roster can be added there.
 
 ## What makes it hard
 
