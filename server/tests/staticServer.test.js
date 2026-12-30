@@ -57,6 +57,8 @@ test("any other path gets the page, as an OBS overlay URL needs", async () => {
   const res = await request(app).get("/overlay/solo/leaderboard");
   assert.strictEqual(res.status, 200);
   assert.match(res.text, /<title>page<\/title>/);
+  assert.strictEqual(res.headers["x-content-type-options"], "nosniff");
+  assert.strictEqual(res.headers["x-powered-by"], undefined);
 });
 
 test("the user guide is served from its folder, and a page it lacks gets its own 404", async () => {

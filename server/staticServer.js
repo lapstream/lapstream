@@ -4,6 +4,7 @@ const express = require("express");
 const http = require("http");
 const path = require("path");
 const { pipeline } = require("stream");
+const setBrowserHeaders = require("./browserHeaders");
 
 // Serves the built frontend SPA (production only — dev mode runs Vite's own dev server
 // instead). Kept as its own small process/port (not merged into the API server) so the
@@ -48,6 +49,7 @@ const sendBuilt = (res, distDir, file) => res.sendFile(file, { root: distDir });
 // guide/), and the page for any other path.
 function createStaticApp({ distDir, apiPort }) {
   const app = express();
+  setBrowserHeaders(app);
   app.use("/api", passThrough(apiPort));
   app.use(express.static(distDir));
 

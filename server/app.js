@@ -2,6 +2,7 @@
 
 const express = require("express");
 const { createAccessGate } = require("./routes/access");
+const setBrowserHeaders = require("./browserHeaders");
 
 // Builds the Express app. `deps` carries everything the still-being-migrated legacy
 // handler needs (see legacyRoutes.js); router modules ported in later steps are mounted
@@ -24,7 +25,9 @@ module.exports = function createApp(deps) {
   // left as-is now that legacyRoutes.js is gone, since it already works and is no less
   // correct than a single global instance.
 
-  // First, so every route below answers only a caller whose sign-in reaches it.
+  setBrowserHeaders(app);
+
+  // Ahead of the routes, so each one below answers only a caller whose sign-in reaches it.
   app.use(createAccessGate(deps));
   app.use(require("./routes/auth")(deps));
   app.use(require("./routes/health")(deps));

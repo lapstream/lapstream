@@ -34,6 +34,8 @@ test("GET /media/headshot serves an uploaded image with the right content type",
   const res = await request(server).get(`/media/headshot?id=${id}`);
   assert.strictEqual(res.status, 200);
   assert.strictEqual(res.headers["content-type"], "image/png");
+  assert.strictEqual(res.headers["x-content-type-options"], "nosniff", "taken as the picture it says it is, whatever is in it");
+  assert.strictEqual(res.headers["x-powered-by"], undefined);
 });
 
 test("GET /media/overlayCss with no override file returns 404", async () => {
