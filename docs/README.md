@@ -80,6 +80,10 @@ against scratch copies — see [`dev-notes.md`](dev-notes.md#working-with-the-da
   the frontend's build empties the folder). A missing guide page gets the guide's own 404 page.
   The guide builds through `guide/build.mjs` rather than `vitepress build`: VitePress fails on
   Windows when started from a folder whose drive letter is lower case, as VS Code's terminal gives.
+  `guide/package.json` overrides VitePress's own Vite with a newer one, as VitePress 1 asks for
+  Vite 5, whose dev server lets a request run code on the computer, and `npm run dev` puts the
+  guide's dev server on the network through the frontend's `/guide`. Take the override out once
+  VitePress asks for a Vite without that hole (GHSA-p4f5-76q4-ffq7).
 - `electron/package.json` runs electron-builder as `node node_modules/electron-builder/cli.js`,
   not by its name: cmd looks in the current folder before the PATH, and there the name finds
   the config, `electron-builder.js`, which Windows runs with Script Host (`.JS` is in
