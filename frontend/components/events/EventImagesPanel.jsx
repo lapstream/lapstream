@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { GripVertical } from "lucide-react";
+import { GripVertical, Trash2 } from "lucide-react";
 import { Button } from "../ui/button";
 import { inputClass } from "../ui/input";
 import { moveItem, useSortable } from "../ui/sortable";
@@ -87,8 +87,8 @@ function SponsorCard({ sponsor, place, busy, itemRef, gripRef, onGripPointerDown
       </div>
       <div className="flex flex-wrap items-center gap-2">
         <PickImage label="New logo" disabled={busy} onPick={onReplace} />
-        <Button size="sm" tone="danger" className="ml-auto" disabled={busy} onClick={onRemove}>
-          Remove
+        <Button size="icon" tone="danger" className="ml-auto" disabled={busy} onClick={onRemove} aria-label={`Remove ${sponsor.name}`} title="Remove">
+          <Trash2 size={14} aria-hidden="true" />
         </Button>
       </div>
     </li>

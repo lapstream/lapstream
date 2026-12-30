@@ -78,20 +78,17 @@ export const ViewButtons = ({ onLook }) =>
     </Button>
   ));
 
-// For a button that can be off: faded, it would let the map show through.
-const SOLID = "disabled:text-faint-foreground disabled:opacity-100";
-
 // The 2D map's own buttons, for someone with no wheel to turn: closer, further away, and all of it again.
 export function ZoomTools({ look, onLook }) {
   return (
     <div className="flex items-center gap-2 *:pointer-events-auto">
-      <Button className={SOLID} aria-label="Zoom out" title="Zoom out" disabled={look.zoom === 1} onClick={() => onLook(zoomed(look, 1 / 1.5))}>
+      <Button aria-label="Zoom out" title="Zoom out" disabled={look.zoom === 1} onClick={() => onLook(zoomed(look, 1 / 1.5))}>
         <ZoomOut size={16} aria-hidden="true" />
       </Button>
       <Button aria-label="Zoom in" title="Zoom in" onClick={() => onLook(zoomed(look, 1.5))}>
         <ZoomIn size={16} aria-hidden="true" />
       </Button>
-      <Button className={SOLID} disabled={look.zoom === 1} onClick={() => onLook(WHOLE_MAP)}>
+      <Button disabled={look.zoom === 1} onClick={() => onLook(WHOLE_MAP)}>
         Whole track
       </Button>
     </div>
@@ -117,7 +114,7 @@ export default function MapTools({ track, editing, mode, onMode, running, onRun,
       <Segmented label="How to see the course" options={MODES} value={mode} onChange={onMode} />
       {mode !== "preview" ? (
         <>
-          <Button className={SOLID} onClick={editing.undo} disabled={!track.canUndo}>
+          <Button onClick={editing.undo} disabled={!track.canUndo}>
             <Undo2 size={14} aria-hidden="true" />
             Undo
           </Button>

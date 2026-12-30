@@ -353,10 +353,16 @@ in `styles/overlays/` and none of this applies to them.
   `styles/overlays.css`, and `App.jsx` loads that module lazily, so the overlays' element
   defaults (`styles/overlays/base.css`) cannot override the admin's Tailwind classes. They
   used to: its `* { border-width: 0 }` is why the admin draws no borders. Importing overlay CSS from an admin module would put it back in the main bundle.
-- **Build from `frontend/components/ui/`:** `Button` (tones primary, plain, danger, quiet;
-  sizes sm, md, lg), `Dialog`, `Eyebrow` for section labels, `Card`, and `inputClass` /
+- **Build from `frontend/components/ui/`:** `Button` (tones primary, plain, danger; sizes sm,
+  md, lg, and icon for an icon alone), `buttonClass` for a link drawn as one, `Dialog`, `Eyebrow` for section labels, `Card`, and `inputClass` /
   `textareaClass` / `fileClass` for form controls. Primary marks the action that matters on
   a view, and the chosen one in a row of options; everything else is plain.
+- **Every button has a coloured fill,** a dark shade of the primary's blue, or a dark red to
+  remove something, and a fainter blue when it is off. A grey fill blends into the cards, and
+  an outline round every button was tried and stood out too much. What shouldn't look like a
+  button (a menu's row, a text link) isn't a `Button`. A bin, a pencil and a cross stand for
+  Remove, Rename and Close in a list's rows and a panel's corner, each with a `title` and an
+  `aria-label`. An action that appears once keeps its words.
 - **`ExperimentalTag` marks a part still being built,** so a first-time user doesn't take its
   rough edges for the app being broken. It sits beside a title, not inside it, so the title
   keeps its own text. Today it marks judging (the Judging and Judge Panel pages, the Format

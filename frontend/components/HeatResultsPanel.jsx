@@ -14,6 +14,7 @@
 // the server never sends a formatted string.
 import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
+import { Trash2 } from "lucide-react";
 import { Button } from "./ui/button";
 import { inputClass } from "./ui/input";
 import { api } from "@/lib/api";
@@ -424,13 +425,9 @@ export function ResultsEditor({ copyPath = null, blankFor = null, onSave, note, 
                 />
               </td>
               <td className="py-1.5 text-right">
-                <button
-                  className="px-1.5 text-[13px] text-faint-foreground hover:text-destructive"
-                  onClick={() => setRows((prev) => prev.filter((_, i) => i !== idx))}
-                  aria-label={`Remove row ${idx + 1}`}
-                >
-                  ×
-                </button>
+                <Button size="icon" tone="danger" onClick={() => setRows((prev) => prev.filter((_, i) => i !== idx))} aria-label={`Remove row ${idx + 1}`} title="Remove">
+                  <Trash2 size={14} aria-hidden="true" />
+                </Button>
               </td>
             </tr>
           ))}

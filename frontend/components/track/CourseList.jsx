@@ -90,16 +90,9 @@ function MoveButton({ step, name, target, onMove }) {
   const Icon = step < 0 ? ChevronUp : ChevronDown;
   const words = step < 0 ? "earlier" : "later";
   return (
-    <button
-      type="button"
-      title={`Fly it ${words}`}
-      aria-label={`Fly ${name} ${words}`}
-      disabled={target === null}
-      onClick={() => onMove(target)}
-      className="inline-flex h-9 w-7 items-center justify-center rounded-md hover:bg-secondary disabled:opacity-20"
-    >
+    <Button size="icon" className="ml-1" title={`Fly it ${words}`} aria-label={`Fly ${name} ${words}`} disabled={target === null} onClick={() => onMove(target)}>
       <Icon size={16} aria-hidden="true" />
-    </button>
+    </Button>
   );
 }
 

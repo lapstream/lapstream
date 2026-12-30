@@ -149,9 +149,11 @@ They go in the user guide's glossary as each is built.
 
 ## Buttons
 
-25. **Every button has an outline that stands out from the card,** the greyed-out ones too. The shared `Button`'s quiet tone has no fill
-    until it is hovered over, and its plain one is barely lighter than the card, so both blend in. It is changed there, for
-    every page.
+Built, on every page.
+
+25. **Every button has a coloured fill that stands out from the card,** the greyed-out ones too: a dark shade of the main
+    action's blue, or a dark red to remove something. Grey fills blended in, and the mock-up's outlines stood out too much
+    once they were on every page. Set in the shared `Button`.
 26. **A bin, a pencil and a cross stand for Remove, Rename and Close,** in a list's rows and a panel's corner, each named when
     hovered over. The app has all three already. An action that appears once, such as Remove timer, keeps its words.
 
@@ -175,7 +177,7 @@ As each step is built:
 
 Each step is useful by itself, and brings its part of the user guide.
 
-1. The buttons (25 and 26), by themselves, as they change every page.
+1. The buttons (25 and 26), by themselves, as they change every page. Built.
 2. The Timing page's new layout (21 and 22), with what it has now.
 3. Named timers (1 to 6). Before profiles, as profiles used by many events would otherwise give one timer another's
    levels, which is why levels were moved into the event

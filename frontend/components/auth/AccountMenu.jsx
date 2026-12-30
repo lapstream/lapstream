@@ -11,10 +11,15 @@ import { useSession } from "./SessionGate";
 // One entry in the account menu.
 function MenuItem({ icon: Icon, onClick, children }) {
   return (
-    <Button tone="quiet" role="menuitem" className="w-full justify-start" onClick={onClick}>
+    <button
+      type="button"
+      role="menuitem"
+      className="flex h-8 w-full items-center gap-1.5 rounded-md px-3 text-sm font-medium text-muted-foreground hover:bg-secondary hover:text-foreground"
+      onClick={onClick}
+    >
       <Icon size={14} aria-hidden="true" />
       {children}
-    </Button>
+    </button>
   );
 }
 
@@ -34,7 +39,7 @@ export default function AccountMenu() {
 
   return (
     <div className="relative">
-      <Button tone="quiet" size="sm" onClick={() => setOpen((isOpen) => !isOpen)} aria-haspopup="menu" aria-expanded={open}>
+      <Button size="sm" onClick={() => setOpen((isOpen) => !isOpen)} aria-haspopup="menu" aria-expanded={open}>
         <UserRound size={14} aria-hidden="true" />
         <span className="max-w-[10rem] truncate">{session.name}</span>
         <ChevronDown size={14} aria-hidden="true" />

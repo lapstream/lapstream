@@ -91,12 +91,12 @@ function Overview({ lanes, extent, view, width, nowMs, running, movable, onMove 
 function EditButtons({ edits, split }) {
   return (
     <>
-      <Button size="sm" onClick={() => edits.setAdding(!edits.adding)} aria-pressed={edits.adding} className={edits.adding ? "bg-primary text-primary-foreground" : undefined}>
+      <Button size="sm" onClick={() => edits.setAdding(!edits.adding)} aria-pressed={edits.adding} tone={edits.adding ? "primary" : "plain"}>
         {split ? "Add a crossing" : "Add a lap"} <span className="rounded bg-black/25 px-1 font-mono text-[13px]">A</span>
       </Button>
       <Button
-        size="sm"
-        className={edits.magnet ? "w-7 bg-primary px-0 text-primary-foreground" : "w-7 px-0"}
+        size="icon"
+        tone={edits.magnet ? "primary" : "plain"}
         onClick={edits.toggleMagnet}
         aria-pressed={edits.magnet}
         aria-label="Snapping"
@@ -122,13 +122,13 @@ function Toolbar({ switcher, control, toneAtMs, edits, split, others }) {
       <Button size="sm" onClick={control.fit} disabled={!control.movable} title="Fit the race (F)">
         Fit
       </Button>
-      <Button size="sm" className="w-7 px-0" onClick={() => control.zoom(1.25)} disabled={!control.movable} aria-label="Zoom out" title="Zoom out (Ctrl+scroll over the lanes)">
+      <Button size="icon" onClick={() => control.zoom(1.25)} disabled={!control.movable} aria-label="Zoom out" title="Zoom out (Ctrl+scroll over the lanes)">
         −
       </Button>
-      <Button size="sm" className="w-7 px-0" onClick={() => control.zoom(0.8)} disabled={!control.movable} aria-label="Zoom in" title="Zoom in (Ctrl+scroll over the lanes)">
+      <Button size="icon" onClick={() => control.zoom(0.8)} disabled={!control.movable} aria-label="Zoom in" title="Zoom in (Ctrl+scroll over the lanes)">
         +
       </Button>
-      <Button size="sm" onClick={control.follow} disabled={!control.racing} aria-pressed={control.following} className={control.following ? "bg-primary text-primary-foreground" : undefined}>
+      <Button size="sm" onClick={control.follow} disabled={!control.racing} aria-pressed={control.following} tone={control.following ? "primary" : "plain"}>
         Follow live
       </Button>
       {edits.editable && <EditButtons edits={edits} split={split} />}

@@ -219,9 +219,8 @@ export default function AliasesView() {
                         <Plus size={14} aria-hidden="true" />
                         Create & assign
                       </Button>
-                      <Button size="sm" tone="danger" onClick={() => removeAlias(alias)} disabled={saving} aria-label={`Delete alias ${alias.rawNickname || ""}`}>
+                      <Button size="icon" tone="danger" title="Delete" onClick={() => removeAlias(alias)} disabled={saving} aria-label={`Delete alias ${alias.rawNickname || ""}`}>
                         <Trash2 size={14} aria-hidden="true" />
-                        Delete
                       </Button>
                     </div>
                   </td>

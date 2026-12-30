@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { ToastProvider } from "../../components/Toast";
 import AdminLayout from "../../components/AdminLayout";
+import { buttonClass } from "../../components/ui/button";
 import { Card, CardContent } from "../../components/ui/card";
 import { useSharedRaceData } from "../../components/raceDataContext";
 import { HowTimed, TimerPicker, TimerAddress, ArrivalPicker, stepTitle } from "../../components/timing/TimingSteps";
@@ -105,7 +106,7 @@ function NoEvent() {
       <p className="mt-2 mb-6 max-w-[900px] text-base leading-snug text-muted-foreground">
         No event is active. Each event keeps its own timers and how its races are timed, so make an event, or make one active, and then choose them here.
       </p>
-      <Link to="/events" className="inline-flex h-11 items-center rounded-md bg-primary px-5 text-base font-medium text-primary-foreground hover:bg-primary-hover">
+      <Link to="/events" className={buttonClass({ tone: "primary", size: "lg", className: "h-11 px-5" })}>
         Go to the Events page
       </Link>
     </section>

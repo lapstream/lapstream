@@ -65,7 +65,7 @@ function SeatChip({ seat, channel, pilotName, selected, onClick, disabled = fals
 function PickToggle({ on, onClick }) {
   const Icon = on ? Check : UserPlus;
   return (
-    <Button size="sm" className={on ? "mt-2" : "mt-2 -ml-2 text-link"} tone={on ? "primary" : "quiet"} aria-pressed={on} onClick={onClick}>
+    <Button size="sm" className="mt-2" tone={on ? "primary" : "plain"} aria-pressed={on} onClick={onClick}>
       <Icon size={14} aria-hidden="true" />
       {on ? "Stop picking" : "Pick pilots"}
     </Button>

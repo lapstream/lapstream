@@ -7,15 +7,14 @@ import { ORDERS } from "./words";
 
 // The earlier and later arrows on a line of a running order, for the thing called `name`.
 function MoveButtons({ name, first, last, onMove }) {
-  const look = "inline-flex h-7 w-7 items-center justify-center rounded text-muted-foreground hover:bg-secondary disabled:opacity-30";
   return (
     <>
-      <button type="button" aria-label={`Run ${name} earlier`} disabled={first} onClick={() => onMove(-1)} className={look}>
+      <Button size="icon" aria-label={`Run ${name} earlier`} title="Earlier" disabled={first} onClick={() => onMove(-1)}>
         <ArrowUp size={14} aria-hidden="true" />
-      </button>
-      <button type="button" aria-label={`Run ${name} later`} disabled={last} onClick={() => onMove(1)} className={look}>
+      </Button>
+      <Button size="icon" aria-label={`Run ${name} later`} title="Later" disabled={last} onClick={() => onMove(1)}>
         <ArrowDown size={14} aria-hidden="true" />
-      </button>
+      </Button>
     </>
   );
 }

@@ -1,4 +1,4 @@
-import { Lock } from "lucide-react";
+import { Lock, X } from "lucide-react";
 import { formatStamp } from "@/lib/timeUtils";
 import { Button } from "../ui/button";
 import { ActiveMark } from "../format/SessionPanel";
@@ -43,8 +43,8 @@ function ResultsLock({ session, actions, busy }) {
 // `actions` are runActions (format/slotActions.js); `onClose` goes back to the race's slot.
 export default function SessionBlock({ session, actions, busy, onClose }) {
   const close = (
-    <Button size="sm" tone="quiet" onClick={onClose}>
-      Close
+    <Button size="icon" aria-label="Close" title="Close" onClick={onClose}>
+      <X size={15} aria-hidden="true" />
     </Button>
   );
   return (

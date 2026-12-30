@@ -71,6 +71,12 @@ html, body {
   --color-node-output: var(--node-output);
   --color-node-logic: var(--node-logic);
   --color-node-group: var(--node-group);
+  --color-button: var(--button);
+  --color-button-hover: var(--button-hover);
+  --color-button-danger: var(--button-danger);
+  --color-button-danger-hover: var(--button-danger-hover);
+  --color-button-danger-foreground: var(--button-danger-foreground);
+  --color-button-off: var(--button-off);
   --color-lane: var(--lane);
   --color-signal: var(--signal);
   --color-threshold: var(--threshold);

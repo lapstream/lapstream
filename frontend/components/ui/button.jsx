@@ -1,27 +1,23 @@
 import { cn } from "@/lib/utils";
 
-// A button in the admin's look. `tone` picks primary (the one action that matters), plain,
-// danger (deletes or removes something), or quiet (no fill until hovered, for a row of
-// secondary actions). `size` sm suits a button inside a list row; lg is for the one control
-// a page is about, like starting the timing source. `className` overrides the defaults.
-export function Button({ tone = "plain", size = "md", className = "", ...props }) {
-  const tones = {
-    primary: "bg-primary text-primary-foreground hover:bg-primary-hover",
-    plain: "bg-secondary text-foreground hover:bg-accent",
-    danger: "bg-secondary text-destructive hover:bg-accent",
-    quiet: "text-muted-foreground hover:bg-secondary hover:text-foreground",
-  };
-  const sizes = { sm: "h-7 px-2 text-[13px]", md: "h-8 px-3 text-sm", lg: "h-10 px-4 text-base" };
-  return (
-    <button
-      type="button"
-      className={cn(
-        "inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium disabled:cursor-not-allowed disabled:opacity-45",
-        sizes[size],
-        tones[tone],
-        className
-      )}
-      {...props}
-    />
-  );
+// Every button has a coloured fill, off or on, as a grey one blends into the card. One that is off has a fainter
+// one, but for a choice that is on (`aria-pressed`), which has to still show.
+const BASE =
+  "inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium disabled:cursor-not-allowed disabled:bg-button-off disabled:text-faint-foreground";
+const TONES = {
+  primary: "bg-primary text-primary-foreground hover:bg-primary-hover disabled:aria-pressed:bg-primary/40",
+  plain: "bg-button text-foreground hover:bg-button-hover",
+  danger: "bg-button-danger text-button-danger-foreground hover:bg-button-danger-hover",
+};
+const SIZES = { sm: "h-7 px-2 text-[13px]", md: "h-8 px-3 text-sm", lg: "h-10 px-4 text-base", icon: "size-7 shrink-0" };
+
+// The classes of a button in the admin's look, for a link drawn as one. `tone` picks primary (the one action
+// that matters), plain, or danger (deletes or removes something). `size` sm suits a button inside a list row; lg is
+// for the one control a page is about, like starting the timing source; and icon is for an icon alone, which needs an
+// `aria-label` and a `title`. `className` overrides the defaults.
+export const buttonClass = ({ tone = "plain", size = "md", className = "" } = {}) => cn(BASE, SIZES[size], TONES[tone], className);
+
+// A button in the admin's look (buttonClass).
+export function Button({ tone, size, className, ...props }) {
+  return <button type="button" className={buttonClass({ tone, size, className })} {...props} />;
 }

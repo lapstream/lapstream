@@ -12,4 +12,4 @@ export const textareaClass = `py-1.5 ${FIELD}`;
 
 // An <input type="file">: the browser's own button, drawn as a plain Button.
 export const fileClass =
-  "text-sm text-muted-foreground file:mr-3 file:h-8 file:cursor-pointer file:rounded-md file:bg-secondary file:px-3 file:text-sm file:font-medium file:text-foreground hover:file:bg-accent disabled:opacity-45";
+  "text-sm text-muted-foreground file:mr-3 file:h-8 file:cursor-pointer file:rounded-md file:bg-button file:px-3 file:text-sm file:font-medium file:text-foreground hover:file:bg-button-hover disabled:opacity-45";

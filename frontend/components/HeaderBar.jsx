@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { useState } from "react";
 import { BookOpen, Menu, X } from "lucide-react";
+import { Button } from "./ui/button";
 import { cn } from "@/lib/utils";
 import { canOpen } from "@/lib/access";
 import useAliasesToReview from "../hooks/useAliasesToReview";
@@ -80,14 +81,9 @@ export default function HeaderBar({ active = "dashboard", race }) {
             Guide
           </a>
           <AccountMenu />
-          <button
-            type="button"
-            onClick={() => setIsMenuOpen(true)}
-            aria-label="Open the menu"
-            className="inline-flex h-8 w-8 items-center justify-center rounded-md bg-secondary hover:bg-accent lg:hidden"
-          >
+          <Button size="icon" className="size-8 lg:hidden" onClick={() => setIsMenuOpen(true)} aria-label="Open the menu" title="Open the menu">
             <Menu size={16} aria-hidden="true" />
-          </button>
+          </Button>
         </div>
       </header>
 
@@ -105,14 +101,9 @@ export default function HeaderBar({ active = "dashboard", race }) {
         >
           <div className="flex items-center justify-between px-4 py-3">
             <div className="font-cond text-lg font-semibold">Menu</div>
-            <button
-              type="button"
-              onClick={() => setIsMenuOpen(false)}
-              className="inline-flex h-8 items-center gap-1.5 rounded-md bg-secondary px-3 text-sm hover:bg-accent"
-            >
-              Close
-              <X size={14} aria-hidden="true" />
-            </button>
+            <Button size="icon" aria-label="Close" title="Close" onClick={() => setIsMenuOpen(false)}>
+              <X size={15} aria-hidden="true" />
+            </Button>
           </div>
           <nav className="p-3" aria-label="Pages">
             <ul className="flex flex-col gap-0.5">

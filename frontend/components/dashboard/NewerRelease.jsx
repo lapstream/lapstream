@@ -43,7 +43,7 @@ export default function NewerRelease() {
             See what&apos;s new and download it
           </a>
         </p>
-        <Button tone="quiet" size="sm" aria-label="Dismiss" onClick={dismiss}>
+        <Button size="icon" aria-label="Dismiss" title="Dismiss" onClick={dismiss}>
           <X size={15} aria-hidden="true" />
         </Button>
       </CardContent>

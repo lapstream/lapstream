@@ -68,14 +68,9 @@ export default function AliasesPanel({ pilotId, toast }) {
                 <div>{a.rawNickname || "(no nickname)"}</div>
                 <div className="text-faint-foreground">Match: {a.matchedBy || "manual"} - conf {a.confidence ?? 0}</div>
               </div>
-              <button
-                className="text-faint-foreground hover:text-destructive"
-                onClick={() => remove(a.id)}
-                title="Remove alias"
-                aria-label={`Remove alias ${a.rawNickname || ""}`}
-              >
-                <Trash2 size={14} />
-              </button>
+              <Button size="icon" tone="danger" onClick={() => remove(a.id)} title="Remove alias" aria-label={`Remove alias ${a.rawNickname || ""}`}>
+                <Trash2 size={14} aria-hidden="true" />
+              </Button>
             </div>
           ))}
           {aliases.length === 0 && <div className="text-xs text-faint-foreground">No aliases yet.</div>}

@@ -210,7 +210,7 @@ function RacePenalties({ penalties, busy, onWithdraw }) {
             {penalty.pilotName} · {penalty.name} · {penaltyEffect(penalty)}
           </span>
           {!penalty.withdrawnAt && (
-            <Button size="sm" tone="quiet" disabled={busy} onClick={() => onWithdraw(penalty)}>
+            <Button size="sm" disabled={busy} onClick={() => onWithdraw(penalty)}>
               Withdraw
             </Button>
           )}

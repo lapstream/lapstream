@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { X } from "lucide-react";
+import { Trash2 } from "lucide-react";
 import { Button } from "../ui/button";
 import { inputClass } from "../ui/input";
 import { api } from "@/lib/api";
@@ -151,8 +151,8 @@ function PenaltyRow({ type, disabled, onChange, onRemove }) {
         onChange={(e) => setAmount(e.target.value)}
         onBlur={() => counted && onChange({ amount: Number(amount) })}
       />
-      <Button tone="quiet" size="sm" onClick={onRemove} disabled={disabled} aria-label={`Remove ${type.name}`} title="Remove">
-        <X size={14} aria-hidden="true" />
+      <Button tone="danger" size="icon" onClick={onRemove} disabled={disabled} aria-label={`Remove ${type.name}`} title="Remove">
+        <Trash2 size={14} aria-hidden="true" />
       </Button>
     </div>
   );

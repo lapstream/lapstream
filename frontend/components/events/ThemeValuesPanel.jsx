@@ -89,7 +89,7 @@ function ValueRow({ name, label, help, maximum, value, own, onChange, onReset })
         <code className="text-xs text-faint-foreground">{value}</code>
       </div>
       {own ? (
-        <Button tone="quiet" size="sm" onClick={onReset}>
+        <Button size="sm" onClick={onReset}>
           Reset
         </Button>
       ) : (

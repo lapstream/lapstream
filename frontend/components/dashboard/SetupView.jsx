@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import { ChevronRight } from "lucide-react";
+import { buttonClass } from "../ui/button";
 import { STEP_COLOURS } from "./colours";
 import DashCard from "./DashCard";
 import DemoButton from "./DemoButton";
@@ -85,7 +86,7 @@ function SetupHeader({ event, steps, hasFormat, onDemo }) {
       </div>
       <div className="flex flex-[1_1_260px] flex-wrap justify-end gap-2.5">
         {current?.next && nextHref && (
-          <Link to={nextHref} className="inline-flex h-11 items-center gap-1.5 rounded-md bg-primary px-5 text-base font-medium text-primary-foreground hover:bg-primary-hover">
+          <Link to={nextHref} className={buttonClass({ tone: "primary", size: "lg", className: "h-11 px-5" })}>
             {current.next}
             <ChevronRight size={17} aria-hidden="true" />
           </Link>

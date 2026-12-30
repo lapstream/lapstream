@@ -99,13 +99,9 @@ function VideoSlotsEditor({ slots, onSave }) {
               <div className="flex h-5 items-center gap-1 text-xs">
                 <span className="font-semibold">Slot {slot}</span>
                 {freq !== null && (
-                  <button
-                    className="ml-auto rounded p-0.5 text-muted-foreground hover:bg-secondary hover:text-foreground"
-                    onClick={() => setSlot(idx, null)}
-                    title={`Clear slot ${slot}`}
-                  >
-                    <X size={12} />
-                  </button>
+                  <Button size="icon" className="ml-auto size-5" onClick={() => setSlot(idx, null)} aria-label={`Clear slot ${slot}`} title={`Clear slot ${slot}`}>
+                    <X size={12} aria-hidden="true" />
+                  </Button>
                 )}
               </div>
               {/* Channel labels only: the column is ~105px wide on a laptop, too narrow for

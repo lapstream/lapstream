@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { X } from "lucide-react";
 import { Button } from "../ui/button";
 import { Dialog } from "../ui/dialog";
 import { inputClass } from "../ui/input";
@@ -169,8 +170,8 @@ export function MovedBlock({ moved, actions, busy, onUndone, onClose }) {
     <Block
       title="Moved"
       aside={
-        <Button size="sm" tone="quiet" onClick={onClose}>
-          Close
+        <Button size="icon" aria-label="Close" title="Close" onClick={onClose}>
+          <X size={15} aria-hidden="true" />
         </Button>
       }
     >

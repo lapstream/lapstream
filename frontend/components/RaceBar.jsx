@@ -240,7 +240,7 @@ function SoundSwitch({ sound, state }) {
         {label}
       </Button>
       {sound.here && (
-        <Button tone="quiet" className="h-9 px-2.5" title='Plays a beep, then says "Sound check", to check the speaker and the voice' onClick={sound.test}>
+        <Button className="h-9 px-2.5" title='Plays a beep, then says "Sound check", to check the speaker and the voice' onClick={sound.test}>
           Test
         </Button>
       )}

@@ -3,6 +3,7 @@ import { Background, Controls, Handle, Position, ReactFlow, ReactFlowProvider, u
 import "@xyflow/react/dist/style.css";
 import { dropFrame, frameMembers, framesAt } from "@/lib/formatCanvas";
 import { COMBINES, IN_SESSION, SEEDINGS, nodeBadge, racedText, rulesText, teamRuleText } from "./words";
+import { Button } from "../ui/button";
 import AddMenu from "./AddMenu";
 
 // Whether wires can be drawn (editing, at the top level), for the sockets deep inside each node.
@@ -782,19 +783,18 @@ function Canvas({ view, pilotName, selectedNode, onSelectNode, selectedSession, 
             ›
           </span>
           <span>{view.graph.nodes[scope].title}</span>
-          <button
-            type="button"
+          <Button
+            size="sm"
             onClick={() => {
               onScope(null);
               onSelectNode(scope);
             }}
-            className="rounded bg-secondary px-2 py-0.5 text-[13px] hover:bg-accent"
           >
             Bracket settings
-          </button>
-          <button type="button" onClick={() => onScope(null)} className="rounded bg-secondary px-2 py-0.5 text-[13px] hover:bg-accent">
-            Close <kbd className="font-mono text-faint-foreground">Tab</kbd>
-          </button>
+          </Button>
+          <Button size="sm" onClick={() => onScope(null)}>
+            Close <kbd className="font-mono text-muted-foreground">Tab</kbd>
+          </Button>
         </div>
       )}
       {menu && <AddMenu at={menu} onPick={add} onClose={() => setMenu(null)} />}

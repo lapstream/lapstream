@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import { ChevronRight, MapIcon, Timer, Users, Workflow } from "lucide-react";
-import { Button } from "../ui/button";
+import { Button, buttonClass } from "../ui/button";
 import { Card, CardContent } from "../ui/card";
 import { Eyebrow } from "../ui/eyebrow";
 import { useStartDemo } from "./DemoButton";
@@ -61,7 +61,7 @@ export default function NoEventsView({ onDemo }) {
             <h2 className="mb-1 font-cond text-2xl font-semibold">Or start your own event</h2>
             <p className="text-muted-foreground">Make an event on the Events page, start its format from a preset, and the Dashboard walks you through the rest.</p>
           </div>
-          <Link to="/events" className="inline-flex h-11 flex-none items-center rounded-md bg-secondary px-5 text-base font-medium text-foreground hover:bg-accent">
+          <Link to="/events" className={buttonClass({ size: "lg", className: "h-11 flex-none px-5" })}>
             Make an event
           </Link>
         </CardContent>

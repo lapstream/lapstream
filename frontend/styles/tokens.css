@@ -61,6 +61,14 @@
   --wire-drop: #e4645b;
   --wire-out: #dba846;
   --wire-board: #6f7785;
+  /* A button's fill: a dark shade of the primary's blue, as a grey one blends into the cards. Then a danger
+     button's, and one that is off. */
+  --button: #314564;
+  --button-hover: #3d557b;
+  --button-danger: #532e30;
+  --button-danger-hover: #67383b;
+  --button-danger-foreground: #ffb3ab;
+  --button-off: #2a303a;
   /* The race timeline on the Race control page: a lane's ground, the signal, the threshold, a
      flag on a pass that counts, and a lap timed by hand, with its flag's tab. */
   --lane: #1c1d21;

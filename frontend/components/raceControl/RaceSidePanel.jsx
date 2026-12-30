@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { CircleAlert, CircleCheck, TriangleAlert } from "lucide-react";
+import { CircleAlert, CircleCheck, TriangleAlert, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { checkFocus, checkText, isLive } from "@/lib/raceChecks";
 import { countable } from "@/lib/raceEdits";
@@ -131,9 +131,9 @@ function Selected({ page, lanes, selected, onClose, edits, layout }) {
   const detection = lane?.detections.find((candidate) => candidate.key === selected.key);
   if (!lane || (flagIdx < 0 && !detection)) return null;
   const close = (
-    <button type="button" className="text-[13px] text-muted-foreground hover:text-foreground" onClick={onClose}>
-      Close
-    </button>
+    <Button size="icon" aria-label="Close" title="Close" onClick={onClose}>
+      <X size={15} aria-hidden="true" />
+    </Button>
   );
   const at = (atMs, places) => formatRaceTime(atMs - page.toneAtMs, places);
   return (

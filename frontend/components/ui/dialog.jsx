@@ -19,9 +19,8 @@ export function Dialog({ title, subtitle, onClose, footer, className = "", child
             <h2 className="font-cond text-xl font-semibold">{title}</h2>
             {subtitle && <div className="text-sm text-muted-foreground">{subtitle}</div>}
           </div>
-          <Button tone="quiet" onClick={onClose}>
+          <Button size="icon" aria-label="Close" title="Close" onClick={onClose}>
             <X size={16} aria-hidden="true" />
-            Close
           </Button>
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto px-4 py-3">{children}</div>

@@ -38,11 +38,11 @@ function ThresholdControl({ lane, aboveBackground, editable, pending, onStep, on
           Send
         </Button>
       )}
-      <Button size="sm" className="w-7 px-0" aria-label={`Lower ${name}'s threshold`} onClick={() => onStep(-1)}>
+      <Button size="icon" aria-label={`Lower ${name}'s threshold`} onClick={() => onStep(-1)}>
         −
       </Button>
       <span className={cn("min-w-[38px] text-center font-mono text-[13px] font-semibold", pending !== null && "text-selected")}>{pending ?? current}</span>
-      <Button size="sm" className="w-7 px-0" aria-label={`Raise ${name}'s threshold`} onClick={() => onStep(1)}>
+      <Button size="icon" aria-label={`Raise ${name}'s threshold`} onClick={() => onStep(1)}>
         +
       </Button>
     </div>

@@ -1,4 +1,5 @@
-import { Plus, X } from "lucide-react";
+import { Plus, Trash2 } from "lucide-react";
+import { Button } from "../ui/button";
 
 // A node's line-ups, outputs, tiers or rankings: one line per item with its fields, a button to remove
 // it, and one to add another. `columns` are { label, width, input(item, change, index) }, where
@@ -40,16 +41,16 @@ export default function ItemList({ n, list, columns, addLabel, all, foot, onEdit
             </span>
           ))}
           {addLabel && (
-            <button
-              type="button"
+            <Button
+              size="icon"
+              tone="danger"
               aria-label={`Remove ${item.label || item.key}`}
               title={items.length === 1 ? "It needs at least one" : `Remove ${item.label || item.key}`}
               disabled={items.length === 1}
               onClick={() => onEdit({ op: "removeItem", node: n.id, list, index: i })}
-              className="inline-flex h-7 w-7 items-center justify-center rounded text-muted-foreground hover:bg-secondary hover:text-destructive disabled:opacity-30"
             >
-              <X size={14} aria-hidden="true" />
-            </button>
+              <Trash2 size={14} aria-hidden="true" />
+            </Button>
           )}
         </div>
       ))}

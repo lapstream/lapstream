@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useMemo, useState } from "react";
 import { CircleCheck, CircleX, Info, TriangleAlert, X } from "lucide-react";
+import { Button } from "./ui/button";
 
 const ToastContext = createContext(null);
 
@@ -18,9 +19,9 @@ function ToastItem({ toast, onClose }) {
     <div className="flex items-start gap-2.5 rounded-lg bg-popover px-3 py-2.5 text-sm text-foreground shadow-[0_8px_24px_rgba(0,0,0,0.5)]">
       <Icon size={16} className={`mt-0.5 shrink-0 ${colour}`} aria-hidden="true" />
       <span className="flex-1">{toast.message}</span>
-      <button aria-label="Close" className="text-muted-foreground hover:text-foreground" onClick={() => onClose(toast.id)}>
-        <X size={14} />
-      </button>
+      <Button size="icon" className="-my-1 -mr-1" aria-label="Close" title="Close" onClick={() => onClose(toast.id)}>
+        <X size={14} aria-hidden="true" />
+      </Button>
     </div>
   );
 }

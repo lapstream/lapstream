@@ -131,8 +131,8 @@ In the order the app lists them. A new timer is brought up with
 [`docs/timing-hardware-testing.md`](docs/timing-hardware-testing.md).
 - **P2** — **Named timers, profiles and custom thresholds,** for every type of timer. A profile keeps the levels
   for one venue or class of drone, and a pilot who is hard to detect keeps a threshold of their own in it. Decided,
-  with what is left to settle, in [`docs/ideas/timer-profiles.md`](docs/ideas/timer-profiles.md). In order: buttons
-  that stand out on every page, the Timing page's new layout, named timers, profiles, custom thresholds.
+  with what is left to settle, in [`docs/ideas/timer-profiles.md`](docs/ideas/timer-profiles.md). The buttons that stand
+  out on every page are built. Next, in order: the Timing page's new layout, named timers, profiles, custom thresholds.
 - **P2** — **LapRF: the pads check's margin.** Its 200 failed more often than it passed with drones on the pads
   5 metres away indoors.
 - **P2** — **Needs data** — **LapRF: outdoor testing** of race control at race pace, and **a V2**, neither tried yet.

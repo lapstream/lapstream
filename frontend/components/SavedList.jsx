@@ -3,7 +3,6 @@ import { Pencil, Trash2 } from "lucide-react";
 import { Button } from "./ui/button";
 
 const FIELD = "h-8 min-w-0 flex-1 rounded-md bg-field px-2 text-sm text-foreground";
-const ICON_BUTTON = "inline-flex h-7 w-7 items-center justify-center rounded text-muted-foreground hover:bg-secondary";
 
 // A name to save something under, starting as `suggested`.
 export function SaveAs({ label, suggested, disabled, onSave }) {
@@ -41,24 +40,12 @@ function SavedRow({ item, what, list: { saving, rename, remove }, detail, pictur
             <span className="block text-[13px] text-faint-foreground">{detail}</span>
           </span>
           {children}
-          <button
-            type="button"
-            aria-label={`Rename the ${what} ${item.name}`}
-            disabled={saving}
-            onClick={() => setDraft(item.name)}
-            className={`${ICON_BUTTON} hover:text-foreground`}
-          >
+          <Button size="icon" aria-label={`Rename the ${what} ${item.name}`} title="Rename" disabled={saving} onClick={() => setDraft(item.name)}>
             <Pencil size={14} aria-hidden="true" />
-          </button>
-          <button
-            type="button"
-            aria-label={`Delete the ${what} ${item.name}`}
-            disabled={saving}
-            onClick={() => remove(item)}
-            className={`${ICON_BUTTON} hover:text-destructive`}
-          >
+          </Button>
+          <Button size="icon" tone="danger" aria-label={`Delete the ${what} ${item.name}`} title="Delete" disabled={saving} onClick={() => remove(item)}>
             <Trash2 size={14} aria-hidden="true" />
-          </button>
+          </Button>
         </>
       ) : (
         <form onSubmit={submit} className="flex flex-1 gap-2">

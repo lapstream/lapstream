@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { X } from "lucide-react";
+import { Button, buttonClass } from "./ui/button";
 import { CHECK_LOOK } from "./format/ChecksPanel";
 
 // The warning under the admin header when the race on the feed isn't scored as it should be
@@ -34,18 +35,13 @@ export default function ScoringProblems({ problems }) {
       </ul>
       <Link
         to="/format"
-        className="inline-flex h-8 shrink-0 items-center rounded-md bg-secondary px-3 text-sm font-medium hover:bg-accent"
+        className={buttonClass({ className: "shrink-0" })}
       >
         Format
       </Link>
-      <button
-        type="button"
-        aria-label="Dismiss"
-        className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-secondary hover:text-foreground"
-        onClick={() => setDismissed(key)}
-      >
+      <Button size="icon" className="size-8" aria-label="Dismiss" title="Dismiss" onClick={() => setDismissed(key)}>
         <X size={15} aria-hidden="true" />
-      </button>
+      </Button>
     </div>
   );
 }

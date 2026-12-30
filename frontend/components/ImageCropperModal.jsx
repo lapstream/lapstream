@@ -81,7 +81,7 @@ export default function ImageCropperModal({
       <div className="w-full max-w-3xl overflow-hidden rounded-lg bg-card text-card-foreground shadow-[0_10px_30px_rgba(0,0,0,0.55)]">
         <div className="flex items-center justify-between px-4 py-3">
           <h2 className="font-cond text-xl font-semibold">{title}</h2>
-          <Button tone="quiet" onClick={onCancel}>
+          <Button onClick={onCancel}>
             <X size={16} aria-hidden="true" />
             Cancel
           </Button>
