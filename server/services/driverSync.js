@@ -56,11 +56,25 @@ function createTimerClock({ driftSpanMs = DRIFT_SPAN_MS } = {}) {
   };
 }
 
+// More crossings than could be missed between two messages, a connection lost for hours included. A
+// number further past the highest known isn't a crossing's: each one missed is listed, so believing it
+// would take all the server's memory.
+const MOST_MISSED = 10000;
+
+// Whether `slot`, a timer's own number for one of its slots, can be one.
+const isSlot = (slot) => Number.isInteger(slot) && slot >= 0;
+
+// Whether `data`, a timer's message told apart by its `type`, can be used: `holds` says, by type, whether
+// one has all race control needs of it. One that hasn't, from firmware that has changed or something else at
+// the timer's address, is garbled: passed on, it would stop the server.
+const isWhole = (data, holds) => typeof data?.type === "string" && data.type !== "" && (!Object.hasOwn(holds, data.type) || holds[data.type](data));
+
 // A timer's crossings, numbered from when it was switched on: which have arrived, and the
 // highest known, from a crossing's own number or from a count the timer reports separately (the
 // LapRF's status record, FPVGate's hello and pong). What each new number says: one already
 // received, one or more missed, or a timer that has restarted. Live numbers arrive in order, so
-// one at or below the highest means the numbers have started again from 1.
+// one at or below the highest means the numbers have started again from 1. One too far past it
+// (MOST_MISSED) is `unlikely`, and changes nothing else.
 function createNumberedCrossings() {
   let seen = new Set();
   // The numbers missed that haven't come since.
@@ -74,6 +88,7 @@ function createNumberedCrossings() {
     highest = Math.max(highest ?? until, until);
     return missed;
   };
+  const isTooFar = (number) => highest !== null && number - highest > MOST_MISSED;
   // A restarted timer counts from 0 again, so whatever it counted before we heard from it was
   // made while we weren't listening: missed, like any other.
   const restart = () => {
@@ -93,6 +108,7 @@ function createNumberedCrossings() {
       }
       const restarted = highest !== null && number <= highest;
       if (restarted) restart();
+      if (isTooFar(number)) return { repeat: false, restarted, missed: null, unlikely: true };
       const missed = missedUpTo(number - 1);
       highest = number;
       seen.add(number);
@@ -107,6 +123,7 @@ function createNumberedCrossings() {
       }
       const restarted = count < highest;
       if (restarted) restart();
+      if (isTooFar(count)) return { restarted, missed: null, unlikely: true };
       const missed = missedUpTo(count);
       const again = askForOwed && owed.size > 0;
       askForOwed = false;
@@ -172,12 +189,13 @@ function createReading({ clock, onLine, quietMs, numbered = true }) {
   const health = (event, fields = {}) => emit("health", { event, ...fields });
   const timerClock = createTimerClock();
   const book = createNumberedCrossings();
-  function report({ restarted, missed }) {
+  function report({ restarted, missed, unlikely }) {
     if (restarted) {
       timerClock.forget();
       health("restarted");
     }
     if (missed) health("missed", missed);
+    if (unlikely) health("garbled", { raw: "a crossing number far past the last" });
   }
   return {
     timerClock,
@@ -190,6 +208,7 @@ function createReading({ clock, onLine, quietMs, numbered = true }) {
     crossing({ timerSlot, timerUs, peak, number, resent, raw }) {
       const { repeat, ...said } = numbered ? book.number(number, resent) : { repeat: false };
       report(said);
+      if (said.unlikely) return;
       emit("crossing", { timerSlot, timerUs, crossedAtMs: timerClock.toOurMs(timerUs), peak, number, resent, repeat, raw });
     },
     recall(lines, read) {
@@ -211,4 +230,4 @@ function connectionFailure(error, host) {
   return `The timer at ${host}: ${error.message}`;
 }
 
-module.exports = { connectionFailure, createReading };
+module.exports = { connectionFailure, createReading, isSlot, isWhole };

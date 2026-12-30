@@ -85,6 +85,28 @@ test("a message that isn't one is garbled", () => {
   assert.deepStrictEqual(health(lines), [["garbled"], ["garbled"], ["garbled"]]);
 });
 
+test("a message without what race control needs of it is garbled, not passed on", () => {
+  const { lines, reader } = reading();
+  const clockRead = { type: "clock", bootId: "a", t: 100, us: 1000 };
+  const broken = [
+    { type: "hello", bootId: "a", latest: 0 },
+    signal({ levels: null }),
+    signal({ levels: [40, "x"] }),
+    signal({ silent: undefined }),
+    signal({ latest: null }),
+    crossing(1, { slot: "2" }),
+    crossing(1, { us: null }),
+    crossing("1"),
+    { ...clockRead, t: null },
+    { ...clockRead, us: "x" },
+    { type: "slot", slot: -1 },
+    { type: "resent", bootId: "a" },
+    { type: "resent", bootId: "a", crossings: [crossing(1), null] },
+  ];
+  broken.forEach((message) => reader.message(message));
+  assert.deepStrictEqual(lines.map((line) => line.event), broken.map(() => "garbled"));
+});
+
 // A stand-in for RotorHazard with the plugin, with `receivers` of them. `hello` replaces fields of
 // its hello, or is null for RotorHazard without the plugin. `replyTo(message, nth)` says how the nth
 // change is answered: true, false to refuse it, changing nothing, or null for no answer.
@@ -197,6 +219,13 @@ test("a plugin it can't use is said, not taken as a timer: another version, or o
   assert.match(await why({ messages: 0 }), /too old/);
   assert.match(await why({ problem: "no-callback" }), /can't get crossings/);
   assert.match(await why({ problem: "no-receivers" }), /no receivers/);
+});
+
+test("a plugin whose hello can't be read is said, not taken as a timer", { timeout: 5000 }, async (t) => {
+  const { lines, had } = await connecting(t, { hello: { slots: undefined } });
+  await until(() => had("failed"));
+  assert.ok(!had("connected"));
+  assert.match(lines.find((line) => line.event === "failed").message, /can't read/);
 });
 
 test("a plugin that stops being able to give crossings is no longer connected", async (t) => {

@@ -2,7 +2,7 @@
 
 const { io } = require("socket.io-client");
 const { waitingOn } = require("../clock");
-const { createReading } = require("../driverSync");
+const { createReading, isSlot, isWhole } = require("../driverSync");
 const { ANSWER_WITHIN_MS, createSlotWriter } = require("../slotWriter");
 
 // The driver for RotorHazard's receivers (docs/design/race-log.md), through Lapstream's own plugin
@@ -30,6 +30,17 @@ const RETRY_MS = 3000;
 // How often the clock is read, which also tells the plugin someone is still listening, and how
 // often a plugin that can't be used yet is asked again.
 const ASK_EVERY_MS = 5000;
+
+// What a message has to hold for race control to use it (driverSync.isWhole).
+const isCrossing = (sent) => isSlot(sent?.slot) && Number.isFinite(sent.us) && Number.isInteger(sent.number);
+const HOLDS = {
+  hello: ({ latest, slots }) => Number.isInteger(latest) && Array.isArray(slots),
+  clock: ({ t, us }) => Number.isFinite(t) && Number.isFinite(us),
+  crossing: isCrossing,
+  signal: ({ latest, levels, silent }) => Number.isInteger(latest) && Array.isArray(levels) && levels.every((level) => level === null || Number.isFinite(level)) && Array.isArray(silent) && silent.every(isSlot),
+  slot: ({ slot }) => isSlot(slot),
+  resent: ({ crossings }) => Array.isArray(crossings) && crossings.every(isCrossing),
+};
 
 // A reader of the plugin's messages on `clock`, handing each driver line to `onLine`: `message(data)`
 // takes one, and `connected()`, `disconnected()` and `failed(message)` say what the connection did.
@@ -91,7 +102,7 @@ function createRotorhazardReader({ clock, onLine, quietMs = QUIET_MS }) {
   const readers = new Map(Object.entries({ hello, clock: clockRead, crossing: (data) => crossed(data), signal, slot, resent, set() {} }));
   const device = (data) => emit("device", { record: data.type, fields: Object.entries(data), raw: data });
   function read(data) {
-    if (!data?.type || typeof data.type !== "string") return health("garbled", { raw: JSON.stringify(data) });
+    if (!isWhole(data, HOLDS)) return health("garbled", { raw: JSON.stringify(data) });
     return (readers.get(data.type) ?? device)(data);
   }
 
@@ -118,13 +129,15 @@ function createRotorhazardReader({ clock, onLine, quietMs = QUIET_MS }) {
   };
 }
 
-// Why the plugin that said `hello` (or its signal's `problem`) can't be used, or null.
-function unusable({ messages = MESSAGES_VERSION, problem }, host) {
+// Why the plugin can't be used, from what it said (`data`: its `hello`, or its signal's `problem`), or null.
+function unusable(data, host) {
+  const { messages = MESSAGES_VERSION, problem } = data ?? {};
   if (messages > MESSAGES_VERSION) return `The Lapstream plugin on the timer at ${host} is newer than this Lapstream can use: update Lapstream.`;
   if (messages < MESSAGES_VERSION) return `The Lapstream plugin on the timer at ${host} is too old: install the latest one, as the user guide shows.`;
   if (problem === "starting") return `RotorHazard at ${host} is still starting.`;
   if (problem === "no-receivers") return `RotorHazard at ${host} has found no receivers: check its nodes are connected.`;
   if (problem) return `The Lapstream plugin at ${host} can't get crossings from this version of RotorHazard: check for an update to the plugin.`;
+  if (data?.type === "hello" && !isWhole(data, HOLDS)) return `The Lapstream plugin on the timer at ${host} sent something Lapstream can't read: check for an update to the plugin.`;
   return null;
 }
 
@@ -222,7 +235,7 @@ function createSession({ clock, connection, host, reader, onReady, onLost }) {
     heard(data) {
       lastHeardAtMs = clock.now();
       if (!ready && data?.type !== "hello") return;
-      const why = unusable(data ?? {}, host());
+      const why = unusable(data, host());
       if (why) {
         lost();
         reader.failed(why);

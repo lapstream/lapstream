@@ -2,7 +2,7 @@
 
 const WebSocket = require("ws");
 const { waitingOn } = require("../clock");
-const { connectionFailure, createReading } = require("../driverSync");
+const { connectionFailure, createReading, isSlot, isWhole } = require("../driverSync");
 const { ANSWER_WITHIN_MS, createSlotWriter } = require("../slotWriter");
 
 // The FPVGate driver (docs/design/race-log.md), against the versioned timing API firmware 1.9.1
@@ -51,15 +51,12 @@ const WATCH_MS = 1000;
 // single-pilot RX5808 (one timer slot) isn't.
 const DEFAULT_TIMER_SLOTS = 8;
 
-// What a message has to hold for race control to use it. One that doesn't, from firmware that has changed or
-// something else at the timer's address, is garbled: passed on, it would stop the server.
-const isSlot = (slot) => Number.isInteger(slot) && slot >= 0;
+// What a message has to hold for race control to use it (driverSync.isWhole).
 const HOLDS = {
   pass: ({ slot, us, seq }) => isSlot(slot) && Number.isFinite(us) && Number.isInteger(seq),
   rssi: ({ rssi }) => Array.isArray(rssi) && rssi.every(Number.isFinite),
   slot: ({ slot }) => isSlot(slot),
 };
-const isWhole = (data) => typeof data?.type === "string" && data.type !== "" && (!Object.hasOwn(HOLDS, data.type) || HOLDS[data.type](data));
 
 // An FPVGate reader on `clock`, handing each driver line to `onLine`. `message(data, { sentAtMs
 // })` takes one parsed message from the timer (`sentAtMs` is when a ping it answers was sent, for
@@ -118,7 +115,7 @@ function createFpvgateReader({ clock, onLine, quietMs = QUIET_MS }) {
   const readers = new Map(Object.entries({ hello, pong, pass, rssi, slot, replayEnd() {} }));
   const device = (data) => emit("device", { record: data.type, fields: Object.entries(data), raw: data });
   function read(data, sentAtMs) {
-    if (!isWhole(data)) return health("garbled", { raw: JSON.stringify(data) });
+    if (!isWhole(data, HOLDS)) return health("garbled", { raw: JSON.stringify(data) });
     return (readers.get(data.type) ?? device)(data, sentAtMs);
   }
 

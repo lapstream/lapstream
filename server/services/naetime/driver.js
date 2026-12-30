@@ -33,9 +33,10 @@ const RETRY_MS = 3000;
 // How often a change with no answer is sent.
 const SENDS = 2;
 
+const isTimerSlot = ({ slot }) => slot < TIMER_SLOTS;
 const byTimerSlot = (entries, valueOf) => {
   const values = Array(TIMER_SLOTS).fill(null);
-  entries.forEach((entry) => (values[entry.slot] = valueOf(entry)));
+  entries.filter(isTimerSlot).forEach((entry) => (values[entry.slot] = valueOf(entry)));
   return values;
 };
 
@@ -87,7 +88,8 @@ function createNaetimeReader({ clock, onLine, quietMs = QUIET_MS }) {
     bootId = newBootId;
   }
 
-  function checkFitted(slots) {
+  function checkFitted(said) {
+    const slots = Math.min(said, TIMER_SLOTS);
     for (let slot = slots; slot < fitted; slot += 1) health("slot-quiet", { timerSlot: slot + 1 });
     for (let slot = fitted; slot < slots; slot += 1) health("slot-heard", { timerSlot: slot + 1 });
     fitted = slots;
@@ -293,7 +295,7 @@ function createSlots({ asked, health, ready }) {
 
   return {
     take(settings) {
-      detection = settings;
+      detection = settings.filter(isTimerSlot);
       detection.forEach(({ slot }) => insist(slot, requests.switchOn(slot)));
       giveLevels();
     },

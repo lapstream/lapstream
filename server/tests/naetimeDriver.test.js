@@ -141,6 +141,13 @@ test("a packet damaged, or shorter than this firmware's, is garbled", () => {
   assert.deepStrictEqual(health(lines), [["garbled"], ["garbled"]]);
 });
 
+test("timer slots past the eighth are nothing to tell of", () => {
+  const { lines, reader } = reading();
+  reader.packet(packets.status({ levels: Array(40).fill(4000) }));
+  assert.deepStrictEqual(health(lines), []);
+  assert.strictEqual(lines.find((line) => line.kind === "signal").levels.length, 8);
+});
+
 // A driver on `clock` started connecting to a stand-in made with `options`, both closed when test `t`
 // ends, with every line it has handed over. `before(driver)` is called before it connects.
 async function connecting(t, options, { clock = realClock, before = () => {} } = {}) {
