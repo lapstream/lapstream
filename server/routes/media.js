@@ -3,7 +3,7 @@
 const fs = require("fs");
 const path = require("path");
 const express = require("express");
-const { fail } = require("./shared");
+const { NUMERIC_ID, fail } = require("./shared");
 const { sendImage } = require("./imageFiles");
 
 const notFound = (res) =>
@@ -20,14 +20,14 @@ module.exports = function createMediaRouter(deps) {
   router.get("/media/sponsorLogo", (req, res) => sendImage(sponsorLogoDir(), req.query.id, res));
   router.get("/media/eventScene", (req, res) => sendImage(eventSceneDir(), req.query.id, res));
 
+  // `key` is an event's id. It goes into a path, so anything but a number is refused.
   router.get("/media/overlayCss", (req, res) => {
-    const key = req.query.key;
-    const sanitized = typeof key === "string" ? key.toLowerCase().replace(/[^a-z0-9_-]+/g, "-").replace(/^-+|-+$/g, "") : "";
-    if (!sanitized) {
+    const { key } = req.query;
+    if (!NUMERIC_ID.test(key)) {
       notFound(res);
       return;
     }
-    const file = path.join(overlayCssDir(), `overlays-${sanitized}.css`);
+    const file = path.join(overlayCssDir(), `overlays-${key}.css`);
     if (!fs.existsSync(file)) {
       notFound(res);
       return;

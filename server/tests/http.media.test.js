@@ -61,6 +61,17 @@ test("overlay CSS override round-trip via /api/events/:id/overlay-css then /medi
   assert.match(media.text, /color: red/);
 });
 
+test("GET /media/overlayCss takes only an event's number", async () => {
+  const create = await request(server).post("/api/events").send({ name: "CSS key event" });
+  const id = create.body.data.id;
+  await request(server).put(`/api/events/${id}/overlay-css`).send({ css: ".overlay { color: red; }" });
+
+  for (const key of [`-${id}-`, `../${id}`, ""]) {
+    const res = await request(server).get("/media/overlayCss").query({ key });
+    assert.strictEqual(res.status, 404, `key "${key}"`);
+  }
+});
+
 test("GET /media/race-recordings/:eventId/:fileName with no matching file returns 404", async () => {
   const res = await request(server).get("/media/race-recordings/1/does-not-exist.mp4");
   assert.strictEqual(res.status, 404);

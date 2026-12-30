@@ -138,11 +138,9 @@ module.exports = function createRaceRecordingService({ raceStore, mediaRoot, onR
     };
   }
 
-  // Build a filesystem-safe, still-readable filename fragment from free text (event name,
-  // round/heat labels) -- same intent as the /media/overlayCss key sanitizer
-  // (server/routes/media.js), but keeps case and collapses whitespace to "-" instead of
-  // lowercasing, since these fragments are meant to be read by a human browsing a backup
-  // folder, not just matched by a route.
+  // A readable part of a file name from free text (event name, round and heat labels). It keeps its
+  // case, as people browse these files in a folder. Its characters are the only ones
+  // `/media/race-recordings` serves (server/routes/media.js).
   function sanitizeFilenameFragment(value, fallback) {
     const cleaned = String(value || "")
       .trim()

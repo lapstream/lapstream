@@ -147,7 +147,7 @@ const TIMERS_AT_AN_ADDRESS = { laprf: "LapRF", fpvgate: "FPVGate", rotorhazard: 
 function timerEntry(entry) {
   const at = typeof entry?.timingPoint === "string" ? { timingPoint: entry.timingPoint } : {};
   if (entry?.type === "virtual") return { type: "virtual", ...(Number.isInteger(entry.number) && entry.number > 1 ? { number: entry.number } : {}), ...at };
-  if (TIMERS_AT_AN_ADDRESS[entry?.type]) return { type: entry.type, address: typeof entry.address === "string" ? entry.address.trim().replace(/^https?:\/\//i, "").replace(/\/.*$/, "") : "", ...at };
+  if (TIMERS_AT_AN_ADDRESS[entry?.type]) return { type: entry.type, address: typeof entry.address === "string" ? entry.address.trim().replace(/^https?:\/\//i, "").split("/")[0] : "", ...at };
   return null;
 }
 
