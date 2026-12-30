@@ -37,8 +37,8 @@ are taking, so two people don't build the same thing.
 - **A code of conduct and a form for suggesting a feature:** GitHub's community files. The form for
   reporting a problem is there (`.github/ISSUE_TEMPLATE/bug.yml`).
 - **The rest of the security pass:** the server's routes, sign-in, live feed and recording have been reviewed,
-  and every route is tested at each level (`server/tests/http.accessLevels.test.js`). Left: the timers'
-  drivers given nonsense (only FPVGate's and the LapRF's have been), and the packaged app.
+  every route is tested at each level (`server/tests/http.accessLevels.test.js`), and the timers'
+  drivers have been given nonsense. Left: the packaged app.
 - **Development on macOS:** check that `npm run dev` and the tests work there, as they do on Linux,
   or say it is untried.
 - **The overlays in OBS on Linux:** nobody has tried them there. Once someone has, take the note out
@@ -445,6 +445,10 @@ worth planning. See [`docs/dev-notes.md`](docs/dev-notes.md), "Code health".
   folder** (`server/tests/http.branding.test.js`): `ENOENT` opening
   `<scratch>/event-logos/2.png`, alone or in the full run, with or without other changes.
   Most likely `giveDemoLogos` writes into a folder nothing has made yet.
+- **P3** — **A LapRF driver test fails now and then on a busy computer:** "switched off and on mid-race"
+  (`server/tests/laprfDriverConnection.test.js`), at "and the rest parked", about one run in eight with every
+  core busy. Its clock is moved by hand while its connection is real, so most likely the
+  setup is still on its way when it looks. Have it wait for the timer slots to be parked instead.
 - **P3** — **Two absence checks still wait a fixed time, not on a barrier** ("Writing tests" in
   [`docs/dev-notes.md`](docs/dev-notes.md)). `e2e/formatCanvas.spec.js`, "a board can't be put
   in a session": a following bracket drop at the Finals box's corner didn't light the box once
