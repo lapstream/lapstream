@@ -1,4 +1,4 @@
-// The places on the course the Timing page's strip shows, in the order a lap meets them: the start/finish
+// The places on the course the Timing page's list of timers shows, in the order a lap meets them: the start/finish
 // line, then each of the track map's timing points, with its timer or none (docs/design/split-timing.md, 9).
 
 // `timers` are race control's as the server lists them, each with the `timingPoint` it stands at, or null,

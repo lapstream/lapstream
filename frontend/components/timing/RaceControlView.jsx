@@ -1,6 +1,6 @@
-import { Fragment, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { ArrowRight } from "lucide-react";
+import { Plus } from "lucide-react";
 import { Button } from "../ui/button";
 import { inputClass } from "../ui/input";
 import { useSharedRaceData } from "../raceDataContext";
@@ -13,16 +13,16 @@ import { driftText, heardText, timerLook } from "@/lib/timerHealth";
 import { cn } from "@/lib/utils";
 import { TIMER_TYPES, timerName } from "./timerTypes";
 import { TimerArt, LineIcon } from "./TimingSteps";
-import SourceHeading, { sourceState } from "./SourceHeading";
+import SourceBar, { SURFACE, sourceState } from "./SourceBar";
 import TimerSetupPanel from "./TimerSetupPanel";
 import PadsCheck from "./PadsCheck";
 
-// The selected timer's settings, which its card's tab controls.
+// The selected timer's settings, which its row's tab controls.
 const PANEL_ID = "timer-settings";
 const FLAG = "M5 21V4M5 4h12l-2 4 2 4H5";
 const STOPPED = { dot: "bg-faint-foreground", text: "text-muted-foreground", greyed: false };
 
-// A timer's status on its card (docs/design/timing-page.md, 16 and 19): stopped or paused from
+// A timer's status in the list (docs/design/timing-page.md, 16 and 19): stopped or paused from
 // the source's `state`, or stopped by itself, as the pill's words come from hearing the timer; while
 // running, its health from the race bar's feed (`health`, null until the feed has it) in the timer
 // pill's words and colours at `now`, drawn greyed once not heard from.
@@ -34,63 +34,42 @@ function statusOf({ state, stopped, isSplit, health, now }) {
   return { dot: look.dot, text: look.text, greyed: health.level === "quiet", word: heardText(health, now) };
 }
 
-// A dot for each of a setup's timer slots: filled in use, hollow set aside.
-function TimerSlotDots({ timerSlots }) {
-  const inUse = timerSlots.filter((timerSlot) => timerSlot.inUse).length;
+// One timer's row in the list, a tab (`tab` its props): its drawing, its role, with `point`, which of the track
+// map's timing points it stands at, in words, if there is a map; its name and address, and its `status`
+// (statusOf). The selected one takes the colour of the settings beside it, and so opens into them.
+function TimerRow({ timer, point, status, selected, tab }) {
   return (
-    <span title={`${timerSlots.length} timer slots, ${inUse} in use`} className="inline-flex gap-[3px]">
-      {timerSlots.map((timerSlot, idx) => (
-        <span key={idx} className={cn("size-[7px] rounded-full", timerSlot.inUse ? "bg-muted-foreground" : "ring-1 ring-faint-foreground ring-inset")} />
-      ))}
-    </span>
+    <button
+      type="button"
+      role="tab"
+      aria-selected={selected}
+      aria-controls={PANEL_ID}
+      tabIndex={selected ? 0 : -1}
+      {...tab}
+      className={cn("flex w-full items-center gap-3 border-l-3 py-2 pr-4 pl-[11px] text-left", selected ? "border-selected bg-card" : "border-transparent hover:bg-muted/50")}
+    >
+      <span className="h-[62px] w-[92px] flex-none">
+        <TimerArt type={timer.type} greyed={status.greyed} />
+      </span>
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className="flex items-center gap-1 text-[13px] leading-snug text-muted-foreground">
+          {timer.role === "Start/finish line" && <LineIcon d={FLAG} size={14} />}
+          {timer.role}
+          {point && <span className="text-faint-foreground">· {point}</span>}
+        </span>
+        <span className="font-cond text-lg leading-snug font-bold">{timerName(timer)}</span>
+        {timer.address && <span className="text-[13px] leading-snug text-faint-foreground">{timer.address}</span>}
+        <span className={cn("flex items-center gap-1.5 text-[13px] leading-snug", status.text)}>
+          <span className={cn("size-2 flex-none rounded-full", status.dot)} aria-hidden="true" />
+          {status.word}
+        </span>
+      </span>
+    </button>
   );
 }
-
-// One timer's card in the strip, a tab (`tab` its props): its role above it, and `point`, which of the track
-// map's timing points it stands at, in words, if there is a map; its drawing, name and
-// address, its `status` (statusOf) and its timer slots. The selected card has the full ring in the
-// selected colour, and the notch under it, which overhangs the strip's foot to point at the
-// settings below, so it moves with the card however the strip wraps or scrolls.
-function TimerCard({ timer, point, status, selected, tab }) {
-  return (
-    <div className="relative flex w-[250px] flex-none flex-col gap-1.5">
-      <div className="flex h-[18px] items-center gap-1.5 text-xs font-bold tracking-[0.08em] uppercase">
-        {timer.role === "Start/finish line" && <LineIcon d={FLAG} size={14} />}
-        {timer.role}
-        {point && <span className="font-medium tracking-normal text-faint-foreground normal-case">· {point}</span>}
-      </div>
-      <button
-        type="button"
-        role="tab"
-        aria-selected={selected}
-        aria-controls={PANEL_ID}
-        tabIndex={selected ? 0 : -1}
-        {...tab}
-        className={cn("flex flex-1 flex-col overflow-hidden rounded-[10px] bg-card text-left", selected ? "ring-2 ring-selected ring-inset" : "ring-1 ring-secondary ring-inset hover:ring-2 hover:ring-primary")}
-      >
-        <span className="block h-36 px-2.5 pt-2">
-          <TimerArt type={timer.type} greyed={status.greyed} />
-        </span>
-        <span className="px-3.5 pt-1 font-cond text-xl font-bold">{timerName(timer)}</span>
-        <span className="px-3.5 text-[13px] text-faint-foreground">{timer.address ?? TIMER_TYPES[timer.type].tag}</span>
-        <span className="flex items-center justify-between gap-2 px-3.5 pt-1.5 pb-3.5">
-          <span className={cn("inline-flex items-center gap-1.5 text-[13px]", status.text)}>
-            <span className={cn("size-2 flex-none rounded-full", status.dot)} aria-hidden="true" />
-            {status.word}
-          </span>
-          <TimerSlotDots timerSlots={timer.setup.timerSlots} />
-        </span>
-      </button>
-      {selected && <span aria-hidden="true" className="absolute top-full left-1/2 mt-[13px] -translate-x-1/2 border-x-[11px] border-b-[11px] border-x-transparent border-b-card" />}
-    </div>
-  );
-}
-
-// The plus of a card that adds a timer.
-const ADD = "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 8v8M8 12h8";
 
 // What has to be stopped before the timers can be changed, `count` of them.
-const stopFirst = (count) => (count > 1 ? "Stop all timers first" : "Stop the timer first");
+const whatToStop = (count) => (count > 1 ? "Stop all timers" : "Stop the timer");
 
 // What starts a timer that isn't running, with `count` of them: only a split timer stopped by itself is
 // stopped while race control runs.
@@ -99,95 +78,76 @@ function startsWith(state, count) {
   return count > 1 ? "Start all timers" : "Start the timer";
 }
 
-// A timing point of the track map with no timer at it, `number` in course order, which adds one there
-// (`onAdd`). Off, saying `lockedBy`, until the timers are stopped.
-function EmptyPointCard({ number, lockedBy, onAdd }) {
+// A timing point of the track map with no timer at it, `number` in course order, whose row adds one there
+// (`onAdd`). Off, with `lockedBy` saying what to stop first, until the timers are stopped.
+function EmptyPointRow({ number, lockedBy, onAdd }) {
   return (
-    <div className="flex w-[130px] flex-none flex-col gap-1.5">
-      <div className="h-[18px]" />
-      <button
-        type="button"
-        aria-label={`Add a timer at timing point ${number}`}
-        disabled={lockedBy !== null}
-        onClick={onAdd}
-        className="flex flex-1 flex-col items-center justify-center gap-2 rounded-[10px] border border-dashed border-secondary px-3 py-4 text-center enabled:hover:border-solid enabled:hover:border-primary enabled:hover:ring-1 enabled:hover:ring-primary enabled:hover:ring-inset disabled:border-muted disabled:text-faint-foreground"
-      >
-        <LineIcon d={ADD} size={34} />
-        <span className="text-base font-semibold">Point {number}</span>
-        <span className="text-[13px] leading-snug text-faint-foreground">{lockedBy ?? "Add a timer here"}</span>
-      </button>
-    </div>
-  );
-}
-
-// The card that ends the strip, which adds a split timer (`onAdd`). Off, saying `lockedBy`, until the
-// timers are stopped.
-function AddTimerCard({ lockedBy, onAdd }) {
-  return (
-    <div className="flex w-[250px] flex-none flex-col gap-1.5">
-      <div className="h-[18px]" />
-      <button
-        type="button"
-        disabled={lockedBy !== null}
-        onClick={onAdd}
-        className="flex flex-1 flex-col items-center justify-center gap-2 rounded-[10px] px-5 py-4 text-center ring-1 ring-secondary ring-inset enabled:hover:ring-2 enabled:hover:ring-primary disabled:text-faint-foreground disabled:ring-muted"
-      >
-        <LineIcon d={ADD} size={34} />
-        <span className="text-base font-semibold">Add timer</span>
-        <span className="text-[13px] leading-snug text-faint-foreground">{lockedBy ?? "Add one part of the way round the lap to time each sector."}</span>
-      </button>
-    </div>
+    <button
+      type="button"
+      aria-label={`Add a timer at timing point ${number}`}
+      disabled={lockedBy !== null}
+      onClick={onAdd}
+      className="group flex w-full items-center gap-3 py-2 pr-4 pl-4 text-left enabled:hover:bg-muted/50"
+    >
+      <span className="flex w-[92px] flex-none justify-center">
+        <span className="flex size-8 items-center justify-center rounded-md bg-button group-disabled:bg-button-off group-disabled:text-faint-foreground">
+          <Plus size={16} aria-hidden="true" />
+        </span>
+      </span>
+      <span className="flex min-w-0 flex-1 flex-col text-[13px] leading-snug text-faint-foreground">
+        <span className="font-cond text-lg leading-snug font-bold text-muted-foreground">Point {number}</span>
+        {lockedBy ? `${lockedBy} to add a timer here` : "Add a timer here"}
+      </span>
+    </button>
   );
 }
 
 // A split timer's timing point in words, on a course whose map is drawn (`mapped`).
 const pointInWords = ({ timer, number }, mapped) => (!mapped || timer === 0 ? null : number === null ? "no timing point" : `Point ${number}`);
 
-// The strip (docs/design/timing-page.md, 15 to 17): a card for each of the `places` on the course
-// (coursePlaces.js), left to right. The timers' behave as tabs though they don't look like them, the arrow
-// keys moving from one to the next; a timing point with no timer adds one there; then the Add timer card
-// (`lockedBy`, and `onAdd(place)`, the place's index, or null for none in particular). `at` is the selected
-// timer's index, `onSelect(idx)` selects one, and `statusAt(idx)` gives each card's status. `mapped` is
-// whether the track map is drawn.
-function TimerStrip({ timers, places, mapped, at, onSelect, statusAt, lockedBy, onAdd }) {
+// The list down the left (docs/design/timing-page.md, 15 to 17): a row for each of the `places` on the course
+// (coursePlaces.js), in lap order. The timers' behave as tabs, the up and down arrow keys moving from one to the
+// next; a timing point with no timer adds one there; then Add timer (`onAdd(place)`, the place's index, or null
+// for none in particular), off while `lockedBy` says what to stop. `at` is the selected timer's index,
+// `onSelect(idx)` selects one, and `statusAt(idx)` gives each row's status. `mapped` is whether the track map is
+// drawn, and `children` go at the foot.
+function TimerList({ timers, places, mapped, at, onSelect, statusAt, lockedBy, onAdd, children }) {
   const tabs = useRef([]);
   const onKeyDown = (e, idx) => {
-    const to = { ArrowRight: idx + 1, ArrowLeft: idx - 1, Home: 0, End: timers.length - 1 }[e.key];
+    const to = { ArrowDown: idx + 1, ArrowUp: idx - 1, Home: 0, End: timers.length - 1 }[e.key];
     if (to === undefined) return;
     e.preventDefault();
     const next = (to + timers.length) % timers.length;
     onSelect(next);
     tabs.current[next]?.focus();
   };
-  // Its bottom padding fits the selected card's notch (13px + 11px), which a box scrolling
-  // sideways can't let overflow: it would scroll up and down too.
   return (
-    <div className="bg-field">
-      {places.length > 1 && <p className="px-5 pt-3 text-[13px] text-faint-foreground">The lap runs from left to right, then back to the start/finish line.</p>}
-      <div className="flex items-stretch gap-4 overflow-x-auto overflow-y-hidden px-5 pt-4 pb-[24px]">
-        <div role="tablist" aria-label="Race control's timers" className="flex items-stretch gap-2.5">
-          {places.map((place, placeIdx) => {
-            const idx = place.timer;
-            return (
-              <Fragment key={idx === null ? `point ${place.timingPoint}` : timers[idx].key}>
-                {placeIdx > 0 && <ArrowRight size={20} aria-hidden="true" className="mt-6 flex-none self-center text-faint-foreground" />}
-                {idx === null ? (
-                  <EmptyPointCard number={place.number} lockedBy={lockedBy} onAdd={() => onAdd(placeIdx)} />
-                ) : (
-                  <TimerCard
-                    timer={timers[idx]}
-                    point={pointInWords(place, mapped)}
-                    status={statusAt(idx)}
-                    selected={idx === at}
-                    tab={{ id: `timer-tab-${idx}`, ref: (node) => (tabs.current[idx] = node), onClick: () => onSelect(idx), onKeyDown: (e) => onKeyDown(e, idx) }}
-                  />
-                )}
-              </Fragment>
-            );
-          })}
-        </div>
-        <AddTimerCard lockedBy={lockedBy} onAdd={() => onAdd(null)} />
+    <div className="bg-field pt-3">
+      <h2 className="px-4 font-cond text-base font-bold">Timers</h2>
+      {places.length > 1 && <p className="px-4 text-[13px] text-faint-foreground">In the order the drones pass them.</p>}
+      <div role="tablist" aria-label="Race control's timers" aria-orientation="vertical" className="mt-1.5">
+        {places.map((place, placeIdx) => {
+          const idx = place.timer;
+          if (idx === null) return <EmptyPointRow key={`point ${place.timingPoint}`} number={place.number} lockedBy={lockedBy} onAdd={() => onAdd(placeIdx)} />;
+          return (
+            <TimerRow
+              key={timers[idx].key}
+              timer={timers[idx]}
+              point={pointInWords(place, mapped)}
+              status={statusAt(idx)}
+              selected={idx === at}
+              tab={{ id: `timer-tab-${idx}`, ref: (node) => (tabs.current[idx] = node), onClick: () => onSelect(idx), onKeyDown: (e) => onKeyDown(e, idx) }}
+            />
+          );
+        })}
       </div>
+      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 px-4 pt-2.5 pb-4">
+        <Button disabled={lockedBy !== null} onClick={() => onAdd(null)}>
+          Add timer
+        </Button>
+        {lockedBy && <span className="text-[13px] text-faint-foreground">{lockedBy} to add another</span>}
+      </div>
+      {children}
     </div>
   );
 }
@@ -246,7 +206,7 @@ function PointsShort({ timers, places, mapped, eventId }) {
   if (!mapped || !without.length) return null;
   const one = without.length === 1;
   return (
-    <p className="border-t border-secondary bg-field px-5 py-2.5 text-[13px] text-warn">
+    <p className="border-t border-secondary px-4 py-3 text-[13px] text-warn">
       {new Intl.ListFormat("en-GB").format(without)} {one ? "has" : "have"} no timing point on the track map. {one ? "Its" : "Their"} sector times still count, but the dots on the map won&apos;t be corrected as pilots pass it.{" "}
       <Link to={`/track/${eventId}`} className="text-link underline-offset-2 hover:underline">
         Add one on the track map
@@ -256,13 +216,18 @@ function PointsShort({ timers, places, mapped, eventId }) {
 }
 
 // What can be done to a timer on the course: moved earlier or later, where `canMove` ({ earlier, later })
-// says it can be, replaced or removed, each waiting until the timers are stopped (`lockedBy` says so).
+// says it can be, replaced or removed, each waiting until the timers are stopped (`lockedBy` says what to stop).
 function PlaceButtons({ canMove, lockedBy, onMove, onReplace, onRemove }) {
   const locked = lockedBy !== null;
+  const movable = canMove.earlier || canMove.later;
   return (
     <>
-      {locked && <span className="text-[13px] text-faint-foreground">{lockedBy}</span>}
-      {(canMove.earlier || canMove.later) && (
+      {lockedBy && (
+        <span className="text-[13px] text-faint-foreground">
+          {lockedBy} to {movable ? "move, replace or remove" : "replace or remove"} it
+        </span>
+      )}
+      {movable && (
         <>
           <Button disabled={locked || !canMove.earlier} onClick={() => onMove(-1)}>
             Move earlier
@@ -293,13 +258,10 @@ function TimerFacts({ health }) {
 // (`locked`), and the timer slot table, which waits until it is `running`.
 function TimerPanel({ timer, health, tabId, isSplit, locked, running, toStart, measureMs, onSetup, onAddress, children }) {
   return (
-    <div role="tabpanel" id={PANEL_ID} aria-labelledby={tabId} className="px-5 pt-[18px] pb-5">
+    <div role="tabpanel" id={PANEL_ID} aria-labelledby={tabId} className="min-w-0 px-5 pt-3.5 pb-5 lg:col-start-2 lg:row-span-2 lg:row-start-1">
       <div className="mb-3.5 flex flex-wrap items-center gap-x-4 gap-y-1.5">
         <h2 className="font-cond text-[22px] font-bold">{timerName(timer)}</h2>
-        <span className="text-sm text-muted-foreground">
-          {timer.role}
-          {timer.address && ` · ${timer.address}`}
-        </span>
+        <span className="text-sm text-muted-foreground">{timer.role}</span>
         <span className="ml-auto flex flex-wrap items-center gap-2">{children}</span>
       </div>
       {running && health && <TimerFacts health={health} />}
@@ -309,11 +271,11 @@ function TimerPanel({ timer, health, tabId, isSplit, locked, running, toStart, m
   );
 }
 
-// The pads check, the active event's, in a card of its own.
+// The pads check, the active event's, under the timers.
 function BeforeEachRace() {
   return (
-    <section aria-labelledby="before-each-race" className="mb-2 rounded-lg bg-card px-5 py-4">
-      <h2 id="before-each-race" className="mb-2.5 font-cond text-xl font-bold">
+    <section aria-labelledby="before-each-race" className="border-t border-secondary bg-field px-4 pt-3 pb-4 lg:col-start-1 lg:row-start-2">
+      <h2 id="before-each-race" className="mb-1.5 font-cond text-base font-bold">
         Before each race
       </h2>
       <PadsCheck />
@@ -354,16 +316,15 @@ function useTimerHealths() {
   return { healthOf: ({ key }) => healths.find((health) => health.key === key) ?? null, now };
 }
 
-// Why the timers can't be changed, or null: until they are stopped, and, saying nothing, for the moment
+// What to stop before the timers can be changed, or null: and, saying nothing, for the moment
 // between a change saved to them and the server listing them again.
 function lockOn(settings, timers) {
-  if (sourceState(settings) !== "stopped") return stopFirst(timers.length);
+  if (sourceState(settings) !== "stopped") return whatToStop(timers.length);
   return timers.length === settings.raceControlTimers.length ? null : "";
 }
 
-// Race control's timers, as the server lists them: the strip, with the selected timer's settings
-// below. The selected timer is named in the URL (`/timing?timer=<its key>`), so the timer pill's
-// link opens its card; the one at `place` when none or another is named. Removing the last timer leaves
+// Race control's timers, as the server lists them: the list, and the selected timer's settings. The selected timer is named in the URL (`/timing?timer=<its key>`), so the timer pill's
+// link opens its settings; the one at `place` when none or another is named. Removing the last timer leaves
 // nothing chosen, bringing back the two choices.
 function RaceControlTimers({ settings, save, startAt, onChooseTimer }) {
   const track = useSharedRaceData()?.data?.normalized?.event?.track;
@@ -377,8 +338,8 @@ function RaceControlTimers({ settings, save, startAt, onChooseTimer }) {
   const at = named === -1 ? Math.min(place, timers.length - 1) : named;
   const timer = timers[at];
 
-  if (error) return <p className="px-5 py-4 text-sm text-destructive">Could not read race control&apos;s timers: {error}. Reload the page to try again.</p>;
-  if (!timer) return <p className="px-5 py-4 text-sm text-muted-foreground">Reading race control&apos;s timers…</p>;
+  if (error) return <p className="bg-field px-4 py-3 text-sm text-destructive">Could not read race control&apos;s timers: {error}. Reload the page to try again.</p>;
+  if (!timer) return <p className="bg-field px-4 py-3 text-sm text-muted-foreground">Reading race control&apos;s timers…</p>;
   const chosen = settings.raceControlTimers;
   const mapped = Boolean(list.timingPoints);
   const places = placesOf(timers, list.timingPoints);
@@ -398,7 +359,7 @@ function RaceControlTimers({ settings, save, startAt, onChooseTimer }) {
   };
   return (
     <>
-      <TimerStrip
+      <TimerList
         timers={timers}
         places={places}
         mapped={mapped}
@@ -407,8 +368,9 @@ function RaceControlTimers({ settings, save, startAt, onChooseTimer }) {
         statusAt={(idx) => statusOf({ state, stopped: isStopped(timers[idx]), isSplit: idx > 0, health: healthOf(timers[idx]), now })}
         lockedBy={lockedBy}
         onAdd={edits.add}
-      />
-      <PointsShort timers={timers} places={places} mapped={mapped} eventId={settings.eventId} />
+      >
+        <PointsShort timers={timers} places={places} mapped={mapped} eventId={settings.eventId} />
+      </TimerList>
       <TimerPanel
         timer={timer}
         health={healthOf(timer)}
@@ -438,18 +400,19 @@ function RaceControlTimers({ settings, save, startAt, onChooseTimer }) {
   );
 }
 
-// The Timing page under race control (docs/design/timing-page.md, 15): the heading with its state
-// and buttons, the strip of timers with the selected one's settings, and the pads check. The card at
-// `startAt` is selected first, and Replace timer and Add timer open the timer picker
-// (`onChooseTimer`, with a choice as timing.jsx's ChoosingStep takes it).
+// The Timing page under race control (docs/design/timing-page.md, 15), one surface: the bar with its state and
+// buttons, the timers down the left with the pads check under them, and the selected timer's settings. On a
+// narrow screen they go one under another, the pads check last. The timer at `startAt` is selected first, and
+// Replace timer and Add timer open the timer picker (`onChooseTimer`, with a choice as timing.jsx's ChoosingStep
+// takes it).
 export default function RaceControlView({ settings, save, startAt, onChooseTimer }) {
   return (
-    <>
-      <SourceHeading title="Race control" tag="Lapstream's own timing" settings={settings} save={save} />
-      <section aria-label="Race control's timers" className="mb-2 overflow-hidden rounded-lg bg-card">
+    <div className={SURFACE}>
+      <SourceBar title="Race control" settings={settings} save={save} />
+      <section aria-label="Race control's timers" className="grid lg:grid-cols-[320px_minmax(0,1fr)] lg:grid-rows-[auto_1fr]">
         <RaceControlTimers settings={settings} save={save} startAt={startAt} onChooseTimer={onChooseTimer} />
+        <BeforeEachRace />
       </section>
-      <BeforeEachRace />
-    </>
+    </div>
   );
 }

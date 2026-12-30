@@ -61,13 +61,13 @@ The virtual LapRF needs no more setting up: click it, then click **Start**.
 
 ## Starting and stopping {#start-and-stop}
 
-Once a timer is chosen, the Timing page shows it as a card, with **Start** at the top right. Click
+Once a timer is chosen, the Timing page shows it on the left, with its settings beside it and **Start** at the top right. Click
 **Start**, and Lapstream connects to the timer and gets the event's next race ready.
 
-![The Timing page with race control running. The LapRF's card says "Working", and there is a Stop button](/images/laprf-running.png)
+![The Timing page with race control running. The LapRF is listed on the left, saying "Working", and there is a Stop button](/images/laprf-running.png)
 
-The card tells you how the timer is doing. **Working**, with a green dot, means that Lapstream is
-hearing from it. The row of dots on the right stands for its eight [timer slots](../reference/glossary#timer-slot),
+The words under its name tell you how the timer is doing. **Working**, with a green dot, means that Lapstream is
+hearing from it. Its settings have a row for each of its [timer slots](../reference/glossary#timer-slot),
 one for each pilot it can follow. The same green light is in the race bar at the top of every page, so you can keep
 an eye on the timer from wherever you are. Click it there for more detail, such as when each timer was last seen and
 how many passes it has counted this race. If the light turns amber or red, see
@@ -113,20 +113,20 @@ Put your best timer on the start/finish line. Lap times, positions and results a
 timer that misses a drone, or stops working, never changes a result. It only leaves a gap in the sector times. The
 timers can be of different types.
 
-1. Click **Stop**, then the **Add timer** card.
+1. Click **Stop**, then **Add timer**, under the list of timers.
 2. Choose the timer, and enter its address if it asks for one.
-3. If the cards aren't in the order the drones pass the timers, click a card and use **Move earlier** and **Move later**.
+3. If the list isn't in the order the drones pass the timers, click a timer and use **Move earlier** and **Move later**.
 4. Click **Start all timers**, and set each timer's [levels](./levels).
 
-![The Timing page with two timers, a LapRF on the start/finish line and an FPVGate at Split 1, and the Add timer card after them](/images/split-timers.png)
+![The Timing page with two timers, a LapRF on the start/finish line and an FPVGate at Split 1, and Add timer under them](/images/split-timers.png)
 
 If you have drawn the [track map](../event/track#timing-points), the page also shows its timing points in the order the
-drones pass them. To put a timer at an empty timing point, click that point. A timer added with the **Add timer** card
+drones pass them. To put a timer at an empty timing point, click that point. A timer added with **Add timer**
 goes to the first empty one, and **Move earlier** and **Move later** move it to another. A timing point can stay empty,
 so you can draw more than you have timers for. If you have more split timers than timing points, the page tells you which
 timer has none. Its sector times still count, but the dots on the map aren't corrected there.
 
-To stop just one split timer, to change its battery, say, click its card and then **Stop this timer**. You can do this
+To stop just one split timer, to change its battery, say, click it in the list and then **Stop this timer**. You can do this
 at any time, even during a race. It stays stopped until you click **Start this timer**. While a split timer is stopped or
 quiet, the dots on the track map run on to the next timer that is working.
 

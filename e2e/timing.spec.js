@@ -1,5 +1,5 @@
 // The Timing page: how the races are timed, chosen in steps over the choice stored; race
-// control's strip of timers, each one's settings and setup, and the active event's pads check; and
+// control's list of timers, each one's settings and setup, and the active event's pads check; and
 // another timing system's settings. Every save is answered in the test, never sent, because a
 // settings save restarts ingest on whatever server the tests run against.
 const { test, expect } = require("@playwright/test");
@@ -62,7 +62,7 @@ test("race control with no timer asks how the races are timed", async ({ page })
   expect(errors).toEqual([]);
 });
 
-test("choosing the virtual LapRF saves race control on it, stopped, and shows its card", async ({ page }) => {
+test("choosing the virtual LapRF saves race control on it, stopped, and shows it chosen", async ({ page }) => {
   await signInAsAdmin(page);
   const errors = trackConsoleErrors(page);
   const saved = await answerSettings(page, { source: "none", ...STOPPED, raceControlTimers: [] });
@@ -73,9 +73,9 @@ test("choosing the virtual LapRF saves race control on it, stopped, and shows it
 
   await expect.poll(() => saved.length).toBe(1);
   expect(saved[0]).toMatchObject({ source: "race-control", raceControlTimers: [{ type: "virtual" }], sourceEnabled: false });
-  const card = page.getByRole("tab", { name: /Virtual LapRF/ });
-  await expect(card).toHaveAttribute("aria-selected", "true");
-  await expect(card).toContainText("Stopped");
+  const row = page.getByRole("tab", { name: /Virtual LapRF/ });
+  await expect(row).toHaveAttribute("aria-selected", "true");
+  await expect(row).toContainText("Stopped");
   await expect(page.getByRole("button", { name: "Start", exact: true })).toBeEnabled();
   await expect(page.getByText("Start the timer to change these settings")).toBeVisible();
   await expect(page.getByRole("tabpanel", { name: /Virtual LapRF/ }).getByLabel("Receiver 1's gain")).toBeDisabled();
@@ -83,7 +83,7 @@ test("choosing the virtual LapRF saves race control on it, stopped, and shows it
   expect(errors).toEqual([]);
 });
 
-test("a LapRF's address completes its choice, and its card shows the address", async ({ page }) => {
+test("a LapRF's address completes its choice, and the list shows its address", async ({ page }) => {
   await signInAsAdmin(page);
   const errors = trackConsoleErrors(page);
   const saved = await answerSettings(page, { source: "none", ...STOPPED, raceControlTimers: [] });
@@ -114,7 +114,7 @@ async function openReplacing(page) {
   return { saved, errors };
 }
 
-// Saving a timer's address step chooses it: `timer` is saved as race control's, and its card, `named`,
+// Saving a timer's address step chooses it: `timer` is saved as race control's, and its row, `named`,
 // shows the address.
 async function completesChoice(page, saved, timer, named) {
   const { type, address } = timer;
@@ -164,26 +164,31 @@ test("a NaeTime timer's address step starts at the address it comes with, says w
   expect(errors).toEqual([]);
 });
 
-// The page with race control stopped on the virtual LapRF, once its card shows: the card, and
+// The page with race control stopped on the virtual LapRF, once it shows: its row in the list, and
 // the settings saved.
 async function openStoppedVirtual(page) {
   const saved = await answerSettings(page, { source: "race-control", ...STOPPED, raceControlTimers: [{ type: "virtual" }] });
   await answerTimers(page, [virtualTimer()]);
   await page.goto("/timing");
-  const card = page.getByRole("tab", { name: /Virtual LapRF/ });
-  await expect(card).toBeVisible({ timeout: 15_000 });
-  return { card, saved };
+  const row = page.getByRole("tab", { name: /Virtual LapRF/ });
+  await expect(row).toBeVisible({ timeout: 15_000 });
+  return { row, saved };
 }
 
-test("the selected card's notch ends inside the strip, so the strip doesn't scroll up and down", async ({ page }) => {
+// One surface: the timers stay beside the settings where there is room, and above them where there isn't, with
+// nothing wider than the screen.
+test("the timers are beside the chosen one's settings, and above them on a narrow screen", async ({ page }) => {
   await signInAsAdmin(page);
-  const { card } = await openStoppedVirtual(page);
+  const { row } = await openStoppedVirtual(page);
+  const panel = page.getByRole("tabpanel");
+  const beside = [await row.boundingBox(), await panel.boundingBox()];
+  expect(beside[0].x + beside[0].width).toBeLessThanOrEqual(beside[1].x);
 
-  const strip = page.getByRole("tablist", { name: "Race control's timers" }).locator("..");
-  const notch = await card.locator("xpath=following-sibling::span").boundingBox();
-  const box = await strip.boundingBox();
-  expect(notch.y + notch.height).toBeLessThanOrEqual(box.y + box.height);
-  expect(await strip.evaluate((el) => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(0);
+  await page.setViewportSize({ width: 400, height: 900 });
+  const stacked = [await row.boundingBox(), await panel.boundingBox()];
+  expect(stacked[0].y + stacked[0].height).toBeLessThanOrEqual(stacked[1].y);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+  await shoot(page, "timing/narrow");
 });
 
 // Replace timer is a view over the timer stored, so its breadcrumbs return to it unchanged; Remove
@@ -191,7 +196,7 @@ test("the selected card's notch ends inside the strip, so the strip doesn't scro
 test("a stopped timer can be replaced or removed, and removing the last leaves nothing chosen", async ({ page }) => {
   await signInAsAdmin(page);
   const errors = trackConsoleErrors(page);
-  const { card, saved } = await openStoppedVirtual(page);
+  const { row, saved } = await openStoppedVirtual(page);
 
   await page.getByRole("button", { name: "Replace timer" }).click();
   await expect(heading(page, "Which timer is on the start/finish line?")).toBeVisible();
@@ -199,7 +204,7 @@ test("a stopped timer can be replaced or removed, and removing the last leaves n
   await crumb(page, "How are the races timed?").click();
   await expect(heading(page, "How are the races timed?")).toBeVisible();
   await crumb(page, "Timing").click();
-  await expect(card).toBeVisible();
+  await expect(row).toBeVisible();
   expect(saved).toEqual([]);
 
   await page.getByRole("button", { name: "Remove timer" }).click();
@@ -209,18 +214,18 @@ test("a stopped timer can be replaced or removed, and removing the last leaves n
   expect(errors).toEqual([]);
 });
 
-// The card's status is the timer pill's, from the race bar's feed, so the two never disagree.
-test("with race control running, the timer's card shows the pill's words, and the timer can't be replaced or removed", async ({ page }) => {
+// The row's status is the timer pill's, from the race bar's feed, so the two never disagree.
+test("with race control running, the timer's row shows the pill's words, and the timer can't be replaced or removed", async ({ page }) => {
   await signInAsAdmin(page);
   const errors = trackConsoleErrors(page);
   await answerSettings(page, { source: "race-control", ...RUNNING, raceControlTimers: [{ type: "virtual" }] });
   await answerTimers(page, [virtualTimer()]);
   const sockets = await feedSockets(page, controlFrame(controlStatus()));
   await page.goto("/timing");
-  const card = page.getByRole("tab", { name: /Virtual LapRF/ });
-  await expect(card).toContainText("Working", { timeout: 15_000 });
-  await expect(card.locator("img")).not.toHaveClass(/grayscale/);
-  await expect(page.getByRole("tabpanel")).toContainText("Stop the timer first");
+  const row = page.getByRole("tab", { name: /Virtual LapRF/ });
+  await expect(row).toContainText("Working", { timeout: 15_000 });
+  await expect(row.locator("img")).not.toHaveClass(/grayscale/);
+  await expect(page.getByRole("tabpanel")).toContainText("Stop the timer to replace or remove it");
   await expect(page.getByRole("button", { name: /^Add timer/ })).toBeDisabled();
   await expect(page.getByRole("button", { name: "Replace timer" })).toBeDisabled();
   await expect(page.getByRole("button", { name: "Remove timer" })).toBeDisabled();
@@ -230,14 +235,14 @@ test("with race control running, the timer's card shows the pill's words, and th
   await shoot(page, "timing/race-control-running");
 
   sockets.send(controlFrame(controlStatus({ timer: timerStatus({ level: "quiet", lastHeardAtMs: Date.now() - 16000 }) })));
-  await expect(card).toContainText(/Nothing from it for \d+ s/);
-  await expect(card.locator("img")).toHaveClass(/grayscale/);
+  await expect(row).toContainText(/Nothing from it for \d+ s/);
+  await expect(row.locator("img")).toHaveClass(/grayscale/);
   expect(errors).toEqual([]);
 });
 
-// A link naming a timer (the timer pill's) selects its card; the strip draws whatever list it is
+// A link naming a timer (the timer pill's) selects its row; the list shows whatever list it is
 // given, and behaves as tabs.
-test("a link naming a timer selects its card, and the arrow keys move from card to card", async ({ page }) => {
+test("a link naming a timer selects its row, and the arrow keys move from row to row", async ({ page }) => {
   await signInAsAdmin(page);
   const errors = trackConsoleErrors(page);
   await answerSettings(page, { source: "race-control", ...STOPPED, raceControlTimers: [{ type: "virtual" }] });
@@ -248,12 +253,12 @@ test("a link naming a timer selects its card, and the arrow keys move from card 
   await expect(page.getByRole("tabpanel")).toHaveAccessibleName(/LapRF 8-Way/);
 
   await laprf.focus();
-  await page.keyboard.press("ArrowLeft");
+  await page.keyboard.press("ArrowUp");
   const virtual = page.getByRole("tab", { name: /Virtual LapRF/ });
   await expect(virtual).toHaveAttribute("aria-selected", "true");
   await expect(virtual).toBeFocused();
   await expect(page).toHaveURL(/\/timing\?timer=virtual$/);
-  await page.keyboard.press("ArrowLeft");
+  await page.keyboard.press("ArrowUp");
   await expect(laprf).toBeFocused();
   expect(errors).toEqual([]);
 });
@@ -273,13 +278,13 @@ async function openCourse(page, over = STOPPED, { course = COURSE, timingPoints 
   });
   await page.goto("/timing");
   await expect(page.getByRole("tab")).toHaveCount(course.length, { timeout: 15_000 });
-  return { saved, cardOf: (role) => page.getByRole("tab").locator("..").filter({ hasText: role }) };
+  return { saved, rowOf: (role) => page.getByRole("tab").filter({ hasText: role }) };
 }
 
 test("Add timer puts one after the last, with its own address, and the rest stay", async ({ page }) => {
   await signInAsAdmin(page);
   const errors = trackConsoleErrors(page);
-  const { saved, cardOf } = await openCourse(page);
+  const { saved, rowOf } = await openCourse(page);
   await shoot(page, "timing/two-timers");
 
   await page.getByRole("button", { name: /^Add timer/ }).click();
@@ -295,7 +300,7 @@ test("Add timer puts one after the last, with its own address, and the rest stay
   await page.getByRole("button", { name: /NaeTime/ }).click();
   await page.getByRole("button", { name: "Save", exact: true }).click();
 
-  await expect(cardOf("Split 2").getByRole("tab")).toHaveAttribute("aria-selected", "true");
+  await expect(rowOf("Split 2")).toHaveAttribute("aria-selected", "true");
   expect(saved).toHaveLength(1);
   expect(saved[0].raceControlTimers).toEqual([...COURSE, { type: "naetime", address: "192.168.1.4" }]);
   await expect(page.getByRole("button", { name: "Start all timers" })).toBeVisible();
@@ -305,12 +310,12 @@ test("Add timer puts one after the last, with its own address, and the rest stay
 test("timers can be moved along the lap and removed, and the one moved stays selected", async ({ page }) => {
   await signInAsAdmin(page);
   const errors = trackConsoleErrors(page);
-  const { saved, cardOf } = await openCourse(page);
-  await cardOf("Split 1").getByRole("tab").click();
+  const { saved, rowOf } = await openCourse(page);
+  await rowOf("Split 1").click();
   await expect(page.getByRole("button", { name: "Move later" })).toBeDisabled();
   await page.getByRole("button", { name: "Move earlier" }).click();
-  await expect(cardOf("Start/finish line")).toContainText("FPVGate");
-  await expect(cardOf("Start/finish line").getByRole("tab")).toHaveAttribute("aria-selected", "true");
+  await expect(rowOf("Start/finish line")).toContainText("FPVGate");
+  await expect(rowOf("Start/finish line")).toHaveAttribute("aria-selected", "true");
   expect(saved.at(-1).raceControlTimers).toEqual([COURSE[1], COURSE[0]]);
 
   await page.getByRole("button", { name: "Remove timer" }).click();
@@ -320,30 +325,30 @@ test("timers can be moved along the lap and removed, and the one moved stays sel
   expect(errors).toEqual([]);
 });
 
-// The track map says where timers can stand, and the strip which of those places have one.
-test("the track map's timing points show in the strip, and a timer is moved to an empty one and added at another", async ({ page }) => {
+// The track map says where timers can stand, and the list which of those places have one.
+test("the track map's timing points show in the list, and a timer is moved to an empty one and added at another", async ({ page }) => {
   await signInAsAdmin(page);
   const errors = trackConsoleErrors(page);
   const course = [COURSE[0], { ...COURSE[1], timingPoint: "a" }];
-  const { saved, cardOf } = await openCourse(page, STOPPED, { course, timingPoints: ["a", "b", "c"] });
+  const { saved, rowOf } = await openCourse(page, STOPPED, { course, timingPoints: ["a", "b", "c"] });
   const emptyPoint = (number) => page.getByRole("button", { name: `Add a timer at timing point ${number}` });
-  await expect(cardOf("Split 1")).toContainText("Point 1");
+  await expect(rowOf("Split 1")).toContainText("Point 1");
   await expect(emptyPoint(1)).toHaveCount(0);
   await expect(emptyPoint(2)).toBeVisible();
   await shoot(page, "timing/timing-points");
 
-  await cardOf("Split 1").getByRole("tab").click();
+  await rowOf("Split 1").click();
   await page.getByRole("button", { name: "Move later" }).click();
-  await expect(cardOf("Split 1")).toContainText("Point 2");
+  await expect(rowOf("Split 1")).toContainText("Point 2");
   expect(saved.at(-1).raceControlTimers).toEqual([COURSE[0], { ...COURSE[1], timingPoint: "b" }]);
 
   await emptyPoint(1).click();
   await expect(heading(page, "Which timer is at split 1?")).toBeVisible();
   await page.getByRole("button", { name: /NaeTime/ }).click();
   await page.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(cardOf("Split 1").getByRole("tab")).toHaveAttribute("aria-selected", "true");
-  await expect(cardOf("Split 1")).toContainText("NaeTime");
-  await expect(cardOf("Split 2")).toContainText("Point 2");
+  await expect(rowOf("Split 1")).toHaveAttribute("aria-selected", "true");
+  await expect(rowOf("Split 1")).toContainText("NaeTime");
+  await expect(rowOf("Split 2")).toContainText("Point 2");
   expect(saved.at(-1).raceControlTimers).toEqual([COURSE[0], { type: "naetime", address: "192.168.1.4", timingPoint: "a" }, { ...COURSE[1], timingPoint: "b" }]);
   await expect(page.getByText("no timing point on the track map")).toHaveCount(0);
   expect(errors).toEqual([]);
@@ -354,7 +359,7 @@ test("while the timers run, an empty timing point is off and says what to do fir
   await openCourse(page, RUNNING, { course: [COURSE[0], { ...COURSE[1], timingPoint: "a" }], timingPoints: ["a", "b"] });
   const emptyPoint = page.getByRole("button", { name: "Add a timer at timing point 2" });
   await expect(emptyPoint).toBeDisabled();
-  await expect(emptyPoint).toContainText("Stop all timers first");
+  await expect(emptyPoint).toContainText("Stop all timers to add a timer here");
 });
 
 test("a split timer with no timing point is named, with the way to the track map", async ({ page }) => {
@@ -376,26 +381,26 @@ test("while racing, a split timer can be stopped by itself and started again, an
   const split = { key: "fpvgate 192.168.7.1", name: "FPVGate at 192.168.7.1" };
   const barWith = (fields) => controlFrame(controlStatus({ state: "racing", timer: timerStatus({ key: "laprf 192.168.1.10" }), splits: [splitStatus(1, { ...split, ...fields })] }));
   const sockets = await feedSockets(page, barWith({}));
-  const { cardOf } = await openCourse(page, RUNNING);
-  const card = cardOf("Split 1");
-  await expect(card).toContainText("Working");
+  const { rowOf } = await openCourse(page, RUNNING);
+  const row = rowOf("Split 1");
+  await expect(row).toContainText("Working");
   await expect(page.getByRole("button", { name: "Stop all timers", exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "Stop this timer" })).toHaveCount(0);
 
-  await card.getByRole("tab").click();
+  await row.click();
   await expect(page.getByRole("button", { name: "Move earlier" })).toBeDisabled();
   await page.getByRole("button", { name: "Stop this timer" }).click();
   sockets.send(barWith({ stopped: true, level: undefined }));
-  await expect(card).toContainText("Stopped");
+  await expect(row).toContainText("Stopped");
   await expect(page.getByText("Start this timer to change these settings")).toBeVisible();
-  await expect(cardOf("Start/finish line")).toContainText("Working");
+  await expect(rowOf("Start/finish line")).toContainText("Working");
   await shoot(page, "timing/split-stopped");
   await page.getByRole("button", { name: "Start this timer" }).click();
   sockets.send(barWith({ level: "quiet", lastHeardAtMs: Date.now() - 16_000 }));
   // Quiet, but not in red, which is for laps being lost.
-  await expect(card).toContainText(/Nothing from it for \d+ s/);
-  await expect(card.getByText(/Nothing from it/)).toHaveClass(/text-warn/);
-  await cardOf("Start/finish line").getByRole("tab").click();
+  await expect(row).toContainText(/Nothing from it for \d+ s/);
+  await expect(row.getByText(/Nothing from it/)).toHaveClass(/text-warn/);
+  await rowOf("Start/finish line").click();
   await expect(page.getByRole("tabpanel")).toContainText("Start/finish line");
   await expect(page.getByRole("button", { name: "Stop this timer" })).toHaveCount(0);
   expect(errors).toEqual([]);
@@ -429,7 +434,7 @@ test("another timing system running locks its settings and how its races arrive,
   const saved = await answerSettings(page, { source: "race-frame-url", ...RUNNING, raceFrameUrl: "http://192.168.1.20:8080/race-frame.json", raceControlTimers: [] });
   await page.goto("/timing");
   await expect(page.getByText("Its races arrive as race frames from a URL")).toBeVisible({ timeout: 15_000 });
-  await expect(page.getByText("Change how races arrive: stop it first")).toBeVisible();
+  await expect(page.getByText("Stop it to change how races arrive")).toBeVisible();
   await expect(page.getByRole("button", { name: "Change how races arrive" })).toHaveCount(0);
   await expect(page.getByLabel("Race frame URL")).toBeDisabled();
   await shoot(page, "timing/other-running");
@@ -458,7 +463,7 @@ test("another timing system running shows what's arriving: the last frame, its r
   await page.route("**/api/status", (route) => route.fulfill({ json: { data: { connection: { wsPort: "3001" }, adapter: { type: "race-frame-url", status: { state: "connected" }, arriving } }, error: null } }));
   await page.goto("/timing");
 
-  const panel = page.locator("[data-slot=card]", { has: page.getByText("What's arriving", { exact: true }) });
+  const panel = page.getByRole("region", { name: "What's arriving" });
   await expect(panel).toContainText(/Last frame\s*\d+ s ago/, { timeout: 15_000 });
   await expect(panel).toContainText("Heat 1/1, racing");
   await expect(panel).toContainText("2 of 3 matched to the roster");
@@ -496,10 +501,9 @@ test("the pads check saves on the active event, with race control running", asyn
   });
   await page.goto("/timing");
 
-  const check = page.getByLabel("Check each pilot is seen on their channel before a race starts");
+  const check = page.getByLabel("Check each pilot is seen on their channel");
   await expect(check).not.toBeChecked({ timeout: 15_000 });
   await expect(check).toBeEnabled();
-  await expect(page.getByText("for this event only, Whoop night.")).toBeVisible();
   await check.check();
   await expect.poll(() => puts).toEqual([{ checkPads: true }]);
   await expect(check).toBeChecked();
@@ -603,8 +607,7 @@ test("the timer setup saves each timer slot in use or not and its default thresh
   const panel = page.getByRole("tabpanel", { name: /Virtual LapRF/ });
   await expect(panel.getByRole("row")).toHaveCount(9, { timeout: 15_000 });
   await expect(panel.getByRole("row").nth(1)).toContainText("843");
-  await expect(panel.getByRole("row").nth(1)).toContainText("30 minutes ago");
-  await expect(panel.getByRole("row").nth(2)).toContainText("Already known");
+  await expect(panel.getByText("measured 30 minutes ago")).toBeVisible();
   const save = panel.getByRole("button", { name: "Save", exact: true });
   await expect(save).toBeDisabled();
 
@@ -628,7 +631,7 @@ test("the timer setup saves each timer slot in use or not and its default thresh
   await expect(panel.getByRole("button", { name: "Measuring for 5 s…" })).toBeDisabled();
   measure();
   await expect(panel.getByRole("row").nth(1)).toContainText("845");
-  await expect(panel.getByRole("row").nth(1)).toContainText("Just now");
+  await expect(panel.getByText("measured just now")).toBeVisible();
   await expect(save).toBeDisabled();
   expect(errors).toEqual([]);
 });

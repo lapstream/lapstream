@@ -34,13 +34,12 @@ export default function PadsCheck() {
 
   return (
     <div className="space-y-1">
-      <label className="flex items-center gap-2 text-[15px] font-medium">
+      <label className="flex items-center gap-2 text-sm font-medium">
         <input type="checkbox" className="h-4 w-4 accent-primary" checked={Boolean(event.checkPads)} onChange={(e) => change(e.target.checked)} />
-        Check each pilot is seen on their channel before a race starts
+        Check each pilot is seen on their channel
       </label>
-      <p className="ml-6 max-w-[900px] text-[13px] leading-normal text-faint-foreground">
-        This works when the drones wait within a couple of metres of the timer, as they often do at a whoop event. At an outdoor event they are usually too far away for the timer to pick up, so leave it off. The
-        choice is for this event only, {event.name}.
+      <p className="max-w-[560px] text-[13px] leading-normal text-faint-foreground">
+        This works when the drones wait within a couple of metres of the timer. The choice is for this event only.
       </p>
     </div>
   );

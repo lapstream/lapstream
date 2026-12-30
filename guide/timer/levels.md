@@ -39,9 +39,9 @@ Start here, because the later steps depend on it.
 2. Switch off every video transmitter. The simplest way is to ask everyone to unplug their drones.
 3. On the **Timing** page, with the timer started, click **Measure backgrounds**. It takes five seconds.
 
-The **Background** column fills in, and **Measured** says when it was done.
+The **Background** column fills in, and the words beside the button say when it was done.
 
-![A LapRF's settings on the Timing page: a row for each of its eight timer slots, with In use, Gain, Default threshold, Background and Measured](/images/laprf-setup.png){width=530}
+![A LapRF's settings on the Timing page: a row for each of its eight timer slots, with In use, Gain, Default threshold and Background](/images/laprf-setup.png){width=530}
 
 If someone switches on a drone while you are measuring, Lapstream notices the signal rise, tells you, and keeps the
 old figures. It can't notice a drone that was on the whole time, because that looks the same as a noisy
@@ -177,8 +177,7 @@ before you start again. They stay on the spare for as many times as you run that
 ## Checking pilots before the start {#before-each-race}
 
 A pilot on the wrong channel, or whose transmitter hasn't come on, won't be timed at all. Lapstream can look out for this before each
-race. On the **Timing** page, under **Before each race**, tick **Check each pilot is seen on their channel before a race
-starts**.
+race. On the **Timing** page, under **Before each race**, tick **Check each pilot is seen on their channel**.
 
 The timer has to be able to hear the drones where they wait to take off, so it depends on your venue:
 

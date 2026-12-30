@@ -105,15 +105,15 @@ need timers with other roles, are in [`TODO.md`](../../TODO.md), "More than one 
    - *A split timer stopped by itself stays stopped* until it is started again, through Stop all and
      Start all too, as someone chose it.
    - *It keeps its place:* with Split 1 stopped, Split 2 is still Split 2.
-   - *Its card says "Stopped",* with no note that it is quiet (6), as nothing is wrong.
+   - *Its row says "Stopped",* with no note that it is quiet (6), as nothing is wrong.
    - *The start/finish timer has no Stop of its own.* Without it there are no laps, so stopping it is
-     stopping the race, too much for a button on its card that is easy to click by mistake.
+     stopping the race, too much for a button on its row that is easy to click by mistake.
    - Making another event active still needs every timer stopped (7).
 9. **The track map has timing points, and the event's split timers fill them in order.** The
    map is often drawn the day before, with the pilots' details, when nobody knows which timers will
    turn up or work. A place on the course is known then; the timer standing there isn't.
    - *The map editor adds, moves and removes timing points,* and says nothing of timers.
-   - *The Timing page shows the points* in its strip, in course order, each with its timer or "Add a timer here".
+   - *The Timing page shows the points* in its list of timers, in course order, each with its timer or "Add a timer here".
      A timer added takes the next empty point, and Move earlier and Move later move it into empty
      ones too, so nobody goes back and forth between the two pages.
    - *An empty point is fine,* with no warning.

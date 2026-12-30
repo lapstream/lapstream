@@ -6,14 +6,16 @@ import SetupNotes from "./SetupNotes";
 import { api } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
-// When a timer slot's background was measured, in words: "3 minutes ago", or that the virtual
-// LapRF's is known without measuring, or that it hasn't been measured.
-function measuredText({ background, measuredAtMs }, now) {
-  if (measuredAtMs === null) return background === null ? "Not measured" : "Already known";
-  const minutes = Math.floor((now - measuredAtMs) / 60000);
-  if (minutes < 1) return "Just now";
-  if (minutes < 60) return `${minutes} minute${minutes === 1 ? "" : "s"} ago`;
-  return new Date(measuredAtMs).toLocaleString([], { weekday: "short", hour: "2-digit", minute: "2-digit" });
+// When the backgrounds of `timerSlots` were last measured, in words, all being measured together: or that they
+// haven't been, or are known without measuring, as the virtual LapRF's are.
+function measuredText(timerSlots) {
+  const times = timerSlots.map(({ measuredAtMs }) => measuredAtMs).filter((at) => at !== null);
+  if (!times.length) return timerSlots.every(({ background }) => background === null) ? "not measured yet" : "known without measuring";
+  const at = Math.max(...times);
+  const minutes = Math.floor((Date.now() - at) / 60000);
+  if (minutes < 1) return "measured just now";
+  if (minutes < 60) return `measured ${minutes} minute${minutes === 1 ? "" : "s"} ago`;
+  return `measured ${new Date(at).toLocaleString([], { weekday: "short", hour: "2-digit", minute: "2-digit" })}`;
 }
 
 // An entry's value for each of `fields` as typed, blank for none.
@@ -107,11 +109,9 @@ function WholeTimer({ entries, typed, onType, disabled }) {
 
 // Every timer slot of `setup`, a row each: in use or not, its receiver's value for each of
 // `fields.receiver` and its own for each of the timer-slot fields, as `typed` (changed through
-// `onType(list, idx, field, value)`), and its background with when it was measured. One out of
-// use is dimmed. Each row's receiver is its own, as a LapRF's timer slots have; a timer with one
+// `onType(list, idx, field, value)`), and its background. One out of use is dimmed. Each row's receiver is its own, as a LapRF's timer slots have; a timer with one
 // receiver for them all sets it above, so gives no receiver fields here.
 function TimerSlotTable({ setup, fields, typed, onType, disabled }) {
-  const now = Date.now();
   const cell = { typed, onType, disabled };
   const columns = [...fields.receiver, ...fields.timerSlot];
   return (
@@ -126,8 +126,7 @@ function TimerSlotTable({ setup, fields, typed, onType, disabled }) {
                 {field.label}
               </th>
             ))}
-            <th className="py-1 pr-3 text-right font-normal">Background</th>
-            <th className="py-1 font-normal">Measured</th>
+            <th className="py-1 text-right font-normal">Background</th>
           </tr>
         </thead>
         <tbody>
@@ -150,8 +149,7 @@ function TimerSlotTable({ setup, fields, typed, onType, disabled }) {
               {fields.timerSlot.map((field) => (
                 <NumberCell key={field.name} list="timerSlots" idx={idx} named={`Timer slot ${idx + 1}`} field={field} {...cell} />
               ))}
-              <td className="py-1 pr-3 text-right font-mono">{timerSlot.background ?? "–"}</td>
-              <td className="py-1 text-muted-foreground">{measuredText(timerSlot, now)}</td>
+              <td className="py-1 text-right font-mono">{timerSlot.background ?? "–"}</td>
             </tr>
           ))}
         </tbody>
@@ -210,10 +208,11 @@ export default function TimerSetupPanel({ timer, measureMs, running, toStart, is
 
   return (
     <div className="flex flex-wrap gap-x-8 gap-y-5 text-sm">
-      <div className="flex-[0_1_auto] space-y-3">
+      <div className="max-w-full flex-[0_1_460px] space-y-3">
         {!running && <p className="text-muted-foreground">{toStart} to change these settings. Lapstream has to be connected to the timer to change them.</p>}
         {wholeTimer.length > 0 && <WholeTimer entries={wholeTimer} typed={typed} onType={onType} disabled={!running || busy !== null} />}
         <TimerSlotTable setup={timer.setup} fields={{ ...fields, receiver: receiverInRows ? fields.receiver : [] }} typed={typed} onType={onType} disabled={!running || busy !== null} />
+        {!running && <p className="text-[13px] text-faint-foreground">Backgrounds {measuredText(timer.setup.timerSlots)}</p>}
         {running && (
           <div className="flex flex-wrap items-center gap-2.5">
             <Button tone={dirty ? "primary" : "plain"} onClick={save} disabled={!dirty || busy !== null}>
@@ -222,6 +221,7 @@ export default function TimerSetupPanel({ timer, measureMs, running, toStart, is
             <Button onClick={measure} disabled={busy !== null}>
               {busy === "measuring" ? `Measuring for ${measureMs / 1000} s…` : "Measure backgrounds"}
             </Button>
+            <span className="inline-block text-[13px] text-faint-foreground first-letter:uppercase">{measuredText(timer.setup.timerSlots)}</span>
           </div>
         )}
       </div>

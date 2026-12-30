@@ -137,11 +137,10 @@ They go in the user guide's glossary as each is built.
     | Down the left | The timers in lap order, Add timer, the custom thresholds, and "Before each race" |
     | The rest | The chosen timer's settings, with the notes beside them |
 
-    This replaces the heading, the strip of cards and the notch in
-    [`timing-page.md`](../design/timing-page.md) (15 to 17, 20 and 21). The drawings stay, smaller. On a narrow
-    screen the parts go one under another, with the custom thresholds after the settings.
+    Built, but for the profile and the custom thresholds: [`timing-page.md`](../design/timing-page.md), 15 to 21. On a
+    narrow screen the parts go one under another, with the custom thresholds after the settings.
 22. **When the backgrounds were measured is said once,** beside Measure backgrounds, and not on each timer slot's row, as they are
-    all measured together.
+    all measured together. Built.
 23. **A line under Save says what is saved where:** which settings go in the profile, how many other events use it and so
     change too, and which stay with this event.
 24. **Race control names the profile** beside the race's rules, linking to the Timing page, for someone who has moved venue
@@ -178,7 +177,7 @@ As each step is built:
 Each step is useful by itself, and brings its part of the user guide.
 
 1. The buttons (25 and 26), by themselves, as they change every page. Built.
-2. The Timing page's new layout (21 and 22), with what it has now.
+2. The Timing page's new layout (21 and 22), with what it has now. Built.
 3. Named timers (1 to 6). Before profiles, as profiles used by many events would otherwise give one timer another's
    levels, which is why levels were moved into the event
    ([`split-timing.md`](../design/split-timing.md), decision 7).

@@ -42,7 +42,7 @@ The maintainer's sketch:
 ### The two paths
 
 1. **The page asks which path first:** race control (Lapstream's own timing) or another timing
-   system. Choosing race control shows the strip of timers on the Timing page.
+   system. Choosing race control shows the list of timers on the Timing page.
 2. **The two choices show whenever nothing times the races:** on a fresh install, and after
    removing race control's last timer. Choosing race control goes straight to the **timer
    picker**, so race control never exists without a timer. As today, nothing is changed or
@@ -113,7 +113,7 @@ The maintainer's sketch:
     - The guide's getting started steps make an event and start its format from a preset, in
       place of renaming the Default Event.
 11. **The virtual LapRF stays a timer anyone can pick on the Timing page,** as now, for any event,
-    the demo's or their own, in the timer picker with the real timers. After the demo the strip
+    the demo's or their own, in the timer picker with the real timers. After the demo the list
     shows it as the one timer; removing it goes back to the two choices.
 
 ### Race control
@@ -125,7 +125,7 @@ The maintainer's sketch:
     rule 12), not a compromise now and another later. Each timer's setup is already kept by timer
     (`raceControlTimerSetups`). A later need, a timer's delay or a speed trap's role, adds a field
     to an entry. The server answers the page with the list, each timer with its role, status and
-    timer slots worked out there (rule 9), so the strip draws whatever list it is given.
+    timer slots worked out there (rule 9), so the page draws whatever list it is given.
 13. **The timer picker** asks "Which timer is on the start/finish line?": a card for each, with its
     drawing, name and a line on what it is. For a split it asks "Which timer is at split 1?", and leaves
     out the virtual LapRF unless the start/finish timer is one, as nobody would fly past it. In order: the LapRF 8-Way, RotorHazard's receivers,
@@ -134,7 +134,7 @@ The maintainer's sketch:
     chosen by those who have one, and nobody takes it for proven.
 14. **A timer with an address has a step of its own** after the picker: "Where is the LapRF?",
     with its address, under the breadcrumbs (5). The choice completes there, not on the picker. The
-    strip's card shows the address under the timer's name, and changing it is in the card's
+    timer's row in the list shows the address under the timer's name, and changing it is in its
     settings, behind the lock. A new address is a new timer to its setup, as setups are kept by
     address, within the event: a LapRF taken to another network leaves its timer slots' setup with the
     old one. Named timers will end that ([`../ideas/timer-profiles.md`](../ideas/timer-profiles.md), 1).
@@ -146,22 +146,18 @@ The maintainer's sketch:
     starting it. RotorHazard's says where to read the address, as its users have its pages
     open in a browser already, and that it needs our plugin, with a link to the user guide's steps,
     which are there without the internet. A web address pasted in keeps only its host and port.
-15. **The page under race control:** a heading naming the path, with its state, Pause and Stop;
-    then the strip and the selected timer's settings, in one panel; then the pads check, in a card
-    of its own titled "Before each race". The pads check is the active event's setting, as the timers
-    are. A link to a
-    timer's settings names the timer (`/timing?timer=<its key>`) and selects its card: the timer
-    pill's (`frontend/components/TimerPill.jsx`), and any warning
-    about one timer of several.
-    **To change:** the page will be one surface, with the timers down the left in place of the strip
-    ([`../ideas/timer-profiles.md`](../ideas/timer-profiles.md), 21).
-16. **A timer's card:** its role above it (start/finish line, split 1, and so on), then its
-    drawing, its name, its status in the timer pill's words and colours so the two never
-    disagree, and a dot for each timer slot, in use or set aside. A timer not heard from is drawn
-    greyed, its status in red. Every card is one height, on one baseline.
-17. **The selected card has a full ring in the selected colour, and a notch** in the top edge of
-    the settings below points up at it. Not a tab: a tab pulls the selected card below the
-    others, and its edge doubles where it meets the content.
+15. **The page under race control is one surface, not a stack of cards,** whose padding and margins took most of
+    the page. Across the top, a bar: what times the races, its state, Start and Stop. Down the left, the timers in lap
+    order, Add timer, then the pads check under "Before each race", which is the active event's setting, as the
+    timers are. The rest is the chosen timer's settings, with the notes beside them. On a narrow screen the parts go one
+    under another, the pads check last. It replaced a heading, a strip of cards with a notch pointing at the
+    settings, and a card for the pads check. A link to a timer's settings names the timer
+    (`/timing?timer=<its key>`) and selects its row: the timer pill's (`frontend/components/TimerPill.jsx`), and any
+    warning about one timer of several.
+16. **A timer's row:** its drawing, its role (start/finish line, split 1, and so on), its name and address, and
+    its status in the timer pill's words and colours so the two never disagree. A timer not heard from is
+    drawn greyed, its status in red.
+17. **The selected row takes the settings' colour,** with an edge in the selected colour, and so opens into them.
 18. **The settings are the timer's setup as today** (the timer slot table, Save and Measure
     backgrounds), with Replace timer and Remove timer. Both wait until race control is stopped.
     That table is a LapRF's, fitting the virtual LapRF too: eight receivers, each with a gain from
@@ -169,7 +165,7 @@ The maintainer's sketch:
     other type of timer differs: FPVGate reports its own number of timer slots, has one gain for
     its receiver, and an `enter` level for each timer slot, with `exit` a percentage below it set
     for the whole timer ([`timing-paths.md`](timing-paths.md)). So nothing on the page assumes a
-    LapRF: the card's timer slot dots come from the setup's own length, and the table's columns
+    LapRF: the table's rows come from the setup's own length, and its columns
     from the fields the server lists with each timer (`timerSlotFields`, `receiverFields` and
     `timerFields`, those set for the whole timer: each one's label, range, starting value and
     what a blank means), so the ranges are typed only on the server (AGENTS.md, rule 9).
@@ -184,24 +180,21 @@ The maintainer's sketch:
     manual (`forManualLevels`) are off while it is on automatic.
 19. **Stopped and running each say what they allow,** as the app starts with the source
     stopped, so stopped is how the page is most often first seen:
-    - Stopped: the card says "Stopped", with a grey dot, as the timer pill's words come from
-      hearing the timer; its drawing isn't greyed, which means running but not heard; its
-      timer slot dots come from the saved setup. The timer slot table shows the saved setup, read
+    - Stopped: the timer's row says "Stopped", with a grey dot, as the timer pill's words come from
+      hearing the timer; its drawing isn't greyed, which means running but not heard. The timer slot table shows the saved setup, read
       only, with "Start the timer to change these settings". The address, Replace timer
       and Remove timer work.
     - Running: the other way round. The timer slot table is editable; the address, Replace timer
-      and Remove timer are off, saying "Stop the timer first".
+      and Remove timer are off, with "Stop the timer to replace or remove it" beside them.
     - Choosing a timer doesn't start it: a source never starts by itself, as today, and the
-      heading has Start. The demo is the one exception.
-20. **An Add timer card ends the strip,** opening the timer picker for the next split. It waits until
-    the timers are stopped, as Replace timer does. Not a dotted edge: on Format a dotted edge means a round
-    repeats.
-21. **With more than one timer** ([`split-timing.md`](split-timing.md)): an
-    arrow between each two cards, and a line saying the lap runs left to right, then back to the
-    start/finish line. A card's role comes from its place in the strip; Move earlier and Move
-    later change it. The track map's timing points are in the strip too, each with its timer or "Add a timer here",
-    and a line under the strip names a split timer with none (`split-timing.md`, 9). The heading's buttons say "Start all timers" and "Stop all timers", and a split
-    timer's settings have a Stop and Start of its own, which work at any time. Its card is amber when
+      bar has Start. The demo is the one exception.
+20. **Add timer is under the timers,** opening the timer picker for the next split. It waits until
+    the timers are stopped, as Replace timer does.
+21. **With more than one timer** ([`split-timing.md`](split-timing.md)), a line over them says they are in the
+    order the drones pass them. A timer's role comes from its place in the list; Move earlier and Move
+    later change it. The track map's timing points are in the list too, each with its timer or "Add a timer here",
+    and a line under it names a split timer with none (`split-timing.md`, 9). The bar's buttons say "Start all timers" and "Stop all timers", and a split
+    timer's settings have a Stop and Start of its own, which work at any time. Its row is amber when
     it is quiet, not red, which means laps are being lost. An FPVGate's settings are its receiver's one gain and the percentage `exit`
     sits below `enter`, and for each timer slot whether it is in use, its default `enter` and its
     background. A timer not heard from shows how
@@ -213,8 +206,8 @@ The maintainer's sketch:
 22. **The choice of how its races arrive** asks "How do its races reach Lapstream?": a card each,
     with an icon, for race frames from a URL, race frames from a file, a replay of a recorded
     event, the mock race, and RotorHazard, "Coming later".
-23. **Once chosen, no strip.** It is one source, with nothing to add, so a card and its settings
-    beneath would only cost height. A heading names the path and where its races arrive from,
+23. **Once chosen, one surface as race control's (15), with no list.** It is one source, with nothing to add.
+    The bar names the path and where its races arrive from,
     with Change how races arrive (once stopped), its state, Pause and Stop. Below it, side by
     side: its settings, locked while it runs as today, and what's arriving (the last frame and
     how long ago, the race in it, its pilots matched to the roster, and frames refused and why).
@@ -249,13 +242,8 @@ The maintainer's sketch:
 
 ## When building
 
-- **The notch is part of the selected card,** so it moves and scrolls with the card. The mockup
-  placed it by fixed widths, which drift once cards wrap, scroll or change width. It ends on
-  the strip's bottom edge, against the panel of the same colour, rather than overhanging it:
-  the strip scrolls sideways, and a box that does can't let anything overflow below it, so the
-  strip's bottom padding fits the notch.
-- **The strip behaves as tabs** though it doesn't look like them: tab roles, the arrow keys from
-  card to card, the panel labelled by its card. It is a third look for switching a view, beside
+- **The list behaves as tabs** though it doesn't look like them: tab roles, the up and down arrow keys from
+  row to row, the panel labelled by its row. It is a third look for switching a view, beside
   the tab row's two (`ViewSwitch`'s `card` and `attached`), for the review of
   Judging's tab row in [`../../TODO.md`](../../TODO.md) to take in.
 - **The drawings go in as SVG files,** not colour classes in components: they are artwork, not

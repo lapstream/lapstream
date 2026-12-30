@@ -67,14 +67,14 @@ device, which saves you looking it up each time.
 
 ![The step that asks "Where is the RotorHazard timer?", with the address 192.168.1.20 typed in](/images/rotorhazard-address.png)
 
-Within a few seconds the timer's card should say **Working**, with a green dot.
+Within a few seconds the timer should say **Working**, with a green dot.
 
 RotorHazard normally uses port 5000, and Lapstream does too unless you say otherwise. If yours has been set to a different one, add it after a
 colon, as in `192.168.1.20:80`.
 
 ## Step 4: set it up {#set-up}
 
-![A RotorHazard timer's settings on the Timing page: Exit below enter for the whole timer, then a row for each of its eight timer slots with In use, Default enter, Background and Measured](/images/rotorhazard-setup.png){width=400}
+![A RotorHazard timer's settings on the Timing page: Exit below enter for the whole timer, then a row for each of its eight timer slots with In use, Default enter and Background](/images/rotorhazard-setup.png){width=400}
 
 1. **If the timer has fewer than eight receivers,** untick **In use** for the timer slots it doesn't have, and click **Save**.
    RotorHazard calls its receivers nodes, and node 1 is timer slot 1 in Lapstream. With four nodes, for example, untick timer slots 5 to 8.

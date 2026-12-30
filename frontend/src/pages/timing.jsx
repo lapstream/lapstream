@@ -8,7 +8,7 @@ import { useSharedRaceData } from "../../components/raceDataContext";
 import { HowTimed, TimerPicker, TimerAddress, ArrivalPicker, stepTitle } from "../../components/timing/TimingSteps";
 import EarlierTimers from "../../components/timing/EarlierTimers";
 import { TIMER_TYPES } from "../../components/timing/timerTypes";
-import { sourceState } from "../../components/timing/SourceHeading";
+import { sourceState } from "../../components/timing/SourceBar";
 import RaceControlView from "../../components/timing/RaceControlView";
 import OtherSystemView from "../../components/timing/OtherSystemView";
 import useServerStatus from "../../hooks/useServerStatus";
@@ -135,7 +135,7 @@ function TimingPage() {
   const { settings, error, edit, save, send, reload } = useSettings(SOURCE_FIELDS);
   const status = useServerStatus();
   const [step, setStep] = useState(null);
-  // The timer being chosen (ChoosingStep's `choice`), whose card is then the one selected: null for the
+  // The timer being chosen (ChoosingStep's `choice`), which is then the one selected: null for the
   // start/finish timer.
   const [picking, setPicking] = useState(null);
   const [, setParams] = useSearchParams();

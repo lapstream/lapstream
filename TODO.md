@@ -60,7 +60,7 @@ Why the app times races itself, and the larger steps still to come:
   frame and the overlays already carry speed traps and pit stops from another timing system
   ([`docs/normalized-schema.md`](docs/normalized-schema.md)). With direct timing each needs timers with a role
   of their own: two a known distance apart for a speed trap, and one each at the pit lane's entry and
-  exit. The Timing page's strip has no place for a timer that isn't a point on the lap
+  exit. The Timing page's list of timers has no place for a timer that isn't a point on the lap
   ([`docs/design/timing-page.md`](docs/design/timing-page.md), 21).
 - **P3** — **A pits board:** a page or overlay listing the session's line-ups with
   each pilot's channel, so pilots can check for themselves rather than ask the race director.
@@ -132,7 +132,7 @@ In the order the app lists them. A new timer is brought up with
 - **P2** — **Named timers, profiles and custom thresholds,** for every type of timer. A profile keeps the levels
   for one venue or class of drone, and a pilot who is hard to detect keeps a threshold of their own in it. Decided,
   with what is left to settle, in [`docs/ideas/timer-profiles.md`](docs/ideas/timer-profiles.md). The buttons that stand
-  out on every page are built. Next, in order: the Timing page's new layout, named timers, profiles, custom thresholds.
+  out on every page and the Timing page's new layout are built. Next, in order: named timers, profiles, custom thresholds.
 - **P2** — **LapRF: the pads check's margin.** Its 200 failed more often than it passed with drones on the pads
   5 metres away indoors.
 - **P2** — **Needs data** — **LapRF: outdoor testing** of race control at race pace, and **a V2**, neither tried yet.

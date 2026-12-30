@@ -134,7 +134,7 @@ const PICTURES = {
   "split-timers": async (page) => {
     const timers = [measuredLapRF(), { ...fpvgateTimer(), role: "Split 1" }];
     await openTiming(page, { source: "race-control", ...STOPPED, raceControlTimers: timers.map(({ type, address }) => ({ type, address })) }, { timers });
-    return page.getByRole("tablist").locator("../..");
+    return page.getByRole("tablist").locator("..");
   },
   "laprf-setup": async (page) => {
     await openRunning(page, measuredLapRF(), "LapRF 8-Way");

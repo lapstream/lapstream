@@ -1,5 +1,4 @@
 import { Button } from "../ui/button";
-import { Eyebrow } from "../ui/eyebrow";
 import { cn } from "@/lib/utils";
 
 // Each state of the timing source, as its pill says it.
@@ -48,29 +47,24 @@ function SourceButtons({ settings, save }) {
   );
 }
 
-// The Timing page's heading once something times the races (docs/design/timing-page.md, 15 and
-// 23): the path, `title` with the few words naming it (`tag`) and any `icon` before it, the
-// lines `children` give under it, and the source's state with its buttons. A save the server
-// refuses shows its reason.
-export default function SourceHeading({ icon, title, tag, settings, save, children }) {
+// The bar across the top of the Timing page once something times the races (docs/design/timing-page.md, 15 and
+// 23): what does (`title`), its state, what `children` add, and its buttons.
+export default function SourceBar({ title, settings, save, children }) {
   const look = STATES[sourceState(settings)];
   return (
-    <section aria-label="How the races are timed" className="mb-2 flex flex-wrap items-center gap-x-6 gap-y-3 rounded-lg bg-card px-5 py-4">
-      {icon}
-      <div className="min-w-0 flex-[1_1_420px]">
-        <Eyebrow className="text-faint-foreground">The races are timed by</Eyebrow>
-        <h1 className="mt-0.5 font-cond text-[30px] leading-tight font-bold">
-          {title} <span className="text-lg font-semibold text-muted-foreground">{tag}</span>
-        </h1>
-        {children}
-      </div>
-      <div className="flex items-center gap-2.5">
-        <span role="status" className={cn("inline-flex h-7 items-center gap-1.5 rounded-full px-3 text-sm font-semibold", look.pill)}>
-          <span className={cn("size-2 rounded-full", look.dot)} aria-hidden="true" />
-          {look.word}
-        </span>
+    <section aria-label="How the races are timed" className="flex flex-wrap items-center gap-x-3.5 gap-y-2 border-b border-secondary px-4 py-2.5">
+      <h1 className="font-cond text-2xl leading-tight font-bold">{title}</h1>
+      <span role="status" className={cn("inline-flex h-[26px] items-center gap-1.5 rounded-full px-2.5 text-[13px] font-medium", look.pill)}>
+        <span className={cn("size-2 rounded-full", look.dot)} aria-hidden="true" />
+        {look.word}
+      </span>
+      {children}
+      <div className="ml-auto flex items-center gap-2.5">
         <SourceButtons settings={settings} save={save} />
       </div>
     </section>
   );
 }
+
+// The Timing page's one surface, which the bar and everything under it share.
+export const SURFACE = "mb-2 overflow-hidden rounded-lg bg-card";

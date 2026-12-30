@@ -51,7 +51,7 @@ Click **Start** when you are ready. Do this again each time you open Lapstream, 
 
 Start a race in the other system, and look at **What's arriving** on the Timing page.
 
-![The What's arriving card: the last frame 1 second ago, its race, 3 of 4 pilots matched to the roster, and nothing refused](/images/whats-arriving.png)
+![What's arriving: the last frame 1 second ago, its race, 3 of 4 pilots matched to the roster, and nothing refused](/images/whats-arriving.png)
 
 - **Last frame** says how long ago the race last changed. If it never shows anything, check the address or the file's
   location.

@@ -26,7 +26,7 @@ subnet mask `255.255.255.0`. The LapRF page shows [where to set this in Windows]
 3. Check the address, and change it if yours is different.
 4. Click **Save**, then **Start**.
 
-Within a few seconds the timer's card should say **Working**, with a green dot.
+Within a few seconds the timer should say **Working**, with a green dot.
 
 ## Let the timer set its levels, or set them yourself {#levels}
 

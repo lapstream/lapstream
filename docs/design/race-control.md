@@ -239,7 +239,7 @@ a race back up", below), and a settings save that changes nothing about the sour
   tests run the virtual LapRF in process instead (`virtualInProcess`), on their manual clock.
   The timer picker says "Not tried on a timer yet" on RotorHazard's receivers and NaeTime.
 - **The timer's setup** (`timing/timerSetup.js`), on the Timing page in the selected timer's
-  settings, under the strip of timers (`frontend/components/timing/TimerSetupPanel.jsx`):
+  settings, beside the list of timers (`frontend/components/timing/TimerSetupPanel.jsx`):
   each timer slot in use or not, the threshold every race starts it at, and its background with
   when it was measured; each receiver's gain (blank leaves the timer's own), a LapRF having a
   receiver for each timer slot, so its table shows each row's gain beside it, and FPVGate one for
@@ -461,7 +461,7 @@ One row under the header on every admin page, staying in view as the page scroll
     race (`timing/timerHealth.js`); passes missing; that it was off for part of the race; the pilots a split timer has no
     timer slot for.
   - *For an admin the row opens the timer's settings* on the Timing page, naming the timer by the key its
-    setup is kept under (`/timing?timer=virtual`), which selects its card.
+    setup is kept under (`/timing?timer=virtual`), which selects its row.
   - *Its firmware and how its clock has drifted* are in those settings, as they matter only for looking into a fault. The drift
     shows once read for a minute, as less is mostly the network's jitter.
   - Rejected: a table of each timer slot's pilot, channel, background and threshold. It was the start/finish
