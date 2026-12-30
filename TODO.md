@@ -7,7 +7,7 @@ item is deleted when it is done; git history is the changelog. What finishing it
 ## Where it is heading
 
 **Timing is where Lapstream grows.** First, hardening the LapRF support, the standard timer at any
-sizeable event: setup presets, outdoor testing and a V2. Then trying the timers clubs can afford on
+sizeable event: timer profiles, outdoor testing and a V2. Then trying the timers clubs can afford on
 real hardware: RotorHazard, FPVGate and NaeTime. Any other timing system can feed the app race frames
 from a file or a URL, through a bridge written for it. Judging is deprioritized.
 
@@ -129,11 +129,12 @@ Why the app times races itself, and the larger steps still to come:
 ## Timers
 In the order the app lists them. A new timer is brought up with
 [`docs/timing-hardware-testing.md`](docs/timing-hardware-testing.md).
-- **P2** — **LapRF: presets for its setup.** "Indoor micro" or "Outdoor full size" fills in every
-  receiver's gain and every timer slot's starting threshold, still editable. The numbers are a
-  guess for now; what is known is in [`docs/timers/laprf.md`](docs/timers/laprf.md), "Calibration, to explore". The
-  pads check's margin of 200 failed more often than it passed with drones on the pads
-  5 metres away indoors, so the margin wants deciding with them.
+- **P2** — **Named timers, profiles and custom thresholds,** for every type of timer. A profile keeps the levels
+  for one venue or class of drone, and a pilot who is hard to detect keeps a threshold of their own in it. Decided,
+  with what is left to settle, in [`docs/design/timer-profiles.md`](docs/design/timer-profiles.md). In order: a mock-up
+  of the Timing page and the pilot's lane, named timers, profiles, custom thresholds.
+- **P2** — **LapRF: the pads check's margin.** Its 200 failed more often than it passed with drones on the pads
+  5 metres away indoors.
 - **P2** — **Needs data** — **LapRF: outdoor testing** of race control at race pace, and **a V2**, neither tried yet.
 - **P3** — **Needs data** — **LapRF: a quicker setup.** The driver sends a timer slot's channel and
   threshold as two records a quarter of a second apart, so a six-pilot staging's 14 changes take about
@@ -152,7 +153,7 @@ In the order the app lists them. A new timer is brought up with
   been tried on a timer, which it hasn't. What is left, in order:
   - **Needs data** — **Starting levels:** the usual enter and exit levels of people who race on
     RotorHazard, indoors and outdoors. They are the receivers' firmware's own until then. If the two
-    differ enough, offer an indoor and an outdoor set to start from.
+    differ enough, the user guide should give both.
   - **Needs data** — **Try it on real receivers,** on 4.5.2 or whichever version is stable by
     then: [`docs/timers/rotorhazard-test-run.md`](docs/timers/rotorhazard-test-run.md) has the steps.
   - **Once it has:** take "Not tried on a timer yet" off its card
@@ -189,8 +190,7 @@ In the order the app lists them. A new timer is brought up with
   - An event keeps a timer's setup by its address, which doesn't name an FPVGate: every one on a USB
     cable answers at 192.168.7.1, and one joining the venue's Wi-Fi gets its address from the
     router, which may change from one day to the next (fixed addresses are documented only for
-    Ethernet). Its hello's `gateId` names the timer itself; keying by it needs the timer reached
-    before race control starts. Wants deciding, now a race can have several.
+    Ethernet). Named timers settle it ([`docs/design/timer-profiles.md`](docs/design/timer-profiles.md), 1 to 5).
   - Two things race control takes from the LapRF don't hold for FPVGate
     ([`docs/timing-hardware-testing.md`](docs/timing-hardware-testing.md), stage 2). A
     background belongs to the frequency, not the timer slot, so a spare retuned to a pilot's

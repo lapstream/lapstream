@@ -183,16 +183,14 @@ as well as a guided setup would.
 Both need numbers of how far apart own passes and bleed sit, flown and walked. Blocks D and E
 gave the first (below); outdoor numbers at race pace are still to come.
 
-**Presets for the timer's setup**, not built yet (`TODO.md`). A choice such as
-"Indoor micro" or "Outdoor full size" fills in every receiver's gain and every timer slot's
-starting threshold. The numbers stay editable timer slot by timer slot, and fine-tuning as the
-event goes is editing them, as now. Nothing records which preset was used, so the numbers on the
-panel are the only truth.
+**Levels for each venue and class** are to be kept in profiles the user makes and names, not built yet
+([`../design/timer-profiles.md`](../design/timer-profiles.md)). There are no ready-made indoor and
+outdoor ones. What is known of how the numbers differ:
 
-- **Their numbers start as a guess.** Every class runs the same 25 mW. What differs is the
+- **There is little to go on.** Every class runs the same 25 mW. What differs is the
   hardware, a little better on larger drones though damaged antennas are common, and how close a
   drone passes the timer, whoops much closer. There is no outdoor data at race pace and none due
-  soon, which doesn't hold the presets up. Block D's whoop is the only flown figure (its weakest
+  soon. Block D's whoop is the only flown figure (its weakest
   pass 885 over background, its worst bleed 346), and one whoop's transmitter says little about
   the next one's.
 - **A whoop never gets far from the timer.** The far side of a track is something like 6 metres
@@ -201,10 +199,9 @@ panel are the only truth.
   threshold has to clear that as well as the bleed. Block D can't show it: each lap went from
   one room, down the hallway past the timer and into another, and with walls in between the
   whoop fell to within about 60 of background away from the timer.
-- **Detection settings never belong to a pilot.** Nearly every pilot brings several drones to an
-  event, so a threshold can't follow a pilot from race to race; settings belong to timer slots.
-  Whether a race director's change during a race can be kept as its timer slot's starting value is
-  open. Today it lasts that race only.
+- **A threshold will be able to follow a pilot,** within a profile. It was ruled out here, as nearly every
+  pilot brings several drones to an event; why that changed is in the profiles' design (13). Today a race
+  director's change lasts that race only.
 
 ## Still to find out
 

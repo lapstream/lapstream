@@ -137,7 +137,7 @@ The maintainer's sketch:
     strip's card shows the address under the timer's name, and changing it is in the card's
     settings, behind the lock. A new address is a new timer to its setup, as setups are kept by
     address, within the event: a LapRF taken to another network leaves its timer slots' setup with the
-    old one.
+    old one. Named timers will end that ([`timer-profiles.md`](timer-profiles.md), 1).
     FPVGate's, "Where is the FPVGate?", starts with 192.168.7.1, where every one is on a USB
     cable, the usual way to set one up, and says so, with Ethernet and Wi-Fi's addresses given by
     the network, and a link to FPVGate's own networking guide. Later it lists the timers found on
