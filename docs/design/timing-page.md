@@ -153,6 +153,8 @@ The maintainer's sketch:
     timer's settings names the timer (`/timing?timer=<its key>`) and selects its card: the timer
     pill's (`frontend/components/TimerPill.jsx`), and any warning
     about one timer of several.
+    **To change:** the page will be one surface, with the timers down the left in place of the strip
+    ([`../ideas/timer-profiles.md`](../ideas/timer-profiles.md), 21).
 16. **A timer's card:** its role above it (start/finish line, split 1, and so on), then its
     drawing, its name, its status in the timer pill's words and colours so the two never
     disagree, and a dot for each timer slot, in use or set aside. A timer not heard from is drawn
