@@ -45,7 +45,7 @@ lands. That is the event's entrants, once [they are kept with the event](entrant
   a lap. It also can't say who is next. So it could be a setting, but not the only way.
 - **Detection levels.** They are set for each race now. Over a session, pilots with strong and weak video transmitters use the
   same channel, and the levels have to suit them all or change with the pilot. A pilot's
-  [custom threshold](../design/timer-profiles.md), decided and not built, would do the second.
+  [custom threshold](timer-profiles.md), decided and not built, would do the second.
 - **Changing a channel while others fly.** One channel has to be retuned without disturbing the rest.
 - **Hours, not minutes.** A race's log of everything the timer sent is about 20 MB for 50 minutes. A whole evening kept
   the same way would be about 100 MB.

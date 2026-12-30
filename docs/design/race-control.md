@@ -778,7 +778,7 @@ Pilot 6     |          .|                .|
   kept for the next race. A weak signal means the pilot needs their drone fixed,
   and a timer slot that isn't working right means moving the pilot to a spare one, so having to change it again
   each race is the reminder. An aborted race keeps its values, as the restart is the same race.
-  **To change:** each threshold sent will be saved for its pilot ([`timer-profiles.md`](timer-profiles.md), 15).
+  **To change:** each threshold sent will be saved for its pilot ([`../ideas/timer-profiles.md`](../ideas/timer-profiles.md), 15).
 - **The timer's status is a pill in the race bar**, on every admin page: green while records arrive, amber after
   1 second without one, red after 15. A click shows the last record, the clock, the passings, and
   each slot's background and threshold. Gain, the timer's address and the rest of its setup are on

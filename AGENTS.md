@@ -185,8 +185,9 @@ Details: [`docs/dev-notes.md`](docs/dev-notes.md), "Working with the database an
 - **A settings save sends only its own page's fields** (`frontend/hooks/useSettings.js`), so one
   page can't revert an edit made on another.
 - Docs: [`docs/README.md`](docs/README.md) is the index, [`docs/dev-notes.md`](docs/dev-notes.md)
-  the gotchas, [`docs/design/`](docs/design/) decided designs, [`docs/timers/`](docs/timers/) what
-  is known about each timer, [`docs/ideas/`](docs/ideas/) designs still open.
+  the gotchas, [`docs/design/`](docs/design/) how built features work and why,
+  [`docs/timers/`](docs/timers/) what is known about each timer, [`docs/ideas/`](docs/ideas/) designs
+  not built yet, even when decided.
 
 ### Claude Code hooks
 

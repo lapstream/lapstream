@@ -139,6 +139,6 @@ Each step is useful by itself, and brings its part of the user guide.
 
 1. Named timers (1 to 6). First, as profiles used by many events would otherwise give one timer another's
    levels, which is why levels were moved into the event
-   ([`split-timing.md`](split-timing.md), decision 7).
+   ([`split-timing.md`](../design/split-timing.md), decision 7).
 2. Profiles (7 to 12).
 3. Custom thresholds (13 to 20).

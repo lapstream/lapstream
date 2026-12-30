@@ -131,7 +131,7 @@ In the order the app lists them. A new timer is brought up with
 [`docs/timing-hardware-testing.md`](docs/timing-hardware-testing.md).
 - **P2** — **Named timers, profiles and custom thresholds,** for every type of timer. A profile keeps the levels
   for one venue or class of drone, and a pilot who is hard to detect keeps a threshold of their own in it. Decided,
-  with what is left to settle, in [`docs/design/timer-profiles.md`](docs/design/timer-profiles.md). In order: a mock-up
+  with what is left to settle, in [`docs/ideas/timer-profiles.md`](docs/ideas/timer-profiles.md). In order: a mock-up
   of the Timing page and the pilot's lane, named timers, profiles, custom thresholds.
 - **P2** — **LapRF: the pads check's margin.** Its 200 failed more often than it passed with drones on the pads
   5 metres away indoors.
@@ -190,7 +190,7 @@ In the order the app lists them. A new timer is brought up with
   - An event keeps a timer's setup by its address, which doesn't name an FPVGate: every one on a USB
     cable answers at 192.168.7.1, and one joining the venue's Wi-Fi gets its address from the
     router, which may change from one day to the next (fixed addresses are documented only for
-    Ethernet). Named timers settle it ([`docs/design/timer-profiles.md`](docs/design/timer-profiles.md), 1 to 5).
+    Ethernet). Named timers settle it ([`docs/ideas/timer-profiles.md`](docs/ideas/timer-profiles.md), 1 to 5).
   - Two things race control takes from the LapRF don't hold for FPVGate
     ([`docs/timing-hardware-testing.md`](docs/timing-hardware-testing.md), stage 2). A
     background belongs to the frequency, not the timer slot, so a spare retuned to a pilot's

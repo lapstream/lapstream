@@ -96,7 +96,7 @@ need timers with other roles, are in [`TODO.md`](../../TODO.md), "More than one 
    (`server/services/settingsBox.js`, `services/timing/earlierTimers.js`).
 
    **To change:** the levels and gains will move from the event to a profile that events share, once a timer is
-   known by its name and not its address ([`timer-profiles.md`](timer-profiles.md)).
+   known by its name and not its address ([`../ideas/timer-profiles.md`](../ideas/timer-profiles.md)).
 8. **Every timer stops together, and a split timer can be stopped by itself.** With more than one timer,
    the Timing page's Start and Stop say "Start all timers" and "Stop all timers".
    - *Each split timer has its own Stop and Start,* for one that is misbehaving, needs a new battery or
