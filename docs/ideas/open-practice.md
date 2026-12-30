@@ -3,8 +3,9 @@
 Pilots fly when they like and get their times. There are no heats, no start and no finish: somebody plugs in, flies a
 battery, lands, and the next person goes. The timing runs all session, and each pilot's laps go to them.
 
-**This is an idea, not a design.** Nothing here is built, and only [who is here](#who-is-here) is decided. It is short on purpose. Clubs run practice in
-different ways, so what is most wanted is how it works at yours: see [Questions for clubs](#questions-for-clubs).
+**This is an idea, not a design.** Nothing here is built, and only [who is here](#who-is-here) is decided. It is short
+on purpose. Clubs run practice in different ways, so what is most wanted is how it works at yours: see
+[Questions for clubs](#questions-for-clubs).
 
 ## What Lapstream has now
 

@@ -220,9 +220,14 @@ In the order the app lists them. A new timer is brought up with
 
 ## Formats, ranking and scoring
 - **P2** — **Entrants belong to the event, not the format.** They are stored inside the format, so going back a
-  version of it also changes who is entered, and open practice has nowhere to keep who has turned up. Decided, with
-  the order to build it, in [`docs/design/entrants.md`](docs/design/entrants.md): entrants on the Events page, then
-  hand changes to line-ups, then trying a format at a smallest and a largest turnout.
+  version of it also changes who is entered, open practice has nowhere to keep who has turned up, and a pilot can't
+  enter two classes. Decided, with what is left to settle, in [`docs/design/entrants.md`](docs/design/entrants.md). In
+  order: entrants and their classes on the Events page, hand changes to line-ups, trying a format at a smallest and a
+  largest turnout, then usual classes and tags on the pilot.
+- **P3** — **A false alarm when Combined points adds up different pilots.** With 6 pilots in one ranking and 4 in another,
+  2 of them in both, the Format page says "6 of 8 entrants reach the event result" until both have raced. Until then
+  the node keeps as many seats as its longest ranking has (`points` in `evaluate.js`), not one for each pilot who may
+  arrive.
 - **P2** — **Needs a decision** — **Opening a format or template that isn't the active event's.** The Format page
   only shows the active event's, and a template can't be opened at all. That it should be possible is decided
   ([`docs/design/entrants.md`](docs/design/entrants.md)); its screen isn't.
