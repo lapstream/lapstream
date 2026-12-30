@@ -21,7 +21,6 @@ desktop.ini
 # Env
 .env
 .env.*
-!.env.example
 !frontend/.env.development.example
 !frontend/.env.production.example
 

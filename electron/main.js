@@ -1,5 +1,4 @@
 // main.js
-require("dotenv").config(); // Loads root .env
 const os = require("os");
 const fs = require("fs");
 const { app, BrowserWindow, ipcMain, shell } = require("electron");
@@ -244,6 +243,12 @@ async function stopProcesses() {
 // Linux can't show an .ico as a window's icon.
 const windowIcon = process.platform === "win32" ? "lapstream-icon.ico" : "lapstream-icon-512.png";
 
+// Opens a web address in the browser. Anything else is left alone, as the address of a program would run it.
+async function openInBrowser(url) {
+  const { protocol } = URL.canParse(url) ? new URL(url) : {};
+  if (protocol === "http:" || protocol === "https:") await shell.openExternal(url);
+}
+
 function createWindow() {
   mainWindow = new BrowserWindow({
     width: 1200,
@@ -256,7 +261,15 @@ function createWindow() {
     },
   });
 
-mainWindow.loadFile(path.join(__dirname, "index.html"));
+  // This window can start the server and reset the admin password, so no other page is shown in it. A
+  // middle click on a link asks for a new window.
+  mainWindow.webContents.on("will-navigate", (event) => event.preventDefault());
+  mainWindow.webContents.setWindowOpenHandler(({ url }) => {
+    openInBrowser(url);
+    return { action: "deny" };
+  });
+
+  mainWindow.loadFile(path.join(__dirname, "index.html"));
 
   mainWindow.on("closed", () => {
     mainWindow = null;
@@ -283,10 +296,7 @@ ipcMain.handle("get-local-ip", () => {
   return "localhost";
 });
 
-ipcMain.handle("open-external", async (_event, url) => {
-  if (!url) return;
-  await shell.openExternal(url);
-});
+ipcMain.handle("open-external", (_event, url) => openInBrowser(url));
 
 async function startRole(ingestSettings) {
   if (backendProcess) return { success: false, error: "Server already running" };

@@ -1,13 +1,13 @@
 "use strict";
 
 // Smoke test for a packaged build (electron/dist/win-unpacked or linux-unpacked, from
-// `npm run dist`, or `npm --prefix electron run dist -- --dir` without the installer or
-// AppImage). Starts the packaged API server and static UI server the way main.js does -- the
+// `npm run dist`; packagedApp.js). Starts the packaged API server and static UI server the way main.js does -- the
 // packaged Electron binary running as Node, from the packaged paths -- against a scratch data folder, then checks the API answers
 // /healthz, the database is opened, the UI serves its page and a script, the UI passes /api
 // through to the API, the admin password can be reset and set, and the launcher window's styles
 // and fonts are packaged. Exits non-zero on any failure. Opens no window: the app only
-// starts its servers from a click, so this runs the two server processes itself.
+// starts its servers from a click, so this runs the two server processes itself, and
+// launcherPackaged.js tries the window.
 
 const assert = require("node:assert");
 const fs = require("node:fs");
@@ -15,10 +15,7 @@ const os = require("node:os");
 const path = require("node:path");
 const { spawn, spawnSync } = require("node:child_process");
 
-const [folder, exeName] = process.platform === "win32" ? ["win-unpacked", "Lapstream.exe"] : ["linux-unpacked", "lapstream"];
-const unpacked = path.resolve(__dirname, "../dist", folder);
-const exe = path.join(unpacked, exeName);
-const resources = path.join(unpacked, "resources");
+const { unpacked, exe, resources } = require("./packagedApp");
 // Off the dev ports, so a dev server already running doesn't answer for the packaged one.
 const API_PORT = Number(process.env.SMOKE_API_PORT) || 3101;
 const UI_PORT = Number(process.env.SMOKE_UI_PORT) || 3100;

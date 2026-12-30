@@ -42,9 +42,8 @@ npm --prefix frontend install
 npm --prefix guide install
 ```
 
-Environment: copy `.env.example` to `.env` (root). `frontend/.env.development` /
-`.env.production` (from their `.example` files) only hold an optional `VITE_SERVER_PORT`
-override. Server variables are in [`architecture.md`](architecture.md#config-and-endpoints).
+Environment: `frontend/.env.development` / `.env.production` (from their `.example` files) only
+hold an optional `VITE_SERVER_PORT` override. Server variables are in [`architecture.md`](architecture.md#config-and-endpoints).
 
 ## Run (dev)
 
@@ -104,9 +103,11 @@ against scratch copies — see [`dev-notes.md`](dev-notes.md#working-with-the-da
 - Version: the app has one, `version` in the root `package.json`; the other packages carry
   none. About, in the account menu, and the control window show it, and the installer is stamped
   with it by electron-builder's configuration, `electron/electron-builder.js`. For a release,
+  first bring Electron up to date (`npm --prefix electron update electron`), as it carries Chromium's security fixes; then
   `npm version <x.y.z>` at the root sets it, commits the change and tags the commit `v<x.y.z>`.
 - `npm run test:packaged` starts the packaged servers from `electron/dist/win-unpacked` (on Linux,
-  `linux-unpacked`) on a scratch data folder and checks the API and the UI answer. `npm --prefix electron run dist -- --dir`
+  `linux-unpacked`) on a scratch data folder and checks the API and the UI answer, then tries the
+  launcher's window the same way, on ports 3000 and 3001, so stop `npm run dev` first. `npm --prefix electron run dist -- --dir`
   builds just that folder (after `npm run build:frontend`), without the installer
   or AppImage.
 - The packaged app keeps its database and settings in `%APPDATA%\lapstream-electron\data`, and on

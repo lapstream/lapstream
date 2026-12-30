@@ -141,8 +141,8 @@ Express and WebSocket server with SQLite (`server/`), a React admin app and over
   release. Run it before the commit when the change is to something many pages share: the
   overlays' common styles, the frame they read, the admin's shared components.
 - A change to text or pictures only needs no browser tests.
-- `npm run test:packaged` after `npm run dist`: the packaged app's servers on a scratch data
-  folder.
+- `npm run test:packaged` after `npm run dist`: the packaged app's servers and its launcher's
+  window on a scratch data folder.
 - `python -m unittest` in `voice/` (standard library only).
 - `eslint .`, `knip` and `jscpd` from the root, installed globally
   (`npm install -g eslint knip jscpd`).

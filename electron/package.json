@@ -11,14 +11,13 @@
     "start:dev": "cross-env NODE_ENV=development electron .",
     "start:prod": "cross-env NODE_ENV=production electron .",
     "dist": "node scripts/thirdPartyNotices.js && node scripts/stageServer.js && node node_modules/electron-builder/cli.js",
-    "test:packaged": "node tests/smokePackaged.js"
+    "test:packaged": "node tests/smokePackaged.js && node tests/launcherPackaged.js"
   },
   "devDependencies": {
-    "electron": "^45.5.0",
+    "electron": "^45.8.3",
     "electron-builder": "^26.18.0"
   },
   "dependencies": {
-    "cross-env": "^10.1.0",
-    "dotenv": "^17.2.3"
+    "cross-env": "^10.1.0"
   }
 }
