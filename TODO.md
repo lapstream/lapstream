@@ -38,7 +38,7 @@ are taking, so two people don't build the same thing.
   reporting a problem is there (`.github/ISSUE_TEMPLATE/bug.yml`).
 - **The rest of the security pass:** the server's routes, sign-in, live feed and recording have been reviewed,
   and every route is tested at each level (`server/tests/http.accessLevels.test.js`). Left: the timers'
-  drivers given nonsense (only FPVGate's and the LapRF's have been), the packaged app, and GitHub's code and secret scanning.
+  drivers given nonsense (only FPVGate's and the LapRF's have been), and the packaged app.
 - **Development on macOS:** check that `npm run dev` and the tests work there, as they do on Linux,
   or say it is untried.
 - **The overlays in OBS on Linux:** nobody has tried them there. Once someone has, take the note out
