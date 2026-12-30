@@ -3234,6 +3234,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/TeamResponse"
+        "400":
+          description: No name
 
   /api/teams/{id}:
     get:

@@ -37,7 +37,7 @@ module.exports = function createTeamsRouter(deps) {
         const created = raceStore.createTeam(req.body || {});
         ok(res, created);
       } catch (error) {
-        fail(res, error, 500, "INTERNAL_ERROR");
+        fail(res, error);
       }
     });
 

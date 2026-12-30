@@ -30,13 +30,10 @@ test("teams CRUD round-trip", async () => {
   assert.strictEqual(update.body.data.color, "#00ff00");
 });
 
-test("POST /api/teams without a name is a 500 (raceStore throws, route has no validation)", async () => {
-  // Documents current behavior: createTeam() throws "Team name is required" and the route
-  // catches it into a generic 500/INTERNAL_ERROR rather than a 400 — not something this
-  // migration should silently change.
-  const res = await request(server).post("/api/teams").send({});
-  assert.strictEqual(res.status, 500);
-  assert.strictEqual(res.body.error.code, "INTERNAL_ERROR");
+test("a team without a name is refused, saying so", async () => {
+  const res = await request(server).post("/api/teams").send({ name: "" });
+  assert.strictEqual(res.status, 400);
+  assert.match(res.body.error.message, /name is required/);
 });
 
 test("team logo upload decodes the data URL and updates logoExt", async () => {
