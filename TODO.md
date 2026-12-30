@@ -38,7 +38,8 @@ are taking, so two people don't build the same thing.
   reporting a problem is there (`.github/ISSUE_TEMPLATE/bug.yml`).
 - **The rest of the security pass:** the server's routes, sign-in, live feed and recording have been reviewed,
   every route is tested at each level (`server/tests/http.accessLevels.test.js`), and the timers'
-  drivers have been given nonsense. Left: the packaged app.
+  drivers have been given nonsense, and the packaged app's window has been checked. Left: a scan of a running copy with
+  OWASP ZAP, on a scratch database.
 - **Development on macOS:** check that `npm run dev` and the tests work there, as they do on Linux,
   or say it is untried.
 - **The overlays in OBS on Linux:** nobody has tried them there. Once someone has, take the note out
