@@ -257,8 +257,8 @@ short version:
 Building a timer or race software? [docs/connecting-a-timer.md](docs/connecting-a-timer.md)
 says how to connect it to Lapstream, and what to send.
 
-Found a bug or have an idea? Open an issue. A security problem goes to the repository's private
-security advisories instead.
+Found a bug or have an idea? Open an issue. For a security problem, see
+[SECURITY.md](SECURITY.md) instead, which says how to report it privately.
 
 ## Licence and credits
 
