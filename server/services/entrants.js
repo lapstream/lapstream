@@ -1,6 +1,7 @@
 "use strict";
 
 const { FormatError } = require("./formatService");
+const { addDiscipline, sameName } = require("./disciplines");
 
 const isMap = (v) => Boolean(v) && typeof v === "object" && !Array.isArray(v);
 const bad = (message) => new FormatError(message, 400, "BAD_ENTRANTS");
@@ -18,6 +19,59 @@ function putBack(entered, pilotId, place) {
     const at = d.pilotIds.findIndex((id) => after.has(id));
     d.pilotIds.splice(at < 0 ? d.pilotIds.length : at, 0, pilotId);
   });
+}
+
+// Changes `entered`'s disciplines: `rename` takes `{ key, name }` and `add` `{ name }`, with the `key`, `place` and
+// `pilotIds` of one to be put back as it was; `remove` takes keys, and whoever flies in no other goes with it.
+function changeDisciplines(entered, { rename = [], add = [], remove = [] }) {
+  if (![rename, add, remove].every(Array.isArray) || ![...rename, ...add].every(isMap)) throw bad("Say which disciplines to add, rename or remove, each as a list.");
+  const named = (key) => {
+    const found = entered.disciplines.find((d) => d.key === key);
+    if (!found) throw bad(`The event has no discipline "${key}".`);
+    return found;
+  };
+  rename.forEach(({ key, name }) => (named(key).name = nameGiven(name)));
+  add.forEach(({ name, key, place, pilotIds = [] }) => {
+    const added = addDiscipline(entered.disciplines, nameGiven(name));
+    if (key !== undefined) {
+      if (!/^(out|d\d+)$/.test(key) || entered.disciplines.some((d) => d !== added && d.key === key)) throw bad(`A discipline can't go back as "${key}".`);
+      added.key = key;
+    }
+    added.pilotIds = pilotIds.filter((id) => entered.pilotIds.includes(id));
+    if (Number.isInteger(place)) entered.disciplines.splice(place, 0, entered.disciplines.pop());
+  });
+  remove.forEach((key) => {
+    const gone = named(key);
+    entered.disciplines = entered.disciplines.filter((d) => d !== gone);
+  });
+  if (!entered.disciplines.length) throw bad("An event has at least one discipline.");
+  checkNames(entered.disciplines);
+}
+
+const nameGiven = (name) => {
+  if (typeof name !== "string" || !name.trim()) throw bad("A discipline needs a name.");
+  return name.trim();
+};
+
+// Several disciplines each need a name of their own. An only one is what everyone flies, and has none.
+function checkNames(disciplines) {
+  if (disciplines.length === 1) {
+    disciplines[0].name = null;
+    return;
+  }
+  disciplines.forEach((d, i) => {
+    nameGiven(d.name);
+    if (disciplines.slice(0, i).some((other) => sameName(other.name, d.name))) throw bad(`There's already a discipline called ${d.name}.`);
+  });
+}
+
+// The keys an entry says its pilot flies in. It needn't say where the event has only one discipline.
+function flownIn(disciplines, wanted) {
+  if (wanted === undefined && disciplines.length === 1) return [disciplines[0].key];
+  if (!Array.isArray(wanted) || !wanted.length) throw bad("Say which of the event's disciplines they fly in.");
+  const unknown = wanted.find((key) => !disciplines.some((d) => d.key === key));
+  if (unknown !== undefined) throw bad(`The event has no discipline "${unknown}".`);
+  return wanted;
 }
 
 // Who is entered in an event: read it, and change it (docs/ideas/entrants.md). A change is refused where it would change a
@@ -43,15 +97,6 @@ function createEntrantsService({ raceStore, formatService }) {
     };
   }
 
-  // The keys an entry says its pilot flies in. It needn't say where the event has only one discipline.
-  function flownIn(disciplines, wanted) {
-    if (wanted === undefined && disciplines.length === 1) return [disciplines[0].key];
-    if (!Array.isArray(wanted) || !wanted.length) throw bad("Say which of the event's disciplines they fly in.");
-    const unknown = wanted.find((key) => !disciplines.some((d) => d.key === key));
-    if (unknown !== undefined) throw bad(`The event has no discipline "${unknown}".`);
-    return wanted;
-  }
-
   // The pilot called `name`, or a new one, for entering somebody not on the Roster yet.
   function pilotCalled(name) {
     if (typeof name !== "string" || !name.trim()) throw bad("A new pilot needs a name.");
@@ -64,9 +109,9 @@ function createEntrantsService({ raceStore, formatService }) {
   // `change` those entered already, each `{ pilotId, disciplines, class }`. One to enter may have a `name` in place of an
   // id (pilotCalled), and a `place` in the list, from 0, to go back in where they were taken out of; the rest go at the end.
   // One already entered is left as they are by `enter`, as two people may add the same pilot. A class nobody has any
-  // more goes.
+  // more goes. `disciplines` changes those (changeDisciplines), before anyone is entered in them.
   const change = (eventId, body) => raceStore.keptTogether(() => changeEntrants(eventId, body));
-  function changeEntrants(eventId, { enter = [], remove = [], change: changes = [] } = {}) {
+  function changeEntrants(eventId, { enter = [], remove = [], change: changes = [], disciplines = {} } = {}) {
     if (![enter, remove, changes].every(Array.isArray) || ![...enter, ...changes].every(isMap)) throw bad("Say who to enter, change or take out, each as a list.");
     const entered = raceStore.getEntered(eventId);
     const raced = formatService.racedPilotIds(eventId);
@@ -85,12 +130,18 @@ function createEntrantsService({ raceStore, formatService }) {
       else entered.classOf[pilotId] = name.trim();
     };
 
-    remove.forEach((pilotId) => {
-      if (!isIn(pilotId)) throw bad(`Pilot ${pilotId} isn't entered.`);
+    const takeOut = (pilotId) => {
       if (raced.has(pilotId)) throw new FormatError("A pilot who has raced can't be taken out of the event. On the Format page, you can withdraw them from line-ups that haven't raced.", 422, "RACED");
       entered.pilotIds = entered.pilotIds.filter((id) => id !== pilotId);
       entered.disciplines.forEach((d) => (d.pilotIds = d.pilotIds.filter((id) => id !== pilotId)));
       delete entered.classOf[pilotId];
+    };
+    if (!isMap(disciplines)) throw bad("Say which disciplines to add, rename or remove.");
+    changeDisciplines(entered, disciplines);
+    if (disciplines.remove?.length) entered.pilotIds.filter((id) => !entered.disciplines.some((d) => d.pilotIds.includes(id))).forEach(takeOut);
+    remove.forEach((pilotId) => {
+      if (!isIn(pilotId)) throw bad(`Pilot ${pilotId} isn't entered.`);
+      takeOut(pilotId);
     });
     enter.forEach((entry) => {
       const pilotId = entry.pilotId ?? pilotCalled(entry.name);

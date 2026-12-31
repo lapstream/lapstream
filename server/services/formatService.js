@@ -17,6 +17,7 @@ const { BRACKET_NAMES, IRONMAN_BRACKETS, SINGLE_BRACKETS } = require("./formatEn
 const { getPreset, listPresets } = require("./formatEngine/presets");
 const { scoringFigure } = require("./raceRanking");
 const { readTiming } = require("./settings");
+const { addDiscipline, sameName } = require("./disciplines");
 
 // An error a route can answer with directly.
 class FormatError extends Error {
@@ -70,6 +71,16 @@ const entrantsWires = (graph) => {
   const id = Object.values(graph.nodes).find((n) => n.type === "entrants")?.id;
   return Object.values(graph.nodes).flatMap((n) => Object.values(n.ins || {}).flat()).filter((ref) => ref.node === id);
 };
+
+// Cuts the wires out of a format's Entrants node that `isCut` picks.
+function cutEntrantsWires(graph, isCut) {
+  const cut = new Set(entrantsWires(graph).filter(isCut));
+  Object.values(graph.nodes).forEach((n) =>
+    Object.keys(n.ins || {}).forEach((input) => {
+      n.ins[input] = n.ins[input].filter((ref) => !cut.has(ref));
+    })
+  );
+}
 
 // What the admin API does with a format: save it safely, build it from a template, and the
 // live controls on it. Reading the race record into the engine is raceStore/formats.js.
@@ -331,13 +342,16 @@ function createFormatService({ raceStore }) {
 
   // Makes `entered` who is entered in the event (raceStore/entrants.js), its draws making line-ups enough for them. That
   // isn't a change to the format, so it is no new version. A draw under way keeps to its deal: a pilot new to it waits
-  // for somebody to put them in a line-up, and one who goes leaves their seat empty. Refused where it would change a line-up that has raced.
+  // for somebody to put them in a line-up, and one who goes leaves their seat empty. Refused where it would change a
+  // line-up that has raced, or lose a discipline the format has wired.
   function saveEntered(eventId, entered) {
     const before = raceStore.evaluateEventFormat(eventId);
     if (!before) {
       raceStore.saveEntered(eventId, entered);
       return;
     }
+    const wired = before.state.entered.disciplines.find(({ key }) => !entered.disciplines.some((d) => d.key === key) && entrantsWires(before.graph).some((ref) => ref.out === key));
+    if (wired) throw new FormatError(`The event's format has races for ${wired.name}. On the Format page, cut the wires from ${wired.name} on the Entrants node first.`, 422, "IN_USE");
     const state = { ...before.state, entered };
     const { graph } = fitLineups(keepingDeals(before.graph, before, state), state);
     const changed = racedLineupChanged(eventId, before, raceStore.evaluateEventFormat(eventId, graph, entered), graph);
@@ -352,7 +366,7 @@ function createFormatService({ raceStore }) {
 
   // Goes back to an earlier version by saving it again, so the step back is in the history too.
   // Positions aren't versioned, so a node that is still on the canvas stays where it is, and so do a draw's
-  // pilots changed since it was dealt.
+  // pilots changed since it was dealt. Wires from a discipline the event has removed since are cut, as nobody flies in it.
   function restoreVersion(eventId, version, baseVersion) {
     const old = raceStore.getFormatVersion(eventId, Number(version));
     if (!old) throw new FormatError("That version doesn't exist.", 404, "NOT_FOUND");
@@ -364,7 +378,10 @@ function createFormatService({ raceStore }) {
       n.y = now.y;
       if (n.type === "draw") keepChanged(n, now);
     });
-    return saveGraph(eventId, old.graph, { baseVersion, note: `Went back to version ${old.version}` });
+    const offered = raceStore.getEntered(eventId).disciplines.map(({ key }) => key);
+    const lost = entrantsWires(old.graph).some((ref) => !offered.includes(ref.out));
+    if (lost) cutEntrantsWires(old.graph, (ref) => !offered.includes(ref.out));
+    return saveGraph(eventId, old.graph, { baseVersion, note: `Went back to version ${old.version}${lost ? ", without the wires from a discipline the event no longer has" : ""}` });
   }
 
   // Gives an earlier version of a draw the pilots changed since it was dealt, where they are `now`.
@@ -520,15 +537,9 @@ function createFormatService({ raceStore }) {
     const entered = raceStore.getEntered(eventId);
     const keys = new Map();
     (named || []).forEach(({ key, name }) => {
-      let ours = entered.disciplines.find((d) => d.name?.toLowerCase() === name.toLowerCase());
+      let ours = entered.disciplines.find((d) => sameName(d.name, name));
       if (!ours && entered.disciplines[0].name === null) [ours] = entered.disciplines;
-      if (!ours) {
-        const taken = new Set(entered.disciplines.map((d) => d.key));
-        let i = 2;
-        while (taken.has(`d${i}`)) i++;
-        ours = { key: `d${i}`, pilotIds: [] };
-        entered.disciplines.push(ours);
-      }
+      if (!ours) ours = addDiscipline(entered.disciplines, name);
       ours.name = ours.name || name;
       keys.set(key, ours.key);
     });

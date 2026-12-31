@@ -1,6 +1,6 @@
 # Entrants belong to the event
 
-**Status:** the first three parts of step 1 are built ([the order](#the-order-to-build-it)): entrants are stored with the
+**Status:** the first four parts of step 1 are built ([the order](#the-order-to-build-it)): entrants are stored with the
 event and entered on the Events page, with or without a format, before racing starts or after. Classes are still changed on the format's Entrants node.
 The rest is agreed but for [how sessions take turns](#taking-turns), which needs a design of its own before it is built,
 last.
@@ -268,11 +268,13 @@ racing is the same, and it can be reorganised for the next event.
    1. The storage, all of it together so that it changes once, and the [upgrade](#upgrading-old-formats). **Built**
       (`server/services/entrants.js`, migration 100).
    2. [The Entrants view](#the-entrants-view), and formats built with nobody entered. **Built**
-      (`frontend/components/events/EntrantsView.jsx`), but for its column of disciplines and classes, which comes with
-      parts 4 and 5.
+      (`frontend/components/events/EntrantsView.jsx`), but for the classes beside the table, which come with part 5.
    3. Late entries. **Built** ([`format-graph.md`](../design/format-graph.md), "Once a draw is under way"). With it, one
       who never flew can be taken out, and a heat added, without moving anyone.
-   4. Adding, renaming and removing disciplines.
+   4. Adding, renaming and removing disciplines. **Built** (`frontend/components/events/Disciplines.jsx`). A change
+      says what to do and not what the whole list should be, so two people editing can't undo each other. One that the
+      format has wired can't be removed until those wires are cut, as its races would lose their pilots without a word
+      on the Format page. Going back to a version that wired one removed since leaves those wires out.
    5. Open, splitting into classes, and the check that names a pilot without one.
    6. The [results](#results), and the built-in format's classes. What decides the event is worked out from one result today
       (`server/services/finals.js`).

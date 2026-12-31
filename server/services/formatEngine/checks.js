@@ -354,7 +354,9 @@ function computeChecks(graph, ev, order, { runs = {}, unslotted = [], slotRaces 
       text: dupes ? `${dupes} pilot${dupes === 1 ? " appears" : "s appear"} twice in the event result.` : `${items.length} of ${entrantCount} entrants reach the event result${waiting}.`,
     });
   }
-  leaks.forEach((l) => checks.push({ level: "bad", code: "leak", node: l.id, out: l.key, text: `${nameOf(graph, l.id)}: output "${l.key}" isn't wired onward, so ${l.count} pilot${l.count === 1 ? " goes" : "s go"} nowhere.` }));
+  // An Entrants node's output is a discipline, which has a name once there are several.
+  const outNamed = (id, key) => (nodes[id].type === "entrants" && ev.entered.disciplines.find((d) => d.key === key)?.name) || `output "${key}"`;
+  leaks.forEach((l) => checks.push({ level: "bad", code: "leak", node: l.id, out: l.key, text: `${nameOf(graph, l.id)}: ${outNamed(l.id, l.key)} isn't wired onward, so ${l.count} pilot${l.count === 1 ? " goes" : "s go"} nowhere.` }));
   const framed = new Set((graph.frames || []).filter((f) => f.sessionId != null).flatMap((f) => f.nodes || []));
   Object.values(nodes).forEach((n) => {
     if (n.type === "rankingGroup" && !framed.has(n.id)) {
@@ -404,7 +406,7 @@ function computeChecks(graph, ev, order, { runs = {}, unslotted = [], slotRaces 
       });
     }
   });
-  forks.forEach((f) => checks.push({ level: "bad", code: "fork", node: f.id, out: f.key, text: `${nameOf(graph, f.id)}: output "${f.key}" feeds ${f.to.map((x) => nameOf(graph, x)).join(" and ")}, so its pilots would race in two places at once.` }));
+  forks.forEach((f) => checks.push({ level: "bad", code: "fork", node: f.id, out: f.key, text: `${nameOf(graph, f.id)}: ${outNamed(f.id, f.key)} feeds ${f.to.map((x) => nameOf(graph, x)).join(" and ")}, so its pilots would race in two places at once.` }));
   let seatIssue = false;
   Object.values(nodes).forEach((n) => {
     const nodeInfo = ev.info[n.id];

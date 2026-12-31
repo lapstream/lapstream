@@ -133,7 +133,8 @@ function FormatNode({ data, selected }) {
             {badge}
           </span>
         )}
-        {["entrants", "standings", "points", "pooled", "switch"].includes(n.type) && !several && <Socket type="source" id="out" />}
+        {["standings", "points", "pooled", "switch"].includes(n.type) && <Socket type="source" id="out" />}
+        {n.type === "entrants" && !several && <Socket type="source" id={entered.disciplines[0].key} />}
       </div>
       <div className="flex flex-col gap-0.5 py-1.5">
         {n.type === "entrants" && <Row>{entered.pilotIds.length} pilots</Row>}

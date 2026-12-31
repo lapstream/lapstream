@@ -5,6 +5,7 @@ import { Button } from "../ui/button";
 import { inputClass } from "../ui/input";
 import { cn } from "@/lib/utils";
 import AddPilots from "./AddPilots";
+import Disciplines from "./Disciplines";
 
 const UNDO_MS = 6000;
 // What a change that leaves `list` says of the pilots it entered, `ids`, where they came too late to be dealt into a line-up.
@@ -72,12 +73,26 @@ function EntrantTable({ disciplines, children }) {
   );
 }
 
+// Picks whose entrants the table lists, with how many each has: everyone's, or those of one discipline.
+function Show({ value, onChange, disciplines, entrants }) {
+  return (
+    <select aria-label="Show" value={value} onChange={(e) => onChange(e.target.value)} className={cn(inputClass, "ml-auto w-auto")}>
+      <option value="">Everyone ({entrants.length})</option>
+      {disciplines.map(({ key, name }) => (
+        <option key={key} value={key}>
+          {name} ({entrants.filter((entrant) => entrant.disciplines.includes(key)).length})
+        </option>
+      ))}
+    </select>
+  );
+}
+
 // The Events page's Entrants view: who is entered in the event, active or not, one row each. Changes save as they are
 // made, with an Undo for entering pilots and taking one out. See docs/ideas/entrants.md.
 export default function EntrantsView({ event, toast }) {
   const { entered, pilots, change } = useEntrants(event.id, toast);
   // The discipline shown, or everyone's.
-  const [shown, setShown] = useState("");
+  const [picked, setShown] = useState("");
   // Those just entered, marked until the next change.
   const [fresh, setFresh] = useState([]);
   if (!entered) return null;
@@ -85,7 +100,8 @@ export default function EntrantsView({ event, toast }) {
   const { entrants } = entered;
   const several = entered.disciplines.length > 1;
   const disciplines = several ? entered.disciplines : [];
-  const flying = (key) => entrants.filter((entrant) => entrant.disciplines.includes(key));
+  // It may have been removed since.
+  const shown = disciplines.some(({ key }) => key === picked) ? picked : "";
   const numbered = entrants.map((entrant, idx) => ({ entrant, number: idx + 1 }));
   const rows = shown ? numbered.filter(({ entrant }) => entrant.disciplines.includes(shown)) : numbered;
 
@@ -122,40 +138,36 @@ export default function EntrantsView({ event, toast }) {
   };
 
   return (
-    <div className="flex flex-col gap-2.5">
-      <div className="flex min-h-8 items-center gap-2">
-        <AddPilots pilots={pilots} entrants={entrants} disciplines={disciplines} onAdd={enter} toast={toast} />
-        {several ? (
-          <select aria-label="Show" value={shown} onChange={(e) => setShown(e.target.value)} className={cn(inputClass, "ml-auto w-auto")}>
-            <option value="">Everyone ({entrants.length})</option>
-            {disciplines.map(({ key, name }) => (
-              <option key={key} value={key}>
-                {name} ({flying(key).length})
-              </option>
+    <div className="grid gap-7 lg:grid-cols-[minmax(0,1fr)_256px]">
+      <div className="flex min-w-0 flex-col gap-2.5">
+        <div className="flex min-h-8 items-center gap-2">
+          <AddPilots pilots={pilots} entrants={entrants} disciplines={disciplines} onAdd={enter} toast={toast} />
+          {several ? (
+            <Show value={shown} onChange={setShown} disciplines={disciplines} entrants={entrants} />
+          ) : (
+            <span className="ml-auto text-sm text-muted-foreground">{entrants.length} entered</span>
+          )}
+        </div>
+        {rows.length ? (
+          <EntrantTable disciplines={disciplines}>
+            {rows.map(({ entrant, number }) => (
+              <Entrant
+                key={entrant.pilotId}
+                entrant={entrant}
+                number={number}
+                pilot={pilots.get(entrant.pilotId)}
+                disciplines={disciplines}
+                isNew={fresh.includes(entrant.pilotId)}
+                onTick={(key, on) => tick(entrant, key, on)}
+                onRemove={() => remove(entrant, number - 1)}
+              />
             ))}
-          </select>
+          </EntrantTable>
         ) : (
-          <span className="ml-auto text-sm text-muted-foreground">{entrants.length} entered</span>
+          <p className="px-1 py-6 text-[15px] text-muted-foreground">{entrants.length ? "Nobody here." : "Nobody is entered yet."}</p>
         )}
       </div>
-      {rows.length ? (
-        <EntrantTable disciplines={disciplines}>
-          {rows.map(({ entrant, number }) => (
-            <Entrant
-              key={entrant.pilotId}
-              entrant={entrant}
-              number={number}
-              pilot={pilots.get(entrant.pilotId)}
-              disciplines={disciplines}
-              isNew={fresh.includes(entrant.pilotId)}
-              onTick={(key, on) => tick(entrant, key, on)}
-              onRemove={() => remove(entrant, number - 1)}
-            />
-          ))}
-        </EntrantTable>
-      ) : (
-        <p className="px-1 py-6 text-[15px] text-muted-foreground">{entrants.length ? "Nobody here." : "Nobody is entered yet."}</p>
-      )}
+      <Disciplines entered={entered} change={change} say={say} />
     </div>
   );
 }

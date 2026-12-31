@@ -233,9 +233,9 @@ In the order the app lists them. A new timer is brought up with
 
 ## Formats, ranking and scoring
 - **P2** — **Entrants belong to the event, not the format.** They are stored with the event now, and
-  entered on the Events page, late pilots included. Disciplines can't be added yet, and classes
+  entered on the Events page, late pilots and disciplines included. Classes
   are still changed on the format's Entrants node. The design and the order to build it are agreed, in
-  [`docs/ideas/entrants.md`](docs/ideas/entrants.md). In order: disciplines and classes on
+  [`docs/ideas/entrants.md`](docs/ideas/entrants.md). In order: classes on
   the Events page, hand changes to line-ups, trying a format at a smallest and a largest turnout, usual classes and
   categories on the pilot, then sessions taking turns, which still needs a design of its own.
 - **P3** — **A false alarm when Combined points adds up different pilots.** With 6 pilots in one ranking and 4 in another,

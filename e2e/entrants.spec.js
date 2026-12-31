@@ -8,6 +8,18 @@ const { trackConsoleErrors } = require("./fixtures/trackConsoleErrors");
 const EVENT = { id: 1, name: "Club night", isActive: 0, createdAt: "2026-12-01" };
 const NAMES = ["Kestrel", "Volt", "Hexed", "Mako", "Pixel", "Sprocket", "Rook", "Blink", "Tango", "Ozone", "Drift", "Comet"];
 
+// Does what the server does with a change to the disciplines, for an event that has "out" and may have "d2".
+function changeDisciplines(held, { rename = [], add = [], remove = [] }) {
+  rename.forEach(({ key, name }) => (held.disciplines = held.disciplines.map((d) => (d.key === key ? { key, name } : d))));
+  add.forEach(({ name, key = `d${held.disciplines.length + 1}`, place = held.disciplines.length, pilotIds = [] }) => {
+    held.disciplines = held.disciplines.toSpliced(place, 0, { key, name });
+    held.entrants = held.entrants.map((e) => (pilotIds.includes(e.pilotId) ? { ...e, disciplines: [...e.disciplines, key] } : e));
+  });
+  held.disciplines = held.disciplines.filter(({ key }) => !remove.includes(key));
+  if (held.disciplines.length === 1) held.disciplines = [{ ...held.disciplines[0], name: null }];
+  held.entrants = held.entrants.map((e) => ({ ...e, disciplines: e.disciplines.filter((key) => !remove.includes(key)) })).filter((e) => e.disciplines.length);
+}
+
 // Opens the view on an event whose first `count` pilots are entered, everybody in the first discipline and the first
 // having raced; `late` is whether the line-ups are fixed by now. Returns the list as it stands and the changes sent.
 async function openEntrants(page, { count = 4, disciplines = [{ key: "out", name: null }], late = false } = {}) {
@@ -21,6 +33,7 @@ async function openEntrants(page, { count = 4, disciplines = [{ key: "out", name
     if (route.request().method() === "PATCH") {
       const body = route.request().postDataJSON();
       held.sent.push(body);
+      changeDisciplines(held, body.disciplines ?? {});
       held.entrants = held.entrants.filter(({ pilotId }) => !body.remove?.includes(pilotId));
       (body.enter ?? []).forEach(({ pilotId, name, disciplines: flown = ["out"], place }) => {
         if (name) held.pilots = [...held.pilots, { id: held.pilots.length + 1, name, nickname: null }];
@@ -28,7 +41,7 @@ async function openEntrants(page, { count = 4, disciplines = [{ key: "out", name
       });
       (body.change ?? []).forEach(({ pilotId, disciplines: flown }) => Object.assign(held.entrants.find((entrant) => entrant.pilotId === pilotId), { disciplines: flown }));
     }
-    return reply(route, { disciplines, classes: [], entrants: held.entrants });
+    return reply(route, { disciplines: held.disciplines, classes: [], entrants: held.entrants });
   });
   await page.goto("/events/1/entrants");
   await expect(page.getByRole("button", { name: "Add pilots" })).toBeVisible({ timeout: 15_000 });
@@ -102,4 +115,47 @@ test("a pilot entered once racing has started is said to need a line-up", async 
   await page.keyboard.press("Enter");
   await page.keyboard.press("Enter");
   await expect(page.getByText(/Rook is entered\. .*place them in a line-up on the Format page/)).toBeVisible();
+});
+
+test("a second discipline is added by naming both, renamed, and removed with a warning and an Undo", async ({ page }) => {
+  const errors = trackConsoleErrors(page);
+  const held = await openEntrants(page);
+  const column = page.getByRole("region", { name: "Disciplines" });
+  await column.getByRole("button", { name: "Add a discipline" }).click();
+  await expect(column.getByLabel("What everyone here is flying")).toBeFocused();
+  await page.keyboard.type("Tinywhoop");
+  await column.getByLabel("What else is being flown").fill("5-inch");
+  await shoot(page, "events/entrants-add-discipline");
+  await page.keyboard.press("Enter");
+  await expect(page.getByText("Everyone is in Tinywhoop. Tick who flies 5-inch.")).toBeVisible();
+  expect(held.sent).toEqual([{ disciplines: { rename: [{ key: "out", name: "Tinywhoop" }], add: [{ name: "5-inch" }] } }]);
+
+  await column.getByLabel("Name of 5-inch").fill("7-inch");
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("columnheader", { name: "7-inch" })).toBeVisible();
+
+  await page.getByLabel("Volt flies 7-inch").check();
+  await page.getByLabel("Hexed flies 7-inch").check();
+  await page.getByLabel("Hexed flies Tinywhoop").uncheck();
+  await column.getByRole("button", { name: "Remove 7-inch" }).click();
+  await expect(column.getByText("1 pilot is only in 7-inch, and would leave the event.")).toBeVisible();
+  await shoot(page, "events/entrants-remove-discipline");
+  await column.getByRole("button", { name: "Keep it" }).click();
+  await column.getByRole("button", { name: "Remove 7-inch" }).click();
+  await column.getByRole("button", { name: "Remove it" }).click();
+  await expect.poll(() => namesIn(page)).toEqual(["Kestrel", "Volt", "Mako"]);
+  await expect(column.getByText("Everyone is in the same competition.")).toBeVisible();
+
+  await page.getByText("7-inch is removed.").locator("..").getByRole("button", { name: "Undo" }).click();
+  await expect.poll(() => namesIn(page)).toEqual(["Kestrel", "Volt", "Hexed", "Mako"]);
+  await expect(page.getByLabel("Volt flies 7-inch")).toBeChecked();
+  await expect(page.getByLabel("Volt flies Tinywhoop")).toBeChecked();
+  await expect(page.getByLabel("Hexed flies Tinywhoop")).not.toBeChecked();
+
+  await column.getByRole("button", { name: "Add a discipline" }).click();
+  await expect(column.getByLabel("Name of New discipline")).toBeFocused();
+  await page.keyboard.type("Wings");
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("columnheader", { name: "Wings" })).toBeVisible();
+  expect(errors).toEqual([]);
 });

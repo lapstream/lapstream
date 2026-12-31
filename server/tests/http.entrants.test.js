@@ -128,3 +128,72 @@ test("a pilot taken out goes back in their place, in the event and in their disc
   await change({ enter: [{ pilotId: pilots[1], disciplines: ["out", "d2"], place: 1 }] });
   assert.deepStrictEqual(raceStore.getEntered(eventId), inBoth);
 });
+
+test("a second discipline names both, and removing one goes back to an event of one", async () => {
+  const { pilots, change } = await newEvent("SEC", 3);
+  await change(entering(pilots));
+  const added = await change({ disciplines: { rename: [{ key: "out", name: "Tinywhoop" }], add: [{ name: " 5-inch " }] } });
+  assert.strictEqual(added.status, 200, JSON.stringify(added.body));
+  assert.deepStrictEqual(added.body.data.disciplines, [{ key: "out", name: "Tinywhoop" }, { key: "d2", name: "5-inch" }]);
+  assert.deepStrictEqual(added.body.data.entrants.map((e) => e.disciplines), [["out"], ["out"], ["out"]], "everyone stays in what they were in");
+
+  const refused = async (disciplines, message) => {
+    const res = await change({ disciplines });
+    assert.deepStrictEqual([res.status, res.body.error.code], [400, "BAD_ENTRANTS"]);
+    assert.match(res.body.error.message, message);
+  };
+  await refused({ add: [{ name: "tinywhoop" }] }, /already a discipline called tinywhoop/);
+  await refused({ rename: [{ key: "d2", name: " " }] }, /needs a name/);
+  await refused({ rename: [{ key: "d9", name: "Wings" }] }, /no discipline "d9"/);
+  await refused({ remove: ["out", "d2"] }, /at least one/);
+  await refused([], /add, rename or remove/);
+
+  const removed = await change({ disciplines: { remove: ["d2"] } });
+  assert.deepStrictEqual(removed.body.data.disciplines, [{ key: "out", name: null }]);
+});
+
+test("removing a discipline takes out those who fly in no other, and Undo puts it all back", async () => {
+  const { eventId, pilots, change } = await newEvent("REM", 4);
+  const was = {
+    ...raceStore.getEntered(eventId),
+    pilotIds: pilots,
+    disciplines: [{ key: "out", name: "Tinywhoop", pilotIds: [pilots[0], pilots[1]] }, { key: "d2", name: "5-inch", pilotIds: [pilots[3], pilots[1], pilots[2]] }],
+    classes: ["Pro"],
+    classOf: { [pilots[2]]: "Pro" },
+  };
+  raceStore.saveEntered(eventId, was);
+  const res = await change({ disciplines: { remove: ["d2"] } });
+  assert.deepStrictEqual(res.body.data.entrants.map((e) => e.pilotId), [pilots[0], pilots[1]]);
+  const back = await change({
+    disciplines: { rename: [{ key: "out", name: "Tinywhoop" }], add: [{ key: "d2", name: "5-inch", place: 1, pilotIds: [pilots[1]] }] },
+    enter: [
+      { pilotId: pilots[2], disciplines: ["d2"], class: "Pro", place: 2 },
+      { pilotId: pilots[3], disciplines: ["d2"], class: null, place: 3 },
+    ],
+  });
+  assert.strictEqual(back.status, 200, JSON.stringify(back.body));
+  const now = raceStore.getEntered(eventId);
+  assert.deepStrictEqual({ ...now, disciplines: now.disciplines.map((d) => ({ ...d, pilotIds: [...d.pilotIds].sort() })) }, { ...was, disciplines: was.disciplines.map((d) => ({ ...d, pilotIds: [...d.pilotIds].sort() })) });
+});
+
+test("a discipline the format has races for stays until its wires are cut", async () => {
+  const { pilots, base, change, format } = await newEvent("USE", 3);
+  await change(entering(pilots));
+  await change({ disciplines: { rename: [{ key: "out", name: "Tinywhoop" }], add: [{ name: "5-inch" }] } });
+  await change({ change: [{ pilotId: pilots[0], disciplines: ["out", "d2"] }] });
+  await call("post", `${base}/format/template`, { preset: "practice" });
+  assert.ok((await format()).evaluation.checks.some((c) => /Entrants: 5-inch isn't wired onward/.test(c.text)), "said by its name");
+  const kept = await change({ disciplines: { remove: ["out"] } });
+  assert.deepStrictEqual([kept.status, kept.body.error.code], [422, "IN_USE"]);
+  assert.match(kept.body.error.message, /races for Tinywhoop/);
+
+  const wires = (graph) => Object.values(graph.nodes).flatMap((n) => Object.entries(n.ins || {}).flatMap(([input, refs]) => refs.filter((ref) => ref.node === "entrants").map((from) => ({ from, to: { node: n.id, in: input } }))));
+  const built = await format();
+  for (const wire of wires(built.graph)) assert.strictEqual((await call("post", `${base}/format/edits`, { op: "disconnect", ...wire })).status, 200);
+  assert.strictEqual((await change({ disciplines: { remove: ["out"] } })).status, 200);
+
+  const back = await call("post", `${base}/format/versions/${built.version}/restore`);
+  assert.strictEqual(back.status, 200, JSON.stringify(back.body));
+  assert.deepStrictEqual(wires((await format()).graph), []);
+  assert.match((await format()).note, /without the wires from a discipline the event no longer has/);
+});

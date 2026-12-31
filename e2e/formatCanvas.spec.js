@@ -132,6 +132,14 @@ test("a bracket dropped on an empty session joins it, and the box waits and ligh
   expect(errors).toEqual([]);
 });
 
+test("the wires of an only discipline are drawn where the event's first one has been removed", async ({ page }) => {
+  const held = await answer(page, [{ op: "connect", from: { node: "entrants", out: "out" }, to: { node: "draw", in: "in" } }]);
+  held.graph.entered.disciplines[0].key = "d2";
+  held.graph.nodes.draw.ins.in[0].out = "d2";
+  await openCanvas(page);
+  await expect(page.locator('.react-flow__edge[data-id="entrants:d2->draw:in"] path').first()).toBeVisible();
+});
+
 test("a nudge doesn't join the box a node sits in, but dragging out and back does", async ({ page }) => {
   const errors = trackConsoleErrors(page);
   const held = await answer(page);
