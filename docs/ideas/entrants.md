@@ -1,7 +1,7 @@
 # Entrants belong to the event
 
-**Status:** the first two parts of step 1 are built ([the order](#the-order-to-build-it)): entrants are stored with the
-event and entered on the Events page, with or without a format. Classes are still changed on the format's Entrants node.
+**Status:** the first three parts of step 1 are built ([the order](#the-order-to-build-it)): entrants are stored with the
+event and entered on the Events page, with or without a format, before racing starts or after. Classes are still changed on the format's Entrants node.
 The rest is agreed but for [how sessions take turns](#taking-turns), which needs a design of its own before it is built,
 last.
 
@@ -51,8 +51,7 @@ on the format's Entrants node, and hand changes to line-ups on its Draw nodes. S
    [below](#opening-other-formats).
 
 8. **Someone who turns up late can fly in any heat,** one that has already raced included, and has no result for the
-   rounds already flown. Nobody else changes heat. Today a dealt draw would be dealt again, so once one of its line-ups
-   has raced the pilot is refused.
+   rounds already flown. Nobody else changes heat.
 
 In [open practice](open-practice.md) the entrants are who is here. The list can start empty and grow, and
 who is flying is chosen from it, not from the whole Roster.
@@ -271,7 +270,7 @@ racing is the same, and it can be reorganised for the next event.
    2. [The Entrants view](#the-entrants-view), and formats built with nobody entered. **Built**
       (`frontend/components/events/EntrantsView.jsx`), but for its column of disciplines and classes, which comes with
       parts 4 and 5.
-   3. Late entries.
+   3. Late entries. **Built** ([`format-graph.md`](../design/format-graph.md), "A late pilot is placed by hand").
    4. Adding, renaming and removing disciplines.
    5. Open, splitting into classes, and the check that names a pilot without one.
    6. The [results](#results), and the built-in format's classes. What decides the event is worked out from one result today

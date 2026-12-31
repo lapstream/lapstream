@@ -7,6 +7,11 @@ import { cn } from "@/lib/utils";
 import AddPilots from "./AddPilots";
 
 const UNDO_MS = 6000;
+// What a change that leaves `list` says of the pilots it entered, `ids`, where they came too late to be dealt into a line-up.
+function lateLine(list, ids) {
+  const late = list.entrants.filter(({ pilotId, toPlace }) => toPlace && ids.includes(pilotId));
+  return late.length ? ` Racing has started, so place ${late.length === 1 ? "them" : "each of them"} in a line-up on the Format page.` : "";
+}
 const nameOf = (pilot) => pilot?.nickname || pilot?.name || "";
 
 // One entrant: a tick for each discipline where there are several, and a button to take them out, or that they have raced.
@@ -32,7 +37,7 @@ function Entrant({ entrant, number, pilot, disciplines, isNew, onTick, onRemove 
       ))}
       <td className="pr-1 text-right">
         {entrant.raced ? (
-          <span className="text-[13px] text-faint-foreground" title="A pilot who has raced can't be taken out. Withdraw them on the Format page.">
+          <span className="text-[13px] text-faint-foreground" title="A pilot who has raced can't be taken out. On the Format page, you can withdraw them from line-ups that haven't raced.">
             Raced
           </span>
         ) : (
@@ -93,7 +98,7 @@ export default function EntrantsView({ event, toast }) {
     const added = list.entrants.map(({ pilotId }) => pilotId).filter((id) => !before.has(id));
     setFresh(added);
     setShown("");
-    say(picks.length === 1 ? `${picks[0].name} is entered.` : `${picks.length} pilots are entered.`, { remove: added });
+    say((picks.length === 1 ? `${picks[0].name} is entered.` : `${picks.length} pilots are entered.`) + lateLine(list, added), { remove: added });
     return true;
   };
 
@@ -102,12 +107,18 @@ export default function EntrantsView({ event, toast }) {
     if (await change({ remove: [pilotId] })) say(`${nameOf(pilots.get(pilotId))} is taken out.`, { enter: [{ pilotId, disciplines: flown, class: name, place }] });
   };
 
-  const tick = ({ pilotId, disciplines: flown }, key, on) => {
+  const tick = async ({ pilotId, disciplines: flown }, key, on) => {
     setFresh([]);
     const now = on ? [...flown, key] : flown.filter((other) => other !== key);
     const meanwhile = { ...entered, entrants: entrants.map((other) => (other.pilotId === pilotId ? { ...other, disciplines: now } : other)) };
-    if (now.length) change({ change: [{ pilotId, disciplines: now }] }, meanwhile);
-    else toast(`${nameOf(pilots.get(pilotId))} has to fly in something. To take them out of the event, use the cross.`, "warning");
+    const name = nameOf(pilots.get(pilotId));
+    if (!now.length) {
+      toast(`${name} has to fly in something. To take them out of the event, use the cross.`, "warning");
+      return;
+    }
+    const list = await change({ change: [{ pilotId, disciplines: now }] }, meanwhile);
+    const late = list && on ? lateLine(list, [pilotId]) : "";
+    if (late) toast(`${name} is entered in ${entered.disciplines.find((d) => d.key === key).name}.${late}`, "info", { duration: UNDO_MS });
   };
 
   return (

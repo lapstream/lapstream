@@ -9,8 +9,8 @@ const EVENT = { id: 1, name: "Club night", isActive: 0, createdAt: "2026-12-01" 
 const NAMES = ["Kestrel", "Volt", "Hexed", "Mako", "Pixel", "Sprocket", "Rook", "Blink", "Tango", "Ozone", "Drift", "Comet"];
 
 // Opens the view on an event whose first `count` pilots are entered, everybody in the first discipline and the first
-// having raced. Returns the list as it stands and the changes sent.
-async function openEntrants(page, { count = 4, disciplines = [{ key: "out", name: null }] } = {}) {
+// having raced; `late` is whether the line-ups are fixed by now. Returns the list as it stands and the changes sent.
+async function openEntrants(page, { count = 4, disciplines = [{ key: "out", name: null }], late = false } = {}) {
   const pilots = NAMES.map((name, idx) => ({ id: idx + 1, name, nickname: null, teamName: idx % 2 ? "Night Owls" : null }));
   const held = { pilots, sent: [], disciplines, entrants: pilots.slice(0, count).map(({ id }, idx) => ({ pilotId: id, disciplines: ["out"], class: null, raced: idx === 0 })) };
   const reply = (route, data) => route.fulfill({ json: { data, error: null } });
@@ -24,7 +24,7 @@ async function openEntrants(page, { count = 4, disciplines = [{ key: "out", name
       held.entrants = held.entrants.filter(({ pilotId }) => !body.remove?.includes(pilotId));
       (body.enter ?? []).forEach(({ pilotId, name, disciplines: flown = ["out"], place }) => {
         if (name) held.pilots = [...held.pilots, { id: held.pilots.length + 1, name, nickname: null }];
-        held.entrants.splice(place ?? held.entrants.length, 0, { pilotId: pilotId ?? held.pilots.length, disciplines: flown, class: null, raced: false });
+        held.entrants.splice(place ?? held.entrants.length, 0, { pilotId: pilotId ?? held.pilots.length, disciplines: flown, class: null, raced: false, toPlace: late });
       });
       (body.change ?? []).forEach(({ pilotId, disciplines: flown }) => Object.assign(held.entrants.find((entrant) => entrant.pilotId === pilotId), { disciplines: flown }));
     }
@@ -93,4 +93,13 @@ test("with several disciplines, each has a column of ticks and the panel asks wh
   await page.getByLabel("Show").selectOption("d2");
   await expect.poll(() => namesIn(page)).toEqual(["Volt", "Rook", "Tango"]);
   await shoot(page, "events/entrants-shown");
+});
+
+test("a pilot entered once racing has started is said to need a line-up", async ({ page }) => {
+  await openEntrants(page, { late: true });
+  await page.getByRole("button", { name: "Add pilots" }).click();
+  await page.keyboard.type("rook");
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("Enter");
+  await expect(page.getByText(/Rook is entered\. .*place them in a line-up on the Format page/)).toBeVisible();
 });

@@ -307,7 +307,8 @@ module.exports = (ctx) => {
     const format = ctx.store.getFormat(id);
     if (format) {
       const copied = { ...format.graph, frames: (format.graph.frames || []).map((frame) => ({ ...frame, sessionId: frame.sessionId == null ? null : sessionIds.get(Number(frame.sessionId)) })) };
-      // The original's may have been kept from changing by a race the copy doesn't have.
+      // The original's may have been kept from changing by a race the copy doesn't have, which is what makes a pilot late.
+      Object.values(copied.nodes).forEach((n) => delete n.late);
       const { graph } = fitLineups(copied, { entered });
       ctx.store.saveFormatVersion(copy.id, graph, { note: `Copied from ${name}` });
     }

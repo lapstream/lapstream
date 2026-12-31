@@ -31,9 +31,9 @@ test("pilots are entered, given a class and taken out before there is a format",
   let res = await change({ enter: [{ pilotId: second }, { pilotId: first, class: " Pro " }, { pilotId: third, class: "Sport" }] });
   assert.strictEqual(res.status, 200, JSON.stringify(res.body));
   assert.deepStrictEqual(res.body.data.entrants, [
-    { pilotId: second, disciplines: ["out"], class: null, raced: false },
-    { pilotId: first, disciplines: ["out"], class: "Pro", raced: false },
-    { pilotId: third, disciplines: ["out"], class: "Sport", raced: false },
+    { pilotId: second, disciplines: ["out"], class: null, raced: false, toPlace: false },
+    { pilotId: first, disciplines: ["out"], class: "Pro", raced: false, toPlace: false },
+    { pilotId: third, disciplines: ["out"], class: "Sport", raced: false, toPlace: false },
   ]);
   assert.deepStrictEqual(res.body.data.classes, ["Pro", "Sport"]);
 

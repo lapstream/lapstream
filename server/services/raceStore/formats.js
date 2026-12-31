@@ -517,6 +517,16 @@ module.exports = (ctx) => {
     );
   }
 
+  // Changes who is in a locked line-up, for a late pilot put in it or taken out; it stays locked as it was.
+  function setLockedPilots(eventId, nodeId, lineupIndex, pilotIds) {
+    run("UPDATE lineup_locks SET pilotIds = @pilotIds WHERE eventId = @eventId AND nodeId = @nodeId AND lineupIndex = @lineupIndex", {
+      eventId,
+      nodeId,
+      lineupIndex,
+      pilotIds: JSON.stringify(pilotIds),
+    });
+  }
+
   // Records that the operator saw a change to a locked line-up and kept the line-up as it was.
   function keepLineup(eventId, nodeId, lineupIndex, signature) {
     run(
@@ -678,18 +688,19 @@ module.exports = (ctx) => {
   function countingRuns(eventId, rulesOf) {
     const runs = {};
     query(
-      `SELECT c.slotKey, c.heatId,
+      `SELECT c.slotKey, c.heatId, h.startedAt,
               (SELECT MAX(seq) FROM slot_races s WHERE s.eventId = c.eventId AND s.slotKey = c.slotKey) AS seq,
               c.slotKey || '|' || IFNULL(hv.version, 0) AS version
          FROM v_counting_races c
+         JOIN heats h ON h.id = c.heatId
          LEFT JOIN heat_versions hv ON hv.heatId = c.heatId
         WHERE c.eventId = @eventId
-        ORDER BY 3`,
+        ORDER BY seq`,
       { eventId }
     ).forEach((slot) => {
       const rules = rulesOf(slot.slotKey);
       const entries = rules && scoredEntries(slot.heatId, slot.version, rules);
-      if (entries) runs[slot.slotKey] = { heatId: slot.heatId, seq: slot.seq, entries };
+      if (entries) runs[slot.slotKey] = { heatId: slot.heatId, seq: slot.seq, startedAt: slot.startedAt, entries };
     });
     return runs;
   }
@@ -1191,6 +1202,7 @@ module.exports = (ctx) => {
     markLineupRaced,
     unmarkLineupRaced,
     unlockLineup,
+    setLockedPilots,
     shiftLineupLocks,
     pruneLineupLocks,
     keepLineup,

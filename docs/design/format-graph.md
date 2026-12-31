@@ -92,7 +92,7 @@ Later, as they are needed: combined points across events, and team relays (below
   their first race starts. If the pilots arriving at a locked
   line-up change, it flags the change (use the new line-up, or keep this one) instead of
   reshuffling, settled on Race control at the race still to run that uses the line-up. A
-  line-up that has raced never changes.
+  line-up that has raced never changes, but for a late pilot put in it.
 - **Hand edits are stored on the Draw** as per-pilot "in B Final" pins and
   withdrawals. The rule refills the other seats around them, so an edit survives a new ranking.
   A withdrawn pilot leaves by "Not in a line-up", which must be wired to a result so they are still
@@ -100,6 +100,12 @@ Later, as they are needed: combined points across events, and team relays (below
   button: with it on, a click on a name moves that pilot in or back out, and it turns off when
   the heat is full. Only the picker stops at the seat count: a move from the
   pilot's own panel can still overfill a heat, which the heat then shows.
+- **A late pilot is placed by hand, and nobody else moves** (`formatEngine/lateEntries.js`). One who arrives at a draw
+  once a line-up of its is locked or has flown is kept as `late` there. The deal passes over them, as dealing them in
+  would move the others, and they wait in "Not in a line-up" with a check saying so. They can go in any of its line-ups,
+  one that has raced included, on a channel nobody there has, and out again until they have flown in it. A full
+  line-up takes them over its seats, and its check says so. The draw keeps when they were put in, so that they aren't said
+  to have missed the races before. Late is for each draw: a pilot late to qualifying is seeded into the finals as any other.
 - **A draw leads the group it fills.** A Draw that fills one group heat for heat
   (a qualifying draw and its qualifying) adds and removes that group's line-ups with its own,
   wired, and its seats carry on into every line-up one of its outputs fills alone (finals

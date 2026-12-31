@@ -12,11 +12,25 @@ function wiresInto(nodes, n) {
   return Object.values((from && from.ins) || {}).flatMap((refs) => refs || []);
 }
 
+// Every node, each after those whose pilots it takes.
+function upstreamFirst(nodes) {
+  const seen = new Set();
+  const found = [];
+  const visit = (id) => {
+    if (seen.has(id)) return;
+    seen.add(id);
+    wiresInto(nodes, nodes[id]).forEach((ref) => visit(ref.node));
+    found.push(nodes[id]);
+  };
+  Object.keys(nodes).forEach(visit);
+  return found;
+}
+
 // The reason a node itself holds pilots back from its output `out`, or null.
 function heldAt(n, info, out) {
   if (n.type === "entrants" && !info.outs[out]?.items.length) return "entrants";
   if (info.held) return "class";
-  if (n.seeding === "hand" && info.outs.rest.items.some((it) => !it.withdrawn)) return "placing";
+  if (n.seeding === "hand" && info.outs.rest.items.some((it) => !it.withdrawn && !it.late)) return "placing";
   return null;
 }
 
@@ -59,4 +73,4 @@ function stillToComeReader(nodes, node) {
 // those placed so far is what someone placing them wants.
 const countUnknown = (toCome) => toCome.includes("class") || toCome.includes("race");
 
-module.exports = { stillToComeReader, countUnknown, wiresInto };
+module.exports = { stillToComeReader, countUnknown, wiresInto, upstreamFirst };

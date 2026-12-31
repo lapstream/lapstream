@@ -18,6 +18,7 @@ function seatView(s) {
     locked: Boolean(s.locked),
     hand: Boolean(s.hand),
     withdrawn: Boolean(s.withdrawn),
+    late: Boolean(s.late),
     rank: s.rank ?? null,
     position: s.pos ?? null,
     place: s.place ?? null,

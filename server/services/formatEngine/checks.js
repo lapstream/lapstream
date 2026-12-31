@@ -1,6 +1,7 @@
 "use strict";
 
 const { groupBehind, pooledSources } = require("./evaluate");
+const { flownBefore, lateInto } = require("./lateEntries");
 const { raceNameOf } = require("../raceNames");
 
 // The states of a slot that won't run any more.
@@ -307,6 +308,8 @@ function computeChecks(graph, ev, order, { runs = {}, unslotted = [], slotRaces 
   const dupes = known.length - new Set(known).size;
   const leaks = [];
   const forks = [];
+  // Late pilots going nowhere because they are still to be put in a line-up, which has a check of its own.
+  let unplaced = 0;
   Object.keys(nodes).forEach((id) => {
     const nodeInfo = ev.info[id];
     if (!nodeInfo || !nodeInfo.outs || afterResult.has(id) || READERS.has(nodes[id].type)) return;
@@ -321,7 +324,9 @@ function computeChecks(graph, ev, order, { runs = {}, unslotted = [], slotRaces 
       if (!items.length) return;
       const users = usersOf(key);
       const racing = users.filter((c) => !POOLS.has(nodes[c].type));
-      const stranded = items.filter((i) => !routed.has(i.pos)).length;
+      const late = items.filter((i) => i.late && !i.hand).length;
+      const stranded = items.filter((i) => !routed.has(i.pos)).length - late;
+      if (!users.length) unplaced += late;
       if (!users.length && stranded) leaks.push({ id, key, count: stranded });
       if (racing.length > 1) forks.push({ id, key, to: racing });
     });
@@ -332,12 +337,14 @@ function computeChecks(graph, ev, order, { runs = {}, unslotted = [], slotRaces 
     checks.push({ level: "warn", code: "conservation", text: "No pilots are entered yet." });
   } else if (items.length === entrantCount && !dupes && !leaks.length) {
     checks.push({ level: "ok", code: "conservation", text: `All ${entrantCount} entrants reach the event result, once each.` });
-  } else if (held && items.length + held === entrantCount && !dupes && !leaks.length) {
-    checks.push({
-      level: "info",
-      code: "conservation",
-      text: `${items.length} entrants reach the event result, and ${held} more wait at a class filter until their pilots are known.`,
-    });
+  } else if (items.length + held + unplaced === entrantCount && !dupes && !leaks.length) {
+    if (held) {
+      checks.push({
+        level: "info",
+        code: "conservation",
+        text: `${items.length} entrants reach the event result, and ${held} more wait at a class filter until their pilots are known.`,
+      });
+    }
   } else {
     const waiting = held ? `, and ${held} wait at a class filter` : "";
     checks.push({
@@ -355,6 +362,10 @@ function computeChecks(graph, ev, order, { runs = {}, unslotted = [], slotRaces 
     }
     if (["draw", "board", "teamStandings", "classFilter", "reroute", "nodeGroup"].includes(n.type) && !((n.ins || {}).in || []).length) {
       checks.push({ level: "warn", code: "unwired", node: n.id, text: `${n.type === "reroute" ? "A reroute" : n.title || n.id} has nothing wired into it.` });
+    }
+    if (n.type === "draw") {
+      const late = ev.info[n.id].outs.rest.items.filter((it) => it.late).length;
+      if (late) checks.push({ level: "warn", code: "late", node: n.id, text: `${n.title}: ${late} pilot${late === 1 ? "" : "s"} entered after racing started, still to be put in a line-up.` });
     }
     // A filter needs a class to pick, and one nobody is in picks nobody: both are a class not
     // set up yet, on the filter or on the entrants.
@@ -426,7 +437,8 @@ function computeChecks(graph, ev, order, { runs = {}, unslotted = [], slotRaces 
     const flew = run.entries.map((e) => String(e.pilotId));
     const seated = info.lus[sl.li].seats.map((s) => s.p).filter(Boolean);
     const extra = flew.filter((p) => !seated.includes(p)).length;
-    const missing = seated.filter((p) => !flew.includes(p)).length;
+    const late = lateInto(graph, sl.group, sl.li);
+    const missing = seated.filter((p) => !flew.includes(p) && !flownBefore(run, late.get(p))).length;
     if (!extra && !missing) return;
     const parts = [];
     if (extra) parts.push(`${extra} pilot${extra === 1 ? " who wasn't" : "s who weren't"} in its line-up flew`);

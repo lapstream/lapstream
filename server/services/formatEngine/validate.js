@@ -162,6 +162,9 @@ const CHECKS = {
     if (n.pins != null && (!isMap(n.pins) || Object.entries(n.pins).some(([p, key]) => !PIN_KEY.test(p) || !keys.includes(key)))) {
       errors.push(`${where} has malformed hand edits.`);
     }
+    if (n.late != null && (!isMap(n.late) || Object.entries(n.late).some(([p, at]) => !PIN_KEY.test(p) || (at !== null && Number.isNaN(Date.parse(at)))))) {
+      errors.push(`${where} has a malformed list of late pilots.`);
+    }
     if (n.withdrawn != null && !pilotList(n.withdrawn)) errors.push(`${where} has a malformed withdrawn list.`);
   },
 

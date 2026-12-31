@@ -24,9 +24,11 @@ function putBack(entered, pilotId, place) {
 // line-up that has raced (formatService.saveEntered).
 function createEntrantsService({ raceStore, formatService }) {
   // The event's disciplines and classes, and its entrants in the order they were entered, each with the disciplines
-  // they fly in, by key, their class or null, and whether they have raced, and so can't be taken out.
+  // they fly in, by key, their class or null, whether they have raced, and so can't be taken out, and whether they came too
+  // late to be dealt into a line-up and are still to be put in one.
   function view(eventId) {
     const raced = formatService.racedPilotIds(eventId);
+    const toPlace = formatService.pilotsToPlace(eventId);
     const { pilotIds, disciplines, classes, classOf } = raceStore.getEntered(eventId);
     return {
       disciplines: disciplines.map(({ key, name }) => ({ key, name })),
@@ -36,6 +38,7 @@ function createEntrantsService({ raceStore, formatService }) {
         disciplines: disciplines.filter((d) => d.pilotIds.includes(pilotId)).map(({ key }) => key),
         class: classOf[pilotId] ?? null,
         raced: raced.has(pilotId),
+        toPlace: toPlace.has(pilotId),
       })),
     };
   }
@@ -84,7 +87,7 @@ function createEntrantsService({ raceStore, formatService }) {
 
     remove.forEach((pilotId) => {
       if (!isIn(pilotId)) throw bad(`Pilot ${pilotId} isn't entered.`);
-      if (raced.has(pilotId)) throw new FormatError("A pilot who has raced can't be taken out of the event. Withdraw them on the Format page.", 422, "RACED");
+      if (raced.has(pilotId)) throw new FormatError("A pilot who has raced can't be taken out of the event. On the Format page, you can withdraw them from line-ups that haven't raced.", 422, "RACED");
       entered.pilotIds = entered.pilotIds.filter((id) => id !== pilotId);
       entered.disciplines.forEach((d) => (d.pilotIds = d.pilotIds.filter((id) => id !== pilotId)));
       delete entered.classOf[pilotId];

@@ -208,7 +208,10 @@ function duplicate(graph, { nodes: ids, dx = 40, dy = 40 }) {
     if (n.type === "rankingGroup") c.code = freeCode(graph);
     if (n.title) c.title = n.type === "rankingGroup" && n.title === `Group ${n.code}` ? `Group ${c.code}` : copyTitle(graph, n.title);
     if (n.type === "board" || n.type === "teamStandings") c.name = freeName(n.name, boardNames(graph));
-    if (n.type === "draw") Object.assign(c, { pins: {}, withdrawn: [] });
+    if (n.type === "draw") {
+      Object.assign(c, { pins: {}, withdrawn: [] });
+      delete c.late;
+    }
     graph.nodes[c.id] = c;
   });
   originals.forEach((n) => {

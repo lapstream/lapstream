@@ -1,6 +1,13 @@
 import { Button } from "../ui/button";
 import { Eyebrow } from "../ui/eyebrow";
 
+// Why a pilot is where they are, to follow where that is.
+function howTheyGotThere(seat) {
+  if (seat.withdrawn) return "";
+  if (seat.hand) return ", moved there by hand";
+  return seat.late ? ", as they were entered after racing started" : ", where the rule puts them";
+}
+
 // The side panel for one pilot in a draw's line-ups: where they are and why, and
 // moving them to another line-up, withdrawing them, or putting them back where the rule puts
 // them. Each edit is saved as a new version of the format; the server refuses one that would
@@ -12,7 +19,6 @@ export default function SeatPanel({ draw, view, pilotId, pilotName, onEdit, busy
   const seat = drawView.outputs[key].seats.find((s) => s.pilotId === pilotId);
   const here = draw.lineups.find((lu) => lu.key === key);
   const where = seat.withdrawn ? "Withdrawn" : here ? `In ${here.label}` : "Not in a line-up";
-  const how = seat.withdrawn ? "" : seat.hand ? ", moved there by hand" : ", where the rule puts them";
   const editable = draw.seeding !== "bracket" && draw.seeding !== "seeds";
 
   return (
@@ -22,7 +28,7 @@ export default function SeatPanel({ draw, view, pilotId, pilotName, onEdit, busy
         <h2 className="mt-1 font-cond text-xl font-semibold">{pilotName(pilotId)}</h2>
         <p className="text-sm text-muted-foreground">
           {where}
-          {how}.
+          {howTheyGotThere(seat)}.
           {seat.state === "prov" && " Provisional until the line-up is locked or starts racing."}
         </p>
       </div>
@@ -40,12 +46,14 @@ export default function SeatPanel({ draw, view, pilotId, pilotName, onEdit, busy
                   </Button>
                 ))}
             </div>
-            <p className="mt-1.5 text-[13px] text-faint-foreground">The other seats refill around them by the rule.</p>
+            <p className="mt-1.5 text-[13px] text-faint-foreground">
+              {seat.late ? "Nobody else moves. They can go in a line-up that has raced, with no result for the rounds it has flown." : "The other seats refill around them by the rule."}
+            </p>
           </div>
           <div className="flex flex-wrap gap-2">
             {(seat.hand || seat.withdrawn) && (
-              <Button disabled={busy} onClick={() => onEdit({ action: "restore", pilotId }, "Back where the rule puts them")}>
-                Put back where the rule puts them
+              <Button disabled={busy} onClick={() => onEdit({ action: "restore", pilotId }, seat.late ? "Not in a line-up" : "Back where the rule puts them")}>
+                {seat.late ? "Take out of the line-up" : "Put back where the rule puts them"}
               </Button>
             )}
             {!seat.withdrawn && (

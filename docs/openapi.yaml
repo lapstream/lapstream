@@ -2019,8 +2019,8 @@ paths:
       description: >-
         The event's disciplines (at least one; an only one's name is null) and classes (none while
         the event is Open to everyone), and its entrants in the order they were entered, each with
-        the disciplines they fly in, by key, their class, and whether they have raced, and so can't
-        be taken out.
+        the disciplines they fly in, by key, their class, whether they have raced, and so can't
+        be taken out, and whether they are still to be put in a line-up.
       parameters:
         - $ref: "#/components/parameters/FormatEventId"
       responses:
@@ -4642,6 +4642,7 @@ components:
         - type: object
           properties:
             raced: { type: boolean }
+            toPlace: { type: boolean, description: "They came too late to be dealt into a line-up, and are still to be put in one by hand." }
     NewEntrant:
       type: object
       description: One of `pilotId` and `name`.
@@ -4853,6 +4854,7 @@ components:
         locked: { type: boolean }
         hand: { type: boolean, description: "Placed by a hand edit." }
         withdrawn: { type: boolean }
+        late: { type: boolean, description: "Draws: arrived once a line-up was locked or had flown, so the rule passes over them. They are in a line-up only where `hand` is set." }
         rank: { type: integer, nullable: true, description: "Draws: place in the incoming order." }
         position: { type: integer, nullable: true, description: "Place in the ranking it came from." }
         place: { type: integer, nullable: true, description: "Standings: place in the event." }

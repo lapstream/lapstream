@@ -3,7 +3,7 @@
 const { arrivalsReader } = require("./arrivals");
 const { addDrawLineup, dropDrawLineup } = require("./drawLineups");
 const { consumerLineups, evaluate, groupFilledBy } = require("./evaluate");
-const { wiresInto } = require("./stillToCome");
+const { upstreamFirst } = require("./stillToCome");
 
 // Draws set to make enough line-ups for everyone (`enoughForAll`). What they make are ordinary
 // line-ups stored in the graph, as a bracket's races are, so nothing that reads a format knows
@@ -25,21 +25,6 @@ function lineupsStay(graph, ev, drawId) {
     const { lus, runs } = ev.info[groupId];
     return Boolean(lus[li].lock) || runs.some((run) => Number(run.key.split(":")[2]) === li);
   });
-}
-
-// The draws that make their own line-ups, each after those whose pilots it takes, as the number
-// arriving depends on theirs.
-function fittedDraws(nodes) {
-  const seen = new Set();
-  const found = [];
-  const visit = (id) => {
-    if (seen.has(id)) return;
-    seen.add(id);
-    wiresInto(nodes, nodes[id]).forEach((ref) => visit(ref.node));
-    if (makesOwn(nodes[id])) found.push(nodes[id]);
-  };
-  Object.keys(nodes).forEach(visit);
-  return found;
 }
 
 // How many of a draw's line-ups somebody has used, counting from the first: placed a pilot in, or wired
@@ -84,7 +69,8 @@ function lineupsNeeded(graph, ev, draw) {
 function fitLineups(graph, state = {}) {
   const fitted = JSON.parse(JSON.stringify(graph));
   const notes = [];
-  fittedDraws(fitted.nodes).forEach((draw) => {
+  // Upstream first, as the number arriving at a draw depends on the line-ups of those before it.
+  upstreamFirst(fitted.nodes).filter(makesOwn).forEach((draw) => {
     const ev = evaluate(fitted, state);
     if (ev.errors.length || lineupsStay(fitted, ev, draw.id)) return;
     const before = draw.lineups.length;
