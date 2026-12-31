@@ -72,8 +72,12 @@ function measuredLapRF() {
   return { ...timer, setup: { ...timer.setup, timerSlots, receivers: receiversOf() } };
 }
 
-// The timer's settings without the notes beside its table, which the guide says in full.
-const setupTable = (page) => page.getByRole("table").locator("xpath=ancestor::div[2]");
+// The timer's settings without the notes beside its table, which the guide says in full: from the first of them to the line
+// that says where they are saved, as the part they are in is as tall as the notes.
+const setupTable = (page) => {
+  const settings = page.getByRole("table").locator("xpath=ancestor::div[2]");
+  return [settings.locator("> *").first(), settings.getByRole("table"), settings.getByText("kept for this event only")];
+};
 const steps = (page) => page.locator("section", { has: page.getByRole("heading", { level: 1 }) });
 
 // The narrowest that keeps the lanes, or the race bar's buttons, in shape; and for a block of the
@@ -236,7 +240,7 @@ const PICTURES = {
     };
     await page.route("**/api/status", (route) => route.fulfill({ json: { data: { connection: { wsPort: "3001" }, adapter: { type: "race-frame-url", status: { state: "connected" }, arriving } }, error: null } }));
     await openTiming(page, { source: "race-frame-url", ...RUNNING, raceFrameUrl: "http://192.168.1.20:8080/race-frame.json", raceControlTimers: [] });
-    return page.locator("[data-slot=card]", { has: page.getByText("What's arriving", { exact: true }) });
+    return page.getByRole("region", { name: "What's arriving" });
   },
 };
 
