@@ -5,7 +5,7 @@ const path = require("path");
 
 const { listPresets } = require("../services/formatEngine/presets");
 const { validateGraph } = require("../services/formatEngine/validate");
-const { framesWaitedOn } = require("../services/formatEngine/schedule");
+const { framesWaitedOn } = require("../services/formatEngine/turns");
 const { dryRun, enteredOf, evaluateFormat, fitLineups, formatsOf } = require("./formatFixture");
 
 // The built-in formats are files, not code, so nothing else would notice one going stale when

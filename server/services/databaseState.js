@@ -109,11 +109,8 @@ function createDatabaseState({ raceStore, judgingQueueState }) {
   // so neither can stand in for the other: the title block's detail line reads
   // "Qualifying - Round 6 - Heat 6/6", where only the first part comes from here.
   //
-  // Pushed on a session or event change rather than resolved per tick, because it changes
-  // when an operator edits the sessions and at no other time -- a database read on every
-  // frame would be paying a per-second cost for a value that is stable for hours.
-  // `session` is merged key-by-key by the store (it is not a SNAPSHOT_PATH), so the field
-  // survives the figures' per-frame `session` patch, which never mentions it.
+  // Pushed on a session or event change, and with the race on the feed (raceIngest.js, titleOf),
+  // as between sessions taking turns it changes from race to race.
   //
   // Publish it from every path that can change which session is active, or rename one:
   // event activation, session activation and the format's edits. Miss one and

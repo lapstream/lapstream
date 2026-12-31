@@ -44,6 +44,20 @@ test("a file from the first version that had them can still be read", async () =
   assert.deepStrictEqual([name, madeWith, sessions, disciplines], ["Two disciplines", "0.6.1", ["5-inch Practice", "Tinywhoop Qualifying", "Tinywhoop Brackets"], 2]);
 });
 
+test("a template's sessions can take turns, which it keeps in a file and in what is copied from it", async () => {
+  const id = await copyOf("class-split");
+  const frames = (await call("get", `/api/format-templates/${id}/format`)).body.data.graph.frames.map((f) => f.id);
+  const [finals, added] = [frames.at(-1), (await call("post", `/api/format-templates/${id}/format/edits`, { op: "addSession", name: "Open Finals" })).body.data.edit.frameId];
+  const edit = { op: "setTurns", session: added, others: [finals], by: "race" };
+  const set = await call("post", `/api/format-templates/${id}/format/edits`, edit);
+  assert.strictEqual(set.status, 200, JSON.stringify(set.body.error));
+  const turns = [{ sessions: [finals, added], by: "race" }];
+  const file = await saved(id);
+  assert.deepStrictEqual(file.graph.turns, turns);
+  const again = (await add(file, { keepBoth: true })).body.data.id;
+  assert.deepStrictEqual((await saved(again)).graph.turns, turns);
+});
+
 test("a file is looked at without saving it, and says when its name is taken", async () => {
   const file = await saved(await copyOf("class-split"));
   const before = await list();

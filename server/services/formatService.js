@@ -7,6 +7,7 @@ const { raceNameOf } = require("./raceNames");
 const { validateGraph } = require("./formatEngine/validate");
 const { fitLineups } = require("./formatEngine/fitLineups");
 const { changesToEdit, withoutLostLineups } = require("./formatEngine/handChanges");
+const { activeWith } = require("./formatEngine/turns");
 const { changedInto, isUnderWay, keepingDeals, movesAnyone, stillToPlace } = require("./formatEngine/lateEntries");
 const { readTiming } = require("./settings");
 const { joinFormat, nameAfter } = require("./formatEngine/joinFormats");
@@ -124,6 +125,7 @@ function createFormatService({ raceStore }) {
   function sessionsView(eventId, result) {
     const sessions = new Map(raceStore.listSessions(eventId).map((s) => [s.id, s]));
     const locked = raceStore.lockedSessions(eventId);
+    const active = raceStore.activeSessionIds(eventId, result.graph);
     const isActiveEvent = Boolean(raceStore.getEvent(eventId)?.isActive);
     return (result.graph.frames || [])
       .filter((f) => f.sessionId != null && sessions.has(Number(f.sessionId)))
@@ -135,12 +137,12 @@ function createFormatService({ raceStore }) {
           sessionId: session.id,
           name: session.name,
           raceType: session.raceType,
-          active: isActiveEvent && Boolean(session.isActive),
+          active: isActiveEvent && active.includes(session.id),
           stop: result.state.stops[f.id] || null,
           resultsLocked: locked.get(session.id) ?? null,
           resultsLockable: !locked.has(session.id) && allRaced(slots),
           stoppable: slots.length > 0 && slots.every((s) => s.open),
-          pinned: session.isActive && result.order.pinned ? result.order.pinned.id : null,
+          pinned: result.order.pinned?.frame === f.id ? result.order.pinned.id : null,
         };
       });
   }
@@ -207,7 +209,22 @@ function createFormatService({ raceStore }) {
     if (beyond) {
       throw new FormatError(`${beyond.title} has raced in round ${beyond.round}, so it needs at least ${beyond.round} rounds. Take the races out of the later rounds first.`, 422, "RACED");
     }
+    const skipped = sessionSkippedByTurns(before, after);
+    if (skipped) {
+      throw new FormatError(`${sessionNamed(eventId, after.graph, skipped)} still has races to run, which that would skip. If you want to end it, stop it on Race control: the others carry on.`, 422, "RACED");
+    }
   }
+
+  // The frame id of a session with a race still to run that a change to which sessions take turns would skip, or null. Once
+  // they are run one after another, the order has gone past an earlier one when a later one has flown.
+  function sessionSkippedByTurns(before, after) {
+    if (JSON.stringify(before.graph.turns || []) === JSON.stringify(after.graph.turns || [])) return null;
+    const alreadySkipped = new Set(before.order.slots.filter((sl) => sl.state === "skipped").map((sl) => sl.id));
+    return after.order.slots.find((sl) => sl.state === "skipped" && !alreadySkipped.has(sl.id))?.frame ?? null;
+  }
+
+  // The name of the session of one of a graph's frames.
+  const sessionNamed = (eventId, graph, frameId) => raceStore.listSessions(eventId).find((s) => s.id === Number(graph.frames.find((f) => f.id === frameId).sessionId)).name;
 
   // Leaves the line-ups new to a draw under way out of its deal, to be filled by hand, where dealing to them would move
   // anyone. Adds them to `handChanges`, and answers what they are called.
@@ -370,14 +387,18 @@ function createFormatService({ raceStore }) {
   // Moves a session to `place` (1 is first) among the format's sessions, by their order numbers
   // (graph.frames is already in that order). A session that has raced stays put and nothing
   // moves past one: the running order skips any race before the last one run, so a session
-  // moved above a raced one would have every race skipped. Nor can it run before one it waits for (withFrameAt).
+  // moved above a raced one would have every race skipped. Sessions taking turns can swap places among themselves, as each
+  // keeps its own, and move past another together. Nor can one run before one it waits for (withFrameAt).
   function moveSession(eventId, graph, frame, place, sessionOf) {
     const frames = (graph.frames || []).filter((f) => f.sessionId != null && sessionOf(f));
     const from = frames.indexOf(frame);
     const to = placeAmong(frames, place);
     if (to === from) return;
-    const raced = frames.slice(Math.min(from, to), Math.max(from, to) + 1).find((f) => racedGroupsIn(eventId, graph, f.id).length);
-    if (raced === frame) throw new FormatError(`${sessionOf(frame).name} has already raced, so it stays where it is.`, 422, "RACED");
+    const together = activeWith(graph, frame.id);
+    const passed = frames.slice(Math.min(from, to), Math.max(from, to) + 1);
+    const inTheWay = together.includes(frames[to].id) ? [] : frames.filter((f) => passed.includes(f) || together.includes(f.id));
+    const raced = inTheWay.find((f) => racedGroupsIn(eventId, graph, f.id).length);
+    if (raced && together.includes(raced.id)) throw new FormatError(`${sessionOf(raced).name} has already raced, so it stays where it is.`, 422, "RACED");
     if (raced) throw new FormatError(`${sessionOf(raced).name} has already raced, so ${sessionOf(frame).name} can't move past it.`, 422, "RACED");
     const order = withFrameAt(graph, frames, frame, to, (f) => sessionOf(f).name);
     raceStore.reorderSessions(eventId, order.map((f) => Number(f.sessionId)));
@@ -426,10 +447,14 @@ function createFormatService({ raceStore }) {
     }
     const result = edited(graph, request, { sessionNames, disciplines: raceStore.getEntered(eventId).disciplines });
     const removed = result.removedLineup;
-    const version = saveGraph(eventId, result.graph, {
-      baseVersion: edit.baseVersion ?? null,
-      note: result.note,
-      moveLocks: removed ? () => raceStore.shiftLineupLocks(eventId, removed.node, removed.index) : null,
+    const version = raceStore.keptTogether(() => {
+      // Sessions that start taking turns are brought together, and their order is the sessions' own.
+      if (edit.op === "setTurns") raceStore.reorderSessions(eventId, result.graph.frames.filter(sessionOf).map((f) => Number(f.sessionId)));
+      return saveGraph(eventId, result.graph, {
+        baseVersion: edit.baseVersion ?? null,
+        note: result.note,
+        moveLocks: removed ? () => raceStore.shiftLineupLocks(eventId, removed.node, removed.index) : null,
+      });
     });
     return { version, nodeId: result.nodeId || null, nodeIds: result.nodeIds || null, frameId: result.frameId || null };
   }
@@ -555,7 +580,8 @@ function createFormatService({ raceStore }) {
   }
 
   // Stops an open session. "round" finishes the round in progress; "now" leaves its other heats
-  // unrun. A round that hasn't started isn't run either way.
+  // unrun. A round that hasn't started isn't run either way. Of sessions taking turns, one whose turn is still to come in a
+  // round the others have started flies it, so that everyone has flown as many.
   function stopSession(eventId, frameId, mode) {
     if (!["round", "now"].includes(mode)) throw new FormatError('Stop "round" or "now".', 400, "BAD_MODE");
     const result = raceStore.evaluateEventFormat(eventId);
@@ -565,7 +591,8 @@ function createFormatService({ raceStore }) {
     if (!slots.length || !slots.every((s) => s.open)) throw new FormatError("Only sessions with open rounds can be stopped.", 400, "NOT_OPEN");
     const rounds = [...new Set(slots.map((s) => s.round))].sort((a, b) => a - b);
     const current = rounds.find((r) => slots.some((s) => s.round === r && s.state !== "done")) ?? rounds[rounds.length - 1];
-    const started = slots.some((s) => s.round === current && s.state === "done");
+    const turn = slots.find((s) => s.round === current);
+    const started = result.order.slots.some((s) => s.state === "done" && (s.frame === frameId ? s.round === current : Boolean(s.set) && s.set === turn.set && s.turn === turn.turn));
     const round = started ? current : current - 1;
     raceStore.setSessionStop(Number(frame.sessionId), { round, mode: started ? mode : "round" });
     return { round };
@@ -588,9 +615,11 @@ function createFormatService({ raceStore }) {
     if (!slot.runnable) throw new FormatError(`${slot.code} can't run yet: its pilots aren't known.`, 400, "NOT_READY");
     const frame = result.graph.frames.find((f) => f.id === slot.frame);
     const session = raceStore.listSessions(eventId).find((s) => s.id === Number(frame.sessionId));
-    if (!session || !session.isActive) throw new FormatError("Only races in the live session can be moved up.", 400, "NOT_LIVE");
+    const active = raceStore.activeSessionIds(eventId, result.graph);
+    if (!session || !active.includes(session.id)) throw new FormatError("Only races in the live session can be moved up.", 400, "NOT_LIVE");
     if (raceStore.lockedSessions(eventId).has(session.id)) throw new FormatError(`${session.name}'s results are locked. Unlock them to run another race.`, 409, "RESULTS_LOCKED");
-    raceStore.setSessionPin(session.id, slotKey);
+    // Of sessions taking turns, another may have one, and only one race runs next.
+    active.forEach((id) => raceStore.setSessionPin(id, id === session.id ? slotKey : null));
   }
 
   // Move…: race `heatId` into slot `slotKey`, joining whatever it holds and keeping its pick

@@ -3,6 +3,7 @@
 const { evaluateFormat } = require("./formatEngine");
 const { fitLineups } = require("./formatEngine/fitLineups");
 const { NEW_EVENT_RULES } = require("./formatEngine/raceRules");
+const { inBlocks } = require("./formatEngine/turns");
 const { validateGraph } = require("./formatEngine/validate");
 const { FormatError } = require("./formatError");
 const { ONLY_DISCIPLINE, builtIn, freeName, isNameTaken, savedTemplate, summaryOf, withoutHandDraws } = require("./formatLibrary");
@@ -19,7 +20,7 @@ const { compareTurnouts } = require("./turnouts");
 // to stand for one.
 function entering(raceStore, template, field, seed) {
   const { disciplines = ONLY_DISCIPLINE, classes = [], ...graph } = template;
-  const frames = (graph.frames || []).map((frame, i) => ({ ...frame, sessionId: i + 1 }));
+  const frames = inBlocks(graph, graph.frames || []).map((frame, i) => ({ ...frame, sessionId: i + 1 }));
   const rules = { scoringLaps: raceStore.resolveGroupFormat(null, null).scoringLaps, eventRules: NEW_EVENT_RULES };
   const state = unracedState(enterMadeUp(field, { disciplines, classes }), seed, rules);
   return { graph: fitLineups({ ...graph, frames }, state).graph, disciplines, classes, state };

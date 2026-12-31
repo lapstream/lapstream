@@ -33,6 +33,8 @@ function createRaceStoreStub(store) {
     resolveActiveSessionId: () => store.sessionId,
     getSession: (id) => (id ? { id, eventId: store.activeEvent?.id ?? null } : null),
     getActiveSession: () => (store.sessionId ? { id: store.sessionId } : null),
+    activeSessionIds: () => (store.sessionId ? [store.sessionId] : []),
+    sessionForFeedRace: () => store.sessionId,
     getEvent: () => store.activeEvent,
     getNextHeat: () => nextHeat(store),
     getPilot: (id) => store.pilots[id] || null,

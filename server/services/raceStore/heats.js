@@ -218,17 +218,18 @@ module.exports = (ctx) => {
   }
 
   // Resolve the event + session a feed heat belongs to. The session is the event's
-  // ACTIVE session -- the feed no longer picks one. The source's round number is carried on
+  // ACTIVE session -- the feed no longer picks one -- and of those taking turns, that of the race
+  // these pilots (`pilotIds`) fly. The source's round number is carried on
   // the heat, and its label as sent, null when it sent none (raceNames.js names the race).
-  function buildHeatContext(race) {
+  function buildHeatContext(race, pilotIds) {
     const event = ctx.store.getActiveEvent();
     const eventId = event?.id || null;
     if (!eventId) return null;
 
-    const sessionId = ctx.store.resolveActiveSessionId(eventId);
+    const key = feedKey(race);
+    const sessionId = ctx.store.sessionForFeedRace(eventId, { id: null, label: race?.label || null, ...key, pilotIds });
     if (!sessionId) return null;
 
-    const key = feedKey(race);
     const roundName = key.roundNumber ? `Round ${key.roundNumber}` : null;
 
     return {
@@ -264,8 +265,8 @@ module.exports = (ctx) => {
   // The heat a feed race is written to: the one it was already written to, else run 1 of its
   // heat if that has never run, else what `fromLatest(latest, context)` makes of the latest run.
   // Null with no active event and session to put it in.
-  function feedRun(race, fromLatest) {
-    const context = buildHeatContext(race);
+  function feedRun(race, pilotIds, fromLatest) {
+    const context = buildHeatContext(race, pilotIds);
     if (!context) return null;
     // Every green stamps a new start time, so a match is this same race seen again -- the
     // adapter restarted, or the feed came back -- never a new run.
@@ -296,8 +297,8 @@ module.exports = (ctx) => {
   //     red-flagged and restarted, and the partial run is kept as its own row.
   // A latest run that has been run means the heat is being run again: a new run, never a
   // re-arm.
-  function startHeatRun(race, { inProgress = false } = {}) {
-    return feedRun(race, (latest, context) => {
+  function startHeatRun(race, { inProgress = false, pilotIds = [] } = {}) {
+    return feedRun(race, pilotIds, (latest, context) => {
       if (hasBeenRun(latest)) return nextRun(race, context, latest);
       if (inProgress) return claimForFeed(latest);
       const lapsFlown =
@@ -411,8 +412,8 @@ module.exports = (ctx) => {
   //
   // Creating here, not only at the green flag, is deliberate: a race whose green we never
   // saw (the internet was down, the laptop asleep) is still recorded at its checkered.
-  function resolveHeatForLive(race) {
-    return feedRun(race, (latest, context) => {
+  function resolveHeatForLive(race, { pilotIds = [] } = {}) {
+    return feedRun(race, pilotIds, (latest, context) => {
       if (latest.source !== "manual") return latest;
       // The feed never writes to a typed-in race: one with these numbers makes the next run, as
       // a finished one does in startHeatRun.

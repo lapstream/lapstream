@@ -28,7 +28,7 @@ function raceContext(raceStore, progressHeat, liveRace) {
   if (!sessionRecord) {
     const activeEvent = raceStore.getActiveEvent();
     if (activeEvent?.id) {
-      sessionRecord = raceStore.getActiveSession(activeEvent.id);
+      sessionRecord = raceStore.getSession(raceStore.sessionForFeedRace(activeEvent.id, liveRace));
     }
   }
   // The rules of the session being raced, or of the active one between races, which the
@@ -51,7 +51,15 @@ function raceContext(raceStore, progressHeat, liveRace) {
   // What a judged race is scored with on top of the feed (judgedScoring.js); null for a race
   // that isn't judged, which the feed alone scores.
   const penalties = standings?.judging === "judged" && progressHeat ? raceStore.listPenalties(progressHeat.id) : null;
-  return { sessionRecord, standings, boardInputs, estimatedLapTimeMs, timingPoints, penalties };
+  return { sessionRecord, sessionName: titleOf(raceStore, sessionRecord), standings, boardInputs, estimatedLapTimeMs, timingPoints, penalties };
+}
+
+// The name of the session on air (databaseState.js, `sessionState`), null for none: that of `sessionRecord`, the race's,
+// unless another has been made active since the race started.
+function titleOf(raceStore, sessionRecord) {
+  if (!sessionRecord) return null;
+  const isActive = raceStore.activeSessionIds(sessionRecord.eventId).includes(sessionRecord.id);
+  return (isActive ? sessionRecord : raceStore.getActiveSession(sessionRecord.eventId))?.name ?? null;
 }
 
 // The race format as the session block carries it, off the resolved standings, not the session
@@ -72,11 +80,12 @@ function formatOf(standings) {
 // The session block the overlays read: the feed's, plus our session and the race format.
 // `heatDbId` is the race being recorded, null between races; `slotKey` the slot of the race on
 // the feed (getBoardInputs' `raceSlot`).
-function sessionBlock(feedSession, { sessionRecord, standings, boardInputs }, progressHeat) {
+function sessionBlock(feedSession, { sessionRecord, sessionName, standings, boardInputs }, progressHeat) {
   const ours = sessionRecord || {};
   return {
     ...(feedSession || {}),
     dbId: ours.id || null,
+    ...(sessionName && { sessionName }),
     heatDbId: progressHeat?.id ?? null,
     slotKey: boardInputs?.raceSlot ?? null,
     raceType: ours.raceType || "individual",

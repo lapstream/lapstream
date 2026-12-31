@@ -135,6 +135,10 @@ exactly heat 1's. Skipped races aren't searched either, as they only come back b
 match never rewinds the order. A race stored under a session the format doesn't run, such as a
 practice flown in the qualifying heats, is fitted to nothing.
 
+Of sessions that take turns, a race is stored under the one its pilots are fitted to (`sessionForFeedRace`), not the one
+whose turn it is. The turn passes as soon as a race finishes, while its last frames are still arriving, and from a system
+that gives no start time they would be taken for a second race, in the other session.
+
 The round number tells apart qualifying's line-ups, which come round every round. An open session
 lists only the rounds run so far and the next, so fitting looks as far as the race's round: the
 first race seen after a late start, R2 H1, fills R2 H1 rather than R1 H1, and the `races-skipped`
@@ -224,7 +228,7 @@ Six of the Format page's checks are about a slot's races, as warnings, since eac
   Count it as, which moves the race to that slot (`countAs`) and picks it there.
 - `other-session`: a timed race is in a slot of another session than the one it was stored under.
   "B ran while Qualifying was active." The stored session can't be changed, so the check is told
-  and dismissed rather than fixed.
+  and dismissed rather than fixed. Not raised between sessions that take turns, which are active together.
 - `races-skipped`: the running order moved past races still to run. It is about the race that
   moved it past them, the first of the later races to move the marker, and lists them
   (`skipped`). "R2 H1 ran when R1 H1 was due: 6 races are now skipped." It catches a late start,

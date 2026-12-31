@@ -2399,6 +2399,12 @@ paths:
         format's sessions by renumbering their `orderNumber`; none makes a version. A move is refused with 422 RACED if the session, or one it would pass, has
         raced, and with 422 WAITS if a session would run before one whose results it waits for;
         `removeSession` { session } takes the frame out, leaving its nodes.
+        `setTurns` { session, others, by } sets which session frames take turns with this one (`others`, the whole of the
+        rest; empty to run it on its own) and whether they swap by `round` or by `race`. The graph keeps them in `turns`, a
+        list of { sessions, by }. They are active together, are brought together in the running order, and `place` then
+        moves one among its own, or all of them past another. Refused with 400 TAKES_TURNS for a
+        session that takes turns with others already, 400 WAITS where one waits for another's results (as is any edit
+        that would make it so), and 422 RACED where it would skip races still to run.
         `setResult` { node, isResult? } makes a Standings node one of the event's results, or with isResult false
         no longer one (any other node is refused, 400 NOT_STANDINGS).
         Refused as for a whole-graph save, plus 422 RACED when a group that has raced would
@@ -2415,7 +2421,7 @@ paths:
               properties:
                 op:
                   type: string
-                  enum: [addNode, removeNode, duplicate, ungroup, connect, disconnect, updateNode, addItem, removeItem, setSession, addSession, updateSession, removeSession, setResult]
+                  enum: [addNode, removeNode, duplicate, ungroup, connect, disconnect, updateNode, addItem, removeItem, setSession, addSession, updateSession, removeSession, setTurns, setResult]
                 baseVersion: { type: integer, nullable: true }
       responses:
         "200":

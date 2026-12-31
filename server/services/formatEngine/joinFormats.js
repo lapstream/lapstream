@@ -115,13 +115,16 @@ function joinFormat(graph, added, disciplines) {
   });
   graph.results = [...(graph.results || []), ...(added.results || []).map(idOf)];
   const frameIds = new Set((graph.frames || []).map((f) => f.id));
+  const newFrameIds = new Map();
   const frames = (added.frames || []).map((f) => {
     let id = f.id;
     for (let i = 2; frameIds.has(id); i++) id = `${f.id}-${i}`;
     frameIds.add(id);
+    newFrameIds.set(f.id, id);
     return { ...f, id, nodes: (f.nodes || []).map(idOf), ...(f.running?.sequence && { running: { ...f.running, sequence: f.running.sequence.map(idOf) } }) };
   });
   graph.frames = [...(graph.frames || []), ...frames];
+  if (added.turns) graph.turns = [...(graph.turns || []), ...added.turns.map((set) => ({ ...set, sessions: set.sessions.map((id) => newFrameIds.get(id)) }))];
   return joined.filter((n) => !n.parent).map((n) => idOf(n.id));
 }
 

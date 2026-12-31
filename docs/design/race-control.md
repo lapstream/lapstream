@@ -162,7 +162,8 @@ a race back up", below), and a settings save that changes nothing about the sour
   a line-up it can't stage (a pilot with no channel, or no timer slot in use for it), the race bar
   says why and the last race stays up; Stage the next race tries again. With the active session's races
   run and the next race in another session, the bar names it with a button that sets it active
-  (`noRaceToStage.js`): race control never changes the active session itself. That isn't a fault, so
+  (`noRaceToStage.js`): race control never changes the active session itself. Sessions that take turns are active together, so it goes from
+  one to the other unasked, and the bar names them as one ("Pro and Sport Qualifying"). That isn't a fault, so
   the source shows as idle, not as an error. A race staged can't be
   replaced by one that can't be staged.
 - **A change on the Format page, to the event or to its sessions reaches a race staged and not

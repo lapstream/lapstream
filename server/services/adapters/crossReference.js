@@ -20,6 +20,9 @@ function withPilot(entrant, pilotId) {
   return { ...rest, pilotId };
 }
 
+// Our pilots among a race's entrants, by id.
+const pilotsIn = (entrants) => entrants.filter((entrant) => entrant.pilotId != null).map((entrant) => entrant.pilotId);
+
 // Delegated timing (docs/design/timing-paths.md): what a race system's
 // frame means in our terms, as a resolved race. Every step is an inference from the source's own
 // names and numbers: entrants matched to our pilots by callsign or an alias settled by hand, the
@@ -48,13 +51,13 @@ function createCrossReference({ raceStore }) {
   // A green flag's leading edge starts a run: one that already has laps is us joining a race
   // part way through (a restart of the server), not a new start -- see startHeatRun in
   // raceStore/heats.js.
-  function resolveHeat(raceFrame, recording) {
+  function resolveHeat(raceFrame, recording, pilotIds) {
     const state = raceFrame.race.state;
     if (state === "racing" && lastState !== "racing") {
-      raceStore.startHeatRun(raceFrame.race, { inProgress: lapsFlown(raceFrame.entrants) });
+      raceStore.startHeatRun(raceFrame.race, { inProgress: lapsFlown(raceFrame.entrants), pilotIds });
     }
     lastState = state;
-    return recording ? raceStore.resolveHeatForLive(raceFrame.race) : null;
+    return recording ? raceStore.resolveHeatForLive(raceFrame.race, { pilotIds }) : null;
   }
 
   // The slot a finished race fills (raceStore.slotForFeedRace), from the pilots who flew it, as
@@ -62,7 +65,7 @@ function createCrossReference({ raceStore }) {
   // fills no slot shows in the format's checks, for the operator to place by hand.
   function slotOf(heat, entrants) {
     try {
-      return raceStore.slotForFeedRace(heat, entrants.filter((e) => e.pilotId != null).map((e) => e.pilotId));
+      return raceStore.slotForFeedRace(heat, pilotsIn(entrants));
     } catch (error) {
       console.warn("[format] could not find the race's slot:", error.message);
       return null;
@@ -78,8 +81,8 @@ function createCrossReference({ raceStore }) {
     }
     const recording = isRecording(raceFrame, finishing);
     const pilotIdOf = matchPilots(raceFrame, recording);
-    const heat = resolveHeat(raceFrame, recording);
     const entrants = raceFrame.entrants.map((entrant) => withPilot(entrant, pilotIdOf(entrant)));
+    const heat = resolveHeat(raceFrame, recording, pilotsIn(entrants));
     const { ref, ...race } = raceFrame.race;
     return {
       source: raceFrame.source,

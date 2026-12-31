@@ -323,7 +323,8 @@ racing is the same, and it can be reorganised for the next event.
    can't come to mean another ([`overlays.md`](../overlays.md)).
 5. Sessions [taking turns](#taking-turns):
    1. Which sessions take turns and how, kept in the format; the mixed running order; and those sessions active together, for
-      race control, another timing system's races and the feed.
+      race control, another timing system's races and the feed. **Built**
+      ([`format-graph.md`](../design/format-graph.md), "Sessions that take turns").
    2. The checks: a pilot flying twice in a row across them, and no other-session check between them.
    3. The Format page: Taking turns and the running order in a session's side panel, and Preview.
    4. Race control: the strip, the sessions' panels with a stop each, and the race bar.

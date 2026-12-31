@@ -584,10 +584,10 @@
   `server/services/databaseState.js`. A different field from `session.name` on purpose: that
   one is the feed's race/class, this one is the operator's, set on the Format page. Together
   they make the title block's detail line read `"Qualifying - Round 6 - Heat 6/6"`.
-  Pushed on a session or event change, never per tick — it is stable for hours, so a DB
-  read on every frame would be paying a per-second cost for nothing. `session` is
-  merged key-by-key by the store, so the field survives the figures' per-frame `session`
-  patch (which never mentions it). Every path that can change or rename the active session
+  Pushed on a session or event change. `session` is
+  merged key-by-key by the store, so the field survives a patch that doesn't mention it. A race
+  on the feed sends it too (`titleOf` in `raceIngest.js`), as between sessions taking turns it
+  changes from race to race with no operator doing anything. Every path that can change or rename the active session
   has to republish it (`syncDatabaseState()`): event activation, session activation and the
   format's edits. Miss one and the overlays show the previous name until the server restarts.
 - `derived.pilotDelta[pilotId].pbDeltaMs` / `pbMs` / `pbStatus` (and the single-lap

@@ -104,6 +104,31 @@ function handDrawnFormat(sessionId, lineups, rules = {}) {
 }
 
 
+// Several sessions, each running one group of its own, qualifying on consecutive laps, whose heats are drawn by hand:
+// `sessions` lists each as `{ id, sessionId, heats, repeats }`, `heats` the pilot ids of each and `repeats` open by
+// default. `turns` are the sets of them that take turns.
+function sessionsFormat(sessions, turns = []) {
+  const made = sessions.map(({ id, sessionId, heats, repeats = "open" }) => {
+    const alone = handDrawnFormat(sessionId, heats, { title: id, code: id, repeats, scoringLaps: 3 });
+    const { draw, group } = alone.nodes;
+    const [drawId, groupId] = [`${id}-draw`, `${id}-group`];
+    const ins = Object.fromEntries(Object.entries(group.ins).map(([port, refs]) => [port, refs.map(({ out }) => ref(drawId, out))]));
+    return {
+      nodes: { [drawId]: { ...draw, id: drawId }, [groupId]: { ...group, id: groupId, ins } },
+      frame: { id, sessionId, label: id, nodes: [drawId, groupId], running: { order: "linear", sequence: [groupId] } },
+      byHand: { [drawId]: alone.handChanges.draw },
+    };
+  });
+  return {
+    version: 1,
+    entered: enteredOf(sessions.flatMap(({ heats }) => heats.flat())),
+    handChanges: Object.assign({}, ...made.map((s) => s.byHand)),
+    nodes: Object.assign({ entrants: { id: "entrants", type: "entrants", title: "Entrants", x: 0, y: 0, ins: {} } }, ...made.map((s) => s.nodes)),
+    frames: made.map((s) => s.frame),
+    turns,
+  };
+}
+
 // The British Championships shape: a qualifying draw into one open qualifying group, then a
 // finals seeding into tiered finals scored on points, stacked into the event result.
 // `hand` pre-fills the qualifying heats ({ H1: [pilotIds] }); leave it out for a random draw.
@@ -283,4 +308,4 @@ const formatsOf = (graph) =>
 // The format, its state and its running order, as raceStore.getBoardInputs hands them to the boards.
 const boardFormat = (graph, state) => ({ graph, state: enteredWith(graph, state), slots: evaluateFormat(graph, state).order.slots });
 
-module.exports = { byHand, evaluateFormat, evaluate, dryRun, fitLineups, enteredOf, saveFormat, boardFormat, formatsOf, bracketGraph, oneGroupFormat, handDrawnFormat, formatWithRaces, championship, championshipFor, DRAWN_ENTRANTS, DRAWN_HEATS, drawnRoundOne, raceRun };
+module.exports = { byHand, evaluateFormat, evaluate, dryRun, fitLineups, enteredOf, saveFormat, sessionsFormat, boardFormat, formatsOf, bracketGraph, oneGroupFormat, handDrawnFormat, formatWithRaces, championship, championshipFor, DRAWN_ENTRANTS, DRAWN_HEATS, drawnRoundOne, raceRun };

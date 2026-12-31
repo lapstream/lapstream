@@ -1,5 +1,6 @@
 const { evaluateFormat, slotForRace, isLineupOf } = require("../formatEngine");
-const { runningOrder } = require("../formatEngine/schedule");
+const { movesPast, runningOrder } = require("../formatEngine/schedule");
+const { activeWith, inBlocks } = require("../formatEngine/turns");
 const { refusalOf, agreement, distanceFrom, rankPlaces } = require("../formatEngine/places");
 const { pooledSources } = require("../formatEngine/evaluate");
 const { stakesOf } = require("../bracketBoards");
@@ -21,12 +22,12 @@ module.exports = (ctx) => {
 
   // `graph` with its session frames in the order their sessions run, which is the sessions' own
   // orderNumber, not the order the frames were added. The engine runs
-  // frames in array order, so this is the one place that order is decided. A frame without a
-  // session goes last.
+  // frames in array order, so this is the one place that order is decided. Those taking turns are side by side, as they
+  // run. A frame without a session goes last.
   function inSessionOrder(eventId, graph) {
     const place = new Map(query("SELECT id, orderNumber FROM sessions WHERE eventId = @eventId", { eventId }).map((s) => [s.id, s.orderNumber]));
     const rank = (f) => (f.sessionId == null ? Infinity : (place.get(Number(f.sessionId)) ?? Infinity));
-    return { ...graph, frames: [...(graph.frames || [])].sort((a, b) => (rank(a) === rank(b) ? 0 : rank(a) - rank(b))) };
+    return { ...graph, frames: inBlocks(graph, [...(graph.frames || [])].sort((a, b) => (rank(a) === rank(b) ? 0 : rank(a) - rank(b)))) };
   }
 
   // An event's current format: its highest version, or null when it has none.
@@ -288,11 +289,11 @@ module.exports = (ctx) => {
     return nothingFilledAfter(eventId, order, slotKey) ? get("SELECT COALESCE(MAX(seq), 0) + 1 AS seq FROM slot_races WHERE eventId = @eventId", { eventId }).seq : null;
   }
 
-  // Whether no slot after `slotKey` in `order` holds a race.
+  // Whether no slot after `slotKey` in `order` holds a race that takes the order past it.
   function nothingFilledAfter(eventId, order, slotKey) {
     const filled = new Set(listSlots(eventId).map((sl) => sl.slotKey));
     const at = order.slots.findIndex((sl) => sl.id === slotKey);
-    return !order.slots.slice(at + 1).some((sl) => filled.has(sl.id));
+    return !order.slots.slice(at + 1).some((sl) => filled.has(sl.id) && movesPast(sl, order.slots[at]));
   }
 
   // The slots of the races flown just before and after `heat` that are in one, as `{ before,
@@ -522,6 +523,58 @@ module.exports = (ctx) => {
   // The session frame of a graph that a session runs in, or null.
   const sessionFrame = (graph, sessionId) => (graph.frames || []).find((f) => f.sessionId != null && Number(f.sessionId) === Number(sessionId)) || null;
 
+  // The sessions active at an event, by id, in the order they run: the one made active, and those it takes turns with.
+  function activeSessionIds(eventId, graph = getFormat(eventId)?.graph) {
+    const marked = ctx.store.getMarkedSession(eventId);
+    const frame = graph && marked && sessionFrame(graph, marked.id);
+    if (!frame) return marked ? [marked.id] : [];
+    const together = activeWith(graph, frame.id);
+    return graph.frames.filter((f) => together.includes(f.id)).map((f) => Number(f.sessionId));
+  }
+
+  // Of the sessions active at an event, the one whose turn it is: that of the next race, or, when none of them has one,
+  // the one made active. Null when only one is active, as there is nothing to work out. Asked on every feed tick, so the
+  // answer is kept until something that moves the running order changes.
+  let turnKept = null;
+  function sessionWhoseTurn(eventId) {
+    const graph = getFormat(eventId)?.graph;
+    if (!graph?.turns?.length) return null;
+    const active = activeSessionIds(eventId, graph);
+    if (active.length < 2) return null;
+    const mark = `${eventId}|${orderMark(eventId)}`;
+    if (turnKept?.mark === mark) return turnKept.sessionId;
+    let sessionId = null;
+    try {
+      const { order } = evaluateEventFormat(eventId);
+      const next = order.next || order.blocked;
+      const id = next && Number(graph.frames.find((f) => f.id === next.frame).sessionId);
+      sessionId = active.includes(id) ? id : null;
+    } catch (error) {
+      console.warn("[format] could not work out whose turn it is:", error.message);
+    }
+    turnKept = { mark, sessionId };
+    return sessionId;
+  }
+
+  // The session, by id, of the race on the feed (`liveRace`, raceIngest's liveRaceOf, null between races): the active one.
+  // Of sessions taking turns it is the one with the race its pilots fly, as the turn may have passed to another while the
+  // last race is still on the feed.
+  function sessionForFeedRace(eventId, liveRace) {
+    const current = ctx.store.resolveActiveSessionId(eventId);
+    const active = liveRace?.pilotIds.length ? activeSessionIds(eventId) : [];
+    if (active.length < 2) return current;
+    if (active.includes(liveRace.sessionId)) return liveRace.sessionId;
+    try {
+      const result = evaluateEventFormat(eventId);
+      const slot = feedRaceSlot(eventId, result, { ...liveRace, sessionId: current }, liveRace.pilotIds);
+      const id = slot && Number(result.graph.frames.find((f) => f.id === slot.frame).sessionId);
+      return active.includes(id) ? id : current;
+    } catch (error) {
+      console.warn("[format] could not work out which session the race is in:", error.message);
+      return current;
+    }
+  }
+
   // A slot's counting race's scored entries. Kept until `version` (its slot and its race's
   // version, bumped by triggers: migrations 37, 47 and 79) or its group's rules change, judging
   // among them: a judged race is scored with its penalties. Scoring a race is about 7 ms and the
@@ -604,12 +657,13 @@ module.exports = (ctx) => {
     });
     const sessions = ctx.store.listSessions(eventId);
     const stops = {};
+    const active = activeSessionIds(eventId, graph);
     let pinned = null;
     (graph.frames || []).forEach((frame) => {
       const session = sessions.find((s) => s.id === Number(frame.sessionId));
       if (!session) return;
       if (session.stopAfterRound != null) stops[frame.id] = { round: session.stopAfterRound, mode: session.stopMode || "round" };
-      if (session.isActive && session.pinnedSlot) pinned = session.pinnedSlot;
+      if (active.includes(session.id) && session.pinnedSlot) pinned = session.pinnedSlot;
     });
     return {
       entered,
@@ -806,12 +860,12 @@ module.exports = (ctx) => {
     if (first) markLineupRaced(heat.eventId, slot.group, slot.li, seatsToLock(result, slot.group, slot.li));
   });
 
-  // The running order's next race in a session: the evaluated format, the slot and the seats of
+  // The running order's next race in a session, or in one it takes turns with: the evaluated format, the slot and the seats of
   // its line-up, with its name and numbers. Null for a session the format doesn't run or whose
   // results are locked, while the race after this one can't be named, or when the format can't be evaluated, which is reported.
   function nextInSession(sessionId) {
     const session = sessionId ? ctx.store.getSession(sessionId) : null;
-    if (!session || ctx.store.lockedSessions(session.eventId).has(session.id)) return null;
+    if (!session) return null;
     const format = getFormat(session.eventId);
     const frame = format && sessionFrame(format.graph, session.id);
     if (!frame) return null;
@@ -823,7 +877,9 @@ module.exports = (ctx) => {
       return null;
     }
     const next = result.order.next;
-    if (!next || next.frame !== frame.id) return null;
+    if (!next || !activeWith(result.graph, frame.id).includes(next.frame)) return null;
+    const { sessionId: nextSessionId } = result.graph.frames.find((f) => f.id === next.frame);
+    if (ctx.store.lockedSessions(session.eventId).has(Number(nextSessionId))) return null;
     return {
       result,
       next,
@@ -912,7 +968,7 @@ module.exports = (ctx) => {
     };
   }
 
-  // The race after `slotKey` in its session, for the pilots who will ask the race director their
+  // The race after `slotKey` in its session, or in one taking turns with it, for the pilots who will ask the race director their
   // channel while `slotKey` runs: the running order worked out again as though `slotKey` were
   // filled, so it follows a pin or a skip as the real order will; after the pinned race, that is
   // the race after the marker. Its slot, names and round,
@@ -944,7 +1000,7 @@ module.exports = (ctx) => {
     const runs = { ...result.state.runs, [slotKey]: { heatId: null, seq } };
     const order = runningOrder(result.graph, result.ev, { ...result.state, runs });
     const after = order.next || order.blocked;
-    if (!after || after.frame !== frame.id) return null;
+    if (!after || !activeWith(result.graph, frame.id).includes(after.frame)) return null;
     return {
       slotKey: after.id,
       ...namedBySlot(after),
@@ -1160,6 +1216,9 @@ module.exports = (ctx) => {
     teamIdentities,
     evaluateEventFormat,
     slotForFeedRace,
+    activeSessionIds,
+    sessionWhoseTurn,
+    sessionForFeedRace,
     fillRaceSlot,
     getNextHeat,
     getRaceToStage,

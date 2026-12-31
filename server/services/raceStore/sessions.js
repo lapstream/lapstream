@@ -35,12 +35,13 @@ module.exports = (ctx) => {
     );
   }
 
-  // The active session an event's races attach to. Exactly one session per event is
-  // active at a time (partial unique index idx_sessions_active), mirroring events. If
+  // The session made active at an event. Exactly one per event is marked
+  // (partial unique index idx_sessions_active), mirroring events; the sessions it takes turns with
+  // in the format are active with it (raceStore.activeSessionIds). If
   // an event somehow has sessions but none marked active, the earliest is promoted; if
   // it has none at all, a default is created -- so this always resolves to an id for a
   // real event.
-  function getActiveSession(eventId = null) {
+  function getMarkedSession(eventId = null) {
     const resolvedEventId = ctx.store.resolveEventId(eventId);
     if (!resolvedEventId) return null;
     const active = get(
@@ -57,6 +58,12 @@ module.exports = (ctx) => {
       return getSession(earliest.id);
     }
     return createSession(resolvedEventId, { orderNumber: 1, name: "Session 1", isActive: true });
+  }
+
+  // The active session an event's races attach to: the one made active, or, of those taking turns, the one whose turn it is.
+  function getActiveSession(eventId = null) {
+    const marked = getMarkedSession(eventId);
+    return (marked && getSession(ctx.store.sessionWhoseTurn(marked.eventId))) || marked;
   }
 
   function resolveActiveSessionId(eventId = null) {
@@ -218,6 +225,7 @@ module.exports = (ctx) => {
   return {
     getSession,
     getSessionByOrder,
+    getMarkedSession,
     getActiveSession,
     resolveActiveSessionId,
     setActiveSession,

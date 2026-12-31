@@ -31,11 +31,12 @@ const refusal = (message, code) => new FormatError(message, 400, code);
 const notAFormat = () => refusal("This file isn't a format saved from Lapstream.", "NOT_A_FORMAT");
 
 // What a file holds of a graph: what a template keeps, and nothing else that was in it.
-function graphIn({ nodes, frames = [], results, disciplines, classes }) {
+function graphIn({ nodes, frames = [], turns, results, disciplines, classes }) {
   return {
     nodes,
     ...(results === undefined ? {} : { results }),
     frames: frames.map(({ id, label, nodes: held, running }) => ({ id, label, sessionId: null, nodes: held, running })),
+    ...(turns === undefined ? {} : { turns }),
     ...(disciplines === undefined ? {} : { disciplines }),
     ...(classes === undefined ? {} : { classes }),
   };

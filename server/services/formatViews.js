@@ -6,7 +6,7 @@ const { MAX_RACES } = require("./formatEngine/dryRun");
 const { serializeEvaluation } = require("./formatEngine/serialize");
 const { BRACKET_NAMES, IRONMAN_BRACKETS, SINGLE_BRACKETS } = require("./formatEngine/brackets");
 const { applyEdit, EditError } = require("./formatEngine/edits");
-const { framesWaitedOn } = require("./formatEngine/schedule");
+const { blocksOf, framesWaitedOn } = require("./formatEngine/turns");
 const { FormatError } = require("./formatError");
 const { madeUpTeams, namesOfMadeUp } = require("./madeUpPilots");
 const { scoringFigure } = require("./raceRanking");
@@ -134,11 +134,17 @@ function placeAmong(frames, place) {
   return at;
 }
 
-// The session `frames` with `frame` moved to `to`. Refused where one would run before another it waits for
+// The session `frames` with `frame` moved to `to`. Sessions taking turns stay together: one moves among its own, or takes
+// the rest along past another. Refused where one would run before another it waits for
 // (framesWaitedOn), where the running order would stop. `nameOf(frame)` is its session's name.
 function withFrameAt(graph, frames, frame, to, nameOf) {
-  const order = frames.filter((f) => f !== frame);
-  order.splice(to, 0, frame);
+  const blocks = blocksOf(graph, frames).map((block) => block.frames);
+  const [own, there] = [frame, frames[to]].map((f) => blocks.find((block) => block.includes(f)));
+  const list = own === there ? own : blocks;
+  const [moving, at] = own === there ? [frame, own.indexOf(frames[to])] : [own, blocks.indexOf(there)];
+  list.splice(list.indexOf(moving), 1);
+  list.splice(at, 0, moving);
+  const order = blocks.flat();
   order.forEach((earlier, i) => {
     const waited = framesWaitedOn(graph, earlier);
     const later = order.slice(i + 1).find((f) => waited.has(f.id));

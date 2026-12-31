@@ -3,6 +3,8 @@
 const { groupBehind, pooledSources } = require("./evaluate");
 const { changedInto, flownBefore } = require("./lateEntries");
 const { resultChecks } = require("./resultChecks");
+const { movesPast } = require("./schedule");
+const { activeWith } = require("./turns");
 const { raceNameOf } = require("../raceNames");
 
 // The states of a slot that won't run any more.
@@ -137,7 +139,7 @@ function numberedLike(numbered, race, sl) {
 // - a re-run, a slot with more than one timed race, which may be the next race taken for one;
 // - a race numbered like a race in another slot, a re-run flown after other races perhaps, with
 //   `countAs`, the slot to count it in instead;
-// - a timed race in a slot of another session than the one it was stored under: the session
+// - a timed race in a slot of another session than the one it was stored under, or any it takes turns with: the session
 //   wasn't switched, or a re-run was flown after it was.
 function slotRaceChecks(graph, order, slotRaces) {
   const found = [];
@@ -176,7 +178,8 @@ function slotRaceChecks(graph, order, slotRaces) {
         text: `${name} is numbered like ${like.slot.name}, which has run. Count it as a re-run of ${like.slot.name}?`,
       });
     });
-    const elsewhere = timed.filter((race) => race.sessionId != null && race.sessionId !== sessionOf.get(sl.frame)).pop();
+    const itsOwn = activeWith(graph, sl.frame).map((id) => sessionOf.get(id));
+    const elsewhere = timed.filter((race) => race.sessionId != null && !itsOwn.includes(race.sessionId)).pop();
     if (elsewhere) {
       found.push({ ...about, code: "other-session", text: `${sl.name} ran while ${elsewhere.sessionName} was active.` });
     }
@@ -217,7 +220,7 @@ function skippedChecks(order, runs) {
     if (sl.state !== "skipped") return;
     const skipper = order.slots
       .slice(i + 1)
-      .filter((later) => runs[later.id] && runs[later.id].seq != null)
+      .filter((later) => movesPast(later, sl) && runs[later.id] && runs[later.id].seq != null)
       .sort((a, b) => runs[a.id].seq - runs[b.id].seq)[0];
     bySkipper.set(skipper, [...(bySkipper.get(skipper) || []), sl]);
   });

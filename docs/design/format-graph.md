@@ -182,6 +182,17 @@ Later, as they are needed: combined points across events, and team relays (below
   sessions run in: `getFormat` hands the engine the frames sorted by it, so the order frames
   were added to the graph means nothing. The session panel moves a session through
   `updateSession` `set.place`, which renumbers the format's sessions and is not a version.
+- **Sessions that take turns** are in the graph's `turns`, each `{ sessions, by }`: the frames, and whether they swap by
+  `round` or by `race` (`formatEngine/turns.js`; why is in [`entrants.md`](../ideas/entrants.md#taking-turns)). They are kept
+  there and not on `sessions` so that a template, a copied event and going back a version have them too.
+  - **Only one session is marked active still,** and the ones it takes turns with are active with it (`activeSessionIds`).
+    Asked for *the* active session, the store answers with the one whose turn it is, so whatever stages, records or
+    shows its next race follows the turns with no operator changing anything.
+  - **Each has its own place in the order,** the last of its races flown. With one place between them, a session that fell
+    behind would have its rounds skipped by the other's.
+  - **An open one lists as many rounds as the furthest on,** or it would have no races for the turns to come.
+  - **Refused:** one that waits for another's results, as it would have nobody to fly until the other was over, and a change that would
+    skip races still to run, such as ending the turns once both have raced.
 - **Engine.** Runs on the server and re-evaluates on the checkered flag (`recordRaceFinish` fills a
   slot), when a race's result changes and on every graph save. It reuses the existing per-race comparator
   and adds the per-group aggregation. It publishes named boards, `nextHeat` from the running

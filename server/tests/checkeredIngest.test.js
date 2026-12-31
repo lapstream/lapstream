@@ -25,6 +25,7 @@ function ingestWithStore() {
     getSession: () => ({ id: 1, name: "Qualifying" }),
     getActiveEvent: () => null,
     getActiveSession: () => null,
+    activeSessionIds: () => [1],
     getStandings: () => ({ pilots: [], rankingMode: "consecutive", startType: "lap_only", scoringLaps: 3, judging: "off" }),
     getBoardInputs: () => null,
     getMovementHeatId: (liveHeatId) => liveHeatId ?? null,

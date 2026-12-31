@@ -7,6 +7,7 @@ const { soleConsumers } = require("./evaluate");
 const { LETTERS, freeKey, nextLineup, dropWiresFrom, closeGap, dropGroupLineup, addDrawLineup, dropDrawLineup } = require("./drawLineups");
 const { madeBy } = require("./fitLineups");
 const { newRaceRules, RACE_RULE_FIELDS } = require("./raceRules");
+const { TURNS_BY, broughtTogether, turnsOf, waitingInSet } = require("./turns");
 
 // Structural edits to a format graph, one small change at a time: add, remove and wire nodes,
 // change their settings, and say which session runs them. Pure, like the rest of the engine:
@@ -525,10 +526,46 @@ function addSession(graph, { name, sessionId }) {
   return { note: `Added a session: ${name}`, frameId: id };
 }
 
+// Takes a session out of the set it takes turns in, which ends when only one is left.
+function leaveTurns(graph, session) {
+  if (!graph.turns) return;
+  graph.turns = graph.turns.map((set) => ({ ...set, sessions: set.sessions.filter((id) => id !== session) })).filter((set) => set.sessions.length > 1);
+}
+
+// Sets which sessions take turns with `session` (`others`, none to run it on its own), and whether they swap by round or by
+// race. They are brought together in the running order. One that takes turns with others already has to leave them first.
+function setTurns(graph, { session, others = [], by = "round" }, { sessionNames = {} }) {
+  const called = (id) => sessionNames[id] || id;
+  const frame = sessionFrame(graph, session);
+  if (!Array.isArray(others) || !TURNS_BY.includes(by)) throw new EditError(`Sessions take turns by ${TURNS_BY.join(" or by ")}.`, "BAD_VALUE");
+  const own = turnsOf(graph, frame.id);
+  const asked = new Set([frame.id, ...others.map((id) => sessionFrame(graph, id).id)]);
+  const elsewhere = [...asked].find((id) => turnsOf(graph, id) && turnsOf(graph, id) !== own);
+  if (elsewhere) throw new EditError(`${called(elsewhere)} takes turns with other sessions. Take it out of those first.`, "TAKES_TURNS");
+  const rest = (graph.turns || []).filter((set) => set !== own);
+  if (asked.size < 2) {
+    graph.turns = rest;
+    return { note: `${called(frame.id)} no longer takes turns` };
+  }
+  graph.frames = broughtTogether(graph, graph.frames, [...asked]);
+  const sessions = graph.frames.filter((f) => asked.has(f.id)).map((f) => f.id);
+  graph.turns = [...rest, { sessions, by }];
+  return { note: `${new Intl.ListFormat("en-GB").format(sessions.map(called))} take turns, ${by} by ${by}` };
+}
+
+// Refuses sessions taking turns where one waits for another's results, whichever edit made it so.
+function refuseWaiting(graph, { sessionNames = {} }) {
+  const found = waitingInSet(graph);
+  if (!found) return;
+  const [waiting, on] = [found.waiting, found.on].map((id) => sessionNames[id] || id);
+  throw new EditError(`${waiting} waits for ${on}'s results, so they can't take turns.`, "WAITS");
+}
+
 // Takes a session out of the format; its nodes stay, unframed.
 function removeSession(graph, { session }, { sessionNames = {} }) {
   sessionFrame(graph, session);
   graph.frames = graph.frames.filter((f) => f.id !== session);
+  leaveTurns(graph, session);
   return { note: `Took ${sessionNames[session] || session} out of the format` };
 }
 
@@ -541,7 +578,7 @@ function setResult(graph, { node, isResult = true }) {
   return { note: isResult ? `Made ${nameOf(n)} an event result` : `${nameOf(n)} is no longer an event result` };
 }
 
-const EDITS = { addNode, removeNode, duplicate, ungroup, connect, disconnect, updateNode, addItem, removeItem, setSession, updateSession, addSession, removeSession, setResult };
+const EDITS = { addNode, removeNode, duplicate, ungroup, connect, disconnect, updateNode, addItem, removeItem, setSession, updateSession, addSession, removeSession, setTurns, setResult };
 
 // A node inside a node group is built from the group's settings, so an edit naming one is
 // refused: change the group, or ungroup it first.
@@ -561,7 +598,9 @@ function applyEdit(graph, edit, context = {}) {
   const next = clone(graph);
   next.nodes = next.nodes || {};
   refuseInner(next, edit);
-  return { graph: next, ...fn(next, edit, { disciplines: [{ key: "out", name: null }], ...context }) };
+  const made = fn(next, edit, { disciplines: [{ key: "out", name: null }], ...context });
+  refuseWaiting(next, context);
+  return { graph: next, ...made };
 }
 
 module.exports = { applyEdit, EditError };

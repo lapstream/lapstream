@@ -1,6 +1,7 @@
 "use strict";
 
 const { slotKey } = require("./evaluate");
+const { blocksOf, inTurns } = require("./turns");
 
 // Rounds an open session has so far: the latest round with a race in it, plus the next one
 // once the last heat of that round is up, so the next-heat graphic can name it before the
@@ -124,7 +125,52 @@ function sessionSlots(graph, frame, state, ev, reach = 0) {
 // Whether a line-up ranked on its own already has its winner, while others in the group race on.
 const wonAlready = (group, lu) => group.repeats === "untilWon" && lu.status === "final";
 
-// The whole event's running order: every session frame in turn, each slot with its state, and
+// A session's slots as its rounds, in order: qualifying's rounds, or a bracket's stages.
+function inRounds(slots) {
+  const rounds = [];
+  slots.forEach((sl, i) => {
+    if (i && slots[i - 1].roundName === sl.roundName) rounds[rounds.length - 1].push(sl);
+    else rounds.push([sl]);
+  });
+  return rounds;
+}
+
+// The slots of the sessions taking turns in `block`, in one order, each with the `turn` it is in, counted from 1, and `set`,
+// which names the block. An open session lists as many rounds as the furthest on of the others, or one that
+// has yet to fly would have no races for the turns to come.
+function slotsInTurns(graph, block, state, ev, reach) {
+  const runs = state.runs || {};
+  const list = (frame, to) => inRounds(sessionSlots(graph, frame, state, ev, to));
+  const isOpen = (rounds) => rounds.length > 0 && rounds[0][0].open;
+  const lastFlown = (rounds) => rounds.findLastIndex((slots) => slots.some((sl) => runs[sl.id])) + 1;
+  const own = block.frames.map((frame) => list(frame, reach(frame.id)));
+  const reached = Math.max(0, ...own.map((rounds, i) => (isOpen(rounds) && !(state.stops || {})[block.frames[i].id] ? rounds.length : lastFlown(rounds))));
+  const rounds = block.frames.map((frame, i) => (own[i].length < reached ? list(frame, Math.max(reached, reach(frame.id))) : own[i]));
+  return inTurns(rounds, block.by).map((sl) => ({ ...sl, set: block.frames[0].id }));
+}
+
+// Whether a race in slot `later` moves the order past slot `sl`, before it. Not one of a session that `sl`'s takes turns
+// with: each keeps its own place, so one that has fallen behind still flies its rounds.
+const movesPast = (later, sl) => !sl.set || later.set !== sl.set || later.frame === sl.frame;
+
+// Where the running order has got to, as a test of whether a slot is still ahead: past the slot whose fill last moved the
+// marker, or among sessions taking turns, past the last to in its own session. A fill that didn't (a
+// pinned race, a typed-in race with races after it) has no `seq`, so it can't skip the races
+// ahead or bring back the races before.
+function aheadOf(slots, runs) {
+  const lastIn = (isIn) =>
+    slots.reduce((last, sl, i) => {
+      const seq = runs[sl.id]?.seq;
+      return seq != null && isIn(sl) && (last === -1 || seq > runs[slots[last].id].seq) ? i : last;
+    }, -1);
+  const last = lastIn(() => true);
+  const set = slots[last]?.set;
+  if (!set) return (sl, i) => i > last;
+  const lastOf = new Map(slots.filter((sl) => sl.set === set).map(({ frame }) => [frame, lastIn((sl) => sl.frame === frame)]));
+  return (sl, i) => i > (lastOf.get(sl.frame) ?? last);
+}
+
+// The whole event's running order: every session frame in turn, those taking turns mixed together, each slot with its state, and
 // the slot that runs next, and the pin while it still counts. A race that only runs if needed
 // is `if-needed` until that is known, then `not-needed` or ready to run. One nobody can be in is
 // `not-needed` too, as is a race of a line-up ranked on its own that is already won. Next is the pinned slot when it can run, otherwise the first empty
@@ -135,8 +181,7 @@ const wonAlready = (group, lu) => group.repeats === "untilWon" && lu.status === 
 function runningOrder(graph, ev, state = {}, { reach = () => 0 } = {}) {
   const runs = state.runs || {};
   const frames = (graph.frames || []).filter((f) => f.sessionId != null);
-  const slots = [];
-  frames.forEach((f) => sessionSlots(graph, f, state, ev, reach(f.id)).forEach((sl) => slots.push(sl)));
+  const slots = blocksOf(graph, frames).flatMap((block) => (block.by ? slotsInTurns(graph, block, state, ev, reach) : sessionSlots(graph, block.frames[0], state, ev, reach(block.frames[0].id))));
   slots.forEach((sl) => {
     const stop = (state.stops || {})[sl.frame];
     const { cond, lus } = ev.info[sl.group];
@@ -150,20 +195,9 @@ function runningOrder(graph, ev, state = {}, { reach = () => 0 } = {}) {
     else if (cond === "pending") sl.state = "if-needed";
     else sl.state = sl.runnable ? "ready" : "wait";
   });
-  // The order goes on from the slot whose fill last moved the marker. A fill that didn't (a
-  // pinned race, a typed-in race with races after it) has no `seq`, so it can't skip the races
-  // ahead or bring back the races before.
-  let lastIndex = -1;
-  let lastSeq = -Infinity;
+  const isAhead = aheadOf(slots, runs);
   slots.forEach((sl, i) => {
-    const run = runs[sl.id];
-    if (run && run.seq != null && run.seq > lastSeq) {
-      lastSeq = run.seq;
-      lastIndex = i;
-    }
-  });
-  slots.forEach((sl, i) => {
-    if (i < lastIndex && (sl.state === "ready" || sl.state === "wait")) sl.state = "skipped";
+    if (!isAhead(sl, i) && (sl.state === "ready" || sl.state === "wait")) sl.state = "skipped";
   });
   let next = null;
   let blocked = null;
@@ -172,7 +206,7 @@ function runningOrder(graph, ev, state = {}, { reach = () => 0 } = {}) {
     if (pinned.runnable) next = pinned;
     else blocked = pinned;
   } else {
-    const upcoming = slots.slice(lastIndex + 1).find((sl) => ["ready", "wait", "if-needed"].includes(sl.state));
+    const upcoming = slots.find((sl, i) => isAhead(sl, i) && ["ready", "wait", "if-needed"].includes(sl.state));
     if (upcoming && upcoming.state === "ready") next = upcoming;
     else if (upcoming) blocked = upcoming;
   }
@@ -245,27 +279,4 @@ function slotForRace(order, ev, pilotIds, { roundNumber = null, frameId = null }
   return order.next && order.next.frame === frameId ? { slot: order.next, matched: false } : null;
 }
 
-// The ids of the other session frames `frame`'s races wait for: those holding a ranking group
-// upstream of anything in `frame`, through any wire. A bracket's races reach outside it through
-// the bracket's own input. Running `frame` before one of these would stop the running order at
-// its first race, waiting for pilots who can't be known yet.
-function framesWaitedOn(graph, frame) {
-  const frameOf = new Map();
-  (graph.frames || []).forEach((f) => (f.nodes || []).forEach((id) => frameOf.set(id, f.id)));
-  const waited = new Set();
-  const seen = new Set();
-  const stack = [...(frame.nodes || [])];
-  while (stack.length) {
-    const id = stack.pop();
-    const n = graph.nodes[id];
-    if (!n || seen.has(id)) continue;
-    seen.add(id);
-    const home = frameOf.get(id);
-    if (home && home !== frame.id && n.type === "rankingGroup") waited.add(home);
-    Object.values(n.ins || {}).forEach((refs) => (refs || []).forEach((ref) => stack.push(ref.node)));
-    if (n.type === "groupInput" && n.parent) stack.push(n.parent);
-  }
-  return waited;
-}
-
-module.exports = { runningOrder, frameGroups, isOver, allRaced, slotForRace, isLineupOf, framesWaitedOn };
+module.exports = { runningOrder, frameGroups, isOver, allRaced, slotForRace, isLineupOf, movesPast };

@@ -3,6 +3,7 @@
 const { BRACKET_NAMES, IRONMAN_BRACKETS, SINGLE_BRACKETS } = require("./brackets");
 const { groupBehind } = require("./evaluate");
 const { raceRuleErrors } = require("./raceRules");
+const { TURNS_BY, waitingInSet } = require("./turns");
 
 const TYPES = new Set(["entrants", "draw", "rankingGroup", "standings", "points", "pooled", "teamStandings", "classFilter", "board", "reroute", "switch", "nodeGroup", "groupInput", "groupOutput"]);
 // How a Pooled ranking combines the runs it pools: the ranking group's ways that need no race of
@@ -317,11 +318,25 @@ function validateGraph(graph, { sessionIds = [], disciplines = [{ key: "out" }] 
     if (open.length && open.length !== groups.length) errors.push(`Session "${f.id}" mixes open rounds with a set number of repeats.`);
   });
   if (duplicates(frameIds).length) errors.push("Two frames share an id.");
+  errors.push(...turnsErrors(graph, frameIds));
   // Overlays pick a board by name, so two of the same name would be a coin toss. Team boards
   // share the names, so a name means one thing.
   const boardNames = Object.values(nodes).filter((n) => n && NAMED.has(n.type) && typeof n.name === "string").map((n) => n.name.trim());
   [...new Set(duplicates(boardNames))].forEach((name) => errors.push(`Two boards are called "${name}".`));
   if (!areResults(graph.results ?? [], nodes)) errors.push("The event results have to be a list of Standings nodes, each once.");
+  return errors;
+}
+
+// What is wrong with the sessions that take turns (turns.js).
+function turnsErrors({ turns = [], ...graph }, frameIds) {
+  if (!Array.isArray(turns) || !turns.every((set) => Array.isArray(set?.sessions))) return ["The sessions taking turns have to be lists of sessions."];
+  const errors = [];
+  const all = turns.flatMap(({ sessions }) => sessions);
+  if (turns.some(({ sessions }) => sessions.length < 2)) errors.push("A session can't take turns on its own.");
+  if (turns.some(({ by }) => !TURNS_BY.includes(by))) errors.push(`Sessions take turns by ${TURNS_BY.join(" or by ")}.`);
+  if (duplicates(all).length) errors.push("A session can only take turns in one set of sessions.");
+  all.filter((id) => !frameIds.includes(id)).forEach((id) => errors.push(`"${id}" takes turns, and there is no such session.`));
+  if (!errors.length && waitingInSet({ ...graph, turns })) errors.push("A session can't take turns with one whose results it waits for.");
   return errors;
 }
 

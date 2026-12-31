@@ -2,6 +2,7 @@
 
 const { evaluate } = require("./evaluate");
 const { runningOrder, frameGroups } = require("./schedule");
+const { turnsOf } = require("./turns");
 const { mulberry32, hashString } = require("./deal");
 const { averageOfFastest } = require("../raceRanking");
 
@@ -73,11 +74,18 @@ function stopOpenSessions(graph, state, rounds) {
   return stops;
 }
 
+// Whether two slots are played as one round: they have a round name in one session, or are one round of sessions that swap
+// race by race.
+function inOneRound(graph, a, b) {
+  if (turnsOf(graph, a.frame)?.by === "race") return a.set === b.set && a.turn === b.turn;
+  return a.frame === b.frame && a.roundName === b.roundName;
+}
+
 // Plays a format forward from `state` with made-up results, without touching anything: the
 // first `races` races of the running order, then on to the end of the round the next race
 // is in (`then: "round"`) or until the order runs out (`then: "end"`). A round is the
 // session's races with the next race's round name, so a bracket's stages are a round each,
-// not its whole session. Each race locks its line-up, as a real one does. `formats` are the
+// not its whole session; sessions that swap race by race fly theirs together. Each race locks its line-up, as a real one does. `formats` are the
 // groups' scoring rules with the event's defaults filled in. Answers the state reached, each
 // race's results by slot, how many races it played, the last of them, the round the next race
 // is in, and whether the running order ran out.
@@ -98,8 +106,8 @@ function dryRun(graph, state, { formats = {}, races = 0, then = null, rounds = 3
   while (order.next && played < MAX_RACES) {
     const slot = order.next;
     if (played >= races) {
-      if (then === "round") round = round || { frame: slot.frame, name: slot.roundName };
-      if (then !== "end" && !(round && round.frame === slot.frame && round.name === slot.roundName)) break;
+      if (then === "round") round = round || slot;
+      if (then !== "end" && !(round && inOneRound(graph, round, slot))) break;
     }
     const seats = ev.info[slot.group].lus[slot.li].seats.map((s) => Number(s.p));
     results[slot.id] = simulateRace(slot.id, seats, formats[slot.group] || {}, seed);
