@@ -1,6 +1,7 @@
 // Opening the format of an event that isn't the active one: from the menu on the event's name, and what then says which
 // event the races use. The formats are answered here, as their evaluation is the server's.
 const { test, expect } = require("@playwright/test");
+const { formatView } = require("./fixtures/formatView");
 const { shoot } = require("./fixtures/shoot");
 const { signInAsAdmin } = require("./fixtures/signInAsAdmin");
 const { trackConsoleErrors } = require("./fixtures/trackConsoleErrors");
@@ -12,17 +13,14 @@ const EVENTS = [
 ];
 
 // A format of one session, named after the event, with a race that counts nowhere, which is settled on Race control.
-const viewOf = ({ id, name }) => ({
-  eventId: id,
-  version: 1,
-  undo: null,
-  note: `Built for ${name}`,
-  savedAt: null,
-  graph: { nodes: {}, frames: [{ id: "f1", nodes: [] }] },
-  sessions: [{ frame: "f1", name: `${name} qualifying`, sessionId: id }],
-  slotRaces: {},
-  evaluation: { checks: [{ level: "warn", code: "leftover", text: "A race counts nowhere.", heatId: 7 }], runningOrder: { slots: [], repeats: [] }, nodes: {} },
-});
+const viewOf = ({ id, name }) =>
+  formatView({
+    eventId: id,
+    note: `Built for ${name}`,
+    graph: { nodes: {}, frames: [{ id: "f1", nodes: [] }] },
+    sessions: [{ frame: "f1", name: `${name} qualifying`, sessionId: id }],
+    evaluation: { checks: [{ level: "warn", code: "leftover", text: "A race counts nowhere.", heatId: 7 }], runningOrder: { slots: [], repeats: [] }, nodes: {} },
+  });
 
 test("another event's format opens from the menu, says it isn't the active one, and goes back to it", async ({ page }) => {
   await signInAsAdmin(page);

@@ -2,6 +2,7 @@ import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } fro
 import { Navigate, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import AdminLayout from "../../components/AdminLayout";
 import { ToastProvider } from "../../components/Toast";
+import { Button } from "../../components/ui/button";
 import { api } from "@/lib/api";
 import SessionPanel from "../../components/format/SessionPanel";
 import { checkTextsBySlot } from "../../components/format/SlotChip";
@@ -19,6 +20,7 @@ import LastHandChange from "../../components/format/LastHandChange";
 import LineupsBlock, { lineupsId } from "../../components/format/LineupsBlock";
 import SeatPanel from "../../components/format/SeatPanel";
 import HistoryPanel from "../../components/format/HistoryPanel";
+import TurnoutsPanel from "../../components/format/TurnoutsPanel";
 import NodePanel from "../../components/format/NodePanel";
 import SessionOverview from "../../components/format/SessionOverview";
 import DryRunBar from "../../components/format/DryRunBar";
@@ -58,7 +60,7 @@ function FormatEditor({ layout, asked }) {
   const scoreAgain = useScoreAgain(open?.id, { onScored: refresh });
   const { dry, playDry, leaveDry } = useDryRun(open?.base, live);
   // What the side panel shows: { kind: "race", id }, { kind: "seat", draw, pilotId },
-  // { kind: "node", id }, { kind: "session", id } (a frame) or { kind: "history" }. Nothing selected shows the checks.
+  // { kind: "node", id }, { kind: "session", id } (a frame), { kind: "history" } or { kind: "turnouts" }. Nothing selected shows the checks.
   const [selected, setSelected] = useState(null);
   const navigate = useNavigate();
   const { search, state } = useLocation();
@@ -67,6 +69,8 @@ function FormatEditor({ layout, asked }) {
   };
   // Off whenever the page opens, so a stray drag on race day can't rewire anything, but for a copy just made to be edited.
   const [editing, setEditing] = useState(Boolean(state?.isNewCopy));
+  // The two turnouts asked for, kept while a node one of them names is looked at.
+  const [turnouts, setTurnouts] = useState({});
   const [isLibraryOpen, setIsLibraryOpen] = useState(false);
   const { copyBuiltIn, openCopy, saveToLibrary } = useTemplateActions(layout);
   // A node the canvas should bring into view, e.g. from a check: { id, at }.
@@ -216,10 +220,12 @@ function FormatEditor({ layout, asked }) {
     showNode(data.edit.nodeIds[0]);
     return data;
   };
-  const startDry = () => {
+  const startDry = (field = null) => {
     setEditing(false);
-    playDry({ races: 0, rounds: 3 });
+    playDry({ races: 0, rounds: 3, field });
   };
+  // Real entrants are what a format is checked with once there are any.
+  const isNobodyEntered = !live.entered.pilotIds.some((id) => id > 0);
   // A dry-run button: plays on, then keeps the race that runs next in view.
   const playOn = (params, then) => playDry(params, then).then((data) => data && followNext(data.evaluation.runningOrder.next));
   const toggleEditing = () => {
@@ -321,7 +327,7 @@ function FormatEditor({ layout, asked }) {
               onSave={inEvent ? (name, replace) => saveToLibrary(open.id, name, replace) : null}
               onCopy={open.kind === "builtin" ? () => copyBuiltIn(open.id) : null}
               dry={Boolean(dry)}
-              onDry={dry ? leaveDry : startDry}
+              onDry={dry ? leaveDry : () => startDry()}
               editing={editing}
               onEditing={toggleEditing}
               onChecks={() => setSelected(null)}
@@ -342,6 +348,8 @@ function FormatEditor({ layout, asked }) {
                   act(() => api.post(`${base}/versions/${version}/restore`, { baseVersion: view.version }), `Went back to version ${version}`)
                 }
               />
+            ) : selected?.kind === "turnouts" && isNobodyEntered ? (
+              <TurnoutsPanel base={base} version={live.version} sizes={turnouts} onSizes={setTurnouts} onDry={startDry} onShowNode={showNode} />
             ) : selected?.kind === "session" ? (
               <SessionOverview
                 frameId={selected.id}
@@ -396,16 +404,23 @@ function FormatEditor({ layout, asked }) {
                 isActive={isActive}
               />
             ) : (
-              <ChecksPanel
-                checks={checks}
-                nodes={view.graph.nodes}
-                onShowNode={showNode}
-                onShowLineups={showLineups}
-                onDismiss={dry || !inEvent ? null : slotChanges.dismiss}
-                onCountAs={dry || !inEvent ? null : (check) => slotChanges.countAs(check.countAs.slot, check.countAs.heatId)}
-                isActive={isActive}
-                busy={locked}
-              />
+              <>
+                <ChecksPanel
+                  checks={checks}
+                  nodes={view.graph.nodes}
+                  onShowNode={showNode}
+                  onShowLineups={showLineups}
+                  onDismiss={dry || !inEvent ? null : slotChanges.dismiss}
+                  onCountAs={dry || !inEvent ? null : (check) => slotChanges.countAs(check.countAs.slot, check.countAs.heatId)}
+                  isActive={isActive}
+                  busy={locked}
+                />
+                {isNobodyEntered && (
+                  <Button size="sm" className="self-start" onClick={() => setSelected({ kind: "turnouts" })} title="See how many races a small and a large turnout take, and what goes wrong at only one of them">
+                    Try two turnouts
+                  </Button>
+                )}
+              </>
             )}
           </div>
         </aside>

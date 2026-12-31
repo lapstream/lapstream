@@ -238,11 +238,13 @@ When you have finished, look at the top of the Format page. **Checks pass** mean
 A **dry run** plays the whole event with made-up results, in a few seconds, and saves nothing. It is the best way to find out if a format works, and how many races it has.
 
 1. Click **Dry run** on the Format page.
-2. If you don't have your pilots yet, type how many you expect in **Field size**. The heats and finals are worked out for that many. In the format split by class, the made-up pilots all fly in the Sport finals, because they have no class.
+2. If you don't have your pilots yet, type how many you expect in **Field size**. The heats and finals are worked out for that many.
 3. Set **Open rounds stop after** to the number of qualifying rounds you plan to fly.
 4. Click **Play to the end**.
 
 The bar at the top says how many races were played, and which was the last. That should be your A Final, or the final of your bracket. Click **End dry run** when you have finished. The [Format page's reference](../reference/format#dry-run) explains the rest of it.
+
+If you aren't sure how many pilots will come, [try two turnouts](../reference/format#turnouts) to compare the fewest you expect with the most.
 
 ## Using the same format next time {#next-time}
 

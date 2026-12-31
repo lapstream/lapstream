@@ -17,6 +17,7 @@ const { dryRunParams, edited, evaluatedView, placeAmong, placedAsNow, playForwar
 const { createHandEdits } = require("./handEdits");
 const { enterMadeUp, unracedState } = require("./madeUpPilots");
 const { fitTemplate, matchTemplate, problemWith } = require("./templateMatch");
+const { compareTurnouts } = require("./turnouts");
 
 const isMap = (v) => Boolean(v) && typeof v === "object" && !Array.isArray(v);
 
@@ -93,9 +94,20 @@ function createFormatService({ raceStore }) {
     const saved = raceStore.evaluateEventFormat(eventId);
     if (!saved) throw new FormatError("This event has no format yet.", 404, "NO_FORMAT");
     const params = dryRunParams(query);
-    const start = params.field ? madeUpStart(saved, params.field) : saved;
-    const { result, dryRun } = playForward(start.graph, start.state, params, (group) => raceStore.resolveGroupFormat(eventId, group));
+    const { result, dryRun } = played(eventId, saved, params);
     return { ...viewOf(eventId, { ...result, format: saved.format }), dryRun };
+  }
+
+  function played(eventId, saved, params) {
+    const start = params.field ? madeUpStart(saved, params.field) : saved;
+    return playForward(start.graph, start.state, params, (group) => raceStore.resolveGroupFormat(eventId, group));
+  }
+
+  // The event's format compared at two turnouts, from the start and with made-up pilots (turnouts.js).
+  function turnoutsView(eventId, query) {
+    const saved = raceStore.evaluateEventFormat(eventId);
+    if (!saved) throw new FormatError("This event has no format yet.", 404, "NO_FORMAT");
+    return compareTurnouts(query, (params) => played(eventId, saved, params));
   }
 
   // The event's format as it would start with `field` made-up pilots.
@@ -772,6 +784,7 @@ function createFormatService({ raceStore }) {
   return {
     view,
     dryRunView,
+    turnoutsView,
     saveGraph,
     saveEntered,
     racedPilotIds,

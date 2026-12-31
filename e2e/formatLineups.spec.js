@@ -4,6 +4,7 @@
 // are the server's (http.formats.test.js), so the format is answered here, with each save slow
 // enough for a run of clicks to pile up behind it.
 const { test, expect } = require("@playwright/test");
+const { enteredWith, formatView } = require("./fixtures/formatView");
 const { shoot } = require("./fixtures/shoot");
 const { signInAsAdmin } = require("./fixtures/signInAsAdmin");
 const { trackConsoleErrors } = require("./fixtures/trackConsoleErrors");
@@ -21,11 +22,9 @@ function viewOf({ steps, pins, seeding = "hand", locked = false, ownTiming = fal
   const channelled = (seats) => seats.map((s, i) => ({ ...s, frequencyMhz: [5658, 5732][i] ?? null }));
   const lineup = (key) => ({ seats: channelled(seatsIn(key)), locked, runnable: true, provisional: false, waitingOn: [], overflow: false, raced: false });
   const heat1 = changed ? { ...lineup("H1"), locked: true, conflict: { added: [3], removed: [1], slot: "quali:1:0" }, raced: changed.raced } : lineup("H1");
-  return {
-    version: 1,
+  return formatView({
     undo: steps.at(-1) ?? null,
-    note: "",
-    savedAt: null,
+    entered: enteredWith(PILOTS.map((p) => p.id)),
     ownTiming,
     graph: {
       nodes: {
@@ -47,7 +46,7 @@ function viewOf({ steps, pins, seeding = "hand", locked = false, ownTiming = fal
         quali: { lineups: [heat1, lineup("H2")] },
       },
     },
-  };
+  });
 }
 
 // Answers the format's routes from `pins`, and returns the bodies of the saves it receives.

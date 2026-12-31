@@ -243,6 +243,11 @@ Later, as they are needed: combined points across events, and team relays (below
   with formats and each would have made new files unreadable to older versions. The file comes from somebody else, so beyond what an edit is
   checked for (`validateGraph`), the server refuses numbers and race counts that would stop it, text that isn't text, and anything that fails
   to evaluate.
+- **A format can be tried at two turnouts,** a smallest and a largest, side by side (`turnouts.js`). Each is a dry run to the end from
+  the very start, so the line-ups counted as empty are those nobody reached, not those still waiting. A failing check is matched
+  between the two by its kind and its node, as its text has numbers in it, and only what differs is listed under a turnout. It is offered
+  under the checks where nobody is entered. The two numbers aren't saved, as how many pilots a format suits follows from its rules
+  ([`entrants.md`](../ideas/entrants.md), "Not chosen").
 - **The admin moves to the mock-up's look, dark only.** The palette goes into the existing
   shadcn tokens, which the pages barely used (now in `frontend/styles/tokens.css`). The fonts
   (Barlow, Barlow Semi Condensed, JetBrains Mono) are bundled, because venues may have no

@@ -2108,6 +2108,23 @@ paths:
         "400": { description: The graph is malformed }
         "409": { description: The format changed since it was loaded }
         "422": { description: The edit makes a loop, changes a line-up that has raced, or cuts Repeats below a round that has raced }
+  /api/events/{eventId}/format/turnouts:
+    get:
+      summary: Compare an event's format at a smallest and a largest turnout
+      description: >-
+        Plays it to its end twice from the start, with made-up pilots and results, and saves nothing. `smallest` and `largest` each
+        have `field`, how many `races` it took, `done` (false where it stopped before its end), how many line-ups nobody
+        reached (`empty`), and what is so of that turnout alone: `emptyLineups` [{ node, count, text }] and failing `checks` [{ code,
+        level, node, text, more }], `more` counting others of that kind on the same node. `both` has the two lists for what is so of both.
+        `openRounds` is how many rounds open sessions were taken to run, or null with none.
+      parameters:
+        - $ref: "#/components/parameters/FormatEventId"
+        - { name: smallest, in: query, description: "Made-up pilots. The smaller number is the smallest, whichever it is given as.", schema: { type: integer, minimum: 1, maximum: 256, default: 8 } }
+        - { name: largest, in: query, schema: { type: integer, minimum: 1, maximum: 256, default: 24 } }
+      responses:
+        "200": { description: The comparison }
+        "400": { description: A number is out of range (BAD_DRY_RUN) }
+        "404": { description: The event has no format }
   /api/events/{eventId}/format/dry-run:
     get:
       summary: Play the format forward with made-up results
@@ -2412,6 +2429,19 @@ paths:
         - { name: key, in: path, required: true, schema: { type: string } }
       responses:
         "200": { $ref: "#/components/responses/FormatView" }
+        "404": { description: No such built-in format }
+  /api/format-presets/{key}/format/turnouts:
+    get:
+      summary: Compare a built-in format at a smallest and a largest turnout
+      description: >-
+        As /api/events/{eventId}/format/turnouts.
+      parameters:
+        - { name: key, in: path, required: true, schema: { type: string } }
+        - { name: smallest, in: query, description: "Made-up pilots. The smaller number is the smallest, whichever it is given as.", schema: { type: integer, minimum: 1, maximum: 256, default: 8 } }
+        - { name: largest, in: query, schema: { type: integer, minimum: 1, maximum: 256, default: 24 } }
+      responses:
+        "200": { description: The comparison }
+        "400": { description: A number is out of range (BAD_DRY_RUN) }
         "404": { description: No such built-in format }
   /api/format-presets/{key}/format/dry-run:
     get:
@@ -2876,6 +2906,19 @@ paths:
         - { name: id, in: path, required: true, schema: { type: integer } }
       responses:
         "200": { $ref: "#/components/responses/FormatView" }
+        "404": { description: No such template }
+  /api/format-templates/{id}/format/turnouts:
+    get:
+      summary: Compare a saved template at a smallest and a largest turnout
+      description: >-
+        As /api/events/{eventId}/format/turnouts.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+        - { name: smallest, in: query, description: "Made-up pilots. The smaller number is the smallest, whichever it is given as.", schema: { type: integer, minimum: 1, maximum: 256, default: 8 } }
+        - { name: largest, in: query, schema: { type: integer, minimum: 1, maximum: 256, default: 24 } }
+      responses:
+        "200": { description: The comparison }
+        "400": { description: A number is out of range (BAD_DRY_RUN) }
         "404": { description: No such template }
   /api/format-templates/{id}/format/dry-run:
     get:

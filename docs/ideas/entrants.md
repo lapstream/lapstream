@@ -296,6 +296,6 @@ racing is the same, and it can be reorganised for the next event.
    2. Opening templates and built-in formats, with [the library](#the-format-library) and a template's versions. **Built**
       ([`format-graph.md`](../design/format-graph.md), "Templates and built-in formats open on the same page").
    3. Import and export. **Built** ([`format-graph.md`](../design/format-graph.md), "A template can be sent as a file").
-   4. The two turnouts.
+   4. The two turnouts. **Built** ([`format-graph.md`](../design/format-graph.md), "A format can be tried at two turnouts").
 4. Usual classes, then [categories](#categories). Nothing else waits for them.
 5. Sessions [taking turns](#taking-turns), once designed. Nothing else waits for it.

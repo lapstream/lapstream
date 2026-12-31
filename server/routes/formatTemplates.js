@@ -26,6 +26,8 @@ module.exports = function createFormatTemplateRouter({ raceStore, formatLibrary,
   router.get("/api/format-presets/:key/format", answering(({ params }) => templateService.view({ preset: params.key })));
   router.get("/api/format-presets/:key/format/dry-run", answering(({ params, query }) => templateService.dryRunView({ preset: params.key }, query)));
 
+  router.get("/api/format-presets/:key/format/turnouts", answering(({ params, query }) => templateService.turnoutsView({ preset: params.key }, query)));
+
   router.get("/api/format-templates", answering(() => formatLibrary.listSaved()));
 
   // Saves a template: an event's current format under a name, a copy of a built-in one, or what is in a file.
@@ -62,6 +64,7 @@ module.exports = function createFormatTemplateRouter({ raceStore, formatLibrary,
   const view = (id) => templateService.view({ id });
   router.get("/api/format-templates/:id/format", byId("template", view));
   router.get("/api/format-templates/:id/format/dry-run", byId("template", (id, body, { query }) => templateService.dryRunView({ id }, query)));
+  router.get("/api/format-templates/:id/format/turnouts", byId("template", (id, body, { query }) => templateService.turnoutsView({ id }, query)));
   router.get("/api/format-templates/:id/format/versions", byId("template", (id) => raceStore.listTemplateVersions(id)));
 
   router.post(

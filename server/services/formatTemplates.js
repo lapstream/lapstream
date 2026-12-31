@@ -9,6 +9,7 @@ const { ONLY_DISCIPLINE, builtIn, freeName, isNameTaken, savedTemplate, summaryO
 const { dryRunParams, edited, evaluatedView, placeAmong, placedAsNow, playForward, sessionName, wholePositions, withFrameAt } = require("./formatViews");
 const { USUAL_FIELD, enterMadeUp, unracedState } = require("./madeUpPilots");
 const { fileOf, guarded, readTemplateFile } = require("./templateFile");
+const { compareTurnouts } = require("./turnouts");
 
 // The library's formats (formatLibrary.js) opened on the Format page: a template is looked at, tried and edited there as an
 // event's format is, and a built-in one looked at and tried.
@@ -124,10 +125,17 @@ function createTemplateService({ raceStore }) {
   // One played forward with made-up results, for `field` made-up pilots, or the usual number.
   function dryRunView(source, query) {
     const params = { ...dryRunParams(query), field: dryRunParams(query).field ?? USUAL_FIELD };
-    const open = opened(source, params.field);
-    const { result, dryRun } = playForward(withoutHandDraws(open.graph), open.state, params, (group) => raceStore.resolveGroupFormat(null, group));
+    const { open, result, dryRun } = played(source, params);
     return { ...viewOf(raceStore, open, result), dryRun };
   }
+
+  function played(source, params) {
+    const open = opened(source, params.field);
+    return { open, ...playForward(withoutHandDraws(open.graph), open.state, params, (group) => raceStore.resolveGroupFormat(null, group)) };
+  }
+
+  // One compared at two turnouts.
+  const turnoutsView = (source, query) => compareTurnouts(query, (params) => played(source, params));
 
   // Saves a template's next version, once it is checked as an event's format is (formatService.js, saveGraph).
   function saveVersion(id, open, { baseVersion = null, note }) {
@@ -190,7 +198,7 @@ function createTemplateService({ raceStore }) {
 
   const exportFile = (id) => fileOf(savedTemplate(raceStore, id));
 
-  return { view, dryRunView, edit, restoreVersion, moveNodes, lookAtFile, importFile, exportFile };
+  return { view, dryRunView, turnoutsView, edit, restoreVersion, moveNodes, lookAtFile, importFile, exportFile };
 }
 
 module.exports = { createTemplateService };

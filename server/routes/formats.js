@@ -83,6 +83,14 @@ module.exports = function createFormatRouter(deps) {
     }
   });
 
+  router.get("/api/events/:eventId/format/turnouts", (req, res) => {
+    try {
+      ok(res, formatService.turnoutsView(eventIdFrom(req), req.query || {}));
+    } catch (error) {
+      fail(res, error);
+    }
+  });
+
   router.get("/api/events/:eventId/format/versions", (req, res) => {
     try {
       ok(res, raceStore.listFormatVersions(eventIdFrom(req)));

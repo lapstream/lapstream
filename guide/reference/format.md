@@ -1053,6 +1053,19 @@ its races have run, and clicking one shows its ranking so far in the side panel.
 results flowing through the format: a group's wires turn from dashed to solid once its ranking is
 final, and the pilots they carry move on to the next stage.
 
+### Try two turnouts {#turnouts}
+
+When you plan a format you may not know how many pilots will come. **Try two turnouts**, under the [checks](#checks), plays it to
+the end with the fewest you expect and with the most, side by side. It is there while nobody is entered, and for templates and
+built-in formats.
+
+It shows how many races each number takes and how many line-ups nobody flies in, such as the races of a bracket that is too big.
+Below that it lists what is wrong with only the smaller number, with only the larger, and with both. Click one to
+see its node on the canvas, or **Dry run** to step through the format with that many pilots.
+
+The numbers start at 8 and 24. Change either, and the comparison is worked out again. They are only for trying the format out: they
+aren't saved, and they don't limit how many pilots you can enter.
+
 ### Checks {#checks}
 
 After every change, the server tests the format and lists what it found, worst first. For example, it

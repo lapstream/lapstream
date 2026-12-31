@@ -2,6 +2,7 @@
 // built-in format let you do. Its answers are given here, as the server's own tests cover what each change makes.
 const fs = require("node:fs/promises");
 const { test, expect } = require("@playwright/test");
+const { formatView } = require("./fixtures/formatView");
 const { shoot } = require("./fixtures/shoot");
 const { signInAsAdmin } = require("./fixtures/signInAsAdmin");
 const { trackConsoleErrors } = require("./fixtures/trackConsoleErrors");
@@ -13,20 +14,12 @@ const PRESETS = [
 ];
 
 // A format of one session, `kind` being what only one kind of format has.
-const viewOf = (name, kind) => ({
-  version: 1,
-  undo: null,
-  note: null,
-  savedAt: null,
-  graph: { nodes: {}, frames: [{ id: "f1", nodes: [] }] },
-  sessions: [{ frame: "f1", name: `${name} session`, sessionId: 1, raceType: null }],
-  entered: { pilotIds: [], disciplines: [{ key: "out", name: null, pilotIds: [] }], classes: [], classOf: {} },
-  madeUpPilots: [],
-  brackets: [],
-  slotRaces: {},
-  evaluation: { checks: [], runningOrder: { slots: [], repeats: [] }, nodes: {} },
-  ...kind,
-});
+const viewOf = (name, kind) =>
+  formatView({
+    graph: { nodes: {}, frames: [{ id: "f1", nodes: [] }] },
+    sessions: [{ frame: "f1", name: `${name} session`, sessionId: 1, raceType: null }],
+    ...kind,
+  });
 
 // A library holding `templates`, and the requests sent to change it.
 async function answer(page, templates) {

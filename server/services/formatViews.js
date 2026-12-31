@@ -15,6 +15,8 @@ const { scoringFigure } = require("./raceRanking");
 
 // The most made-up pilots a dry run enters.
 const MAX_FIELD = 256;
+// How many rounds open sessions run in a dry run where nobody says.
+const USUAL_ROUNDS = 3;
 
 // The part of the page's view that any evaluation has. `brackets` are the brackets a node group can be built as, for its
 // settings (`ironmanBrackets` the ones that offer Ironman, `singleBrackets` the ones that can be single elimination),
@@ -46,14 +48,17 @@ function wholeParam(value, fallback, min, max, what) {
   return n;
 }
 
+// A number of made-up pilots from a query string.
+const wholeField = (value, fallback) => wholeParam(value, fallback, 1, MAX_FIELD, "The field size");
+
 // What a dry run's query asks for: how many `races` to play, then on to the end of the round or the format (`then`), how
 // many `rounds` open sessions run, and the `field`, a number of made-up pilots, or null.
 function dryRunParams({ races, rounds, field, then = null }) {
   if (then && !["round", "end"].includes(then)) throw new FormatError('A dry run carries on to the "round" or the "end".', 400, "BAD_DRY_RUN");
   return {
     races: wholeParam(races, 0, 0, MAX_RACES, "The number of races"),
-    rounds: wholeParam(rounds, 3, 1, 50, "Open rounds"),
-    field: wholeParam(field, null, 1, MAX_FIELD, "The field size"),
+    rounds: wholeParam(rounds, USUAL_ROUNDS, 1, 50, "Open rounds"),
+    field: wholeField(field, null),
     then,
   };
 }
@@ -137,4 +142,4 @@ function withFrameAt(graph, frames, frame, to, nameOf) {
   return order;
 }
 
-module.exports = { dryRunParams, edited, evaluatedView, placeAmong, placedAsNow, playForward, sessionName, wholePositions, withFrameAt };
+module.exports = { USUAL_ROUNDS, dryRunParams, edited, evaluatedView, placeAmong, placedAsNow, playForward, sessionName, wholeField, wholePositions, withFrameAt };

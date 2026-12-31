@@ -5,6 +5,7 @@
 // dismissing and the re-run checks are the server's (http.formatFinish.test.js,
 // feedReruns.test.js), so the format is answered here.
 const { test, expect } = require("@playwright/test");
+const { enteredWith, formatView } = require("./fixtures/formatView");
 const { signInAsAdmin } = require("./fixtures/signInAsAdmin");
 const { trackConsoleErrors } = require("./fixtures/trackConsoleErrors");
 
@@ -17,12 +18,8 @@ const timed = (heatId, name, winner) => ({ heatId, name, typedIn: false, counts:
 // first, as the server lists them), `checks` the checks and `repeats` the repeat items.
 function viewOf({ races = [], checks = [], repeats = [] } = {}) {
   const seats = [1, 2].map((pilotId) => ({ pilotId, state: "final" }));
-  return {
-    eventId: 1,
-    version: 1,
-    note: "",
-    savedAt: null,
-    ownTiming: false,
+  return formatView({
+    entered: enteredWith(PILOTS.map((p) => p.id)),
     graph: {
       nodes: { quali: { id: "quali", type: "rankingGroup", title: "Qualifying", lineups: [{ key: "H1", label: "Heat 1", seats: 2 }] } },
       frames: [{ id: "f1", nodes: ["quali"], running: { order: "linear", sequence: [] } }],
@@ -52,7 +49,7 @@ function viewOf({ races = [], checks = [], repeats = [] } = {}) {
       },
       nodes: { quali: { lineups: [{ seats, locked: true, runnable: true, waitingOn: [], raced: races.length > 0 }] } },
     },
-  };
+  });
 }
 
 // Answers the page's reads with `view`, and each write with `onWrite(body)`'s view, recording the
