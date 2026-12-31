@@ -1,11 +1,12 @@
 import { Button } from "../ui/button";
 import { Eyebrow } from "../ui/eyebrow";
 
-// Why a pilot is where they are, to follow where that is.
-function howTheyGotThere(seat) {
-  if (seat.withdrawn) return "";
-  if (seat.hand) return ", moved there by hand";
-  return seat.late ? ", as they were entered after racing started" : ", where the rule puts them";
+// Where a pilot is and why, `here` being their line-up, if they are in one.
+function whereTheyAre(seat, here) {
+  if (seat.withdrawn) return "Withdrawn";
+  const where = here ? `In ${here.label}` : "Not in a line-up";
+  if (seat.hand) return `${where}, moved there by hand`;
+  return `${where}, ${seat.late ? "as they were entered after racing started" : "where the rule puts them"}`;
 }
 
 // The side panel for one pilot in a draw's line-ups: where they are and why, and
@@ -18,7 +19,7 @@ export default function SeatPanel({ draw, view, pilotId, pilotName, onEdit, busy
   if (!key) return <p className="text-sm text-muted-foreground">{pilotName(pilotId)} is no longer in {draw.title}.</p>;
   const seat = drawView.outputs[key].seats.find((s) => s.pilotId === pilotId);
   const here = draw.lineups.find((lu) => lu.key === key);
-  const where = seat.withdrawn ? "Withdrawn" : here ? `In ${here.label}` : "Not in a line-up";
+  const othersStay = drawView.othersStay || seat.late;
   const editable = draw.seeding !== "bracket" && draw.seeding !== "seeds";
 
   return (
@@ -27,8 +28,7 @@ export default function SeatPanel({ draw, view, pilotId, pilotName, onEdit, busy
         <Eyebrow>Pilot · {draw.title}</Eyebrow>
         <h2 className="mt-1 font-cond text-xl font-semibold">{pilotName(pilotId)}</h2>
         <p className="text-sm text-muted-foreground">
-          {where}
-          {howTheyGotThere(seat)}.
+          {whereTheyAre(seat, here)}.
           {seat.state === "prov" && " Provisional until the line-up is locked or starts racing."}
         </p>
       </div>
@@ -47,7 +47,7 @@ export default function SeatPanel({ draw, view, pilotId, pilotName, onEdit, busy
                 ))}
             </div>
             <p className="mt-1.5 text-[13px] text-faint-foreground">
-              {seat.late ? "Nobody else moves. They can go in a line-up that has raced, with no result for the rounds it has flown." : "The other seats refill around them by the rule."}
+              {othersStay ? "Nobody else moves. They can go in a line-up that has raced, with no result for the rounds it has flown." : "The other seats refill around them by the rule."}
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -62,7 +62,7 @@ export default function SeatPanel({ draw, view, pilotId, pilotName, onEdit, busy
               </Button>
             )}
           </div>
-          {!seat.withdrawn && <p className="text-[13px] text-faint-foreground">Withdrawing takes them out of every line-up here.</p>}
+          {!seat.withdrawn && <p className="text-[13px] text-faint-foreground">Withdrawing takes them out of every line-up here{drawView.othersStay ? ", and leaves their seat empty" : ""}.</p>}
         </>
       )}
     </div>

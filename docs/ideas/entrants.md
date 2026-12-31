@@ -270,7 +270,8 @@ racing is the same, and it can be reorganised for the next event.
    2. [The Entrants view](#the-entrants-view), and formats built with nobody entered. **Built**
       (`frontend/components/events/EntrantsView.jsx`), but for its column of disciplines and classes, which comes with
       parts 4 and 5.
-   3. Late entries. **Built** ([`format-graph.md`](../design/format-graph.md), "A late pilot is placed by hand").
+   3. Late entries. **Built** ([`format-graph.md`](../design/format-graph.md), "Once a draw is under way"). With it, one
+      who never flew can be taken out, and a heat added, without moving anyone.
    4. Adding, renaming and removing disciplines.
    5. Open, splitting into classes, and the check that names a pilot without one.
    6. The [results](#results), and the built-in format's classes. What decides the event is worked out from one result today

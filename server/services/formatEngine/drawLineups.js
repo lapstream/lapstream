@@ -86,6 +86,9 @@ function dropDrawLineup(graph, draw, index) {
   dropWiresFrom(graph, draw.id, key);
   if (draw.hand) delete draw.hand[key];
   draw.pins = Object.fromEntries(Object.entries(draw.pins || {}).filter(([, to]) => to !== key));
+  Object.values(draw.sinceDealt || {}).forEach((kept) => {
+    if (kept.seat === key) kept.seat = null;
+  });
   if (filled) dropGroupLineup(filled, index);
   return filled;
 }

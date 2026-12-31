@@ -1,7 +1,7 @@
 "use strict";
 
 const { groupBehind, pooledSources } = require("./evaluate");
-const { flownBefore, lateInto } = require("./lateEntries");
+const { changedInto, flownBefore } = require("./lateEntries");
 const { raceNameOf } = require("../raceNames");
 
 // The states of a slot that won't run any more.
@@ -434,11 +434,12 @@ function computeChecks(graph, ev, order, { runs = {}, unslotted = [], slotRaces 
     const info = ev.info[sl.group];
     const run = info && (info.runs || []).find((r) => r.key === sl.id);
     if (!run) return;
-    const flew = run.entries.map((e) => String(e.pilotId));
+    const listed = run.entries.map((e) => String(e.pilotId));
+    const flew = run.entries.filter((e) => !e.didNotStart).map((e) => String(e.pilotId));
     const seated = info.lus[sl.li].seats.map((s) => s.p).filter(Boolean);
     const extra = flew.filter((p) => !seated.includes(p)).length;
-    const late = lateInto(graph, sl.group, sl.li);
-    const missing = seated.filter((p) => !flew.includes(p) && !flownBefore(run, late.get(p))).length;
+    const changed = changedInto(graph, sl.group, sl.li);
+    const missing = seated.filter((p) => !listed.includes(p) && !flownBefore(run, changed.get(p))).length;
     if (!extra && !missing) return;
     const parts = [];
     if (extra) parts.push(`${extra} pilot${extra === 1 ? " who wasn't" : "s who weren't"} in its line-up flew`);

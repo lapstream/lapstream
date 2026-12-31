@@ -104,4 +104,21 @@ function deal(seeding, n, capacities, rng, { fill = null, held = [] } = {}) {
   return { outs, rest: [...Array(n).keys()].filter((i) => !used.has(i)) };
 }
 
-module.exports = { deal, bracketOrder, mulberry32, hashString };
+// The order a draw deals its pilots in: the index in `input` of each, or null for a seat kept empty. Those placed or
+// withdrawn by hand aren't dealt, and one changed since the deal was settled (`sinceDealt`, lateEntries.js) keeps the
+// place in it they had, whoever else has gone.
+function dealOrder({ pins = {}, withdrawn = [], sinceDealt = {} }, input) {
+  const out = new Set(withdrawn.map(String));
+  const dealt = (p) => !p || !(p in pins || out.has(p));
+  const order = [...input.keys()].filter((idx) => dealt(input[idx].p) && !(input[idx].p in sinceDealt));
+  Object.entries(sinceDealt)
+    .filter(([, { seat }]) => Number.isInteger(seat))
+    .sort(([, a], [, b]) => a.seat - b.seat)
+    .forEach(([p, { seat }]) => {
+      const idx = input.findIndex((it) => it.p === p);
+      order.splice(seat, 0, idx >= 0 && dealt(p) ? idx : null);
+    });
+  return order;
+}
+
+module.exports = { deal, dealOrder, bracketOrder, mulberry32, hashString };

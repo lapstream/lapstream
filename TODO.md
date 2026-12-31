@@ -238,10 +238,6 @@ In the order the app lists them. A new timer is brought up with
   [`docs/ideas/entrants.md`](docs/ideas/entrants.md). In order: disciplines and classes on
   the Events page, hand changes to line-ups, trying a format at a smallest and a largest turnout, usual classes and
   categories on the pilot, then sessions taking turns, which still needs a design of its own.
-- **P2** — **Changing a dealt draw once it has raced.** Two things are still refused, as they would deal everyone again:
-  taking out or withdrawing a pilot who hasn't raced, such as one who never turned up, and adding a heat, which a late
-  pilot needs where every heat is full. The deal could leave the empty seat, and pass over the new heat, as it passes over
-  late pilots (`server/services/formatEngine/lateEntries.js`).
 - **P3** — **A false alarm when Combined points adds up different pilots.** With 6 pilots in one ranking and 4 in another,
   2 of them in both, the Format page says "6 of 8 entrants reach the event result" until both have raced. Until then
   the node keeps as many seats as its longest ranking has (`points` in `evaluate.js`), not one for each pilot who may

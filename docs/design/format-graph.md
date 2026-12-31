@@ -92,7 +92,7 @@ Later, as they are needed: combined points across events, and team relays (below
   their first race starts. If the pilots arriving at a locked
   line-up change, it flags the change (use the new line-up, or keep this one) instead of
   reshuffling, settled on Race control at the race still to run that uses the line-up. A
-  line-up that has raced never changes, but for a late pilot put in it.
+  line-up that has raced never changes, but as below.
 - **Hand edits are stored on the Draw** as per-pilot "in B Final" pins and
   withdrawals. The rule refills the other seats around them, so an edit survives a new ranking.
   A withdrawn pilot leaves by "Not in a line-up", which must be wired to a result so they are still
@@ -100,12 +100,18 @@ Later, as they are needed: combined points across events, and team relays (below
   button: with it on, a click on a name moves that pilot in or back out, and it turns off when
   the heat is full. Only the picker stops at the seat count: a move from the
   pilot's own panel can still overfill a heat, which the heat then shows.
-- **A late pilot is placed by hand, and nobody else moves** (`formatEngine/lateEntries.js`). One who arrives at a draw
-  once a line-up of its is locked or has flown is kept as `late` there. The deal passes over them, as dealing them in
-  would move the others, and they wait in "Not in a line-up" with a check saying so. They can go in any of its line-ups,
-  one that has raced included, on a channel nobody there has, and out again until they have flown in it. A full
-  line-up takes them over its seats, and its check says so. The draw keeps when they were put in, so that they aren't said
-  to have missed the races before. Late is for each draw: a pilot late to qualifying is seeded into the finals as any other.
+- **Once a draw is under way, pilots come and go and nobody else moves** (`formatEngine/lateEntries.js`). Under way is
+  one of its line-ups locked or flown. Dealing again would move everyone, so the draw keeps in `sinceDealt` who has changed
+  since, the seat they had, and when they were put where they are, so that they aren't said to have missed the races before.
+  - **A late pilot** had no seat. They wait in "Not in a line-up", with a check saying so, and can be put in any of its
+    line-ups, one that has raced included, on a channel nobody there has. A full line-up takes them over its seats, and its
+    check says so. Late is for each draw: a pilot late to qualifying is seeded into the finals as any other.
+  - **One who hasn't flown** can be taken out of the event, withdrawn or moved, even out of a line-up that has raced
+    without them. Their seat stays empty, and is theirs again if they turn up. One who did not start in a race hasn't
+    flown, and isn't ranked for it once they are out.
+  - **A line-up added by hand** is left out of the deal where dealing to it would move anyone (`filledByHand`).
+  - **A draw from a ranking**, such as finals seeding, still moves the next pilot up when one is withdrawn, unless that would
+    change a line-up that has raced. Nobody is moved into one of those: their result put them where they are.
 - **A draw leads the group it fills.** A Draw that fills one group heat for heat
   (a qualifying draw and its qualifying) adds and removes that group's line-ups with its own,
   wired, and its seats carry on into every line-up one of its outputs fills alone (finals

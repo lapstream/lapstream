@@ -1,6 +1,7 @@
 "use strict";
 
 const { consumerLineups, groupFilledBy } = require("./evaluate");
+const { carriesRanking } = require("./channels");
 const { lineupChangeSlot } = require("./checks");
 const { madeBy, lineupsStay } = require("./fitLineups");
 const { countUnknown } = require("./stillToCome");
@@ -147,6 +148,8 @@ function serializeEvaluation(graph, { ev, order, raceRules, channels, checks }) 
       view.fills = (groupFilledBy(graph, n) || {}).id || null;
       view.madeBy = madeBy(graph, n)?.id ?? null;
       view.lineupsStay = lineupsStay(graph, ev, n.id);
+      // Whether a pilot moved by hand leaves everyone else where they are, as savePlacing (formatService.js) does.
+      view.othersStay = view.lineupsStay && !carriesRanking(graph.nodes, n.ins?.in?.[0]);
       const unknown = countUnknown(info.toCome);
       view.pilotCounts = Object.fromEntries(Object.entries(info.outs).map(([key, f]) => [key, unknown ? null : f.items.length]));
     }

@@ -11,7 +11,8 @@ const { serializeEvaluation } = require("./formatEngine/serialize");
 const { consumerLineups } = require("./formatEngine/evaluate");
 const { applyEdit, EditError } = require("./formatEngine/edits");
 const { fitLineups } = require("./formatEngine/fitLineups");
-const { lateInto, stillToPlace, withLateEntries } = require("./formatEngine/lateEntries");
+const { carriesRanking } = require("./formatEngine/channels");
+const { changedInto, dealAfresh, isUnderWay, keepSeats, keepingDeals, markPlaced, movesAnyone, stillToPlace } = require("./formatEngine/lateEntries");
 const { BRACKET_NAMES, IRONMAN_BRACKETS, SINGLE_BRACKETS } = require("./formatEngine/brackets");
 const { getPreset, listPresets } = require("./formatEngine/presets");
 const { scoringFigure } = require("./raceRanking");
@@ -46,7 +47,7 @@ function withoutPilots(graph) {
     n.hand = {};
     n.pins = {};
     n.withdrawn = [];
-    delete n.late;
+    dealAfresh(n);
   });
   return bare;
 }
@@ -215,16 +216,16 @@ function createFormatService({ raceStore }) {
     return raced;
   };
 
-  // The late pilots of a line-up in either of two evaluated formats, by id.
-  const lateIn = (before, after, groupId, li) => new Set([before, after].flatMap(({ graph }) => [...lateInto(graph, groupId, li).keys()]));
+  // The pilots of a line-up changed since they were dealt, in either of two evaluated formats, by id.
+  const changedIn = (before, after, groupId, li) => new Set([before, after].flatMap(({ graph }) => [...changedInto(graph, groupId, li).keys()]));
 
-  // The pilots with a result in one of a line-up's races, by id.
+  // The pilots who have flown in one of a line-up's races, by id.
   const flownIn = ({ ev }, groupId, li) =>
-    new Set(ev.info[groupId].runs.filter((r) => Number(r.key.split(":")[2]) === li).flatMap((r) => r.entries.map((e) => String(e.pilotId))));
+    new Set(ev.info[groupId].runs.filter((r) => Number(r.key.split(":")[2]) === li).flatMap((r) => r.entries.filter((e) => !e.didNotStart).map((e) => String(e.pilotId))));
 
   // The name of a line-up that has raced whose incoming pilots this edit would change, or null: its
   // group's title, or its own when the group ranks its line-ups one after another. Taken from before the edit if the edit
-  // removes the group. A late pilot may join one, and leave it again until they have flown in it.
+  // removes the group. A pilot changed since they were dealt may join one, and leave it until they have flown in it.
   function racedLineupChanged(eventId, before, after, afterGraph) {
     const raced = racedLineups(eventId);
     for (const key of raced) {
@@ -234,10 +235,10 @@ function createFormatService({ raceStore }) {
       if (!was) continue;
       const wasIds = was.up.map((s) => s.p);
       const nowIds = now ? now.up.map((s) => s.p) : [];
-      const late = lateIn(before, after, groupId, Number(li));
+      const changed = changedIn(before, after, groupId, Number(li));
       const flew = flownIn(before, groupId, Number(li));
-      const left = wasIds.some((p) => !nowIds.includes(p) && !(late.has(p) && !flew.has(p)));
-      const joined = nowIds.some((p) => !wasIds.includes(p) && !late.has(p));
+      const left = wasIds.some((p) => !nowIds.includes(p) && !(changed.has(p) && !flew.has(p)));
+      const joined = nowIds.some((p) => !wasIds.includes(p) && !changed.has(p));
       if (!left && !joined) continue;
       const group = afterGraph.nodes[groupId] || before.graph.nodes[groupId];
       return (group.rankByLineup && was.lu.label) || group.title || groupId;
@@ -273,15 +274,14 @@ function createFormatService({ raceStore }) {
   // line-up that has already raced and leaves no race outside its group's Repeats. Draws that make
   // enough line-ups for everyone are given them here, which the note then says. Locks of
   // line-ups the new version no longer has go; `moveLocks` first moves any that a removed line-up
-  // shifted. With `placing`, a change to who is in a draw's line-ups, a pilot it brings to a later draw that is under way
-  // is late there.
+  // shifted. With `placing`, a change to who is in a draw's line-ups, the later draws under way keep to their deals.
   function saveGraph(eventId, asked, { baseVersion = null, note = null, moveLocks = null, placing = false } = {}) {
     const sessionIds = raceStore.listSessions(eventId).map((s) => s.id);
     const { disciplines } = raceStore.getEntered(eventId);
     const errors = validateGraph(asked, { sessionIds, disciplines });
     if (errors.length) throw new FormatError(errors.join(" "), 400, "INVALID_FORMAT");
     const before = raceStore.evaluateEventFormat(eventId);
-    const wanted = placing ? withLateEntries(asked, before, before.state) : asked;
+    const wanted = placing ? keepingDeals(asked, before, before.state) : asked;
     const { graph, notes } = fitLineups(wanted, raceStore.evaluateEventFormat(eventId, wanted).state);
     const after = raceStore.evaluateEventFormat(eventId, graph);
     if (after.ev.errors.length) throw new FormatError("That would make a loop: pilots would feed back into a race they came from.", 422, "LOOP");
@@ -295,22 +295,22 @@ function createFormatService({ raceStore }) {
     }
     if (moveLocks) moveLocks();
     raceStore.pruneLineupLocks(eventId, graph);
-    if (before) seatLatePilots(eventId, before);
+    if (before) seatChangedPilots(eventId, before);
     return version;
   }
 
-  // Has the locked line-ups follow the late pilots put in them or taken out since `before`, an evaluation, and gives those
+  // Has the locked line-ups follow the pilots put in them or taken out since `before`, an evaluation, and gives those
   // put in a channel. Nobody else in them changes.
-  function seatLatePilots(eventId, before) {
+  function seatChangedPilots(eventId, before) {
     const after = raceStore.evaluateEventFormat(eventId);
     const joining = [];
     raceStore.listLineupLocks(eventId).forEach(({ nodeId, lineupIndex: li, pilotIds }) => {
-      const late = lateIn(before, after, nodeId, li);
-      if (!late.size) return;
+      const changed = changedIn(before, after, nodeId, li);
+      if (!changed.size) return;
       const up = after.ev.info[nodeId].lus[li].up.map((s) => s.p);
       const flew = flownIn(after, nodeId, li);
-      const staying = pilotIds.filter((id) => up.includes(String(id)) || !late.has(String(id)) || flew.has(String(id)));
-      const joined = up.filter((p) => late.has(p) && !pilotIds.includes(Number(p))).map(Number);
+      const staying = pilotIds.filter((id) => up.includes(String(id)) || !changed.has(String(id)) || flew.has(String(id)));
+      const joined = up.filter((p) => changed.has(p) && !pilotIds.includes(Number(p))).map(Number);
       if (!joined.length && staying.length === pilotIds.length) return;
       raceStore.setLockedPilots(eventId, nodeId, li, [...staying, ...joined]);
       joining.push({ nodeId, li, joined });
@@ -326,20 +326,12 @@ function createFormatService({ raceStore }) {
     return new Set(result ? [...stillToPlace(result.graph, result.ev)].map(Number) : []);
   }
 
-  // Everyone who has raced at the event: those with a result, and those in a line-up that has raced, flown or not, but for
-  // a late pilot put in one since.
-  function racedPilotIds(eventId) {
-    const result = raceStore.evaluateEventFormat(eventId);
-    const inLineups = [...racedLineups(eventId)].flatMap((key) => {
-      const [groupId, li] = key.split(":");
-      return (result?.ev.info[groupId]?.lus[Number(li)]?.up ?? []).filter((seat) => seat.p && !seat.late).map((seat) => Number(seat.p));
-    });
-    return new Set([...raceStore.listRacedPilotIds(eventId), ...inLineups]);
-  }
+  // Everyone who has raced at the event.
+  const racedPilotIds = (eventId) => new Set(raceStore.listRacedPilotIds(eventId));
 
   // Makes `entered` who is entered in the event (raceStore/entrants.js), its draws making line-ups enough for them. That
-  // isn't a change to the format, so it is no new version. A pilot new to a draw under way is late there, for somebody to
-  // put in a line-up. Refused where it would change a line-up that has raced.
+  // isn't a change to the format, so it is no new version. A draw under way keeps to its deal: a pilot new to it waits
+  // for somebody to put them in a line-up, and one who goes leaves their seat empty. Refused where it would change a line-up that has raced.
   function saveEntered(eventId, entered) {
     const before = raceStore.evaluateEventFormat(eventId);
     if (!before) {
@@ -347,20 +339,20 @@ function createFormatService({ raceStore }) {
       return;
     }
     const state = { ...before.state, entered };
-    const { graph } = fitLineups(withLateEntries(before.graph, before, state), state);
+    const { graph } = fitLineups(keepingDeals(before.graph, before, state), state);
     const changed = racedLineupChanged(eventId, before, raceStore.evaluateEventFormat(eventId, graph, entered), graph);
     if (changed) throw new FormatError(`That would change ${changed}, which has already raced.`, 422, "RACED");
     raceStore.keptTogether(() => {
       raceStore.saveEntered(eventId, entered);
       raceStore.rewriteFormat(eventId, graph);
       raceStore.pruneLineupLocks(eventId, graph);
-      seatLatePilots(eventId, before);
+      seatChangedPilots(eventId, before);
     });
   }
 
   // Goes back to an earlier version by saving it again, so the step back is in the history too.
-  // Positions aren't versioned, so a node that is still on the canvas stays where it is, and so do the late pilots of a
-  // draw, who came to the event since.
+  // Positions aren't versioned, so a node that is still on the canvas stays where it is, and so do a draw's
+  // pilots changed since it was dealt.
   function restoreVersion(eventId, version, baseVersion) {
     const old = raceStore.getFormatVersion(eventId, Number(version));
     if (!old) throw new FormatError("That version doesn't exist.", 404, "NOT_FOUND");
@@ -370,18 +362,21 @@ function createFormatService({ raceStore }) {
       if (!now) return;
       n.x = now.x;
       n.y = now.y;
-      if (n.type === "draw") keepLate(n, now);
+      if (n.type === "draw") keepChanged(n, now);
     });
     return saveGraph(eventId, old.graph, { baseVersion, note: `Went back to version ${old.version}` });
   }
 
-  // Gives an earlier version of a draw the late pilots it has `now`, where they were put.
-  function keepLate(draw, now) {
-    delete draw.late;
-    if (!now.late) return;
-    draw.late = now.late;
-    const places = Object.entries(now.pins || {}).filter(([p, key]) => p in now.late && draw.lineups.some((lu) => lu.key === key));
-    draw.pins = { ...draw.pins, ...Object.fromEntries(places) };
+  // Gives an earlier version of a draw the pilots changed since it was dealt, where they are `now`.
+  function keepChanged(draw, now) {
+    delete draw.sinceDealt;
+    if (!now.sinceDealt) return;
+    const keys = draw.lineups.map((lu) => lu.key);
+    const isChanged = (p) => String(p) in now.sinceDealt;
+    const pinsOf = ({ pins = {} }, wanted) => Object.entries(pins).filter(([p, key]) => isChanged(p) === wanted && keys.includes(key));
+    draw.sinceDealt = Object.fromEntries(Object.entries(now.sinceDealt).map(([p, kept]) => [p, { ...kept, seat: typeof kept.seat === "string" && !keys.includes(kept.seat) ? null : kept.seat }]));
+    draw.pins = Object.fromEntries([...pinsOf(draw, false), ...pinsOf(now, true)]);
+    draw.withdrawn = [...(draw.withdrawn || []).filter((p) => !isChanged(p)), ...(now.withdrawn || []).filter(isChanged)];
   }
 
   // The ids of a session frame's groups that have raced.
@@ -438,6 +433,16 @@ function createFormatService({ raceStore }) {
     raceStore.reorderSessions(eventId, order.map((f) => Number(f.sessionId)));
   }
 
+  // Leaves a line-up just added to a draw under way out of the deal, to be filled by hand, where dealing to it would move
+  // anyone. Answers whether it did.
+  function fillByHand(eventId, graph, drawId) {
+    const before = raceStore.evaluateEventFormat(eventId);
+    if (graph.nodes[drawId]?.type !== "draw" || !isUnderWay(before, drawId)) return false;
+    if (!movesAnyone(before, raceStore.evaluateEventFormat(eventId, graph), drawId)) return false;
+    graph.nodes[drawId].lineups.at(-1).filledByHand = true;
+    return true;
+  }
+
   // A structural edit (formatEngine/edits.js), saved as a new version with the note it wrote.
   // Session frames are backed by the event's sessions: adding one takes an unframed session of
   // that name or makes one, and a session's name and place are its own (setSessionOwnFields). A
@@ -488,9 +493,10 @@ function createFormatService({ raceStore }) {
       throw error;
     }
     const removed = result.removedLineup;
+    const byHand = edit.op === "addItem" && fillByHand(eventId, result.graph, edit.node);
     const version = saveGraph(eventId, result.graph, {
       baseVersion: edit.baseVersion ?? null,
-      note: result.note,
+      note: byHand ? `${result.note}. Move pilots into it by hand` : result.note,
       moveLocks: removed ? () => raceStore.shiftLineupLocks(eventId, removed.node, removed.index) : null,
     });
     return { version, nodeId: result.nodeId || null, nodeIds: result.nodeIds || null, frameId: result.frameId || null };
@@ -635,6 +641,29 @@ function createFormatService({ raceStore }) {
     changed.forEach(([, { groupId, li }]) => raceStore.lockLineup(eventId, groupId, li, raceStore.seatsToLock(after, groupId, li), "hand"));
   }
 
+  // Saves a hand edit to a draw. Under way, it moves nobody else where the draw deals the entrants as they were entered:
+  // that was settled when racing began. In a draw from a ranking the next pilot moves up into the seat of
+  // one withdrawn, unless that would change a line-up that has raced, and nobody is moved into one of those.
+  function savePlacing(eventId, graph, before, edit, note) {
+    const genId = edit.draw;
+    const moved = { move: [edit.pilotId], swap: [edit.pilotId, edit.withPilotId], withdraw: [edit.pilotId] }[edit.action] ?? [];
+    const save = (keep) => {
+      const next = clone(graph);
+      const draw = next.nodes[genId];
+      if (keep) keepSeats(draw, before, moved);
+      markPlaced(draw, edit.action === "clear" ? Object.keys(draw.sinceDealt || {}) : [edit.pilotId, edit.withPilotId].filter(Boolean));
+      return saveGraph(eventId, next, { baseVersion: edit.baseVersion ?? null, note, placing: true });
+    };
+    if (!isUnderWay(before, genId)) return save(false);
+    if (!carriesRanking(graph.nodes, graph.nodes[genId].ins?.in?.[0])) return save(true);
+    try {
+      return save(false);
+    } catch (error) {
+      if (error.code !== "RACED" || edit.action !== "withdraw") throw error;
+      return save(true);
+    }
+  }
+
   // A hand edit on a draw: move, swap, withdraw, restore or clear. Each is a new version.
   function editLineups(eventId, genId, edit = {}) {
     const current = raceStore.getFormat(eventId);
@@ -654,10 +683,6 @@ function createFormatService({ raceStore }) {
     const pilotId = idOf(edit.pilotId);
     draw.pins = { ...(draw.pins || {}) };
     draw.withdrawn = [...(draw.withdrawn || [])];
-    // A late pilot is put in a line-up as of now: they weren't missing from the races it has flown.
-    const isPlaced = (id, at = new Date().toISOString()) => {
-      if (draw.late && id in draw.late) draw.late[id] = at;
-    };
     let note;
     if (edit.action !== "clear" && (!pilotId || !keyOf(pilotId))) throw new FormatError("That pilot isn't in these line-ups.", 400, "UNKNOWN_PILOT");
     switch (edit.action) {
@@ -665,7 +690,6 @@ function createFormatService({ raceStore }) {
         if (!draw.lineups.some((lu) => lu.key === edit.to)) throw new FormatError("There's no line-up with that key.", 400, "UNKNOWN_LINEUP");
         draw.pins[pilotId] = edit.to;
         draw.withdrawn = draw.withdrawn.filter((x) => x !== pilotId);
-        isPlaced(pilotId);
         note = `Moved ${nick(pilotId)} to ${labelOf(edit.to)}`;
         break;
       case "swap": {
@@ -675,33 +699,28 @@ function createFormatService({ raceStore }) {
         if (!b || a === b || a === "rest" || b === "rest") throw new FormatError("Swap needs two pilots in different line-ups.", 400, "BAD_SWAP");
         draw.pins[pilotId] = b;
         draw.pins[otherId] = a;
-        isPlaced(pilotId);
-        isPlaced(otherId);
         note = `Swapped ${nick(pilotId)} and ${nick(otherId)}`;
         break;
       }
       case "withdraw":
         delete draw.pins[pilotId];
         if (!draw.withdrawn.includes(pilotId)) draw.withdrawn.push(pilotId);
-        isPlaced(pilotId, null);
         note = `Withdrew ${nick(pilotId)}`;
         break;
       case "restore":
         delete draw.pins[pilotId];
         draw.withdrawn = draw.withdrawn.filter((x) => x !== pilotId);
-        isPlaced(pilotId, null);
-        note = draw.late && pilotId in draw.late ? `Took ${nick(pilotId)} out of their line-up` : `Put ${nick(pilotId)} back where the rule puts them`;
+        note = draw.sinceDealt?.[pilotId]?.seat === null ? `Took ${nick(pilotId)} out of their line-up` : `Put ${nick(pilotId)} back where the rule puts them`;
         break;
       case "clear":
         draw.pins = {};
         draw.withdrawn = [];
-        Object.keys(draw.late || {}).forEach((p) => isPlaced(p, null));
         note = "Cleared the hand changes";
         break;
       default:
         throw new FormatError(`Unknown line-up edit "${edit.action}".`, 400, "UNKNOWN_EDIT");
     }
-    const version = saveGraph(eventId, graph, { baseVersion: edit.baseVersion ?? null, note, placing: true });
+    const version = savePlacing(eventId, graph, evaluation, { ...edit, draw: genId }, note);
     relockAfterEdit(eventId, genId, lineupsFedBy(evaluation, genId));
     return version;
   }
@@ -716,12 +735,12 @@ function createFormatService({ raceStore }) {
 
   // Takes the new pilots into a locked line-up, the others keeping their channels. Refused once it
   // has raced. A draw that makes its own line-ups kept to its number while this was locked, so it may
-  // now need another, and with no other locked, its late pilots are dealt in with the rest.
+  // now need another, and with no other locked, everyone is dealt again, its late pilots with the rest.
   function useNewLineup(eventId, groupId, li) {
     if (racedLineups(eventId).has(`${groupId}:${li}`)) throw new FormatError("Races have already run with this line-up, so it stays.", 422, "RACED");
     raceStore.unlockLineup(eventId, groupId, li);
     const now = raceStore.evaluateEventFormat(eventId);
-    const graph = withLateEntries(now.graph, now, now.state);
+    const graph = keepingDeals(now.graph, now, now.state);
     if (fitLineups(graph, now.state).notes.length) saveGraph(eventId, graph, { note: "Used a new line-up" });
   }
 

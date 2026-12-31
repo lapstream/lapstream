@@ -32,7 +32,10 @@ function lineupOfEach(lus, runs) {
 
 // A group's ranking, best first. With `rankByLineup` each of the evaluated line-ups `lus` also gets
 // its own `runs` and `ranking`, scored as if it were a group, and each pilot's `lineup` its name.
-function rankGroup(rules, lus, runs, ironman) {
+function rankGroup(rules, lus, allRuns, ironman) {
+  // One taken out of their line-up without having flown is still down as not starting in the race they missed.
+  const inOne = new Set(seatedIn(lus));
+  const runs = allRuns.map((run) => ({ ...run, entries: run.entries.filter((e) => !e.didNotStart || inOne.has(String(e.pilotId))) }));
   if (!rules.rankByLineup) return rankRuns(rules, seatedIn(lus), runs, ironman);
   const lineupOf = lineupOfEach(lus, runs);
   lus.forEach((l) => {

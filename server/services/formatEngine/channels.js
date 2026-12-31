@@ -106,4 +106,4 @@ function channelsOf(graph, ev, order, raceRules, state = {}) {
   return found;
 }
 
-module.exports = { channelsOf };
+module.exports = { carriesRanking, channelsOf };

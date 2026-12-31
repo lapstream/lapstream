@@ -6,6 +6,7 @@ const { BRACKET_NAMES, SINGLE_BRACKETS, bracketDefinition } = require("./bracket
 const { soleConsumers } = require("./evaluate");
 const { LETTERS, freeKey, nextLineup, dropWiresFrom, closeGap, dropGroupLineup, addDrawLineup, dropDrawLineup } = require("./drawLineups");
 const { madeBy } = require("./fitLineups");
+const { dealAfresh } = require("./lateEntries");
 const { newRaceRules, RACE_RULE_FIELDS } = require("./raceRules");
 
 // Structural edits to a format graph, one small change at a time: add, remove and wire nodes,
@@ -210,7 +211,7 @@ function duplicate(graph, { nodes: ids, dx = 40, dy = 40 }) {
     if (n.type === "board" || n.type === "teamStandings") c.name = freeName(n.name, boardNames(graph));
     if (n.type === "draw") {
       Object.assign(c, { pins: {}, withdrawn: [] });
-      delete c.late;
+      dealAfresh(c);
     }
     graph.nodes[c.id] = c;
   });

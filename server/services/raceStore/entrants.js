@@ -26,9 +26,9 @@ module.exports = (ctx) => {
     };
   }
 
-  // Everyone with a result in one of the event's races.
+  // Everyone who has flown in one of the event's races.
   function listRacedPilotIds(eventId) {
-    return query("SELECT DISTINCT r.pilotId FROM v_results r JOIN heats h ON h.id = r.heatId WHERE h.eventId = @eventId AND r.pilotId IS NOT NULL", { eventId }).map(
+    return query("SELECT DISTINCT r.pilotId FROM v_results r JOIN heats h ON h.id = r.heatId WHERE h.eventId = @eventId AND r.pilotId IS NOT NULL AND NOT IFNULL(r.didNotStart, 0)", { eventId }).map(
       (row) => row.pilotId
     );
   }

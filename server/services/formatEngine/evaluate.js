@@ -1,6 +1,6 @@
 "use strict";
 
-const { deal, mulberry32, hashString } = require("./deal");
+const { deal, dealOrder, mulberry32, hashString } = require("./deal");
 const { groupStatus, lineupOf } = require("./groupLineups");
 const { ordinal, placesOf, rankGroup } = require("./groupRanking");
 const { rankRuns } = require("./rank");
@@ -269,7 +269,7 @@ function evaluate(graph, state = {}) {
       return { cond, outs: { out: out(first(n.ins && (cond === "yes" ? n.ins.a : n.ins.b))) } };
     },
 
-    // Deals by the seeding, around pilots placed or withdrawn by hand, and passing over late ones (lateEntries.js). Hand edits are kept as
+    // Deals by the seeding, around pilots placed or withdrawn by hand, and once under way without moving anyone (lateEntries.js). Hand edits are kept as
     // "this pilot goes in that line-up", so they survive a new ranking.
     draw(n) {
       const inRef = first(n.ins && n.ins.in);
@@ -277,7 +277,8 @@ function evaluate(graph, state = {}) {
       const input = inFlow.items;
       const pins = n.pins || {};
       const withdrawn = (n.withdrawn || []).map(String);
-      const isLate = (p) => Object.prototype.hasOwnProperty.call(n.late || {}, p);
+      const since = n.sinceDealt || {};
+      const isLate = (p) => since[p]?.seat === null;
       const keys = n.lineups.map((lu) => lu.key);
       const idxOf = {};
       input.forEach((it, i) => {
@@ -299,6 +300,7 @@ function evaluate(graph, state = {}) {
         if (withdrawn.includes(p)) return mkItem(idx, { withdrawn: true });
         return mkItem(idx, isLate(p) ? { late: true } : null);
       };
+      const seated = (dealt, order) => dealt.filter((j) => order[j] !== null).map((j) => mkItem(order[j]));
       const lists = {};
       let rest;
       if (n.seeding === "seeds") {
@@ -327,22 +329,21 @@ function evaluate(graph, state = {}) {
           .filter((i) => input[i].p && !placed.has(input[i].p))
           .map(mkUnplaced);
       } else {
-        const held = new Set();
-        Object.keys(pins).forEach((p) => {
-          if (idxOf[p] !== undefined && keys.includes(pins[p]) && !withdrawn.includes(p)) held.add(idxOf[p]);
-        });
-        const outOfDeal = input.map((it, i) => i).filter((i) => !held.has(i) && input[i].p && (withdrawn.includes(input[i].p) || isLate(input[i].p)));
-        const free = input.map((it, i) => i).filter((i) => !held.has(i) && !outOfDeal.includes(i));
-        // A late pilot is seated on top of the deal: taking a seat from it would move someone else on.
-        const byHand = n.lineups.map((lu) => pinnedTo(lu.key).filter((p) => !isLate(p)).length);
-        const capacities = n.lineups.map((lu, li) => Math.max(0, lu.seats - byHand[li]));
-        const dealt = deal(n.seeding, free.length, capacities, mulberry32(hashString(`${state.seed || 0}:${n.id}`)), { fill: n.fill, held: byHand });
+        const order = dealOrder(n, input);
+        const outOfDeal = input.map((it, i) => i).filter((i) => input[i].p && (withdrawn.includes(input[i].p) || (isLate(input[i].p) && !pins[input[i].p])));
+        // Those in a line-up by hand when the deal was settled, who have its seats whether or not they are in them now. One
+        // moved since is seated on top of the deal: taking a seat from it would move someone else on.
+        const keptIn = (key) => Object.keys(since).filter((p) => since[p].seat === key);
+        const byHand = n.lineups.map(({ key }) => pinnedTo(key).filter((p) => !since[p]).length + keptIn(key).length);
+        const capacities = n.lineups.map((lu, li) => (lu.filledByHand ? 0 : Math.max(0, lu.seats - byHand[li])));
+        const dealt = deal(n.seeding, order.length, capacities, mulberry32(hashString(`${state.seed || 0}:${n.id}`)), { fill: n.fill, held: byHand });
         n.lineups.forEach((lu, li) => {
-          const seats = dealt.outs[li].map((j) => mkItem(free[j])).concat(pinnedTo(lu.key).map(mkPinned));
+          const back = keptIn(lu.key).filter((p) => idxOf[p] !== undefined && !pins[p] && !withdrawn.includes(p));
+          const seats = seated(dealt.outs[li], order).concat(back.map((p) => mkItem(idxOf[p])), pinnedTo(lu.key).map(mkPinned));
           if (n.seeding === "inorder") seats.sort((a, b) => a.rank - b.rank);
           lists[lu.key] = seats;
         });
-        rest = dealt.rest.map((j) => mkItem(free[j])).concat(outOfDeal.map(mkUnplaced));
+        rest = seated(dealt.rest, order).concat(outOfDeal.map(mkUnplaced));
       }
       const outs = { rest: flow(rest) };
       Object.keys(lists).forEach((key) => {

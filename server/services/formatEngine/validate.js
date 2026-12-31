@@ -162,8 +162,10 @@ const CHECKS = {
     if (n.pins != null && (!isMap(n.pins) || Object.entries(n.pins).some(([p, key]) => !PIN_KEY.test(p) || !keys.includes(key)))) {
       errors.push(`${where} has malformed hand edits.`);
     }
-    if (n.late != null && (!isMap(n.late) || Object.entries(n.late).some(([p, at]) => !PIN_KEY.test(p) || (at !== null && Number.isNaN(Date.parse(at)))))) {
-      errors.push(`${where} has a malformed list of late pilots.`);
+    const isSeat = (seat) => seat === null || (Number.isInteger(seat) && seat >= 0) || keys.includes(seat);
+    const isKept = ([p, kept]) => PIN_KEY.test(p) && isMap(kept) && isSeat(kept.seat) && (kept.placedAt === null || !Number.isNaN(Date.parse(kept.placedAt)));
+    if (n.sinceDealt != null && (!isMap(n.sinceDealt) || !Object.entries(n.sinceDealt).every(isKept))) {
+      errors.push(`${where} has a malformed list of pilots changed since they were dealt.`);
     }
     if (n.withdrawn != null && !pilotList(n.withdrawn)) errors.push(`${where} has a malformed withdrawn list.`);
   },
