@@ -433,10 +433,9 @@ You can see the numbers before you know who the pilots are. Ahead of qualifying,
 After a [Class filter](#class-filter) there is a dash instead, because nobody knows how many pilots of each class
 are coming until they have been ranked.
 
-**During an event:** a change that would move a pilot out of a line-up that has raced, or into one, is refused.
-A draw that spreads pilots across its line-ups reshuffles them all when you add or remove one, so it can't
-be done after the first race. With **Drawn by hand**, or when a draw fills [from the top](#draw-fill), a new line-up only
-takes pilots who had no seat, so you can still add one. Adding seats is accepted as long as no pilot has to move.
+**During an event:** once one of the draw's line-ups is [locked](#locked-line-ups) or has flown, adding a line-up moves
+nobody. If filling it would mean dealing the pilots again, it starts empty, for you to [put pilots in](#draw-hand-changes).
+Removing a line-up that has raced is refused.
 
 With **Enough for everyone**, the number of line-ups stays as it is once one of them is
 [locked](#locked-line-ups) or has flown, so that a late change can't rearrange an event that is under way. If you
@@ -479,31 +478,39 @@ pilot. Click a pilot in a line-up, and the side panel offers three actions:
 
 **Undo hand changes** puts every pilot back at once. A bracket's seats can't be changed by hand.
 
-**During an event:** you can't move or withdraw a pilot from a line-up that has raced. You can withdraw a
-pilot from a final that hasn't raced, and the next pilot in the ranking moves up to take the seat.
+**During an event:** you can't move or withdraw a pilot who has flown in a line-up. One who never took off can still be
+taken out of it, and their seat stays empty in case they turn up. If you withdraw a pilot from a final that hasn't raced,
+the next pilot in the ranking moves up to take the seat.
+
+A [late pilot](../event/pilots-and-teams#late) waits in [Not in a line-up](#draw-not-in-a-line-up). You can move them into
+any line-up of a qualifying draw, even one that has raced, and they have no result for the rounds they missed.
 
 ## Entrants {#entrants}
 
-The node that says who is racing, and each pilot's class at this event. It is where every format starts,
-and the only place in a format where pilots are named. That is why a [template](#save-as-template) can be
-reused for another event with different pilots.
+The node that every format starts from. It shows how many pilots are entered, but the list itself belongs to the
+event, on the **Entrants** tab of the Events page. **Change who is entered** takes you there. That is why a
+[template](#save-as-template) can be reused for another event, and why going back to an earlier [version](#version) of
+the format doesn't change who is entered. [Putting pilots in an event](../event/pilots-and-teams#enter) shows how to enter
+them.
 
-### Change entrants {#entrants-pilots}
+The order pilots were entered in only matters if this node is wired straight into a draw or bracket that seeds from it,
+as it is in the built-in **Heads-up knockout**.
 
-Tick pilots in or out, then save them together. Pilots already entered keep their order, and new ones
-join at the end, sorted by name. The order only matters if this node is wired straight into a draw or
-bracket that seeds from it, as it is in the built-in **Heads-up knockout**.
+### Disciplines {#entrants-disciplines}
 
-**During an event:** with a dealt draw, adding or removing a pilot reshuffles the line-ups, so it is
-refused once any line-up has raced. With **Drawn by hand**, a late entrant is accepted, and waits in [Not
-in a line-up](#draw-not-in-a-line-up) until you place them. A pilot who has raced can't be removed.
+If the event has several [disciplines](./glossary#discipline), such as 5-inch and Tinywhoop, the node has an output for
+each. Everything after an output is that discipline's own format: its own heats, finals and result. A pilot who flies in
+both goes down both.
 
-### Change classes {#entrants-classes}
+When a discipline has no races yet, the node's panel offers to **start it from a format**. You choose from the same formats
+as for a new event, and its races are added below the others, in sessions of their own. They are named after the
+discipline, so its finals are the Tinywhoop Finals, and its result is on a board called `tinywhoop-result`.
 
-Classes divide your pilots into categories for this event, such as Pro and Sport. Type a class beside
-each pilot's name, or leave it blank for none. The class belongs to this event only, so a pilot can be
-Sport at one event and Pro at the next.
+To remove a discipline that has races, first cut its wires on this node.
 
+### Classes {#entrants-classes}
+
+If the event is split into [classes](./glossary#class), such as Pro and Sport, the node shows how many pilots are in each.
 A class does nothing on its own. It only affects the racing once a [Class filter](#class-filter) uses it.
 
 **During an event:** if a class filter uses the class you change, that pilot moves to its other output
@@ -526,11 +533,12 @@ node then has two outputs:
 Each output is a ranking of its own, so the fastest Sport pilot is 1st on **Other classes**, even if they
 were 5th overall. You can wire each output into its own [Draw](#draw) to seed that class's finals.
 
-You can also use a class filter after the event result, to publish a separate result for each class. The
-built-in format **Qualifying split by class** does both. If your classes end in separate results instead, see
-[One event result from several competitions](#standings-several-competitions).
+The built-in format **Qualifying split by class** is set up this way, with an [event result](#standings-event-result) for
+each class. If each class should have its own qualifying too, put the class filter straight after the Entrants node.
 
-The classes on offer are the ones typed under [Change classes](#entrants-classes). A seat whose pilot
+You can also use a class filter after an event result, to publish a separate board for each class.
+
+The classes on offer are the event's own, from the **Entrants** tab of the Events page. A seat whose pilot
 isn't known yet can't be sorted, so it waits at the filter until they are, and the panel shows how many
 are waiting.
 
@@ -719,28 +727,25 @@ Tick **Knocked out together** on a tier whose pilots went out at the same stage,
 places](#standings-knockout-places) orders them instead. Pilots from a ranking are already in order, so a tier
 wired from a whole ranking stays unticked, and for that tier the Knockout places setting does nothing.
 
-### Make this the event result {#standings-event-result}
+### Event result {#standings-event-result}
 
-Makes this node the source of the event's final places. An event has one. Without it nobody gets a place,
-and a check tells you so.
+Tick this on the node where pilots get their final places. Without one, nobody gets a place, and a check tells
+you so.
 
-### One event result from several competitions {#standings-several-competitions}
+An event can have several, each with its own 1st place, such as one for each class or each
+[discipline](#entrants-disciplines). Every pilot has to reach one of them, once for each discipline they fly in, and the
+checks tell you if somebody misses out or finishes twice. The commentary uses the node's name, so the winner of a node
+called "Pro result" wins Pro.
 
-Every entrant has to reach the event result, so an event that splits into separate competitions still needs
-one Standings node that all of them lead to.
+For example, say 30 pilots qualify, the top 16 fly a Pro bracket and the other 14 fly a Sport bracket. Each bracket feeds
+its own Standings node. If only the Pro one is ticked, a check says that 16 of 30 entrants reach the event result. Tick both,
+and everyone has a place.
 
-For example, say 30 pilots qualify, the top 16 fly a Pro bracket and the other 14 fly a Sport bracket. Each
-bracket feeds its own Standings node, and each of those feeds a board. If you make the Pro standings the event
-result, the Sport pilots are left out, and two checks say so: "16 of 30 entrants reach the event result", and
-that the Sport standings' 14 pilots go nowhere. Their board doesn't count as somewhere to go, because a board
-shows pilots without taking them onward.
+### One result from several competitions {#standings-several-competitions}
 
-To fix it, add one more Standings node with two tiers. Wire the Pro standings into the first tier and the Sport
-standings into the second, then make this new node the event result. The Pro pilots take 1st to 16th and the
-Sport pilots 17th to 30th, while each class's own board still shows its own places, starting from 1st.
-
-This suits competitions that are already separate by the time they finish. To go the other way and split one
-event result by class, wire it into a [Class filter](#class-filter).
+If you would rather have one list, add another Standings node with a tier for each competition. Wire the Pro standings into
+the first tier and the Sport standings into the second, and tick **Event result** on the new node alone. The Pro pilots
+then take 1st to 16th and the Sport pilots 17th to 30th, while each class's own board still shows its places from 1st.
 
 ## Combined points {#combined-points}
 
@@ -956,13 +961,15 @@ clicked it in, and it stays open when you switch between them.
 ### Save as template {#save-as-template}
 
 Saves the format so that other events can start from it. A template keeps the nodes, wires, rules, layout
-and session names. It leaves out the entrants and hand changes, because those belong to this event.
+and the names of the sessions, disciplines and classes. It leaves out the entrants and hand changes, because those belong
+to this event. When you build from it, Lapstream [asks about any names](../event/choosing-a-format#names) that the new event
+doesn't have.
 Saving under an existing template's name replaces that template.
 
 ### Dry run {#dry-run}
 
 Plays the format forward with made-up results, so you can see how it behaves before anyone flies. It
-answers questions like these: does everyone reach the event result, do the brackets fill, and does
+answers questions like these: does everyone reach an event result, do the brackets fill, and does
 anyone have to fly two races in a row? Nothing is saved, and the live controls are off until you press
 **End dry run**.
 
@@ -1010,7 +1017,7 @@ final, and the pilots they carry move on to the next stage.
 ### Checks {#checks}
 
 After every change, the server tests the format and lists what it found, worst first. For example, it
-checks that every entrant reaches the event result once, that no line-up gets more pilots than seats, and
+checks that every entrant reaches an event result once in each discipline, that no line-up gets more pilots than seats, and
 that nobody flies twice in a row. A check about one node takes you to that node on the canvas.
 
 When races count nowhere, one check says how many, and opens the oldest on the Race control page,

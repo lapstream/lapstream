@@ -38,13 +38,52 @@ Use a photo with some space around the head. Ask before you put anyone's photo o
 
 ## Putting pilots in an event {#enter}
 
-Adding a pilot to the Roster doesn't enter them in anything. You choose who is flying on the **Format** page:
+Adding a pilot to the Roster doesn't enter them in anything. You choose who is flying on the event's **Entrants** tab:
 
-- **If the event has no format yet**, tick them under **Entrants** when you [build it](./choosing-a-format#build).
-- **If it has one**, click **Edit**, click the **Entrants** node, and then click **Change entrants**.
+1. Click **Events** in the top bar, choose the event, and open its **Entrants** tab.
+2. Click **Add pilots**.
+3. Tick the pilots who are flying. Type part of a name to find someone, or click **Tick all shown**. If you type a name that nobody has, you can add them as a new pilot.
+4. Click **Add**.
 
-Do this before racing starts if you can. Once a heat has been flown, a late pilot can't be added to a draw that Lapstream deals, because that would move everyone else. The Format page's reference explains
-[what you can do instead](../reference/format#entrants-pilots), and how to [withdraw someone](../reference/format#draw-hand-changes) who has to go home.
+![An event's Entrants tab, listing each pilot with the disciplines they fly in and their class](/images/entrants.png){width=690}
+
+Changes save straight away. To take a pilot out, click the cross on their row. If you did it by mistake, click **Undo** in the message that appears. A pilot who has raced can't be taken out, but you can
+[withdraw them](../reference/format#draw-hand-changes) from the races they have left.
+
+You can enter pilots before or after you [build the format](./choosing-a-format#build), and in an event that isn't active yet.
+
+### Pilots who arrive late {#late}
+
+You can still add a pilot once racing has started. Nobody else is moved, so Lapstream asks you to choose their heat:
+
+1. Add them on the **Entrants** tab.
+2. On the **Format** page, click the **Qualifying draw** node. The late pilot is under **Not in a line-up**.
+3. Click their name, and use **Move to** to choose a heat. It can be one that has already raced.
+
+They have no result for the rounds they missed, and they are ranked on the ones they fly.
+
+### More than one kind of drone {#disciplines}
+
+If some pilots are flying drones that can't race each other, such as Tinywhoops and 5-inch drones, give each kind a **discipline**. Each one is a competition of its own, with its own heats, finals and winner.
+
+1. On the **Entrants** tab, click **Add a discipline**.
+2. Type what everyone entered so far is flying, and what else is being flown. Click **Add**.
+3. Tick what each pilot flies in. A pilot can be in more than one.
+
+Each discipline then has [a format of its own](./choosing-a-format#names).
+
+### Pro and Sport {#classes}
+
+A **class** says how good a pilot is, so that newcomers don't have to race the fastest pilots for the same prize. It isn't for the kind of drone. A pilot has one class for the whole event, the same in every
+discipline they fly in.
+
+An event starts as **Open**, which means that everyone races together. To change that:
+
+1. On the **Entrants** tab, click **Split into classes**.
+2. Name the first two, such as Pro and Sport, and click **Split**. You can add more afterwards.
+3. Choose a class for each pilot in the list. To put everyone who is left in the same one, use the button on the right.
+
+Classes only change the racing if the format uses them, as [Qualifying split by class](./choosing-a-format#classes) does. To put everyone back together, click **Back to Open**.
 
 ## Teams {#teams}
 

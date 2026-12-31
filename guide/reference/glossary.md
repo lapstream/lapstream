@@ -84,8 +84,14 @@ order with its line-ups. Nodes can only be changed after pressing **Edit**.
 ## Checks {#checks}
 
 The tests the server runs after every change to the format. For example, it checks that every entrant
-reaches the event result once, and that no line-up gets more pilots than seats. A check about one node
+reaches an event result once, and that no line-up gets more pilots than seats. A check about one node
 takes you to that node.
+
+## Class {#class}
+
+How good a pilot is, such as Pro or Sport, and not the kind of drone they fly, which is a [discipline](#discipline). A
+pilot has one for each event. An event that isn't split into classes is [Open](#open). See
+[Pro and Sport](../event/pilots-and-teams#classes).
 
 ## Class filter {#class-filter}
 
@@ -110,6 +116,12 @@ through. It can have a height. You only need one where the line between two [obs
 
 One pilot's own [threshold](#threshold), for someone who is hard to detect or is given laps they didn't fly. It is kept in the
 [profile](#profile) and used on every timer, whichever timer slot they are on. See [Custom thresholds](../timer/levels#custom).
+
+## Discipline {#discipline}
+
+A competition of its own within an event, for drones that can't race each other fairly, such as Tinywhoop and 5-inch. A
+pilot can fly in several. Each has its own races and result. See
+[More than one kind of drone](../event/pilots-and-teams#disciplines).
 
 ## Dive gate {#dive-gate}
 
@@ -161,13 +173,13 @@ The other choice is **A list you make**, where you add and remove them yourself.
 
 ## Entrants {#entrants}
 
-The node listing who is racing. A pilot's **class** at this event is set here too. See
-[Entrants](./format#entrants).
+The pilots taking part in an event, chosen on the **Entrants** tab of the Events page. On the Format page, the node of the
+same name is where they start. See [Entrants](./format#entrants).
 
 ## Event result {#event-result}
 
-The [Standings](#standings) node that gives the event's final places. **Make this the event result** sets
-it. Without one, nobody gets a place.
+A [Standings](#standings) node that gives pilots their final places, with **Event result** ticked. An event can have
+several, such as one for each class. Without one, nobody gets a place. See [Event result](./format#standings-event-result).
 
 ## Fill {#fill}
 
@@ -316,6 +328,8 @@ only stands there can be left out of the lap.
 What [Repeats](#repeats) shows when it is left blank. The group runs round after round until you stop the
 session on Race control, with **Stop after this round** or **Stop now**. **Carry on** undoes a stop. When every group in
 a session is open, its races are named by line-up and listed by round, such as H3 in the row R2.
+
+An event is also Open when it isn't split into [classes](#class), so everyone races together.
 
 ## Output {#output}
 
@@ -546,8 +560,8 @@ number of pilots.
 
 ## Standings {#standings}
 
-A node that stacks rankings into one list of places. Each [tier](#tier) is a level of places filled by what is wired into it, top tier first. The final places of an event come from one of
-these, the [Event result](#event-result).
+A node that stacks rankings into one list of places. Each [tier](#tier) is a level of places filled by what is wired into it, top tier first. The final places of an event come from these,
+where [Event result](#event-result) is ticked.
 
 ## Switch {#switch}
 
@@ -567,7 +581,7 @@ A node that ranks teams from a ranking of pilots, on **Lowest sum of places** or
 ## Template {#template}
 
 A format saved for other events to start from. It keeps the nodes, wires, rules and layout, and the names
-of the sessions. It leaves out the entrants and any hand changes.
+of the sessions, disciplines and classes. It leaves out the entrants and any hand changes.
 
 ## Threshold {#threshold}
 

@@ -16,7 +16,7 @@ works](../explanation/how-a-format-works).
 | A double elimination to FAI's rules | [FAI](#fai) | 22 or more | 48 |
 | Two pilots at a time, and no qualifying | [Heads-up knockout](#heads-up) | 12 to 16 | 30, for 16 pilots |
 | Teams as well as pilots | [Tiered finals with team standings](#teams) | 7 or more | 24 |
-| Two classes of drone, each with its own winner | [Qualifying split by class](#classes) | 8 or more | 24 to 27 |
+| Two classes of pilot, such as Pro and Sport, each with its own winner | [Qualifying split by class](#classes) | 8 or more | 24 to 27 |
 | Flying for fun, with no result | [Practice](#practice) | Up to 8 | As many as you like |
 
 The number of races includes 3 rounds of qualifying. You don't have to know exactly how many pilots are coming. The formats with qualifying make enough heats for everyone you enter, and
@@ -38,12 +38,27 @@ are running late, [stop after the round being flown](../reference/race-control#s
 1. Make sure that the event is the [active one](./events#active) and that its pilots are [in the Roster](./pilots-and-teams).
 2. Click **Format** in the top bar. If the event has no format yet, the page says **Choose a format to start from**.
 3. Click the format you want.
-4. Under **Entrants**, tick the pilots who are flying. **Select all shown** ticks everyone in the list, or everyone who matches what you have typed in **Filter**.
+4. Answer any questions that appear under the formats. They are about [disciplines and classes](#names), so most events have none.
 5. Click **Build the format**.
+
+The format takes whoever is on the event's **Entrants** tab. You can [enter pilots](./pilots-and-teams#enter) before you build it or afterwards.
 
 ![The eight ready-made formats, each on a card with a short description](/images/choose-a-format.png){width=690}
 
-You only get this choice once for each event. Afterwards you can change anything in the format, but to start again from a different ready-made one, make a new event.
+You only get this choice once for each event, or once for each [discipline](./pilots-and-teams#disciplines) if it has several. Afterwards you can change anything in the format, but to start again
+from a different ready-made one, make a new event.
+
+### If it asks about disciplines or classes {#names}
+
+A format can be made for certain classes, such as Pro and Sport, and a template you saved can be for several disciplines. Names that match your event's are paired up for you, and Lapstream asks
+about the rest:
+
+- **Which discipline is this format for?** You see this if your event has several. Choose one now. To start the next one, click the **Entrants** node on the Format page and use the button in its
+  panel.
+- **Who do Elite pilots race with?** You see this if your event has a class that the format doesn't. Choose who they race with. If you want separate races for them, build the format first and then
+  add those on the canvas.
+
+If your event isn't split into classes and the format is, building it splits the event into the format's classes. You then need to [give each pilot a class](./pilots-and-teams#classes).
 
 ## The formats {#formats}
 
@@ -87,7 +102,7 @@ It is a long format. With 32 pilots there are 24 qualifying races and 30 in the 
 
 Two pilots in each race, in a double elimination, with no qualifying. It is simple to follow and good to watch, and it also works when only two pilots can fly at once.
 
-Because there is no qualifying, the bracket is seeded in the order the pilots were entered, which is alphabetical if you tick them all at the start. Seeds 1 and 2 are kept
+Because there is no qualifying, the bracket is seeded in the order the pilots were entered, which is alphabetical if you use **Tick all shown**. Seeds 1 and 2 are kept
 apart until late on, so if you know who your fastest pilots are, it is fairer to have some qualifying first.
 
 The bracket holds 16 pilots, and anyone after the 16th doesn't race. With 6 to 11 pilots, [change it](#bracket-size) to the bracket for 8. That holds only 8, so with 9 to 11 pilots a
@@ -102,18 +117,13 @@ Only the best three count, so a large team has no unfair advantage. Every pilot 
 
 ### Qualifying split by class {#classes}
 
-For an event with two kinds of drone, such as a spec class where everyone flies the same equipment, and an open class for anything else. Everyone qualifies together. Then each class
-has its own finals, enough for everyone in it, and its own results.
+For an event where pilots of different ability shouldn't compete for the same prize. Everyone qualifies together. Then Pro and Sport each have finals of their own, enough for everyone in the
+class, and each has its own winner.
 
-Lapstream needs to know who is in which class:
+Building this format splits the event into Pro and Sport, unless you have already [set up classes](./pilots-and-teams#classes) of your own. Give each pilot their class before racing starts, so that the
+right number of finals is made for each. Anyone without a class races in the Sport finals.
 
-1. On the **Format** page, click **Edit**, then click the **Entrants** node.
-2. Click **Change classes**.
-3. Type `Spec`, with a capital S, beside each pilot in the spec class. Leave the others blank, and they fly in Open.
-4. Click **Save classes**.
-
-Each class gets a final for every six pilots in it. Enter the classes before racing starts, so that the right number of finals is made for each. Lapstream can't show how many pilots each final has until qualifying has started, so there is a dash under
-**Pilots** before that.
+Each class gets a final for every six pilots in it. Lapstream can't show how many pilots each final has until qualifying has started, so there is a dash under **Pilots** before that.
 
 ### Practice {#practice}
 
@@ -220,7 +230,7 @@ When you have finished, look at the top of the Format page. **Checks pass** mean
 | What the check says | What to do |
 |---|---|
 | **no pilots arrive, so it won't run** | Nothing, if you expected it. It means that there aren't enough pilots for that final, or for that race of the bracket. |
-| Some pilots **go nowhere**, or don't **reach the event result** | There are more pilots than places. On the draw it names, set **Line-ups** to **Enough for everyone**. |
+| Some pilots **go nowhere**, or don't **reach an event result** | There are more pilots than places. On the draw it names, set **Line-ups** to **Enough for everyone**. |
 | A group **runs twice in a row**, or somebody **flies again straight away** | The same pilots fly one race straight after another. That may be what you want, as long as they have time to change batteries. |
 
 ## Try it before the day {#dry-run}
@@ -228,7 +238,7 @@ When you have finished, look at the top of the Format page. **Checks pass** mean
 A **dry run** plays the whole event with made-up results, in a few seconds, and saves nothing. It is the best way to find out if a format works, and how many races it has.
 
 1. Click **Dry run** on the Format page.
-2. If you don't have your pilots yet, type how many you expect in **Field size**. The heats and finals are worked out for that many. In the format split by class, the made-up pilots all fly in Open, because they have no class.
+2. If you don't have your pilots yet, type how many you expect in **Field size**. The heats and finals are worked out for that many. In the format split by class, the made-up pilots all fly in the Sport finals, because they have no class.
 3. Set **Open rounds stop after** to the number of qualifying rounds you plan to fly.
 4. Click **Play to the end**.
 

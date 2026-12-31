@@ -355,6 +355,18 @@ Object.assign(PICTURES, {
     await button(page, /^Line-ups/).click();
     return page.getByText("All line-ups", { exact: true }).locator("xpath=../../..");
   },
+  "entrants": async (page) => {
+    const classOf = ["Pro", "Sport", "Pro", "Sport", "Sport", "Pro", "Sport", "Pro"];
+    const entrants = ROSTER.slice(0, classOf.length).map(({ id }, idx) => ({ pilotId: id, disciplines: [["out"], ["out", "d2"], ["d2"]][idx % 3], class: classOf[idx], raced: false, toPlace: false }));
+    await page.setViewportSize({ width: 1240, height: 900 });
+    await answerReads(page, {
+      "**/api/events": [EVENT, PAST_EVENT],
+      "**/api/pilots": ROSTER,
+      [`**/api/events/${EVENT.id}/entrants`]: { disciplines: [{ key: "out", name: "5-inch" }, { key: "d2", name: "Tinywhoop" }], classes: ["Pro", "Sport"], entrants },
+    });
+    await page.goto(`/events/${EVENT.id}/entrants`);
+    return [button(page, "Add pilots"), page.getByRole("table", { name: "Entrants" }), page.getByRole("region", { name: "Classes" })];
+  },
   "event-actions": async (page) => {
     await page.setViewportSize({ width: 1200, height: 900 });
     await answerReads(page, { "**/api/events": [EVENT, PAST_EVENT] });

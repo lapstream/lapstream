@@ -10,7 +10,7 @@ logos of the overlays. This page shows how to make one and get it ready.
 3. Leave **Make it the active event** ticked if this is the one you are going to run next.
 4. Click **Add**.
 
-The event opens on its **Details**. The tabs beside that are **Images**, **Colours** and **Overlay CSS**. You can fill in as much or as little as you like: an event only needs a name
+The event opens on its **Details**. The tabs beside that are **Entrants**, **Images**, **Colours** and **Overlay CSS**. You can fill in as much or as little as you like: an event only needs a name
 before you can race.
 
 ## The active event {#active}
@@ -22,7 +22,7 @@ To change it, choose the event in the list and click **Make active**. The timing
 
 ![An event called Summer Cup, with buttons for Make active, Track, Duplicate and Delete, above the list of events](/images/event-actions.png){width=430}
 
-You can prepare an event without making it active. Its details, images, colours and [track](./track) can all be set up in advance while another event is being run. The format and the timing are the exceptions, because the
+You can prepare an event without making it active. Its details, entrants, images, colours and [track](./track) can all be set up in advance while another event is being run. The format and the timing are the exceptions, because the
 **Format** and **Timing** pages always show the active event.
 
 ## Copying an earlier event {#duplicate}
@@ -34,13 +34,13 @@ You get a new event with "(copy)" after its name, open on its **Details** so tha
 | The copy has | The copy doesn't have |
 |---|---|
 | The details | Any races, laps or results |
-| The format, with the same entrants | Line-ups that were locked |
+| The same entrants, disciplines and classes, and the format | Line-ups that were locked |
 | The track map, and what the [lights](./lights) do | Any commentary |
 | The timers, and the [profile](../timer/levels#profiles) with their levels | The timers' backgrounds, which you [measure at each venue](../timer/levels#measure) |
 | The logo, sponsors, scene picture, colours and CSS | |
 
-The copy isn't active until you click **Make active**. Two things usually need changing after that: go to the **Format** page and
-[change the entrants](../reference/format#entrants-pilots) to the pilots who are flying this time, and [draw the track](./track) again if it is different.
+The copy isn't active until you click **Make active**. Two things usually need changing after that: open the **Entrants** tab and
+[change who is entered](./pilots-and-teams#enter) to the pilots who are flying this time, and [draw the track](./track) again if it is different.
 
 The format is copied just as you left it. Anyone you withdrew last time is still withdrawn, and if exactly the same pilots enter, they are drawn into the same heats. To put pilots back where the draw
 places them, click the **Qualifying draw** node on the Format page, and then **Undo hand changes**.

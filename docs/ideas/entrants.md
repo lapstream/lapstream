@@ -221,8 +221,8 @@ What its design has to answer:
 
 ## Upgrading old formats
 
-The graph allows more than one Entrants node now, each with pilots of its own. None of the built-in formats has one, but
-somebody's own might. **Each becomes a discipline, named after its node,** with its pilots in it. Everyone stays in the
+The graph used to allow more than one Entrants node, each with pilots of its own. None of the built-in formats had one, but
+somebody's own might have. **Each becomes a discipline, named after its node,** with its pilots in it. Everyone stays in the
 races they were in, and finished results don't change. Where a pilot has a different class on each node, the one
 Lapstream already goes by is kept.
 
