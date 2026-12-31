@@ -167,10 +167,8 @@ function serializeEvaluation(graph, { ev, order, raceRules, channels, checks }) 
     if (n.type === "classFilter") view.held = info.held || 0;
     // How many entrants each class has, for the canvas and the filter's settings.
     if (n.type === "entrants") {
-      view.classCounts = {};
-      Object.values(ev.entered.classOf).forEach((name) => {
-        view.classCounts[name] = (view.classCounts[name] || 0) + 1;
-      });
+      const given = Object.values(ev.entered.classOf);
+      view.classCounts = Object.fromEntries(ev.entered.classes.map((name) => [name, given.filter((other) => other === name).length]));
     }
     if (n.type === "switch") view.condition = info.cond || null;
     // A node group's races, counted here so the canvas can say how far its bracket has got.

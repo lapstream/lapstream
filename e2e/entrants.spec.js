@@ -20,11 +20,26 @@ function changeDisciplines(held, { rename = [], add = [], remove = [] }) {
   held.entrants = held.entrants.map((e) => ({ ...e, disciplines: e.disciplines.filter((key) => !remove.includes(key)) })).filter((e) => e.disciplines.length);
 }
 
+// The same for the classes.
+function changeClasses(held, { rename = [], add = [], remove = [] }) {
+  const inClass = (isIn, name) => (held.entrants = held.entrants.map((e) => (isIn(e) ? { ...e, class: name } : e)));
+  rename.forEach(({ name, to }) => {
+    held.classes = held.classes.map((other) => (other === name ? to : other));
+    inClass((e) => e.class === name, to);
+  });
+  add.forEach(({ name, place = held.classes.length, pilotIds = [] }) => {
+    held.classes = held.classes.toSpliced(place, 0, name);
+    inClass((e) => pilotIds.includes(e.pilotId), name);
+  });
+  held.classes = held.classes.filter((name) => !remove.includes(name));
+  inClass((e) => remove.includes(e.class), null);
+}
+
 // Opens the view on an event whose first `count` pilots are entered, everybody in the first discipline and the first
 // having raced; `late` is whether the line-ups are fixed by now. Returns the list as it stands and the changes sent.
 async function openEntrants(page, { count = 4, disciplines = [{ key: "out", name: null }], late = false } = {}) {
   const pilots = NAMES.map((name, idx) => ({ id: idx + 1, name, nickname: null, teamName: idx % 2 ? "Night Owls" : null }));
-  const held = { pilots, sent: [], disciplines, entrants: pilots.slice(0, count).map(({ id }, idx) => ({ pilotId: id, disciplines: ["out"], class: null, raced: idx === 0 })) };
+  const held = { pilots, sent: [], disciplines, classes: [], entrants: pilots.slice(0, count).map(({ id }, idx) => ({ pilotId: id, disciplines: ["out"], class: null, raced: idx === 0 })) };
   const reply = (route, data) => route.fulfill({ json: { data, error: null } });
   await signInAsAdmin(page);
   await page.route("**/api/events", (route) => reply(route, [EVENT]));
@@ -34,14 +49,15 @@ async function openEntrants(page, { count = 4, disciplines = [{ key: "out", name
       const body = route.request().postDataJSON();
       held.sent.push(body);
       changeDisciplines(held, body.disciplines ?? {});
+      changeClasses(held, body.classes ?? {});
       held.entrants = held.entrants.filter(({ pilotId }) => !body.remove?.includes(pilotId));
       (body.enter ?? []).forEach(({ pilotId, name, disciplines: flown = ["out"], place }) => {
         if (name) held.pilots = [...held.pilots, { id: held.pilots.length + 1, name, nickname: null }];
         held.entrants.splice(place ?? held.entrants.length, 0, { pilotId: pilotId ?? held.pilots.length, disciplines: flown, class: null, raced: false, toPlace: late });
       });
-      (body.change ?? []).forEach(({ pilotId, disciplines: flown }) => Object.assign(held.entrants.find((entrant) => entrant.pilotId === pilotId), { disciplines: flown }));
+      held.entrants = held.entrants.map((entrant) => ({ ...entrant, ...body.change?.find(({ pilotId }) => pilotId === entrant.pilotId) }));
     }
-    return reply(route, { disciplines: held.disciplines, classes: [], entrants: held.entrants });
+    return reply(route, { disciplines: held.disciplines, classes: held.classes, entrants: held.entrants });
   });
   await page.goto("/events/1/entrants");
   await expect(page.getByRole("button", { name: "Add pilots" })).toBeVisible({ timeout: 15_000 });
@@ -103,7 +119,7 @@ test("with several disciplines, each has a column of ticks and the panel asks wh
   await shoot(page, "events/entrants-disciplines");
   await add.click();
   await expect.poll(() => held.sent.at(-1)).toEqual({ enter: [{ pilotId: 7, disciplines: ["d2"] }, { pilotId: 9, disciplines: ["d2"] }] });
-  await page.getByLabel("Show").selectOption("d2");
+  await page.getByLabel("Show").selectOption({ label: "5-inch (3)" });
   await expect.poll(() => namesIn(page)).toEqual(["Volt", "Rook", "Tango"]);
   await shoot(page, "events/entrants-shown");
 });
@@ -157,5 +173,47 @@ test("a second discipline is added by naming both, renamed, and removed with a w
   await page.keyboard.type("Wings");
   await page.keyboard.press("Enter");
   await expect(page.getByRole("columnheader", { name: "Wings" })).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test("an event is split into classes, its pilots given one, and put back to Open with an Undo", async ({ page }) => {
+  const errors = trackConsoleErrors(page);
+  await openEntrants(page, { count: 6 });
+  const column = page.getByRole("region", { name: "Classes" });
+  const classOf = (pilot, name) => page.getByRole("group", { name: `${pilot}'s class` }).getByRole("button", { name, exact: true });
+  await column.getByRole("button", { name: "Split into classes" }).click();
+  await expect(column.getByLabel("First class")).toHaveValue("Pro");
+  await column.getByRole("button", { name: "Split" }).click();
+  await expect(page.getByText("Now give each pilot a class.")).toBeVisible();
+
+  await classOf("Kestrel", "Pro").click();
+  await classOf("Volt", "Sport").click();
+  await expect(classOf("Volt", "Sport")).toHaveAttribute("aria-pressed", "true");
+  await page.getByLabel("Show").selectOption({ label: "No class yet (4)" });
+  await expect.poll(() => namesIn(page)).toEqual(["Hexed", "Mako", "Pixel", "Sprocket"]);
+  await shoot(page, "events/entrants-unclassed");
+  await column.getByRole("button", { name: "Put all 4 in Sport" }).click();
+  await expect(page.getByText("Nobody here.")).toBeVisible();
+  await page.getByLabel("Show").selectOption({ label: "Sport (5)" });
+
+  await column.getByLabel("Name of Sport").fill("Clubman");
+  await page.keyboard.press("Enter");
+  await expect(classOf("Volt", "Clubman")).toHaveAttribute("aria-pressed", "true");
+
+  await column.getByRole("button", { name: "Add a class" }).click();
+  await expect(column.getByLabel("Name of New class")).toBeFocused();
+  await page.keyboard.type("Elite");
+  await page.keyboard.press("Enter");
+  await shoot(page, "events/entrants-classes");
+  await column.getByRole("button", { name: "Add a class" }).click();
+  // Four are too many to have side by side.
+  await expect(page.getByRole("combobox", { name: "Volt's class" })).toHaveValue("Clubman");
+
+  await column.getByRole("button", { name: "Back to Open" }).click();
+  await expect(column.getByText("Open: everyone races together.")).toBeVisible();
+  await expect(page.getByRole("columnheader", { name: "Class" })).toHaveCount(0);
+  await page.getByText("Everyone is in Open.").locator("..").getByRole("button", { name: "Undo" }).click();
+  await expect(page.getByRole("combobox", { name: "Kestrel's class" })).toHaveValue("Pro");
+  await expect(page.getByRole("combobox", { name: "Volt's class" })).toHaveValue("Clubman");
   expect(errors).toEqual([]);
 });

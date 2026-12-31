@@ -343,8 +343,9 @@ function createFormatService({ raceStore }) {
   // Makes `entered` who is entered in the event (raceStore/entrants.js), its draws making line-ups enough for them. That
   // isn't a change to the format, so it is no new version. A draw under way keeps to its deal: a pilot new to it waits
   // for somebody to put them in a line-up, and one who goes leaves their seat empty. Refused where it would change a
-  // line-up that has raced, or lose a discipline the format has wired.
-  function saveEntered(eventId, entered) {
+  // line-up that has raced, or lose a discipline the format has wired. `renamedClasses` has the new name of each class
+  // that has one, by its old name.
+  function saveEntered(eventId, entered, renamedClasses = new Map()) {
     const before = raceStore.evaluateEventFormat(eventId);
     if (!before) {
       raceStore.saveEntered(eventId, entered);
@@ -353,7 +354,8 @@ function createFormatService({ raceStore }) {
     const wired = before.state.entered.disciplines.find(({ key }) => !entered.disciplines.some((d) => d.key === key) && entrantsWires(before.graph).some((ref) => ref.out === key));
     if (wired) throw new FormatError(`The event's format has races for ${wired.name}. On the Format page, cut the wires from ${wired.name} on the Entrants node first.`, 422, "IN_USE");
     const state = { ...before.state, entered };
-    const { graph } = fitLineups(keepingDeals(before.graph, before, state), state);
+    if (renamedClasses.size) raceStore.renameFormatClasses(eventId, renamedClasses);
+    const { graph } = fitLineups(keepingDeals(raceStore.getFormat(eventId).graph, before, state), state);
     const changed = racedLineupChanged(eventId, before, raceStore.evaluateEventFormat(eventId, graph, entered), graph);
     if (changed) throw new FormatError(`That would change ${changed}, which has already raced.`, 422, "RACED");
     raceStore.keptTogether(() => {

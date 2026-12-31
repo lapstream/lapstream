@@ -307,6 +307,8 @@ Later, as they are needed: combined points across events, and team relays (below
   and Spec at another. The engine is given them as `state.entered`.
 - **A Combined points ranking reads places in the order its pilots arrive,** except that places a
   Standings node shared stay shared.
+- **A class's name is the event's, and Class filters hold it by name,** so a new name goes into the filters of every
+  version (`renameFormatClasses`): going back to one that had the old name would send its pilots out by Other classes.
 - **A class filter can only split pilots it knows:** a seat still waiting for its pilot
   ("A · 1st") waits at the filter, and the count of entrants allows for it.
 - **A node with many settings folds them into sections; it isn't split into two nodes.** Every setting of a
@@ -354,9 +356,9 @@ Things to know before running one:
 - **Heads-up knockout: seeded in entry order**, with no qualifying to rank the field: the order of the
   event's Entrants list, which is alphabetical where they were added with "Tick all shown". To seed it
   on merit, put a qualifying in front of the bracket.
-- **Class split: warns until classes are set.** "No entrant is in Spec" and its Spec finals
-  getting no pilots are the checks saying no pilot has a class yet; give pilots theirs on the
-  Entrants node. Anyone not Spec races as Open.
+- **Class split: warns until classes are set.** The checks say that the event is Open to everyone, then name the
+  pilots still without a class, and say where nobody is in Spec; the event is split, and pilots given theirs, on the
+  Events page. Anyone not Spec races as Open.
 - **Practice: pilots take the channels in the order entered**, seat n on Raceband n; move a pilot
   on the canvas for another channel. Its entrants are the event's, as for any format: friends
   flying for fun want their own names, and where nobody's name is tracked, pilots named after the

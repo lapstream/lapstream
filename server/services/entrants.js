@@ -1,10 +1,7 @@
 "use strict";
 
 const { FormatError } = require("./formatService");
-const { addDiscipline, sameName } = require("./disciplines");
-
-const isMap = (v) => Boolean(v) && typeof v === "object" && !Array.isArray(v);
-const bad = (message) => new FormatError(message, 400, "BAD_ENTRANTS");
+const { bad, changeClasses, changeDisciplines, isMap } = require("./entrantGroups");
 
 // Moves a pilot just entered up to `place` in the event's list, and in each of their disciplines to before the first of its
 // pilots who comes after them there.
@@ -18,50 +15,6 @@ function putBack(entered, pilotId, place) {
     d.pilotIds.pop();
     const at = d.pilotIds.findIndex((id) => after.has(id));
     d.pilotIds.splice(at < 0 ? d.pilotIds.length : at, 0, pilotId);
-  });
-}
-
-// Changes `entered`'s disciplines: `rename` takes `{ key, name }` and `add` `{ name }`, with the `key`, `place` and
-// `pilotIds` of one to be put back as it was; `remove` takes keys, and whoever flies in no other goes with it.
-function changeDisciplines(entered, { rename = [], add = [], remove = [] }) {
-  if (![rename, add, remove].every(Array.isArray) || ![...rename, ...add].every(isMap)) throw bad("Say which disciplines to add, rename or remove, each as a list.");
-  const named = (key) => {
-    const found = entered.disciplines.find((d) => d.key === key);
-    if (!found) throw bad(`The event has no discipline "${key}".`);
-    return found;
-  };
-  rename.forEach(({ key, name }) => (named(key).name = nameGiven(name)));
-  add.forEach(({ name, key, place, pilotIds = [] }) => {
-    const added = addDiscipline(entered.disciplines, nameGiven(name));
-    if (key !== undefined) {
-      if (!/^(out|d\d+)$/.test(key) || entered.disciplines.some((d) => d !== added && d.key === key)) throw bad(`A discipline can't go back as "${key}".`);
-      added.key = key;
-    }
-    added.pilotIds = pilotIds.filter((id) => entered.pilotIds.includes(id));
-    if (Number.isInteger(place)) entered.disciplines.splice(place, 0, entered.disciplines.pop());
-  });
-  remove.forEach((key) => {
-    const gone = named(key);
-    entered.disciplines = entered.disciplines.filter((d) => d !== gone);
-  });
-  if (!entered.disciplines.length) throw bad("An event has at least one discipline.");
-  checkNames(entered.disciplines);
-}
-
-const nameGiven = (name) => {
-  if (typeof name !== "string" || !name.trim()) throw bad("A discipline needs a name.");
-  return name.trim();
-};
-
-// Several disciplines each need a name of their own. An only one is what everyone flies, and has none.
-function checkNames(disciplines) {
-  if (disciplines.length === 1) {
-    disciplines[0].name = null;
-    return;
-  }
-  disciplines.forEach((d, i) => {
-    nameGiven(d.name);
-    if (disciplines.slice(0, i).some((other) => sameName(other.name, d.name))) throw bad(`There's already a discipline called ${d.name}.`);
   });
 }
 
@@ -108,10 +61,10 @@ function createEntrantsService({ raceStore, formatService }) {
   // Changes who is entered, all at once or not at all: `remove` lists pilot ids to take out, `enter` pilots to add and
   // `change` those entered already, each `{ pilotId, disciplines, class }`. One to enter may have a `name` in place of an
   // id (pilotCalled), and a `place` in the list, from 0, to go back in where they were taken out of; the rest go at the end.
-  // One already entered is left as they are by `enter`, as two people may add the same pilot. A class nobody has any
-  // more goes. `disciplines` changes those (changeDisciplines), before anyone is entered in them.
+  // One already entered is left as they are by `enter`, as two people may add the same pilot. `disciplines` and `classes`
+  // change those of the event (entrantGroups.js), before anyone is entered in them.
   const change = (eventId, body) => raceStore.keptTogether(() => changeEntrants(eventId, body));
-  function changeEntrants(eventId, { enter = [], remove = [], change: changes = [], disciplines = {} } = {}) {
+  function changeEntrants(eventId, { enter = [], remove = [], change: changes = [], disciplines = {}, classes = {} } = {}) {
     if (![enter, remove, changes].every(Array.isArray) || ![...enter, ...changes].every(isMap)) throw bad("Say who to enter, change or take out, each as a list.");
     const entered = raceStore.getEntered(eventId);
     const raced = formatService.racedPilotIds(eventId);
@@ -125,9 +78,9 @@ function createEntrantsService({ raceStore, formatService }) {
       });
     };
     const putInClass = (pilotId, name) => {
-      if (name !== null && (typeof name !== "string" || !name.trim())) throw bad("A class needs a name.");
+      if (name !== null && !entered.classes.includes(name)) throw bad(`The event has no class "${name}".`);
       if (name === null) delete entered.classOf[pilotId];
-      else entered.classOf[pilotId] = name.trim();
+      else entered.classOf[pilotId] = name;
     };
 
     const takeOut = (pilotId) => {
@@ -136,8 +89,8 @@ function createEntrantsService({ raceStore, formatService }) {
       entered.disciplines.forEach((d) => (d.pilotIds = d.pilotIds.filter((id) => id !== pilotId)));
       delete entered.classOf[pilotId];
     };
-    if (!isMap(disciplines)) throw bad("Say which disciplines to add, rename or remove.");
     changeDisciplines(entered, disciplines);
+    const renamedClasses = changeClasses(entered, classes);
     if (disciplines.remove?.length) entered.pilotIds.filter((id) => !entered.disciplines.some((d) => d.pilotIds.includes(id))).forEach(takeOut);
     remove.forEach((pilotId) => {
       if (!isIn(pilotId)) throw bad(`Pilot ${pilotId} isn't entered.`);
@@ -158,9 +111,7 @@ function createEntrantsService({ raceStore, formatService }) {
       if (entry.class !== undefined) putInClass(entry.pilotId, entry.class);
     });
 
-    const given = Object.values(entered.classOf);
-    entered.classes = [...new Set([...entered.classes, ...given])].filter((name) => given.includes(name));
-    formatService.saveEntered(eventId, entered);
+    formatService.saveEntered(eventId, entered, renamedClasses);
   }
 
   return { view, change };

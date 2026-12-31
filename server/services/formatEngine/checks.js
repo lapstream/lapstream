@@ -262,11 +262,6 @@ function skippedChecks(order, runs) {
   }));
 }
 
-// Everything the graph can be checked for before anyone flies, and again as results arrive.
-// From `state`: `runs`, the counting races with their `seq`; `unslotted`, the leftovers, finished
-// races in no slot; `slotRaces`, each slot's races (loadState); `dismissals`, the state
-// each dismissed check was dismissed at, by "code|subject", which leaves it out while it still
-// holds (stillDismissed). Ordered worst first: bad, warn, info, ok.
 // One check for the races that count nowhere (`unslotted`, oldest first): Race control lists and
 // places them, so Format only says there are some, linking there by the oldest's `heatId`.
 function unassignedCheck(unslotted) {
@@ -276,7 +271,32 @@ function unassignedCheck(unslotted) {
   return { level: "warn", code: "unassigned", heatId: first.heatId, text: `${what}: put ${one ? "it" : "each"} in the race it was, on Race control.` };
 }
 
-function computeChecks(graph, ev, order, { runs = {}, unslotted = [], slotRaces = {}, dismissals = {}, raceRules }) {
+// How many pilots without a class a check names before it only counts the rest.
+const UNCLASSED_NAMED = 3;
+
+// Names the pilots still without a class, `names`, as a Class filter sends them out by Other classes and so perhaps to the
+// wrong finals. A long list is cut short, as the Entrants view can show them all.
+function unclassedCheck(node, names) {
+  const shown = names.length > UNCLASSED_NAMED + 1 ? [...names.slice(0, UNCLASSED_NAMED), `${names.length - UNCLASSED_NAMED} others`] : names;
+  const one = names.length === 1;
+  return { level: "warn", code: "unclassed", node, text: `${new Intl.ListFormat("en-GB").format(shown)} ${one ? "has" : "have"} no class yet. Give ${one ? "them one" : "each of them one"} on the Events page.` };
+}
+
+// What a Class filter needs: a class ticked, an event split into classes, and somebody in each it ticks.
+function classFilterChecks(n, { classes, classOf }) {
+  const check = (text) => ({ level: "warn", code: "no-class", node: n.id, text });
+  if (!(n.classes || []).length) return [check(`${n.title} has no class ticked, so every pilot leaves by Other classes.`)];
+  if (!classes.length) return [check(`${n.title}: the event is Open to everyone, so every pilot leaves by Other classes. Split it into classes on the Events page.`)];
+  const given = new Set(Object.values(classOf));
+  return n.classes.filter((name) => !given.has(name)).map((name) => check(`${n.title}: no entrant is in ${name}.`));
+}
+
+// Everything the graph can be checked for before anyone flies, and again as results arrive.
+// From `state`: `runs`, the counting races with their `seq`; `unslotted`, the leftovers, finished
+// races in no slot; `slotRaces`, each slot's races (loadState); `dismissals`, the state
+// each dismissed check was dismissed at, by "code|subject", which leaves it out while it still
+// holds (stillDismissed); `unclassed`, the names of those still without a class. Ordered worst first: bad, warn, info, ok.
+function computeChecks(graph, ev, order, { runs = {}, unslotted = [], slotRaces = {}, dismissals = {}, raceRules, unclassed = [] }) {
   const nodes = graph.nodes;
   const entrantCount = ev.entered.pilotIds.length;
   const checks = [];
@@ -369,18 +389,8 @@ function computeChecks(graph, ev, order, { runs = {}, unslotted = [], slotRaces 
       const late = ev.info[n.id].outs.rest.items.filter((it) => it.late).length;
       if (late) checks.push({ level: "warn", code: "late", node: n.id, text: `${n.title}: ${late} pilot${late === 1 ? "" : "s"} entered after racing started, still to be put in a line-up.` });
     }
-    // A filter needs a class to pick, and one nobody is in picks nobody: both are a class not
-    // set up yet, on the filter or on the entrants.
-    if (n.type === "classFilter") {
-      if (!(n.classes || []).length) {
-        checks.push({ level: "warn", code: "no-class", node: n.id, text: `${n.title} has no class ticked, so every pilot leaves by Other classes.` });
-      } else {
-        const given = new Set(Object.values(ev.entered.classOf));
-        n.classes
-          .filter((c) => !given.has(c))
-          .forEach((c) => checks.push({ level: "warn", code: "no-class", node: n.id, text: `${n.title}: no entrant is in ${c}.` }));
-      }
-    }
+    if (n.type === "entrants" && unclassed.length) checks.push(unclassedCheck(n.id, unclassed));
+    if (n.type === "classFilter") checks.push(...classFilterChecks(n, ev.entered));
     // Pilots without a team are left out of the team standings, which is worth knowing about
     // before the teams are announced.
     const teamInfo = n.type === "teamStandings" ? ev.info[n.id] : null;

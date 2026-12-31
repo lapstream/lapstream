@@ -107,6 +107,17 @@ module.exports = (ctx) => {
     });
   }
 
+  // Gives the event's Class filters the new names of its classes, `renamed` by old name, in every version of its format: a
+  // class's name is the event's, so going back to an earlier version mustn't bring an old one back.
+  const renameFormatClasses = transaction((eventId, renamed) => {
+    query("SELECT * FROM format_versions WHERE eventId = @eventId", { eventId }).map(parseVersion).forEach(({ version, graph }) => {
+      const filters = Object.values(graph.nodes).filter((n) => n.type === "classFilter" && n.classes.some((name) => renamed.has(name)));
+      if (!filters.length) return;
+      filters.forEach((n) => (n.classes = [...new Set(n.classes.map((name) => renamed.get(name) ?? name))]));
+      run("UPDATE format_versions SET graph = @graph WHERE eventId = @eventId AND version = @version", { eventId, version, graph: JSON.stringify(graph) });
+    });
+  });
+
   // The event's races in slots, in the order they filled them; a fill that didn't move the
   // running order (no `seq`) first.
   function listSlots(eventId) {
@@ -621,6 +632,15 @@ module.exports = (ctx) => {
     return Object.fromEntries(rows.map((row) => [String(row.id), row.teamId]));
   }
 
+  // The names of those entered in an event split into classes who are still to be given one, in the order entered.
+  function namesUnclassed({ pilotIds, classes, classOf }) {
+    const ids = classes.length ? pilotIds.filter((id) => !classOf[id]) : [];
+    if (!ids.length) return [];
+    const rows = query(`SELECT id, IFNULL(NULLIF(nickname, ''), name) AS name FROM pilots WHERE id IN (${ids.map(() => "?").join(",")})`, ids);
+    const names = new Map(rows.map((row) => [row.id, row.name]));
+    return ids.map((id) => names.get(Number(id)));
+  }
+
   // The teams a format's team standings name, as the team board shows them.
   function teamIdentities(teamIds) {
     if (!teamIds.length) return [];
@@ -675,6 +695,7 @@ module.exports = (ctx) => {
       dismissals: listDismissals(eventId),
       seed: graph.seed || 0,
       teamOf: teamsOfEntrants(entered.pilotIds),
+      unclassed: namesUnclassed(entered),
       scoringLaps: ctx.store.resolveGroupFormat(eventId, null).scoringLaps,
       eventRules: ctx.store.getEvent(eventId),
     };
@@ -1166,6 +1187,7 @@ module.exports = (ctx) => {
     saveFormatVersion,
     moveFormatNodes,
     rewriteFormat,
+    renameFormatClasses,
     listFormatTemplates,
     getFormatTemplate,
     saveFormatTemplate,

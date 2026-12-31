@@ -1,6 +1,5 @@
-import { useState } from "react";
+import { Link } from "react-router-dom";
 import { Button } from "../ui/button";
-import { inputClass } from "../ui/input";
 import BracketSettings from "./BracketSettings";
 import DrawSettings from "./DrawSettings";
 import { CheckInput, Field, NumberInput, PointsInput, SelectInput, TextInput } from "./fields";
@@ -9,68 +8,23 @@ import ItemList from "./ItemList";
 import Section from "./Section";
 import { choices, COMBINES, RULES, TEAM_SCORING } from "./words";
 
-// Each entrant's class at this event, typed beside their name and saved together. A blank class is none. Classes already
-// used are offered as the box is typed in.
-function ClassesSettings({ n, view, pilotName, onEntrants }) {
-  const { pilotIds, classOf } = view.entered;
-  const [draft, setDraft] = useState(null);
-  const counts = view.evaluation.nodes[n.id]?.classCounts || {};
-  const listId = `classes-${n.id}`;
-  if (!draft) {
-    const summary = Object.entries(counts).map(([name, count]) => `${name} ${count}`).join(" · ");
+// A class filter: the ticked classes leave by one output, and every other pilot by the other. The
+// classes on offer are the event's, and any still ticked that it no longer has.
+function ClassFilterSettings({ n, view, set }) {
+  const { classes, classOf } = view.entered;
+  const given = new Set(Object.values(classOf));
+  const options = [...new Set([...classes, ...(n.classes || [])])];
+  if (!options.length) {
     return (
-      <>
-        <p className="text-sm">{summary ? `Classes: ${summary}.` : "No pilot has a class."}</p>
-        <Button className="self-start" onClick={() => setDraft({ ...classOf })}>
-          Change classes
-        </Button>
-      </>
+      <p className="text-sm text-muted-foreground">
+        The event is Open to everyone.{" "}
+        <Link to={`/events/${view.eventId}/entrants`} className="text-link hover:underline">
+          Split it into classes
+        </Link>{" "}
+        first.
+      </p>
     );
   }
-  const used = [...new Set(Object.values(draft).map((c) => c.trim()).filter(Boolean))].sort();
-  const save = async () => {
-    const change = pilotIds.map((pilotId) => ({ pilotId, class: draft[pilotId]?.trim() || null })).filter((entry) => entry.class !== (classOf[entry.pilotId] ?? null));
-    if (await onEntrants({ change })) setDraft(null);
-  };
-  return (
-    <>
-      <datalist id={listId}>
-        {used.map((c) => (
-          <option key={c} value={c} />
-        ))}
-      </datalist>
-      <div className="flex max-h-80 flex-col gap-1 overflow-y-auto pr-1">
-        {pilotIds.map((id) => (
-          <label key={id} className="grid grid-cols-[minmax(0,1fr)_120px] items-center gap-2 text-sm">
-            <span className="truncate">{pilotName(id)}</span>
-            <input
-              list={listId}
-              value={draft[id] || ""}
-              placeholder="No class"
-              onChange={(e) => setDraft({ ...draft, [id]: e.target.value })}
-              className={inputClass}
-              aria-label={`Class of ${pilotName(id)}`}
-            />
-          </label>
-        ))}
-      </div>
-      <div className="flex gap-2">
-        <Button tone="primary" onClick={save}>
-          Save classes
-        </Button>
-        <Button onClick={() => setDraft(null)}>Cancel</Button>
-      </div>
-    </>
-  );
-}
-
-// A class filter: the ticked classes leave by one output, and every other pilot by the other. The
-// classes on offer are the ones given to entrants.
-function ClassFilterSettings({ n, view, set }) {
-  const given = new Set();
-  Object.values(view.evaluation.nodes).forEach((v) => Object.keys(v.classCounts || {}).forEach((c) => given.add(c)));
-  const options = [...new Set([...given, ...(n.classes || [])])].sort();
-  if (!options.length) return <p className="text-sm text-muted-foreground">No pilot has a class yet: give them one on the Entrants node.</p>;
   const toggle = (name, on) => set({ classes: on ? [...(n.classes || []), name] : (n.classes || []).filter((c) => c !== name) });
   return (
     <Field label="Classes" tip="Ticked classes leave by their own output. Everyone else leaves by Other classes.">
@@ -194,7 +148,7 @@ const FOLDING = { rankingGroup: GroupSettings, draw: DrawSettings, nodeGroup: Br
 
 // The settings of the node selected on the canvas, as the server will take them. Each change
 // is sent on its own and comes back as a new version; a refusal is the server's toast.
-export default function NodeSettings({ n, view, pilotName, onEdit, onEntrants }) {
+export default function NodeSettings({ n, view, onEdit }) {
   const set = (fields) => onEdit({ op: "updateNode", node: n.id, set: fields });
   if (n.type === "reroute") return null;
   const Folding = FOLDING[n.type];
@@ -215,7 +169,6 @@ export default function NodeSettings({ n, view, pilotName, onEdit, onEntrants })
           <TextInput label="Name for overlays" value={n.name} mono onCommit={(name) => set({ name })} />
         </Field>
       )}
-      {n.type === "entrants" && <ClassesSettings n={n} view={view} pilotName={pilotName} onEntrants={onEntrants} />}
       {n.type === "classFilter" && <ClassFilterSettings n={n} view={view} set={set} />}
       {n.type === "standings" && <StandingsSettings n={n} view={view} set={set} onEdit={onEdit} />}
       {n.type === "points" && <PointsSettings n={n} onEdit={onEdit} />}

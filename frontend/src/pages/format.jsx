@@ -152,11 +152,6 @@ function FormatEditor({ layout }) {
   const editStructure = (edit, { quiet = false } = {}) =>
     actInTurn((baseVersion) => api.post(`${base}/edits`, { ...edit, baseVersion }), (data) => (quiet ? null : data?.note));
   const editSetting = (edit) => editStructure(edit, { quiet: true });
-  const changeEntrants = (body) =>
-    actInTurn(async () => {
-      await api.patch(`/api/events/${event.id}/entrants`, body);
-      return api.get(base);
-    });
   const moveNodes = (positions) => actInTurn(() => api.put(`${base}/layout`, { positions }));
   const showNode = (id) => {
     setLayout("canvas");
@@ -295,7 +290,6 @@ function FormatEditor({ layout }) {
               onSelectRace={(id) => setSelected({ kind: "race", id })}
               editing={editing}
               onEdit={editSetting}
-              onEntrants={changeEntrants}
               onRemove={() => editStructure({ op: "removeNode", node: selectedNode.id }).then((data) => data && setSelected(null))}
               onDuplicate={() => {
                 setLayout("canvas");

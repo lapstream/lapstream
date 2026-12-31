@@ -254,7 +254,7 @@ function InsideBracket({ n, group, chart, editing, onBracketSettings, onUngroup,
 // (`lineups`, the same block as on Preview), so they are edited the same way. While
 // the canvas is being edited, its settings come first and it can be removed from here too. A
 // node inside a bracket changes only through the bracket, so it has neither, and says so.
-export default function NodePanel({ nodeId, view, pilotName, lineups, onSelectRace, editing, onEdit, onEntrants, onRemove, onDuplicate, onOpenGroup, onBracketSettings, onUngroup, busy }) {
+export default function NodePanel({ nodeId, view, pilotName, lineups, onSelectRace, editing, onEdit, onRemove, onDuplicate, onOpenGroup, onBracketSettings, onUngroup, busy }) {
   const n = view.graph.nodes[nodeId];
   if (!n) return <p className="text-sm text-muted-foreground">That node is no longer in the format.</p>;
   const v = view.evaluation.nodes[nodeId] || {};
@@ -287,7 +287,7 @@ export default function NodePanel({ nodeId, view, pilotName, lineups, onSelectRa
       )}
       {/* While editing, the folded settings say this. */}
       {n.type === "rankingGroup" && !(editing && !group) && <p className="text-sm text-muted-foreground">{rulesText(n)}</p>}
-      {editing && !group && <NodeSettings key={n.id} n={n} view={view} pilotName={pilotName} onEdit={onEdit} onEntrants={onEntrants} />}
+      {editing && !group && <NodeSettings key={n.id} n={n} view={view} onEdit={onEdit} />}
       {n.type === "entrants" && (
         <>
           <p className="text-sm">{entrants.length ? `${entrants.length} entered: ${entrants.map(pilotName).join(", ")}.` : "Nobody is entered yet."}</p>

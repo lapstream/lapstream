@@ -2033,10 +2033,12 @@ paths:
         for everyone make them for the new list. A pilot already entered is left as they are by
         `enter`. `disciplines` may be left out of `enter` where the event has only one. A `name` in
         place of a `pilotId` enters the pilot called that, adding them to the Roster if nobody is.
-        A class nobody has any more goes. `disciplines` is changed before anyone is entered, and is
-        what to do to them, not the whole list: `rename`, then `add`, then `remove`. Where that
-        leaves several, each has a name of its own; an only one's name goes. A pilot who flies in
-        none of those left is taken out.
+        `disciplines` and `classes` are changed before anyone is entered, and are what to do to
+        them, not the whole list: `rename`, then `add`, then `remove`. Where that leaves several
+        disciplines, each has a name of its own; an only one's name goes. A pilot who flies in none
+        of those left is taken out. There are two classes or more, or none, which leaves the event
+        Open to everyone. The pilots of one removed are left without a class, and the format's Class
+        filters are given the new name of one renamed.
       parameters:
         - $ref: "#/components/parameters/FormatEventId"
       requestBody:
@@ -2055,9 +2057,15 @@ paths:
                     rename: { type: array, items: { $ref: "#/components/schemas/Discipline" } }
                     add: { type: array, items: { $ref: "#/components/schemas/NewDiscipline" } }
                     remove: { type: array, items: { type: string }, description: Keys. }
+                classes:
+                  type: object
+                  properties:
+                    rename: { type: array, items: { type: object, required: [name, to], properties: { name: { type: string }, to: { type: string } } } }
+                    add: { type: array, items: { $ref: "#/components/schemas/NewClass" } }
+                    remove: { type: array, items: { type: string }, description: Names. }
       responses:
         "200": { $ref: "#/components/responses/Entrants" }
-        "400": { description: "A pilot or discipline that doesn't exist, one not entered, or a discipline with no name or another's (BAD_ENTRANTS)" }
+        "400": { description: "A pilot, discipline or class that doesn't exist, a pilot not entered, a discipline or class with no name or another's, or a single class (BAD_ENTRANTS)" }
         "404": { description: No such event (NOT_FOUND) }
         "409": { description: "It would move locked results (RESULTS_LOCKED)" }
         "422": { description: "It would take out a pilot who has raced, or change a line-up that has (RACED), or remove a discipline that the event's format has wired (IN_USE)" }
@@ -4652,6 +4660,13 @@ components:
         key: { type: string, description: "With `place` and `pilotIds`, puts back one that was removed; left out, the next one free." }
         place: { type: integer, minimum: 0, description: "Where in the list it goes, from 0; left out, the end." }
         pilotIds: { type: array, items: { type: integer }, description: "Those entered already who fly in it." }
+    NewClass:
+      type: object
+      required: [name]
+      properties:
+        name: { type: string }
+        place: { type: integer, minimum: 0, description: "Where in the list it goes, from 0; left out, the end." }
+        pilotIds: { type: array, items: { type: integer }, description: "Those entered already to put in it." }
     EntrantChange:
       type: object
       required: [pilotId]
@@ -4688,7 +4703,7 @@ components:
         edits: { type: integer, description: "Draws: pilots placed or withdrawn by hand." }
         classCounts:
           type: object
-          description: "Entrants: how many entered pilots each class has, e.g. { Junior: 4 }."
+          description: "Entrants: how many entered pilots each of the event's classes has, e.g. { Pro: 4, Sport: 0 }."
           additionalProperties: { type: integer }
         held: { type: integer, description: "Class filters: seats waiting for their pilot to be known before they can be split." }
         feeds:

@@ -1,65 +1,7 @@
-import { useEffect, useRef, useState } from "react";
-import { X } from "lucide-react";
+import { useState } from "react";
 import { Button } from "../ui/button";
 import { Eyebrow } from "../ui/eyebrow";
-import { inputClass } from "../ui/input";
-import { TextInput } from "../format/fields";
-
-const NEW_NAME = "New discipline";
-
-// Asks for both names when a second discipline is added, as an only one has none. `onAdd(first, second)` answers whether
-// the server took them.
-function NameBoth({ onAdd, onCancel }) {
-  const [names, setNames] = useState(["", ""]);
-  const labels = ["What everyone here is flying", "What else is being flown"];
-  const submit = async (e) => {
-    e.preventDefault();
-    if (await onAdd(...names)) onCancel();
-  };
-  return (
-    <form onSubmit={submit} className="flex flex-col gap-1.5">
-      {labels.map((label, idx) => (
-        <label key={label} className="flex flex-col gap-1.5">
-          {label}
-          <input
-            className={inputClass}
-            value={names[idx]}
-            autoFocus={idx === 0}
-            onChange={(e) => setNames(names.map((name, other) => (other === idx ? e.target.value : name)))}
-          />
-        </label>
-      ))}
-      <div className="mt-1 flex gap-2">
-        <Button type="submit" tone="primary">
-          Add
-        </Button>
-        <Button onClick={onCancel}>Cancel</Button>
-      </div>
-    </form>
-  );
-}
-
-// One of several disciplines: its name, how many fly in it, and a button to remove it. `isNew` picks out its name, ready to be typed over.
-function Discipline({ name, count, isNew, onRename, onRemove }) {
-  const row = useRef(null);
-  useEffect(() => {
-    if (!isNew) return;
-    const input = row.current.querySelector("input");
-    input.focus();
-    input.select();
-  }, [isNew]);
-  return (
-    <div ref={row} className="flex items-center gap-2">
-      <TextInput label={`Name of ${name}`} value={name} onCommit={onRename} />
-      <span className="w-7 shrink-0 text-right tabular-nums" title={`${count} ${count === 1 ? "pilot flies" : "pilots fly"} in it`}>
-        {count}
-      </span>
-      <Button size="icon" className="size-6" aria-label={`Remove ${name}`} title={`Remove ${name}`} onClick={onRemove}>
-        <X size={14} aria-hidden="true" />
-      </Button>
-    </div>
-  );
-}
+import { NamedRow, NameTwo, unusedName } from "./namedRows";
 
 // Asks before a discipline is removed that `leaving` pilots fly in and no other.
 function RemoveAnyway({ name, leaving, onRemove, onKeep }) {
@@ -93,14 +35,6 @@ function undoRemoval({ disciplines, entrants }, key) {
   };
 }
 
-// A name for one more discipline that none of `disciplines` has.
-function unusedName(disciplines) {
-  const taken = new Set(disciplines.map(({ name }) => name.toLowerCase()));
-  let name = NEW_NAME;
-  for (let n = 2; taken.has(name.toLowerCase()); n += 1) name = `${NEW_NAME} ${n}`;
-  return name;
-}
-
 // The event's disciplines, beside its entrants: adding, renaming and removing them. Each change is sent as what was done,
 // never as the whole list, so two people editing can't undo each other. `change` and `say` are the Entrants view's.
 export default function Disciplines({ entered, change, say }) {
@@ -122,7 +56,7 @@ export default function Disciplines({ entered, change, say }) {
     if (last) say(`${entrants.length ? `Everyone is in ${first.trim()}. Tick who flies` : `Pilots can now be entered in ${first.trim()} or`} ${last.name}.`, { disciplines: { remove: [last.key] } });
     return Boolean(last);
   };
-  const addAnother = async () => setAdded((await add({ add: [{ name: unusedName(disciplines) }] }))?.key ?? null);
+  const addAnother = async () => setAdded((await add({ add: [{ name: unusedName("New discipline", disciplines.map(({ name }) => name)) }] }))?.key ?? null);
 
   const remove = async ({ key, name }) => {
     setRemoving(null);
@@ -136,7 +70,7 @@ export default function Disciplines({ entered, change, say }) {
       <p className="text-muted-foreground">For drones that can't race each other, such as Tinywhoop and 5-inch.</p>
       {several &&
         disciplines.map((d) => (
-          <Discipline
+          <NamedRow
             key={d.key}
             name={d.name}
             count={entrants.filter((e) => e.disciplines.includes(d.key)).length}
@@ -145,7 +79,9 @@ export default function Disciplines({ entered, change, say }) {
             onRemove={() => (onlyIn(d.key) ? setRemoving(d.key) : remove(d))}
           />
         ))}
-      {naming && <NameBoth onAdd={nameBoth} onCancel={() => setAsking(false)} />}
+      {naming && (
+        <NameTwo labels={["What everyone here is flying", "What else is being flown"]} action="Add" onSubmit={nameBoth} onCancel={() => setAsking(false)} />
+      )}
       {!several && !naming && <p className="text-muted-foreground">Everyone is in the same competition.</p>}
       {asked && <RemoveAnyway name={asked.name} leaving={onlyIn(asked.key)} onRemove={() => remove(asked)} onKeep={() => setRemoving(null)} />}
       {!asked && !naming && (

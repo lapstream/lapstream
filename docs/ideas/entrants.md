@@ -1,7 +1,8 @@
 # Entrants belong to the event
 
-**Status:** the first four parts of step 1 are built ([the order](#the-order-to-build-it)): entrants are stored with the
-event and entered on the Events page, with or without a format, before racing starts or after. Classes are still changed on the format's Entrants node.
+**Status:** the first five parts of step 1 are built ([the order](#the-order-to-build-it)): entrants are stored with the
+event and entered on the Events page, with or without a format, before racing starts or after, and the event's disciplines
+and classes are set there too.
 The rest is agreed but for [how sessions take turns](#taking-turns), which needs a design of its own before it is built,
 last.
 
@@ -109,8 +110,8 @@ event into classes they name, such as Pro and Sport, or Elite, Pro and Sport:
 
 - **Splitting replaces Open.** Each pilot's usual class is filled in where it is one of the event's, and the rest are
   listed as needing one. Going back to Open puts everyone in one class again.
-- **Nobody is guessed into a class.** A check names any pilot still without one, a late entry included. Today a Class
-  filter sends them out by Other classes without a word, which can put them in the Sport finals.
+- **Nobody is guessed into a class.** A check names any pilot still without one, a late entry included. A Class
+  filter sends them out by Other classes, which can put them in the Sport finals.
 
 A Class filter separates the classes, as now, and where it goes is the organiser's choice for each discipline:
 
@@ -268,14 +269,16 @@ racing is the same, and it can be reorganised for the next event.
    1. The storage, all of it together so that it changes once, and the [upgrade](#upgrading-old-formats). **Built**
       (`server/services/entrants.js`, migration 100).
    2. [The Entrants view](#the-entrants-view), and formats built with nobody entered. **Built**
-      (`frontend/components/events/EntrantsView.jsx`), but for the classes beside the table, which come with part 5.
+      (`frontend/components/events/EntrantsView.jsx`).
    3. Late entries. **Built** ([`format-graph.md`](../design/format-graph.md), "Once a draw is under way"). With it, one
       who never flew can be taken out, and a heat added, without moving anyone.
    4. Adding, renaming and removing disciplines. **Built** (`frontend/components/events/Disciplines.jsx`). A change
       says what to do and not what the whole list should be, so two people editing can't undo each other. One that the
       format has wired can't be removed until those wires are cut, as its races would lose their pilots without a word
       on the Format page. Going back to a version that wired one removed since leaves those wires out.
-   5. Open, splitting into classes, and the check that names a pilot without one.
+   5. Open, splitting into classes, and the check that names a pilot without one. **Built**
+      (`frontend/components/events/Classes.jsx`). An event has two classes or more, or none, which is Open, as one class
+      alone says nothing. A usual class to fill in comes with step 4.
    6. The [results](#results), and the built-in format's classes. What decides the event is worked out from one result today
       (`server/services/finals.js`).
    7. Matching a [template's](#starting-from-a-template) classes and disciplines.

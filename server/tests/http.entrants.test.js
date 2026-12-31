@@ -28,7 +28,7 @@ test("pilots are entered, given a class and taken out before there is a format",
   const [first, second, third] = pilots;
   assert.deepStrictEqual((await call("get", `${base}/entrants`)).body.data, { disciplines: [{ key: "out", name: null }], classes: [], entrants: [] });
 
-  let res = await change({ enter: [{ pilotId: second }, { pilotId: first, class: " Pro " }, { pilotId: third, class: "Sport" }] });
+  let res = await change({ classes: { add: [{ name: " Pro " }, { name: "Sport" }] }, enter: [{ pilotId: second }, { pilotId: first, class: "Pro" }, { pilotId: third, class: "Sport" }] });
   assert.strictEqual(res.status, 200, JSON.stringify(res.body));
   assert.deepStrictEqual(res.body.data.entrants, [
     { pilotId: second, disciplines: ["out"], class: null, raced: false, toPlace: false },
@@ -39,7 +39,7 @@ test("pilots are entered, given a class and taken out before there is a format",
 
   res = await change({ remove: [third], change: [{ pilotId: second, class: "Pro" }], enter: [{ pilotId: first }] });
   assert.deepStrictEqual(res.body.data.entrants.map((e) => [e.pilotId, e.class]), [[second, "Pro"], [first, "Pro"]], "one entered already is left as they are");
-  assert.deepStrictEqual(res.body.data.classes, ["Pro"], "nobody is in Sport any more");
+  assert.deepStrictEqual(res.body.data.classes, ["Pro", "Sport"], "a class nobody is in stays");
 });
 
 test("a change that makes no sense is refused whole", async () => {
@@ -54,7 +54,7 @@ test("a change that makes no sense is refused whole", async () => {
   await refused({ enter: [{ pilotId: second }, { pilotId: 99999 }] }, /no pilot 99999/);
   await refused({ remove: [second] }, /isn't entered/);
   await refused({ change: [{ pilotId: second, class: "Pro" }] }, /isn't entered/);
-  await refused({ change: [{ pilotId: first, class: " " }] }, /needs a name/);
+  await refused({ change: [{ pilotId: first, class: "Pro" }] }, /no class "Pro"/);
   await refused({ change: [{ pilotId: first, disciplines: ["wings"] }] }, /no discipline "wings"/);
   await refused({ change: [{ pilotId: first, disciplines: [] }] }, /which of the event's disciplines/);
   await refused({ enter: first }, /as a list/);
@@ -68,7 +68,7 @@ test("each discipline has its own entrants, and a pilot in several one class", a
   const entered = raceStore.getEntered(eventId);
   raceStore.saveEntered(eventId, { ...entered, disciplines: [{ key: "out", name: "Tinywhoop", pilotIds: [] }, { key: "d2", name: "5-inch", pilotIds: [] }] });
   assert.match((await change(entering([first]))).body.error.message, /which of the event's disciplines/);
-  await change({ enter: [{ pilotId: first, disciplines: ["out", "d2"], class: "Pro" }, { pilotId: second, disciplines: ["d2"] }, { pilotId: third, disciplines: ["out"] }] });
+  await change({ classes: { add: [{ name: "Pro" }, { name: "Sport" }] }, enter: [{ pilotId: first, disciplines: ["out", "d2"], class: "Pro" }, { pilotId: second, disciplines: ["d2"] }, { pilotId: third, disciplines: ["out"] }] });
   const res = await change({ change: [{ pilotId: third, disciplines: ["d2"] }] });
   assert.deepStrictEqual(res.body.data.entrants.map((e) => e.disciplines), [["out", "d2"], ["d2"], ["d2"]]);
 
@@ -158,7 +158,7 @@ test("removing a discipline takes out those who fly in no other, and Undo puts i
     ...raceStore.getEntered(eventId),
     pilotIds: pilots,
     disciplines: [{ key: "out", name: "Tinywhoop", pilotIds: [pilots[0], pilots[1]] }, { key: "d2", name: "5-inch", pilotIds: [pilots[3], pilots[1], pilots[2]] }],
-    classes: ["Pro"],
+    classes: ["Pro", "Sport"],
     classOf: { [pilots[2]]: "Pro" },
   };
   raceStore.saveEntered(eventId, was);
@@ -196,4 +196,55 @@ test("a discipline the format has races for stays until its wires are cut", asyn
   assert.strictEqual(back.status, 200, JSON.stringify(back.body));
   assert.deepStrictEqual(wires((await format()).graph), []);
   assert.match((await format()).note, /without the wires from a discipline the event no longer has/);
+});
+
+test("an event is split into classes, one is added and removed, and it goes back to Open", async () => {
+  const { eventId, pilots, change } = await newEvent("SPL", 3);
+  await change(entering(pilots));
+  const refused = async (classes, message) => {
+    const res = await change({ classes });
+    assert.deepStrictEqual([res.status, res.body.error.code], [400, "BAD_ENTRANTS"]);
+    assert.match(res.body.error.message, message);
+  };
+  await refused({ add: [{ name: "Pro" }] }, /two classes or more/);
+  await refused({ add: [{ name: "Pro" }, { name: "pro" }] }, /already a class called pro/);
+  await refused({ remove: ["Pro"] }, /no class "Pro"/);
+
+  await change({ classes: { add: [{ name: "Pro" }, { name: "Sport" }, { name: "Elite" }] }, change: [{ pilotId: pilots[0], class: "Elite" }, { pilotId: pilots[1], class: "Pro" }] });
+  const split = raceStore.getEntered(eventId);
+  assert.deepStrictEqual(split.classes, ["Pro", "Sport", "Elite"]);
+  let res = await change({ classes: { remove: ["Pro"] } });
+  assert.deepStrictEqual(res.body.data.entrants.map((e) => e.class), ["Elite", null, null]);
+  await refused({ remove: ["Sport"] }, /go back to Open/);
+  await change({ classes: { add: [{ name: "Pro", place: 0, pilotIds: [pilots[1]] }] } });
+  assert.deepStrictEqual(raceStore.getEntered(eventId), split, "Undo puts it back");
+
+  res = await change({ classes: { remove: ["Pro", "Sport", "Elite"] } });
+  assert.deepStrictEqual([res.body.data.classes, res.body.data.entrants.map((e) => e.class)], [[], [null, null, null]]);
+});
+
+test("the format's checks say who has no class, and its Class filters follow a new name in every version", async () => {
+  const { pilots, base, change, format } = await newEvent("CLS", 6);
+  await change(entering(pilots));
+  await call("post", `${base}/format/template`, { preset: "class-split" });
+  const said = async (code) => (await format()).evaluation.checks.filter((c) => c.code === code).map((c) => c.text);
+  assert.match((await said("no-class"))[0], /Open to everyone/);
+  assert.deepStrictEqual(await said("unclassed"), []);
+
+  const filterOf = (graph) => Object.values(graph.nodes).find((n) => n.type === "classFilter");
+  const [picked] = filterOf((await format()).graph).classes;
+  await change({ classes: { add: [{ name: picked }, { name: "Other" }] }, change: pilots.slice(0, 4).map((pilotId) => ({ pilotId, class: picked })) });
+  assert.deepStrictEqual(await said("unclassed"), ["CLS5 and CLS6 have no class yet. Give each of them one on the Events page."]);
+  await change({ change: pilots.map((pilotId) => ({ pilotId, class: null })) });
+  assert.match((await said("unclassed"))[0], /^CLS1, CLS2, CLS3 and 3 others have/);
+
+  const { version, graph } = await format();
+  await call("post", `${base}/format/edits`, { op: "updateNode", node: filterOf(graph).id, set: { title: "By class" } });
+  await change({ change: [{ pilotId: pilots[0], class: picked }] });
+  const renamed = await change({ classes: { rename: [{ name: picked, to: "Elite" }] } });
+  assert.strictEqual(renamed.body.data.entrants[0].class, "Elite");
+  assert.deepStrictEqual(filterOf((await format()).graph).classes, ["Elite"]);
+  assert.strictEqual((await format()).version, version + 1, "no new version for a new name");
+  await call("post", `${base}/format/versions/${version}/restore`);
+  assert.deepStrictEqual(filterOf((await format()).graph).classes, ["Elite"], "in the older version too");
 });
