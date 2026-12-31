@@ -6,7 +6,7 @@ and classes are set there too. An event can have several results, and a
 template's disciplines and classes are matched to the event's. Changes made to line-ups by hand are the event's as well, and
 are made on Preview, with an Undo.
 Any event's format, a template or a built-in one can be opened, and pilots can have a usual class and categories. What is
-left is [how sessions take turns](#taking-turns), which needs a design of its own before it is built.
+left is [sessions taking turns](#taking-turns), which is designed and not built.
 
 ## The problem
 
@@ -205,18 +205,34 @@ An online library, to browse and add to, would be a service that somebody has to
 a Tinywhoop and a 7-inch won't share a track, so they are flown in blocks, but a 5-inch and a 7-inch could, and so
 could Pro and Sport. Alternating gives pilots time between races to charge batteries and make repairs.
 
-- **The organiser picks the sessions that take turns,** two or more, and whether by race or by round.
+- **The organiser picks the sessions that take turns,** two or more, in a session's side panel, which spells out the order
+  that makes. Round by round is the default: all of Pro's heats, then all of Sport's. A bracket's stages are its rounds.
+- **Race by race keeps the rounds in step.** Where one session has more heats, the extra ones end the round, so everyone has
+  flown as many rounds as each other.
+- **They are active together,** and Race control runs them in one mixed order. The alternative was one active session,
+  changed at every turn, which would have the overlays and the stop buttons saying the other had finished.
+- **Qualifying and the finals are set separately.** Finals run one after another unless they are set to take turns too. The
+  session at the top goes first, so the headline final goes at the bottom to be the last race of the day.
 - **Each keeps its own rules, results and stop button.** When one finishes or is stopped, the others carry on.
+  One stopped part-way through a round still flies its turn in it.
+- **An overlay for each leaderboard, rather than one that switches.** A stream shows Pro, Sport and everyone combined, each
+  on a Board of its own, the combined one from a Pooled ranking. So a leaderboard, form chart or pace spread set to a
+  named board says which in its heading ("Leaderboard: Pro Qualifying"). "What's racing now" stays as it is.
+- **A built-in format has it set up for classes:** Pro and Sport qualifying taking turns round by round, finals for each as in
+  Qualifying split by class, one after the other with Pro last, and boards for Pro, Sport and combined qualifying and for each result. By
+  hand that is a class filter, two of everything and a pooled ranking. Disciplines need none, as each is already
+  [started from a format of its own](../design/format-graph.md), which leaves one tick.
 - **Groups in one session still take turns as they do now:** round by round, with a set number of rounds or with open
   ones. One session can't mix the two, its open rounds all stop together, and each bracket runs as one block. Sessions
   taking turns have none of those limits.
 
-What its design has to answer:
-
-- **One session is active at a time,** and race control and the overlays rely on that. Races also go by the one running
-  order, which counts an earlier session's races as skipped once a later one has flown.
-- **A pilot in both sessions** can fly two races in a row. The checks warn of that within a session, and would have to
-  across those taking turns.
+- **A pilot who flies twice in a row across them is a warning, and nobody is moved.** It is to be expected of someone in two
+  disciplines: with three heats in each, about 2 in 9 of them round by round, and 2 in 3 race by race. The check names the pilot
+  and both races, and opens the draw on Preview to move them. The draw keeping shared pilots apart was left out: it can't
+  always, the heats would no longer be a plain random draw, and a final's pilots are decided by qualifying.
+- **A race from another timing system is placed as now, by its pilots,** wherever in the event their line-up is still to fly
+  ([`slot-races.md`](../design/slot-races.md), "A race from another timing system"). The check that a race was flown under another
+  session isn't raised between those taking turns.
 
 ## Upgrading old formats
 
@@ -305,4 +321,11 @@ racing is the same, and it can be reorganised for the next event.
    in the event. What Undo puts back comes back as it was, without them. Categories are **built** (`services/categoryBoards.js`,
    migration 106). An overlay asks for one's leaderboards by `?category=`, an id that is never used again, so an address in OBS
    can't come to mean another ([`overlays.md`](../overlays.md)).
-5. Sessions [taking turns](#taking-turns), once designed. Nothing else waits for it.
+5. Sessions [taking turns](#taking-turns):
+   1. Which sessions take turns and how, kept in the format; the mixed running order; and those sessions active together, for
+      race control, another timing system's races and the feed.
+   2. The checks: a pilot flying twice in a row across them, and no other-session check between them.
+   3. The Format page: Taking turns and the running order in a session's side panel, and Preview.
+   4. Race control: the strip, the sessions' panels with a stop each, and the race bar.
+   5. A named board's title in the headings of the leaderboard, form chart and pace spread.
+   6. The built-in format for classes.

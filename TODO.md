@@ -75,9 +75,11 @@ Why the app times races itself, and the larger steps still to come:
   of their own: two a known distance apart for a speed trap, and one each at the pit lane's entry and
   exit. The Timing page's list of timers has no place for a timer that isn't a point on the lap
   ([`docs/design/timing-page.md`](docs/design/timing-page.md), 21).
-- **P3** — **A pits board:** a page or overlay listing the session's line-ups with
-  each pilot's channel, so pilots can check for themselves rather than ask the race director.
-  Line-ups are fixed for a session, so it holds all session.
+- **P3** — **A pits board:** an overlay for a screen in the pits, and for OBS if wanted, listing the races to come, who is in each
+  and on what channel, so pilots see who flies next and when to be ready without asking the race director. It matters more once
+  sessions can take turns ([`docs/ideas/entrants.md`](docs/ideas/entrants.md)), as a pilot's next race is harder to work out. The
+  format has no times, so it says when by how many races away a race is, or by an estimate from how far apart races have been: either
+  will do, as pilots have a feel for it.
 - **P3** — **What the Timing page's design left:** a timer not heard from shows how long, with its address and Try
   again, in place of its settings, and an FPVGate's address step lists the timers found on the network
   ([`docs/design/timing-page.md`](docs/design/timing-page.md), 14 and 21).
@@ -233,9 +235,8 @@ In the order the app lists them. A new timer is brought up with
 
 ## Formats, ranking and scoring
 - **P2** — **Entrants belong to the event, not the format.** They are stored with the event now, and
-  entered on the Events page, with the event's disciplines and classes, and an event can have several results. The design and the order to build it are agreed, in
-  [`docs/ideas/entrants.md`](docs/ideas/entrants.md). In order:
-  sessions taking turns, which still needs a design of its own.
+  entered on the Events page, with the event's disciplines and classes, and an event can have several results. What is left is sessions
+  taking turns, designed in [`docs/ideas/entrants.md`](docs/ideas/entrants.md) with the order to build it.
 - **P3** — **A false alarm when Combined points adds up different pilots.** With 6 pilots in one ranking and 4 in another,
   2 of them in both, the Format page says "6 of 8 entrants reach the event result" until both have raced. Until then
   the node keeps as many seats as its longest ranking has (`points` in `evaluate.js`), not one for each pilot who may
