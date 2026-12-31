@@ -140,6 +140,34 @@ test("the wires of an only discipline are drawn where the event's first one has 
   await expect(page.locator('.react-flow__edge[data-id="entrants:d2->draw:in"] path').first()).toBeVisible();
 });
 
+test("a discipline with no races yet is started from a format of its own, from the Entrants node's panel", async ({ page }) => {
+  const errors = trackConsoleErrors(page);
+  const held = await answer(page);
+  held.graph.entered.disciplines = [{ key: "out", name: "5-inch", pilotIds: [1, 2] }, { key: "d2", name: "Tinywhoop", pilotIds: [3] }];
+  held.graph = applyEdit(held.graph, { op: "connect", from: { node: "entrants", out: "out" }, to: { node: "draw", in: "in" } }, { disciplines: held.graph.entered.disciplines }).graph;
+  const sent = [];
+  await page.route("**/api/format-presets", (route) => route.fulfill({ json: { data: [{ key: "practice", name: "Practice", description: "", sessions: [], groups: 1, disciplines: 1 }], error: null } }));
+  await page.route("**/api/format-templates", (route) => route.fulfill({ json: { data: [{ id: 7, name: "Both kinds", sessions: [], groups: 2, disciplines: 2 }], error: null } }));
+  await page.route("**/api/events/1/format/template*", (route) => {
+    if (route.request().method() === "GET") return route.fulfill({ json: { data: { questions: [], notes: [] }, error: null } });
+    sent.push(route.request().postDataJSON());
+    return route.fulfill({ status: 400, json: { data: null, error: { code: "HAS_RACES", message: "The format already has races for Tinywhoop." } } });
+  });
+  await openCanvas(page);
+  await nodeOf(page, "entrants").click();
+  const panel = page.locator("aside");
+  await expect(panel.getByRole("button", { name: /from a format/ })).toHaveText(["Start Tinywhoop from a format"]);
+  await panel.getByRole("button", { name: "Start Tinywhoop from a format" }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByRole("button", { name: /^Practice/ })).toBeVisible();
+  await expect(dialog.getByText("Both kinds")).toBeHidden();
+  await dialog.getByRole("button", { name: "Build the format" }).click();
+  await expect.poll(() => sent).toEqual([{ preset: "practice", discipline: "d2", answers: {}, baseVersion: 1 }]);
+  await expect(page.getByText("The format already has races for Tinywhoop.")).toBeVisible();
+  await expect(dialog).toBeVisible();
+  expect(errors.filter((text) => !/400/.test(text))).toEqual([]);
+});
+
 test("a nudge doesn't join the box a node sits in, but dragging out and back does", async ({ page }) => {
   const errors = trackConsoleErrors(page);
   const held = await answer(page);

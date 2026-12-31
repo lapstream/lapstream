@@ -117,3 +117,76 @@ test("a template keeps the classes of the event it is saved from only where it s
   assert.deepStrictEqual(await keeps(split.eventId, "Three classes"), ["Elite", "Pro", "Sport"]);
   assert.strictEqual(await keeps(together.eventId, "No classes"), undefined);
 });
+
+// What an event's format has of each thing two disciplines could share a name for.
+const labelsOf = ({ graph, sessions }) => ({
+  sessions: graph.frames.map((f) => sessions.find((s) => s.frame === f.id).name),
+  boards: Object.values(graph.nodes).filter((n) => n.type === "board").map((n) => n.name),
+  codes: Object.values(graph.nodes).filter((n) => n.type === "rankingGroup" && !n.parent).map((n) => n.code),
+  results: graph.results.map((id) => graph.nodes[id].title),
+});
+
+test("a second discipline starts from a format of its own, beside the first's races", async () => {
+  const event = await newEvent("TWO", { disciplines: ["Tinywhoop", "Toothpick"] });
+  const { pilotIds } = event.entered();
+  raceStore.saveEntered(event.eventId, { ...event.entered(), disciplines: event.entered().disciplines.map((d) => ({ ...d, pilotIds })) });
+  const first = await event.build({ preset: "one-final" }, { discipline: "out" });
+  const before = first.body.data;
+  assert.deepStrictEqual(labelsOf(before), {
+    sessions: ["Tinywhoop Qualifying", "Tinywhoop Finals"],
+    boards: ["tinywhoop-qualifying", "tinywhoop-result"],
+    codes: ["TIQ", "TIF"],
+    results: ["Tinywhoop result"],
+  });
+  const entrantsView = (view) => view.evaluation.nodes.entrants;
+  assert.deepStrictEqual(entrantsView(before).unstarted, ["d2"]);
+
+  const source = { preset: "one-final", discipline: "d2" };
+  assert.deepStrictEqual(await event.asks(source), { questions: [], notes: [] });
+  const second = await event.build(source);
+  assert.strictEqual(second.status, 200, JSON.stringify(second.body));
+  const { graph, evaluation, edit, note } = second.body.data;
+  const added = labelsOf(second.body.data);
+  assert.deepStrictEqual(added.sessions.slice(2), ["Toothpick Qualifying", "Toothpick Finals"]);
+  assert.deepStrictEqual(added.boards.slice(2), ["toothpick-qualifying", "toothpick-result"]);
+  assert.deepStrictEqual(added.codes.slice(2), ["TOQ", "TOF"]);
+  assert.deepStrictEqual(added.results, ["Tinywhoop result", "Toothpick result"]);
+  assert.match(note, /^Toothpick: built from/);
+  assert.deepStrictEqual(Object.fromEntries(Object.keys(before.graph.nodes).map((id) => [id, graph.nodes[id]])), before.graph.nodes, "the first's are as they were");
+  const bottom = Math.max(...Object.values(before.graph.nodes).map((n) => n.y));
+  assert.ok(edit.nodeIds.every((id) => graph.nodes[id].y > bottom), "below them");
+  assert.deepStrictEqual(evaluation.nodes.entrants.unstarted, []);
+  assert.deepStrictEqual(evaluation.checks.filter((c) => c.code === "conservation").map((c) => c.level), ["ok", "ok"]);
+
+  const again = await event.build(source);
+  assert.deepStrictEqual([again.status, again.body.error.code], [400, "HAS_RACES"]);
+});
+
+test("a bracket added for a second discipline is wired within itself, whatever its final is decided by", async () => {
+  // A final only one side can win early, and one run again where the other side's pilot wins it.
+  for (const [preset, set] of [["multigp", { final: "untilWon", ironman: true }], ["heads-up-knockout", { reset: true }]]) {
+    const event = await newEvent(preset.slice(0, 3).toUpperCase());
+    await event.build({ preset });
+    await call("post", `${event.base}/format/edits`, { op: "updateNode", node: "bracket", set });
+    const templateId = (await call("post", "/api/format-templates", { eventId: event.eventId, name: preset })).body.data.id;
+    assert.strictEqual((await event.build({ templateId, discipline: "d2" })).status, 404, "the event has no such discipline yet");
+    await call("patch", `${event.base}/entrants`, { disciplines: { rename: [{ key: "out", name: "5-inch" }], add: [{ name: "Tinywhoop" }] } });
+
+    const { graph, evaluation } = (await event.build({ templateId, discipline: "d2" })).body.data;
+    assert.deepStrictEqual(graph.results.map((id) => graph.nodes[id].title), ["5-inch result", "Tinywhoop result"], "the first is only its own now");
+    assert.deepStrictEqual(evaluation.checks.filter((c) => c.level === "bad"), []);
+    const inside = (id) => Object.values(graph.nodes).filter((n) => n.parent === id);
+    const renamed = JSON.stringify(inside("bracket")).replaceAll('"bracket.', '"bracket-2.').replaceAll('"parent":"bracket"', '"parent":"bracket-2"');
+    assert.deepStrictEqual(inside("bracket-2"), JSON.parse(renamed), "the same bracket under its own ids");
+  }
+});
+
+test("a template for several disciplines can't be one's own", async () => {
+  const event = await newEvent("NOT", { disciplines: ["Tinywhoop", "5-inch"] });
+  await event.build({ preset: "practice" }, { discipline: "out" });
+  await event.build({ preset: "practice", discipline: "d2" });
+  const templateId = (await call("post", "/api/format-templates", { eventId: event.eventId, name: "Two practices" })).body.data.id;
+  const other = await newEvent("NOU", { disciplines: ["Wings", "Whoop"] });
+  await other.build({ preset: "practice" }, { discipline: "out" });
+  assert.strictEqual((await other.build({ templateId, discipline: "d2" })).body.error.code, "SEVERAL_DISCIPLINES");
+});

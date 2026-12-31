@@ -250,15 +250,36 @@ function InsideBracket({ n, group, chart, editing, onBracketSettings, onUngroup,
   );
 }
 
+// Who is entered, and the disciplines with no races yet, each to be started from a format of its own.
+function EntrantsDetail({ view, v, pilotName, onStart, busy }) {
+  const { pilotIds, disciplines } = view.entered;
+  const unstarted = disciplines.length > 1 ? disciplines.filter(({ key }) => (v.unstarted || []).includes(key)) : [];
+  return (
+    <>
+      <p className="text-sm">{pilotIds.length ? `${pilotIds.length} entered: ${pilotIds.map(pilotName).join(", ")}.` : "Nobody is entered yet."}</p>
+      <Link to={`/events/${view.eventId}/entrants`} className={buttonClass({ className: "self-start" })}>
+        Change who is entered
+      </Link>
+      {unstarted.map(({ key, name }) => (
+        <div key={key} className="flex flex-col gap-2">
+          <p className="text-sm">{name} has no races yet.</p>
+          <Button className="self-start" disabled={busy} onClick={() => onStart(key)}>
+            Start {name} from a format
+          </Button>
+        </div>
+      ))}
+    </>
+  );
+}
+
 // The side panel for a node clicked on the canvas. A draw shows its line-ups
 // (`lineups`, the same block as on Preview), so they are edited the same way. While
 // the canvas is being edited, its settings come first and it can be removed from here too. A
 // node inside a bracket changes only through the bracket, so it has neither, and says so.
-export default function NodePanel({ nodeId, view, pilotName, lineups, onSelectRace, editing, onEdit, onRemove, onDuplicate, onOpenGroup, onBracketSettings, onUngroup, busy }) {
+export default function NodePanel({ nodeId, view, pilotName, lineups, onSelectRace, editing, onEdit, onRemove, onDuplicate, onStart, onOpenGroup, onBracketSettings, onUngroup, busy }) {
   const n = view.graph.nodes[nodeId];
   if (!n) return <p className="text-sm text-muted-foreground">That node is no longer in the format.</p>;
   const v = view.evaluation.nodes[nodeId] || {};
-  const entrants = view.entered.pilotIds;
   const group = n.parent ? view.graph.nodes[n.parent] : null;
   const bracketNames = Object.fromEntries(view.brackets || []);
   const bracketName = bracketNames[n.bracket];
@@ -288,14 +309,7 @@ export default function NodePanel({ nodeId, view, pilotName, lineups, onSelectRa
       {/* While editing, the folded settings say this. */}
       {n.type === "rankingGroup" && !(editing && !group) && <p className="text-sm text-muted-foreground">{rulesText(n)}</p>}
       {editing && !group && <NodeSettings key={n.id} n={n} view={view} onEdit={onEdit} />}
-      {n.type === "entrants" && (
-        <>
-          <p className="text-sm">{entrants.length ? `${entrants.length} entered: ${entrants.map(pilotName).join(", ")}.` : "Nobody is entered yet."}</p>
-          <Link to={`/events/${view.eventId}/entrants`} className={buttonClass({ className: "self-start" })}>
-            Change who is entered
-          </Link>
-        </>
-      )}
+      {n.type === "entrants" && <EntrantsDetail view={view} v={v} pilotName={pilotName} onStart={onStart} busy={busy} />}
       {n.type === "draw" && <div className="-mx-3 -mb-3">{lineups}</div>}
       {n.type === "rankingGroup" && (
         <GroupDetail

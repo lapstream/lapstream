@@ -17,6 +17,7 @@ const { BRACKET_NAMES, IRONMAN_BRACKETS, SINGLE_BRACKETS } = require("./formatEn
 const { getPreset, listPresets } = require("./formatEngine/presets");
 const { scoringFigure } = require("./raceRanking");
 const { readTiming } = require("./settings");
+const { joinFormat, nameAfter } = require("./formatEngine/joinFormats");
 const { entrantsWires } = require("./disciplines");
 const { fitTemplate, matchTemplate, namesFor, problemWith } = require("./templateMatch");
 
@@ -537,14 +538,32 @@ function createFormatService({ raceStore }) {
     return { graph: clone((saved || builtIn).graph), note: saved ? `Built from the template ${saved.name}` : `Built from ${builtIn.name}` };
   }
 
+  // The event's discipline to be started from a template by its key, `wanted`, beside those its format has races for. Refused
+  // where it has races itself, or where the template is for several.
+  function disciplineToStart(eventId, wanted, template) {
+    const current = raceStore.getFormat(eventId);
+    if (!current) throw new FormatError("This event has no format yet.", 404, "NO_FORMAT");
+    const discipline = raceStore.getEntered(eventId).disciplines.find(({ key }) => key === wanted);
+    if (!discipline) throw new FormatError(`The event has no discipline "${wanted}".`, 404, "NOT_FOUND");
+    if (entrantsWires(current.graph).some((ref) => ref.out === wanted)) throw new FormatError(`The format already has races for ${discipline.name ?? "everyone"}.`, 400, "HAS_RACES");
+    if (template.disciplines) throw new FormatError("That template has races for several disciplines. Choose one that is for a single discipline.", 400, "SEVERAL_DISCIPLINES");
+    return { discipline, current };
+  }
+
   // What starting from one asks about the event's disciplines and classes, and what it changes there (templateMatch.js).
-  const templateQuestions = (eventId, source) => matchTemplate(templateFrom(source).graph, raceStore.getEntered(eventId));
+  // `discipline`, a key, is as for createFromTemplate.
+  function templateQuestions(eventId, { discipline = null, ...source }) {
+    const { graph } = templateFrom(source);
+    if (discipline !== null) disciplineToStart(eventId, discipline, graph);
+    return matchTemplate(graph, raceStore.getEntered(eventId), { isChosen: discipline !== null });
+  }
 
   // Finds a session of each name a new format asks for: one already called that, else an empty default one
   // ("Session 1", made with every new event), renamed, else a new one.
-  function sessionFinder(eventId) {
+  // None in `framed`, which other races are in.
+  function sessionFinder(eventId, framed) {
     const sessions = raceStore.listSessions(eventId);
-    const taken = new Set();
+    const taken = new Set(framed);
     return (wanted) => {
       const named = sessions.find((s) => !taken.has(s.id) && s.name.toLowerCase() === wanted.toLowerCase());
       const spare = sessions.find((s) => !taken.has(s.id) && s.heatCount === 0 && /^Session \d+$/.test(s.name));
@@ -558,18 +577,26 @@ function createFormatService({ raceStore }) {
   }
 
   // Builds an event's format from a template (templateFrom), for whoever is entered, with `answers` to what it asks
-  // (templateQuestions). All of it or nothing, as the event can gain disciplines, classes and sessions with it.
-  const createFromTemplate = (eventId, source, answers = {}, baseVersion = null) =>
+  // (templateQuestions). With a `discipline`, by its key, it is added to the format the event has, as that one's races.
+  // All of it or nothing, as the event can gain disciplines, classes and sessions with it. Answers the version, and
+  // `nodeIds`, the nodes added to a format there was.
+  const createFromTemplate = (eventId, { discipline: wanted = null, ...source }, answers = {}, baseVersion = null) =>
     raceStore.keptTogether(() => {
       const { graph: template, note } = templateFrom(source);
-      const problem = problemWith(matchTemplate(template, raceStore.getEntered(eventId)), answers);
+      const { discipline, current } = wanted === null ? {} : disciplineToStart(eventId, wanted, template);
+      const problem = problemWith(matchTemplate(template, raceStore.getEntered(eventId), { isChosen: Boolean(discipline) }), answers);
       if (problem) throw new FormatError(problem, 400, "UNANSWERED");
-      const { graph, entered } = fitTemplate(template, raceStore.getEntered(eventId), answers);
+      const { graph: fitted, entered } = fitTemplate(template, raceStore.getEntered(eventId), discipline ? { ...answers, discipline: wanted } : answers);
       raceStore.saveEntered(eventId, entered);
-      const sessionFor = sessionFinder(eventId);
-      graph.frames = (graph.frames || []).map(({ label, ...frame }) => ({ ...frame, sessionId: sessionFor(label || frame.id) }));
+      const its = entered.disciplines.find(({ key }) => key === (wanted ?? answers.discipline));
+      if (its?.name && !template.disciplines) nameAfter(fitted, its.name, entered.disciplines.filter((d) => d !== its).map((d) => d.name));
+      const sessionFor = sessionFinder(eventId, (current?.graph.frames || []).map((f) => Number(f.sessionId)));
+      fitted.frames = (fitted.frames || []).map(({ label, ...frame }) => ({ ...frame, sessionId: sessionFor(label || frame.id) }));
       // Fitted before saving, so the note doesn't call a new format's first line-ups a change.
-      return saveGraph(eventId, fitLineups(graph, { entered }).graph, { baseVersion, note });
+      const { graph } = fitLineups(fitted, { entered });
+      if (!discipline) return { version: saveGraph(eventId, graph, { baseVersion, note }) };
+      const nodeIds = joinFormat(current.graph, graph, entered.disciplines);
+      return { version: saveGraph(eventId, current.graph, { baseVersion, note: `${discipline.name ?? "Races"}: ${note.charAt(0).toLowerCase()}${note.slice(1)}` }), nodeIds };
     });
 
   // A format made into a template: no hand draw or hand edits, the names of its disciplines and classes where it separates
@@ -595,10 +622,11 @@ function createFormatService({ raceStore }) {
   }
 
   // What the page says about a template's graph: the sessions it makes and how many ranking
-  // groups it has.
+  // groups and disciplines it has.
   const summaryOf = (graph) => ({
     sessions: (graph.frames || []).map((f) => f.label).filter(Boolean),
     groups: Object.values(graph.nodes).filter((n) => n.type === "rankingGroup").length,
+    disciplines: graph.disciplines?.length ?? 1,
   });
 
   // The saved templates as the page offers them.

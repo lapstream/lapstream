@@ -5,6 +5,7 @@ const { carriesRanking } = require("./channels");
 const { lineupChangeSlot } = require("./checks");
 const { madeBy, lineupsStay } = require("./fitLineups");
 const { countUnknown } = require("./stillToCome");
+const { entrantsWires } = require("../disciplines");
 
 // The engine keys pilots by string; everything outside it uses the database's integer ids.
 const pilotIdOf = (p) => (p ? Number(p) : null);
@@ -168,6 +169,9 @@ function serializeEvaluation(graph, { ev, order, raceRules, channels, checks }) 
     // How many entrants each class has, for the canvas and the filter's settings.
     if (n.type === "entrants") {
       const given = Object.values(ev.entered.classOf);
+      // The disciplines with no races yet, by key, each of which can start from a format of its own.
+      const wired = new Set(entrantsWires(graph).map((ref) => ref.out));
+      view.unstarted = ev.entered.disciplines.filter(({ key }) => !wired.has(key)).map(({ key }) => key);
       view.classCounts = Object.fromEntries(ev.entered.classes.map((name) => [name, given.filter((other) => other === name).length]));
     }
     if (n.type === "switch") view.condition = info.cond || null;

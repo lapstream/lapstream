@@ -10,6 +10,7 @@ import { slotActions } from "../../components/format/slotActions";
 import RacePanel from "../../components/format/RacePanel";
 import ChecksPanel from "../../components/format/ChecksPanel";
 import { LiveScoringProvider, useLiveScoringProblems } from "../../components/format/liveScoring";
+import StartDiscipline from "../../components/format/StartDiscipline";
 import TemplateForm from "../../components/format/TemplateForm";
 import LineupsBlock from "../../components/format/LineupsBlock";
 import SeatPanel from "../../components/format/SeatPanel";
@@ -49,7 +50,7 @@ function FormatEditor({ layout }) {
   const toast = useToast();
   // How the race on the feed is scored, listed first among the checks (session.scoringProblems).
   const liveProblems = useLiveScoringProblems();
-  const { event, live, pilots, presets, templates, busy, loadError, act, actInTurn, refresh } = useFormatView({ onRulesChanged: (groups) => scoreAgain.ask(groups) });
+  const { event, live, pilots, busy, loadError, act, actInTurn, refresh } = useFormatView({ onRulesChanged: (groups) => scoreAgain.ask(groups) });
   const scoreAgain = useScoreAgain(event?.id, { onScored: refresh });
   const { dry, playDry, leaveDry } = useDryRun(event, live);
   // What the side panel shows: { kind: "race", id }, { kind: "seat", draw, pilotId },
@@ -65,6 +66,8 @@ function FormatEditor({ layout }) {
   // A node the canvas should bring into view, e.g. from a check: { id, at }.
   const [focus, setFocus] = useState(null);
   const [duplicateAsk, setDuplicateAsk] = useState(null);
+  // The key of the discipline being started from a format of its own.
+  const [starting, setStarting] = useState(null);
   // The node group open on the canvas, or null for the top level.
   const [scope, setScope] = useState(null);
   // A node opened from a link elsewhere, `/format?node=<id>`, such as the race bar's to where a
@@ -102,8 +105,6 @@ function FormatEditor({ layout }) {
     return (
       <TemplateForm
         event={event}
-        presets={presets}
-        templates={templates}
         busy={busy}
         onBuild={(source) => act(() => api.post(`${base}/template`, source), "Format built")}
       />
@@ -158,6 +159,13 @@ function FormatEditor({ layout }) {
     setSelected({ kind: "node", id });
     setFocus({ id, at: Date.now() });
   };
+  const startDiscipline = async (source) => {
+    const data = await actInTurn((baseVersion) => api.post(`${base}/template`, { ...source, baseVersion }), (answer) => answer?.note);
+    if (!data) return null;
+    setStarting(null);
+    showNode(data.edit.nodeIds[0]);
+    return data;
+  };
   const startDry = () => {
     setEditing(false);
     playDry({ races: 0, rounds: 3 });
@@ -182,6 +190,7 @@ function FormatEditor({ layout }) {
   return (
     <div className="flex flex-col gap-2">
       {scoreAgain.dialog}
+      {starting && <StartDiscipline discipline={view.entered.disciplines.find(({ key }) => key === starting)} eventId={event.id} onBuild={startDiscipline} onClose={() => setStarting(null)} busy={locked} />}
       {!dry && view.feedGap && <FeedGap gap={view.feedGap} busy={locked} onDismiss={() => act(() => api.del(`${base}/feed-gap`))} />}
 
       <div className="grid gap-2 lg:grid-cols-[minmax(0,1fr)_340px]">
@@ -295,6 +304,7 @@ function FormatEditor({ layout }) {
                 setLayout("canvas");
                 setDuplicateAsk({ ids: [selectedNode.id], at: Date.now() });
               }}
+              onStart={setStarting}
               onOpenGroup={(id) => {
                 setLayout("canvas");
                 setScope(id);

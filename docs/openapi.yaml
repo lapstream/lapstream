@@ -2206,6 +2206,10 @@ paths:
         - name: templateId
           in: query
           schema: { type: integer }
+        - name: discipline
+          in: query
+          description: As for the POST. Nothing is then asked about disciplines.
+          schema: { type: string }
       responses:
         "200":
           description: The questions and notes, both empty where everything pairs up
@@ -2243,6 +2247,11 @@ paths:
         (`/api/events/{eventId}/entrants`), and the event takes on what the GET's `notes` say. `answers`
         has an option's `value` for each of its `questions`, by `id`. 404 for an unknown
         preset or template, 400 when neither is given, and 400 UNANSWERED for a question left out.
+        With `discipline`, the key of one the format has no races for, the template's nodes are added to the
+        event's format for that discipline, in sessions of their own; `data` then has `edit`
+        { version, nodeIds }, the nodes added. 400 HAS_RACES where it has some already, 400
+        SEVERAL_DISCIPLINES for a template for several, 404 with no format yet. In an event with several
+        disciplines a template for one has its nodes, boards and sessions named after it.
       parameters:
         - $ref: "#/components/parameters/FormatEventId"
       requestBody:
@@ -2254,6 +2263,7 @@ paths:
               properties:
                 preset: { type: string, description: "A built-in format's key, e.g. tiered-finals." }
                 templateId: { type: integer, description: "A saved template, in place of preset." }
+                discipline: { type: string, description: "The key of the discipline to add to the event's format, e.g. d2." }
                 answers: { type: object, additionalProperties: { type: string }, example: { "class:Elite": "Pro" } }
                 baseVersion: { type: integer, nullable: true }
       responses:
@@ -2393,6 +2403,7 @@ paths:
                         description: { type: string }
                         sessions: { type: array, items: { type: string } }
                         groups: { type: integer }
+                        disciplines: { type: integer }
                   error: { nullable: true }
   /api/events/{id}/track/saved:
     post:
@@ -2726,7 +2737,7 @@ paths:
       summary: The saved format templates, by name
       description: >-
         Formats saved for any event to start from. Each has its name, the names of the
-        sessions it makes, and how many ranking groups it has.
+        sessions it makes, and how many ranking groups and disciplines it has.
       responses:
         "200":
           description: The templates
@@ -2745,6 +2756,7 @@ paths:
                         createdAt: { type: string }
                         sessions: { type: array, items: { type: string } }
                         groups: { type: integer }
+                        disciplines: { type: integer }
                   error: { $ref: "#/components/schemas/ErrorInfo" }
     post:
       summary: Save an event's current format as a template
@@ -4747,6 +4759,10 @@ components:
           additionalProperties: { $ref: "#/components/schemas/FormatFlow" }
         inputStatus: { type: string, enum: [final, prov, none, empty], description: "Draws." }
         edits: { type: integer, description: "Draws: pilots placed or withdrawn by hand." }
+        unstarted:
+          type: array
+          description: "An Entrants node's: the disciplines with no races yet, by key."
+          items: { type: string }
         classCounts:
           type: object
           description: "Entrants: how many entered pilots each of the event's classes has, e.g. { Pro: 4, Sport: 0 }."

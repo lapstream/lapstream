@@ -18,7 +18,7 @@ function matchDisciplines({ disciplines: named = [] }, { disciplines: ours, pilo
   if (!named.length) {
     if (ours.length === 1) return NOTHING;
     const text = "Which discipline is this format for?";
-    return { questions: [{ id: "discipline", text, options: offered(ours) }], notes: ["The event's other disciplines have no races until you add them on the canvas."] };
+    return { questions: [{ id: "discipline", text, options: offered(ours) }], notes: ["Each of the event's other disciplines can start from a format of its own once this one is built."] };
   }
   const names = named.map((d) => d.name);
   if (ours.length === 1) {
@@ -53,9 +53,9 @@ function matchClasses({ classes: known = [] }, { classes: ours }) {
 }
 
 // What starting from a template asks and does to the event: `questions`, each `{ id, text, options: [{ value, label }] }`, and
-// `notes`, what it will change there.
-function matchTemplate(template, entered) {
-  const parts = [matchDisciplines(template, entered), matchClasses(template, entered)];
+// `notes`, what it will change there. One for a discipline chosen already asks nothing about disciplines.
+function matchTemplate(template, entered, { isChosen = false } = {}) {
+  const parts = [isChosen ? NOTHING : matchDisciplines(template, entered), matchClasses(template, entered)];
   return { questions: parts.flatMap((p) => p.questions), notes: parts.flatMap((p) => p.notes) };
 }
 

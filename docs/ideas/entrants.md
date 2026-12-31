@@ -1,6 +1,6 @@
 # Entrants belong to the event
 
-**Status:** step 1 is built but for starting a second discipline from a template ([the order](#the-order-to-build-it)): entrants are stored with the
+**Status:** all of step 1 is built ([the order](#the-order-to-build-it)): entrants are stored with the
 event and entered on the Events page, with or without a format, before racing starts or after, and the event's disciplines
 and classes are set there too. An event can have several results, and a
 template's disciplines and classes are matched to the event's.
@@ -286,8 +286,9 @@ racing is the same, and it can be reorganised for the next event.
    6. The [results](#results), and the built-in format's classes. **Built** ([`format-graph.md`](../design/format-graph.md),
       "An event has as many results as it needs").
    7. Matching a [template's](#starting-from-a-template) classes and disciplines. **Built**
-      (`server/services/templateMatch.js`). Still to come: starting a second discipline from a template once the event
-      has a format, as only the first can be now.
+      (`server/services/templateMatch.js`).
+   8. Starting each discipline after the first from a template of its own. **Built** ([`format-graph.md`](../design/format-graph.md),
+      "Each discipline can start from a format of its own").
 2. Hand changes move to the event, and are made on Preview (4 and 5).
 3. [Opening other events' formats and templates](#opening-other-formats) (7), with the format library, and trying two
    turnouts (6). Neither depends on the other.

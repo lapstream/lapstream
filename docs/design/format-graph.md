@@ -318,6 +318,12 @@ Later, as they are needed: combined points across events, and team relays (below
   Ranking groups, draws and brackets fold; the rest are short enough to show whole. A folded section says what
   it is set to, in amber for a line-up with more pilots than seats, so folding hides no problem. Which are
   open carries over to the next node of the same kind, and a link can open one (`&section=`).
+- **Each discipline can start from a format of its own** (`joinFormats.js`). The first is chosen as any event's format is,
+  and the rest are started from the Entrants node's panel, which offers those with no races yet. The template's nodes go
+  into the one graph, below what is there, so disciplines can share a running order and a combined table. In an event with
+  several, each one's nodes, boards, race codes and sessions are named after it ("Tinywhoop Finals", TA2,
+  `tinywhoop-result`), as two of a name can't be told apart on a board or in the commentary. A result still called "Event
+  result" when a second arrives is renamed for its own discipline; its board keeps its name, which scenes in OBS may use.
 - **An event has as many results as it needs** (`graph.results`, Standings nodes ticked "Event result"), normally one for
   each class in each discipline. They are marked and not worked out from the wires, as a Standings node can also seed later
   races. The checks take each discipline on its own: everyone in it reaches one result, once

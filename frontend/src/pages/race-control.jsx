@@ -242,7 +242,7 @@ function noticeOf(event, view) {
 // the format view (useFormatView) it is all read from, reloaded while the page is open.
 function useShownRace() {
   const normalized = useSharedRaceData()?.data?.normalized ?? null;
-  const format = useFormatView({ starts: false });
+  const format = useFormatView();
   const asked = useAsked();
   const view = format.live;
   const order = view?.evaluation.runningOrder ?? null;
