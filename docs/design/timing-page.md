@@ -91,7 +91,8 @@ The maintainer's sketch:
 8. **The Dashboard starts the whole demo** (`POST /api/demo`) from a big bar across the top,
    under the nav: "New to Lapstream? Try the demo", then a tile for each thing it sets up (the
    event with twelve made-up pilots in four teams, the format of qualifying into one final with
-   its first round raced, the track map, and race control running on the virtual LapRF). It shows
+   its first round raced, as recordings with their signal ([`race-log.md`](race-log.md)), the
+   track map, and race control running on the virtual LapRF). It shows
    only while the install has no events, and takes the place of the small "Try the demo" button
    while it does; after that the small button keeps its rule, beside the next step while the
    active event has no format. Under the bar, a smaller card, "Or start your own event", leads to

@@ -14,6 +14,9 @@ testEvent(raceStore);
 // virtual LapRF with the next race staged, and a second demo racing the same pilots rather than
 // adding more. Refused while a source runs.
 
+// How long before now `atMs` was, in minutes.
+const minutesAgo = (atMs) => (Date.now() - atMs) / 60000;
+
 const get = async (path) => (await request(server).get(path)).body.data;
 const isImage = async (path) => (await request(server).get(path)).status === 200;
 
@@ -70,6 +73,31 @@ test("the demo makes an event ready to race, and a second one reuses its pilots"
     assert.strictEqual(again.status, 200, "stopped, another can be made");
     assert.notStrictEqual(again.body.data.id, event.id);
     assert.strictEqual((await get("/api/pilots")).length, 12, "the same twelve pilots");
+  } finally {
+    await request(server).post("/api/settings").send({ sourceEnabled: false });
+  }
+});
+
+// Made with other pilots here already, so the demo's have ids other than their places in the roster, as the recordings give them.
+test("the demo's first round is there to look back at: flown by its own pilots, just now, with its signal and nothing to put right", async () => {
+  raceStore.createPilot({ name: "Somebody else" });
+  raceStore.listPilots().filter(({ name }) => name.startsWith("Demo pilot")).forEach(({ id }) => raceStore.updatePilot(id, { name: `Kept from before ${id}` }));
+  try {
+    const event = (await request(server).post("/api/demo")).body.data;
+    const view = await get(`/api/events/${event.id}/format`);
+    const { lineups } = view.evaluation.nodes.qualifying;
+    const heats = raceStore.listHeats(event.id).sort((a, b) => a.id - b.id);
+    assert.strictEqual(heats.length, lineups.length);
+    for (const [idx, { id }] of heats.entries()) {
+      const race = await get(`/api/race-control/races/${id}`);
+      assert.deepStrictEqual(race.race.seats.map((seat) => seat.pilotId).sort(), lineups[idx].seats.map((seat) => Number(seat.pilotId ?? seat.id)).sort(), "the line-up the format gives it");
+      assert.deepStrictEqual([race.finalised, race.checks], [true, []]);
+      assert.ok(race.ranked.every(({ scoredLaps, didNotStart }) => scoredLaps >= 3 && !didNotStart), "everyone flew their laps");
+      assert.ok(minutesAgo(race.toneAtMs) > 0 && minutesAgo(race.toneAtMs) < 20, "just now");
+      const { readings } = await get(`/api/race-control/races/${id}/signal`);
+      assert.ok(readings.length > 1000 && readings[0][0] < race.toneAtMs, "its signal, from before the tone");
+      assert.ok(minutesAgo(readings.at(-1)[0]) > 0, "and over by now");
+    }
   } finally {
     await request(server).post("/api/settings").send({ sourceEnabled: false });
   }

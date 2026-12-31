@@ -57,7 +57,8 @@ there whenever there are no events, so deleting them all on the Events page brin
 
 The demo makes an event called Demo event, with twelve made-up pilots in four teams, and a format
 that runs qualifying into one final. The first round of qualifying has already been raced, so
-there are results to look at. It also starts **race control**, Lapstream's own timing, on the
+there are results to look at, and two past races to look back over: click either one in the strip of
+races on the **Race control** page to see every pilot's signal and laps. The demo also starts **race control**, Lapstream's own timing, on the
 virtual LapRF: a LapRF that exists only in Lapstream, which made-up pilots fly past, so that races can run with no
 hardware.
 
@@ -69,7 +70,7 @@ The Dashboard changes to show the race day:
   laps, and the laps flown.
 - **The day so far** shows the format's two sessions, Qualifying and Finals, with a square for
   each race: run, next, or to come.
-- **Qualifying** shows the standings. Havoc leads after the first round.
+- **Qualifying** shows the standings. Afterburn leads after the first round.
 - **Up next** shows who flies the next race.
 
 Above the cards, a row of chips shows whether each part of the event is ready. **Format** shows a

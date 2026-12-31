@@ -581,4 +581,4 @@ function createRaceControlSource({ normalizedStore, raceStore, ws, state, raceLo
   };
 }
 
-module.exports = { createRaceControlSource };
+module.exports = { createRaceControlSource, raceIdOf };

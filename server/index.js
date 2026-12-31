@@ -388,6 +388,7 @@ const app = createApp({
   raceRecordingDir,
   trackLayoutDir,
   savedTrackLayoutDir,
+  raceLogDir,
   finishedRaces,
   scoringAgain,
   settingsBox,

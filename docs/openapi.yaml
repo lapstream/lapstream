@@ -1457,8 +1457,8 @@ paths:
       description: >-
         Makes a "Demo event", active, with twelve made-up pilots ("Demo pilot 1" to 12, reused
         when they exist) qualifying in two line-ups of six into one final, built from the
-        built-in "Qualifying into one final". Then starts race control on the virtual LapRF,
-        which stages the first race. The Dashboard offers it from a big bar while the install
+        built-in "Qualifying into one final", its first round already raced: two recorded races, with
+        their race logs. Then starts race control on the virtual LapRF, which stages the next race. The Dashboard offers it from a big bar while the install
         has no events, and beside the next step while the active event has no format. The timer is
         the demo event's own, so no other event's timing changes. Admin only.
       responses:

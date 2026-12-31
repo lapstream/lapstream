@@ -60,13 +60,13 @@ function giveDemoTrack({ raceStore, trackLayoutDir }, eventId) {
 // the demo event's own, so no other event's is replaced. Refused (409 SOURCE_RUNNING) while a source
 // runs or is paused. Admin only: no line in access.js.
 module.exports = function createDemoRouter(deps) {
-  const { raceStore, formatService, syncDatabaseState, settingsBox, applySettings } = deps;
+  const { raceStore, formatService, raceLogDir, syncDatabaseState, settingsBox, applySettings } = deps;
   const router = express.Router();
 
   router.post("/api/demo", async (req, res) => {
     try {
       refuseWhileTiming(settingsBox.current, "the demo can't start");
-      const { event, pilotIds, teamIds } = createDemoEvent({ raceStore, formatService });
+      const { event, pilotIds, teamIds } = createDemoEvent({ raceStore, formatService, raceLogDir });
       giveDemoLogos(deps, event.id);
       giveDemoFaces(deps, { pilotIds, teamIds });
       giveDemoTrack(deps, event.id);

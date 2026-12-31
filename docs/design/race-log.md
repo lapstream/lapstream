@@ -332,6 +332,25 @@ plays it like any other. It also returns the answer, so race control's tests can
   - `passings`: every passing the timer reported, by number, with `what` it was (`pass`,
     `double` or `bleed`).
 
+## The demo's recorded races
+
+A new user's first look at Lapstream should be an event part-way through, with real history to look back at. So the demo's first
+round is two recorded races, shipped as their race logs in `server/assets/demo-races/`, gzipped. They are our own: race control ran
+them at normal speed on the virtual LapRF, with the demo's made-up pilots. "Try the demo" copies them in (`services/demoEvent.js`):
+
+- each pilot's id, which in the recording is their place in the roster, becomes the one they have here;
+- every time moves by the same amount, so that the round finished a few minutes ago;
+- the result is read from the log, as it is after any correction, so they can be corrected and scored again like any other race.
+
+Rejected: made-up laps with no log, which left nothing to look at; and race control flying the round on a sped-up clock as the demo is
+made, which takes seconds, could give another result whenever race control or the made-up pilots change, and puts a way to run
+races at speed in the app.
+
+An old recording is read as any old race log is, so a change to the log's format needs no new one. To record them again: on a
+new install, whose pilots are then 1 to 12 in roster order, try the demo, make the first round's races "not a race", run
+both, check there is nothing to put right, finalise them, and gzip their logs from `race-logs`. The guide's tutorial
+says who leads after them.
+
 ## The virtual LapRF
 
 `createVirtualLaprf` (`server/services/timing/virtualLaprf.js`) times races as they are flown,
