@@ -14,6 +14,8 @@
 // Pure: called by boards.js with an evaluation of the races as recorded, never with the race in
 // progress joined, or the last qualifying heat would complete qualifying when it went green.
 
+const { finishIn } = require("./formatEngine/results");
+
 const isRanking = (graph, id) => graph.nodes[id]?.type === "rankingGroup";
 const inBracket = (graph, node) => Boolean(node.parent && graph.nodes[node.parent]?.bracket);
 
@@ -84,17 +86,21 @@ function seedingOf(graph, ev) {
     const info = ev.info[rankingId] || {};
     // Its last slot filled, or its session stopped: until then nobody's seat is settled.
     const complete = info.status === "final";
+    const { result, isSplit } = finishIn(graph, rankingId);
     return {
       ranking: rankingId,
       title: graph.nodes[rankingId].title,
       complete,
       races,
       cuts: cutsOf(info.ranking || [], [...cuts.values()]),
+      // What the only result it leads to is called, where the event has several.
+      result,
       // Where the ranking leaves the pilots whose event ends there, best first. Only once it is
-      // complete: before, a pilot not yet seated may simply not have raced.
+      // complete: before, a pilot not yet seated may simply not have raced. `place` is null for a ranking whose pilots
+      // go to several results, as it is a place in none of them.
       out: complete
         ? (info.ranking || [])
-            .map((row, i) => ({ pilotId: Number(row.p), place: row.place ?? i + 1 }))
+            .map((row, i) => ({ pilotId: Number(row.p), place: isSplit ? null : (row.place ?? i + 1) }))
             .filter((row) => row.pilotId && !seated.has(row.pilotId))
         : [],
     };

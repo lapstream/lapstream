@@ -17,7 +17,7 @@ const NAMES = ["A", "B", "C"];
 function finalsInOneGroup(pilots, finals = {}) {
   return {
     version: 1,
-    sink: "result",
+    results: ["result"],
     entered: enteredOf([...Array(pilots).keys()].map((i) => i + 1)),
     nodes: {
       entrants: { id: "entrants", type: "entrants", title: "Entrants", ins: {} },
@@ -132,9 +132,9 @@ test("each final is decided by its own last race, and only the first decides the
   const graph = finalsInOneGroup(8);
   const { "finals:2:0": _last, ...before } = TWO_FINALS;
   const lower = finalDecided(inputs(graph, before, "finals:2:1"));
-  assert.deepStrictEqual([lower.title, lower.decidesEvent, lower.pilots[0].pilotId], ["B Final", false, "5"]);
+  assert.deepStrictEqual([lower.title, lower.decidesResult, lower.pilots[0].pilotId], ["B Final", false, "5"]);
   const event = finalDecided(inputs(graph, TWO_FINALS, "finals:2:0"));
-  assert.deepStrictEqual([event.title, event.decidesEvent, event.pilots.map((p) => p.pilotId).join()], ["A Final", true, "1,2,3,4,5,6,7,8"]);
+  assert.deepStrictEqual([event.title, event.decidesResult, event.pilots.map((p) => p.pilotId).join()], ["A Final", true, "1,2,3,4,5,6,7,8"]);
   assert.strictEqual(finalDecided(inputs(graph, before, "finals:1:0")), null, "a race of its own still to run");
 });
 

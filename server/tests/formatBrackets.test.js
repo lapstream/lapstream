@@ -484,7 +484,7 @@ test("the bracket overlay's view of a single elimination: one side, the semi-fin
   const ways = (id) => stakesOf(graph, id).places.map((p) => [p.places, p.outcome, p.to && p.to.code]);
   assert.deepStrictEqual(ways("bracket.R1"), [[[1, 2], "through", "S1"], [[3, 4], "out", null]]);
   assert.deepStrictEqual(ways("bracket.R5"), [[[1, 2], "through", "F"], [[3, 4], "drop", "SF"]]);
-  assert.deepStrictEqual(stakesOf(graph, "bracket.SF"), { places: null, final: null, smallFinal: { from: 5, to: 8 } });
+  assert.deepStrictEqual(stakesOf(graph, "bracket.SF"), { places: null, final: null, smallFinal: { from: 5, to: 8 }, result: null });
   const bare = single("fai16", false);
   assert.strictEqual(bracketBoard(bare, evaluateFormat(bare, {})).smallFinal, null);
 });

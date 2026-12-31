@@ -76,14 +76,15 @@ const KINDS = {
   "result-under-review": RESULT,
   "bracket-through": RACE_PLACE,
   "bracket-drop": RACE_PLACE,
-  "bracket-out": { pilot: "name", place: "ordinal", finishes: "places" },
-  // A final decided: the one that decides the event, with second and third, or a lower one.
-  "event-won": { pilot: "name", second: "name", third: "name", final: "text" },
+  // A `result` is what one of the event's results is called, where it has several ("Pro"); with only one there is none.
+  "bracket-out": { pilot: "name", place: "ordinal", finishes: "places", result: "text" },
+  // A final decided: the one that decides the event or one of its results, with second and third, or a lower one.
+  "event-won": { pilot: "name", second: "name", third: "name", final: "text", result: "text" },
   "final-won": { pilot: "name", final: "text" },
   // A ranking that seeds later races complete, then the races it seeds and who goes no further.
   "ranking-complete": { ranking: "text" },
   rundown: { race: "text", pilots: "names" },
-  "rundown-out": { pilots: "names", finishes: "places" },
+  "rundown-out": { pilots: "names", finishes: "places", result: "text" },
   "rundown-changed": { race: "text", pilots: "names" },
   // After a heat: the first pilot outside a final's seats, close to the last of them, as it stands.
   "seat-edge": { pilot: "name", final: "text", time: "time", place: "ordinal" },
@@ -95,7 +96,7 @@ const KINDS = {
   "up-next": { race: "race", pilots: "names" },
   "stakes-through": STAKES,
   "stakes-drop": STAKES,
-  "stakes-out": { places: "ordinals", finishes: "places" },
+  "stakes-out": { places: "ordinals", finishes: "places", result: "text" },
   // Corrections, found by the service's check against the log rather than by detection. A
   // `winner` only for a race scored on its finishing order, as the result, and in a changed
   // result only when first place changed.

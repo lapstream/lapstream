@@ -451,7 +451,7 @@ function knockoutPlaces(rule, qualifying = [{ node: "entrants", out: "out" }]) {
         ins: { t0: [{ node: "r1", out: "top" }, { node: "r2", out: "top" }], t1: [{ node: "r1", out: "out" }, { node: "r2", out: "out" }], ...(qualifying ? { qualifying } : {}) },
       },
     },
-    sink: "places",
+    results: ["places"],
   };
   // Race 1 finishes 4 3 2 1, race 2 finishes 5 6 7 8: 2 and 7 are 3rd, 1 and 8 are 4th.
   const runs = { "r1:1:0": raceRun([4, 3, 2, 1], 1), "r2:1:0": raceRun([5, 6, 7, 8], 2) };

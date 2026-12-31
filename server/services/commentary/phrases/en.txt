@@ -253,6 +253,9 @@ The results of {race}: {pilots}. Under review: {reviewed}
 {pilot}, {place}, is out, {finishes} in the event
 That's the end for {pilot}: {place} here, and {finishes} in the event
 {pilot} goes out in {place}, finishing the event {finishes}
+{pilot}, {place}, is out, {finishes} in {result}
+That's the end for {pilot}: {place} here, and {finishes} in {result}
+{pilot} goes out in {place}, finishing {finishes} in {result}
 
 [event-won]
 {pilot} wins the {final} and the event, with {second} second and {third} third
@@ -262,6 +265,12 @@ The {final}, and the event, go to {pilot}, with {second} second and {third} thir
 {pilot} wins the {final} and the event, with {second} second
 {pilot} wins the {final} and the event
 {pilot} wins the event
+{pilot} wins the {final} and is your {result} winner, with {second} second and {third} third
+{pilot} takes the {final} and wins {result}, {second} second and {third} third
+The {final} goes to {pilot}, who wins {result}. {second} second, {third} third
+{pilot} wins the {final} and is your {result} winner, with {second} second
+{pilot} takes the {final} and wins {result}
+{pilot} wins {result}
 
 [final-won]
 {pilot} wins the {final}
@@ -284,6 +293,10 @@ Into {race}: {pilots}
 That is the end of the event for {pilots}, {finishes}
 The event ends here for {pilots}, {finishes}
 No further for {pilots}: {finishes} in the event
+That is the end of the event for {pilots}, {finishes} in {result}
+The event ends here for {pilots}, {finishes} in {result}
+No further for {pilots}: {finishes} in {result}
+That is the end of the event for {pilots}
 
 [rundown-changed]
 A change to {race}: it is now {pilots}
@@ -336,6 +349,9 @@ Up next, {race}
 {places} out, {finishes} in the event
 It's elimination: {places} out, {finishes} in the event
 {places} will be out, {finishes} in the event
+{places} out, {finishes} in {result}
+It's elimination: {places} out, {finishes} in {result}
+{places} will be out, {finishes} in {result}
 
 # Corrections. A winner only in a race scored on its finishing order, as the result, and in a
 # changed result only when first place changed.

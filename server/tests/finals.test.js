@@ -2,7 +2,7 @@ const test = require("node:test");
 const assert = require("node:assert");
 const { finalDecided, finalTiers } = require("../services/finals");
 const { getPreset } = require("../services/formatEngine/presets");
-const { championship, DRAWN_ENTRANTS, DRAWN_HEATS, drawnRoundOne, raceRun } = require("./formatFixture");
+const { championship, DRAWN_ENTRANTS, DRAWN_HEATS, drawnRoundOne, raceRun, dryRun, enteredOf, fitLineups, formatsOf } = require("./formatFixture");
 
 // The finals of a format, and the race that decides one: the championship's A to D Finals, run
 // three times each on points, and the built-in brackets' finals.
@@ -31,7 +31,7 @@ test("the race that decides a final names it, says whether it decides the event,
   [1, 2, 3].forEach((round) => (runs[`final-B:${round}:0`] = raceRun([7, 8, 9, 10, 11, 12], 5 + round)));
   runs["final-A:3:0"] = raceRun([2, 3, 1, 4, 5, 6], 12);
   const decided = finalDecided(inputs(runs, "final-A:3:0"));
-  assert.deepStrictEqual([decided.title, decided.decidesEvent], ["A Final", true]);
+  assert.deepStrictEqual([decided.title, decided.decidesResult], ["A Final", true]);
   assert.deepStrictEqual(decided.pilots.slice(0, 3), [{ pilotId: "2" }, { pilotId: "1" }, { pilotId: "3" }], "on points over the three");
   assert.strictEqual(decided.pilots.length, 12, "the event's places, the B Final's under the A's");
   assert.strictEqual(finalDecided(inputs(runs, "qualifying:1:4")), null, "qualifying is no final");
@@ -39,7 +39,20 @@ test("the race that decides a final names it, says whether it decides the event,
   const lower = drawnRoundOne();
   [1, 2, 3].forEach((round) => (lower[`final-B:${round}:0`] = raceRun([7, 8, 9, 10, 11, 12], 10 + round)));
   assert.deepStrictEqual(
-    [finalDecided(inputs(lower, "final-B:3:0")).title, finalDecided(inputs(lower, "final-B:3:0")).decidesEvent],
+    [finalDecided(inputs(lower, "final-B:3:0")).title, finalDecided(inputs(lower, "final-B:3:0")).decidesResult],
     ["B Final", false]
   );
+});
+
+test("with a result for each class, each A Final decides its own, by name", () => {
+  const split = JSON.parse(JSON.stringify(getPreset("class-split").graph));
+  split.frames.forEach((frame, i) => (frame.sessionId = i + 1));
+  const pilotIds = Array.from({ length: 12 }, (_, i) => i + 1);
+  split.entered = enteredOf(pilotIds, Object.fromEntries(pilotIds.map((id) => [id, id % 2 ? "Pro" : "Sport"])));
+  const { graph: fitted } = fitLineups(split);
+  const { state } = dryRun(fitted, {}, { formats: formatsOf(fitted), then: "end", rounds: 1 });
+  const wonIn = (movementSlot) => finalDecided({ graph: fitted, state: { ...state, entered: split.entered }, movementSlot });
+  const [pro, sport] = [wonIn("pro-finals:3:0"), wonIn("sport-finals:3:0")];
+  assert.deepStrictEqual([pro, sport].map((won) => [won.title, won.decidesResult, won.result]), [["Pro A Final", true, "Pro"], ["Sport A Final", true, "Sport"]]);
+  assert.ok(pro.pilots.length === 6 && pro.pilots.every(({ pilotId }) => Number(pilotId) % 2), "the Pro result has the Pros alone");
 });

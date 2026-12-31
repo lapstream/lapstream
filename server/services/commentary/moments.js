@@ -486,7 +486,7 @@ function progression(prev, next, name) {
         race.seats.forEach((seat) => {
           const pilot = name(seat.pilotId);
           if (seat.outcome === "out") {
-            out.push(moment("bracket-out", null, { pilot, place: seat.place, finishes: seat.finishes }));
+            out.push(moment("bracket-out", null, { pilot, place: seat.place, finishes: seat.finishes, result: bracket.result }));
           } else if (seat.outcome === "through" || seat.outcome === "drop") {
             const to = seatedIn(seat.pilotId);
             out.push(moment(`bracket-${seat.outcome}`, null, { pilot, place: seat.place, race: to ? to.title : null }));
@@ -501,15 +501,15 @@ function progression(prev, next, name) {
 const ROUND_TOP = 5;
 const ROUND_CLIMBERS = 3;
 
-// A final the race decided: the event's winner with second and third, or a lower
+// A final the race decided: the winner of the event, or of one of its results, with second and third, or a lower
 // final's winner alone. However many races it took, only the outcome.
 function finalOutcome(prev, next) {
   const race = newResult(prev, next);
   const final = race?.finalDecided;
   if (!final?.pilots.length) return [];
   const [winner, second, third] = final.pilots.map(raceName);
-  if (!final.decidesEvent) return [moment("final-won", race.heatId, { pilot: winner, final: final.title })];
-  return [moment("event-won", race.heatId, { pilot: winner, second: second ?? null, third: third ?? null, final: final.title })];
+  if (!final.decidesResult) return [moment("final-won", race.heatId, { pilot: winner, final: final.title })];
+  return [moment("event-won", race.heatId, { pilot: winner, second: second ?? null, third: third ?? null, final: final.title, result: final.result })];
 }
 
 // The board at the end of a round the race completed: its top places, each with how the round
@@ -570,8 +570,8 @@ function rundown(prev, next, name) {
           out.push(moment("rundown", null, { race: race.title, pilots: namesOf(seededPilots(next, race), name) }))
         );
         if (entry.out.length) {
-          const finishes = { from: entry.out[0].place, to: entry.out[entry.out.length - 1].place };
-          out.push(moment("rundown-out", null, { pilots: namesOf(entry.out.map((o) => o.pilotId), name), finishes }));
+          const [from, to] = [entry.out[0].place, entry.out.at(-1).place];
+          out.push(moment("rundown-out", null, { pilots: namesOf(entry.out.map((o) => o.pilotId), name), finishes: from === null ? null : { from, to }, result: entry.result }));
         }
         return;
       }
@@ -625,7 +625,7 @@ function upNext(prev, next, name) {
   );
   (heat.stakes?.places || []).forEach((group) => {
     if (group.outcome === "out") {
-      out.push(moment("stakes-out", null, { places: group.places, finishes: group.finishes }));
+      out.push(moment("stakes-out", null, { places: group.places, finishes: group.finishes, result: heat.stakes.result }));
     } else if (group.outcome === "through" || group.outcome === "drop") {
       out.push(moment(`stakes-${group.outcome}`, null, { places: group.places, race: group.to?.title ?? null }));
     }

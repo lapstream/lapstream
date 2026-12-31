@@ -369,6 +369,7 @@ test("a race scored on laps is told pilot by pilot, with where it leaves each on
 const bracket = (r1Done) => [
   {
     id: "bracket",
+    result: "Pro",
     pilots: PILOTS.map((p) => ({ pilotId: Number(p.id), name: p.name })),
     races: [
       {
@@ -396,7 +397,7 @@ test("a bracket race run: where each pilot goes next, or where they finish", () 
   assert.deepStrictEqual(moments, [
     { kind: "bracket-through", heatId: null, values: { pilot: "Hawk", place: 1, race: "Race 7" } },
     { kind: "bracket-drop", heatId: null, values: { pilot: "Spark", place: 2, race: "Race 5" } },
-    { kind: "bracket-out", heatId: null, values: { pilot: "Ziggy", place: 3, finishes: { from: 13, to: 16 } } },
+    { kind: "bracket-out", heatId: null, values: { pilot: "Ziggy", place: 3, finishes: { from: 13, to: 16 }, result: "Pro" } },
   ]);
 });
 
@@ -410,6 +411,7 @@ const seeding = (complete, aFinal = [2, 1]) => [
       { race: "final-A", lineup: 0, title: "A Final", pilotIds: complete ? aFinal : [null, null] },
       { race: "bracket.R1", lineup: 0, title: "Race 1", pilotIds: null },
     ],
+    result: null,
     out: complete ? [{ pilotId: 3, place: 3 }] : [],
   },
 ];
@@ -421,8 +423,10 @@ test("qualifying complete: the whole field run down, and nothing about seats bef
     { kind: "ranking-complete", heatId: null, values: { ranking: "Qualifying" } },
     { kind: "rundown", heatId: null, values: { race: "A Final", pilots: ["Spark", "Hawk"] } },
     { kind: "rundown", heatId: null, values: { race: "Race 1", pilots: ["Hawk", "Spark", "Ziggy"] } },
-    { kind: "rundown-out", heatId: null, values: { pilots: ["Ziggy"], finishes: { from: 3, to: 3 } } },
+    { kind: "rundown-out", heatId: null, values: { pilots: ["Ziggy"], finishes: { from: 3, to: 3 }, result: null } },
   ]);
+  const split = [{ ...seeding(true)[0], out: [{ pilotId: 3, place: null }] }];
+  assert.strictEqual(detect(prev, race({ derived: { seeding: split, brackets: bracket(false) } })).at(-1).values.finishes, null, "no place where the ranking goes to several results");
   const projected = race({ derived: { seeding: [{ ...seeding(false)[0], races: [{ race: "final-A", lineup: 0, title: "A Final", pilotIds: [1, 2] }] }] } });
   assert.deepStrictEqual(detect(prev, projected), [], "a seat that is not settled");
 
@@ -450,6 +454,7 @@ test("up next, and what a bracket race decides", () => {
     roundNumber: 1,
     pilots: [{ pilotId: "1", name: "Hawk" }, { pilotId: "2", name: "Spark" }],
     stakes: {
+      result: null,
       places: [
         { places: [1, 2], outcome: "through", to: { code: "R12", title: "Race 12" } },
         { places: [3, 4], outcome: "out", to: null, finishes: { from: 9, to: 12 } },
@@ -459,7 +464,7 @@ test("up next, and what a bracket race decides", () => {
   assert.deepStrictEqual(detect(race(), race({ derived: { nextHeat } })), [
     { kind: "up-next", heatId: null, values: { race: "Race 7, winners round 1", pilots: ["Hawk", "Spark"] } },
     { kind: "stakes-through", heatId: null, values: { places: [1, 2], race: "Race 12" } },
-    { kind: "stakes-out", heatId: null, values: { places: [3, 4], finishes: { from: 9, to: 12 } } },
+    { kind: "stakes-out", heatId: null, values: { places: [3, 4], finishes: { from: 9, to: 12 }, result: null } },
   ]);
 });
 
@@ -511,14 +516,15 @@ test("a round's end: the top five with how the round moved them, then the bigges
 });
 
 test("a final decided: the event's winner with second and third, or a lower final's winner", () => {
-  const decided = (decidesEvent) => ({
-    title: decidesEvent ? "A Final" : "B Final",
-    decidesEvent,
+  const decided = (decidesResult) => ({
+    title: decidesResult ? "A Final" : "B Final",
+    decidesResult,
+    result: decidesResult ? "Pro" : null,
     pilots: ["2", "1", "3"].map((pilotId) => ({ pilotId, name: PILOTS.find((p) => p.id === pilotId).name })),
   });
   const said = (finalDecided) => detect(race({ derived: { lastRace: recap(9) } }), race({ derived: { lastRace: recap(10, { finalDecided, roundEnd }) } })).slice(1);
   assert.deepStrictEqual(said(decided(true)), [
-    { kind: "event-won", heatId: 10, values: { pilot: "Spark", second: "Hawk", third: "Ziggy", final: "A Final" } },
+    { kind: "event-won", heatId: 10, values: { pilot: "Spark", second: "Hawk", third: "Ziggy", final: "A Final", result: "Pro" } },
   ], "and no board for the round it ended: who won says more");
   assert.deepStrictEqual(said(decided(false)), [{ kind: "final-won", heatId: 10, values: { pilot: "Spark", final: "B Final" } }]);
 });

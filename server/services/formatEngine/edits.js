@@ -154,7 +154,7 @@ function addNode(graph, { type, x = 0, y = 0, session = null }) {
   return { note: `Added ${nameOf(n)}`, nodeId: id };
 }
 
-// Removes a node and every reference to it: wires, a session frame, the event result. A node
+// Removes a node and every reference to it: wires, a session frame, its place among the results. A node
 // group goes with everything inside it.
 function removeNode(graph, { node }) {
   const n = need(graph, node);
@@ -163,7 +163,7 @@ function removeNode(graph, { node }) {
     dropWiresFrom(graph, id, null);
     leaveFrames(graph, id);
   });
-  if (graph.sink === n.id) graph.sink = null;
+  graph.results = (graph.results || []).filter((id) => id !== n.id);
   return { note: `Removed ${nameOf(n)}` };
 }
 
@@ -537,16 +537,13 @@ function removeSession(graph, { session }, { sessionNames = {} }) {
   return { note: `Took ${sessionNames[session] || session} out of the format` };
 }
 
-// Which Standings node is the event result, or none.
-function setResult(graph, { node }) {
-  if (node == null) {
-    graph.sink = null;
-    return { note: "Cleared the event result" };
-  }
+// Makes a Standings node one of the event's results, or with `isResult` false no longer one.
+function setResult(graph, { node, isResult = true }) {
   const n = need(graph, node);
-  if (n.type !== "standings") throw new EditError("The event result has to be a Standings node.", "NOT_STANDINGS");
-  graph.sink = n.id;
-  return { note: `Made ${nameOf(n)} the event result` };
+  if (n.type !== "standings") throw new EditError("An event result has to be a Standings node.", "NOT_STANDINGS");
+  const others = (graph.results || []).filter((id) => id !== n.id);
+  graph.results = isResult ? [...others, n.id] : others;
+  return { note: isResult ? `Made ${nameOf(n)} an event result` : `${nameOf(n)} is no longer an event result` };
 }
 
 const EDITS = { addNode, removeNode, duplicate, ungroup, connect, disconnect, updateNode, addItem, removeItem, setSession, updateSession, addSession, removeSession, setResult };

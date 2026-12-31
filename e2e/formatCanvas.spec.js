@@ -373,6 +373,27 @@ test("a Standings node shows its Qualifying ranking socket once a rule and a tie
   expect(errors).toEqual([]);
 });
 
+test("several Standings nodes can be ticked as event results, and one unticked again", async ({ page }) => {
+  const errors = trackConsoleErrors(page);
+  const held = await answer(page, [
+    { op: "addNode", type: "standings", x: 650, y: 200 },
+    { op: "addNode", type: "standings", x: 650, y: 500 },
+  ]);
+  await openCanvas(page);
+  for (const id of ["standings", "standings-2"]) {
+    await nodeOf(page, id).click();
+    await setting(page, "Event result").check();
+    await expect.poll(() => held.graph.results).toContain(id);
+  }
+
+  await nodeOf(page, "standings").click();
+  await expect(setting(page, "Event result")).toBeChecked();
+  await setting(page, "Event result").uncheck();
+  await expect.poll(() => held.graph.results).toEqual(["standings-2"]);
+  await expect(setting(page, "Event result")).not.toBeChecked();
+  expect(errors).toEqual([]);
+});
+
 test("a bracket a check opened closes and stays closed", async ({ page }) => {
   const errors = trackConsoleErrors(page);
   await answer(page);

@@ -1,6 +1,7 @@
 "use strict";
 
 const { BRACKET_NAMES } = require("./formatEngine/brackets");
+const { finishIn } = require("./formatEngine/results");
 
 // The brackets of an event's format, ready for the bracket overlay to draw
 // (docs/design/format-graph.md). One per bracket node group: every race with its side, stage,
@@ -225,6 +226,8 @@ function bracketView(graph, group, ev, order, identities) {
   return {
     id: group.id,
     title: group.title,
+    // What the result its pilots finish in is called, where the event has several; null for the event's only one.
+    result: finishIn(graph, group.id).result,
     bracket: `${BRACKET_NAMES[group.bracket] || group.bracket}, ${elimination} elimination`,
     // Whether there is a losers' side to draw.
     elimination,
@@ -287,15 +290,16 @@ function smallFinalStakes(graph, race) {
 }
 
 // What running a bracket race decides, for the board that shows it before it runs: `places`
-// for a race, `final` for a final, `smallFinal` for a small final, the others null. Null for a
-// race outside a bracket.
+// for a race, `final` for a final, `smallFinal` for a small final, the others null; `result` is what the
+// result its pilots finish in is called, as in bracketView. Null for a race outside a bracket.
 function stakesOf(graph, raceId) {
   const race = graph.nodes[raceId];
   const group = race && graph.nodes[race.parent];
   if (!group || !group.bracket) return null;
-  if (race.side === "final") return { places: null, final: finalStakes(graph, race), smallFinal: null };
-  if (race.side === "small-final") return { places: null, final: null, smallFinal: smallFinalStakes(graph, race) };
-  return { places: placeStakes(graph, race), final: null, smallFinal: null };
+  const { result } = finishIn(graph, group.id);
+  if (race.side === "final") return { places: null, final: finalStakes(graph, race), smallFinal: null, result };
+  if (race.side === "small-final") return { places: null, final: null, smallFinal: smallFinalStakes(graph, race), result };
+  return { places: placeStakes(graph, race), final: null, smallFinal: null, result };
 }
 
 // Every bracket in the format, in graph order.

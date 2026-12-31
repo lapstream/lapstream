@@ -1,6 +1,6 @@
 {
   "name": "Qualifying split by class",
-  "description": "Everyone qualifies together, then Spec and Open each race finals of their own, enough for everyone; a pilot's class is set on the Entrants node, and anyone not Spec races as Open. Boards for the whole result and each class's.",
+  "description": "Everyone qualifies together, then Pro and Sport each race finals of their own, enough for everyone, with a result and a board for each. Pilots are given their class on the Events page; anyone who isn't Pro races in the Sport finals.",
   "graph": {
     "version": 1,
     "nodes": {
@@ -181,9 +181,9 @@
       "class-filter": {
         "id": "class-filter",
         "type": "classFilter",
-        "title": "Spec or Open",
+        "title": "Pro or Sport",
         "classes": [
-          "Spec"
+          "Pro"
         ],
         "x": 790,
         "y": 200,
@@ -196,21 +196,21 @@
           ]
         }
       },
-      "spec-seeding": {
-        "id": "spec-seeding",
+      "pro-seeding": {
+        "id": "pro-seeding",
         "type": "draw",
-        "title": "Spec seeding",
+        "title": "Pro seeding",
         "seeding": "inorder",
         "enoughForAll": true,
         "lineups": [
           {
             "key": "A",
-            "label": "Spec A Final",
+            "label": "Pro A Final",
             "seats": 6
           },
           {
             "key": "B",
-            "label": "Spec B Final",
+            "label": "Pro B Final",
             "seats": 6
           }
         ],
@@ -228,25 +228,25 @@
           ]
         }
       },
-      "spec-finals": {
+      "pro-finals": {
         "ins": {
           "lu0": [
             {
-              "node": "spec-seeding",
+              "node": "pro-seeding",
               "out": "A"
             }
           ],
           "lu1": [
             {
-              "node": "spec-seeding",
+              "node": "pro-seeding",
               "out": "B"
             }
           ]
         },
-        "id": "spec-finals",
+        "id": "pro-finals",
         "type": "rankingGroup",
-        "title": "Spec finals",
-        "code": "S",
+        "title": "Pro finals",
+        "code": "P",
         "x": 1270,
         "y": 0,
         "rankingMode": "race_result",
@@ -266,12 +266,107 @@
         "lastLineupFirst": true,
         "lineups": [
           {
-            "label": "Spec A Final",
+            "label": "Pro A Final",
+            "code": "PA",
+            "seats": 6
+          },
+          {
+            "label": "Pro B Final",
+            "code": "PB",
+            "seats": 6
+          }
+        ],
+        "outs": [
+          {
+            "key": "rank",
+            "label": "Ranking",
+            "role": "flow",
+            "from": 0,
+            "to": null
+          }
+        ],
+        "timeLimitSeconds": null,
+        "windowSeconds": 30,
+        "minLapSeconds": null,
+        "countdown": null,
+        "channelsMhz": null
+      },
+      "sport-seeding": {
+        "id": "sport-seeding",
+        "type": "draw",
+        "title": "Sport seeding",
+        "seeding": "inorder",
+        "enoughForAll": true,
+        "lineups": [
+          {
+            "key": "A",
+            "label": "Sport A Final",
+            "seats": 6
+          },
+          {
+            "key": "B",
+            "label": "Sport B Final",
+            "seats": 6
+          }
+        ],
+        "hand": {},
+        "pins": {},
+        "withdrawn": [],
+        "x": 1010,
+        "y": 420,
+        "ins": {
+          "in": [
+            {
+              "node": "class-filter",
+              "out": "rest"
+            }
+          ]
+        }
+      },
+      "sport-finals": {
+        "ins": {
+          "lu0": [
+            {
+              "node": "sport-seeding",
+              "out": "A"
+            }
+          ],
+          "lu1": [
+            {
+              "node": "sport-seeding",
+              "out": "B"
+            }
+          ]
+        },
+        "id": "sport-finals",
+        "type": "rankingGroup",
+        "title": "Sport finals",
+        "code": "S",
+        "x": 1270,
+        "y": 420,
+        "rankingMode": "race_result",
+        "raceDistance": 3,
+        "scoringLaps": null,
+        "repeats": 3,
+        "combine": "points",
+        "points": [
+          10,
+          7,
+          5,
+          3,
+          1,
+          0
+        ],
+        "rankByLineup": true,
+        "lastLineupFirst": true,
+        "lineups": [
+          {
+            "label": "Sport A Final",
             "code": "SA",
             "seats": 6
           },
           {
-            "label": "Spec B Final",
+            "label": "Sport B Final",
             "code": "SB",
             "seats": 6
           }
@@ -291,221 +386,107 @@
         "countdown": null,
         "channelsMhz": null
       },
-      "open-seeding": {
-        "id": "open-seeding",
-        "type": "draw",
-        "title": "Open seeding",
-        "seeding": "inorder",
-        "enoughForAll": true,
-        "lineups": [
-          {
-            "key": "A",
-            "label": "Open A Final",
-            "seats": 6
-          },
-          {
-            "key": "B",
-            "label": "Open B Final",
-            "seats": 6
-          }
-        ],
-        "hand": {},
-        "pins": {},
-        "withdrawn": [],
-        "x": 1010,
-        "y": 420,
-        "ins": {
-          "in": [
-            {
-              "node": "class-filter",
-              "out": "rest"
-            }
-          ]
-        }
-      },
-      "open-finals": {
-        "ins": {
-          "lu0": [
-            {
-              "node": "open-seeding",
-              "out": "A"
-            }
-          ],
-          "lu1": [
-            {
-              "node": "open-seeding",
-              "out": "B"
-            }
-          ]
-        },
-        "id": "open-finals",
-        "type": "rankingGroup",
-        "title": "Open finals",
-        "code": "O",
-        "x": 1270,
-        "y": 420,
-        "rankingMode": "race_result",
-        "raceDistance": 3,
-        "scoringLaps": null,
-        "repeats": 3,
-        "combine": "points",
-        "points": [
-          10,
-          7,
-          5,
-          3,
-          1,
-          0
-        ],
-        "rankByLineup": true,
-        "lastLineupFirst": true,
-        "lineups": [
-          {
-            "label": "Open A Final",
-            "code": "OA",
-            "seats": 6
-          },
-          {
-            "label": "Open B Final",
-            "code": "OB",
-            "seats": 6
-          }
-        ],
-        "outs": [
-          {
-            "key": "rank",
-            "label": "Ranking",
-            "role": "flow",
-            "from": 0,
-            "to": null
-          }
-        ],
-        "timeLimitSeconds": null,
-        "windowSeconds": 30,
-        "minLapSeconds": null,
-        "countdown": null,
-        "channelsMhz": null
-      },
-      "standings": {
-        "id": "standings",
+      "pro-result": {
+        "id": "pro-result",
         "type": "standings",
-        "title": "Event result",
+        "title": "Pro result",
         "rule": "tie",
         "tiers": [
           {
-            "label": "Open finals",
+            "label": "Finals",
             "elim": false
           },
           {
-            "label": "Spec finals",
-            "elim": false
-          },
-          {
-            "label": "Open, not in a final",
-            "elim": false
-          },
-          {
-            "label": "Spec, not in a final",
+            "label": "Not in a final",
             "elim": false
           }
         ],
         "x": 1570,
-        "y": 300,
+        "y": 60,
         "ins": {
           "t0": [
             {
-              "node": "open-finals",
+              "node": "pro-finals",
               "out": "rank"
             }
           ],
           "t1": [
             {
-              "node": "spec-finals",
+              "node": "pro-seeding",
+              "out": "rest"
+            }
+          ]
+        }
+      },
+      "pro-board": {
+        "id": "pro-board",
+        "type": "board",
+        "title": "Pro result board",
+        "name": "pro-result",
+        "x": 1830,
+        "y": 60,
+        "ins": {
+          "in": [
+            {
+              "node": "pro-result",
+              "out": "out"
+            }
+          ]
+        }
+      },
+      "sport-result": {
+        "id": "sport-result",
+        "type": "standings",
+        "title": "Sport result",
+        "rule": "tie",
+        "tiers": [
+          {
+            "label": "Finals",
+            "elim": false
+          },
+          {
+            "label": "Not in a final",
+            "elim": false
+          }
+        ],
+        "x": 1570,
+        "y": 480,
+        "ins": {
+          "t0": [
+            {
+              "node": "sport-finals",
               "out": "rank"
             }
           ],
-          "t2": [
+          "t1": [
             {
-              "node": "open-seeding",
-              "out": "rest"
-            }
-          ],
-          "t3": [
-            {
-              "node": "spec-seeding",
+              "node": "sport-seeding",
               "out": "rest"
             }
           ]
         }
       },
-      "board-2": {
-        "id": "board-2",
+      "sport-board": {
+        "id": "sport-board",
         "type": "board",
-        "title": "Event result board",
-        "name": "event-result",
+        "title": "Sport result board",
+        "name": "sport-result",
         "x": 1830,
-        "y": 200,
+        "y": 480,
         "ins": {
           "in": [
             {
-              "node": "standings",
+              "node": "sport-result",
               "out": "out"
-            }
-          ]
-        }
-      },
-      "class-filter-2": {
-        "id": "class-filter-2",
-        "type": "classFilter",
-        "title": "Results by class",
-        "classes": [
-          "Spec"
-        ],
-        "x": 1830,
-        "y": 340,
-        "ins": {
-          "in": [
-            {
-              "node": "standings",
-              "out": "out"
-            }
-          ]
-        }
-      },
-      "board-3": {
-        "id": "board-3",
-        "type": "board",
-        "title": "Spec result board",
-        "name": "spec-result",
-        "x": 2070,
-        "y": 300,
-        "ins": {
-          "in": [
-            {
-              "node": "class-filter-2",
-              "out": "match"
-            }
-          ]
-        }
-      },
-      "board-4": {
-        "id": "board-4",
-        "type": "board",
-        "title": "Open result board",
-        "name": "open-result",
-        "x": 2070,
-        "y": 440,
-        "ins": {
-          "in": [
-            {
-              "node": "class-filter-2",
-              "out": "rest"
             }
           ]
         }
       }
     },
-    "sink": "standings",
+    "results": [
+      "pro-result",
+      "sport-result"
+    ],
     "frames": [
       {
         "id": "qualifying",
@@ -526,14 +507,14 @@
         "id": "finals",
         "sessionId": null,
         "nodes": [
-          "spec-finals",
-          "open-finals"
+          "pro-finals",
+          "sport-finals"
         ],
         "running": {
           "order": "interleave",
           "sequence": [
-            "spec-finals",
-            "open-finals"
+            "sport-finals",
+            "pro-finals"
           ]
         },
         "label": "Finals"

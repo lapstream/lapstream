@@ -14,7 +14,7 @@ const { championship, dryRun, enteredOf, evaluateFormat, fitLineups, formatsOf }
 const entered = (count) => Array.from({ length: count }, (_, i) => i + 1);
 
 // A built-in format with `count` pilots and both kinds of draw making their own line-ups. The class
-// split's Spec class is every third pilot.
+// split's Pro class is every third pilot.
 function formatFor(preset, count) {
   const graph = JSON.parse(JSON.stringify(getPreset(preset).graph));
   graph.frames.forEach((frame, i) => {
@@ -27,7 +27,7 @@ function formatFor(preset, count) {
 
 function enter(graph, count) {
   const pilotIds = entered(count);
-  return { ...graph, entered: enteredOf(pilotIds, Object.fromEntries(pilotIds.filter((id) => id % 3 === 0).map((id) => [id, "Spec"]))) };
+  return { ...graph, entered: enteredOf(pilotIds, Object.fromEntries(pilotIds.filter((id) => id % 3 === 0).map((id) => [id, "Pro"]))) };
 }
 
 const sizes = (ev, id) => ev.info[id].lus.map((l) => l.seats.length);
@@ -68,17 +68,17 @@ test("the seats decide how many, and a class's letters carry on inside its name"
   const fours = fitLineups(seats(sixes, 4)).graph;
   assert.deepStrictEqual(fours.nodes.finals.lineups.map((lu) => lu.seats), [4, 4, 4]);
   const { nodes } = fitLineups(formatFor("class-split", 60)).graph;
-  assert.deepStrictEqual(nodes["spec-finals"].lineups.map((lu) => lu.code), ["SA", "SB", "SC", "SD"]);
-  assert.deepStrictEqual(nodes["spec-seeding"].lineups.map((lu) => lu.label).slice(0, 4), ["Spec A Final", "Spec B Final", "Spec C Final", "Spec D Final"]);
+  assert.deepStrictEqual(nodes["pro-finals"].lineups.map((lu) => lu.code), ["PA", "PB", "PC", "PD"]);
+  assert.deepStrictEqual(nodes["pro-seeding"].lineups.map((lu) => lu.label).slice(0, 4), ["Pro A Final", "Pro B Final", "Pro C Final", "Pro D Final"]);
 });
 
 test("before the classes can be split, a class's line-ups are counted from its entrants", () => {
-  // 21 Spec and 42 Open.
+  // 21 Pro and 42 Sport.
   const { graph } = fitLineups(formatFor("class-split", 63));
-  assert.strictEqual(graph.nodes["spec-seeding"].lineups.length, 4);
-  assert.strictEqual(graph.nodes["open-seeding"].lineups.length, 7);
+  assert.strictEqual(graph.nodes["pro-seeding"].lineups.length, 4);
+  assert.strictEqual(graph.nodes["sport-seeding"].lineups.length, 7);
   const cut = applyEdit(graph, { op: "updateNode", node: "qualifying", set: { outs: [{ from: 0, to: 14 }] } }).graph;
-  assert.strictEqual(fitLineups(cut).graph.nodes["spec-seeding"].lineups.length, 3, "no more of a class than the cut lets through");
+  assert.strictEqual(fitLineups(cut).graph.nodes["pro-seeding"].lineups.length, 3, "no more of a class than the cut lets through");
 });
 
 test("a withdrawal counts at its own draw and at the ones after it", () => {

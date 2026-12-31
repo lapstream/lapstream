@@ -1,8 +1,8 @@
 # Entrants belong to the event
 
-**Status:** the first five parts of step 1 are built ([the order](#the-order-to-build-it)): entrants are stored with the
+**Status:** the first six parts of step 1 are built ([the order](#the-order-to-build-it)): entrants are stored with the
 event and entered on the Events page, with or without a format, before racing starts or after, and the event's disciplines
-and classes are set there too.
+and classes are set there too. An event can have several results.
 The rest is agreed but for [how sessions take turns](#taking-turns), which needs a design of its own before it is built,
 last.
 
@@ -118,8 +118,8 @@ A Class filter separates the classes, as now, and where it goes is the organiser
 - **After qualifying,** everyone qualifies together and each class has its own finals.
 - **Straight after the Entrants node,** each class has its own qualifying as well as its own finals.
 
-**The built-in format "Qualifying split by class" changes to Pro and Sport,** with a result for each. It has Spec and
-Open now, described as two kinds of drone, and stacks both in one event result. An event already built from it has its own
+**The built-in format "Qualifying split by class" has Pro and Sport,** with a result for each. It had Spec and
+Open, described as two kinds of drone, stacked in one event result. An event already built from that has its own
 copy and keeps it. Organisers name classes as they like, so Spec and Open drones can still qualify together.
 
 **Usual class:** a pilot's edit page can hold the class they usually fly in. Entering them in an event fills it
@@ -132,10 +132,10 @@ as that could change its results.
 and Tinywhoop, that is four, each with its own 1st place. An organiser can have fewer, such as one Tinywhoop
 result when only 5 pilots enter it, by leaving the Class filter out of that discipline.
 
-- **In each discipline a pilot entered, they reach exactly one result, once.** This replaces the check that every
-  entrant reaches the one event result, and still catches a final that nobody wired up.
-- **Results no longer have to be stacked.** With one event result, Pro and Sport finals have to be stacked in
-  it as tiers, so with 16 Pros the Sport winner is 17th.
+- **In each discipline a pilot entered, they reach exactly one result, once.** The check says so for each
+  discipline, and catches a final that nobody wired up.
+- **Results no longer have to be stacked.** Stacked in one as tiers, with 16 Pros the Sport winner
+  is 17th.
 - **The all-rounder table is an optional extra,** made from whichever results the organiser wants to count.
 
 ### Starting from a template
@@ -279,8 +279,8 @@ racing is the same, and it can be reorganised for the next event.
    5. Open, splitting into classes, and the check that names a pilot without one. **Built**
       (`frontend/components/events/Classes.jsx`). An event has two classes or more, or none, which is Open, as one class
       alone says nothing. A usual class to fill in comes with step 4.
-   6. The [results](#results), and the built-in format's classes. What decides the event is worked out from one result today
-      (`server/services/finals.js`).
+   6. The [results](#results), and the built-in format's classes. **Built** ([`format-graph.md`](../design/format-graph.md),
+      "An event has as many results as it needs").
    7. Matching a [template's](#starting-from-a-template) classes and disciplines.
 2. Hand changes move to the event, and are made on Preview (4 and 5).
 3. [Opening other events' formats and templates](#opening-other-formats) (7), with the format library, and trying two

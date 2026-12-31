@@ -373,7 +373,7 @@
         }
       }
     },
-    "sink": "event-result",
+    "results": ["event-result"],
     "frames": [
       {
         "id": "qualifying",

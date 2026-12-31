@@ -264,6 +264,8 @@ function checkNode(n, where, errors, nodes) {
   if (CHECKS[n.type]) CHECKS[n.type](n, { where, errors, nodes });
 }
 
+const areResults = (results, nodes) => Array.isArray(results) && !duplicates(results).length && results.every((id) => nodes[id]?.type === "standings");
+
 // Problems that would stop a format evaluating as intended; empty when it is sound.
 // `sessionIds` are the event's sessions and `disciplines` its disciplines.
 function validateGraph(graph, { sessionIds = [], disciplines = [{ key: "out" }] } = {}) {
@@ -335,9 +337,7 @@ function validateGraph(graph, { sessionIds = [], disciplines = [{ key: "out" }] 
   // share the names, so a name means one thing.
   const boardNames = Object.values(nodes).filter((n) => n && NAMED.has(n.type) && typeof n.name === "string").map((n) => n.name.trim());
   [...new Set(duplicates(boardNames))].forEach((name) => errors.push(`Two boards are called "${name}".`));
-  if (graph.sink != null && (!nodes[graph.sink] || nodes[graph.sink].type !== "standings")) {
-    errors.push("The event result has to be a Standings node.");
-  }
+  if (!areResults(graph.results ?? [], nodes)) errors.push("The event results have to be a list of Standings nodes, each once.");
   return errors;
 }
 

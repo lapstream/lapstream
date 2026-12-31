@@ -1,5 +1,4 @@
 import { Link } from "react-router-dom";
-import { Button } from "../ui/button";
 import BracketSettings from "./BracketSettings";
 import DrawSettings from "./DrawSettings";
 import { CheckInput, Field, NumberInput, PointsInput, SelectInput, TextInput } from "./fields";
@@ -67,7 +66,7 @@ function PooledSettings({ n, set, onEdit }) {
 }
 
 // A standings node: how pilots knocked out at the same stage are placed, its tiers, and
-// whether it is the event result.
+// whether it is one of the event's results.
 function StandingsSettings({ n, view, set, onEdit }) {
   const hint = n.rule !== "tie" && (n.tiers || []).some((tier) => tier.elim) ? "For tiers of pilots knocked out together. Pilots it can't split share a place unless a ranking is wired into Qualifying ranking" : "For tiers of pilots knocked out together";
   return (
@@ -93,13 +92,9 @@ function StandingsSettings({ n, view, set, onEdit }) {
           },
         ]}
       />
-      {view.graph.sink === n.id ? (
-        <p className="text-sm text-muted-foreground">This is the event result.</p>
-      ) : (
-        <Button className="self-start" onClick={() => onEdit({ op: "setResult", node: n.id })}>
-          Make this the event result
-        </Button>
-      )}
+      <Field label="Event result" tip="Where pilots get their final places. An event can have several, such as one for each class. Every pilot has to reach one, once in each discipline they fly in.">
+        <CheckInput label="Event result" value={(view.graph.results || []).includes(n.id)} onCommit={(isResult) => onEdit({ op: "setResult", node: n.id, isResult })} />
+      </Field>
     </>
   );
 }

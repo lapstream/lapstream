@@ -1530,7 +1530,7 @@
         }
       }
     },
-    "sink": "standings",
+    "results": ["standings"],
     "frames": [
       {
         "id": "qualifying",

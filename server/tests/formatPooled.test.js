@@ -47,7 +47,7 @@ function splitQualifying() {
       result: { id: "result", type: "standings", title: "Event result", x: 0, y: 0, rule: "tie", tiers: [{ label: "Qualifying" }], ins: { t0: [ref("pooled", "out")] } },
       board: { id: "board", type: "board", title: "Board", name: "qualifying", x: 0, y: 0, ins: { in: [ref("pooled", "out")] } },
     },
-    sink: "result",
+    results: ["result"],
     frames: [
       { id: "early", sessionId: 1, nodes: ["draw1", "q1"], running: { order: "linear", sequence: ["q1"] } },
       { id: "late", sessionId: 2, nodes: ["draw2", "q2"], running: { order: "linear", sequence: ["q2"] } },

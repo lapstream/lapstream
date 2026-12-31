@@ -128,9 +128,9 @@ test("races that mix the ranking, and a bracket, give no groups", () => {
 test("each class's finals group its own board, and the board of every class has no groups", () => {
   const graph = preset("class-split", 16);
   const { pilotIds } = graph.entered;
-  graph.entered = enteredOf(pilotIds, Object.fromEntries(pilotIds.filter((id) => id % 2).map((id) => [id, "Spec"])));
+  graph.entered = enteredOf(pilotIds, Object.fromEntries(pilotIds.filter((id) => id % 2).map((id) => [id, "Pro"])));
   const ev = played(graph, 4);
   const ranking = ev.info.qualifying.ranking.map((row) => row.p);
   assert.deepStrictEqual(seededInto(graph, ev, "qualifying", ranking), []);
-  assert.deepStrictEqual(sizes(seededInto(graph, ev, "qualifying", ranking.filter((p) => Number(p) % 2))), ["SA 6", "SB 2"]);
+  assert.deepStrictEqual(sizes(seededInto(graph, ev, "qualifying", ranking.filter((p) => Number(p) % 2))), ["PA 6", "PB 2"]);
 });

@@ -338,7 +338,7 @@
   },
   "server/services/formatEngine/checks.js": {
     "complexity": {
-      "count": 2
+      "count": 1
     },
     "max-lines-per-function": {
       "count": 1

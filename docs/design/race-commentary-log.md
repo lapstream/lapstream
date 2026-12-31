@@ -138,7 +138,7 @@ differs (a result under review, a pilot well off the pace).
 | `ranking-complete`, `rundown`, `rundown-out` | a ranking that seeds later races becomes complete: then a line per race it seeds, and one for who goes no further | `derived.seeding`, the seats of any bracket races it seeds, and the ranking's board for the places of pilots it seeds nowhere |
 | `rundown-changed` | a complete ranking's seats change | the same |
 | `seat-edge` | a new heat in `derived.lastRace`, before its ranking is complete: the first pilot outside the first final's seats, if they flew in it and are within a second of the last seat. Worded "as it stands" | `derived.seeding[].cuts` |
-| `event-won`, `final-won` | the same, when the race decided a final: the one that decides the event, with second and third from the event result, or a lower final's winner alone. However many races it took, only the outcome | `lastRace.finalDecided` |
+| `event-won`, `final-won` | the same, when the race decided a final: the one that decides an event result, with second and third from that result, or a lower final's winner alone. However many races it took, only the outcome | `lastRace.finalDecided` |
 | `round-board`, `round-climbers` | the same, when the race completed a round of a group whose board is more than that race: the board's top 5, each with how the round moved them, then the 3 who climbed most from below them | `lastRace.roundEnd` |
 | `round-start` | `derived.nextHeat` is in a later round than the next heat named before it: said once, before `up-next` | `nextHeat.roundNumber` |
 | `up-next`, `stakes-through`, `stakes-drop`, `stakes-out` | `derived.nextHeat.slot` changes: then what a bracket race decides | `nextHeat` (`fullName`, `pilots`, `stakes`) |
@@ -147,6 +147,9 @@ differs (a result under review, a pilot well off the pace).
 
 Notes on the table:
 
+- **With several event results, a line names the one it means,** "wins Pro" where an event with one says "wins the
+  event". The same goes for where a pilot finishes (`bracket-out`, `rundown-out`, `stakes-out`). A pilot whose ranking
+  leads to several results is given no place in any.
 - **Qualifying has no lead changes.** In a qualifying heat pilots start when they choose,
   so being ahead on track is not winning (`docs/normalized-schema.md`,
   `derived.positionByPilot`). Qualifying gets `result` after the heat.

@@ -10,11 +10,11 @@ const { championship, dryRun, enteredOf, evaluateFormat, fitLineups, formatsOf }
 // A line-up nobody can be in isn't a race (docs/design/lineups-that-fit.md): the running order goes
 // past it. One whose pilots may still come is a race, and waits.
 
-// A built-in format with `count` pilots entered, every other one in the class split's Spec class.
+// A built-in format with `count` pilots entered, every other one in the class split's Pro class.
 function formatFor(preset, count) {
   const graph = JSON.parse(JSON.stringify(getPreset(preset).graph));
   const pilotIds = Array.from({ length: count }, (_, i) => i + 1);
-  graph.entered = enteredOf(pilotIds, Object.fromEntries(pilotIds.filter((id) => id % 2 === 0).map((id) => [id, "Spec"])));
+  graph.entered = enteredOf(pilotIds, Object.fromEntries(pilotIds.filter((id) => id % 2 === 0).map((id) => [id, "Pro"])));
   graph.frames.forEach((frame, i) => {
     frame.sessionId = i + 1;
   });
@@ -39,7 +39,7 @@ function problemWith(graph) {
   const { ev, order } = play(graph);
   if (order.blocked) return `stopped at ${order.blocked.code}`;
   const { pilotIds: pilots } = graph.entered;
-  const placed = ev.out({ node: graph.sink, out: "out" }).items;
+  const placed = graph.results.flatMap((node) => ev.out({ node, out: "out" }).items);
   const settled = new Set(placed.filter((it) => it.p && it.st === "final").map((it) => Number(it.p)));
   const missing = pilots.filter((id) => !settled.has(id)).length;
   return missing || placed.length !== pilots.length ? `${missing} without a settled place, ${placed.length} places` : null;
@@ -95,13 +95,13 @@ test("a final that gets a pilot after the order has passed it is skipped, not ru
 
 test("a class's finals wait while the class filter does, then an empty one is not needed", () => {
   const graph = formatFor("class-split", 12);
-  graph.entered.classOf = { 1: "Spec", 2: "Spec" };
+  graph.entered.classOf = { 1: "Pro", 2: "Pro" };
   const before = evaluateFormat(graph, {});
-  assert.ok(stateOf(before.order, "spec-finals", 1).every((state) => state === "wait"), "nobody can say yet how many are in Spec");
+  assert.ok(stateOf(before.order, "pro-finals", 1).every((state) => state === "wait"), "nobody can say yet how many are in Pro");
   assert.ok(!before.checks.some((c) => c.code === "empty"));
 
   const after = play(graph);
-  assert.deepStrictEqual(new Set(stateOf(after.order, "spec-finals", 1)), new Set(["not-needed"]));
+  assert.deepStrictEqual(new Set(stateOf(after.order, "pro-finals", 1)), new Set(["not-needed"]));
 });
 
 test("a heat drawn by hand waits while there are pilots to place, and so does everything after it", () => {

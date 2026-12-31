@@ -77,7 +77,7 @@ test("removing a node takes its wires, its place in a session and the event resu
   sound(graph);
 
   ({ graph } = applyEdit(graph, { op: "removeNode", node: "event-result" }));
-  assert.strictEqual(graph.sink, null);
+  assert.deepStrictEqual(graph.results, []);
   assert.ok(!graph.nodes["event-result-board"].ins.in);
   sound(graph);
 });
@@ -274,7 +274,10 @@ test("sessions: a node moves between them, a new one starts empty, and the event
   assert.match(validateGraph(graph, SESSIONS).join(" "), /holds "final-B" but never runs it/);
 
   refused(() => applyEdit(base, { op: "setResult", node: "final-A" }), "NOT_STANDINGS");
-  assert.strictEqual(applyEdit(base, { op: "setResult", node: null }).graph.sink, null);
+  const [only] = base.results;
+  assert.deepStrictEqual(applyEdit(base, { op: "setResult", node: only, isResult: false }).graph.results, []);
+  assert.deepStrictEqual(applyEdit(base, { op: "setResult", node: only }).graph.results, [only], "marked already");
+  assert.match(validateGraph({ ...base, results: ["final-A"] }, SESSIONS).join(" "), /list of Standings nodes/);
   refused(() => applyEdit(base, { op: "launch" }), "UNKNOWN_EDIT");
 });
 
@@ -293,9 +296,9 @@ test("checks: a group in no session, a node with nothing wired in, no event resu
   assert.ok(codes.some(([code, level, node]) => code === "no-session" && level === "warn" && node === "group-c"));
   assert.ok(codes.some(([code, , node]) => code === "unwired" && node === "board"));
 
-  ({ graph } = applyEdit(graph, { op: "setResult", node: null }));
+  ({ graph } = applyEdit(graph, { op: "setResult", node: graph.results[0], isResult: false }));
   let checks = evaluateFormat(graph, {}).checks;
-  assert.strictEqual(checks.find((c) => c.code === "conservation").text, "No Standings node is the event result yet, so nobody gets a place.");
+  assert.strictEqual(checks.find((c) => c.code === "conservation").text, "No Standings node is an event result yet, so nobody gets a place.");
 
   graph = { ...championship(), entered: enteredOf([]) };
   checks = evaluateFormat(graph, {}).checks;

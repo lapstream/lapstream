@@ -304,7 +304,7 @@ Later, as they are needed: combined points across events, and team relays (below
 - **Who is entered belongs to the event** (`event_entrants`, migration 100), with their disciplines and class, so going
   back a version of the format changes nobody's entry, and entering a pilot is no new version: `saveEntered`
   (`formatService.js`) rewrites the current one where its draws make line-ups for everyone. A pilot can be Open at one event
-  and Spec at another. The engine is given them as `state.entered`.
+  and Sport at another. The engine is given them as `state.entered`.
 - **A Combined points ranking reads places in the order its pilots arrive,** except that places a
   Standings node shared stay shared.
 - **A class's name is the event's, and Class filters hold it by name,** so a new name goes into the filters of every
@@ -316,7 +316,11 @@ Later, as they are needed: combined points across events, and team relays (below
   Ranking groups, draws and brackets fold; the rest are short enough to show whole. A folded section says what
   it is set to, in amber for a line-up with more pilots than seats, so folding hides no problem. Which are
   open carries over to the next node of the same kind, and a link can open one (`&section=`).
-- **What comes after the event result is a view of pilots already placed** (a class result, team
+- **An event has as many results as it needs** (`graph.results`, Standings nodes ticked "Event result"), normally one for
+  each class in each discipline. They are marked and not worked out from the wires, as a Standings node can also seed later
+  races. The checks take each discipline on its own: everyone in it reaches one result, once
+  (`resultChecks.js`).
+- **What comes after an event result is a view of pilots already placed** (a class result, team
   standings, a board, combined points), so the checks don't count their outputs as pilots going
   nowhere.
 
@@ -339,7 +343,7 @@ but each one then takes a seeding line-up, a result tier and two wires by hand. 
 | `fai` | Three qualifying rounds, in heats of 4, on the fastest 3 consecutive laps, into FAI's 32 double elimination | Sporting Code F9 2026 V2, F9U.6.3 option 1, Annex B.3 |
 | `heads-up-knockout` | Sixteen pilots in a heads-up double elimination, seeded in entry order | |
 | `tiered-finals-teams` | The tiered finals with team standings on the event result | |
-| `class-split` | One qualifying, then Spec and Open finals each, for everyone in the class; boards for the whole result and each class | |
+| `class-split` | One qualifying, then Pro finals and Sport finals, for everyone in the class, with a result and a board for each | |
 | `practice` | One line-up of up to 8, seat n on Raceband n, run until the session is stopped; each race runs until End Race | For testing race control, and club practice |
 
 Things to know before running one:
@@ -357,8 +361,8 @@ Things to know before running one:
   event's Entrants list, which is alphabetical where they were added with "Tick all shown". To seed it
   on merit, put a qualifying in front of the bracket.
 - **Class split: warns until classes are set.** The checks say that the event is Open to everyone, then name the
-  pilots still without a class, and say where nobody is in Spec; the event is split, and pilots given theirs, on the
-  Events page. Anyone not Spec races as Open.
+  pilots still without a class, and say where nobody is in Pro; the event is split, and pilots given theirs, on the
+  Events page. Anyone not Pro races in the Sport finals.
 - **Practice: pilots take the channels in the order entered**, seat n on Raceband n; move a pilot
   on the canvas for another channel. Its entrants are the event's, as for any format: friends
   flying for fun want their own names, and where nobody's name is tracked, pilots named after the

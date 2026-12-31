@@ -2100,7 +2100,7 @@ paths:
               type: object
               required: [graph]
               properties:
-                graph: { type: object, description: "The whole graph: nodes, frames and sink." }
+                graph: { type: object, description: "The whole graph: nodes, frames and results." }
                 baseVersion: { type: integer, nullable: true, description: "The version this edit started from." }
                 note: { type: string, nullable: true }
       responses:
@@ -2267,7 +2267,8 @@ paths:
         format's sessions by renumbering their `orderNumber`; none makes a version. A move is refused with 422 RACED if the session, or one it would pass, has
         raced, and with 422 WAITS if a session would run before one whose results it waits for;
         `removeSession` { session } takes the frame out, leaving its nodes.
-        `setResult` { node } picks the Standings node that is the event result.
+        `setResult` { node, isResult? } makes a Standings node one of the event's results, or with isResult false
+        no longer one (any other node is refused, 400 NOT_STANDINGS).
         Refused as for a whole-graph save, plus 422 RACED when a group that has raced would
         leave its session.
       parameters:
@@ -4459,7 +4460,7 @@ components:
         graph:
           type: object
           description: >-
-            nodes, frames and sink; see docs/design/format-graph.md. Pilot ids are integers,
+            nodes, frames and results (the ids of the Standings nodes that are event results); see docs/design/format-graph.md. Pilot ids are integers,
             except as the keys of a hand edit's `pins`, which JSON makes strings. An Entrants node
             has an output for each discipline, by its key.
         entered:

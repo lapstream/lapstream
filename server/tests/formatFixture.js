@@ -208,7 +208,7 @@ function championship({
     version: 1,
     entered: enteredOf([...entrants]),
     nodes,
-    sink: "event-result",
+    results: ["event-result"],
     frames: [
       { id: "qualifying", sessionId: qualifyingSessionId ?? null, nodes: ["qualifying-draw", "qualifying"], running: { order: "linear", sequence: ["qualifying"] } },
       {

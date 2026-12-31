@@ -2,6 +2,7 @@
 
 const { groupBehind, pooledSources } = require("./evaluate");
 const { changedInto, flownBefore } = require("./lateEntries");
+const { resultChecks } = require("./resultChecks");
 const { raceNameOf } = require("../raceNames");
 
 // The states of a slot that won't run any more.
@@ -14,43 +15,12 @@ function lineupChangeSlot(order, groupId, li) {
   return (own.find((sl) => !OVER.has(sl.state)) || own[own.length - 1])?.id ?? null;
 }
 
-// Nodes that show pilots and pass none on: a board, and the teams ranked from them.
-const PUBLISHERS = new Set(["board", "teamStandings"]);
-// Nodes that read pilots without racing them. Combined points re-ranks pilots who are placed
-// by other routes too, so feeding it a ranking that also seeds a race is no fork, and its own
-// output need not go anywhere.
-const READERS = new Set([...PUBLISHERS, "points"]);
-// A Pooled ranking reads pilots without racing them too, but what it ranks goes on to be raced,
-// so its own output is checked like a group's.
-const POOLS = new Set([...READERS, "pooled"]);
-
-// A node's wires that carry pilots. A qualifying ranking is only read, to split places, so it
-// takes nobody onward and feeds no race.
-const carrying = (n) =>
-  Object.entries(n.ins || {})
-    .filter(([key]) => key !== "qualifying")
-    .flatMap(([, refs]) => refs || []);
-
 // What to say of a line-up with nobody in it: { level, text }, or null while there is nothing to do
 // but wait. Its race is left out of the running order only once nobody can arrive.
 function emptyCheck(lineup) {
   if (lineup.empty && !lineup.refs) return { level: "warn", text: " has nothing wired into it, so it won't run." };
   if (lineup.empty) return { level: "info", text: ": no pilots arrive, so it won't run." };
   return lineup.toCome.includes("placing") ? { level: "warn", text: ": no pilots are placed yet." } : null;
-}
-
-// Every node `start` leads to, `start` included, following `next` from node to node.
-function reach(start, next) {
-  const seen = new Set([start]);
-  const queue = [start];
-  while (queue.length) {
-    (next(queue.shift()) || []).forEach((id) => {
-      if (seen.has(id)) return;
-      seen.add(id);
-      queue.push(id);
-    });
-  }
-  return seen;
 }
 
 // What a group's line-up is called in a check: by its own name when it is ranked on its own, as a
@@ -298,82 +268,7 @@ function classFilterChecks(n, { classes, classOf }) {
 // holds (stillDismissed); `unclassed`, the names of those still without a class. Ordered worst first: bad, warn, info, ok.
 function computeChecks(graph, ev, order, { runs = {}, unslotted = [], slotRaces = {}, dismissals = {}, raceRules, unclassed = [] }) {
   const nodes = graph.nodes;
-  const entrantCount = ev.entered.pilotIds.length;
-  const checks = [];
-  const consumers = {};
-  Object.values(nodes).forEach((n) => {
-    carrying(n).forEach((r) => {
-      const key = `${r.node}|${r.out}`;
-      (consumers[key] = consumers[key] || []).push(n.id);
-    });
-  });
-  // What the event result is built from, and what is built from it. Whatever comes after it --
-  // a class result, team standings -- is a view of pilots it has already placed.
-  const usedBy = {};
-  Object.entries(consumers).forEach(([key, users]) => {
-    const id = key.slice(0, key.indexOf("|"));
-    usedBy[id] = (usedBy[id] || []).concat(users);
-  });
-  const feeding = (id) => (nodes[id] ? carrying(nodes[id]).map((r) => r.node) : []);
-  const afterResult = graph.sink ? reach(graph.sink, (id) => usedBy[id]) : new Set();
-  const beforeResult = graph.sink ? reach(graph.sink, feeding) : new Set();
-  // Seats waiting at a class filter for their pilot, on the way to the event result.
-  const held = Object.values(nodes)
-    .filter((n) => n.type === "classFilter" && beforeResult.has(n.id))
-    .reduce((sum, n) => sum + ((ev.info[n.id] || {}).held || 0), 0);
-  const sinkInfo = graph.sink && ev.info[graph.sink];
-  const items = sinkInfo && sinkInfo.outs && sinkInfo.outs.out ? sinkInfo.outs.out.items : [];
-  // Seats not raced yet still count: the check is that the numbers add up, not that results exist.
-  const known = items.filter((i) => i.p).map((i) => i.p);
-  const dupes = known.length - new Set(known).size;
-  const leaks = [];
-  const forks = [];
-  // Late pilots going nowhere because they are still to be put in a line-up, which has a check of its own.
-  let unplaced = 0;
-  Object.keys(nodes).forEach((id) => {
-    const nodeInfo = ev.info[id];
-    if (!nodeInfo || !nodeInfo.outs || afterResult.has(id) || READERS.has(nodes[id].type)) return;
-    // A race that only runs if needed (a grand-final reset) takes the same pilots again.
-    const usersOf = (key) => (consumers[`${id}|${key}`] || []).filter((c) => nodes[c] && !PUBLISHERS.has(nodes[c].type) && !nodes[c].runsIf);
-    const keys = Object.keys(nodeInfo.outs);
-    // A ranking group's outputs can overlap, as an "All" for a board does beside "Top 16" and
-    // "Rest", so a place is only stranded if no output takes it onward. No other node's can.
-    const routed = new Set(nodes[id].type === "rankingGroup" ? keys.filter((key) => usersOf(key).length).flatMap((key) => nodeInfo.outs[key].items.map((i) => i.pos)) : []);
-    keys.forEach((key) => {
-      const { items } = nodeInfo.outs[key];
-      if (!items.length) return;
-      const users = usersOf(key);
-      const racing = users.filter((c) => !POOLS.has(nodes[c].type));
-      const late = items.filter((i) => i.late && !i.hand).length;
-      const stranded = items.filter((i) => !routed.has(i.pos)).length - late;
-      if (!users.length) unplaced += late;
-      if (!users.length && stranded) leaks.push({ id, key, count: stranded });
-      if (racing.length > 1) forks.push({ id, key, to: racing });
-    });
-  });
-  if (!graph.sink) {
-    checks.push({ level: "bad", code: "conservation", text: "No Standings node is the event result yet, so nobody gets a place." });
-  } else if (!entrantCount) {
-    checks.push({ level: "warn", code: "conservation", text: "No pilots are entered yet." });
-  } else if (items.length === entrantCount && !dupes && !leaks.length) {
-    checks.push({ level: "ok", code: "conservation", text: `All ${entrantCount} entrants reach the event result, once each.` });
-  } else if (items.length + held + unplaced === entrantCount && !dupes && !leaks.length) {
-    if (held) {
-      checks.push({
-        level: "info",
-        code: "conservation",
-        text: `${items.length} entrants reach the event result, and ${held} more wait at a class filter until their pilots are known.`,
-      });
-    }
-  } else {
-    const waiting = held ? `, and ${held} wait at a class filter` : "";
-    checks.push({
-      level: "bad",
-      code: "conservation",
-      node: graph.sink,
-      text: dupes ? `${dupes} pilot${dupes === 1 ? " appears" : "s appear"} twice in the event result.` : `${items.length} of ${entrantCount} entrants reach the event result${waiting}.`,
-    });
-  }
+  const { checks, leaks, forks } = resultChecks(graph, ev);
   // An Entrants node's output is a discipline, which has a name once there are several.
   const outNamed = (id, key) => (nodes[id].type === "entrants" && ev.entered.disciplines.find((d) => d.key === key)?.name) || `output "${key}"`;
   leaks.forEach((l) => checks.push({ level: "bad", code: "leak", node: l.id, out: l.key, text: `${nameOf(graph, l.id)}: ${outNamed(l.id, l.key)} isn't wired onward, so ${l.count} pilot${l.count === 1 ? " goes" : "s go"} nowhere.` }));

@@ -354,7 +354,7 @@
         "y": 250
       }
     },
-    "sink": "event-result",
+    "results": ["event-result"],
     "frames": [
       {
         "id": "qualifying",

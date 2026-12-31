@@ -18,8 +18,8 @@ const FIELDS = { "tiered-finals": 36, "one-final": 36, multigp: 24, fai: 32, "he
 function asEvent(preset) {
   const graph = JSON.parse(JSON.stringify(preset.graph));
   const pilotIds = [...Array(FIELDS[preset.key]).keys()].map((i) => i + 1);
-  // Every third pilot races Spec, the rest are Open.
-  graph.entered = enteredOf(pilotIds, preset.key === "class-split" ? Object.fromEntries(pilotIds.filter((p) => p % 3 === 0).map((p) => [p, "Spec"])) : {});
+  // Every third pilot is Pro, the rest Sport.
+  graph.entered = enteredOf(pilotIds, preset.key === "class-split" ? Object.fromEntries(pilotIds.map((p) => [p, p % 3 === 0 ? "Pro" : "Sport"])) : {});
   graph.frames.forEach((f, i) => {
     f.sessionId = i + 1;
     delete f.label;
@@ -54,7 +54,7 @@ test("every preset builds a sound format that places each entrant once when play
     const { ev, checks } = evaluateFormat(graph, sim.state);
     const bad = checks.filter((c) => c.level === "bad");
     assert.deepStrictEqual(bad, [], preset.key);
-    const placed = ev.out({ node: graph.sink, out: "out" }).items.map((it) => it.p);
+    const placed = graph.results.flatMap((node) => ev.out({ node, out: "out" }).items.map((it) => it.p));
     assert.deepStrictEqual([...placed].sort((a, b) => a - b), graph.entered.pilotIds.map(String).sort((a, b) => a - b), `${preset.key} places everyone once`);
   });
 });

@@ -200,7 +200,7 @@ test("a qualifying ranking is wired in and only read: nobody goes onward by it, 
   const { championship } = require("./formatFixture");
   const build = () => {
     const graph = championship({ entrants: [1, 2, 3, 4, 5, 6, 7, 8], qualifyingSessionId: 1, finalsSessionId: 2, heats: 2, seatsPerHeat: 4, finals: { names: ["A", "B"], seats: 4 } });
-    return { graph, sink: graph.sink };
+    return { graph, sink: graph.results[0] };
   };
   const bad = (graph) => evaluateFormat(graph, {}).checks.filter((c) => c.level === "bad");
   const wire = (graph, sink, out) => applyEdit(graph, { op: "connect", from: { node: "qualifying", out }, to: { node: sink, in: "qualifying" } });
@@ -318,7 +318,7 @@ function classGraph(extra = {}) {
   graph.frames[0].nodes = ["race1"];
   graph.frames[0].running.sequence = ["race1"];
   graph.entered = enteredOf([1, 2, 3, 4, 5, 6], { 2: "Junior", 5: "Junior", 1: "Open" });
-  graph.sink = "result";
+  graph.results = ["result"];
   return graph;
 }
 
@@ -353,7 +353,7 @@ function classFinals() {
     entered,
     nodes: { ...nodes, final, seeding: { ...nodes.draw, id: "seeding", ins: { in: [ref("filter", "match")] } } },
     frames: [{ ...frames[0], nodes: ["race1", "final"], running: { order: "linear", sequence: ["race1", "final"] } }],
-    sink: "result",
+    results: ["result"],
   };
   const { graph: withBracket, nodeId } = applyEdit(graph, { op: "addNode", type: "nodeGroup", x: 0, y: 0 });
   withBracket.nodes[nodeId].ins = { in: [ref("filter", "rest")] };

@@ -1485,3 +1485,19 @@ test("migration 100 moves the entrants to the event, each Entrants node a discip
   assert.deepStrictEqual(wired(templateOf("Two").nodes, "dv"), [{ node: "w", out: "d2" }]);
   tmp.done(db);
 });
+
+test("migration 101 makes a format's one event result the first of its list", () => {
+  const tmp = tempDb();
+  const seed = tmp.at(100);
+  seed.prepare("INSERT INTO events (id, name) VALUES (995, 'Results')").run();
+  const saveVersion = (version, graph) => seed.prepare("INSERT INTO format_versions (eventId, version, graph) VALUES (995, ?, ?)").run(version, JSON.stringify(graph));
+  saveVersion(1, { nodes: {}, frames: [], sink: null });
+  saveVersion(2, { nodes: { places: { id: "places", type: "standings" } }, frames: [], sink: "places" });
+  seed.prepare("INSERT INTO format_templates (name, graph) VALUES ('Saved', ?)").run(JSON.stringify({ nodes: {}, frames: [], sink: "places" }));
+  seed.close();
+  const db = tmp.at(101);
+  const graphs = db.prepare("SELECT graph FROM format_versions WHERE eventId = 995 ORDER BY version").all().map((row) => JSON.parse(row.graph));
+  assert.deepStrictEqual(graphs, [{ nodes: {}, frames: [], results: [] }, { nodes: { places: { id: "places", type: "standings" } }, frames: [], results: ["places"] }]);
+  assert.deepStrictEqual(JSON.parse(db.prepare("SELECT graph FROM format_templates WHERE name = 'Saved'").get().graph).results, ["places"]);
+  tmp.done(db);
+});

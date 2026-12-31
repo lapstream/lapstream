@@ -165,3 +165,14 @@ test("a welcome says only what the event has", () => {
   assert.match(say(null, word("BDRA")).text, /This is Champs, hosted by BDRA$/);
   assert.match(say(null, null).text, /This is Champs$/);
 });
+
+test("a result of its own is named where the event has several, and the event where it has one", () => {
+  const book = shippedPhrasebook("en");
+  const values = { pilot: "Spark", second: "Hawk", third: "Ziggy", final: "A Final" };
+  for (let seed = 0; seed < 12; seed += 1) {
+    assert.match(book.render({ kind: "event-won", values: { ...values, result: "Pro" } }, seed).text, /\bPro\b/);
+    assert.match(book.render({ kind: "event-won", values: { ...values, result: null } }, seed).text, /\bthe event\b/);
+    assert.match(book.render({ kind: "bracket-out", values: { pilot: "Spark", place: 3, finishes: { from: 9, to: 12 }, result: "Pro" } }, seed).text, /9th to 12th in Pro$/);
+  }
+  assert.strictEqual(book.render({ kind: "rundown-out", values: { pilots: ["Hawk"], finishes: null, result: null } }, 1).text, "That is the end of the event for Hawk");
+});

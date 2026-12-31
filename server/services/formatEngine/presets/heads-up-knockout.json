@@ -2036,7 +2036,7 @@
         }
       }
     },
-    "sink": "standings",
+    "results": ["standings"],
     "frames": [
       {
         "id": "brackets",

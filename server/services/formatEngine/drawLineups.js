@@ -15,7 +15,7 @@ function freeKey(prefix, taken, start) {
 }
 
 // The name that carries on from `name`, or null when it ends in no number and has no letter standing
-// alone: "Heat 4" after "Heat 3", "Spec C Final" after "Spec B Final", and so for codes, H4, C and SC.
+// alone: "Heat 4" after "Heat 3", "Sport C Final" after "Sport B Final", and so for codes, H4, C and SC.
 // Names in `taken` are passed over.
 function nextName(name, taken) {
   const numbered = /^(.*?)(\d+)$/.exec(name || "");

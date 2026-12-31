@@ -424,7 +424,9 @@
 - `derived.brackets`: every bracket in the event's format, ready for the bracket overlay to
   draw; `[]` without one. Built by `buildBrackets()` in `server/services/bracketBoards.js`,
   one per node group:
-  `{ id, title, bracket, elimination, seatsPerRace, next, focus, races, smallFinal, final, pilots }`.
+  `{ id, title, result, bracket, elimination, seatsPerRace, next, focus, races, smallFinal, final, pilots }`.
+  - `result` is what the event result its pilots finish in is called (`"Pro"`) where the event has several,
+    else null. A place "in the event" below is then a place in that result.
   - `bracket` names the chart and how it is run (`"FAI, 16 pilots, double elimination"`);
     `elimination` is `double` or `single` (no losers' side); `next` is `{ race, code, title }` for the
     bracket's race that runs next, or null; `pilots` are the identities (as `nextHeat.pilots`)
@@ -466,7 +468,7 @@
   `computeThroughGap()` in `server/services/raceDeltas.js`, from the cut in `stakesOf()`.
 - `derived.seeding`: where each ranking of the event's format seeds its pilots; `[]` without a
   format. One entry per ranking outside a bracket that fills a later race's line-up:
-  `{ ranking, title, complete, races, cuts, out }`. Built by `seedingOf()` in
+  `{ ranking, title, complete, races, cuts, result, out }`. Built by `seedingOf()` in
   `server/services/seeding.js`, with the boards. Commentary reads it for the run-down when
   qualifying completes; nothing else publishes a final's line-up before it is the next heat.
   - `complete`: the ranking's last slot is filled, or its session stopped. Until then no seat
@@ -480,9 +482,11 @@
     is the A final. A bracket counts as one, titled `bracket`. `place` and `pilotId` are the last
     seat as the ranking stands, and `behind` is `[{ pilotId, place, gapMs }]`, every pilot below
     it with a time. A projection until `complete`. `behind` is empty for a ranking not on time.
+  - `result`: what the one event result the ranking leads to is called, where the event has several; else null.
   - `out`: `[{ pilotId, place }]`, the pilots the ranking seeds nowhere, with their place in
     it, best first. Empty until `complete`: before then a pilot not yet seated may simply
-    not have raced.
+    not have raced. `place` is null where the ranking leads to several results, as after
+    qualifying together before each class's finals: it is a place in none of them.
   - A bracket's own races seeding one another are not here; `derived.brackets` says where
     each place goes.
 - `derived.commentary`: `{ lines: [{ id, atMs, heatId, kind, text }] }`, the latest 20 lines of
@@ -613,7 +617,7 @@
   its place among that round's races in the session (the B final is heat 3 of round 1 when the D and C finals run before it).
   - `stakes`: what a bracket race decides, `null` for any other race (`stakesOf` in
     `bracketBoards.js`, the rule the bracket graphic marks a run race's places with).
-    `{ places, final, smallFinal }`, two of them null. `places`: the race's places in order, those going
+    `{ places, final, smallFinal, result }`, two of the first three null; `result` as in `derived.brackets`. `places`: the race's places in order, those going
     the same way to the same race together, `[{ places: [1, 2], outcome, to, finishes }]`,
     `outcome` `through`, `drop` or `out` and `to` `{ code, title, side }` (null when out).
     `finishes` is `{ from, to }` for an `out` entry, else null: where those places finish in
@@ -707,12 +711,13 @@
     race fills no slot, its round still has races to run, or the group's board is this one race
     (a bracket race, a final's first run), which the result has already told. Built by
     `boards.roundBoard`; the commentary reads its top places and climbers.
-  - `finalDecided`: `{ title, decidesEvent, pilots: [{ pilotId, name }] } | null` — the final
+  - `finalDecided`: `{ title, decidesResult, result, pilots: [{ pilotId, name }] } | null` — the final
     this race decided: a group whose whole result is a block of the event's places, as the A
     to D Finals or a bracket's final are, not seats in later races. In a group whose line-ups
-    are ranked one after another, each line-up is a final. `decidesEvent` when that
-    block is the event's first. `pilots` are the places it settles, in order: the event
-    result's when it decides the event (which places pilots the final didn't race, such as a
+    are ranked one after another, each line-up is a final. `decidesResult` when that
+    block is the first of an event result, and `result` is then what that result is called where the
+    event has several (else null). `pilots` are the places it settles, in order: the event
+    result's when it decides one (which places pilots the final didn't race, such as a
     knockout's third), else the final's own result. Null when the race decided no final, or
     one already decided. Built by `finals.finalDecided`.
   - `pilots[]`: `{ position, pilotId, name, nickname, code, teamName, teamColor,

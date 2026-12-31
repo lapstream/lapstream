@@ -3202,6 +3202,19 @@ const MIGRATIONS = [
       });
     },
   },
+  {
+    version: 101,
+    // A format has as many results as it needs, `results`, where it had one, `sink` (docs/ideas/entrants.md, "Results").
+    up(db) {
+      ["format_versions", "format_templates"].forEach((table) => {
+        const save = db.prepare(`UPDATE ${table} SET graph = ? WHERE id = ?`);
+        db.prepare(`SELECT id, graph FROM ${table}`).all().forEach((row) => {
+          const { sink, ...graph } = JSON.parse(row.graph);
+          save.run(JSON.stringify({ ...graph, results: sink == null ? [] : [sink] }), row.id);
+        });
+      });
+    },
+  },
 ];
 
 function resolveDbPath() {
