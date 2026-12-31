@@ -6,43 +6,8 @@ import DrawSettings from "./DrawSettings";
 import { CheckInput, Field, NumberInput, PointsInput, SelectInput, TextInput } from "./fields";
 import GroupSettings from "./GroupSettings";
 import ItemList from "./ItemList";
-import PilotPicker from "./PilotPicker";
 import Section from "./Section";
 import { choices, COMBINES, RULES, TEAM_SCORING } from "./words";
-
-// Who is racing, ticked in a picker and saved together. Pilots already entered keep their order; new ones join at the
-// end, in every discipline.
-function EntrantsSettings({ entered, pilots, onEntrants }) {
-  const [draft, setDraft] = useState(null);
-  const names = new Map(pilots.map((p) => [p.id, p.nickname || p.name]));
-  if (!draft) {
-    return (
-      <>
-        <p className="text-sm">{entered.pilotIds.length} pilots entered.</p>
-        <Button className="self-start" onClick={() => setDraft(new Set(entered.pilotIds))}>
-          Change entrants
-        </Button>
-      </>
-    );
-  }
-  const save = async () => {
-    const remove = entered.pilotIds.filter((id) => !draft.has(id));
-    const added = [...draft].filter((id) => !entered.pilotIds.includes(id)).sort((a, b) => String(names.get(a)).localeCompare(String(names.get(b))));
-    const disciplines = entered.disciplines.map(({ key }) => key);
-    if (await onEntrants({ remove, enter: added.map((pilotId) => ({ pilotId, disciplines })) })) setDraft(null);
-  };
-  return (
-    <>
-      <PilotPicker pilots={pilots} selected={draft} onChange={setDraft} height="max-h-80" />
-      <div className="flex gap-2">
-        <Button tone="primary" onClick={save}>
-          Save {draft.size} entrants
-        </Button>
-        <Button onClick={() => setDraft(null)}>Cancel</Button>
-      </div>
-    </>
-  );
-}
 
 // Each entrant's class at this event, typed beside their name and saved together. A blank class is none. Classes already
 // used are offered as the box is typed in.
@@ -229,7 +194,7 @@ const FOLDING = { rankingGroup: GroupSettings, draw: DrawSettings, nodeGroup: Br
 
 // The settings of the node selected on the canvas, as the server will take them. Each change
 // is sent on its own and comes back as a new version; a refusal is the server's toast.
-export default function NodeSettings({ n, view, pilots, pilotName, onEdit, onEntrants }) {
+export default function NodeSettings({ n, view, pilotName, onEdit, onEntrants }) {
   const set = (fields) => onEdit({ op: "updateNode", node: n.id, set: fields });
   if (n.type === "reroute") return null;
   const Folding = FOLDING[n.type];
@@ -250,7 +215,6 @@ export default function NodeSettings({ n, view, pilots, pilotName, onEdit, onEnt
           <TextInput label="Name for overlays" value={n.name} mono onCommit={(name) => set({ name })} />
         </Field>
       )}
-      {n.type === "entrants" && <EntrantsSettings entered={view.entered} pilots={pilots} onEntrants={onEntrants} />}
       {n.type === "entrants" && <ClassesSettings n={n} view={view} pilotName={pilotName} onEntrants={onEntrants} />}
       {n.type === "classFilter" && <ClassFilterSettings n={n} view={view} set={set} />}
       {n.type === "standings" && <StandingsSettings n={n} view={view} set={set} onEdit={onEdit} />}

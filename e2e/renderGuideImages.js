@@ -21,11 +21,10 @@ const { STOPPED, RUNNING, YOURS, answerSettings, answerTimers, fpvgateTimer, lap
 
 const { STARTER_LOOK } = require("../server/shared/looks.mjs");
 const { colorForFrequency } = require("../server/services/channelColor");
-const { evaluateFormat } = require("../server/services/formatEngine");
 const { BRACKET_NAMES, IRONMAN_BRACKETS, SINGLE_BRACKETS } = require("../server/services/formatEngine/brackets");
-const { fitLineups } = require("../server/services/formatEngine/fitLineups");
 const { getPreset, listPresets } = require("../server/services/formatEngine/presets");
 const { serializeEvaluation } = require("../server/services/formatEngine/serialize");
+const { enteredOf, evaluateFormat, fitLineups } = require("../server/tests/formatFixture");
 
 const OUT_DIR = path.resolve(__dirname, "../guide/public/images");
 const BASE_URL = "http://localhost:3000";
@@ -329,14 +328,14 @@ async function openDemoLights(page, on = []) {
 // Tiered finals built for these pilots, as the server's view of it, before anyone has flown.
 function tieredFinalsView(pilots) {
   const graph = structuredClone(getPreset("tiered-finals").graph);
-  graph.nodes.entrants.pilots = pilots.map((pilot) => pilot.id);
+  graph.entered = enteredOf(pilots.map((pilot) => pilot.id));
   const sessions = graph.frames.map((frame, idx) => {
     frame.sessionId = idx + 1;
     return { frame: frame.id, name: frame.label, sessionId: frame.sessionId, active: idx === 0 };
   });
   const { graph: fitted } = fitLineups(graph);
   const evaluation = serializeEvaluation(fitted, evaluateFormat(fitted, { runs: {} }));
-  return { eventId: EVENT.id, version: 1, note: "", savedAt: null, graph: fitted, evaluation, sessions, brackets: Object.entries(BRACKET_NAMES), ironmanBrackets: IRONMAN_BRACKETS, singleBrackets: SINGLE_BRACKETS, teams: [] };
+  return { eventId: EVENT.id, version: 1, note: "", savedAt: null, graph: fitted, entered: graph.entered, evaluation, sessions, brackets: Object.entries(BRACKET_NAMES), ironmanBrackets: IRONMAN_BRACKETS, singleBrackets: SINGLE_BRACKETS, teams: [] };
 }
 
 Object.assign(PICTURES, {

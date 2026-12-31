@@ -31,9 +31,9 @@ test("pilots are entered, given a class and taken out before there is a format",
   let res = await change({ enter: [{ pilotId: second }, { pilotId: first, class: " Pro " }, { pilotId: third, class: "Sport" }] });
   assert.strictEqual(res.status, 200, JSON.stringify(res.body));
   assert.deepStrictEqual(res.body.data.entrants, [
-    { pilotId: second, disciplines: ["out"], class: null },
-    { pilotId: first, disciplines: ["out"], class: "Pro" },
-    { pilotId: third, disciplines: ["out"], class: "Sport" },
+    { pilotId: second, disciplines: ["out"], class: null, raced: false },
+    { pilotId: first, disciplines: ["out"], class: "Pro", raced: false },
+    { pilotId: third, disciplines: ["out"], class: "Sport", raced: false },
   ]);
   assert.deepStrictEqual(res.body.data.classes, ["Pro", "Sport"]);
 
@@ -104,4 +104,27 @@ test("who is entered stays when the format goes back a version, and is held once
   const res = await change({ remove: [seated[0]] });
   assert.deepStrictEqual([res.status, res.body.error.code], [422, "RACED"]);
   assert.deepStrictEqual((await format()).entered.pilotIds, pilots.slice(0, 7));
+  const { entrants } = (await call("get", `${base}/entrants`)).body.data;
+  assert.deepStrictEqual(entrants.filter((e) => e.raced).map((e) => e.pilotId).sort(), [...seated].sort());
+});
+
+test("a name nobody has is entered as a new pilot, and one somebody has is them", async () => {
+  const { pilots, change } = await newEvent("NAM", 1);
+  const before = raceStore.listPilots().length;
+  const res = await change({ enter: [{ name: "nam1" }, { name: " Newcomer " }] });
+  assert.strictEqual(res.status, 200, JSON.stringify(res.body));
+  const [known, made] = res.body.data.entrants.map((e) => e.pilotId);
+  assert.strictEqual(known, pilots[0]);
+  assert.strictEqual(raceStore.getPilot(made).name, "Newcomer");
+  assert.strictEqual((await change({ enter: [{ name: "Another" }, { pilotId: 99999 }] })).status, 400);
+  assert.strictEqual(raceStore.listPilots().length, before + 1, "nobody is made for a change that is refused");
+});
+
+test("a pilot taken out goes back in their place, in the event and in their disciplines", async () => {
+  const { eventId, pilots, change } = await newEvent("PLA", 4);
+  const inBoth = { ...raceStore.getEntered(eventId), pilotIds: pilots, disciplines: [{ key: "out", name: "Tinywhoop", pilotIds: pilots }, { key: "d2", name: "5-inch", pilotIds: [pilots[1], pilots[3]] }] };
+  raceStore.saveEntered(eventId, inBoth);
+  await change({ remove: [pilots[1]] });
+  await change({ enter: [{ pilotId: pilots[1], disciplines: ["out", "d2"], place: 1 }] });
+  assert.deepStrictEqual(raceStore.getEntered(eventId), inBoth);
 });

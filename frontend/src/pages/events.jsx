@@ -5,6 +5,7 @@ import { ViewSwitch } from "../../components/ui/view-switch";
 import EventDetails from "../../components/events/EventDetails";
 import EventHeader from "../../components/events/EventHeader";
 import EventImagesPanel from "../../components/events/EventImagesPanel";
+import EntrantsView from "../../components/events/EntrantsView";
 import EventList from "../../components/events/EventList";
 import OverlayCssOverride from "../../components/events/OverlayCssOverride";
 import ThemeValuesPanel from "../../components/events/ThemeValuesPanel";
@@ -14,6 +15,7 @@ import useEvents from "../../hooks/useEvents";
 // name, and what it shows.
 const VIEWS = [
   ["", "Details", EventDetails],
+  ["entrants", "Entrants", EntrantsView],
   ["images", "Images", EventImagesPanel],
   ["colours", "Colours", ThemeValuesPanel],
   ["overlay-css", "Overlay CSS", OverlayCssOverride],

@@ -7,7 +7,7 @@ const NOW = Date.parse("2026-11-23T15:00:00Z");
 const MINUTE = 60000;
 
 // A format of one group entering `pilots`, with `checks` as the engine would give them.
-const formatWith = (pilots, checks = []) => ({ graph: { nodes: { e: { type: "entrants" }, g: { type: "rankingGroup" } } }, state: { entered: enteredOf(pilots) }, checks });
+const formatWith = (checks) => ({ graph: { nodes: { g: { type: "rankingGroup" } } }, checks });
 
 // The readiness summary over stand-in services: an event with nothing set up, the source stopped,
 // no voice listening. Each `over` key replaces one fact.
@@ -25,7 +25,7 @@ function summaryOf(over = {}) {
     recording: { state: "no-judging" },
     listening: 0,
     settings: { source: "mock", sourceEnabled: false },
-    pilots: [],
+    entered: [],
     sessions: [],
     ...over,
   };
@@ -38,7 +38,7 @@ function summaryOf(over = {}) {
     getEventTrack: () => o.track,
     listPenaltyTypes: () => o.penalties,
     listPilotAliases: (eventId, needsReview) => (needsReview ? o.aliases : []),
-    listPilots: () => o.pilots,
+    getEntered: () => enteredOf(o.entered),
     listSessions: () => o.sessions,
   };
   const adapterManager = {
@@ -77,7 +77,7 @@ test("a new event: no format is a problem, the optional areas are off, and nothi
     summary.ready.map((l) => [l.key, l.level, l.text, l.page]),
     [
       ["format", "bad", "None yet, so there is nothing to race", "format"],
-      ["pilots", "off", "Entered in the format, once there is one", "format"],
+      ["pilots", "warn", "None entered yet", "entrants"],
       ["track", "off", "Not drawn, so the track graphics have nothing to draw", "track"],
       ["timing", "warn", "Mock race, stopped", "timing"],
       ["judging", "off", "Off at this event", "format"],
@@ -93,15 +93,15 @@ test("with no event active, it says whether there are any: a new install has non
 });
 
 test("the format counts its checks' problems and warnings, and the pilots it enters", () => {
-  const passing = summaryOf({ evaluation: formatWith([1, 2, 3], [{ level: "ok" }, { level: "info" }]) });
+  const passing = summaryOf({ entered: [1, 2, 3], evaluation: formatWith([{ level: "ok" }, { level: "info" }]) });
   assert.deepStrictEqual(line(passing, "format"), ["ok", "Passes its checks"]);
   assert.deepStrictEqual(line(passing, "pilots"), ["ok", "3 entered"]);
-  assert.strictEqual(passing.ready.find((l) => l.key === "pilots").page, "pilots");
+  assert.strictEqual(passing.ready.find((l) => l.key === "pilots").page, "entrants");
 
-  const failing = summaryOf({ evaluation: formatWith([], [{ level: "bad" }, { level: "warn" }, { level: "warn" }]) });
+  const failing = summaryOf({ evaluation: formatWith([{ level: "bad" }, { level: "warn" }, { level: "warn" }]) });
   assert.deepStrictEqual(line(failing, "format"), ["bad", "1 problem and 2 warnings in its checks"]);
-  assert.deepStrictEqual(line(failing, "pilots"), ["warn", "None entered in the format yet"]);
-  assert.deepStrictEqual(line(summaryOf({ evaluation: formatWith([1], [{ level: "warn" }]) }), "format"), ["warn", "1 warning in its checks"]);
+  assert.deepStrictEqual(line(failing, "pilots"), ["warn", "None entered yet"]);
+  assert.deepStrictEqual(line(summaryOf({ evaluation: formatWith([{ level: "warn" }]) }), "format"), ["warn", "1 warning in its checks"]);
 });
 
 test("the track map says whether it is drawn, and warns when its timing points don't match the timing", () => {
@@ -192,9 +192,9 @@ const stepsOf = (summary) => summary.steps.map((s) => [s.key, s.state, s.text, s
 // Everything set up but the race: pilots, a passing format entering two of them, the mock running.
 const READY = {
   event: { id: 1, name: "Club night", organiser: "Northfield FPV", location: "Sports hall", resultsUrl: null },
-  pilots: [{ id: 1 }, { id: 2 }],
+  entered: [1, 2],
   sessions: [{ name: "Practice" }, { name: "Finals" }],
-  evaluation: formatWith([1, 2], [{ level: "ok" }]),
+  evaluation: formatWith([{ level: "ok" }]),
   settings: { source: "mock", sourceEnabled: true },
   feed: { status: { state: "connected" }, derived: { nextHeat: { name: "R1 H1", pilots: [{ nickname: "VOLT" }, { name: "Nova Smith" }] } } },
 };
@@ -202,17 +202,15 @@ const READY = {
 test("the setup steps: the first not done is current, with what to do next, and those after it to do", () => {
   assert.deepStrictEqual(stepsOf(summaryOf()), [
     ["event", "done", "Named, with no organiser or location yet", null],
-    ["pilots", "current", "None in the list yet", "Add the pilots"],
+    ["pilots", "current", "None entered yet", "Enter the pilots"],
     ["format", "todo", "None yet", null],
     ["timing", "todo", "Mock race, stopped", null],
     ["race", "todo", "Nothing in the running order is ready to race", null],
   ]);
   const noFormat = summaryOf({ ...READY, evaluation: null });
   assert.deepStrictEqual(stepsOf(noFormat)[2], ["format", "current", "None yet", "Build the format"]);
-  const nobodyEntered = summaryOf({ ...READY, evaluation: formatWith([], [{ level: "warn" }]) });
-  assert.deepStrictEqual(stepsOf(nobodyEntered)[2], ["format", "current", "Nobody entered; 1 warning in its checks", "Enter the pilots in the format"]);
-  const failing = summaryOf({ ...READY, evaluation: formatWith([1], [{ level: "bad" }]) });
-  assert.deepStrictEqual(stepsOf(failing)[2], ["format", "current", "1 entered; 1 problem in its checks", "Fix the format's problems"]);
+  const failing = summaryOf({ ...READY, evaluation: formatWith([{ level: "bad" }]) });
+  assert.deepStrictEqual(stepsOf(failing)[2], ["format", "current", "1 problem in its checks", "Fix the format's problems"]);
   assert.strictEqual(summaryOf(READY).steps[2].detail, "Practice → Finals");
 });
 

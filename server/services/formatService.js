@@ -280,6 +280,16 @@ function createFormatService({ raceStore }) {
     return version;
   }
 
+  // Everyone who has raced at the event: those with a result, and those in a line-up that has raced, flown or not.
+  function racedPilotIds(eventId) {
+    const result = raceStore.evaluateEventFormat(eventId);
+    const inLineups = [...racedLineups(eventId)].flatMap((key) => {
+      const [groupId, li] = key.split(":");
+      return (result?.ev.info[groupId]?.lus[Number(li)]?.up ?? []).filter((seat) => seat.p).map((seat) => Number(seat.p));
+    });
+    return new Set([...raceStore.listRacedPilotIds(eventId), ...inLineups]);
+  }
+
   // Makes `entered` who is entered in the event (raceStore/entrants.js), its draws making line-ups enough for them. That
   // isn't a change to the format, so it is no new version. Refused where it would change a line-up that has raced.
   function saveEntered(eventId, entered) {
@@ -911,6 +921,7 @@ function createFormatService({ raceStore }) {
     dryRunView,
     saveGraph,
     saveEntered,
+    racedPilotIds,
     restoreVersion,
     editStructure,
     moveNodes,

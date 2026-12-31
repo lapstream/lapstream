@@ -231,7 +231,7 @@ paths:
         event). Each line is
         `{ key, level, text, page }`, with `label` too on a ready line: `level` is ok, warn, bad, or off
         (not used at this event, nothing wrong); `text` is the line in words; `page` names the admin
-        page that deals with it (format, pilots, aliases, track, lights, timing, judging, judging-setup,
+        page that deals with it (format, entrants, aliases, track, lights, timing, judging, judging-setup,
         commentary, events, program, race-control). `steps` are the five steps of setting up, shown before the first
         race: event, pilots, format, timing, race, each `{ key, title, state, text, detail, page,
         next }`, `state` done, current (the first not done) or todo, and `next` what to do on the
@@ -2019,7 +2019,8 @@ paths:
       description: >-
         The event's disciplines (at least one; an only one's name is null) and classes (none while
         the event is Open to everyone), and its entrants in the order they were entered, each with
-        the disciplines they fly in, by key, and their class.
+        the disciplines they fly in, by key, their class, and whether they have raced, and so can't
+        be taken out.
       parameters:
         - $ref: "#/components/parameters/FormatEventId"
       responses:
@@ -2030,8 +2031,9 @@ paths:
       description: >-
         All at once or not at all, and no new version of the format, whose draws that make line-ups
         for everyone make them for the new list. A pilot already entered is left as they are by
-        `enter`. `disciplines` may be left out of `enter` where the event has only one. A class
-        nobody has any more goes.
+        `enter`. `disciplines` may be left out of `enter` where the event has only one. A `name` in
+        place of a `pilotId` enters the pilot called that, adding them to the Roster if nobody is.
+        A class nobody has any more goes.
       parameters:
         - $ref: "#/components/parameters/FormatEventId"
       requestBody:
@@ -2041,7 +2043,7 @@ paths:
             schema:
               type: object
               properties:
-                enter: { type: array, items: { $ref: "#/components/schemas/EntrantChange" } }
+                enter: { type: array, items: { $ref: "#/components/schemas/NewEntrant" } }
                 change: { type: array, items: { $ref: "#/components/schemas/EntrantChange" } }
                 remove: { type: array, items: { type: integer }, description: Pilot ids. }
       responses:
@@ -2049,7 +2051,7 @@ paths:
         "400": { description: "A pilot or discipline that doesn't exist, or one not entered (BAD_ENTRANTS)" }
         "404": { description: No such event (NOT_FOUND) }
         "409": { description: "It would move locked results (RESULTS_LOCKED)" }
-        "422": { description: "It would change a line-up that has raced (RACED)" }
+        "422": { description: "It would take out a pilot who has raced, or change a line-up that has (RACED)" }
   /api/events/{eventId}/format:
     get:
       summary: The event's format graph and its evaluation
@@ -3854,7 +3856,7 @@ components:
                         key: { type: string }
                         name: { type: string, nullable: true }
                   classes: { type: array, items: { type: string } }
-                  entrants: { type: array, items: { $ref: "#/components/schemas/EntrantChange" } }
+                  entrants: { type: array, items: { $ref: "#/components/schemas/Entrant" } }
               error: { $ref: "#/components/schemas/ErrorInfo" }
     FormatView:
       description: The format and its evaluation after the change
@@ -4634,6 +4636,21 @@ components:
         pilotId: { type: integer }
         disciplines: { type: array, items: { type: string }, description: "Keys of the event's disciplines, one or more." }
         class: { type: string, nullable: true }
+    Entrant:
+      allOf:
+        - $ref: "#/components/schemas/EntrantChange"
+        - type: object
+          properties:
+            raced: { type: boolean }
+    NewEntrant:
+      type: object
+      description: One of `pilotId` and `name`.
+      properties:
+        pilotId: { type: integer }
+        name: { type: string, description: "A pilot's callsign or name, in any case." }
+        disciplines: { type: array, items: { type: string }, description: "Keys of the event's disciplines, one or more." }
+        class: { type: string, nullable: true }
+        place: { type: integer, minimum: 0, description: "Where in the list they go, from 0; left out, the end." }
     FormatNode:
       type: object
       description: What the server worked out for one node. Which fields appear depends on `type`.

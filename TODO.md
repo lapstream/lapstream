@@ -232,11 +232,11 @@ In the order the app lists them. A new timer is brought up with
     pass, with the timers side by side and a drone carried past both.
 
 ## Formats, ranking and scoring
-- **P2** — **Entrants belong to the event, not the format.** They are stored with the event now, but are still
-  changed on the format's Entrants node, so pilots can't be entered before there is a format or for an event that isn't
-  active, and disciplines can't be added. The design and the order to build it are agreed, in
-  [`docs/ideas/entrants.md`](docs/ideas/entrants.md). In order: entrants, their disciplines and classes on the Events
-  page, hand changes to line-ups, trying a format at a smallest and a largest turnout, usual classes and
+- **P2** — **Entrants belong to the event, not the format.** They are stored with the event now, and
+  entered on the Events page. A late pilot can't be put in a heat that has raced, disciplines can't be added, and classes
+  are still changed on the format's Entrants node. The design and the order to build it are agreed, in
+  [`docs/ideas/entrants.md`](docs/ideas/entrants.md). In order: late entries, disciplines and classes on
+  the Events page, hand changes to line-ups, trying a format at a smallest and a largest turnout, usual classes and
   categories on the pilot, then sessions taking turns, which still needs a design of its own.
 - **P3** — **A false alarm when Combined points adds up different pilots.** With 6 pilots in one ranking and 4 in another,
   2 of them in both, the Format page says "6 of 8 entrants reach the event result" until both have raced. Until then

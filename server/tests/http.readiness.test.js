@@ -29,7 +29,7 @@ test("GET /api/readiness lists the active event's areas, from what the server ho
   );
   assert.deepStrictEqual(ready.find((l) => l.key === "timing").text, "Not chosen yet");
   assert.deepStrictEqual(ready.find((l) => l.key === "track").text, "Drawn");
-  assert.deepStrictEqual(ready.find((l) => l.key === "pilots").text, "None entered in the format yet");
+  assert.deepStrictEqual(ready.find((l) => l.key === "pilots").text, "None entered yet");
   assert.ok(Array.isArray(attention));
 
   await request(server).post("/api/settings").send({ source: "race-control" });

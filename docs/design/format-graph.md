@@ -339,17 +339,16 @@ Things to know before running one:
 - **One final: its three runs are back to back**, and the checks warn that the A Final runs
   twice in a row. With one final there is nothing to interleave; fewer runs, or a break in
   the running order, are the operator's call.
-- **Heads-up knockout: seeded in entry order**, with no qualifying to rank the field. The Format
-  page enters the pilots sorted by name, so built from there the seeding is alphabetical. To
-  seed it on merit, put a qualifying in front of the bracket.
+- **Heads-up knockout: seeded in entry order**, with no qualifying to rank the field: the order of the
+  event's Entrants list, which is alphabetical where they were added with "Tick all shown". To seed it
+  on merit, put a qualifying in front of the bracket.
 - **Class split: warns until classes are set.** "No entrant is in Spec" and its Spec finals
   getting no pilots are the checks saying no pilot has a class yet; give pilots theirs on the
   Entrants node. Anyone not Spec races as Open.
-- **Practice: pilots take the channels in the order entered**, seat n on Raceband n, and the
-  Format page enters them by name; move a pilot on the canvas for another channel. Its entrants
-  are picked like any format's: friends flying for fun want their own names, and
-  where nobody's name is tracked, pilots named after the channels ("R1") in the pilot list
-  stand in. Its group has a countdown of its own, the beeps, as nobody is competing.
+- **Practice: pilots take the channels in the order entered**, seat n on Raceband n; move a pilot
+  on the canvas for another channel. Its entrants are the event's, as for any format: friends
+  flying for fun want their own names, and where nobody's name is tracked, pilots named after the
+  channels ("R1") in the pilot list stand in. Its group has a countdown of its own, the beeps, as nobody is competing.
 
 To change one: build it in the editor, save it as a template, and put that template's graph in
 the file. `server/tests/formatPresets.test.js` builds every preset with stand-ins and plays it

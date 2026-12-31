@@ -26,6 +26,13 @@ module.exports = (ctx) => {
     };
   }
 
+  // Everyone with a result in one of the event's races.
+  function listRacedPilotIds(eventId) {
+    return query("SELECT DISTINCT r.pilotId FROM v_results r JOIN heats h ON h.id = r.heatId WHERE h.eventId = @eventId AND r.pilotId IS NOT NULL", { eventId }).map(
+      (row) => row.pilotId
+    );
+  }
+
   // Makes who is entered in an event what `entered` says, in getEntered's shape.
   const saveEntered = transaction((eventId, { pilotIds, disciplines, classes, classOf }) => {
     ["event_entrants", "event_classes", "event_disciplines"].forEach((table) => run(`DELETE FROM ${table} WHERE eventId = @eventId`, { eventId }));
@@ -48,5 +55,5 @@ module.exports = (ctx) => {
     });
   });
 
-  return { getEntered, saveEntered };
+  return { getEntered, listRacedPilotIds, saveEntered };
 };

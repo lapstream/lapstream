@@ -98,23 +98,14 @@ function FormatEditor({ layout }) {
   if (!event) return <p className="p-4 text-sm text-muted-foreground">There's no active event. Choose one on the Events page.</p>;
 
   const base = `/api/events/${event.id}/format`;
-  const entrantsPath = `/api/events/${event.id}/entrants`;
   if (!live) {
     return (
       <TemplateForm
         event={event}
-        pilots={pilots}
         presets={presets}
         templates={templates}
         busy={busy}
-        onBuild={(source, picked) =>
-          act(async () => {
-            const { disciplines, entrants } = await api.get(entrantsPath);
-            const remove = entrants.map((entrant) => entrant.pilotId).filter((id) => !picked.includes(id));
-            await api.patch(entrantsPath, { remove, enter: picked.map((pilotId) => ({ pilotId, disciplines: disciplines.map(({ key }) => key) })) });
-            return api.post(`${base}/template`, source);
-          }, "Format built")
-        }
+        onBuild={(source) => act(() => api.post(`${base}/template`, source), "Format built")}
       />
     );
   }
@@ -163,7 +154,7 @@ function FormatEditor({ layout }) {
   const editSetting = (edit) => editStructure(edit, { quiet: true });
   const changeEntrants = (body) =>
     actInTurn(async () => {
-      await api.patch(entrantsPath, body);
+      await api.patch(`/api/events/${event.id}/entrants`, body);
       return api.get(base);
     });
   const moveNodes = (positions) => actInTurn(() => api.put(`${base}/layout`, { positions }));
@@ -300,7 +291,6 @@ function FormatEditor({ layout }) {
               nodeId={selectedNode.id}
               view={view}
               pilotName={pilotName}
-              pilots={pilots}
               lineups={selectedNode.type === "draw" ? lineupsFor(selectedNode) : null}
               onSelectRace={(id) => setSelected({ kind: "race", id })}
               editing={editing}

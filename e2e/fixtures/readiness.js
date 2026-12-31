@@ -10,7 +10,7 @@ function readinessSummary(over = {}) {
     ],
     ready: [
       { key: "format", label: "Format", level: "ok", page: "format", text: "Passes its checks" },
-      { key: "pilots", label: "Pilots", level: "ok", page: "pilots", text: "24 entered" },
+      { key: "pilots", label: "Pilots", level: "ok", page: "entrants", text: "24 entered" },
       { key: "track", label: "Track map", level: "warn", page: "track", text: "The timing has 4 sectors, so it needs 3 timing points for markers to move sector by sector; it has 1" },
       { key: "timing", label: "Timing", level: "ok", page: "timing", text: "Race control on the LapRF at 192.168.1.10, running" },
       { key: "timer", label: "Timer", level: "bad", page: "timing", text: "Backgrounds not measured yet" },
@@ -19,8 +19,8 @@ function readinessSummary(over = {}) {
     ],
     steps: [
       { key: "event", title: "The event", state: "done", text: "BDRA, Buckminster", detail: null, page: "events", next: null },
-      { key: "pilots", title: "Pilots", state: "done", text: "24 pilots in the list", detail: null, page: "pilots", next: null },
-      { key: "format", title: "Format", state: "done", text: "24 entered; passes its checks", detail: "Qualifying → Finals", page: "format", next: null },
+      { key: "pilots", title: "Pilots", state: "done", text: "24 entered", detail: null, page: "entrants", next: null },
+      { key: "format", title: "Format", state: "done", text: "Passes its checks", detail: "Qualifying → Finals", page: "format", next: null },
       { key: "timing", title: "Timing", state: "current", text: "Race control on the LapRF at 192.168.1.10, running", detail: "Backgrounds not measured yet", page: "timing", next: "Measure the timer's backgrounds" },
       { key: "race", title: "First race", state: "todo", text: "First up: R1 H1", detail: "VOLT, NOVA, ORBIT, RAZR", page: "race-control", next: null },
     ],

@@ -1,8 +1,9 @@
 # Entrants belong to the event
 
-**Status:** the first part of step 1 is built ([the order](#the-order-to-build-it)): entrants, their disciplines and classes
-are stored with the event, and are still changed on the format's Entrants node. The rest is agreed but for [how sessions take turns](#taking-turns), which needs a design
-of its own before it is built, last.
+**Status:** the first two parts of step 1 are built ([the order](#the-order-to-build-it)): entrants are stored with the
+event and entered on the Events page, with or without a format. Classes are still changed on the format's Entrants node.
+The rest is agreed but for [how sessions take turns](#taking-turns), which needs a design of its own before it is built,
+last.
 
 ## The problem
 
@@ -267,7 +268,9 @@ racing is the same, and it can be reorganised for the next event.
    practice needs this, and it fixes going back a version for them. In parts, each leaving the app working:
    1. The storage, all of it together so that it changes once, and the [upgrade](#upgrading-old-formats). **Built**
       (`server/services/entrants.js`, migration 100).
-   2. [The Entrants view](#the-entrants-view), and formats built with nobody entered.
+   2. [The Entrants view](#the-entrants-view), and formats built with nobody entered. **Built**
+      (`frontend/components/events/EntrantsView.jsx`), but for its column of disciplines and classes, which comes with
+      parts 4 and 5.
    3. Late entries.
    4. Adding, renaming and removing disciplines.
    5. Open, splitting into classes, and the check that names a pilot without one.

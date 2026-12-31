@@ -1,7 +1,7 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
+import { Link } from "react-router-dom";
 import { Button } from "../ui/button";
 import { Eyebrow } from "../ui/eyebrow";
-import PilotPicker from "./PilotPicker";
 
 // One format to start from: a built-in one or a saved template.
 function Choice({ chosen, onChoose, title, children }) {
@@ -18,44 +18,19 @@ function Choice({ chosen, onChoose, title, children }) {
   );
 }
 
-// The pilots to enter, and the Build button.
-function Entrants({ pilots, entrants, onChange, canBuild }) {
-  return (
-    <section className="flex flex-col gap-3 rounded-lg bg-card p-4">
-      <div className="flex flex-wrap items-baseline gap-3">
-        <h2 className="font-cond text-lg font-semibold">Entrants</h2>
-        <span className="text-sm text-muted-foreground">{entrants.size} selected</span>
-      </div>
-      <PilotPicker pilots={pilots} selected={entrants} onChange={onChange} height="max-h-72 xl:max-h-[30rem]" />
-      <div className="flex justify-end">
-        <Button tone="primary" type="submit" disabled={!canBuild}>
-          Build the format
-        </Button>
-      </div>
-    </section>
-  );
-}
-
 // Builds an event's first format from a built-in format or a saved template (`presets` and
-// `templates`, null while loading), with the entrants picked here. Heats, seats and finals are
+// `templates`, null while loading), for whoever is entered, which can be nobody yet. Heats, seats and finals are
 // reshaped on the canvas afterwards, where a draw's heats and seats carry on into the group it
 // fills, so a format sized for another field is a few edits from this one.
-export default function TemplateForm({ event, pilots, presets, templates, onBuild, busy }) {
+export default function TemplateForm({ event, presets, templates, onBuild, busy }) {
   // { preset: key } or { templateId }; the first built-in format until one is picked.
   const [picked, setPicked] = useState(null);
-  const [entrants, setEntrants] = useState(() => new Set());
-
-  const sorted = useMemo(
-    () => [...pilots].sort((a, b) => String(a.nickname || a.name).localeCompare(String(b.nickname || b.name))),
-    [pilots]
-  );
   const source = picked ?? (presets?.length ? { preset: presets[0].key } : null);
   const isPicked = (s) => Boolean(source) && source.preset === s.preset && source.templateId === s.templateId;
-  const entrantIds = sorted.filter((p) => entrants.has(p.id)).map((p) => p.id);
 
   const submit = (e) => {
     e.preventDefault();
-    onBuild(source, entrantIds);
+    onBuild(source);
   };
 
   return (
@@ -70,41 +45,44 @@ export default function TemplateForm({ event, pilots, presets, templates, onBuil
         </p>
       </div>
 
-      <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-        <section className="flex flex-col gap-3 rounded-lg bg-card p-4">
-          <h2 className="font-cond text-lg font-semibold">Start from</h2>
-          <div className="grid gap-2 md:grid-cols-2 2xl:grid-cols-3">
-            {(presets || []).map((p) => (
-              <Choice key={p.key} chosen={isPicked({ preset: p.key })} onChoose={() => setPicked({ preset: p.key })} title={p.name}>
-                {p.description}
-              </Choice>
-            ))}
-          </div>
-          {templates?.length > 0 && (
-            <>
-              <h3 className="mt-1 text-sm font-semibold">Saved templates</h3>
-              <div className="grid gap-2 md:grid-cols-2 2xl:grid-cols-3">
-                {templates.map((t) => (
-                  <Choice key={t.id} chosen={isPicked({ templateId: t.id })} onChoose={() => setPicked({ templateId: t.id })} title={t.name}>
-                    {t.groups} group{t.groups === 1 ? "" : "s"}
-                    {t.sessions.length ? ` in ${t.sessions.join(", ")}` : ""}.
-                  </Choice>
-                ))}
-              </div>
-            </>
-          )}
-          <p className="text-[13px] text-faint-foreground">
-            The sessions a format needs are found by name, or made. Save any format as a template from its page.
+      <section className="flex flex-col gap-3 rounded-lg bg-card p-4">
+        <h2 className="font-cond text-lg font-semibold">Start from</h2>
+        <div className="grid gap-2 md:grid-cols-2 2xl:grid-cols-3">
+          {(presets || []).map((p) => (
+            <Choice key={p.key} chosen={isPicked({ preset: p.key })} onChoose={() => setPicked({ preset: p.key })} title={p.name}>
+              {p.description}
+            </Choice>
+          ))}
+        </div>
+        {templates?.length > 0 && (
+          <>
+            <h3 className="mt-1 text-sm font-semibold">Saved templates</h3>
+            <div className="grid gap-2 md:grid-cols-2 2xl:grid-cols-3">
+              {templates.map((t) => (
+                <Choice key={t.id} chosen={isPicked({ templateId: t.id })} onChoose={() => setPicked({ templateId: t.id })} title={t.name}>
+                  {t.groups} group{t.groups === 1 ? "" : "s"}
+                  {t.sessions.length ? ` in ${t.sessions.join(", ")}` : ""}.
+                </Choice>
+              ))}
+            </div>
+          </>
+        )}
+        <p className="text-[13px] text-faint-foreground">
+          The sessions a format needs are found by name, or made. Save any format as a template from its page.
+        </p>
+        <div className="flex flex-wrap items-center justify-end gap-x-4 gap-y-2">
+          <p className="text-sm text-muted-foreground">
+            It takes whoever is on the event&apos;s{" "}
+            <Link to={`/events/${event.id}/entrants`} className="text-link hover:underline">
+              Entrants list
+            </Link>
+            , which you can fill in before or after.
           </p>
-        </section>
-
-        <Entrants
-          pilots={pilots}
-          entrants={entrants}
-          onChange={setEntrants}
-          canBuild={!busy && Boolean(source) && entrants.size > 0}
-        />
-      </div>
+          <Button tone="primary" type="submit" disabled={busy || !source}>
+            Build the format
+          </Button>
+        </div>
+      </section>
     </form>
   );
 }

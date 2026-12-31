@@ -40,14 +40,11 @@ function formatLine(evaluation) {
   return { ...line, level: bad ? "bad" : "warn", text: `${parts.join(" and ")} in its checks` };
 }
 
-// The pilots the format enters. Entering them is the format's Entrants node, so none entered links
-// there; otherwise the list of pilots.
-function pilotsLine(evaluation) {
-  const line = { key: "pilots", label: "Pilots" };
-  if (!evaluation) return { ...line, level: "off", text: "Entered in the format, once there is one", page: "format" };
-  const n = evaluation.state.entered.pilotIds.length;
-  if (!n) return { ...line, level: "warn", text: "None entered in the format yet", page: "format" };
-  return { ...line, level: "ok", text: `${n} entered`, page: "pilots" };
+// How many pilots are entered in the event.
+function pilotsLine(entrantCount) {
+  const line = { key: "pilots", label: "Pilots", page: "entrants" };
+  if (!entrantCount) return { ...line, level: "warn", text: "None entered yet" };
+  return { ...line, level: "ok", text: `${entrantCount} entered` };
 }
 
 // Race control's split timers with no timing point on a track map with the points `ids`, in words.
@@ -166,15 +163,12 @@ function timingNext(timing, timer) {
   return timer && timer.level !== "ok" ? "Measure the timer's backgrounds" : null;
 }
 
-// The format step: who it enters and its checks, its sessions in order, and what to do next while
-// there is none, it has problems, or it enters nobody. `format` is the format's ready line.
+// The format step: its checks, its sessions in order, and what to do next while there is none or it has problems.
+// `format` is the format's ready line.
 function formatStep(evaluation, format, sessionNames) {
   const step = { key: "format", title: "Format", page: "format", detail: sessionNames.join(" → ") || null };
   if (!evaluation) return { ...step, next: "Build the format", text: "None yet" };
-  const entered = evaluation.state.entered.pilotIds.length;
-  const checks = `${format.text.charAt(0).toLowerCase()}${format.text.slice(1)}`;
-  const next = format.level === "bad" ? "Fix the format's problems" : entered ? null : "Enter the pilots in the format";
-  return { ...step, next, text: `${entered ? `${entered} entered` : "Nobody entered"}; ${checks}` };
+  return { ...step, next: format.level === "bad" ? "Fix the format's problems" : null, text: format.text };
 }
 
 // The five steps of setting up, in the navigation's order, for the Dashboard before the first race
@@ -182,13 +176,14 @@ function formatStep(evaluation, format, sessionNames) {
 // `current` one (the first not done) or `todo`, with its facts, the page that does it, and on the
 // current one what to do next. The first race is never done here: once it has run, the Dashboard
 // shows the day instead.
-function stepsFrom({ event, ready, evaluation, pilotCount, sessionNames, nextHeat, ownTiming }) {
+function stepsFrom({ event, ready, evaluation, sessionNames, nextHeat, ownTiming }) {
   const line = (key) => ready.find((l) => l.key === key);
   const timing = line("timing");
   const timer = line("timer");
+  const pilots = line("pilots");
   const steps = [
     { key: "event", title: "The event", page: "events", next: null, text: [event.organiser, event.location].filter(Boolean).join(", ") || "Named, with no organiser or location yet" },
-    { key: "pilots", title: "Pilots", page: "pilots", next: pilotCount ? null : "Add the pilots", text: pilotCount ? `${counted(pilotCount, "pilot")} in the list` : "None in the list yet" },
+    { key: "pilots", title: "Pilots", page: pilots.page, next: pilots.level === "ok" ? null : "Enter the pilots", text: pilots.text },
     formatStep(evaluation, line("format"), sessionNames),
     { key: "timing", title: "Timing", page: "timing", next: timingNext(timing, timer), text: timing.text, detail: timer ? timer.text : null },
     {
@@ -229,7 +224,7 @@ function createReadiness({ raceStore, normalizedStore, adapterManager, recording
     const eventId = event.id;
     return [
       formatLine(evaluation),
-      pilotsLine(evaluation),
+      pilotsLine(raceStore.getEntered(eventId).pilotIds.length),
       trackLine(raceStore.getEventTrack(eventId), current, feed.derived?.sectorTiming),
       timingLine(current, feed.status),
       current.source === "race-control" && timerLine(setup, nowMs),
@@ -263,7 +258,6 @@ function createReadiness({ raceStore, normalizedStore, adapterManager, recording
       event,
       ready,
       evaluation,
-      pilotCount: raceStore.listPilots().length,
       sessionNames: raceStore.listSessions(eventId).map((s) => s.name),
       nextHeat: feed.derived?.nextHeat || null,
       ownTiming,

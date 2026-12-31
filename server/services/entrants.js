@@ -5,12 +5,28 @@ const { FormatError } = require("./formatService");
 const isMap = (v) => Boolean(v) && typeof v === "object" && !Array.isArray(v);
 const bad = (message) => new FormatError(message, 400, "BAD_ENTRANTS");
 
+// Moves a pilot just entered up to `place` in the event's list, and in each of their disciplines to before the first of its
+// pilots who comes after them there.
+function putBack(entered, pilotId, place) {
+  if (!Number.isInteger(place) || place < 0) throw bad("A place in the list is a whole number from 0.");
+  entered.pilotIds.pop();
+  entered.pilotIds.splice(place, 0, pilotId);
+  const after = new Set(entered.pilotIds.slice(place + 1));
+  entered.disciplines.forEach((d) => {
+    if (d.pilotIds.at(-1) !== pilotId) return;
+    d.pilotIds.pop();
+    const at = d.pilotIds.findIndex((id) => after.has(id));
+    d.pilotIds.splice(at < 0 ? d.pilotIds.length : at, 0, pilotId);
+  });
+}
+
 // Who is entered in an event: read it, and change it (docs/ideas/entrants.md). A change is refused where it would change a
 // line-up that has raced (formatService.saveEntered).
 function createEntrantsService({ raceStore, formatService }) {
   // The event's disciplines and classes, and its entrants in the order they were entered, each with the disciplines
-  // they fly in, by key, and their class or null.
+  // they fly in, by key, their class or null, and whether they have raced, and so can't be taken out.
   function view(eventId) {
+    const raced = formatService.racedPilotIds(eventId);
     const { pilotIds, disciplines, classes, classOf } = raceStore.getEntered(eventId);
     return {
       disciplines: disciplines.map(({ key, name }) => ({ key, name })),
@@ -19,6 +35,7 @@ function createEntrantsService({ raceStore, formatService }) {
         pilotId,
         disciplines: disciplines.filter((d) => d.pilotIds.includes(pilotId)).map(({ key }) => key),
         class: classOf[pilotId] ?? null,
+        raced: raced.has(pilotId),
       })),
     };
   }
@@ -32,13 +49,24 @@ function createEntrantsService({ raceStore, formatService }) {
     return wanted;
   }
 
-  // Changes who is entered, all at once or not at all: `remove` lists pilot ids to take out, `enter` pilots to add at the
-  // end and `change` those entered already, each `{ pilotId, disciplines, class }`. One already entered is left as
-  // they are by `enter`, as two people may add the same pilot. A class nobody has any more goes.
-  function change(eventId, { enter = [], remove = [], change: changes = [] } = {}) {
+  // The pilot called `name`, or a new one, for entering somebody not on the Roster yet.
+  function pilotCalled(name) {
+    if (typeof name !== "string" || !name.trim()) throw bad("A new pilot needs a name.");
+    const wanted = name.trim().toLowerCase();
+    const known = raceStore.listPilots().find((p) => [p.nickname, p.name].some((own) => own?.toLowerCase() === wanted));
+    return (known ?? raceStore.createPilot({ name })).id;
+  }
+
+  // Changes who is entered, all at once or not at all: `remove` lists pilot ids to take out, `enter` pilots to add and
+  // `change` those entered already, each `{ pilotId, disciplines, class }`. One to enter may have a `name` in place of an
+  // id (pilotCalled), and a `place` in the list, from 0, to go back in where they were taken out of; the rest go at the end.
+  // One already entered is left as they are by `enter`, as two people may add the same pilot. A class nobody has any
+  // more goes.
+  const change = (eventId, body) => raceStore.keptTogether(() => changeEntrants(eventId, body));
+  function changeEntrants(eventId, { enter = [], remove = [], change: changes = [] } = {}) {
     if (![enter, remove, changes].every(Array.isArray) || ![...enter, ...changes].every(isMap)) throw bad("Say who to enter, change or take out, each as a list.");
     const entered = raceStore.getEntered(eventId);
-    const known = new Set(raceStore.listPilots().map((p) => p.id));
+    const raced = formatService.racedPilotIds(eventId);
     const isIn = (id) => entered.pilotIds.includes(id);
 
     const fliesIn = (pilotId, wanted) => {
@@ -56,16 +84,19 @@ function createEntrantsService({ raceStore, formatService }) {
 
     remove.forEach((pilotId) => {
       if (!isIn(pilotId)) throw bad(`Pilot ${pilotId} isn't entered.`);
+      if (raced.has(pilotId)) throw new FormatError("A pilot who has raced can't be taken out of the event. Withdraw them on the Format page.", 422, "RACED");
       entered.pilotIds = entered.pilotIds.filter((id) => id !== pilotId);
       entered.disciplines.forEach((d) => (d.pilotIds = d.pilotIds.filter((id) => id !== pilotId)));
       delete entered.classOf[pilotId];
     });
     enter.forEach((entry) => {
-      if (!known.has(entry.pilotId)) throw bad(`There's no pilot ${entry.pilotId}.`);
-      if (isIn(entry.pilotId)) return;
-      entered.pilotIds.push(entry.pilotId);
-      fliesIn(entry.pilotId, entry.disciplines);
-      if (entry.class !== undefined) putInClass(entry.pilotId, entry.class);
+      const pilotId = entry.pilotId ?? pilotCalled(entry.name);
+      if (!raceStore.getPilot(pilotId)) throw bad(`There's no pilot ${pilotId}.`);
+      if (isIn(pilotId)) return;
+      entered.pilotIds.push(pilotId);
+      fliesIn(pilotId, entry.disciplines);
+      if (entry.place !== undefined) putBack(entered, pilotId, entry.place);
+      if (entry.class !== undefined) putInClass(pilotId, entry.class);
     });
     changes.forEach((entry) => {
       if (!isIn(entry.pilotId)) throw bad(`Pilot ${entry.pilotId} isn't entered.`);

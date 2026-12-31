@@ -5,7 +5,7 @@ import { Button } from "./ui/button";
 const ToastContext = createContext(null);
 
 // One notice: a dark panel with its kind shown by the icon's colour, so a stack of them
-// reads as the admin's, not as a row of coloured blocks.
+// reads as the admin's, not as a row of coloured blocks. `action` is a button on it, `{ label, onClick }`, which closes it.
 function ToastItem({ toast, onClose }) {
   const looks = {
     success: { icon: CircleCheck, colour: "text-ok" },
@@ -19,6 +19,18 @@ function ToastItem({ toast, onClose }) {
     <div className="flex items-start gap-2.5 rounded-lg bg-popover px-3 py-2.5 text-sm text-foreground shadow-[0_8px_24px_rgba(0,0,0,0.5)]">
       <Icon size={16} className={`mt-0.5 shrink-0 ${colour}`} aria-hidden="true" />
       <span className="flex-1">{toast.message}</span>
+      {toast.action && (
+        <Button
+          size="sm"
+          className="-my-1"
+          onClick={() => {
+            onClose(toast.id);
+            toast.action.onClick();
+          }}
+        >
+          {toast.action.label}
+        </Button>
+      )}
       <Button size="icon" className="-my-1 -mr-1" aria-label="Close" title="Close" onClick={() => onClose(toast.id)}>
         <X size={14} aria-hidden="true" />
       </Button>
@@ -33,9 +45,9 @@ export function ToastProvider({ children }) {
     setToasts((prev) => prev.filter((t) => t.id !== id));
   }, []);
 
-  const addToast = useCallback((message, type = "info", duration = 2500) => {
+  const addToast = useCallback((message, type = "info", { duration = 2500, action = null } = {}) => {
     const id = `${Date.now()}-${Math.random()}`;
-    setToasts((prev) => [...prev, { id, message, type }]);
+    setToasts((prev) => [...prev, { id, message, type, action }]);
     if (duration > 0) {
       setTimeout(() => remove(id), duration);
     }
