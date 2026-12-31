@@ -948,10 +948,20 @@ press **Dismiss**.
 At the top of the right-hand column, above the side panel: the event's name, the version, and the
 buttons below. The Canvas and Preview tabs head the main column.
 
+### Another event's format {#other-events}
+
+The page opens on the active event. To open another event's format, click the event's name and choose one from
+the list, or click **Format** on the [Events page](../event/events). You can do everything to it that you can to the active
+event's, so next month's format can be made ready while this month's event is running.
+
+Races and overlays still use the active event. So that you don't change the wrong format, one that isn't the active
+event's has a yellow frame round it and is marked **Not active**. **Go to it** takes you back to the active event's, and so
+does Format in the top bar.
+
 ### Version {#version}
 
 Every change to the format saves a new version, so this list works as your undo. It shows the current
-version, and opening it lists every saved one. **Go back to this** saves an old version again as the
+version, and clicking it lists every saved one. **Go back to this** saves an old version again as the
 newest, so nothing is lost. Moving a node on the canvas doesn't make a new version, and nor does
 [moving a pilot](#draw-hand-changes), which has an Undo of its own.
 
@@ -963,14 +973,14 @@ with fewer rounds than it has raced.
 Two views of the same format, the tabs at the top of the main column. **Canvas** shows the graph of nodes
 and wires, and is where the format is built. **Preview** shows what it will run: the sessions, with their
 races in running order and the line-ups that feed them. It is where you [move
-pilots](#draw-hand-changes). The event is run from [Race control](./race-control#running). Clicking Format in the top bar always opens the canvas.
+pilots](#draw-hand-changes). The event is run from [Race control](./race-control#running). Clicking Format in the top bar always opens the active event's canvas.
 
 The side panel is the same in both. A session, a node or a race shows the same panel whichever view you
 clicked it in, and it stays open when you switch between them.
 
 ### Save as template {#save-as-template}
 
-Saves the format so that other events can start from it. A template keeps the nodes, wires, rules, layout
+Click the event's name to find this. It saves the format so that other events can start from it. A template keeps the nodes, wires, rules, layout
 and the names of the sessions, disciplines and classes. It leaves out the entrants and hand changes, because those belong
 to this event. When you build from it, Lapstream [asks about any names](../event/choosing-a-format#names) that the new event
 doesn't have.

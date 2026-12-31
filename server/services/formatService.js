@@ -179,12 +179,13 @@ function createFormatService({ raceStore }) {
     return { ...viewOf(eventId, played), dryRun: { ...progress, rounds, field, standIns, results } };
   }
 
-  // Each session frame's session: its name and race type, whether races attach to it now, its
+  // Each session frame's session: its name and race type, whether races attach to it now, which is only in the active event, its
   // stop, whether it can be stopped (only open rounds can), whether its results are locked, by
   // whom and when, or can be, and the race pinned to run next. A pin only counts in the live session, and only while its race is still to run.
   function sessionsView(eventId, result) {
     const sessions = new Map(raceStore.listSessions(eventId).map((s) => [s.id, s]));
     const locked = raceStore.lockedSessions(eventId);
+    const isActiveEvent = Boolean(raceStore.getEvent(eventId)?.isActive);
     return (result.graph.frames || [])
       .filter((f) => f.sessionId != null && sessions.has(Number(f.sessionId)))
       .map((f) => {
@@ -195,7 +196,7 @@ function createFormatService({ raceStore }) {
           sessionId: session.id,
           name: session.name,
           raceType: session.raceType,
-          active: Boolean(session.isActive),
+          active: isActiveEvent && Boolean(session.isActive),
           stop: result.state.stops[f.id] || null,
           resultsLocked: locked.get(session.id) ?? null,
           resultsLockable: !locked.has(session.id) && allRaced(slots),

@@ -37,21 +37,26 @@ const FormatCanvas = lazy(() => import("../../components/format/FormatCanvas"));
 // canvas, where the format is designed, comes first, and /format opens on it as every page opens
 // on its first tab; Preview shows what it will run, and is where pilots are moved.
 const LAYOUTS = new Set(["canvas", "preview"]);
-// Their tabs, heading the main column they switch; the side column is the same under both.
-const VIEWS = [
-  ["/format/canvas", "Canvas"],
-  ["/format/preview", "Preview"],
+// Their tabs, heading the main column they switch; the side column is the same under both. `search` is the address's
+// query, which says whose format it is.
+const viewsOf = (search) => [
+  [`/format/canvas${search}`, "Canvas"],
+  [`/format/preview${search}`, "Preview"],
 ];
 
-// The Format page: what the active event is meant to run, designed on the canvas and shown on
-// Preview; it is run from Race control. Everything shown is the server's evaluation
+// A frame drawn over the main column where the event isn't the active one, so its format isn't taken for the one being
+// raced. It takes up no room.
+const NOT_ACTIVE_FRAME = "relative after:pointer-events-none after:absolute after:inset-0 after:z-20 after:rounded-lg after:ring-2 after:ring-inset after:ring-warn";
+
+// The Format page: what an event is meant to run, designed on the canvas and shown on
+// Preview; the active event's is run from Race control. Everything shown is the server's evaluation
 // (useFormatView); every change is a request, and the page redraws from the view that comes back.
-// `layout` is the view in the address. See docs/design/format-graph.md.
-function FormatEditor({ layout }) {
+// `layout` is the view in the address, and `eventId` the event, null for the active one. See docs/design/format-graph.md.
+function FormatEditor({ layout, eventId }) {
   const toast = useToast();
   // How the race on the feed is scored, listed first among the checks (session.scoringProblems).
   const liveProblems = useLiveScoringProblems();
-  const { event, live, pilots, busy, loadError, act, actInTurn, refresh } = useFormatView({ onRulesChanged: (groups) => scoreAgain.ask(groups) });
+  const { event, active, live, pilots, busy, loadError, act, actInTurn, refresh } = useFormatView({ eventId, onRulesChanged: (groups) => scoreAgain.ask(groups) });
   const scoreAgain = useScoreAgain(event?.id, { onScored: refresh });
   const { dry, playDry, leaveDry } = useDryRun(event, live);
   // What the side panel shows: { kind: "race", id }, { kind: "seat", draw, pilotId },
@@ -59,8 +64,9 @@ function FormatEditor({ layout }) {
   // { kind: "templates" }. Nothing selected shows the checks.
   const [selected, setSelected] = useState(null);
   const navigate = useNavigate();
+  const { search } = useLocation();
   const setLayout = (next) => {
-    if (next !== layout) navigate(`/format/${next}`);
+    if (next !== layout) navigate(`/format/${next}${search}`);
   };
   // Off whenever the page opens, so a stray drag on race day can't rewire anything.
   const [editing, setEditing] = useState(false);
@@ -91,7 +97,14 @@ function FormatEditor({ layout }) {
       setFocus({ id: linkedNode, at: Date.now() });
       if (linkedSection) setSectionOpen(live.graph.nodes[linkedNode].type, linkedSection, true);
     }
-    setSearchParams({}, { replace: true });
+    setSearchParams(
+      (params) => {
+        params.delete("node");
+        params.delete("section");
+        return params;
+      },
+      { replace: true }
+    );
   }, [linkedNode, linkedSection, live, setSearchParams]);
   const mainRef = useRef(null);
   const dryBarRef = useRef(null);
@@ -109,13 +122,18 @@ function FormatEditor({ layout }) {
   if (!event) return <p className="p-4 text-sm text-muted-foreground">There's no active event. Choose one on the Events page.</p>;
 
   const base = `/api/events/${event.id}/format`;
+  const isActive = event.id === active?.id;
+  const frame = isActive ? "" : NOT_ACTIVE_FRAME;
   if (!live) {
     return (
-      <TemplateForm
-        event={event}
-        busy={busy}
-        onBuild={(source) => act(() => api.post(`${base}/template`, source), "Format built")}
-      />
+      <div className="grid gap-2 lg:grid-cols-[minmax(0,1fr)_340px]">
+        <main className={`min-w-0 self-start rounded-lg bg-card ${frame}`}>
+          <TemplateForm event={event} busy={busy} onBuild={(source) => act(() => api.post(`${base}/template`, source), "Format built")} />
+        </main>
+        <aside className="self-start rounded-lg bg-card p-3">
+          <FormatHeader event={event} active={active} isActive={isActive} view={null} layout={layout} />
+        </aside>
+      </div>
     );
   }
 
@@ -136,7 +154,7 @@ function FormatEditor({ layout }) {
   const editLineups = (draw, edit, message) =>
     act(() => api.post(`${base}/nodes/${draw.id}/lineups`, edit), message);
   const sessionFor = (frameId) => view.sessions.find((s) => s.frame === frameId);
-  const checks = [...liveProblems, ...view.evaluation.checks];
+  const checks = [...(isActive ? liveProblems : []), ...view.evaluation.checks];
   const marks = checkTextsBySlot(view.evaluation.checks);
   const slotChanges = slotActions(act, base);
   const lineupsFor = (draw) => (
@@ -151,6 +169,7 @@ function FormatEditor({ layout }) {
       onClear={() => editLineups(draw, { action: "clear" }, "Hand changes cleared")}
       busy={locked}
       readOnly={Boolean(dry)}
+      isActive={isActive}
     />
   );
   const selectedNode = selected?.kind === "node" ? view.graph.nodes[selected.id] : null;
@@ -201,11 +220,11 @@ function FormatEditor({ layout }) {
     <div className="flex flex-col gap-2">
       {scoreAgain.dialog}
       {starting && <StartDiscipline discipline={view.entered.disciplines.find(({ key }) => key === starting)} eventId={event.id} onBuild={startDiscipline} onClose={() => setStarting(null)} busy={locked} />}
-      {!dry && view.feedGap && <FeedGap gap={view.feedGap} busy={locked} onDismiss={() => act(() => api.del(`${base}/feed-gap`))} />}
+      {!dry && isActive && view.feedGap && <FeedGap gap={view.feedGap} busy={locked} onDismiss={() => act(() => api.del(`${base}/feed-gap`))} />}
 
       <div className="grid gap-2 lg:grid-cols-[minmax(0,1fr)_340px]">
-        <main ref={mainRef} className="min-w-0 self-start rounded-lg bg-card">
-          <ViewSwitch look="attached" label="Format" views={VIEWS} />
+        <main ref={mainRef} className={`min-w-0 self-start rounded-lg bg-card ${frame}`}>
+          <ViewSwitch look="attached" label="Format" views={viewsOf(search)} />
           {dry && (
             // Stuck to the top on a wide screen, so the buttons stay in reach of a race far down
             // the page; the side panel sticks in its own column. Too tall to stick on a phone.
@@ -266,97 +285,106 @@ function FormatEditor({ layout }) {
                 </SessionPanel>
               ))}
         </main>
-        {/* Scrolls on its own when taller than the screen, as it stays in view down a long page. */}
-        <aside className="flex flex-col gap-4 self-start rounded-lg bg-card p-3 lg:sticky lg:top-3 lg:max-h-[calc(100vh-1.5rem)] lg:overflow-y-auto">
-          <FormatHeader
-            event={event}
-            view={view}
-            checks={checks}
-            selected={selected}
-            onToggle={toggle}
-            dry={Boolean(dry)}
-            onDry={dry ? leaveDry : startDry}
-            editing={editing}
-            onEditing={toggleEditing}
-            onChecks={() => setSelected(null)}
-          />
-          {layout === "preview" && !dry && view.undo && (
-            <LastHandChange change={view.undo} busy={locked} onUndo={() => act(() => api.post(`${base}/lineups/undo`, { step: view.undo.id }), "Undone")} />
-          )}
-          {selected?.kind === "history" ? (
-            <HistoryPanel
-              base={base}
-              version={view.version}
-              busy={locked}
-              onRestore={(version) =>
-                act(() => api.post(`${base}/versions/${version}/restore`, { baseVersion: view.version }), `Went back to version ${version}`)
-              }
-            />
-          ) : selected?.kind === "templates" ? (
-            <TemplatesPanel eventId={event.id} eventName={event.name} toast={toast} />
-          ) : selected?.kind === "session" ? (
-            <SessionOverview
-              frameId={selected.id}
+        <aside className="flex flex-col self-start rounded-lg bg-card lg:sticky lg:top-3 lg:max-h-[calc(100vh-1.5rem)]">
+          <div className="px-3 pt-3">
+            <FormatHeader
+              event={event}
+              active={active}
+              isActive={isActive}
               view={view}
-              editing={editing}
-              onSelectNode={(id) => setSelected({ kind: "node", id })}
-              onEdit={editSetting}
-              onRemoved={() => setSelected(null)}
-            />
-          ) : selectedNode ? (
-            <NodePanel
-              nodeId={selectedNode.id}
-              view={view}
-              pilotName={pilotName}
-              onShowLineups={showLineups}
-              onSelectRace={(id) => setSelected({ kind: "race", id })}
-              editing={editing}
-              onEdit={editSetting}
-              onRemove={() => editStructure({ op: "removeNode", node: selectedNode.id }).then((data) => data && setSelected(null))}
-              onDuplicate={() => {
-                setLayout("canvas");
-                setDuplicateAsk({ ids: [selectedNode.id], at: Date.now() });
-              }}
-              onStart={setStarting}
-              onOpenGroup={(id) => {
-                setLayout("canvas");
-                setScope(id);
-              }}
-              onBracketSettings={(id) => {
-                setScope(null);
-                setSelected({ kind: "node", id });
-              }}
-              onUngroup={() => editStructure({ op: "ungroup", node: selectedNode.parent || selectedNode.id }).then((data) => data && setSelected(null))}
-              busy={locked}
-            />
-          ) : selectedPilot && view.graph.nodes[selectedPilot.draw] ? (
-            <SeatPanel
-              draw={view.graph.nodes[selectedPilot.draw]}
-              view={view}
-              pilotId={selectedPilot.pilotId}
-              pilotName={pilotName}
-              onEdit={(edit, message) => editLineups(view.graph.nodes[selectedPilot.draw], edit, message)}
-              busy={locked}
-            />
-          ) : slot ? (
-            <RacePanel
-              slot={slot}
-              view={view}
-              session={sessionFor(slot.frame)}
-              pilotName={pilotName}
-              madeUp={dry ? dry.view.dryRun.results[slot.id] || null : undefined}
-            />
-          ) : (
-            <ChecksPanel
+              layout={layout}
               checks={checks}
-              nodes={view.graph.nodes}
-              onShowNode={showNode}
-              onShowLineups={showLineups}
-              onDismiss={dry ? null : slotChanges.dismiss}
-              onCountAs={dry ? null : (check) => slotChanges.countAs(check.countAs.slot, check.countAs.heatId)}
-              busy={locked}
+              onToggle={toggle}
+              dry={Boolean(dry)}
+              onDry={dry ? leaveDry : startDry}
+              editing={editing}
+              onEditing={toggleEditing}
+              onChecks={() => setSelected(null)}
             />
-          )}
+          </div>
+          {/* Scrolls on its own when taller than the screen, as it stays in view down a long page. The header doesn't, or it
+              would cut its menu off. */}
+          <div className="flex min-h-0 flex-col gap-3 overflow-y-auto p-3">
+            {layout === "preview" && !dry && view.undo && (
+              <LastHandChange change={view.undo} busy={locked} onUndo={() => act(() => api.post(`${base}/lineups/undo`, { step: view.undo.id }), "Undone")} />
+            )}
+            {selected?.kind === "history" ? (
+              <HistoryPanel
+                base={base}
+                version={view.version}
+                busy={locked}
+                onRestore={(version) =>
+                  act(() => api.post(`${base}/versions/${version}/restore`, { baseVersion: view.version }), `Went back to version ${version}`)
+                }
+              />
+            ) : selected?.kind === "templates" ? (
+              <TemplatesPanel eventId={event.id} eventName={event.name} toast={toast} />
+            ) : selected?.kind === "session" ? (
+              <SessionOverview
+                frameId={selected.id}
+                view={view}
+                editing={editing}
+                onSelectNode={(id) => setSelected({ kind: "node", id })}
+                onEdit={editSetting}
+                onRemoved={() => setSelected(null)}
+              />
+            ) : selectedNode ? (
+              <NodePanel
+                nodeId={selectedNode.id}
+                view={view}
+                pilotName={pilotName}
+                onShowLineups={showLineups}
+                onSelectRace={(id) => setSelected({ kind: "race", id })}
+                editing={editing}
+                onEdit={editSetting}
+                onRemove={() => editStructure({ op: "removeNode", node: selectedNode.id }).then((data) => data && setSelected(null))}
+                onDuplicate={() => {
+                  setLayout("canvas");
+                  setDuplicateAsk({ ids: [selectedNode.id], at: Date.now() });
+                }}
+                onStart={setStarting}
+                onOpenGroup={(id) => {
+                  setLayout("canvas");
+                  setScope(id);
+                }}
+                onBracketSettings={(id) => {
+                  setScope(null);
+                  setSelected({ kind: "node", id });
+                }}
+                onUngroup={() => editStructure({ op: "ungroup", node: selectedNode.parent || selectedNode.id }).then((data) => data && setSelected(null))}
+                busy={locked}
+              />
+            ) : selectedPilot && view.graph.nodes[selectedPilot.draw] ? (
+              <SeatPanel
+                draw={view.graph.nodes[selectedPilot.draw]}
+                view={view}
+                pilotId={selectedPilot.pilotId}
+                pilotName={pilotName}
+                onEdit={(edit, message) => editLineups(view.graph.nodes[selectedPilot.draw], edit, message)}
+                busy={locked}
+              />
+            ) : slot ? (
+              <RacePanel
+                slot={slot}
+                view={view}
+                session={sessionFor(slot.frame)}
+                pilotName={pilotName}
+                madeUp={dry ? dry.view.dryRun.results[slot.id] || null : undefined}
+                isActive={isActive}
+              />
+            ) : (
+              <ChecksPanel
+                checks={checks}
+                nodes={view.graph.nodes}
+                onShowNode={showNode}
+                onShowLineups={showLineups}
+                onDismiss={dry ? null : slotChanges.dismiss}
+                onCountAs={dry ? null : (check) => slotChanges.countAs(check.countAs.slot, check.countAs.heatId)}
+                isActive={isActive}
+                busy={locked}
+              />
+            )}
+          </div>
         </aside>
       </div>
     </div>
@@ -364,16 +392,17 @@ function FormatEditor({ layout }) {
 }
 
 // The Format page at /format/canvas or /format/preview; /format (or a view it doesn't know)
-// opens the canvas, keeping the address's query (`?node=`).
+// opens the canvas, keeping the address's query: `?node=`, and `?event=<id>` for an event that isn't the active one.
 export default function FormatPage() {
   const { layout } = useParams();
   const { search } = useLocation();
+  const eventId = Number(new URLSearchParams(search).get("event")) || null;
   if (!LAYOUTS.has(layout)) return <Navigate to={`/format/canvas${search}`} replace />;
   return (
     <ToastProvider>
       <AdminLayout active="format">
         <LiveScoringProvider>
-          <FormatEditor layout={layout} />
+          <FormatEditor key={eventId} layout={layout} eventId={eventId} />
         </LiveScoringProvider>
       </AdminLayout>
     </ToastProvider>

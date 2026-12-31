@@ -158,11 +158,12 @@ module.exports = (ctx) => {
   function listEvents() {
     return query(
       `
-        SELECT id, name, spokenName, organiser, spokenOrganiser, location, spokenLocation, estimatedLapTimeMs, scoringLaps, channelsMhz, minLapSeconds, countdown, isActive, checkPads, overlayTheme, overlayThemeValues, createdAt
+        SELECT id, name, spokenName, organiser, spokenOrganiser, location, spokenLocation, estimatedLapTimeMs, scoringLaps, channelsMhz, minLapSeconds, countdown, isActive, checkPads, overlayTheme, overlayThemeValues, createdAt,
+               EXISTS (SELECT 1 FROM format_versions WHERE eventId = events.id) AS hasFormat
         FROM events
         ORDER BY isActive DESC, createdAt DESC
       `
-    ).map((event) => ({ ...withJsonRead(event), judgingEnabled: ctx.store.eventUsesJudging(event.id) }));
+    ).map((event) => ({ ...withJsonRead(event), hasFormat: Boolean(event.hasFormat), judgingEnabled: ctx.store.eventUsesJudging(event.id) }));
   }
 
   const setActiveEvent = transaction((id) => {

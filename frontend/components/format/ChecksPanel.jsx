@@ -10,7 +10,9 @@ export const CHECK_LOOK = {
   ok: { icon: CircleCheck, colour: "text-ok" },
 };
 
-const CHECK_BOX = "flex min-w-0 flex-1 gap-2 rounded-md bg-muted px-2.5 py-2 text-left text-sm";
+const CHECK_ROW = "flex min-w-0 flex-1 gap-2 text-left text-sm";
+// Reaches past the text, to light up around it.
+const CHECK_LINK = `${CHECK_ROW} -mx-1.5 -my-1 rounded px-1.5 py-1 hover:bg-secondary`;
 
 // The checks settled on Race control, at the race they name (`slot`): a locked line-up whose
 // arriving pilots changed is taken or kept there, at the race still to run that uses it.
@@ -31,17 +33,17 @@ function raceControlAddress(check) {
 // nowhere, and a line-up's change since it was locked. One for late pilots shows the draw's line-ups on Preview, and
 // any other about one node shows that node on the canvas. One whose cause can rightly stand carries the
 // `subject` it is about, and Dismiss, which `onDismiss` sends; one with `countAs`, a race and the
-// slot it may be, has Count it as, which `onCountAs` sends. Neither in a dry run.
-export default function ChecksPanel({ checks, nodes, onShowNode, onShowLineups, onDismiss = null, onCountAs = null, busy = false }) {
+// slot it may be, has Count it as, which `onCountAs` sends. Neither in a dry run. Race control runs only the active event, so
+// another's (`isActive` false) has no links there.
+export default function ChecksPanel({ checks, nodes, onShowNode, onShowLineups, onDismiss = null, onCountAs = null, isActive, busy = false }) {
   return (
     <div className="flex flex-col gap-2">
       <Eyebrow>Checks</Eyebrow>
-      <p className="text-sm text-muted-foreground">Run after every change. Select a race to see who flies it.</p>
       <ul className="flex flex-col gap-1.5">
         {checks.map((check, i) => {
           const look = CHECK_LOOK[check.level] || CHECK_LOOK.info;
           const Icon = look.icon;
-          const address = raceControlAddress(check);
+          const address = isActive ? raceControlAddress(check) : null;
           const linked = !address && check.node && nodes[check.node];
           const onPreview = ON_PREVIEW.has(check.code);
           const body = (
@@ -53,16 +55,16 @@ export default function ChecksPanel({ checks, nodes, onShowNode, onShowLineups, 
           return (
             <li key={`${check.code}-${i}`} className="flex items-start gap-1">
               {linked && (
-                <button type="button" onClick={() => (onPreview ? onShowLineups : onShowNode)(check.node)} title={`Show ${linked.title || "it"} on ${onPreview ? "Preview" : "the canvas"}`} className={`${CHECK_BOX} hover:bg-secondary`}>
+                <button type="button" onClick={() => (onPreview ? onShowLineups : onShowNode)(check.node)} title={`Show ${linked.title || "it"} on ${onPreview ? "Preview" : "the canvas"}`} className={CHECK_LINK}>
                   {body}
                 </button>
               )}
               {address && (
-                <Link to={address} title="Open it on Race control" className={`${CHECK_BOX} hover:bg-secondary`}>
+                <Link to={address} title="Open it on Race control" className={CHECK_LINK}>
                   {body}
                 </Link>
               )}
-              {!linked && !address && <div className={CHECK_BOX}>{body}</div>}
+              {!linked && !address && <div className={CHECK_ROW}>{body}</div>}
               {check.countAs && onCountAs && (
                 <Button size="sm" disabled={busy} onClick={() => onCountAs(check)}>
                   Count it as {check.countAs.name}

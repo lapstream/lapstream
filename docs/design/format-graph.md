@@ -221,6 +221,10 @@ Later, as they are needed: combined points across events, and team relays (below
   class.
 - **Save as you go.** Every change is kept as a version, and the version history is the undo.
   The server refuses unsafe edits (changing a line-up that has raced, or making a loop).
+- **Any event's format can be opened, and racing follows the active one.** The Format page takes the event from its address
+  (`?event=<id>`), so a reload or a link keeps it, and without one shows the active event's. The event's name is the menu of the others. One that isn't active has a frame drawn over
+  the main column, and says which event the races use. Nothing there leads to Race control, which runs only the active event,
+  and no session of it is active.
 - **The admin moves to the mock-up's look, dark only.** The palette goes into the existing
   shadcn tokens, which the pages barely used (now in `frontend/styles/tokens.css`). The fonts
   (Barlow, Barlow Semi Condensed, JetBrains Mono) are bundled, because venues may have no

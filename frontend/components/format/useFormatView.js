@@ -6,15 +6,17 @@ import { api } from "@/lib/api";
 // shows without a refresh. The server works the view out in a few milliseconds.
 const REFRESH_MS = 5000;
 
-// The active event's format as the server evaluates it (GET /api/events/:id/format), reloaded
+// An event's format as the server evaluates it (GET /api/events/:id/format), the active event's unless `eventId` says, reloaded
 // while the page is visible, and the way to change it: every change is a request, and the view
-// it answers with is shown. `event` is undefined while loading and null with no active event;
+// it answers with is shown. `event` is undefined while loading and null with no active event, and
+// `active` is the active one, or null;
 // `live` is null when the event has no format. `refresh` reloads it now, for a change made through another
 // route, such as a race's results. `onRulesChanged(groups)` is told of a change that gives groups
 // other rules than their flown races were scored by (raceControl/ScoreAgain.jsx).
-export default function useFormatView({ onRulesChanged = () => {} } = {}) {
+export default function useFormatView({ eventId = null, onRulesChanged = () => {} } = {}) {
   const toast = useToast();
   const [event, setEvent] = useState(undefined);
+  const [active, setActive] = useState(null);
   const [live, setLive] = useState(undefined);
   const [pilots, setPilots] = useState([]);
   const [busy, setBusy] = useState(false);
@@ -33,24 +35,26 @@ export default function useFormatView({ onRulesChanged = () => {} } = {}) {
   const refresh = useCallback(async () => {
     const startedAt = writes.current;
     try {
-      const [active, pilotList] = await Promise.all([api.get("/api/events/active"), api.get("/api/pilots")]);
+      const [running, pilotList] = await Promise.all([api.get("/api/events/active"), api.get("/api/pilots")]);
+      const shown = eventId === null || eventId === running?.id ? running : await api.get(`/api/events/${eventId}`);
       let next = null;
-      if (active) {
+      if (shown) {
         try {
-          next = await api.get(`/api/events/${active.id}/format`);
+          next = await api.get(`/api/events/${shown.id}/format`);
         } catch (error) {
           if (error.code !== "NO_FORMAT") throw error;
         }
       }
       if (startedAt !== writes.current) return;
-      setEvent(active || null);
+      setEvent(shown || null);
+      setActive(running || null);
       setPilots(pilotList || []);
       show(next);
       setLoadError(null);
     } catch (error) {
       setLoadError(error.message);
     }
-  }, [show]);
+  }, [show, eventId]);
 
   useEffect(() => {
     refresh();
@@ -89,5 +93,5 @@ export default function useFormatView({ onRulesChanged = () => {} } = {}) {
     return next;
   };
 
-  return { event, live, pilots, busy, loadError, act, actInTurn, refresh };
+  return { event, active, live, pilots, busy, loadError, act, actInTurn, refresh };
 }

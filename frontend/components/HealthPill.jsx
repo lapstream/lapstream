@@ -1,9 +1,8 @@
-import { useCallback, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { cn } from "@/lib/utils";
 import { canOpen, seesEveryFlag } from "@/lib/access";
 import { healthReadings, healthSummary } from "@/lib/health";
-import useDismiss from "../hooks/useDismiss";
+import usePopover from "../hooks/usePopover";
 import { useSession } from "./auth/SessionGate";
 
 // Each level's look, as the timer pill's (lib/timerHealth.js): grey for something on but idle, green
@@ -44,10 +43,7 @@ function Reading({ reading, level }) {
 // (hooks/useRaceData.js). Esc or a click elsewhere closes the details.
 export default function HealthPill({ race }) {
   const session = useSession();
-  const [open, setOpen] = useState(false);
-  const boxRef = useRef(null);
-  const close = useCallback(() => setOpen(false), []);
-  useDismiss(open, close, boxRef);
+  const { open, toggle, box: boxRef } = usePopover();
   const level = session?.level || "judge";
   const readings = healthReadings(race, { seesEveryFlag: seesEveryFlag(level) });
   const summary = healthSummary(readings);
@@ -59,7 +55,7 @@ export default function HealthPill({ race }) {
       <button
         type="button"
         aria-expanded={open}
-        onClick={() => setOpen(!open)}
+        onClick={toggle}
         className={cn("inline-flex h-8 items-center gap-2 rounded-full px-3 text-[13px] hover:brightness-125", look.pill)}
         title="What is running: click for each part"
       >

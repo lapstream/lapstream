@@ -76,8 +76,8 @@ function PickToggle({ on, onClick }) {
 }
 
 // A locked line-up whose arriving pilots changed (`conflict`): who is now in and out, and a link
-// to its race on Race control, where the change is taken or the line-up kept.
-function ChangedSinceLocked({ conflict, raced, pilotName }) {
+// to its race on Race control, where the change is taken or the line-up kept, which runs only the active event.
+function ChangedSinceLocked({ conflict, raced, pilotName, isActive }) {
   return (
     <p className="mt-2 flex gap-1.5 rounded bg-warn/10 p-2 text-[13px]">
       <TriangleAlert size={14} className="mt-0.5 shrink-0 text-warn" aria-hidden="true" />
@@ -86,7 +86,8 @@ function ChangedSinceLocked({ conflict, raced, pilotName }) {
         {conflict.added.length > 0 && ` Now in: ${conflict.added.map(pilotName).join(", ")}.`}
         {conflict.removed.length > 0 && ` Now out: ${conflict.removed.map(pilotName).join(", ")}.`}
         {raced && " Races have run with it, so it stays as it is."}
-        {conflict.slot && (
+        {conflict.slot && !isActive && " Make this event the active one to settle it on Race control."}
+        {conflict.slot && isActive && (
           <>
             {" "}
             <Link to={`/race-control?slot=${encodeURIComponent(conflict.slot)}`} className="text-link hover:underline">
@@ -135,7 +136,7 @@ function DrawHeading({ draw, view, onClear, busy, readOnly }) {
 // picker is turned off. Only for a draw by hand: in the others, moving a pilot refills the seats
 // around them, so a heat can't be filled by picking. `onPick(edit)` sends a move or a restore, one
 // after another, so a quick run of clicks isn't refused as stale.
-export default function LineupsBlock({ draw, view, pilotName, selectedPilot, onSelectPilot, onPick, onClear, busy, readOnly }) {
+export default function LineupsBlock({ draw, view, pilotName, selectedPilot, onSelectPilot, onPick, onClear, busy, readOnly, isActive }) {
   // The key of the heat being picked for, or null.
   const [picking, setPicking] = useState(null);
   // Picks still being saved, shown where they are going: { pilotId: heat key, or "rest" }.
@@ -211,7 +212,7 @@ export default function LineupsBlock({ draw, view, pilotName, selectedPilot, onS
               {pickable(lu) && (
                 <PickToggle on={pickingHere} onClick={() => setPicking(pickingHere ? null : lu.key)} />
               )}
-              {conflict && <ChangedSinceLocked conflict={conflict} raced={fed.lineup.raced} pilotName={pilotName} />}
+              {conflict && <ChangedSinceLocked conflict={conflict} raced={fed.lineup.raced} pilotName={pilotName} isActive={isActive} />}
             </div>
           );
         })}

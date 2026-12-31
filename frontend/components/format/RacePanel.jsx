@@ -6,8 +6,11 @@ import SeatMenu from "../SeatMenu";
 import { seconds } from "./words";
 
 // The slot on Race control, where races are run and changed: the races that ran in it, counted,
-// or, for one still to run, that it can be moved up there.
-function OnRaceControl({ slot, races }) {
+// or, for one still to run, that it can be moved up there. Race control runs only the active event.
+function OnRaceControl({ slot, races, isActive }) {
+  if (!isActive) {
+    return races.length > 0 && <p className="text-sm text-muted-foreground">{races.length === 1 ? "A race ran in it." : `${races.length} races ran in it.`} To see it on Race control, make this event the active one first.</p>;
+  }
   const link = (
     <Link to={`/race-control?slot=${encodeURIComponent(slot.id)}`} className="text-link hover:underline">
       Open on Race control
@@ -80,7 +83,7 @@ function MadeUpResult({ entries, pilotName }) {
 // The side panel for one race of the running order: which race it is, where it stands, who
 // flies it, and the way to it on Race control, where it is run. In a dry run, `madeUp` is the
 // race's made-up result (null before it is played).
-export default function RacePanel({ slot, view, session, pilotName, madeUp }) {
+export default function RacePanel({ slot, view, session, pilotName, madeUp, isActive }) {
   const dry = madeUp !== undefined;
   const group = view.graph.nodes[slot.group];
   const groupView = view.evaluation.nodes[slot.group];
@@ -108,7 +111,7 @@ export default function RacePanel({ slot, view, session, pilotName, madeUp }) {
 
       <Pilots lineup={lineup} ownTiming={view.ownTiming} pilotName={pilotName} />
 
-      {dry ? madeUp && <MadeUpResult entries={madeUp} pilotName={pilotName} /> : <OnRaceControl slot={slot} races={view.slotRaces[slot.id] || []} />}
+      {dry ? madeUp && <MadeUpResult entries={madeUp} pilotName={pilotName} /> : <OnRaceControl slot={slot} races={view.slotRaces[slot.id] || []} isActive={isActive} />}
     </div>
   );
 }

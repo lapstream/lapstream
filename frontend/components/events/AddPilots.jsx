@@ -1,6 +1,6 @@
-import { useCallback, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { X } from "lucide-react";
-import useDismiss from "../../hooks/useDismiss";
+import usePopover from "../../hooks/usePopover";
 import { Button } from "../ui/button";
 import { inputClass } from "../ui/input";
 
@@ -181,13 +181,10 @@ function Panel({ pilots, entrants, disciplines, onAdd, onClose, toast }) {
 // The Add pilots button, and the panel it opens, which a press elsewhere closes. `pilots` is everyone on the Roster by id,
 // and `onAdd(picks, disciplineKeys)` resolves to whether they were entered.
 export default function AddPilots({ pilots, entrants, disciplines, onAdd, toast }) {
-  const [open, setOpen] = useState(false);
-  const box = useRef(null);
-  const close = useCallback(() => setOpen(false), []);
-  useDismiss(open, close, box);
+  const { open, toggle, close, box } = usePopover();
   return (
     <div ref={box} className="relative">
-      <Button tone="primary" aria-expanded={open} onClick={() => setOpen(!open)}>
+      <Button tone="primary" aria-expanded={open} onClick={toggle}>
         Add pilots
       </Button>
       {open && <Panel pilots={pilots} entrants={entrants} disciplines={disciplines} onAdd={onAdd} onClose={close} toast={toast} />}

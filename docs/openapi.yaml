@@ -5083,6 +5083,7 @@ components:
         judgingEnabled:
           type: boolean
           description: On the events list only. Whether any race of the event's format is judged; the mode is set per format group.
+        hasFormat: { type: boolean, description: On the events list only. Whether the event has a format yet. }
         createdAt: { type: string }
 
     Light:

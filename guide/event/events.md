@@ -20,10 +20,10 @@ Only one event is **active** at a time. Every race that is flown is recorded in 
 To change it, choose the event in the list and click **Make active**. The timing has to be stopped first, because each event
 [keeps its own timers](../timer/#each-event): click **Stop** on the **Timing** page.
 
-![An event called Summer Cup, with buttons for Make active, Track, Duplicate and Delete, above the list of events](/images/event-actions.png){width=430}
+![An event called Summer Cup, with buttons for Make active, Format, Track, Duplicate and Delete, above the list of events](/images/event-actions.png){width=430}
 
-You can prepare an event without making it active. Its details, entrants, images, colours and [track](./track) can all be set up in advance while another event is being run. The format and the timing are the exceptions, because the
-**Format** and **Timing** pages always show the active event.
+You can prepare an event without making it active. Its details, entrants, images, colours, format and [track](./track) can all be set up in advance while another event is being run. To open its
+format, click **Format** beside its name. The timing is the exception, because the **Timing** page always shows the active event.
 
 ## Copying an earlier event {#duplicate}
 

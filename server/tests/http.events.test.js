@@ -278,6 +278,9 @@ test("a duplicated event has the original's setup, format and files, and none of
       ["Finals", 0, 0],
     ]
   );
+  const { id: bareId } = (await request(server).post("/api/events").send({ name: "Bare" })).body.data;
+  const hasFormat = new Map((await request(server).get("/api/events")).body.data.map((event) => [event.id, event.hasFormat]));
+  assert.deepStrictEqual([hasFormat.get(copy.id), hasFormat.get(bareId)], [true, false]);
   const format = raceStore.getFormat(copy.id);
   assert.strictEqual(format.version, 1, "the current format, not its history");
   assert.deepStrictEqual(format.graph.nodes, graph.nodes);

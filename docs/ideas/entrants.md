@@ -291,6 +291,11 @@ racing is the same, and it can be reorganised for the next event.
 2. Hand changes move to the event, and are made on Preview (4 and 5). **Built** ([`format-graph.md`](../design/format-graph.md),
    "Changes made by hand belong to the event", `server/services/handEdits.js`, migration 103).
 3. [Opening other events' formats and templates](#opening-other-formats) (7), with the format library, and trying two
-   turnouts (6). Neither depends on the other.
+   turnouts (6). In parts:
+   1. Opening any event's format, and the shorter side column. **Built** ([`format-graph.md`](../design/format-graph.md),
+      "Any event's format can be opened").
+   2. Opening templates and built-in formats, with [the library](#the-format-library) and a template's versions.
+   3. Import and export.
+   4. The two turnouts.
 4. Usual classes, then [categories](#categories). Nothing else waits for them.
 5. Sessions [taking turns](#taking-turns), once designed. Nothing else waits for it.

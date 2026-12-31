@@ -277,10 +277,11 @@ test("locking, stop and pin steer the running order, and a raced line-up can't b
   res = await call("put", `/api/events/${eventId}/format/next`, { slot: "final-A:1:0" });
   assert.strictEqual(res.status, 200, JSON.stringify(res.body));
   assert.strictEqual(res.body.data.evaluation.runningOrder.next, "final-A:1:0");
-  assert.deepStrictEqual(
-    res.body.data.sessions.map((s) => [s.name, s.active, s.pinned]),
-    [["Qualifying", false, null], ["Finals", true, "final-A:1:0"]]
-  );
+  const statesOf = (data) => data.sessions.map((s) => [s.name, s.active, s.pinned]);
+  assert.deepStrictEqual(statesOf(res.body.data), [["Qualifying", false, null], ["Finals", false, "final-A:1:0"]], "no race attaches to it while another event is active");
+  await call("post", `/api/events/${eventId}/activate`);
+  res = await call("get", `/api/events/${eventId}/format`);
+  assert.deepStrictEqual(statesOf(res.body.data), [["Qualifying", false, null], ["Finals", true, "final-A:1:0"]]);
   res = await call("delete", `/api/events/${eventId}/format/next`);
   assert.strictEqual(res.body.data.evaluation.runningOrder.next, "final-B:1:0");
   assert.strictEqual(sessionOf(res.body.data, "finals").pinned, null);

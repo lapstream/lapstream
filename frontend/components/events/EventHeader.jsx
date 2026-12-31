@@ -1,13 +1,13 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { CheckCircle2, Copy, Route, Trash2 } from "lucide-react";
+import { CheckCircle2, Copy, Route, Trash2, Workflow } from "lucide-react";
 import { Button } from "../ui/button";
 import { Eyebrow } from "../ui/eyebrow";
 import { api } from "@/lib/api";
 import useRaceData from "../../hooks/useRaceData";
 
 // The chosen event, at the head of the Events page's right-hand column, with what is done to it as
-// a whole: making it the active event, opening its track, duplicating it and deleting it. Calls `onChanged` after a
+// a whole: making it the active event, opening its format or its track, duplicating it and deleting it. Calls `onChanged` after a
 // change, so the page reloads its list.
 export default function EventHeader({ event, onChanged, toast }) {
   const [saving, setSaving] = useState(false);
@@ -67,12 +67,16 @@ export default function EventHeader({ event, onChanged, toast }) {
           ? "Races and results attach to its active session, and the overlays show it."
           : "Not active: the overlays show the active event, not this one, until you make it active."}
       </p>
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap gap-1.5">
         {!active && (
           <Button tone="primary" size="sm" onClick={activate} disabled={timing || saving} title={timing ? "Stop the timing before making another event active" : undefined}>
             Make active
           </Button>
         )}
+        <Button size="sm" onClick={() => navigate(active ? "/format" : `/format/canvas?event=${event.id}`)} title="Set out what this event is meant to run">
+          <Workflow size={14} aria-hidden="true" />
+          Format
+        </Button>
         <Button size="sm" onClick={() => navigate(`/track/${event.id}`)} title="Draw the track this event flies">
           <Route size={14} aria-hidden="true" />
           Track

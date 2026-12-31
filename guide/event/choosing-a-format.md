@@ -249,5 +249,5 @@ The bar at the top says how many races were played, and which was the last. That
 There are two ways to use a format again once it is how you like it:
 
 - **For the next event of the same kind**, [copy the whole event](./events#duplicate). The copy has the format, the entrants, the track map, the logo and the colours.
-- **To have it ready for any event**, click **Save as template** on the Format page. It then appears under the ready-made formats when you build a new one. A template doesn't include
+- **To have it ready for any event**, click the event's name on the Format page, then **Save as template**. It then appears under the ready-made formats when you build a new one. A template doesn't include
   the entrants, because those change from one event to the next.
