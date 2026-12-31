@@ -39,11 +39,11 @@ export default function useSettings(fields) {
   const edit = (key, value) => setSettings((prev) => ({ ...prev, [key]: value }));
 
   // Post `body` to `path`, a route that changes the settings and answers with them, then show what
-  // the server kept. Resolves true once saved, and false when the server refused, its reason shown.
-  const send = async (path, body) => {
+  // the server kept, and `said`. Resolves true once saved, and false when the server refused, its reason shown.
+  const send = async (path, body, said = "Settings saved") => {
     try {
       setSettings(pick(await api.post(path, body)));
-      toast("Settings saved", "success");
+      toast(said, "success");
       return true;
     } catch (err) {
       toast(err.message, "error");
@@ -53,7 +53,7 @@ export default function useSettings(fields) {
   };
 
   // Save the page's settings with `changes` applied.
-  const save = (changes) => send("/api/settings", { ...settings, ...changes });
+  const save = (changes, said) => send("/api/settings", { ...settings, ...changes }, said);
 
   return { settings, error, edit, save, send, reload };
 }

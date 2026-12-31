@@ -61,13 +61,14 @@ device, which saves you looking it up each time.
 1. Click **Timing** in the top bar.
 2. Click **Race control**, then **RotorHazard's receivers**. If the page is showing a different timer, click **Replace timer** to get to
    the choice.
-3. Type the timer's address, and click **Save**.
-
-4. Click **Start**.
+3. Give the timer a name you'll recognise, or leave it as **RotorHazard timer 1**.
+4. Type its address, and click **Save**.
+5. Click **Start**.
 
 ![The step that asks "Where is the RotorHazard timer?", with the address 192.168.1.20 typed in](/images/rotorhazard-address.png)
 
-Within a few seconds the timer should say **Working**, with a green dot.
+Within a few seconds the timer should say **Working**, with a green dot. At your other events, choose it by its name under
+[**Your timers**](./#your-timers).
 
 RotorHazard normally uses port 5000, and Lapstream does too unless you say otherwise. If yours has been set to a different one, add it after a
 colon, as in `192.168.1.20:80`.

@@ -10,7 +10,7 @@ const { levelsOf, timerSlotsInUse } = require("./timerSetup");
 // and nothing else, so nothing here can refuse, hold up or change a race: that is all the start/finish
 // timer's, in raceControl.js. Split n's lines are in the race's log with `split: n`.
 
-// The timer `given` describes ({ make, key, shape, setup, onSetup }), which can be stopped and started again,
+// The timer `given` describes ({ make, key, identity, shape, setup, onSetup }), which can be stopped and started again,
 // its setup kept: `now()` is it while it runs ({ timer: courseTimer.js's, tuning: timerTuning.js's }), or null.
 function createStoppableTimer({ clock, random, given, race, onLine, onHealth, write }) {
   let setup = given.setup;
@@ -25,6 +25,7 @@ function createStoppableTimer({ clock, random, given, race, onLine, onHealth, wr
         random,
         make: given.make,
         key: given.key,
+        identity: given.identity,
         shape: given.shape,
         setup,
         race,
@@ -71,10 +72,10 @@ function statusOf(device, part, pilotIds) {
   };
 }
 
-// Split timer `split`, as `given` (as above, with its `name` and whether it is `stopped`; timers.js). Its
+// Split timer `split`, as `given` (as above, with whether it is `stopped`; timers.js). Its
 // part in the race staged is `partNow()`, null for none, and its lines go to `record`.
 function createSplitTimer({ clock, random, split, given, race, partNow, record, onChange }) {
-  const { key, name, shape } = given;
+  const { key, identity, shape } = given;
   const write = (line) => {
     record(line);
     partNow()?.silences.line(line);
@@ -115,7 +116,7 @@ function createSplitTimer({ clock, random, split, given, race, partNow, record, 
   return {
     split,
     key,
-    staged: (seats) => partFor(seats, { split, key, name, shape, setup: device.setup() }),
+    staged: (seats) => partFor(seats, { split, key, name: identity.name(), shape, setup: device.setup() }),
     tune,
     sayState,
     // The pilots `changed` ({ pilotId, frequencyMhz }) put on their new channels here too.
@@ -151,7 +152,7 @@ function createSplitTimer({ clock, random, split, given, race, partNow, record, 
       if (!device.now()) throw Object.assign(new Error("This timer is stopped. Start it to change its settings"), { status: 409, code: "REFUSED" });
       return device.now().timer;
     },
-    status: (pilotIds) => ({ split, key, name, ...statusOf(device, partNow(), pilotIds) }),
+    status: (pilotIds) => ({ split, key, name: identity.name(), other: device.now() && identity.other(), ...statusOf(device, partNow(), pilotIds) }),
     newRace: () => device.now()?.timer.health.newRace(),
     close: device.stop,
   };

@@ -1,6 +1,6 @@
 # Named timers, profiles and custom thresholds
 
-**Status:** decided, not built. The Timing page and the pilot's lane were settled on a clickable mock-up.
+**Status:** decided, and built as far as named timers. The Timing page and the pilot's lane were settled on a clickable mock-up.
 
 ## The problem
 
@@ -24,6 +24,8 @@ The right levels for a timer depend on more than the timer:
 They go in the user guide's glossary as each is built.
 
 ## Named timers
+
+Built: [`../design/timing-page.md`](../design/timing-page.md), "Your timers", has them as they are.
 
 1. **Lapstream keeps a list of your timers,** for every event: each one's name, type and last address,
    and its ID if it reports one. A timer's setup is kept under the timer, not its address. Every FPVGate
@@ -167,7 +169,6 @@ As each step is built:
   below the timer's true background.
 - **Which profile a new event starts on.** Proposed: Default, with "Use the timers from another event" and a
   copy of an event bringing theirs.
-- **Deleting a timer that other events use.** One in use can't be deleted.
 - **Updating.** Proposed: the active event's levels become Default, and any other event whose levels differ gets a profile
   of its own, named after the event, so nobody's numbers are lost.
 - **The pads check** has one height for every pilot, so a pilot with a weak transmitter may fail it on a drone that is fine.
@@ -178,7 +179,7 @@ Each step is useful by itself, and brings its part of the user guide.
 
 1. The buttons (25 and 26), by themselves, as they change every page. Built.
 2. The Timing page's new layout (21 and 22), with what it has now. Built.
-3. Named timers (1 to 6). Before profiles, as profiles used by many events would otherwise give one timer another's
+3. Named timers (1 to 6). Built. Before profiles, as profiles used by many events would otherwise give one timer another's
    levels, which is why levels were moved into the event
    ([`split-timing.md`](../design/split-timing.md), decision 7).
 4. Profiles (7 to 12, 23 and 24).

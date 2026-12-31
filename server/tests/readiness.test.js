@@ -126,17 +126,17 @@ test("the timing source says which it is and whether it is running", () => {
   assert.deepStrictEqual(timing({ source: "race-frame-file", sourceEnabled: true, sourcePaused: true }), ["warn", "Race frames from a file, paused"]);
   assert.deepStrictEqual(timing({ source: "race-frame-replay", sourceEnabled: true }, { state: "error", lastError: "ENOENT" }), ["bad", "A replay: ENOENT"]);
   assert.deepStrictEqual(timing({ source: "mock", sourceEnabled: true }, { state: "stale" }), ["warn", "Mock race, waiting for data"]);
-  assert.deepStrictEqual(timing({ source: "race-control", raceControlTimers: [{ type: "laprf", address: "10.0.0.5" }], sourceEnabled: true }), [
+  assert.deepStrictEqual(timing({ source: "race-control", raceControlTimers: [{ type: "laprf", name: "Club LapRF" }], sourceEnabled: true }), [
     "ok",
-    "Race control on the LapRF at 10.0.0.5, running",
+    "Race control on Club LapRF, running",
   ]);
 });
 
 test("race control's split timers are counted with the timer on the start/finish line", () => {
-  const splits = [{ type: "fpvgate", address: "10.0.0.6" }, { type: "naetime", address: "10.0.0.7" }];
-  const text = (count) => line(summaryOf({ settings: { source: "race-control", raceControlTimers: [{ type: "laprf", address: "10.0.0.5" }, ...splits.slice(0, count)], sourceEnabled: true }, feed: { status: { state: "connected" }, derived: {} } }), "timing")[1];
-  assert.strictEqual(text(1), "Race control on the LapRF at 10.0.0.5 and 1 split timer, running");
-  assert.strictEqual(text(2), "Race control on the LapRF at 10.0.0.5 and 2 split timers, running");
+  const splits = [{ type: "fpvgate", name: "FPVGate 1" }, { type: "naetime", name: "NaeTime timer 1" }];
+  const text = (count) => line(summaryOf({ settings: { source: "race-control", raceControlTimers: [{ type: "laprf", name: "Club LapRF" }, ...splits.slice(0, count)], sourceEnabled: true }, feed: { status: { state: "connected" }, derived: {} } }), "timing")[1];
+  assert.strictEqual(text(1), "Race control on Club LapRF and 1 split timer, running");
+  assert.strictEqual(text(2), "Race control on Club LapRF and 2 split timers, running");
 });
 
 test("race control's timer: backgrounds measured or not, the virtual LapRF's own, and timer slots set aside", () => {

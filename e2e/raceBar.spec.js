@@ -201,10 +201,10 @@ test("the timer pill's details say why the timer isn't connected, and which time
   await signInAsAdmin(page);
   const errors = trackConsoleErrors(page);
   const failure = "Can't reach the timer at 192.168.1.10: check the cable, and that this computer has a fixed address on the timer's network (192.168.1.x).";
-  const timer = timerStatus({ name: "LapRF at 192.168.1.10", level: "quiet", lastHeardAtMs: null, connected: false, failure, switchedOnAtMs: null });
+  const timer = timerStatus({ name: "Club LapRF", level: "quiet", lastHeardAtMs: null, connected: false, failure, switchedOnAtMs: null });
   const sockets = await feedSockets(page, controlFrame(controlStatus({ timer })));
   await page.goto("/");
-  const pill = bar(page).getByRole("button", { name: /LapRF at 192\.168\.1\.10/ });
+  const pill = bar(page).getByRole("button", { name: /Club LapRF/ });
   await pill.click();
   const details = page.getByRole("dialog", { name: "The timers" });
   await expect(details).toContainText(failure);
@@ -215,7 +215,7 @@ test("the timer pill's details say why the timer isn't connected, and which time
     { timerSlot: 5, event: "unanswered" },
     { timerSlot: 6, event: "unanswered" },
   ];
-  sockets.send(controlFrame(controlStatus({ timer: timerStatus({ name: "LapRF at 192.168.1.10", setupProblems }) })));
+  sockets.send(controlFrame(controlStatus({ timer: timerStatus({ name: "Club LapRF", setupProblems }) })));
   await expect(details).toContainText("Timer slot 3 didn't take the setup sent it.");
   await expect(details).toContainText("Timer slots 2, 5 and 6 didn't answer the setup sent them.");
   await expect(details).not.toContainText(failure);

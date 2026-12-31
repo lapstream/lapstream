@@ -4,6 +4,7 @@ const Database = require("better-sqlite3");
 const { normalizeToken } = require("../services/raceStore/utils");
 const { withControlPoints } = require("./controlPoints");
 const { upgradeDatabase } = require("./upgrade");
+const { CALLED, withYourTimers } = require("./yourTimers");
 const { STARTER_LOOK } = require("../shared/looks.mjs");
 
 let dbInstance = null;
@@ -3050,6 +3051,40 @@ const MIGRATIONS = [
           allowed INTEGER NOT NULL
         );
       `);
+    },
+  },
+  {
+    version: 97,
+    // Your timers (docs/design/timing-page.md, "Your timers"): each one's name, type and last address, for every event, with
+    // the ID it reports, if it does, and whether somebody typed its name. An event names its timers by id, where it
+    // gave each one's type and address. The same type and address at two events is one timer, as nothing kept tells
+    // two that shared an address apart. Those on a course are numbered before those an event only keeps a setup for.
+    up(db) {
+      db.exec(`
+        CREATE TABLE timers (
+          id         INTEGER PRIMARY KEY AUTOINCREMENT,
+          name       TEXT NOT NULL UNIQUE COLLATE NOCASE,
+          type       TEXT NOT NULL,
+          address    TEXT NOT NULL,
+          reportedId TEXT,
+          nameTyped  INTEGER NOT NULL DEFAULT 0
+        );
+      `);
+      const ids = new Map();
+      const count = {};
+      const insert = db.prepare("INSERT INTO timers (name, type, address) VALUES (?, ?, ?)");
+      const idOf = ({ type, address }) => {
+        const key = `${type} ${address}`;
+        if (!ids.has(key)) {
+          count[type] = (count[type] ?? 0) + 1;
+          ids.set(key, Number(insert.run(`${CALLED[type]} ${count[type]}`, type, address).lastInsertRowid));
+        }
+        return ids.get(key);
+      };
+      const events = db.prepare("SELECT id, timing FROM events WHERE timing IS NOT NULL ORDER BY id").all().map(({ id, timing }) => ({ id, timing: JSON.parse(timing) }));
+      events.forEach(({ timing: { raceControlTimers } }) => withYourTimers({ raceControlTimers }, idOf));
+      const save = db.prepare("UPDATE events SET timing = ? WHERE id = ?");
+      events.forEach(({ id, timing }) => save.run(JSON.stringify(withYourTimers(timing, idOf)), id));
     },
   },
 ];

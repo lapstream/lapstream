@@ -61,7 +61,6 @@ A driver hands race control a timer object, and race control calls it
 
 | Member | What it does |
 |---|---|
-| `name` | The timer's name, for the race bar's pill. |
 | `timerSlots` | How many timer slots it has. |
 | `setFrequency(timerSlot, mhz)` | Tune a timer slot; `null` takes it out of use, which the LapRF driver does by parking it on 5945 MHz (not switching it off, which shifts a V1's backgrounds). At staging each seat's timer slot gets its channel and every other timer slot is taken out of use, as a LapRF comes up with all eight on Raceband. |
 | `setThreshold(timerSlot, value)` | A timer slot's detection level, in the timer's units. Sent for each seat's timer slot at staging, and when the race director changes one; never to a timer setting its own levels. |
@@ -235,7 +234,7 @@ writes these among the driver's, in the order things happen:
 
 | `kind` | Fields | What it is |
 |---|---|---|
-| `race` | `race` | The first line: the race as staged, with its id, line-up (each pilot's timer slot, channel, threshold, and its receiver's gain and its background from the timer's setup), its spares (the timer slots in use with no seat, each with its receiver's gain and its background), rules, countdown, whether its event checks the pads, the `timer` it is run on (the name its setup is kept under, as a race can only be picked back up on the same one), its name (`timerName`), and its `levels`, which the Race control page draws it with ([`race-control.md`](race-control.md), "The timer's setup"), and its `splits`, each split timer's `split` number, `key`, `name`, `lineup` and `levels`, and the id of the `timingPoint` it stands at, or null. A race line written before races kept their levels reads with a LapRF's, as race control ran on nothing else then. |
+| `race` | `race` | The first line: the race as staged, with its id, line-up (each pilot's timer slot, channel, threshold, and its receiver's gain and its background from the timer's setup), its spares (the timer slots in use with no seat, each with its receiver's gain and its background), rules, countdown, whether its event checks the pads, the `timer` it is run on (the key its setup is kept under, as a race can only be picked back up on the same one; in a log from before timers had names, its type and address), its name (`timerName`), and its `levels`, which the Race control page draws it with ([`race-control.md`](race-control.md), "The timer's setup"), and its `splits`, each split timer's `split` number, `key`, `name`, `lineup` and `levels`, and the id of the `timingPoint` it stands at, or null. A race line written before races kept their levels reads with a LapRF's, as race control ran on nothing else then. |
 | `seat` | `pilotId`, `timerSlot` | A pilot on a timer slot: one for each as staged, and another for each moved to a spare before the start. The latest for a pilot is where they are. |
 | `timer` | `command`, and `timerSlot` with `mhz` or `value` | What race control sent the timer: `frequency`, `threshold`, `start` or `stop`; at staging, and again for the timer slots a move changes. |
 | `channel` | `pilotId`, `frequencyMhz` | A pilot put on another channel before the start ([`channels.md`](channels.md)). The latest for a pilot replaces the one in the `race` line. |

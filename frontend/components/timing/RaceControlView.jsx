@@ -1,8 +1,7 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { Plus } from "lucide-react";
 import { Button } from "../ui/button";
-import { inputClass } from "../ui/input";
 import { useSharedRaceData } from "../raceDataContext";
 import useServerNow from "../../hooks/useServerNow";
 import useRaceControlTimers from "../../hooks/useRaceControlTimers";
@@ -11,9 +10,10 @@ import { api } from "@/lib/api";
 import { movedAlong, placesOf, timersAt, timersWith } from "@/lib/coursePlaces";
 import { driftText, heardText, timerLook } from "@/lib/timerHealth";
 import { cn } from "@/lib/utils";
-import { TIMER_TYPES, timerName } from "./timerTypes";
+import { TIMER_TYPES } from "./timerTypes";
 import { TimerArt, LineIcon } from "./TimingSteps";
 import SourceBar, { SURFACE, sourceState } from "./SourceBar";
+import NameAndAddress from "./NameAndAddress";
 import TimerSetupPanel from "./TimerSetupPanel";
 import PadsCheck from "./PadsCheck";
 
@@ -25,17 +25,18 @@ const STOPPED = { dot: "bg-faint-foreground", text: "text-muted-foreground", gre
 // A timer's status in the list (docs/design/timing-page.md, 16 and 19): stopped or paused from
 // the source's `state`, or stopped by itself, as the pill's words come from hearing the timer; while
 // running, its health from the race bar's feed (`health`, null until the feed has it) in the timer
-// pill's words and colours at `now`, drawn greyed once not heard from.
+// pill's words and colours at `now`, drawn greyed once not heard from, unless another timer has answered in its place.
 function statusOf({ state, stopped, isSplit, health, now }) {
   if (state === "stopped" || stopped) return { ...STOPPED, word: "Stopped" };
   if (state === "paused") return { ...STOPPED, word: "Paused" };
   if (!health) return { ...STOPPED, word: "Starting" };
+  if (health.other && health.level === "live") return { dot: "bg-warn", text: "text-warn", greyed: false, word: "A different timer" };
   const look = timerLook(health, isSplit);
   return { dot: look.dot, text: look.text, greyed: health.level === "quiet", word: heardText(health, now) };
 }
 
 // One timer's row in the list, a tab (`tab` its props): its drawing, its role, with `point`, which of the track
-// map's timing points it stands at, in words, if there is a map; its name and address, and its `status`
+// map's timing points it stands at, in words, if there is a map; its name, and its `status`
 // (statusOf). The selected one takes the colour of the settings beside it, and so opens into them.
 function TimerRow({ timer, point, status, selected, tab }) {
   return (
@@ -57,8 +58,7 @@ function TimerRow({ timer, point, status, selected, tab }) {
           {timer.role}
           {point && <span className="text-faint-foreground">· {point}</span>}
         </span>
-        <span className="font-cond text-lg leading-snug font-bold">{timerName(timer)}</span>
-        {timer.address && <span className="text-[13px] leading-snug text-faint-foreground">{timer.address}</span>}
+        <span className="font-cond text-lg leading-snug font-bold break-words">{timer.name}</span>
         <span className={cn("flex items-center gap-1.5 text-[13px] leading-snug", status.text)}>
           <span className={cn("size-2 flex-none rounded-full", status.dot)} aria-hidden="true" />
           {status.word}
@@ -152,32 +152,6 @@ function TimerList({ timers, places, mapped, at, onSelect, statusAt, lockedBy, o
   );
 }
 
-// The address of a timer of `type` found by its address, saved (`onSave(address)`) as it loses
-// focus or on Enter when changed. A new address is a new timer to its setup, as setups are kept
-// by address.
-function AddressField({ type, address: saved, locked, onSave }) {
-  const [address, setAddress] = useState(saved);
-  const commit = () => address.trim() && address.trim() !== saved && onSave(address.trim());
-  return (
-    <div className="mb-4 max-w-[420px] space-y-1 text-sm">
-      <label htmlFor="timer-address" className="font-medium">
-        The timer&apos;s address
-      </label>
-      <input
-        id="timer-address"
-        type="text"
-        value={address}
-        onChange={(e) => setAddress(e.target.value)}
-        onBlur={commit}
-        onKeyDown={(e) => e.key === "Enter" && commit()}
-        disabled={locked}
-        className={inputClass}
-      />
-      <p className="text-xs text-faint-foreground">{TIMER_TYPES[type].address.inCard} Lapstream keeps separate settings for each address, so if you change it, check the settings below again.</p>
-    </div>
-  );
-}
-
 // Stops a split timer by itself or starts it again, whatever the race is doing (docs/design/split-timing.md,
 // 8). `onStopped(keys)` is given the split timers then stopped.
 function StopTimerButton({ timer, stopped, onStopped }) {
@@ -253,19 +227,31 @@ function TimerFacts({ health }) {
   return facts.length ? <p className="-mt-2 mb-3.5 text-[13px] text-faint-foreground">{facts.join(" ")}</p> : null;
 }
 
-// The selected timer's settings (docs/design/timing-page.md, 18 and 19): its name and role, what can be done to it
-// (`children`), what it says of itself while it runs (`health`, from the race bar's feed), the address of a timer found by one, which waits until the timers are stopped
+// Says that the timer answering isn't `timer`, and which it is, if it is one of yours (`other`, from the feed). Nothing is
+// changed: which timer is meant is the user's to say.
+function DifferentTimer({ timer, other }) {
+  const called = other.name ?? `another ${TIMER_TYPES[timer.type].name}, with the ID ${other.reportedId}`;
+  return (
+    <p className="mb-3.5 max-w-[900px] rounded-md bg-warn/12 px-3 py-2.5 text-sm">
+      <strong>This isn&apos;t {timer.name}.</strong> The timer at {timer.address} is {called}. Plug {timer.name} back in, or, to use {other.name ?? "the other one"} here, stop the timers and click Replace timer.
+    </p>
+  );
+}
+
+// The selected timer's settings (docs/design/timing-page.md, 18 and 19): its name and type, what can be done to it
+// (`children`), what it says of itself while it runs (`health`, from the race bar's feed), the name and address of one of your timers, the address waiting until the timers are stopped
 // (`locked`), and the timer slot table, which waits until it is `running`.
-function TimerPanel({ timer, health, tabId, isSplit, locked, running, toStart, measureMs, onSetup, onAddress, children }) {
+function TimerPanel({ timer, health, tabId, isSplit, locked, running, toStart, measureMs, onSetup, onNamed, children }) {
   return (
     <div role="tabpanel" id={PANEL_ID} aria-labelledby={tabId} className="min-w-0 px-5 pt-3.5 pb-5 lg:col-start-2 lg:row-span-2 lg:row-start-1">
       <div className="mb-3.5 flex flex-wrap items-center gap-x-4 gap-y-1.5">
-        <h2 className="font-cond text-[22px] font-bold">{timerName(timer)}</h2>
-        <span className="text-sm text-muted-foreground">{timer.role}</span>
+        <h2 className="font-cond text-[22px] font-bold break-words">{timer.name}</h2>
+        {timer.id !== null && <span className="text-sm text-muted-foreground">{TIMER_TYPES[timer.type].name}</span>}
         <span className="ml-auto flex flex-wrap items-center gap-2">{children}</span>
       </div>
+      {running && health?.other && <DifferentTimer timer={timer} other={health.other} />}
       {running && health && <TimerFacts health={health} />}
-      {TIMER_TYPES[timer.type].address && <AddressField key={timer.key} type={timer.type} address={timer.address ?? ""} locked={locked} onSave={onAddress} />}
+      {timer.id !== null && <NameAndAddress key={timer.key} timer={timer} locked={locked} onChange={onNamed} />}
       <TimerSetupPanel key={`${timer.key} ${running}`} timer={timer} measureMs={measureMs} running={running} toStart={toStart} isSplit={isSplit} onSetup={onSetup} />
     </div>
   );
@@ -296,7 +282,8 @@ function courseEdits({ places, chosen, save, onChooseTimer }) {
     // Removing the last leaves nothing chosen.
     remove(timer) {
       const rest = timersAt(places.map((place) => (place.timer === timer ? { ...place, timer: null } : place)), chosen);
-      save(rest.length ? { raceControlTimers: rest } : { source: "none", raceControlTimers: [] });
+      const { name } = chosen[timer];
+      save(rest.length ? { raceControlTimers: rest } : { source: "none", raceControlTimers: [] }, name && `${name} is no longer at this event. It's still in your list of timers.`);
     },
     add(place) {
       const to = place ?? places.findIndex(({ timer }) => timer === null);
@@ -323,17 +310,39 @@ function lockOn(settings, timers) {
   return timers.length === settings.raceControlTimers.length ? null : "";
 }
 
+// Reads the settings again (`reload`) when the feed calls one of the `timers` something else, as one named on another
+// page is, or one that has just said its own ID, which is said here when it becomes its name.
+function useNamesFromFeed(timers, healthOf, reload) {
+  const toast = useToast();
+  const renamed = timers.some((timer) => healthOf(timer) && healthOf(timer).name !== timer.name);
+  useEffect(() => {
+    if (renamed) reload();
+  }, [renamed, reload]);
+  const before = useRef([]);
+  useEffect(() => {
+    timers.forEach(({ id, name, reportedId }) => {
+      const was = before.current.find((timer) => timer.id === id);
+      if (was?.willTakeId && name === reportedId) toast(`${was.name} has connected, and is now called ${name}, its own ID.`, "success");
+    });
+    before.current = timers;
+  }, [timers, toast]);
+}
+
+// Nothing read yet, as one list, so that what depends on it doesn't change.
+const NO_TIMERS = [];
+
 // Race control's timers, as the server lists them: the list, and the selected timer's settings. The selected timer is named in the URL (`/timing?timer=<its key>`), so the timer pill's
 // link opens its settings; the one at `place` when none or another is named. Removing the last timer leaves
 // nothing chosen, bringing back the two choices.
-function RaceControlTimers({ settings, save, startAt, onChooseTimer }) {
+function RaceControlTimers({ settings, save, reload, startAt, onChooseTimer }) {
   const track = useSharedRaceData()?.data?.normalized?.event?.track;
   const { list, error, setSetup, setStopped } = useRaceControlTimers(settings.raceControlTimers, track);
   const [place, setPlace] = useState(startAt);
   const [params, setParams] = useSearchParams();
   const { healthOf, now } = useTimerHealths();
   const state = sourceState(settings);
-  const timers = list?.timers ?? [];
+  const timers = list?.timers ?? NO_TIMERS;
+  useNamesFromFeed(timers, healthOf, reload);
   const named = timers.findIndex((timer) => timer.key === params.get("timer"));
   const at = named === -1 ? Math.min(place, timers.length - 1) : named;
   const timer = timers[at];
@@ -351,12 +360,6 @@ function RaceControlTimers({ settings, save, startAt, onChooseTimer }) {
     setParams({ timer: timers[idx].key }, { replace: true });
   };
   const edits = courseEdits({ places, chosen, save, onChooseTimer });
-  // Its key changes with its address, so it is kept selected by its place.
-  const setAddress = (address) => {
-    setPlace(at);
-    setParams({}, { replace: true });
-    save({ raceControlTimers: chosen.map((entry, idx) => (idx === at ? { ...entry, address } : entry)) });
-  };
   return (
     <>
       <TimerList
@@ -381,7 +384,7 @@ function RaceControlTimers({ settings, save, startAt, onChooseTimer }) {
         toStart={startsWith(state, timers.length)}
         measureMs={list.measureMs}
         onSetup={(setup) => setSetup(timer.key, setup)}
-        onAddress={setAddress}
+        onNamed={reload}
       >
         <PlaceButtons
           canMove={edits.canMove(at)}
@@ -405,12 +408,12 @@ function RaceControlTimers({ settings, save, startAt, onChooseTimer }) {
 // narrow screen they go one under another, the pads check last. The timer at `startAt` is selected first, and
 // Replace timer and Add timer open the timer picker (`onChooseTimer`, with a choice as timing.jsx's ChoosingStep
 // takes it).
-export default function RaceControlView({ settings, save, startAt, onChooseTimer }) {
+export default function RaceControlView({ settings, save, reload, startAt, onChooseTimer }) {
   return (
     <div className={SURFACE}>
       <SourceBar title="Race control" settings={settings} save={save} />
       <section aria-label="Race control's timers" className="grid lg:grid-cols-[320px_minmax(0,1fr)] lg:grid-rows-[auto_1fr]">
-        <RaceControlTimers settings={settings} save={save} startAt={startAt} onChooseTimer={onChooseTimer} />
+        <RaceControlTimers settings={settings} save={save} reload={reload} startAt={startAt} onChooseTimer={onChooseTimer} />
         <BeforeEachRace />
       </section>
     </div>

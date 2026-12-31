@@ -169,6 +169,13 @@ test("a race already finished by some isn't announced again", (t) => {
   assert.strictEqual(done(race.logLines()).length, 1);
 });
 
+test("a race logged before timers had names is picked up on the timer that was at its address", (t) => {
+  const race = started(t);
+  race.later(TONE_AFTER_MS + 40000);
+  const again = race.after(1000, { timerKey: "timer 1", timerKeyInOldLogs: "virtual" });
+  assert.strictEqual(again.status().raceId, race.status().raceId);
+});
+
 test("a race run on another timer, or no longer next in its session, isn't picked up: the next is staged", (t) => {
   const race = started(t);
   race.later(TONE_AFTER_MS + 40000);

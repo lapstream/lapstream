@@ -6,12 +6,12 @@ const { MEASURE_MS, editedSetup, measuredBackgrounds, timerSlotsInUse, withBackg
 const refused = (message, code = "REFUSED") => Object.assign(new Error(message), { status: 409, code });
 
 // One of race control's timers on the course: the timer `make` makes (timers.js), kept under `key`, with
-// its health, and its setup (`setup`, of `shape`, timerSetup.js), which the Timing page changes and
+// which timer it is (`identity`, timerIdentity.js), its health, and its setup (`setup`, of `shape`, timerSetup.js), which the Timing page changes and
 // measures the backgrounds of. Its lines go to `onLine`, a change of its health to `onHealth()`, and
 // each new setup to `onSetup(setup)` to be saved. `race` is what its setup must fit in with:
 // `refuseWhileFlying()` and `refuseUntilFinalised()` throw while a race is in the way of a change, and
 // `stageAgain()` puts a race staged and not yet run on the new setup, or throws where it can't be.
-function createCourseTimer({ clock, random, make, key, shape, setup: given, onSetup, onLine, onHealth, race }) {
+function createCourseTimer({ clock, random, make, key, identity, shape, setup: given, onSetup, onLine, onHealth, race }) {
   const health = createTimerHealth({ clock, onChange: onHealth });
   let setup = given;
   // "Measure backgrounds" while it reads ({ readings, cancel, reject }).
@@ -21,6 +21,7 @@ function createCourseTimer({ clock, random, make, key, shape, setup: given, onSe
     random,
     onLine(line) {
       health.line(line);
+      if (identity.line(line)) onHealth();
       onLine(line);
       if (line.kind === "signal") measuring?.readings.push(line.levels);
     },
@@ -33,7 +34,7 @@ function createCourseTimer({ clock, random, make, key, shape, setup: given, onSe
   // The timer's setup as the Timing page shows it: the timer's name, each receiver's gain, each
   // timer slot's default threshold and background with when it was measured, what is set for the
   // whole timer, whether the backgrounds are being measured, and how long that takes.
-  const timerSetup = () => ({ name: timer.name, ...setup, measuring: measuring !== null, measureMs: MEASURE_MS });
+  const timerSetup = () => ({ name: identity.name(), ...setup, measuring: measuring !== null, measureMs: MEASURE_MS });
 
   // The new setup, saved, and a race staged but not yet run staged again, so it starts at it. One
   // that race can't be staged on is refused, keeping the old: between races it is taken, and the race

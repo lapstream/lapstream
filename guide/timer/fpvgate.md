@@ -123,8 +123,9 @@ To use the hotspot instead, stop after step 1. The timer's address is then `192.
 1. Click **Timing** in the top bar.
 2. Click **Race control**, then **FPVGate**. If the page is showing a different timer, click **Replace timer** to get to the
    choice.
-3. The address for USB is already filled in. If you connected the timer another way, type its address instead.
-4. Click **Save**, then **Start**.
+3. Give the timer a name if you like. If you leave it as it is, the timer's own ID becomes its name when it first connects.
+4. The address for USB is already filled in. If you connected the timer another way, type its address instead.
+5. Click **Save**, then **Start**.
 
 ![The step that asks "Where is the FPVGate?", with the USB address 192.168.7.1 filled in](/images/fpvgate-address.png)
 
@@ -155,7 +156,8 @@ order:
 1. **Can the computer reach it at all?** Type the timer's address into a web browser. If FPVGate's own page opens, the
    connection is fine, so check that the address on the Timing page is the same.
 2. **By USB,** try another cable, in case yours only charges. Then unplug it and plug it in again.
-3. **By network cable or Wi-Fi,** check that the address hasn't changed since last time.
+3. **By network cable or Wi-Fi,** check that the address hasn't changed since last time. If it has, click **Stop** and type the new
+   one under **The timer's address**. The timer keeps its settings.
 4. **By Wi-Fi,** check that the timer hasn't switched to its own hotspot, which it does after about two minutes without your
    network, even during a race. If a network whose name starts with `FPVGate_` is in your computer's Wi-Fi list, make sure your
    own network is working, then unplug the timer and plug it in again.
@@ -169,9 +171,17 @@ timer itself.
 You can use one on the start/finish line and others as [split timers](./#split-timers). Only one of them can be on USB, because
 every FPVGate has the address `192.168.7.1` there. Put the others on Ethernet or Wi-Fi.
 
-If you swap between two FPVGates by USB, Lapstream can't tell them apart, so it uses the same levels for both.
+You can also swap between two on the same USB cable. Each FPVGate has an ID of its own, so Lapstream can tell which one is plugged
+in, and keeps separate levels for each, because each one hears things a little differently.
 
-Each one hears things a little differently, so [measure the backgrounds](./levels#measure) again after a swap.
+- **To add the second one,** click **Stop**, plug it in, click **Replace timer**, and then **FPVGate** under **A new timer**.
+- **To swap back,** click **Stop**, plug the first one in, click **Replace timer**, and choose it by name under **Your timers**.
+
+### "A different timer" {#different-timer}
+
+This means that the FPVGate plugged in isn't the one you chose. The race bar says so too, for example **The start/finish timer isn't
+gate-7a3c**. Its passes are still counted, but with the other timer's levels. Between races, either plug the right one back in,
+or click **Stop** and **Replace timer** and choose the one you are using.
 
 ## Notes {#notes}
 

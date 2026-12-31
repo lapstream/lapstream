@@ -4,7 +4,7 @@ const { makeNotConfiguredAdapter } = require("./adapters/adapterUtils");
 const createRotorHazardAdapter = require("./adapters/rotorhazardAdapter");
 const createMockAdapter = require("./adapters/mockAdapter");
 const { createRaceControlSource } = require("./timing/raceControlSource");
-const { timerFor, setupOf } = require("./timing/timers");
+const { timerFor, timerIdentity, setupOf } = require("./timing/timers");
 
 // `baseState` returns the patches every reset starts from: what the server owns rather than
 // the source, built by index.js. Without it a reset leaves the store at its defaults.
@@ -105,9 +105,10 @@ function createAdapterManager({ normalizedStore, raceStore, ws, state, raceLogDi
     }
 
     if (type === "race-control") {
-      const timers = options.timers.map((timer) => {
+      const timers = options.timers.map((entry) => {
+        const timer = { ...(entry.id && raceStore.getTimer(entry.id)), ...entry };
         const { key, ...made } = timerFor(timer);
-        return { key, ...made, setup: setupOf(timer, timerSetups.get), onSetup: (setup) => timerSetups.save(key, setup), stopped: stoppedTimers().includes(key), timingPoint: timer.timingPoint ?? null };
+        return { key, ...made, identity: timerIdentity(timer, raceStore), setup: setupOf(timer, timerSetups.get), onSetup: (setup) => timerSetups.save(key, setup), stopped: stoppedTimers().includes(key), timingPoint: timer.timingPoint ?? null };
       });
       const [startFinish, ...splits] = timers;
       current = createRaceControlSource({
@@ -118,6 +119,8 @@ function createAdapterManager({ normalizedStore, raceStore, ws, state, raceLogDi
         raceLogDir,
         makeTimer: startFinish.make,
         timerKey: startFinish.key,
+        timerKeyInOldLogs: startFinish.keyInOldLogs,
+        timerIdentity: startFinish.identity,
         timerShape: startFinish.shape,
         timerSetup: startFinish.setup,
         onTimerSetup: startFinish.onSetup,
@@ -185,6 +188,11 @@ function createAdapterManager({ normalizedStore, raceStore, ws, state, raceLogDi
     if (!paused) current?.setTimerStopped?.(key, stopped);
   }
 
+  // One of your timers has a new name, which race control shows if it is running on it.
+  function timerNamed() {
+    if (!paused) current?.timerNamed?.();
+  }
+
   // The database changed (the format, the event): race control, if it is the running source,
   // stages its staged race again where that race would now be staged differently.
   function databaseChanged() {
@@ -200,7 +208,7 @@ function createAdapterManager({ normalizedStore, raceStore, ws, state, raceLogDi
     return current;
   }
 
-  return { start, apply, stop, pause, resume, getCurrent, setWS, refresh, setTimerStopped, databaseChanged, raceControl };
+  return { start, apply, stop, pause, resume, getCurrent, setWS, refresh, setTimerStopped, timerNamed, databaseChanged, raceControl };
 }
 
 module.exports = createAdapterManager;

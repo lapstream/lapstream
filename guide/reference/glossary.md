@@ -610,3 +610,8 @@ the winner completed the race distance, and a race nobody finishes scores nothin
 Takes a pilot out of every line-up at a [Draw](#draw), and they leave by [Not in a
 line-up](#not-in-a-line-up). The other seats refill around them, except in [Drawn by
 hand](#drawn-by-hand). A pilot in a line-up that has raced can't be withdrawn.
+
+## Your timers {#your-timers}
+
+The [timers](#timer) Lapstream knows, each with a name, kept for all your events. You choose from them when you put a timer
+on an event's course. See [Naming your timers](../timer/#your-timers).

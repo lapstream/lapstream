@@ -2,7 +2,8 @@
 
 const express = require("express");
 const { ok, fail, NUMERIC_ID } = require("./shared");
-const { timerFor, timersOnCourse } = require("../services/timing/timers");
+const { timerKey } = require("../services/settings");
+const { timersOnCourse } = require("../services/timing/timers");
 const { withTimingPoints } = require("../services/timing/timingPoints");
 const { MEASURE_MS } = require("../services/timing/timerSetup");
 const { eventsWithTimers, takingTimersFrom } = require("../services/timing/earlierTimers");
@@ -66,7 +67,7 @@ function addTimerSetupRoutes(router, { adapterManager, raceStore, settingsBox })
     try {
       const { key, stopped } = req.body ?? {};
       const { raceControlTimers, raceControlStoppedTimers } = settingsBox.current;
-      const at = raceControlTimers.findIndex((timer) => timerFor(timer).key === key);
+      const at = raceControlTimers.findIndex((timer) => timerKey(timer) === key);
       if (at === -1) return fail(res, "Race control has no such timer", 404, "NO_TIMER");
       if (at === 0) throw new Error("The start/finish timer can't be stopped by itself: stop all the timers instead");
       if (typeof stopped !== "boolean") throw new Error("Say whether the timer is stopped");

@@ -217,14 +217,14 @@ function setupMatches(wanted, got) {
 }
 
 // A LapRF driver on `clock`, handing every driver line to `onLine`: the timer object race control
-// takes (docs/design/race-log.md, "What race control sends the timer"), named `name`.
+// takes (docs/design/race-log.md, "What race control sends the timer").
 // `connect({ host, port })` starts it connecting, and it keeps connecting until `close()`. Each
 // connection sets the timer up afresh: status every 50 ms, the lowest minimum lap, and the
 // channels, thresholds and gains race control last sent, as a timer forgets them when switched
 // off. Every record goes through the outbox, one at a time. It never saves the setup to the
 // timer's memory, never sets its clock and never sends state control, so
 // start() and stop() do nothing.
-function createLaprfDriver({ clock, onLine, name = "LapRF" }) {
+function createLaprfDriver({ clock, onLine }) {
   // What race control last sent each timer slot.
   const wanted = Array.from({ length: TIMER_SLOTS }, () => ({}));
   const timers = waitingOn(clock);
@@ -338,9 +338,6 @@ function createLaprfDriver({ clock, onLine, name = "LapRF" }) {
   }
 
   return {
-    get name() {
-      return name;
-    },
     timerSlots: TIMER_SLOTS,
     recall: reader.recall,
     connect({ host, port = LAPRF_PORT }) {

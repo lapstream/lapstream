@@ -2,21 +2,31 @@
 
 const express = require("express");
 const { ok, fail } = require("./shared");
-const { SOURCES, SOURCE_SETTINGS, TIMERS_AT_AN_ADDRESS, timerEntry } = require("../services/settings");
+const { SOURCES, SOURCE_SETTINGS, newTimerEntry, timerEntry, timerKey } = require("../services/settings");
 const { refuseWhileTiming } = require("../services/settingsBox");
 const { checkCaptureArgs } = require("../services/captureArgs");
-const { timerFor } = require("../services/timing/timers");
+const { sameTimerTwice } = require("../services/timing/timers");
 const { withTimingPoints } = require("../services/timing/timingPoints");
 
-// The timers a save sends, in course order, each as it is kept, or the `current` ones when it sends none.
-// Refused: one of no known type, and the same one twice.
-function timersOf(sent, current) {
+// One of the timers a save sends, with its name, type and address: the virtual LapRF, one of `yourTimers` by id, or a
+// new one, with no id until the save adds it to them.
+function timerSent(sent, yourTimers) {
+  const entry = timerEntry(sent);
+  if (entry?.type === "virtual") return entry;
+  const timer = entry ? yourTimers.find(({ id }) => id === entry.id) : newTimerEntry(sent);
+  if (!timer) throw new Error(entry ? "That timer isn't in your list of timers" : "Invalid race control timer");
+  if (!entry && !timer.address) throw new Error("Give the timer's address");
+  return { ...timer, ...entry };
+}
+
+// The timers a save sends, in course order, or the `current` ones when it sends none. Refused: one of no known
+// type, and the same one twice.
+function timersOf(sent, current, yourTimers) {
   if (sent === undefined) return current;
   if (!Array.isArray(sent)) throw new Error("raceControlTimers must be a list");
-  const timers = sent.map(timerEntry);
-  if (timers.includes(null)) throw new Error("Invalid race control timer");
-  const again = timers.find((timer, idx) => timer.address !== "" && timers.findIndex((other) => timerFor(other).key === timerFor(timer).key) < idx);
-  if (again) throw new Error(`${again.address ? `Two timers have the address ${again.address}` : "The same virtual timer is there twice"}: each has to be a different timer`);
+  const timers = sent.map((entry) => timerSent(entry, yourTimers));
+  const twice = sameTimerTwice(timers);
+  if (twice) throw new Error(twice);
   return timers;
 }
 
@@ -24,8 +34,12 @@ function timersOf(sent, current) {
 // brings fly past a virtual split timer.
 function timersCannotStart(timers) {
   if (!timers.length) return "Choose race control's timer before starting it";
-  const unplaced = timers.find((timer) => TIMERS_AT_AN_ADDRESS[timer.type] && !timer.address);
-  if (unplaced) return `Give the ${TIMERS_AT_AN_ADDRESS[unplaced.type]}'s address before starting it`;
+  // Only a settings file from an early version can have left one without.
+  const unplaced = timers.find((timer) => timer.type !== "virtual" && !timer.address);
+  if (unplaced) return `Give the address of ${unplaced.name} before starting it`;
+  // An address can have been changed while another event was active.
+  const twice = sameTimerTwice(timers);
+  if (twice) return twice;
   if (timers[0].type !== "virtual" && timers.some((timer) => timer.type === "virtual")) return "A virtual split timer only works with a virtual timer on the start/finish line, as nobody real flies past it";
   return null;
 }
@@ -153,11 +167,11 @@ module.exports = function createSettingsRouter(deps) {
           }
           // Which point each split timer stands at is settled while the timing is stopped, so a map changed
           // later doesn't move them.
-          const timersNow = timersOf(payload.raceControlTimers, settingsBox.current.raceControlTimers);
+          const timersNow = timersOf(payload.raceControlTimers, settingsBox.current.raceControlTimers, raceStore.listTimers());
           const nextRaceControlTimers = settingsBox.current.sourceEnabled ? timersNow : withTimingPoints(timersNow, raceStore.timingPointIds(settingsBox.current.eventId));
 
           // A split timer stopped by itself stays so while it is one of them.
-          const splitKeys = nextRaceControlTimers.slice(1).map((timer) => timerFor(timer).key);
+          const splitKeys = nextRaceControlTimers.slice(1).map(timerKey);
           const next = {
             raceControlStoppedTimers: settingsBox.current.raceControlStoppedTimers.filter((key) => splitKeys.includes(key)),
             sourceEnabled: nextSourceEnabled,

@@ -395,10 +395,10 @@ function createSession({ clock, host, reader, answerWithinMs, onReady, onSettled
 }
 
 // A driver for a NaeTime timer on `clock`, handing every driver line to `onLine`: the timer object
-// race control takes (docs/design/race-log.md, "What race control sends the timer"), named `name`.
+// race control takes (docs/design/race-log.md, "What race control sends the timer").
 // `connect({ host, port })` starts it connecting, and it keeps connecting until `close()`.
 // `answerWithinMs` is how long the timer has to answer.
-function createNaetimeDriver({ clock, onLine, name = "NaeTime timer", answerWithinMs = ANSWER_WITHIN_MS }) {
+function createNaetimeDriver({ clock, onLine, answerWithinMs = ANSWER_WITHIN_MS }) {
   let host = null;
   // Whether a race is being picked back up, whose pilots the timer is already following.
   let carryingOn = false;
@@ -422,9 +422,6 @@ function createNaetimeDriver({ clock, onLine, name = "NaeTime timer", answerWith
   const writer = createSlotWriter({ send: slots.send, isConnected: () => session.settled, health, timerSlots: TIMER_SLOTS, outOfUseMhz: PARKED_MHZ });
 
   return {
-    get name() {
-      return name;
-    },
     timerSlots: TIMER_SLOTS,
     recall(lines) {
       carryingOn = true;

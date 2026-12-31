@@ -9,7 +9,7 @@ const { shoot } = require("./fixtures/shoot");
 const { buildFeedFrame } = require("./fixtures/buildFeedFrame");
 const { feedSockets, controlFrame } = require("./fixtures/feedSockets");
 const { controlStatus, splitStatus, timerStatus } = require("./fixtures/raceBarStatus");
-const { STOPPED, RUNNING, answerSettings, answerTimers, fpvgateTimer, laprfTimer, naetimeTimer, receiversOf, rotorhazardTimer, timerSlotsOf, virtualTimer } = require("./fixtures/timingPage");
+const { STOPPED, RUNNING, YOURS, answerSettings, answerTimers, answerYourTimers, fpvgateTimer, laprfTimer, naetimeTimer, receiversOf, rotorhazardTimer, timerSlotsOf, virtualTimer } = require("./fixtures/timingPage");
 const { FPVGATE_SHAPE } = require("../server/services/timing/timerSetup");
 
 const heading = (page, name) => page.getByRole("heading", { name });
@@ -83,21 +83,22 @@ test("choosing the virtual LapRF saves race control on it, stopped, and shows it
   expect(errors).toEqual([]);
 });
 
-test("a LapRF's address completes its choice, and the list shows its address", async ({ page }) => {
+test("a LapRF's address completes its choice, and the list shows its name", async ({ page }) => {
   await signInAsAdmin(page);
   const errors = trackConsoleErrors(page);
   const saved = await answerSettings(page, { source: "none", ...STOPPED, raceControlTimers: [] });
-  await answerTimers(page, [laprfTimer("192.168.1.10")]);
+  await answerTimers(page, [laprfTimer()]);
   await page.goto("/timing");
   await raceControlChoice(page).click({ timeout: 15_000 });
   await page.getByRole("button", { name: /LapRF 8-Way/ }).click();
-  await page.getByLabel("The LapRF's address").fill(" 192.168.1.10 ");
+  await page.getByLabel("Its address").fill(" 192.168.1.10 ");
   await shoot(page, "timing/laprf-address");
   await page.getByRole("button", { name: "Save", exact: true }).click();
 
   await expect.poll(() => saved.length).toBe(1);
   expect(saved[0]).toMatchObject({ source: "race-control", raceControlTimers: [{ type: "laprf", address: "192.168.1.10" }] });
-  await expect(page.getByRole("tab", { name: /LapRF 8-Way/ })).toContainText("192.168.1.10");
+  expect(saved[0].raceControlTimers[0]).not.toHaveProperty("name");
+  await expect(page.getByRole("tab", { name: /LapRF 1/ })).toBeVisible();
   await expect(page.getByLabel("The timer's address")).toHaveValue("192.168.1.10");
   await shoot(page, "timing/race-control-timer");
   expect(errors).toEqual([]);
@@ -107,22 +108,21 @@ test("a LapRF's address completes its choice, and the list shows its address", a
 async function openReplacing(page) {
   await signInAsAdmin(page);
   const errors = trackConsoleErrors(page);
-  const saved = await answerSettings(page, { source: "race-control", ...STOPPED, raceControlTimers: [{ type: "laprf", address: "192.168.1.10" }] });
-  await answerTimers(page, [laprfTimer("192.168.1.10")]);
+  const saved = await answerSettings(page, { source: "race-control", ...STOPPED, raceControlTimers: [YOURS.laprf] });
+  await answerTimers(page, [laprfTimer()]);
   await page.goto("/timing");
   await page.getByRole("button", { name: "Replace timer" }).click({ timeout: 15_000 });
   return { saved, errors };
 }
 
-// Saving a timer's address step chooses it: `timer` is saved as race control's, and its row, `named`,
-// shows the address.
-async function completesChoice(page, saved, timer, named) {
-  const { type, address } = timer;
+// Saving a timer's address step chooses it: `timer` is saved as race control's, and has a row.
+async function completesChoice(page, saved, timer) {
+  const { type, address, name } = timer;
   await answerTimers(page, [timer]);
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect.poll(() => saved.length).toBe(1);
   expect(saved[0]).toMatchObject({ source: "race-control", raceControlTimers: [{ type, address }] });
-  await expect(page.getByRole("tab", { name: named })).toContainText(address);
+  await expect(page.getByRole("tab", { name })).toBeVisible();
 }
 
 test("a RotorHazard timer's address step says what it needs, leads to the plugin's steps, and completes its choice", async ({ page }) => {
@@ -133,9 +133,9 @@ test("a RotorHazard timer's address step says what it needs, leads to the plugin
   await expect(heading(page, "Where is the RotorHazard timer?")).toBeVisible();
   await expect(page.getByText(/RotorHazard 4\.4\.0 or later, with Lapstream's plugin/)).toBeVisible();
   await expect(page.getByRole("link", { name: "how to install the plugin" })).toHaveAttribute("href", "/guide/timer/rotorhazard.html#install");
-  await page.getByLabel("The RotorHazard timer's address").fill("192.168.1.20");
+  await page.getByLabel("Its address").fill("192.168.1.20");
   await shoot(page, "timing/rotorhazard-address");
-  await completesChoice(page, saved, rotorhazardTimer(), /RotorHazard's receivers/);
+  await completesChoice(page, saved, rotorhazardTimer());
   expect(errors).toEqual([]);
 });
 
@@ -143,10 +143,10 @@ test("an FPVGate's address step starts where one is on a USB cable, and complete
   const { saved, errors } = await openReplacing(page);
   await page.getByRole("button", { name: /FPVGate/ }).click();
   await expect(heading(page, "Where is the FPVGate?")).toBeVisible();
-  await expect(page.getByLabel("The FPVGate's address")).toHaveValue("192.168.7.1");
+  await expect(page.getByLabel("Its address")).toHaveValue("192.168.7.1");
   await expect(page.getByRole("link", { name: "networking guide" })).toHaveAttribute("href", /FPVGate.*NETWORKING\.md/);
   await shoot(page, "timing/fpvgate-address");
-  await completesChoice(page, saved, fpvgateTimer(), /FPVGate/);
+  await completesChoice(page, saved, fpvgateTimer());
   expect(errors).toEqual([]);
 });
 
@@ -157,10 +157,10 @@ test("a NaeTime timer's address step starts at the address it comes with, says w
   await shoot(page, "timing/choose-a-timer");
   await choice.click();
   await expect(heading(page, "Where is the NaeTime timer?")).toBeVisible();
-  await expect(page.getByLabel("The NaeTime timer's address")).toHaveValue("192.168.1.4");
+  await expect(page.getByLabel("Its address")).toHaveValue("192.168.1.4");
   await expect(page.getByText(/close NaeTime's own app first/)).toBeVisible();
   await shoot(page, "timing/naetime-address");
-  await completesChoice(page, saved, naetimeTimer(), /NaeTime/);
+  await completesChoice(page, saved, naetimeTimer());
   expect(errors).toEqual([]);
 });
 
@@ -246,11 +246,11 @@ test("a link naming a timer selects its row, and the arrow keys move from row to
   await signInAsAdmin(page);
   const errors = trackConsoleErrors(page);
   await answerSettings(page, { source: "race-control", ...STOPPED, raceControlTimers: [{ type: "virtual" }] });
-  await answerTimers(page, [virtualTimer(), laprfTimer("192.168.1.11", "Split 1")]);
-  await page.goto(`/timing?timer=${encodeURIComponent("laprf 192.168.1.11")}`);
-  const laprf = page.getByRole("tab", { name: /LapRF 8-Way/ });
+  await answerTimers(page, [virtualTimer(), laprfTimer("Split 1")]);
+  await page.goto(`/timing?timer=${encodeURIComponent("timer 1")}`);
+  const laprf = page.getByRole("tab", { name: /LapRF 1/ });
   await expect(laprf).toHaveAttribute("aria-selected", "true", { timeout: 15_000 });
-  await expect(page.getByRole("tabpanel")).toHaveAccessibleName(/LapRF 8-Way/);
+  await expect(page.getByRole("tabpanel")).toHaveAccessibleName(/LapRF 1/);
 
   await laprf.focus();
   await page.keyboard.press("ArrowUp");
@@ -265,13 +265,10 @@ test("a link naming a timer selects its row, and the arrow keys move from row to
 
 // The page on a LapRF at the line and an FPVGate at split 1, the list following what is saved, as the
 // server's does. `over` is the timing's state, `course` the timers, and `timingPoints` the track map's.
-const COURSE = [
-  { type: "laprf", address: "192.168.1.10" },
-  { type: "fpvgate", address: "192.168.7.1" },
-];
+const COURSE = [YOURS.laprf, YOURS.fpvgate];
 async function openCourse(page, over = STOPPED, { course = COURSE, timingPoints = null } = {}) {
   const saved = await answerSettings(page, { source: "race-control", ...over, raceControlTimers: course });
-  const listed = { laprf: laprfTimer("192.168.1.10"), fpvgate: fpvgateTimer(), naetime: naetimeTimer() };
+  const listed = { laprf: laprfTimer(), fpvgate: fpvgateTimer(), naetime: naetimeTimer() };
   await page.route("**/api/race-control/timers", (route) => {
     const timers = (saved.at(-1)?.raceControlTimers ?? course).map(({ type, timingPoint = null }, idx) => ({ ...listed[type], role: idx === 0 ? "Start/finish line" : `Split ${idx}`, timingPoint }));
     return route.fulfill({ json: { data: { timers, timingPoints, measureMs: 5000 }, error: null } });
@@ -295,7 +292,7 @@ test("Add timer puts one after the last, with its own address, and the rest stay
   await shoot(page, "timing/split-picker");
   // Every FPVGate on a USB cable has the one address, and one is here already.
   await page.getByRole("button", { name: /FPVGate/ }).click();
-  await expect(page.getByLabel("The FPVGate's address")).toHaveValue("");
+  await expect(page.getByLabel("Its address")).toHaveValue("");
   await crumb(page, "Which timer is at split 2?").click();
   await page.getByRole("button", { name: /NaeTime/ }).click();
   await page.getByRole("button", { name: "Save", exact: true }).click();
@@ -364,7 +361,7 @@ test("while the timers run, an empty timing point is off and says what to do fir
 
 test("a split timer with no timing point is named, with the way to the track map", async ({ page }) => {
   await signInAsAdmin(page);
-  await openCourse(page, STOPPED, { course: [...COURSE, { type: "naetime", address: "192.168.1.4" }].map((timer, idx) => (idx === 1 ? { ...timer, timingPoint: "a" } : timer)), timingPoints: ["a"] });
+  await openCourse(page, STOPPED, { course: [...COURSE, YOURS.naetime].map((timer, idx) => (idx === 1 ? { ...timer, timingPoint: "a" } : timer)), timingPoints: ["a"] });
   await expect(page.getByText("Split 2 has no timing point on the track map.")).toBeVisible();
   await expect(page.getByRole("link", { name: "Add one on the track map" })).toHaveAttribute("href", "/track/1");
   await shoot(page, "timing/no-timing-point");
@@ -378,8 +375,8 @@ test("while racing, a split timer can be stopped by itself and started again, an
     const { key, stopped } = route.request().postDataJSON();
     return route.fulfill({ json: { data: stopped ? [key] : [], error: null } });
   });
-  const split = { key: "fpvgate 192.168.7.1", name: "FPVGate at 192.168.7.1" };
-  const barWith = (fields) => controlFrame(controlStatus({ state: "racing", timer: timerStatus({ key: "laprf 192.168.1.10" }), splits: [splitStatus(1, { ...split, ...fields })] }));
+  const split = { key: "timer 3", name: "FPVGate 1" };
+  const barWith = (fields) => controlFrame(controlStatus({ state: "racing", timer: timerStatus({ key: "timer 1", name: "LapRF 1" }), splits: [splitStatus(1, { ...split, ...fields })] }));
   const sockets = await feedSockets(page, barWith({}));
   const { rowOf } = await openCourse(page, RUNNING);
   const row = rowOf("Split 1");
@@ -401,7 +398,7 @@ test("while racing, a split timer can be stopped by itself and started again, an
   await expect(row).toContainText(/Nothing from it for \d+ s/);
   await expect(row.getByText(/Nothing from it/)).toHaveClass(/text-warn/);
   await rowOf("Start/finish line").click();
-  await expect(page.getByRole("tabpanel")).toContainText("Start/finish line");
+  await expect(page.getByRole("tabpanel")).toHaveAccessibleName(/Start\/finish line/);
   await expect(page.getByRole("button", { name: "Stop this timer" })).toHaveCount(0);
   expect(errors).toEqual([]);
 });
@@ -528,22 +525,22 @@ test("another event's timers can be used at this one", async ({ page }) => {
   await signInAsAdmin(page);
   const errors = trackConsoleErrors(page);
   const saved = await answerSettings(page, { source: "none", ...STOPPED, raceControlTimers: [] });
-  await answerTimers(page, [laprfTimer("192.168.1.10")]);
+  await answerTimers(page, [laprfTimer()]);
   const events = [
-    { eventId: 5, name: "Spring Cup", timers: ["the FPVGate at 192.168.7.1"] },
-    { eventId: 3, name: "Club night", timers: ["the LapRF at 192.168.1.10"] },
+    { eventId: 5, name: "Spring Cup", timers: ["Club FPVGate"] },
+    { eventId: 3, name: "Club night", timers: ["Club LapRF"] },
   ];
   await page.route("**/api/race-control/timers/other-events", (route) => route.fulfill({ json: { data: events, error: null } }));
   const taken = [];
   await page.route("**/api/race-control/timers/from-event", (route) => {
     taken.push(route.request().postDataJSON());
-    return route.fulfill({ json: { data: { eventId: 1, source: "race-control", ...STOPPED, raceControlTimers: [{ type: "laprf", address: "192.168.1.10" }] }, error: null } });
+    return route.fulfill({ json: { data: { eventId: 1, source: "race-control", ...STOPPED, raceControlTimers: [YOURS.laprf] }, error: null } });
   });
   await page.goto("/timing");
   const choice = page.getByLabel("The event whose timers to use");
   await expect(choice).toHaveValue("5", { timeout: 15_000 });
   await shoot(page, "timing/earlier-timers");
-  await choice.selectOption({ label: "Club night: the LapRF at 192.168.1.10" });
+  await choice.selectOption({ label: "Club night: Club LapRF" });
   await page.getByRole("button", { name: "Use these timers" }).click();
   await expect(page.getByRole("tab", { name: /LapRF/ })).toBeVisible();
   expect(taken).toEqual([{ eventId: 3 }]);
@@ -660,7 +657,7 @@ test("with race control stopped, the timer's saved setup shows read only", async
 test("an FPVGate's one gain and its exit percentage are set for the whole timer, above its timer slots, and saved with them", async ({ page }) => {
   await signInAsAdmin(page);
   const errors = trackConsoleErrors(page);
-  await answerSettings(page, { source: "race-control", ...RUNNING, raceControlTimers: [{ type: "fpvgate", address: "192.168.7.1" }] });
+  await answerSettings(page, { source: "race-control", ...RUNNING, raceControlTimers: [YOURS.fpvgate] });
   const timer = fpvgateTimer();
   let setup = timer.setup;
   await answerTimers(page, [timer]);
@@ -676,7 +673,6 @@ test("an FPVGate's one gain and its exit percentage are set for the whole timer,
   const panel = page.getByRole("tabpanel", { name: /FPVGate/ });
   await expect(panel.getByRole("row")).toHaveCount(9, { timeout: 15_000 });
   await expect(panel.getByLabel("The timer's address")).toHaveValue("192.168.7.1");
-  await expect(panel.getByText("When connected by USB, this is 192.168.7.1.")).toBeVisible();
   await expect(panel.getByRole("columnheader", { name: "Gain" })).toHaveCount(0);
   await expect(panel.getByRole("columnheader", { name: "Default enter" })).toBeVisible();
   const gain = panel.getByLabel("The timer's gain");
@@ -705,8 +701,7 @@ test("an FPVGate's one gain and its exit percentage are set for the whole timer,
 async function openSetup(page, timer) {
   await signInAsAdmin(page);
   const errors = trackConsoleErrors(page);
-  const { type, address } = timer;
-  await answerSettings(page, { source: "race-control", ...RUNNING, raceControlTimers: [{ type, address }] });
+  await answerSettings(page, { source: "race-control", ...RUNNING, raceControlTimers: [YOURS[timer.type]] });
   await answerTimers(page, [timer]);
   const puts = [];
   await page.route("**/api/race-control/timer", async (route) => {
@@ -723,7 +718,7 @@ async function openSetup(page, timer) {
 test("a RotorHazard timer's enters and its exit percentage are set, with no gain to set", async ({ page }) => {
   const { puts, errors } = await openSetup(page, rotorhazardTimer());
 
-  const panel = page.getByRole("tabpanel", { name: /RotorHazard's receivers/ });
+  const panel = page.getByRole("tabpanel", { name: /RotorHazard timer/ });
   await expect(panel.getByRole("row")).toHaveCount(9, { timeout: 15_000 });
   await expect(panel.getByText(/\bgain\b/i)).toHaveCount(0);
   await panel.getByLabel("The timer's exit below enter (%)").fill("20");
@@ -763,5 +758,122 @@ test("a NaeTime timer's levels are left to the timer until set to manual, which 
   expect(puts[0].timerSlots[0]).toEqual({ inUse: true, threshold: 15000 });
   await expect(save).toBeDisabled();
   await expect(levels).toHaveValue("race-control");
+  expect(errors).toEqual([]);
+});
+
+// Your timers, for every event.
+const YOURS_HERE = [{ ...YOURS.laprf, events: ["This event"] }, { ...YOURS.fpvgate, name: "Club FPVGate", events: ["Spring Cup"] }, { ...YOURS.fpvgate, id: 5, name: "Spare FPVGate" }];
+
+test("one of your timers is picked by its name, unless it is at this event already, and one no event uses can be deleted", async ({ page }) => {
+  await signInAsAdmin(page);
+  const errors = trackConsoleErrors(page);
+  const { saved } = await openCourse(page, STOPPED, { course: [YOURS.laprf] });
+  await answerYourTimers(page, YOURS_HERE);
+  const deleted = [];
+  await page.route("**/api/timers/*", (route) => {
+    deleted.push([route.request().method(), route.request().url().split("/").at(-1)]);
+    return route.fulfill({ json: { data: { id: 5 }, error: null } });
+  });
+  await page.getByRole("button", { name: /^Add timer/ }).click();
+  await expect(heading(page, "Your timers")).toBeVisible();
+  const here = page.getByRole("button", { name: /^LapRF 1/ });
+  await expect(here).toBeDisabled();
+  await expect(here).toContainText("Already on the start/finish line");
+  await shoot(page, "timing/your-timers");
+
+  await expect(page.getByRole("button", { name: "Delete Club FPVGate" })).toHaveCount(0);
+  page.once("dialog", (dialog) => dialog.accept());
+  await page.getByRole("button", { name: "Delete Spare FPVGate" }).click();
+  await expect.poll(() => deleted).toEqual([["DELETE", "5"]]);
+
+  await page.getByRole("button", { name: /^Club FPVGate/ }).click();
+  await expect.poll(() => saved.length).toBe(1);
+  expect(saved[0].raceControlTimers.map(({ id }) => id)).toEqual([1, 3]);
+  expect(errors).toEqual([]);
+});
+
+test("a new timer can be given a name as it is added", async ({ page }) => {
+  await signInAsAdmin(page);
+  const saved = await answerSettings(page, { source: "none", ...STOPPED, raceControlTimers: [] });
+  await answerTimers(page, [fpvgateTimer()]);
+  await page.goto("/timing");
+  await raceControlChoice(page).click({ timeout: 15_000 });
+  await page.getByRole("button", { name: /FPVGate/ }).click();
+  await expect(page.getByLabel("Its name")).toHaveValue("FPVGate 1");
+  await expect(page.getByText(/the timer's own ID will be used as its name/)).toBeVisible();
+  await page.getByLabel("Its name").fill("Club FPVGate");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect.poll(() => saved.length).toBe(1);
+  expect(saved[0].raceControlTimers).toEqual([{ type: "fpvgate", address: "192.168.7.1", name: "Club FPVGate" }]);
+});
+
+test("a timer's name can be changed while it runs, and its address once it is stopped", async ({ page }) => {
+  await signInAsAdmin(page);
+  const errors = trackConsoleErrors(page);
+  const changes = [];
+  await page.route("**/api/timers/1", (route) => {
+    changes.push(route.request().postDataJSON());
+    return route.fulfill({ json: { data: { ...YOURS.laprf, ...changes.at(-1) }, error: null } });
+  });
+  await feedSockets(page, controlFrame(controlStatus({ timer: timerStatus({ key: "timer 1", name: "LapRF 1" }) })));
+  await openCourse(page, RUNNING, { course: [YOURS.laprf] });
+  const [name, address] = [page.getByLabel("The timer's name"), page.getByLabel("The timer's address")];
+  await expect(address).toBeDisabled();
+  await name.fill("  ");
+  await name.press("Enter");
+  await expect(name).toHaveValue("LapRF 1");
+  await name.fill("Club LapRF");
+  await name.press("Enter");
+  await expect(page.getByText("This timer is now called Club LapRF.")).toBeVisible();
+
+  await answerSettings(page, { source: "race-control", ...STOPPED, raceControlTimers: [YOURS.laprf] });
+  await page.reload();
+  await address.fill("192.168.1.11");
+  const settingsReadAgain = page.waitForResponse("**/api/settings");
+  await heading(page, "Race control").click();
+  await settingsReadAgain;
+  expect(changes).toEqual([{ name: "Club LapRF" }, { address: "192.168.1.11" }]);
+  expect(errors).toEqual([]);
+});
+
+test("a timer that has just said its own ID is called by it, and the page says so", async ({ page }) => {
+  await signInAsAdmin(page);
+  const errors = trackConsoleErrors(page);
+  let listed = fpvgateTimer();
+  await answerSettings(page, { source: "race-control", ...RUNNING, raceControlTimers: [YOURS.fpvgate] });
+  // The settings give the name the server has, as the list of timers does.
+  await page.route("**/api/settings", (route) => route.fulfill({ json: { data: { source: "race-control", ...RUNNING, eventId: 1, raceControlTimers: [{ ...YOURS.fpvgate, name: listed.name }] }, error: null } }));
+  await page.route("**/api/race-control/timers", (route) => route.fulfill({ json: { data: { timers: [listed], timingPoints: null, measureMs: 5000 }, error: null } }));
+  const barWith = (name) => controlFrame(controlStatus({ timer: timerStatus({ key: "timer 3", name }) }));
+  const sockets = await feedSockets(page, barWith("FPVGate 1"));
+  await page.goto("/timing");
+  await expect(page.getByText("Its own ID will be used as its name when it first connects, unless you type one.")).toBeVisible({ timeout: 15_000 });
+
+  listed = { ...listed, name: "gate-c08e", reportedId: "gate-c08e", willTakeId: false };
+  sockets.send(barWith("gate-c08e"));
+  await expect(page.getByText("FPVGate 1 has connected, and is now called gate-c08e, its own ID.")).toBeVisible();
+  await expect(page.getByLabel("The timer's name")).toHaveValue("gate-c08e");
+  expect(errors).toEqual([]);
+});
+
+test("a different timer from the one chosen is named in its row, its settings, the race bar and the timer pill's panel", async ({ page }) => {
+  await signInAsAdmin(page);
+  const errors = trackConsoleErrors(page);
+  const other = { reportedId: "gate-7a3c", name: "Spare FPVGate" };
+  const barWith = (fields) => controlFrame(controlStatus({ timer: timerStatus({ key: "timer 1", name: "LapRF 1" }), splits: [splitStatus(1, { key: "timer 3", name: "FPVGate 1", other, ...fields })] }));
+  const sockets = await feedSockets(page, barWith({}));
+  const { rowOf } = await openCourse(page, RUNNING);
+  await expect(rowOf("Split 1")).toContainText("A different timer");
+  await rowOf("Split 1").click();
+  const panel = page.getByRole("tabpanel");
+  await expect(panel).toContainText("This isn't FPVGate 1. The timer at 192.168.7.1 is Spare FPVGate. Plug FPVGate 1 back in, or, to use Spare FPVGate here, stop the timers and click Replace timer.");
+  await shoot(page, "timing/different-timer");
+
+  sockets.send(barWith({ other: { reportedId: "gate-ffff", name: null } }));
+  await expect(panel).toContainText("is another FPVGate, with the ID gate-ffff");
+  await page.getByRole("button", { name: "Split 1 isn't FPVGate 1" }).click();
+  await expect(page.getByRole("dialog", { name: "The timers" })).toContainText("This isn't FPVGate 1. A timer with the ID gate-ffff is at its address.");
+  sockets.send(barWith({ other: null }));
+  await expect(rowOf("Split 1")).toContainText("Working");
   expect(errors).toEqual([]);
 });

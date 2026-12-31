@@ -132,7 +132,7 @@ In the order the app lists them. A new timer is brought up with
 - **P2** — **Named timers, profiles and custom thresholds,** for every type of timer. A profile keeps the levels
   for one venue or class of drone, and a pilot who is hard to detect keeps a threshold of their own in it. Decided,
   with what is left to settle, in [`docs/ideas/timer-profiles.md`](docs/ideas/timer-profiles.md). The buttons that stand
-  out on every page and the Timing page's new layout are built. Next, in order: named timers, profiles, custom thresholds.
+  out on every page, the Timing page's new layout and named timers are built. Next, in order: profiles, custom thresholds.
 - **P2** — **LapRF: the pads check's margin.** Its 200 failed more often than it passed with drones on the pads
   5 metres away indoors.
 - **P2** — **Needs data** — **LapRF: outdoor testing** of race control at race pace, and **a V2**, neither tried yet.
@@ -187,10 +187,8 @@ In the order the app lists them. A new timer is brought up with
     its lanes' `levels` on the Race control page, the threshold control's step of 2, the signal
     scale of 0 to 255 (fitted to the peaks, as the LapRF's is), and the magnet's
     24 over the background.
-  - An event keeps a timer's setup by its address, which doesn't name an FPVGate: every one on a USB
-    cable answers at 192.168.7.1, and one joining the venue's Wi-Fi gets its address from the
-    router, which may change from one day to the next (fixed addresses are documented only for
-    Ethernet). Named timers settle it ([`docs/ideas/timer-profiles.md`](docs/ideas/timer-profiles.md), 1 to 5).
+  - Named timers with two real FPVGates taking turns on one USB cable: each should take its own ID as
+    its name, and the wrong one should be warned about. Tried only with a stand-in for the timer.
   - Two things race control takes from the LapRF don't hold for FPVGate
     ([`docs/timing-hardware-testing.md`](docs/timing-hardware-testing.md), stage 2). A
     background belongs to the frequency, not the timer slot, so a spare retuned to a pilot's

@@ -13,6 +13,7 @@ function timerStatus(fields = {}) {
   return {
     key: "virtual",
     name: "Virtual LapRF",
+    other: null,
     level: "live",
     lastHeardAtMs: now,
     connected: true,

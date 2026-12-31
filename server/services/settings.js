@@ -79,17 +79,15 @@ const TIMING_DEFAULTS = {
   mockSplitCount: 3,
   mockRaceLaps: 10,
   mockSeed: "random",
-  // Race control's timers (services/timing/timers.js), each `{ type }`: "virtual", or "laprf",
-  // "fpvgate", "rotorhazard" or "naetime" with its `address` ("192.168.1.10", with ":port" for one not on its own port). The
-  // first is on the start/finish line and the rest are split timers in course order. None on a
-  // fresh install: choosing race control is choosing its timer (docs/design/timing-page.md,
+  // Race control's timers (services/timing/timers.js), each the `id` of one of your timers (raceStore/yourTimers.js),
+  // or `{ type: "virtual" }`. The first is on the start/finish line and the rest are split timers in course order.
+  // None on a fresh install: choosing race control is choosing its timer (docs/design/timing-page.md,
   // decisions 2 and 12).
   raceControlTimers: [],
-  // Each timer's setup (services/timing/timerSetup.js), by the name timers.js gives it: "virtual",
-  // or the type and the address ("laprf 192.168.1.10"). Saved through race control's own route,
-  // not the settings save.
+  // Each timer's setup (services/timing/timerSetup.js), by its key (timerKey). Saved through race control's
+  // own route, not the settings save.
   raceControlTimerSetups: {},
-  // The split timers stopped by themselves, by that name: each stays stopped until it is started again,
+  // The split timers stopped by themselves, by key: each stays stopped until it is started again,
   // through stopping and starting the timing (docs/design/split-timing.md, decision 8). Saved through
   // race control's own route too.
   raceControlStoppedTimers: [],
@@ -132,30 +130,40 @@ function timerSlotsFromReceivers(settings) {
 // it stays.
 function timersFromOneTimer(saved) {
   if (saved.raceControlTimers !== undefined) return saved.raceControlTimers;
-  if (saved.raceControlTimer === "laprf") return [{ type: "laprf", address: saved.laprfAddress ?? "" }];
+  if (saved.raceControlTimer === "laprf") return [{ type: "laprf", address: cleanAddress(saved.laprfAddress) }];
   return ["virtual", "made-up"].includes(saved.raceControlTimer) ? [{ type: "virtual" }] : [];
 }
 
 // The timers race control finds by their address on the network, by `type`, each with its name.
 const TIMERS_AT_AN_ADDRESS = { laprf: "LapRF", fpvgate: "FPVGate", rotorhazard: "RotorHazard timer", naetime: "NaeTime timer" };
 
-// One of race control's timers as it is kept: its type, and the address of one found by its
-// address, trimmed. A web address keeps only its host and port, as RotorHazard's is copied from a
-// browser. A virtual one after the first has its `number`, which tells them apart as an address does.
-// A split timer has the timing point it stands at, if there is one (timing/timingPoints.js). Null for
-// anything else, which is no timer race control can run.
+// A timer's address as it is kept: trimmed, and only the host and port of a web address, as RotorHazard's is
+// copied from a browser.
+const cleanAddress = (address) => (typeof address === "string" ? address.trim().replace(/^https?:\/\//i, "").split("/")[0] : "");
+
+const pointIn = (entry) => (typeof entry?.timingPoint === "string" ? { timingPoint: entry.timingPoint } : {});
+
+// One of race control's timers as an event keeps it: the id of one of your timers, or a virtual one, which after
+// the first has its `number` to tell them apart. A split timer has the timing point it stands at, if there
+// is one (timing/timingPoints.js). Null for anything else.
 function timerEntry(entry) {
-  const at = typeof entry?.timingPoint === "string" ? { timingPoint: entry.timingPoint } : {};
-  if (entry?.type === "virtual") return { type: "virtual", ...(Number.isInteger(entry.number) && entry.number > 1 ? { number: entry.number } : {}), ...at };
-  if (TIMERS_AT_AN_ADDRESS[entry?.type]) return { type: entry.type, address: typeof entry.address === "string" ? entry.address.trim().replace(/^https?:\/\//i, "").split("/")[0] : "", ...at };
-  return null;
+  if (entry?.type === "virtual") return { type: "virtual", ...(Number.isInteger(entry.number) && entry.number > 1 ? { number: entry.number } : {}), ...pointIn(entry) };
+  return Number.isInteger(entry?.id) ? { id: entry.id, ...pointIn(entry) } : null;
 }
 
-// One of race control's timers in words: "the LapRF at 192.168.1.10", or "the virtual LapRF".
-function timerInWords(timer) {
-  const name = TIMERS_AT_AN_ADDRESS[timer.type];
-  return name ? `the ${name} at ${timer.address || "no address"}` : `the virtual LapRF${timer.number ? ` ${timer.number}` : ""}`;
+// A timer to add to your timers, as `{ type, address }`, with its `name` if one was typed. Null for no known type.
+function newTimerEntry(entry) {
+  if (!TIMERS_AT_AN_ADDRESS[entry?.type]) return null;
+  const name = typeof entry.name === "string" ? entry.name.trim() : "";
+  return { type: entry.type, address: cleanAddress(entry.address), ...(name ? { name } : {}), ...pointIn(entry) };
 }
+
+// What a timer's setup, and whether it is stopped, are kept under in an event's timing. Not its address, which can
+// change, and which every FPVGate on a USB cable has the same.
+const timerKey = ({ type, id, number }) => (type === "virtual" ? ["virtual", number].filter(Boolean).join(" ") : `timer ${id}`);
+
+// What one of race control's timers is called, in a sentence: its name, or "the virtual LapRF".
+const timerInWords = ({ name, number }) => name ?? ["the virtual LapRF", number].filter(Boolean).join(" ");
 
 // The settings file as it is, or null for none, or one that can't be read.
 function settingsFile() {
@@ -173,18 +181,23 @@ function readSettings() {
   return { ...settings, overlayFrequencyOrder: normalizeFrequencyOrder(settings.overlayFrequencyOrder), overlayVideoSlots: normalizeVideoSlots(settings.overlayVideoSlots) };
 }
 
-// How an event is timed, from what it keeps (`saved`, null until something is chosen). A timer or a
-// source no longer offered can't run, so the one goes and the other is nothing chosen, for the user to
-// choose again. A source named in the environment wins. Each setup is checked as its source starts
+// How an event is timed, from what it keeps (`saved`, null until something is chosen), each timer with its
+// name, type and address from `yourTimers` (raceStore.listTimers). A source no longer offered is nothing chosen,
+// for the user to choose again. A source named in the environment wins. Each setup is checked as its source starts
 // (timerSetup.normalizeSetup).
-function readTiming(saved) {
+function readTiming(saved, yourTimers = []) {
   const timing = kept(TIMING_DEFAULTS, saved ?? {});
   const source = ENV_SOURCE || timing.source;
-  return { ...timing, source: SOURCES.includes(source) ? source : TIMING_DEFAULTS.source, raceControlTimers: timing.raceControlTimers.map(timerEntry).filter(Boolean) };
+  const raceControlTimers = timing.raceControlTimers.flatMap((entry) => {
+    if (entry.type === "virtual") return [entry];
+    const timer = yourTimers.find(({ id }) => id === entry.id);
+    return timer ? [{ ...timer, ...pointIn(entry) }] : [];
+  });
+  return { ...timing, source: SOURCES.includes(source) ? source : TIMING_DEFAULTS.source, raceControlTimers };
 }
 
 // The timing an old settings file holds, from when it was the computer's (settingsBox.moveTimingToEvent),
-// or null for a file with none.
+// or null for a file with none. Its timers and setups go by type and address, as they did then.
 function timingInSettingsFile() {
   const saved = settingsFile();
   if (!saved || ![...TIMING_KEYS, "raceControlTimer"].some((key) => key in saved)) return null;
@@ -196,7 +209,7 @@ function timingInSettingsFile() {
   };
   renameMadeUpTimer(timing);
   timerSlotsFromReceivers(timing);
-  return readTiming(timing);
+  return kept(TIMING_DEFAULTS, timing);
 }
 
 // The settings the server starts with. Timing waits for Start, except when the app starts the
@@ -236,7 +249,10 @@ module.exports = {
   SOURCE_SETTINGS,
   TIMING_KEYS,
   TIMERS_AT_AN_ADDRESS,
+  cleanAddress,
   timerEntry,
+  newTimerEntry,
+  timerKey,
   timerInWords,
   readSettings,
   readTiming,

@@ -253,10 +253,10 @@ function createSession({ clock, connection, host, reader, onReady, onLost }) {
 }
 
 // A driver for RotorHazard's receivers on `clock`, handing every driver line to `onLine`: the timer
-// object race control takes (docs/design/race-log.md, "What race control sends the timer"), named
-// `name`. `connect({ host, port })` starts it connecting (RotorHazard's own port is 5000), and it
+// object race control takes (docs/design/race-log.md, "What race control sends the timer").
+// `connect({ host, port })` starts it connecting (RotorHazard's own port is 5000), and it
 // keeps connecting until `close()`. `answerWithinMs` is how long the timer has to answer a change.
-function createRotorhazardDriver({ clock, onLine, name = "RotorHazard timer", answerWithinMs = ANSWER_WITHIN_MS }) {
+function createRotorhazardDriver({ clock, onLine, answerWithinMs = ANSWER_WITHIN_MS }) {
   let host = null;
   // How many timer slots this timer has: a receiver each, as many as the club has fitted.
   let fitted = TIMER_SLOTS;
@@ -302,9 +302,6 @@ function createRotorhazardDriver({ clock, onLine, name = "RotorHazard timer", an
   const writer = createSlotWriter({ send, isConnected: () => session.ready, health, timerSlots: TIMER_SLOTS, outOfUseMhz: PARKED_MHZ });
 
   return {
-    get name() {
-      return name;
-    },
     timerSlots: TIMER_SLOTS,
     recall: reader.recall,
     connect({ host: at, port = DEFAULT_PORT }) {

@@ -68,6 +68,10 @@ function testEvent(raceStore) {
   return raceStore.getActiveEvent() ?? raceStore.createEvent({ name: "Test event", isActive: true });
 }
 
+// Race control's `timers` by type, address and timing point alone, as a test chose them, without the names and ids
+// they were given.
+const asChosen = (timers) => timers.map(({ type, address, timingPoint }) => ({ type, ...(address && { address }), ...(timingPoint && { timingPoint }) }));
+
 // The route to race `heatId`'s saved result, for a test that changes a result over HTTP.
 function resultRoute(heatId) {
   return `/api/heats/${heatId}/result`;
@@ -85,4 +89,4 @@ async function makePilots(server, names) {
   return out;
 }
 
-module.exports = { bootServer, scratchStore, testEvent, resultRoute, makePilots };
+module.exports = { bootServer, scratchStore, testEvent, asChosen, resultRoute, makePilots };

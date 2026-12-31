@@ -5,14 +5,16 @@ import AdminLayout from "../../components/AdminLayout";
 import { buttonClass } from "../../components/ui/button";
 import { Card, CardContent } from "../../components/ui/card";
 import { useSharedRaceData } from "../../components/raceDataContext";
-import { HowTimed, TimerPicker, TimerAddress, ArrivalPicker, stepTitle } from "../../components/timing/TimingSteps";
+import { HowTimed, TimerPicker, NewTimer, ArrivalPicker, stepTitle } from "../../components/timing/TimingSteps";
 import EarlierTimers from "../../components/timing/EarlierTimers";
+import YourTimers from "../../components/timing/YourTimers";
 import { TIMER_TYPES } from "../../components/timing/timerTypes";
 import { sourceState } from "../../components/timing/SourceBar";
 import RaceControlView from "../../components/timing/RaceControlView";
 import OtherSystemView from "../../components/timing/OtherSystemView";
 import useServerStatus from "../../hooks/useServerStatus";
 import useSettings from "../../hooks/useSettings";
+import useYourTimers from "../../hooks/useYourTimers";
 
 // The settings this page edits: the source, each source's own, and race control's timers, which are
 // the active event's. It sends back which event they were read for, as the server refuses a save meant
@@ -54,13 +56,11 @@ function virtualTimer(replacing, timers) {
   return number === 1 ? { type: "virtual" } : { type: "virtual", number };
 }
 
-// The address the address step starts with for a timer of `type`: that of the one it is `replacing`, if it is
-// of that type; none when another timer has the type's usual one; undefined for the usual one.
+// The address a new timer of `type` starts with: none when one it isn't `replacing` has the type's usual address,
+// and undefined for the usual one.
 function addressToStart(replacing, type, timers) {
-  const now = timers[replacing];
-  if (now?.type === type) return now.address;
   const { starting } = TIMER_TYPES[type].address;
-  return timers.some((timer) => timer.type === type && timer.address === starting) ? "" : undefined;
+  return timers.some((timer, idx) => idx !== replacing && timer.type === type && timer.address === starting) ? "" : undefined;
 }
 
 // The steps of choosing (docs/design/timing-page.md, 5), views over the choice stored: only a
@@ -68,9 +68,10 @@ function addressToStart(replacing, type, timers) {
 // for the save, staying on its step when the server refuses it. The breadcrumbs start at the
 // page's view of what's chosen, when there is something. The timer chosen is `choice`'s: at `place`
 // among the timers in course order, `replacing` the one at that index, or none, and `timersWith(entry)` is all
-// the timers with it. One found by its address has a step for it after the picker.
+// the timers with it. A new one found by its address has a step for that after the picker.
 function ChoosingStep({ step, setStep, choice, settings, save, send, chosen }) {
   const [picked, setPicked] = useState(null);
+  const { yours, remove } = useYourTimers();
   const timers = settings.raceControlTimers;
   const { place, replacing = null, timersWith } = choice;
   const done = async (changes) => (await save(changes)) && setStep(null);
@@ -83,10 +84,23 @@ function ChoosingStep({ step, setStep, choice, settings, save, send, chosen }) {
     setPicked(type);
     setStep("address");
   };
-  if (step === "timer") return <TimerPicker place={place} types={typesAt(place, timers)} trail={toTimer} onPick={pick} />;
-  if (step === "address") {
+  if (step === "timer") {
     return (
-      <TimerAddress type={picked} trail={[...toTimer, crumb("timer")]} address={addressToStart(replacing, picked, timers)} onDone={(address) => takePlace({ type: picked, address })} />
+      <TimerPicker place={place} types={typesAt(place, timers)} trail={toTimer} onPick={pick}>
+        {yours?.timers.length > 0 && <YourTimers timers={yours.timers} course={timers} onPick={takePlace} onRemove={remove} />}
+      </TimerPicker>
+    );
+  }
+  if (step === "address") {
+    if (!yours) return null;
+    return (
+      <NewTimer
+        type={picked}
+        {...yours.types[picked]}
+        trail={[...toTimer, crumb("timer")]}
+        address={addressToStart(replacing, picked, timers)}
+        onDone={(added) => takePlace({ type: picked, ...added })}
+      />
     );
   }
   if (step === "arrival") return <ArrivalPicker trail={[...page, crumb("choose")]} onPick={(source) => done({ source })} />;
@@ -177,7 +191,7 @@ function TimingPage() {
     <AdminLayout active="timing">
       <ActiveEventWatch onChange={reload} />
       {open && <ChoosingStep step={open} setStep={setStep} choice={choice} settings={settings} save={save} send={send} chosen={chosen} />}
-      {!open && chosen === "race-control" && <RaceControlView key={eventId} settings={settings} save={save} startAt={choice.place} onChooseTimer={chooseTimer} />}
+      {!open && chosen === "race-control" && <RaceControlView key={eventId} settings={settings} save={save} reload={reload} startAt={choice.place} onChooseTimer={chooseTimer} />}
       {!open && chosen === "other" && <OtherSystemView settings={settings} edit={edit} save={save} status={status} onChange={() => setStep("arrival")} />}
     </AdminLayout>
   );

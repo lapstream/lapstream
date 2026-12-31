@@ -119,25 +119,23 @@ The maintainer's sketch:
 ### Race control
 
 12. **Race control's timers are a list, from this build.** The settings' `raceControlTimer` and
-    `laprfAddress` give way to a list of timers, each its type and address, its place in the list
+    `laprfAddress` give way to a list of timers, each one of [your timers](#your-timers) or a virtual LapRF, its place in the list
     its place on the course: the first on the start/finish line, the rest split timers. The list and the setups are the active event's, kept with it
     ([`split-timing.md`](split-timing.md), decision 7). One migration, while this work has the code open (AGENTS.md,
     rule 12), not a compromise now and another later. Each timer's setup is already kept by timer
     (`raceControlTimerSetups`). A later need, a timer's delay or a speed trap's role, adds a field
     to an entry. The server answers the page with the list, each timer with its role, status and
     timer slots worked out there (rule 9), so the page draws whatever list it is given.
-13. **The timer picker** asks "Which timer is on the start/finish line?": a card for each, with its
-    drawing, name and a line on what it is. For a split it asks "Which timer is at split 1?", and leaves
+13. **The timer picker** asks "Which timer is on the start/finish line?": your timers first (28), then, for a new one,
+    a card for each type, with its drawing, name and a line on what it is. For a split it asks "Which timer is at split 1?", and leaves
     out the virtual LapRF unless the start/finish timer is one, as nobody would fly past it. In order: the LapRF 8-Way, RotorHazard's receivers,
     FPVGate, NaeTime and the virtual LapRF, the order timers are listed in everywhere. One we have
     built for but never used says "Not tried on a timer yet" in place of its few words, so it can be
     chosen by those who have one, and nobody takes it for proven.
-14. **A timer with an address has a step of its own** after the picker: "Where is the LapRF?",
-    with its address, under the breadcrumbs (5). The choice completes there, not on the picker. The
-    timer's row in the list shows the address under the timer's name, and changing it is in its
-    settings, behind the lock. A new address is a new timer to its setup, as setups are kept by
-    address, within the event: a LapRF taken to another network leaves its timer slots' setup with the
-    old one. Named timers will end that ([`../ideas/timer-profiles.md`](../ideas/timer-profiles.md), 1).
+14. **A new timer with an address has a step of its own** after the picker: "Where is the LapRF?",
+    with its name and address, under the breadcrumbs (5). The choice completes there, not on the picker. One of
+    your timers has both already, so choosing it completes there and then. Both can be changed in the timer's
+    settings, the address behind the lock, and its setup stays with it (26).
     FPVGate's, "Where is the FPVGate?", starts with 192.168.7.1, where every one is on a USB
     cable, the usual way to set one up, and says so, with Ethernet and Wi-Fi's addresses given by
     the network, and a link to FPVGate's own networking guide. Later it lists the timers found on
@@ -154,7 +152,7 @@ The maintainer's sketch:
     settings, and a card for the pads check. A link to a timer's settings names the timer
     (`/timing?timer=<its key>`) and selects its row: the timer pill's (`frontend/components/TimerPill.jsx`), and any
     warning about one timer of several.
-16. **A timer's row:** its drawing, its role (start/finish line, split 1, and so on), its name and address, and
+16. **A timer's row:** its drawing, its role (start/finish line, split 1, and so on), its name, and
     its status in the timer pill's words and colours so the two never disagree. A timer not heard from is
     drawn greyed, its status in red.
 17. **The selected row takes the settings' colour,** with an edge in the selected colour, and so opens into them.
@@ -239,6 +237,36 @@ The maintainer's sketch:
 
     They come into the repository with the build, the commit saying they were drawn for
     Lapstream.
+
+### Your timers
+
+Race directors swap timers between events, borrow them and move them to other networks, and an address says little
+about which timer it is: every FPVGate on a USB cable answers at 192.168.7.1, and one on Wi-Fi can be given a new
+address any day.
+
+26. **Lapstream keeps one list of your timers, for every event:** each one's name, type and last address, and its own ID
+    if it gives one (the `timers` table, `server/services/raceStore/yourTimers.js`). An event names those on its course by
+    id, and keeps its setup of each under the timer, so a new address loses nothing. The virtual LapRF isn't in the
+    list: it has no address, and is the same everywhere.
+27. **A new timer joins the list as the settings that put it on the course are saved,** so a refused save leaves
+    nothing behind. It is called its type and a number, "FPVGate 1", unless a name is typed.
+28. **The timer picker shows your timers above the types.** One already on this event's course is greyed, saying where it is.
+    One that no event has on its course can be deleted there, taking the setups events kept of it. One that any event has
+    can't be, as that event would be left with a hole in its course: the server refuses, naming the events.
+29. **A timer's own ID becomes its name when it first connects,** unless somebody has typed one, which is
+    never replaced. Not before, as adding a timer doesn't connect to it. The ID is kept beside the name, so a renamed
+    timer is still known. Only FPVGate gives one, `gateId` in its `hello`. RotorHazard's could come from our plugin. A
+    LapRF gives a name when asked, but the club V1's is "RaceTime", which looks like the maker's own and so the same on every
+    one. NaeTime's isn't known. For these, the right timer is the one the user picks.
+30. **A different timer answering is a warning, and changes nothing.** When the ID isn't the one kept, the race bar, the
+    timer's row and its settings say so, naming the timer it is if it is one of yours. Laps still count: the person there
+    may have swapped it on purpose, and which timer is chosen is theirs to change.
+31. **A name can be changed at any time, a race included,** and shows at once wherever the timer is named. It is looked up each
+    time it is shown (`services/timing/timerIdentity.js`), so nothing has to restart.
+
+On updating, every timer an event had becomes one of yours, "LapRF 1" and so on. The same type at the same address at two
+events becomes one timer. That is wrong for two FPVGates that took turns on one USB cable, but nothing kept
+tells those apart; the first to connect gives the timer its ID, and the other is then warned about.
 
 ## When building
 

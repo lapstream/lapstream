@@ -25,7 +25,7 @@ export function LineIcon({ d, size = 28, className }) {
 }
 
 // Each step's title, which its breadcrumb repeats on the steps after it, `place` the timer's on the
-// course (0 the start/finish line). The address step, the last, names its timer (TimerAddress).
+// course (0 the start/finish line). The address step, the last, names its timer (NewTimer).
 const STEP_TITLES = {
   choose: () => "How are the races timed?",
   timer: (place) => (place === 0 ? "Which timer is on the start/finish line?" : `Which timer is at split ${place}?`),
@@ -176,8 +176,9 @@ export function HowTimed({ onPick, trail, children }) {
   );
 }
 
-// Which timer is at `place`: each of the `types`, by its drawing (`onPick(type)`).
-export function TimerPicker({ place, types, onPick, trail }) {
+// Which timer is at `place`: your timers (`children`, null for none yet), then each of the `types` of new one, by its
+// drawing (`onPick(type)`).
+export function TimerPicker({ place, types, onPick, trail, children }) {
   return (
     <section className="px-2 pt-6 pb-4">
       <StepTitle title={stepTitle("timer", place)} trail={trail}>
@@ -185,6 +186,13 @@ export function TimerPicker({ place, types, onPick, trail }) {
           ? "Lap times, positions and results all come from this timer, so if you have more than one, put your best one here. You can add the others afterwards."
           : "A split timer stands part of the way round the lap, and divides it into sectors. It can be a different type from your other timers."}
       </StepTitle>
+      {children && (
+        <>
+          <h2 className="mb-2.5 font-cond text-[22px] font-bold">Your timers</h2>
+          {children}
+          <h2 className="mt-6 mb-2.5 font-cond text-[22px] font-bold">A new timer</h2>
+        </>
+      )}
       <ul className="grid grid-cols-[repeat(auto-fit,minmax(280px,1fr))] gap-3.5">
         {types.map((type) => [type, TIMER_TYPES[type]]).map(([type, { name, tag, about }]) => (
           <li key={type} className="flex">
@@ -206,31 +214,43 @@ export function TimerPicker({ place, types, onPick, trail }) {
   );
 }
 
-// "Where is the LapRF?", or another timer of `type` found by its address (TIMER_TYPES'
-// `address`): its address (`onDone(address)`), which completes the choice. `address` is the one
-// to start with, or undefined for its type's own.
-export function TimerAddress({ type, address: had, onDone, trail }) {
+// "Where is the LapRF?", or another new timer of `type`, found by its address (TIMER_TYPES'
+// `address`): its name and address (`onDone({ address, name })`), which complete the choice. `address` is the one
+// to start with, or undefined for its type's own. `nextName` is what it is called unless a name is typed, when `name` isn't
+// given, and `givesId` whether that gives way to the timer's own ID.
+export function NewTimer({ type, address: had, nextName, givesId, onDone, trail }) {
   const step = TIMER_TYPES[type].address;
+  const [name, setName] = useState(nextName);
   const [address, setAddress] = useState(had ?? step.starting);
   const [busy, setBusy] = useState(false);
   const submit = async (e) => {
     e.preventDefault();
     setBusy(true);
-    await onDone(address.trim());
+    const typed = name.trim();
+    await onDone({ address: address.trim(), ...(typed && typed !== nextName && { name: typed }) });
     setBusy(false);
   };
   return (
     <section className="px-2 pt-6 pb-4">
       <StepTitle title={`Where is the ${step.called}?`} trail={trail}>
-        {step.line}
+        {step.line} You can use the same timer at your other events, by its name.
       </StepTitle>
       <form onSubmit={submit} className="flex max-w-[720px] flex-wrap items-start gap-6 rounded-[10px] bg-card p-5">
         <span className="block h-24 w-40 rounded-lg bg-field p-2">
           <TimerArt type={type} />
         </span>
         <div className="min-w-[260px] flex-1 space-y-2 text-sm">
+          <label htmlFor="timer-step-name" className="font-medium">
+            Its name
+          </label>
+          <input id="timer-step-name" type="text" value={name} onChange={(e) => setName(e.target.value)} className={inputClass} />
+          <p className="pb-2 text-xs text-faint-foreground">
+            {givesId
+              ? "If you leave this as it is, the timer's own ID will be used as its name when it first connects."
+              : "Use a name you'll recognise, such as whose timer it is. You can change it at any time."}
+          </p>
           <label htmlFor="timer-step-address" className="font-medium">
-            The {step.called}&apos;s address
+            Its address
           </label>
           <input id="timer-step-address" type="text" placeholder={step.example} value={address} onChange={(e) => setAddress(e.target.value)} className={inputClass} />
           <p className="text-xs text-faint-foreground">

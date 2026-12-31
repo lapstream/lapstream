@@ -23,10 +23,12 @@ subnet mask `255.255.255.0`. The LapRF page shows [where to set this in Windows]
 
 1. Click **Timing** in the top bar.
 2. Click **Race control**, then **NaeTime**. If the page is showing a different timer, click **Replace timer** to get to the choice.
-3. Check the address, and change it if yours is different.
-4. Click **Save**, then **Start**.
+3. Give the timer a name you'll recognise, or leave it as **NaeTime timer 1**.
+4. Check the address, and change it if yours is different.
+5. Click **Save**, then **Start**.
 
-Within a few seconds the timer should say **Working**, with a green dot.
+Within a few seconds the timer should say **Working**, with a green dot. At your other events, choose it by its name under
+[**Your timers**](./#your-timers).
 
 ## Let the timer set its levels, or set them yourself {#levels}
 

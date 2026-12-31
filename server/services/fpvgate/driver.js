@@ -228,12 +228,12 @@ function createConnection({ clock, url, onOpen, onText, onClosed, onFailed }) {
 }
 
 // An FPVGate driver on `clock`, handing every driver line to `onLine`: the timer object race
-// control takes (docs/design/race-log.md, "What race control sends the timer"), named `name`,
+// control takes (docs/design/race-log.md, "What race control sends the timer"),
 // with `timerSlots` timer slots (the C5's 8 unless given). `connect({ host, port })` starts it
 // connecting over the API's WebSocket (a timer's own port is 80 unless `port` says otherwise),
 // and it keeps connecting until `close()`. `answerWithinMs` is how long the timer has to answer a
 // change.
-function createFpvgateDriver({ clock, onLine, name = "FPVGate", timerSlots = DEFAULT_TIMER_SLOTS, answerWithinMs = ANSWER_WITHIN_MS }) {
+function createFpvgateDriver({ clock, onLine, timerSlots = DEFAULT_TIMER_SLOTS, answerWithinMs = ANSWER_WITHIN_MS }) {
   let address = null;
   let lastPingSentAtMs = null;
   let lastHeardAtMs = null;
@@ -294,9 +294,6 @@ function createFpvgateDriver({ clock, onLine, name = "FPVGate", timerSlots = DEF
   });
 
   return {
-    get name() {
-      return name;
-    },
     timerSlots,
     recall: reader.recall,
     connect({ host, port = 80 }) {

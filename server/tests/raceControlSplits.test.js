@@ -7,6 +7,7 @@ const { tracedTrack } = require("./tracedTrack");
 const { run, query, raceStore } = scratchStore("race-control-splits-");
 const { scratchRaceControl } = require("./raceControlSourceFixture");
 const { virtualInProcess, VIRTUAL_SETUP } = require("../services/timing/timers");
+const { calledAlways } = require("../services/timing/timerIdentity");
 const { FPVGATE_SHAPE, LAPRF_SHAPE, blankSetup } = require("../services/timing/timerSetup");
 const { linesOf, readRaceLog } = require("../services/timing/raceLog");
 const { createFinishedRaces } = require("../services/timing/finishedRaces");
@@ -26,7 +27,7 @@ const LAPS = 3;
 
 // Split timers for race control, the virtual LapRF standing in for each. The second is set up as an
 // FPVGate, so its levels are nothing like the others'.
-const split = (key, name, fields = {}) => ({ key, name, make: virtualInProcess, shape: LAPRF_SHAPE, setup: VIRTUAL_SETUP, onSetup: () => {}, stopped: false, ...fields });
+const split = (key, name, fields = {}) => ({ key, identity: calledAlways(name), make: virtualInProcess, shape: LAPRF_SHAPE, setup: VIRTUAL_SETUP, onSetup: () => {}, stopped: false, ...fields });
 const fpvgateVirtual = (options) => {
   const made = virtualInProcess(options);
   made.timer.setExitBelow = () => {};

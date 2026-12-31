@@ -1331,3 +1331,59 @@ test("migration 95 has control points for bends and passes over the top, and eac
 
   tmp.done(db);
 });
+
+// Migration 97: a timer is one of yours, named by id, where each event gave its type and address.
+test("migration 97 makes one timer of the same address at two events, and keeps each event's own setup of it", () => {
+  const tmp = tempDb();
+  const seed = tmp.at(96);
+  const add = seed.prepare("INSERT INTO events (id, name, timing) VALUES (?, ?, ?)");
+  const first = {
+    source: "race-control",
+    mockRaceLaps: 7,
+    raceControlTimers: [{ type: "laprf", address: "192.168.1.10" }, { type: "fpvgate", address: "192.168.7.1", timingPoint: "b" }],
+    raceControlTimerSetups: { "laprf 192.168.1.10": { at: "first" }, "laprf 10.0.0.9": { at: "once used" }, "fpvgate 192.168.7.1": { at: "split" } },
+    raceControlStoppedTimers: ["fpvgate 192.168.7.1"],
+  };
+  const second = {
+    source: "race-control",
+    raceControlTimers: [{ type: "laprf", address: "192.168.1.11" }, { type: "laprf", address: "192.168.1.10" }],
+    raceControlTimerSetups: { "laprf 192.168.1.10": { at: "second" } },
+    raceControlStoppedTimers: [],
+  };
+  const madeUp = { source: "race-control", raceControlTimers: [{ type: "virtual" }, { type: "virtual", number: 2, timingPoint: "a" }], raceControlTimerSetups: { "virtual 2": { at: "made up" } }, raceControlStoppedTimers: ["virtual 2"] };
+  add.run(981, "First", JSON.stringify(first));
+  add.run(982, "Second", JSON.stringify(second));
+  add.run(983, "Demo", JSON.stringify(madeUp));
+  add.run(984, "Another system", JSON.stringify({ source: "race-frame-url", raceFrameUrl: "http://10.0.0.1" }));
+  add.run(985, "Nothing chosen", null);
+  seed.close();
+  const db = tmp.open();
+
+  const timers = db.prepare("SELECT * FROM timers ORDER BY id").all();
+  assert.deepStrictEqual(
+    timers.map(({ name, type, address }) => [name, type, address]),
+    [
+      ["LapRF 1", "laprf", "192.168.1.10"],
+      ["FPVGate 1", "fpvgate", "192.168.7.1"],
+      ["LapRF 2", "laprf", "192.168.1.11"],
+      ["LapRF 3", "laprf", "10.0.0.9"],
+    ],
+    "those on a course first, then one an event only kept a setup for"
+  );
+  assert.ok(timers.every(({ reportedId, nameTyped }) => reportedId === null && nameTyped === 0), "each still to take its own ID as its name");
+
+  const timingOf = (id) => JSON.parse(db.prepare("SELECT timing FROM events WHERE id = ?").get(id).timing);
+  const [laprf, fpvgate, other, onceUsed] = timers.map(({ id }) => id);
+  assert.deepStrictEqual(timingOf(981), {
+    ...first,
+    raceControlTimers: [{ id: laprf }, { id: fpvgate, timingPoint: "b" }],
+    raceControlTimerSetups: { [`timer ${laprf}`]: { at: "first" }, [`timer ${onceUsed}`]: { at: "once used" }, [`timer ${fpvgate}`]: { at: "split" } },
+    raceControlStoppedTimers: [`timer ${fpvgate}`],
+  });
+  assert.deepStrictEqual([timingOf(982).raceControlTimers, timingOf(982).raceControlTimerSetups], [[{ id: other }, { id: laprf }], { [`timer ${laprf}`]: { at: "second" } }]);
+  assert.deepStrictEqual(timingOf(983), madeUp, "the virtual LapRF is no timer of yours");
+  assert.strictEqual(timingOf(984).raceFrameUrl, "http://10.0.0.1");
+  assert.strictEqual(db.prepare("SELECT timing FROM events WHERE id = 985").get().timing, null);
+
+  tmp.done(db);
+});

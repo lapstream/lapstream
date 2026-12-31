@@ -187,9 +187,8 @@ test("its network dropped, nothing arrives for a few seconds, then the passings 
   assert.deepStrictEqual(times({ crossings }), times(fly(0)), "every passing arrived, at the time it happened");
 });
 
-test("it says what it is and how many timer slots it has, and its setup knows each one's background", () => {
+test("it says how many timer slots it has, and its setup knows each one's background", () => {
   const { timer } = onVirtualLaprf(() => 0.5);
-  assert.strictEqual(timer.name, "Virtual LapRF");
   assert.strictEqual(timer.timerSlots, 8);
   assert.deepStrictEqual(VIRTUAL_SETUP.timerSlots.slice(0, 2).map((timerSlot) => timerSlot.background), [BACKGROUND_1, 969]);
   timer.close();

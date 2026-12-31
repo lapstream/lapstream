@@ -9,7 +9,8 @@ const { createMadeUpPilots } = require("./madeUpPilots");
 const { createVirtualLaprfServer } = require("./virtualLaprf");
 const { createVirtualTimer } = require("./virtualTimer");
 const { LAPRF_SHAPE, FPVGATE_SHAPE, ROTORHAZARD_SHAPE, NAETIME_SHAPE, blankSetup, normalizeSetup } = require("./timerSetup");
-const { TIMERS_AT_AN_ADDRESS } = require("../settings");
+const { timerKey } = require("../settings");
+const { calledAlways, identityOf } = require("./timerIdentity");
 
 // The timers race control can run on (docs/design/race-control.md, "As a source"). Each is made from
 // `{ clock, random, onLine }` and gives `{ timer, pilots }`: the timer object race control takes
@@ -28,61 +29,66 @@ function virtualInProcess({ clock, random, onLine, watched = null }) {
 }
 
 // The virtual LapRF on a local port, behind the real LapRF driver, so trying race control from the
-// Dashboard without a timer runs the driver's own code. `name` tells one from another in a race with
-// more than one.
-function virtualLaprfNamed(name) {
-  return ({ clock, random, onLine, watched = null }) => {
-    const pilots = watched ? null : createMadeUpPilots({ clock, random });
-    const server = createVirtualLaprfServer({ clock, random, pilots: pilots ?? watched });
-    const driver = createLaprfDriver({ clock, onLine, name });
-    server.listen().then(({ address, port }) => driver.connect({ host: address, port }));
-    const timer = {
-      ...driver,
-      close() {
-        driver.close();
-        server.close();
-      },
-    };
-    return { pilots, timer };
+// Dashboard without a timer runs the driver's own code.
+function virtualBehindDriver({ clock, random, onLine, watched = null }) {
+  const pilots = watched ? null : createMadeUpPilots({ clock, random });
+  const server = createVirtualLaprfServer({ clock, random, pilots: pilots ?? watched });
+  const driver = createLaprfDriver({ clock, onLine });
+  server.listen().then(({ address, port }) => driver.connect({ host: address, port }));
+  const timer = {
+    ...driver,
+    close() {
+      driver.close();
+      server.close();
+    },
   };
+  return { pilots, timer };
 }
 
-// The timers found by their address on the network, by type: how its driver is made, and the shape of
-// its setup (timerSetup.js).
+// The timers found by their address on the network, by type: how its driver is made, the shape of
+// its setup (timerSetup.js), and, where it gives itself an ID, that ID in one of its lines (`idIn`).
 const AT_AN_ADDRESS = {
   laprf: { createDriver: createLaprfDriver, shape: LAPRF_SHAPE },
-  fpvgate: { createDriver: createFpvgateDriver, shape: FPVGATE_SHAPE },
+  fpvgate: { createDriver: createFpvgateDriver, shape: FPVGATE_SHAPE, idIn: ({ kind, record, raw }) => (kind === "device" && record === "hello" && raw.gateId) || null },
   rotorhazard: { createDriver: createRotorhazardDriver, shape: ROTORHAZARD_SHAPE },
   naetime: { createDriver: createNaetimeDriver, shape: NAETIME_SHAPE },
 };
 
-// A timer at `address` through `createDriver`, called `name`: "192.168.1.10", with ":port" for one not
+// A timer at `address` through `createDriver`: "192.168.1.10", with ":port" for one not
 // on the driver's own port (a LapRF's 5403, FPVGate's 80, RotorHazard's 5000, NaeTime's 5005). Real
 // pilots fly past it, so there are no made-up ones.
-function timerAt(createDriver, { name, address }) {
+function timerAt(createDriver, address) {
   const [host, port] = address.split(":");
   return ({ clock, onLine }) => {
-    const timer = createDriver({ clock, onLine, name });
+    const timer = createDriver({ clock, onLine });
     timer.connect({ host, port: port ? Number(port) : undefined });
     return { timer, pilots: null };
   };
 }
 
-// One of race control's timers as the settings keep it (`{ type, address }`, or `{ type: "virtual",
-// number }`, settings.js): how to make it (`make`), its `name`, the name its setup is saved under
-// (`key`), the shape of its setup (timerSetup.js), and its setup before the Timing page sets one. The
-// setup of a timer at an address is kept by it, as each of the club's timers keeps its own; their
-// backgrounds aren't known until the Timing page measures them. The settings route starts race control
-// only with a timer, so `timer` is one.
+const nameOf = ({ name, number }) => name ?? ["Virtual LapRF", number].filter(Boolean).join(" ");
+
+// One of race control's timers as the settings have it (settings.readTiming): how to make it (`make`), what its
+// setup is kept under (`key`), the shape of its setup (timerSetup.js), and its setup before the Timing page
+// sets one, with no backgrounds until the page measures them. `keyInOldLogs` is what a race log called it before
+// timers had names. The settings route starts race control only with a timer, so `timer` is one.
 function timerFor(timer) {
-  const { type, address, number = 1 } = timer;
-  if (type === "virtual") {
-    const name = number === 1 ? "Virtual LapRF" : `Virtual LapRF ${number}`;
-    return { make: virtualLaprfNamed(name), name, key: number === 1 ? "virtual" : `virtual ${number}`, shape: LAPRF_SHAPE, defaultSetup: VIRTUAL_SETUP };
-  }
+  const { type, address } = timer;
+  const key = timerKey(timer);
+  if (type === "virtual") return { make: virtualBehindDriver, key, keyInOldLogs: key, shape: LAPRF_SHAPE, defaultSetup: VIRTUAL_SETUP };
   const { createDriver, shape } = AT_AN_ADDRESS[type];
-  const name = `${TIMERS_AT_AN_ADDRESS[type]} at ${address}`;
-  return { make: timerAt(createDriver, { name, address }), name, key: `${type} ${address}`, shape, defaultSetup: blankSetup(shape) };
+  return { make: timerAt(createDriver, address), key, keyInOldLogs: `${type} ${address}`, shape, defaultSetup: blankSetup(shape) };
+}
+
+// Which timer it is, by its name and the ID it gives itself (timerIdentity.js).
+const timerIdentity = (timer, raceStore) => (timer.type === "virtual" ? calledAlways(nameOf(timer)) : identityOf({ raceStore, id: timer.id, idIn: AT_AN_ADDRESS[timer.type].idIn }));
+
+// Why `timers` can't be on one course, or null: the same one twice, or two at one address, which are one timer.
+function sameTimerTwice(timers) {
+  const placeOf = ({ type, address, number }) => `${type} ${address ?? number}`;
+  const again = timers.find((timer, idx) => timer.address !== "" && timers.findIndex((other) => placeOf(other) === placeOf(timer)) < idx);
+  if (!again) return null;
+  return `${again.address ? `Two timers have the address ${again.address}` : "The same virtual timer is there twice"}: each has to be a different timer`;
 }
 
 // `timer`'s setup as `saved(key)` gives it, the settings' own, or as it starts before the Timing
@@ -96,7 +102,8 @@ function setupOf(timer, saved) {
 // Race control's timers as the Timing page's strip shows them (docs/design/timing-page.md, 12 and
 // 16): in the settings' order, which is the course's, each with the key its setup is kept under,
 // its role from its place, the timing point it stands at (`timingPoint`, null for none, as withTimingPoints
-// gave it), whether it is stopped by itself (`stopped`, the keys of those that are), its
+// gave it), whether it is stopped by itself (`stopped`, the keys of those that are), its name, the ID it gives itself, null for
+// none yet, and whether it is of a type that has one and will be called by it (`willTakeId`), its
 // setup (`saved` as for setupOf), and what its timer slots, its receivers and the whole timer are set
 // with.
 function timersOnCourse(timers, saved, stopped) {
@@ -104,9 +111,12 @@ function timersOnCourse(timers, saved, stopped) {
     const { key, shape } = timerFor(timer);
     return {
       key,
+      id: timer.id ?? null,
+      name: nameOf(timer),
       type: timer.type,
       address: timer.address ?? null,
-      number: timer.number ?? null,
+      reportedId: timer.reportedId ?? null,
+      willTakeId: Boolean(AT_AN_ADDRESS[timer.type]?.idIn) && timer.reportedId === null && !timer.nameTyped,
       role: idx === 0 ? "Start/finish line" : `Split ${idx}`,
       timingPoint: timer.timingPoint ?? null,
       stopped: stopped.includes(key),
@@ -118,4 +128,7 @@ function timersOnCourse(timers, saved, stopped) {
   });
 }
 
-module.exports = { virtualInProcess, timerFor, setupOf, timersOnCourse, VIRTUAL_SETUP };
+// Whether a timer of `type` gives itself an ID.
+const givesId = (type) => Boolean(AT_AN_ADDRESS[type].idIn);
+
+module.exports = { virtualInProcess, timerFor, timerIdentity, sameTimerTwice, givesId, setupOf, timersOnCourse, VIRTUAL_SETUP };

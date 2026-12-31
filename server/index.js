@@ -26,6 +26,7 @@ const {
   normalizeFrequencyOrder,
   normalizeVideoSlots,
   frequencyOrderFromSlots,
+  timerEntry,
   timerInWords,
 } = require("./services/settings");
 const { createSettingsBox, moveTimingToEvent } = require("./services/settingsBox");
@@ -342,7 +343,8 @@ async function applySettings() {
     mockSplitCount,
     mockRaceLaps,
     mockSeed,
-    timers: raceControlTimers,
+    // Each as the event keeps it, so that a timer named doesn't restart the timing.
+    timers: raceControlTimers.map(timerEntry),
   });
 }
 

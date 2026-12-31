@@ -23,7 +23,6 @@ function createVirtualTimer({ clock, onLine, random = Math.random, pilots }) {
   clockReads.every(CLOCK_EVERY_MS, device.sendTime);
 
   return {
-    name: device.name,
     timerSlots: device.timerSlots,
     recall: reader.recall,
     setFrequency(timerSlot, mhz) {

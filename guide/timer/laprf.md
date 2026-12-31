@@ -57,9 +57,13 @@ network socket different first three numbers from the Wi-Fi's, such as `192.168.
 1. Click **Timing** in the top bar.
 2. Click **Race control**, then **LapRF 8-Way**. If the page is showing a different timer, click **Replace timer** to
    get to the choice.
-3. Type the timer's address, exactly as its screen shows it, and click **Save**.
+3. Give the timer a name you'll recognise, or leave it as **LapRF 1**.
+4. Type its address, exactly as its screen shows it, and click **Save**.
 
 ![The step that asks "Where is the LapRF?", with the address 192.168.1.10 typed in](/images/laprf-address.png)
+
+You only need to do this once for each timer. At your other events, choose it by its name under
+[**Your timers**](./#your-timers).
 
 The LapRF normally listens on port 5403, and Lapstream uses that unless you say otherwise. If yours has been set to a
 different port, add it after a colon, as in `192.168.1.10:5404`.

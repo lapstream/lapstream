@@ -2,6 +2,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { progressSummary, readinessSummary } = require("./readiness");
 const { readSettings, readTiming } = require("../../server/services/settings");
+const { answerYourTimers } = require("./timingPage");
 const { MEASURE_MS } = require("../../server/services/timing/timerSetup");
 const { STARTER_LOOK } = require("../../server/shared/looks.mjs");
 
@@ -43,6 +44,7 @@ async function signInAsAdmin(page) {
     route.request().method() === "GET" ? route.fulfill({ json: { data: { ...readSettings(), ...readTiming(null), eventId: 1 }, error: null } }) : route.continue()
   );
   await page.route("**/api/latest-release", (route) => route.fulfill({ json: { data: null, error: null } }));
+  await answerYourTimers(page);
   await page.route("**/api/race-control/timers", (route) => route.fulfill({ json: { data: { timers: [], measureMs: MEASURE_MS }, error: null } }));
   await page.route("**/api/race-control/timers/other-events", (route) => route.fulfill({ json: { data: [], error: null } }));
 }

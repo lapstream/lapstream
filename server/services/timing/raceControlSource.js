@@ -6,6 +6,7 @@ const { createRaceIngest } = require("../raceIngest");
 const { createRaceControl } = require("./raceControl");
 const { createSplitTimers } = require("./splitTimers");
 const { timerFor, VIRTUAL_SETUP } = require("./timers");
+const { calledAlways } = require("./timerIdentity");
 const { linesOf, openRaceLog } = require("./raceLog");
 const { resolvedRaceOf, stagedFrom } = require("./resolvedRace");
 const { racePageOf } = require("./racePage");
@@ -37,7 +38,8 @@ const raceIdOf = (atMs, slotKey) => `${new Date(atMs).toISOString().replace(/[:.
 
 // Direct timing as a source (docs/design/race-control.md): race control running the active
 // session's races from its running order, on the timer `makeTimer` makes (timers.js; the virtual
-// LapRF behind the LapRF driver unless given) and kept under `timerKey` (timers.timerFor), set up
+// LapRF behind the LapRF driver unless given) and kept under `timerKey` (timers.timerFor; `timerKeyInOldLogs` is what older race logs call it), which timer it
+// is known by `timerIdentity` (timerIdentity.js), set up
 // as `timerSetup` says, a setup of `timerShape` (timerSetup.js), and handing each race to the race
 // ingest as the source's resolved race. While a race runs, every change is recorded and published
 // as a timing feed's is; Finalise records its result and fills its slot, and the next race is
@@ -47,7 +49,7 @@ const raceIdOf = (atMs, slotKey) => `${new Date(atMs).toISOString().replace(/[:.
 // split timers after it, in course order (splitTimers.js), each with the same of its own and the timing
 // point it was put at.
 // eslint-disable-next-line max-lines-per-function -- a closure over the staged race; its steps are functions of their own
-function createRaceControlSource({ normalizedStore, raceStore, ws, state, raceLogDir, clock: given, random = Math.random, makeTimer = timerFor({ type: "virtual" }).make, timerKey = "virtual", timerShape = LAPRF_SHAPE, timerSetup = VIRTUAL_SETUP, onTimerSetup = () => {}, splits: splitsGiven = [] }) {
+function createRaceControlSource({ normalizedStore, raceStore, ws, state, raceLogDir, clock: given, random = Math.random, makeTimer = timerFor({ type: "virtual" }).make, timerKey = "virtual", timerKeyInOldLogs = timerKey, timerIdentity = calledAlways("Virtual LapRF"), timerShape = LAPRF_SHAPE, timerSetup = VIRTUAL_SETUP, onTimerSetup = () => {}, splits: splitsGiven = [] }) {
   const clock = given ?? manualClock(Date.now());
   const pacing = given ? null : pace(clock);
   const ingest = createRaceIngest({ normalizedStore, raceStore, ws, state });
@@ -95,6 +97,7 @@ function createRaceControlSource({ normalizedStore, raceStore, ws, state, raceLo
     random,
     make: makeTimer,
     key: timerKey,
+    identity: timerIdentity,
     shape: timerShape,
     setup: timerSetup,
     onSetup: onTimerSetup,
@@ -145,11 +148,12 @@ function createRaceControlSource({ normalizedStore, raceStore, ws, state, raceLo
   cancelHeartbeat = clock.schedule(heartbeat, HEARTBEAT_MS);
 
   // The timer as the race bar's pill shows it: the key its setup is kept under, which the Timing
-  // page's link names it by, its health (timerHealth.js), whether it wasn't timing for any of the
+  // page's link names it by, its name, the timer that answered in its place if another did (`other`), its health (timerHealth.js), whether it wasn't timing for any of the
   // race (`stoppedTiming`), and the passings since the race was staged.
   const timerOf = (status) => ({
     key: timerKey,
-    name: timer.name,
+    name: timerIdentity.name(),
+    other: timerIdentity.other(),
     ...health.status(),
     stoppedTiming: status.timerStoppedTiming,
     passings: status.crossings.length,
@@ -324,7 +328,7 @@ function createRaceControlSource({ normalizedStore, raceStore, ws, state, raceLo
       checkPads: Boolean(event.checkPads),
       // The timer it is run on, as its log can only be carried on with the same one.
       timer: timerKey,
-      timerName: timer.name,
+      timerName: timerIdentity.name(),
       levels: levelsOf(timerShape, startFinish.setup()),
       splits: splitsFor(event.id, next.seats),
     };
@@ -388,7 +392,7 @@ function createRaceControlSource({ normalizedStore, raceStore, ws, state, raceLo
   // the next to stage. What the timer did and what we knew of it come from the race's log, so the
   // passings missed meanwhile are asked for, and laps that can't be had are said to be missing.
   function begin() {
-    const unfinished = unfinishedRace({ raceStore, raceLogDir, timerKey });
+    const unfinished = unfinishedRace({ raceStore, raceLogDir, timerKeys: [timerKey, timerKeyInOldLogs] });
     if (!unfinished) return stageNext();
     const { read, lines } = unfinished;
     ({ race, toneAtMs } = read);
@@ -519,6 +523,8 @@ function createRaceControlSource({ normalizedStore, raceStore, ws, state, raceLo
     saveTimerSetup: (edit, key = timerKey) => timerCalled(key).saveSetup(edit),
     measureBackgrounds: (key = timerKey) => timerCalled(key).measureBackgrounds(),
     setTimerStopped: splits.setStopped,
+    // A timer has a new name, which is looked up each time it is shown.
+    timerNamed: () => republish(),
   };
 }
 

@@ -1,7 +1,7 @@
 const test = require("node:test");
 const assert = require("node:assert");
 const request = require("supertest");
-const { bootServer, testEvent } = require("./testHarness");
+const { asChosen, bootServer, testEvent } = require("./testHarness");
 
 const server = bootServer();
 const raceStore = require("../services/raceStore");
@@ -82,5 +82,5 @@ test("the demo's timer is its own event's, so the event before it keeps the time
   assert.strictEqual((await request(server).post("/api/demo")).status, 200);
   await request(server).post("/api/settings").send({ sourceEnabled: false });
   await request(server).post(`/api/events/${club.id}/activate`);
-  assert.deepStrictEqual((await get("/api/settings")).raceControlTimers, timers);
+  assert.deepStrictEqual(asChosen((await get("/api/settings")).raceControlTimers), timers);
 });

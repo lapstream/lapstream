@@ -819,8 +819,8 @@ paths:
     get:
       summary: The other events whose timers can be used at this one
       description: >
-        Newest first: `[{ eventId, name, timers }]`, `timers` each timer in words, "the LapRF at
-        192.168.1.10". Only events timed by race control on a real timer are listed. Admin only.
+        Newest first: `[{ eventId, name, timers }]`, `timers` each timer's name, or "the virtual
+        LapRF". Only events timed by race control on a real timer are listed. Admin only.
       responses:
         "200":
           description: The events
@@ -860,9 +860,10 @@ paths:
         Race control's timers as the Timing page shows them (docs/design/race-control.md, "The
         timer's setup"): `{ timers, timingPoints, measureMs }`. `timingPoints` are the ids of the active event's track
         map's timing points in course order, null for no track map. `timers` are in the settings' order, the
-        course's, each `{ key, type, address, number, role, timingPoint, stopped, setup, timerSlotFields, receiverFields,
-        timerFields }`: `key` the name its setup is kept under ("virtual", "virtual 2", or the type and the
-        address, "laprf 192.168.1.10"), `address` null for a timer without one, `number` a virtual one's after the first, or null, `role` its place
+        course's, each `{ key, id, name, type, address, reportedId, willTakeId, role, timingPoint, stopped, setup, timerSlotFields, receiverFields,
+        timerFields }`: `key` what its setup is kept under ("virtual", "virtual 2", or its id in the list of your
+        timers, "timer 3"), `id` and `address` null for a virtual timer, `reportedId` the ID the timer gave itself, or null, `willTakeId` whether that ID
+        will become its name when it first connects, `role` its place
         on the course ("Start/finish line"), `timingPoint` the id of the one a split timer stands at, or null, `stopped` whether it is a split timer stopped by itself, `setup` `{ timerSlots, receivers }` and the fields
         set for the whole timer, as saved, or as the timer starts before one is, and
         `timerSlotFields`, `receiverFields` and `timerFields` what its type sets each timer slot,
@@ -1003,6 +1004,69 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/DataResponse" }
         "409": { description: Race control isn't running, the timer is stopped, already measuring, a race is counting down or racing, or the measurement was refused, with why }
+
+  /api/timers:
+    get:
+      summary: Your timers
+      description: >
+        Every timer in the list, whatever the event (docs/design/timing-page.md, "Your timers"): `{ timers, types }`.
+        `timers` are in order of name, each `{ id, name, type, address, reportedId, nameTyped, events }`: `reportedId` the ID the
+        timer gave itself, or null, `nameTyped` whether somebody typed its name, and `events` the names of the events
+        with it on their course. `types` has, for each type of timer, `{ nextName, givesId }`: what the next one is called
+        until it is named ("FPVGate 1"), and whether its own ID takes that name's place when it first connects. A timer is added by the
+        settings save that puts it on the course (POST /api/settings, `raceControlTimers`). Admin only.
+      responses:
+        "200":
+          description: The timers
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DataResponse" }
+
+  /api/timers/{id}:
+    patch:
+      summary: Change a timer's name or address
+      description: >
+        For every event. Its name can change at any time, a race included, and shows at once. The address of one on the
+        active event's course can't change while the timing runs. `data` is the timer. Admin only.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name: { type: string }
+                address: { type: string, description: "Kept as a new timer's is: see the settings' raceControlTimers" }
+      responses:
+        "200":
+          description: The timer after the change
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DataResponse" }
+        "400": { description: "An empty name or address, a name another timer has (DUPLICATE), or the address of another timer of its type on the active event's course" }
+        "404": { description: No timer with that id (NOT_FOUND) }
+        "409": { description: "SOURCE_RUNNING: the timing is running or paused, so the address can't change" }
+    delete:
+      summary: Delete a timer from the list
+      description: The setups events kept of it go too. Admin only.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: Deleted
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DataResponse" }
+        "404": { description: No timer with that id (NOT_FOUND) }
+        "409": { description: "IN_USE: an event has it on its course. The message names the events" }
 
   /api/race-control/races/{heatId}:
     get:
@@ -5291,8 +5355,18 @@ components:
             the timing is stopped.
           items:
             type: object
-            required: [type]
+            description: >
+              One of your timers is sent by its `id` alone, a virtual one by its `type`, and a new one by its `type` and
+              `address`, with a `name` or without: it is added to your timers as the settings are saved.
             properties:
+              id: { type: integer, description: "One of your timers (GET /api/timers). Left out for a virtual one, or a new one." }
+              name:
+                type: string
+                description: >
+                  What it is called. Without one, a new timer is called its type and a number, until its own ID takes that
+                  name's place. Changed through PATCH /api/timers/{id}, not here.
+              reportedId: { type: string, nullable: true, description: "Read-only: the ID the timer gave itself, or null." }
+              nameTyped: { type: boolean, description: "Read-only: whether somebody typed its name." }
               type:
                 type: string
                 enum: [laprf, rotorhazard, fpvgate, naetime, virtual]
@@ -5323,8 +5397,8 @@ components:
         raceControlTimerSetups:
           type: object
           description: >
-            Each timer's setup, by name ("virtual", or the type and the address), as GET
-            /api/race-control/timer gives its `timerSlots`. Read-only here: it saves through
+            Each timer's setup, by its key ("virtual", or its id in the list of your timers, "timer 3"), as GET
+            /api/race-control/timers gives its `timerSlots`. Read-only here: it saves through
             PUT /api/race-control/timer, and a settings save carries it through untouched.
         recordingEnabled:
           type: boolean

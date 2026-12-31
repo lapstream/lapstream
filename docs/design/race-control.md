@@ -248,9 +248,9 @@ a race back up", below), and a settings save that changes nothing about the sour
   timer's setup has its own shape (`LAPRF_SHAPE`, `FPVGATE_SHAPE` and so on): how many timer slots and
   receivers, and each field's range and starting value, which the server lists with each timer
   for the page to draw.
-  - *Kept per timer* with the event (`raceControlTimerSetups`), by the name `timers.timerFor`
-    gives: "virtual", or the type and the address ("laprf 192.168.1.10", "fpvgate 192.168.7.1"), so
-    each of the event's timers keeps its own. The virtual LapRF starts knowing its own backgrounds;
+  - *Kept per timer* with the event (`raceControlTimerSetups`), under its key (`timerKey` in
+    `services/settings.js`): "virtual", or its id in the list of your timers, "timer 3"
+    ([`timing-page.md`](timing-page.md), 26), so each of the event's timers keeps its own, whatever its name or address. The virtual LapRF starts knowing its own backgrounds;
     a LapRF's and an FPVGate's are unknown until measured.
   - *Its own routes* (`PUT /api/race-control/timer`, `POST
     /api/race-control/timer/backgrounds`, each naming the timer by its `key`), not the settings save, which restarts the source in

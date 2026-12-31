@@ -13,6 +13,13 @@ function quietSplitsText(splits) {
   return quiet.length ? `Split${quiet.length === 1 ? "" : "s"} ${new Intl.ListFormat("en-GB").format(quiet)} quiet` : null;
 }
 
+// The timers that aren't the ones chosen, in words: "Split 1 isn't Club FPVGate". Null with none.
+function differentTimersText(timer, splits) {
+  const places = [{ ...timer, place: "The start/finish timer" }, ...splits.filter(({ stopped }) => !stopped).map((split) => ({ ...split, place: `Split ${split.split}` }))];
+  const different = places.filter(({ other }) => other).map(({ place, name }) => `${place} isn't ${name}`);
+  return different.length ? different.join(", ") : null;
+}
+
 // What the pill says: with one timer its name and state, and with more how many are working, so it reads as being
 // about them all. The start/finish timer gone silent is named by its place instead, as its colour is.
 function pillText(timer, splits, now) {
@@ -28,23 +35,27 @@ function pillText(timer, splits, now) {
 // working (pillText), and how each one is doing on a click (`timer`, race control's, with the
 // race's `seats` to name its pilots; `isAdmin` for the way to each one's settings). Esc or a
 // click elsewhere closes them. The pill's colour is the start/finish timer's alone, so its red always means laps are
-// being lost; a split timer gone quiet (`splits`) is an amber note beside it (docs/design/split-timing.md, 6).
+// being lost; a split timer gone quiet (`splits`), and a timer that isn't the one chosen, are amber notes beside it
+// (docs/design/split-timing.md, 6).
 export default function TimerPill({ timer, splits, seats, serverNow, isAdmin }) {
   const [open, setOpen] = useState(false);
   const boxRef = useRef(null);
   const now = useServerNow(serverNow, open || timer.level !== "live", 500);
-  const quietSplits = quietSplitsText(splits);
+  const notes = [
+    { text: differentTimersText(timer, splits), title: "A different timer is plugged in. Click to see how each timer is doing." },
+    { text: quietSplitsText(splits), title: "Laps are still being timed. Click to see how each timer is doing." },
+  ].filter(({ text }) => text);
   const close = useCallback(() => setOpen(false), []);
   useDismiss(open, close, boxRef);
   const look = TIMER_LOOKS[timer.level];
   const { name, state } = pillText(timer, splits, now);
   return (
     <div ref={boxRef} className="relative ml-auto flex items-center gap-2">
-      {quietSplits && (
-        <button type="button" onClick={() => setOpen(!open)} className="text-[13px] text-warn hover:underline" title="Laps are still being timed. Click to see how each timer is doing.">
-          {quietSplits}
+      {notes.map(({ text, title }) => (
+        <button key={text} type="button" onClick={() => setOpen(!open)} className="text-[13px] text-warn hover:underline" title={title}>
+          {text}
         </button>
-      )}
+      ))}
       <button
         type="button"
         aria-expanded={open}

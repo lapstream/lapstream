@@ -1,19 +1,24 @@
 "use strict";
 
-const { TIMING_KEYS, readSettings, readTiming, timingInSettingsFile, writeSettings } = require("./settings");
+const { TIMING_KEYS, readSettings, readTiming, timerEntry, timingInSettingsFile, writeSettings } = require("./settings");
+const { withYourTimers } = require("../db/yourTimers");
 
-const timingOf = (settings) => Object.fromEntries(TIMING_KEYS.map((key) => [key, settings[key]]));
+// The timing in `settings` as the event keeps it: each timer by its id, or as given for one not yet in your timers.
+const timingOf = (settings) => ({
+  ...Object.fromEntries(TIMING_KEYS.map((key) => [key, settings[key]])),
+  raceControlTimers: settings.raceControlTimers.map((timer) => timerEntry(timer) ?? timer),
+});
 
 // The settings in force: this computer's own, with how the active event is timed (each event keeps
 // its own, docs/design/split-timing.md, decision 7) and which event that is, `eventId`, null for none.
 // `current` is read afresh each time, so it follows the active event. `save(changes)` keeps each
-// change where it belongs, and refuses one to the timing with no event to keep it.
+// change where it belongs, adding a new timer to your timers, and refuses one to the timing with no event to keep it.
 function createSettingsBox({ raceStore, settings }) {
   let own = settings;
   const box = {
     get current() {
       const eventId = raceStore.resolveEventId();
-      return { ...own, ...readTiming(eventId && raceStore.getEventTiming(eventId)), eventId };
+      return { ...own, ...readTiming(eventId && raceStore.getEventTiming(eventId), raceStore.listTimers()), eventId };
     },
     save(changes) {
       const before = box.current;
@@ -21,7 +26,7 @@ function createSettingsBox({ raceStore, settings }) {
       const timing = timingOf(next);
       if (JSON.stringify(timing) !== JSON.stringify(timingOf(before))) {
         if (!before.eventId) throw Object.assign(new Error("No event is active, and each event keeps its own timing: make one on the Events page first"), { status: 409, code: "NO_EVENT" });
-        raceStore.setEventTiming(before.eventId, timing);
+        raceStore.setEventTiming(before.eventId, { ...timing, raceControlTimers: raceStore.withNewTimersAdded(timing.raceControlTimers) });
       }
       own = writeSettings(next);
       return box.current;
@@ -49,7 +54,7 @@ function moveTimingToEvent(raceStore) {
   const timing = timingInSettingsFile();
   if (!timing) return;
   const event = raceStore.getActiveEvent() ?? raceStore.listEvents()[0];
-  if (event && !raceStore.getEventTiming(event.id)) raceStore.setEventTiming(event.id, timing);
+  if (event && !raceStore.getEventTiming(event.id)) raceStore.setEventTiming(event.id, withYourTimers(timing, raceStore.idOfTimerAt));
   writeSettings(readSettings());
 }
 

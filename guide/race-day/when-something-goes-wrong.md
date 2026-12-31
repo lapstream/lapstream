@@ -107,7 +107,7 @@ it still doesn't answer, you have two choices.
 ### Use another timer {#another-timer}
 
 1. On the **Timing** page, click **Stop**.
-2. Click **Replace timer**, choose the new timer, and type its address if it asks for one.
+2. Click **Replace timer**. Choose the new timer under **Your timers**, or add it with its name and address.
 3. Put the new timer where the old one was, and click **Start**.
 4. Measure its backgrounds and check its levels, as in [Setting the timer's levels](../timer/levels). Don't copy the old timer's numbers across,
    because no two timers read a signal in quite the same way.

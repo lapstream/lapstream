@@ -66,8 +66,10 @@ test("a file saved when race control had one timer gets it as a list of one, its
   assert.strictEqual("raceControlTimer" in settings || "laprfAddress" in settings, false, "the old fields are gone");
 });
 
-test("a timer of a type no longer offered isn't kept, as it can't run", () => {
-  assert.deepStrictEqual(readTiming({ raceControlTimers: [{ type: "stopwatch" }, { type: "virtual" }] }).raceControlTimers, [{ type: "virtual" }]);
+test("each timer an event names has its details from your timers, and its own timing point", () => {
+  const club = { id: 4, name: "Club LapRF", type: "laprf", address: "192.168.1.10", reportedId: null, nameTyped: true };
+  const timers = readTiming({ raceControlTimers: [{ type: "virtual" }, { id: 4, timingPoint: "b" }] }, [club]).raceControlTimers;
+  assert.deepStrictEqual(timers, [{ type: "virtual" }, { ...club, timingPoint: "b" }]);
 });
 
 test("the timing an old settings file holds goes to the active event, or the newest, once, and leaves the file", (t) => {
@@ -79,13 +81,16 @@ test("the timing an old settings file holds goes to the active event, or the new
     listEvents: () => [{ id: 2 }, { id: 1 }],
     getEventTiming: (id) => timings[id] ?? null,
     setEventTiming: (id, timing) => (timings[id] = timing),
+    idOfTimerAt: ({ type, address }) => (assert.deepStrictEqual([{ type, address }], laprf), 7),
   });
-  const saved = { source: "race-control", raceControlTimers: laprf, recordingPostRollSeconds: 17 };
+  const setup = { timerSlots: [], receivers: [] };
+  const saved = { source: "race-control", raceControlTimers: laprf, raceControlTimerSetups: { "laprf 192.168.1.10": setup }, recordingPostRollSeconds: 17 };
   readSaved(t, saved);
 
   const store = storeOf(1);
   moveTimingToEvent(store);
-  assert.deepStrictEqual([store.timings[1].source, store.timings[1].raceControlTimers, store.timings[2]], ["race-control", laprf, undefined]);
+  assert.deepStrictEqual([store.timings[1].source, store.timings[1].raceControlTimers, store.timings[2]], ["race-control", [{ id: 7 }], undefined]);
+  assert.deepStrictEqual(store.timings[1].raceControlTimerSetups, { "timer 7": setup }, "its timer is one of yours, its setup with it");
   assert.strictEqual(timingInSettingsFile(), null, "moved once: an event made active later doesn't get it too");
   assert.strictEqual(readSettings().recordingPostRollSeconds, 17, "the file keeps the computer's own");
   fs.writeFileSync(process.env.SETTINGS_PATH, JSON.stringify(saved));

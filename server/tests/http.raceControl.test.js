@@ -105,7 +105,7 @@ test("a split timer is stopped by itself and stays so until started again, throu
   assert.deepStrictEqual(await running(), [true, false], "while race control goes on");
   const refused = await setStopped("virtual", true);
   assert.deepStrictEqual([refused.status, refused.body.error.message], [400, "The start/finish timer can't be stopped by itself: stop all the timers instead"]);
-  assert.strictEqual((await setStopped("laprf 10.0.0.1", true)).status, 404);
+  assert.strictEqual((await setStopped("timer 9999", true)).status, 404);
 
   await settings({ sourceEnabled: false });
   await settings({ sourceEnabled: true });
@@ -160,16 +160,17 @@ test("the timer's setup reads while stopped, saves through its own route leaving
 test("race control's timers are listed with their place on the course and the key their setup is kept under", async () => {
   await request(server).post("/api/settings").send({ raceControlTimers: [{ type: "laprf", address: "192.168.1.10" }] });
   const { timers, measureMs } = (await request(server).get("/api/race-control/timers")).body.data;
+  const [{ id }] = timers;
   assert.deepStrictEqual(
-    timers.map(({ key, type, address, role }) => ({ key, type, address, role })),
-    [{ key: "laprf 192.168.1.10", type: "laprf", address: "192.168.1.10", role: "Start/finish line" }]
+    timers.map(({ key, name, type, address, role }) => ({ key, name, type, address, role })),
+    [{ key: `timer ${id}`, name: "LapRF 1", type: "laprf", address: "192.168.1.10", role: "Start/finish line" }]
   );
   assert.deepStrictEqual([timers[0].setup.timerSlots[0].background, measureMs > 0], [null, true], "a LapRF's backgrounds aren't known until measured");
   assert.deepStrictEqual(timers[0].timerFields, [], "nothing set for a whole LapRF");
 
   await request(server).post("/api/settings").send({ raceControlTimers: [{ type: "fpvgate", address: "192.168.7.1" }] });
   const [fpvgate] = (await request(server).get("/api/race-control/timers")).body.data.timers;
-  assert.deepStrictEqual([fpvgate.key, fpvgate.type, fpvgate.address], ["fpvgate 192.168.7.1", "fpvgate", "192.168.7.1"]);
+  assert.deepStrictEqual([fpvgate.key, fpvgate.name, fpvgate.address], [`timer ${fpvgate.id}`, "FPVGate 1", "192.168.7.1"]);
   assert.deepStrictEqual(
     [fpvgate.setup.timerSlots.length, fpvgate.setup.receivers.length, fpvgate.timerFields.map(({ name }) => name)],
     [8, 1, ["exitBelowPercent"]],
@@ -187,25 +188,25 @@ test("an event can use an earlier one's timers, set up as they were but with the
   const others = async () => (await request(server).get("/api/race-control/timers/other-events")).body.data;
   const take = (eventId) => request(server).post("/api/race-control/timers/from-event").send({ eventId });
   const home = raceStore.getActiveEvent().id;
-  const laprf = { type: "laprf", address: "192.168.1.10" };
-  const split = { type: "fpvgate", address: "192.168.7.1" };
+  const [laprf, split, unused] = [["laprf", "Club LapRF"], ["fpvgate", "Spare FPVGate"], ["laprf", "Old LapRF"]].map(([type, name], idx) => ({ id: raceStore.addTimer({ type, name, address: `10.0.0.${idx + 1}` }) }));
+  const [laprfKey, unusedKey] = [laprf, unused].map(({ id }) => `timer ${id}`);
   const setup = blankSetup(LAPRF_SHAPE, { backgrounds: Array(8).fill(850) });
   setup.timerSlots[0].threshold = 950;
   const nationals = raceStore.createEvent({ name: "Nationals" }).id;
-  raceStore.setEventTiming(nationals, { source: "race-control", raceControlTimers: [laprf, { ...split, timingPoint: "theirs" }], raceControlTimerSetups: { "laprf 192.168.1.10": setup, "laprf 10.0.0.9": setup } });
+  raceStore.setEventTiming(nationals, { source: "race-control", raceControlTimers: [laprf, { ...split, timingPoint: "theirs" }], raceControlTimerSetups: { [laprfKey]: setup, [unusedKey]: setup } });
   const followed = raceStore.createEvent({ name: "Timed by another system" }).id;
   raceStore.setEventTiming(followed, { source: "race-frame-url", raceControlTimers: [laprf] });
   raceStore.setEventTiming(raceStore.createEvent({ name: "A demo" }).id, { source: "race-control", raceControlTimers: [{ type: "virtual" }] });
 
-  assert.deepStrictEqual(await others(), [{ eventId: nationals, name: "Nationals", timers: ["the LapRF at 192.168.1.10", "the FPVGate at 192.168.7.1"] }], "only one with a timer of its own under race control");
+  assert.deepStrictEqual(await others(), [{ eventId: nationals, name: "Nationals", timers: ["Club LapRF", "Spare FPVGate"] }], "only one with a timer of its own under race control");
   assert.strictEqual((await take(followed)).status, 400);
   assert.strictEqual((await take(nationals)).status, 200);
   const settings = await settingsNow();
-  assert.deepStrictEqual([settings.eventId, settings.source, settings.raceControlTimers], [home, "race-control", [laprf, split]], "with no timing point, as the track isn't theirs");
-  const [first] = settings.raceControlTimerSetups["laprf 192.168.1.10"].timerSlots;
+  assert.deepStrictEqual([settings.eventId, settings.source, settings.raceControlTimers.map(({ id, timingPoint }) => [id, timingPoint])], [home, "race-control", [[laprf.id, undefined], [split.id, undefined]]], "with no timing point, as the track isn't theirs");
+  const [first] = settings.raceControlTimerSetups[laprfKey].timerSlots;
   assert.deepStrictEqual([first.threshold, first.background], [950, null]);
-  assert.ok("virtual" in settings.raceControlTimerSetups && !("laprf 10.0.0.9" in settings.raceControlTimerSetups), "beside this event's own setups, and only the timers in use there");
-  assert.strictEqual(raceStore.getEventTiming(nationals).raceControlTimerSetups["laprf 192.168.1.10"].timerSlots[0].background, 850, "that event's as it was");
+  assert.ok("virtual" in settings.raceControlTimerSetups && !(unusedKey in settings.raceControlTimerSetups), "beside this event's own setups, and only the timers in use there");
+  assert.strictEqual(raceStore.getEventTiming(nationals).raceControlTimerSetups[laprfKey].timerSlots[0].background, 850, "that event's as it was");
 
   await request(server).post("/api/settings").send({ raceControlTimers: [{ type: "virtual" }], sourceEnabled: true });
   const running = await take(nationals);
@@ -237,7 +238,7 @@ test("on a LapRF at an address, race control connects to it and tunes it for the
     assert.strictEqual(started.status, 200);
     assert.strictEqual((await request(server).get("/api/race-control")).body.data.state, "staged");
     const feed = (await request(server).get("/api/feed")).body.data;
-    assert.strictEqual(feed.raceControl.timer.key, `laprf 127.0.0.1:${port}`, "the race bar's timer names its setup, for the timer pill's link");
+    assert.strictEqual(feed.raceControl.timer.key, `timer ${started.body.data.raceControlTimers[0].id}`, "the race bar's timer names its setup, for the timer pill's link");
     const parked = () => laprf.device.tuning().map((timerSlot) => timerSlot.frequencyMhz === PARKED_MHZ);
     // Up to 8 s: the driver's 14 records go a quarter of a second apart.
     for (let tries = 0; tries < 160 && parked().join() !== "false,false,true,true,true,true,true,true"; tries += 1) {

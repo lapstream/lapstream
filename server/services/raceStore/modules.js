@@ -2,6 +2,7 @@
 // the test checks every module's exports without keeping a list of its own.
 module.exports = [
   require("./events"),
+  require("./yourTimers"),
   require("./tracks"),
   require("./savedTracks"),
   require("./looks"),

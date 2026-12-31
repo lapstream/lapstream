@@ -256,8 +256,8 @@ test("a duplicated event has the original's setup, format and files, and none of
   await request(server).post(`/api/events/${id}/track/layout`).send({ imageData: PNG, aspect: 1.5 });
   await request(server).put(`/api/events/${id}/overlay-css`).send({ css: ".grid { color: red; }" });
   const setupAt = (background, measuredAtMs) => ({ timerSlots: [{ inUse: true, threshold: 900, background, measuredAtMs }], receivers: [{ gain: 30 }] });
-  const laprf = { type: "laprf", address: "192.168.1.10" };
-  raceStore.setEventTiming(id, { source: "race-control", raceControlTimers: [laprf], raceControlTimerSetups: { "laprf 192.168.1.10": setupAt(850, 1000), virtual: setupAt(843, null) } });
+  const laprf = { id: raceStore.addTimer({ type: "laprf", address: "192.168.1.10" }) };
+  raceStore.setEventTiming(id, { source: "race-control", raceControlTimers: [laprf], raceControlTimerSetups: { [`timer ${laprf.id}`]: setupAt(850, 1000), virtual: setupAt(843, null) } });
 
   const res = await request(server).post(`/api/events/${id}/duplicate`);
   assert.strictEqual(res.status, 200);
@@ -293,7 +293,7 @@ test("a duplicated event has the original's setup, format and files, and none of
   assert.deepStrictEqual([timing.source, timing.raceControlTimers], ["race-control", [laprf]]);
   assert.deepStrictEqual(
     timing.raceControlTimerSetups,
-    { "laprf 192.168.1.10": setupAt(null, null), virtual: setupAt(843, null) },
+    { [`timer ${laprf.id}`]: setupAt(null, null), virtual: setupAt(843, null) },
     "the timer set up as it was, but its backgrounds to measure where the copy is; the virtual LapRF's are its own"
   );
 

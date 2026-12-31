@@ -17,7 +17,7 @@ const { buildHeadsUpFrame } = require("./fixtures/headsUpFrame");
 const { openOnFrame } = require("./fixtures/openOverlay");
 const { feed, midRace, withBracket, withTeams } = require("./fixtures/overlayFrames");
 const { openRaceControl } = require("./fixtures/raceControlPage");
-const { STOPPED, RUNNING, answerSettings, answerTimers, fpvgateTimer, laprfTimer, naetimeTimer, receiversOf, rotorhazardTimer, timerSlotsOf } = require("./fixtures/timingPage");
+const { STOPPED, RUNNING, YOURS, answerSettings, answerTimers, fpvgateTimer, laprfTimer, naetimeTimer, receiversOf, rotorhazardTimer, timerSlotsOf } = require("./fixtures/timingPage");
 
 const { STARTER_LOOK } = require("../server/shared/looks.mjs");
 const { colorForFrequency } = require("../server/services/channelColor");
@@ -57,17 +57,17 @@ async function chooseHowTimed(page, name) {
 }
 
 // The Timing page with race control running on `timer`, and the timer working.
-async function openRunning(page, { type, address, key, ...timer }, name) {
-  await openTiming(page, { source: "race-control", ...RUNNING, raceControlTimers: [{ type, address }] }, {
-    timers: [{ type, address, key, ...timer }],
-    status: controlStatus({ timer: timerStatus({ key, name }) }),
+async function openRunning(page, timer) {
+  await openTiming(page, { source: "race-control", ...RUNNING, raceControlTimers: [YOURS[timer.type]] }, {
+    timers: [timer],
+    status: controlStatus({ timer: timerStatus({ key: timer.key, name: timer.name }) }),
   });
   await page.getByRole("tab").getByText("Working").waitFor();
 }
 
 // A LapRF whose backgrounds were measured a few minutes ago.
 function measuredLapRF() {
-  const timer = laprfTimer("192.168.1.10");
+  const timer = laprfTimer();
   const timerSlots = timerSlotsOf([843, 969, 908, 909, 859, 954, 1009, 947]).map((timerSlot) => ({ ...timerSlot, measuredAtMs: Date.now() - 4 * 60_000 }));
   return { ...timer, setup: { ...timer.setup, timerSlots, receivers: receiversOf() } };
 }
@@ -113,13 +113,13 @@ const PICTURES = {
   "laprf-address": async (page) => {
     await chooseHowTimed(page, /^Race control/);
     await button(page, /LapRF 8-Way/).click();
-    await page.getByLabel("The LapRF's address").fill("192.168.1.10");
+    await page.getByLabel("Its address").fill("192.168.1.10");
     return steps(page);
   },
   "rotorhazard-address": async (page) => {
     await chooseHowTimed(page, /^Race control/);
     await button(page, /RotorHazard's receivers/).click();
-    await page.getByLabel("The RotorHazard timer's address").fill("192.168.1.20");
+    await page.getByLabel("Its address").fill("192.168.1.20");
     return steps(page);
   },
   "fpvgate-address": async (page) => {
@@ -128,28 +128,28 @@ const PICTURES = {
     return steps(page);
   },
   "laprf-running": async (page) => {
-    await openRunning(page, measuredLapRF(), "LapRF 8-Way");
+    await openRunning(page, measuredLapRF());
     return [page.getByRole("region", { name: "How the races are timed" }), page.getByRole("tablist").locator("..")];
   },
   "split-timers": async (page) => {
     const timers = [measuredLapRF(), { ...fpvgateTimer(), role: "Split 1" }];
-    await openTiming(page, { source: "race-control", ...STOPPED, raceControlTimers: timers.map(({ type, address }) => ({ type, address })) }, { timers });
+    await openTiming(page, { source: "race-control", ...STOPPED, raceControlTimers: timers.map(({ type }) => YOURS[type]) }, { timers });
     return page.getByRole("tablist").locator("..");
   },
   "laprf-setup": async (page) => {
-    await openRunning(page, measuredLapRF(), "LapRF 8-Way");
+    await openRunning(page, measuredLapRF());
     return setupTable(page);
   },
   "rotorhazard-setup": async (page) => {
-    await openRunning(page, rotorhazardTimer(), "RotorHazard timer");
+    await openRunning(page, rotorhazardTimer());
     return setupTable(page);
   },
   "fpvgate-setup": async (page) => {
-    await openRunning(page, fpvgateTimer(), "FPVGate");
+    await openRunning(page, fpvgateTimer());
     return setupTable(page);
   },
   "naetime-setup": async (page) => {
-    await openRunning(page, naetimeTimer(), "NaeTime");
+    await openRunning(page, naetimeTimer());
     return setupTable(page);
   },
   "race-control-lane": async (page) => {

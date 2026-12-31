@@ -1,7 +1,6 @@
 "use strict";
 
-const { readTiming, timerInWords } = require("../settings");
-const { timerFor } = require("./timers");
+const { readTiming, timerInWords, timerKey } = require("../settings");
 const { withTimingPoints } = require("./timingPoints");
 const { withoutBackgrounds } = require("./timerSetup");
 
@@ -9,7 +8,7 @@ const { withoutBackgrounds } = require("./timerSetup");
 
 // The race control timers event `id` keeps, or none for one timed another way.
 function timersAt(raceStore, id) {
-  const timing = readTiming(raceStore.getEventTiming(id));
+  const timing = readTiming(raceStore.getEventTiming(id), raceStore.listTimers());
   return { timers: timing.source === "race-control" ? timing.raceControlTimers : [], setups: timing.raceControlTimerSetups };
 }
 
@@ -30,7 +29,7 @@ function eventsWithTimers(raceStore, eventId) {
 function takingTimersFrom(raceStore, id, setups) {
   const { timers, setups: theirs } = timersAt(raceStore, id);
   if (!timers.length) throw new Error("That event has no race control timers to use");
-  const taken = Object.fromEntries(timers.map((timer) => timerFor(timer).key).filter((key) => theirs[key]).map((key) => [key, theirs[key]]));
+  const taken = Object.fromEntries(timers.map(timerKey).filter((key) => theirs[key]).map((key) => [key, theirs[key]]));
   return { source: "race-control", raceControlTimers: withTimingPoints(timers, null), raceControlTimerSetups: { ...setups, ...withoutBackgrounds(taken) }, raceControlStoppedTimers: [] };
 }
 

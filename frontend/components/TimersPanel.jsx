@@ -37,9 +37,10 @@ const ADVICE = {
 // stopped, as somebody chose that. `nameOf(pilotId)` names a pilot with no timer slot on a split timer.
 function notesOn(timer, { isSplit, nameOf }) {
   if (timer.stopped) return [];
-  const { missing, pilotsWithoutTimes = [] } = timer;
+  const { missing, other, pilotsWithoutTimes = [] } = timer;
   const without = pilotsWithoutTimes.map(nameOf);
   return [
+    other && `This isn't ${timer.name}. ${other.name ? `${other.name} is` : `A timer with the ID ${other.reportedId} is`} at its address.`,
     ADVICE[isSplit ? "split" : "startFinish"][timer.level],
     !timer.connected && (timer.failure ?? "Lapstream isn't connected to this timer."),
     ...setupProblemTexts(timer.setupProblems),

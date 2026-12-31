@@ -31,7 +31,8 @@ with, read [Using another timing system](./other-system) to see whether it can s
 
 ## Choosing a timer {#choose-a-timer}
 
-When you choose **Race control**, the next step asks which timer is on the start/finish line.
+When you choose **Race control**, the next step asks which timer is on the start/finish line. Timers you have used before
+are at the top, under [**Your timers**](#your-timers).
 
 ![The Timing page's choice of timers: LapRF 8-Way, RotorHazard's receivers, FPVGate, NaeTime and the Virtual LapRF](/images/choose-a-timer.png)
 
@@ -87,22 +88,36 @@ Three things are worth knowing:
 
 ## Each event has its own timers {#each-event}
 
-Lapstream keeps the timers with the event, along with their settings and the choice between race control and
+Lapstream remembers which timers each event uses, along with their settings there and the choice between race control and
 another timing system. So you can use the club's LapRF at one event and a borrowed FPVGate at the next, and each
 one is set up as you left it when you go back.
 
 A new event starts with no timers. If you are using the same ones as last time, you don't need to set them up
 again. On the page that asks how the races are timed, look for **Or use the timers from another event**, choose
-the event, and click **Use these timers**. This brings their addresses and settings. It doesn't bring the
+the event, and click **Use these timers**. This brings the timers and their settings. It doesn't bring the
 [backgrounds](./levels#measure), so measure them again at the new venue. This choice only appears once another event has a real timer.
 
 You can also [copy the whole event](../event/events#duplicate), and its timers come with it in the same way.
 
+## Naming your timers {#your-timers}
+
+The first time you use a timer, Lapstream asks for its address and adds it to **Your timers**, a list it keeps for all your
+events. After that, you choose the timer by its name, and you don't need to type its address again.
+
+Give it a name you'll recognise, such as "Club LapRF". If you don't, Lapstream calls it something like **LapRF 1**. An
+FPVGate has an ID of its own, so [that becomes its name](./fpvgate#more-than-one) when it first connects.
+
+To change a timer's name or address, click **Timing**, choose the timer in the list on the left, and type in **The timer's name** or
+**The timer's address**. You can change the name at any time, even during a race. To change the address, click **Stop** first. The timer
+keeps its settings either way.
+
+To delete a timer you no longer have, click the bin beside it in **Your timers**. A timer without a bin is still used at one of your events, so
+make that event active and remove it there first. The virtual LapRF isn't in the list, because it has no address.
+
 ## Changing to a different timer {#change-timer}
 
-Click **Stop**, then **Replace timer**, and choose the new one. Within an event, Lapstream
-remembers each timer's settings by its address. If you go back to a timer you used before, at the same address, its settings
-come back with it.
+Click **Stop**, then **Replace timer**. Choose one of **Your timers**, or add a new one. If you go back to a timer you used
+before at this event, its settings come back with it.
 
 ## Adding timers round the course {#split-timers}
 
@@ -114,7 +129,7 @@ timer that misses a drone, or stops working, never changes a result. It only lea
 timers can be of different types.
 
 1. Click **Stop**, then **Add timer**, under the list of timers.
-2. Choose the timer, and enter its address if it asks for one.
+2. Choose one of **Your timers**, or add a new one with its name and address.
 3. If the list isn't in the order the drones pass the timers, click a timer and use **Move earlier** and **Move later**.
 4. Click **Start all timers**, and set each timer's [levels](./levels).
 

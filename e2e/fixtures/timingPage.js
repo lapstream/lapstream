@@ -29,12 +29,30 @@ const timerSlotsOf = (backgrounds, measuredAtMs = null) => backgrounds.map((back
 // A LapRF's eight receivers, one for each timer slot, at these gains (null for the timer's own).
 const receiversOf = (gains = Array(8).fill(null)) => gains.map((gain) => ({ gain }));
 const LAPRF_FIELDS = { timerSlotFields: LAPRF_SHAPE.timerSlotFields, receiverFields: LAPRF_SHAPE.receiverFields, timerFields: LAPRF_SHAPE.timerFields };
-// What a timer listed has beyond its type and setup, unless a test says otherwise: not numbered, as a
-// virtual one after the first is, not stopped by itself, and at no timing point.
-const LISTED = { number: null, stopped: false, timingPoint: null };
+// What a timer listed has beyond its type and setup, unless a test says otherwise: not stopped by itself, at no
+// timing point, and with no ID of its own.
+const LISTED = { stopped: false, timingPoint: null, reportedId: null, willTakeId: false };
+// One of your timers of each type, as an event names it.
+const YOURS = {
+  laprf: { id: 1, name: "LapRF 1", type: "laprf", address: "192.168.1.10" },
+  rotorhazard: { id: 2, name: "RotorHazard timer 1", type: "rotorhazard", address: "192.168.1.20" },
+  fpvgate: { id: 3, name: "FPVGate 1", type: "fpvgate", address: "192.168.7.1" },
+  naetime: { id: 4, name: "NaeTime timer 1", type: "naetime", address: "192.168.1.4" },
+};
+const listedAs = (timer) => ({ key: `timer ${timer.id}`, ...timer });
+
+// Your timers answered as `timers`, each at no event unless it gives its `events`, the next of each type numbered 1.
+async function answerYourTimers(page, timers = []) {
+  const types = Object.fromEntries(Object.entries(YOURS).map(([type, { name }]) => [type, { nextName: name, givesId: type === "fpvgate" }]));
+  const listed = timers.map((timer) => ({ reportedId: null, nameTyped: true, events: [], ...timer }));
+  await page.route("**/api/timers", (route) => route.fulfill({ json: { data: { timers: listed, types }, error: null } }));
+}
+
 // The virtual LapRF on the start/finish line, as race control's timers are listed.
 const virtualTimer = (timerSlots = timerSlotsOf(BACKGROUNDS), receivers = receiversOf()) => ({
   key: "virtual",
+  id: null,
+  name: "Virtual LapRF",
   type: "virtual",
   address: null,
   role: "Start/finish line",
@@ -42,24 +60,20 @@ const virtualTimer = (timerSlots = timerSlotsOf(BACKGROUNDS), receivers = receiv
   ...LISTED,
   ...LAPRF_FIELDS,
 });
-// A LapRF at `address`, its backgrounds not measured.
-const laprfTimer = (address, role = "Start/finish line") => ({
-  key: `laprf ${address}`,
-  type: "laprf",
-  address,
+// Your LapRF, its backgrounds not measured.
+const laprfTimer = (role = "Start/finish line") => ({
+  ...listedAs(YOURS.laprf),
   role,
   setup: { timerSlots: timerSlotsOf(BACKGROUNDS.map(() => null)), receivers: receiversOf() },
   ...LISTED,
   ...LAPRF_FIELDS,
 });
 
-// A timer of `type` at `address`, at its `shape`'s starting values, its `backgrounds` measured.
-const measuredTimer = (type, address, shape, backgrounds) => {
+// Your timer of `type`, at its `shape`'s starting values, its `backgrounds` measured.
+const measuredTimer = (type, shape, backgrounds) => {
   const setup = blankSetup(shape, { backgrounds });
   return {
-    key: `${type} ${address}`,
-    type,
-    address,
+    ...listedAs(YOURS[type]),
     role: "Start/finish line",
     setup: { ...setup, timerSlots: setup.timerSlots.map((timerSlot) => ({ ...timerSlot, measuredAtMs: Date.now() - 60_000 })) },
     ...LISTED,
@@ -69,9 +83,9 @@ const measuredTimer = (type, address, shape, backgrounds) => {
   };
 };
 // An FPVGate on a USB cable, a NaeTime timer at the address it comes with, and a RotorHazard timer.
-const fpvgateTimer = () => measuredTimer("fpvgate", "192.168.7.1", FPVGATE_SHAPE, [33, 34, 31, 35, 32, 33, 34, 32]);
-const naetimeTimer = () => measuredTimer("naetime", "192.168.1.4", NAETIME_SHAPE, [4100, 3950, 4020, 4210, 3890, 4005, 4130, 3970]);
-const rotorhazardTimer = () => measuredTimer("rotorhazard", "192.168.1.20", ROTORHAZARD_SHAPE, [33, 35, 31, 36, 34, 32, 35, 33]);
+const fpvgateTimer = () => ({ ...measuredTimer("fpvgate", FPVGATE_SHAPE, [33, 34, 31, 35, 32, 33, 34, 32]), willTakeId: true });
+const naetimeTimer = () => measuredTimer("naetime", NAETIME_SHAPE, [4100, 3950, 4020, 4210, 3890, 4005, 4130, 3970]);
+const rotorhazardTimer = () => measuredTimer("rotorhazard", ROTORHAZARD_SHAPE, [33, 35, 31, 36, 34, 32, 35, 33]);
 
 // Race control's timers answered as `timers`, each read, at an event with no track map unless its
 // `timingPoints` are given.
@@ -79,4 +93,4 @@ async function answerTimers(page, timers, timingPoints = null) {
   await page.route("**/api/race-control/timers", (route) => route.fulfill({ json: { data: { timers, timingPoints, measureMs: 5000 }, error: null } }));
 }
 
-module.exports = { STOPPED, RUNNING, answerSettings, answerTimers, fpvgateTimer, laprfTimer, naetimeTimer, receiversOf, rotorhazardTimer, timerSlotsOf, virtualTimer };
+module.exports = { STOPPED, RUNNING, YOURS, answerSettings, answerTimers, answerYourTimers, fpvgateTimer, laprfTimer, naetimeTimer, receiversOf, rotorhazardTimer, timerSlotsOf, virtualTimer };

@@ -195,7 +195,6 @@ function createVirtualLaprf({ clock, random = Math.random, pilots, transmit, set
   powerOn(setup);
 
   return {
-    name: "Virtual LapRF",
     timerSlots: TIMER_SLOTS,
     backgrounds: [...model.backgrounds],
     receive,

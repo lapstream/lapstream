@@ -61,7 +61,7 @@ the source called `race-control`, in `server/services/timing/`:
 1. **A timer's driver** hands up crossings, signal and health as lines, and takes race control's
    commands: channels, thresholds, start and stop ([`design/race-log.md`](design/race-log.md)).
    The LapRF driver is `server/services/laprf/driver.js`. The Timing page chooses the timer
-   (`timers.js`): a LapRF at its address, or the virtual LapRF (`virtualLaprf.js`) on a local port
+   (`timers.js`): one of your timers, such as a LapRF at its address, or the virtual LapRF (`virtualLaprf.js`) on a local port
    behind the same driver, timing made-up pilots (`madeUpPilots.js`). An event can have more, each
    split timer dividing the lap (`splitTimers.js`; [`design/split-timing.md`](design/split-timing.md)).
 2. **Race control** (`raceControl.js`) runs the race it is given: the timer's setup, the

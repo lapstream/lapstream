@@ -2,7 +2,7 @@ const fs = require("node:fs");
 const test = require("node:test");
 const assert = require("node:assert");
 const request = require("supertest");
-const { bootServer, testEvent } = require("./testHarness");
+const { asChosen, bootServer, testEvent } = require("./testHarness");
 const { tracedTrack } = require("./tracedTrack");
 
 const server = bootServer();
@@ -52,7 +52,7 @@ test("each event keeps its own timing, and a page left open on another event can
     await request(server).post(`/api/events/${first.eventId}/activate`);
   }
   const back = await settingsNow();
-  assert.deepStrictEqual([back.source, back.raceControlTimers], ["race-control", laprf], "the first event's as it was left");
+  assert.deepStrictEqual([back.source, asChosen(back.raceControlTimers)], ["race-control", laprf], "the first event's as it was left");
   const events = JSON.stringify((await request(server).get("/api/events")).body.data);
   assert.ok(!events.includes("192.168.1.10"), "the events, open to read, don't give the timers' addresses");
   await send({ source: "none", raceControlTimers: [], recordingPostRollSeconds: 10 });
@@ -95,21 +95,22 @@ test("race control's timers are kept in course order; starting needs one, and a 
   const none = await send({ source: "race-control", raceControlTimers: [], sourceEnabled: true });
   assert.deepStrictEqual([none.status, none.body.error.message], [400, "Choose race control's timer before starting it"]);
   const kept = await send({ raceControlTimers: [{ type: "laprf", address: " 192.168.1.10 ", note: "not kept" }] });
-  assert.deepStrictEqual(kept.body.data.raceControlTimers, [{ type: "laprf", address: "192.168.1.10" }]);
-  const noAddress = await send({ source: "race-control", raceControlTimers: [{ type: "laprf", address: "" }], sourceEnabled: true });
-  assert.deepStrictEqual([noAddress.status, noAddress.body.error.message], [400, "Give the LapRF's address before starting it"]);
-  assert.strictEqual((await settingsNow()).sourceEnabled, false, "and nothing started");
+  const [laprf] = kept.body.data.raceControlTimers;
+  assert.deepStrictEqual([laprf.type, laprf.address, "note" in laprf], ["laprf", "192.168.1.10", false]);
   const fpvgate = await send({ source: "race-control", raceControlTimers: [{ type: "fpvgate", address: "  " }], sourceEnabled: true });
-  assert.deepStrictEqual([fpvgate.status, fpvgate.body.error.message], [400, "Give the FPVGate's address before starting it"]);
+  assert.deepStrictEqual([fpvgate.status, fpvgate.body.error.message], [400, "Give the timer's address"]);
+  assert.strictEqual((await settingsNow()).sourceEnabled, false, "and nothing started");
   const fpvgateKept = await send({ raceControlTimers: [{ type: "fpvgate", address: " 192.168.7.1 " }] });
-  assert.deepStrictEqual(fpvgateKept.body.data.raceControlTimers, [{ type: "fpvgate", address: "192.168.7.1" }]);
+  assert.deepStrictEqual(asChosen(fpvgateKept.body.data.raceControlTimers), [{ type: "fpvgate", address: "192.168.7.1" }]);
   const pasted = await send({ raceControlTimers: [{ type: "rotorhazard", address: "http://192.168.1.20:5000/settings" }] });
-  assert.deepStrictEqual(pasted.body.data.raceControlTimers, [{ type: "rotorhazard", address: "192.168.1.20:5000" }], "a web address keeps only the timer's");
+  assert.deepStrictEqual(asChosen(pasted.body.data.raceControlTimers), [{ type: "rotorhazard", address: "192.168.1.20:5000" }], "a web address keeps only the timer's");
   const twoLines = await send({ raceControlTimers: [{ type: "rotorhazard", address: "192.168.1.20:5000/settings\nand more" }] });
-  assert.deepStrictEqual(twoLines.body.data.raceControlTimers, [{ type: "rotorhazard", address: "192.168.1.20:5000" }], "whatever follows the first slash");
-  await send({ raceControlTimers: [{ type: "laprf", address: "192.168.1.10" }] });
-  assert.strictEqual((await send({ raceControlTimers: [{ type: "stopwatch" }] })).status, 400);
-  assert.deepStrictEqual((await settingsNow()).raceControlTimers, [{ type: "laprf", address: "192.168.1.10" }], "nothing refused was kept");
+  assert.deepStrictEqual(asChosen(twoLines.body.data.raceControlTimers), [{ type: "rotorhazard", address: "192.168.1.20:5000" }], "whatever follows the first slash");
+  await send({ raceControlTimers: [laprf] });
+  const before = (await request(server).get("/api/timers")).body.data.timers.length;
+  for (const refused of [{ type: "stopwatch" }, { type: "laprf", address: "" }, { id: 9999 }]) assert.strictEqual((await send({ raceControlTimers: [refused] })).status, 400, JSON.stringify(refused));
+  assert.deepStrictEqual((await settingsNow()).raceControlTimers, [laprf], "nothing refused was kept");
+  assert.strictEqual((await request(server).get("/api/timers")).body.data.timers.length, before, "nor added to your timers");
   await send({ source: "race-control", raceControlTimers: [{ type: "virtual" }] });
 });
 
@@ -118,10 +119,10 @@ test("split timers: different types in one race, no timer twice, each with its a
   const refusal = async (fields) => (await send(fields)).body.error?.message;
   const laprf = { type: "laprf", address: "192.168.1.10" };
   const fpvgate = { type: "fpvgate", address: "192.168.7.1" };
-  assert.deepStrictEqual((await send({ raceControlTimers: [laprf, fpvgate] })).body.data.raceControlTimers, [laprf, fpvgate]);
+  assert.deepStrictEqual(asChosen((await send({ raceControlTimers: [laprf, fpvgate] })).body.data.raceControlTimers), [laprf, fpvgate]);
   assert.match(await refusal({ raceControlTimers: [laprf, fpvgate, fpvgate] }), /Two timers have the address 192\.168\.7\.1/);
   assert.match(await refusal({ raceControlTimers: [{ type: "virtual" }, { type: "virtual" }] }), /same virtual timer is there twice/);
-  assert.match(await refusal({ raceControlTimers: [laprf, { type: "rotorhazard", address: "" }], sourceEnabled: true }), /Give the RotorHazard timer's address/);
+  assert.match(await refusal({ raceControlTimers: [laprf, { type: "rotorhazard", address: "" }], sourceEnabled: true }), /Give the timer's address/);
   assert.match(await refusal({ raceControlTimers: [laprf, { type: "virtual" }], sourceEnabled: true }), /virtual split timer only works with a virtual timer on the start\/finish line/);
   assert.strictEqual((await settingsNow()).sourceEnabled, false);
   await send({ source: "race-control", raceControlTimers: [{ type: "virtual" }] });
