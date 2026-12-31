@@ -43,7 +43,7 @@ The copy isn't active until you click **Make active**. Two things usually need c
 [change who is entered](./pilots-and-teams#enter) to the pilots who are flying this time, and [draw the track](./track) again if it is different.
 
 The format is copied just as you left it. Anyone you withdrew last time is still withdrawn, and if exactly the same pilots enter, they are drawn into the same heats. To put pilots back where the draw
-places them, open the **Preview** tab of the Format page, and click **Clear hand changes** beside **Qualifying draw**.
+places them, open the **Preview** tab of the Format page, click **Qualifying draw** to open it, and then click **Clear hand changes**.
 
 ## The details {#details}
 

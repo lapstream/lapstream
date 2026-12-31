@@ -117,6 +117,18 @@ export function racedText(n, v) {
   return null;
 }
 
+// "1 pilot", "2 pilots".
+export const countOf = (n, thing) => `${n} ${thing}${n === 1 ? "" : "s"}`;
+
+// How many pilots a draw has placed: "18 pilots in 3 line-ups · 4 not in one". `apart` is how many of
+// those not in one are said elsewhere.
+export function placedText(n, v, apart = 0) {
+  const pilotsIn = (key) => v.outputs[key].seats.filter((seat) => seat.pilotId).length;
+  const seated = n.lineups.reduce((sum, lu) => sum + pilotsIn(lu.key), 0);
+  const resting = pilotsIn("rest") - apart;
+  return `${countOf(seated, "pilot")} in ${countOf(n.lineups.length, "line-up")}${resting > 0 ? ` · ${resting} not in one` : ""}`;
+}
+
 // What decides one race of a ranking group: "3 laps", or "Best 3 consecutive laps".
 export function scoringText(group) {
   if (group.rankingMode === "race_result") return `${group.raceDistance} laps`;

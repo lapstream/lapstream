@@ -61,7 +61,7 @@ You can enter pilots before or after you [build the format](./choosing-a-format#
 You can still add a pilot once racing has started. Nobody else is moved, so Lapstream asks you to choose their heat:
 
 1. Add them on the **Entrants** tab.
-2. On the **Format** page, open the **Preview** tab. The late pilot is under **Not in a line-up**, below the heats.
+2. On the **Format** page, open the **Preview** tab, and click the draw that says a pilot is not in a line-up. The late pilot is under **Not in a line-up**, below the heats.
 3. Click their name, and use **Move to** to choose a heat. It can be one that has already raced.
 
 They have no result for the rounds they missed, and they are ranked on the ones they fly.

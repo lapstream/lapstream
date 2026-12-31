@@ -6,7 +6,7 @@ import { Button, buttonClass } from "../ui/button";
 import { Eyebrow } from "../ui/eyebrow";
 import NodeSettings from "./NodeSettings";
 import Ranked from "./Ranked";
-import { nodeBadge, racedText, rulesText, seconds, teamRuleText } from "./words";
+import { nodeBadge, placedText, racedText, rulesText, seconds, teamRuleText } from "./words";
 
 const TYPE_NAMES = {
   entrants: "Entrants",
@@ -111,7 +111,6 @@ function RankingTable({ combine, ranking, ranks }) {
   );
 }
 
-const count = (n, thing) => `${n} ${thing}${n === 1 ? "" : "s"}`;
 
 const POOLED_STATES = { none: "Not started", prov: "Provisional", final: "Final" };
 
@@ -288,12 +287,9 @@ function EntrantsDetail({ view, v, pilotName, onStart, busy }) {
 // A draw's line-ups in a few words, and the way to them on Preview, where pilots are moved. A bracket's own draw has
 // none there to move.
 function DrawDetail({ n, v, onShowLineups }) {
-  const seated = n.lineups.reduce((sum, lu) => sum + v.outputs[lu.key].seats.filter((seat) => seat.pilotId).length, 0);
-  const resting = v.outputs.rest.seats.filter((seat) => seat.pilotId).length;
-  const parts = [`${count(seated, "pilot")} in ${count(n.lineups.length, "line-up")}`, resting && `${resting} not in one`, v.edits > 0 && `${v.edits} changed by hand`];
   return (
     <>
-      <p className="text-sm">{parts.filter(Boolean).join(" · ")}</p>
+      <p className="text-sm">{[placedText(n, v), v.edits > 0 && `${v.edits} changed by hand`].filter(Boolean).join(" · ")}</p>
       {v.feeds.length > 0 && (
         <Button className="self-start" onClick={() => onShowLineups(n.id)}>
           Show the line-ups on Preview

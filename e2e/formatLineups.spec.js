@@ -79,8 +79,11 @@ async function answer(page, options = {}) {
 }
 
 const preview = (page) => page.locator("main");
+// The line a draw is folded to.
+const drawLine = (page) => preview(page).getByRole("button", { name: /^Qualifying draw/ });
 const openPage = async (page) => {
   await page.goto("/format/preview");
+  await drawLine(page).click();
   await expect(preview(page).getByText("Not in a line-up:")).toBeVisible();
 };
 const picker = (page, n) => page.getByRole("button", { name: /Pick pilots|Stop picking/ }).nth(n);
@@ -88,6 +91,27 @@ const picker = (page, n) => page.getByRole("button", { name: /Pick pilots|Stop p
 const name = (page, pilot) => page.getByRole("button", { name: new RegExp(`^${pilot}( placed by hand)?$`) });
 
 test.beforeEach(({ page }) => signInAsAdmin(page));
+
+test("a draw is folded to a line that still says what needs doing, and opens to its line-ups", async ({ page }) => {
+  const { pins } = await answer(page, { changed: { raced: false } });
+  Object.assign(pins, { 1: "H1" });
+  await page.goto("/format/preview");
+  await expect(drawLine(page)).toContainText("1 pilot in 2 line-ups");
+  await expect(drawLine(page)).toContainText("4 pilots not in a line-up · Heat 1: changed since it was locked");
+  await expect(name(page, "Ash")).toHaveCount(0);
+  await drawLine(page).click();
+  await expect(name(page, "Ash")).toBeVisible();
+  await drawLine(page).click();
+  await expect(name(page, "Ash")).toHaveCount(0);
+});
+
+test("pilots a draw's rule leaves out aren't said to be waiting for a line-up", async ({ page }) => {
+  const { pins } = await answer(page, { seeding: "snake" });
+  Object.assign(pins, { 1: "H1" });
+  await page.goto("/format/preview");
+  await expect(drawLine(page)).toContainText("1 pilot in 2 line-ups · 4 not in one");
+  await expect(drawLine(page)).not.toContainText("not in a line-up");
+});
 
 test("a heat fills from Not in a line-up, stops when full, and a quick run of clicks all saves in turn", async ({ page }) => {
   const errors = trackConsoleErrors(page);

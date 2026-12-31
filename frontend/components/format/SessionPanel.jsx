@@ -46,7 +46,7 @@ export function SessionState({ session }) {
 
 // One session frame on Preview: its name, whether it is active and where it stopped, and its
 // races by round, each with a mark when a check is about it (`marks`, the checks' texts by slot),
-// a group that repeats ending in its repeat item (`repeats`), and `children` (the line-ups that
+// a group that repeats ending in its repeat item (`repeats`), and `children` (the draws that
 // feed it) below. Clicking the name opens the session's side panel, and clicking a race opens the
 // race's, as the canvas does. Sessions share Preview's surface, a line between each.
 export default function SessionPanel({ session, slots, repeats = [], marks = NO_MARKS, selected, onSelectSession, selectedSlot, onSelect, children }) {
@@ -99,7 +99,7 @@ export default function SessionPanel({ session, slots, repeats = [], marks = NO_
           </div>
         ))}
       </div>
-      {children}
+      <div className="pb-2 empty:hidden">{children}</div>
     </section>
   );
 }

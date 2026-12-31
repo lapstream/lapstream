@@ -1,8 +1,9 @@
 import { useSyncExternalStore } from "react";
 
-// Which folding sections of the settings panels are open, by "<kind of node>/<section>". Held
-// outside the panels, as each node clicked draws a new one, and a link can open a section
-// (`/format?node=<id>&section=Race control`). A reload folds them all again.
+// Which folding sections are open: a settings panel's by "<kind of node>/<section>", and a draw's
+// line-ups on Preview by "lineups/<draw>". Held outside the panels, as each node clicked draws a new
+// one, and a link can open a section (`/format?node=<id>&section=Race control`). A reload folds them
+// all again.
 let open = new Set();
 const listeners = new Set();
 const subscribe = (listener) => {

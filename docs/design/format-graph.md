@@ -102,6 +102,9 @@ Later, as they are needed: combined points across events, and team relays (below
   button: with it on, a click on a name moves that pilot in or back out, and it turns off when
   the heat is full. Only the picker stops at the seat count: a move from the
   pilot's own panel can still overfill a heat, which the heat then shows.
+- **A draw is one line on Preview until it is opened** (`LineupsBlock.jsx`). Its heats of names got in the way of the running
+  order, which is what the page is for, and a race's panel says who flies it. The line says in amber what needs doing, so
+  folding hides no problem. The line-ups aren't in the side panel, as they are too wide to move pilots between there.
 - **Pilots are moved on Preview, with an Undo** (`handEdits.js`). Each change keeps a step with the event, where its pilots
   were before (`hand_change_steps`), so Undo works after a reload and on another computer. It is only ever the last
   change that is undone, named by its id, so that one made on another screen meanwhile isn't undone unseen. Undoing puts

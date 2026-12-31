@@ -17,7 +17,7 @@ import LibraryWindow from "../../components/format/LibraryWindow";
 import useTemplateActions from "../../components/format/useTemplateActions";
 import { ACTIVE_EVENT, addressOf, isEvent, openedBy } from "../../components/format/formatAddress";
 import LastHandChange from "../../components/format/LastHandChange";
-import LineupsBlock, { lineupsId } from "../../components/format/LineupsBlock";
+import LineupsBlock, { lineupsId, unfoldLineups } from "../../components/format/LineupsBlock";
 import SeatPanel from "../../components/format/SeatPanel";
 import HistoryPanel from "../../components/format/HistoryPanel";
 import TurnoutsPanel from "../../components/format/TurnoutsPanel";
@@ -211,6 +211,7 @@ function FormatEditor({ layout, asked }) {
   };
   const showLineups = (id) => {
     setLayout("preview");
+    unfoldLineups(id);
     setLineupsAsked(id);
   };
   const startDiscipline = async (source) => {

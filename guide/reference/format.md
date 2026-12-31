@@ -364,7 +364,8 @@ A draw deals a ranking into line-ups. It is how pilots get from a list into grou
 you will usually find one in front of every stage of an event. A draw has one output for each line-up,
 plus one for pilots who [have no seat](#draw-not-in-a-line-up).
 
-A draw's line-ups appear on [Preview](#views) under the session they feed, and that is where you
+A draw is one line on [Preview](#views), under the session it feeds. The line says how many pilots are in line-ups, and
+turns amber where something needs doing, such as a late pilot with no heat. Click it to open the line-ups, where you
 [move pilots](#draw-hand-changes). The draw's panel on the canvas has its rules, and **Show the line-ups on Preview** takes
 you to them.
 
@@ -384,8 +385,8 @@ The other two choices ignore the ranking's order:
 - **Random draw** deals pilots at random. It is the usual choice for qualifying, because nobody has a
   ranking yet. Pilots are spread evenly, so 24 pilots in six line-ups of 6 become six line-ups of 4
   rather than four full ones and two empty ones. [Fill](#draw-fill) can change that.
-- **Drawn by hand** leaves everyone in [Not in a line-up](#draw-not-in-a-line-up) until you choose. Use
-  **Pick pilots** on a line-up, then click the names to put in it.
+- **Drawn by hand** leaves everyone in [Not in a line-up](#draw-not-in-a-line-up) until you choose. Open the draw on
+  Preview, use **Pick pilots** on a line-up, then click the names to put in it.
 
 **Bracket seeding** needs every line-up to have the same number of seats, and its seats can't be changed
 by hand.
@@ -469,7 +470,7 @@ It changes nothing else, because the group's own [Session](#group-session) decid
 ### Moving and withdrawing pilots {#draw-hand-changes}
 
 The rule you chose under Seeding won't always give you what you need, so you can override it for one
-pilot. On [Preview](#views), click a pilot in a line-up, and the side panel offers three actions:
+pilot. On [Preview](#views), click the draw to open its line-ups, then click a pilot. The side panel offers three actions:
 
 - **Move to** puts them in another line-up. With a dealt draw, the other seats refill around them by the
   rule.
@@ -1002,7 +1003,7 @@ with fewer rounds than it has raced.
 
 Two views of the same format, the tabs at the top of the main column. **Canvas** shows the graph of nodes
 and wires, and is where the format is built. **Preview** shows what it will run: the sessions, with their
-races in running order and the line-ups that feed them. It is where you [move
+races in running order and the draws that feed them. Click a race to see who flies in it, or a draw to [move
 pilots](#draw-hand-changes). The event is run from [Race control](./race-control#running). Clicking Format in the top bar always opens the active event's canvas.
 
 The side panel is the same in both. A session, a node or a race shows the same panel whichever view you

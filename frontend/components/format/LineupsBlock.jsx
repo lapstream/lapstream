@@ -1,17 +1,34 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { Check, Hand, Lock, TriangleAlert, UserPlus } from "lucide-react";
+import { Check, ChevronRight, Hand, Lock, TriangleAlert, UserPlus } from "lucide-react";
 import { Button } from "../ui/button";
 import ChannelChip from "../ChannelChip";
-import { SEEDINGS } from "./words";
+import { setSectionOpen, useSectionOpen } from "./openSections";
+import { SEEDINGS, countOf, placedText } from "./words";
 
 // The id of a draw's line-ups on Preview, for scrolling to them.
 export const lineupsId = (drawId) => `lineups-${drawId}`;
 
+// What a draw's line-ups are folded under (openSections.js), by the draw's id.
+const FOLD = "lineups";
+export const unfoldLineups = (drawId) => setSectionOpen(FOLD, drawId, true);
+
+// The group line-up that one of a draw's outputs fills, and the feed between them; null when it fills none.
+function fedLineup(view, draw, key) {
+  const feed = view.evaluation.nodes[draw.id].feeds.find((f) => f.out === key);
+  return feed ? { feed, lineup: view.evaluation.nodes[feed.group].lineups[feed.lineup] } : null;
+}
+
+// What is wrong with a group line-up, from its flags; null when nothing is.
+function lineupWarning(lineup) {
+  if (lineup?.conflict) return "Changed since it was locked";
+  return lineup?.overflow ? "More pilots than seats" : null;
+}
+
 // What a group line-up's flags from the server mean, in a few words.
 function lineupStatus(lineup, titleOf) {
-  if (lineup.conflict) return { text: "Changed since it was locked", tone: "text-warn" };
-  if (lineup.overflow) return { text: "More pilots than seats", tone: "text-warn" };
+  const warning = lineupWarning(lineup);
+  if (warning) return { text: warning, tone: "text-warn" };
   if (lineup.locked) return { text: "Locked", tone: "text-muted-foreground", locked: true };
   if (lineup.runnable) return { text: "Pilots known", tone: "text-foreground" };
   if (lineup.provisional) return { text: "Provisional", tone: "text-muted-foreground" };
@@ -101,32 +118,66 @@ function ChangedSinceLocked({ conflict, raced, pilotName, isActive }) {
   );
 }
 
-// A draw's heading: its name and seeding, how many pilots were placed by hand, and, unless
-// `readOnly`, clearing those changes.
-function DrawHeading({ draw, view, onClear, busy, readOnly }) {
+// How many pilots are still to be put in a line-up by hand. Those the rule leaves out, such as the
+// ones who missed the finals, aren't.
+const waitingIn = (draw, drawView) =>
+  drawView.outputs.rest.seats.filter((seat) => seat.pilotId && !seat.withdrawn && (seat.late || draw.seeding === "hand")).length;
+
+// What is wrong with a draw's line-ups: "Heat 2: more pilots than seats".
+function lineupWarnings(view, draw) {
+  return draw.lineups.flatMap((lu) => {
+    const warning = lineupWarning(fedLineup(view, draw, lu.key)?.lineup);
+    return warning ? [`${lu.label}: ${warning.toLowerCase()}`] : [];
+  });
+}
+
+// A draw as one line that its line-ups unfold from: its name and seeding, how many pilots it has
+// placed, and what needs doing in amber, so that folding it hides no problem.
+function DrawLine({ draw, view, open, onToggle }) {
   const drawView = view.evaluation.nodes[draw.id];
+  const waiting = waitingIn(draw, drawView);
+  const warnings = [...(waiting ? [`${countOf(waiting, "pilot")} not in a line-up`] : []), ...lineupWarnings(view, draw)];
   return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-      <h3 className="font-cond text-base font-semibold">{draw.title}</h3>
-      <span className="text-sm text-muted-foreground">{SEEDINGS[draw.seeding] || draw.seeding}</span>
-      {drawView.edits > 0 && (
-        <span className="inline-flex items-center gap-1 text-sm text-link">
-          <Hand size={13} aria-hidden="true" />
-          {drawView.edits} changed by hand
+    <h3 className="min-w-0 flex-1">
+      <button type="button" aria-expanded={open} onClick={onToggle} className="flex min-h-8 w-full flex-wrap items-center gap-x-2 rounded-md text-left text-sm hover:bg-muted">
+        <ChevronRight size={14} aria-hidden="true" className={`shrink-0 text-muted-foreground ${open ? "rotate-90" : ""}`} />
+        <span className="font-cond text-base font-semibold">{draw.title}</span>
+        <span className="text-muted-foreground">
+          {SEEDINGS[draw.seeding] || draw.seeding} · {placedText(draw, drawView, waiting)}
         </span>
-      )}
-      <div className="ml-auto flex flex-wrap gap-2">
-        {!readOnly && drawView.edits > 0 && (
+        {drawView.edits > 0 && (
+          <span className="inline-flex items-center gap-1 text-link">
+            <Hand size={13} aria-hidden="true" />
+            {drawView.edits} changed by hand
+          </span>
+        )}
+        {warnings.length > 0 && <span className="text-warn">{warnings.join(" · ")}</span>}
+      </button>
+    </h3>
+  );
+}
+
+// A draw on Preview: one line, folded until it is clicked, as the page is for the order races run
+// in, and a race's panel says who flies it. Its line-ups are for moving pilots.
+export default function LineupsBlock({ onClear, ...lineups }) {
+  const { draw, view, busy, readOnly } = lineups;
+  const open = useSectionOpen(FOLD, draw.id);
+  return (
+    <div id={lineupsId(draw.id)} className="scroll-mt-3 px-3">
+      <div className="flex flex-wrap items-center gap-x-3">
+        <DrawLine draw={draw} view={view} open={open} onToggle={() => setSectionOpen(FOLD, draw.id, !open)} />
+        {open && !readOnly && view.evaluation.nodes[draw.id].edits > 0 && (
           <Button disabled={busy} onClick={onClear} title="Every pilot goes back where the rule puts them">
             Clear hand changes
           </Button>
         )}
       </div>
+      {open && <Lineups {...lineups} />}
     </div>
   );
 }
 
-// A draw's line-ups on Preview, as the groups they feed will race them: who is in each, whether
+// A draw's line-ups, as the groups they feed will race them: who is in each, whether
 // it is locked, and a late change to a locked one, which is settled on Race control. Clicking a
 // pilot selects them; moving or withdrawing them is in the side panel. With `readOnly`, as in a dry
 // run, the line-ups are only shown.
@@ -136,17 +187,13 @@ function DrawHeading({ draw, view, onClear, busy, readOnly }) {
 // picker is turned off. Only for a draw by hand: in the others, moving a pilot refills the seats
 // around them, so a heat can't be filled by picking. `onPick(edit)` sends a move or a restore, one
 // after another, so a quick run of clicks isn't refused as stale.
-export default function LineupsBlock({ draw, view, pilotName, selectedPilot, onSelectPilot, onPick, onClear, busy, readOnly, isActive }) {
+function Lineups({ draw, view, pilotName, selectedPilot, onSelectPilot, onPick, readOnly, isActive }) {
   // The key of the heat being picked for, or null.
   const [picking, setPicking] = useState(null);
   // Picks still being saved, shown where they are going: { pilotId: heat key, or "rest" }.
   const [pending, setPending] = useState({});
   const drawView = view.evaluation.nodes[draw.id];
   const titleOf = (id) => view.graph.nodes[id]?.title || id;
-  const fedLineup = (key) => {
-    const feed = drawView.feeds.find((f) => f.out === key);
-    return feed ? { feed, lineup: view.evaluation.nodes[feed.group].lineups[feed.lineup] } : null;
-  };
   // A list of seats as it will be once the picks being saved land: `key` is where the list is.
   const withPending = (seats, key) => [
     ...seats.filter((seat) => !(seat.pilotId in pending) || pending[seat.pilotId] === key),
@@ -155,11 +202,11 @@ export default function LineupsBlock({ draw, view, pilotName, selectedPilot, onS
       .map((id) => ({ pilotId: Number(id), pending: true })),
   ];
   const seatsOf = (key) => {
-    const fed = fedLineup(key);
+    const fed = fedLineup(view, draw, key);
     return withPending(fed ? fed.lineup.seats : drawView.outputs[key]?.seats || [], key);
   };
   const rest = withPending(drawView.outputs.rest?.seats || [], "rest");
-  const pickable = (lu) => !readOnly && draw.seeding === "hand" && !fedLineup(lu.key)?.lineup.locked;
+  const pickable = (lu) => !readOnly && draw.seeding === "hand" && !fedLineup(view, draw, lu.key)?.lineup.locked;
   const pickingFor = draw.lineups.find((lu) => lu.key === picking && pickable(lu)) || null;
   const pickedCount = pickingFor ? seatsOf(pickingFor.key).length : 0;
   const pickingFull = Boolean(pickingFor) && pickedCount >= pickingFor.seats;
@@ -174,12 +221,10 @@ export default function LineupsBlock({ draw, view, pilotName, selectedPilot, onS
   };
 
   return (
-    <div id={lineupsId(draw.id)} className="scroll-mt-3 px-3 py-3">
-      <DrawHeading draw={draw} view={view} onClear={onClear} busy={busy} readOnly={readOnly} />
-
-      <div className="mt-2 grid gap-2 [grid-template-columns:repeat(auto-fill,minmax(15rem,1fr))]">
+    <div className="pb-3 pt-1">
+      <div className="grid gap-2 [grid-template-columns:repeat(auto-fill,minmax(15rem,1fr))]">
         {draw.lineups.map((lu) => {
-          const fed = fedLineup(lu.key);
+          const fed = fedLineup(view, draw, lu.key);
           const seats = seatsOf(lu.key);
           const pickingHere = pickingFor?.key === lu.key;
           const status = fed ? lineupStatus(fed.lineup, titleOf) : null;
