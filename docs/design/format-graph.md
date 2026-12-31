@@ -147,7 +147,9 @@ Later, as they are needed: combined points across events, and team relays (below
   result exactly once, no output feeds two races, no line-up gets more pilots than seats, there
   are no loops, and nobody flies twice in a row within a session, except where a group's races
   are meant to: a final run until someone has won, and a practice (one line-up in open rounds,
-  the `practice` built-in format below). A ranking group's outputs may
+  the `practice` built-in format below). A pilot who flies twice in a row across sessions taking turns is named with both
+  races (`twiceAcrossTurns` in `checks.js`), and the check opens the draw. It is told a round before an open session
+  lists it, and not for made-up pilots, who are entered in every discipline. A ranking group's outputs may
   overlap, so the "goes nowhere" check works by place, not by output: an output wired only to a
   board is a fault only for places no other output takes onward. That lets a board
   show the whole ranking beside outputs that split it for racing. A check about one race names

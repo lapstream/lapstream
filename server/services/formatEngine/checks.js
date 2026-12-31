@@ -3,8 +3,8 @@
 const { groupBehind, pooledSources } = require("./evaluate");
 const { changedInto, flownBefore } = require("./lateEntries");
 const { resultChecks } = require("./resultChecks");
-const { movesPast } = require("./schedule");
-const { activeWith } = require("./turns");
+const { movesPast, runningOrder } = require("./schedule");
+const { activeWith, toldApart, turnsOf } = require("./turns");
 const { raceNameOf } = require("../raceNames");
 
 // The states of a slot that won't run any more.
@@ -34,6 +34,12 @@ const nameOf = (graph, id) => {
   return n ? n.code || n.title || id : id;
 };
 
+// How many pilots a check names before it only counts the rest.
+const MOST_NAMED = 3;
+
+// Pilots' names as a check lists them, a long list cut short.
+const listed = (names) => new Intl.ListFormat("en-GB").format(names.length > MOST_NAMED + 1 ? [...names.slice(0, MOST_NAMED), `${names.length - MOST_NAMED} others`] : names);
+
 // What a line-up receives from a group's output, for the back-to-back message.
 function whoFrom(graph, groupId, outKey) {
   const n = graph.nodes[groupId];
@@ -47,13 +53,17 @@ function whoFrom(graph, groupId, outKey) {
 // someone has won, or a practice, one line-up in open rounds until the session is stopped.
 const againByDesign = (group) => group.repeats === "untilWon" || (group.repeats === "open" && group.lineups.length === 1);
 
-// Pilots who would fly twice in a row within one session. Across sessions there is always a
-// gap the tool does not manage, so those pairs are not checked. Nor is a race that only runs
+// The slots a pilot could fly twice in a row in, as the order runs them.
+const flying = (order) => order.slots.filter((sl) => !["unused", "skipped", "not-needed", "if-needed"].includes(sl.state));
+
+// Pilots who would fly twice in a row within one session. Between sessions that run one after the other there is a
+// gap the tool does not manage, so those pairs are not checked, and those taking turns have a check of
+// their own (twiceAcrossTurns). Nor is a race that only runs
 // if needed: a grand-final reset is the same two pilots again by design, as are a group's races
 // that are so by design (againByDesign).
 function backToBack(graph, ev, order) {
   const found = [];
-  const seq = order.slots.filter((sl) => !["unused", "skipped", "not-needed", "if-needed"].includes(sl.state));
+  const seq = flying(order);
   for (let i = 1; i < seq.length; i++) {
     const a = seq[i - 1];
     const b = seq[i];
@@ -76,6 +86,36 @@ function backToBack(graph, ev, order) {
     if (text) found.push({ level: "warn", code: "back-to-back", text, node: b.group, slot: b.id });
   }
   return found;
+}
+
+// The draw that fills a race's line-up, or null.
+const drawFilling = ({ nodes }, { group, li }) => (nodes[group].ins?.[`lu${li}`] || []).find((ref) => nodes[ref.node]?.type === "draw")?.node ?? null;
+
+// Pilots who would fly the last race of one session's turn and then the first of the next one's, named with both races,
+// as they are usually in two disciplines and only their heats can be changed. Told once for each two line-ups, at the first
+// race still to come, and a round ahead of what an open session lists, so that there is time to move them. A provisional
+// line-up may yet change, and made-up pilots are in every discipline, so neither is told.
+function twiceAcrossTurns(graph, ev, order, state) {
+  if (!graph.turns?.length) return [];
+  const { names, sessionNames } = state;
+  const reached = Math.max(0, ...order.slots.map((sl) => sl.round));
+  const seq = flying(runningOrder(graph, ev, state, { reach: () => reached + 1 }));
+  const settled = ({ group, li }) => ev.info[group].lus[li].seats.filter((s) => Number(s.p) > 0 && s.st !== "prov").map((s) => s.p);
+  const told = new Set();
+  return seq.slice(1).flatMap((b, i) => {
+    const a = seq[i];
+    const pair = `${a.group}:${a.li}>${b.group}:${b.li}`;
+    if (!a.set || a.set !== b.set || a.frame === b.frame || b.state === "done" || told.has(pair)) return [];
+    const before = settled(a);
+    const both = settled(b).filter((p) => before.includes(p));
+    if (!both.length) return [];
+    told.add(pair);
+    const together = turnsOf(graph, b.frame).sessions;
+    const { parts } = toldApart(together.map((id) => sessionNames[id]));
+    const race = (sl) => `${parts[together.indexOf(sl.frame)]} ${sl.name}`;
+    const text = `${listed(both.map((p) => names[p]))} ${both.length === 1 ? "flies" : "fly"} ${race(a)} and then ${race(b)} straight away.`;
+    return [{ level: "warn", code: "twice-across-turns", text, node: drawFilling(graph, b) ?? b.group, slot: b.id }];
+  });
 }
 
 // Race control gives each pilot in a race a channel of its group's (`raceRules`, resolveRaceRules'),
@@ -244,15 +284,11 @@ function unassignedCheck(unslotted) {
   return { level: "warn", code: "unassigned", heatId: first.heatId, text: `${what}: put ${one ? "it" : "each"} in the race it was, on Race control.` };
 }
 
-// How many pilots without a class a check names before it only counts the rest.
-const UNCLASSED_NAMED = 3;
-
 // Names the pilots still without a class, `names`, as a Class filter sends them out by Other classes and so perhaps to the
-// wrong finals. A long list is cut short, as the Entrants view can show them all.
+// wrong finals. The Entrants view can show them all.
 function unclassedCheck(node, names) {
-  const shown = names.length > UNCLASSED_NAMED + 1 ? [...names.slice(0, UNCLASSED_NAMED), `${names.length - UNCLASSED_NAMED} others`] : names;
   const one = names.length === 1;
-  return { level: "warn", code: "unclassed", node, text: `${new Intl.ListFormat("en-GB").format(shown)} ${one ? "has" : "have"} no class yet. Give ${one ? "them one" : "each of them one"} on the Events page.` };
+  return { level: "warn", code: "unclassed", node, text: `${listed(names)} ${one ? "has" : "have"} no class yet. Give ${one ? "them one" : "each of them one"} on the Events page.` };
 }
 
 // What a Class filter needs: a class ticked, an event split into classes, and somebody in each it ticks.
@@ -269,8 +305,10 @@ function classFilterChecks(n, { pilotIds, classes, classOf }) {
 // From `state`: `runs`, the counting races with their `seq`; `unslotted`, the leftovers, finished
 // races in no slot; `slotRaces`, each slot's races (loadState); `dismissals`, the state
 // each dismissed check was dismissed at, by "code|subject", which leaves it out while it still
-// holds (stillDismissed); `unclassed`, the names of those still without a class. Ordered worst first: bad, warn, info, ok.
-function computeChecks(graph, ev, order, { runs = {}, unslotted = [], slotRaces = {}, dismissals = {}, raceRules, unclassed = [], handChanges }) {
+// holds (stillDismissed); `unclassed`, the names of those still without a class; `names`, the entrants', by id, and
+// `sessionNames`, the sessions', by frame. Ordered worst first: bad, warn, info, ok.
+function computeChecks(graph, ev, order, state) {
+  const { runs = {}, unslotted = [], slotRaces = {}, dismissals = {}, raceRules, unclassed = [], handChanges } = state;
   const nodes = graph.nodes;
   const { checks, leaks, forks } = resultChecks(graph, ev);
   // An Entrants node's output is a discipline, which has a name once there are several.
@@ -363,7 +401,7 @@ function computeChecks(graph, ev, order, { runs = {}, unslotted = [], slotRaces 
   checks.push(...raceFixChecks(order, slotRaces));
   checks.push(...skippedChecks(order, runs));
   if (!forks.length) checks.push({ level: "ok", code: "fork", text: "No output sends pilots to two places." });
-  const pairs = backToBack(graph, ev, order);
+  const pairs = [...backToBack(graph, ev, order), ...twiceAcrossTurns(graph, ev, order, state)];
   if (pairs.length) checks.push(...pairs);
   else checks.push({ level: "ok", code: "back-to-back", text: "Nobody flies twice in a row." });
   if (ev.errors.length) {

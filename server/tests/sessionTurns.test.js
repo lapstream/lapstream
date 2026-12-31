@@ -76,6 +76,34 @@ test("a session that has fallen behind still flies its rounds, while a race miss
   assert.ok(past.slots.filter((sl) => sl.set && sl.state !== "done").every((sl) => sl.state === "skipped"), "a later session passes both");
 });
 
+// The checks on pilots who fly the end of one session's turn and the start of the next, with pilots 1 to 6 in Pro and
+// `sport` in Sport's heats, once `keys` have flown.
+function twiceIn({ sport, by = "round", keys = [], repeats }) {
+  const heats = { pro: [[1, 2], [3, 4]], sport };
+  const sessions = Object.entries(heats).map(([id, own], i) => ({ id, sessionId: i + 1, heats: own, repeats }));
+  const graph = sessionsFormat(sessions, [{ sessions: ["pro", "sport"], by }]);
+  const names = Object.fromEntries(graph.entered.pilotIds.map((id) => [id, `Pilot ${id}`]));
+  const { checks } = evaluateFormat(graph, { runs: flown(keys), names, sessionNames: { pro: "5-inch Qualifying", sport: "7-inch Qualifying" } });
+  return checks.filter((c) => c.code === "twice-across-turns");
+}
+
+test("a pilot who flies the last race of one turn and the first of the next is named with both, and the draw to change", () => {
+  const [check, ...others] = twiceIn({ sport: [[4, 11], [12, 13]] });
+  assert.deepStrictEqual([check.text, check.node, check.level, others], ["Pilot 4 flies 5-inch R1 L2 and then 7-inch R1 L1 straight away.", "sport-draw", "warn", []]);
+  assert.deepStrictEqual(twiceIn({ sport: [[11, 1], [12, 3]] }), [], "with a race between them");
+  const swapping = twiceIn({ sport: [[1, 2], [12, 13]], by: "race" });
+  assert.deepStrictEqual(swapping.map((c) => c.text), ["Pilot 1 and Pilot 2 fly 5-inch R1 L1 and then 7-inch R1 L1 straight away."]);
+});
+
+test("flying twice in a row is told a round ahead in open rounds, and once for the same two heats", () => {
+  const across = twiceIn({ sport: [[11, 12], [1, 13]] });
+  assert.deepStrictEqual(across.map((c) => c.text), ["Pilot 1 flies 7-inch R1 L2 and then 5-inch R2 L1 straight away."]);
+  const fixed = { sport: [[4, 11], [12, 13]], repeats: 3 };
+  assert.strictEqual(twiceIn(fixed).length, 1);
+  const [next] = twiceIn({ ...fixed, keys: ["pro:1:0", "pro:1:1", "sport:1:0"] });
+  assert.match(next.text, /5-inch pro2.L2 and then 7-inch sport2.L1/, "the next time they meet, once the first has flown");
+});
+
 test("Next round plays one session's round, or the round they share when they swap race by race", () => {
   const formats = { "pro-group": { rankingMode: "consecutive", scoringLaps: 3 }, "sport-group": { rankingMode: "consecutive", scoringLaps: 3 } };
   const racesIn = (by) => dryRun(format({ turns: [{ sessions: ["pro", "sport"], by }] }), {}, { formats, then: "round" }).races;

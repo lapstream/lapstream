@@ -18,8 +18,10 @@ const CHECK_LINK = `${CHECK_ROW} -mx-1.5 -my-1 rounded px-1.5 py-1 hover:bg-seco
 // arriving pilots changed is taken or kept there, at the race still to run that uses it.
 const ON_RACE_CONTROL = new Set(["conflict"]);
 
-// The check for late pilots still to be put in a line-up, which is done on Preview.
-const ON_PREVIEW = new Set(["late"]);
+// The checks settled by moving pilots between a draw's line-ups, which is done on Preview: late pilots still to be put in one,
+// and a pilot who flies twice in a row across sessions taking turns.
+const ON_PREVIEW = new Set(["late", "twice-across-turns"]);
+const showsLineups = (check, node) => ON_PREVIEW.has(check.code) && node?.type === "draw";
 
 // Where a check is settled, as a link's address: its race on Race control, the slot's or a race
 // in no slot's; null for one settled on the canvas, or nowhere in particular.
@@ -30,7 +32,7 @@ function raceControlAddress(check) {
 
 // The server's checks on the format, worst first as the server sends them. A check settled on
 // Race control opens its race there: one about a race and no node, such as the races that count
-// nowhere, and a line-up's change since it was locked. One for late pilots shows the draw's line-ups on Preview, and
+// nowhere, and a line-up's change since it was locked. One settled by moving pilots shows the draw's line-ups on Preview, and
 // any other about one node shows that node on the canvas. One whose cause can rightly stand carries the
 // `subject` it is about, and Dismiss, which `onDismiss` sends; one with `countAs`, a race and the
 // slot it may be, has Count it as, which `onCountAs` sends. Neither in a dry run. Race control runs only the active event, so
@@ -45,7 +47,7 @@ export default function ChecksPanel({ checks, nodes, onShowNode, onShowLineups, 
           const Icon = look.icon;
           const address = isActive ? raceControlAddress(check) : null;
           const linked = !address && check.node && nodes[check.node];
-          const onPreview = ON_PREVIEW.has(check.code);
+          const onPreview = showsLineups(check, linked);
           const body = (
             <>
               <Icon size={16} className={`mt-0.5 shrink-0 ${look.colour}`} aria-label={check.level} />

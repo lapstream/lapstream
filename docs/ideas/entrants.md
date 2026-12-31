@@ -325,7 +325,8 @@ racing is the same, and it can be reorganised for the next event.
    1. Which sessions take turns and how, kept in the format; the mixed running order; and those sessions active together, for
       race control, another timing system's races and the feed. **Built**
       ([`format-graph.md`](../design/format-graph.md), "Sessions that take turns").
-   2. The checks: a pilot flying twice in a row across them, and no other-session check between them.
+   2. The checks: a pilot flying twice in a row across them, and no other-session check between them. **Built**
+      ([`format-graph.md`](../design/format-graph.md), "Checks run before anyone flies").
    3. The Format page: Taking turns and the running order in a session's side panel, and Preview.
    4. Race control: the strip, the sessions' panels with a stop each, and the race bar.
    5. A named board's title in the headings of the leaderboard, form chart and pace spread.

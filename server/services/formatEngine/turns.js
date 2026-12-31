@@ -87,15 +87,19 @@ function inTurns(rounds, by) {
   }).flatMap((slots, turn) => slots.map((slot) => ({ ...slot, turn: turn + 1 })));
 }
 
-// What sessions that run together are called: the words their names share at the end are said once, "Pro and Sport
-// Qualifying".
-function calledTogether(names) {
+// Session names apart from the words they share at the end: "Pro" and "Sport", sharing "Qualifying".
+function toldApart(names) {
   const words = names.map((name) => name.split(" "));
   const atEnd = (n) => new Set(words.map((own) => (own.length > n ? own[own.length - n] : null)));
   let shared = 0;
   while (names.length > 1 && atEnd(shared + 1).size === 1 && !atEnd(shared + 1).has(null)) shared += 1;
-  const parts = words.map((own) => own.slice(0, own.length - shared).join(" "));
-  return [new Intl.ListFormat("en-GB").format(parts), ...words[0].slice(words[0].length - shared)].join(" ");
+  return { parts: words.map((own) => own.slice(0, own.length - shared).join(" ")), shared: words[0].slice(words[0].length - shared) };
 }
 
-module.exports = { TURNS_BY, activeWith, blocksOf, broughtTogether, calledTogether, framesWaitedOn, inBlocks, inTurns, turnsOf, waitingInSet };
+// What sessions that run together are called: "Pro and Sport Qualifying".
+function calledTogether(names) {
+  const { parts, shared } = toldApart(names);
+  return [new Intl.ListFormat("en-GB").format(parts), ...shared].join(" ");
+}
+
+module.exports = { TURNS_BY, activeWith, blocksOf, broughtTogether, calledTogether, framesWaitedOn, inBlocks, inTurns, toldApart, turnsOf, waitingInSet };

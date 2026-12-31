@@ -232,6 +232,7 @@ When you have finished, look at the top of the Format page. **Checks pass** mean
 | **no pilots arrive, so it won't run** | Nothing, if you expected it. It means that there aren't enough pilots for that final, or for that race of the bracket. |
 | Some pilots **go nowhere**, or don't **reach an event result** | There are more pilots than places. On the draw it names, set **Line-ups** to **Enough for everyone**. |
 | A group **runs twice in a row**, or somebody **flies again straight away** | The same pilots fly one race straight after another. That may be what you want, as long as they have time to change batteries. |
+| Somebody **flies** one race **and then** another **straight away** | They are in two sessions that take turns, and their heats are next to each other. Click the check to move them to another heat. If there isn't a better one, tell them, so that they have a second drone or battery ready. |
 
 ## Try it before the day {#dry-run}
 

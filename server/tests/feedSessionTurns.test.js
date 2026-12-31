@@ -15,19 +15,20 @@ const { saveFormat, sessionsFormat } = require("./formatFixture");
 const call = (method, path, body = {}) => request(server)[method](path).send(body);
 
 // An active event with sessions Pro Qualifying, Sport Qualifying and Finals, the first two taking turns by `by`, each
-// with two heats of two pilots, with the pilots of each heat as `heat(session, n)`.
-async function buildEvent(name, prefix, by = "round") {
+// with two heats of two pilots, with the pilots of each heat as `heat(session, n)`. `isShared` puts one of Pro's second
+// heat in Sport's first.
+async function buildEvent(name, prefix, { isShared = false } = {}) {
   const eventId = (await call("post", "/api/events", { name })).body.data.id;
   await call("post", `/api/events/${eventId}/activate`);
   const pilots = await makePilots(server, [...Array(10).keys()].map((i) => `${prefix}_${i}`));
-  const heats = { pro: [pilots.slice(0, 2), pilots.slice(2, 4)], sport: [pilots.slice(4, 6), pilots.slice(6, 8)], finals: [pilots.slice(8)] };
+  const heats = { pro: [pilots.slice(0, 2), pilots.slice(2, 4)], sport: [isShared ? [pilots[3], pilots[4]] : pilots.slice(4, 6), pilots.slice(6, 8)], finals: [pilots.slice(8)] };
   const names = { pro: "Pro Qualifying", sport: "Sport Qualifying", finals: "Finals" };
   const [first] = raceStore.listSessions(eventId);
   raceStore.updateSession(first.id, { name: names.pro });
   const added = ["sport", "finals"].map((id, i) => [id, raceStore.createSession(eventId, { name: names[id], orderNumber: i + 2 }).id]);
   const ids = { pro: first.id, ...Object.fromEntries(added) };
   const sessions = Object.entries(heats).map(([id, own]) => ({ id, sessionId: ids[id], heats: own.map((heat) => heat.map((p) => p.id)) }));
-  saveFormat(raceStore, eventId, sessionsFormat(sessions, [{ sessions: ["pro", "sport"], by }]));
+  saveFormat(raceStore, eventId, sessionsFormat(sessions, [{ sessions: ["pro", "sport"], by: "round" }]));
   await call("post", `/api/sessions/${ids.pro}/activate`);
   const base = `/api/events/${eventId}/format`;
   return {
@@ -85,6 +86,14 @@ test("one stopped part-way through a round flies its turn in it, and the other c
   [1, 2].forEach((n) => event.fly(feed, "sport", n));
   [1, 2].forEach((n) => event.fly(feed, "pro", n, 2));
   assert.deepStrictEqual(raceStore.getNextHeat(event.ids.pro).slot, "pro-group:3:0");
+});
+
+test("a pilot who flies twice in a row across them is named, while both have races to run", async () => {
+  const event = await buildEvent("Turns Twice", "TTW", { isShared: true });
+  const said = async () => (await checksOf(event.eventId)).filter((c) => c.code === "twice-across-turns").map((c) => c.text);
+  assert.deepStrictEqual(await said(), ["TTW_3 flies Pro R1 L2 and then Sport R1 L1 straight away."]);
+  await call("post", `${event.base}/frames/sport/stop`, { mode: "round" });
+  assert.deepStrictEqual(await said(), []);
 });
 
 test("only one race is moved up among them, whichever session it is in", async () => {

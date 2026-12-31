@@ -606,21 +606,17 @@ module.exports = (ctx) => {
     return entries;
   }
 
-  // Each entrant's team as the engine reads it, pilot id to team id. Read fresh from the pilots,
-  // so team standings follow a pilot who changes team rather than a copy in the graph.
-  function teamsOfEntrants(ids) {
-    if (!ids.length) return {};
-    const rows = query(`SELECT id, teamId FROM pilots WHERE teamId IS NOT NULL AND id IN (${ids.map(() => "?").join(",")})`, ids);
-    return Object.fromEntries(rows.map((row) => [String(row.id), row.teamId]));
-  }
-
-  // The names of those entered in an event split into classes who are still to be given one, in the order entered.
-  function namesUnclassed({ pilotIds, classes, classOf }) {
-    const ids = classes.length ? pilotIds.filter((id) => !classOf[id]) : [];
-    if (!ids.length) return [];
-    const rows = query(`SELECT id, IFNULL(NULLIF(nickname, ''), name) AS name FROM pilots WHERE id IN (${ids.map(() => "?").join(",")})`, ids);
-    const names = new Map(rows.map((row) => [row.id, row.name]));
-    return ids.map((id) => names.get(Number(id)));
+  // What the engine reads of the entrants themselves, by pilot id: `teamOf`, their teams, and `names`; and `unclassed`, the
+  // names of those still to be given a class in an event split into classes, in the order entered. Read fresh from the
+  // pilots, so team standings follow a pilot who changes team rather than a copy in the graph.
+  function aboutEntrants({ pilotIds, classes, classOf }) {
+    const rows = pilotIds.length ? query(`SELECT id, teamId, IFNULL(NULLIF(nickname, ''), name) AS name FROM pilots WHERE id IN (${pilotIds.map(() => "?").join(",")})`, pilotIds) : [];
+    const names = Object.fromEntries(rows.map((row) => [row.id, row.name]));
+    return {
+      teamOf: Object.fromEntries(rows.filter((row) => row.teamId != null).map((row) => [row.id, row.teamId])),
+      names,
+      unclassed: classes.length ? pilotIds.filter((id) => !classOf[id]).map((id) => names[id]) : [],
+    };
   }
 
   // The teams a format's team standings name, as the team board shows them.
@@ -636,7 +632,7 @@ module.exports = (ctx) => {
 
   // The engine's input for an event: who is `entered`, every slot's counting race scored by its group's rules,
   // plus locks, the channels given out, stops, the live session's pin, the leftovers, each
-  // entrant's team, and the event's scoring window and race rules. The groups' rules come from `graph`, which may be an
+  // entrant's team and name, the sessions' names, and the event's scoring window and race rules. The groups' rules come from `graph`, which may be an
   // edit not saved yet.
   function loadState(eventId, graph, entered) {
     const formats = new Map();
@@ -657,11 +653,13 @@ module.exports = (ctx) => {
     });
     const sessions = ctx.store.listSessions(eventId);
     const stops = {};
+    const sessionNames = {};
     const active = activeSessionIds(eventId, graph);
     let pinned = null;
     (graph.frames || []).forEach((frame) => {
       const session = sessions.find((s) => s.id === Number(frame.sessionId));
       if (!session) return;
+      sessionNames[frame.id] = session.name;
       if (session.stopAfterRound != null) stops[frame.id] = { round: session.stopAfterRound, mode: session.stopMode || "round" };
       if (active.includes(session.id) && session.pinnedSlot) pinned = session.pinnedSlot;
     });
@@ -677,8 +675,8 @@ module.exports = (ctx) => {
       slotRaces,
       dismissals: listDismissals(eventId),
       seed: graph.seed || 0,
-      teamOf: teamsOfEntrants(entered.pilotIds),
-      unclassed: namesUnclassed(entered),
+      ...aboutEntrants(entered),
+      sessionNames,
       scoringLaps: ctx.store.resolveGroupFormat(eventId, null).scoringLaps,
       eventRules: ctx.store.getEvent(eventId),
     };

@@ -121,7 +121,7 @@ function sessionsFormat(sessions, turns = []) {
   });
   return {
     version: 1,
-    entered: enteredOf(sessions.flatMap(({ heats }) => heats.flat())),
+    entered: enteredOf([...new Set(sessions.flatMap(({ heats }) => heats.flat()))]),
     handChanges: Object.assign({}, ...made.map((s) => s.byHand)),
     nodes: Object.assign({ entrants: { id: "entrants", type: "entrants", title: "Entrants", x: 0, y: 0, ins: {} } }, ...made.map((s) => s.nodes)),
     frames: made.map((s) => s.frame),
