@@ -1,6 +1,7 @@
 # Entrants belong to the event
 
-**Status:** nothing here is built. The direction is agreed, and what is still open is [at the end](#to-settle).
+**Status:** nothing here is built. It is all agreed but for [how sessions take turns](#taking-turns), which needs a design
+of its own before it is built, last.
 
 ## The problem
 
@@ -17,21 +18,25 @@ on the format's Entrants node, and hand changes to line-ups on its Draw nodes. S
 - A format can't be built on the Format page until a pilot is ticked, and pilots can't be entered for an event
   that isn't active.
 - Open practice has no list to give: people turn up all evening.
-- A pilot has one class at an event, so nobody can fly in both Open and Pro Spec on the same day, unless the format
-  is given two Entrants nodes and each pilot is ticked in both.
+- Nothing says which kinds of racing a pilot has entered, such as 5-inch and Tinywhoop on the same day. The format
+  has to be given an Entrants node for each, and a pilot flying both is ticked in both.
 
 ## What is agreed
 
-1. **The event has the entrants:** who is entered, the [classes](#classes) each one flies in and the order they were
-   entered. Entering a pilot is no longer a change to the format.
+1. **The event has the entrants:** who is entered, the [disciplines](#disciplines) each one flies in, their
+   [class](#classes) and the order they were entered. Entering a pilot is no longer a change to the format.
 2. **They are edited on the Events page,** in a view beside Details and Images, for any event, active or not. The
    Roster stays the list of everyone known.
 3. **A format names nobody.** The Entrants node stays as where the wires start, and means whoever is entered in
    the event. A format can be built, opened and saved with nobody entered. It has one Entrants node, as the event
-   has one list, with an output for everyone and one for each class.
+   has one list, with an output for each discipline.
 4. **Hand changes belong to the event too:** pilots placed, moved or withdrawn by hand. The format keeps only the
    rule, such as "3 heats of 4, drawn by hand". When a line-up goes from the format, the hand changes that name it
    go as well, and the user is told. Line-up locks are already kept outside the format and tidied this way.
+   **Preview has an Undo that steps back one hand change at a time,** as they are no longer in the format's versions. The
+   steps are kept with the event, so it works after a reload or on another computer, and it can't change a line-up that has
+   raced. Today's button that puts every pilot in a draw back is one step, so a line-up drawn by hand can't be lost by
+   accident. It is renamed from Undo hand changes to Clear hand changes, to tell it from the new Undo.
 5. **Canvas is for the rules and Preview for the line-ups.** Preview shows what the rules make of the event's
    entrants, or of made-up pilots, and is where pilots are moved. Moving them is in the Draw node's panel today,
    among the rules.
@@ -40,84 +45,209 @@ on the format's Entrants node, and hand changes to line-ups on its Draw nodes. S
    offered where nobody is entered. The two numbers are only for trying it out: they aren't saved in the format,
    and never refuse a pilot or raise a check.
 7. **Any event's format, and any template, can be opened and edited without making an event active.** Racing still
-   follows the one active event, so that results and overlays can't go to the wrong place.
+   follows the one active event, so that results and overlays can't go to the wrong place. How is
+   [below](#opening-other-formats).
 
 In [open practice](open-practice.md) the entrants are who is here. The list can start empty and grow, and
 who is flying is chosen from it, not from the whole Roster.
 
-## Classes
+## Three ways to group pilots
 
-**A class is a competition a pilot enters,** such as Open, Pro Spec or Tiny Trainer. An event names its own, there is
-one sign-up list, and each pilot is ticked for every class they fly in, which can be more than one.
+Each answers a different question:
 
-- **Each class has its own path** from its output on the Entrants node: its own heats, scoring, finals and board, and
-  it can be started from a template of its own. To the user that is a format for each class. It is stored as one, so
-  that the classes can share a running order and a combined table.
-- **A pilot in two classes goes down both paths,** so Lapstream never has to choose between them.
-- **Everyone's output is for classes that fly together first,** such as one qualifying and then finals for each class.
-  A Class filter splits them after it, as now.
-- **An overall winner across the classes** comes from the Combined points node, which exists: each class's ranking has
+| | Examples | For each pilot | What it decides |
+|---|---|---|---|
+| [Discipline](#disciplines) | Tinywhoop, 5-inch, 7-inch | One or more | Which competitions they are in |
+| [Class](#classes) | Pro, Sport | One | Who they race within a competition, wherever its format separates the classes |
+| [Category](#categories) | Beginner, Junior, Club Members, Over 40 | Any number | Which leaderboards and graphs they are in, never who they race |
+
+### Disciplines
+
+**A discipline is a competition of its own within the event,** for drones that can't race each other fairly, as a
+Tinywhoop can't race a 7-inch. It is like the 100 m and the marathon at one athletics meeting. An event names its own,
+there is one sign-up list, and each pilot is ticked for every discipline they fly in.
+
+- **Each has its own path** from its output on the Entrants node: its own heats, scoring, finals and board, and
+  it can be started from a template of its own. To the user that is a format for each discipline. It is stored as one, so
+  that they can share a running order and a combined table.
+- **A pilot in two disciplines goes down both paths.** Disciplines never fly together, so nothing has to split them later.
+- **The best all-rounder** comes from the Combined points node, which exists: each discipline's ranking has
   a points scale of its own, the same or different, and the totals make a ranking with its own board.
-- **Flying in more classes earns more points overall, and that is intended.** With 6 pilots in Open and 4 in Pro Spec,
-  the winner of Open alone can finish behind someone who flew both. Nothing evens it out. An organiser who doesn't want
-  it leaves the combined table out.
+- **Flying in more disciplines earns more points overall, and that is intended.** With 6 pilots in 5-inch and 4 in
+  Tinywhoop, the winner of 5-inch alone can finish behind someone who flew both. Nothing evens it out. An organiser who
+  doesn't want it leaves the combined table out.
 
-**Usual classes:** a pilot's edit page can hold the classes they usually fly in. Entering them in an event fills these
-in, to be changed for that event alone. Changing them on the pilot later changes no event they are already entered in,
+### Classes
+
+**A class is a pilot's general ability,** such as Pro or Sport. A pilot has one for the whole event, the same in every
+discipline they fly in. The core skills carry over from one drone to another: a top 5-inch pilot beats most Tinywhoop
+pilots after a few races, so putting them in the lower class there would be unfair to those who are new.
+
+Pilots also say "class" for a kind of drone, as in a spec class, so the setting needs a line saying it is about ability.
+
+**Every event has classes, so every pilot has one.** An event starts with a single class, Open, and everyone entered
+goes into it. While it is the only one, results and overlays needn't show it. An organiser who wants more splits the
+event into classes they name, such as Pro and Sport, or Elite, Pro and Sport:
+
+- **Splitting replaces Open.** Each pilot's usual class is filled in where it is one of the event's, and the rest are
+  listed as needing one. Going back to Open puts everyone in one class again.
+- **Nobody is guessed into a class.** A check names any pilot still without one, a late entry included. Today a Class
+  filter sends them out by Other classes without a word, which can put them in the Sport finals.
+
+A Class filter separates the classes, as now, and where it goes is the organiser's choice for each discipline:
+
+- **After qualifying,** everyone qualifies together and each class has its own finals.
+- **Straight after the Entrants node,** each class has its own qualifying as well as its own finals.
+
+**The built-in format "Qualifying split by class" changes to Pro and Sport,** with a result for each. It has Spec and
+Open now, described as two kinds of drone, and stacks both in one event result. An event already built from it has its own
+copy and keeps it. Organisers name classes as they like, so Spec and Open drones can still qualify together.
+
+**Usual class:** a pilot's edit page can hold the class they usually fly in. Entering them in an event fills it
+in, to be changed for that event alone. Changing it on the pilot later changes no event they are already entered in,
 as that could change its results.
 
-## Tags
+### Results
 
-**A tag is something true about a pilot,** such as Club members or Over 18s. It isn't a competition and nobody enters
-it. A pilot has as many as apply, ticked on their edit page from one list that the user names. A tag is for:
+**An event has as many results as it needs,** normally one for each class in each discipline: with Pro and Sport, 5-inch
+and Tinywhoop, that is four, each with its own 1st place. An organiser can have fewer, such as one Tinywhoop
+result when only 5 pilots enter it, by leaving the Class filter out of that discipline.
 
-- **a leaderboard of its own,** such as the club members' places in the event result
-- **entering a whole group at once,** such as everyone in Club members
+- **In each discipline a pilot entered, they reach exactly one result, once.** This replaces the check that every
+  entrant reaches the one event result, and still catches a final that nobody wired up.
+- **Results no longer have to be stacked.** With one event result, Pro and Sport finals have to be stacked in
+  it as tiers, so with 16 Pros the Sport winner is 17th.
+- **The all-rounder table is an optional extra,** made from whichever results the organiser wants to count.
 
-A tag is only ever a yes or a no. Lapstream doesn't store a date of birth for Over 18s, and tags are read only by someone
-signed in as an admin, as they can be personal, unless the organiser publishes a leaderboard of one. How a pilot did, such as the top qualifiers, is neither a tag nor a
-class: it is a result, and a ranking's outputs already send the top places one way and the rest another.
+### Starting from a template
+
+A template names no pilots, but its Class filters name classes, and one saved from an event with several disciplines
+names those. **They are matched to the event's when the template is loaded.** The same names pair up by themselves, and
+the user is asked only about the rest:
+
+- **A class of the event's that the template doesn't have:** which of the template's classes its pilots go with. For an
+  event with Elite, Pro and Sport and a template with Pro and Sport, that is one question, where Elite goes.
+- **An event that is still Open for everyone** takes the template's classes, and its pilots then need sorting into them.
+- **A template with no classes** asks nothing. Everyone races together and keeps their class.
+- **A template for one discipline** needn't name it: the user chooses which of the event's disciplines it is for, so one
+  template can run both 5-inch and Tinywhoop.
+
+### Categories
+
+**A category is something true about a pilot,** such as Club Members or Over 40. It isn't a competition and
+nobody enters it. A pilot has as many as apply, ticked on their edit page from one list that the user names. It is for:
+
+- **splitting up the results,** into leaderboards and graphs of its pilots alone, such as the club members' places in
+  a result
+- **entering a whole group at once,** such as everyone in Club Members
+
+It is only ever a yes or a no. Lapstream doesn't store a date of birth for Over 40, and categories are read only by
+someone signed in as an admin, as they can be personal, unless the organiser publishes a leaderboard of one. How a pilot
+did, such as the top qualifiers, is neither a category nor a class: it is a result, and a ranking's outputs already send
+the top places one way and the rest another.
+
+## Opening other formats
+
+Everything opens in the one Format page. The look is settled in a clickable mock-up.
+
+- **The event's name, at the top of the side column, is a menu** of the events, the active one first, with a search box.
+  Under them are buttons for the format library and for saving this format to it. The Events page has a Format button for
+  each event. Format in the main navigation always opens the active event's.
+- **What isn't the active event's is marked without taking up room:** a coloured frame round the canvas or Preview, and
+  a label beside the name (Not active, Template or Built-in). For another event, a line says which event the races and
+  overlays use, with a button to go to it.
+- **The side column gets shorter, not longer.** The version is one line, Save as template moves into the menu, and the
+  checks are plain rows, not a card each.
+- **A template has a version history,** as an event's format has. Its changes save as they are made, and today nothing
+  could take one back.
+- **A built-in format opens but can't be changed.** Saving a copy makes a template to edit.
+
+### The format library
+
+**The library is the user's own templates and the built-in formats,** kept on their computer. It opens over the page,
+as Saved tracks does on Track: the names down one side, and beside them the chosen one's picture and what it is for.
+
+- **An event with no format starts from the same library,** in place of the cards there now. Nobody has to be ticked first.
+- **A template can have a short description,** as a name such as "Club night" says little once templates come from others.
+- **Export saves one template as a file,** which names no pilots.
+- **Import shows what a file holds before adding it.** Where the name is taken, the user keeps both or replaces their
+  own. A file from a newer Lapstream is refused, with the reason. What the server has to check is in
+  [`TODO.md`](../../TODO.md), "Exporting and importing format templates".
+
+An online library, to browse and add to, would be a service that somebody has to host and look after
+([`sharing.md`](sharing.md)). These files would work with one.
+
+## Taking turns
+
+**Sessions run one after another, unless the organiser sets some to take turns.** Which suits depends on the event:
+a Tinywhoop and a 7-inch won't share a track, so they are flown in blocks, but a 5-inch and a 7-inch could, and so
+could Pro and Sport. Alternating gives pilots time between races to charge batteries and make repairs.
+
+- **The organiser picks the sessions that take turns,** two or more, and whether by race or by round.
+- **Each keeps its own rules, results and stop button.** When one finishes or is stopped, the others carry on.
+- **Groups in one session still take turns as they do now:** round by round, with a set number of rounds or with open
+  ones. One session can't mix the two, its open rounds all stop together, and each bracket runs as one block. Sessions
+  taking turns have none of those limits.
+
+What its design has to answer:
+
+- **One session is active at a time,** and race control and the overlays rely on that. Races also go by the one running
+  order, which counts an earlier session's races as skipped once a later one has flown.
+- **A pilot in both sessions** can fly two races in a row. The checks warn of that within a session, and would have to
+  across those taking turns.
+
+## Upgrading old formats
+
+The graph allows more than one Entrants node now, each with pilots of its own. None of the built-in formats has one, but
+somebody's own might. **Each becomes a discipline, named after its node,** with its pilots in it. Everyone stays in the
+races they were in, and finished results don't change. Where a pilot has a different class on each node, the one
+Lapstream already goes by is kept.
+
+Two nodes may have been Pro and Sport entered separately, which would then be called disciplines. The name is wrong but the
+racing is the same, and it can be reorganised for the next event.
 
 ## Not chosen
 
+- **Loosening what one session can hold,** such as two brackets that alternate, in place of sessions taking turns. Pro and
+  Sport would still share one stop button and one set of locked results.
+- **A bar across the top of the page saying it isn't the active event's.** It would push the canvas down.
+- **A page of its own for templates and other events' formats.** That makes two places to edit a format, to be kept the same.
+- **"Race type" for a discipline.** It is already a session's setting, for individual or team races.
+- **"Drone type" for a discipline.** Two competitions can be flown with the same drone.
 - **Copying the entrants into the format when the event is finalised or its first race is staged.** Late pilots
   would miss it, a final's pilots aren't known until qualifying is over, and the format would hold names again.
   Line-ups already stop changing one at a time, as each is locked or first raced
   ([`format-graph.md`](../design/format-graph.md), "Line-ups are live until locked").
 - **A minimum and maximum number of pilots as a rule of the format.** How many it suits follows from its rules, and
   line-ups can already [fit the number who come](../design/lineups-that-fit.md).
-- **Entrants described by a rule in the format,** such as club members or a series' winners. A [tag](#tags) enters a
-  group in the event's list instead, so who comes stays out of the format.
-- **A separate event or format for each class.** Races can't take turns across two events, as the timing has to stop
-  to change event, and a combined table needs both classes' results in one place.
-- **One class for each pilot.** It would let a class always decide which way a pilot goes, but people do fly in two.
-- **One idea for classes and tags.** Being in Pro Spec decides which races a pilot flies; being a club member doesn't.
+- **Entrants described by a rule in the format,** such as club members or a series' winners. A [category](#categories)
+  enters a group in the event's list instead, so who comes stays out of the format.
+- **A separate event or format for each discipline.** Races can't take turns across two events, as the timing has to stop
+  to change event, and a combined table needs every discipline's results in one place.
+- **A class for each discipline,** such as Pro in 5-inch and Sport in Tinywhoop. A class is general ability, which
+  carries over ([above](#classes)).
+- **Making the all-rounder table the event's one result.** Every event with two disciplines would need a points table,
+  even where the organiser only wants a winner of each.
+- **Events with no classes, and pilots with none.** Open for everyone does the same job, is a term racers know from
+  other systems, and leaves no pilot without a class to explain.
+- **A template's classes replacing the event's, or loading as they are for the checks to flag.** The first throws away
+  classes already given to pilots. The second leaves the user to work out why every pilot left by Other classes.
+- **Joining an old format's Entrants nodes into one list, or asking about them during the upgrade.** The first sends
+  everyone down every wire. The second is a screen hardly anyone would see.
+- **A full history of hand changes,** to go back to any point in. It would be a second history beside the format's, with
+  nothing to say which to use.
+- **One idea for all three groupings.** A pilot can fly in several disciplines but has one class, and a category never
+  changes who races whom.
 - **Having no active event.** It was wanted only as a way to reach templates, which 7 gives.
 
 ## The order to build it
 
-1. The entrants and [classes](#classes) move to the event (1 to 3), with several classes to a pilot from the start, so
-   the storage changes once. Open practice needs this, and it fixes going back a version for them.
+1. The entrants, their [disciplines](#disciplines) and their [class](#classes) move to the event (1 to 3), all together,
+   so the storage changes once. Open practice needs this, and it fixes going back a version for them. The
+   [results](#results), the matching of [templates](#starting-from-a-template), the
+   [upgrade](#upgrading-old-formats) and the built-in format's classes come with it.
 2. Hand changes move to the event, and are made on Preview (4 and 5).
-3. Opening other events' formats and templates (7), once its screen is settled, and trying two turnouts (6). Neither
-   depends on the other.
-4. Usual classes, then [tags](#tags). Nothing else waits for them.
-
-## To settle
-
-- **The classes a template names.** Its Entrants node has outputs for classes that the next event may not have, or may
-  call something else.
-- **The event result when the classes are separate competitions.** The checks expect every entrant to reach one event
-  result, once each. With no overall winner, each class wants a result of its own.
-- **Races of different classes taking turns.** Groups in one session can already, for a set number of rounds. Open
-  rounds, brackets and groups in different sessions can't. This wants a design of its own. A pilot in both classes
-  can then fly two races in a row, which the checks already warn about within a session.
-- **A pilot in two classes at a Class filter.** Going to the ticked classes if any of theirs is ticked keeps them out of
-  the other finals they entered.
-- **The screen for opening another event's format or a template** (7), including how it is made plain that it isn't
-  the active event's. The server already serves a format by its event, but the Format page only asks for the
-  active one, and a template can't be opened at all.
-- **Upgrading a format with more than one Entrants node,** which the graph allows now, each with pilots of its own.
-  None of the built-in formats has one. Joining the nodes would send everyone down every wire. Making each old node a
-  class, with its pilots in it, keeps them apart.
-- **Undoing a hand change,** which is done now by going back a version of the format.
+3. [Opening other events' formats and templates](#opening-other-formats) (7), with the format library, and trying two
+   turnouts (6). Neither depends on the other.
+4. Usual classes, then [categories](#categories). Nothing else waits for them.
+5. Sessions [taking turns](#taking-turns), once designed. Nothing else waits for it.
