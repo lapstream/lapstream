@@ -2762,7 +2762,7 @@ paths:
       summary: Save an event's current format as a template
       description: >-
         The template keeps the nodes, wires, rules and layout, and drops what belongs to the
-        event: hand draws and hand edits (a hand draw becomes a random draw),
+        event: hand draws and hand changes (a hand draw becomes a random draw),
         and the sessions, of which each frame keeps the name as `label`. Names are unique,
         ignoring case (400 DUPLICATE), unless `replace` overwrites the template of that name.
       requestBody:
@@ -2818,10 +2818,10 @@ paths:
       description: >-
         `move` puts a pilot in a line-up, `swap` exchanges two pilots in different line-ups,
         `withdraw` takes a pilot out (they leave by the generator's "rest" output),
-        `restore` undoes a pilot's hand edit and `clear` undoes them all. Edits are stored
+        `restore` undoes a pilot's hand change and `clear` undoes them all. Edits are stored
         as "this pilot goes in that line-up", so they survive a new ranking; the other seats
-        refill by the rule. Each edit is a new version. A line-up locked by hand follows
-        the edit; one that has raced refuses it (422 RACED).
+        refill by the rule. They are the event's, so an edit is no new version of the format. A line-up locked by hand follows
+        the edit; one that has raced refuses it (422 RACED). The view's `undo` is the step that takes it back.
       parameters:
         - $ref: "#/components/parameters/FormatEventId"
         - $ref: "#/components/parameters/FormatNodeId"
@@ -2837,10 +2837,30 @@ paths:
                 pilotId: { type: integer }
                 to: { type: string, description: "Line-up key, for move." }
                 withPilotId: { type: integer, description: "The other pilot, for swap." }
-                baseVersion: { type: integer, nullable: true }
       responses:
         "200": { $ref: "#/components/responses/FormatView" }
         "422": { description: The edit would change a line-up that has raced }
+  /api/events/{eventId}/format/lineups/undo:
+    post:
+      summary: Undo the last change made to a line-up by hand
+      description: >-
+        Puts the pilots it changed back where they were, and moves nobody else but as the rule refills their
+        seats. The step before it is then the view's `undo`.
+      parameters:
+        - $ref: "#/components/parameters/FormatEventId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [step]
+              properties:
+                step: { type: integer, description: "The `id` of the view's `undo`." }
+      responses:
+        "200": { $ref: "#/components/responses/FormatView" }
+        "409": { description: "Another change has been made or undone since (CONFLICT), or a session's results are locked and it would move them" }
+        "422": { description: It would change a line-up that has raced }
   /api/events/{eventId}/format/nodes/{nodeId}/lineups/{lineup}/keep:
     post:
       summary: Keep a locked line-up after the pilots arriving at it changed
@@ -4517,8 +4537,7 @@ components:
         graph:
           type: object
           description: >-
-            nodes, frames and results (the ids of the Standings nodes that are event results); see docs/design/format-graph.md. Pilot ids are integers,
-            except as the keys of a hand edit's `pins`, which JSON makes strings. An Entrants node
+            nodes, frames and results (the ids of the Standings nodes that are event results); see docs/design/format-graph.md. It names no pilots. An Entrants node
             has an output for each discipline, by its key.
         entered:
           type: object
@@ -4526,6 +4545,13 @@ components:
             Who is entered in the event, or the stand-ins of a dry run with a field: pilotIds, in the
             order they were entered; disciplines, each { key, name, pilotIds }; classes, their names;
             and classOf, pilot id to class.
+        undo:
+          type: object
+          nullable: true
+          description: "The last change made to a line-up by hand, which POST .../format/lineups/undo takes back, or null."
+          properties:
+            id: { type: integer }
+            note: { type: string, description: "What it did, such as Moved Ash to Heat 2." }
         evaluation:
           type: object
           properties:
@@ -4952,7 +4978,7 @@ components:
         state: { type: string, enum: [final, prov, none] }
         label: { type: string, nullable: true, description: 'Where the seat comes from, e.g. "A · 1st" or "#3".' }
         locked: { type: boolean }
-        hand: { type: boolean, description: "Placed by a hand edit." }
+        hand: { type: boolean, description: "Placed by a hand change." }
         withdrawn: { type: boolean }
         late: { type: boolean, description: "Draws: arrived once a line-up was locked or had flown, so they weren't dealt a seat. They are in a line-up only where `hand` is set." }
         rank: { type: integer, nullable: true, description: "Draws: place in the incoming order." }

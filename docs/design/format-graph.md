@@ -93,15 +93,22 @@ Later, as they are needed: combined points across events, and team relays (below
   line-up change, it flags the change (use the new line-up, or keep this one) instead of
   reshuffling, settled on Race control at the race still to run that uses the line-up. A
   line-up that has raced never changes, but as below.
-- **Hand edits are stored on the Draw** as per-pilot "in B Final" pins and
-  withdrawals. The rule refills the other seats around them, so an edit survives a new ranking.
+- **Changes made by hand belong to the event** (`hand_changes`, migration 103): per-pilot "in B Final" pins and
+  withdrawals for each draw, given to the engine as `state.handChanges`. So moving a pilot is no version of the format,
+  going back a version undoes nobody's move, and a template and a dry run's made-up field have none to take out. Those to a
+  line-up or a draw that goes from the format go with it, and the version's note says how many. The rule refills the other seats around them, so an edit survives a new ranking.
   A withdrawn pilot leaves by "Not in a line-up", which must be wired to a result so they are still
   placed. A draw by hand starts with everyone in "Not in a line-up", and each heat has a "Pick pilots"
   button: with it on, a click on a name moves that pilot in or back out, and it turns off when
   the heat is full. Only the picker stops at the seat count: a move from the
   pilot's own panel can still overfill a heat, which the heat then shows.
+- **Pilots are moved on Preview, with an Undo** (`handEdits.js`). Each change keeps a step with the event, where its pilots
+  were before (`hand_change_steps`), so Undo works after a reload and on another computer. It is only ever the last
+  change that is undone, named by its id, so that one made on another screen meanwhile isn't undone unseen. Undoing puts
+  those pilots back and no one else, so entries and rules changed since stay. It is refused where it would change a line-up
+  that has raced. There is no redo and no list of steps: that would be a second history beside the format's.
 - **Once a draw is under way, pilots come and go and nobody else moves** (`formatEngine/lateEntries.js`). Under way is
-  one of its line-ups locked or flown. Dealing again would move everyone, so the draw keeps in `sinceDealt` who has changed
+  one of its line-ups locked or flown. Dealing again would move everyone, so the draw's hand changes keep in `sinceDealt` who has changed
   since, the seat they had, and when they were put where they are, so that they aren't said to have missed the races before.
   - **A late pilot** had no seat. They wait in "Not in a line-up", with a check saying so, and can be put in any of its
     line-ups, one that has raced included, on a channel nobody there has. A full line-up takes them over its seats, and its
@@ -109,7 +116,8 @@ Later, as they are needed: combined points across events, and team relays (below
   - **One who hasn't flown** can be taken out of the event, withdrawn or moved, even out of a line-up that has raced
     without them. Their seat stays empty, and is theirs again if they turn up. One who did not start in a race hasn't
     flown, and isn't ranked for it once they are out.
-  - **A line-up added by hand** is left out of the deal where dealing to it would move anyone (`filledByHand`).
+  - **A line-up added since** is left out of the deal where dealing to it would move anyone (`undealt`), whether it was added
+    by hand or came with going back a version.
   - **A draw from a ranking**, such as finals seeding, still moves the next pilot up when one is withdrawn, unless that would
     change a line-up that has raced. Nobody is moved into one of those: their result put them where they are.
 - **A draw leads the group it fills.** A Draw that fills one group heat for heat
@@ -161,7 +169,7 @@ Later, as they are needed: combined points across events, and team relays (below
 ## How it fits the system
 
 - **Storage.** The graph is one versioned JSON document per event: nodes, wires, group rules,
-  hand edits, frames and layout (`format_versions`). Layout is the exception to versioning: a
+  frames and layout (`format_versions`). Layout is the exception to versioning: a
   move rewrites the current version instead of adding one. New tables join it to the race record:
   `slot_races` (race <-> group, round, line-up), `lineup_locks`, which also records a late change the
   operator chose to keep, and `lineup_channels`, the channels a locked line-up's pilots were given
@@ -240,7 +248,7 @@ Later, as they are needed: combined points across events, and team relays (below
   flown" were considered and rejected. Of the events already in the database only British
   Championships 2026 is rebuilt, as its championship format with its races in their slots;
   the other three stay without one. Rebuilt, the finals seeded from its qualifying
-  ranking are the finals the race director drew, pilot for pilot, with no hand edits.
+  ranking are the finals the race director drew, pilot for pilot, with no hand changes.
 - **A race in no slot has no ranking** (replacing "scored on the defaults"). A race is its
   pilots and their times; the slot it fills gives it rules, so it can be moved to a slot with
   other rules and be ranked by those. In no slot it has no place, winner or scored figure (a
@@ -292,7 +300,7 @@ Later, as they are needed: combined points across events, and team relays (below
   or, given a field size, that many stand-ins ("Pilot 1"...) in the format as a template would
   have it, from the start.
 - **A template leaves the event behind** (`format_templates`, migration 42): its hand
-  draws (a hand draw becomes a random one), hand edits and sessions, which a frame keeps by name. It names its disciplines where it has races for
+  draws (a hand draw becomes a random one) and sessions, which a frame keeps by name. It names its disciplines where it has races for
   several, and its classes where a Class filter separates them; loading it matches them to the event's, and asks about
   any that don't pair up by name (`templateMatch.js`).
   The built-in formats are templates of the same shape kept as files (below).
@@ -304,7 +312,7 @@ Later, as they are needed: combined points across events, and team relays (below
   read when the format is evaluated, never copied into the graph. Team standings publish
   `derived.teamBoards`.
 - **Who is entered belongs to the event** (`event_entrants`, migration 100), with their disciplines and class, so going
-  back a version of the format changes nobody's entry, and entering a pilot is no new version: `saveEntered`
+  back a version of the format changes nobody's entry, and entering a pilot is no new version: `saveArriving`
   (`formatService.js`) rewrites the current one where its draws make line-ups for everyone. A pilot can be Open at one event
   and Sport at another. The engine is given them as `state.entered`.
 - **A Combined points ranking reads places in the order its pilots arrive,** except that places a

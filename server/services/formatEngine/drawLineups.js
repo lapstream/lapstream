@@ -2,7 +2,7 @@
 
 const { groupFilledBy } = require("./evaluate");
 
-// Adding and removing a draw's line-ups, with the wires, hand edits and group line-ups that go with
+// Adding and removing a draw's line-ups, with the wires and group line-ups that go with
 // them: shared by the structural edits (edits.js) and the draws that make their own (fitLineups.js).
 
 const LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
@@ -77,18 +77,13 @@ function addDrawLineup(graph, draw) {
   return { item, filled };
 }
 
-// Removes a draw's line-up with the wires and hand edits that named it, and from the group it fills
+// Removes a draw's line-up with the wires from it, and from the group it fills
 // heat for heat. Answers that group, or null for none.
 function dropDrawLineup(graph, draw, index) {
   const filled = groupFilledBy(graph, draw);
   const { key } = draw.lineups[index];
   draw.lineups = draw.lineups.filter((x, i) => i !== index);
   dropWiresFrom(graph, draw.id, key);
-  if (draw.hand) delete draw.hand[key];
-  draw.pins = Object.fromEntries(Object.entries(draw.pins || {}).filter(([, to]) => to !== key));
-  Object.values(draw.sinceDealt || {}).forEach((kept) => {
-    if (kept.seat === key) kept.seat = null;
-  });
   if (filled) dropGroupLineup(filled, index);
   return filled;
 }

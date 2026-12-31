@@ -3,6 +3,7 @@
 const { arrivalsReader } = require("./arrivals");
 const { addDrawLineup, dropDrawLineup } = require("./drawLineups");
 const { consumerLineups, evaluate, groupFilledBy } = require("./evaluate");
+const { handChangesOf } = require("./handChanges");
 const { upstreamFirst } = require("./stillToCome");
 
 // Draws set to make enough line-ups for everyone (`enoughForAll`). What they make are ordinary
@@ -29,21 +30,20 @@ function lineupsStay(graph, ev, drawId) {
 
 // How many of a draw's line-ups somebody has used, counting from the first: placed a pilot in, or wired
 // anywhere but the group it fills heat for heat. These are never removed.
-function usedLineups(graph, draw) {
+function usedLineups(graph, draw, handChanges) {
   const filled = groupFilledBy(graph, draw);
   const wired = Object.values(graph.nodes)
     .filter((n) => n !== filled)
     .flatMap((n) => Object.values(n.ins || {}).flat())
     .filter((ref) => ref.node === draw.id)
     .map((ref) => ref.out);
-  const placed = Object.keys(draw.hand || {}).filter((key) => draw.hand[key].length);
-  const used = new Set([...wired, ...placed, ...Object.values(draw.pins || {})]);
+  const used = new Set([...wired, ...Object.values(handChangesOf(handChanges, draw.id).pins)]);
   return draw.lineups.findLastIndex((lu) => used.has(lu.key)) + 1;
 }
 
 // How many line-ups seat everyone arriving at a draw, or null while nobody is, when it keeps the ones
 // it has. A new one has the last one's seats.
-function lineupsNeeded(graph, ev, draw) {
+function lineupsNeeded(graph, ev, draw, handChanges) {
   const ref = draw.ins?.in?.[0];
   if (!ref) return null;
   const { outs } = ev.info[draw.id];
@@ -59,7 +59,7 @@ function lineupsNeeded(graph, ev, draw) {
     left -= Math.max(0, (draw.lineups[count] || last).seats - (held[count] || 0));
     count += 1;
   }
-  return Math.max(count, usedLineups(graph, draw));
+  return Math.max(count, usedLineups(graph, draw, handChanges));
 }
 
 // The format with each such draw given the line-ups it takes to seat everyone who arrives, unless
@@ -74,7 +74,7 @@ function fitLineups(graph, state = {}) {
     const ev = evaluate(fitted, state);
     if (ev.errors.length || lineupsStay(fitted, ev, draw.id)) return;
     const before = draw.lineups.length;
-    const needed = lineupsNeeded(fitted, ev, draw) ?? before;
+    const needed = lineupsNeeded(fitted, ev, draw, state.handChanges) ?? before;
     while (draw.lineups.length < needed) addDrawLineup(fitted, draw);
     while (draw.lineups.length > needed) dropDrawLineup(fitted, draw, draw.lineups.length - 1);
     if (needed !== before) notes.push(`${draw.title || draw.id} now has ${needed} line-up${needed === 1 ? "" : "s"}`);

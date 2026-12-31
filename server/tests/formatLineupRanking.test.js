@@ -27,9 +27,6 @@ function finalsInOneGroup(pilots, finals = {}) {
         title: "Finals seeding",
         seeding: "inorder",
         lineups: NAMES.map((key) => ({ key, label: `${key} Final`, seats: 4 })),
-        hand: {},
-        pins: {},
-        withdrawn: [],
         ins: { in: [ref("entrants", "out")] },
       },
       finals: {

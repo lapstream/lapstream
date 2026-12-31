@@ -1,7 +1,7 @@
 "use strict";
 
 const express = require("express");
-const { FormatError } = require("../services/formatService");
+const { FormatError } = require("../services/formatError");
 const { createEntrantsService } = require("../services/entrants");
 const { NUMERIC_ID, ok, fail } = require("./shared");
 

@@ -1,7 +1,7 @@
 "use strict";
 
 const express = require("express");
-const { FormatError } = require("../services/formatService");
+const { FormatError } = require("../services/formatError");
 const { NUMERIC_ID, ok, fail, typedEntries } = require("./shared");
 
 // /api/events/:eventId/format -- an event's format graph. Read it, save it (every save is a new
@@ -142,6 +142,13 @@ module.exports = function createFormatRouter(deps) {
     "/api/events/:eventId/format/nodes/:nodeId/lineups",
     write((eventId, body, params) => {
       formatService.editLineups(eventId, params.nodeId, body);
+    })
+  );
+
+  router.post(
+    "/api/events/:eventId/format/lineups/undo",
+    write((eventId, { step }) => {
+      formatService.undoLast(eventId, step);
     })
   );
 

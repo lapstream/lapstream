@@ -93,10 +93,7 @@ function inputKeys(n) {
 
 const positiveInt = (v) => Number.isInteger(v) && v > 0;
 const duplicates = (list) => list.filter((x, i) => list.indexOf(x) !== i);
-const pilotList = (v) => Array.isArray(v) && v.every(positiveInt);
 const isMap = (v) => Boolean(v) && typeof v === "object" && !Array.isArray(v);
-// JSON object keys are always strings, so a pin's pilot id is the key's digits.
-const PIN_KEY = /^[1-9]\d*$/;
 
 // A board or team standings needs the name an overlay finds it by.
 function checkName(n, { where, errors }) {
@@ -155,19 +152,6 @@ const CHECKS = {
       if (duplicates(keys).length) errors.push(`${where} has two line-ups with the same key.`);
       if (n.seeding === "bracket" && new Set(n.lineups.map((lu) => lu.seats)).size > 1) errors.push(`${where}: bracket seeding needs every race to have the same seats.`);
     }
-    // A hand draw or pin naming a line-up that has gone is left over from an edit, not ignored.
-    if (n.hand != null && (!isMap(n.hand) || Object.entries(n.hand).some(([key, list]) => !keys.includes(key) || !pilotList(list)))) {
-      errors.push(`${where} has a malformed hand draw.`);
-    }
-    if (n.pins != null && (!isMap(n.pins) || Object.entries(n.pins).some(([p, key]) => !PIN_KEY.test(p) || !keys.includes(key)))) {
-      errors.push(`${where} has malformed hand edits.`);
-    }
-    const isSeat = (seat) => seat === null || (Number.isInteger(seat) && seat >= 0) || keys.includes(seat);
-    const isKept = ([p, kept]) => PIN_KEY.test(p) && isMap(kept) && isSeat(kept.seat) && (kept.placedAt === null || !Number.isNaN(Date.parse(kept.placedAt)));
-    if (n.sinceDealt != null && (!isMap(n.sinceDealt) || !Object.entries(n.sinceDealt).every(isKept))) {
-      errors.push(`${where} has a malformed list of pilots changed since they were dealt.`);
-    }
-    if (n.withdrawn != null && !pilotList(n.withdrawn)) errors.push(`${where} has a malformed withdrawn list.`);
   },
 
   rankingGroup(n, { where, errors, nodes }) {

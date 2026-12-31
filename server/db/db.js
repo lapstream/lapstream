@@ -7,6 +7,7 @@ const { upgradeDatabase } = require("./upgrade");
 const { CALLED, withYourTimers } = require("./yourTimers");
 const { withProfile } = require("./timerProfiles");
 const { enteredIn, withoutEntrants } = require("./entrants");
+const { handChangesIn } = require("./handChanges");
 const { STARTER_LOOK } = require("../shared/looks.mjs");
 
 let dbInstance = null;
@@ -3225,6 +3226,59 @@ const MIGRATIONS = [
         const graph = JSON.parse(row.graph);
         const classes = [...new Set(Object.values(graph.nodes).flatMap((n) => (n.type === "classFilter" ? n.classes : [])))];
         if (classes.length) save.run(JSON.stringify({ ...graph, classes }), row.id);
+      });
+    },
+  },
+  {
+    version: 103,
+    // Changes made to line-ups by hand belong to the event and not to its format (docs/ideas/entrants.md, "What is
+    // agreed"), so going back a version doesn't undo them. `hand_changes` has the line-up a pilot was put in, or that they
+    // were withdrawn. `seatDealt`, as JSON, is the seat they had when a draw under way was dealt, with 'null' for one who
+    // arrived since; SQL's NULL is a pilot not changed since. `undealt_lineups` are filled only by hand.
+    // `hand_change_steps` undo them one at a time: `pilots` is where each one was before.
+    up(db) {
+      db.exec(`
+        CREATE TABLE hand_changes (
+          eventId   INTEGER NOT NULL REFERENCES events(id) ON DELETE CASCADE,
+          nodeId    TEXT NOT NULL,
+          pilotId   INTEGER NOT NULL REFERENCES pilots(id) ON DELETE CASCADE,
+          lineupKey TEXT,
+          withdrawn INTEGER NOT NULL DEFAULT 0,
+          seatDealt TEXT,
+          placedAt  TEXT,
+          PRIMARY KEY (eventId, nodeId, pilotId)
+        );
+        CREATE TABLE undealt_lineups (
+          eventId   INTEGER NOT NULL REFERENCES events(id) ON DELETE CASCADE,
+          nodeId    TEXT NOT NULL,
+          lineupKey TEXT NOT NULL,
+          PRIMARY KEY (eventId, nodeId, lineupKey)
+        );
+        CREATE TABLE hand_change_steps (
+          id      INTEGER PRIMARY KEY AUTOINCREMENT,
+          eventId INTEGER NOT NULL REFERENCES events(id) ON DELETE CASCADE,
+          nodeId  TEXT NOT NULL,
+          note    TEXT NOT NULL,
+          pilots  TEXT NOT NULL
+        );
+      `);
+      const addChange = db.prepare(
+        "INSERT INTO hand_changes (eventId, nodeId, pilotId, lineupKey, withdrawn, seatDealt, placedAt) SELECT ?, ?, id, ?, ?, ?, ? FROM pilots WHERE id = ?"
+      );
+      const addUndealt = db.prepare("INSERT INTO undealt_lineups (eventId, nodeId, lineupKey) VALUES (?, ?, ?)");
+      db.prepare("SELECT eventId, graph FROM format_versions f WHERE version = (SELECT MAX(version) FROM format_versions WHERE eventId = f.eventId)")
+        .all()
+        .forEach(({ eventId, graph }) => {
+          const draws = Object.values(JSON.parse(graph).nodes || {}).filter((n) => n.type === "draw");
+          draws.forEach((draw) => {
+            handChangesIn(draw).forEach(({ pilotId, lineupKey, withdrawn, seatDealt, placedAt }) => addChange.run(eventId, draw.id, lineupKey, withdrawn, seatDealt, placedAt, pilotId));
+            (draw.lineups || []).filter((lu) => lu.filledByHand).forEach((lu) => addUndealt.run(eventId, draw.id, lu.key));
+          });
+        });
+      editSavedNodes(db, (n) => {
+        if (n.type !== "draw") return;
+        ["hand", "pins", "withdrawn", "sinceDealt"].forEach((field) => delete n[field]);
+        (n.lineups || []).forEach((lu) => delete lu.filledByHand);
       });
     },
   },

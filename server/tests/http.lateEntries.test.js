@@ -119,12 +119,13 @@ test("a full line-up takes a late pilot over its seats, and says so", async () =
 test("a late pilot stays where they were put when the format goes back a version, and is dealt in as any other in a copy of the event", async () => {
   const { eventId, base, format, edit, late, before } = await lateAt("VER", 8);
   await edit({ action: "move", pilotId: late, to: "H1" });
+  await call("post", `${base}/format/edits`, { op: "updateNode", node: "finals", set: { title: "The finals" } });
   const back = await call("post", `${base}/format/versions/1/restore`);
   assert.strictEqual(back.status, 200, JSON.stringify(back.body));
   assert.deepStrictEqual(heats(await format()), [[...before[0], late], before[1]]);
 
   const copy = raceStore.duplicateEvent(eventId, "A copy");
-  assert.strictEqual(raceStore.getFormat(copy.id).graph.nodes["qualifying-draw"].sinceDealt, undefined);
+  assert.strictEqual(Object.values(raceStore.getHandChanges(copy.id)).some((changes) => Object.keys(changes.sinceDealt).length), false);
 });
 
 test("a late pilot who has qualified is seeded into the finals by their place", async () => {

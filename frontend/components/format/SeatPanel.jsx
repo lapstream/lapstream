@@ -11,8 +11,7 @@ function whereTheyAre(seat, here) {
 
 // The side panel for one pilot in a draw's line-ups: where they are and why, and
 // moving them to another line-up, withdrawing them, or putting them back where the rule puts
-// them. Each edit is saved as a new version of the format; the server refuses one that would
-// change a line-up that has raced.
+// them. The server refuses an edit that would change a line-up that has raced.
 export default function SeatPanel({ draw, view, pilotId, pilotName, onEdit, busy }) {
   const drawView = view.evaluation.nodes[draw.id];
   const key = Object.keys(drawView.outputs).find((k) => drawView.outputs[k].seats.some((s) => s.pilotId === pilotId));

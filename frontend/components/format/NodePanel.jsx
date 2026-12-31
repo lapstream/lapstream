@@ -102,6 +102,8 @@ function RankingTable({ combine, ranking, pilotName }) {
   );
 }
 
+const count = (n, thing) => `${n} ${thing}${n === 1 ? "" : "s"}`;
+
 const POOLED_STATES = { none: "Not started", prov: "Provisional", final: "Final" };
 
 // A Pooled ranking: how far its groups have got, which groups it pools, and the ranking.
@@ -272,11 +274,28 @@ function EntrantsDetail({ view, v, pilotName, onStart, busy }) {
   );
 }
 
-// The side panel for a node clicked on the canvas. A draw shows its line-ups
-// (`lineups`, the same block as on Preview), so they are edited the same way. While
+// A draw's line-ups in a few words, and the way to them on Preview, where pilots are moved. A bracket's own draw has
+// none there to move.
+function DrawDetail({ n, v, onShowLineups }) {
+  const seated = n.lineups.reduce((sum, lu) => sum + v.outputs[lu.key].seats.filter((seat) => seat.pilotId).length, 0);
+  const resting = v.outputs.rest.seats.filter((seat) => seat.pilotId).length;
+  const parts = [`${count(seated, "pilot")} in ${count(n.lineups.length, "line-up")}`, resting && `${resting} not in one`, v.edits > 0 && `${v.edits} changed by hand`];
+  return (
+    <>
+      <p className="text-sm">{parts.filter(Boolean).join(" · ")}</p>
+      {v.feeds.length > 0 && (
+        <Button className="self-start" onClick={() => onShowLineups(n.id)}>
+          Show the line-ups on Preview
+        </Button>
+      )}
+    </>
+  );
+}
+
+// The side panel for a node clicked on the canvas. While
 // the canvas is being edited, its settings come first and it can be removed from here too. A
 // node inside a bracket changes only through the bracket, so it has neither, and says so.
-export default function NodePanel({ nodeId, view, pilotName, lineups, onSelectRace, editing, onEdit, onRemove, onDuplicate, onStart, onOpenGroup, onBracketSettings, onUngroup, busy }) {
+export default function NodePanel({ nodeId, view, pilotName, onShowLineups, onSelectRace, editing, onEdit, onRemove, onDuplicate, onStart, onOpenGroup, onBracketSettings, onUngroup, busy }) {
   const n = view.graph.nodes[nodeId];
   if (!n) return <p className="text-sm text-muted-foreground">That node is no longer in the format.</p>;
   const v = view.evaluation.nodes[nodeId] || {};
@@ -310,7 +329,7 @@ export default function NodePanel({ nodeId, view, pilotName, lineups, onSelectRa
       {n.type === "rankingGroup" && !(editing && !group) && <p className="text-sm text-muted-foreground">{rulesText(n)}</p>}
       {editing && !group && <NodeSettings key={n.id} n={n} view={view} onEdit={onEdit} />}
       {n.type === "entrants" && <EntrantsDetail view={view} v={v} pilotName={pilotName} onStart={onStart} busy={busy} />}
-      {n.type === "draw" && <div className="-mx-3 -mb-3">{lineups}</div>}
+      {n.type === "draw" && <DrawDetail n={n} v={v} onShowLineups={onShowLineups} />}
       {n.type === "rankingGroup" && (
         <GroupDetail
           n={n}

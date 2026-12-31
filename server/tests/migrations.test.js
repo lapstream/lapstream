@@ -1515,3 +1515,29 @@ test("migration 102 names a saved template's classes, those its Class filters ti
   assert.deepStrictEqual([classesOf("Split"), classesOf("Together")], [["Pro", "Sport"], undefined]);
   tmp.done(db);
 });
+
+test("migration 103 moves the changes made by hand to the event, those of its current version", () => {
+  const tmp = tempDb();
+  const seed = tmp.at(102);
+  seed.prepare("INSERT INTO events (id, name) VALUES (996, 'By hand')").run();
+  [1, 2, 3, 4, 5].forEach((id) => seed.prepare("INSERT INTO pilots (id, name) VALUES (?, ?)").run(9960 + id, `By hand ${id}`));
+  const lineups = [{ key: "H1", label: "Heat 1", seats: 6 }, { key: "H2", label: "Heat 2", seats: 6, filledByHand: true }];
+  const draw = (changes) => ({ id: "draw", type: "draw", ins: {}, lineups, ...changes });
+  const drawn = draw({ seeding: "hand", hand: { H1: [9961, 9962], H2: [9963] }, pins: { 9962: "H2" }, withdrawn: [9964, 9999], sinceDealt: { 9965: { seat: null, placedAt: null }, 9962: { seat: "H1", placedAt: "2026-12-31T10:00:00.000Z" } } });
+  const save = (version, node) => seed.prepare("INSERT INTO format_versions (eventId, version, graph) VALUES (996, ?, ?)").run(version, JSON.stringify({ nodes: { draw: node }, frames: [], results: [] }));
+  save(1, draw({ seeding: "random", hand: {}, pins: { 9961: "H2" }, withdrawn: [] }));
+  save(2, drawn);
+  seed.close();
+  const db = tmp.at(103);
+  assert.deepStrictEqual(db.prepare("SELECT pilotId, lineupKey, withdrawn, seatDealt, placedAt FROM hand_changes WHERE eventId = 996 ORDER BY pilotId").raw().all(), [
+    [9961, "H1", 0, null, null],
+    [9962, "H2", 0, '"H1"', "2026-12-31T10:00:00.000Z"],
+    [9963, "H2", 0, null, null],
+    [9964, null, 1, null, null],
+    [9965, null, 0, "null", null],
+  ]);
+  assert.deepStrictEqual(db.prepare("SELECT nodeId, lineupKey FROM undealt_lineups WHERE eventId = 996").raw().all(), [["draw", "H2"]]);
+  const [first] = db.prepare("SELECT graph FROM format_versions WHERE eventId = 996 ORDER BY version").all().map((row) => JSON.parse(row.graph).nodes.draw);
+  assert.deepStrictEqual(first, { id: "draw", type: "draw", ins: {}, seeding: "random", lineups: lineups.map(({ key, label, seats }) => ({ key, label, seats })) });
+  tmp.done(db);
+});

@@ -364,8 +364,9 @@ A draw deals a ranking into line-ups. It is how pilots get from a list into grou
 you will usually find one in front of every stage of an event. A draw has one output for each line-up,
 plus one for pilots who [have no seat](#draw-not-in-a-line-up).
 
-A draw's line-ups appear on Preview under the session they feed, and in the draw's own panel. You lock
-them and make hand changes in the draw's panel; Preview only shows them.
+A draw's line-ups appear on [Preview](#views) under the session they feed, and that is where you
+[move pilots](#draw-hand-changes). The draw's panel on the canvas has its rules, and **Show the line-ups on Preview** takes
+you to them.
 
 ### Seeding {#draw-seeding}
 
@@ -468,7 +469,7 @@ It changes nothing else, because the group's own [Session](#group-session) decid
 ### Moving and withdrawing pilots {#draw-hand-changes}
 
 The rule you chose under Seeding won't always give you what you need, so you can override it for one
-pilot. Click a pilot in a line-up, and the side panel offers three actions:
+pilot. On [Preview](#views), click a pilot in a line-up, and the side panel offers three actions:
 
 - **Move to** puts them in another line-up. With a dealt draw, the other seats refill around them by the
   rule.
@@ -476,7 +477,15 @@ pilot. Click a pilot in a line-up, and the side panel offers three actions:
   leave by [Not in a line-up](#draw-not-in-a-line-up).
 - **Put back where the rule puts them** undoes a move or a withdrawal for that pilot.
 
-**Undo hand changes** puts every pilot back at once. A bracket's seats can't be changed by hand.
+The last change is named near the top of the side column, with an **Undo**. Each click takes back one more change,
+and it still works after you close the page or on another computer. It can't change a line-up that has raced.
+**Clear hand changes** puts every pilot in the draw back at once, and you can undo that too.
+
+These changes belong to the event and not to the format. They don't make a new [version](#version), and going back to
+an earlier version leaves them as they are. If that version doesn't have one of the line-ups, the changes that put pilots
+in it are cleared, and the version's note says how many.
+
+A bracket's seats can't be changed by hand.
 
 **During an event:** you can't move or withdraw a pilot who has flown in a line-up. One who never took off can still be
 taken out of it, and their seat stays empty in case they turn up. If you withdraw a pilot from a final that hasn't raced,
@@ -923,7 +932,7 @@ A late ruling can change the ranking above a locked line-up, so the pilots who s
 match the pilots who are. The app doesn't reshuffle anyone without asking. The line-up shows **Changed
 since it was locked** and says who is now in and who is now out. You choose what to do on Race control,
 at the race still to run that uses the line-up: see [Use the new line-up and Keep this
-one](./race-control#late-changes). The draw's panel links to it, and so does the check.
+one](./race-control#late-changes). The line-up on Preview links to it, and so does the check.
 
 ### Races that ran {#races-that-ran}
 
@@ -943,7 +952,8 @@ buttons below. The Canvas and Preview tabs head the main column.
 
 Every change to the format saves a new version, so this list works as your undo. It shows the current
 version, and opening it lists every saved one. **Go back to this** saves an old version again as the
-newest, so nothing is lost. Moving a node on the canvas doesn't make a new version.
+newest, so nothing is lost. Moving a node on the canvas doesn't make a new version, and nor does
+[moving a pilot](#draw-hand-changes), which has an Undo of its own.
 
 **During an event:** going back is refused if it would change a line-up that has raced, or leave a group
 with fewer rounds than it has raced.
@@ -952,8 +962,8 @@ with fewer rounds than it has raced.
 
 Two views of the same format, the tabs at the top of the main column. **Canvas** shows the graph of nodes
 and wires, and is where the format is built. **Preview** shows what it will run: the sessions, with their
-races in running order and the line-ups that feed them. It only shows; the event is run from [Race
-control](./race-control#running). Clicking Format in the top bar always opens the canvas.
+races in running order and the line-ups that feed them. It is where you [move
+pilots](#draw-hand-changes). The event is run from [Race control](./race-control#running). Clicking Format in the top bar always opens the canvas.
 
 The side panel is the same in both. A session, a node or a race shows the same panel whichever view you
 clicked it in, and it stays open when you switch between them.

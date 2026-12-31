@@ -193,12 +193,9 @@ test("adding and removing line-ups, outputs and tiers keeps every wire on the it
   assert.strictEqual(note, "Added Heat 3 to Qualifying draw and Qualifying, wired together");
   sound(graph);
 
-  // Removed at the draw, a heat goes from Qualifying too, with any hand edit that put a pilot in
-  // it; a group's line-ups are numbered, so the inputs after it move up.
-  graph.nodes["qualifying-draw"].pins = { 3: "H1", 4: "H2" };
+  // Removed at the draw, a heat goes from Qualifying too; a group's line-ups are numbered, so the inputs after it move up.
   let removedLineup;
   ({ graph, note, removedLineup } = applyEdit(graph, { op: "removeItem", node: "qualifying-draw", list: "lineups", index: 0 }));
-  assert.deepStrictEqual(graph.nodes["qualifying-draw"].pins, { 4: "H2" });
   assert.deepStrictEqual(graph.nodes.qualifying.ins, { lu0: [{ node: "qualifying-draw", out: "H2" }], lu1: [{ node: "qualifying-draw", out: "H3" }] });
   assert.deepStrictEqual(removedLineup, { node: "qualifying", index: 0 });
   assert.strictEqual(note, "Removed Heat 1 from Qualifying draw and Qualifying");
@@ -314,15 +311,12 @@ test("checks: a group in no session, a node with nothing wired in, no event resu
 // copies come too, wires into them are kept, wires out of them aren't.
 test("duplicating a draw with its group copies the wire between them and keeps the one coming in", () => {
   const base = championship();
-  base.nodes["qualifying-draw"].pins = { 3: "H2" };
-  base.nodes["qualifying-draw"].withdrawn = [4];
   const { graph, nodeIds, note } = applyEdit(base, { op: "duplicate", nodes: ["qualifying-draw", "qualifying"], dx: 0, dy: 300 }, NAMES);
   assert.deepStrictEqual(nodeIds, ["qualifying-draw-2", "qualifying-2"]);
   assert.strictEqual(note, "Duplicated Qualifying draw, Qualifying");
   const [draw, group] = nodeIds.map((id) => graph.nodes[id]);
   assert.deepStrictEqual(draw.ins.in, [{ node: "entrants", out: "out" }], "still fed by the entrants");
   assert.deepStrictEqual(group.ins.lu0, [{ node: "qualifying-draw-2", out: "H1" }], "fed by the copied draw, not the original");
-  assert.deepStrictEqual([draw.pins, draw.withdrawn], [{}, []], "the original's pilot moves stay behind");
   assert.deepStrictEqual([group.title, group.code, group.y], ["Qualifying 2", "C", base.nodes.qualifying.y + 300], "A and B are the finals'");
   const readers = Object.values(graph.nodes).filter((n) => Object.values(n.ins || {}).flat().some((r) => r.node === "qualifying-2"));
   assert.deepStrictEqual(readers, [], "nothing reads the copy's ranking until it is wired");

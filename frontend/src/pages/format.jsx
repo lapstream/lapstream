@@ -12,7 +12,8 @@ import ChecksPanel from "../../components/format/ChecksPanel";
 import { LiveScoringProvider, useLiveScoringProblems } from "../../components/format/liveScoring";
 import StartDiscipline from "../../components/format/StartDiscipline";
 import TemplateForm from "../../components/format/TemplateForm";
-import LineupsBlock from "../../components/format/LineupsBlock";
+import LastHandChange from "../../components/format/LastHandChange";
+import LineupsBlock, { lineupsId } from "../../components/format/LineupsBlock";
 import SeatPanel from "../../components/format/SeatPanel";
 import HistoryPanel from "../../components/format/HistoryPanel";
 import NodePanel from "../../components/format/NodePanel";
@@ -34,7 +35,7 @@ const FormatCanvas = lazy(() => import("../../components/format/FormatCanvas"));
 // The views of the format in the main area, each its own address (/format/canvas,
 // /format/preview) on one page, so switching keeps the selection, a dry run and editing. The
 // canvas, where the format is designed, comes first, and /format opens on it as every page opens
-// on its first tab; Preview shows what it will run.
+// on its first tab; Preview shows what it will run, and is where pilots are moved.
 const LAYOUTS = new Set(["canvas", "preview"]);
 // Their tabs, heading the main column they switch; the side column is the same under both.
 const VIEWS = [
@@ -66,6 +67,13 @@ function FormatEditor({ layout }) {
   // A node the canvas should bring into view, e.g. from a check: { id, at }.
   const [focus, setFocus] = useState(null);
   const [duplicateAsk, setDuplicateAsk] = useState(null);
+  // The draw whose line-ups Preview should scroll to, once it is showing them.
+  const [lineupsAsked, setLineupsAsked] = useState(null);
+  useEffect(() => {
+    if (!lineupsAsked || layout !== "preview") return;
+    document.getElementById(lineupsId(lineupsAsked))?.scrollIntoView({ block: "start" });
+    setLineupsAsked(null);
+  }, [lineupsAsked, layout]);
   // The key of the discipline being started from a format of its own.
   const [starting, setStarting] = useState(null);
   // The node group open on the canvas, or null for the top level.
@@ -126,13 +134,12 @@ function FormatEditor({ layout }) {
     return feed ? (view.graph.frames || []).find((f) => (f.nodes || []).includes(feed.group))?.id : null;
   };
   const editLineups = (draw, edit, message) =>
-    act(() => api.post(`${base}/nodes/${draw.id}/lineups`, { ...edit, baseVersion: view.version }), message);
+    act(() => api.post(`${base}/nodes/${draw.id}/lineups`, edit), message);
   const sessionFor = (frameId) => view.sessions.find((s) => s.frame === frameId);
   const checks = [...liveProblems, ...view.evaluation.checks];
   const marks = checkTextsBySlot(view.evaluation.checks);
   const slotChanges = slotActions(act, base);
-  // A draw's line-ups: in its panel, with the line-up work; on Preview, `readOnly`.
-  const lineupsFor = (draw, { readOnly = false } = {}) => (
+  const lineupsFor = (draw) => (
     <LineupsBlock
       key={draw.id}
       draw={draw}
@@ -140,11 +147,10 @@ function FormatEditor({ layout }) {
       pilotName={pilotName}
       selectedPilot={selectedPilot?.draw === draw.id ? selectedPilot.pilotId : null}
       onSelectPilot={(pilotId) => toggle({ kind: "seat", draw: draw.id, pilotId })}
-      onPick={(edit) => actInTurn((baseVersion) => api.post(`${base}/nodes/${draw.id}/lineups`, { ...edit, baseVersion }))}
-      canPick={!dry}
-      onClear={() => editLineups(draw, { action: "clear" }, "Hand changes undone")}
+      onPick={(edit) => actInTurn(() => api.post(`${base}/nodes/${draw.id}/lineups`, edit))}
+      onClear={() => editLineups(draw, { action: "clear" }, "Hand changes cleared")}
       busy={locked}
-      readOnly={readOnly}
+      readOnly={Boolean(dry)}
     />
   );
   const selectedNode = selected?.kind === "node" ? view.graph.nodes[selected.id] : null;
@@ -158,6 +164,10 @@ function FormatEditor({ layout }) {
     setLayout("canvas");
     setSelected({ kind: "node", id });
     setFocus({ id, at: Date.now() });
+  };
+  const showLineups = (id) => {
+    setLayout("preview");
+    setLineupsAsked(id);
   };
   const startDiscipline = async (source) => {
     const data = await actInTurn((baseVersion) => api.post(`${base}/template`, { ...source, baseVersion }), (answer) => answer?.note);
@@ -252,7 +262,7 @@ function FormatEditor({ layout }) {
                   selectedSlot={selectedSlot}
                   onSelect={(id) => toggle({ kind: "race", id })}
                 >
-                  {draws.filter((draw) => frameOfDraw(draw) === frame.id).map((draw) => lineupsFor(draw, { readOnly: true }))}
+                  {draws.filter((draw) => frameOfDraw(draw) === frame.id).map(lineupsFor)}
                 </SessionPanel>
               ))}
         </main>
@@ -270,6 +280,9 @@ function FormatEditor({ layout }) {
             onEditing={toggleEditing}
             onChecks={() => setSelected(null)}
           />
+          {layout === "preview" && !dry && view.undo && (
+            <LastHandChange change={view.undo} busy={locked} onUndo={() => act(() => api.post(`${base}/lineups/undo`, { step: view.undo.id }), "Undone")} />
+          )}
           {selected?.kind === "history" ? (
             <HistoryPanel
               base={base}
@@ -295,7 +308,7 @@ function FormatEditor({ layout }) {
               nodeId={selectedNode.id}
               view={view}
               pilotName={pilotName}
-              lineups={selectedNode.type === "draw" ? lineupsFor(selectedNode) : null}
+              onShowLineups={showLineups}
               onSelectRace={(id) => setSelected({ kind: "race", id })}
               editing={editing}
               onEdit={editSetting}
@@ -338,6 +351,7 @@ function FormatEditor({ layout }) {
               checks={checks}
               nodes={view.graph.nodes}
               onShowNode={showNode}
+              onShowLineups={showLineups}
               onDismiss={dry ? null : slotChanges.dismiss}
               onCountAs={dry ? null : (check) => slotChanges.countAs(check.countAs.slot, check.countAs.heatId)}
               busy={locked}

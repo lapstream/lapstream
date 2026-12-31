@@ -2,9 +2,9 @@ const engine = require("../services/formatEngine");
 const fitting = require("../services/formatEngine/fitLineups");
 const { newRaceRules } = require("../services/formatEngine/raceRules");
 
-// The formats these tests build carry who is entered with them, as `entered`, for want of an event to enter pilots in.
-// These are the engine's own functions, given it as the event's state would.
-const enteredWith = (graph, state) => (graph.entered ? { ...state, entered: graph.entered } : state);
+// The formats these tests build carry who is entered with them, as `entered`, and the changes made by hand, as
+// `handChanges`, for want of an event to keep them. These are the engine's own functions, given both as the event's state would.
+const enteredWith = (graph, state) => ({ ...state, ...(graph.entered && { entered: graph.entered }), ...(graph.handChanges && { handChanges: graph.handChanges }) });
 const evaluateFormat = (graph, state = {}) => engine.evaluateFormat(graph, enteredWith(graph, state));
 const evaluate = (graph, state = {}) => engine.evaluate(graph, enteredWith(graph, state));
 const dryRun = (graph, state = {}, options = {}) => engine.dryRun(graph, enteredWith(graph, state), options);
@@ -15,9 +15,16 @@ function enteredOf(pilotIds, classOf = {}) {
   return { pilotIds, disciplines: [{ key: "out", name: null, pilotIds }], classes: [...new Set(Object.values(classOf))], classOf };
 }
 
-// Saves a format these tests built as the event's, and enters its pilots.
-function saveFormat(raceStore, eventId, { entered, ...graph }) {
+// A draw's changes by hand: `heats` lists the pilot ids put in each line-up by its key, and `withdrawn` those taken out.
+function byHand(heats, withdrawn = []) {
+  const pins = Object.fromEntries(Object.entries(heats).flatMap(([key, pilotIds]) => pilotIds.map((id) => [String(id), key])));
+  return { pins, withdrawn: withdrawn.map(String), sinceDealt: {}, undealt: [] };
+}
+
+// Saves a format these tests built as the event's, with its hand changes, and enters its pilots.
+function saveFormat(raceStore, eventId, { entered, handChanges, ...graph }) {
   if (entered) raceStore.saveEntered(eventId, entered);
+  if (handChanges) raceStore.saveHandChanges(eventId, handChanges);
   return raceStore.saveFormatVersion(eventId, graph);
 }
 
@@ -72,6 +79,7 @@ function handDrawnFormat(sessionId, lineups, rules = {}) {
   return {
     version: 1,
     entered: enteredOf([...new Set(lineups.flat())]),
+    handChanges: { draw: byHand(Object.fromEntries(keys.map((key, i) => [key, lineups[i]]))) },
     nodes: {
       entrants: { id: "entrants", type: "entrants", title: "Entrants", x: 0, y: 0, ins: {} },
       draw: {
@@ -82,9 +90,6 @@ function handDrawnFormat(sessionId, lineups, rules = {}) {
         y: 0,
         seeding: "hand",
         lineups: keys.map((key, i) => ({ key, ...seated(key, i) })),
-        hand: Object.fromEntries(keys.map((key, i) => [key, lineups[i]])),
-        pins: {},
-        withdrawn: [],
         ins: { in: [ref("entrants", "out")] },
       },
       group: {
@@ -131,9 +136,6 @@ function championship({
     y: 40,
     seeding: hand ? "hand" : "random",
     lineups: heatKeys.map((key, i) => ({ key, label: `Heat ${i + 1}`, seats: seatsPerHeat })),
-    hand: hand || {},
-    pins: {},
-    withdrawn: [],
     ins: { in: [ref("entrants", "out")] },
   });
   add({
@@ -163,9 +165,6 @@ function championship({
     y: 50,
     seeding: "inorder",
     lineups: names.map((name) => ({ key: name, label: `${name} Final`, seats: finalSeats })),
-    hand: {},
-    pins: {},
-    withdrawn: [],
     ins: { in: [ref("qualifying", "rank")] },
   });
   names.forEach((name, i) =>
@@ -207,6 +206,7 @@ function championship({
   return {
     version: 1,
     entered: enteredOf([...entrants]),
+    handChanges: hand ? { "qualifying-draw": byHand(hand) } : {},
     nodes,
     results: ["event-result"],
     frames: [
@@ -250,8 +250,9 @@ function championshipFor(raceStore, eventId, params = {}) {
   const [first] = raceStore.listSessions(eventId);
   const qualifyingSessionId = first ? raceStore.updateSession(first.id, { name: "Qualifying" }).id : raceStore.createSession(eventId, { name: "Qualifying" }).id;
   const finalsSessionId = raceStore.createSession(eventId, { name: "Finals" }).id;
-  const { entered, ...graph } = championship({ ...params, qualifyingSessionId, finalsSessionId });
+  const { entered, handChanges, ...graph } = championship({ ...params, qualifyingSessionId, finalsSessionId });
   raceStore.saveEntered(eventId, entered);
+  raceStore.saveHandChanges(eventId, handChanges);
   return graph;
 }
 
@@ -282,4 +283,4 @@ const formatsOf = (graph) =>
 // The format, its state and its running order, as raceStore.getBoardInputs hands them to the boards.
 const boardFormat = (graph, state) => ({ graph, state: enteredWith(graph, state), slots: evaluateFormat(graph, state).order.slots });
 
-module.exports = { evaluateFormat, evaluate, dryRun, fitLineups, enteredOf, saveFormat, boardFormat, formatsOf, bracketGraph, oneGroupFormat, handDrawnFormat, formatWithRaces, championship, championshipFor, DRAWN_ENTRANTS, DRAWN_HEATS, drawnRoundOne, raceRun };
+module.exports = { byHand, evaluateFormat, evaluate, dryRun, fitLineups, enteredOf, saveFormat, boardFormat, formatsOf, bracketGraph, oneGroupFormat, handDrawnFormat, formatWithRaces, championship, championshipFor, DRAWN_ENTRANTS, DRAWN_HEATS, drawnRoundOne, raceRun };

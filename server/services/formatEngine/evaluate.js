@@ -1,6 +1,7 @@
 "use strict";
 
 const { deal, dealOrder, mulberry32, hashString } = require("./deal");
+const { handChangesOf } = require("./handChanges");
 const { groupStatus, lineupOf } = require("./groupLineups");
 const { ordinal, placesOf, rankGroup } = require("./groupRanking");
 const { rankRuns } = require("./rank");
@@ -275,9 +276,8 @@ function evaluate(graph, state = {}) {
       const inRef = first(n.ins && n.ins.in);
       const inFlow = out(inRef);
       const input = inFlow.items;
-      const pins = n.pins || {};
-      const withdrawn = (n.withdrawn || []).map(String);
-      const since = n.sinceDealt || {};
+      const changes = handChangesOf(state.handChanges, n.id);
+      const { pins, withdrawn, sinceDealt: since, undealt } = changes;
       const isLate = (p) => since[p]?.seat === null;
       const keys = n.lineups.map((lu) => lu.key);
       const idxOf = {};
@@ -319,23 +319,22 @@ function evaluate(graph, state = {}) {
       } else if (n.seeding === "hand") {
         const placed = new Set();
         n.lineups.forEach((lu) => {
-          const base = ((n.hand || {})[lu.key] || []).map(String).filter((p) => !(p in pins) && !withdrawn.includes(p) && idxOf[p] !== undefined);
-          const extra = pinnedTo(lu.key);
-          base.concat(extra).forEach((p) => placed.add(p));
-          lists[lu.key] = base.map((p) => mkItem(idxOf[p])).concat(extra.map(mkPinned));
+          const here = pinnedTo(lu.key);
+          here.forEach((p) => placed.add(p));
+          lists[lu.key] = here.map(mkPinned);
         });
         rest = input
           .map((it, i) => i)
           .filter((i) => input[i].p && !placed.has(input[i].p))
           .map(mkUnplaced);
       } else {
-        const order = dealOrder(n, input);
+        const order = dealOrder(changes, input);
         const outOfDeal = input.map((it, i) => i).filter((i) => input[i].p && (withdrawn.includes(input[i].p) || (isLate(input[i].p) && !pins[input[i].p])));
         // Those in a line-up by hand when the deal was settled, who have its seats whether or not they are in them now. One
         // moved since is seated on top of the deal: taking a seat from it would move someone else on.
         const keptIn = (key) => Object.keys(since).filter((p) => since[p].seat === key);
         const byHand = n.lineups.map(({ key }) => pinnedTo(key).filter((p) => !since[p]).length + keptIn(key).length);
-        const capacities = n.lineups.map((lu, li) => (lu.filledByHand ? 0 : Math.max(0, lu.seats - byHand[li])));
+        const capacities = n.lineups.map((lu, li) => (undealt.includes(lu.key) ? 0 : Math.max(0, lu.seats - byHand[li])));
         const dealt = deal(n.seeding, order.length, capacities, mulberry32(hashString(`${state.seed || 0}:${n.id}`)), { fill: n.fill, held: byHand });
         n.lineups.forEach((lu, li) => {
           const back = keptIn(lu.key).filter((p) => idxOf[p] !== undefined && !pins[p] && !withdrawn.includes(p));
@@ -349,7 +348,7 @@ function evaluate(graph, state = {}) {
       Object.keys(lists).forEach((key) => {
         outs[key] = flow(lists[key]);
       });
-      return { outs, inStatus: inFlow.status, toCome: inRef ? [...stillToCome(inRef)] : [], edits: Object.keys(pins).filter((p) => idxOf[p] !== undefined).length + withdrawn.length };
+      return { outs, inStatus: inFlow.status, toCome: inRef ? [...stillToCome(inRef)] : [], edits: [...Object.keys(pins), ...withdrawn].filter((p) => idxOf[p] !== undefined).length };
     },
 
     // A group's line-ups come from its inputs until locked. A lock is a snapshot; if the pilots

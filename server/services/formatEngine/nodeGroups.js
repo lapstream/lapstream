@@ -125,9 +125,6 @@ function buildBracket(group) {
     lineups: def.races
       .filter(([, , , seats]) => seats.every((s) => s.startsWith("s")))
       .map(([number, , , seats]) => ({ key: `R${number}`, label: `Race ${number}`, seats: def.perRace, seeds: seats.map((s) => seatOf(s).seed) })),
-    hand: {},
-    pins: {},
-    withdrawn: [],
     ins: { in: [{ node: id("in"), out: "seeds" }] },
   });
 

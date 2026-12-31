@@ -308,11 +308,11 @@ module.exports = (ctx) => {
     const format = ctx.store.getFormat(id);
     if (format) {
       const copied = { ...format.graph, frames: (format.graph.frames || []).map((frame) => ({ ...frame, sessionId: frame.sessionId == null ? null : sessionIds.get(Number(frame.sessionId)) })) };
+      const handChanges = ctx.store.getHandChanges(id);
       // A race the copy doesn't have may have kept the original's line-ups from changing.
-      Object.values(copied.nodes)
-        .filter((n) => n.type === "draw")
-        .forEach(dealAfresh);
-      const { graph } = fitLineups(copied, { entered });
+      Object.values(handChanges).forEach(dealAfresh);
+      const { graph } = fitLineups(copied, { entered, handChanges });
+      ctx.store.saveHandChanges(copy.id, handChanges);
       ctx.store.saveFormatVersion(copy.id, graph, { note: `Copied from ${name}` });
     }
 

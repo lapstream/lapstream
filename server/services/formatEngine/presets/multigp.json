@@ -50,9 +50,6 @@
             "seats": 4
           }
         ],
-        "hand": {},
-        "pins": {},
-        "withdrawn": [],
         "x": 220,
         "y": 40,
         "ins": {
@@ -276,10 +273,7 @@
               16
             ]
           }
-        ],
-        "hand": {},
-        "pins": {},
-        "withdrawn": []
+        ]
       },
       "bracket.R1": {
         "id": "bracket.R1",

@@ -51,9 +51,6 @@
             "seats": 6
           }
         ],
-        "hand": {},
-        "pins": {},
-        "withdrawn": [],
         "x": 220,
         "y": 40,
         "ins": {
@@ -215,9 +212,6 @@
             "seats": 6
           }
         ],
-        "hand": {},
-        "pins": {},
-        "withdrawn": [],
         "x": 1010,
         "y": 0,
         "ins": {
@@ -310,9 +304,6 @@
             "seats": 6
           }
         ],
-        "hand": {},
-        "pins": {},
-        "withdrawn": [],
         "x": 1010,
         "y": 420,
         "ins": {

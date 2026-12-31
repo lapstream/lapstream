@@ -4,7 +4,7 @@ const assert = require("node:assert");
 const { applyEdit } = require("../services/formatEngine/edits");
 const { validateGraph } = require("../services/formatEngine/validate");
 const { newRaceRules } = require("../services/formatEngine/raceRules");
-const { boardFormat, enteredOf, evaluateFormat } = require("./formatFixture");
+const { byHand, boardFormat, enteredOf, evaluateFormat } = require("./formatFixture");
 const { buildBoards } = require("../services/boards");
 
 // A Pooled ranking ranks the races of several ranking groups as one. The case it was built for
@@ -30,18 +30,19 @@ const group = (id, title, lus) => ({
   outs: [{ key: "rank", label: "Ranking", role: "flow", from: 0, to: null }],
   ins: Object.fromEntries(lus.map((key, i) => [`lu${i}`, [ref(id === "q1" ? "draw1" : "draw2", key)]])),
 });
-const draw = (id, input, hand) => ({ id, type: "draw", title: id, x: 0, y: 0, seeding: "hand", lineups: Object.keys(hand).map((key) => ({ key, label: key, seats: 3 })), hand, pins: {}, withdrawn: [], ins: { in: [input] } });
+const draw = (id, input, heats) => ({ id, type: "draw", title: id, x: 0, y: 0, seeding: "hand", lineups: heats.map((key) => ({ key, label: key, seats: 3 })), ins: { in: [input] } });
 
 // Six pilots; after two rounds pilot 3 swaps heats with pilot 4 for the rest of qualifying.
 function splitQualifying() {
   return {
     version: 1,
     entered: enteredOf([1, 2, 3, 4, 5, 6]),
+    handChanges: { draw1: byHand({ H1: [1, 2, 3], H2: [4, 5, 6] }), draw2: byHand({ H1: [1, 2, 4], H2: [3, 5, 6] }) },
     nodes: {
       entrants: { id: "entrants", type: "entrants", title: "Entrants", x: 0, y: 0, ins: {} },
-      draw1: draw("draw1", ref("entrants", "out"), { H1: [1, 2, 3], H2: [4, 5, 6] }),
+      draw1: draw("draw1", ref("entrants", "out"), ["H1", "H2"]),
       q1: group("q1", "Qualifying", ["H1", "H2"]),
-      draw2: draw("draw2", ref("q1", "rank"), { H1: [1, 2, 4], H2: [3, 5, 6] }),
+      draw2: draw("draw2", ref("q1", "rank"), ["H1", "H2"]),
       q2: group("q2", "Qualifying, rounds 3 on", ["H1", "H2"]),
       pooled: { id: "pooled", type: "pooled", title: "Qualifying, all rounds", x: 0, y: 0, combine: "best", points: [], rankings: [{ label: "Rounds 1-2" }, { label: "Rounds 3 on" }], ins: { r0: [ref("q1", "rank")], r1: [ref("q2", "rank")] } },
       result: { id: "result", type: "standings", title: "Event result", x: 0, y: 0, rule: "tie", tiers: [{ label: "Qualifying" }], ins: { t0: [ref("pooled", "out")] } },

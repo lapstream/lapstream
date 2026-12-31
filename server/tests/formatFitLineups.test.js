@@ -6,7 +6,7 @@ const { applyEdit } = require("../services/formatEngine/edits");
 const { getPreset } = require("../services/formatEngine/presets");
 const { serializeEvaluation } = require("../services/formatEngine/serialize");
 const { validateGraph } = require("../services/formatEngine/validate");
-const { championship, dryRun, enteredOf, evaluateFormat, fitLineups, formatsOf } = require("./formatFixture");
+const { byHand, championship, dryRun, enteredOf, evaluateFormat, fitLineups, formatsOf } = require("./formatFixture");
 
 // A draw that makes enough line-ups for everyone (`enoughForAll`), and how a draw fills them
 // (`fill`). See docs/design/lineups-that-fit.md.
@@ -83,7 +83,7 @@ test("before the classes can be split, a class's line-ups are counted from its e
 
 test("a withdrawal counts at its own draw and at the ones after it", () => {
   const { graph } = fitLineups(formatFor("one-final", 13));
-  graph.nodes["qualifying-draw"].withdrawn = [13];
+  graph.handChanges = { "qualifying-draw": byHand({}, [13]) };
   const { graph: twelve } = fitLineups(graph);
   assert.deepStrictEqual([labels(twelve, "qualifying").length, labels(twelve, "finals").length], [2, 2]);
 });
@@ -103,9 +103,9 @@ test("the number stays once a line-up is locked or has flown, for that draw alon
 test("a line-up someone placed a pilot in, or wired to a group of its own, is never taken away", () => {
   const { graph } = fitLineups(formatFor("one-final", 18));
   const pinned = enter(graph, 6);
-  pinned.nodes["finals-seeding"].pins = { 2: "C" };
+  pinned.handChanges = { "finals-seeding": byHand({ C: [2] }) };
   const kept = fitLineups(pinned).graph;
-  assert.deepStrictEqual([labels(kept, "finals").length, kept.nodes["finals-seeding"].pins[2]], [3, "C"]);
+  assert.deepStrictEqual(labels(kept, "finals"), ["A Final", "B Final", "C Final"]);
 
   const boxed = championship({ entrants: entered(6), qualifyingSessionId: 1, finalsSessionId: 2 });
   ["qualifying-draw", "finals-seeding"].forEach((id) => Object.assign(boxed.nodes[id], { enoughForAll: true }));
@@ -145,7 +145,8 @@ test("filling: from the top or evenly, for ranking order and a random draw", () 
 
 test("filling evenly counts the pilots moved by hand", () => {
   const { graph } = fitLineups(formatFor("one-final", 13));
-  Object.assign(graph.nodes["finals-seeding"], { fill: "even", pins: { 1: "C", 2: "C" } });
+  graph.nodes["finals-seeding"].fill = "even";
+  graph.handChanges = { "finals-seeding": byHand({ C: [1, 2] }) };
   graph.nodes["finals-seeding"].ins = { in: [{ node: "entrants", out: "out" }] };
   const { ev } = evaluateFormat(graph, {});
   assert.deepStrictEqual(sizes(ev, "finals"), [5, 4, 4]);

@@ -3,6 +3,7 @@
 module.exports = [
   require("./events"),
   require("./entrants"),
+  require("./handChanges"),
   require("./yourTimers"),
   require("./timerProfiles"),
   require("./customThresholds"),

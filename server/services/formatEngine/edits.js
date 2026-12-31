@@ -6,7 +6,6 @@ const { BRACKET_NAMES, SINGLE_BRACKETS, bracketDefinition } = require("./bracket
 const { soleConsumers } = require("./evaluate");
 const { LETTERS, freeKey, nextLineup, dropWiresFrom, closeGap, dropGroupLineup, addDrawLineup, dropDrawLineup } = require("./drawLineups");
 const { madeBy } = require("./fitLineups");
-const { dealAfresh } = require("./lateEntries");
 const { newRaceRules, RACE_RULE_FIELDS } = require("./raceRules");
 
 // Structural edits to a format graph, one small change at a time: add, remove and wire nodes,
@@ -50,7 +49,7 @@ const boardNames = (graph) => new Set(Object.values(graph.nodes).filter((n) => n
 // to fill in from the side panel.
 const NEW_NODE = {
   entrants: () => ({ title: "Entrants" }),
-  draw: () => ({ title: "Draw", seeding: "inorder", lineups: [{ key: "H1", label: "Heat 1", seats: 6 }], hand: {}, pins: {}, withdrawn: [] }),
+  draw: () => ({ title: "Draw", seeding: "inorder", lineups: [{ key: "H1", label: "Heat 1", seats: 6 }] }),
   rankingGroup: (graph) => {
     const code = freeCode(graph);
     return {
@@ -209,10 +208,6 @@ function duplicate(graph, { nodes: ids, dx = 40, dy = 40 }) {
     if (n.type === "rankingGroup") c.code = freeCode(graph);
     if (n.title) c.title = n.type === "rankingGroup" && n.title === `Group ${n.code}` ? `Group ${c.code}` : copyTitle(graph, n.title);
     if (n.type === "board" || n.type === "teamStandings") c.name = freeName(n.name, boardNames(graph));
-    if (n.type === "draw") {
-      Object.assign(c, { pins: {}, withdrawn: [] });
-      dealAfresh(c);
-    }
     graph.nodes[c.id] = c;
   });
   originals.forEach((n) => {
@@ -286,7 +281,7 @@ function disconnect(graph, { from, to }, { disciplines }) {
 }
 
 // What each type lets the side panel change. Line-ups, outputs, tiers and rankings are changed in place,
-// one list at a time; their keys stay, because wires and hand edits name them.
+// one list at a time; their keys stay, because wires and hand changes name them.
 const SETTABLE = {
   entrants: ["title"],
   draw: ["title", "seeding", "enoughForAll", "fill", "lineups"],
@@ -465,7 +460,7 @@ function addItem(graph, { node, list }) {
   return { note: `Added ${item.label} to ${nameOf(n)}` };
 }
 
-// Removes a line-up, output, tier or ranking, with the wires and hand edits that named it. A heat
+// Removes a line-up, output, tier or ranking, with the wires that named it. A heat
 // draw's line-up goes from the group it fills heat for heat too. `removedLineup` names the
 // group line-up that went, whose locks the service moves along with the ones after it.
 function removeItem(graph, { node, list, index }) {

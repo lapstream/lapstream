@@ -5,6 +5,9 @@ import { Button } from "../ui/button";
 import ChannelChip from "../ChannelChip";
 import { SEEDINGS } from "./words";
 
+// The id of a draw's line-ups on Preview, for scrolling to them.
+export const lineupsId = (drawId) => `lineups-${drawId}`;
+
 // What a group line-up's flags from the server mean, in a few words.
 function lineupStatus(lineup, titleOf) {
   if (lineup.conflict) return { text: "Changed since it was locked", tone: "text-warn" };
@@ -98,7 +101,7 @@ function ChangedSinceLocked({ conflict, raced, pilotName }) {
 }
 
 // A draw's heading: its name and seeding, how many pilots were placed by hand, and, unless
-// `readOnly`, undoing those changes.
+// `readOnly`, clearing those changes.
 function DrawHeading({ draw, view, onClear, busy, readOnly }) {
   const drawView = view.evaluation.nodes[draw.id];
   return (
@@ -114,7 +117,7 @@ function DrawHeading({ draw, view, onClear, busy, readOnly }) {
       <div className="ml-auto flex flex-wrap gap-2">
         {!readOnly && drawView.edits > 0 && (
           <Button disabled={busy} onClick={onClear} title="Every pilot goes back where the rule puts them">
-            Undo hand changes
+            Clear hand changes
           </Button>
         )}
       </div>
@@ -122,17 +125,17 @@ function DrawHeading({ draw, view, onClear, busy, readOnly }) {
   );
 }
 
-// A draw's line-ups, as the groups they feed will race them: who is in each, whether
+// A draw's line-ups on Preview, as the groups they feed will race them: who is in each, whether
 // it is locked, and a late change to a locked one, which is settled on Race control. Clicking a
-// pilot selects them; moving or withdrawing them is in the side panel. With `readOnly`, as on
-// Preview, the line-ups are only shown: line-up work is in the draw's panel.
+// pilot selects them; moving or withdrawing them is in the side panel. With `readOnly`, as in a dry
+// run, the line-ups are only shown.
 //
 // A draw made by hand also has a picker on each heat: with one on, clicking a name in "Not in a line-up"
 // puts them in that heat and clicking a name in that heat takes them out, until it is full or the
 // picker is turned off. Only for a draw by hand: in the others, moving a pilot refills the seats
 // around them, so a heat can't be filled by picking. `onPick(edit)` sends a move or a restore, one
 // after another, so a quick run of clicks isn't refused as stale.
-export default function LineupsBlock({ draw, view, pilotName, selectedPilot, onSelectPilot, onPick, canPick, onClear, busy, readOnly }) {
+export default function LineupsBlock({ draw, view, pilotName, selectedPilot, onSelectPilot, onPick, onClear, busy, readOnly }) {
   // The key of the heat being picked for, or null.
   const [picking, setPicking] = useState(null);
   // Picks still being saved, shown where they are going: { pilotId: heat key, or "rest" }.
@@ -155,7 +158,7 @@ export default function LineupsBlock({ draw, view, pilotName, selectedPilot, onS
     return withPending(fed ? fed.lineup.seats : drawView.outputs[key]?.seats || [], key);
   };
   const rest = withPending(drawView.outputs.rest?.seats || [], "rest");
-  const pickable = (lu) => !readOnly && canPick && draw.seeding === "hand" && !fedLineup(lu.key)?.lineup.locked;
+  const pickable = (lu) => !readOnly && draw.seeding === "hand" && !fedLineup(lu.key)?.lineup.locked;
   const pickingFor = draw.lineups.find((lu) => lu.key === picking && pickable(lu)) || null;
   const pickedCount = pickingFor ? seatsOf(pickingFor.key).length : 0;
   const pickingFull = Boolean(pickingFor) && pickedCount >= pickingFor.seats;
@@ -170,7 +173,7 @@ export default function LineupsBlock({ draw, view, pilotName, selectedPilot, onS
   };
 
   return (
-    <div className="px-3 py-3">
+    <div id={lineupsId(draw.id)} className="scroll-mt-3 px-3 py-3">
       <DrawHeading draw={draw} view={view} onClear={onClear} busy={busy} readOnly={readOnly} />
 
       <div className="mt-2 grid gap-2 [grid-template-columns:repeat(auto-fill,minmax(15rem,1fr))]">
@@ -214,7 +217,7 @@ export default function LineupsBlock({ draw, view, pilotName, selectedPilot, onS
         })}
       </div>
 
-      {/* Held on screen while picking: in the Canvas panel, six heats push it off the bottom. */}
+      {/* Held on screen while picking, as six heats push it off the bottom of a small screen. */}
       <div className={pickingFor ? "sticky bottom-0 z-10 mt-2 bg-card pb-2" : ""}>
         {pickingFor && (
           <p className="text-sm text-muted-foreground">

@@ -266,7 +266,7 @@ function classFilterChecks(n, { classes, classOf }) {
 // races in no slot; `slotRaces`, each slot's races (loadState); `dismissals`, the state
 // each dismissed check was dismissed at, by "code|subject", which leaves it out while it still
 // holds (stillDismissed); `unclassed`, the names of those still without a class. Ordered worst first: bad, warn, info, ok.
-function computeChecks(graph, ev, order, { runs = {}, unslotted = [], slotRaces = {}, dismissals = {}, raceRules, unclassed = [] }) {
+function computeChecks(graph, ev, order, { runs = {}, unslotted = [], slotRaces = {}, dismissals = {}, raceRules, unclassed = [], handChanges }) {
   const nodes = graph.nodes;
   const { checks, leaks, forks } = resultChecks(graph, ev);
   // An Entrants node's output is a discipline, which has a name once there are several.
@@ -345,7 +345,7 @@ function computeChecks(graph, ev, order, { runs = {}, unslotted = [], slotRaces 
     const flew = run.entries.filter((e) => !e.didNotStart).map((e) => String(e.pilotId));
     const seated = info.lus[sl.li].seats.map((s) => s.p).filter(Boolean);
     const extra = flew.filter((p) => !seated.includes(p)).length;
-    const changed = changedInto(graph, sl.group, sl.li);
+    const changed = changedInto(graph, handChanges, sl.group, sl.li);
     const missing = seated.filter((p) => !listed.includes(p) && !flownBefore(run, changed.get(p))).length;
     if (!extra && !missing) return;
     const parts = [];

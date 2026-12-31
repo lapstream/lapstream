@@ -104,11 +104,11 @@ function deal(seeding, n, capacities, rng, { fill = null, held = [] } = {}) {
   return { outs, rest: [...Array(n).keys()].filter((i) => !used.has(i)) };
 }
 
-// The order a draw deals its pilots in: the index in `input` of each, or null for a seat kept empty. Those placed or
+// The order a draw, with these changes made by hand (handChanges.js), deals its pilots in: the index in `input` of each, or null for a seat kept empty. Those placed or
 // withdrawn by hand aren't dealt, and one changed since the deal was settled (`sinceDealt`, lateEntries.js) keeps the
 // place in it they had, whoever else has gone.
-function dealOrder({ pins = {}, withdrawn = [], sinceDealt = {} }, input) {
-  const out = new Set(withdrawn.map(String));
+function dealOrder({ pins, withdrawn, sinceDealt }, input) {
+  const out = new Set(withdrawn);
   const dealt = (p) => !p || !(p in pins || out.has(p));
   const order = [...input.keys()].filter((idx) => dealt(input[idx].p) && !(input[idx].p in sinceDealt));
   Object.entries(sinceDealt)

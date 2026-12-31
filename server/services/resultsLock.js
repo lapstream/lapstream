@@ -1,7 +1,7 @@
 "use strict";
 
 const { allRaced, framesWaitedOn, isOver } = require("./formatEngine/schedule");
-const { FormatError } = require("./formatService");
+const { FormatError } = require("./formatError");
 
 // Locking a session's results (docs/design/scoring-again.md, "Locking a session's results"), and
 // holding them there. A correction to a race is refused before it is made

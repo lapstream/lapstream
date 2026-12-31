@@ -2,7 +2,7 @@ const test = require("node:test");
 const assert = require("node:assert");
 
 const { runningOrder, rankRuns, deal, bracketOrder, slotForRace } = require("../services/formatEngine");
-const { championship: buildChampionship, DRAWN_ENTRANTS: ENTRANTS, DRAWN_HEATS: HAND, dryRun, enteredOf, evaluateFormat } = require("./formatFixture");
+const { byHand, championship: buildChampionship, DRAWN_ENTRANTS: ENTRANTS, DRAWN_HEATS: HAND, dryRun, enteredOf, evaluateFormat } = require("./formatFixture");
 const { mulberry32 } = require("../services/formatEngine/deal");
 const { validateGraph } = require("../services/formatEngine/validate");
 const { newRaceRules } = require("../services/formatEngine/raceRules");
@@ -141,14 +141,14 @@ test("a locked line-up flags a later change instead of taking it, until it is ac
 
 test("hand edits stick: a pinned pilot stays put and the rule refills the other seats", () => {
   const graph = championship();
-  graph.nodes["finals-seeding"].pins = { 8: "A" };
+  graph.handChanges["finals-seeding"] = byHand({ A: [8] });
   const state = { runs: roundOne() };
   let { ev } = evaluateFormat(graph, state);
   assert.deepStrictEqual(ids(ev.info["final-A"].lus[0].seats), ["1", "2", "3", "4", "5", "8"]);
   assert.deepStrictEqual(ids(ev.info["final-B"].lus[0].seats), ["6", "7", "9", "10", "11", "12"]);
   assert.ok(ev.info["final-A"].lus[0].seats.find((s) => s.p === "8").hand);
 
-  graph.nodes["finals-seeding"].withdrawn = [2];
+  graph.handChanges["finals-seeding"] = byHand({ A: [8] }, [2]);
   let checks;
   ({ ev, checks } = evaluateFormat(graph, state));
   assert.deepStrictEqual(ids(ev.info["final-A"].lus[0].seats), ["1", "3", "4", "5", "6", "8"]);
@@ -390,14 +390,10 @@ test("validateGraph accepts the template and names what is wrong with a broken g
   broken.nodes["final-A"].ins.lu0 = [{ node: "finals-seeding", out: "Z" }];
   broken.nodes["final-B"].repeats = "open";
   broken.nodes["bad:id"] = { id: "bad:id", type: "board", name: "x", ins: {} };
-  broken.nodes["finals-seeding"].pins = { 8: "E" };
-  broken.nodes["finals-seeding"].withdrawn = ["2"];
   broken.nodes.entrants.pilots = [1];
   broken.nodes.again = { id: "again", type: "entrants", ins: {} };
   const errors = validateGraph(broken, { sessionIds: [1] });
   const text = errors.join("\n");
-  assert.match(text, /malformed hand edits/);
-  assert.match(text, /malformed withdrawn list/);
   assert.match(text, /wired to "Z", which Finals seeding doesn't have/);
   assert.match(text, /mixes open rounds with a set number of repeats/);
   assert.match(text, /ids may only use letters/);

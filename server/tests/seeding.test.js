@@ -3,7 +3,7 @@ const assert = require("node:assert");
 
 const { getPreset } = require("../services/formatEngine/presets");
 const { seedingOf, seededInto } = require("../services/seeding");
-const { championship, dryRun, enteredOf, evaluate } = require("./formatFixture");
+const { byHand, championship, dryRun, enteredOf, evaluate } = require("./formatFixture");
 
 // `derived.seeding`: where each ranking seeds its pilots, which commentary's run-down reads
 // when qualifying completes. Played out with the dry run's made-up results.
@@ -110,7 +110,8 @@ test("a final's own ranking seeds nothing, even when its winner moves up, and th
 test("a pilot withdrawn or moved by hand is where they really are, and the rest keep their groups", () => {
   const plain = tiered(12);
   const ranking = played(plain, 4).info.qualifying.ranking.map((row) => row.p);
-  const graph = tiered(12, { withdrawn: [Number(ranking[1])], pins: { [ranking[8]]: "A" } });
+  const graph = tiered(12);
+  graph.handChanges = { "finals-seeding": byHand({ A: [ranking[8]] }, [ranking[1]]) };
   const [a, b] = groupsOn(graph, played(graph, 4), "qualifying");
   assert.deepStrictEqual([a.code, a.pilotIds], ["A", [0, 2, 3, 4, 5, 8].map((i) => ranking[i])], "in the ranking's order");
   assert.deepStrictEqual([b.code, b.pilotIds], ["B", [6, 7, 9, 10, 11].map((i) => ranking[i])]);

@@ -16,6 +16,9 @@ const CHECK_BOX = "flex min-w-0 flex-1 gap-2 rounded-md bg-muted px-2.5 py-2 tex
 // arriving pilots changed is taken or kept there, at the race still to run that uses it.
 const ON_RACE_CONTROL = new Set(["conflict"]);
 
+// The check for late pilots still to be put in a line-up, which is done on Preview.
+const ON_PREVIEW = new Set(["late"]);
+
 // Where a check is settled, as a link's address: its race on Race control, the slot's or a race
 // in no slot's; null for one settled on the canvas, or nowhere in particular.
 function raceControlAddress(check) {
@@ -25,11 +28,11 @@ function raceControlAddress(check) {
 
 // The server's checks on the format, worst first as the server sends them. A check settled on
 // Race control opens its race there: one about a race and no node, such as the races that count
-// nowhere, and a line-up's change since it was locked. Any other about one node is a link that
-// shows that node on the canvas. One whose cause can rightly stand carries the
+// nowhere, and a line-up's change since it was locked. One for late pilots shows the draw's line-ups on Preview, and
+// any other about one node shows that node on the canvas. One whose cause can rightly stand carries the
 // `subject` it is about, and Dismiss, which `onDismiss` sends; one with `countAs`, a race and the
 // slot it may be, has Count it as, which `onCountAs` sends. Neither in a dry run.
-export default function ChecksPanel({ checks, nodes, onShowNode, onDismiss = null, onCountAs = null, busy = false }) {
+export default function ChecksPanel({ checks, nodes, onShowNode, onShowLineups, onDismiss = null, onCountAs = null, busy = false }) {
   return (
     <div className="flex flex-col gap-2">
       <Eyebrow>Checks</Eyebrow>
@@ -40,6 +43,7 @@ export default function ChecksPanel({ checks, nodes, onShowNode, onDismiss = nul
           const Icon = look.icon;
           const address = raceControlAddress(check);
           const linked = !address && check.node && nodes[check.node];
+          const onPreview = ON_PREVIEW.has(check.code);
           const body = (
             <>
               <Icon size={16} className={`mt-0.5 shrink-0 ${look.colour}`} aria-label={check.level} />
@@ -49,7 +53,7 @@ export default function ChecksPanel({ checks, nodes, onShowNode, onDismiss = nul
           return (
             <li key={`${check.code}-${i}`} className="flex items-start gap-1">
               {linked && (
-                <button type="button" onClick={() => onShowNode(check.node)} title={`Show ${linked.title || "it"} on the canvas`} className={`${CHECK_BOX} hover:bg-secondary`}>
+                <button type="button" onClick={() => (onPreview ? onShowLineups : onShowNode)(check.node)} title={`Show ${linked.title || "it"} on ${onPreview ? "Preview" : "the canvas"}`} className={`${CHECK_BOX} hover:bg-secondary`}>
                   {body}
                 </button>
               )}

@@ -1,6 +1,6 @@
 "use strict";
 
-const { FormatError } = require("./formatService");
+const { FormatError } = require("./formatError");
 const { bad, changeClasses, changeDisciplines, isMap } = require("./entrantGroups");
 
 // Moves a pilot just entered up to `place` in the event's list, and in each of their disciplines to before the first of its

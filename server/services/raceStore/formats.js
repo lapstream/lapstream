@@ -12,7 +12,7 @@ const { flownRace } = require("./utils");
 //
 // Storage and wiring only -- every rule lives in `services/formatEngine/`, pure and tested on
 // plain objects. This module reads the race record into the engine's shape, asks it, and
-// writes back what it answers. What the admin API does with a format (saving, hand edits,
+// writes back what it answers. What the admin API does with a format (saving, hand changes,
 // templates) is in `services/formatService.js`.
 module.exports = (ctx) => {
   const { run, get, query, transaction } = ctx.db;
@@ -773,14 +773,14 @@ module.exports = (ctx) => {
     return bySlot;
   }
 
-  // Evaluates an event's format, or `graph` in its place, with those entered in it, or `entered` in theirs: `{ format, graph, state, ev, order,
-  // checks }`, or null when there is no format. With the races already scored this is a few
+  // Evaluates an event's format, or `graph` in its place, with those entered in it and its hand changes, or `entered` and
+  // `handChanges` in theirs: `{ format, graph, state, ev, order, checks }`, or null when there is no format. With the races already scored this is a few
   // milliseconds even for a big event, so it runs fresh every time.
-  function evaluateEventFormat(eventId, graph = null, entered = ctx.store.getEntered(eventId)) {
+  function evaluateEventFormat(eventId, graph = null, { entered = ctx.store.getEntered(eventId), handChanges = ctx.store.getHandChanges(eventId) } = {}) {
     const format = getFormat(eventId);
     const g = graph ? inSessionOrder(eventId, graph) : format && format.graph;
     if (!g) return null;
-    const state = loadState(eventId, g, entered);
+    const state = { ...loadState(eventId, g, entered), handChanges };
     return { format, graph: g, state, ...evaluateFormat(g, state) };
   }
 
@@ -1030,7 +1030,7 @@ module.exports = (ctx) => {
   }
 
   // What decides which race is next and its pilots' channels: the saved version, the races in slots
-  // and their results, the locks and channels given out, and each session's stop, pin and live flag.
+  // and their results, the locks and channels given out, the changes made by hand, and each session's stop, pin and live flag.
   // The race being flown is in no slot yet, so its laps don't change this. Null without a format.
   function orderMark(eventId) {
     const row = get(
@@ -1042,12 +1042,14 @@ module.exports = (ctx) => {
                  FROM lineup_channels WHERE eventId = @eventId) AS channels,
               (SELECT group_concat(pilotId || '/' || IFNULL(classId, ''), ',') FROM event_entrants WHERE eventId = @eventId) AS entrants,
               (SELECT group_concat(disciplineId || '/' || pilotId, ',') FROM entrant_disciplines WHERE eventId = @eventId) AS flying,
+              (SELECT group_concat(nodeId || '/' || pilotId || '/' || IFNULL(lineupKey, '') || '/' || withdrawn || '/' || IFNULL(seatDealt, ''), ',')
+                 FROM hand_changes WHERE eventId = @eventId) AS byHand,
               (SELECT group_concat(id || '/' || IFNULL(stopAfterRound, '') || '/' || IFNULL(stopMode, '') || '/' ||
                       IFNULL(pinnedSlot, '') || '/' || isActive, ',')
                  FROM sessions WHERE eventId = @eventId) AS sessions`,
       { eventId }
     );
-    return row.version == null ? null : `${row.version}|${row.slots}|${row.locks}|${row.channels}|${row.entrants}|${row.flying}|${row.sessions}`;
+    return row.version == null ? null : `${row.version}|${row.slots}|${row.locks}|${row.channels}|${row.entrants}|${row.flying}|${row.byHand}|${row.sessions}`;
   }
 
   // The slot the race running in a session frame is taken to be: the race the running order

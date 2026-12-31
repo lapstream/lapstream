@@ -5,7 +5,7 @@ const { applyEdit } = require("../services/formatEngine/edits");
 const { getPreset, listPresets } = require("../services/formatEngine/presets");
 const { BRACKET_NAMES } = require("../services/formatEngine/brackets");
 const { serializeEvaluation } = require("../services/formatEngine/serialize");
-const { championship, dryRun, enteredOf, evaluateFormat, fitLineups, formatsOf } = require("./formatFixture");
+const { byHand, championship, dryRun, enteredOf, evaluateFormat, fitLineups, formatsOf } = require("./formatFixture");
 
 // A line-up nobody can be in isn't a race (docs/design/lineups-that-fit.md): the running order goes
 // past it. One whose pilots may still come is a race, and waits.
@@ -83,11 +83,11 @@ test("a final nobody reaches is not needed from the start, and comes back when m
 
 test("a final that gets a pilot after the order has passed it is skipped, not run late", () => {
   const graph = boxedFinals(13);
-  graph.nodes["finals-seeding"].withdrawn = [String(graph.entered.pilotIds[0])];
+  graph.handChanges = { "finals-seeding": byHand({}, [graph.entered.pilotIds[0]]) };
   // Two rounds of six heats, then the first of the B Final's races.
   const { state } = dryRun(graph, {}, { formats: formatsOf(graph), races: 13, rounds: 2 });
   assert.ok(state.runs["final-B:1:0"], "the C Final had nobody in it, so the B Final went first");
-  graph.nodes["finals-seeding"].withdrawn = [];
+  graph.handChanges = {};
   const { order } = evaluateFormat(graph, state);
   assert.deepStrictEqual(stateOf(order, "final-C"), ["skipped", "ready", "ready"]);
   assert.strictEqual(order.next.group, "final-A");
@@ -106,15 +106,15 @@ test("a class's finals wait while the class filter does, then an empty one is no
 
 test("a heat drawn by hand waits while there are pilots to place, and so does everything after it", () => {
   const graph = boxedFinals(12);
-  const draw = graph.nodes["qualifying-draw"];
-  draw.seeding = "hand";
-  draw.hand = { H1: graph.entered.pilotIds.slice(0, 6) };
+  graph.nodes["qualifying-draw"].seeding = "hand";
+  const heats = { H1: graph.entered.pilotIds.slice(0, 6) };
+  graph.handChanges = { "qualifying-draw": byHand(heats) };
   const before = evaluateFormat(graph, {});
   assert.strictEqual(before.order.next.code, "H1");
   assert.ok(stateOf(before.order, "qualifying").includes("wait"), "six pilots could still go in any heat");
   assert.ok(stateOf(before.order, "final-B").every((state) => state === "wait"));
 
-  draw.hand.H2 = graph.entered.pilotIds.slice(6);
+  graph.handChanges = { "qualifying-draw": byHand({ ...heats, H2: graph.entered.pilotIds.slice(6) }) };
   const after = evaluateFormat(graph, {});
   assert.deepStrictEqual(stateOf(after.order, "qualifying"), ["next", "ready", "not-needed", "not-needed", "not-needed", "not-needed"]);
 });

@@ -4,7 +4,7 @@ const { scratchStore, testEvent } = require("./testHarness");
 
 const { run, raceStore } = scratchStore("race-control-running-order-");
 const { scratchRaceControl } = require("./raceControlSourceFixture");
-const { enteredOf, handDrawnFormat } = require("./formatFixture");
+const { byHand, enteredOf, handDrawnFormat } = require("./formatFixture");
 
 // A race staged and not yet run follows the running order: when its session is stopped, or
 // another session is made active, it comes down, and whatever is next is staged in its place.
@@ -36,6 +36,7 @@ const qualifying = sessionFormat(1, QUALIFIERS, "Q");
 const finals = sessionFormat(2, FINALISTS, "F");
 finals.nodes.boardF.name = "finals";
 raceStore.saveEntered(event.id, enteredOf([...QUALIFIERS, ...FINALISTS]));
+raceStore.saveHandChanges(event.id, { drawQ: byHand({ L1: QUALIFIERS }), drawF: byHand({ L1: FINALISTS }) });
 raceStore.saveFormatVersion(event.id, { version: 1, nodes: { ...qualifying.nodes, ...finals.nodes }, frames: [...qualifying.frames, ...finals.frames] });
 
 const START = Date.parse("2026-11-28T10:00:00Z");

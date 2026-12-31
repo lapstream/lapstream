@@ -1,6 +1,6 @@
 "use strict";
 
-const { FormatError } = require("./formatService");
+const { FormatError } = require("./formatError");
 const { addDiscipline, sameName } = require("./disciplines");
 
 // What an event's entrants are grouped by, its disciplines and its classes, and the changes to them that PATCH

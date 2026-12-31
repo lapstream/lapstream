@@ -165,18 +165,17 @@ test("saves are versioned and refused when stale, malformed or looping", async (
   assert.deepStrictEqual(back.body.data.graph.nodes["final-A"].points, [10, 7, 5, 3, 1, 0]);
 });
 
-test("hand edits are saved as versions and stick when the ranking changes", async () => {
+test("hand edits stick when the ranking changes, and are no version of the format", async () => {
   const { eventId, pilots, view } = await buildChampionship("Format Edit Event", "EDT");
   runQualifyingRound(eventId, view, pilots);
   let current = (await call("get", `/api/events/${eventId}/format`)).body.data;
   assert.deepStrictEqual(idsIn(current, "final-A"), pilots.slice(0, 6));
   assert.strictEqual(seatsOf(current, "final-A")[0].state, "prov");
 
-  const moved = await call("post", `/api/events/${eventId}/format/nodes/finals-seeding/lineups`, { action: "move", pilotId: pilots[8], to: "A", baseVersion: 1 });
+  const moved = await call("post", `/api/events/${eventId}/format/nodes/finals-seeding/lineups`, { action: "move", pilotId: pilots[8], to: "A" });
   assert.strictEqual(moved.status, 200, JSON.stringify(moved.body));
   current = moved.body.data;
-  assert.strictEqual(current.version, 2);
-  assert.match(current.note, /^Moved .* to A Final$/);
+  assert.match(current.undo.note, /^Moved .* to A Final$/);
   assert.ok(seatsOf(current, "final-A").find((s) => s.pilotId === pilots[8]).hand);
   assert.ok(!idsIn(current, "final-A").includes(pilots[5]));
 
@@ -188,7 +187,61 @@ test("hand edits are saved as versions and stick when the ranking changes", asyn
 
   const cleared = await call("post", `/api/events/${eventId}/format/nodes/finals-seeding/lineups`, { action: "clear" });
   assert.deepStrictEqual(idsIn(cleared.body.data, "final-A"), pilots.slice(0, 6));
-  assert.strictEqual(cleared.body.data.version, 4);
+  assert.strictEqual(cleared.body.data.version, 1);
+});
+
+test("Undo steps back through the changes made by hand, one at a time", async () => {
+  const { eventId, pilots, view } = await buildChampionship("Format Undo Event", "UND");
+  runQualifyingRound(eventId, view, pilots);
+  const base = `/api/events/${eventId}/format`;
+  const seeding = `${base}/nodes/finals-seeding/lineups`;
+  const undo = (step) => call("post", `${base}/lineups/undo`, { step });
+  const finals = (data) => ["final-A", "final-B"].map((id) => idsIn(data, id));
+  const [dealt, moved, swapped] = [
+    (await call("get", base)).body.data,
+    (await call("post", seeding, { action: "move", pilotId: pilots[8], to: "A" })).body.data,
+    (await call("post", seeding, { action: "swap", pilotId: pilots[0], withPilotId: pilots[9] })).body.data,
+  ];
+  assert.strictEqual(dealt.undo, null);
+  const cleared = (await call("post", seeding, { action: "clear" })).body.data;
+  assert.deepStrictEqual(finals(cleared), finals(dealt));
+
+  const stale = await undo(moved.undo.id);
+  assert.deepStrictEqual([stale.status, stale.body.error.code], [409, "CONFLICT"], "only the last change is undone");
+  let res = await undo(cleared.undo.id);
+  assert.strictEqual(res.status, 200, JSON.stringify(res.body));
+  assert.deepStrictEqual(finals(res.body.data), finals(swapped), "Clear hand changes is one step");
+  res = await undo(swapped.undo.id);
+  assert.deepStrictEqual(finals(res.body.data), finals(moved));
+  res = await undo(moved.undo.id);
+  assert.deepStrictEqual([finals(res.body.data), res.body.data.undo], [finals(dealt), null]);
+});
+
+test("Undo can't change a line-up that has raced", async () => {
+  const { eventId, pilots, view } = await buildChampionship("Format Undo Raced Event", "UNR");
+  runQualifyingRound(eventId, view, pilots);
+  const base = `/api/events/${eventId}/format`;
+  const moved = (await call("post", `${base}/nodes/finals-seeding/lineups`, { action: "move", pilotId: pilots[8], to: "A" })).body.data;
+  const results = idsIn(moved, "final-A").map((pilotId) => ({ pilotId, laps: [30, 30, 30] }));
+  await call("post", `${base}/frames/qualifying/stop`, { mode: "now" });
+  assert.strictEqual((await call("post", `${base}/slots/final-A:1:0/races`, { results })).status, 200);
+  const res = await call("post", `${base}/lineups/undo`, { step: moved.undo.id });
+  assert.deepStrictEqual([res.status, res.body.error.code], [422, "RACED"]);
+  assert.strictEqual((await call("get", base)).body.data.undo.id, moved.undo.id, "it is still there to undo if the race is taken out");
+});
+
+test("going back a version leaves the changes made by hand, but for those to a line-up it doesn't have", async () => {
+  const { eventId, pilots } = await buildChampionship("Format Hand Versions Event", "HVE");
+  const base = `/api/events/${eventId}/format`;
+  const added = (await call("post", `${base}/edits`, { op: "addItem", node: "qualifying-draw", list: "lineups" })).body.data;
+  const heats = added.graph.nodes["qualifying-draw"].lineups;
+  const move = (pilotId, to) => call("post", `${base}/nodes/qualifying-draw/lineups`, { action: "move", pilotId, to });
+  await move(pilots[0], heats[1].key);
+  await move(pilots[1], heats.at(-1).key);
+  const back = (await call("post", `${base}/versions/1/restore`)).body.data;
+  assert.strictEqual(back.note, "Went back to version 1. That also cleared 1 hand change");
+  const handPlaced = back.evaluation.nodes.qualifying.lineups.map((lineup) => lineup.seats.filter((seat) => seat.hand).map((seat) => seat.pilotId));
+  assert.deepStrictEqual(handPlaced, heats.slice(0, -1).map((heat, i) => (i === 1 ? [pilots[0]] : [])));
 });
 
 test("locking, stop and pin steer the running order, and a raced line-up can't be edited", async () => {
@@ -703,17 +756,18 @@ test("a dry run with a field size plays the format from the start with stand-ins
   const path = `/api/events/${eventId}/format/dry-run`;
   const res = await call("get", `${path}?field=8&then=end&rounds=1`);
   assert.strictEqual(res.status, 200, JSON.stringify(res.body));
-  const { dryRun, entered, graph } = res.body.data;
+  const { dryRun, entered, evaluation } = res.body.data;
+  const editsIn = (view) => view.nodes["qualifying-draw"].edits;
   assert.deepStrictEqual([dryRun.field, dryRun.done], [8, true]);
   assert.deepStrictEqual(dryRun.standIns.slice(0, 2), [{ pilotId: -1, name: "Pilot 1" }, { pilotId: -2, name: "Pilot 2" }]);
   assert.deepStrictEqual(entered.pilotIds, [-1, -2, -3, -4, -5, -6, -7, -8]);
-  assert.deepStrictEqual(graph.nodes["qualifying-draw"].withdrawn, [], "a hand edit names a real pilot");
+  assert.strictEqual(editsIn(evaluation), 0, "a hand edit names a real pilot");
   const flown = new Set(Object.values(dryRun.results).flatMap((entries) => entries.map((e) => e.pilotId)));
   assert.deepStrictEqual([...flown].sort((a, b) => b - a), [-1, -2, -3, -4, -5, -6, -7, -8]);
 
   const real = (await call("get", `/api/events/${eventId}/format`)).body.data;
   assert.deepStrictEqual(real.entered.pilotIds, pilots);
-  assert.deepStrictEqual(real.graph.nodes["qualifying-draw"].withdrawn, [pilots[0]]);
+  assert.strictEqual(editsIn(real.evaluation), 1);
   assert.strictEqual((await call("get", `${path}?field=0`)).body.error.code, "BAD_DRY_RUN");
   assert.strictEqual((await call("get", `${path}?field=257`)).body.error.code, "BAD_DRY_RUN");
 });
@@ -752,7 +806,7 @@ test("a format saved as a template carries no hand edits or sessions, and builds
   await call("delete", `/api/format-templates/${spare}`);
 
   const stored = raceStore.getFormatTemplate(saved.id).graph;
-  assert.deepStrictEqual(stored.nodes["finals-seeding"].withdrawn, []);
+  assert.ok(!JSON.stringify(stored).includes("withdrawn"));
   assert.deepStrictEqual(stored.frames.map((f) => [f.label, f.sessionId]), [["Qualifying", null], ["Finals", null]]);
 
   const other = await createEvent("Format Template Target");

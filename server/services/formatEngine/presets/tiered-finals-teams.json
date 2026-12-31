@@ -59,10 +59,7 @@
             "label": "Heat 6",
             "seats": 6
           }
-        ],
-        "hand": {},
-        "pins": {},
-        "withdrawn": []
+        ]
       },
       "qualifying": {
         "ins": {
@@ -215,10 +212,7 @@
             "label": "D Final",
             "seats": 6
           }
-        ],
-        "hand": {},
-        "pins": {},
-        "withdrawn": []
+        ]
       },
       "finals": {
         "ins": {

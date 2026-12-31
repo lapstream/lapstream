@@ -35,11 +35,9 @@ test("a re-run joins its attempt's slot when the session was switched between th
 
 test("a re-run with a pilot just moved into its race joins the attempt flown without them", async () => {
   const { eventId, pilots, heat } = await buildEvent("Reruns Moved Pilot", "RMP");
-  const [a, b, c, d, e, f] = pilots;
+  const [a, b, c, d] = pilots;
   // d is moved into heat 1 in c's place just before it flies; the timing system still has c.
-  const graph = raceStore.getFormat(eventId).graph;
-  graph.nodes["qualifying-draw"].hand = { H1: [a.id, b.id, d.id], H2: [c.id, e.id, f.id] };
-  const res = await request(server).put(`/api/events/${eventId}/format`).send({ graph });
+  const res = await request(server).post(`/api/events/${eventId}/format/nodes/qualifying-draw/lineups`).send({ action: "swap", pilotId: c.id, withPilotId: d.id });
   assert.strictEqual(res.status, 200, JSON.stringify(res.body));
   const feed = adapter();
 

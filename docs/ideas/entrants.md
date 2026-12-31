@@ -1,29 +1,29 @@
 # Entrants belong to the event
 
-**Status:** all of step 1 is built ([the order](#the-order-to-build-it)): entrants are stored with the
+**Status:** steps 1 and 2 are built ([the order](#the-order-to-build-it)): entrants are stored with the
 event and entered on the Events page, with or without a format, before racing starts or after, and the event's disciplines
 and classes are set there too. An event can have several results, and a
-template's disciplines and classes are matched to the event's.
+template's disciplines and classes are matched to the event's. Changes made to line-ups by hand are the event's as well, and
+are made on Preview, with an Undo.
 The rest is agreed but for [how sessions take turns](#taking-turns), which needs a design of its own before it is built,
 last.
 
 ## The problem
 
 A format is a set of rules: how pilots are dealt into line-ups, how races are scored, who goes through. Who has
-come to fly is a fact about one event. They are stored as one thing, as the entrants and their classes are kept
+come to fly is a fact about one event. They were stored as one thing, with the entrants and their classes
 on the format's Entrants node, and hand changes to line-ups on its Draw nodes. So:
 
-- **Going back a version of the format brings back that version's entrants and hand changes,** undoing an entry
-  made since along with the rule it was meant to undo. It is refused only where it would change a line-up that
+- **Going back a version of the format brought back that version's entrants and hand changes,** undoing an entry
+  made since along with the rule it was meant to undo. It was refused only where it would change a line-up that
   has raced.
-- Entering a late pilot saves a new version of the format, though no rule changed.
-- Saving a template and dry-running a made-up field both have to take the pilots out first (`withoutPilots` in
-  `formatService.js`).
-- A format can't be built on the Format page until a pilot is ticked, and pilots can't be entered for an event
+- Entering a late pilot saved a new version of the format, though no rule changed.
+- Saving a template and dry-running a made-up field both had to take the pilots out first.
+- A format couldn't be built on the Format page until a pilot was ticked, and pilots couldn't be entered for an event
   that isn't active.
 - Open practice has no list to give: people turn up all evening.
-- Nothing says which kinds of racing a pilot has entered, such as 5-inch and Tinywhoop on the same day. The format
-  has to be given an Entrants node for each, and a pilot flying both is ticked in both.
+- Nothing said which kinds of racing a pilot has entered, such as 5-inch and Tinywhoop on the same day. The format
+  had to be given an Entrants node for each, and a pilot flying both was ticked in both.
 
 ## What is agreed
 
@@ -39,11 +39,10 @@ on the format's Entrants node, and hand changes to line-ups on its Draw nodes. S
    go as well, and the user is told. Line-up locks are already kept outside the format and tidied this way.
    **Preview has an Undo that steps back one hand change at a time,** as they are no longer in the format's versions. The
    steps are kept with the event, so it works after a reload or on another computer, and it can't change a line-up that has
-   raced. Today's button that puts every pilot in a draw back is one step, so a line-up drawn by hand can't be lost by
-   accident. It is renamed from Undo hand changes to Clear hand changes, to tell it from the new Undo.
+   raced. Clear hand changes, which puts every pilot in a draw back, is one step, so a line-up drawn by hand can't be lost
+   by accident.
 5. **Canvas is for the rules and Preview for the line-ups.** Preview shows what the rules make of the event's
-   entrants, or of made-up pilots, and is where pilots are moved. Moving them is in the Draw node's panel today,
-   among the rules.
+   entrants, or of made-up pilots, and is where pilots are moved.
 6. **A format can be tried at a smallest and a largest turnout,** side by side: how many races each takes, which
    line-ups stay empty, and which checks fail at only one of them. It builds on the dry run's Field size, and is
    offered where nobody is entered. The two numbers are only for trying it out: they aren't saved in the format,
@@ -289,7 +288,8 @@ racing is the same, and it can be reorganised for the next event.
       (`server/services/templateMatch.js`).
    8. Starting each discipline after the first from a template of its own. **Built** ([`format-graph.md`](../design/format-graph.md),
       "Each discipline can start from a format of its own").
-2. Hand changes move to the event, and are made on Preview (4 and 5).
+2. Hand changes move to the event, and are made on Preview (4 and 5). **Built** ([`format-graph.md`](../design/format-graph.md),
+   "Changes made by hand belong to the event", `server/services/handEdits.js`, migration 103).
 3. [Opening other events' formats and templates](#opening-other-formats) (7), with the format library, and trying two
    turnouts (6). Neither depends on the other.
 4. Usual classes, then [categories](#categories). Nothing else waits for them.
