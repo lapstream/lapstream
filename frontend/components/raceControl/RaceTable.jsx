@@ -3,12 +3,13 @@ import { cn } from "@/lib/utils";
 import { isRaceKey } from "@/lib/raceBar";
 import { flaggedLaps } from "@/lib/raceChecks";
 import { editUntilMs } from "@/lib/raceEdits";
-import { bestText, focusOf, ON_TRACK_TITLE, resultTime, rulesText } from "@/lib/raceLanes";
+import { bestText, focusOf, ON_TRACK_TITLE, resultTime } from "@/lib/raceLanes";
 import { cellOf, columnCount, columnName, cursorOf, detectionColumn, parseTyped, stepCell, typedTime, typingProblem } from "@/lib/raceTable";
 import { formatRaceTime } from "@/lib/raceTimeline";
 import { Button } from "../ui/button";
 import { Segmented } from "../ui/segmented";
 import ChannelChip from "../ChannelChip";
+import RaceRules from "./RaceRules";
 
 const CELLS = [
   ["lap", "Lap times"],
@@ -323,7 +324,7 @@ export default function RaceTable({ page, lanes, selected, onSelect, cell, onCel
   const table = { page, columns, cells, cursor, selected, editing, flagged: flaggedLaps(page.checks), onCell: typing.putCursor, onEdit: typing.edit, onDone: typing.done, onSelect };
   return (
     <section aria-label="The race table" className="min-w-0 rounded-lg bg-card py-2.5">
-      <p className="px-3 pb-2 text-[13px] text-muted-foreground">{rulesText(page.race.rules)}</p>
+      <RaceRules page={page} />
       <div className="flex flex-wrap items-center gap-2 px-3 pb-2">
         {switcher}
         <Segmented options={CELLS} value={cells} onChange={onCells} label="The cells show" />

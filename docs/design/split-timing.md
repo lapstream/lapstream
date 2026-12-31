@@ -80,12 +80,13 @@ need timers with other roles, are in [`TODO.md`](../../TODO.md), "More than one 
    They were the computer's, in its settings, as was the source. They joined what an event already
    keeps: its channels, countdown, pads check and track map.
    - *What goes with the event:* race control or another timing system, with that system's own
-     settings; race control's timers in course order; and each one's setup (levels, gain, timer slots
-     in use, backgrounds). A setup was kept by the timer's address, and every FPVGate on a USB cable has
+     settings; race control's timers in course order; and each one's timer slots in use and
+     backgrounds. Its levels and gain are in a profile, which the event names and other events can share
+     ([`timing-page.md`](timing-page.md), 32). A setup was kept by the timer's address, and every FPVGate on a USB cable has
      the same one, so a borrowed timer took the levels of whichever came before it. It is now kept by the timer,
      from the list of your timers ([`timing-page.md`](timing-page.md), 26).
    - *A new event starts with no timers.* They are added, or taken from an earlier event with "Use the
-     timers from…": the timers, their order and their setups, but not the backgrounds, which are measured
+     timers from…": the timers, their order, their profile and their timer slots in use, but not the backgrounds, which are measured
      again at the new venue. A copy of an event has them the same way.
    - *Making an event active needs the timing stopped,* as the timers change with it, and the refusal
      says so.
@@ -95,9 +96,6 @@ need timers with other roles, are in [`TODO.md`](../../TODO.md), "More than one 
 
    This changed Lapstream with one timer too, so it was built first, by itself
    (`server/services/settingsBox.js`, `services/timing/earlierTimers.js`).
-
-   **To change:** the levels and gains will move from the event to a profile that events share
-   ([`../ideas/timer-profiles.md`](../ideas/timer-profiles.md)).
 8. **Every timer stops together, and a split timer can be stopped by itself.** With more than one timer,
    the Timing page's Start and Stop say "Start all timers" and "Stop all timers".
    - *Each split timer has its own Stop and Start,* for one that is misbehaving, needs a new battery or

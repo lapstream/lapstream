@@ -1332,6 +1332,46 @@ test("migration 95 has control points for bends and passes over the top, and eac
   tmp.done(db);
 });
 
+// Migration 98: the levels events kept go to profiles.
+test("migration 98 makes the active event's levels Default, and keeps any that differ in a profile named after their event", () => {
+  const tmp = tempDb();
+  const seed = tmp.at(97);
+  const setup = (threshold, { gain = null, background = null } = {}) => ({ timerSlots: [{ inUse: false, threshold, background, measuredAtMs: background && 1000 }], receivers: [{ gain }], exitBelowPercent: 20 });
+  const levels = (threshold, gain = null) => ({ timerSlots: [{ threshold }], receivers: [{ gain }], exitBelowPercent: 20 });
+  const here = (background = null, gain) => ({ timerSlots: [{ inUse: false, background, measuredAtMs: background && 1000 }], ...(background && { measuredGain: gain }) });
+  const add = seed.prepare("INSERT INTO events (id, name, isActive, timing) VALUES (?, ?, ?, ?)");
+  const timed = (setups) => JSON.stringify({ source: "race-control", raceControlTimers: [{ id: 1 }], raceControlTimerSetups: setups });
+  seed.prepare("UPDATE events SET isActive = 0").run();
+  add.run(970, "Same levels", 0, timed({ "timer 1": setup(100, { gain: 30 }) }));
+  add.run(971, "Outdoors", 0, timed({ "timer 1": setup(60) }));
+  add.run(972, "Outdoors", 0, timed({ "timer 1": setup(70), "timer 3": setup(1) }));
+  add.run(973, "Outdoors again", 0, timed({ "timer 1": setup(60) }));
+  add.run(974, "default", 0, timed({ "timer 1": setup(40) }));
+  add.run(975, "Another timer", 0, timed({ "timer 2": setup(90) }));
+  add.run(976, "Now", 1, timed({ "timer 1": setup(100, { gain: 30, background: 34 }) }));
+  add.run(977, "Another system", 0, JSON.stringify({ source: "race-frame-url" }));
+  add.run(978, "Nothing chosen", 0, null);
+  seed.close();
+  const db = tmp.open();
+
+  const profiles = db.prepare("SELECT * FROM timer_profiles ORDER BY id").all();
+  assert.deepStrictEqual(Object.fromEntries(profiles.map(({ name, levels: kept }) => [name, JSON.parse(kept)])), {
+    Default: { "timer 1": levels(100, 30), "timer 2": levels(90) },
+    "default 2": { "timer 1": levels(40) },
+    "Outdoors again": { "timer 1": levels(60) },
+    Outdoors: { "timer 1": levels(70), "timer 3": levels(1) },
+  });
+  const timingOf = (id) => JSON.parse(db.prepare("SELECT timing FROM events WHERE id = ?").get(id).timing);
+  const profileOf = (id) => profiles.find((profile) => profile.id === timingOf(id).raceControlProfile).name;
+  assert.deepStrictEqual([976, 975, 970, 977].map(profileOf), ["Default", "Default", "Default", "Default"], "levels the same as Default's, or for a timer it had none for");
+  assert.deepStrictEqual([974, 973, 972, 971].map(profileOf), ["default 2", "Outdoors again", "Outdoors", "Outdoors again"], "events with the same levels share a profile");
+  assert.deepStrictEqual(timingOf(976).raceControlTimerSetups, { "timer 1": here(34, 30) }, "the event keeps its backgrounds, and the gain they were measured at");
+  assert.deepStrictEqual(timingOf(971).raceControlTimerSetups, { "timer 1": here() });
+  assert.strictEqual(db.prepare("SELECT timing FROM events WHERE id = 978").get().timing, null);
+
+  tmp.done(db);
+});
+
 // Migration 97: a timer is one of yours, named by id, where each event gave its type and address.
 test("migration 97 makes one timer of the same address at two events, and keeps each event's own setup of it", () => {
   const tmp = tempDb();
@@ -1357,7 +1397,7 @@ test("migration 97 makes one timer of the same address at two events, and keeps 
   add.run(984, "Another system", JSON.stringify({ source: "race-frame-url", raceFrameUrl: "http://10.0.0.1" }));
   add.run(985, "Nothing chosen", null);
   seed.close();
-  const db = tmp.open();
+  const db = tmp.at(97);
 
   const timers = db.prepare("SELECT * FROM timers ORDER BY id").all();
   assert.deepStrictEqual(

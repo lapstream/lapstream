@@ -1,9 +1,25 @@
 "use strict";
 
 const { createTimerHealth } = require("./timerHealth");
-const { MEASURE_MS, editedSetup, measuredBackgrounds, timerSlotsInUse, withBackgrounds } = require("./timerSetup");
+const { MEASURE_MS, editedSetup, measuredBackgrounds, needsMeasuringAgain, timerSlotsInUse, withBackgrounds } = require("./timerSetup");
 
 const refused = (message, code = "REFUSED") => Object.assign(new Error(message), { status: 409, code });
+
+// Sends a `timer` just made what isn't sent with each race.
+function sendSetup(timer, setup) {
+  setup.receivers.forEach(({ gain }, idx) => timer.setGain(idx + 1, gain));
+  // A timer whose `exit` follows `enter` (FPVGate's, RotorHazard's and NaeTime's) has it before any threshold is sent.
+  if (setup.exitBelowPercent !== undefined) timer.setExitBelow(setup.exitBelowPercent);
+  if (setup.levelsSetBy !== undefined) timer.setLevelsSetBy(setup.levelsSetBy);
+}
+
+// Sends `timer` what it is told at once of how its setup has changed from `was` to `now`; the rest is each race's, from
+// the next staged.
+function sendChanges(timer, was, now) {
+  now.receivers.forEach(({ gain }, idx) => gain !== was.receivers[idx].gain && timer.setGain(idx + 1, gain));
+  if (now.exitBelowPercent !== was.exitBelowPercent) timer.setExitBelow(now.exitBelowPercent);
+  if (now.levelsSetBy !== was.levelsSetBy) timer.setLevelsSetBy(now.levelsSetBy);
+}
 
 // One of race control's timers on the course: the timer `make` makes (timers.js), kept under `key`, with
 // which timer it is (`identity`, timerIdentity.js), its health, and its setup (`setup`, of `shape`, timerSetup.js), which the Timing page changes and
@@ -26,15 +42,12 @@ function createCourseTimer({ clock, random, make, key, identity, shape, setup: g
       if (line.kind === "signal") measuring?.readings.push(line.levels);
     },
   });
-  setup.receivers.forEach(({ gain }, idx) => timer.setGain(idx + 1, gain));
-  // A timer whose `exit` follows `enter` (FPVGate's, RotorHazard's and NaeTime's) has it before any threshold is sent.
-  if (setup.exitBelowPercent !== undefined) timer.setExitBelow(setup.exitBelowPercent);
-  if (setup.levelsSetBy !== undefined) timer.setLevelsSetBy(setup.levelsSetBy);
+  sendSetup(timer, setup);
 
   // The timer's setup as the Timing page shows it: the timer's name, each receiver's gain, each
   // timer slot's default threshold and background with when it was measured, what is set for the
-  // whole timer, whether the backgrounds are being measured, and how long that takes.
-  const timerSetup = () => ({ name: identity.name(), ...setup, measuring: measuring !== null, measureMs: MEASURE_MS });
+  // whole timer, whether the backgrounds need measuring again or are being measured, and how long that takes.
+  const timerSetup = () => ({ name: identity.name(), ...setup, measureAgain: needsMeasuringAgain(setup, shape), measuring: measuring !== null, measureMs: MEASURE_MS });
 
   // The new setup, saved, and a race staged but not yet run staged again, so it starts at it. One
   // that race can't be staged on is refused, keeping the old: between races it is taken, and the race
@@ -63,9 +76,7 @@ function createCourseTimer({ clock, random, make, key, identity, shape, setup: g
     const next = editedSetup(setup, edit, shape);
     if (next.levelsSetBy !== was.levelsSetBy) race.refuseUntilFinalised();
     adopt(next);
-    setup.receivers.forEach(({ gain }, idx) => gain !== was.receivers[idx].gain && timer.setGain(idx + 1, gain));
-    if (setup.exitBelowPercent !== was.exitBelowPercent) timer.setExitBelow(setup.exitBelowPercent);
-    if (setup.levelsSetBy !== was.levelsSetBy) timer.setLevelsSetBy(setup.levelsSetBy);
+    sendChanges(timer, was, setup);
     return timerSetup();
   }
 
@@ -82,7 +93,7 @@ function createCourseTimer({ clock, random, make, key, identity, shape, setup: g
         measuring = null;
         try {
           race.refuseWhileFlying();
-          adopt(withBackgrounds(setup, measuredBackgrounds(readings, shape), clock.now()));
+          adopt(withBackgrounds(setup, measuredBackgrounds(readings, shape), clock.now(), shape));
           resolve(timerSetup());
         } catch (error) {
           reject(error);
@@ -101,7 +112,24 @@ function createCourseTimer({ clock, random, make, key, identity, shape, setup: g
     timer.close();
   }
 
-  return { key, shape, timer, pilots, health, setup: () => setup, timerSetup, timerSlotsInUse: () => timerSlotsInUse(setup), saveSetup, measureBackgrounds, close };
+  return {
+    key,
+    timer,
+    pilots,
+    health,
+    setup: () => setup,
+    // Puts it on a setup already saved, for the caller to stage the race again on and then have `sendChanges` tell the timer.
+    swapSetup(next) {
+      setup = next;
+    },
+    sendChanges: (was) => sendChanges(timer, was, setup),
+    measuring: () => measuring !== null,
+    timerSetup,
+    timerSlotsInUse: () => timerSlotsInUse(setup),
+    saveSetup,
+    measureBackgrounds,
+    close,
+  };
 }
 
 module.exports = { createCourseTimer };

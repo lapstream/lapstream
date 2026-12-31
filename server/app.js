@@ -53,6 +53,7 @@ module.exports = function createApp(deps) {
   app.use(require("./routes/speech")(deps));
   app.use(require("./routes/raceControl")(deps));
   app.use(require("./routes/yourTimers")(deps));
+  app.use(require("./routes/timerProfiles")(deps));
   app.use(require("./routes/scoringAgain")(deps));
   app.use(require("./routes/readiness")(deps));
   app.use(require("./routes/eventProgress")(deps));

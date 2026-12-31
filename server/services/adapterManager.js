@@ -12,7 +12,7 @@ const { timerFor, timerIdentity, setupOf } = require("./timing/timers");
 // timer's setup by name (`get(key)`, null for none yet; `save(key, setup)`). `stoppedTimers()` names the
 // split timers stopped by themselves. Neither is among the source's options, so changing one doesn't
 // restart it.
-function createAdapterManager({ normalizedStore, raceStore, ws, state, raceLogDir, baseState = () => [], timerSetups = { get: () => null, save: () => {} }, stoppedTimers = () => [] }) {
+function createAdapterManager({ normalizedStore, raceStore, ws, state, raceLogDir, baseState = () => [], timerSetups = { get: () => null, save: () => {}, profileName: () => null }, stoppedTimers = () => [] }) {
   let current = null;
   let currentName = null;
   let currentOptions = null;
@@ -41,6 +41,14 @@ function createAdapterManager({ normalizedStore, raceStore, ws, state, raceLogDi
     currentOptions = null;
     paused = false;
     resetStore();
+  }
+
+  // One of race control's timers, `entry` as the event keeps it, as the source takes it.
+  function courseTimerOf(entry) {
+    const timer = { ...(entry.id && raceStore.getTimer(entry.id)), ...entry };
+    const { key, ...made } = timerFor(timer);
+    const savedSetup = () => setupOf(timer, timerSetups.get);
+    return { key, ...made, identity: timerIdentity(timer, raceStore), setup: savedSetup(), savedSetup, onSetup: (setup) => timerSetups.save(key, setup), stopped: stoppedTimers().includes(key), timingPoint: timer.timingPoint ?? null };
   }
 
   async function start(type, options = {}) {
@@ -105,12 +113,7 @@ function createAdapterManager({ normalizedStore, raceStore, ws, state, raceLogDi
     }
 
     if (type === "race-control") {
-      const timers = options.timers.map((entry) => {
-        const timer = { ...(entry.id && raceStore.getTimer(entry.id)), ...entry };
-        const { key, ...made } = timerFor(timer);
-        return { key, ...made, identity: timerIdentity(timer, raceStore), setup: setupOf(timer, timerSetups.get), onSetup: (setup) => timerSetups.save(key, setup), stopped: stoppedTimers().includes(key), timingPoint: timer.timingPoint ?? null };
-      });
-      const [startFinish, ...splits] = timers;
+      const [startFinish, ...splits] = options.timers.map(courseTimerOf);
       current = createRaceControlSource({
         normalizedStore,
         raceStore,
@@ -123,6 +126,8 @@ function createAdapterManager({ normalizedStore, raceStore, ws, state, raceLogDi
         timerIdentity: startFinish.identity,
         timerShape: startFinish.shape,
         timerSetup: startFinish.setup,
+        savedTimerSetup: startFinish.savedSetup,
+        profileName: timerSetups.profileName,
         onTimerSetup: startFinish.onSetup,
         splits,
       });
@@ -183,6 +188,12 @@ function createAdapterManager({ normalizedStore, raceStore, ws, state, raceLogDi
     current?.refresh?.();
   }
 
+  // The saved setups have changed under race control, as its profile has: its timers take them, or it throws why they
+  // can't now, having changed none.
+  function useSavedSetups() {
+    if (!paused) current?.useSavedSetups?.();
+  }
+
   // Split timer `key` stopped by itself, or started again, if race control is running it now.
   function setTimerStopped(key, stopped) {
     if (!paused) current?.setTimerStopped?.(key, stopped);
@@ -208,7 +219,7 @@ function createAdapterManager({ normalizedStore, raceStore, ws, state, raceLogDi
     return current;
   }
 
-  return { start, apply, stop, pause, resume, getCurrent, setWS, refresh, setTimerStopped, timerNamed, databaseChanged, raceControl };
+  return { start, apply, stop, pause, resume, getCurrent, setWS, refresh, useSavedSetups, setTimerStopped, timerNamed, databaseChanged, raceControl };
 }
 
 module.exports = createAdapterManager;

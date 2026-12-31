@@ -136,6 +136,15 @@ test("on a NaeTime timer left to set its own levels, each lane shows its thresho
   expect(errors).toEqual([]);
 });
 
+test("the profile the race's levels are from is beside its rules, on the timeline and the table, and leads to the Timing page", async ({ page }) => {
+  await openPage(page, { state: "ended" });
+  const profile = page.getByRole("link", { name: "Sports hall profile" });
+  await expect(profile).toHaveAttribute("href", "/timing");
+  await page.getByRole("button", { name: "Table", exact: true }).click();
+  await expect(page.getByRole("table").first()).toBeVisible();
+  await expect(profile).toBeVisible();
+});
+
 test("a race read back after it was finalised: no controls, and a way back to the race being run", async ({ page }) => {
   const errors = trackConsoleErrors(page);
   await openPage(page, { heat: true, state: "ended" });
@@ -144,6 +153,8 @@ test("a race read back after it was finalised: no controls, and a way back to th
   await expect(panel.getByRole("link", { name: "Back to the race being run" })).toHaveAttribute("href", "/race-control");
   await expect(page.getByRole("button", { name: /threshold/ })).toHaveCount(0);
   await expect(page.locator("[data-lane='1']")).toContainText("Threshold800");
+  await expect(page.getByText("Sports hall profile")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Sports hall profile" })).toHaveCount(0);
   await shoot(page, "race-control/finished-1280");
   await expect(panel.getByRole("heading", { name: "Next race" })).toHaveCount(0);
   expect(errors).toEqual([]);

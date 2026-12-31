@@ -81,7 +81,7 @@ test("an FPVGate setup read back is checked against FPVGate's levels, its exit p
 });
 
 test("the Timing page's edit sets each timer slot in use or not and its threshold, and each receiver's gain, keeping the backgrounds, and a value the timer can't take is refused naming its timer slot or receiver", () => {
-  const setup = withBackgrounds(blankSetup(LAPRF_SHAPE), BACKGROUNDS, 5000);
+  const setup = withBackgrounds(blankSetup(LAPRF_SHAPE), BACKGROUNDS, 5000, LAPRF_SHAPE);
   const edits = eight({ inUse: true, threshold: "1100" });
   edits[2].inUse = false;
   const edited = editedSetup(setup, edit(edits), LAPRF_SHAPE);
@@ -188,7 +188,7 @@ test("a timer slot with no receiver answering has no background, and the others 
   const readings = quiet(50, 1, [31, 32, 33, 34, 0, 0, 0, 0]).map((levels) => levels.map((level, idx) => (idx < 4 ? level : null)));
   const backgrounds = measuredBackgrounds(readings, ROTORHAZARD_SHAPE);
   assert.deepStrictEqual(backgrounds, [32, 33, 34, 35, null, null, null, null]);
-  const { timerSlots } = withBackgrounds(blankSetup(ROTORHAZARD_SHAPE), backgrounds, 1000);
+  const { timerSlots } = withBackgrounds(blankSetup(ROTORHAZARD_SHAPE), backgrounds, 1000, ROTORHAZARD_SHAPE);
   assert.deepStrictEqual([timerSlots[3].measuredAtMs, timerSlots[4].measuredAtMs], [1000, null]);
 });
 

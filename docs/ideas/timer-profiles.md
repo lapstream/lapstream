@@ -1,13 +1,13 @@
 # Named timers, profiles and custom thresholds
 
-**Status:** decided, and built as far as named timers. The Timing page and the pilot's lane were settled on a clickable mock-up.
+**Status:** decided, and built but for the custom thresholds. The Timing page and the pilot's lane were settled on a clickable mock-up.
 
 ## The problem
 
 The right levels for a timer depend on more than the timer:
 
 - **The venue and the drones.** Whoops in a hall, the same whoops in a noisier hall, and larger drones
-  outdoors each need different levels. An event keeps its own today, so moving between the three means
+  outdoors each need different levels. Each event kept its own, so moving between the three meant
   typing them in again, or finding an earlier event to take them from.
 - **The pilot.** One with a weak video transmitter needs a lower threshold wherever they are seated.
   Today the race director lowers it again in every race.
@@ -46,30 +46,16 @@ Built: [`../design/timing-page.md`](../design/timing-page.md), "Your timers", ha
 
 ## Profiles
 
+Built, but for the custom thresholds in them: [`../design/timing-page.md`](../design/timing-page.md), "Profiles", has 7 to 12 and why.
+
 7. **A profile covers all the event's timers together,** not one timer each. A pilot's weak transmitter is
-   weak at every timer, so what is set for the pilot has to be too.
-
-   | In the profile | With the event, as now |
-   |---|---|
-   | Each timer's gain, default thresholds, `exit` percentage, and who sets its levels (NaeTime) | Which timers it has, and their order |
-   | The pilots' custom thresholds | Each timer's backgrounds, which are the venue's |
-   | | Which timer slots are in use |
-
-8. **There is one profile to start with, called "Default".** Someone timing at home, or with a few
-   friends, never needs another. The user makes as many more as they like, and can rename any of them,
-   Default included. There is always at least one.
-   Rejected: ready-made "Indoor" and "Outdoor" presets, once planned for the LapRF. Their numbers would be
-   guesses, and what suits one hall doesn't suit the next.
-9. **A new profile starts as a copy of the one in use,** custom thresholds included, so it starts from
-   numbers that already work.
-10. **The event names its profile, and doesn't copy it.** A change on the Timing page is saved in the
-    profile, and any other event using it has the change too. So there is one set of numbers, and no
-    step to save them back. A race already run keeps the levels in its race log.
-11. **Changing profile follows the rule for the rest of the setup:** refused while a race is counting down
-    or racing, and a race staged and not yet run is staged again. An FPVGate's backgrounds move with its
-    gain, so a change that alters its gain asks for them to be measured again.
+   weak at every timer, so what is set for the pilot has to be too. It has the pilots' custom thresholds as well as the
+   timers' levels.
+8. **There is one profile to start with, called "Default",** and always at least one.
+9. **A new profile starts as a copy of the one in use,** custom thresholds included.
+10. **The event names its profile, and doesn't copy it.**
+11. **Changing profile follows the rule for the rest of the setup.**
 12. **A timer the profile has no levels for** starts at its type's own starting values.
-    *Deleting a profile other events use* asks which one they should use instead. The one in use can't be deleted.
 
 ## Custom thresholds
 
@@ -139,14 +125,14 @@ Built: [`../design/timing-page.md`](../design/timing-page.md), "Your timers", ha
     | Down the left | The timers in lap order, Add timer, the custom thresholds, and "Before each race" |
     | The rest | The chosen timer's settings, with the notes beside them |
 
-    Built, but for the profile and the custom thresholds: [`timing-page.md`](../design/timing-page.md), 15 to 21. On a
+    Built, but for the custom thresholds: [`timing-page.md`](../design/timing-page.md), 15 to 21. On a
     narrow screen the parts go one under another, with the custom thresholds after the settings.
 22. **When the backgrounds were measured is said once,** beside Measure backgrounds, and not on each timer slot's row, as they are
     all measured together. Built.
 23. **A line under Save says what is saved where:** which settings go in the profile, how many other events use it and so
-    change too, and which stay with this event.
+    change too, and which stay with this event. Built.
 24. **Race control names the profile** beside the race's rules, linking to the Timing page, for someone who has moved venue
-    and not changed it.
+    and not changed it. Built.
 
 ## Buttons
 
@@ -167,10 +153,6 @@ As each step is built:
   ([`../timers/laprf.md`](../timers/laprf.md)). It has to stay above the background on every timer.
 - **The usual background for each type of timer** (16), from real ones. One set too low could put a custom threshold
   below the timer's true background.
-- **Which profile a new event starts on.** Proposed: Default, with "Use the timers from another event" and a
-  copy of an event bringing theirs.
-- **Updating.** Proposed: the active event's levels become Default, and any other event whose levels differ gets a profile
-  of its own, named after the event, so nobody's numbers are lost.
 - **The pads check** has one height for every pilot, so a pilot with a weak transmitter may fail it on a drone that is fine.
 
 ## The order to build it in
@@ -182,5 +164,5 @@ Each step is useful by itself, and brings its part of the user guide.
 3. Named timers (1 to 6). Built. Before profiles, as profiles used by many events would otherwise give one timer another's
    levels, which is why levels were moved into the event
    ([`split-timing.md`](../design/split-timing.md), decision 7).
-4. Profiles (7 to 12, 23 and 24).
+4. Profiles (7 to 12, 23 and 24). Built.
 5. Custom thresholds (13 to 20).

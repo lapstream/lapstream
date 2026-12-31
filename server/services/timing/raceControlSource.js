@@ -32,6 +32,8 @@ const HEARTBEAT_MS = 1000;
 // again would change anything.
 const stagingOf = ({ id: _id, ...staging }) => JSON.stringify(staging);
 
+const conflict = (message) => Object.assign(new Error(message), { status: 409, code: "REFUSED" });
+
 // A race log's file name: when it was staged and its slot, which has ":" in it, as a file name
 // can't on Windows.
 const raceIdOf = (atMs, slotKey) => `${new Date(atMs).toISOString().replace(/[:.]/g, "-")}_${slotKey.replace(/:/g, "_")}`;
@@ -40,7 +42,8 @@ const raceIdOf = (atMs, slotKey) => `${new Date(atMs).toISOString().replace(/[:.
 // session's races from its running order, on the timer `makeTimer` makes (timers.js; the virtual
 // LapRF behind the LapRF driver unless given) and kept under `timerKey` (timers.timerFor; `timerKeyInOldLogs` is what older race logs call it), which timer it
 // is known by `timerIdentity` (timerIdentity.js), set up
-// as `timerSetup` says, a setup of `timerShape` (timerSetup.js), and handing each race to the race
+// as `timerSetup` says, a setup of `timerShape` (timerSetup.js), which `savedTimerSetup()` reads again, from the
+// profile called `profileName()`, and handing each race to the race
 // ingest as the source's resolved race. While a race runs, every change is recorded and published
 // as a timing feed's is; Finalise records its result and fills its slot, and the next race is
 // staged. Race control and the timer run on one clock, moved with real time, unless a test gives
@@ -49,7 +52,7 @@ const raceIdOf = (atMs, slotKey) => `${new Date(atMs).toISOString().replace(/[:.
 // split timers after it, in course order (splitTimers.js), each with the same of its own and the timing
 // point it was put at.
 // eslint-disable-next-line max-lines-per-function -- a closure over the staged race; its steps are functions of their own
-function createRaceControlSource({ normalizedStore, raceStore, ws, state, raceLogDir, clock: given, random = Math.random, makeTimer = timerFor({ type: "virtual" }).make, timerKey = "virtual", timerKeyInOldLogs = timerKey, timerIdentity = calledAlways("Virtual LapRF"), timerShape = LAPRF_SHAPE, timerSetup = VIRTUAL_SETUP, onTimerSetup = () => {}, splits: splitsGiven = [] }) {
+function createRaceControlSource({ normalizedStore, raceStore, ws, state, raceLogDir, clock: given, random = Math.random, makeTimer = timerFor({ type: "virtual" }).make, timerKey = "virtual", timerKeyInOldLogs = timerKey, timerIdentity = calledAlways("Virtual LapRF"), timerShape = LAPRF_SHAPE, timerSetup = VIRTUAL_SETUP, savedTimerSetup = () => timerSetup, onTimerSetup = () => {}, profileName = () => null, splits: splitsGiven = [] }) {
   const clock = given ?? manualClock(Date.now());
   const pacing = given ? null : pace(clock);
   const ingest = createRaceIngest({ normalizedStore, raceStore, ws, state });
@@ -80,12 +83,12 @@ function createRaceControlSource({ normalizedStore, raceStore, ws, state, raceLo
   // has its timer slots timing pilots: gain changes only between races (docs/design/race-control.md,
   // "The timer's setup"). One staged and not yet run is staged again.
   const raceForSetup = {
-    refuseWhileFlying() {
+    refuseWhileFlying(what = "change the timer's settings or measure its backgrounds") {
       const { state: now } = control.status();
-      if (now === "armed" || now === "racing") throw Object.assign(new Error("You can't change the timer's settings or measure its backgrounds while a race is counting down or being flown"), { status: 409, code: "REFUSED" });
+      if (now === "armed" || now === "racing") throw conflict(`You can't ${what} while a race is counting down or being flown`);
     },
     refuseUntilFinalised() {
-      if (race && !unraced()) throw Object.assign(new Error("Finalise the race before changing who sets the timer's levels"), { status: 409, code: "REFUSED" });
+      if (race && !unraced()) throw conflict("Finalise the race before changing who sets the timer's levels");
     },
     stageAgain: () => unraced() && stageNext(),
   };
@@ -329,6 +332,7 @@ function createRaceControlSource({ normalizedStore, raceStore, ws, state, raceLo
       // The timer it is run on, as its log can only be carried on with the same one.
       timer: timerKey,
       timerName: timerIdentity.name(),
+      profile: profileName(),
       levels: levelsOf(timerShape, startFinish.setup()),
       splits: splitsFor(event.id, next.seats),
     };
@@ -490,6 +494,23 @@ function createRaceControlSource({ normalizedStore, raceStore, ws, state, raceLo
     return () => listeners.delete(listener);
   }
 
+  // Puts every timer, a stopped one too, on the setup now saved for it, as the event's profile has changed: all of them or, throwing
+  // why, none. A race staged and not yet run is staged again on them.
+  function useSavedSetups() {
+    raceForSetup.refuseWhileFlying("change the profile");
+    const changes = [{ ...startFinish, savedSetup: savedTimerSetup }, ...splits.devices()].map((device) => ({ device, was: device.setup(), next: device.savedSetup() }));
+    if (changes.some(({ device }) => device.measuring())) throw conflict("Wait until the backgrounds have been measured before you change the profile");
+    if (changes.some(({ was, next }) => was.levelsSetBy !== next.levelsSetBy)) raceForSetup.refuseUntilFinalised();
+    changes.forEach(({ device, next }) => device.swapSetup(next));
+    try {
+      raceForSetup.stageAgain();
+    } catch (error) {
+      changes.forEach(({ device, was }) => device.swapSetup(was));
+      throw conflict(error.message);
+    }
+    changes.forEach(({ device, was }) => device.sendChanges(was));
+  }
+
   function stop() {
     pacing?.stop();
     cancelBatch?.();
@@ -522,6 +543,7 @@ function createRaceControlSource({ normalizedStore, raceStore, ws, state, raceLo
     timerSetup: (key = timerKey) => timerCalled(key).timerSetup(),
     saveTimerSetup: (edit, key = timerKey) => timerCalled(key).saveSetup(edit),
     measureBackgrounds: (key = timerKey) => timerCalled(key).measureBackgrounds(),
+    useSavedSetups,
     setTimerStopped: splits.setStopped,
     // A timer has a new name, which is looked up each time it is shown.
     timerNamed: () => republish(),

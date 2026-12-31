@@ -248,9 +248,11 @@ a race back up", below), and a settings save that changes nothing about the sour
   timer's setup has its own shape (`LAPRF_SHAPE`, `FPVGATE_SHAPE` and so on): how many timer slots and
   receivers, and each field's range and starting value, which the server lists with each timer
   for the page to draw.
-  - *Kept per timer* with the event (`raceControlTimerSetups`), under its key (`timerKey` in
+  - *Kept per timer,* under its key (`timerKey` in
     `services/settings.js`): "virtual", or its id in the list of your timers, "timer 3"
-    ([`timing-page.md`](timing-page.md), 26), so each of the event's timers keeps its own, whatever its name or address. The virtual LapRF starts knowing its own backgrounds;
+    ([`timing-page.md`](timing-page.md), 26), so each of the event's timers has its own, whatever its name or address. Its
+    levels are in the event's profile, and its timer slots in use and backgrounds with the event
+    (`raceControlTimerSetups`; [`timing-page.md`](timing-page.md), 32). The virtual LapRF starts knowing its own backgrounds;
     a LapRF's and an FPVGate's are unknown until measured.
   - *Its own routes* (`PUT /api/race-control/timer`, `POST
     /api/race-control/timer/backgrounds`, each naming the timer by its `key`), not the settings save, which restarts the source in
@@ -258,14 +260,15 @@ a race back up", below), and a settings save that changes nothing about the sour
     `GET /api/race-control/timers` lists every timer with its setup as saved, so the panel shows
     it, read only, while race control is stopped.
   - *A save* sends each changed gain to the timer at once (the driver's `setGain`), and a changed
-    `exit` percentage (`setExitBelow`), and is kept with the event. A race staged and not yet
+    `exit` percentage (`setExitBelow`), and is kept. Changing the event's profile does the same for every timer at
+    once (`useSavedSetups`). A race staged and not yet
     run is staged again, so it starts at what was saved; the timer's setup otherwise reaches a
     race only at its staging. A race staged again after Re-run is the same race, and keeps what it
     was staged with, or a new heat would leave the first attempt's behind.
   - *Measure backgrounds* reads every timer slot for 5 seconds and keeps each one's middle reading.
     Over a minute with every transmitter off, a 5-second average strayed at most 5 from the
-    minute's, and gain doesn't move a background, so nothing needs measuring again after a gain
-    change (block 2d). A reading more than its type's rise above its timer slot's middle one is a
+    minute's on a LapRF, whose gain doesn't move a background, so nothing needs measuring again after a gain
+    change (block 2d). An FPVGate's gain does, so the Timing page asks for it ([`timing-page.md`](timing-page.md), 39). A reading more than its type's rise above its timer slot's middle one is a
     transmitter rising or carried past, and the measurement is refused naming the timer slots: 100
     on a LapRF, whose quiet readings strayed at most 37; 20 on FPVGate, whose rose at most 4,
     provisional until a drone has been measured on one. One left on steadily can't be told from a

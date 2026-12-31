@@ -5,6 +5,7 @@ const { normalizeToken } = require("../services/raceStore/utils");
 const { withControlPoints } = require("./controlPoints");
 const { upgradeDatabase } = require("./upgrade");
 const { CALLED, withYourTimers } = require("./yourTimers");
+const { withProfile } = require("./timerProfiles");
 const { STARTER_LOOK } = require("../shared/looks.mjs");
 
 let dbInstance = null;
@@ -3085,6 +3086,32 @@ const MIGRATIONS = [
       events.forEach(({ timing: { raceControlTimers } }) => withYourTimers({ raceControlTimers }, idOf));
       const save = db.prepare("UPDATE events SET timing = ? WHERE id = ?");
       events.forEach(({ id, timing }) => save.run(JSON.stringify(withYourTimers(timing, idOf)), id));
+    },
+  },
+  {
+    version: 98,
+    // Profiles (docs/design/timing-page.md, "Profiles"): a named set of levels for all the timers, which events name, where each
+    // event kept its own. The active event's levels become the first, "Default", and any other
+    // whose levels differ from those has one of its own.
+    up(db) {
+      db.exec(`
+        CREATE TABLE timer_profiles (
+          id     INTEGER PRIMARY KEY AUTOINCREMENT,
+          name   TEXT NOT NULL UNIQUE COLLATE NOCASE,
+          levels TEXT NOT NULL
+        );
+      `);
+      const insert = db.prepare("INSERT INTO timer_profiles (name, levels) VALUES (?, ?)");
+      const update = db.prepare("UPDATE timer_profiles SET levels = ? WHERE id = ?");
+      const save = ({ id, name, levels }) => {
+        if (!id) return Number(insert.run(name, JSON.stringify(levels)).lastInsertRowid);
+        update.run(JSON.stringify(levels), id);
+        return id;
+      };
+      const profiles = [{ id: save({ name: "Default", levels: {} }), name: "Default", levels: {} }];
+      const saveTiming = db.prepare("UPDATE events SET timing = ? WHERE id = ?");
+      const events = db.prepare("SELECT id, name, timing FROM events WHERE timing IS NOT NULL ORDER BY isActive DESC, id DESC").all();
+      events.forEach(({ id, name, timing }) => saveTiming.run(JSON.stringify(withProfile(JSON.parse(timing), name, profiles, save)), id));
     },
   },
 ];

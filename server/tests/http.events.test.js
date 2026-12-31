@@ -255,7 +255,7 @@ test("a duplicated event has the original's setup, format and files, and none of
   await request(server).put(`/api/events/${id}/track`).send(tracedTrack(LOOP, [{ id: "a", at: [0.1, 0.5] }], { aspect: 1.5 }));
   await request(server).post(`/api/events/${id}/track/layout`).send({ imageData: PNG, aspect: 1.5 });
   await request(server).put(`/api/events/${id}/overlay-css`).send({ css: ".grid { color: red; }" });
-  const setupAt = (background, measuredAtMs) => ({ timerSlots: [{ inUse: true, threshold: 900, background, measuredAtMs }], receivers: [{ gain: 30 }] });
+  const setupAt = (background, measuredAtMs) => ({ timerSlots: [{ inUse: true, background, measuredAtMs }] });
   const laprf = { id: raceStore.addTimer({ type: "laprf", address: "192.168.1.10" }) };
   raceStore.setEventTiming(id, { source: "race-control", raceControlTimers: [laprf], raceControlTimerSetups: { [`timer ${laprf.id}`]: setupAt(850, 1000), virtual: setupAt(843, null) } });
 

@@ -336,6 +336,12 @@ has to continue as a second group, such as on a second day or with new line-ups.
 scored the same way, or a check warns that their times don't compare. To add up places from separate
 rankings instead, use [Combined points](#combined-points).
 
+## Profile {#profile}
+
+A named set of levels for all of your timers: their default thresholds, gains and exit percentages. Make one for each kind of place you
+race, or each type of drone, and choose the right one on the Timing page. Several events can use the same profile. See
+[Different levels for different places](../timer/levels#profiles).
+
 ## Provisional {#provisional}
 
 Not settled yet. Names in italics are provisional: they follow the ranking above them until the line-up

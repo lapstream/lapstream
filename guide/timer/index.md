@@ -88,13 +88,15 @@ Three things are worth knowing:
 
 ## Each event has its own timers {#each-event}
 
-Lapstream remembers which timers each event uses, along with their settings there and the choice between race control and
+Lapstream remembers which timers each event uses, and the choice between race control and
 another timing system. So you can use the club's LapRF at one event and a borrowed FPVGate at the next, and each
 one is set up as you left it when you go back.
 
+The timers' levels are kept in a [profile](./levels#profiles), which several events can share.
+
 A new event starts with no timers. If you are using the same ones as last time, you don't need to set them up
 again. On the page that asks how the races are timed, look for **Or use the timers from another event**, choose
-the event, and click **Use these timers**. This brings the timers and their settings. It doesn't bring the
+the event, and click **Use these timers**. This brings the timers, and the event uses the same profile. It doesn't bring the
 [backgrounds](./levels#measure), so measure them again at the new venue. This choice only appears once another event has a real timer.
 
 You can also [copy the whole event](../event/events#duplicate), and its timers come with it in the same way.
@@ -117,7 +119,7 @@ make that event active and remove it there first. The virtual LapRF isn't in the
 ## Changing to a different timer {#change-timer}
 
 Click **Stop**, then **Replace timer**. Choose one of **Your timers**, or add a new one. If you go back to a timer you used
-before at this event, its settings come back with it.
+before, its settings come back with it.
 
 ## Adding timers round the course {#split-timers}
 

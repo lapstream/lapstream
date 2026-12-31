@@ -51,13 +51,13 @@ function keySent(key) {
 // stopped; the changes are routes of their own, not the settings save, which restarts the source,
 // and a conflict when race control isn't running, as that is when the timer is connected.
 function addTimerSetupRoutes(router, { adapterManager, raceStore, settingsBox }) {
-  // `{ timers, timingPoints, measureMs }`: each timer in its place on the course (timersOnCourse), the ids
-  // of the track map's timing points in course order, null for no track map, and how long measuring the
+  // `{ timers, profile, timingPoints, measureMs }`: each timer in its place on the course (timersOnCourse), the id of the
+  // profile their levels are from, the ids of the track map's timing points in course order, null for no track map, and how long measuring the
   // backgrounds takes.
   router.get("/api/race-control/timers", (req, res) => {
-    const { eventId, raceControlTimers, raceControlTimerSetups, raceControlStoppedTimers } = settingsBox.current;
+    const { eventId, raceControlProfile, raceControlTimers, raceControlStoppedTimers } = settingsBox.current;
     const timingPoints = raceStore.timingPointIds(eventId);
-    ok(res, { timers: timersOnCourse(withTimingPoints(raceControlTimers, timingPoints), (key) => raceControlTimerSetups[key] ?? null, raceControlStoppedTimers), timingPoints, measureMs: MEASURE_MS });
+    ok(res, { timers: timersOnCourse(withTimingPoints(raceControlTimers, timingPoints), settingsBox.timerSetup, raceControlStoppedTimers), profile: raceControlProfile, timingPoints, measureMs: MEASURE_MS });
   });
 
   // `{ key, stopped }`: that split timer stopped by itself or started again, at any time, a race included.

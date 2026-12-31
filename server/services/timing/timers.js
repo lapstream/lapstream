@@ -8,7 +8,7 @@ const { DEFAULT_TIMER } = require("./madeUpRace");
 const { createMadeUpPilots } = require("./madeUpPilots");
 const { createVirtualLaprfServer } = require("./virtualLaprf");
 const { createVirtualTimer } = require("./virtualTimer");
-const { LAPRF_SHAPE, FPVGATE_SHAPE, ROTORHAZARD_SHAPE, NAETIME_SHAPE, blankSetup, normalizeSetup } = require("./timerSetup");
+const { LAPRF_SHAPE, FPVGATE_SHAPE, ROTORHAZARD_SHAPE, NAETIME_SHAPE, blankSetup, needsMeasuringAgain, normalizeSetup } = require("./timerSetup");
 const { timerKey } = require("../settings");
 const { calledAlways, identityOf } = require("./timerIdentity");
 
@@ -104,11 +104,12 @@ function setupOf(timer, saved) {
 // its role from its place, the timing point it stands at (`timingPoint`, null for none, as withTimingPoints
 // gave it), whether it is stopped by itself (`stopped`, the keys of those that are), its name, the ID it gives itself, null for
 // none yet, and whether it is of a type that has one and will be called by it (`willTakeId`), its
-// setup (`saved` as for setupOf), and what its timer slots, its receivers and the whole timer are set
+// setup (`saved` as for setupOf), whether its backgrounds need measuring again (`measureAgain`), and what its timer slots, its receivers and the whole timer are set
 // with.
 function timersOnCourse(timers, saved, stopped) {
   return timers.map((timer, idx) => {
     const { key, shape } = timerFor(timer);
+    const setup = setupOf(timer, saved);
     return {
       key,
       id: timer.id ?? null,
@@ -120,7 +121,8 @@ function timersOnCourse(timers, saved, stopped) {
       role: idx === 0 ? "Start/finish line" : `Split ${idx}`,
       timingPoint: timer.timingPoint ?? null,
       stopped: stopped.includes(key),
-      setup: setupOf(timer, saved),
+      setup,
+      measureAgain: needsMeasuringAgain(setup, shape),
       timerSlotFields: shape.timerSlotFields,
       receiverFields: shape.receiverFields,
       timerFields: shape.timerFields,

@@ -5,6 +5,7 @@ import { Button } from "../ui/button";
 import { useSharedRaceData } from "../raceDataContext";
 import useServerNow from "../../hooks/useServerNow";
 import useRaceControlTimers from "../../hooks/useRaceControlTimers";
+import useTimerProfiles from "../../hooks/useTimerProfiles";
 import { useToast } from "../Toast";
 import { api } from "@/lib/api";
 import { movedAlong, placesOf, timersAt, timersWith } from "@/lib/coursePlaces";
@@ -16,6 +17,7 @@ import SourceBar, { SURFACE, sourceState } from "./SourceBar";
 import NameAndAddress from "./NameAndAddress";
 import TimerSetupPanel from "./TimerSetupPanel";
 import PadsCheck from "./PadsCheck";
+import ProfilePicker from "./ProfilePicker";
 
 // The selected timer's settings, which its row's tab controls.
 const PANEL_ID = "timer-settings";
@@ -25,12 +27,14 @@ const STOPPED = { dot: "bg-faint-foreground", text: "text-muted-foreground", gre
 // A timer's status in the list (docs/design/timing-page.md, 16 and 19): stopped or paused from
 // the source's `state`, or stopped by itself, as the pill's words come from hearing the timer; while
 // running, its health from the race bar's feed (`health`, null until the feed has it) in the timer
-// pill's words and colours at `now`, drawn greyed once not heard from, unless another timer has answered in its place.
-function statusOf({ state, stopped, isSplit, health, now }) {
+// pill's words and colours at `now`, drawn greyed once not heard from, unless another timer has answered in its place, or its
+// backgrounds need measuring again (`measureAgain`).
+function statusOf({ state, stopped, isSplit, health, measureAgain, now }) {
   if (state === "stopped" || stopped) return { ...STOPPED, word: "Stopped" };
   if (state === "paused") return { ...STOPPED, word: "Paused" };
   if (!health) return { ...STOPPED, word: "Starting" };
   if (health.other && health.level === "live") return { dot: "bg-warn", text: "text-warn", greyed: false, word: "A different timer" };
+  if (measureAgain && health.level === "live") return { dot: "bg-warn", text: "text-warn", greyed: false, word: "Measure again" };
   const look = timerLook(health, isSplit);
   return { dot: look.dot, text: look.text, greyed: health.level === "quiet", word: heardText(health, now) };
 }
@@ -238,10 +242,16 @@ function DifferentTimer({ timer, other }) {
   );
 }
 
+// Says that the gain isn't the one the backgrounds were measured at, which moves them.
+function MeasureAgain() {
+  return <p className="mb-3.5 max-w-[900px] rounded-md bg-warn/12 px-3 py-2.5 text-sm">The gain has changed, which changes the backgrounds. Switch off every drone and measure them again.</p>;
+}
+
 // The selected timer's settings (docs/design/timing-page.md, 18 and 19): its name and type, what can be done to it
 // (`children`), what it says of itself while it runs (`health`, from the race bar's feed), the name and address of one of your timers, the address waiting until the timers are stopped
-// (`locked`), and the timer slot table, which waits until it is `running`.
-function TimerPanel({ timer, health, tabId, isSplit, locked, running, toStart, measureMs, onSetup, onNamed, children }) {
+// (`locked`), and the timer slot table (`setup`, TimerSetupPanel's own props), which waits until it is `running`,
+// its levels those of the profile `levelsFrom`.
+function TimerPanel({ timer, health, tabId, locked, running, onNamed, levelsFrom, setup, children }) {
   return (
     <div role="tabpanel" id={PANEL_ID} aria-labelledby={tabId} className="min-w-0 px-5 pt-3.5 pb-5 lg:col-start-2 lg:row-span-2 lg:row-start-1">
       <div className="mb-3.5 flex flex-wrap items-center gap-x-4 gap-y-1.5">
@@ -250,9 +260,10 @@ function TimerPanel({ timer, health, tabId, isSplit, locked, running, toStart, m
         <span className="ml-auto flex flex-wrap items-center gap-2">{children}</span>
       </div>
       {running && health?.other && <DifferentTimer timer={timer} other={health.other} />}
+      {running && timer.measureAgain && <MeasureAgain />}
       {running && health && <TimerFacts health={health} />}
       {timer.id !== null && <NameAndAddress key={timer.key} timer={timer} locked={locked} onChange={onNamed} />}
-      <TimerSetupPanel key={`${timer.key} ${running}`} timer={timer} measureMs={measureMs} running={running} toStart={toStart} isSplit={isSplit} onSetup={onSetup} />
+      <TimerSetupPanel key={`${timer.key} ${running} ${levelsFrom}`} timer={timer} running={running} {...setup} />
     </div>
   );
 }
@@ -333,10 +344,11 @@ const NO_TIMERS = [];
 
 // Race control's timers, as the server lists them: the list, and the selected timer's settings. The selected timer is named in the URL (`/timing?timer=<its key>`), so the timer pill's
 // link opens its settings; the one at `place` when none or another is named. Removing the last timer leaves
-// nothing chosen, bringing back the two choices.
-function RaceControlTimers({ settings, save, reload, startAt, onChooseTimer }) {
+// nothing chosen, bringing back the two choices. `profile` is the one the levels are saved in, and `onDirty(dirty)` says whether
+// any typed isn't saved.
+function RaceControlTimers({ settings, save, reload, startAt, onChooseTimer, profile, onDirty }) {
   const track = useSharedRaceData()?.data?.normalized?.event?.track;
-  const { list, error, setSetup, setStopped } = useRaceControlTimers(settings.raceControlTimers, track);
+  const { list, error, setSetup, setStopped } = useRaceControlTimers(settings.raceControlTimers, settings.raceControlProfile, track);
   const [place, setPlace] = useState(startAt);
   const [params, setParams] = useSearchParams();
   const { healthOf, now } = useTimerHealths();
@@ -368,7 +380,7 @@ function RaceControlTimers({ settings, save, reload, startAt, onChooseTimer }) {
         mapped={mapped}
         at={at}
         onSelect={select}
-        statusAt={(idx) => statusOf({ state, stopped: isStopped(timers[idx]), isSplit: idx > 0, health: healthOf(timers[idx]), now })}
+        statusAt={(idx) => statusOf({ state, stopped: isStopped(timers[idx]), isSplit: idx > 0, health: healthOf(timers[idx]), measureAgain: timers[idx].measureAgain, now })}
         lockedBy={lockedBy}
         onAdd={edits.add}
       >
@@ -378,13 +390,18 @@ function RaceControlTimers({ settings, save, reload, startAt, onChooseTimer }) {
         timer={timer}
         health={healthOf(timer)}
         tabId={`timer-tab-${at}`}
-        isSplit={at > 0}
         locked={lockedBy !== null}
         running={state === "running" && !isStopped(timer)}
-        toStart={startsWith(state, timers.length)}
-        measureMs={list.measureMs}
-        onSetup={(setup) => setSetup(timer.key, setup)}
         onNamed={reload}
+        levelsFrom={list.profile}
+        setup={{
+          profile,
+          isSplit: at > 0,
+          toStart: startsWith(state, timers.length),
+          measureMs: list.measureMs,
+          onSetup: (setup, measureAgain) => setSetup(timer.key, setup, measureAgain),
+          onDirty,
+        }}
       >
         <PlaceButtons
           canMove={edits.canMove(at)}
@@ -403,17 +420,28 @@ function RaceControlTimers({ settings, save, reload, startAt, onChooseTimer }) {
   );
 }
 
-// The Timing page under race control (docs/design/timing-page.md, 15), one surface: the bar with its state and
-// buttons, the timers down the left with the pads check under them, and the selected timer's settings. On a
+// Why the event's profile can't change now, or null: a race is on its timer slots, or something typed (`dirty`) would be lost.
+function profileHeld(raceState, dirty) {
+  if (raceState === "armed" || raceState === "racing") return "You can change the profile when the race is over.";
+  return dirty ? "Save your changes below before you change the profile." : null;
+}
+
+// The Timing page under race control (docs/design/timing-page.md, 15), one surface: the bar with its state, the profile and
+// its buttons, the timers down the left with the pads check under them, and the selected timer's settings. On a
 // narrow screen they go one under another, the pads check last. The timer at `startAt` is selected first, and
 // Replace timer and Add timer open the timer picker (`onChooseTimer`, with a choice as timing.jsx's ChoosingStep
 // takes it).
 export default function RaceControlView({ settings, save, reload, startAt, onChooseTimer }) {
+  const profiles = useTimerProfiles(reload);
+  const [dirty, setDirty] = useState(false);
+  const raceState = useSharedRaceData()?.data?.normalized?.raceControl?.state;
   return (
     <div className={SURFACE}>
-      <SourceBar title="Race control" settings={settings} save={save} />
+      <SourceBar title="Race control" settings={settings} save={save}>
+        <ProfilePicker list={profiles} held={profileHeld(raceState, dirty)} />
+      </SourceBar>
       <section aria-label="Race control's timers" className="grid lg:grid-cols-[320px_minmax(0,1fr)] lg:grid-rows-[auto_1fr]">
-        <RaceControlTimers settings={settings} save={save} reload={reload} startAt={startAt} onChooseTimer={onChooseTimer} />
+        <RaceControlTimers settings={settings} save={save} reload={reload} startAt={startAt} onChooseTimer={onChooseTimer} profile={profiles.current} onDirty={setDirty} />
         <BeforeEachRace />
       </section>
     </div>

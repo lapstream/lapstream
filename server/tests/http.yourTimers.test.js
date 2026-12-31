@@ -2,6 +2,7 @@ const test = require("node:test");
 const assert = require("node:assert");
 const request = require("supertest");
 const { bootServer, testEvent } = require("./testHarness");
+const { keptByEvent, levelsIn } = require("../services/timing/timerSetup");
 
 const server = bootServer();
 const raceStore = require("../services/raceStore");
@@ -33,7 +34,8 @@ test("a new timer has its type and the next number until it is given a name, and
 
 test("a timer keeps its setup when its address or its name changes", async () => {
   const [fpvgate] = (await listed());
-  raceStore.setEventTiming(event.id, { ...raceStore.getEventTiming(event.id), raceControlTimerSetups: { [fpvgate.key]: { ...fpvgate.setup, exitBelowPercent: 17 } } });
+  raceStore.setEventTiming(event.id, { ...raceStore.getEventTiming(event.id), raceControlTimerSetups: { [fpvgate.key]: keptByEvent(fpvgate.setup) } });
+  raceStore.saveLevels(raceStore.listProfiles()[0].id, fpvgate.key, { ...levelsIn(fpvgate.setup), exitBelowPercent: 17 });
   assert.strictEqual((await change(fpvgate.id, { address: "http://192.168.1.44/" })).body.data.address, "192.168.1.44");
   assert.strictEqual((await change(fpvgate.id, { name: "Start gate" })).status, 200);
   const [now] = await listed();

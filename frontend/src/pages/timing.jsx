@@ -17,8 +17,8 @@ import useSettings from "../../hooks/useSettings";
 import useYourTimers from "../../hooks/useYourTimers";
 
 // The settings this page edits: the source, each source's own, and race control's timers, which are
-// the active event's. It sends back which event they were read for, as the server refuses a save meant
-// for another.
+// the active event's, and its profile, which only the profiles' own route changes. It sends back which event they
+// were read for, as the server refuses a save meant for another.
 const SOURCE_FIELDS = [
   "eventId",
   "sourceEnabled",
@@ -35,6 +35,7 @@ const SOURCE_FIELDS = [
   "mockRaceLaps",
   "mockSeed",
   "raceControlTimers",
+  "raceControlProfile",
 ];
 
 // The path the settings have chosen: nothing, race control, or another timing system. Race

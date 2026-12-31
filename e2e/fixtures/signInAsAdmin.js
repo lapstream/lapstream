@@ -2,7 +2,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { progressSummary, readinessSummary } = require("./readiness");
 const { readSettings, readTiming } = require("../../server/services/settings");
-const { answerYourTimers } = require("./timingPage");
+const { answerProfiles, answerYourTimers } = require("./timingPage");
 const { MEASURE_MS } = require("../../server/services/timing/timerSetup");
 const { STARTER_LOOK } = require("../../server/shared/looks.mjs");
 
@@ -10,7 +10,7 @@ const { STARTER_LOOK } = require("../../server/shared/looks.mjs");
 // password: the dev server the tests attach to has its own, which they can't know. Answers the
 // page's session check as a signed-in admin, and the admin-only reads the tested pages make:
 // the server's computer at one address on the network, GET /api/settings with this computer's own settings and an event
-// with no timing chosen yet, race control's timers as none and no other event's to use, the Dashboard's readiness and progress with the
+// with no timing chosen yet, race control's timers as none and no other event's to use, the one profile, the Dashboard's readiness and progress with the
 // fixture's, no feed names to match (the navigation's count), the active event's overlay CSS and
 // logos as none, its track as not drawn, no newer Lapstream known, and its lights' look as the one an event starts with, with no lights; and every headshot as the app's transparent
 // placeholder, as a pilot without one would log a 404. Anything else admin-only is still refused,
@@ -45,6 +45,7 @@ async function signInAsAdmin(page) {
   );
   await page.route("**/api/latest-release", (route) => route.fulfill({ json: { data: null, error: null } }));
   await answerYourTimers(page);
+  await answerProfiles(page);
   await page.route("**/api/race-control/timers", (route) => route.fulfill({ json: { data: { timers: [], measureMs: MEASURE_MS }, error: null } }));
   await page.route("**/api/race-control/timers/other-events", (route) => route.fulfill({ json: { data: [], error: null } }));
 }

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Button } from "../ui/button";
 import { inputClass } from "../ui/input";
 import { useToast } from "../Toast";
@@ -41,6 +41,19 @@ const savedOf = (typed, fields) => ({
   receivers: typed.receivers.map((row) => savedValues(row, fields.receiver)),
   ...savedValues(typed.timer[0], fields.timer),
 });
+
+// Says which of the settings go in the profile, which other events may use, and which stay with this event.
+function SavedWhere({ fields, profile }) {
+  const inProfile = fields.map(({ label }) => label.replace(" (%)", "").toLowerCase());
+  const others = profile.otherEvents.length;
+  return (
+    <p className="text-[13px] text-faint-foreground">
+      The {new Intl.ListFormat("en-GB").format(inProfile)} {inProfile.length > 1 ? "are" : "is"} saved in the <strong className="font-semibold text-muted-foreground">{profile.name}</strong> profile
+      {others > 0 && `, which ${others === 1 ? "1 other event also uses" : `${others} other events also use`}. A change here changes ${others === 1 ? "it" : "them"} too`}. The backgrounds and the timer slots in use
+      are kept for this event only.
+    </p>
+  );
+}
 
 // One choice, for a `field` with options, as NumberInput is for a number.
 function ChoiceInput({ list, idx, named, field, typed, onType, disabled }) {
@@ -168,10 +181,11 @@ function TimerSlotTable({ setup, fields, typed, onType, disabled }) {
 // server lists it (useRaceControlTimers), its setup the saved one, shown read only unless it is
 // `running`, as the timer slots are set over the timer's connection; `toStart` is what starts it, and `isSplit` whether it is a split timer. It saves through
 // race control's own route, so race control keeps running and a staged race stays staged, and
-// hands the setup answered to `onSetup(setup)`. A change is refused while a race is counting down
-// or racing, and the server's reason shown. Give it a key that changes with `running`, so what was
-// typed goes when the timer stops.
-export default function TimerSetupPanel({ timer, measureMs, running, toStart, isSplit, onSetup }) {
+// hands the setup answered to `onSetup(setup, measureAgain)`. A change is refused while a race is counting down
+// or racing, and the server's reason shown. `profile` is the one the levels are saved in, null until read, and
+// `onDirty(dirty)` says whether anything typed isn't saved. Give it a key that changes with `running` and the profile, so
+// what was typed goes when either changes.
+export default function TimerSetupPanel({ timer, profile, measureMs, running, toStart, isSplit, onSetup, onDirty }) {
   const toast = useToast();
   const fields = { timerSlot: timer.timerSlotFields, receiver: timer.receiverFields, timer: timer.timerFields };
   // A receiver for each timer slot is set in its row; one for them all with the whole timer.
@@ -182,6 +196,10 @@ export default function TimerSetupPanel({ timer, measureMs, running, toStart, is
   const canSetOwn = fields.timer.some(({ name }) => name === "levelsSetBy");
 
   const dirty = JSON.stringify(typed) !== JSON.stringify(typedOf(timer.setup, fields));
+  useEffect(() => {
+    onDirty(dirty);
+    return () => onDirty(false);
+  }, [dirty, onDirty]);
   const onType = (list, idx, field, value) => setTyped((now) => ({ ...now, [list]: now[list].map((row, at) => (at === idx ? { ...row, [field]: value } : row)) }));
 
   // Runs one call to the timer's setup, `what` naming it while it runs, and takes the setup it
@@ -192,7 +210,7 @@ export default function TimerSetupPanel({ timer, measureMs, running, toStart, is
     try {
       const answered = await call();
       const next = { timerSlots: answered.timerSlots, receivers: answered.receivers, ...Object.fromEntries(fields.timer.map(({ name }) => [name, answered[name]])) };
-      onSetup(next);
+      onSetup(next, answered.measureAgain);
       if (retype) setTyped(typedOf(next, fields));
       toast(done, "success");
     } catch (err) {
@@ -224,6 +242,7 @@ export default function TimerSetupPanel({ timer, measureMs, running, toStart, is
             <span className="inline-block text-[13px] text-faint-foreground first-letter:uppercase">{measuredText(timer.setup.timerSlots)}</span>
           </div>
         )}
+        {profile && <SavedWhere fields={[...fields.receiver, ...fields.timer, ...fields.timerSlot]} profile={profile} />}
       </div>
       <SetupNotes timer={timer} automatic={canSetOwn ? typed.timer[0].levelsSetBy === "timer" : null} isSplit={isSplit} />
     </div>

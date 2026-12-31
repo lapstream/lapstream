@@ -81,22 +81,26 @@ test("the timing an old settings file holds goes to the active event, or the new
     listEvents: () => [{ id: 2 }, { id: 1 }],
     getEventTiming: (id) => timings[id] ?? null,
     setEventTiming: (id, timing) => (timings[id] = timing),
+    listProfiles: () => [{ id: 4, name: "Default", levels: {} }],
+    saveProfile: ({ id, levels }) => ((timings.levels = levels), id),
     idOfTimerAt: ({ type, address }) => (assert.deepStrictEqual([{ type, address }], laprf), 7),
   });
-  const setup = { timerSlots: [], receivers: [] };
+  const setup = { timerSlots: [{ inUse: false, threshold: 700, background: 850, measuredAtMs: 1000 }], receivers: Array(8).fill({ gain: 40 }) };
   const saved = { source: "race-control", raceControlTimers: laprf, raceControlTimerSetups: { "laprf 192.168.1.10": setup }, recordingPostRollSeconds: 17 };
   readSaved(t, saved);
 
   const store = storeOf(1);
   moveTimingToEvent(store);
   assert.deepStrictEqual([store.timings[1].source, store.timings[1].raceControlTimers, store.timings[2]], ["race-control", [{ id: 7 }], undefined]);
-  assert.deepStrictEqual(store.timings[1].raceControlTimerSetups, { "timer 7": setup }, "its timer is one of yours, its setup with it");
+  const kept = { timerSlots: [{ inUse: false, background: 850, measuredAtMs: 1000 }] };
+  assert.deepStrictEqual([store.timings[1].raceControlProfile, store.timings[1].raceControlTimerSetups], [4, { "timer 7": kept }], "its timer is one of yours, what the event keeps of its setup with it");
+  assert.deepStrictEqual(store.timings.levels, { "timer 7": { timerSlots: [{ threshold: 700 }], receivers: setup.receivers } }, "and its levels are in the profile");
   assert.strictEqual(timingInSettingsFile(), null, "moved once: an event made active later doesn't get it too");
   assert.strictEqual(readSettings().recordingPostRollSeconds, 17, "the file keeps the computer's own");
   fs.writeFileSync(process.env.SETTINGS_PATH, JSON.stringify(saved));
   const noneActive = storeOf(null);
   moveTimingToEvent(noneActive);
-  assert.deepStrictEqual(Object.keys(noneActive.timings), ["2"]);
+  assert.deepStrictEqual(Object.keys(noneActive.timings), ["2", "levels"]);
   fs.writeFileSync(process.env.SETTINGS_PATH, JSON.stringify(saved));
   const chosen = storeOf(1, { 1: { source: "mock" } });
   moveTimingToEvent(chosen);

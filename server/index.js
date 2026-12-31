@@ -299,13 +299,12 @@ const adapterManager = createAdapterManager({
   // What every reset starts from: the database's state, and the recorder's and the speech
   // feed's status, which are not the source's either.
   baseState: () => [...databaseState(), { derived: { recording: recordingService.getStatus() } }, speechState()],
-  // The active event's timer setups. They save through race control's own route, not the settings
-  // save, which would restart the source in the middle of its race.
+  // The active event's timer setups and the name of its profile. They save through race control's own route, not the
+  // settings save, which would restart the source in the middle of its race.
   timerSetups: {
-    get: (key) => settingsBox.current.raceControlTimerSetups[key] ?? null,
-    save(key, setup) {
-      settingsBox.save({ raceControlTimerSetups: { ...settingsBox.current.raceControlTimerSetups, [key]: setup } });
-    },
+    get: (key) => settingsBox.timerSetup(key),
+    save: (key, setup) => settingsBox.saveTimerSetup(key, setup),
+    profileName: () => raceStore.getProfile(settingsBox.current.raceControlProfile).name,
   },
   stoppedTimers: () => settingsBox.current.raceControlStoppedTimers,
 });

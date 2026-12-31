@@ -50,6 +50,9 @@ again.
 
 Measure again whenever you move the timer, change its gain, or set up at a new venue.
 
+If you change an FPVGate's gain, or choose a [profile](#profiles) with a different one, Lapstream reminds you: the timer says **Measure again**
+in the list until you do.
+
 ## Step 2: fly some laps {#fly}
 
 Run a practice race with a few pilots, and ask them to fly as they would in a real one. Include some passes that
@@ -88,6 +91,33 @@ click **Save**. Every race starts from it.
 
 Start with the same level for every timer slot, and change one on its own only if its lane shows that it needs it. You can save
 changes between races, but not while one is counting down or being flown.
+
+## Different levels for different places {#profiles}
+
+Levels that work for whoops in a small hall won't suit larger drones outdoors. A **profile** keeps one set of levels for all of your
+timers, so you can have one for each place or type of drone and switch between them, instead of typing the numbers in again.
+
+There is one to start with, called **Default**. If you always race in the same place, it's all you need.
+
+To make another, open the **Timing** page:
+
+1. Click **New profile**, at the top beside its name.
+2. Type a name, such as "Sports hall", and click **Make the profile**. It starts as a copy of the one you were using, and the event uses it
+   straight away.
+3. Change the levels and click **Save**. The profile you copied keeps its old ones.
+
+Next time you race there, choose it from the **Profile** list. The **Race control** page also names the profile above the pilots' lanes, so you can
+see if you forgot. You can't change profile while a race is counting down or being flown.
+
+Several events can use the same profile. If you change a level at one, it changes at the others too. The words under **Save** tell you how many
+other events use it. Races you have already flown aren't affected.
+
+Some settings belong to the event, not the profile: which [timer slots are in use](#in-use), and the
+[backgrounds](#measure), because those depend on where the timer is that day. A new event starts on your oldest profile, which is Default unless you deleted it. A
+[copy of an event](../event/events#duplicate) uses the same profile as the original.
+
+To rename or delete a profile, click **Manage profiles**. You can't delete the one this event is using. If other events use the one you
+delete, Lapstream asks which profile they should use instead.
 
 ## The numbers on each timer {#numbers}
 

@@ -3,6 +3,7 @@
 module.exports = [
   require("./events"),
   require("./yourTimers"),
+  require("./timerProfiles"),
   require("./tracks"),
   require("./savedTracks"),
   require("./looks"),

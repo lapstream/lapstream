@@ -84,8 +84,11 @@ const TIMING_DEFAULTS = {
   // None on a fresh install: choosing race control is choosing its timer (docs/design/timing-page.md,
   // decisions 2 and 12).
   raceControlTimers: [],
-  // Each timer's setup (services/timing/timerSetup.js), by its key (timerKey). Saved through race control's
-  // own route, not the settings save.
+  // The profile the timers' levels are kept in (raceStore/timerProfiles.js), by id, null until something is chosen. Saved
+  // through the profiles' own route, not the settings save.
+  raceControlProfile: null,
+  // What the event keeps of each timer's setup beside its levels (services/timing/timerSetup.js), by its key
+  // (timerKey). Saved through race control's own route too.
   raceControlTimerSetups: {},
   // The split timers stopped by themselves, by key: each stays stopped until it is started again,
   // through stopping and starting the timing (docs/design/split-timing.md, decision 8). Saved through
@@ -239,9 +242,9 @@ function writeSettings(nextSettings) {
 const SOURCES = ["none", "race-control", "race-frame-file", "race-frame-url", "race-frame-replay", "rotorhazard", "mock"];
 // What a running or paused source holds: the source, race control's timers and each source's own
 // settings. The settings route refuses a change to them until it stops (docs/design/timing-page.md,
-// decision 7). Each timer's setup, and which split timers are stopped, are race control's own routes',
+// decision 7). The profile, each timer's setup, and which split timers are stopped, have routes of their own,
 // with their own rules.
-const SOURCE_SETTINGS = TIMING_KEYS.filter((key) => !["raceControlTimerSetups", "raceControlStoppedTimers"].includes(key));
+const SOURCE_SETTINGS = TIMING_KEYS.filter((key) => !["raceControlProfile", "raceControlTimerSetups", "raceControlStoppedTimers"].includes(key));
 
 module.exports = {
   settingsPath,

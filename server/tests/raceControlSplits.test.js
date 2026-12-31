@@ -8,7 +8,7 @@ const { run, query, raceStore } = scratchStore("race-control-splits-");
 const { scratchRaceControl } = require("./raceControlSourceFixture");
 const { virtualInProcess, VIRTUAL_SETUP } = require("../services/timing/timers");
 const { calledAlways } = require("../services/timing/timerIdentity");
-const { FPVGATE_SHAPE, LAPRF_SHAPE, blankSetup } = require("../services/timing/timerSetup");
+const { FPVGATE_SHAPE, LAPRF_SHAPE, MEASURE_MS, NAETIME_SHAPE, blankSetup } = require("../services/timing/timerSetup");
 const { linesOf, readRaceLog } = require("../services/timing/raceLog");
 const { createFinishedRaces } = require("../services/timing/finishedRaces");
 const { handDrawnFormat } = require("./formatFixture");
@@ -326,6 +326,64 @@ test("a threshold is sent to the split timer it is for, in that timer's own rang
   assert.throws(() => send(lowest, { split: 3 }), /no Split 3/);
   race.source.setTimerStopped("fpvgate 10.0.0.2", true);
   assert.throws(() => send(lowest), /Split 2 is stopped/);
+  cancelled(race);
+});
+
+test("a change of profile puts every timer on its levels, one stopped by itself too, and says which need measuring again", async () => {
+  const sent = [];
+  const fpvgate = (options) => {
+    const made = fpvgateVirtual(options);
+    const { setGain } = made.timer;
+    made.timer.setGain = (receiver, gain) => (sent.push(gain), setGain(receiver, gain));
+    return made;
+  };
+  const withLevel = (setup, threshold, fields = {}) => ({ ...setup, ...fields, timerSlots: setup.timerSlots.map((timerSlot) => ({ ...timerSlot, threshold })) });
+  // What is saved for each timer now, by its place.
+  let saved = {};
+  const splits = SPLITS.map((given, idx) => ({ ...given, ...(idx === 1 && { make: fpvgate }), savedSetup: () => saved[idx + 1], onSetup: (setup) => (saved[idx + 1] = setup) }));
+  const race = staged(splits, { savedTimerSetup: () => saved[0] });
+  const key = "fpvgate 10.0.0.2";
+  saved = { 0: VIRTUAL_SETUP, 1: VIRTUAL_SETUP, 2: blankSetup(FPVGATE_SHAPE) };
+  race.source.useSavedSetups();
+  const measuring = race.source.measureBackgrounds(key);
+  assert.throws(() => race.source.useSavedSetups(), /Wait until the backgrounds have been measured/);
+  race.later(MEASURE_MS);
+  assert.strictEqual((await measuring).measureAgain, false);
+
+  const before = saved;
+  race.source.setTimerStopped("virtual 2", true);
+  saved = { 0: withLevel(before[0], 600), 1: withLevel(before[1], 550), 2: withLevel(before[2], 80, { receivers: [{ gain: 45 }] }) };
+  race.source.useSavedSetups();
+  assert.strictEqual(race.status().state, "staged");
+  assert.deepStrictEqual([race.status().thresholds[1].at(-1).value, race.status().splits[1].thresholds[1].at(-1).value, sent.at(-1)], [600, 80, 45]);
+  assert.strictEqual(race.source.timerSetup(key).measureAgain, true, "its gain moves its backgrounds");
+  race.source.setTimerStopped("virtual 2", false);
+  assert.strictEqual(race.status().splits[0].thresholds[1].at(-1).value, 550, "the one stopped is on its new level once it starts");
+
+  saved = before;
+  race.source.useSavedSetups();
+  assert.strictEqual(race.source.timerSetup(key).measureAgain, false, "back at the gain it was measured at");
+  racing(race);
+  assert.throws(() => race.source.useSavedSetups(), /can't change the profile while a race/);
+  cancelled(race);
+});
+
+test("a change of profile that changes who sets a timer's levels waits until the race flown is finalised, changing nothing", () => {
+  const automatic = blankSetup(NAETIME_SHAPE);
+  const naetime = (options) => {
+    const made = virtualInProcess(options);
+    return { ...made, timer: { ...made.timer, setExitBelow: () => {}, setLevelsSetBy: () => {} } };
+  };
+  let saved = automatic;
+  const race = staged([split("timer 9", "NaeTime", { make: naetime, shape: NAETIME_SHAPE, setup: automatic, savedSetup: () => saved })]);
+  toTheEnd(racing(race));
+  saved = { ...automatic, levelsSetBy: "race-control" };
+  assert.throws(() => race.source.useSavedSetups(), /Finalise the race before/);
+  assert.strictEqual(race.source.timerSetup("timer 9").levelsSetBy, "timer");
+  race.later(20000);
+  race.command("finalise");
+  race.source.useSavedSetups();
+  assert.strictEqual(race.source.timerSetup("timer 9").levelsSetBy, "race-control");
   cancelled(race);
 });
 

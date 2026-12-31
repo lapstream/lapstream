@@ -120,8 +120,8 @@ The maintainer's sketch:
 
 12. **Race control's timers are a list, from this build.** The settings' `raceControlTimer` and
     `laprfAddress` give way to a list of timers, each one of [your timers](#your-timers) or a virtual LapRF, its place in the list
-    its place on the course: the first on the start/finish line, the rest split timers. The list and the setups are the active event's, kept with it
-    ([`split-timing.md`](split-timing.md), decision 7). One migration, while this work has the code open (AGENTS.md,
+    its place on the course: the first on the start/finish line, the rest split timers. The list is the active event's, kept with it
+    ([`split-timing.md`](split-timing.md), decision 7), and so is each setup but its levels (32). One migration, while this work has the code open (AGENTS.md,
     rule 12), not a compromise now and another later. Each timer's setup is already kept by timer
     (`raceControlTimerSetups`). A later need, a timer's delay or a speed trap's role, adds a field
     to an entry. The server answers the page with the list, each timer with its role, status and
@@ -145,7 +145,7 @@ The maintainer's sketch:
     open in a browser already, and that it needs our plugin, with a link to the user guide's steps,
     which are there without the internet. A web address pasted in keeps only its host and port.
 15. **The page under race control is one surface, not a stack of cards,** whose padding and margins took most of
-    the page. Across the top, a bar: what times the races, its state, Start and Stop. Down the left, the timers in lap
+    the page. Across the top, a bar: what times the races, its state, the profile (32), Start and Stop. Down the left, the timers in lap
     order, Add timer, then the pads check under "Before each race", which is the active event's setting, as the
     timers are. The rest is the chosen timer's settings, with the notes beside them. On a narrow screen the parts go one
     under another, the pads check last. It replaced a heading, a strip of cards with a notch pointing at the
@@ -246,12 +246,12 @@ address any day.
 
 26. **Lapstream keeps one list of your timers, for every event:** each one's name, type and last address, and its own ID
     if it gives one (the `timers` table, `server/services/raceStore/yourTimers.js`). An event names those on its course by
-    id, and keeps its setup of each under the timer, so a new address loses nothing. The virtual LapRF isn't in the
+    id, and a timer's setup is kept under it, so a new address loses nothing. The virtual LapRF isn't in the
     list: it has no address, and is the same everywhere.
 27. **A new timer joins the list as the settings that put it on the course are saved,** so a refused save leaves
     nothing behind. It is called its type and a number, "FPVGate 1", unless a name is typed.
 28. **The timer picker shows your timers above the types.** One already on this event's course is greyed, saying where it is.
-    One that no event has on its course can be deleted there, taking the setups events kept of it. One that any event has
+    One that no event has on its course can be deleted there, taking its levels in every profile and what events kept of it. One that any event has
     can't be, as that event would be left with a hole in its course: the server refuses, naming the events.
 29. **A timer's own ID becomes its name when it first connects,** unless somebody has typed one, which is
     never replaced. Not before, as adding a timer doesn't connect to it. The ID is kept beside the name, so a renamed
@@ -267,6 +267,47 @@ address any day.
 On updating, every timer an event had becomes one of yours, "LapRF 1" and so on. The same type at the same address at two
 events becomes one timer. That is wrong for two FPVGates that took turns on one USB cable, but nothing kept
 tells those apart; the first to connect gives the timer its ID, and the other is then warned about.
+
+### Profiles
+
+The right levels depend on the venue and the drones as well as the timer. While each event kept its own, moving from a hall to a
+field and back meant typing them in again.
+
+32. **A profile is a named set of levels for all your timers** (the `timer_profiles` table,
+    `server/services/raceStore/timerProfiles.js`), each timer's under the key its setup is kept under (26). It covers them all together,
+    not one timer each, as the pilots' custom thresholds, still to come
+    ([`../ideas/timer-profiles.md`](../ideas/timer-profiles.md)), have to apply at every timer.
+
+    | In the profile | With the event |
+    |---|---|
+    | Each timer's default thresholds, gain, `exit` percentage, and who sets its levels (NaeTime) | Which timers it has, and their order |
+    | | Each timer's backgrounds, which are the venue's, and which of its timer slots are in use |
+
+    The rest of the server sees one setup for each timer, as before: `services/settingsBox.js` puts the two halves together as it
+    reads them and parts them as it saves.
+33. **The event names its profile, and doesn't copy it.** A change on the Timing page is saved in the profile, so any
+    other event on it has the change too, and there is no step to save numbers back. A race already run keeps the levels in its race log.
+34. **There is always at least one.** The first is called "Default", and somebody who races in one place never needs
+    another. Any can be renamed, Default included.
+    Rejected: ready-made "Indoor" and "Outdoor" ones. Their numbers would be guesses, and what suits one hall doesn't suit the next.
+35. **A new profile is a copy of the event's,** which the event is then on, so it starts from numbers that already work.
+36. **A new event starts on the oldest profile,** Default unless it was deleted. A copy of an event, and one given another
+    event's timers, start on that event's.
+37. **A timer the profile has no levels for** is at its type's starting values.
+38. **Changing profile follows the rule for the rest of the setup.** It is refused while a race is counting down or racing, and while
+    backgrounds are being measured. A race staged and not yet run is staged again. Every timer changes or none does, a stopped split
+    timer included. The page holds the choice while something typed isn't saved, which it would lose.
+39. **A change of gain asks for the backgrounds to be measured again** on a timer whose backgrounds move with its gain, an
+    FPVGate's. The event keeps the gain they were measured at (`measuredGain`), and the server works out from it whether they need it, so going
+    back to the old profile clears the warning. A LapRF's don't move, by our measurements on a V1.
+40. **Deleting one that other events are on asks which they should use instead.** The active event's own can't be deleted, nor so the only one.
+41. **A line under Save says what is saved where:** what goes in the profile, how many other events a change reaches, and what stays with
+    this event.
+42. **Race control names the profile** beside the race's rules, linking here, for somebody who has moved venue and not
+    changed it. A finalised race names the one it was run on, without the link.
+
+On updating, the active event's levels became Default. Any other event whose levels differed got a profile named after it, so
+nobody's numbers were lost.
 
 ## When building
 

@@ -6,15 +6,16 @@
 // it was measured (`measuredAtMs`: null for a background known without measuring, as the virtual
 // LapRF's are, and for one not measured yet); each receiver's gain (null leaves the timer's own);
 // and what its type sets for the whole timer, such as FPVGate's `exit` percentage. Race control's source
-// holds it, and it is saved per timer in the settings through race control's own route, as a
-// settings save restarts the source.
+// holds it, and it is saved per timer through race control's own route, as a settings save restarts the
+// source: its levels in the event's profile, for other events to use, and which timer slots are in use, and
+// their backgrounds, with the event (levelsIn and keptByEvent).
 
 // What each type of timer's setup holds (docs/design/timing-page.md, 18), its shape: how many
 // timer slots and receivers it has, and the fields each timer slot, each receiver and the whole
 // timer are set with, as the Timing page draws them, so their ranges are typed only here; and how
 // far a reading rises above its timer slot's middle one, while the backgrounds are measured, to be
 // a transmitter on or carried past; and how far it stands above its background with its pilot's
-// drone on the pads (`seenAbove`, padWatch.js). A field's `initial` is its value until the Timing page sets
+// drone on the pads (`seenAbove`, padWatch.js); and `gainMovesBackgrounds` where a change of gain does. A field's `initial` is its value until the Timing page sets
 // one, and its `blank` what leaving it blank means, null for one that has to be set. One with `options`
 // is a choice of them, not a number, and one `forManualLevels` counts only while race control sets the
 // levels (`levelsSetBy`, on a timer that can set its own). Every
@@ -48,13 +49,15 @@ const LAPRF_SHAPE = {
 // lanes' levels are provisional too: a step of 2, about half the noise; the whole scale, as a
 // drone right beside the timer read 235; and a peak 24 above, six times the noise, as the LapRF's 120 is.
 // Its `seenAbove` is measured, at gain 30: over a second a timer slot rose at most 2 with no drone of
-// its own on, and a drone on the pads 9 to 76 at 2 and 5 m, but at 10 m as little as nothing.
+// its own on, and a drone on the pads 9 to 76 at 2 and 5 m, but at 10 m as little as nothing. Its gain moves its
+// backgrounds, where a LapRF's leaves them as they were (docs/timing-hardware-testing.md, stage 2).
 const FPVGATE_SHAPE = {
   timerSlots: 8,
   receivers: 1,
   timerSlotFields: [{ name: "threshold", label: "Default enter", lowest: 1, highest: 255, initial: 100, blank: null }],
   receiverFields: [{ name: "gain", label: "Gain", lowest: 0, highest: 89, initial: null, blank: "Timer's own" }],
   timerFields: [{ name: "exitBelowPercent", label: "Exit below enter (%)", lowest: 0, highest: 100, initial: 20, blank: null }],
+  gainMovesBackgrounds: true,
   bumpAbove: 20,
   seenAbove: 6,
   levels: { thresholdStep: 2, thresholdAboveBackground: false, signal: { lowest: 0, highest: 255 }, peakAbove: 24 },
@@ -145,10 +148,28 @@ function blankSetup(shape, { backgrounds = null } = {}) {
   };
 }
 
-// Timers' setups (`setups`, by the name each is kept under) for another event, their backgrounds not yet
+// A setup in the two parts it is kept in: its levels, which a profile has, and what the event keeps.
+function levelsIn({ timerSlots, measuredGain: _gain, ...levels }) {
+  return { ...levels, timerSlots: timerSlots.map(({ inUse: _inUse, background: _background, measuredAtMs: _at, ...own }) => own) };
+}
+function keptByEvent({ timerSlots, measuredGain }) {
+  return { timerSlots: timerSlots.map(({ inUse, background, measuredAtMs }) => ({ inUse, background, measuredAtMs })), measuredGain };
+}
+
+// The setup those make, for normalizeSetup to fill in: either can be missing, as a timer new to an event may have levels in
+// its profile, and one new to a profile may have been measured at the event. Null with neither.
+function setupFrom(levels, kept) {
+  const timerSlots = (levels ?? kept)?.timerSlots?.map((_, idx) => ({ ...levels?.timerSlots?.[idx], ...kept?.timerSlots?.[idx] }));
+  return timerSlots ? { ...levels, ...kept, timerSlots } : null;
+}
+
+// Whether a timer of `shape` was measured at another gain than it has now, which moves its backgrounds.
+const needsMeasuringAgain = ({ receivers, measuredGain }, shape) => Boolean(shape.gainMovesBackgrounds) && measuredGain !== undefined && measuredGain !== receivers[0].gain;
+
+// What an event keeps of its timers (`setups`, by the key each is kept under) for another event, their backgrounds not yet
 // measured there. A virtual LapRF knows its own.
 function withoutBackgrounds(setups) {
-  const unmeasured = (setup) => ({ ...setup, timerSlots: setup.timerSlots.map((timerSlot) => ({ ...timerSlot, background: null, measuredAtMs: null })) });
+  const unmeasured = ({ measuredGain: _gain, ...setup }) => ({ ...setup, timerSlots: setup.timerSlots.map((timerSlot) => ({ ...timerSlot, background: null, measuredAtMs: null })) });
   return Object.fromEntries(Object.entries(setups).map(([key, setup]) => [key, key.startsWith("virtual") ? setup : unmeasured(setup)]));
 }
 
@@ -173,11 +194,12 @@ function normalizeSetup(stored, fallback, shape) {
     timerSlots: stored.timerSlots.map((timerSlot, idx) => ({
       inUse: typeof timerSlot?.inUse === "boolean" ? timerSlot.inUse : fallback.timerSlots[idx].inUse,
       ...keptValues(timerSlot, fallback.timerSlots[idx], shape.timerSlotFields),
-      background: finiteOrNull(timerSlot?.background),
+      background: timerSlot?.background === undefined ? fallback.timerSlots[idx].background : finiteOrNull(timerSlot.background),
       measuredAtMs: finiteOrNull(timerSlot?.measuredAtMs),
     })),
     receivers: receivers.map((receiver, idx) => keptValues(receiver, fallback.receivers[idx], shape.receiverFields)),
     ...keptValues(stored, fallback, shape.timerFields),
+    ...(stored.measuredGain === undefined ? {} : { measuredGain: finiteOrNull(stored.measuredGain) }),
   };
 }
 
@@ -217,7 +239,7 @@ function editedSetup(setup, edit, shape) {
   });
   const receivers = setup.receivers.map((receiver, idx) => ({ ...receiver, ...editedValues(edit.receivers[idx], shape.receiverFields, `Receiver ${idx + 1}'s`) }));
   if (!timerSlots.some((timerSlot) => timerSlot.inUse)) throw new Error("At least one timer slot has to be in use");
-  return { timerSlots, receivers, ...editedValues(edit, shape.timerFields, "The timer's") };
+  return { ...setup, timerSlots, receivers, ...editedValues(edit, shape.timerFields, "The timer's") };
 }
 
 // The timer slots in use, in order, seat n of a race taking the nth: each with its default threshold, and
@@ -251,10 +273,12 @@ function measuredBackgrounds(readings, shape) {
   return middles.map((middle) => (middle === null ? null : Math.round(middle)));
 }
 
-// `setup` with `backgrounds` (by timer slot) measured at `atMs`.
-const withBackgrounds = (setup, backgrounds, atMs) => ({
+// `setup`, of `shape`, with `backgrounds` (by timer slot) measured at `atMs`, and the gain they were measured at where it moves
+// them.
+const withBackgrounds = (setup, backgrounds, atMs, shape) => ({
   ...setup,
+  ...(shape.gainMovesBackgrounds ? { measuredGain: setup.receivers[0].gain } : {}),
   timerSlots: setup.timerSlots.map((timerSlot, idx) => ({ ...timerSlot, background: backgrounds[idx], measuredAtMs: backgrounds[idx] === null ? null : atMs })),
 });
 
-module.exports = { LAPRF_SHAPE, FPVGATE_SHAPE, ROTORHAZARD_SHAPE, NAETIME_SHAPE, MEASURE_MS, thresholdsOf, levelsOf, blankSetup, withoutBackgrounds, receiverOf, normalizeSetup, editedSetup, timerSlotsInUse, measuredBackgrounds, withBackgrounds };
+module.exports = { LAPRF_SHAPE, FPVGATE_SHAPE, ROTORHAZARD_SHAPE, NAETIME_SHAPE, MEASURE_MS, thresholdsOf, levelsOf, blankSetup, levelsIn, keptByEvent, setupFrom, needsMeasuringAgain, withoutBackgrounds, receiverOf, normalizeSetup, editedSetup, timerSlotsInUse, measuredBackgrounds, withBackgrounds };

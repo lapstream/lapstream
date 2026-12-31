@@ -1,7 +1,5 @@
 const { TIMERS_AT_AN_ADDRESS } = require("../settings");
-const { createNamedTable } = require("./namedTable");
-
-const refusal = (message, status, code) => Object.assign(new Error(message), { status, code });
+const { createNamedTable, refusal } = require("./namedTable");
 
 // Your timers (migration 97, docs/design/timing-page.md, "Your timers"): one list, whatever the event, of the timers found by
 // an address. Each event names those on its course by id, and keeps its own setup of each (settings.js). The
@@ -67,11 +65,12 @@ module.exports = (ctx) => {
     return events;
   }
 
-  // Takes a timer out of the list, with the setups events kept of it. Refused while one has it on its course.
+  // Takes a timer out of the list, with the setups events kept of it and its levels in every profile. Refused while one has it on its course.
   const deleteTimer = transaction((id) => {
     const at = eventsOfTimers()[id];
     if (at) throw refusal(`${getTimer(id).name} is used at ${new Intl.ListFormat("en-GB").format(at)}. Remove it there before deleting it.`, 409, "IN_USE");
     named.remove(id);
+    ctx.store.listProfiles().forEach((profile) => ctx.store.saveLevels(profile.id, `timer ${id}`, null));
     timings().forEach(({ id: eventId, timing }) => {
       const { [`timer ${id}`]: gone, ...raceControlTimerSetups } = timing.raceControlTimerSetups ?? {};
       if (gone) ctx.store.setEventTiming(eventId, { ...timing, raceControlTimerSetups });

@@ -5,7 +5,7 @@ const request = require("supertest");
 const { bootServer } = require("./testHarness");
 const { handDrawnFormat } = require("./formatFixture");
 const { realClock } = require("../services/clock");
-const { LAPRF_SHAPE, blankSetup } = require("../services/timing/timerSetup");
+const { LAPRF_SHAPE, blankSetup, keptByEvent } = require("../services/timing/timerSetup");
 const { PARKED_MHZ } = require("../services/laprf/driver");
 const { createVirtualLaprfServer } = require("../services/timing/virtualLaprf");
 const { createMadeUpPilots } = require("../services/timing/madeUpPilots");
@@ -145,9 +145,11 @@ test("the timer's setup reads while stopped, saves through its own route leaving
   assert.strictEqual((await firstTimer()).setup.timerSlots[0].threshold, 950, "the list has it while race control runs");
 
   const kept = () => raceStore.getEventTiming(raceStore.getActiveEvent().id).raceControlTimerSetups.virtual;
-  assert.deepStrictEqual([kept().timerSlots[0], kept().receivers[0]], [{ inUse: true, threshold: 950, background: 843, measuredAtMs: null }, { gain: 40 }]);
+  const levels = () => raceStore.listProfiles()[0].levels.virtual;
+  assert.deepStrictEqual(kept().timerSlots[0], { inUse: true, background: 843, measuredAtMs: null }, "the event keeps its backgrounds and timer slots in use");
+  assert.deepStrictEqual([levels().timerSlots[0], levels().receivers[0]], [{ threshold: 950 }, { gain: 40 }], "and its profile the levels");
   await request(server).post("/api/settings").send({ recordingPostRollSeconds: 12 });
-  assert.strictEqual(kept().timerSlots[0].threshold, 950, "a settings save from another page leaves it");
+  assert.strictEqual(levels().timerSlots[0].threshold, 950, "a settings save from another page leaves it");
 
   await request(server).post("/api/settings").send({ sourceEnabled: false });
   assert.strictEqual((await firstTimer()).setup.timerSlots[0].threshold, 950, "read back once race control stops");
@@ -190,8 +192,8 @@ test("an event can use an earlier one's timers, set up as they were but with the
   const home = raceStore.getActiveEvent().id;
   const [laprf, split, unused] = [["laprf", "Club LapRF"], ["fpvgate", "Spare FPVGate"], ["laprf", "Old LapRF"]].map(([type, name], idx) => ({ id: raceStore.addTimer({ type, name, address: `10.0.0.${idx + 1}` }) }));
   const [laprfKey, unusedKey] = [laprf, unused].map(({ id }) => `timer ${id}`);
-  const setup = blankSetup(LAPRF_SHAPE, { backgrounds: Array(8).fill(850) });
-  setup.timerSlots[0].threshold = 950;
+  const setup = keptByEvent(blankSetup(LAPRF_SHAPE, { backgrounds: Array(8).fill(850) }));
+  setup.timerSlots[0].inUse = false;
   const nationals = raceStore.createEvent({ name: "Nationals" }).id;
   raceStore.setEventTiming(nationals, { source: "race-control", raceControlTimers: [laprf, { ...split, timingPoint: "theirs" }], raceControlTimerSetups: { [laprfKey]: setup, [unusedKey]: setup } });
   const followed = raceStore.createEvent({ name: "Timed by another system" }).id;
@@ -204,7 +206,7 @@ test("an event can use an earlier one's timers, set up as they were but with the
   const settings = await settingsNow();
   assert.deepStrictEqual([settings.eventId, settings.source, settings.raceControlTimers.map(({ id, timingPoint }) => [id, timingPoint])], [home, "race-control", [[laprf.id, undefined], [split.id, undefined]]], "with no timing point, as the track isn't theirs");
   const [first] = settings.raceControlTimerSetups[laprfKey].timerSlots;
-  assert.deepStrictEqual([first.threshold, first.background], [950, null]);
+  assert.deepStrictEqual([first.inUse, first.background], [false, null]);
   assert.ok("virtual" in settings.raceControlTimerSetups && !(unusedKey in settings.raceControlTimerSetups), "beside this event's own setups, and only the timers in use there");
   assert.strictEqual(raceStore.getEventTiming(nationals).raceControlTimerSetups[laprfKey].timerSlots[0].background, 850, "that event's as it was");
 

@@ -183,8 +183,8 @@ as well as a guided setup would.
 Both need numbers of how far apart own passes and bleed sit, flown and walked. Blocks D and E
 gave the first (below); outdoor numbers at race pace are still to come.
 
-**Levels for each venue and class** are to be kept in profiles the user makes and names, not built yet
-([`../ideas/timer-profiles.md`](../ideas/timer-profiles.md)). There are no ready-made indoor and
+**Levels for each venue and class** are kept in profiles the user makes and names
+([`../design/timing-page.md`](../design/timing-page.md), "Profiles"). There are no ready-made indoor and
 outdoor ones. What is known of how the numbers differ:
 
 - **There is little to go on.** Every class runs the same 25 mW. What differs is the

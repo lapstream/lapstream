@@ -197,6 +197,7 @@ function raceControlPage({
         rules,
         levels: levelsOf(shape, blankSetup(shape)),
         timerName,
+        profile: "Sports hall",
         splits: madeUp.map(({ race }) => race),
         seats,
         spares: spares ?? Array.from({ length: 8 }, (_, idx) => idx + 1).filter((timerSlot) => !seats.some((seat) => seat.timerSlot === timerSlot)),

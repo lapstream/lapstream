@@ -9,7 +9,7 @@ const { withoutBackgrounds } = require("./timerSetup");
 // The race control timers event `id` keeps, or none for one timed another way.
 function timersAt(raceStore, id) {
   const timing = readTiming(raceStore.getEventTiming(id), raceStore.listTimers());
-  return { timers: timing.source === "race-control" ? timing.raceControlTimers : [], setups: timing.raceControlTimerSetups };
+  return { timers: timing.source === "race-control" ? timing.raceControlTimers : [], setups: timing.raceControlTimerSetups, profile: timing.raceControlProfile };
 }
 
 // The events whose timers can be used at event `eventId`, newest first, each `{ eventId, name, timers }`
@@ -24,13 +24,13 @@ function eventsWithTimers(raceStore, eventId) {
     .map((event) => ({ ...event, timers: event.timers.map(timerInWords) }));
 }
 
-// The settings that put event `id`'s timers in use, in its order: their setups come too, but not the
+// The settings that put event `id`'s timers in use, in its order: its profile and their setups come too, but not the
 // backgrounds and timing points, which are the venue's, nor which were stopped. `setups` are those the active event has already.
 function takingTimersFrom(raceStore, id, setups) {
-  const { timers, setups: theirs } = timersAt(raceStore, id);
+  const { timers, setups: theirs, profile } = timersAt(raceStore, id);
   if (!timers.length) throw new Error("That event has no race control timers to use");
   const taken = Object.fromEntries(timers.map(timerKey).filter((key) => theirs[key]).map((key) => [key, theirs[key]]));
-  return { source: "race-control", raceControlTimers: withTimingPoints(timers, null), raceControlTimerSetups: { ...setups, ...withoutBackgrounds(taken) }, raceControlStoppedTimers: [] };
+  return { source: "race-control", raceControlTimers: withTimingPoints(timers, null), raceControlProfile: raceStore.profileOr(profile).id, raceControlTimerSetups: { ...setups, ...withoutBackgrounds(taken) }, raceControlStoppedTimers: [] };
 }
 
 module.exports = { eventsWithTimers, takingTimersFrom };

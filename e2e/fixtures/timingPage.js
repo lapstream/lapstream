@@ -30,8 +30,8 @@ const timerSlotsOf = (backgrounds, measuredAtMs = null) => backgrounds.map((back
 const receiversOf = (gains = Array(8).fill(null)) => gains.map((gain) => ({ gain }));
 const LAPRF_FIELDS = { timerSlotFields: LAPRF_SHAPE.timerSlotFields, receiverFields: LAPRF_SHAPE.receiverFields, timerFields: LAPRF_SHAPE.timerFields };
 // What a timer listed has beyond its type and setup, unless a test says otherwise: not stopped by itself, at no
-// timing point, and with no ID of its own.
-const LISTED = { stopped: false, timingPoint: null, reportedId: null, willTakeId: false };
+// timing point, with no ID of its own, and measured at the gain it has.
+const LISTED = { measureAgain: false, stopped: false, timingPoint: null, reportedId: null, willTakeId: false };
 // One of your timers of each type, as an event names it.
 const YOURS = {
   laprf: { id: 1, name: "LapRF 1", type: "laprf", address: "192.168.1.10" },
@@ -47,6 +47,23 @@ async function answerYourTimers(page, timers = []) {
   const listed = timers.map((timer) => ({ reportedId: null, nameTyped: true, events: [], ...timer }));
   await page.route("**/api/timers", (route) => route.fulfill({ json: { data: { timers: listed, types }, error: null } }));
 }
+
+// The profiles answered as `profiles`, the one an event starts on unless they are given, each change to them kept in the list
+// answered, as `[method, path, body]`: `onChange(change)` gives the profiles after it.
+async function answerProfiles(page, profiles = [DEFAULT_PROFILE], onChange = () => profiles) {
+  const changes = [];
+  let listed = profiles;
+  await page.route("**/api/timer-profiles**", (route) => {
+    const request = route.request();
+    if (request.method() !== "GET") {
+      changes.push([request.method(), request.url().split("/api/timer-profiles")[1], request.postDataJSON()]);
+      listed = onChange(changes.at(-1));
+    }
+    return route.fulfill({ json: { data: listed, error: null } });
+  });
+  return changes;
+}
+const DEFAULT_PROFILE = { id: 1, name: "Default", inUse: true, otherEvents: [] };
 
 // The virtual LapRF on the start/finish line, as race control's timers are listed.
 const virtualTimer = (timerSlots = timerSlotsOf(BACKGROUNDS), receivers = receiversOf()) => ({
@@ -88,9 +105,9 @@ const naetimeTimer = () => measuredTimer("naetime", NAETIME_SHAPE, [4100, 3950, 
 const rotorhazardTimer = () => measuredTimer("rotorhazard", ROTORHAZARD_SHAPE, [33, 35, 31, 36, 34, 32, 35, 33]);
 
 // Race control's timers answered as `timers`, each read, at an event with no track map unless its
-// `timingPoints` are given.
-async function answerTimers(page, timers, timingPoints = null) {
-  await page.route("**/api/race-control/timers", (route) => route.fulfill({ json: { data: { timers, timingPoints, measureMs: 5000 }, error: null } }));
+// `timingPoints` are given, their levels those of the profile `profileOf()` gives as each is read.
+async function answerTimers(page, timers, timingPoints = null, profileOf = () => DEFAULT_PROFILE.id) {
+  await page.route("**/api/race-control/timers", (route) => route.fulfill({ json: { data: { timers, profile: profileOf(), timingPoints, measureMs: 5000 }, error: null } }));
 }
 
-module.exports = { STOPPED, RUNNING, YOURS, answerSettings, answerTimers, answerYourTimers, fpvgateTimer, laprfTimer, naetimeTimer, receiversOf, rotorhazardTimer, timerSlotsOf, virtualTimer };
+module.exports = { STOPPED, RUNNING, YOURS, DEFAULT_PROFILE, answerProfiles, answerSettings, answerTimers, answerYourTimers, fpvgateTimer, laprfTimer, naetimeTimer, receiversOf, rotorhazardTimer, timerSlotsOf, virtualTimer };

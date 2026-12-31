@@ -36,7 +36,7 @@ You get a new event with "(copy)" after its name, open on its **Details** so tha
 | The details | Any races, laps or results |
 | The format, with the same entrants | Line-ups that were locked |
 | The track map, and what the [lights](./lights) do | Any commentary |
-| The timers and their settings | The timers' backgrounds, which you [measure at each venue](../timer/levels#measure) |
+| The timers, and the [profile](../timer/levels#profiles) with their levels | The timers' backgrounds, which you [measure at each venue](../timer/levels#measure) |
 | The logo, sponsors, scene picture, colours and CSS | |
 
 The copy isn't active until you click **Make active**. Two things usually need changing after that: go to the **Format** page and

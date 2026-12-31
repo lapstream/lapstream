@@ -737,9 +737,10 @@ paths:
         for one with no time); `splitGaps`, where a pilot has no time at a split though its timer was
         working (`[{ pilotId, split, laps }]`, `laps` null for a pilot with no timer slot there); `race`, the race staged:
         `{ slotKey, name, roundNumber, rulesNode: { id, title }, countdown, startType, rules,
-        levels, timerName, splits: [{ split, name, levels, backgrounds }], seats: [{ pilotId, timerSlot, frequencyMhz, callsign, name, number, background,
+        levels, timerName, profile, splits: [{ split, name, levels, backgrounds }], seats: [{ pilotId, timerSlot, frequencyMhz, callsign, name, number, background,
         movedFrom }], spares }`, or null (`rulesNode` is the format node its rules and countdown are
-        set on; `levels` those of the timer it ran on, `{ threshold: { lowest, highest, step,
+        set on; `profile` the name of the profile its levels are from, or null in a race log from before profiles;
+        `levels` those of the timer it ran on, `{ threshold: { lowest, highest, step,
         aboveBackground, automatic }, signal: { lowest, highest }, peakAbove }`: the threshold's range, the
         steps the page moves it in, and whether it is a height above the background (a LapRF's)
         or a level of its own (FPVGate's `enter`), whether the timer sets its own, so no `threshold`
@@ -832,8 +833,8 @@ paths:
     post:
       summary: Use another event's timers at the active event
       description: >
-        The active event is timed by race control on that event's timers, in its order, with their
-        setups but not their backgrounds and timing points, which are the venue's. The other event keeps its own. Answers
+        The active event is timed by race control on that event's timers, in its order, on its profile and with the
+        timer slots it has in use, but not their backgrounds and timing points, which are the venue's. The other event keeps its own. Answers
         with the settings, as POST /api/settings does. Admin only.
       requestBody:
         required: true
@@ -858,14 +859,16 @@ paths:
       summary: Race control's timers
       description: >
         Race control's timers as the Timing page shows them (docs/design/race-control.md, "The
-        timer's setup"): `{ timers, timingPoints, measureMs }`. `timingPoints` are the ids of the active event's track
+        timer's setup"): `{ timers, profile, timingPoints, measureMs }`. `profile` is the id of the profile their levels are
+        from (GET /api/timer-profiles). `timingPoints` are the ids of the active event's track
         map's timing points in course order, null for no track map. `timers` are in the settings' order, the
-        course's, each `{ key, id, name, type, address, reportedId, willTakeId, role, timingPoint, stopped, setup, timerSlotFields, receiverFields,
+        course's, each `{ key, id, name, type, address, reportedId, willTakeId, role, timingPoint, stopped, setup, measureAgain, timerSlotFields, receiverFields,
         timerFields }`: `key` what its setup is kept under ("virtual", "virtual 2", or its id in the list of your
         timers, "timer 3"), `id` and `address` null for a virtual timer, `reportedId` the ID the timer gave itself, or null, `willTakeId` whether that ID
         will become its name when it first connects, `role` its place
         on the course ("Start/finish line"), `timingPoint` the id of the one a split timer stands at, or null, `stopped` whether it is a split timer stopped by itself, `setup` `{ timerSlots, receivers }` and the fields
-        set for the whole timer, as saved, or as the timer starts before one is, and
+        set for the whole timer, as saved, or as the timer starts before one is, `measureAgain` whether its
+        backgrounds were measured at another gain and move with it (an FPVGate's), and
         `timerSlotFields`, `receiverFields` and `timerFields` what its type sets each timer slot,
         each receiver and the whole timer with, in the order the Timing page shows them: each
         `{ name, label, lowest, highest, initial, blank }`, `name` the key it sets, `lowest` and
@@ -935,8 +938,9 @@ paths:
         and a changed `exitBelowPercent` or `levelsSetBy`, goes to the timer at once; a race staged but not started
         is staged again, so it starts at it, and a setup it can't be staged on (a seat with no
         timer slot in use) is refused (409), keeping the old, as is a changed `levelsSetBy` while a race
-        flown waits to be finalised. `data` is `{ name, timerSlots,
-        receivers, measuring, measureMs }` and the fields set for the whole timer: the timer's
+        flown waits to be finalised. All but `inUse` is saved in the active event's profile, so other events on it change
+        too. `data` is `{ name, timerSlots,
+        receivers, measureAgain, measuring, measureMs }` and the fields set for the whole timer: the timer's
         name, its setup as GET /api/race-control/timers gives it, and whether the backgrounds are
         being measured. A gain set and then cleared stays on the timer until it is switched off.
         Admin only.
@@ -1005,6 +1009,109 @@ paths:
               schema: { $ref: "#/components/schemas/DataResponse" }
         "409": { description: Race control isn't running, the timer is stopped, already measuring, a race is counting down or racing, or the measurement was refused, with why }
 
+  /api/timer-profiles:
+    get:
+      summary: The profiles
+      description: >
+        Every profile, a named set of levels for all your timers (docs/design/timing-page.md, "Profiles"), oldest first:
+        `[{ id, name, inUse, otherEvents }]`, `inUse` whether the active event is on it, and `otherEvents` the names of the
+        others that are. A profile's levels are read with the timers (GET /api/race-control/timers) and saved with them
+        (PUT /api/race-control/timer). Admin only.
+      responses:
+        "200":
+          description: The profiles
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DataResponse" }
+    post:
+      summary: Make a profile, and use it at the active event
+      description: >
+        A copy of the active event's, with this name. `data` is the profiles, as GET gives them. Admin only.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: { type: string }
+      responses:
+        "200":
+          description: The profiles after the change
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DataResponse" }
+        "400": { description: "An empty name, or one another profile has (DUPLICATE)" }
+        "409": { description: "No event is active, or a race is counting down or racing, or backgrounds are being measured" }
+
+  /api/timer-profiles/{id}/use:
+    post:
+      summary: Use a profile at the active event
+      description: >
+        Every timer's levels change to the profile's, at once if race control is running, and a race staged but not started is
+        staged again. If any timer can't change, none does. `data` is the profiles. Admin only.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: The profiles after the change
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DataResponse" }
+        "404": { description: No profile with that id }
+        "409": { description: "No event is active, a race is counting down or racing, backgrounds are being measured, or who sets a timer's levels would change before a race flown was finalised" }
+
+  /api/timer-profiles/{id}:
+    patch:
+      summary: Rename a profile
+      description: At any time, for every event on it. `data` is the profiles. Admin only.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: { type: string }
+      responses:
+        "200":
+          description: The profiles after the change
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DataResponse" }
+        "400": { description: "An empty name, or one another profile has (DUPLICATE)" }
+        "404": { description: No profile with that id }
+    delete:
+      summary: Delete a profile
+      description: Its levels are lost. Races already run keep theirs in their race logs. `data` is the profiles. Admin only.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+        - name: instead
+          in: query
+          schema: { type: integer }
+          description: The profile the events on it use from now on. Needed when there are any.
+      responses:
+        "200":
+          description: The profiles after the change
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DataResponse" }
+        "404": { description: No profile with that id }
+        "409": { description: "IN_USE: the active event is on it, or others are and `instead` is missing" }
+
   /api/timers:
     get:
       summary: Your timers
@@ -1053,7 +1160,7 @@ paths:
         "409": { description: "SOURCE_RUNNING: the timing is running or paused, so the address can't change" }
     delete:
       summary: Delete a timer from the list
-      description: The setups events kept of it go too. Admin only.
+      description: Its levels in every profile, and what events kept of it, go too. Admin only.
       parameters:
         - name: id
           in: path
@@ -5394,11 +5501,17 @@ components:
           description: >
             The split timers stopped by themselves, by key. Read-only here: PUT
             /api/race-control/timers/stopped changes it.
+        raceControlProfile:
+          type: integer
+          description: >
+            The id of the profile the active event's timers have their levels from. Read-only here: POST
+            /api/timer-profiles/{id}/use changes it.
         raceControlTimerSetups:
           type: object
           description: >
-            Each timer's setup, by its key ("virtual", or its id in the list of your timers, "timer 3"), as GET
-            /api/race-control/timers gives its `timerSlots`. Read-only here: it saves through
+            What the event keeps of each timer's setup, by its key ("virtual", or its id in the list of your timers, "timer
+            3"): `timerSlots`, each `{ inUse, background, measuredAtMs }`, and `measuredGain`, the gain the backgrounds were
+            measured at, on a timer whose backgrounds move with it. Its levels are in the profile. Read-only here: it saves through
             PUT /api/race-control/timer, and a settings save carries it through untouched.
         recordingEnabled:
           type: boolean

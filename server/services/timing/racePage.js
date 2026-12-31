@@ -58,14 +58,14 @@ const splitsOfRace = (race) =>
 function racePageOf({ status, race, name, pilotOf, heatId, seen = null, quietTimerSlots }) {
   if (!race) return { ...status, heatId, race: null, results: [], checks: [], allSeen: null, splitGaps: [], sectors: [] };
   const staged = stagedFrom(race, pilotOf);
-  const { slotKey, roundNumber, rulesNode, countdown, startType, rules, levels, timerName = null } = race;
+  const { slotKey, roundNumber, rulesNode, countdown, startType, rules, levels, timerName = null, profile = null } = race;
   const seating = seatsOfRace(race, status.seats);
   const seats = staged.seats.map((seat, idx) => ({ ...seat, ...seating[idx] }));
   const results = status.toneAtMs === null ? [] : resolvedRaceOf({ staged, status, heatId }).entrants.map(resultOf);
   return {
     ...status,
     heatId,
-    race: { slotKey, name, roundNumber, rulesNode, countdown, startType, rules, levels, timerName, seats, spares: sparesOf(race, status.seats), splits: splitsOfRace(race) },
+    race: { slotKey, name, roundNumber, rulesNode, countdown, startType, rules, levels, timerName, profile, seats, spares: sparesOf(race, status.seats), splits: splitsOfRace(race) },
     results,
     checks: checksOf({ status, race, seen, quietTimerSlots }),
     allSeen: allSeenOf(seen),

@@ -10,7 +10,7 @@ const { levelsOf, timerSlotsInUse } = require("./timerSetup");
 // and nothing else, so nothing here can refuse, hold up or change a race: that is all the start/finish
 // timer's, in raceControl.js. Split n's lines are in the race's log with `split: n`.
 
-// The timer `given` describes ({ make, key, identity, shape, setup, onSetup }), which can be stopped and started again,
+// The timer `given` describes ({ make, key, identity, shape, setup, savedSetup, onSetup }), which can be stopped and started again,
 // its setup kept: `now()` is it while it runs ({ timer: courseTimer.js's, tuning: timerTuning.js's }), or null.
 function createStoppableTimer({ clock, random, given, race, onLine, onHealth, write }) {
   let setup = given.setup;
@@ -19,6 +19,14 @@ function createStoppableTimer({ clock, random, given, race, onLine, onHealth, wr
     now: () => now,
     // The timer's own while it runs, as a change stages the race again on it before it is saved.
     setup: () => now?.timer.setup() ?? setup,
+    // As courseTimer.js's, a stopped one having nothing to be sent until it starts.
+    savedSetup: given.savedSetup,
+    swapSetup(next) {
+      setup = next;
+      now?.timer.swapSetup(next);
+    },
+    sendChanges: (was) => now?.timer.sendChanges(was),
+    measuring: () => now?.timer.measuring() ?? false,
     start() {
       const timer = createCourseTimer({
         clock,
@@ -116,6 +124,7 @@ function createSplitTimer({ clock, random, split, given, race, partNow, record, 
   return {
     split,
     key,
+    device,
     staged: (seats) => partFor(seats, { split, key, name: identity.name(), shape, setup: device.setup() }),
     tune,
     sayState,
@@ -246,6 +255,7 @@ function createSplitTimers({ clock, random, given, race, onChange, onSignal = ()
     },
     timers: () => timers.map((timer) => timer.status(lineup.map((entry) => entry.pilotId))),
     connected: (key) => byKey(key).connected(),
+    devices: () => timers.map(({ device }) => device),
     setStopped: (key, stopped) => byKey(key).setStopped(stopped, channelOf),
     close: () => timers.forEach((timer) => timer.close()),
   };

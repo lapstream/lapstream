@@ -3,7 +3,6 @@ import { Magnet } from "lucide-react";
 import { api } from "@/lib/api";
 import { isRaceKey } from "@/lib/raceBar";
 import { flaggedLaps } from "@/lib/raceChecks";
-import { rulesText } from "@/lib/raceLanes";
 import { LANE_GAP, formatRaceTime, laneHeight, ticksOf } from "@/lib/raceTimeline";
 import { crowded, timerColours } from "@/lib/raceTimers";
 import useBoxSize from "../../hooks/useBoxSize";
@@ -11,6 +10,7 @@ import useServerNow from "../../hooks/useServerNow";
 import { Button } from "../ui/button";
 import LaneLabel from "./LaneLabel";
 import LanePlot, { movingIn } from "./LanePlot";
+import RaceRules from "./RaceRules";
 import TimerButtons from "./TimerButtons";
 import useTimelineView from "./useTimelineView";
 
@@ -305,7 +305,7 @@ export default function Timeline({ page, timers, timer, onChoose, signals, serve
 
   return (
     <section aria-label="The race timeline" className="min-w-0 rounded-lg bg-card py-2.5">
-      <p className="px-3 pb-2 text-[13px] text-muted-foreground">{rulesText(page.race.rules)}</p>
+      <RaceRules page={page} />
       {timers.length > 1 && <TimerButtons timers={timers} chosen={timer} onChoose={onChoose} />}
       <Toolbar switcher={switcher} control={control} toneAtMs={page.toneAtMs} edits={edits} split={split} others={others.lineSwitch} />
       <Notices split={split} notice={edits.notice ?? thresholds.refusal} adding={edits.adding} />
