@@ -31,6 +31,8 @@ each machine's own settings; without it the server runs on the defaults.
   A migration covers the database only: race logs and the settings file are brought up to date as
   they are read (`raceLog.js`, `settings.js`). The one exception is the timing an old settings file
   holds, which moves to the active event at the server's start (`settingsBox.moveTimingToEvent`).
+  Nor do exported format templates go through migrations: one that changes the format graph's shape
+  raises `FILE_VERSION` in `server/services/templateFile.js` and makes the same change there.
 - To drive admin UI that **writes**, run a second server on a scratch DB and a spare port
   (`DB_PATH=... SETTINGS_PATH=... WS_PORT=3011 node server/index.js`) rather than writing
   into the working database. Overlays read a WebSocket, so they also need a second Vite

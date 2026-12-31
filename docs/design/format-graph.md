@@ -235,6 +235,14 @@ Later, as they are needed: combined points across events, and team relays (below
 - **The format library is the one list to choose from:** the templates and the built-in formats, each with its picture
   (`FormatLibrary.jsx`). It opens as a window from the menu, and is the page of an event with no format, or the window that starts a
   discipline.
+- **A template can be sent as a file** (`templateFile.js`), for race directors to share: JSON with the template's name, what it is
+  for and its graph, which names no pilots. It is shown before it is saved, and where the name is taken the user keeps both or makes
+  it the next version of theirs. A file never goes through the database's migrations, so it carries a number of its own for the
+  shape of its graph, raised only when that changes. A file with a higher number is refused, and a migration that changes the shape
+  has to make the same change to files with a lower one. The database's version was not used, as most migrations have nothing to do
+  with formats and each would have made new files unreadable to older versions. The file comes from somebody else, so beyond what an edit is
+  checked for (`validateGraph`), the server refuses numbers and race counts that would stop it, text that isn't text, and anything that fails
+  to evaluate.
 - **The admin moves to the mock-up's look, dark only.** The palette goes into the existing
   shadcn tokens, which the pages barely used (now in `frontend/styles/tokens.css`). The fonts
   (Barlow, Barlow Semi Condensed, JetBrains Mono) are bundled, because venues may have no

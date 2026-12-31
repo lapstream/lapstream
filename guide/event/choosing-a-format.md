@@ -250,4 +250,4 @@ There are two ways to use a format again once it is how you like it:
 
 - **For the next event of the same kind**, [copy the whole event](./events#duplicate). The copy has the format, the entrants, the track map, the logo and the colours.
 - **To have it ready for any event**, click the event's name on the Format page, then **Save this to the library**. It is then in the list when you choose a format for a new event. A [template](../reference/format#library) doesn't include
-  the entrants, because those change from one event to the next.
+  the entrants, because those change from one event to the next. You can also [send it to somebody else](../reference/format#library) as a file.

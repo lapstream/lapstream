@@ -1,13 +1,12 @@
-import { Suspense, lazy, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { Button } from "../ui/button";
 import { apiOf } from "./formatAddress";
+import { About, Picture, Sessions } from "./FormatSummary";
+import { ImportedFile } from "./ImportFile";
 import { TemplateQuestions, useTemplateQuestions } from "./TemplateQuestions";
 import { api } from "@/lib/api";
 
-const FormatPicture = lazy(() => import("./FormatCanvas").then((canvas) => ({ default: canvas.FormatPicture })));
-
 const FIELD = "w-full rounded-md bg-field px-2 text-sm text-foreground ring-1 ring-inset ring-secondary";
-const listed = new Intl.ListFormat("en-GB", { type: "unit" });
 
 function Finder({ autoFocus, typed, onType, groups, picked, onPick }) {
   const wanted = typed.trim().toLowerCase();
@@ -76,8 +75,8 @@ function DescribeForm({ item, busy, onSave, onClose }) {
   );
 }
 
-// The format as its canvas draws it, with the made-up pilots the server enters.
-function Picture({ item }) {
+// The picture of a format in the library, with the made-up pilots the server enters.
+function PictureOf({ item }) {
   const [view, setView] = useState(null);
   const [error, setError] = useState(null);
   const base = apiOf(item);
@@ -91,16 +90,7 @@ function Picture({ item }) {
       isGone = true;
     };
   }, [base]);
-  return (
-    <div className="aspect-[1064/624] overflow-hidden rounded-md bg-canvas">
-      {error && <p className="p-3 text-sm text-destructive">{error}</p>}
-      {view && (
-        <Suspense>
-          <FormatPicture view={view} />
-        </Suspense>
-      )}
-    </div>
-  );
+  return <Picture view={view} error={error} />;
 }
 
 // What can be done with the format picked: `use` first, then what is done to the format itself.
@@ -126,6 +116,9 @@ function Buttons({ item, library, useIt, isReady, asking, onAsk, onCopy }) {
       </Button>
       {own ? (
         <>
+          <Button size="sm" title="Save it as a file, to send to somebody else. It names no pilots" onClick={() => library.saveAsFile(item)}>
+            Export
+          </Button>
           <Button size="sm" onClick={() => onAsk("describe")}>
             Rename or describe
           </Button>
@@ -159,14 +152,11 @@ function Picked({ item, library, use, onCopy }) {
   if (asking === "describe") return <DescribeForm item={item} busy={library.busy} onSave={library.update} onClose={() => setAsking(null)} />;
   return (
     <>
-      <div>
-        <h2 className="font-cond text-xl font-semibold leading-snug">{item.name}</h2>
-        <p className="max-w-[74ch] whitespace-pre-line text-sm text-muted-foreground">{item.description || "No description yet."}</p>
-      </div>
+      <About name={item.name} text={item.description} />
       {source && <TemplateQuestions asked={asked} />}
       <Buttons item={item} library={library} useIt={{ label: use.label, run }} isReady={!isRunning && (!source || asked.isReady)} asking={asking} onAsk={setAsking} onCopy={onCopy} />
-      <Picture item={item} />
-      {item.sessions.length > 0 && <p className="text-[13px] text-muted-foreground">Sessions: {listed.format(item.sessions)}.</p>}
+      <PictureOf item={item} />
+      <Sessions names={item.sessions} />
     </>
   );
 }
@@ -175,7 +165,8 @@ function Picked({ item, library, use, onCopy }) {
 // and do something with it. `library` is useFormatLibrary's. `use` is its first button: `label`, and `run(item)`, or with an
 // `eventId`, `run(source)` for building that event's format, which first asks what the event needs answered
 // (TemplateQuestions.jsx), `discipline` being the one it is for if not all of them. `first` is the key of the format picked to
-// begin with. `onCopied(id)` is told of a built-in one copied, which is otherwise picked. `autoFocus` puts
+// begin with. A file being imported (ImportFile.jsx) shows in place of the format picked, until it is added or another is
+// picked. `onCopied(id)` is told of a built-in one copied, which is otherwise picked. `autoFocus` puts
 // the cursor in the search.
 export default function FormatLibrary({ library, use, first = null, onCopied = null, autoFocus = false }) {
   const [typed, setTyped] = useState("");
@@ -191,6 +182,10 @@ export default function FormatLibrary({ library, use, first = null, onCopied = n
     if (onCopied) onCopied(id);
     else setPickedKey(`template:${id}`);
   };
+  const pick = (key) => {
+    library.closeFile();
+    setPickedKey(key);
+  };
   return (
     <div className="grid md:grid-cols-[330px_minmax(0,1fr)]">
       <Finder
@@ -201,11 +196,15 @@ export default function FormatLibrary({ library, use, first = null, onCopied = n
           { heading: "Yours", items: mine },
           { heading: "Built in", items: library.builtIn },
         ]}
-        picked={picked}
-        onPick={setPickedKey}
+        picked={library.file ? null : picked}
+        onPick={pick}
       />
       <div className="flex min-w-0 flex-col gap-2.5 px-4 py-3.5 md:min-h-[520px]">
-        {picked && <Picked key={picked.key} item={picked} library={library} use={use} onCopy={copy} />}
+        {library.file ? (
+          <ImportedFile library={library} isForOne={Boolean(use.discipline)} onAdded={(id) => setPickedKey(`template:${id}`)} />
+        ) : (
+          picked && <Picked key={picked.key} item={picked} library={library} use={use} onCopy={copy} />
+        )}
       </div>
     </div>
   );

@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { Button } from "../ui/button";
 import FormatLibrary from "./FormatLibrary";
+import { ImportButton } from "./ImportFile";
 import useFormatLibrary from "./useFormatLibrary";
 
 // The format library over the page, which Escape closes. The rest is FormatLibrary's.
@@ -19,6 +20,7 @@ export default function LibraryWindow({ title = "Format library", subtitle, onCl
             <h1 className="font-cond text-xl font-semibold">{title}</h1>
             {subtitle && <p className="text-sm text-muted-foreground">{subtitle}</p>}
           </div>
+          <ImportButton library={library} />
           <Button size="sm" onClick={onClose}>
             Close
           </Button>

@@ -241,16 +241,6 @@ In the order the app lists them. A new timer is brought up with
   2 of them in both, the Format page says "6 of 8 entrants reach the event result" until both have raced. Until then
   the node keeps as many seats as its longest ranking has (`points` in `evaluate.js`), not one for each pilot who may
   arrive.
-- **P2** — **Exporting and importing format templates,** so race directors can share them and install new ones as
-  they need them. A template is saved in one machine's database, with no way to move it to another. It is already
-  JSON and names no pilots, so the file can be the template with its name. What to get right:
-  - **A file from another version of Lapstream.** Saved templates are upgraded by the database's migrations
-    (`editSavedGraphs` in `server/db/db.js`), which a file never goes through. It has to say which version it is
-    from, so an older one can be upgraded on import and a newer one refused with the reason.
-  - **A file from someone else** is checked on the server before it is saved (`validateGraph`), and refused with the
-    reason if it isn't a format.
-  - **A name already taken** asks whether to keep both or replace that template.
-  - **Where it goes on screen** is the format library (`docs/ideas/entrants.md`, "The format library").
 - **P2** — **A running race whose slot can't be found still takes the next slot's rules.** A race
   in no slot has no ranking (`docs/design/format-graph.md`, "A race in no slot has no ranking"),
   but a race on the feed that fits no slot while it runs, such as one whose pilots match no

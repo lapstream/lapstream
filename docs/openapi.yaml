@@ -2779,13 +2779,14 @@ paths:
                         disciplines: { type: integer }
                   error: { $ref: "#/components/schemas/ErrorInfo" }
     post:
-      summary: Save an event's current format as a template, or a copy of a built-in one
+      summary: Save a template, from an event's current format, a built-in one or a file
       description: >-
         With an `eventId`, the template keeps the nodes, wires, rules and layout, and drops what belongs to the
         event: hand draws and hand changes (a hand draw becomes a random draw),
         and the sessions, of which each frame keeps the name as `label`. Names are unique,
         ignoring case (400 DUPLICATE), unless `replace` makes it the next version of the template of that name.
-        With a `preset`, the built-in format is copied as "<its name> (copy)", with its description.
+        With a `preset`, the built-in format is copied as "<its name> (copy)", with its description. With a `file`, the
+        template in it is saved under its own name, after the checks /api/format-templates/file makes.
       requestBody:
         required: true
         content:
@@ -2797,10 +2798,46 @@ paths:
                 name: { type: string, description: "Needed with eventId." }
                 replace: { type: boolean, description: "Save over a template of this name, which keeps its id, description and older versions." }
                 preset: { type: string, description: "A built-in format's key, in place of the rest." }
+                file: { type: string, description: "A template file's text, in place of eventId and name." }
+                keepBoth: { type: boolean, description: "With file: where the name is taken, save it as \"<its name> (2)\"." }
       responses:
         "200": { description: "`id` of the saved template, and `templates`, the list as it now stands" }
         "400": { description: "No name, or one already taken without `replace` (DUPLICATE)" }
         "404": { description: "The event has no format (NO_FORMAT), or there is no such built-in format (NOT_FOUND)" }
+  /api/format-templates/file:
+    post:
+      summary: Look at what a template file holds, without saving it
+      description: >-
+        `data` is its `name`, `description` and `sessions`, how many `disciplines` it has races for, the Lapstream version it
+        was `madeWith`, whether a template has its name already (`isTaken`), and `view`, as /api/format-templates/{id}/format
+        answers for a saved one.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: { type: string, description: "The file's text." }
+      responses:
+        "200": { description: What it holds }
+        "400":
+          description: >-
+            It isn't a template file (NOT_A_FORMAT), a newer Lapstream made it (NEWER_FILE), or something in it couldn't be used
+            (INVALID_FORMAT). The message is worded for the user.
+        "422": { description: Its wires go round in a circle (LOOP) }
+  /api/format-templates/{id}/file:
+    get:
+      summary: A saved template as a file
+      description: >-
+        `data` is { lapstreamFormat, name, description, graph }: the number of the file's shape, and the template's newest version. Whoever
+        saves it adds `madeWith`, the app's version, which a file needs to be read back.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        "200": { description: The file's contents }
+        "404": { description: No such template }
   /api/format-templates/{id}:
     put:
       summary: Rename a saved template, or say what it is for

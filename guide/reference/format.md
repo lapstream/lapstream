@@ -974,6 +974,12 @@ replace it. The one it replaces stays in its list of versions.
 [versions](#version) of its own. Events you have already built from it don't change, as each has its own copy. **Rename or
 describe** and **Delete** are in the library.
 
+**To send a template to somebody else**, click **Export** in the library. It saves a file, which names no pilots. If somebody
+sends you one, click **Import a file** at the top of the library, or on the page where you start an event's format. Lapstream
+shows you what is in the file before anything is saved. If you already have a format of that name, you can keep both or replace
+yours, and the one you replace stays in its list of versions. A file made with a newer version of Lapstream may need you to
+update yours first.
+
 **A built-in format** has a blue frame, and it can't be changed. **Save a copy** makes a template from it that you can change.
 
 Both open with 12 [made-up pilots](./glossary#made-up-pilot) in them, so that you can see who would fly where. Use the **Field

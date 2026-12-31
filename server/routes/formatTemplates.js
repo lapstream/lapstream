@@ -6,7 +6,7 @@ const { FormatError } = require("../services/formatError");
 
 // /api/format-templates and /api/format-presets -- the format library: the saved templates and the built-in formats, and
 // each opened on the Format page as an event's format is (/api/events/:eventId/format, routes/formats.js). A template can be
-// edited there and a built-in format can't. See docs/design/format-graph.md.
+// edited there and a built-in format can't, and a template can be a file, to give to someone else. See docs/design/format-graph.md.
 module.exports = function createFormatTemplateRouter({ raceStore, formatLibrary, templateService }) {
   const router = express.Router();
   router.use("/api/format-templates", express.json({ limit: "20mb" }));
@@ -28,15 +28,20 @@ module.exports = function createFormatTemplateRouter({ raceStore, formatLibrary,
 
   router.get("/api/format-templates", answering(() => formatLibrary.listSaved()));
 
-  // Saves a template: an event's current format under a name, or a copy of a built-in one.
+  // Saves a template: an event's current format under a name, a copy of a built-in one, or what is in a file.
   router.post(
     "/api/format-templates",
     answering(({ body = {} }) => {
       if (body.preset != null) return withList({ id: formatLibrary.copyBuiltIn(body.preset) });
+      if (body.file != null) return withList({ id: templateService.importFile(body.file, { replace: body.replace === true, keepBoth: body.keepBoth === true }) });
       if (!NUMERIC_ID.test(String(body.eventId))) throw new FormatError("Say which event's format to save.", 400, "BAD_REQUEST");
       return withList({ id: formatLibrary.saveFrom(Number(body.eventId), body.name, { replace: body.replace === true }) });
     })
   );
+
+  // What a file holds, before it is saved.
+  router.post("/api/format-templates/file", answering(({ body = {} }) => templateService.lookAtFile(body.file)));
+  router.get("/api/format-templates/:id/file", byId("template", (id) => templateService.exportFile(id)));
 
   router.put(
     "/api/format-templates/:id",

@@ -5,9 +5,10 @@ const { fitLineups } = require("./formatEngine/fitLineups");
 const { NEW_EVENT_RULES } = require("./formatEngine/raceRules");
 const { validateGraph } = require("./formatEngine/validate");
 const { FormatError } = require("./formatError");
-const { ONLY_DISCIPLINE, builtIn, savedTemplate, withoutHandDraws } = require("./formatLibrary");
+const { ONLY_DISCIPLINE, builtIn, freeName, isNameTaken, savedTemplate, summaryOf, withoutHandDraws } = require("./formatLibrary");
 const { dryRunParams, edited, evaluatedView, placeAmong, placedAsNow, playForward, sessionName, wholePositions, withFrameAt } = require("./formatViews");
 const { USUAL_FIELD, enterMadeUp, unracedState } = require("./madeUpPilots");
+const { fileOf, guarded, readTemplateFile } = require("./templateFile");
 
 // The library's formats (formatLibrary.js) opened on the Format page: a template is looked at, tried and edited there as an
 // event's format is, and a built-in one looked at and tried.
@@ -73,6 +74,39 @@ function editedTemplate({ graph, disciplines }, edit) {
   return { ...result, note: [...notes, result.note].join(". ") };
 }
 
+// Refuses a format whose wires go round in a circle.
+function refuseLoop(graph, state) {
+  if (evaluateFormat(graph, state).ev.errors.length) throw new FormatError("That would make a loop: pilots would feed back into a race they came from.", 422, "LOOP");
+}
+
+// The page's view of one, or of a dry run of it, shaped as an event's is (formatService.js, viewOf), with nothing in it that
+// only an event has.
+function viewOf(raceStore, { about, format }, result) {
+  return {
+    ...evaluatedView(raceStore, { ...result, format }),
+    template: about,
+    eventId: null,
+    ownTiming: false,
+    undo: null,
+    sessions: result.graph.frames.map((f) => ({
+      frame: f.id,
+      sessionId: f.sessionId,
+      name: f.label,
+      raceType: null,
+      active: false,
+      stop: result.state.stops[f.id] || null,
+      resultsLocked: null,
+      resultsLockable: false,
+      stoppable: false,
+      pinned: null,
+    })),
+    slotRaces: {},
+    leftovers: [],
+    notRaces: [],
+    feedGap: null,
+  };
+}
+
 // What the admin API does with a format opened from the library, as formatService.js does with an event's.
 function createTemplateService({ raceStore }) {
   // The saved template `id`, or the built-in format `preset`, opened with `field` made-up pilots, with `about`, what it is.
@@ -82,37 +116,9 @@ function createTemplateService({ raceStore }) {
     return { about, format: { version, note, createdAt: savedAt }, ...entering(raceStore, graph, field, `template:${preset ?? id}`) };
   }
 
-  // The page's view of one, or of a dry run of it, shaped as an event's is (formatService.js, viewOf), with nothing in it that
-  // only an event has.
-  function viewOf({ about, format }, result) {
-    return {
-      ...evaluatedView(raceStore, { ...result, format }),
-      template: about,
-      eventId: null,
-      ownTiming: false,
-      undo: null,
-      sessions: result.graph.frames.map((f) => ({
-        frame: f.id,
-        sessionId: f.sessionId,
-        name: f.label,
-        raceType: null,
-        active: false,
-        stop: result.state.stops[f.id] || null,
-        resultsLocked: null,
-        resultsLockable: false,
-        stoppable: false,
-        pinned: null,
-      })),
-      slotRaces: {},
-      leftovers: [],
-      notRaces: [],
-      feedGap: null,
-    };
-  }
-
   function view(source) {
     const open = opened(source);
-    return viewOf(open, { graph: open.graph, state: open.state, ...evaluateFormat(open.graph, open.state) });
+    return viewOf(raceStore, open, { graph: open.graph, state: open.state, ...evaluateFormat(open.graph, open.state) });
   }
 
   // One played forward with made-up results, for `field` made-up pilots, or the usual number.
@@ -120,7 +126,7 @@ function createTemplateService({ raceStore }) {
     const params = { ...dryRunParams(query), field: dryRunParams(query).field ?? USUAL_FIELD };
     const open = opened(source, params.field);
     const { result, dryRun } = playForward(withoutHandDraws(open.graph), open.state, params, (group) => raceStore.resolveGroupFormat(null, group));
-    return { ...viewOf(open, result), dryRun };
+    return { ...viewOf(raceStore, open, result), dryRun };
   }
 
   // Saves a template's next version, once it is checked as an event's format is (formatService.js, saveGraph).
@@ -128,7 +134,7 @@ function createTemplateService({ raceStore }) {
     const { graph, disciplines, state } = open;
     const errors = validateGraph(graph, { sessionIds: graph.frames.map((f) => f.sessionId), disciplines });
     if (errors.length) throw new FormatError(errors.join(" "), 400, "INVALID_FORMAT");
-    if (evaluateFormat(graph, state).ev.errors.length) throw new FormatError("That would make a loop: pilots would feed back into a race they came from.", 422, "LOOP");
+    refuseLoop(graph, state);
     const fitted = fitLineups(graph, state);
     return raceStore.saveTemplateVersion(id, templateGraph({ ...open, graph: fitted.graph }), { baseVersion, note: [note, ...fitted.notes].join(". ") });
   }
@@ -155,7 +161,36 @@ function createTemplateService({ raceStore }) {
     raceStore.moveTemplateNodes(id, wholePositions(positions));
   }
 
-  return { view, dryRunView, edit, restoreVersion, moveNodes };
+  // The template in a file, opened as a saved one is, which is also the last check that it can be.
+  function openedFile(text) {
+    const file = readTemplateFile(text);
+    return guarded(() => {
+      const { graph, state } = entering(raceStore, file.graph, USUAL_FIELD, "template:file");
+      refuseLoop(graph, state);
+      const about = { id: null, preset: null, name: file.name, description: file.description };
+      const format = { version: null, note: null, createdAt: null };
+      return { file, view: viewOf(raceStore, { about, format }, { graph, state, ...evaluateFormat(graph, state) }) };
+    });
+  }
+
+  // What a file holds, for the user to look at before it is saved: `isTaken` is whether a template has its name already.
+  function lookAtFile(text) {
+    const { file, view: opening } = openedFile(text);
+    const { name, description, madeWith, graph } = file;
+    return { name, description, madeWith, ...summaryOf(graph), isTaken: isNameTaken(raceStore, name), view: opening };
+  }
+
+  // Saves the template in a file and answers its id. Where another has its name it is refused, unless `replace` makes it that
+  // one's next version or `keepBoth` gives it a name of its own.
+  function importFile(text, { replace = false, keepBoth = false } = {}) {
+    const { name, description, graph } = openedFile(text).file;
+    const under = keepBoth ? freeName(raceStore, (i) => (i === 1 ? name : `${name} (${i})`)) : name;
+    return raceStore.saveFormatTemplate(under, graph, { replace, note: "Imported from a file", description });
+  }
+
+  const exportFile = (id) => fileOf(savedTemplate(raceStore, id));
+
+  return { view, dryRunView, edit, restoreVersion, moveNodes, lookAtFile, importFile, exportFile };
 }
 
 module.exports = { createTemplateService };

@@ -193,8 +193,7 @@ as Saved tracks does on Track: the names down one side, and beside them the chos
 - **A template can have a short description,** as a name such as "Club night" says little once templates come from others.
 - **Export saves one template as a file,** which names no pilots.
 - **Import shows what a file holds before adding it.** Where the name is taken, the user keeps both or replaces their
-  own. A file from a newer Lapstream is refused, with the reason. What the server has to check is in
-  [`TODO.md`](../../TODO.md), "Exporting and importing format templates".
+  own. A file from a newer Lapstream is refused, with the reason.
 
 An online library, to browse and add to, would be a service that somebody has to host and look after
 ([`sharing.md`](sharing.md)). These files would work with one.
@@ -296,7 +295,7 @@ racing is the same, and it can be reorganised for the next event.
       "Any event's format can be opened").
    2. Opening templates and built-in formats, with [the library](#the-format-library) and a template's versions. **Built**
       ([`format-graph.md`](../design/format-graph.md), "Templates and built-in formats open on the same page").
-   3. Import and export.
+   3. Import and export. **Built** ([`format-graph.md`](../design/format-graph.md), "A template can be sent as a file").
    4. The two turnouts.
 4. Usual classes, then [categories](#categories). Nothing else waits for them.
 5. Sessions [taking turns](#taking-turns), once designed. Nothing else waits for it.

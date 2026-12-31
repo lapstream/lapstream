@@ -55,6 +55,16 @@ const summaryOf = (graph) => ({
   disciplines: namesInUse(graph).disciplines?.length ?? 1,
 });
 
+// Whether a template has a name already, whatever its capitals.
+const isNameTaken = (raceStore, name) => raceStore.listFormatTemplates().some((t) => t.name.toLowerCase() === name.toLowerCase());
+
+// The first of `nameOf(1)`, `nameOf(2)` and so on that no template has.
+function freeName(raceStore, nameOf) {
+  let i = 1;
+  while (isNameTaken(raceStore, nameOf(i))) i++;
+  return nameOf(i);
+}
+
 function createFormatLibrary({ raceStore }) {
   // Saves an event's format as a template for any event to start from, without its hand draws and with the names of its
   // sessions in place of them. With `replace` it is the next version of a template that has the name already.
@@ -71,9 +81,7 @@ function createFormatLibrary({ raceStore }) {
   // Saves a copy of a built-in format, to be changed, and answers its id.
   function copyBuiltIn(key) {
     const { name, description, graph } = builtIn(key);
-    const taken = new Set(raceStore.listFormatTemplates().map((t) => t.name.toLowerCase()));
-    let copy = `${name} (copy)`;
-    for (let i = 2; taken.has(copy.toLowerCase()); i++) copy = `${name} (copy ${i})`;
+    const copy = freeName(raceStore, (i) => (i === 1 ? `${name} (copy)` : `${name} (copy ${i})`));
     return raceStore.saveFormatTemplate(copy, graph, { note: "Copied from the built-in format", description });
   }
 
@@ -86,4 +94,4 @@ function createFormatLibrary({ raceStore }) {
   return { saveFrom, copyBuiltIn, listSaved, listBuiltIns };
 }
 
-module.exports = { ONLY_DISCIPLINE, builtIn, createFormatLibrary, savedTemplate, templateFrom, withoutHandDraws };
+module.exports = { ONLY_DISCIPLINE, builtIn, createFormatLibrary, freeName, isNameTaken, savedTemplate, summaryOf, templateFrom, withoutHandDraws };

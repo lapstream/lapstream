@@ -1,5 +1,6 @@
 // The format library on the Format page: saving an event's format to it, opening what is in it, and what a template and a
 // built-in format let you do. Its answers are given here, as the server's own tests cover what each change makes.
+const fs = require("node:fs/promises");
 const { test, expect } = require("@playwright/test");
 const { shoot } = require("./fixtures/shoot");
 const { signInAsAdmin } = require("./fixtures/signInAsAdmin");
@@ -47,15 +48,24 @@ async function answer(page, templates) {
     const body = route.request().postDataJSON();
     held.sent.push(body);
     if (body.name && !body.replace && held.templates.some((t) => t.name === body.name)) return refuse(route, 400, "DUPLICATE");
+    if (body.file) {
+      held.templates = [...held.templates, { id: 9, name: "Club night (2)", description: "Theirs.", sessions: [], disciplines: 1 }];
+      return reply(route, { id: 9, templates: held.templates });
+    }
     if (!body.preset) return reply(route, { id: 7, templates: held.templates });
     held.templates = [...held.templates, { id: 8, name: "Practice (copy)", description: null, sessions: [], disciplines: 1 }];
     return reply(route, { id: 8, templates: held.templates });
   });
+  await page.route("**/api/format-templates/7/file", (route) => reply(route, { lapstreamFormat: 1, name: "Club night", graph: {} }));
   await page.route("**/api/format-templates/*", (route) => {
     const id = Number(route.request().url().split("/").pop());
     if (route.request().method() === "DELETE") held.templates = held.templates.filter((t) => t.id !== id);
     else Object.assign(held.templates.find((t) => t.id === id), route.request().postDataJSON());
     return reply(route, { templates: held.templates });
+  });
+  await page.route("**/api/format-templates/file", (route) => {
+    if (route.request().postDataJSON().file === "newer") return refuse(route, 400, "This file is newer than yours.");
+    return reply(route, { name: "Club night", description: "Theirs.", madeWith: "0.6.1", sessions: [], disciplines: 1, isTaken: true, view: viewOf("Club night", {}) });
   });
   await page.route("**/api/format-templates/*/format", (route) => {
     const { id, name } = held.templates.find((t) => route.request().url().includes(`/${t.id}/`));
@@ -140,4 +150,38 @@ test("a template is described and deleted in the library, which leaves the page 
   await expect(page).toHaveURL(/\/format\/canvas$/);
   await expect(button(page, "Winter Open")).toBeVisible();
   expect(errors).toEqual([]);
+});
+
+test("a template is exported as a file, and a file is looked at before it is added", async ({ page }) => {
+  const errors = trackConsoleErrors(page);
+  const held = await answer(page, clubNight());
+  await page.goto("/format/canvas?template=7");
+  await button(page, "Club night").click();
+  await button(page, "Format library").click();
+  const library = page.getByRole("dialog", { name: "Format library" });
+  const saving = page.waitForEvent("download");
+  await button(library, "Export").click();
+  const saved = await saving;
+  expect(saved.suggestedFilename()).toBe("Club night.json");
+  const text = await fs.readFile(await saved.path(), "utf8");
+  // The page adds the version, as the server doesn't know it.
+  expect(JSON.parse(text)).toMatchObject({ lapstreamFormat: 1, name: "Club night", madeWith: expect.stringMatching(/^\d+\.\d+\.\d+/) });
+
+  const choose = (name, body) => library.getByLabel("Format file").setInputFiles({ name, mimeType: "application/json", buffer: Buffer.from(body) });
+  await choose("Nationals.json", "newer");
+  await expect(library.getByRole("heading", { name: "Nationals.json" })).toBeVisible();
+  await expect(library.getByText("This file is newer than yours.")).toBeVisible();
+  // Choosing a format puts the file away.
+  await button(library, "Practice").click();
+  await expect(library.getByRole("heading", { name: "Nationals.json" })).toBeHidden();
+
+  await choose("Club night.json", text);
+  await expect(library.getByText("You already have a format called Club night.")).toBeVisible();
+  await expect(library.getByText("Made with Lapstream 0.6.1. It names no pilots.")).toBeVisible();
+  expect(held.sent).toEqual([]);
+  await button(library, "Keep both").click();
+  await expect(page.getByText("Added Club night (2)")).toBeVisible();
+  await expect(button(library, "Club night (2)")).toHaveAttribute("aria-pressed", "true");
+  expect(held.sent).toEqual([{ file: text, keepBoth: true }]);
+  expect(errors.filter((message) => !/400/.test(message))).toEqual([]);
 });

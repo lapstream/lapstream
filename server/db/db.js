@@ -14,7 +14,9 @@ let dbInstance = null;
 const READ_ONLY_DB = process.env.READ_ONLY_DB === "1";
 
 // For migrations that change the format graph's shape: calls `edit(graph)` on every saved format
-// version and template, and saves the result.
+// version and template, and saves the result. Since migration 104 a template's graphs are in
+// format_template_versions, so a later one needs that table in place of format_templates, and the same
+// change made to files in services/templateFile.js.
 function editSavedGraphs(db, edit) {
   ["format_versions", "format_templates"].forEach((table) => {
     db.prepare(`SELECT id, graph FROM ${table}`)
