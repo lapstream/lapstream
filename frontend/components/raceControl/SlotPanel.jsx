@@ -97,7 +97,7 @@ function EnterResults({ slot, lineup, actions, busy }) {
   );
 }
 
-// Run this next on a race still to run in the active session, so it runs before the running
+// Run this next on a race still to run in an active session, so it runs before the running
 // order's next; Put it back in order on the race moved up.
 function RunNext({ slot, session, actions, busy }) {
   if (session?.pinned === slot.id) {
@@ -111,7 +111,7 @@ function RunNext({ slot, session, actions, busy }) {
     );
   }
   if (!MOVABLE.has(slot.state)) return null;
-  if (!session?.active) return <p className="text-[13px] text-muted-foreground">Only races in the active session can be moved up.</p>;
+  if (!session?.active) return <p className="text-[13px] text-muted-foreground">Only races in an active session can be moved up.</p>;
   if (!slot.runnable) return null;
   return (
     <Button tone="primary" disabled={busy} onClick={() => actions.pin(slot.id)}>

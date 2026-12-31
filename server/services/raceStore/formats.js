@@ -1,6 +1,6 @@
 const { evaluateFormat, slotForRace, isLineupOf } = require("../formatEngine");
 const { movesPast, runningOrder } = require("../formatEngine/schedule");
-const { activeWith, inBlocks } = require("../formatEngine/turns");
+const { activeWith, inBlocks, turnsOf } = require("../formatEngine/turns");
 const { refusalOf, agreement, distanceFrom, rankPlaces } = require("../formatEngine/places");
 const { pooledSources } = require("../formatEngine/evaluate");
 const { stakesOf } = require("../bracketBoards");
@@ -969,7 +969,7 @@ module.exports = (ctx) => {
   // The race after `slotKey` in its session, or in one taking turns with it, for the pilots who will ask the race director their
   // channel while `slotKey` runs: the running order worked out again as though `slotKey` were
   // filled, so it follows a pin or a skip as the real order will; after the pinned race, that is
-  // the race after the marker. Its slot, names and round,
+  // the race after the marker. Its slot, names and round, its session where that takes turns, as it may not be this one,
   // whether it can run yet (`waiting`, for one waiting on a result, or a race run only if needed),
   // and each seat's pilot with their channel, or where they will come from (`label`). Null when
   // nothing after it runs in the session. Race control asks on every update, so the answer is kept
@@ -1002,6 +1002,7 @@ module.exports = (ctx) => {
     return {
       slotKey: after.id,
       ...namedBySlot(after),
+      sessionId: turnsOf(result.graph, after.frame) ? Number(result.graph.frames.find((f) => f.id === after.frame).sessionId) : null,
       roundNumber: after.round,
       waiting: after !== order.next,
       seats: result.ev.info[after.group].lus[after.li].seats.map((s, seatIndex) => ({

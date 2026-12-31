@@ -123,7 +123,7 @@ function ControlButtons({ status, now }) {
       )}
       {lateFor && status.lapsMayBeMissing && <span className="text-[13px] text-warn">Waiting for the timer, which may still have laps to send</span>}
       {status.nextSession && (
-        <Button tone="primary" className="h-9 px-3.5 text-[15px] font-semibold" title="Races from now on count in this session, and its next race is staged" onClick={activate}>
+        <Button tone="primary" className="h-9 px-3.5 text-[15px] font-semibold" title="Races from now on count there, and the next one is staged" onClick={activate}>
           Set {status.nextSession.name} active
         </Button>
       )}

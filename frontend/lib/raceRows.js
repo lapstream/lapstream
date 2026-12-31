@@ -7,6 +7,10 @@ export function sessionBlocks(sessions) {
   return sessions.filter(isFirst).map(withTurns);
 }
 
+// Whether `session` is marked as active. One with no races left gives the mark up where it takes turns, as the others may
+// still be racing.
+export const isMarkedActive = (session) => session.active && !(session.turns && (session.resultsLockable || session.resultsLocked));
+
 // The races of one block, `slots`, by round (qualifying and finals) or stage (brackets), each row `{ label, slots }`. The
 // server names each, and those of sessions taking turns by whose they are, so a row starts where the name changes.
 export function rowsOf(slots) {

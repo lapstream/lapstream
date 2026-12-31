@@ -1,12 +1,12 @@
 import { Fragment } from "react";
 import { Lock, Pin } from "lucide-react";
 import { RepeatItem, SlotChip } from "./SlotChip";
-import { rowsOf } from "@/lib/raceRows";
+import { isMarkedActive, rowsOf } from "@/lib/raceRows";
 import { SWAPS, stopText } from "./words";
 
 const NO_MARKS = new Map();
 
-// The mark of the active session, the one races count towards, wherever a session is shown.
+// The mark of an active session, one that races count towards, wherever a session is shown.
 export function ActiveMark() {
   return (
     <span className="inline-flex items-center gap-1.5 rounded bg-live px-1.5 py-0.5 text-[13px] font-semibold uppercase tracking-[0.06em] text-white">
@@ -20,7 +20,7 @@ export function ActiveMark() {
 export function SessionState({ session }) {
   return (
     <>
-      {session.active && <ActiveMark />}
+      {isMarkedActive(session) && <ActiveMark />}
       {session.stop && <span className="text-sm text-muted-foreground">{stopText(session.stop)}</span>}
       {session.resultsLocked && (
         <span className="inline-flex items-center gap-1 text-sm text-muted-foreground">

@@ -15,7 +15,8 @@ Do these once, when you set up at the venue:
    hear a beep and the words "Sound check". The start tone comes from this browser tab, so connect the computer to a
    speaker that the pilots can hear.
 3. **Check the session.** Races count towards the session marked **Active**. If the wrong one is active, open **Race control**,
-   click the right session's name in the strip of races, and click **Set active**.
+   click the right session's name in the strip of races, and click **Set active**. Sessions that [take turns](../reference/format#taking-turns) are
+   active together.
 
 The sound plays from one tab only, so that two tabs don't echo each other. If you turn it on in another tab, it moves there. If
 the button turns amber, no tab has the sound on, and the start would be silent.
@@ -221,7 +222,7 @@ If the light is red before a race, don't start until it is green.
 Lapstream has no race to run, and the message beside it says why.
 
 The usual reason is that every race in the active session has been run. If there are more races in another session, the bar has a button for
-it, such as **Set Finals active**. Click it when you are ready to go on, and the first race of that session is staged. Lapstream never changes the
+it, such as **Set Finals active**, or **Set Pro and Sport Finals active** if they take turns. Click it when you are ready to go on, and the first race there is staged. Lapstream never changes the
 session for you.
 
 ### You want to run a different race next {#another-race}

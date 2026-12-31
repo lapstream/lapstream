@@ -38,6 +38,7 @@ function runRace(id, round) {
 test("the next race is staged from whichever session's turn it is", () => {
   source.start();
   assert.deepStrictEqual(seated(), PILOTS.pro);
+  assert.strictEqual(source.raceControl().upNext.sessionName, "Sport Qualifying", "and the one after it says whose it is");
   runRace("pro", 1);
   assert.deepStrictEqual(seated(), PILOTS.sport);
   runRace("sport", 1);

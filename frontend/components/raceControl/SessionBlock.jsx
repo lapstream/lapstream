@@ -1,4 +1,5 @@
 import { Lock, X } from "lucide-react";
+import { isMarkedActive } from "@/lib/raceRows";
 import { formatStamp } from "@/lib/timeUtils";
 import { Button } from "../ui/button";
 import { ActiveMark } from "../format/SessionPanel";
@@ -36,12 +37,39 @@ function ResultsLock({ session, actions, busy }) {
   );
 }
 
+const LIST = new Intl.ListFormat("en-GB");
+
+// What `session` taking turns with `others` means for its buttons: they are set active together, and stopping one leaves the
+// others going (`left`, those with races left to run).
+function turnsText(session, others) {
+  const together = LIST.format(others.map((other) => other.name));
+  if (!session.active) return `It takes turns with ${together}, so they are set active together.`;
+  const left = others.filter(isMarkedActive);
+  if (!left.length) return null;
+  const names = LIST.format(left.map((other) => other.name));
+  if (session.stop || !isMarkedActive(session)) return `${names} ${left.length === 1 ? "carries" : "carry"} on without it.`;
+  return `It takes turns with ${names}.${session.stoppable ? ` Stopping it doesn't stop ${left.length === 1 ? names : "the others"}.` : ""}`;
+}
+
+// Set active, on a session that isn't. Those it takes turns with (`others`) go active with it.
+function SetActive({ session, others, actions, busy }) {
+  const label = others.length ? `Set ${others.length === 1 ? "both" : "all"} active` : "Set active";
+  return (
+    <Button size="sm" disabled={busy} onClick={() => actions.activate([session, ...others])} title="Races the timing system runs from now on count here">
+      {label}
+    </Button>
+  );
+}
+
 // A session in the side panel, opened from its name in the strip (docs/design/race-control.md,
 // "Running the event"): whether it is the active one, or Set active; where it stopped; and Stop
 // after this round and Stop now on a session of open rounds, or Carry on once it has stopped; and
 // locking its results.
-// `actions` are runActions (format/slotActions.js); `onClose` goes back to the race's slot.
-export default function SessionBlock({ session, actions, busy, onClose }) {
+// `sessions` are all the event's, for those it takes turns with. `actions` are runActions (format/slotActions.js); `onClose`
+// goes back to the race's slot.
+export default function SessionBlock({ session, sessions, actions, busy, onClose }) {
+  const others = sessions.filter((other) => other !== session && session.turns?.sessions.includes(other.frame));
+  const turns = others.length > 0 && turnsText(session, others);
   const close = (
     <Button size="icon" aria-label="Close" title="Close" onClick={onClose}>
       <X size={15} aria-hidden="true" />
@@ -50,13 +78,8 @@ export default function SessionBlock({ session, actions, busy, onClose }) {
   return (
     <Block title={session.name} aside={close}>
       <div className="flex flex-wrap items-center gap-1.5">
-        {session.active ? (
-          <ActiveMark />
-        ) : (
-          <Button size="sm" disabled={busy} onClick={() => actions.activate(session)} title="Races the timing system runs from now on count here">
-            Set active
-          </Button>
-        )}
+        {isMarkedActive(session) && <ActiveMark />}
+        {!session.active && <SetActive session={session} others={others} actions={actions} busy={busy} />}
         {session.stoppable && !session.stop && (
           <>
             <Button size="sm" disabled={busy} onClick={() => actions.stop(session, "round")} title="The round in progress finishes; no new round starts">
@@ -74,6 +97,7 @@ export default function SessionBlock({ session, actions, busy, onClose }) {
         )}
       </div>
       {session.stop && <p className="text-[13px] text-muted-foreground">{stopText(session.stop)}</p>}
+      {turns && <p className="text-[13px] text-muted-foreground">{turns}</p>}
       <ResultsLock session={session} actions={actions} busy={busy} />
     </Block>
   );

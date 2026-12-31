@@ -760,8 +760,8 @@ paths:
         seen on their channel, or null); `previous` (`{ heatId, name }`, the race last
         finalised); `problem`, why nothing is staged; and `upNext`, the race after the one
         staged in the session's running order, for pilots asking their channel: `{ slotKey,
-        name, fullName, nameInRound, roundNumber, waiting, seats: [{ pilotId, label,
-        frequencyMhz, callsign, name }] }` or null. A race's `name`, `fullName` and
+        name, fullName, nameInRound, sessionName, roundNumber, waiting, seats: [{ pilotId, label,
+        frequencyMhz, callsign, name }] }` or null, `sessionName` its session's where that takes turns with others, or null. A race's `name`, `fullName` and
         `nameInRound` are what it is called (docs/design/slot-races.md, "What a race is called");
         `waiting` while it waits on a result or runs only if needed; a seat's `label`
         says where a pilot not yet known comes from; `frequencyMhz` is null for one, and for a

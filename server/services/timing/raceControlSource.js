@@ -201,7 +201,7 @@ function createRaceControlSource({ normalizedStore, raceStore, ws, state, raceLo
     upNext: upNextOf(),
   });
 
-  // The race after the one staged, each seat named as our records name its pilot now, for the
+  // The race after the one staged, its session (where that takes turns) and each seat named as our records name them now, for the
   // pilots who come to ask their channel (raceStore.getRaceAfter). Null with nothing staged.
   function upNextOf() {
     const after = race && raceStore.getRaceAfter(race.sessionId, race.slotKey);
@@ -210,7 +210,8 @@ function createRaceControlSource({ normalizedStore, raceStore, ws, state, raceLo
       const pilot = seat.pilotId ? raceStore.getPilot(seat.pilotId) : null;
       return { ...seat, callsign: pilot?.nickname || null, name: pilot?.name || null };
     });
-    return { ...after, seats };
+    const { sessionId, ...named } = after;
+    return { ...named, sessionName: sessionId && raceStore.getSession(sessionId).name, seats };
   }
 
   // The race as it stands, recorded and sent to every client and every Race control page;

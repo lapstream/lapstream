@@ -43,7 +43,11 @@ export function runActions(act, base) {
   return {
     pin: (slotKey) => act(() => api.put(`${base}/next`, { slot: slotKey }), "Moved up to run next"),
     unpin: () => act(() => api.del(`${base}/next`), "Back in running order"),
-    activate: (session) => act(() => api.post(`/api/sessions/${session.sessionId}/activate`), `${session.name} is active`),
+    // The first of `sessions`, which takes turns with any others, so they all go active.
+    activate: (sessions) => {
+      const names = new Intl.ListFormat("en-GB").format(sessions.map((session) => session.name));
+      return act(() => api.post(`/api/sessions/${sessions[0].sessionId}/activate`), `${names} ${sessions.length === 1 ? "is" : "are"} active`);
+    },
     stop: (session, mode) => act(() => api.post(`${base}/frames/${session.frame}/stop`, { mode }), `${session.name} will stop`),
     resume: (session) => act(() => api.del(`${base}/frames/${session.frame}/stop`), `${session.name} carries on`),
     lockResults: (session) =>

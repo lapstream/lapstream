@@ -13,7 +13,8 @@ race](../race-day/running-a-race) or [Fixing laps](../race-day/fixing-laps) inst
 
 The strip across the top lists every race of the event in running order, grouped by session, with each
 round labelled. Each race is a chip in the look of its [state](./glossary#race-states): raced, next, ready,
-waiting for its pilots, and so on. A warning mark on a chip means a check is about that race. A group
+waiting for its pilots, and so on. Sessions that [take turns](./format#taking-turns) are one group, with their names one above the other and
+their races in the order they run. A warning mark on a chip means a check is about that race. A group
 that repeats ends with a dotted chip of circling arrows, standing for the races still to be added; hover
 over it to read which.
 
@@ -120,9 +121,9 @@ ahead by mistake, move it to the race it really was, and the running order carri
 
 ## Running the event {#running}
 
-The event is run from here, where its races are: which session is active, when open rounds end, a race
+The event is run from here, where its races are: which sessions are active, when open rounds end, a race
 moved up to run next, locking a session's results, and a locked line-up whose pilots changed. The [Format page](./format#running)
-shows which session is active and where one stopped, but changes neither.
+shows which sessions are active and where one stopped, but changes neither.
 
 A session's controls are in its own side panel: click its name in the strip, at its left edge.
 **Close**, or choosing a race, goes back to the race's slot.
@@ -130,8 +131,10 @@ A session's controls are in its own side panel: click its name in the strip, at 
 ### Set active {#set-active}
 
 Makes this the session that races count towards. When a race finishes in the timing system, it goes into
-the active session. One session is active at a time, so setting a new one replaces the last. The active
-session is marked **Active**.
+the active session. Setting a new one replaces the last. The active session is marked **Active**.
+
+Sessions that [take turns](./format#taking-turns) are active together, so the button is **Set both active**, or **Set all active** for three or
+more. Each race counts in its own session, and you don't change anything between turns.
 
 ### Stop after this round, Stop now and Carry on {#stopping}
 
@@ -142,6 +145,9 @@ ranking final, so that the next stage can start.
 - **Stop now** ends the session where it is, and the other races in the round won't run. Use it when you
   run out of time. Their chips are struck through, as races that won't run.
 - **Carry on** undoes either of them.
+
+Where sessions take turns, stopping one doesn't stop the others. They carry on without it, so stop each one when it has had enough
+rounds.
 
 ### Lock results and Unlock results {#lock-results}
 
@@ -161,7 +167,7 @@ stay locked, so if a correction changes who should be in one, you [choose what t
 
 ### Run this next {#run-this-next}
 
-A race still to run in the active session has **Run this next** in its side panel. It moves the race up
+A race still to run in an active session has **Run this next** in its side panel. It moves the race up
 to run next, for example if a pilot in the next race needs more time for a repair. The race moved up
 shows a pin in the strip, and **Put it back in order** in its side panel undoes it.
 

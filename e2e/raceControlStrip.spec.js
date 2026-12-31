@@ -389,11 +389,57 @@ test("a race still to run has Run this next, and the race moved up is pinned in 
   expect(errors).toEqual([]);
 });
 
-test("only a race in the active session can be moved up", async ({ page }) => {
+test("only a race in an active session can be moved up", async ({ page }) => {
   await openUnderFeed(page, viewOf({ session: { active: false } }));
   await page.goto("/race-control?slot=q:2:1");
-  await expect(side(page)).toContainText("Only races in the active session can be moved up.");
+  await expect(side(page)).toContainText("Only races in an active session can be moved up.");
   await expect(side(page).getByRole("button", { name: "Run this next" })).toHaveCount(0);
+});
+
+// The view with heat 2's races in a second session, Sport, which takes turns with the first, Pro: `sessions` is what
+// differs in each, by frame.
+function takingTurns(sessions) {
+  const view = viewOf();
+  const turns = { by: "round", sessions: ["f1", "f2"], example: { steps: [], goesOn: false } };
+  const [first] = view.sessions;
+  view.sessions = [
+    { ...first, name: "Pro", turns, ...sessions.f1 },
+    { ...first, frame: "f2", sessionId: 2, name: "Sport", turns, ...sessions.f2 },
+  ];
+  view.evaluation.runningOrder.slots.forEach((slot) => {
+    const isPro = slot.lineup === 0;
+    slot.frame = isPro ? "f1" : "f2";
+    slot.inTurns = { turn: slot.round, row: `${isPro ? "Pro" : "Sport"} R${slot.round}`, label: slot.code };
+  });
+  return view;
+}
+
+test("sessions taking turns are together in the strip, go active together, and stop one at a time", async ({ page }) => {
+  const errors = trackConsoleErrors(page);
+  const sessions = { f1: { active: false }, f2: { active: false } };
+  const writes = await openUnderFeed(page, takingTurns(sessions), ({ path }) => {
+    if (path.endsWith("/activate")) Object.values(sessions).forEach((session) => (session.active = true));
+    else sessions.f1 = { ...sessions.f1, stop: { round: 1, mode: "now" }, resultsLockable: true };
+    return takingTurns(sessions);
+  });
+  await page.route("**/api/events/1/format", (route) => route.fulfill({ json: { data: takingTurns(sessions), error: null } }));
+  await expect(strip(page)).toContainText(/Pro\s*Sport\s*Pro R1\s*H1\s*Sport R1\s*H2\s*Pro R2/);
+
+  await strip(page).getByRole("button", { name: "Pro", exact: true }).click();
+  await expect(side(page)).toContainText("It takes turns with Sport, so they are set active together.");
+  await side(page).getByRole("button", { name: "Set both active" }).click();
+  await expect(side(page).getByText("Active", { exact: true })).toBeVisible();
+  await expect(side(page)).toContainText("Stopping it doesn't stop Sport.");
+  await shoot(page, "race-control/strip-taking-turns");
+
+  await side(page).getByRole("button", { name: "Stop now" }).click();
+  await expect(side(page)).toContainText("Sport carries on without it.");
+  await expect(side(page).getByText("Active", { exact: true })).toHaveCount(0);
+  await strip(page).getByRole("button", { name: "Sport", exact: true }).click();
+  await expect(side(page).getByText("Active", { exact: true }), "the other is still racing").toBeVisible();
+  await expect(side(page).getByRole("button", { name: "Stop now" })).toBeVisible();
+  expect(writes.map(({ path }) => path)).toEqual(["/api/sessions/1/activate", "/api/events/1/format/frames/f1/stop"]);
+  expect(errors).toEqual([]);
 });
 
 test("a session's name in the strip opens it in the side panel, to stop it, carry on or make it active", async ({ page }) => {

@@ -31,7 +31,7 @@ way round, and divide each lap into [sectors](#sector).
 ## Active {#active}
 
 The session that races currently count towards. When a race finishes in the timing system, it goes into
-the active session. Only one session is active at a time, and you set it on the Race control page. See
+the active session. Only one session is active at a time, unless some [take turns](#taking-turns), and you set it on the Race control page. See
 [Set active](./race-control#set-active).
 
 ## Average of fastest laps {#average-of-fastest-laps}
@@ -493,7 +493,7 @@ and so on, and the label isn't used.
 
 ## Run this next {#run-this-next}
 
-A button on Race control that moves a race in the active session up to run next. **Put it back in
+A button on Race control that moves a race in an active session up to run next. **Put it back in
 order** undoes it. See [Run this next](./race-control#run-this-next).
 
 ## Running order {#running-order}

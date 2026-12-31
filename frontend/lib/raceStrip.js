@@ -2,6 +2,7 @@
 // it opens on, which race an address picks, and the strip's groups and steps. Each answer is
 // `{ slotKey, heatId, live }`: the slot lit in the strip (null for a race in no slot), the race
 // shown (null for a slot still to run) and whether it is the race on the timing, shown live.
+import { rowsOf, sessionBlocks } from "./raceRows";
 
 // A feed's race states with a race on it: it shows live from staging until it finishes.
 const FEED_LIVE = new Set(["staging", "arming", "racing"]);
@@ -68,26 +69,14 @@ export function stepSlot(slots, slotKey, by) {
   return at < 0 ? null : (slots[at + by]?.id ?? null);
 }
 
-// The running order (`order`, with its `repeats`) as the strip lays it out: by session, each
-// named from `sessions`, with its results' lock, then by round, a new round where the server's label changes, each
-// item a slot or a repeat item after the slot it follows.
-export function stripSessions(order, sessions) {
-  const byFrame = new Map(sessions.map((session) => [session.frame, session]));
-  const groups = [];
-  order.slots.forEach((slot) => {
-    let session = groups.at(-1);
-    if (!session || session.frame !== slot.frame) {
-      const { name = "", resultsLocked = null } = byFrame.get(slot.frame) ?? {};
-      session = { frame: slot.frame, name, resultsLocked, rounds: [] };
-      groups.push(session);
-    }
-    let round = session.rounds.at(-1);
-    if (!round || round.label !== slot.label) {
-      round = { label: slot.label, items: [] };
-      session.rounds.push(round);
-    }
-    round.items.push({ slot });
-    (order.repeats || []).filter((item) => item.after === slot.id).forEach((item) => round.items.push({ repeat: item }));
-  });
-  return groups;
+// The running order (`order`, with its `repeats`) as the strip lays it out: by the blocks its `sessions` run in, those taking
+// turns together, then by round, each item a slot or a repeat item after the slot it follows.
+export function stripBlocks(order, sessions) {
+  const itemsOf = (slot) => [{ slot }, ...(order.repeats || []).filter((item) => item.after === slot.id).map((repeat) => ({ repeat }))];
+  return sessionBlocks(sessions)
+    .map((block) => {
+      const slots = order.slots.filter((slot) => block.some((session) => session.frame === slot.frame));
+      return { sessions: block, rounds: rowsOf(slots).map((row) => ({ label: row.label, items: row.slots.flatMap(itemsOf) })) };
+    })
+    .filter((block) => block.rounds.length);
 }

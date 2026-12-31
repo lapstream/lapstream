@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { channelsChangeable, nowOf, selectionOf, stepSlot, stripSessions } from "../lib/raceStrip";
+import { channelsChangeable, nowOf, selectionOf, stepSlot, stripBlocks } from "../lib/raceStrip";
 
 // What the Race control page opens on and which race an address picks: "now" must be the race
 // the race bar names under either kind of timing, and a slot's item must open its counting race.
@@ -58,9 +58,19 @@ describe("the strip", () => {
   };
 
   it("groups the slots by session and round, each repeat item after the slot it follows", () => {
-    const [qualifying, finals] = stripSessions(order, [{ frame: "f1", name: "Qualifying" }, { frame: "f2", name: "Finals" }]);
+    const [qualifying, finals] = stripBlocks(order, [{ frame: "f1", name: "Qualifying" }, { frame: "f2", name: "Finals" }, { frame: "f3", name: "No races yet" }]);
     expect(qualifying.rounds.map((round) => round.items.map((item) => item.slot?.id ?? "repeat"))).toEqual([["q:1:0", "q:1:1"], ["q:2:0", "repeat"]]);
-    expect(finals.name).toBe("Finals");
+    expect(finals.sessions[0].name).toBe("Finals");
+  });
+
+  it("keeps sessions taking turns together, their races in the order they run", () => {
+    const turns = { sessions: ["pro", "sport"] };
+    const race = (id, frame, turn, row) => ({ ...slot(id, frame, `R${turn}`), inTurns: { turn, row } });
+    const slots = [race("p:1:0", "pro", 1, "Pro R1"), race("s:1:0", "sport", 1, "Sport R1"), race("p:2:0", "pro", 2, "Pro R2")];
+    const [both, ...rest] = stripBlocks({ slots, repeats: [] }, [{ frame: "pro", turns }, { frame: "sport", turns }]);
+    expect(rest).toEqual([]);
+    expect(both.sessions.map(({ frame }) => frame)).toEqual(["pro", "sport"]);
+    expect(both.rounds.map((round) => [round.label, round.items[0].slot.id])).toEqual([["Pro R1", "p:1:0"], ["Sport R1", "s:1:0"], ["Pro R2", "p:2:0"]]);
   });
 
   it("steps through the slots and stops at either end", () => {

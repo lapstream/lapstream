@@ -323,7 +323,7 @@ function RacesView() {
     open(done.heatId);
   };
   const panel = session.shown ? (
-    <SessionBlock session={session.shown} actions={shared.actions} busy={busy} onClose={session.close} />
+    <SessionBlock session={session.shown} sessions={view.sessions} actions={shared.actions} busy={busy} onClose={session.close} />
   ) : slot ? (
     <SlotPanel slot={slot} view={view} shownHeatId={shown.heatId} live={shown.live} raceControl={Boolean(normalized?.raceControl)} onMove={move.start} {...shared} />
   ) : (

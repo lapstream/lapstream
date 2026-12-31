@@ -233,7 +233,7 @@ function UpNext({ upNext }) {
     );
   }
   return (
-    <Block title="Next race" aside={<Link to={`/race-control?slot=${encodeURIComponent(upNext.slotKey)}`} className="text-[13px] text-link hover:underline">{upNext.name}</Link>}>
+    <Block title="Next race" aside={<Link to={`/race-control?slot=${encodeURIComponent(upNext.slotKey)}`} className="text-[13px] text-link hover:underline">{[upNext.sessionName, upNext.name].filter(Boolean).join(", ")}</Link>}>
       {upNext.waiting && <p className="text-[13px] text-muted-foreground">Waiting on a result before it can run.</p>}
       <ul className="flex flex-col gap-1 text-[13px]">
         {upNext.seats.map((seat, i) => (

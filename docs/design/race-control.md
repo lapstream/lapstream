@@ -647,7 +647,8 @@ under any timing source; `lib/raceStrip.js` holds its rules, `raceControl/RaceSt
 - **One item per slot of the running order**, a set width, in the chip's look for its state, with
   the chip's mark for a check about it (`format/SlotChip.jsx`, shared with Format), grouped by
   session with a mark and label at each round; a group that repeats ends in its repeat item, a
-  chip's size with a dotted edge, which opens nothing and gives its text on hover. The session's name stays pinned at the strip's left edge while its races scroll,
+  chip's size with a dotted edge, which opens nothing and gives its text on hover. Sessions taking turns are one group, as
+  they are on Format's Preview (`lib/raceRows.js`), and a race named by whose it is has a wider chip. The session's name stays pinned at the strip's left edge while its races scroll,
   and opens the session in the side panel ("Running the event", below). The race moved up to run
   next has the chip's pin, and a stopped session's races are struck through, as won't run.
 - **Now** is the race the race bar names: race control's race while one is staged, live; else
@@ -724,9 +725,11 @@ are called from moved (`runActions` in `format/slotActions.js`).
   and Lock results or Unlock results (`.../frames/:frame/lock`,
   [`scoring-again.md`](scoring-again.md), "Locking a session's results"), which puts a lock by its
   name in the strip and takes away what would change its races.
+  On a session that takes turns, Set active sets them all, and a line says whether stopping it leaves others going. One with no
+  races left isn't marked Active, since the others may still be racing.
   It closes with Close, and when the address picks another race. Local to the page, not in the
   address: it is a panel over whatever race is open.
-- **Run this next** on a slot still to run (ready or skipped) whose pilots are known, in the
+- **Run this next** on a slot still to run (ready or skipped) whose pilots are known, in an
   active session, or the words that say only those can be; **Put it back in order** on the race
   moved up (`PUT` and `DELETE /api/events/:id/format/next`). The strip pins its chip.
 - **A locked line-up whose arriving pilots changed** is settled at the race still to run that
