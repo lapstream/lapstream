@@ -15,7 +15,7 @@ function LevelNotes({ threshold, exit }) {
     <>
       <Note about={threshold.label}>
         {exit ? "A pass begins when a pilot's signal rises to this level." : "The timer counts a pass when a pilot's signal rises this far above the background."} If laps are being missed, lower it. If
-        pilots are given laps they didn&apos;t fly, raise it. Every race starts with the level set here. On the Race control page, you can change it for one race.
+        pilots are given laps they didn&apos;t fly, raise it. Every pilot has the level set here, unless they have a custom threshold.
       </Note>
       {exit && <Note about={exit.label}>A pass ends when the signal has dropped this far below the enter level. If one pass is sometimes counted twice, raise it.</Note>}
     </>

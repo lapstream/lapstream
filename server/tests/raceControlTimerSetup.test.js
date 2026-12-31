@@ -172,9 +172,9 @@ test("on FPVGate's setup, the timer has its exit percentage before any threshold
   assert.deepStrictEqual(logged.race.levels, race.race.levels, "and its log keeps them");
 
   const [laprfThreshold] = LAPRF_SHAPE.timerSlotFields;
-  onFpvgate.command({ kind: "threshold", timerSlot: 1, value: laprfThreshold.lowest - 1 });
+  onFpvgate.command({ kind: "threshold", pilotId: 401, value: laprfThreshold.lowest - 1 });
   assert.deepStrictEqual(fpvgateSent.at(-1), ["threshold", 1, laprfThreshold.lowest - 1], "under a LapRF's lowest, on FPVGate's levels");
-  assert.throws(() => onFpvgate.command({ kind: "threshold", timerSlot: 1, value: enter.highest + 1 }), new RegExp(`from ${enter.lowest} to ${enter.highest}`));
+  assert.throws(() => onFpvgate.command({ kind: "threshold", pilotId: 401, value: enter.highest + 1 }), new RegExp(`from \\d+ to ${enter.highest}`));
 
   const setup = onFpvgate.timerSetup();
   const edit = (exitBelowPercent) => ({ timerSlots: setup.timerSlots.map(({ inUse, threshold }) => ({ inUse, threshold })), receivers: setup.receivers, exitBelowPercent });

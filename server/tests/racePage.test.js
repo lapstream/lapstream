@@ -1,6 +1,7 @@
 const test = require("node:test");
 const assert = require("node:assert");
 const { racePageOf } = require("../services/timing/racePage");
+const { LAPRF_SHAPE, levelsOf } = require("../services/timing/timerSetup");
 const { TONE, at } = require("./madeUpRaceFixture");
 
 // The race as the Race control page shows it: each pilot's result names their best lap as the
@@ -13,7 +14,8 @@ const RACE = {
   rulesNode: { id: "final", title: "Final" },
   countdown: "random",
   rules: { laps: 2, timeLimitMs: null, windowMs: 30000, minLapMs: 3000 },
-  lineup: [{ pilotId: 11, timerSlot: 1, frequencyMhz: 5658 }],
+  lineup: [{ pilotId: 11, timerSlot: 1, frequencyMhz: 5658, threshold: 800 }],
+  levels: levelsOf(LAPRF_SHAPE),
   spares: [],
 };
 // Crossings at 0:03, 0:33 and 1:03.

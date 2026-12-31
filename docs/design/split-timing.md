@@ -49,7 +49,8 @@ need timers with other roles, are in [`TODO.md`](../../TODO.md), "More than one 
    - *The others* are faint lines behind it, each crossing a small mark with its label. Zoomed out so
      far that the labels would crowd, they go and the lines fade further. A toggle in the timeline's
      toolbar leaves out the lines, for the marks alone; the lines are the default.
-   - *Splits can be edited as laps can:* moved, added and deleted, and the threshold changed. A long
+   - *Splits can be edited as laps can:* moved, added and deleted, and a pilot's threshold sent from any timer, in
+     its own numbers, applies on them all ([`race-control.md`](race-control.md), "Custom thresholds"). A long
      track and commentators make them worth putting right. Only the chosen timer's can be, so nobody
      changes a lap while working on a split.
    - *Each timer has its own scale,* so different types fit in one lane, and *its own colour*, kept

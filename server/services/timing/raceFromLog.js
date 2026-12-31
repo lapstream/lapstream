@@ -36,11 +36,12 @@ function seatsOf(lines) {
 }
 
 // The race as staged, with each pilot on the channel they were last put on, which is only ever changed
-// before a start.
+// before a start, and the custom threshold they last had, null for none.
 function raceOf(lines) {
   const { race } = lines.find((line) => line.kind === "race");
+  const customs = new Map([...(race.customThresholds ?? []).map((custom) => [custom.pilotId, custom]), ...lines.filter((line) => line.kind === "custom-threshold").map(({ pilotId, custom }) => [pilotId, custom])]);
   const channels = new Map(lines.filter((line) => line.kind === "channel").map(({ pilotId, frequencyMhz }) => [pilotId, frequencyMhz]));
-  return { ...race, lineup: race.lineup.map((entry) => ({ ...entry, frequencyMhz: channels.get(entry.pilotId) ?? entry.frequencyMhz })) };
+  return { ...race, customThresholds: [...customs.values()].filter((custom) => custom !== null), lineup: race.lineup.map((entry) => ({ ...entry, frequencyMhz: channels.get(entry.pilotId) ?? entry.frequencyMhz })) };
 }
 
 // Every crossing in one timer's `lines`, with the id race control gave it.

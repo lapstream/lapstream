@@ -61,7 +61,7 @@ aren't perfect, because the weakest real pass is the one that matters most.
 Then look at the pilots' lanes on the **Race control** page. Each lane shows the same picture as the drawing above, using
 your timer's real signal. The dashed line is the threshold, and each pass that counted has a flag.
 
-![One pilot's lane on the Race control page: the signal with three tall peaks crossing the dashed threshold line, each with a flag, and the Threshold control beside the pilot's name](/images/race-control-lane.png)
+![One pilot's lane on the Race control page: the signal with three tall peaks crossing the dashed threshold line, each with a flag, and the threshold icon beside the pilot's name](/images/race-control-lane.png)
 
 Look for these in each lane:
 
@@ -75,34 +75,61 @@ timer slot 1".
 
 ## Step 3: try a new threshold {#try-it}
 
-You can change one pilot's threshold for a single race, which is a good way to test an idea before you keep it.
+You can change the threshold for one pilot, and see at once whether it helps.
 
-1. On the **Race control** page, find **Threshold** in the pilot's lane, and click **−** or **+**. The dashed line moves
-   to show where it would be, but the timer hasn't been told yet.
-2. Click **Send** to use it.
+1. On the **Race control** page, click the small icon with the sliders in the pilot's lane.
+2. Click **−** or **+**, or drag the slider for smaller steps. A second line in their lane shows where the threshold would be, but
+   the timer hasn't been told yet.
+3. Click **Send** to use it.
 
-This works while a race is being flown, so you can help a pilot whose laps are being missed without stopping the race. It
-lasts for that race only. The next race goes back to the setting on the Timing page.
+This works while a race is being flown, so you can help a pilot whose laps are being missed without stopping the race. It becomes
+that pilot's [custom threshold](#custom), and is kept for their next races.
 
-## Step 4: save it for every race {#save-it}
+## Step 4: decide who it's for {#save-it}
 
-When you have found a level that works, type it on the **Timing** page, in **Default threshold** (or **Default enter** on a RotorHazard, FPVGate or NaeTime timer), and
-click **Save**. Every race starts from it.
+**If only that pilot needed it,** leave it as it is. A weak video transmitter is the usual reason.
+
+**If several pilots needed the same change,** the default is wrong for this venue. Type the new level on the **Timing** page, in **Default threshold** (or **Default enter** on a RotorHazard, FPVGate or NaeTime timer), and
+click **Save**. Every pilot without a custom threshold has it. Then remove the custom ones you no longer need, under
+**Custom thresholds** on the same page.
 
 Start with the same level for every timer slot, and change one on its own only if its lane shows that it needs it. You can save
 changes between races, but not while one is counting down or being flown.
 
+## Custom thresholds {#custom}
+
+A pilot who is hard to detect can have a threshold of their own. Lapstream keeps it, and uses it in every race they fly, on
+every timer you have, whichever [timer slot](../reference/glossary#timer-slot) they are on.
+
+A dot on the icon in a pilot's lane means they have one. Click the icon to:
+
+- **Change it.** Choose a new number and click **Send**.
+- **Go back to the default** with **Reset**, for example when they borrow a better drone. Lapstream remembers the number, and **Restore** brings it back.
+
+If you change it when a race is over, it is used from the next one.
+
+The **Timing** page lists them all under **Custom thresholds**, as a percentage above or below the default, because each type of timer has its own scale.
+Untick one to stop using it, or click the bin to remove it. If you change the default, they move with it.
+
+There is a limit to how low you can go: halfway between the background and the default. Any lower, and the
+pilot would be given laps when other people fly past.
+
+A custom threshold helps you get through the event, but a weak signal is worth fixing. Ask the pilot to check their video transmitter's
+power setting and its antenna.
+
+A NaeTime timer that sets its own levels doesn't use custom thresholds.
+
 ## Different levels for different places {#profiles}
 
 Levels that work for whoops in a small hall won't suit larger drones outdoors. A **profile** keeps one set of levels for all of your
-timers, so you can have one for each place or type of drone and switch between them, instead of typing the numbers in again.
+timers, with the pilots' [custom thresholds](#custom), so you can have one for each place or type of drone and switch between them, instead of typing the numbers in again.
 
 There is one to start with, called **Default**. If you always race in the same place, it's all you need.
 
 To make another, open the **Timing** page:
 
 1. Click **New profile**, at the top beside its name.
-2. Type a name, such as "Sports hall", and click **Make the profile**. It starts as a copy of the one you were using, and the event uses it
+2. Type a name, such as "Sports hall", and click **Make the profile**. It starts as a copy of the one you were using, custom thresholds included, and the event uses it
    straight away.
 3. Change the levels and click **Save**. The profile you copied keeps its old ones.
 

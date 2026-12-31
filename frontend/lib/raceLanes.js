@@ -76,14 +76,18 @@ export function detectionsOn(timerSlot, { crossings, score, split = null }) {
     }));
 }
 
+// What the page says of a pilot's threshold on a timer (`split`, 0 for the start/finish timer): the default there and their
+// own (server/services/timing/customThresholds.js). Null on a timer that sets its own.
+export const ownThreshold = (page, pilotId, split = 0) => page.customThresholds.find((own) => own.split === split && own.pilotId === pilotId) ?? null;
+
 // The start/finish timer's lanes, one per seat, in seat order: { seat, timerSlot, background, flags, detections,
-// finishedAtMs, result, thresholds }. `timerSlot` is the one the pilot is on and `background`
+// finishedAtMs, result, thresholds, own }. `timerSlot` is the one the pilot is on and `background`
 // its level with nothing on, as the timer's setup has it, or null: the threshold is a height
 // above it. A flag is a
 // pass that counts ({ key, atMs, label: HS or L1..., number, hand, how, peak, and its crossingId
 // or handLapId }); a detection is a crossing on the lane's timer slot that doesn't ({ key,
 // crossingId, atMs, peak, status, reason }). Before the tone nothing is scored, so every crossing
-// is one before the start. A crossing the timer's clock hasn't placed yet has no time to draw.
+// is one before the start. A crossing the timer's clock hasn't placed yet has no time to draw. `own` is ownThreshold's.
 export function lanesOf(page) {
   const crossingById = new Map(page.crossings.map((crossing) => [crossing.id, crossing]));
   const scoredBy = new Map((page.score?.pilots ?? []).map((pilot) => [pilot.pilotId, pilot]));
@@ -102,6 +106,7 @@ export function lanesOf(page) {
       finishedAtMs: scored?.finishedAtMs ?? null,
       result: resultBy.get(seat.pilotId) ?? null,
       thresholds: page.thresholds?.[seat.timerSlot] ?? [],
+      own: ownThreshold(page, seat.pilotId),
     };
   });
 }

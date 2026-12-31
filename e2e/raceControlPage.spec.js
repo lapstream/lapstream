@@ -1,6 +1,6 @@
 // The Race control page (docs/design/race-control.md, "The Race control page"): the race timeline
 // at a laptop's 1280 x 720 and at 1920 x 1080, its lanes fitting the screen and then scrolling,
-// selecting a lap, a threshold sent for one pilot, and a race read back after it was finalised.
+// selecting a lap, and a race read back after it was finalised.
 // Fed a made-up race over intercepted routes; nothing is sent to the server.
 const { test, expect } = require("@playwright/test");
 const { signInAsAdmin } = require("./fixtures/signInAsAdmin");
@@ -8,7 +8,6 @@ const { trackConsoleErrors } = require("./fixtures/trackConsoleErrors");
 const { buildFeedFrame } = require("./fixtures/buildFeedFrame");
 const { openRaceControl: openPage, raceControlPage } = require("./fixtures/raceControlPage");
 const { shoot } = require("./fixtures/shoot");
-const { FPVGATE_SHAPE, NAETIME_SHAPE } = require("../server/services/timing/timerSetup");
 
 const LAPTOP = { width: 1280, height: 720 };
 const WIDE = { width: 1920, height: 1080 };
@@ -102,40 +101,6 @@ test("a lap selected on the timeline says when and how it was timed, and Esc cle
   await expect(panel).not.toContainText("Timed by the timer");
 });
 
-test("a threshold raised for one pilot previews on their lane, and Send gives it to the timer", async ({ page }) => {
-  const { sent } = await openPage(page);
-  const raise = page.getByRole("button", { name: "Raise KPV's threshold" });
-  await raise.click();
-  await raise.click();
-  await expect(page.locator("[data-lane='1']")).toContainText("900 · not sent");
-  await page.locator("[data-lane='1']").getByRole("button", { name: "Send" }).click();
-  await expect.poll(() => sent).toEqual([{ kind: "threshold", timerSlot: 1, value: 900 }]);
-  await expect(page.locator("[data-lane='1']")).not.toContainText("not sent");
-});
-
-test("on an FPVGate, the threshold moves in its own steps, from its own default", async ({ page }) => {
-  const { sent } = await openPage(page, { timer: "fpvgate" });
-  const raised = FPVGATE_SHAPE.timerSlotFields[0].initial + 2 * FPVGATE_SHAPE.levels.thresholdStep;
-  const raise = page.getByRole("button", { name: "Raise KPV's threshold" });
-  await raise.click();
-  await raise.click();
-  await expect(page.locator("[data-lane='1']")).toContainText(`${raised} · not sent`);
-  await page.locator("[data-lane='1']").getByRole("button", { name: "Send" }).click();
-  await expect.poll(() => sent).toEqual([{ kind: "threshold", timerSlot: 1, value: raised }]);
-  await expect(page.locator("[data-lane='1']").getByText("Threshold")).toHaveAttribute("title", /level the signal has to rise above/);
-  await shoot(page, "race-control/fpvgate-1280");
-});
-
-test("on a NaeTime timer left to set its own levels, each lane shows its threshold with nothing to change", async ({ page }) => {
-  const errors = trackConsoleErrors(page);
-  await openPage(page, { timer: "naetime" });
-  const lane = page.locator("[data-lane='1']");
-  await expect(lane).toContainText(`Threshold${NAETIME_SHAPE.timerSlotFields[0].initial}auto`);
-  await expect(page.getByRole("button", { name: /threshold/ })).toHaveCount(0);
-  await shoot(page, "race-control/naetime-1280");
-  expect(errors).toEqual([]);
-});
-
 test("the profile the race's levels are from is beside its rules, on the timeline and the table, and leads to the Timing page", async ({ page }) => {
   await openPage(page, { state: "ended" });
   const profile = page.getByRole("link", { name: "Sports hall profile" });
@@ -151,8 +116,10 @@ test("a race read back after it was finalised: no controls, and a way back to th
   const panel = page.getByRole("complementary", { name: "The race's details" });
   await expect(panel).toContainText("Finalised");
   await expect(panel.getByRole("link", { name: "Back to the race being run" })).toHaveAttribute("href", "/race-control");
-  await expect(page.getByRole("button", { name: /threshold/ })).toHaveCount(0);
-  await expect(page.locator("[data-lane='1']")).toContainText("Threshold800");
+  await page.getByRole("button", { name: "KPV's threshold, 800", exact: true }).click();
+  const threshold = page.getByRole("dialog", { name: "KPV's threshold" });
+  await expect(threshold).toContainText("This race was flown at 800. The default was 800.");
+  await expect(threshold.getByRole("button")).toHaveText([""]);
   await expect(page.getByText("Sports hall profile")).toBeVisible();
   await expect(page.getByRole("link", { name: "Sports hall profile" })).toHaveCount(0);
   await shoot(page, "race-control/finished-1280");

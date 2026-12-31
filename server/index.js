@@ -306,6 +306,10 @@ const adapterManager = createAdapterManager({
     save: (key, setup) => settingsBox.saveTimerSetup(key, setup),
     profileName: () => raceStore.getProfile(settingsBox.current.raceControlProfile).name,
   },
+  customThresholds: {
+    list: () => raceStore.listCustomThresholds(settingsBox.current.raceControlProfile),
+    save: (pilotId, custom) => raceStore.saveCustomThreshold(settingsBox.current.raceControlProfile, pilotId, custom),
+  },
   stoppedTimers: () => settingsBox.current.raceControlStoppedTimers,
 });
 

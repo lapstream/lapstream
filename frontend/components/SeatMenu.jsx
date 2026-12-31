@@ -1,9 +1,9 @@
-import { useCallback, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { Check, ChevronDown } from "lucide-react";
 import { channelListText } from "@/lib/frequencyCatalog";
-import { MENU_MARGIN, menuPlace } from "@/lib/menuPlace";
 import { cn } from "@/lib/utils";
 import useDismiss from "../hooks/useDismiss";
+import PopMenu from "./PopMenu";
 
 // One of the choices, ticked when it is the `current` one, with a `note` of what picking it does.
 function Choice({ current, disabled, onPick, name, note }) {
@@ -83,44 +83,6 @@ function TimerSlots({ timerSlots, onDone }) {
   );
 }
 
-// The menu itself, beside `anchor` and kept on the screen: scrolled or resized, it stays by it. It
-// opens on what is in use, so a stray Space or Enter changes nothing, and keeps its keys from the
-// page, where Space starts the race.
-function Menu({ anchor, label, onClose, children }) {
-  const box = useRef(null);
-  const [place, setPlace] = useState({ left: 0, top: 0 });
-  useLayoutEffect(() => {
-    const put = () => {
-      const { offsetWidth: width, offsetHeight: height } = box.current;
-      setPlace(menuPlace(anchor.current.getBoundingClientRect(), { width, height }, { width: window.innerWidth, height: window.innerHeight }));
-    };
-    put();
-    (box.current.querySelector("[aria-pressed='true']") ?? box.current).focus();
-    window.addEventListener("resize", put);
-    window.addEventListener("scroll", put, true);
-    return () => {
-      window.removeEventListener("resize", put);
-      window.removeEventListener("scroll", put, true);
-    };
-  }, [anchor]);
-  return (
-    <div
-      ref={box}
-      role="dialog"
-      aria-label={label}
-      tabIndex={-1}
-      onKeyDown={(event) => {
-        event.stopPropagation();
-        if (event.key === "Escape") onClose();
-      }}
-      className="fixed z-50 flex w-[min(380px,calc(100vw-16px))] flex-col gap-3 overflow-y-auto overscroll-contain rounded-lg bg-popover p-3 text-[13px] shadow-2xl ring-1 ring-secondary outline-none"
-      style={{ ...place, maxHeight: `calc(100vh - ${2 * MENU_MARGIN}px)` }}
-    >
-      {children}
-    </div>
-  );
-}
-
 // A pilot's channel as a button, opening a menu to change it, and their timer slot. `seat` is the
 // pilot's and `seats` the line-up's, each with its `pilotId` and `frequencyMhz`, and `name` what the pilot
 // goes by. `channels` is what the page can give out: the group's `list` in MHz, `give(pilotId, mhz)`,
@@ -155,11 +117,11 @@ export default function SeatMenu({ seat, seats, name, channels = null, timerSlot
         <ChevronDown size={14} aria-hidden="true" />
       </button>
       {open && (
-        <Menu anchor={button} label={label} onClose={close}>
+        <PopMenu anchor={button} label={label} onClose={close} className="w-[min(380px,calc(100vw-16px))] text-[13px]">
           <h3 className="font-cond text-[17px] leading-tight font-semibold">{name}</h3>
           {channels && <Channels seat={seat} seats={seats} channels={channels} onDone={close} />}
           {timerSlots && <TimerSlots timerSlots={timerSlots} onDone={close} />}
-        </Menu>
+        </PopMenu>
       )}
     </span>
   );

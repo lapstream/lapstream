@@ -9,7 +9,8 @@ module.exports = function createTimerProfilesRouter({ raceStore, settingsBox, ad
   const router = express.Router();
   router.use("/api/timer-profiles", express.json());
 
-  // Every profile as `{ id, name, inUse, otherEvents }`: whether the active event is on it, and the names of the others that are.
+  // Every profile as `{ id, name, inUse, otherEvents, customThresholds }`: whether the active event is on it, the names of the others
+  // that are, and how many pilots have a custom threshold in it.
   function list() {
     const { eventId, raceControlProfile } = settingsBox.current;
     const events = raceStore.eventsOfProfiles();
@@ -18,6 +19,7 @@ module.exports = function createTimerProfilesRouter({ raceStore, settingsBox, ad
       name,
       inUse: id === raceControlProfile,
       otherEvents: (events[id] ?? []).filter((event) => event.id !== eventId).map((event) => event.name),
+      customThresholds: raceStore.listCustomThresholds(id).length,
     }));
   }
 
@@ -40,8 +42,9 @@ module.exports = function createTimerProfilesRouter({ raceStore, settingsBox, ad
     // `{ name }`: a copy of the active event's, which it then uses.
     .post((req, res) => {
       try {
-        const { levels } = raceStore.getProfile(settingsBox.current.raceControlProfile);
+        const { id: from, levels } = raceStore.getProfile(settingsBox.current.raceControlProfile);
         const id = raceStore.saveProfile({ name: req.body?.name, levels });
+        raceStore.copyCustomThresholds(from, id);
         try {
           use(id);
         } catch (error) {

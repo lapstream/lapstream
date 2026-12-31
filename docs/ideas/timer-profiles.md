@@ -1,6 +1,6 @@
 # Named timers, profiles and custom thresholds
 
-**Status:** decided, and built but for the custom thresholds. The Timing page and the pilot's lane were settled on a clickable mock-up.
+**Status:** built, with one thing left to settle, below. The Timing page and the pilot's lane were settled on a clickable mock-up.
 
 ## The problem
 
@@ -10,7 +10,7 @@ The right levels for a timer depend on more than the timer:
   outdoors each need different levels. Each event kept its own, so moving between the three meant
   typing them in again, or finding an earlier event to take them from.
 - **The pilot.** One with a weak video transmitter needs a lower threshold wherever they are seated.
-  Today the race director lowers it again in every race.
+  The race director lowered it again in every race.
 
 ## The words
 
@@ -18,10 +18,10 @@ The right levels for a timer depend on more than the timer:
 |---|---|
 | **Your timers** | The timers Lapstream knows, each with a name |
 | **Profile** | A named set of levels for all the timers, with the pilots' custom thresholds |
-| **Default threshold** | The threshold a timer slot has for any pilot without a custom one, as on the Timing page now |
+| **Default threshold** | The threshold a timer slot has for any pilot without a custom one, set on the Timing page |
 | **Custom threshold** | One pilot's own threshold in one profile |
 
-They go in the user guide's glossary as each is built.
+They are in the user guide's glossary.
 
 ## Named timers
 
@@ -46,7 +46,7 @@ Built: [`../design/timing-page.md`](../design/timing-page.md), "Your timers", ha
 
 ## Profiles
 
-Built, but for the custom thresholds in them: [`../design/timing-page.md`](../design/timing-page.md), "Profiles", has 7 to 12 and why.
+Built: [`../design/timing-page.md`](../design/timing-page.md), "Profiles", has 7 to 12 and why.
 
 7. **A profile covers all the event's timers together,** not one timer each. A pilot's weak transmitter is
    weak at every timer, so what is set for the pilot has to be too. It has the pilots' custom thresholds as well as the
@@ -59,61 +59,19 @@ Built, but for the custom thresholds in them: [`../design/timing-page.md`](../de
 
 ## Custom thresholds
 
-13. **A custom threshold belongs to a pilot in a profile, and applies on every timer.** A timer that is badly
-    placed gives everyone trouble, and is put right by its default thresholds.
-    This overturns "Detection settings never belong to a pilot", whose reason was that most pilots bring
-    several drones. A profile separates a pilot's whoop from their outdoor drone. It doesn't separate two
-    whoops, so a custom threshold will sometimes be wrong for the drone being flown. It will be right more often
-    than not, and is one click to turn off.
-14. **It is the threshold, never the gain.** An FPVGate has one gain for all its pilots, and RotorHazard's
-    receivers and NaeTime have none to set.
+Built: [`../design/race-control.md`](../design/race-control.md), "Custom thresholds", has 13 to 18 and 20 and why, and
+[`../design/timing-page.md`](../design/timing-page.md), "Custom thresholds", has 19.
+
+13. **A custom threshold belongs to a pilot in a profile, and applies on every timer.**
+    This overturned "Detection settings never belong to a pilot".
+14. **It is the threshold, never the gain.**
 15. **Every threshold the race director sends is saved,** as it is sent, from whichever timer it is sent on.
-    It goes to the pilot's timer slot on every timer straight away, mid-race too. None lasts for a single race.
-    This overturns "a change is never kept for the next race", which had the race director do it again each
-    race as a reminder that the drone needs fixing. The label in the pilot's lane (18) is the reminder now,
-    without the work.
-16. **It is kept as a percentage of the height from the background to the default threshold,** as each
-    type of timer has a scale of its own. 20% below the default is:
-
-    | Timer | Background | Default | Custom |
-    |---|---|---|---|
-    | LapRF, whose threshold is already a height above the background | any | 800 | 640 |
-    | FPVGate, whose `enter` is a level of its own | 34 | 100 | 87 |
-
-    A percentage of the FPVGate's `enter` itself would be wrong: 70% off 100 is below its background.
-    - *The percentage is kept unrounded,* so the number sent is the number used next time.
-    - *It can be above the default as well as below,* for a pilot given laps they didn't fly.
-    - *When the default changes,* the custom threshold moves with it.
-    - *A background not measured yet is taken as the usual one for that type of timer,* so a custom threshold always
-      works and is always saved. What it comes to on such a timer is approximate until its backgrounds are measured,
-      and only the Timing page says so.
-      Rejected: keeping it for that race only until they are measured, which left people wondering why.
-    - *A NaeTime timer setting its own levels* takes no custom thresholds. Its lane says "auto", as now.
-17. **It can be turned off and on,** keeping its number, for a pilot who borrows a good drone. Off stays off
-    until someone turns it on, or sends a new threshold for that pilot. Turned on or off during a race, it applies from that
-    moment. Sending the default threshold's own number removes it, as does Remove on the Timing page.
-18. **The pilot's lane has one small icon for it,** which opens a panel with everything in it. A dot on the icon marks a
-    custom threshold in use, and hovering over it gives the number.
-    - *The icon ends the status line, not the name's,* as the status is short and a name may not be.
-    - *The panel* has − and +, the number, a slider for smaller steps, Send, and Reset, which turns the custom threshold off.
-      Once it is off, Restore, with its number, takes Reset's place. A line says whether the pilot is on the default or a
-      custom threshold.
-    - *The panel opens clear of the pilot's own lane,* where the new threshold is drawn against their peaks before it is sent.
-      Closing the panel forgets a change that wasn't sent.
-    - *− and + stop on the default* on the way past it. From 640 in steps of 50 they would go from 790 to 840, and never
-      reach 800.
-    - *It is the same for any number of pilots, and in every state of the race.* Once the race is over, the panel also
-      says what it was flown at, and that a change is for the next race.
-
-    Rejected: − and + in the lane, as now, and labels such as "Custom (default 800)", which compete with the
-    pilot's name. So did a column each for the default and custom numbers.
-19. **The Timing page lists the profile's custom thresholds,** as "[Pilot]: 20% below default", each with a tick box to turn it
-    on or off, and Remove. When three or more pilots have much the same percentage, it says that the default is probably
-    wrong.
-20. **It follows the pilot, not the timer slot.** Moved to a spare, they have the spare's default threshold with
-    their percentage applied.
-    Lapstream can't tell a weak drone from a bad timer slot. Lowering the threshold for a bad timer slot gives its
-    pilot a custom threshold they don't need, which the dot shows in their next race.
+    This overturned "a change is never kept for the next race".
+16. **It is kept as a percentage of the height from the background to the default threshold.**
+17. **It can be turned off and on,** keeping its number.
+18. **The pilot's lane has one small icon for it,** which opens a panel with everything in it.
+19. **The Timing page lists the profile's custom thresholds.**
+20. **It follows the pilot, not the timer slot.**
 
 ## The Timing page
 
@@ -125,7 +83,7 @@ Built, but for the custom thresholds in them: [`../design/timing-page.md`](../de
     | Down the left | The timers in lap order, Add timer, the custom thresholds, and "Before each race" |
     | The rest | The chosen timer's settings, with the notes beside them |
 
-    Built, but for the custom thresholds: [`timing-page.md`](../design/timing-page.md), 15 to 21. On a
+    Built: [`timing-page.md`](../design/timing-page.md), 15 to 21. On a
     narrow screen the parts go one under another, with the custom thresholds after the settings.
 22. **When the backgrounds were measured is said once,** beside Measure backgrounds, and not on each timer slot's row, as they are
     all measured together. Built.
@@ -146,13 +104,6 @@ Built, on every page.
 
 ## To settle
 
-As each step is built:
-
-- **How low a custom threshold can go.** Too low, and it counts other pilots' passes. In the one flown LapRF test
-  another channel rose 346 above the background, against a default of 800
-  ([`../timers/laprf.md`](../timers/laprf.md)). It has to stay above the background on every timer.
-- **The usual background for each type of timer** (16), from real ones. One set too low could put a custom threshold
-  below the timer's true background.
 - **The pads check** has one height for every pilot, so a pilot with a weak transmitter may fail it on a drone that is fine.
 
 ## The order to build it in
@@ -165,4 +116,4 @@ Each step is useful by itself, and brings its part of the user guide.
    levels, which is why levels were moved into the event
    ([`split-timing.md`](../design/split-timing.md), decision 7).
 4. Profiles (7 to 12, 23 and 24). Built.
-5. Custom thresholds (13 to 20).
+5. Custom thresholds (13 to 20). Built.

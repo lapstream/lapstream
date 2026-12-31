@@ -42,10 +42,11 @@ function Flag({ x, width, label, kind, colours, selected, room, plotBottom, mova
 
 // The timer slot's threshold as a dotted step line, stepping where each one sent took effect, or
 // where a timer that sets its own moved it, and
-// one not yet sent as an orange preview from the moment it would apply. A LapRF's threshold is a
+// one not yet sent as an orange preview from the moment it would apply; and, for a pilot on another, the default (`usual`,
+// null not to draw it) as a fainter line of dots. A LapRF's threshold is a
 // height above its timer slot's background (`aboveBackground`), so it isn't drawn while that
 // isn't known; FPVGate's `enter` is a level of its own.
-function Threshold({ thresholds, background, aboveBackground, pending, x, width, view, fromX, scale }) {
+function Threshold({ thresholds, usual, background, aboveBackground, pending, x, width, view, fromX, scale }) {
   if ((aboveBackground && background === null) || !thresholds.length) return null;
   const y = (value) => levelY(aboveBackground ? background + value : value, scale).toFixed(1);
   const [from, to] = view;
@@ -56,6 +57,7 @@ function Threshold({ thresholds, background, aboveBackground, pending, x, width,
   return (
     <>
       <path d={d} className="pointer-events-none fill-none stroke-threshold opacity-80" strokeDasharray="5 4" />
+      {usual !== null && <path data-default d={`M0,${y(usual)}H${width}`} className="pointer-events-none fill-none stroke-faint-foreground" strokeDasharray="1 5" />}
       {pendingY !== null && fromX < width && (
         <>
           <path d={`M${fromX.toFixed(1)},${pendingY}H${width}`} className="pointer-events-none fill-none stroke-selected" strokeDasharray="3 3" />
@@ -207,7 +209,7 @@ function boundsOf(lane, toneAtMs, moving) {
 // lap, and so does a click while adding one; `moving` is a flag being dragged or nudged in this lane ({ key, atMs, crossingId,
 // readout }). `flagged` is the laps the race's checks flag (lib/raceChecks.js), with each check's
 // level.
-export default function LanePlot({ lane, levels, view, width, height, ticks, store, toneAtMs, nowMs, running, pending, selectedKey, onSelect, edits, moving, flagged, others, lines, crowded, onChoose }) {
+export default function LanePlot({ lane, levels, view, width, height, ticks, store, toneAtMs, nowMs, running, usual, pending, selectedKey, onSelect, edits, moving, flagged, others, lines, crowded, onChoose }) {
   const svgRef = useRef(null);
   const [from, to] = view;
   const top = LANE_TABS;
@@ -250,6 +252,7 @@ export default function LanePlot({ lane, levels, view, width, height, ticks, sto
       />
       <Threshold
         thresholds={lane.thresholds}
+        usual={usual}
         background={lane.background}
         aboveBackground={levels.threshold.aboveBackground}
         pending={pending}

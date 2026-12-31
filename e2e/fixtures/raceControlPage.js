@@ -8,6 +8,7 @@ const { buildFeedFrame } = require("./buildFeedFrame");
 const { controlStatus, timerStatus } = require("./raceBarStatus");
 const { checksOf } = require("../../server/services/timing/raceChecks");
 const { scoreSplits } = require("../../server/services/timing/scoreSplits");
+const { customThresholdsOf } = require("../../server/services/timing/customThresholds");
 const { lapSectorsOf } = require("../../server/services/timing/racePage");
 const { FPVGATE_SHAPE, LAPRF_SHAPE, NAETIME_SHAPE, blankSetup, levelsOf } = require("../../server/services/timing/timerSetup");
 
@@ -20,6 +21,7 @@ const TIMERS = {
   fpvgate: { name: "FPVGate", shape: FPVGATE_SHAPE, background: 33, rise: 120 },
   naetime: { name: "NaeTime", shape: NAETIME_SHAPE, background: 4000, rise: 26_000 },
 };
+const initialOf = (timer) => TIMERS[timer].shape.timerSlotFields[0].initial;
 const LAP_MS = 35_000;
 
 // Each pilot's passes of the line before `untilMs`: a holeshot a few seconds after the tone,
@@ -77,7 +79,7 @@ function madeUpSplit({ timer, share, split, seats, pilots, fromMs, untilMs, skip
     })
   );
   const own = seats.map(({ pilotId }, idx) => ({ pilotId, timerSlot: idx + 1 }));
-  const [{ initial: threshold }] = shape.timerSlotFields;
+  const threshold = initialOf(timer);
   return {
     status: { split, seats: own, crossings, thresholds: Object.fromEntries(own.map(({ timerSlot }) => [timerSlot, [{ atMs: fromMs, value: threshold }]])), silences: [] },
     race: { split, name, levels: levelsOf(shape, blankSetup(shape)), backgrounds: Object.fromEntries(own.map(({ timerSlot }) => [timerSlot, background])) },
@@ -99,7 +101,8 @@ function madeUpSplit({ timer, share, split, seats, pilots, fromMs, untilMs, skip
 // ({ seat, afterMs, share }) is a bump that counted as a pass, `afterMs` after the tone. For
 // `splits` are its split timers, each { timer, share }: a type of TIMERS and how far into each lap its pass
 // is; `skipped` ({ split, seat, lap }) is a pass of one it didn't detect, too weak to. For
-// `checks`, "worked out" has them from raceChecks.js rather than made up.
+// `checks`, "worked out" has them from raceChecks.js rather than made up. `customs` are the pilots' custom thresholds as
+// the race is staged with them ({ seat, ofDefault, on }), put on every timer from the start.
 function raceControlPage({
   count = 4,
   nowMs = Date.now(),
@@ -120,9 +123,10 @@ function raceControlPage({
   splitGaps = [],
   splits = [],
   skipped = null,
+  customs = [],
 } = {}) {
   const { name: timerName, shape, background, rise } = TIMERS[timer];
-  const [{ initial: threshold }] = shape.timerSlotFields;
+  const threshold = initialOf(timer);
   const staged = state === "staged";
   const toneAtMs = staged ? nowMs : nowMs - racedMs;
   const timerSlotOf = (idx) => (moved?.seat === idx ? moved.to : idx + 1);
@@ -169,7 +173,21 @@ function raceControlPage({
   const workedOut = () => checksOf({ status: { state, score, crossings: timed, changes, seats }, race: { rules, lineup: seats } });
   const madeUp = splits.map((given, idx) => madeUpSplit({ ...given, split: idx + 1, seats, pilots, fromMs: toneAtMs - 15_000, untilMs: nowMs, skipped: skipped?.split === idx + 1 ? skipped : null }));
   const splitStatus = scoreSplits(madeUp.map(({ status }) => status), { score: staged ? null : score, toneAtMs, changes });
-  const thresholds = Object.fromEntries(seats.map((seat) => [seat.timerSlot, [{ atMs: toneAtMs - 20_000, value: threshold }]]));
+  const levels = levelsOf(shape, blankSetup(shape));
+  const customThresholds = customThresholdsOf(
+    {
+      levels,
+      lineup: seats.map((seat) => ({ ...seat, threshold })),
+      splits: madeUp.map(({ race }) => ({ ...race, lineup: seats.map(({ pilotId }, idx) => ({ pilotId, threshold: initialOf(splits[race.split - 1].timer), background: race.backgrounds[idx + 1] })) })),
+      customThresholds: customs.map(({ seat, ...custom }) => ({ pilotId: seats[seat].pilotId, ...custom })),
+    },
+    seats
+  );
+  const startsAt = (pilotId) => {
+    const own = customThresholds.find((entry) => entry.split === 0 && entry.pilotId === pilotId);
+    return own?.on ? own.custom : threshold;
+  };
+  const thresholds = Object.fromEntries(seats.map(({ timerSlot, pilotId }) => [timerSlot, [{ atMs: toneAtMs - 20_000, value: startsAt(pilotId) }]]));
   return {
     page: {
       state,
@@ -185,6 +203,7 @@ function raceControlPage({
       score: staged ? null : score,
       changes,
       thresholds,
+      customThresholds,
       splits: splitStatus,
       heatId,
       race: {
@@ -195,7 +214,7 @@ function raceControlPage({
         countdown: "random",
         startType: "lap_only",
         rules,
-        levels: levelsOf(shape, blankSetup(shape)),
+        levels,
         timerName,
         profile: "Sports hall",
         splits: madeUp.map(({ race }) => race),

@@ -4,7 +4,6 @@ const { makeUpRace } = require("../services/timing/madeUpRace");
 const { playCapture } = require("../services/timing/playback");
 const { createRaceControl } = require("../services/timing/raceControl");
 const { LATE_MS } = require("../services/timing/lateLaps");
-const { LAPRF_SHAPE, thresholdsOf } = require("../services/timing/timerSetup");
 const { TONE, at, QUALIFYING, FINAL, TROUBLES, truthPasses } = require("./madeUpRaceFixture");
 
 // Race control run against made-up races played back on the same clock, with the race
@@ -32,7 +31,6 @@ function run(options, { rules, commands }) {
   control = createRaceControl({
     clock,
     timer,
-    thresholdRange: thresholdsOf(LAPRF_SHAPE),
     timerHearing: () => ({ level: "live", lastHeardAtMs: clock.now(), silence: null, missing: 0, missedAtMs: null, notTiming: [] }),
     openLog: (id) => ({ write: (line) => log.push({ id, ...line }), close: () => log.push({ id, closed: true }) }),
     onMessage: (message) => messages.push({ atMs: clock.now(), ...message }),
@@ -280,36 +278,4 @@ test("the race director's changes, during the race and after End Race, give the 
   );
   assert.ok(status.changes.every((change) => change.by === "Robin" && Number.isFinite(change.atMs)));
   assert.strictEqual(out.log.filter((line) => line.kind === "change").length, 6, "each change a line in the log");
-});
-
-test("a threshold sent for one pilot counts from then, goes to the timer and the log, and can't be sent once the race has ended", () => {
-  const out = run(
-    { pilots: [{ pilotId: 1, timerSlot: 1, holeshotMs: 2000, laps: [30000] }] },
-    {
-      rules: { ...FINAL, laps: 1 },
-      commands: [
-        { atMs: TONE - 2000, kind: "start" },
-        { atMs: at(0, 10), kind: "threshold", timerSlot: 1, value: 950 },
-        { atMs: at(0, 11), kind: "threshold", timerSlot: 2, value: 950 },
-        { atMs: at(0, 12), kind: "threshold", timerSlot: 1, value: 950.5 },
-        { atMs: at(1, 0), kind: "threshold", timerSlot: 1, value: 1000 },
-      ],
-    }
-  );
-  assert.deepStrictEqual(out.sent.filter(([command]) => command === "threshold"), [
-    ["threshold", 1, 800],
-    ["threshold", 1, 950],
-  ]);
-  const logged = out.log.filter((line) => line.kind === "timer" && line.command === "threshold");
-  assert.deepStrictEqual(logged.map(({ timerSlot, value }) => [timerSlot, value]), [
-    [1, 800],
-    [1, 950],
-  ]);
-  assert.strictEqual(logged[1].atMs, at(0, 10), "logged when it was sent");
-  assert.deepStrictEqual(out.control.status().thresholds[1].map((entry) => entry.value), [800, 950]);
-  assert.deepStrictEqual(out.errors.map((e) => e.message), [
-    "Nobody in this race is on timer slot 2",
-    "A threshold is a whole number from 100 to 3000",
-    "A threshold can be sent while a race is staged or under way, not while it is ended",
-  ]);
 });

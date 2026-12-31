@@ -56,7 +56,7 @@ test("with its levels automatic, the timer is told so, sent no threshold, and re
   assert.strictEqual(status().state, "staged");
   assert.deepStrictEqual(sent, [["levels set by", "timer"]]);
   assert.strictEqual(status().race.levels.threshold.automatic, true);
-  assert.throws(() => source.command({ kind: "threshold", timerSlot: 1, value: 12000 }), /timer sets its own levels.*manual on the Timing page/);
+  assert.throws(() => source.command({ kind: "threshold", pilotId: 501, value: 12000 }), /timer sets its own levels.*manual on the Timing page/);
 });
 
 test("the levels the timer says it has are each timer slot's thresholds", () => {
@@ -85,7 +85,7 @@ test("set to manual, the staged race is staged again at its timer slots' default
   assert.deepStrictEqual(since("levels set by"), [["levels set by", "race-control"]]);
   assert.deepStrictEqual(since("threshold"), [["threshold", 1, ENTER.initial], ["threshold", 2, ENTER.initial]]);
   assert.strictEqual(status().race.levels.threshold.automatic, false);
-  source.command({ kind: "threshold", timerSlot: 1, value: 15000 });
+  source.command({ kind: "threshold", pilotId: 501, value: 15000 });
   assert.deepStrictEqual(sent.at(-1), ["threshold", 1, 15000]);
   sayFromTimer([9000, 9500, null, null, null, null, null, null]);
   assert.strictEqual(valuesOn(1).at(-1), 15000, "a level the timer still says is its own isn't taken for ours");

@@ -172,8 +172,9 @@ There is nothing to do here either. They keep the laps they had flown. In a race
 
 Look at the pilot's lane.
 
-- **If the signal peaks, but stays below the dashed line,** the threshold is too high for them. Click **−** beside **Threshold** until the line is below the
-  peaks, then click **Send**. It applies from that moment, and for this race only. Add the laps that were missed when the race is over.
+- **If the signal peaks, but stays below the dashed line,** the threshold is too high for them. Click the icon with the sliders in their lane, then **−** until the new line
+  is below the peaks, and click **Send**. It applies from that moment, and is kept as their
+  [custom threshold](../timer/levels#custom) for later races. Add the laps that were missed when the race is over.
 - **If there is no signal at all,** their video transmitter is probably off, or on another channel. Ask them to check that it is on the channel
   shown in their lane.
 - **If the same lane has given trouble for other pilots too,** the fault may be in that part of the timer. You can

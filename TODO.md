@@ -7,7 +7,7 @@ item is deleted when it is done; git history is the changelog. What finishing it
 ## Where it is heading
 
 **Timing is where Lapstream grows.** First, hardening the LapRF support, the standard timer at any
-sizeable event: timer profiles, outdoor testing and a V2. Then trying the timers clubs can afford on
+sizeable event: outdoor testing and a V2. Then trying the timers clubs can afford on
 real hardware: RotorHazard, FPVGate and NaeTime. Any other timing system can feed the app race frames
 from a file or a URL, through a bridge written for it. Judging is deprioritized.
 
@@ -129,10 +129,12 @@ Why the app times races itself, and the larger steps still to come:
 ## Timers
 In the order the app lists them. A new timer is brought up with
 [`docs/timing-hardware-testing.md`](docs/timing-hardware-testing.md).
-- **P2** — **Named timers, profiles and custom thresholds,** for every type of timer. A profile keeps the levels
-  for one venue or class of drone, and a pilot who is hard to detect keeps a threshold of their own in it. Decided,
-  with what is left to settle, in [`docs/ideas/timer-profiles.md`](docs/ideas/timer-profiles.md). The buttons that stand
-  out on every page, the Timing page's new layout, named timers and profiles are built. Next: custom thresholds.
+- **P2** — **Needs data** — **Custom thresholds on real timers.** Built, and tried only on the virtual LapRF. To check at an event:
+  the lowest one, half the default's height, which rests on one LapRF test; the usual backgrounds that stand in for ones not
+  measured, guesses for RotorHazard and NaeTime (`server/services/timing/timerSetup.js`); and how alike three pilots'
+  have to be for the Timing page to blame the default.
+- **P3** — **The pads check for a pilot with a weak transmitter.** It has one height for every pilot, so theirs may fail it on a drone that is fine.
+  Whether a custom threshold should lower it isn't decided ([`docs/ideas/timer-profiles.md`](docs/ideas/timer-profiles.md), "To settle").
 - **P2** — **LapRF: the pads check's margin.** Its 200 failed more often than it passed with drones on the pads
   5 metres away indoors.
 - **P2** — **Needs data** — **LapRF: outdoor testing** of race control at race pace, and **a V2**, neither tried yet.

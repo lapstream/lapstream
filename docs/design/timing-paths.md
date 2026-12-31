@@ -130,7 +130,7 @@ its own lines beside the driver's: the race's state, the sounds, and the race di
   it put on which.
 - **Detection levels differ per device:** threshold and gain on the LapRF, enter and exit levels on
   RotorHazard and FPVGate, and levels a NaeTime timer can set itself. So a driver carries its device's own levels rather than a shared scale. Race control
-  sets only a threshold, per race, and none on a timer left to set its own; the rest of a timer's setup is on the Timing page
+  sets only a threshold, for each pilot, and none on a timer left to set its own; the rest of a timer's setup is on the Timing page
   ([`race-control.md`](race-control.md), "The timer's setup").
 
 The two devices in view already line up with it:

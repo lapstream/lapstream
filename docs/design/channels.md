@@ -82,7 +82,7 @@ What else follows from it:
   channels as they are too, as they may have been told them. While the line-up is provisional, only the
   pilots changed are held, and the rest go on following the ranking.
 - **A staged race isn't staged again.** Race control tunes only the pilots who changed (`rechannel`), so a
-  timer slot a pilot was moved to and a threshold sent both stay.
+  timer slot a pilot was moved to stays, and so does each pilot's threshold.
 - **It is kept with the channels given out** (`lineup_channels`), with nothing to say it was by hand: the
   rule leaves alone any channel given out.
 

@@ -69,10 +69,13 @@ test("before the start a pilot moves onto a spare: it is tuned to their channel 
   ]);
   assert.deepStrictEqual([seatOf(502).timerSlot, seatOf(502).movedFrom, seatOf(501).movedFrom], [6, 3, null]);
   assert.deepStrictEqual(status().race.spares, [3, 5, 7, 8]);
-  assert.throws(() => source.command({ kind: "threshold", timerSlot: 3, value: 900 }), /Nobody in this race is on timer slot 3/);
+  source.command({ kind: "threshold", pilotId: 502, value: 640 });
+  assert.strictEqual(status().thresholds[6].at(-1).value, 640);
 
   move(502, 3);
   assert.deepStrictEqual([seatOf(502).timerSlot, seatOf(502).movedFrom], [3, null], "back where they were staged");
+  assert.strictEqual(status().thresholds[3].at(-1).value, 640, "a custom threshold goes with the pilot, not the timer slot");
+  source.command({ kind: "threshold", pilotId: 502, value: 800 });
 
   assert.throws(() => move(502, 1), /Timer slot 1 isn't a spare: the spares are 5, 6, 7, 8/);
   assert.throws(() => move(502, 2), /Timer slot 2 isn't a spare/, "one set aside isn't offered");

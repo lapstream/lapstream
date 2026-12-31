@@ -1,9 +1,10 @@
 "use strict";
 
 const { createCourseTimer } = require("./courseTimer");
-const { createTimerTuning, sendThreshold } = require("./timerTuning");
+const { createTimerTuning } = require("./timerTuning");
 const { linesOf } = require("./raceLog");
 const { createSilences } = require("./splitGaps");
+const { thresholdFor } = require("./customThresholds");
 const { levelsOf, timerSlotsInUse } = require("./timerSetup");
 
 // The timers part of the way round the course (docs/design/split-timing.md). They divide laps into sectors
@@ -112,13 +113,20 @@ function createSplitTimer({ clock, random, split, given, race, partNow, record, 
   const device = createStoppableTimer({ clock, random, given, race, onLine, onHealth, write });
   if (!given.stopped) device.start();
 
-  // Puts the race's pilots with a timer slot here on it, at the thresholds it last had this race.
-  function tune(channelOf) {
+  // A pilot's timer slot here as it is tuned for them in `race`: their channel, and their threshold on it.
+  const tunedFor = (race) => (entry) => ({
+    timerSlot: entry.timerSlot,
+    frequencyMhz: race.lineup.find(({ pilotId }) => pilotId === entry.pilotId).frequencyMhz,
+    threshold: thresholdFor(race, entry.pilotId, entry, partNow().levels.threshold),
+  });
+
+  // Puts the pilots of `race` with a timer slot here on it, the thresholds it has had this race kept.
+  function tune(race) {
     const part = partNow();
     if (!device.now() || !part) return;
     const { tuning } = device.now();
     tuning.begin({ ownLevels: part.levels.threshold.automatic, thresholds: part.thresholds });
-    tuning.tuneAll(part.lineup.map(({ pilotId, timerSlot, threshold }) => ({ timerSlot, frequencyMhz: channelOf(pilotId), threshold })));
+    tuning.tuneAll(part.lineup.map(tunedFor(race)));
   }
 
   return {
@@ -128,34 +136,29 @@ function createSplitTimer({ clock, random, split, given, race, partNow, record, 
     staged: (seats) => partFor(seats, { split, key, name: identity.name(), shape, setup: device.setup() }),
     tune,
     sayState,
-    // The pilots `changed` ({ pilotId, frequencyMhz }) put on their new channels here too.
-    rechannel(changed) {
-      for (const { pilotId, timerSlot, threshold } of (device.now() && partNow()?.lineup) || []) {
-        const frequencyMhz = changed.find((entry) => entry.pilotId === pilotId)?.frequencyMhz;
-        if (frequencyMhz) device.now().tuning.tune({ timerSlot, frequencyMhz, threshold });
-      }
+    // The pilots `changed` put on their new channels in `race` here too.
+    rechannel(race, changed) {
+      const here = (device.now() && partNow()?.lineup) || [];
+      here.filter(({ pilotId }) => changed.some((entry) => entry.pilotId === pilotId)).forEach((entry) => device.now().tuning.tune(tunedFor(race)(entry)));
     },
+    // The custom thresholds of `race`, changed, here too.
+    customise: (race) => device.now() && partNow() && device.now().tuning.adjustAll(partNow().lineup.map(tunedFor(race))),
     recall(lines) {
       device.now()?.timer.timer.recall(lines);
       device.now()?.timer.health.recall(lines);
     },
     // Stops it by itself, or starts it again, tuned to the race there is. What it missed meanwhile is a gap.
-    setStopped(stopped, channelOf) {
+    setStopped(stopped, race) {
       if (stopped === !device.now()) return;
       if (stopped) {
         if (partNow()) partNow().thresholds = device.now().tuning.thresholds();
         device.stop();
       } else device.start();
       sayState();
-      if (!stopped) tune(channelOf);
+      if (!stopped) tune(race);
       onChange();
     },
     thresholds: () => device.now()?.tuning.thresholds(),
-    threshold(sent) {
-      if (!device.now()) throw new Error(`Split ${split} is stopped: start it before sending it a threshold`);
-      const { levels, lineup } = partNow();
-      sendThreshold(device.now().tuning, sent, { ...levels.threshold, seats: lineup });
-    },
     // Its timer, for its setup, which is changed only while it runs.
     connected() {
       if (!device.now()) throw Object.assign(new Error("This timer is stopped. Start it to change its settings"), { status: 409, code: "REFUSED" });
@@ -174,11 +177,10 @@ function createSplitTimers({ clock, random, given, race, onChange, onSignal = ()
   // The race race control has, where its lines go, and each split timer's part in it: as staged, with its
   // crossings and thresholds. A race picked up can have been staged on other split timers since taken
   // away: their parts stay, for the sectors flown, and the ones there now join in from the next race.
-  let lineup = [];
+  let raceNow = null;
   let record = () => {};
   let parts = [];
   let recalled = [];
-  const channelOf = (pilotId) => lineup.find((entry) => entry.pilotId === pilotId).frequencyMhz;
   const partOf = ({ split, key }) => parts.find((part) => part.split === split && part.key === key) ?? null;
   const timers = given.map((entry, idx) =>
     createSplitTimer({
@@ -203,11 +205,11 @@ function createSplitTimers({ clock, random, given, race, onChange, onSignal = ()
 
   // The race's parts, `flown` giving each what it has had so far, and every timer tuned to it.
   function begin(raceGiven, write, flown) {
-    ({ lineup } = raceGiven);
+    raceNow = raceGiven;
     record = write;
     parts = (raceGiven.splits ?? []).map((part) => ({ ...part, crossings: [], thresholds: {}, silences: createSilences(), ...flown(part.split) }));
     timers.forEach((timer) => timer.sayState());
-    timers.forEach((timer) => timer.tune(channelOf));
+    timers.forEach((timer) => timer.tune(raceNow));
   }
 
   return {
@@ -228,7 +230,7 @@ function createSplitTimers({ clock, random, given, race, onChange, onSignal = ()
     },
     // No race: what the timers send is nobody's until the next is staged.
     clear() {
-      lineup = [];
+      raceNow = null;
       record = () => {};
       parts = [];
     },
@@ -237,8 +239,12 @@ function createSplitTimers({ clock, random, given, race, onChange, onSignal = ()
       timers.forEach((timer) => timer.recall(linesOf(lines, timer.split)));
     },
     rechannel(raceGiven, changed) {
-      ({ lineup } = raceGiven);
-      timers.forEach((timer) => timer.rechannel(changed));
+      raceNow = raceGiven;
+      timers.forEach((timer) => timer.rechannel(raceNow, changed));
+    },
+    customise(raceGiven) {
+      raceNow = raceGiven;
+      timers.forEach((timer) => timer.customise(raceNow));
     },
     // Each part's seats, crossings and thresholds, as race control's status has the start/finish line's, and
     // when its timer was silent (splitGaps.js).
@@ -247,16 +253,10 @@ function createSplitTimers({ clock, random, given, race, onChange, onSignal = ()
         const timer = timers.find((candidate) => partOf(candidate) === part);
         return { split: part.split, seats: part.lineup.map(({ pilotId, timerSlot }) => ({ pilotId, timerSlot })), crossings: part.crossings, thresholds: timer?.thresholds() ?? part.thresholds, silences: part.silences.at(clock.now()) };
       }),
-    // The race director's threshold for one pilot's timer slot on split timer `split`.
-    threshold(split, sent) {
-      const timer = timers.find((candidate) => candidate.split === split && partOf(candidate));
-      if (!timer) throw new Error(`This race has no Split ${split}`);
-      timer.threshold(sent);
-    },
-    timers: () => timers.map((timer) => timer.status(lineup.map((entry) => entry.pilotId))),
+    timers: () => timers.map((timer) => timer.status(raceNow?.lineup.map((entry) => entry.pilotId) ?? [])),
     connected: (key) => byKey(key).connected(),
     devices: () => timers.map(({ device }) => device),
-    setStopped: (key, stopped) => byKey(key).setStopped(stopped, channelOf),
+    setStopped: (key, stopped) => byKey(key).setStopped(stopped, raceNow),
     close: () => timers.forEach((timer) => timer.close()),
   };
 }

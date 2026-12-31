@@ -107,16 +107,22 @@ test("a pass a split timer missed is put back at the top of its signal, and one 
   expect(sent).toHaveLength(2);
 });
 
-test("each timer has its own threshold, sent to it alone, and one that sets its own has none to send", async ({ page }) => {
+test("a threshold is sent for the timer worked on, in its own scale, and one that sets its own has none to send", async ({ page }) => {
   const { race, sent } = await open(page);
+  const threshold = page.getByRole("button", { name: /^KPV's threshold/ });
+  await threshold.click();
   await timer(page, "Split 1").click();
-  const { initial, step } = { initial: race.page.splits[0].thresholds[1].at(-1).value, step: race.page.race.splits[0].levels.threshold.step };
-  await page.getByRole("button", { name: "Raise KPV's threshold" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  const { defaultThreshold } = race.page.customThresholds.find(({ split, pilotId }) => split === 1 && pilotId === 100);
+  await threshold.click();
+  await page.getByRole("button", { name: "Raise" }).click();
   await page.getByRole("button", { name: "Send", exact: true }).click();
-  await expect.poll(() => sent).toEqual([{ kind: "threshold", split: 1, timerSlot: 1, value: initial + step }]);
+  await expect.poll(() => sent).toEqual([{ kind: "threshold", split: 1, pilotId: 100, value: defaultThreshold + race.page.race.splits[0].levels.threshold.step }]);
   await timer(page, "Split 2").click();
   await expect(lane(page, 1)).toContainText("auto");
-  await expect(page.getByRole("button", { name: "Raise KPV's threshold" })).toHaveCount(0);
+  await threshold.click();
+  await expect(page.getByRole("dialog")).toContainText("NaeTime sets its own thresholds. To set them yourself, choose Manual on the Timing page.");
+  await expect(page.getByRole("dialog").getByRole("button", { name: "Send" })).toHaveCount(0);
 });
 
 test("the other timers' lines can be left out, and their labels go when they would crowd", async ({ page }) => {

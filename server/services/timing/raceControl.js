@@ -5,7 +5,8 @@ const { scoreSplits } = require("./scoreSplits");
 const { changeLine, changeable, decisionsOf, undoLine } = require("./raceChanges");
 const { lateLapsOf, stoppedTimingDuring } = require("./lateLaps");
 const { usableSlots, sparesOf } = require("./seating");
-const { createTimerTuning, sendThreshold } = require("./timerTuning");
+const { createTimerTuning } = require("./timerTuning");
+const { thresholdFor } = require("./customThresholds");
 
 // Race control (docs/design/race-control.md): runs a race on our own timing hardware. Commands
 // come in (stage, start, end, re-run, finalise, and the race director's changes) beside the
@@ -16,7 +17,7 @@ const { createTimerTuning, sendThreshold } = require("./timerTuning");
 // The warning before the window closes: "10 seconds remaining".
 const WARNING_MS = 10000;
 // With one timer, no split timers (splitTimers.js) to stage beside it.
-const NO_SPLITS = { stage() {}, rechannel() {}, resume() {}, clear() {}, threshold() {}, status: () => [] };
+const NO_SPLITS = { stage() {}, rechannel() {}, resume() {}, clear() {}, customise() {}, status: () => [] };
 // How long "starting on the tone in less than five" takes to say, taken as this until something
 // says it (the plan's decision 4: what plays the sounds, and when they come out).
 const ANNOUNCEMENT_MS = 3000;
@@ -47,8 +48,7 @@ function limitSoundsOf({ timeLimitMs = null, windowMs = 0 }, toneAtMs) {
 
 // A race control on `clock`, sending the timer's commands to `timer` ({ timerSlots, the count;
 // setFrequency(timerSlot, mhz), where null takes a timer slot out of use; setThreshold(timerSlot,
-// value); start(); stop() }), whose thresholds take `thresholdRange` ({ lowest, highest }, its
-// type's, timerSetup.thresholdsOf) and whose silences `timerHearing()` gives (timerHealth.js),
+// value); start(); stop() }), whose silences `timerHearing()` gives (timerHealth.js),
 // with the split timers `splits` staged and tuned beside it (splitTimers.js), whose lines join its log,
 // each race's lines to the log `openLog(raceId)` returns ({ write, close }), and its messages to
 // `onMessage`: `status` on every change, `sound` for each sound to play, and `finalised` with
@@ -57,7 +57,7 @@ function limitSoundsOf({ timeLimitMs = null, windowMs = 0 }, toneAtMs) {
 // caller's, and each staging needs a new one, as it names the log. `resume(read)` picks up a race
 // another race control was stopped in the middle of, and `close()` stops this one, leaving its race
 // in its log to be picked up.
-function createRaceControl({ clock, timer, splits = NO_SPLITS, thresholdRange, timerHearing, openLog, onMessage, random = Math.random }) {
+function createRaceControl({ clock, timer, splits = NO_SPLITS, timerHearing, openLog, onMessage, random = Math.random }) {
   let race = null;
   let log = null;
   let state = "idle";
@@ -165,7 +165,7 @@ function createRaceControl({ clock, timer, splits = NO_SPLITS, thresholdRange, t
   }
 
   // Stages `staged` ({ id, lineup: [{ pilotId, timerSlot, frequencyMhz, threshold }], rules,
-  // countdown, ... }): its log opened, and the timer given the line-up's channels and thresholds.
+  // countdown, customThresholds, ... }): its log opened, and the timer given the line-up's channels and thresholds.
   // `seated` are the pilots' seats when some have
   // been moved off the line-up's (seating.keptSeats). A race already staged but not started is
   // replaced, as when another is moved up.
@@ -192,11 +192,11 @@ function createRaceControl({ clock, timer, splits = NO_SPLITS, thresholdRange, t
 
   const channelOf = (pilotId) => race.lineup.find((entry) => entry.pilotId === pilotId).frequencyMhz;
 
-  // A pilot's timer slot as it is tuned for them: their channel, and its default threshold.
+  // A pilot's timer slot as it is tuned for them: their channel, and their threshold on it.
   const tunedFor = ({ pilotId, timerSlot }) => ({
     timerSlot,
     frequencyMhz: channelOf(pilotId),
-    threshold: usableSlots(race).find((slot) => slot.timerSlot === timerSlot).threshold,
+    threshold: thresholdFor(race, pilotId, usableSlots(race).find((slot) => slot.timerSlot === timerSlot), race.levels?.threshold),
   });
   const tuneToSeats = () => tuning.tuneAll(seats.map(tunedFor));
 
@@ -218,7 +218,7 @@ function createRaceControl({ clock, timer, splits = NO_SPLITS, thresholdRange, t
   }
 
   // Puts the pilots of the staged race on the channels `next`, the same race with others, has them on.
-  // Only those that change are tuned, so timer slots moved to and thresholds sent stay as they are.
+  // Only those that change are tuned, so timer slots moved to stay as they are.
   // The race's channels changing calls it, not the race director, whose commands the route lists.
   function rechannel({ race: next }) {
     if (state !== "staged") throw new Error(`Channels can be changed only before the start, not while a race is ${state}`);
@@ -233,7 +233,7 @@ function createRaceControl({ clock, timer, splits = NO_SPLITS, thresholdRange, t
   }
 
   // Picks up the race `read` from its log (raceFromLog.lastAttemptOf), which race control was
-  // stopped in the middle of: the timer tuned as it was, moves and thresholds included, and the
+  // stopped in the middle of: the timer tuned as it was, moves and custom thresholds included, and the
   // race in the state it was in. One counting down is back to staged, as its tone never sounded.
   // One still racing carries on, or is over if its window closed meanwhile, at the moment it did;
   // the sounds missed are not played late.
@@ -322,17 +322,22 @@ function createRaceControl({ clock, timer, splits = NO_SPLITS, thresholdRange, t
     rescore();
   }
 
-  // The race director's threshold for one pilot's timer slot, for this race only: every race starts
-  // at the default. Once the race has ended the timer has judged every crossing,
-  // so there is nothing left for one to change. For a split timer, `split` is which.
-  function threshold({ split, timerSlot, value }) {
-    if (state !== "staged" && state !== "armed" && state !== "racing") throw new Error(`A threshold can be sent while a race is staged or under way, not while it is ${state}`);
-    if (split !== undefined) splits.threshold(split, { timerSlot, value });
-    else sendThreshold(tuning, { timerSlot, value }, { ...thresholdRange, automatic: levelsAreTimers(), seats });
+  // Puts every timer on the custom thresholds `next`, the same race with others, gives its pilots, from this moment. Not once the
+  // race has ended, as the timer has judged every crossing by then: they are the next race's, or a re-run's. As
+  // rechannel, not a command of the race director's.
+  function customise({ race: next }) {
+    if (state !== "staged" && state !== "armed" && state !== "racing") throw new Error(`Custom thresholds go to the timers while a race is staged or under way, not while it is ${state}`);
+    const customIn = (given, pilotId) => given.customThresholds?.find((custom) => custom.pilotId === pilotId) ?? null;
+    const changed = next.lineup.filter(({ pilotId }) => JSON.stringify(customIn(next, pilotId)) !== JSON.stringify(customIn(race, pilotId)));
+    race = next;
+    if (!changed.length) return;
+    changed.forEach(({ pilotId }) => write({ kind: "custom-threshold", pilotId, custom: customIn(race, pilotId) }));
+    tuning.adjustAll(seats.map(tunedFor));
+    splits.customise(race);
     publish();
   }
 
-  const COMMANDS = { stage: (message) => stage(message.race, message.seats), seat, rechannel, start, end, "re-run": rerun, finalise, change, threshold };
+  const COMMANDS = { stage: (message) => stage(message.race, message.seats), seat, rechannel, customise, start, end, "re-run": rerun, finalise, change };
 
   // Takes down a race staged and never started, as the running order no longer runs it next: its
   // session stopped, or another made active. Its log ends with the state going back to idle. Not a

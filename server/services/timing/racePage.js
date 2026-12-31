@@ -6,6 +6,7 @@ const { allSeenOf } = require("./padWatch");
 const { seatsOfRace, sparesOf } = require("./seating");
 const { splitGapsOf } = require("./splitGaps");
 const { sectorsOf, splitsInLap, splitsTiming } = require("./lapSectors");
+const { customThresholdsOf } = require("./customThresholds");
 
 // One pilot's result as the Race control page shows it, from their entrant in the resolved race:
 // place on track, laps, time to their last pass, the best lap and which lap it was (the first, if tied),
@@ -53,10 +54,10 @@ const splitsOfRace = (race) =>
 // which its slot ranks once it is finalised (finishedRaces.js); and the race's checks (raceChecks.js), with
 // `seen` before the tone and, on a live race, the timer slots not answering (`quietTimerSlots`),
 // and whether every pilot is seen (`allSeen`); where a pilot has no time at a split (`splitGaps`), and
-// each lap's sectors (`sectors`).
+// each lap's sectors (`sectors`); and each pilot's default and custom threshold on each timer (`customThresholds`).
 // No results before the tone.
 function racePageOf({ status, race, name, pilotOf, heatId, seen = null, quietTimerSlots }) {
-  if (!race) return { ...status, heatId, race: null, results: [], checks: [], allSeen: null, splitGaps: [], sectors: [] };
+  if (!race) return { ...status, heatId, race: null, results: [], checks: [], allSeen: null, splitGaps: [], sectors: [], customThresholds: [] };
   const staged = stagedFrom(race, pilotOf);
   const { slotKey, roundNumber, rulesNode, countdown, startType, rules, levels, timerName = null, profile = null } = race;
   const seating = seatsOfRace(race, status.seats);
@@ -71,6 +72,7 @@ function racePageOf({ status, race, name, pilotOf, heatId, seen = null, quietTim
     allSeen: allSeenOf(seen),
     splitGaps: splitGapsOf(status, race),
     sectors: lapSectorsOf(status),
+    customThresholds: customThresholdsOf(race, status.seats),
   };
 }
 

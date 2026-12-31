@@ -7,6 +7,9 @@ import { cn } from "@/lib/utils";
 
 const inWords = (names) => new Intl.ListFormat("en-GB").format(names);
 
+// How many pilots have a custom threshold in a profile, in words.
+const customCount = ({ customThresholds: count }) => (count ? `${count} custom threshold${count === 1 ? "" : "s"}` : "no custom thresholds");
+
 // Names a new profile, a copy of the event's, which it is then on.
 function NewProfile({ current, make, onClose }) {
   const [name, setName] = useState("");
@@ -33,9 +36,9 @@ function NewProfile({ current, make, onClose }) {
         </label>
         <input id="profile-name" autoFocus placeholder="For example, the venue or the type of drone" value={name} onChange={(e) => setName(e.target.value)} className={inputClass} />
         <p className="text-muted-foreground">
-          It starts as a copy of {current.name}, with the same levels. This event will use it straight away, and changing it won&apos;t change {current.name}.
+          It starts as a copy of {current.name}, with the same levels and {customCount(current)}. This event will use it straight away, and changing it won&apos;t change {current.name}.
         </p>
-        <p className="text-muted-foreground">Make a profile for each kind of place you race, or each type of drone. It keeps the levels for all of your timers.</p>
+        <p className="text-muted-foreground">Make a profile for each kind of place you race, or each type of drone. It keeps the levels for all of your timers, and the pilots&apos; custom thresholds.</p>
       </form>
     </Dialog>
   );
@@ -63,7 +66,7 @@ function DeleteProfile({ profile, others, remove, onClose }) {
       }
     >
       <div className="space-y-2 text-sm">
-        <p>Its levels will be lost. Races already flown keep the levels they were flown with.</p>
+        <p>Its levels and {customCount(profile)} will be lost. Races already flown keep the levels they were flown with.</p>
         {otherEvents.length > 0 && (
           <>
             <label htmlFor="profile-instead" className="block font-medium">
@@ -115,7 +118,9 @@ function ProfileRow({ profile, only, rename, onDelete }) {
     <li className="flex items-center gap-2 py-2.5">
       <span className="min-w-0 flex-1">
         <strong className="block font-cond text-lg leading-snug font-bold break-words">{name}</strong>
-        <span className="block text-[13px] text-faint-foreground">{usedBy(profile)}</span>
+        <span className="block text-[13px] text-faint-foreground">
+          {usedBy(profile)} · {customCount(profile)}
+        </span>
       </span>
       <Button size="icon" title={`Rename ${name}`} aria-label={`Rename ${name}`} onClick={() => setDraft(name)}>
         <Pencil size={14} aria-hidden="true" />

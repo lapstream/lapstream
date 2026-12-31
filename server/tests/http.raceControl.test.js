@@ -61,8 +61,9 @@ test("race control's buttons", async () => {
   assert.deepStrictEqual([stream.status, stream.type, stream.event, stream.data.state], [200, "text/event-stream", "race", "staged"]);
   assert.deepStrictEqual(stream.data.race.rules.laps, 3, "the race's rules, for the lanes");
 
-  const threshold = await command("threshold", { timerSlot: 1, value: 900 });
+  const threshold = await command("threshold", { pilotId: pilots[0], value: 900 });
   assert.deepStrictEqual(threshold.body.data.thresholds[1].map((entry) => entry.value), [800, 900]);
+  await command("threshold", { pilotId: pilots[0], value: 800 });
   const unknown = await command("change");
   assert.deepStrictEqual([unknown.status, unknown.body.error.message], [409, 'Race control has no command "change"']);
 

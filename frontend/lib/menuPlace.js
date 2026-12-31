@@ -12,3 +12,14 @@ export function menuPlace(anchor, size, room) {
     top: Math.max(MENU_MARGIN, Math.min(anchor.top, room.height - size.height - MENU_MARGIN)),
   };
 }
+
+// As menuPlace, but level with the button's left and clear of the `row` it is in, so that what the menu changes there stays in view: under
+// it, or over it where there is no room below.
+export function clearOf(row, button, size, room) {
+  const under = row.bottom + GAP;
+  const fits = under + size.height <= room.height - MENU_MARGIN;
+  return {
+    left: Math.max(MENU_MARGIN, Math.min(button.left, room.width - size.width - MENU_MARGIN)),
+    top: Math.max(MENU_MARGIN, fits ? under : row.top - GAP - size.height),
+  };
+}

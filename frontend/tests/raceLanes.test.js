@@ -46,6 +46,7 @@ function page(fields = {}) {
     ],
     thresholds: { 1: [{ atMs: TONE - 20_000, value: 800 }] },
     changes: [],
+    customThresholds: [],
     ...fields,
   };
 }

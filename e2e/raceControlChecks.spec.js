@@ -70,7 +70,7 @@ test("a quiet split timer is a check that opens the timeline there, and a missed
   const toneAtMs = toneOf(raceControlPage({ count: 5, nowMs }));
   const { sent } = await openRaceControl(page, { nowMs, splitGaps, checks: [{ key: "split-quiet:2:1", level: "warn", kind: "split-quiet", split: 2, quiet: quiet(toneAtMs), atMs: toneAtMs + 42_000 }] });
   // Under each one's name, in the same label.
-  const under = (name) => page.getByText(name, { exact: true }).locator("xpath=../..").filter({ hasText: "Threshold" });
+  const under = (name) => page.getByText(name, { exact: true }).locator("xpath=../..").filter({ has: page.getByRole("button", { name: `${name}'s threshold` }) });
   await expect(under("Vortex")).toContainText("no S2 on lap 1");
   await expect(under("Ghost")).toContainText("no times at S1");
   await expect(under("KPV")).not.toContainText(/S[12]/);

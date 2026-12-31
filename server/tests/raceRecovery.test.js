@@ -41,7 +41,7 @@ function started(t, rules = TIMED) {
   race.later(10000);
   race.command("start");
   const after = (downMs, options = {}) => {
-    const again = on(scratchRaceControl(t, { raceStore, start: race.clock.now() + downMs, raceLogDir: () => first.logDir, ...options }));
+    const again = on(scratchRaceControl(t, { raceStore, start: race.clock.now() + downMs, customs: first.customs, raceLogDir: () => first.logDir, ...options }));
     again.source.start();
     return again;
   };
@@ -137,7 +137,7 @@ test("stopped and started again: the race director's changes, a pilot's move and
   race.source.command({ kind: "seat", pilotId: 502, timerSlot: 5 });
   race.command("start");
   race.later(TONE_AFTER_MS + 60000);
-  race.source.command({ kind: "threshold", timerSlot: 1, value: 950 });
+  race.source.command({ kind: "threshold", pilotId: 501, value: 950 });
   race.source.command({ kind: "change", ops: [{ op: "add-lap", pilotId: 502, atMs: race.clock.now() - 1000, how: "hand" }], by: "race director" });
   const was = race.status();
   race.source.stop();

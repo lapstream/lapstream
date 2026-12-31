@@ -90,7 +90,7 @@ test("a channel given by hand reaches the staged race and a re-run, and keeps th
   assert.strictEqual(source.flying(), null);
   const [spare] = status().race.spares;
   source.command({ kind: "seat", pilotId: 401, timerSlot: spare });
-  source.command({ kind: "threshold", timerSlot: spare, value: 1234 });
+  source.command({ kind: "threshold", pilotId: 401, value: 1234 });
   const { raceId, race } = status();
   const channelsOf = () => Object.fromEntries(status().race.seats.map((seat) => [seat.pilotId, seat.frequencyMhz]));
   const was = channelsOf();
@@ -118,7 +118,7 @@ test("a race staged and not yet run is put on a channel given by hand without be
   const { raceId, race } = status();
   const [a, b] = race.seats;
   const [spare] = race.spares;
-  source.command({ kind: "threshold", timerSlot: a.timerSlot, value: 1111 });
+  source.command({ kind: "threshold", pilotId: a.pilotId, value: 1111 });
   raceStore.giveChannels(event.id, "group", 0, [{ pilotId: a.pilotId, frequencyMhz: b.frequencyMhz }, { pilotId: b.pilotId, frequencyMhz: a.frequencyMhz }]);
   source.databaseChanged();
   const now = status();

@@ -158,7 +158,7 @@ a race back up", below), and a settings save that changes nothing about the sour
   seat is taken out of use: a LapRF comes up with all eight on Raceband, and one left on a
   pilot's channel would time them too. The timer slots in use without a seat, an empty seat's
   among them, are the race's spares (`race.spares`), for a pilot to be moved to. Each timer slot starts the
-  race at its default threshold from the timer's setup (800 until set). With no race to stage, or
+  race at its default threshold from the timer's setup (800 until set), or its pilot's custom one ("Custom thresholds", below). With no race to stage, or
   a line-up it can't stage (a pilot with no channel, or no timer slot in use for it), the race bar
   says why and the last race stays up; Stage the next race tries again. With the active session's races
   run and the next race in another session, the bar names it with a button that sets it active
@@ -219,8 +219,7 @@ a race back up", below), and a settings save that changes nothing about the sour
     slot moved to has gone from use. The next race is staged on the timer slots in use as ever.
   - *Who is on which timer slot* is worked out in one place, `timing/seating.js`, which scoring, race
     control and the page read. Each move is another `seat` line in the race's log.
-  - *The timer:* the spare gets the pilot's channel and its own default threshold (or the one it last
-    had this race), and the timer slot left is taken out of use (parked, so a faulty circuit stays
+  - *The timer:* the spare gets the pilot's channel and its own default threshold, or their custom one worked out from it, and the timer slot left is taken out of use (parked, so a faulty circuit stays
     where it is). The others aren't touched.
 - **The race's heat row** is made at its first tone (`raceStore.startControlledRun`), numbered by
   the slot's round and its place in the round, as a feed's are; a re-run is the same row, started
@@ -240,7 +239,7 @@ a race back up", below), and a settings save that changes nothing about the sour
   The timer picker says "Not tried on a timer yet" on RotorHazard's receivers and NaeTime.
 - **The timer's setup** (`timing/timerSetup.js`), on the Timing page in the selected timer's
   settings, beside the list of timers (`frontend/components/timing/TimerSetupPanel.jsx`):
-  each timer slot in use or not, the threshold every race starts it at, and its background with
+  each timer slot in use or not, its default threshold, and its background with
   when it was measured; each receiver's gain (blank leaves the timer's own), a LapRF having a
   receiver for each timer slot, so its table shows each row's gain beside it, and FPVGate one for
   them all; and what is set for the whole timer, FPVGate's `exit` percentage
@@ -279,11 +278,11 @@ a race back up", below), and a settings save that changes nothing about the sour
     holds for any line-up (timer slots are parked, not switched off, above).
   - *Refused while a race is counting down or racing:* its timer slots are timing pilots, and gain
     changes only between races.
-  - *Thresholds take the type's range,* the default and the race director's for one race alike
-    (`timerSetup.thresholdsOf`): whole numbers from 100 to 3000 on a LapRF, and FPVGate's `enter`
+  - *Thresholds take the type's range,* the default and a pilot's custom one alike
+    (`timerSetup.levelsOf`): whole numbers from 100 to 3000 on a LapRF, and FPVGate's `enter`
     from 1 to 255.
   - *A timer that can set its own levels* (NaeTime, `levelsSetBy`) sets them unless the Timing page says
-    otherwise. Then race control sends it no thresholds and refuses the race director's, and the ones the
+    otherwise. Then race control sends it no thresholds, a pilot's custom one included, and refuses the race director's, and the ones the
     timer says it has now (`thresholds` lines, [`race-log.md`](race-log.md)) are drawn in the lanes, and kept
     in the log, in their place. Who sets them can't change until a race flown is finalised, as it would
     be run again with the levels it was staged with.
@@ -507,8 +506,8 @@ runs the race, and the page lists the races and places them.
   (`/race-control?heat=<id>`), opened from the strip, from a check about it or from the link to
   the race just finalised, as Finalise moves the page on to the next. A race race control ran
   (`ranOnRaceControl`) opens as its timeline; one from another timing system, as its results.
-- **Each lane** has the pilot's channel, place and name, where they are in the race, and their
-  threshold; then their timer slot's signal, the threshold as a dotted line, each pass that counts
+- **Each lane** has the pilot's channel, place and name, where they are in the race, and an icon for their
+  threshold; then their timer slot's signal, the threshold as a dashed line, each pass that counts
   as a flag (HS, L1...; a hand-timed one purple and starred) with the lap times between, each
   detection that doesn't as a ring, and now as a red line. Lanes stay in seat order, so nothing
   moves mid-race; each pilot's place is a badge. Every lane
@@ -601,14 +600,11 @@ runs the race, and the page lists the races and places them.
     timeline** opens the timeline on the selected lap.
 
   `e2e/raceControlTable.spec.js` checks it at 1280 × 720 and 1920 × 1080.
-- **The threshold under each pilot** moves in the race's steps and previews on the lane until
-  Send gives it to the timer, from that moment: race control's `threshold` command (`{ timerSlot,
-  value }`, in the timer's range, for the timer slot the pilot is on now), logged as a `timer`
-  line. Once the race has ended, only the values it ran at. A LapRF's dotted line is drawn above
+- **Each pilot's threshold** is behind the icon in their lane ("Custom thresholds", below). A LapRF's dashed line is drawn above
   the timer slot's background, from the timer's setup (above, "As a source"), so it is right
   before the tone too; with none known it isn't drawn. FPVGate's `enter` is drawn at its own
   level. With no background known the magnet takes no peaks, on either. A timer setting its own levels has
-  its latest shown with "auto" and nothing to change, and its line steps as the timer moves it.
+  "auto" beside the icon and nothing to change, and its line steps as the timer moves it.
 - **The side panel:** the selection, the checks (below), the pilots in order (place,
   laps, time, best lap; on track or in the result, as above), the next race with each pilot's
   channel, the race director's changes with who made them,
@@ -637,7 +633,8 @@ What it is fed (`timing/racePage.js` builds one shape, live or from a log):
   seats), each pilot's result from the resolved race the race ingest records, and the race last
   finalised. A result has the pilot's place, laps, time, best lap and which lap that was
   (`bestLap`, the first if tied). Each seat has its timer slot's `background`. Then the race's
-  `checks` (below), `allSeen` before the start, and `splitGaps`, where a pilot has no time at a split.
+  `checks` (below), `customThresholds` (each pilot's default and custom threshold on each timer, and the range a custom one takes),
+  `allSeen` before the start, and `splitGaps`, where a pilot has no time at a split.
 - **`GET /api/race-control/races/:heatId/signal`:** the signal of a race's last attempt from 15
   seconds before its tone, read from its log, for a race read back or a page opened mid-race.
 
@@ -772,16 +769,10 @@ Pilot 6     |          .|                .|
   lane above (the bleed found with the LapRF, `timers/laprf.md`).
 - **Each lane draws its threshold**, so it shows why a bump did or didn't count. The same view
   helps set thresholds above other channels' bleed.
-- **Change a threshold under its pilot**. A new value previews on the lane until
+- **Change a threshold from its pilot's lane**. A new value previews on the lane until
   the race director sends it to the timer. Sent before the start, it covers the whole race; sent
   during the race, it applies from that moment, as the crossings already past were detected at
-  the old value, and the line steps there. Each change goes in the race's history; after the
-  race the values are only a record.
-- **Every race starts at the default thresholds set on the Timing page**, and a change is never
-  kept for the next race. A weak signal means the pilot needs their drone fixed,
-  and a timer slot that isn't working right means moving the pilot to a spare one, so having to change it again
-  each race is the reminder. An aborted race keeps its values, as the restart is the same race.
-  **To change:** each threshold sent will be saved for its pilot ([`../ideas/timer-profiles.md`](../ideas/timer-profiles.md), 15).
+  the old value, and the line steps there. It is kept for the pilot ("Custom thresholds", next).
 - **The timer's status is a pill in the race bar**, on every admin page: green while records arrive, amber after
   1 second without one, red after 15. A click shows the last record, the clock, the passings, and
   each slot's background and threshold. Gain, the timer's address and the rest of its setup are on
@@ -825,6 +816,50 @@ behind it start counting, until a set lap held the minimum lap on both sides. A 
 counts in results and on the overlays as any lap does, bests included, and only the Race control
 page marks it: the race director has the final say, with no hidden rule between
 their decision and the results.
+
+## Custom thresholds
+
+A pilot whose weak video transmitter loses them laps needs a lower threshold wherever they are seated, and one given laps they
+didn't fly needs a higher one. Each threshold the race director sends is kept for its pilot, so it is set once.
+
+- **It belongs to a pilot in a profile** ([`timing-page.md`](timing-page.md), "Profiles") **and applies on every timer,**
+  whichever one it was sent on (the `custom_thresholds` table, `server/services/raceStore/customThresholds.js`). A badly placed timer gives
+  everyone trouble, and is put right by its default thresholds. A profile separates a pilot's whoop from their outdoor drone, but not two
+  whoops, so a custom threshold will sometimes be wrong for the drone being flown. It is one click to turn off.
+  - *It replaced a change that lasted one race.* Having to make it again was meant as a reminder that the drone needs fixing.
+    The dot on the icon is the reminder now, without the work.
+  - *The threshold only, never the gain.* An FPVGate has one gain for all its pilots.
+- **It is kept as a part of the default's height above the background** (`ofDefault`, `services/timing/customThresholds.js`), as each type of
+  timer has a scale of its own. 0.8, or 20% below, is 640 on a LapRF set to 800, whose threshold is already a height, and 87 on an FPVGate set to 100 with
+  a background of 34. A part of the FPVGate's `enter` itself would be wrong: 70% off 100 is below its background.
+  - *Never rounded,* so the number sent is the number used next time.
+  - *When the default changes, it moves too.* Moved to a spare, a pilot has theirs worked out from the spare's default.
+  - *With no background measured, the usual one for that type of timer stands in* (`usualBackground`), so a custom threshold always works. The Timing
+    page says it is less exact there. FPVGate's, 34, is measured; RotorHazard's, 40, and NaeTime's, 5000, are guesses.
+  - *Refused where the default isn't above the background,* as there is no height to take a part of.
+- **The lowest is half the default's height:** 400 on a LapRF set to 800. Any lower, and it would count other pilots' passes: in the one LapRF test flown, another
+  channel rose 346 above the background ([`../timers/laprf.md`](../timers/laprf.md)). With one test to go on, this may need to change. The highest is the
+  timer's own.
+- **The `threshold` command** (`{ pilotId, value }`, with `split` for a split timer's number) saves it and puts it on every timer from that moment, a race being
+  flown included. Sending the default's own number removes it. Once the race has ended it is saved only, for the next race or a re-run.
+  The log has the race's custom thresholds as staged and a `custom-threshold` line for each change ([`race-log.md`](race-log.md)). A
+  race picked back up goes on with the ones there are now.
+- **It can be turned off and on,** keeping its number, for a pilot who borrows a good drone. Off lasts until someone turns it on or sends
+  that pilot a new one.
+- **The lane has one small icon for it,** at the end of the status line, as a name may need its own line's room. A dot marks a custom threshold in use, and hovering over it gives the
+  number. It is the same for any number of pilots and in every state of the race.
+  - *The panel it opens* (`frontend/components/raceControl/ThresholdMenu.jsx`) has −, the number, +, a slider for smaller steps, Send, and Reset, which turns the custom
+    threshold off. Restore, with its number, then takes Reset's place. Its first line says which threshold the pilot is on.
+  - *It opens clear of the pilot's own lane,* where the new threshold is drawn against their peaks before it is sent. Closing it, or opening
+    another pilot's, forgets a change not sent.
+  - *− and + stop on the default* on the way past. From 640 in steps of 50 they would go from 790 to 840, and never reach 800.
+  - *While a custom threshold is on,* the default is a fainter line of dots in the lane.
+  - *Once the race has ended,* it also says what the race was flown at, from the start tone on, and that a change is for the next race. A
+    race read back says only that.
+  - Rejected: − and + in the lane, and labels such as "Custom (default 800)", which compete with the pilot's name, as did a column each for the
+    default and custom numbers.
+- **It follows the pilot, not the timer slot.** Lapstream can't tell a weak drone from a bad timer slot, so lowering the threshold for a bad timer slot gives its pilot a custom
+  one they don't need, which the dot shows in their next race.
 
 ## The checks
 

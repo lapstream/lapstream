@@ -2,15 +2,17 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Magnet } from "lucide-react";
 import { api } from "@/lib/api";
 import { isRaceKey } from "@/lib/raceBar";
-import { flaggedLaps } from "@/lib/raceChecks";
+import { flaggedLaps, whoIs } from "@/lib/raceChecks";
 import { LANE_GAP, formatRaceTime, laneHeight, ticksOf } from "@/lib/raceTimeline";
 import { crowded, timerColours } from "@/lib/raceTimers";
 import useBoxSize from "../../hooks/useBoxSize";
 import useServerNow from "../../hooks/useServerNow";
+import { useToast } from "../Toast";
 import { Button } from "../ui/button";
 import LaneLabel from "./LaneLabel";
 import LanePlot, { movingIn } from "./LanePlot";
 import RaceRules from "./RaceRules";
+import ThresholdMenu from "./ThresholdMenu";
 import TimerButtons from "./TimerButtons";
 import useTimelineView from "./useTimelineView";
 
@@ -18,9 +20,8 @@ import useTimelineView from "./useTimelineView";
 const LABEL_COLUMN = "grid grid-cols-[192px_minmax(0,1fr)]";
 // Below the lanes, so the last one isn't hard against the window's edge.
 const FOOT_PX = 16;
-// The states in which a threshold can still be sent: after the race, the timer has judged
-// every crossing.
-const SENDING = new Set(["staged", "armed", "racing"]);
+// The states in which the timer is still judging crossings.
+const TIMING = new Set(["staged", "armed", "racing"]);
 
 // The time axis above the lanes: ticks counted from the tone, or from now before it.
 function Ruler({ ticks, width, toneAtMs }) {
@@ -239,28 +240,35 @@ function useTimelineKeys({ control, edits, onSelect, timers, onChoose }) {
   }, []);
 }
 
-// Thresholds not yet sent, by timer and timer slot, and sending one, moved in the steps and kept in the
-// range of `timer`'s levels. A lane has one from staging on, as race control sends
-// every seat's then. A refusal is said above the lanes.
-function useThresholds({ split, levels: { threshold } }) {
-  const [pending, setPending] = useState({});
-  const [refusal, setRefusal] = useState(null);
-  const keyOf = (lane) => `${split}:${lane.timerSlot}`;
-  const step = (lane, direction) => {
-    const current = lane.thresholds.at(-1)?.value;
-    if (current === undefined) return;
-    const next = Math.min(threshold.highest, Math.max(threshold.lowest, (pending[keyOf(lane)] ?? current) + direction * threshold.step));
-    setPending(({ [keyOf(lane)]: _, ...rest }) => (next === current ? rest : { ...rest, [keyOf(lane)]: next }));
+// What the lanes' threshold panels (ThresholdMenu.jsx) work with, on the timer worked on (`split`): `of(lane)` gives a pilot's
+// `pending` threshold, set there but not yet sent, null for none, `onPending(value)` to set it, `send(value)`, and `setOn(on)` to
+// use their custom one or not. Only one pilot has one pending, as a panel closes when another is clicked. The race on the
+// page's stream comes back with a change in it.
+function useThresholds(split, profile) {
+  const toast = useToast();
+  const [pending, setPending] = useState(null);
+  const change = (request, said) => request.then(() => toast(said, "success")).catch((error) => toast(error.message, "error"));
+  const of = ({ seat, own }) => {
+    const { pilotId } = seat;
+    const name = whoIs(seat);
+    const onDefault = `${name} is back on the default threshold.`;
+    const isTheirs = (sent) => sent?.split === split && sent.pilotId === pilotId;
+    return {
+      pending: isTheirs(pending) ? pending.value : null,
+      onPending: (value) => setPending((was) => (value === null ? (isTheirs(was) ? null : was) : { split, pilotId, value })),
+      send: (value) =>
+        change(
+          api.post("/api/race-control/commands", { kind: "threshold", ...(split && { split }), pilotId, value }),
+          value === own.defaultThreshold ? onDefault : `${name} now has a custom threshold, saved in the ${profile} profile.`
+        ),
+      setOn: (on) => change(api.patch(`/api/custom-thresholds/${pilotId}`, { on }), on ? `${name} is back on their custom threshold.` : onDefault),
+    };
   };
-  const send = (lane) => {
-    setRefusal(null);
-    api
-      .post("/api/race-control/commands", { kind: "threshold", ...(split && { split }), timerSlot: lane.timerSlot, value: pending[keyOf(lane)] })
-      .then(() => setPending(({ [keyOf(lane)]: _, ...rest }) => rest))
-      .catch((error) => setRefusal(error.message));
-  };
-  return { pendingFor: (lane) => pending[keyOf(lane)] ?? null, step, send, refusal };
+  return { of };
 }
+
+// The default threshold, for a lane to draw while its pilot is on another, or null.
+const defaultBeside = ({ own, thresholds }) => (own && thresholds.length > 0 && thresholds.at(-1).value !== own.defaultThreshold ? own.defaultThreshold : null);
 
 // The timers not being worked on, behind the one that is (`timer`), for a view of `msPerPx`: whether their lines
 // are drawn, for the toolbar's switch (null with one timer), and what each lane (`idx`) draws of them.
@@ -282,10 +290,11 @@ function useOthers({ timers, timer, signals, msPerPx }) {
 // the table's "Show on the timeline" asks. `channels` is what LaneLabel gives pilots theirs from.
 export default function Timeline({ page, timers, timer, onChoose, signals, serverNow, live, selectedKey, onSelect, edits, switcher, focus, channels }) {
   const { lanes, levels, split } = timer;
-  const running = live && SENDING.has(page.state);
+  const running = live && TIMING.has(page.state);
   const nowMs = useServerNow(serverNow, running);
   // A race whose log stops without an end (the server stopped mid-race) ends where its signal does.
-  const endAtMs = page.state === "ended" ? (page.ended?.atMs ?? signals.of(0).lastAtMs() ?? nowMs) : null;
+  const ended = page.state === "ended";
+  const endAtMs = ended ? (page.ended?.atMs ?? signals.of(0).lastAtMs() ?? nowMs) : null;
   const control = useTimelineView({ toneAtMs: page.toneAtMs, endAtMs, nowMs, live });
   useEffect(() => {
     if (focus) control.show(focus.view);
@@ -295,7 +304,7 @@ export default function Timeline({ page, timers, timer, onChoose, signals, serve
   const lanesRef = useRef(null);
   const width = Math.max(1, Math.floor(useBoxSize(plotRef)?.w ?? 600));
   const { height, scrolls, room } = useLanesRoom(lanesRef, lanes.length);
-  const thresholds = useThresholds(timer);
+  const thresholds = useThresholds(split, page.race.profile);
   const others = useOthers({ timers, timer, signals, msPerPx: (control.view[1] - control.view[0]) / width });
   const ticks = ticksOf(control.view, width, page.toneAtMs ?? nowMs);
   useWheel(lanesRef, control, width);
@@ -308,7 +317,7 @@ export default function Timeline({ page, timers, timer, onChoose, signals, serve
       <RaceRules page={page} />
       {timers.length > 1 && <TimerButtons timers={timers} chosen={timer} onChoose={onChoose} />}
       <Toolbar switcher={switcher} control={control} toneAtMs={page.toneAtMs} edits={edits} split={split} others={others.lineSwitch} />
-      <Notices split={split} notice={edits.notice ?? thresholds.refusal} adding={edits.adding} />
+      <Notices split={split} notice={edits.notice} adding={edits.adding} />
       <div className="px-3">
         <div className={LABEL_COLUMN}>
           <div />
@@ -326,18 +335,16 @@ export default function Timeline({ page, timers, timer, onChoose, signals, serve
               <LaneLabel
                 lane={timers[0].lanes[idx]}
                 timer={timer}
-                timerLane={lane}
+                untimed={lane.timerSlot === null}
                 page={page}
-                editable={live && SENDING.has(page.state)}
                 movable={live && page.state === "staged"}
                 onMove={(timerSlot) => edits.moveTo(timers[0].lanes[idx], timerSlot)}
                 channels={channels}
-                pending={thresholds.pendingFor(lane)}
-                onStep={(direction) => thresholds.step(lane, direction)}
-                onSend={() => thresholds.send(lane)}
+                thresholdMenu={<ThresholdMenu key={split} lane={lane} timer={timer} toneAtMs={page.toneAtMs} live={live} ended={ended} {...thresholds.of(lane)} />}
               />
               <LanePlot
                 lane={lane}
+                usual={live && !ended ? defaultBeside(lane) : null}
                 levels={levels}
                 {...others.behind(idx)}
                 onChoose={onChoose}
@@ -349,7 +356,7 @@ export default function Timeline({ page, timers, timer, onChoose, signals, serve
                 toneAtMs={page.toneAtMs}
                 nowMs={nowMs}
                 running={running}
-                pending={thresholds.pendingFor(lane)}
+                pending={thresholds.of(lane).pending}
                 selectedKey={selectedKey && selectedKey.timerSlot === lane.timerSlot ? selectedKey.key : null}
                 onSelect={(key) => onSelect({ timerSlot: lane.timerSlot, key })}
                 edits={edits}

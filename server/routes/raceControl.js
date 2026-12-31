@@ -151,7 +151,7 @@ module.exports = function createRaceControlRouter({ raceStore, adapterManager, f
   addTimerSetupRoutes(router, { adapterManager, raceStore, settingsBox });
 
   // A command: `{ kind }`, one of stage, start, end, re-run and finalise; `{ kind: "threshold",
-  // timerSlot, value }`, with `split` for a split timer's; or `{ kind: "seat", pilotId, timerSlot }`, to move a pilot onto a spare
+  // pilotId, value }`, with `split` for a split timer's, to give a pilot a custom threshold; or `{ kind: "seat", pilotId, timerSlot }`, to move a pilot onto a spare
   // timer slot. Answers with race control's race after it; one that doesn't apply now is refused as
   // a conflict, saying why.
   router.post("/api/race-control/commands", (req, res) => {

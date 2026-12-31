@@ -741,9 +741,9 @@ paths:
         movedFrom }], spares }`, or null (`rulesNode` is the format node its rules and countdown are
         set on; `profile` the name of the profile its levels are from, or null in a race log from before profiles;
         `levels` those of the timer it ran on, `{ threshold: { lowest, highest, step,
-        aboveBackground, automatic }, signal: { lowest, highest }, peakAbove }`: the threshold's range, the
+        aboveBackground, usualBackground, automatic }, signal: { lowest, highest }, peakAbove }`: the threshold's range, the
         steps the page moves it in, and whether it is a height above the background (a LapRF's)
-        or a level of its own (FPVGate's `enter`), whether the timer sets its own, so no `threshold`
+        or a level of its own (FPVGate's `enter`), the background taken for one not measured, or null, whether the timer sets its own, so no `threshold`
         command is taken, the lanes' signal scale, and how far over its
         background a peak stands for the magnet; `timerSlot` the one the pilot is on,
         `background` its level with nothing on, or null, and `movedFrom` the timer slot they were
@@ -751,6 +751,9 @@ paths:
         pilot's `{ pilotId, position, scoredLaps, totalSeconds, bestSeconds, bestLap, didNotStart
         }`, `position` their place on track, none before the tone:
         `bestLap` is which lap was the best, the first if tied, as the resolved race counts laps);
+        `customThresholds`, each pilot's threshold on each timer that doesn't set its own (`[{ split, pilotId, defaultThreshold,
+        lowest, highest, custom, on }]`, `split` 0 for the start/finish timer, `lowest` and `highest` the range a custom one takes, `custom` theirs
+        on this timer, or null, and `on` whether it is used);
         `checks` (what needs a look, worst first: `{ key, level, kind, pilotId, ... }`, a split timer's
         with `split` in place of `pilotId`, with
         `fine: { by, atMs }` once marked fine); `allSeen` (before the tone, whether every pilot is
@@ -790,9 +793,9 @@ paths:
       description: >
         `{ kind }`: `stage` (the running order's next race), `start`, `end`, `re-run` or
         `finalise`, which records the race and stages the next; `{ kind: "threshold",
-        timerSlot, value }`, a threshold from 100 to 3000 for the timer slot a pilot is on, sent
-        to the timer from that moment, while the race is staged or under way, with `split` for a split timer's
-        (in that timer's own range); or `{ kind: "seat",
+        pilotId, value }`, a threshold for a pilot, within the race's `customThresholds` range for them, with `split` for one in a split timer's
+        numbers: it is saved as their custom threshold in the event's profile and used on every timer from that moment, or, once the race
+        has ended, from the next, and the default's own number removes theirs; or `{ kind: "seat",
         pilotId, timerSlot }`, a pilot moved to a spare timer slot, only while the race is staged. `data` is race control's
         race after it, as GET /api/race-control gives it. Admin only.
       requestBody:
@@ -804,10 +807,10 @@ paths:
               required: [kind]
               properties:
                 kind: { type: string, enum: [stage, start, end, re-run, finalise, threshold, seat] }
-                split: { type: integer, description: "threshold only: which split timer it is for, from 1. The start/finish timer when left out" }
-                timerSlot: { type: integer, description: "threshold and seat only" }
+                split: { type: integer, description: "threshold only: which split timer's numbers the value is in, from 1. The start/finish timer's when left out" }
+                timerSlot: { type: integer, description: "seat only" }
                 value: { type: integer, description: "threshold only" }
-                pilotId: { type: integer, description: "seat only" }
+                pilotId: { type: integer, description: "threshold and seat only" }
       responses:
         "200":
           description: Done
@@ -868,7 +871,8 @@ paths:
         will become its name when it first connects, `role` its place
         on the course ("Start/finish line"), `timingPoint` the id of the one a split timer stands at, or null, `stopped` whether it is a split timer stopped by itself, `setup` `{ timerSlots, receivers }` and the fields
         set for the whole timer, as saved, or as the timer starts before one is, `measureAgain` whether its
-        backgrounds were measured at another gain and move with it (an FPVGate's), and
+        backgrounds were measured at another gain and move with it (an FPVGate's), `needsBackground` whether a custom
+        threshold on it is worked out from its background, and
         `timerSlotFields`, `receiverFields` and `timerFields` what its type sets each timer slot,
         each receiver and the whole timer with, in the order the Timing page shows them: each
         `{ name, label, lowest, highest, initial, blank }`, `name` the key it sets, `lowest` and
@@ -884,8 +888,8 @@ paths:
         no gain either, `enter` from 1 to 65535, and `levelsSetBy` for the whole timer: "timer", which
         sets its own levels as it learns them, or "race-control".
         `timerSlots` are timer slot 1 first, each `{ inUse, threshold, background, measuredAtMs
-        }`: `inUse` false for one set aside, which seats skip; `threshold` the one every race
-        starts it at; `background` its level with nothing on, or null when not known;
+        }`: `inUse` false for one set aside, which seats skip; `threshold` the one a pilot
+        has with no custom threshold; `background` its level with nothing on, or null when not known;
         `measuredAtMs` when that was measured, or null for a background known without measuring
         (the virtual LapRF's own) or none. `receivers` are receiver 1 first, each `{ gain }`, or
         null for the timer's own; a LapRF has one for each timer slot, FPVGate one for them all, and RotorHazard's and NaeTime's have no gain.
@@ -933,7 +937,7 @@ paths:
         each of the timer's `timerFields` beside them (the `exitBelowPercent` of a RotorHazard, FPVGate or NaeTime timer, and a NaeTime timer's `levelsSetBy` too): `inUse`
         true or false, at least one true (seat n takes the nth in use); `threshold`, `gain` and the
         rest each a whole number in the range GET /api/race-control/timers lists with the timer,
-        the threshold's the race director's thresholds have too, or null or blank where the field
+        or null or blank where the field
         can be left blank (a gain, for the timer's own). The setup is saved, and each changed gain,
         and a changed `exitBelowPercent` or `levelsSetBy`, goes to the timer at once; a race staged but not started
         is staged again, so it starts at it, and a setup it can't be staged on (a seat with no
@@ -1009,13 +1013,75 @@ paths:
               schema: { $ref: "#/components/schemas/DataResponse" }
         "409": { description: Race control isn't running, the timer is stopped, already measuring, a race is counting down or racing, or the measurement was refused, with why }
 
+  /api/custom-thresholds:
+    get:
+      summary: The pilots' custom thresholds
+      description: >
+        Those in the active event's profile (docs/design/timing-page.md, "Custom thresholds"): `{ pilots: [{ pilotId, name, percent, on
+        }], alike, approximateOn }`, by name, `percent` how far it is from the default (-20 for 20% below) and `on` whether it is used;
+        `alike` "below" or "above" when three or more in use are much the same on that side of the default, or null; and
+        `approximateOn` the names of the event's timers where they are worked out from a usual background, theirs not having been
+        measured. One is made with race control's `threshold` command (POST /api/race-control/commands). Admin only.
+      responses:
+        "200":
+          description: The custom thresholds
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DataResponse" }
+
+  /api/custom-thresholds/{id}:
+    patch:
+      summary: Use a pilot's custom threshold, or their default
+      description: >
+        On every timer from that moment, a race being flown included. Its number is kept. `data` is the custom thresholds, as GET
+        gives them. Admin only.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: The pilot's id
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [on]
+              properties:
+                on: { type: boolean }
+      responses:
+        "200":
+          description: The custom thresholds after the change
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DataResponse" }
+        "400": { description: "`on` isn't true or false" }
+        "404": { description: The pilot has none in this profile (NOT_FOUND) }
+    delete:
+      summary: Remove a pilot's custom threshold
+      description: They have the default on every timer from that moment. `data` is the custom thresholds. Admin only.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: The pilot's id
+          schema: { type: integer }
+      responses:
+        "200":
+          description: The custom thresholds after the change
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DataResponse" }
+        "404": { description: The pilot has none in this profile (NOT_FOUND) }
+
   /api/timer-profiles:
     get:
       summary: The profiles
       description: >
         Every profile, a named set of levels for all your timers (docs/design/timing-page.md, "Profiles"), oldest first:
-        `[{ id, name, inUse, otherEvents }]`, `inUse` whether the active event is on it, and `otherEvents` the names of the
-        others that are. A profile's levels are read with the timers (GET /api/race-control/timers) and saved with them
+        `[{ id, name, inUse, otherEvents, customThresholds }]`, `inUse` whether the active event is on it, `otherEvents` the names of the
+        others that are, and `customThresholds` how many pilots have one in it. A profile's levels are read with the timers (GET /api/race-control/timers) and saved with them
         (PUT /api/race-control/timer). Admin only.
       responses:
         "200":
@@ -1026,7 +1092,7 @@ paths:
     post:
       summary: Make a profile, and use it at the active event
       description: >
-        A copy of the active event's, with this name. `data` is the profiles, as GET gives them. Admin only.
+        A copy of the active event's, custom thresholds included, with this name. `data` is the profiles, as GET gives them. Admin only.
       requestBody:
         required: true
         content:
@@ -1093,7 +1159,7 @@ paths:
         "404": { description: No profile with that id }
     delete:
       summary: Delete a profile
-      description: Its levels are lost. Races already run keep theirs in their race logs. `data` is the profiles. Admin only.
+      description: Its levels and custom thresholds are lost. Races already run keep theirs in their race logs. `data` is the profiles. Admin only.
       parameters:
         - name: id
           in: path

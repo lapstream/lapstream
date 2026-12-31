@@ -104,7 +104,8 @@ function setupOf(timer, saved) {
 // its role from its place, the timing point it stands at (`timingPoint`, null for none, as withTimingPoints
 // gave it), whether it is stopped by itself (`stopped`, the keys of those that are), its name, the ID it gives itself, null for
 // none yet, and whether it is of a type that has one and will be called by it (`willTakeId`), its
-// setup (`saved` as for setupOf), whether its backgrounds need measuring again (`measureAgain`), and what its timer slots, its receivers and the whole timer are set
+// setup (`saved` as for setupOf), whether its backgrounds need measuring again (`measureAgain`), whether a custom threshold on it is worked out from its
+// background (`needsBackground`, customThresholds.js), and what its timer slots, its receivers and the whole timer are set
 // with.
 function timersOnCourse(timers, saved, stopped) {
   return timers.map((timer, idx) => {
@@ -123,6 +124,7 @@ function timersOnCourse(timers, saved, stopped) {
       stopped: stopped.includes(key),
       setup,
       measureAgain: needsMeasuringAgain(setup, shape),
+      needsBackground: !shape.levels.thresholdAboveBackground && setup.levelsSetBy !== "timer",
       timerSlotFields: shape.timerSlotFields,
       receiverFields: shape.receiverFields,
       timerFields: shape.timerFields,

@@ -1,4 +1,4 @@
-import { detectionsOn, flagOf, lanesOf } from "./raceLanes";
+import { detectionsOn, flagOf, lanesOf, ownThreshold } from "./raceLanes";
 
 // The timers of a race on the race timeline (docs/design/split-timing.md, decision 5): the start/finish
 // timer, whose lanes are the pilots' laps (lanesOf), and each split timer, with lanes of the same shape,
@@ -46,6 +46,7 @@ function splitLanes(page, { split, backgrounds }, lines) {
       detections: detectionsOn(timerSlot, { ...timer, split }),
       laps,
       thresholds: timer.thresholds[timerSlot] ?? [],
+      own: ownThreshold(page, pilotId, split),
     };
   });
 }

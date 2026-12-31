@@ -63,7 +63,7 @@ A driver hands race control a timer object, and race control calls it
 |---|---|
 | `timerSlots` | How many timer slots it has. |
 | `setFrequency(timerSlot, mhz)` | Tune a timer slot; `null` takes it out of use, which the LapRF driver does by parking it on 5945 MHz (not switching it off, which shifts a V1's backgrounds). At staging each seat's timer slot gets its channel and every other timer slot is taken out of use, as a LapRF comes up with all eight on Raceband. |
-| `setThreshold(timerSlot, value)` | A timer slot's detection level, in the timer's units. Sent for each seat's timer slot at staging, and when the race director changes one; never to a timer setting its own levels. |
+| `setThreshold(timerSlot, value)` | A timer slot's detection level, in the timer's units. Sent for each seat's timer slot at staging, the default or the pilot's custom one, and when that changes; never to a timer setting its own levels. |
 | `setGain(receiver, gain)` | A receiver's gain (a LapRF has a receiver for each timer slot, FPVGate one for them all, and RotorHazard's and NaeTime's have none to set), from the timer's setup on the Timing page: each one's as race control starts, and one changed there at once, only between races. `null` sends nothing, leaving the timer's own; a gain sent before stays until the timer is switched off. |
 | `setExitBelow(percent)` | RotorHazard's, FPVGate's and NaeTime's only, as their detection level is two numbers: the percentage each `exit` sits below its `enter`, for the whole timer ([`timing-paths.md`](timing-paths.md)), from the timer's setup. Sent as race control starts, before any threshold, which it needs, and when it changes on the Timing page, sending each `enter` again with its new `exit`. |
 | `setLevelsSetBy(by)` | NaeTime's only: who sets the levels, `"timer"` as it learns them, or `"race-control"`. Sent as race control starts, and when it changes on the Timing page. |
@@ -76,7 +76,7 @@ which. Each command goes in the race log as a `timer` line (below).
 
 **Levels are in the device's own terms.** A LapRF has a threshold and a gain;
 RotorHazard's receivers, FPVGate and NaeTime have enter and exit levels, `exit` following `enter` ([`timing-paths.md`](timing-paths.md)). Race control
-sets the threshold per race, in the range the timer's type gives it, and passes on the gain the
+sets the threshold for each pilot, in the range the timer's type gives it, and passes on the gain the
 timer's setup gives each receiver, and the `exit` percentage. Each
 timer slot's background isn't the timer's: it is our measurement,
 kept in the timer's setup with the default thresholds (`timing/timerSetup.js`,
@@ -234,10 +234,11 @@ writes these among the driver's, in the order things happen:
 
 | `kind` | Fields | What it is |
 |---|---|---|
-| `race` | `race` | The first line: the race as staged, with its id, line-up (each pilot's timer slot, channel, threshold, and its receiver's gain and its background from the timer's setup), its spares (the timer slots in use with no seat, each with its receiver's gain and its background), rules, countdown, whether its event checks the pads, the `timer` it is run on (the key its setup is kept under, as a race can only be picked back up on the same one; in a log from before timers had names, its type and address), its name (`timerName`), the name of the `profile` its levels are from (none in a log from before profiles), and its `levels`, which the Race control page draws it with ([`race-control.md`](race-control.md), "The timer's setup"), and its `splits`, each split timer's `split` number, `key`, `name`, `lineup` and `levels`, and the id of the `timingPoint` it stands at, or null. A race line written before races kept their levels reads with a LapRF's, as race control ran on nothing else then. |
+| `race` | `race` | The first line: the race as staged, with its id, line-up (each pilot's timer slot, channel, threshold, and its receiver's gain and its background from the timer's setup), its spares (the timer slots in use with no seat, each with its receiver's gain and its background), rules, countdown, whether its event checks the pads, its pilots' `customThresholds` (`{ pilotId, ofDefault, on }`, [`race-control.md`](race-control.md), "Custom thresholds"), the `timer` it is run on (the key its setup is kept under, as a race can only be picked back up on the same one; in a log from before timers had names, its type and address), its name (`timerName`), the name of the `profile` its levels are from (none in a log from before profiles), and its `levels`, which the Race control page draws it with ([`race-control.md`](race-control.md), "The timer's setup"), and its `splits`, each split timer's `split` number, `key`, `name`, `lineup` and `levels`, and the id of the `timingPoint` it stands at, or null. A race line written before races kept their levels reads with a LapRF's, as race control ran on nothing else then. |
 | `seat` | `pilotId`, `timerSlot` | A pilot on a timer slot: one for each as staged, and another for each moved to a spare before the start. The latest for a pilot is where they are. |
 | `timer` | `command`, and `timerSlot` with `mhz` or `value` | What race control sent the timer: `frequency`, `threshold`, `start` or `stop`; at staging, and again for the timer slots a move changes. |
 | `channel` | `pilotId`, `frequencyMhz` | A pilot put on another channel before the start ([`channels.md`](channels.md)). The latest for a pilot replaces the one in the `race` line. |
+| `custom-threshold` | `pilotId`, `custom` | A pilot's custom threshold changed: `{ pilotId, ofDefault, on }`, or null once removed. The latest for a pilot replaces theirs in the `race` line. What it came to on each timer is in the `timer` lines after it. |
 | `state` | `state`, `attempt`, and `toneAtMs` or `endedBy` | The race's state changing. A re-run is the next attempt, on the same seats. |
 | `sound` | `sound`, and `pilotId` for `done` | A sound race control played. |
 | `resumed` | `state`, `attempt` | Race control picked the race back up, in the state the log ended in. The timer is told its channels and thresholds again after it. |

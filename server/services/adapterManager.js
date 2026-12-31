@@ -9,10 +9,11 @@ const { timerFor, timerIdentity, setupOf } = require("./timing/timers");
 // `baseState` returns the patches every reset starts from: what the server owns rather than
 // the source, built by index.js. Without it a reset leaves the store at its defaults.
 // `raceLogDir()` is the folder race control's race logs go in, and `timerSetups` keeps each
-// timer's setup by name (`get(key)`, null for none yet; `save(key, setup)`). `stoppedTimers()` names the
+// timer's setup by name (`get(key)`, null for none yet; `save(key, setup)`), and `customThresholds` the pilots' own thresholds
+// (raceControlSource.js). `stoppedTimers()` names the
 // split timers stopped by themselves. Neither is among the source's options, so changing one doesn't
 // restart it.
-function createAdapterManager({ normalizedStore, raceStore, ws, state, raceLogDir, baseState = () => [], timerSetups = { get: () => null, save: () => {}, profileName: () => null }, stoppedTimers = () => [] }) {
+function createAdapterManager({ normalizedStore, raceStore, ws, state, raceLogDir, baseState = () => [], timerSetups = { get: () => null, save: () => {}, profileName: () => null }, customThresholds, stoppedTimers = () => [] }) {
   let current = null;
   let currentName = null;
   let currentOptions = null;
@@ -128,6 +129,7 @@ function createAdapterManager({ normalizedStore, raceStore, ws, state, raceLogDi
         timerSetup: startFinish.setup,
         savedTimerSetup: startFinish.savedSetup,
         profileName: timerSetups.profileName,
+        customThresholds,
         onTimerSetup: startFinish.onSetup,
         splits,
       });
@@ -194,6 +196,11 @@ function createAdapterManager({ normalizedStore, raceStore, ws, state, raceLogDi
     if (!paused) current?.useSavedSetups?.();
   }
 
+  // A pilot's custom threshold has changed: race control, if it is running, puts its timers on it.
+  function customThresholdsChanged() {
+    if (!paused) current?.customThresholdsChanged?.();
+  }
+
   // Split timer `key` stopped by itself, or started again, if race control is running it now.
   function setTimerStopped(key, stopped) {
     if (!paused) current?.setTimerStopped?.(key, stopped);
@@ -219,7 +226,7 @@ function createAdapterManager({ normalizedStore, raceStore, ws, state, raceLogDi
     return current;
   }
 
-  return { start, apply, stop, pause, resume, getCurrent, setWS, refresh, useSavedSetups, setTimerStopped, timerNamed, databaseChanged, raceControl };
+  return { start, apply, stop, pause, resume, getCurrent, setWS, refresh, useSavedSetups, customThresholdsChanged, setTimerStopped, timerNamed, databaseChanged, raceControl };
 }
 
 module.exports = createAdapterManager;

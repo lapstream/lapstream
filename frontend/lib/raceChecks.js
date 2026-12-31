@@ -16,7 +16,7 @@ const AFTER_LAST_MS = 40000;
 export const isLive = (check) => check.kind === "not-seen" || check.kind === "not-answering";
 
 const laneOf = (lanes, pilotId) => lanes.find((lane) => lane.seat.pilotId === pilotId);
-const whoIs = (seat) => seat.callsign || seat.name || `Pilot ${seat.pilotId}`;
+export const whoIs = (seat) => seat.callsign || seat.name || `Pilot ${seat.pilotId}`;
 
 // When a split timer was quiet, in race time: "was quiet from 0:42 to 1:10", or "has been quiet since 0:42".
 function quietText({ split, quiet }, toneAtMs) {

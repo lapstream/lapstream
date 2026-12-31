@@ -199,9 +199,9 @@ outdoor ones. What is known of how the numbers differ:
   threshold has to clear that as well as the bleed. Block D can't show it: each lap went from
   one room, down the hallway past the timer and into another, and with walls in between the
   whoop fell to within about 60 of background away from the timer.
-- **A threshold will be able to follow a pilot,** within a profile. It was ruled out here, as nearly every
-  pilot brings several drones to an event; why that changed is in the profiles' design (13). Today a race
-  director's change lasts that race only.
+- **A threshold can follow a pilot,** within a profile ([`../design/race-control.md`](../design/race-control.md),
+  "Custom thresholds"). It was ruled out here, as nearly every pilot brings several drones to an event; why that changed is
+  there too.
 
 ## Still to find out
 

@@ -16,7 +16,8 @@ const { noRaceToStage } = require("./noRaceToStage");
 const { unfinishedRace } = require("./unfinishedRace");
 const { createRaceSounds } = require("./raceSounds");
 const { allSeenOf, createPadWatch } = require("./padWatch");
-const { LAPRF_SHAPE, levelsOf, thresholdsOf } = require("./timerSetup");
+const { LAPRF_SHAPE, levelsOf } = require("./timerSetup");
+const { keptFrom, slotOf } = require("./customThresholds");
 const { keptSeats, seatsOfRace } = require("./seating");
 const { rulesOf } = require("./scoringRules");
 const { placeSplits } = require("./timingPoints");
@@ -43,7 +44,8 @@ const raceIdOf = (atMs, slotKey) => `${new Date(atMs).toISOString().replace(/[:.
 // LapRF behind the LapRF driver unless given) and kept under `timerKey` (timers.timerFor; `timerKeyInOldLogs` is what older race logs call it), which timer it
 // is known by `timerIdentity` (timerIdentity.js), set up
 // as `timerSetup` says, a setup of `timerShape` (timerSetup.js), which `savedTimerSetup()` reads again, from the
-// profile called `profileName()`, and handing each race to the race
+// profile called `profileName()`, which has `customThresholds` ({ list(), each { pilotId, ofDefault, on }; save(pilotId,
+// custom), null for none }), and handing each race to the race
 // ingest as the source's resolved race. While a race runs, every change is recorded and published
 // as a timing feed's is; Finalise records its result and fills its slot, and the next race is
 // staged. Race control and the timer run on one clock, moved with real time, unless a test gives
@@ -52,7 +54,7 @@ const raceIdOf = (atMs, slotKey) => `${new Date(atMs).toISOString().replace(/[:.
 // split timers after it, in course order (splitTimers.js), each with the same of its own and the timing
 // point it was put at.
 // eslint-disable-next-line max-lines-per-function -- a closure over the staged race; its steps are functions of their own
-function createRaceControlSource({ normalizedStore, raceStore, ws, state, raceLogDir, clock: given, random = Math.random, makeTimer = timerFor({ type: "virtual" }).make, timerKey = "virtual", timerKeyInOldLogs = timerKey, timerIdentity = calledAlways("Virtual LapRF"), timerShape = LAPRF_SHAPE, timerSetup = VIRTUAL_SETUP, savedTimerSetup = () => timerSetup, onTimerSetup = () => {}, profileName = () => null, splits: splitsGiven = [] }) {
+function createRaceControlSource({ normalizedStore, raceStore, ws, state, raceLogDir, clock: given, random = Math.random, makeTimer = timerFor({ type: "virtual" }).make, timerKey = "virtual", timerKeyInOldLogs = timerKey, timerIdentity = calledAlways("Virtual LapRF"), timerShape = LAPRF_SHAPE, timerSetup = VIRTUAL_SETUP, savedTimerSetup = () => timerSetup, onTimerSetup = () => {}, profileName = () => null, customThresholds = { list: () => [], save() {} }, splits: splitsGiven = [] }) {
   const clock = given ?? manualClock(Date.now());
   const pacing = given ? null : pace(clock);
   const ingest = createRaceIngest({ normalizedStore, raceStore, ws, state });
@@ -193,7 +195,7 @@ function createRaceControlSource({ normalizedStore, raceStore, ws, state, raceLo
   // The race at `status` as the Race control page shows it (racePage.js), with the race last
   // finalised and the one after this (upNextOf).
   const pageOf = (status) => ({
-    ...racePageOf({ status, race, name: race?.name, pilotOf: raceStore.getPilot, heatId, seen: seenOf(status), quietTimerSlots: health.status().quietTimerSlots }),
+    ...racePageOf({ status, race: race && withCustoms(race), name: race?.name, pilotOf: raceStore.getPilot, heatId, seen: seenOf(status), quietTimerSlots: health.status().quietTimerSlots }),
     previous,
     problem,
     upNext: upNextOf(),
@@ -246,7 +248,6 @@ function createRaceControlSource({ normalizedStore, raceStore, ws, state, raceLo
     clock,
     timer,
     splits,
-    thresholdRange: thresholdsOf(timerShape),
     timerHearing: health.hearing,
     random,
     openLog: (id) => openRaceLog(path.join(raceLogDir(), `${id}.ndjson`)),
@@ -284,6 +285,12 @@ function createRaceControlSource({ normalizedStore, raceStore, ws, state, raceLo
     return { lineup, spares: inUse.filter(({ timerSlot }) => !lineup.some((entry) => entry.timerSlot === timerSlot)) };
   }
 
+  // `given` with the custom thresholds its pilots have now, in seat order.
+  function withCustoms(given) {
+    const all = customThresholds.list();
+    return { ...given, customThresholds: given.lineup.flatMap(({ pilotId }) => all.filter((custom) => custom.pilotId === pilotId)) };
+  }
+
   // Each split timer's part in a race seated `seats` at event `eventId`, with the timing point it stands
   // at, which says what stretch of the track each sector is.
   function splitsFor(eventId, seats) {
@@ -315,7 +322,7 @@ function createRaceControlSource({ normalizedStore, raceStore, ws, state, raceLo
     // what the Race control page shows of it, its timer's levels included. `label` is what race
     // control sends the overlays as a timing system would, the line-up's own name beside its
     // round; `name` what pages call it.
-    return {
+    return withCustoms({
       id: raceIdOf(clock.now(), slotKey),
       slotKey,
       sessionId,
@@ -335,7 +342,7 @@ function createRaceControlSource({ normalizedStore, raceStore, ws, state, raceLo
       profile: profileName(),
       levels: levelsOf(timerShape, startFinish.setup()),
       splits: splitsFor(event.id, next.seats),
-    };
+    });
   }
 
   // Nothing staged, and why, from the error `nextRace` or staging it gave. Having no race to run
@@ -410,6 +417,7 @@ function createRaceControlSource({ normalizedStore, raceStore, ws, state, raceLo
     const channels = race.lineup.map((entry) => entry.frequencyMhz);
     if (control.status().state === "racing") pilots?.rejoin(channels, race.rules.laps);
     else pilots?.stage(channels, race.rules.laps);
+    customThresholdsChanged();
   }
 
   // Whether a race is staged and hasn't run: one whose tone has sounded is being re-run, and is
@@ -474,14 +482,35 @@ function createRaceControlSource({ normalizedStore, raceStore, ws, state, raceLo
     }
   }
 
+  // The custom thresholds have changed, or a race that had ended is staged again: every timer takes them now, unless the race is
+  // over, when they are the next one's.
+  function customThresholdsChanged() {
+    if (!race) return;
+    if (control.status().state === "ended") return publish(control.status());
+    race = withCustoms(race);
+    control.command({ kind: "customise", race });
+  }
+
+  // The race director's threshold for a pilot, `value` on the start/finish timer, or split timer `split`: kept as their custom
+  // threshold, for every timer and the races after this one, or taken away where it is the default.
+  function sendThreshold({ split = 0, pilotId, value }) {
+    const at = race && slotOf(race, control.status().seats, pilotId, split);
+    if (!at) throw new Error("That pilot isn't on that timer in this race");
+    if (at.levels.automatic) throw new Error("The timer sets its own levels, so there is no threshold to send. To set them yourself, change its levels to manual on the Timing page");
+    customThresholds.save(pilotId, keptFrom(value, at.slot, at.levels));
+    customThresholdsChanged();
+  }
+
   // A command from the race director ({ kind }: stage, start, end, re-run, finalise, threshold
-  // with its `timerSlot` and `value` (and `split`, for a split timer's), seat with its `pilotId` and `timerSlot`, or change with its
+  // with its `pilotId` and `value` (and `split`, for a split timer's), seat with its `pilotId` and `timerSlot`, or change with its
   // `ops` or `undo` and who made it, `by`). Finalising moves on to the next race. Throws on one that
   // doesn't apply now, saying why.
   function command(message) {
     if (message.kind === "stage") return stageNext();
+    if (message.kind === "threshold") return sendThreshold(message);
     control.command(message);
     if (message.kind === "finalise") stageNext();
+    if (message.kind === "re-run") customThresholdsChanged();
   }
 
   // A Race control page listening: sent the race now and on every change (`race`), and the
@@ -509,6 +538,7 @@ function createRaceControlSource({ normalizedStore, raceStore, ws, state, raceLo
       throw conflict(error.message);
     }
     changes.forEach(({ device, was }) => device.sendChanges(was));
+    customThresholdsChanged();
   }
 
   function stop() {
@@ -544,6 +574,7 @@ function createRaceControlSource({ normalizedStore, raceStore, ws, state, raceLo
     saveTimerSetup: (edit, key = timerKey) => timerCalled(key).saveSetup(edit),
     measureBackgrounds: (key = timerKey) => timerCalled(key).measureBackgrounds(),
     useSavedSetups,
+    customThresholdsChanged,
     setTimerStopped: splits.setStopped,
     // A timer has a new name, which is looked up each time it is shown.
     timerNamed: () => republish(),

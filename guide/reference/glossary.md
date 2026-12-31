@@ -106,6 +106,11 @@ ranking](#pooled-ranking).
 A place on the [track map](../event/track#control-points) that the line of the lap goes through, with nothing there to fly
 through. It can have a height. You only need one where the line between two [obstacles](#obstacle) doesn't go the way the pilots do.
 
+## Custom threshold {#custom-threshold}
+
+One pilot's own [threshold](#threshold), for someone who is hard to detect or is given laps they didn't fly. It is kept in the
+[profile](#profile) and used on every timer, whichever timer slot they are on. See [Custom thresholds](../timer/levels#custom).
+
 ## Dive gate {#dive-gate}
 
 A [gate](#gate) up on legs, with its opening at the top, flat or sloped. The drones drop down through it and leave by a side,
@@ -338,7 +343,7 @@ rankings instead, use [Combined points](#combined-points).
 
 ## Profile {#profile}
 
-A named set of levels for all of your timers: their default thresholds, gains and exit percentages. Make one for each kind of place you
+A named set of levels for all of your timers: their default thresholds, gains and exit percentages, with the pilots' [custom thresholds](#custom-threshold). Make one for each kind of place you
 race, or each type of drone, and choose the right one on the Timing page. Several events can use the same profile. See
 [Different levels for different places](../timer/levels#profiles).
 
@@ -567,8 +572,8 @@ of the sessions. It leaves out the entrants and any hand changes.
 ## Threshold {#threshold}
 
 How strong a pilot's signal has to be for a [timer](#timer) to count a pass. It should be below the weakest real pass
-and above everything else. Race control starts every race at the default set on the Timing page, and you can change it
-for one pilot during a race. See [Setting the timer's levels](../timer/levels).
+and above everything else. Every pilot has the default set on the Timing page, unless they have a
+[custom threshold](#custom-threshold). See [Setting the timer's levels](../timer/levels).
 
 ## Tier {#tier}
 

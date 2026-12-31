@@ -17,6 +17,7 @@ import SourceBar, { SURFACE, sourceState } from "./SourceBar";
 import NameAndAddress from "./NameAndAddress";
 import TimerSetupPanel from "./TimerSetupPanel";
 import PadsCheck from "./PadsCheck";
+import CustomThresholds from "./CustomThresholds";
 import ProfilePicker from "./ProfilePicker";
 
 // The selected timer's settings, which its row's tab controls.
@@ -268,14 +269,25 @@ function TimerPanel({ timer, health, tabId, locked, running, onNamed, levelsFrom
   );
 }
 
-// The pads check, the active event's, under the timers.
-function BeforeEachRace() {
+// What is the same for every timer, under them: the custom thresholds in the event's `profile`, and the active event's pads check.
+function ForEveryTimer({ profile }) {
   return (
-    <section aria-labelledby="before-each-race" className="border-t border-secondary bg-field px-4 pt-3 pb-4 lg:col-start-1 lg:row-start-2">
-      <h2 id="before-each-race" className="mb-1.5 font-cond text-base font-bold">
-        Before each race
-      </h2>
-      <PadsCheck />
+    <div className="bg-field lg:col-start-1 lg:row-start-2">
+      <UnderTimers title="Custom thresholds">
+        <CustomThresholds key={profile?.id} />
+      </UnderTimers>
+      <UnderTimers title="Before each race">
+        <PadsCheck />
+      </UnderTimers>
+    </div>
+  );
+}
+
+function UnderTimers({ title, children }) {
+  return (
+    <section aria-label={title} className="border-t border-secondary px-4 pt-3 pb-4">
+      <h2 className="mb-1.5 font-cond text-base font-bold">{title}</h2>
+      {children}
     </section>
   );
 }
@@ -427,8 +439,8 @@ function profileHeld(raceState, dirty) {
 }
 
 // The Timing page under race control (docs/design/timing-page.md, 15), one surface: the bar with its state, the profile and
-// its buttons, the timers down the left with the pads check under them, and the selected timer's settings. On a
-// narrow screen they go one under another, the pads check last. The timer at `startAt` is selected first, and
+// its buttons, the timers down the left with the custom thresholds and the pads check under them, and the selected timer's settings. On a
+// narrow screen they go one under another, those two last. The timer at `startAt` is selected first, and
 // Replace timer and Add timer open the timer picker (`onChooseTimer`, with a choice as timing.jsx's ChoosingStep
 // takes it).
 export default function RaceControlView({ settings, save, reload, startAt, onChooseTimer }) {
@@ -442,7 +454,7 @@ export default function RaceControlView({ settings, save, reload, startAt, onCho
       </SourceBar>
       <section aria-label="Race control's timers" className="grid lg:grid-cols-[320px_minmax(0,1fr)] lg:grid-rows-[auto_1fr]">
         <RaceControlTimers settings={settings} save={save} reload={reload} startAt={startAt} onChooseTimer={onChooseTimer} profile={profiles.current} onDirty={setDirty} />
-        <BeforeEachRace />
+        <ForEveryTimer profile={profiles.current} />
       </section>
     </div>
   );

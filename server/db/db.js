@@ -3114,6 +3114,22 @@ const MIGRATIONS = [
       events.forEach(({ id, name, timing }) => saveTiming.run(JSON.stringify(withProfile(JSON.parse(timing), name, profiles, save)), id));
     },
   },
+  {
+    version: 99,
+    // Custom thresholds (docs/design/timing-page.md, "Custom thresholds"): a pilot's own threshold in a profile, as a part of
+    // how high the default stands above the background.
+    up(db) {
+      db.exec(`
+        CREATE TABLE custom_thresholds (
+          profileId INTEGER NOT NULL REFERENCES timer_profiles(id) ON DELETE CASCADE,
+          pilotId   INTEGER NOT NULL REFERENCES pilots(id) ON DELETE CASCADE,
+          ofDefault REAL NOT NULL,
+          isOn      INTEGER NOT NULL,
+          PRIMARY KEY (profileId, pilotId)
+        );
+      `);
+    },
+  },
 ];
 
 function resolveDbPath() {

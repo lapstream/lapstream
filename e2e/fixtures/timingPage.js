@@ -48,22 +48,29 @@ async function answerYourTimers(page, timers = []) {
   await page.route("**/api/timers", (route) => route.fulfill({ json: { data: { timers: listed, types }, error: null } }));
 }
 
-// The profiles answered as `profiles`, the one an event starts on unless they are given, each change to them kept in the list
-// answered, as `[method, path, body]`: `onChange(change)` gives the profiles after it.
-async function answerProfiles(page, profiles = [DEFAULT_PROFILE], onChange = () => profiles) {
+// The list at `path` answered as `first`, each change to it kept in the list returned, as `[method, path, body]`, the path from after
+// `path`: `onChange(change)` gives what is answered after it.
+async function answerChanging(page, path, first, onChange) {
   const changes = [];
-  let listed = profiles;
-  await page.route("**/api/timer-profiles**", (route) => {
+  let listed = first;
+  await page.route(`**${path}**`, (route) => {
     const request = route.request();
     if (request.method() !== "GET") {
-      changes.push([request.method(), request.url().split("/api/timer-profiles")[1], request.postDataJSON()]);
+      changes.push([request.method(), request.url().split(path)[1], request.postDataJSON()]);
       listed = onChange(changes.at(-1));
     }
     return route.fulfill({ json: { data: listed, error: null } });
   });
   return changes;
 }
-const DEFAULT_PROFILE = { id: 1, name: "Default", inUse: true, otherEvents: [] };
+
+const DEFAULT_PROFILE = { id: 1, name: "Default", inUse: true, otherEvents: [], customThresholds: 0 };
+// The profiles, the one an event starts on unless they are given.
+const answerProfiles = (page, profiles = [DEFAULT_PROFILE], onChange = () => profiles) => answerChanging(page, "/api/timer-profiles", profiles, onChange);
+
+const NO_CUSTOM_THRESHOLDS = { pilots: [], alike: null, approximateOn: [] };
+// The pilots' custom thresholds, as GET /api/custom-thresholds gives them.
+const answerCustomThresholds = (page, list = NO_CUSTOM_THRESHOLDS, onChange = () => list) => answerChanging(page, "/api/custom-thresholds", list, onChange);
 
 // The virtual LapRF on the start/finish line, as race control's timers are listed.
 const virtualTimer = (timerSlots = timerSlotsOf(BACKGROUNDS), receivers = receiversOf()) => ({
@@ -110,4 +117,4 @@ async function answerTimers(page, timers, timingPoints = null, profileOf = () =>
   await page.route("**/api/race-control/timers", (route) => route.fulfill({ json: { data: { timers, profile: profileOf(), timingPoints, measureMs: 5000 }, error: null } }));
 }
 
-module.exports = { STOPPED, RUNNING, YOURS, DEFAULT_PROFILE, answerProfiles, answerSettings, answerTimers, answerYourTimers, fpvgateTimer, laprfTimer, naetimeTimer, receiversOf, rotorhazardTimer, timerSlotsOf, virtualTimer };
+module.exports = { STOPPED, RUNNING, YOURS, DEFAULT_PROFILE, answerCustomThresholds, answerProfiles, answerSettings, answerTimers, answerYourTimers, fpvgateTimer, laprfTimer, naetimeTimer, receiversOf, rotorhazardTimer, timerSlotsOf, virtualTimer };

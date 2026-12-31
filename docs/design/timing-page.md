@@ -146,9 +146,9 @@ The maintainer's sketch:
     which are there without the internet. A web address pasted in keeps only its host and port.
 15. **The page under race control is one surface, not a stack of cards,** whose padding and margins took most of
     the page. Across the top, a bar: what times the races, its state, the profile (32), Start and Stop. Down the left, the timers in lap
-    order, Add timer, then the pads check under "Before each race", which is the active event's setting, as the
+    order, Add timer, the custom thresholds (43), then the pads check under "Before each race", which is the active event's setting, as the
     timers are. The rest is the chosen timer's settings, with the notes beside them. On a narrow screen the parts go one
-    under another, the pads check last. It replaced a heading, a strip of cards with a notch pointing at the
+    under another, the custom thresholds and the pads check last. It replaced a heading, a strip of cards with a notch pointing at the
     settings, and a card for the pads check. A link to a timer's settings names the timer
     (`/timing?timer=<its key>`) and selects its row: the timer pill's (`frontend/components/TimerPill.jsx`), and any
     warning about one timer of several.
@@ -275,13 +275,12 @@ field and back meant typing them in again.
 
 32. **A profile is a named set of levels for all your timers** (the `timer_profiles` table,
     `server/services/raceStore/timerProfiles.js`), each timer's under the key its setup is kept under (26). It covers them all together,
-    not one timer each, as the pilots' custom thresholds, still to come
-    ([`../ideas/timer-profiles.md`](../ideas/timer-profiles.md)), have to apply at every timer.
+    not one timer each, as the pilots' custom thresholds (43) have to apply at every timer.
 
     | In the profile | With the event |
     |---|---|
     | Each timer's default thresholds, gain, `exit` percentage, and who sets its levels (NaeTime) | Which timers it has, and their order |
-    | | Each timer's backgrounds, which are the venue's, and which of its timer slots are in use |
+    | The pilots' custom thresholds | Each timer's backgrounds, which are the venue's, and which of its timer slots are in use |
 
     The rest of the server sees one setup for each timer, as before: `services/settingsBox.js` puts the two halves together as it
     reads them and parts them as it saves.
@@ -290,7 +289,7 @@ field and back meant typing them in again.
 34. **There is always at least one.** The first is called "Default", and somebody who races in one place never needs
     another. Any can be renamed, Default included.
     Rejected: ready-made "Indoor" and "Outdoor" ones. Their numbers would be guesses, and what suits one hall doesn't suit the next.
-35. **A new profile is a copy of the event's,** which the event is then on, so it starts from numbers that already work.
+35. **A new profile is a copy of the event's,** custom thresholds included, which the event is then on, so it starts from numbers that already work.
 36. **A new event starts on the oldest profile,** Default unless it was deleted. A copy of an event, and one given another
     event's timers, start on that event's.
 37. **A timer the profile has no levels for** is at its type's starting values.
@@ -308,6 +307,15 @@ field and back meant typing them in again.
 
 On updating, the active event's levels became Default. Any other event whose levels differed got a profile named after it, so
 nobody's numbers were lost.
+
+### Custom thresholds
+
+43. **The profile's custom thresholds are listed under the timers,** as they are for every timer and not the one selected. They are made on the Race control
+    page, where a pilot's signal is there to judge by ([`race-control.md`](race-control.md), "Custom thresholds", has how they work). Each is "20% below default",
+    as its number differs from timer to timer, with a tick box to use it or not, and a bin.
+44. **Three or more much the same, all above or all below, and the page says the default is probably wrong,** as that is a venue's trouble and not a pilot's.
+    "Much the same" is within 8% of the default's height, a guess until there are events to go by.
+45. **It names a timer whose backgrounds aren't measured,** where a threshold is a level of its own, as a custom one is less exact there.
 
 ## When building
 

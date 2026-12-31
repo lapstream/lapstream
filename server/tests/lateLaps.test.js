@@ -4,7 +4,6 @@ const { manualClock } = require("../services/clock");
 const { createRaceControl } = require("../services/timing/raceControl");
 const { LATE_MS } = require("../services/timing/lateLaps");
 const { createTimerHealth } = require("../services/timing/timerHealth");
-const { LAPRF_SHAPE, thresholdsOf } = require("../services/timing/timerSetup");
 
 // Finalise when the timer goes silent around the end of a race: it waits for laps the timer may
 // still be holding, and says when some may be missing (docs/design/race-control.md, "Commands").
@@ -22,7 +21,6 @@ function raced() {
   const control = createRaceControl({
     clock,
     timer: { timerSlots: 8, setFrequency: nothing, setThreshold: nothing, start: nothing, stop: nothing },
-    thresholdRange: thresholdsOf(LAPRF_SHAPE),
     timerHearing: health.hearing,
     openLog: () => ({ write: nothing, close: nothing }),
     onMessage: (message) => message.kind === "finalised" && handedOver.push(message.status),

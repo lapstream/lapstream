@@ -314,18 +314,19 @@ test("a split changed by the race director alters that lap's sectors and nothing
   cancelled(race);
 });
 
-test("a threshold is sent to the split timer it is for, in that timer's own range", () => {
+test("a threshold sent on a split timer is the pilot's on every timer, one stopped by itself once it starts", () => {
   const race = staged(SPLITS);
-  const send = (value, fields = {}) => race.source.command({ kind: "threshold", split: 2, timerSlot: 1, value, ...fields });
-  const { lowest, highest } = race.status().race.splits[1].levels.threshold;
-  send(lowest + 5);
-  assert.strictEqual(race.status().splits[1].thresholds[1].at(-1).value, lowest + 5);
-  assert.notStrictEqual(race.status().thresholds[1].at(-1).value, lowest + 5);
-  assert.throws(() => send(highest + 1), new RegExp(`from ${lowest} to ${highest}`));
-  assert.throws(() => send(lowest, { timerSlot: 7 }), /Nobody in this race is on timer slot 7/);
-  assert.throws(() => send(lowest, { split: 3 }), /no Split 3/);
-  race.source.setTimerStopped("fpvgate 10.0.0.2", true);
-  assert.throws(() => send(lowest), /Split 2 is stopped/);
+  const send = (value, fields = {}) => race.source.command({ kind: "threshold", split: 2, pilotId: 601, value, ...fields });
+  const now = (timerSlot = 1) => [race.status(), ...race.status().splits].map(({ thresholds }) => thresholds[timerSlot].at(-1).value);
+  const { defaultThreshold, lowest, highest } = race.status().customThresholds.find(({ split: number, pilotId }) => number === 2 && pilotId === 601);
+  assert.throws(() => send(lowest - 1), new RegExp(`from ${lowest} to ${highest}`), "in that timer's own range");
+  assert.throws(() => send(lowest, { split: 3 }), /isn't on that timer/);
+  race.source.setTimerStopped("virtual 2", true);
+  send(lowest);
+  assert.deepStrictEqual([now()[0], now()[2]], [400, lowest], "as low as it goes on one is as low as it goes on the others");
+  race.source.setTimerStopped("virtual 2", false);
+  assert.deepStrictEqual(now(), [400, 400, lowest]);
+  assert.deepStrictEqual(now(2), [800, 800, defaultThreshold], "nobody else's has changed");
   cancelled(race);
 });
 
