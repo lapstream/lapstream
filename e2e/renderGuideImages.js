@@ -335,15 +335,15 @@ function tieredFinalsView(pilots) {
   });
   const { graph: fitted } = fitLineups(graph);
   const evaluation = serializeEvaluation(fitted, evaluateFormat(fitted, { runs: {} }));
-  return { eventId: EVENT.id, version: 1, note: "", savedAt: null, graph: fitted, entered: graph.entered, evaluation, sessions, brackets: Object.entries(BRACKET_NAMES), ironmanBrackets: IRONMAN_BRACKETS, singleBrackets: SINGLE_BRACKETS, teams: [] };
+  return { eventId: EVENT.id, version: 1, note: "", savedAt: null, graph: fitted, entered: graph.entered, evaluation, sessions, brackets: Object.entries(BRACKET_NAMES), ironmanBrackets: IRONMAN_BRACKETS, singleBrackets: SINGLE_BRACKETS, teams: [], madeUpPilots: pilots.map((pilot) => ({ pilotId: pilot.id, name: pilot.name })) };
 }
 
 Object.assign(PICTURES, {
   "choose-a-format": async (page) => {
-    await page.setViewportSize({ width: 1000, height: 1000 });
-    await answerReads(page, { "**/api/events/active": EVENT, "**/api/pilots": ROSTER, "**/api/events/1/format": null, "**/api/format-presets": listPresets(), "**/api/format-templates": [], "**/api/events/1/format/template*": { questions: [], notes: [] } });
+    await page.setViewportSize({ width: 1440, height: 800 });
+    await answerReads(page, { "**/api/format-presets/*/format": tieredFinalsView(ROSTER.slice(0, 12)), "**/api/events/active": EVENT, "**/api/pilots": ROSTER, "**/api/events/1/format": null, "**/api/format-presets": listPresets(), "**/api/format-templates": [], "**/api/events/1/format/template*": { questions: [], notes: [] } });
     await page.goto("/format");
-    return page.locator("section", { has: page.getByRole("heading", { name: "Start from" }) });
+    return page.locator("main", { has: page.getByRole("heading", { name: "Choose a format to start from" }) });
   },
   // 13 pilots, so the C Final has one of them.
   "finals-pilots": async (page) => {

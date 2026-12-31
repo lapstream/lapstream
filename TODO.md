@@ -234,16 +234,13 @@ In the order the app lists them. A new timer is brought up with
 ## Formats, ranking and scoring
 - **P2** — **Entrants belong to the event, not the format.** They are stored with the event now, and
   entered on the Events page, with the event's disciplines and classes, and an event can have several results. The design and the order to build it are agreed, in
-  [`docs/ideas/entrants.md`](docs/ideas/entrants.md). In order: opening
-  other events' formats and templates, with a format library, trying a format at a smallest and a largest turnout, usual classes and categories on the pilot, then
+  [`docs/ideas/entrants.md`](docs/ideas/entrants.md). In order: importing
+  and exporting the format library's templates, trying a format at a smallest and a largest turnout, usual classes and categories on the pilot, then
   sessions taking turns, which still needs a design of its own.
 - **P3** — **A false alarm when Combined points adds up different pilots.** With 6 pilots in one ranking and 4 in another,
   2 of them in both, the Format page says "6 of 8 entrants reach the event result" until both have raced. Until then
   the node keeps as many seats as its longest ranking has (`points` in `evaluate.js`), not one for each pilot who may
   arrive.
-- **P2** — **Opening a format or template that isn't the active event's.** The Format page only shows the active
-  event's, and a template can't be opened at all. Designed, with a format library to open them from, in
-  [`docs/ideas/entrants.md`](docs/ideas/entrants.md), "Opening other formats".
 - **P2** — **Exporting and importing format templates,** so race directors can share them and install new ones as
   they need them. A template is saved in one machine's database, with no way to move it to another. It is already
   JSON and names no pilots, so the file can be the template with its name. What to get right:

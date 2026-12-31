@@ -9,7 +9,7 @@ const { framesWaitedOn } = require("../services/formatEngine/schedule");
 const { dryRun, enteredOf, evaluateFormat, fitLineups, formatsOf } = require("./formatFixture");
 
 // The built-in formats are files, not code, so nothing else would notice one going stale when
-// the graph changes shape. Each is built as an event would build it -- stand-ins entered, a
+// the graph changes shape. Each is built as an event would build it -- made-up pilots entered, a
 // session for each frame, line-ups made for everyone -- and played to the end with made-up results.
 
 // A field that fills each preset's heats or bracket.

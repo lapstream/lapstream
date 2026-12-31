@@ -5,7 +5,7 @@ boards, and the Format page. `server/services/formatEngine/` evaluates a
 graph, orders the races, runs the checks, applies structural edits and dry-runs the format;
 `server/services/raceStore/formats.js` feeds it the race record and fills a slot at each
 checkered; `server/services/formatService.js` serves it, with the live controls, on
-`/api/events/{eventId}/format`, and saved templates on `/api/format-templates` (see
+`/api/events/{eventId}/format`, and `formatTemplates.js` the saved templates and built-in formats, on `/api/format-templates` and `/api/format-presets` (see
 [`../openapi.yaml`](../openapi.yaml)). A session the format runs gets its next heat from the
 running order, and the overlays read boards (`server/services/boards.js`). A race is ranked by
 its slot's group's rules and nothing else: a race in no slot has no ranking (below, "Decided"),
@@ -225,6 +225,16 @@ Later, as they are needed: combined points across events, and team relays (below
   (`?event=<id>`), so a reload or a link keeps it, and without one shows the active event's. The event's name is the menu of the others. One that isn't active has a frame drawn over
   the main column, and says which event the races use. Nothing there leads to Race control, which runs only the active event,
   and no session of it is active.
+- **Templates and built-in formats open on the same page** (`?template=<id>`, `?builtin=<key>`), so there is one editor. The
+  server gives them the view an event's format has (`formatViews.js`), with nothing in it that only an event has, and 12 made-up
+  pilots, as a format with nobody in it shows no line-ups. The pilots take the template's classes in turn and are in teams of 3, so
+  that every node has something to work on (`madeUpPilots.js`); a dry run with a field size enters the same ones. A template is
+  edited one change at a time and has versions (`format_template_versions`, migration 104), as an event's format does, and events built
+  from it keep their own copy. A session of a template is only its frame, so its name and place are changed in the format, and
+  make a version; its race type isn't kept. A built-in format can only be looked at, tried and copied, as it ships with the app.
+- **The format library is the one list to choose from:** the templates and the built-in formats, each with its picture
+  (`FormatLibrary.jsx`). It opens as a window from the menu, and is the page of an event with no format, or the window that starts a
+  discipline.
 - **The admin moves to the mock-up's look, dark only.** The palette goes into the existing
   shadcn tokens, which the pages barely used (now in `frontend/styles/tokens.css`). The fonts
   (Barlow, Barlow Semi Condensed, JetBrains Mono) are bundled, because venues may have no
@@ -301,9 +311,9 @@ Later, as they are needed: combined points across events, and team relays (below
   bracket's stages are each round 1 of their own group, so the round number alone would play the
   whole bracket. Stages that take turns (Losers round 1, Winners round 2, Losers round 1) step one
   row at a time, as Preview shows them; that is deliberate. It uses the real entrants,
-  or, given a field size, that many stand-ins ("Pilot 1"...) in the format as a template would
+  or, given a field size, that many made-up pilots ("Pilot 1"...) in the format as a template would
   have it, from the start.
-- **A template leaves the event behind** (`format_templates`, migration 42): its hand
+- **A template leaves the event behind** (`formatLibrary.js`): its hand
   draws (a hand draw becomes a random one) and sessions, which a frame keeps by name. It names its disciplines where it has races for
   several, and its classes where a Class filter separates them; loading it matches them to the event's, and asks about
   any that don't pair up by name (`templateMatch.js`).
@@ -389,7 +399,7 @@ Things to know before running one:
   channels ("R1") in the pilot list stand in. Its group has a countdown of its own, the beeps, as nobody is competing.
 
 To change one: build it in the editor, save it as a template, and put that template's graph in
-the file. `server/tests/formatPresets.test.js` builds every preset with stand-ins and plays it
+the file. `server/tests/formatPresets.test.js` builds every preset with made-up pilots and plays it
 to the end, so a preset that stops fitting the graph's shape fails there.
 
 ## Qualifying across sessions (Pooled ranking)

@@ -255,13 +255,15 @@ function InsideBracket({ n, group, chart, editing, onBracketSettings, onUngroup,
 // Who is entered, and the disciplines with no races yet, each to be started from a format of its own.
 function EntrantsDetail({ view, v, pilotName, onStart, busy }) {
   const { pilotIds, disciplines } = view.entered;
-  const unstarted = disciplines.length > 1 ? disciplines.filter(({ key }) => (v.unstarted || []).includes(key)) : [];
+  const unstarted = view.eventId !== null && disciplines.length > 1 ? disciplines.filter(({ key }) => (v.unstarted || []).includes(key)) : [];
   return (
     <>
-      <p className="text-sm">{pilotIds.length ? `${pilotIds.length} entered: ${pilotIds.map(pilotName).join(", ")}.` : "Nobody is entered yet."}</p>
-      <Link to={`/events/${view.eventId}/entrants`} className={buttonClass({ className: "self-start" })}>
-        Change who is entered
-      </Link>
+      <p className="text-sm">{pilotIds.length ? `${pilotIds.length} ${pilotIds[0] < 0 ? "made-up pilots" : "entered"}: ${pilotIds.map(pilotName).join(", ")}.` : "Nobody is entered yet."}</p>
+      {view.eventId !== null && (
+        <Link to={`/events/${view.eventId}/entrants`} className={buttonClass({ className: "self-start" })}>
+          Change who is entered
+        </Link>
+      )}
       {unstarted.map(({ key, name }) => (
         <div key={key} className="flex flex-col gap-2">
           <p className="text-sm">{name} has no races yet.</p>

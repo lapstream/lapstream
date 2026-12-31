@@ -95,7 +95,7 @@ const idsIn = (view, nodeId) => seatsOf(view, nodeId).map((s) => s.pilotId);
 test("a built-in format builds with its sessions, the entrants and a running order", async () => {
   const presets = (await call("get", "/api/format-presets")).body.data;
   assert.deepStrictEqual(presets.map((p) => p.key), ["tiered-finals", "one-final", "multigp", "fai", "heads-up-knockout", "tiered-finals-teams", "class-split", "practice"]);
-  assert.deepStrictEqual([presets[0].sessions, presets[0].groups], [["Qualifying", "Finals"], 2]);
+  assert.deepStrictEqual([presets[0].sessions, presets[0].disciplines], [["Qualifying", "Finals"], 1]);
 
   const eventId = await createEvent("Format Preset Event");
   const pilots = await createPilots("PRE", 12);
@@ -750,17 +750,17 @@ test("line-ups made for everyone follow who is entered until one is locked, with
   assert.deepStrictEqual(lineupsOf(res.body.data), [3, 3]);
 });
 
-test("a dry run with a field size plays the format from the start with stand-ins for the pilots", async () => {
-  const { eventId, pilots } = await buildChampionship("Format Stand-in Event", "STD");
+test("a dry run with a field size plays the format from the start with made-up pilots", async () => {
+  const { eventId, pilots } = await buildChampionship("Format Made-up Event", "MDP");
   const withdrawn = await call("post", `/api/events/${eventId}/format/nodes/qualifying-draw/lineups`, { action: "withdraw", pilotId: pilots[0] });
   assert.strictEqual(withdrawn.status, 200, JSON.stringify(withdrawn.body));
   const path = `/api/events/${eventId}/format/dry-run`;
   const res = await call("get", `${path}?field=8&then=end&rounds=1`);
   assert.strictEqual(res.status, 200, JSON.stringify(res.body));
-  const { dryRun, entered, evaluation } = res.body.data;
+  const { dryRun, entered, evaluation, madeUpPilots } = res.body.data;
   const editsIn = (view) => view.nodes["qualifying-draw"].edits;
   assert.deepStrictEqual([dryRun.field, dryRun.done], [8, true]);
-  assert.deepStrictEqual(dryRun.standIns.slice(0, 2), [{ pilotId: -1, name: "Pilot 1" }, { pilotId: -2, name: "Pilot 2" }]);
+  assert.deepStrictEqual(madeUpPilots.slice(0, 2), [{ pilotId: -1, name: "Pilot 1" }, { pilotId: -2, name: "Pilot 2" }]);
   assert.deepStrictEqual(entered.pilotIds, [-1, -2, -3, -4, -5, -6, -7, -8]);
   assert.strictEqual(editsIn(evaluation), 0, "a hand edit names a real pilot");
   const flown = new Set(Object.values(dryRun.results).flatMap((entries) => entries.map((e) => e.pilotId)));
@@ -781,11 +781,11 @@ test("a format saved as a template carries no hand edits or sessions, and builds
   let res = await call("post", "/api/format-templates", { eventId, name: "Two finals" });
   assert.strictEqual(res.status, 200, JSON.stringify(res.body));
   const saved = res.body.data.templates.find((t) => t.id === res.body.data.id);
-  assert.deepStrictEqual([saved.name, saved.sessions, saved.groups], ["Two finals", ["Qualifying", "Finals"], 3]);
+  assert.deepStrictEqual([saved.name, saved.sessions, saved.disciplines], ["Two finals", ["Qualifying", "Finals"], 1]);
   res = await call("post", "/api/format-templates", { eventId, name: "two FINALS" });
   assert.strictEqual(res.body.error.code, "DUPLICATE");
 
-  // Replacing overwrites the template of that name, keeping its id; renaming refuses a name
+  // Replacing makes a new version of the template of that name, keeping its id; renaming refuses a name
   // another template has.
   await call("post", `/api/events/${eventId}/format/edits`, { op: "updateNode", node: "final-A", set: { points: [10, 8, 6, 4, 2, 1] } });
   res = await call("post", "/api/format-templates", { eventId, name: "two finals", replace: true });

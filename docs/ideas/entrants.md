@@ -294,7 +294,8 @@ racing is the same, and it can be reorganised for the next event.
    turnouts (6). In parts:
    1. Opening any event's format, and the shorter side column. **Built** ([`format-graph.md`](../design/format-graph.md),
       "Any event's format can be opened").
-   2. Opening templates and built-in formats, with [the library](#the-format-library) and a template's versions.
+   2. Opening templates and built-in formats, with [the library](#the-format-library) and a template's versions. **Built**
+      ([`format-graph.md`](../design/format-graph.md), "Templates and built-in formats open on the same page").
    3. Import and export.
    4. The two turnouts.
 4. Usual classes, then [categories](#categories). Nothing else waits for them.

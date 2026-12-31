@@ -36,6 +36,7 @@ module.exports = function createApp(deps) {
   app.use(require("./routes/sessions")(deps));
   app.use(require("./routes/heats")(deps));
   app.use(require("./routes/formats")(deps));
+  app.use(require("./routes/formatTemplates")(deps));
   app.use(require("./routes/entrants")(deps));
   app.use(require("./routes/raceResults")(deps));
   app.use(require("./routes/events")(deps));

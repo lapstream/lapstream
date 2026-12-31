@@ -1,7 +1,7 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Navigate, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import AdminLayout from "../../components/AdminLayout";
-import { ToastProvider, useToast } from "../../components/Toast";
+import { ToastProvider } from "../../components/Toast";
 import { api } from "@/lib/api";
 import SessionPanel from "../../components/format/SessionPanel";
 import { checkTextsBySlot } from "../../components/format/SlotChip";
@@ -11,7 +11,10 @@ import RacePanel from "../../components/format/RacePanel";
 import ChecksPanel from "../../components/format/ChecksPanel";
 import { LiveScoringProvider, useLiveScoringProblems } from "../../components/format/liveScoring";
 import StartDiscipline from "../../components/format/StartDiscipline";
-import TemplateForm from "../../components/format/TemplateForm";
+import StartFormat from "../../components/format/StartFormat";
+import LibraryWindow from "../../components/format/LibraryWindow";
+import useTemplateActions from "../../components/format/useTemplateActions";
+import { ACTIVE_EVENT, addressOf, isEvent, openedBy } from "../../components/format/formatAddress";
 import LastHandChange from "../../components/format/LastHandChange";
 import LineupsBlock, { lineupsId } from "../../components/format/LineupsBlock";
 import SeatPanel from "../../components/format/SeatPanel";
@@ -19,8 +22,7 @@ import HistoryPanel from "../../components/format/HistoryPanel";
 import NodePanel from "../../components/format/NodePanel";
 import SessionOverview from "../../components/format/SessionOverview";
 import DryRunBar from "../../components/format/DryRunBar";
-import TemplatesPanel from "../../components/format/TemplatesPanel";
-import FormatHeader from "../../components/format/FormatHeader";
+import FormatHeader, { KIND_LOOK } from "../../components/format/FormatHeader";
 import { ViewSwitch } from "../../components/ui/view-switch";
 import FeedGap from "../../components/format/FeedGap";
 import useFormatView from "../../components/format/useFormatView";
@@ -38,38 +40,35 @@ const FormatCanvas = lazy(() => import("../../components/format/FormatCanvas"));
 // on its first tab; Preview shows what it will run, and is where pilots are moved.
 const LAYOUTS = new Set(["canvas", "preview"]);
 // Their tabs, heading the main column they switch; the side column is the same under both. `search` is the address's
-// query, which says whose format it is.
+// query, which says which format is open.
 const viewsOf = (search) => [
   [`/format/canvas${search}`, "Canvas"],
   [`/format/preview${search}`, "Preview"],
 ];
 
-// A frame drawn over the main column where the event isn't the active one, so its format isn't taken for the one being
-// raced. It takes up no room.
-const NOT_ACTIVE_FRAME = "relative after:pointer-events-none after:absolute after:inset-0 after:z-20 after:rounded-lg after:ring-2 after:ring-inset after:ring-warn";
-
 // The Format page: what an event is meant to run, designed on the canvas and shown on
-// Preview; the active event's is run from Race control. Everything shown is the server's evaluation
+// Preview; the active event's is run from Race control. A template or a built-in format opens here too, with made-up pilots
+// in it. Everything shown is the server's evaluation
 // (useFormatView); every change is a request, and the page redraws from the view that comes back.
-// `layout` is the view in the address, and `eventId` the event, null for the active one. See docs/design/format-graph.md.
-function FormatEditor({ layout, eventId }) {
-  const toast = useToast();
+// `layout` is the view in the address, and `asked` what it says is open (formatAddress.js). See docs/design/format-graph.md.
+function FormatEditor({ layout, asked }) {
   // How the race on the feed is scored, listed first among the checks (session.scoringProblems).
   const liveProblems = useLiveScoringProblems();
-  const { event, active, live, pilots, busy, loadError, act, actInTurn, refresh } = useFormatView({ eventId, onRulesChanged: (groups) => scoreAgain.ask(groups) });
-  const scoreAgain = useScoreAgain(event?.id, { onScored: refresh });
-  const { dry, playDry, leaveDry } = useDryRun(event, live);
+  const { open, active, live, pilots, busy, loadError, act, actInTurn, refresh } = useFormatView({ asked, onRulesChanged: (groups) => scoreAgain.ask(groups) });
+  const scoreAgain = useScoreAgain(open?.id, { onScored: refresh });
+  const { dry, playDry, leaveDry } = useDryRun(open?.base, live);
   // What the side panel shows: { kind: "race", id }, { kind: "seat", draw, pilotId },
-  // { kind: "node", id }, { kind: "session", id } (a frame), { kind: "history" } or
-  // { kind: "templates" }. Nothing selected shows the checks.
+  // { kind: "node", id }, { kind: "session", id } (a frame) or { kind: "history" }. Nothing selected shows the checks.
   const [selected, setSelected] = useState(null);
   const navigate = useNavigate();
-  const { search } = useLocation();
+  const { search, state } = useLocation();
   const setLayout = (next) => {
     if (next !== layout) navigate(`/format/${next}${search}`);
   };
-  // Off whenever the page opens, so a stray drag on race day can't rewire anything.
-  const [editing, setEditing] = useState(false);
+  // Off whenever the page opens, so a stray drag on race day can't rewire anything, but for a copy just made to be edited.
+  const [editing, setEditing] = useState(Boolean(state?.isNewCopy));
+  const [isLibraryOpen, setIsLibraryOpen] = useState(false);
+  const { copyBuiltIn, openCopy, saveToLibrary } = useTemplateActions(layout);
   // A node the canvas should bring into view, e.g. from a check: { id, at }.
   const [focus, setFocus] = useState(null);
   const [duplicateAsk, setDuplicateAsk] = useState(null);
@@ -110,28 +109,50 @@ function FormatEditor({ layout, eventId }) {
   const dryBarRef = useRef(null);
   const followNext = useFollowNext(mainRef, dryBarRef, layout === "preview");
 
-  const standIns = dry?.view.dryRun.standIns;
+  const madeUpPilots = (dry?.view ?? live)?.madeUpPilots;
   const names = useMemo(
-    () => new Map([...pilots.map((p) => [p.id, p.nickname || p.name]), ...(standIns || []).map((s) => [s.pilotId, s.name])]),
-    [pilots, standIns]
+    () => new Map([...pilots.map((p) => [p.id, p.nickname || p.name]), ...(madeUpPilots ?? []).map((p) => [p.pilotId, p.name])]),
+    [pilots, madeUpPilots]
   );
   const pilotName = useCallback((id) => names.get(id) || `Pilot ${id}`, [names]);
 
   if (loadError && live === undefined) return <p className="p-4 text-sm text-destructive">Couldn't load the format: {loadError}</p>;
-  if (event === undefined) return <p className="p-4 text-sm text-muted-foreground">Loading...</p>;
-  if (!event) return <p className="p-4 text-sm text-muted-foreground">There's no active event. Choose one on the Events page.</p>;
+  if (open === undefined) return <p className="p-4 text-sm text-muted-foreground">Loading...</p>;
+  if (!open) return <p className="p-4 text-sm text-muted-foreground">There's no active event. Choose one on the Events page.</p>;
 
-  const base = `/api/events/${event.id}/format`;
-  const isActive = event.id === active?.id;
-  const frame = isActive ? "" : NOT_ACTIVE_FRAME;
+  const { base } = open;
+  const isActive = open.kind === "active";
+  // Pilots are moved, checks dismissed and disciplines started only in an event.
+  const inEvent = isEvent(open);
+  const { frame } = KIND_LOOK[open.kind];
+  const library = isLibraryOpen && (
+    <LibraryWindow
+      first={inEvent ? null : `${open.kind}:${open.id}`}
+      use={{
+        label: "Open",
+        run: (item) => {
+          setIsLibraryOpen(false);
+          navigate(addressOf(layout, item));
+        },
+      }}
+      onCopied={openCopy}
+      onRemoved={(item) => item.kind === open.kind && item.id === open.id && navigate(addressOf(layout, ACTIVE_EVENT))}
+      onClose={() => {
+        setIsLibraryOpen(false);
+        // The one on screen may have been renamed.
+        refresh();
+      }}
+    />
+  );
   if (!live) {
     return (
       <div className="grid gap-2 lg:grid-cols-[minmax(0,1fr)_340px]">
+        {library}
         <main className={`min-w-0 self-start rounded-lg bg-card ${frame}`}>
-          <TemplateForm event={event} busy={busy} onBuild={(source) => act(() => api.post(`${base}/template`, source), "Format built")} />
+          <StartFormat eventId={open.id} onBuild={(source) => act(() => api.post(`${base}/template`, source), "Format built")} />
         </main>
         <aside className="self-start rounded-lg bg-card p-3">
-          <FormatHeader event={event} active={active} isActive={isActive} view={null} layout={layout} />
+          <FormatHeader open={open} active={active} view={null} layout={layout} onLibrary={() => setIsLibraryOpen(true)} />
         </aside>
       </div>
     );
@@ -168,7 +189,7 @@ function FormatEditor({ layout, eventId }) {
       onPick={(edit) => actInTurn(() => api.post(`${base}/nodes/${draw.id}/lineups`, edit))}
       onClear={() => editLineups(draw, { action: "clear" }, "Hand changes cleared")}
       busy={locked}
-      readOnly={Boolean(dry)}
+      readOnly={Boolean(dry) || !inEvent}
       isActive={isActive}
     />
   );
@@ -219,7 +240,8 @@ function FormatEditor({ layout, eventId }) {
   return (
     <div className="flex flex-col gap-2">
       {scoreAgain.dialog}
-      {starting && <StartDiscipline discipline={view.entered.disciplines.find(({ key }) => key === starting)} eventId={event.id} onBuild={startDiscipline} onClose={() => setStarting(null)} busy={locked} />}
+      {library}
+      {starting && <StartDiscipline discipline={view.entered.disciplines.find(({ key }) => key === starting)} eventId={open.id} onBuild={startDiscipline} onClose={() => setStarting(null)} />}
       {!dry && isActive && view.feedGap && <FeedGap gap={view.feedGap} busy={locked} onDismiss={() => act(() => api.del(`${base}/feed-gap`))} />}
 
       <div className="grid gap-2 lg:grid-cols-[minmax(0,1fr)_340px]">
@@ -230,6 +252,7 @@ function FormatEditor({ layout, eventId }) {
             // the page; the side panel sticks in its own column. Too tall to stick on a phone.
             <div ref={dryBarRef} className="z-20 bg-card px-3 pb-2 pt-3 lg:sticky lg:top-0">
               <DryRunBar
+                inEvent={inEvent}
                 dryRun={dry.view.dryRun}
                 slots={slots}
                 next={view.evaluation.runningOrder.next}
@@ -288,13 +311,15 @@ function FormatEditor({ layout, eventId }) {
         <aside className="flex flex-col self-start rounded-lg bg-card lg:sticky lg:top-3 lg:max-h-[calc(100vh-1.5rem)]">
           <div className="px-3 pt-3">
             <FormatHeader
-              event={event}
+              open={open}
               active={active}
-              isActive={isActive}
               view={view}
               layout={layout}
               checks={checks}
-              onToggle={toggle}
+              onHistory={() => toggle({ kind: "history" })}
+              onLibrary={() => setIsLibraryOpen(true)}
+              onSave={inEvent ? (name, replace) => saveToLibrary(open.id, name, replace) : null}
+              onCopy={open.kind === "builtin" ? () => copyBuiltIn(open.id) : null}
               dry={Boolean(dry)}
               onDry={dry ? leaveDry : startDry}
               editing={editing}
@@ -317,8 +342,6 @@ function FormatEditor({ layout, eventId }) {
                   act(() => api.post(`${base}/versions/${version}/restore`, { baseVersion: view.version }), `Went back to version ${version}`)
                 }
               />
-            ) : selected?.kind === "templates" ? (
-              <TemplatesPanel eventId={event.id} eventName={event.name} toast={toast} />
             ) : selected?.kind === "session" ? (
               <SessionOverview
                 frameId={selected.id}
@@ -378,8 +401,8 @@ function FormatEditor({ layout, eventId }) {
                 nodes={view.graph.nodes}
                 onShowNode={showNode}
                 onShowLineups={showLineups}
-                onDismiss={dry ? null : slotChanges.dismiss}
-                onCountAs={dry ? null : (check) => slotChanges.countAs(check.countAs.slot, check.countAs.heatId)}
+                onDismiss={dry || !inEvent ? null : slotChanges.dismiss}
+                onCountAs={dry || !inEvent ? null : (check) => slotChanges.countAs(check.countAs.slot, check.countAs.heatId)}
                 isActive={isActive}
                 busy={locked}
               />
@@ -392,17 +415,17 @@ function FormatEditor({ layout, eventId }) {
 }
 
 // The Format page at /format/canvas or /format/preview; /format (or a view it doesn't know)
-// opens the canvas, keeping the address's query: `?node=`, and `?event=<id>` for an event that isn't the active one.
+// opens the canvas, keeping the address's query: `?node=`, and what is open (formatAddress.js).
 export default function FormatPage() {
   const { layout } = useParams();
   const { search } = useLocation();
-  const eventId = Number(new URLSearchParams(search).get("event")) || null;
+  const asked = openedBy(search);
   if (!LAYOUTS.has(layout)) return <Navigate to={`/format/canvas${search}`} replace />;
   return (
     <ToastProvider>
       <AdminLayout active="format">
         <LiveScoringProvider>
-          <FormatEditor key={eventId} layout={layout} eventId={eventId} />
+          <FormatEditor key={`${asked.kind}:${asked.id}`} layout={layout} asked={asked} />
         </LiveScoringProvider>
       </AdminLayout>
     </ToastProvider>

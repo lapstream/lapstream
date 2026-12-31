@@ -12,7 +12,9 @@ const { createDatabaseState } = require("./services/databaseState");
 const { tokenFrom } = require("./routes/access");
 const state = require("./services/state");
 const raceStore = require("./services/raceStore");
+const { createFormatLibrary } = require("./services/formatLibrary");
 const { createFormatService } = require("./services/formatService");
+const { createTemplateService } = require("./services/formatTemplates");
 const { createResultsLock } = require("./services/resultsLock");
 const { createFinishedRaces } = require("./services/timing/finishedRaces");
 const { createScoringAgain } = require("./services/timing/scoringAgain");
@@ -356,6 +358,8 @@ const app = createApp({
   auth,
   raceStore,
   formatService,
+  formatLibrary: createFormatLibrary({ raceStore }),
+  templateService: createTemplateService({ raceStore }),
   resultsLock,
   normalizedStore,
   recordingService,

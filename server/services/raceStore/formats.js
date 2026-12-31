@@ -4,7 +4,7 @@ const { refusalOf, agreement, distanceFrom, rankPlaces } = require("../formatEng
 const { pooledSources } = require("../formatEngine/evaluate");
 const { stakesOf } = require("../bracketBoards");
 const { namedBySlot, raceNameOf } = require("../raceNames");
-const { createNamedTable } = require("./namedTable");
+const { createVersionTable } = require("./versionTable");
 const { flownRace } = require("./utils");
 
 // Format graphs and the runtime state around them: versions, slots, line-up locks, and each
@@ -13,11 +13,11 @@ const { flownRace } = require("./utils");
 // Storage and wiring only -- every rule lives in `services/formatEngine/`, pure and tested on
 // plain objects. This module reads the race record into the engine's shape, asks it, and
 // writes back what it answers. What the admin API does with a format (saving, hand changes,
-// templates) is in `services/formatService.js`.
+// building from a template) is in `services/formatService.js`.
 module.exports = (ctx) => {
   const { run, get, query, transaction } = ctx.db;
 
-  const parseVersion = (row) => (row ? { eventId: row.eventId, version: row.version, graph: JSON.parse(row.graph), note: row.note, createdAt: row.createdAt } : null);
+  const versions = createVersionTable(ctx.db, "format_versions", "eventId");
 
   // `graph` with its session frames in the order their sessions run, which is the sessions' own
   // orderNumber, not the order the frames were added. The engine runs
@@ -31,86 +31,15 @@ module.exports = (ctx) => {
 
   // An event's current format: its highest version, or null when it has none.
   function getFormat(eventId) {
-    const format = parseVersion(get("SELECT * FROM format_versions WHERE eventId = @eventId ORDER BY version DESC LIMIT 1", { eventId }));
+    const format = versions.latest(eventId);
     return format && { ...format, graph: inSessionOrder(eventId, format.graph) };
-  }
-
-  // One saved version, or null when the event has no such version.
-  function getFormatVersion(eventId, version) {
-    return parseVersion(get("SELECT * FROM format_versions WHERE eventId = @eventId AND version = @version", { eventId, version }));
-  }
-
-  // The history, newest first, without the graphs.
-  function listFormatVersions(eventId) {
-    return query("SELECT version, note, createdAt FROM format_versions WHERE eventId = @eventId ORDER BY version DESC", { eventId });
-  }
-
-  // Appends a version. `baseVersion` is the version the caller edited; saving over a newer one
-  // throws, so two screens can't silently overwrite each other.
-  const saveFormatVersion = transaction((eventId, graph, { baseVersion = null, note = null } = {}) => {
-    const latest = get("SELECT MAX(version) AS version FROM format_versions WHERE eventId = @eventId", { eventId });
-    const current = latest && latest.version ? latest.version : 0;
-    if (baseVersion != null && Number(baseVersion) !== current) {
-      const error = new Error("The format changed since it was loaded. Reload it and try again.");
-      error.status = 409;
-      error.code = "CONFLICT";
-      throw error;
-    }
-    const version = current + 1;
-    run("INSERT INTO format_versions (eventId, version, graph, note) VALUES (@eventId, @version, @graph, @note)", {
-      eventId,
-      version,
-      graph: JSON.stringify(graph),
-      note,
-    });
-    return version;
-  });
-
-  const parseTemplate = (row) => (row ? { id: row.id, name: row.name, graph: JSON.parse(row.graph), createdAt: row.createdAt } : null);
-
-  // The saved format templates, by name.
-  function listFormatTemplates() {
-    return query("SELECT * FROM format_templates ORDER BY name COLLATE NOCASE").map(parseTemplate);
-  }
-
-  // One saved template, or null.
-  function getFormatTemplate(id) {
-    return parseTemplate(get("SELECT * FROM format_templates WHERE id = @id", { id }));
-  }
-
-  const templates = createNamedTable(ctx.db, "format_templates", "template");
-  const saveFormatTemplate = (name, graph, options) => templates.save(name, { graph: JSON.stringify(graph) }, options);
-
-  // Puts nodes where the canvas left them, in the current version. Positions aren't versioned
-  // (decided 1 Oct 2026), so a move rewrites that version instead of adding one. Ids it
-  // doesn't hold are skipped: a node removed from another screen meanwhile. Null when the
-  // event has no format.
-  const moveFormatNodes = transaction((eventId, positions) => {
-    const format = getFormat(eventId);
-    if (!format) return null;
-    Object.entries(positions).forEach(([id, p]) => {
-      const n = Object.prototype.hasOwnProperty.call(format.graph.nodes, id) ? format.graph.nodes[id] : null;
-      if (!n) return;
-      n.x = p.x;
-      n.y = p.y;
-    });
-    rewriteFormat(eventId, format.graph);
-    return format.version;
-  });
-
-  // Puts `graph` in place of the event's current version, for what isn't a change to the format: where its nodes are, and
-  // the line-ups a draw makes for whoever is entered.
-  function rewriteFormat(eventId, graph) {
-    run("UPDATE format_versions SET graph = @graph WHERE eventId = @eventId AND version = (SELECT MAX(version) FROM format_versions WHERE eventId = @eventId)", {
-      eventId,
-      graph: JSON.stringify(graph),
-    });
   }
 
   // Gives the event's Class filters the new names of its classes, `renamed` by old name, in every version of its format: a
   // class's name is the event's, so going back to an earlier version mustn't bring an old one back.
   const renameFormatClasses = transaction((eventId, renamed) => {
-    query("SELECT * FROM format_versions WHERE eventId = @eventId", { eventId }).map(parseVersion).forEach(({ version, graph }) => {
+    query("SELECT version, graph FROM format_versions WHERE eventId = @eventId", { eventId }).forEach(({ version, graph: saved }) => {
+      const graph = JSON.parse(saved);
       const filters = Object.values(graph.nodes).filter((n) => n.type === "classFilter" && n.classes.some((name) => renamed.has(name)));
       if (!filters.length) return;
       filters.forEach((n) => (n.classes = [...new Set(n.classes.map((name) => renamed.get(name) ?? name))]));
@@ -1184,17 +1113,12 @@ module.exports = (ctx) => {
   return {
     eventUsesJudging,
     getFormat,
-    getFormatVersion,
-    listFormatVersions,
-    saveFormatVersion,
-    moveFormatNodes,
-    rewriteFormat,
+    getFormatVersion: versions.at,
+    listFormatVersions: versions.list,
+    saveFormatVersion: versions.add,
+    moveFormatNodes: versions.moveNodes,
+    rewriteFormat: versions.rewrite,
     renameFormatClasses,
-    listFormatTemplates,
-    getFormatTemplate,
-    saveFormatTemplate,
-    renameFormatTemplate: templates.rename,
-    deleteFormatTemplate: templates.remove,
     listSlots,
     fillSlot,
     pickCountingRace,

@@ -208,6 +208,11 @@ also [Winner must finish](#winner-must-finish).
 The setting that decides whether the first or the last of a group's line-ups flies first in each round. Flying the last
 one first ends every round of finals with the A Final. See [Fly](./format#group-fly).
 
+## Format library {#format-library}
+
+The formats an event can start from: your own [templates](#template), and those that come with Lapstream, which are the
+built-in formats. Open it by clicking the name at the top of the Format page. See [The format library](./format#library).
+
 ## Format slot {#format-slot}
 
 A place in the event's format for a race to fill, such as round 2 of Qualifying's H3, with its pilots.
@@ -311,6 +316,12 @@ its races have run.
 
 What the [lights](#light) do at each moment of a race, such as the countdown or the finish. Each event has its own, and you can
 save one by name to use at others. See [Choosing what they do](../event/lights#look).
+
+## Made-up pilot {#made-up-pilot}
+
+A pilot called Pilot 1, Pilot 2 and so on, who stands in for a real one so that you can see how a format works. There are 12
+of them in a [template](#template) or a built-in format, and as many as you ask for with **Field size** in a
+[Dry run](#dry-run).
 
 ## Not in a line-up {#not-in-a-line-up}
 
@@ -553,11 +564,6 @@ A [timer](#timer) part of the way round the lap, which times the [sectors](#sect
 result, as those come from the timer on the start/finish line. See [Adding timers round the
 course](../timer/#split-timers).
 
-## Stand-in {#stand-in}
-
-A made-up pilot in a [Dry run](#dry-run), used when **Field size** tries the format with a different
-number of pilots.
-
 ## Standings {#standings}
 
 A node that stacks rankings into one list of places. Each [tier](#tier) is a level of places filled by what is wired into it, top tier first. The final places of an event come from these,
@@ -581,7 +587,8 @@ A node that ranks teams from a ranking of pilots, on **Lowest sum of places** or
 ## Template {#template}
 
 A format saved for other events to start from. It keeps the nodes, wires, rules and layout, and the names
-of the sessions, disciplines and classes. It leaves out the entrants and any hand changes.
+of the sessions, disciplines and classes. It leaves out the entrants and any hand changes. Templates are kept in the
+[format library](#format-library).
 
 ## Threshold {#threshold}
 

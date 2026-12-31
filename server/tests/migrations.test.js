@@ -581,7 +581,7 @@ test("migration 52 renames a ranking group's runs to repeats everywhere it is sa
 
   const graphs = [
     ...db.prepare("SELECT graph FROM format_versions WHERE eventId = 911").all(),
-    ...db.prepare("SELECT graph FROM format_templates WHERE name = 'Old'").all(),
+    ...db.prepare("SELECT graph FROM format_template_versions").all(),
   ].map((row) => JSON.parse(row.graph).nodes);
   assert.strictEqual(graphs.length, 3);
   graphs.forEach((nodes) => {
@@ -708,9 +708,12 @@ function saveFormat(seed, graph) {
   return event;
 }
 
-// The nodes of what saveFormat saved, as the migrations left them: the version's, then the template's.
-const savedNodes = (db) =>
-  [db.prepare("SELECT graph FROM format_versions").get(), db.prepare("SELECT graph FROM format_templates WHERE name = 'T'").get()].map((row) => JSON.parse(row.graph).nodes);
+// What saveFormat saved, and its nodes, as the migrations left them: the version's, then the template's, which 104 moves.
+function savedGraphs(db) {
+  const templates = db.pragma("user_version", { simple: true }) < 104 ? "format_templates" : "format_template_versions";
+  return ["format_versions", templates].map((table) => JSON.parse(db.prepare(`SELECT graph FROM ${table}`).get().graph));
+}
+const savedNodes = (db) => savedGraphs(db).map((graph) => graph.nodes);
 
 test("migration 60 renames draws, pooled rankings, a bracket's distance and hand locks", () => {
   const tmp = tempDb();
@@ -802,8 +805,7 @@ test("migration 63 keeps only ranking groups, brackets and draws in a session", 
   seed.close();
 
   const db = tmp.open();
-  [db.prepare("SELECT graph FROM format_versions").get(), db.prepare("SELECT graph FROM format_templates WHERE name = 'T'").get()].forEach((row) => {
-    const saved = JSON.parse(row.graph);
+  savedGraphs(db).forEach((saved) => {
     assert.deepStrictEqual(saved.frames, [{ id: "f", sessionId: 1, nodes: ["d", "g"], running }]);
     assert.ok(saved.nodes.s && saved.nodes.b && saved.nodes.r, "the nodes stay, out of the session");
   });
@@ -1539,5 +1541,20 @@ test("migration 103 moves the changes made by hand to the event, those of its cu
   assert.deepStrictEqual(db.prepare("SELECT nodeId, lineupKey FROM undealt_lineups WHERE eventId = 996").raw().all(), [["draw", "H2"]]);
   const [first] = db.prepare("SELECT graph FROM format_versions WHERE eventId = 996 ORDER BY version").all().map((row) => JSON.parse(row.graph).nodes.draw);
   assert.deepStrictEqual(first, { id: "draw", type: "draw", ins: {}, seeding: "random", lineups: lineups.map(({ key, label, seats }) => ({ key, label, seats })) });
+  tmp.done(db);
+});
+
+test("migration 104 makes a saved template the first version of itself, going with it when it is deleted", () => {
+  const tmp = tempDb();
+  const seed = tmp.at(103);
+  const graph = JSON.stringify({ nodes: { places: { id: "places", type: "standings" } }, frames: [], results: ["places"] });
+  const { lastInsertRowid: id } = seed.prepare("INSERT INTO format_templates (name, graph, createdAt) VALUES ('Club night', ?, '2026-12-01T10:00:00.000Z')").run(graph);
+  seed.close();
+  const db = tmp.at(104);
+  const versions = () => db.prepare("SELECT templateId, version, graph, note, createdAt FROM format_template_versions").raw().all();
+  assert.deepStrictEqual(versions(), [[id, 1, graph, null, "2026-12-01T10:00:00.000Z"]]);
+  assert.deepStrictEqual(db.prepare("SELECT name, description FROM format_templates").raw().all(), [["Club night", null]]);
+  db.prepare("DELETE FROM format_templates").run();
+  assert.deepStrictEqual(versions(), []);
   tmp.done(db);
 });

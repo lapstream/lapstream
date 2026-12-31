@@ -3282,6 +3282,27 @@ const MIGRATIONS = [
       });
     },
   },
+  {
+    version: 104,
+    // A format template is opened and edited like an event's format (docs/ideas/entrants.md, "Opening other formats"), so
+    // it has a version history too, starting from the template as it was saved, and a description.
+    up(db) {
+      db.exec(`
+        CREATE TABLE format_template_versions (
+          id         INTEGER PRIMARY KEY AUTOINCREMENT,
+          templateId INTEGER NOT NULL REFERENCES format_templates(id) ON DELETE CASCADE,
+          version    INTEGER NOT NULL,
+          graph      TEXT NOT NULL,
+          note       TEXT,
+          createdAt  TEXT DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+          UNIQUE (templateId, version)
+        );
+        INSERT INTO format_template_versions (templateId, version, graph, createdAt) SELECT id, 1, graph, createdAt FROM format_templates;
+        ALTER TABLE format_templates DROP COLUMN graph;
+        ALTER TABLE format_templates ADD COLUMN description TEXT;
+      `);
+    },
+  },
 ];
 
 function resolveDbPath() {

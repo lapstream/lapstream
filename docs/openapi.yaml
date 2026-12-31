@@ -2120,23 +2120,23 @@ paths:
         haven't been stopped stop after `rounds` rounds, or the round they have reached. The
         answer is the page's view of where that leaves the format, plus `dryRun`.
         With `field`, it plays the format as a saved template would be (no hand draws or hand
-        edits), from the start, with that many stand-in pilots entered in place of the event's, in
-        every discipline: ids -1 to -field, named "Pilot 1" onwards.
+        edits), from the start, with that many made-up pilots entered in place of the event's, in
+        every discipline: ids -1 to -field, which the view's `madeUpPilots` names "Pilot 1" onwards. They take the event's
+        classes in turn, and are in teams of 3.
       parameters:
         - $ref: "#/components/parameters/FormatEventId"
         - { name: races, in: query, schema: { type: integer, minimum: 0, default: 0 } }
         - { name: then, in: query, schema: { type: string, enum: [round, end] } }
         - { name: rounds, in: query, schema: { type: integer, minimum: 1, maximum: 50, default: 3 } }
-        - { name: field, in: query, description: "Stand-ins to enter; leave out for the event's entrants.", schema: { type: integer, minimum: 1, maximum: 256 } }
+        - { name: field, in: query, description: "Made-up pilots to enter; leave out for the event's entrants.", schema: { type: integer, minimum: 1, maximum: 256 } }
       responses:
         "200":
           description: >-
-            The view, plus `dryRun` { races, lastRace, nextRound, done, rounds, field, standIns,
+            The view, plus `dryRun` { races, lastRace, nextRound, done, rounds, field,
             results }, where `lastRace` is the slot key of the last race it played
             (null if none), `nextRound` names the round the next race is in ("Round 2",
             "Winners round 1"; null once the order runs out), `field` is null for the real
-            entrants, `standIns` is [{ pilotId, name }]
-            (empty without a field), and `results` has each made-up race's finishers by slot
+            entrants, and `results` has each made-up race's finishers by slot
             key: pilotId, position, laps, timeMs and scoreMs (the figure the group ranks a
             race on: the window, the N-fastest average or the race time; null short of it).
           content:
@@ -2383,7 +2383,7 @@ paths:
       description: >-
         The formats that ship with the app (server/services/formatEngine/presets/), in the
         order the Format page offers them: each one's key, name, a description, the names of
-        the sessions it makes and how many ranking groups it has. Build one with
+        the sessions it makes and how many disciplines it has races for. Build one with
         POST /api/events/{eventId}/format/template and `preset`.
       responses:
         "200":
@@ -2402,9 +2402,30 @@ paths:
                         name: { type: string }
                         description: { type: string }
                         sessions: { type: array, items: { type: string } }
-                        groups: { type: integer }
                         disciplines: { type: integer }
                   error: { nullable: true }
+  /api/format-presets/{key}/format:
+    get:
+      summary: A built-in format, opened as a saved template is
+      description: As /api/format-templates/{id}/format. It has no versions and can't be edited; copy it to a template for that.
+      parameters:
+        - { name: key, in: path, required: true, schema: { type: string } }
+      responses:
+        "200": { $ref: "#/components/responses/FormatView" }
+        "404": { description: No such built-in format }
+  /api/format-presets/{key}/format/dry-run:
+    get:
+      summary: Play a built-in format forward with made-up results
+      description: As /api/format-templates/{id}/format/dry-run.
+      parameters:
+        - { name: key, in: path, required: true, schema: { type: string } }
+        - { name: races, in: query, schema: { type: integer, minimum: 0, default: 0 } }
+        - { name: then, in: query, schema: { type: string, enum: [round, end] } }
+        - { name: rounds, in: query, schema: { type: integer, minimum: 1, maximum: 50, default: 3 } }
+        - { name: field, in: query, description: "Made-up pilots to enter.", schema: { type: integer, minimum: 1, maximum: 256, default: 12 } }
+      responses:
+        "200": { $ref: "#/components/responses/FormatView" }
+        "400": { description: A parameter is out of range (BAD_DRY_RUN) }
   /api/events/{id}/track/saved:
     post:
       summary: Give the event a copy of a saved track
@@ -2736,8 +2757,8 @@ paths:
     get:
       summary: The saved format templates, by name
       description: >-
-        Formats saved for any event to start from. Each has its name, the names of the
-        sessions it makes, and how many ranking groups and disciplines it has.
+        Formats saved for any event to start from. Each has its name, what it is for, the names of the
+        sessions it makes, and how many disciplines it has races for.
       responses:
         "200":
           description: The templates
@@ -2753,64 +2774,154 @@ paths:
                       properties:
                         id: { type: integer }
                         name: { type: string }
-                        createdAt: { type: string }
+                        description: { type: string, nullable: true }
                         sessions: { type: array, items: { type: string } }
-                        groups: { type: integer }
                         disciplines: { type: integer }
                   error: { $ref: "#/components/schemas/ErrorInfo" }
     post:
-      summary: Save an event's current format as a template
+      summary: Save an event's current format as a template, or a copy of a built-in one
       description: >-
-        The template keeps the nodes, wires, rules and layout, and drops what belongs to the
+        With an `eventId`, the template keeps the nodes, wires, rules and layout, and drops what belongs to the
         event: hand draws and hand changes (a hand draw becomes a random draw),
         and the sessions, of which each frame keeps the name as `label`. Names are unique,
-        ignoring case (400 DUPLICATE), unless `replace` overwrites the template of that name.
+        ignoring case (400 DUPLICATE), unless `replace` makes it the next version of the template of that name.
+        With a `preset`, the built-in format is copied as "<its name> (copy)", with its description.
       requestBody:
         required: true
         content:
           application/json:
             schema:
               type: object
-              required: [eventId, name]
               properties:
                 eventId: { type: integer }
-                name: { type: string }
-                replace: { type: boolean, description: "Overwrite a template of this name, keeping its id." }
+                name: { type: string, description: "Needed with eventId." }
+                replace: { type: boolean, description: "Save over a template of this name, which keeps its id, description and older versions." }
+                preset: { type: string, description: "A built-in format's key, in place of the rest." }
       responses:
         "200": { description: "`id` of the saved template, and `templates`, the list as it now stands" }
         "400": { description: "No name, or one already taken without `replace` (DUPLICATE)" }
-        "404": { description: The event has no format (NO_FORMAT) }
+        "404": { description: "The event has no format (NO_FORMAT), or there is no such built-in format (NOT_FOUND)" }
   /api/format-templates/{id}:
     put:
-      summary: Rename a saved template
+      summary: Rename a saved template, or say what it is for
       parameters:
-        - name: id
-          in: path
-          required: true
-          schema: { type: integer }
+        - { name: id, in: path, required: true, schema: { type: integer } }
       requestBody:
         required: true
         content:
           application/json:
             schema:
               type: object
-              required: [name]
               properties:
                 name: { type: string, description: Trimmed; unique ignoring case. }
+                description: { type: string, nullable: true, description: Trimmed; an empty one is none. }
       responses:
         "200": { description: "`templates`, the list as it now stands" }
         "400": { description: "No name (BAD_VALUE), or one another template has (DUPLICATE)" }
         "404": { description: No such template }
     delete:
-      summary: Delete a saved template
+      summary: Delete a saved template, with its versions
       description: Formats already built from it keep their own copy.
       parameters:
-        - name: id
-          in: path
-          required: true
-          schema: { type: integer }
+        - { name: id, in: path, required: true, schema: { type: integer } }
       responses:
         "200": { description: "`templates`, the list as it now stands" }
+        "404": { description: No such template }
+  /api/format-templates/{id}/format:
+    get:
+      summary: A saved template, opened as an event's format is
+      description: >-
+        The page's view of it with 12 made-up pilots entered, sharing out its classes between them. It has
+        `template` { id, preset, name, description }, and nothing that only an event has: `eventId` and `undo` are null, and
+        there are no races, stops or locks. A session's `sessionId` stands for no session, and its `raceType` is null, as
+        a template keeps none.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        "200": { $ref: "#/components/responses/FormatView" }
+        "404": { description: No such template }
+  /api/format-templates/{id}/format/dry-run:
+    get:
+      summary: Play a saved template forward with made-up results
+      description: As /api/events/{eventId}/format/dry-run, always from the start and with made-up pilots.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+        - { name: races, in: query, schema: { type: integer, minimum: 0, default: 0 } }
+        - { name: then, in: query, schema: { type: string, enum: [round, end] } }
+        - { name: rounds, in: query, schema: { type: integer, minimum: 1, maximum: 50, default: 3 } }
+        - { name: field, in: query, description: "Made-up pilots to enter.", schema: { type: integer, minimum: 1, maximum: 256, default: 12 } }
+      responses:
+        "200": { $ref: "#/components/responses/FormatView" }
+        "400": { description: A parameter is out of range (BAD_DRY_RUN) }
+  /api/format-templates/{id}/format/versions:
+    get:
+      summary: The template's version history, newest first
+      description: As /api/events/{eventId}/format/versions.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        "200": { description: "Versions without their graphs: version, note and createdAt" }
+  /api/format-templates/{id}/format/versions/{version}/restore:
+    post:
+      summary: Go back to an earlier version of a template
+      description: As for an event's format. Formats built from the template are left alone.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+        - { name: version, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                baseVersion: { type: integer, nullable: true }
+      responses:
+        "200": { $ref: "#/components/responses/FormatView" }
+        "404": { description: No such template or version }
+        "409": { description: The template changed since it was loaded }
+  /api/format-templates/{id}/format/edits:
+    post:
+      summary: Change a template's structure, one small change at a time
+      description: >-
+        As /api/events/{eventId}/format/edits, but that a template's sessions are part of it. `updateSession`'s
+        `name` and `place` make a version, `raceType` is refused (400 BAD_VALUE), and no two sessions share a name
+        (400 DUPLICATE).
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [op]
+              properties:
+                op: { type: string }
+                baseVersion: { type: integer, nullable: true }
+      responses:
+        "200": { $ref: "#/components/responses/FormatView" }
+        "400": { description: "The edit doesn't fit the graph, or leaves it malformed" }
+        "404": { description: No such template, node or session }
+        "409": { description: The template changed since it was loaded }
+        "422": { description: "The edit makes a loop (LOOP), or a session would run before one it waits for (WAITS)" }
+  /api/format-templates/{id}/format/layout:
+    put:
+      summary: Move a template's nodes on the canvas
+      description: As /api/events/{eventId}/format/layout. Not a version.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [positions]
+              properties:
+                positions: { type: object, additionalProperties: { type: object } }
+      responses:
+        "200": { $ref: "#/components/responses/FormatView" }
+        "400": { description: A position isn't a pair of numbers (BAD_POSITION) }
         "404": { description: No such template }
   /api/events/{eventId}/format/nodes/{nodeId}/lineups:
     post:
@@ -4519,10 +4630,13 @@ components:
     FormatView:
       type: object
       properties:
-        eventId: { type: integer }
-        version: { type: integer }
+        eventId: { type: integer, nullable: true, description: Null for a template or a built-in format. }
+        template:
+          type: object
+          description: "Only for a template or a built-in format: { id, preset, name, description }, with its id or its key as preset, the other null."
+        version: { type: integer, nullable: true, description: Null for a built-in format. }
         note: { type: string, nullable: true }
-        savedAt: { type: string }
+        savedAt: { type: string, nullable: true }
         ownTiming:
           type: boolean
           description: >-
@@ -4542,9 +4656,13 @@ components:
         entered:
           type: object
           description: >-
-            Who is entered in the event, or the stand-ins of a dry run with a field: pilotIds, in the
+            Who is entered in the event, or the made-up pilots of a template or a dry run with a field: pilotIds, in the
             order they were entered; disciplines, each { key, name, pilotIds }; classes, their names;
             and classOf, pilot id to class.
+        madeUpPilots:
+          type: array
+          description: The made-up pilots among those entered, with their names, as they are in no list of pilots.
+          items: { type: object, properties: { pilotId: { type: integer }, name: { type: string } } }
         undo:
           type: object
           nullable: true

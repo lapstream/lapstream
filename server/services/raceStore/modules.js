@@ -17,6 +17,7 @@ module.exports = [
   require("./pilots"),
   require("./heats"),
   require("./formats"),
+  require("./formatTemplates"),
   require("./resultsLocks"),
   require("./official"),
   require("./history"),

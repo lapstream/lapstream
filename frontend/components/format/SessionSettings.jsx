@@ -25,7 +25,7 @@ const RACE_TYPES = [
 ];
 
 // A session's settings, in its side panel while editing: its name, its race type and its place
-// among the event's sessions (each the session's own, so changing them isn't a version), how its
+// among the event's sessions (in an event each is the session's own, so changing them isn't a version), how its
 // groups take turns, their order, and taking it out of the format. The groups themselves join and
 // leave from their own settings. A bracket is one entry in the order, since its races run in
 // the bracket's own order (the server refuses anything else). Every session is listed beside
@@ -46,9 +46,12 @@ export default function SessionSettings({ frame, session, view, onEdit, onRemove
         <Field label="Name">
           <TextInput label="Session name" value={session.name} onCommit={(name) => update({ name })} />
         </Field>
-        <Field label="Race type" tip="In a relay, each of the timing system's rows is a team, shown by the pilot flying its stint.">
-          <SelectInput label="Race type" value={session.raceType} options={RACE_TYPES} onCommit={(raceType) => update({ raceType })} />
-        </Field>
+        {/* A template keeps none. */}
+        {session.raceType !== null && (
+          <Field label="Race type" tip="In a relay, each of the timing system's rows is a team, shown by the pilot flying its stint.">
+            <SelectInput label="Race type" value={session.raceType} options={RACE_TYPES} onCommit={(raceType) => update({ raceType })} />
+          </Field>
+        )}
         <Field label="Running order" tip="Open rounds always run line-up by line-up, round after round.">
           <SelectInput label="Running order" value={frame.running?.order === "linear" ? "linear" : "interleave"} options={Object.entries(ORDERS)} onCommit={(order) => update({ order })} />
         </Field>

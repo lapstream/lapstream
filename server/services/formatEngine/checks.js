@@ -253,9 +253,10 @@ function unclassedCheck(node, names) {
 }
 
 // What a Class filter needs: a class ticked, an event split into classes, and somebody in each it ticks.
-function classFilterChecks(n, { classes, classOf }) {
+function classFilterChecks(n, { pilotIds, classes, classOf }) {
   const check = (text) => ({ level: "warn", code: "no-class", node: n.id, text });
   if (!(n.classes || []).length) return [check(`${n.title} has no class ticked, so every pilot leaves by Other classes.`)];
+  if (!classes.length && pilotIds[0] < 0) return [check(`${n.title}: this format doesn't separate classes, so every pilot leaves by Other classes.`)];
   if (!classes.length) return [check(`${n.title}: the event is Open to everyone, so every pilot leaves by Other classes. Split it into classes on the Events page.`)];
   const given = new Set(Object.values(classOf));
   return n.classes.filter((name) => !given.has(name)).map((name) => check(`${n.title}: no entrant is in ${name}.`));

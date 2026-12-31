@@ -109,18 +109,19 @@ function reachCheck(graph, ev, competition, strays) {
   const held = [...nodes].filter((id) => feeding.has(id) && graph.nodes[id].type === "classFilter").reduce((sum, id) => sum + (ev.info[id]?.held || 0), 0);
   const unplaced = strays.unplaced.filter(isIts).reduce((sum, stray) => sum + stray.count, 0);
   const isSound = !extra && !strays.leaks.some(isIts);
-  // An only discipline has no name, and needs none.
+  const [person, people] = ev.entered.pilotIds[0] < 0 ? ["made-up pilot", "made-up pilots"] : ["entrant", "entrants"];
   const theResult = graph.results.length > 1 ? "an event result" : "the event result";
   const itsResults = results.length > 1 ? "the event results" : theResult;
+  // An only discipline has no name, and needs none.
   const names = disciplines.map((d) => d.name).filter(Boolean);
   const check = (level, text) => ({ level, code: "conservation", ...(level === "bad" && results.length ? { node: results[0] } : {}), text: names.length ? `${new Intl.ListFormat("en-GB").format(names)}: ${text}` : text });
-  if (isSound && reached === entered) return check("ok", `${names.length ? "all" : "All"} ${entered} entrants reach ${theResult}, once each.`);
+  if (isSound && reached === entered) return check("ok", `${names.length ? "all" : "All"} ${entered} ${people} reach ${theResult}, once each.`);
   if (isSound && reached + held + unplaced === entered) {
-    return held ? check("info", `${reached} entrants reach ${theResult}, and ${held} more wait at a class filter until their pilots are known.`) : null;
+    return held ? check("info", `${reached} ${people} reach ${theResult}, and ${held} more wait at a class filter until their pilots are known.`) : null;
   }
-  if (reached > entered) return check("bad", `${count(entered, "entrant has", "entrants have")} ${reached} places in ${itsResults}, so somebody finishes twice.`);
+  if (reached > entered) return check("bad", `${count(entered, `${person} has`, `${people} have`)} ${reached} places in ${itsResults}, so somebody finishes twice.`);
   if (extra) return check("bad", `${count(extra, "pilot appears", "pilots appear")} twice in ${itsResults}.`);
-  return check("bad", `${reached} of ${entered} entrants reach ${theResult}${held ? `, and ${held} wait at a class filter` : ""}.`);
+  return check("bad", `${reached} of ${entered} ${people} reach ${theResult}${held ? `, and ${held} wait at a class filter` : ""}.`);
 }
 
 // `{ checks, leaks, forks }`: whether each discipline's pilots reach a result, and the outputs that send pilots nowhere or to two

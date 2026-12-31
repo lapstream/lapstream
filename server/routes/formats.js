@@ -6,7 +6,7 @@ const { NUMERIC_ID, ok, fail, typedEntries } = require("./shared");
 
 // /api/events/:eventId/format -- an event's format graph. Read it, save it (every save is a new
 // version), build it from a template, edit its structure one change at a time, move its nodes,
-// play it forward with made-up results, save it as a template (/api/format-templates), and
+// play it forward with made-up results, and
 // the live controls on it: line-up edits, locking a session's results, keep or take a late change, a pilot's
 // channel, stop a session, pin the next race, put a race in its slot by hand, pick which of a slot's races
 // counts, type a race in, dismiss a check, and clear the feed-gap warning. A race's own place:
@@ -17,7 +17,6 @@ module.exports = function createFormatRouter(deps) {
   const router = express.Router();
   router.use("/api/events/:eventId/format", express.json({ limit: "20mb" }));
   router.use("/api/heats/:id/slot", express.json());
-  router.use("/api/format-templates", express.json());
 
   // The event in the URL. Throws a FormatError, 404 when the event doesn't exist.
   function eventIdFrom(req) {
@@ -228,56 +227,6 @@ module.exports = function createFormatRouter(deps) {
       formatService.unpin(eventId);
     })
   );
-
-  // The built-in formats to start from, which ship with the app.
-  router.get("/api/format-presets", (req, res) => {
-    try {
-      ok(res, formatService.listBuiltIns());
-    } catch (error) {
-      fail(res, error);
-    }
-  });
-
-  // Saved templates, shared by every event. Saving takes an event's current format; each
-  // answer is the list as it now stands.
-  router.get("/api/format-templates", (req, res) => {
-    try {
-      ok(res, formatService.listTemplates());
-    } catch (error) {
-      fail(res, error);
-    }
-  });
-
-  router.post("/api/format-templates", (req, res) => {
-    try {
-      const body = req.body || {};
-      if (!NUMERIC_ID.test(String(body.eventId))) throw new FormatError("Say which event's format to save.", 400, "BAD_REQUEST");
-      const id = formatService.saveTemplate(Number(body.eventId), body.name, { replace: body.replace === true });
-      ok(res, { id, templates: formatService.listTemplates() });
-    } catch (error) {
-      fail(res, error);
-    }
-  });
-
-  router.put("/api/format-templates/:id", (req, res) => {
-    try {
-      if (!NUMERIC_ID.test(String(req.params.id))) throw new FormatError("Missing template id");
-      raceStore.renameFormatTemplate(Number(req.params.id), (req.body || {}).name);
-      ok(res, { templates: formatService.listTemplates() });
-    } catch (error) {
-      fail(res, error);
-    }
-  });
-
-  router.delete("/api/format-templates/:id", (req, res) => {
-    try {
-      if (!NUMERIC_ID.test(String(req.params.id))) throw new FormatError("Missing template id");
-      raceStore.deleteFormatTemplate(Number(req.params.id));
-      ok(res, { templates: formatService.listTemplates() });
-    } catch (error) {
-      fail(res, error);
-    }
-  });
 
   // The operator has checked the order after a feed gap.
   router.delete(

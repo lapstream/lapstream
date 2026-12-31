@@ -309,7 +309,7 @@ function Strip({ view, shown, now, session }) {
 // there are any. With nothing asked it opens on now, the race the race bar names. A race moved, or
 // moved back, is opened where it went.
 function RacesView() {
-  const { event, view, pilots, busy, act, refresh, normalized, order, now, shown, slot, loose } = useShownRace();
+  const { open: event, view, pilots, busy, act, refresh, normalized, order, now, shown, slot, loose } = useShownRace();
   const navigate = useNavigate();
   const pilotName = usePilotName(pilots);
   const move = useMoves();

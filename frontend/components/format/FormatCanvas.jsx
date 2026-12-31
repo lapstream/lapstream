@@ -137,7 +137,7 @@ function FormatNode({ data, selected }) {
         {n.type === "entrants" && !several && <Socket type="source" id={entered.disciplines[0].key} />}
       </div>
       <div className="flex flex-col gap-0.5 py-1.5">
-        {n.type === "entrants" && <Row>{entered.pilotIds.length} pilots</Row>}
+        {n.type === "entrants" && <Row>{entered.pilotIds.length} {entered.pilotIds[0] < 0 ? "made-up pilots" : "pilots"}</Row>}
         {several &&
           entered.disciplines.map(({ key, name, pilotIds }) => (
             <Row key={key} output={key} className="justify-between">
@@ -489,7 +489,7 @@ function clearDrop(drawnNodes, ids) {
 // Where a keypress came from a field, so Shift+A types an "A" there instead.
 const typing = (target) => Boolean(target && target.closest && target.closest("input, textarea, select, [contenteditable='true']"));
 
-function Canvas({ view, pilotName, selectedNode, onSelectNode, selectedSession, onSelectSession, editing, onEdit, onMove, onAddSession, focus, duplicateAsk, scope, onScope }) {
+function Canvas({ view, pilotName, selectedNode, onSelectNode, selectedSession, onSelectSession, editing, onEdit, onMove, onAddSession, focus = null, duplicateAsk = null, scope, onScope, isPicture = false }) {
   const flow = useReactFlow();
   const box = useRef(null);
   // React Flow's own node state, so it can record each node's measured size; the frames are
@@ -609,7 +609,8 @@ function Canvas({ view, pilotName, selectedNode, onSelectNode, selectedSession, 
   // group, and Tab or Escape closes the one that is open, as in Blender.
   useEffect(() => {
     const onKey = (e) => {
-      if (e.ctrlKey || e.metaKey || e.altKey || typing(e.target)) return;
+      // Under a window, such as the format library, the keys are the window's.
+      if (e.ctrlKey || e.metaKey || e.altKey || typing(e.target) || document.querySelector('[aria-modal="true"]')) return;
       if (shaping && e.key === "A" && e.shiftKey) {
         e.preventDefault();
         const rect = box.current.getBoundingClientRect();
@@ -776,7 +777,7 @@ function Canvas({ view, pilotName, selectedNode, onSelectNode, selectedSession, 
           minZoom={0.2}
         >
           <DotGrid />
-          <Controls showInteractive={false} />
+          {!isPicture && <Controls showInteractive={false} />}
         </ReactFlow>
       </Editing.Provider>
       {shaping && (
@@ -821,6 +822,23 @@ export default function FormatCanvas(props) {
     <div className="h-[calc(100vh-176px)] min-h-[520px] overflow-hidden rounded-b-lg bg-canvas">
       <ReactFlowProvider>
         <Canvas {...props} />
+      </ReactFlowProvider>
+    </div>
+  );
+}
+
+const nothing = () => {};
+
+// The format as the canvas draws it, to look at only: nothing in it can be clicked, moved or reached by the keyboard. It
+// fills the box it is in, and its pilots are made up.
+export function FormatPicture({ view }) {
+  const names = useMemo(() => new Map(view.madeUpPilots.map((p) => [p.pilotId, p.name])), [view]);
+  const pilotName = useCallback((id) => names.get(id), [names]);
+  return (
+    // React 18 passes `inert` on only as a string.
+    <div className="h-full" inert="" aria-hidden="true">
+      <ReactFlowProvider>
+        <Canvas isPicture view={view} pilotName={pilotName} selectedNode={null} selectedSession={null} scope={null} editing={false} onScope={nothing} onSelectNode={nothing} onSelectSession={nothing} />
       </ReactFlowProvider>
     </div>
   );

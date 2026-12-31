@@ -60,6 +60,7 @@ async function answer(page, extra = [], also = {}) {
     teams: [],
     ...extra,
   });
+  held.view = view;
   const reply = (route, data) => route.fulfill({ json: { data, error: null } });
   await page.route("**/api/events/active", (route) => reply(route, { id: 1, name: "Test Event" }));
   await page.route("**/api/pilots", (route) => reply(route, PILOTS));
@@ -146,8 +147,9 @@ test("a discipline with no races yet is started from a format of its own, from t
   held.graph.entered.disciplines = [{ key: "out", name: "5-inch", pilotIds: [1, 2] }, { key: "d2", name: "Tinywhoop", pilotIds: [3] }];
   held.graph = applyEdit(held.graph, { op: "connect", from: { node: "entrants", out: "out" }, to: { node: "draw", in: "in" } }, { disciplines: held.graph.entered.disciplines }).graph;
   const sent = [];
-  await page.route("**/api/format-presets", (route) => route.fulfill({ json: { data: [{ key: "practice", name: "Practice", description: "", sessions: [], groups: 1, disciplines: 1 }], error: null } }));
-  await page.route("**/api/format-templates", (route) => route.fulfill({ json: { data: [{ id: 7, name: "Both kinds", sessions: [], groups: 2, disciplines: 2 }], error: null } }));
+  await page.route("**/api/format-presets", (route) => route.fulfill({ json: { data: [{ key: "practice", name: "Practice", description: "", sessions: [], disciplines: 1 }], error: null } }));
+  await page.route("**/api/format-presets/practice/format", (route) => route.fulfill({ json: { data: { ...held.view(), madeUpPilots: [] }, error: null } }));
+  await page.route("**/api/format-templates", (route) => route.fulfill({ json: { data: [{ id: 7, name: "Both kinds", sessions: [], disciplines: 2 }], error: null } }));
   await page.route("**/api/events/1/format/template*", (route) => {
     if (route.request().method() === "GET") return route.fulfill({ json: { data: { questions: [], notes: [] }, error: null } });
     sent.push(route.request().postDataJSON());
@@ -159,9 +161,9 @@ test("a discipline with no races yet is started from a format of its own, from t
   await expect(panel.getByRole("button", { name: /from a format/ })).toHaveText(["Start Tinywhoop from a format"]);
   await panel.getByRole("button", { name: "Start Tinywhoop from a format" }).click();
   const dialog = page.getByRole("dialog");
-  await expect(dialog.getByRole("button", { name: /^Practice/ })).toBeVisible();
+  await expect(dialog.getByRole("button", { name: "Practice" })).toBeVisible();
   await expect(dialog.getByText("Both kinds")).toBeHidden();
-  await dialog.getByRole("button", { name: "Build the format" }).click();
+  await dialog.getByRole("button", { name: "Use this format" }).click();
   await expect.poll(() => sent).toEqual([{ preset: "practice", discipline: "d2", answers: {}, baseVersion: 1 }]);
   await expect(page.getByText("The format already has races for Tinywhoop.")).toBeVisible();
   await expect(dialog).toBeVisible();

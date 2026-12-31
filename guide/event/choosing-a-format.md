@@ -1,6 +1,6 @@
 # Choosing a format
 
-A **format** is the plan for the racing: how pilots qualify, who meets whom afterwards, and how the winner is decided. Lapstream comes with eight ready-made
+A **format** is the plan for the racing: how pilots qualify, who meets whom afterwards, and how the winner is decided. Lapstream comes with eight built-in
 formats. This page helps you to pick one, and to change it to fit the number of pilots you have.
 
 You don't need to understand every part of a format to use one. If you would like to know how the pieces work together, read [How a format
@@ -37,16 +37,16 @@ are running late, [stop after the round being flown](../reference/race-control#s
 
 1. Make sure that the event is the [active one](./events#active) and that its pilots are [in the Roster](./pilots-and-teams).
 2. Click **Format** in the top bar. If the event has no format yet, the page says **Choose a format to start from**.
-3. Click the format you want.
-4. Answer any questions that appear under the formats. They are about [disciplines and classes](#names), so most events have none.
-5. Click **Build the format**.
+3. Click a format in the list to see what it is for and what it looks like. Your own [templates](../reference/format#library) are listed first, then the built-in formats.
+4. Answer any questions that appear above the picture. They are about [disciplines and classes](#names), so most events have none.
+5. Click **Use this format**.
 
 The format takes whoever is on the event's **Entrants** tab. You can [enter pilots](./pilots-and-teams#enter) before you build it or afterwards.
 
-![The eight ready-made formats, each on a card with a short description](/images/choose-a-format.png){width=690}
+![The built-in formats in a list, with the description and a picture of the one chosen beside it](/images/choose-a-format.png)
 
 You only get this choice once for each event, or once for each [discipline](./pilots-and-teams#disciplines) if it has several. Afterwards you can change anything in the format, but to start again
-from a different ready-made one, make a new event.
+from a different one, make a new event.
 
 ### If it asks about disciplines or classes {#names}
 
@@ -132,7 +132,7 @@ Raceband 2, and so on.
 
 ## Making it fit your pilots {#fit}
 
-The ready-made formats already fit the number of pilots, but you may want to change how many fly together, or how many finals there are. Do it **before the first race**, because
+The built-in formats already fit the number of pilots, but you may want to change how many fly together, or how many finals there are. Do it **before the first race**, because
 a group of pilots that has raced can't be changed.
 
 Click **Edit** on the Format page first. Each change saves as you make it. If something goes wrong, open the list of [versions](../reference/format#version) and go back to an earlier one.
@@ -249,5 +249,5 @@ The bar at the top says how many races were played, and which was the last. That
 There are two ways to use a format again once it is how you like it:
 
 - **For the next event of the same kind**, [copy the whole event](./events#duplicate). The copy has the format, the entrants, the track map, the logo and the colours.
-- **To have it ready for any event**, click the event's name on the Format page, then **Save as template**. It then appears under the ready-made formats when you build a new one. A template doesn't include
+- **To have it ready for any event**, click the event's name on the Format page, then **Save this to the library**. It is then in the list when you choose a format for a new event. A [template](../reference/format#library) doesn't include
   the entrants, because those change from one event to the next.

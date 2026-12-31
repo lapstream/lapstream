@@ -13,6 +13,9 @@ function ClassFilterSettings({ n, view, set }) {
   const { classes, classOf } = view.entered;
   const given = new Set(Object.values(classOf));
   const options = [...new Set([...classes, ...(n.classes || [])])];
+  if (!options.length && view.eventId === null) {
+    return <p className="text-sm text-muted-foreground">This format doesn&apos;t separate classes. Add the filter in an event that has them, then save its format to the library.</p>;
+  }
   if (!options.length) {
     return (
       <p className="text-sm text-muted-foreground">

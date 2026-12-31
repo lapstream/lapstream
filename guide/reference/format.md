@@ -6,7 +6,7 @@ what is running.
 
 This page explains each setting on the Format page: what it does, why you might change it, and what
 happens if you change it once racing has started. If you are new to formats, read [How a format
-works](../explanation/how-a-format-works) first. To pick a ready-made format and fit it to your pilots,
+works](../explanation/how-a-format-works) first. To pick a built-in format and fit it to your pilots,
 see [Choosing a format](../event/choosing-a-format). For a quick definition of any word, see the
 [Glossary](./glossary).
 
@@ -498,7 +498,7 @@ any line-up of a qualifying draw, even one that has raced, and they have no resu
 
 The node that every format starts from. It shows how many pilots are entered, but the list itself belongs to the
 event, on the **Entrants** tab of the Events page. **Change who is entered** takes you there. That is why a
-[template](#save-as-template) can be reused for another event, and why going back to an earlier [version](#version) of
+[template](#library) can be reused for another event, and why going back to an earlier [version](#version) of
 the format doesn't change who is entered. [Putting pilots in an event](../event/pilots-and-teams#enter) shows how to enter
 them.
 
@@ -950,13 +950,34 @@ buttons below. The Canvas and Preview tabs head the main column.
 
 ### Another event's format {#other-events}
 
-The page opens on the active event. To open another event's format, click the event's name and choose one from
+The page opens on the active event's. To open another event's format, click the event's name and choose one from
 the list, or click **Format** on the [Events page](../event/events). You can do everything to it that you can to the active
 event's, so next month's format can be made ready while this month's event is running.
 
 Races and overlays still use the active event. So that you don't change the wrong format, one that isn't the active
 event's has a yellow frame round it and is marked **Not active**. **Go to it** takes you back to the active event's, and so
 does Format in the top bar.
+
+### The format library {#library}
+
+Click the event's name, then **Format library**. It has your own templates, then the formats that come with Lapstream. Click
+one to see what it is for and what it looks like, and **Open** to look round it on this page or change it. An event with no
+format yet shows the same list to [start from](../event/choosing-a-format#build).
+
+**Save this to the library** saves the format on the page as a template, so that other events can start from it. A template
+keeps the nodes, wires, rules, layout and the names of the sessions, disciplines and classes. It leaves out the entrants and
+hand changes, because those belong to the event. When you build from it, Lapstream [asks about any
+names](../event/choosing-a-format#names) that the new event doesn't have. If you already have a template of that name, you can
+replace it. The one it replaces stays in its list of versions.
+
+**A template** has a purple frame round it when it is open. You can change it in the same way as an event's format, and it has
+[versions](#version) of its own. Events you have already built from it don't change, as each has its own copy. **Rename or
+describe** and **Delete** are in the library.
+
+**A built-in format** has a blue frame, and it can't be changed. **Save a copy** makes a template from it that you can change.
+
+Both open with 12 [made-up pilots](./glossary#made-up-pilot) in them, so that you can see who would fly where. Use the **Field
+size** in a [dry run](#dry-run) to try another number.
 
 ### Version {#version}
 
@@ -977,14 +998,6 @@ pilots](#draw-hand-changes). The event is run from [Race control](./race-control
 
 The side panel is the same in both. A session, a node or a race shows the same panel whichever view you
 clicked it in, and it stays open when you switch between them.
-
-### Save as template {#save-as-template}
-
-Click the event's name to find this. It saves the format so that other events can start from it. A template keeps the nodes, wires, rules, layout
-and the names of the sessions, disciplines and classes. It leaves out the entrants and hand changes, because those belong
-to this event. When you build from it, Lapstream [asks about any names](../event/choosing-a-format#names) that the new event
-doesn't have.
-Saving under an existing template's name replaces that template.
 
 ### Dry run {#dry-run}
 
@@ -1022,9 +1035,9 @@ Two settings change what is played:
 - **Open rounds stop after** sets how many rounds an [open](./glossary#open) session runs before the
   dry run moves on to the next session. At an event you end open rounds yourself, with **Stop after
   this round**, but nobody is there to press it during a dry run. It starts at 3.
-- **Field size** puts that many [stand-ins](./glossary#stand-in) in place of your entrants and plays
+- **Field size** puts that many [made-up pilots](./glossary#made-up-pilot) in place of your entrants and plays
   from the very beginning. Use it to try a format at a different size, such as 48 pilots, before anyone
-  has entered. Leave it empty to use your entrants.
+  has entered. Leave it empty to use your entrants. Classes are shared out between them in turn, and they fly in teams of 3.
 
 Preview is the clearest way to follow a dry run. Each race's box turns green once it has been
 played, and the race that runs next is blue. On a wide screen the bar stays at the top as you scroll,

@@ -39,10 +39,10 @@ function Progress({ dryRun, slots, next, sessionName, onShowRace }) {
 
 // The controls of a dry run, shown in place of the live controls while one is on: what it is
 // playing from and how far it has got, then play the next race, the rest of its round, or
-// everything; start again; how many rounds open sessions run; a field of stand-ins in place
-// of the entrants; and end it. The server plays it and names the round; this only asks and
+// everything; start again; how many rounds open sessions run; how many made-up pilots, in place
+// of an event's entrants (`inEvent`); and end it. The server plays it and names the round; this only asks and
 // shows.
-export default function DryRunBar({ dryRun, slots, next, sessionName, onShowRace, onNext, onRound, onEnd, onRestart, onRounds, onField, onLeave }) {
+export default function DryRunBar({ inEvent, dryRun, slots, next, sessionName, onShowRace, onNext, onRound, onEnd, onRestart, onRounds, onField, onLeave }) {
   return (
     <div className="flex flex-col gap-2 rounded-lg bg-[rgba(75,121,189,0.12)] px-3 py-2 text-sm">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
@@ -50,7 +50,7 @@ export default function DryRunBar({ dryRun, slots, next, sessionName, onShowRace
         <p className="min-w-0">
           <span className="font-semibold">Dry run.</span>{" "}
           {dryRun.field
-            ? `Made-up results for ${dryRun.field} stand-in pilots, from the start. Nothing is saved.`
+            ? `Made-up results for ${dryRun.field} made-up pilots, from the start. Nothing is saved.`
             : "Made-up results, played on from where the event really is. Nothing is saved."}
         </p>
         <Button className="ml-auto" onClick={onLeave} title="Go back to the real format">
@@ -89,11 +89,11 @@ export default function DryRunBar({ dryRun, slots, next, sessionName, onShowRace
           </label>
           <label
             className="flex items-center gap-1.5 text-muted-foreground"
-            title="Made-up pilots in place of the entrants, for trying the format at a field size. Empty uses the entrants."
+            title={inEvent ? "Made-up pilots in place of the entrants, for trying the format at a field size. Empty uses the entrants." : "How many made-up pilots fly in it. Empty goes back to 12."}
           >
             Field size
             <span className="w-24">
-              <NumberInput label="Field size" value={dryRun.field} max={256} blank="entrants" onCommit={onField} />
+              <NumberInput label="Field size" value={dryRun.field} max={256} blank={inEvent ? "entrants" : "12"} onCommit={onField} />
             </span>
           </label>
         </div>
