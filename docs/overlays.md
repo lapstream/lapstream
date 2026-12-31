@@ -89,10 +89,10 @@ Notes:
 - **The four ranking overlays show a board**: `timing-tower`, `leaderboard`, `pace-spread` and
   `form-chart`. By default that is the live board, the ranking the race in progress counts
   towards; `?board=<name>` shows a board the event's format names instead (the Broadcast page
-  lists them). A name the format doesn't have shows nothing rather than a different board.
+  lists them), named in the title of those that have one (`boardTitle`). A name the format doesn't have shows nothing rather than a different board.
   `?category=<id>` shows a category's pilots alone, whichever board that is. The server places them, for that page's
   connection only, as every board for every category would make each message many times the size; so it goes for the
-  whole page, and a widget has nothing to do for it but name the category in its title (`boardTitle`).
+  whole page, and a widget has nothing to do for it but name the category in its title.
   See `derived.liveBoard` in [`normalized-schema.md`](normalized-schema.md).
 - **The bracket** draws `derived.brackets` (the first, or `?bracket=<id>`). `?side=winners` or
   `losers` draws one side; both sides of a 32 don't fit legibly, so with both asked for it

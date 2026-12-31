@@ -152,13 +152,23 @@ test("draws a thin sample hollow rather than leaving the pilot off", async ({ pa
   await expect(page.locator(".form-chart__dot--thin")).toHaveCount(0);
 });
 
-// A title with a category in it can take two lines, which pushed the line under it into the chart.
-test("a long category name in the title leaves the chart clear", async ({ page }) => {
-  const frame = buildFeedFrame();
-  frame.normalized.derived.category = { id: 7, name: "Travelled from outside the region" };
-  await openWithFeed(page, frame);
-  await shoot(page, "form-chart-category");
-  const detail = await page.locator(".overlay-board-header__detail").boundingBox();
-  const plot = await page.locator(".form-chart__plot").boundingBox();
-  expect(detail.y + detail.height).toBeLessThanOrEqual(plot.y);
-});
+// A title that names a board and a category can take several lines, which pushed the line under it into the chart.
+for (const [graphic, plotSelector, readySelector] of [
+  ["form-chart", ".form-chart__plot", ".form-chart__dot"],
+  ["pace-spread", ".pace-spread", ".pace-spread__dot"],
+  ["leaderboard", ".leaderboard-groups", ".leaderboard-row"],
+]) {
+  test(`a long board and category name in the title leaves the ${graphic} clear`, async ({ page }) => {
+    const frame = buildFeedFrame();
+    const { derived } = frame.normalized;
+    derived.category = { id: 7, name: "Travelled from outside the region" };
+    derived.boards.qualifying.title = "Pro and Sport Qualifying";
+    await openOnFrame(page, `/overlay/solo/${graphic}?board=qualifying`, frame, readySelector);
+    await expect(page.locator(".overlay-board-header__title")).toHaveText(/: Pro and Sport Qualifying, Travelled from outside the region$/);
+    await shoot(page, `${graphic}-long-title`);
+    const header = await page.locator(".overlay-board-header > :last-child").boundingBox();
+    const plot = await page.locator(plotSelector).first().boundingBox();
+    expect(header.y + header.height).toBeLessThanOrEqual(plot.y);
+    expect(plot.y + plot.height).toBeLessThanOrEqual(page.viewportSize().height);
+  });
+}

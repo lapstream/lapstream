@@ -5,6 +5,7 @@ import { displayPosition } from "@/lib/raceUtils";
 import { identityStyle } from "@/lib/overlayColor";
 import { orderEntriesByFrequencyOrder } from "@/lib/overlayUtils";
 import { DEFAULT_PILOT_NAME_MODE, pilotDisplayName, PLACEHOLDER_NAME, resolvePilotNameMode } from "@/lib/pilotName";
+import BoardHeader from "./BoardHeader";
 import { useRace } from "./RaceDataProvider";
 import { asAtText, boardLabel, boardParamsToProps, boardTitle, buildDrivers, buildPilotIndex, placesChip, selectBoard } from "./eventBoardData";
 
@@ -190,7 +191,6 @@ export default function LeaderboardWidget({
   const picked = pickFigures(LEADERBOARD_FIGURES, columns, LEADERBOARD_MAX_COLUMNS);
   const hasReadings = (figure) => !figure.shownOn || figure.shownOn(board);
   const groups = useMemo(() => panelsOf(displayRows, board?.seededInto ?? [], groupSize), [displayRows, board, groupSize]);
-  const asAt = asAtText(board);
   const groupsRef = useRef(null);
   const fit = useFitStep(
     groupsRef,
@@ -211,17 +211,7 @@ export default function LeaderboardWidget({
   return (
     <div className={`overlay-widget overlay-widget--leaderboard ${className}`.trim()}>
       <div className="leaderboard-board">
-        {/* Right-aligned, and the band above it left clear, because the show's title block
-            holds the top-left of every scene. Two blocks at opposite ends read as one
-            header; a title under the logo reads as a collision. */}
-        <div className="overlay-board-header">
-          <div className="overlay-board-header__title">{boardTitle("Leaderboard", normalized)}</div>
-          {asAt ? (
-            <div className="overlay-board-header__detail">{asAt}</div>
-          ) : (
-            !leaderboard.length && <div className="overlay-board-header__detail">Awaiting data</div>
-          )}
-        </div>
+        <BoardHeader title={boardTitle("Leaderboard", normalized, board)} detail={asAtText(board) ?? (leaderboard.length ? null : "Awaiting data")} />
 
         {/* Filled in reading order: A and B across the top, C and D beneath them. That
             falls out of the grid's normal flow rather than needing per-group placement, so

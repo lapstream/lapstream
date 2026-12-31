@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 import { DEFAULT_PILOT_NAME_MODE, pilotDisplayName, resolvePilotNameMode } from "@/lib/pilotName";
+import BoardHeader from "./BoardHeader";
 import { useRace } from "./RaceDataProvider";
 import { buildPenaltyRows, placeholderPenaltyRows } from "./eventBoardData";
 
@@ -61,10 +62,7 @@ export default function PenaltiesWidget({ pilotName = DEFAULT_PILOT_NAME_MODE, c
   return (
     <div className={`overlay-widget overlay-widget--penalties ${className}`.trim()}>
       <div className="penalties-board" data-placeholder={live ? "off" : "on"}>
-        <div className="overlay-board-header">
-          <div className="overlay-board-header__title">Penalties</div>
-          {status && <div className="overlay-board-header__detail">{status}</div>}
-        </div>
+        <BoardHeader title="Penalties" detail={status} />
         <div className="penalties-body">
           <div className="penalties">
             <div className="overlay-eyebrow penalties__row penalties__row--header">

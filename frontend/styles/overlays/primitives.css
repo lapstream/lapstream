@@ -71,6 +71,10 @@
   color: var(--overlay-text);
 }
 
+.overlay-board-header__title[data-long] {
+  font-size: 40px;
+}
+
 .overlay-board-header__detail {
   font-size: 26px;
   line-height: 1.1;

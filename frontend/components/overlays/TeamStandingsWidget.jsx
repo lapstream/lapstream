@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import { identityStyle } from "@/lib/overlayColor";
 import { DEFAULT_PILOT_NAME_MODE, pilotDisplayName, resolvePilotNameMode } from "@/lib/pilotName";
 import { ordinalSuffix } from "@/lib/raceUtils";
+import BoardHeader from "./BoardHeader";
 import { useRace } from "./RaceDataProvider";
 import { asAtText, buildTeamRows, placeholderTeamRows, selectTeamBoard, teamScoring } from "./eventBoardData";
 
@@ -109,10 +110,7 @@ export default function TeamStandingsWidget({ boardName = null, pilotName = DEFA
   return (
     <div className={`overlay-widget overlay-widget--team-standings ${className}`.trim()}>
       <div className="team-board" data-placeholder={live ? "off" : "on"}>
-        <div className="overlay-board-header">
-          <div className="overlay-board-header__title">{board?.title || "Team standings"}</div>
-          {detail && <div className="overlay-board-header__detail">{detail}</div>}
-        </div>
+        <BoardHeader title={board?.title || "Team standings"} detail={detail} />
         <div className="team-board__body">
           <div className="team-board__table" style={{ "--team-board-seats": seats, "--team-board-teams": rows.length }}>
             <div className="overlay-eyebrow team-board__row team-board__row--header">

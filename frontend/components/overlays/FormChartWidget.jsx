@@ -1,8 +1,9 @@
 import { useMemo } from "react";
 import { getBoolParam } from "@/lib/overlayParams";
 import { shortCode } from "@/lib/pilotName";
+import BoardHeader from "./BoardHeader";
 import { useRace } from "./RaceDataProvider";
-import { boardLabel, boardTitle, buildDrivers, selectBoard } from "./eventBoardData";
+import { boardDetail, boardTitle, buildDrivers, selectBoard } from "./eventBoardData";
 
 // The form chart: every pilot placed by where they stand against how repeatable they are.
 //
@@ -227,13 +228,6 @@ export default function FormChartWidget({
   // cannot tell the difference.
   const medianPct = Number.isFinite(spread?.medianPct) ? yAt(spread.medianPct) : null;
 
-  const detail = [
-    normalized?.session?.sessionName,
-    boardLabel(board),
-  ]
-    .filter(Boolean)
-    .join(" · ");
-
   // What the chart is built on, said out loud. The figure it plots used to be drawn with
   // nothing on screen naming the 10% band it counts, and a viewer cannot reason about a
   // percentage whose question they have not been told.
@@ -248,10 +242,7 @@ export default function FormChartWidget({
   return (
     <div className={`overlay-widget overlay-widget--form-chart ${className}`.trim()}>
       <div className="form-chart">
-        <div className="overlay-board-header">
-          <div className="overlay-board-header__title">{boardTitle("Form chart", normalized)}</div>
-          {detail && <div className="overlay-board-header__detail">{detail}</div>}
-        </div>
+        <BoardHeader title={boardTitle("Form chart", normalized, board)} detail={boardDetail(normalized, board)} />
 
         <div className="form-chart__body">
           <div className="form-chart__y-title">Consistency</div>

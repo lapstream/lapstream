@@ -331,5 +331,6 @@ racing is the same, and it can be reorganised for the next event.
       (`formatEngine/turnViews.js`, `TurnsSettings.jsx`; the guide's "Taking turns").
    4. Race control: the strip, the sessions' panels with a stop each, and the race bar. **Built**
       ([`race-control.md`](../design/race-control.md), "The strip of races").
-   5. A named board's title in the headings of the leaderboard, form chart and pace spread.
+   5. A named board's title in the headings of the leaderboard, form chart and pace spread. **Built** (`boardTitle` in
+      `eventBoardData.js`).
    6. The built-in format for classes.

@@ -62,7 +62,7 @@ export default function TimingTowerConfigurator({ open, onClose, boards, categor
       route="solo/timing-tower"
       params={params}
     >
-      <BoardSelect value={opts.board} boards={boards} onChange={(value) => set("board", value)} />
+      <BoardSelect value={opts.board} boards={boards} onChange={(value) => set("board", value)} titled={false} />
       <CategorySelect value={opts.category} categories={categories} onChange={(value) => set("category", value)} titled={false} />
       <OrderingSelect value={opts.ordering} onChange={(value) => set("ordering", value)} />
       <PilotNameSelect value={opts.pilotName} onChange={(value) => set("pilotName", value)} />

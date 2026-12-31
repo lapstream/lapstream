@@ -1,9 +1,10 @@
 import { useMemo } from "react";
 import { getBoolParam } from "@/lib/overlayParams";
 import { DEFAULT_PILOT_NAME_MODE, pilotDisplayName, resolvePilotNameMode } from "@/lib/pilotName";
+import BoardHeader from "./BoardHeader";
 import { useRace } from "./RaceDataProvider";
 import {
-  boardLabel,
+  boardDetail,
   boardTitle,
   buildDrivers,
   buildPaceGroups,
@@ -122,16 +123,6 @@ export default function PaceSpreadWidget({
     // (154px) wrapped "Front runners ~49s" and "Contenders ~51s" into their neighbours.
     "--pace-group-width": showGroupLabels ? (board ? "14rem" : "7.5rem") : "0rem",
   };
-
-  // What the board's axis measures, under its title: the session and the scoring figure,
-  // worded as the tower and leaderboard head their metric columns. Deliberately not "at the
-  // end of" a heat, as the leaderboard says -- this graph merges the race in progress.
-  const boardDetail = [
-    normalized?.session?.sessionName,
-    boardLabel(shown),
-  ]
-    .filter(Boolean)
-    .join(" · ");
 
   const axisRow = (position) => (
     <div className={`pace-spread__axis pace-spread__axis--${position}`}>
@@ -264,12 +255,8 @@ export default function PaceSpreadWidget({
     <div className={`${rootClass} ${className}`.trim()}>
       {board ? (
         <div className="pace-board">
-          {/* Right-aligned, as on the other boards: the show's title block holds the left
-              of this band on every scene. */}
-          <div className="overlay-board-header">
-            <div className="overlay-board-header__title">{boardTitle("Pace spread", normalized)}</div>
-            {boardDetail && <div className="overlay-board-header__detail">{boardDetail}</div>}
-          </div>
+          {/* Not "at the end of" a heat, as the leaderboard says: this graph merges the race in progress. */}
+          <BoardHeader title={boardTitle("Pace spread", normalized, shown)} detail={boardDetail(normalized, shown)} />
           <div className="pace-board__body">{graphic}</div>
         </div>
       ) : (

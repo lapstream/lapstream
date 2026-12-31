@@ -318,12 +318,15 @@ const namedBoardOptions = (unnamed, boards) => [["", unnamed], ...boards.map((bo
 // Which board a ranking overlay shows: the one the race in progress counts towards, or a
 // board the event's format names. `boards` are `{ name, title }` off the active event's
 // format, so only names that exist are offered -- a URL naming a board the format lacks shows
-// nothing on air.
-const BoardSelect = ({ value, boards, onChange }) => (
-  <SelectRow label="Board" value={value} onChange={onChange} options={namedBoardOptions("What's racing now", boards)}>
-    What&apos;s racing now follows the running order: qualifying while it runs, then each final.
-  </SelectRow>
-);
+// nothing on air. `titled` when the overlay has a title.
+const BoardSelect = ({ value, boards, onChange, titled = true }) => {
+  const picked = titled && boards.find(({ name }) => name === value);
+  return (
+    <SelectRow label="Board" value={value} onChange={onChange} options={namedBoardOptions("What's racing now", boards)}>
+      {picked ? `The title says ${picked.title || picked.name}.` : "What's racing now follows the running order: qualifying while it runs, then each final."}
+    </SelectRow>
+  );
+};
 
 // Whose places a board overlay shows: everyone's, or one category's pilots alone, ranked among themselves. `categories` are
 // `{ id, name }` off the live feed; with none there is nothing to choose. `titled` when the overlay has a title.

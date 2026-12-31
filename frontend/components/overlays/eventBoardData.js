@@ -37,10 +37,17 @@ export function selectBoard(normalized, name = null) {
   return derived?.liveBoard ?? null;
 }
 
-// A board graphic's title, naming the category where it shows one's pilots alone.
-export function boardTitle(graphic, normalized) {
-  const category = normalized?.derived?.category;
-  return category ? `${graphic}: ${category.name}` : graphic;
+// A board graphic's title. It names the board where the URL does, as several can be on a stream, and the category where it
+// shows one's pilots alone. The live board has no name of its own.
+export function boardTitle(graphic, normalized, board) {
+  const shows = [board?.name && (board.title || board.name), normalized?.derived?.category?.name].filter(Boolean);
+  return shows.length ? `${graphic}: ${shows.join(", ")}` : graphic;
+}
+
+// What a chart of a board measures, under its title: the scoring figure, after the session now racing on the live board. A
+// named board can be another session's.
+export function boardDetail(normalized, board) {
+  return [!board?.name && normalized?.session?.sessionName, boardLabel(board)].filter(Boolean).join(" · ");
 }
 
 // The last race a board counts, under its title; null before the first (`asAt`, the server's).

@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import { trackLapCount, trackRoster } from "@/hooks/useTrackMotion";
 import { heatLabel } from "@/lib/overlayUtils";
 import { DEFAULT_PILOT_NAME_MODE, pilotDisplayName, resolvePilotNameMode } from "@/lib/pilotName";
+import BoardHeader from "./BoardHeader";
 import { useRace } from "./RaceDataProvider";
 
 // The gap graph: each entrant's gap to the leader at every timing point, against lap, zero at the
@@ -223,10 +224,7 @@ export default function GapGraphWidget({ pilotName = DEFAULT_PILOT_NAME_MODE, cl
   return (
     <div className={`overlay-widget overlay-widget--gap-graph ${className}`.trim()}>
       <div className="overlay-panel gap-graph">
-        <div className="overlay-board-header">
-          <div className="overlay-board-header__title">Gap to leader</div>
-          {detail && <div className="overlay-board-header__detail">{detail}</div>}
-        </div>
+        <BoardHeader title="Gap to leader" detail={detail} />
 
         <div className="gap-graph__body">
           <div className="gap-graph__y-title">Seconds behind</div>
